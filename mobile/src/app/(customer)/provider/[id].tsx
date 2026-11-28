@@ -40,6 +40,7 @@ import { ProviderBookingDecision } from "@/ui/customer/ProviderBookingDecision";
 import { normalizeServiceDeliveryMode } from "@shared/online/serviceMode";
 import { useSession } from "@/lib/session";
 import { UgcReportSheet } from "@/ui/ugc/UgcReportSheet";
+import { FirstLessonGuaranteePromise } from "@/ui/FirstLessonGuarantee";
 import { isTutoringCategorySlug } from "@shared/tutoring/teachingCapabilities";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -400,6 +401,7 @@ export default function ProviderProfile() {
                           </View>
                         );
                       })}
+                      <FirstLessonGuaranteePromise categorySlug="tutoring" />
                     </Section>
                   ) : null}
                   {!available.length ? (
