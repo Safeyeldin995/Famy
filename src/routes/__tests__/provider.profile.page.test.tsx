@@ -136,6 +136,10 @@ vi.mock("@/lib/db/queries", () => ({
 vi.mock("@/lib/db/teaching-queries", () => ({
   useApprovedTeachingCapabilities: () => query(capabilities),
 }));
+vi.mock("@/lib/db/launch-offers-queries", () => ({
+  useMyLaunchCommission: () => ({ data: undefined }),
+  useFirstLessonGuaranteeSettings: () => ({ data: undefined }),
+}));
 vi.mock("@/lib/db/student-match-queries", () => ({
   useCurriculaWithStyle: () => query([{ code: "eg", level_label_style: "plain" }]),
 }));
