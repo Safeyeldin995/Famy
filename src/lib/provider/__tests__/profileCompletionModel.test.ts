@@ -27,7 +27,7 @@ const base: ProfileCompletionData = {
 };
 
 describe("profileCompletionModel", () => {
-  it("orders by impact and tags only the existing approval requirements", () => {
+  it("orders by impact and tags only the checklist's existing steps", () => {
     const m = profileCompletionModel(base);
     expect(m.items.map((i) => i.key)).toEqual([
       "photo",
@@ -42,6 +42,8 @@ describe("profileCompletionModel", () => {
     ]);
     expect(m.items.filter((i) => i.required).map((i) => i.key)).toEqual([
       "photo",
+      "subjects",
+      "hours",
       "about",
       "reference",
       "personal",

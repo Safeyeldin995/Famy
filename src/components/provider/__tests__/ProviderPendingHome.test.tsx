@@ -46,8 +46,8 @@ it("shows the review status and one «كمل ملفك» card ordered by impact",
     "/pro/setup/certificates",
     "/pro/setup/personal",
   ]);
-  // Only the items the approval already requires carry the tag.
-  expect(screen.getAllByText("مطلوب")).toHaveLength(3);
+  // The tags match «فاضلك 4 خطوات»: only the checklist's existing steps carry one.
+  expect(screen.getAllByText("مطلوب")).toHaveLength(4);
   expect(screen.getByRole("button", { name: "اللي خلصته (3)" })).toBeTruthy();
   expect(screen.getByText("جاري")).toBeTruthy();
 });

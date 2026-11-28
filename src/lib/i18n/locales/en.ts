@@ -682,7 +682,7 @@ const en = {
   profileCompletion: {
     title: "Complete your profile",
     percent: "Your profile is {{percent}}%",
-    hint: "Each step takes a minute. Items marked «Required» are needed before approval; the rest are optional",
+    hint: "Each step takes a minute. Items marked «Required» are part of your application; the rest are optional",
     requiredTag: "Required",
     hintOptional: "Each step takes a minute and makes your profile clearer for parents",
     ringLabel: "Profile {{percent}}% complete",

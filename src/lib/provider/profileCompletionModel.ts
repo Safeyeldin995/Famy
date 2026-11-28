@@ -1,9 +1,9 @@
 /**
  * «كمل ملفك» (PO, 28 Nov): one compact card with a percentage ring.
  * Items are ordered by impact, each opens its own editor, done items collapse,
- * and the card disappears at 100%. This card adds no requirement: the approval
- * rules stay in provider_onboarding_completion, and the items it already requires
- * are tagged `required` so the provider can tell them apart from the optional extras.
+ * and the card disappears at 100%. This card adds no requirement: the steps the
+ * checklist already had are tagged `required`; education, experience and
+ * certificates are optional extras.
  */
 
 export type CompletionKey =
@@ -50,13 +50,18 @@ const ORDER: CompletionKey[] = [
   "personal",
 ];
 
-/** Already required by provider_onboarding_completion before approval (unchanged). */
-const APPROVAL_REQUIRED: ReadonlySet<CompletionKey> = new Set([
+/**
+ * The seven steps the pending checklist already asked for (pendingHomeModel), so
+ * «فاضلك N خطوات» and the «مطلوب» tags always agree. Nothing new is required.
+ */
+const EXISTING_STEPS: ReadonlySet<CompletionKey> = new Set([
   "photo",
   "about",
   "babysitting",
-  "personal",
+  "subjects",
   "reference",
+  "personal",
+  "hours",
 ]);
 
 export type CompletionItem = {
@@ -96,7 +101,7 @@ export function profileCompletionModel(
   const items: CompletionItem[] = all.map((i) => ({
     ...i,
     next: i.key === firstMissing,
-    required: APPROVAL_REQUIRED.has(i.key),
+    required: EXISTING_STEPS.has(i.key),
   }));
   const total = items.length;
   const doneCount = items.filter((i) => i.done).length;
