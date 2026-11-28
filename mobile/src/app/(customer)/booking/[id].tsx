@@ -457,7 +457,7 @@ export default function BookingDetail() {
               </View>
             </View>
             {activeBooking ? (
-              <CustomerPreparationNotesSection notes={preparation.data} />
+              <CustomerPreparationNotesSection notes={preparation.data?.notes} providerServiceId={preparation.data?.id} />
             ) : null}
             <RescheduleSection booking={b} viewer="customer" />
             <View style={ui.card}>

@@ -19,6 +19,7 @@ import {
 import { QueryState } from "@/ui/Page";
 import { Button } from "@/ui/Button";
 import { Text } from "@/ui/Text";
+import { TranslatableReviewText } from "@/ui/translation/TranslatedText";
 import { colors, radius, space } from "@/ui/theme";
 
 function BadgeIcon({ badgeKey }: { badgeKey: TrustBadge["key"] }) {
@@ -176,7 +177,7 @@ export function PublicProviderReviews({
                     {lesson.join(" · ")}
                   </Text>
                 ) : null}
-                {r.comment ? <Text>{r.comment}</Text> : null}
+                {r.comment ? <TranslatableReviewText reviewId={r.id} text={r.comment} lang={lang} /> : null}
                 {onReport ? (
                   <Pressable
                     accessibilityRole="button"

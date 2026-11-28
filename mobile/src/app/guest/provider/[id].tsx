@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { TranslatedText } from "@/ui/translation/TranslatedText";
+import { appTextLang, translationKey, useTextTranslations } from "@/lib/textTranslations";
 import { View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -31,6 +33,8 @@ export default function GuestProvider() {
   const [zoneReady, setZoneReady] = useState(!!zone);
   const zoneId = zone || storedZone;
   const detail = useGuestProvider(id, zoneId);
+  const textLang = appTextLang(i18n.language);
+  const bioTranslations = useTextTranslations("provider", [id], textLang);
 
   useEffect(() => {
     if (zone) return;
@@ -51,7 +55,7 @@ export default function GuestProvider() {
 
   const p = detail.data?.provider;
   const name = p?.profile.full_name || t("provider2.unnamed");
-  const bio = (ar ? p?.bio_ar : p?.bio_en) || p?.bio_en;
+  const bio = (ar ? p?.bio_ar : p?.bio_en) || p?.bio_en || p?.bio_ar;
   const serviceSlugs = (detail.data?.services ?? []).map(({ service }) => service.category?.slug);
   const onlyTutoring =
     serviceSlugs.length > 0 && serviceSlugs.every((slug) => isTutoringCategorySlug(slug));
@@ -115,7 +119,11 @@ export default function GuestProvider() {
                 <Text size="lg" weight="heavy">
                   {t("guest.about")}
                 </Text>
-                <Text>{bio}</Text>
+                <TranslatedText
+                  authored={{ ar: p?.bio_ar, en: p?.bio_en }}
+                  translation={bioTranslations.data?.get(translationKey(id, "bio"))}
+                  lang={textLang}
+                />
               </View>
             ) : null}
 

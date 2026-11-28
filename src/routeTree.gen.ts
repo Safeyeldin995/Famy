@@ -145,6 +145,8 @@ import { Route as ApiOnlineSessionsPresencePollRouteImport } from './routes/api.
 import { Route as ApiSessionCapabilitiesRouteImport } from './routes/api.session.capabilities'
 import { Route as ApiSessionReportRouteImport } from './routes/api.session.report'
 import { Route as ApiSessionTokenRouteImport } from './routes/api.session.token'
+import { Route as ApiTranslationsProcessRouteImport } from './routes/api.translations.process'
+import { Route as ApiTranslationsReviewRouteImport } from './routes/api.translations.review'
 import { Route as OnlineAuthCallbackRouteImport } from './routes/online.auth.callback'
 import { Route as OnlineLessonsIndexRouteImport } from './routes/online.lessons.index'
 import { Route as OnlineLessonsBookingIdRouteImport } from './routes/online.lessons.$bookingId'
@@ -904,6 +906,16 @@ const ApiSessionTokenRoute = ApiSessionTokenRouteImport.update({
   path: '/api/session/token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiTranslationsProcessRoute = ApiTranslationsProcessRouteImport.update({
+  id: '/api/translations/process',
+  path: '/api/translations/process',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiTranslationsReviewRoute = ApiTranslationsReviewRouteImport.update({
+  id: '/api/translations/review',
+  path: '/api/translations/review',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OnlineAuthCallbackRoute = OnlineAuthCallbackRouteImport.update({
   id: '/auth/callback',
   path: '/auth/callback',
@@ -1412,6 +1424,8 @@ export interface FileRoutesByFullPath {
   '/api/session/capabilities': typeof ApiSessionCapabilitiesRoute
   '/api/session/report': typeof ApiSessionReportRoute
   '/api/session/token': typeof ApiSessionTokenRoute
+  '/api/translations/process': typeof ApiTranslationsProcessRoute
+  '/api/translations/review': typeof ApiTranslationsReviewRoute
   '/online/auth/callback': typeof OnlineAuthCallbackRoute
   '/online/lessons/$bookingId': typeof OnlineLessonsBookingIdRouteWithChildren
   '/online/provider/lessons': typeof OnlineProviderLessonsRoute
@@ -1609,6 +1623,8 @@ export interface FileRoutesByTo {
   '/api/session/capabilities': typeof ApiSessionCapabilitiesRoute
   '/api/session/report': typeof ApiSessionReportRoute
   '/api/session/token': typeof ApiSessionTokenRoute
+  '/api/translations/process': typeof ApiTranslationsProcessRoute
+  '/api/translations/review': typeof ApiTranslationsReviewRoute
   '/online/auth/callback': typeof OnlineAuthCallbackRoute
   '/online/provider/lessons': typeof OnlineProviderLessonsRoute
   '/online/provider/requests': typeof OnlineProviderRequestsRoute
@@ -1816,6 +1832,8 @@ export interface FileRoutesById {
   '/api/session/capabilities': typeof ApiSessionCapabilitiesRoute
   '/api/session/report': typeof ApiSessionReportRoute
   '/api/session/token': typeof ApiSessionTokenRoute
+  '/api/translations/process': typeof ApiTranslationsProcessRoute
+  '/api/translations/review': typeof ApiTranslationsReviewRoute
   '/online/auth/callback': typeof OnlineAuthCallbackRoute
   '/online/lessons/$bookingId': typeof OnlineLessonsBookingIdRouteWithChildren
   '/online/provider/lessons': typeof OnlineProviderLessonsRoute
@@ -2027,6 +2045,8 @@ export interface FileRouteTypes {
     | '/api/session/capabilities'
     | '/api/session/report'
     | '/api/session/token'
+    | '/api/translations/process'
+    | '/api/translations/review'
     | '/online/auth/callback'
     | '/online/lessons/$bookingId'
     | '/online/provider/lessons'
@@ -2224,6 +2244,8 @@ export interface FileRouteTypes {
     | '/api/session/capabilities'
     | '/api/session/report'
     | '/api/session/token'
+    | '/api/translations/process'
+    | '/api/translations/review'
     | '/online/auth/callback'
     | '/online/provider/lessons'
     | '/online/provider/requests'
@@ -2430,6 +2452,8 @@ export interface FileRouteTypes {
     | '/api/session/capabilities'
     | '/api/session/report'
     | '/api/session/token'
+    | '/api/translations/process'
+    | '/api/translations/review'
     | '/online/auth/callback'
     | '/online/lessons/$bookingId'
     | '/online/provider/lessons'
@@ -2555,6 +2579,8 @@ export interface RootRouteChildren {
   ApiSessionCapabilitiesRoute: typeof ApiSessionCapabilitiesRoute
   ApiSessionReportRoute: typeof ApiSessionReportRoute
   ApiSessionTokenRoute: typeof ApiSessionTokenRoute
+  ApiTranslationsProcessRoute: typeof ApiTranslationsProcessRoute
+  ApiTranslationsReviewRoute: typeof ApiTranslationsReviewRoute
   ApiMobileAuthCompletePasswordRoute: typeof ApiMobileAuthCompletePasswordRoute
   ApiMobileAuthSetPasswordContextRoute: typeof ApiMobileAuthSetPasswordContextRoute
   ApiMobileOtpAbandonRoute: typeof ApiMobileOtpAbandonRoute
@@ -3517,6 +3543,20 @@ declare module '@tanstack/react-router' {
       path: '/api/session/token'
       fullPath: '/api/session/token'
       preLoaderRoute: typeof ApiSessionTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/translations/process': {
+      id: '/api/translations/process'
+      path: '/api/translations/process'
+      fullPath: '/api/translations/process'
+      preLoaderRoute: typeof ApiTranslationsProcessRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/translations/review': {
+      id: '/api/translations/review'
+      path: '/api/translations/review'
+      fullPath: '/api/translations/review'
+      preLoaderRoute: typeof ApiTranslationsReviewRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/online/auth/callback': {
@@ -4536,6 +4576,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiSessionCapabilitiesRoute: ApiSessionCapabilitiesRoute,
   ApiSessionReportRoute: ApiSessionReportRoute,
   ApiSessionTokenRoute: ApiSessionTokenRoute,
+  ApiTranslationsProcessRoute: ApiTranslationsProcessRoute,
+  ApiTranslationsReviewRoute: ApiTranslationsReviewRoute,
   ApiMobileAuthCompletePasswordRoute: ApiMobileAuthCompletePasswordRoute,
   ApiMobileAuthSetPasswordContextRoute: ApiMobileAuthSetPasswordContextRoute,
   ApiMobileOtpAbandonRoute: ApiMobileOtpAbandonRoute,

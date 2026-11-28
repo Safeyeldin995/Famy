@@ -1535,6 +1535,7 @@ function BookContentForm({
                 )}
                 <CustomerPreparationNotesSection
                   notes={activeService?.preparation_notes}
+                  providerServiceId={activeService?.id}
                   className="mt-3"
                 />
               </div>

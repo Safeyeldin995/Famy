@@ -1,4 +1,12 @@
 const en = {
+  autoTranslate: {
+    label: "Auto-translated",
+    showOriginal: "Show original",
+    showTranslation: "Show translation",
+    translate: "Translate",
+    translating: "Translating",
+    failed: "Translation isn't available right now",
+  },
   bookingDuration: { hour: "hour", hours: "hours", minute: "minute", minutes: "minutes" },
   memberAge: {
     label: "Age",
