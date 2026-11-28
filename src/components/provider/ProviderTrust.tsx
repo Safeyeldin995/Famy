@@ -3,6 +3,9 @@ import { BadgeCheck, CalendarCheck2, Home, MonitorPlay, ShieldCheck, Star } from
 import { QueryError } from "@/components/famio/QueryError";
 import { formatDate, formatLocale, formatNumber } from "@/lib/format";
 import { currentLang } from "@/lib/i18n";
+import { TranslatableReviewText } from "@/components/translation/TranslatedText";
+import { needsTranslation } from "@/lib/translation/textLanguage";
+import { translationKey, useTextTranslations } from "@/lib/translation/useTextTranslations";
 import { usePublicProviderReviews, useProviderTrustStats } from "@/lib/db/trust-queries";
 import {
   trustBadgeText,
@@ -133,6 +136,11 @@ export function PublicProviderReviews({
   const q = usePublicProviderReviews(providerId);
   const rows = (q.data?.pages ?? []).flat();
   const total = rows[0]?.total_count ?? 0;
+  const cached = useTextTranslations(
+    "review",
+    rows.filter((r) => r.comment && needsTranslation(r.comment, lang)).map((r) => r.id),
+    lang,
+  );
 
   if (q.isLoading)
     return (
@@ -168,9 +176,15 @@ export function PublicProviderReviews({
                 </p>
               ) : null}
               {r.comment ? (
-                <p className="mt-2 whitespace-pre-line text-pro-14 leading-relaxed text-foreground">
-                  {r.comment}
-                </p>
+                <div className="mt-2">
+                  <TranslatableReviewText
+                    reviewId={r.id}
+                    text={r.comment}
+                    lang={lang}
+                    cachedTranslation={cached.data?.get(translationKey(r.id, "comment"))}
+                    className="whitespace-pre-line text-pro-14 leading-relaxed text-foreground"
+                  />
+                </div>
               ) : null}
             </li>
           );

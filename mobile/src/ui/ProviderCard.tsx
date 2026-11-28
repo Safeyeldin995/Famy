@@ -1,4 +1,6 @@
 import { View, Pressable } from "react-native";
+import { resolveDisplayText } from "@shared/translation/textLanguage";
+import { appTextLang, useProviderTranslations } from "@/lib/textTranslations";
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { UserRound, ShieldCheck, Star } from "lucide-react-native";
@@ -75,7 +77,14 @@ export function ProviderCard({
     categorySlugs.length > 0 && categorySlugs.every((slug) => isTutoringCategorySlug(slug));
   const stats = useProviderTrustStats(p.id);
   const completed = cardCompletedCount(stats.data, tutoringOnly);
-  const bio = bioSnippet((i18n.language === "ar" ? p.bio_ar : p.bio_en) || p.bio_en);
+  const textLang = appTextLang(i18n.language);
+  const bioTranslation = useProviderTranslations(p.id, textLang);
+  const bioDisplay = resolveDisplayText(
+    { ar: p.bio_ar, en: p.bio_en },
+    bioTranslation.data?.bio,
+    textLang,
+  );
+  const bio = bioSnippet(bioDisplay.text);
   return (
     <Pressable
       accessibilityRole="button"

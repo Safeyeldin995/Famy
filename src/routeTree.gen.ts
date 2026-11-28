@@ -145,11 +145,14 @@ import { Route as ApiOnlineSessionsPresencePollRouteImport } from './routes/api.
 import { Route as ApiSessionCapabilitiesRouteImport } from './routes/api.session.capabilities'
 import { Route as ApiSessionReportRouteImport } from './routes/api.session.report'
 import { Route as ApiSessionTokenRouteImport } from './routes/api.session.token'
+import { Route as ApiTranslationsProcessRouteImport } from './routes/api.translations.process'
+import { Route as ApiTranslationsReviewRouteImport } from './routes/api.translations.review'
 import { Route as OnlineAuthCallbackRouteImport } from './routes/online.auth.callback'
 import { Route as OnlineLessonsIndexRouteImport } from './routes/online.lessons.index'
 import { Route as OnlineLessonsBookingIdRouteImport } from './routes/online.lessons.$bookingId'
 import { Route as OnlineProviderLessonsRouteImport } from './routes/online.provider.lessons'
 import { Route as OnlineProviderRequestsRouteImport } from './routes/online.provider.requests'
+import { Route as OnlineStudentsStudentIdRouteImport } from './routes/online.students_.$studentId'
 import { Route as OnlineTutorsIndexRouteImport } from './routes/online.tutors.index'
 import { Route as OnlineTutorsProviderIdRouteImport } from './routes/online.tutors.$providerId'
 import { Route as PreviewAccountDeleteRouteImport } from './routes/preview.account.delete'
@@ -904,6 +907,16 @@ const ApiSessionTokenRoute = ApiSessionTokenRouteImport.update({
   path: '/api/session/token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiTranslationsProcessRoute = ApiTranslationsProcessRouteImport.update({
+  id: '/api/translations/process',
+  path: '/api/translations/process',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiTranslationsReviewRoute = ApiTranslationsReviewRouteImport.update({
+  id: '/api/translations/review',
+  path: '/api/translations/review',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OnlineAuthCallbackRoute = OnlineAuthCallbackRouteImport.update({
   id: '/auth/callback',
   path: '/auth/callback',
@@ -927,6 +940,11 @@ const OnlineProviderLessonsRoute = OnlineProviderLessonsRouteImport.update({
 const OnlineProviderRequestsRoute = OnlineProviderRequestsRouteImport.update({
   id: '/provider/requests',
   path: '/provider/requests',
+  getParentRoute: () => OnlineRoute,
+} as any)
+const OnlineStudentsStudentIdRoute = OnlineStudentsStudentIdRouteImport.update({
+  id: '/students_/$studentId',
+  path: '/students/$studentId',
   getParentRoute: () => OnlineRoute,
 } as any)
 const OnlineTutorsIndexRoute = OnlineTutorsIndexRouteImport.update({
@@ -1412,10 +1430,13 @@ export interface FileRoutesByFullPath {
   '/api/session/capabilities': typeof ApiSessionCapabilitiesRoute
   '/api/session/report': typeof ApiSessionReportRoute
   '/api/session/token': typeof ApiSessionTokenRoute
+  '/api/translations/process': typeof ApiTranslationsProcessRoute
+  '/api/translations/review': typeof ApiTranslationsReviewRoute
   '/online/auth/callback': typeof OnlineAuthCallbackRoute
   '/online/lessons/$bookingId': typeof OnlineLessonsBookingIdRouteWithChildren
   '/online/provider/lessons': typeof OnlineProviderLessonsRoute
   '/online/provider/requests': typeof OnlineProviderRequestsRoute
+  '/online/students/$studentId': typeof OnlineStudentsStudentIdRoute
   '/online/tutors/$providerId': typeof OnlineTutorsProviderIdRouteWithChildren
   '/preview/account/delete': typeof PreviewAccountDeleteRoute
   '/preview/addresses/$id': typeof PreviewAddressesIdRoute
@@ -1609,9 +1630,12 @@ export interface FileRoutesByTo {
   '/api/session/capabilities': typeof ApiSessionCapabilitiesRoute
   '/api/session/report': typeof ApiSessionReportRoute
   '/api/session/token': typeof ApiSessionTokenRoute
+  '/api/translations/process': typeof ApiTranslationsProcessRoute
+  '/api/translations/review': typeof ApiTranslationsReviewRoute
   '/online/auth/callback': typeof OnlineAuthCallbackRoute
   '/online/provider/lessons': typeof OnlineProviderLessonsRoute
   '/online/provider/requests': typeof OnlineProviderRequestsRoute
+  '/online/students/$studentId': typeof OnlineStudentsStudentIdRoute
   '/preview/account/delete': typeof PreviewAccountDeleteRoute
   '/preview/addresses/$id': typeof PreviewAddressesIdRoute
   '/preview/addresses/new': typeof PreviewAddressesNewRoute
@@ -1816,10 +1840,13 @@ export interface FileRoutesById {
   '/api/session/capabilities': typeof ApiSessionCapabilitiesRoute
   '/api/session/report': typeof ApiSessionReportRoute
   '/api/session/token': typeof ApiSessionTokenRoute
+  '/api/translations/process': typeof ApiTranslationsProcessRoute
+  '/api/translations/review': typeof ApiTranslationsReviewRoute
   '/online/auth/callback': typeof OnlineAuthCallbackRoute
   '/online/lessons/$bookingId': typeof OnlineLessonsBookingIdRouteWithChildren
   '/online/provider/lessons': typeof OnlineProviderLessonsRoute
   '/online/provider/requests': typeof OnlineProviderRequestsRoute
+  '/online/students_/$studentId': typeof OnlineStudentsStudentIdRoute
   '/online/tutors/$providerId': typeof OnlineTutorsProviderIdRouteWithChildren
   '/preview/account/delete': typeof PreviewAccountDeleteRoute
   '/preview/addresses/$id': typeof PreviewAddressesIdRoute
@@ -2027,10 +2054,13 @@ export interface FileRouteTypes {
     | '/api/session/capabilities'
     | '/api/session/report'
     | '/api/session/token'
+    | '/api/translations/process'
+    | '/api/translations/review'
     | '/online/auth/callback'
     | '/online/lessons/$bookingId'
     | '/online/provider/lessons'
     | '/online/provider/requests'
+    | '/online/students/$studentId'
     | '/online/tutors/$providerId'
     | '/preview/account/delete'
     | '/preview/addresses/$id'
@@ -2224,9 +2254,12 @@ export interface FileRouteTypes {
     | '/api/session/capabilities'
     | '/api/session/report'
     | '/api/session/token'
+    | '/api/translations/process'
+    | '/api/translations/review'
     | '/online/auth/callback'
     | '/online/provider/lessons'
     | '/online/provider/requests'
+    | '/online/students/$studentId'
     | '/preview/account/delete'
     | '/preview/addresses/$id'
     | '/preview/addresses/new'
@@ -2430,10 +2463,13 @@ export interface FileRouteTypes {
     | '/api/session/capabilities'
     | '/api/session/report'
     | '/api/session/token'
+    | '/api/translations/process'
+    | '/api/translations/review'
     | '/online/auth/callback'
     | '/online/lessons/$bookingId'
     | '/online/provider/lessons'
     | '/online/provider/requests'
+    | '/online/students_/$studentId'
     | '/online/tutors/$providerId'
     | '/preview/account/delete'
     | '/preview/addresses/$id'
@@ -2555,6 +2591,8 @@ export interface RootRouteChildren {
   ApiSessionCapabilitiesRoute: typeof ApiSessionCapabilitiesRoute
   ApiSessionReportRoute: typeof ApiSessionReportRoute
   ApiSessionTokenRoute: typeof ApiSessionTokenRoute
+  ApiTranslationsProcessRoute: typeof ApiTranslationsProcessRoute
+  ApiTranslationsReviewRoute: typeof ApiTranslationsReviewRoute
   ApiMobileAuthCompletePasswordRoute: typeof ApiMobileAuthCompletePasswordRoute
   ApiMobileAuthSetPasswordContextRoute: typeof ApiMobileAuthSetPasswordContextRoute
   ApiMobileOtpAbandonRoute: typeof ApiMobileOtpAbandonRoute
@@ -3519,6 +3557,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiSessionTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/translations/process': {
+      id: '/api/translations/process'
+      path: '/api/translations/process'
+      fullPath: '/api/translations/process'
+      preLoaderRoute: typeof ApiTranslationsProcessRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/translations/review': {
+      id: '/api/translations/review'
+      path: '/api/translations/review'
+      fullPath: '/api/translations/review'
+      preLoaderRoute: typeof ApiTranslationsReviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/online/auth/callback': {
       id: '/online/auth/callback'
       path: '/auth/callback'
@@ -3552,6 +3604,13 @@ declare module '@tanstack/react-router' {
       path: '/provider/requests'
       fullPath: '/online/provider/requests'
       preLoaderRoute: typeof OnlineProviderRequestsRouteImport
+      parentRoute: typeof OnlineRoute
+    }
+    '/online/students_/$studentId': {
+      id: '/online/students_/$studentId'
+      path: '/students/$studentId'
+      fullPath: '/online/students/$studentId'
+      preLoaderRoute: typeof OnlineStudentsStudentIdRouteImport
       parentRoute: typeof OnlineRoute
     }
     '/online/tutors/': {
@@ -4225,6 +4284,7 @@ interface OnlineRouteChildren {
   OnlineAuthCallbackRoute: typeof OnlineAuthCallbackRoute
   OnlineProviderLessonsRoute: typeof OnlineProviderLessonsRoute
   OnlineProviderRequestsRoute: typeof OnlineProviderRequestsRoute
+  OnlineStudentsStudentIdRoute: typeof OnlineStudentsStudentIdRoute
 }
 
 const OnlineRouteChildren: OnlineRouteChildren = {
@@ -4243,6 +4303,7 @@ const OnlineRouteChildren: OnlineRouteChildren = {
   OnlineAuthCallbackRoute: OnlineAuthCallbackRoute,
   OnlineProviderLessonsRoute: OnlineProviderLessonsRoute,
   OnlineProviderRequestsRoute: OnlineProviderRequestsRoute,
+  OnlineStudentsStudentIdRoute: OnlineStudentsStudentIdRoute,
 }
 
 const OnlineRouteWithChildren =
@@ -4536,6 +4597,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiSessionCapabilitiesRoute: ApiSessionCapabilitiesRoute,
   ApiSessionReportRoute: ApiSessionReportRoute,
   ApiSessionTokenRoute: ApiSessionTokenRoute,
+  ApiTranslationsProcessRoute: ApiTranslationsProcessRoute,
+  ApiTranslationsReviewRoute: ApiTranslationsReviewRoute,
   ApiMobileAuthCompletePasswordRoute: ApiMobileAuthCompletePasswordRoute,
   ApiMobileAuthSetPasswordContextRoute: ApiMobileAuthSetPasswordContextRoute,
   ApiMobileOtpAbandonRoute: ApiMobileOtpAbandonRoute,
@@ -4548,3 +4611,13 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}

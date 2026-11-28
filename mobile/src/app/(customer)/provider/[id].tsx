@@ -6,6 +6,8 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, ArrowRight, Heart, Share2, Star } from "lucide-react-native";
 import { CustomerPreparationNotesSection } from "@/ui/customer/CustomerPreparationNotesSection";
+import { TranslatedText } from "@/ui/translation/TranslatedText";
+import { appTextLang, translationKey, useTextTranslations } from "@/lib/textTranslations";
 import {
   useDefaultAddress,
   useProvider,
@@ -93,6 +95,8 @@ export default function ProviderProfile() {
   const favorite = useToggleFavorite();
   const toast = useToast();
   const [shareError, setShareError] = useState(false);
+  const textLang = appTextLang(i18n.language);
+  const bioTranslations = useTextTranslations("provider", [id], textLang);
   const p = provider.data;
   const liked = favoriteIds.data?.includes(id) ?? false;
   // Keep the native fail-closed loading/error guards. No new eligibility decisions.
@@ -116,7 +120,7 @@ export default function ProviderProfile() {
   const onlyTutoring = available.length > 0 && care.length === 0;
   const name = p?.profile.full_name || t("provider2.unnamed");
   const firstName = name.split(" ")[0];
-  const bio = (ar ? p?.bio_ar : p?.bio_en) || p?.bio_en;
+  const bio = (ar ? p?.bio_ar : p?.bio_en) || p?.bio_en || p?.bio_ar;
   const hours = workingHoursSummary(availability.data ?? [], t);
   const Back = ar ? ArrowRight : ArrowLeft;
   const iconStyle = {
@@ -282,7 +286,12 @@ export default function ProviderProfile() {
             />
             {bio ? (
               <Section title={t("providerPage.about", { name: firstName })}>
-                <Text style={{ lineHeight: 23 }}>{bio}</Text>
+                <TranslatedText
+                  authored={{ ar: p.bio_ar, en: p.bio_en }}
+                  translation={bioTranslations.data?.get(translationKey(id, "bio"))}
+                  lang={textLang}
+                  style={{ lineHeight: 23 }}
+                />
                 {p.languages?.length ? (
                   <Text size="sm" tone="muted">
                     {t("providerPage.languages")}:{" "}
@@ -351,7 +360,7 @@ export default function ProviderProfile() {
                                 </Text>
                               )}
                             </View>
-                            <CustomerPreparationNotesSection notes={row.preparation_notes} />
+                            <CustomerPreparationNotesSection notes={row.preparation_notes} providerServiceId={row.id} />
                           </View>
                         );
                       })}

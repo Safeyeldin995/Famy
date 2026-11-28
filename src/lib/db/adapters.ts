@@ -21,6 +21,9 @@ export interface UIProvider {
   hourlyRate: number;
   servicePricing?: PackageService;
   bio: string;
+  /** The provider's own bio columns (either may hold either language). */
+  bioAr?: string | null;
+  bioEn?: string | null;
   languages: string[];
   areas: string[];
   badges: string[];
@@ -44,7 +47,7 @@ export function toUIProvider(row: any): UIProvider {
   const firstService = row.services?.[0]?.service;
   const categorySlug: string = firstService?.category?.slug ?? "home-cleaning";
   const isKids = categorySlug === "babysitting";
-  const bio = (lang === "ar" ? row.bio_ar : row.bio_en) || row.bio_en || "";
+  const bio = (lang === "ar" ? row.bio_ar : row.bio_en) || row.bio_en || row.bio_ar || "";
 
   // Only facts the platform has actually verified. Never add marketing badges
   // (background check, first aid, ...) without a real verified record.
@@ -65,6 +68,8 @@ export function toUIProvider(row: any): UIProvider {
     hourlyRate: Number(row.hourly_rate ?? 0),
     servicePricing: firstService,
     bio,
+    bioAr: row.bio_ar ?? null,
+    bioEn: row.bio_en ?? null,
     languages: row.languages ?? [],
     areas: [row.city ?? "Cairo"],
     badges,

@@ -143,6 +143,10 @@ vi.mock("@/lib/db/launch-offers-queries", () => ({
 vi.mock("@/lib/db/student-match-queries", () => ({
   useCurriculaWithStyle: () => query([{ code: "eg", level_label_style: "plain" }]),
 }));
+vi.mock("@/lib/translation/useTextTranslations", () => ({
+  translationKey: (id: string, field: string) => `${id}:${field}`,
+  useTextTranslations: () => ({ data: new Map<string, string>() }),
+}));
 vi.mock("@/lib/db/trust-queries", () => ({
   useProviderTrustStats: () =>
     query({
