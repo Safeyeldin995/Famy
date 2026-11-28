@@ -1,5 +1,5 @@
 /**
- * Lesson reports and learner progress (migration 20261128140000).
+ * Lesson reports and learner progress (migration 20261128190000).
  * Shared by the website and the mobile apps (`@shared/lessonReports/lessonReports`).
  * Pure helpers plus client-agnostic RPC calls; each app wraps them in its own hooks.
  */

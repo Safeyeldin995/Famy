@@ -1,5 +1,5 @@
 // Lesson reports and learner progress: app data hooks.
-// Mirrors src/lib/db/lesson-report-queries.ts. The RPCs come from migration 20261128140000.
+// Mirrors src/lib/db/lesson-report-queries.ts. The RPCs come from migration 20261128190000.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "./supabase";
 import {

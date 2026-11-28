@@ -1,5 +1,5 @@
 /**
- * Lesson reports and learner progress on the website (migration 20261128140000).
+ * Lesson reports and learner progress on the website (migration 20261128190000).
  * Thin react-query wrappers over the shared RPC helpers.
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";

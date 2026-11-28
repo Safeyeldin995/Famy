@@ -1,4 +1,4 @@
-// Lesson report on a booking screen (migration 20261128140000): the tutor writes or
+// Lesson report on a booking screen (migration 20261128190000): the tutor writes or
 // edits it after the lesson; the family reads it. Mirrors the website's
 // LessonReportSection / LessonReportForm / LessonReportView.
 import { useMemo, useState } from "react";

@@ -6247,7 +6247,7 @@ Object.assign(en, {
   },
 });
 
-// Lesson reports and learner progress (migration 20261128140000).
+// Lesson reports and learner progress (migration 20261128190000).
 Object.assign(en, {
   lessonReport: {
     title: "Lesson report",

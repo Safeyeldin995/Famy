@@ -1,5 +1,5 @@
 /**
- * Lesson reports and learner progress (migration 20261128140000).
+ * Lesson reports and learner progress (migration 20261128190000).
  * The tutor writes the report after a completed teaching lesson; the customer, the
  * linked parent of a self-booking student and admins read it; nobody else does.
  */
