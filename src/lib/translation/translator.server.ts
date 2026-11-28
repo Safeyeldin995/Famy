@@ -49,6 +49,8 @@ export function createGatewayTranslator(token: string): Translator {
       const response = await client.messages.create({
         model,
         max_tokens: maxTokensFor(text),
+        // A plain translation needs no reasoning; keep every token for the output.
+        thinking: { type: "disabled" },
         system: TRANSLATION_SYSTEM_PROMPT,
         messages: [
           { role: "user", content: buildTranslationUserMessage(text, sourceLang, targetLang) },

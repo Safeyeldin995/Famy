@@ -27,7 +27,7 @@ export function buildTranslationUserMessage(
 }
 
 export function maxTokensFor(text: string): number {
-  return Math.min(4096, Math.ceil(text.length * 1.5) + 256);
+  return Math.min(8192, Math.ceil(text.length * 2) + 512);
 }
 
 const TASHKEEL = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]/g;
