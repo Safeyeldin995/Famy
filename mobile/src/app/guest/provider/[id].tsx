@@ -57,7 +57,8 @@ export default function GuestProvider() {
   const name = p?.profile.full_name || t("provider2.unnamed");
   const bio = (ar ? p?.bio_ar : p?.bio_en) || p?.bio_en || p?.bio_ar;
   const serviceSlugs = (detail.data?.services ?? []).map(({ service }) => service.category?.slug);
-  const onlyTutoring = serviceSlugs.length > 0 && serviceSlugs.every((slug) => slug === "tutoring");
+  const onlyTutoring =
+    serviceSlugs.length > 0 && serviceSlugs.every((slug) => isTutoringCategorySlug(slug));
 
   const book = async () => {
     if (id) await saveGuestIntent(id, serviceId);

@@ -74,7 +74,7 @@ export function ProviderCard({
   const packageInfo = service && isFixedPackage(service) ? packageLabel(service) : null;
   const categorySlugs = [...new Set(p.services.map((item) => item.service?.category?.slug))];
   const tutoringOnly =
-    categorySlugs.length > 0 && categorySlugs.every((slug) => slug === "tutoring");
+    categorySlugs.length > 0 && categorySlugs.every((slug) => isTutoringCategorySlug(slug));
   const stats = useProviderTrustStats(p.id);
   const completed = cardCompletedCount(stats.data, tutoringOnly);
   const textLang = appTextLang(i18n.language);
