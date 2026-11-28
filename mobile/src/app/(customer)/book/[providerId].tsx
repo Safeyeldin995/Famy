@@ -1321,7 +1321,7 @@ function BookForm({
               </View>
             ))}
           </View>
-          <CustomerPreparationNotesSection notes={service?.preparation_notes} />
+          <CustomerPreparationNotesSection notes={service?.preparation_notes} providerServiceId={service?.id} />
           <View
             style={{
               borderRadius: 16,

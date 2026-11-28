@@ -332,7 +332,7 @@ export function ProviderProfileContent({ providerId }: { providerId: string }) {
                         <span className="shrink-0 text-pro-14 font-bold text-brand">{price}</span>
                       ) : null}
                     </div>
-                    <CustomerPreparationNotesSection notes={row.preparation_notes} />
+                    <CustomerPreparationNotesSection notes={row.preparation_notes} providerServiceId={row.id} />
                   </li>
                 );
               })}

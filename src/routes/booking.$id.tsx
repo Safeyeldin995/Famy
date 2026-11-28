@@ -727,7 +727,7 @@ export function BookingDetailContent({
             />
           </Card>
 
-          <CustomerPreparationNotesSection notes={preparationQ.data} className="mt-4" />
+          <CustomerPreparationNotesSection notes={preparationQ.data?.notes} providerServiceId={preparationQ.data?.id} className="mt-4" />
 
           {status === "on_the_way" || status === "arrived" ? (
             <button
@@ -964,7 +964,7 @@ export function BookingDetailContent({
           />
         </div>
 
-        <CustomerPreparationNotesSection notes={preparationQ.data} className="mt-4" />
+        <CustomerPreparationNotesSection notes={preparationQ.data?.notes} providerServiceId={preparationQ.data?.id} className="mt-4" />
 
         <div className="mt-4">
           <PaymentBlock

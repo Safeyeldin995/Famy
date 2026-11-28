@@ -368,7 +368,7 @@ export default function ProviderProfile() {
                             </Text>
                           )}
                         </View>
-                        <CustomerPreparationNotesSection notes={row.preparation_notes} />
+                        <CustomerPreparationNotesSection notes={row.preparation_notes} providerServiceId={row.id} />
                       </View>
                     );
                   })}

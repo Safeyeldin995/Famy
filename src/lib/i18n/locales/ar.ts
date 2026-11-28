@@ -1,6 +1,14 @@
 import type { Translation } from "./en";
 
 const ar: Translation = {
+  autoTranslate: {
+    label: "مترجم تلقائي",
+    showOriginal: "عرض النص الأصلي",
+    showTranslation: "عرض الترجمة",
+    translate: "ترجم",
+    translating: "بيترجم",
+    failed: "الترجمة مش متاحة دلوقتي",
+  },
   bookingDuration: { hour: "ساعة", hours: "ساعات", minute: "دقيقة", minutes: "دقايق" },
   memberAge: {
     label: "السن",
