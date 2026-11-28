@@ -1,8 +1,16 @@
+import { randomUUID } from "node:crypto";
+import { createClient } from "@supabase/supabase-js";
 import { test, expect, db, openAs, seed, expectNoErrors } from "./fixtures";
+import { LOCAL_CI_PASSWORD, LOCAL_CI_USERS } from "../fixtures.mjs";
+import {
+  saveCertificate,
+  saveEducation,
+  uploadCredentialFile,
+} from "../../../src/lib/provider/credentials";
 
 /**
- * Provider credentials (PO, 28 Nov): the tutor adds education and a certificate
- * from «كمل ملفك», admin verifies the certificate, and the public tutor profile
+ * Provider credentials (PO, 28 Nov): the tutor adds education and a certificate,
+ * admin verifies the certificate on the website, and the public tutor profile
  * shows the education and the verified certificate only.
  */
 
@@ -13,40 +21,43 @@ const PNG = Buffer.from(
 );
 
 test.describe.serial("provider credentials", () => {
-  test("the approved tutor sees «كمل ملفك» and adds education", async ({ browser }) => {
-    const { context, page, errors } = await openAs(browser, "tutor");
-    await page.goto("/pro");
-    const card = page.getByRole("region", { name: "كمل ملفك" });
-    await expect(card).toBeVisible();
-    await card.getByRole("link", { name: /تعليمك/ }).click();
-    await expect(page).toHaveURL(/\/pro\/setup\/education/);
-    await expect(page.getByRole("heading", { name: "تعليمك" })).toBeVisible();
-
-    await page.getByRole("button", { name: "ضيف تعليم" }).click();
-    await page.getByLabel("الجامعة أو المعهد").fill("جامعة عين شمس");
-    await page.getByLabel("الدرجة").fill("بكالوريوس");
-    await page.getByLabel("التخصص (اختياري)").fill("رياضيات");
-    await page.getByLabel("سنة البداية").fill("2010");
-    await page.getByLabel("سنة النهاية").fill("2014");
-    await page.getByRole("button", { name: "احفظ" }).click();
-    await expect(page.getByText("بكالوريوس · رياضيات")).toBeVisible();
-    expectNoErrors(errors);
-    await context.close();
-  });
-
-  test("the tutor adds a certificate with a file; it waits for review", async ({ browser }) => {
-    const { context, page, errors } = await openAs(browser, "tutor");
-    await page.goto("/pro/setup/certificates");
-    await page.getByRole("button", { name: "ضيف شهادة" }).click();
-    await page.getByLabel("اسم الشهادة").fill("TEFL");
-    await page.getByLabel("الجهة اللي أصدرتها").fill("British Council");
-    await page.getByLabel("صورة الشهادة أو ملف PDF").setInputFiles({
-      name: "tefl.png",
-      mimeType: "image/png",
-      buffer: PNG,
+  // The provider workspace is the mobile app (the website does not serve /pro), so
+  // the tutor's part runs through the tutor's own signed-in session and RLS, with
+  // the same shared calls the app makes.
+  test("the tutor adds education and a certificate under their own session", async () => {
+    const tutor = createClient(
+      process.env.LOCAL_SUPABASE_URL!,
+      process.env.LOCAL_SUPABASE_PUBLISHABLE_KEY!,
+      {
+        auth: { autoRefreshToken: false, persistSession: false },
+      },
+    );
+    const signIn = await tutor.auth.signInWithPassword({
+      email: LOCAL_CI_USERS.tutor.email,
+      password: LOCAL_CI_PASSWORD,
     });
-    await page.getByRole("button", { name: "احفظ" }).click();
-    await expect(page.getByText("بنراجعها")).toBeVisible();
+    expect(signIn.error).toBeNull();
+
+    await saveEducation(tutor, seed.providerId, {
+      institution: "جامعة عين شمس",
+      degree: "بكالوريوس",
+      field_of_study: "رياضيات",
+      start_year: "2010",
+      end_year: "2014",
+    });
+    const path = await uploadCredentialFile(
+      tutor,
+      seed.providerId,
+      "certificate",
+      { body: PNG, name: "tefl.png", type: "image/png", size: PNG.length },
+      randomUUID(),
+    );
+    await saveCertificate(
+      tutor,
+      seed.providerId,
+      { title: "TEFL", issuer: "British Council", issued_year: "2016", hasFile: true },
+      { filePath: path },
+    );
 
     const { data } = await db
       .from("provider_certificates")
@@ -55,8 +66,12 @@ test.describe.serial("provider credentials", () => {
     expect(data).toHaveLength(1);
     expect(data?.[0]?.status).toBe("pending");
     expect(String(data?.[0]?.file_path)).toMatch(new RegExp(`^${seed.providerId}/certificate/`));
-    expectNoErrors(errors);
-    await context.close();
+
+    // Another provider's folder is refused by storage policy.
+    const foreign = await tutor.storage
+      .from("provider-credentials")
+      .upload(`${randomUUID()}/certificate/x.png`, PNG, { contentType: "image/png" });
+    expect(foreign.error).not.toBeNull();
   });
 
   test("a guest sees the education but not the unverified certificate", async ({ page }) => {
