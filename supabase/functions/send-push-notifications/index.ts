@@ -234,6 +234,15 @@ function expoHeaders(): Record<string, string> {
  * uploaded to EAS, DeviceNotRegistered when the app was removed).
  */
 async function checkExpoReceipts(supabase: ReturnType<typeof createClient>): Promise<number> {
+  try {
+    return await readExpoReceipts(supabase);
+  } catch {
+    // Receipts are best-effort and must never block sending; the next run retries.
+    return 0;
+  }
+}
+
+async function readExpoReceipts(supabase: ReturnType<typeof createClient>): Promise<number> {
   const olderThan = new Date(Date.now() - RECEIPT_MIN_AGE_MINUTES * 60_000).toISOString();
   const { data: pending } = await supabase
     .from("notification_push_tickets")
@@ -315,7 +324,7 @@ Deno.serve(async (req) => {
   const receiptsApplied = await checkExpoReceipts(supabase);
 
   if (!due || due.length === 0) {
-    return new Response(JSON.stringify({ processed: 0, receipts: receiptsApplied }), {
+    return new Response(JSON.stringify({ processed: 0, ...(receiptsApplied ? { receipts: receiptsApplied } : {}) }), {
       status: 200,
       headers: { "Content-Type": "application/json" },
     });
@@ -460,7 +469,14 @@ Deno.serve(async (req) => {
     }
   }
 
-  return new Response(JSON.stringify({ processed: due.length, sent, noDevice, failed, dead, receipts: receiptsApplied }), {
+  return new Response(JSON.stringify({
+    processed: due.length,
+    sent,
+    noDevice,
+    failed,
+    dead,
+    ...(receiptsApplied ? { receipts: receiptsApplied } : {}),
+  }), {
     status: 200,
     headers: { "Content-Type": "application/json" },
   });

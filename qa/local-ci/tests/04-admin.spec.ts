@@ -170,7 +170,9 @@ test.describe.serial("admin", () => {
   test("«إشعار جماعي»: the audience count matches the database", async ({ page, errors }) => {
     await page.goto("/admin/campaigns");
     await expect(page).toHaveURL(/\/admin\/notifications\?tab=broadcast/);
-    await page.getByLabel("الفئة المستهدفة").selectOption("providers_babysitting");
+    // AdminPicker: a button that opens a sheet of option buttons.
+    await page.getByLabel("الفئة المستهدفة").click();
+    await page.getByRole("dialog").getByRole("button", { name: "الجليسات", exact: true }).click();
     await page.getByRole("button", { name: "هيوصل لكام واحد؟" }).click();
     const { data: expected, error } = await db.rpc("famy_campaign_audience", { p_target: "providers_babysitting" });
     expect(error).toBeNull();
