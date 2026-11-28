@@ -1,7 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
-// The RPCs below are added by 20261128153700_push_email_honest_delivery.sql
+// The RPCs below are added by 20261128161700_push_email_honest_delivery.sql
 // and are not in the generated types yet.
 type UntypedRpc = (
   fn: string,

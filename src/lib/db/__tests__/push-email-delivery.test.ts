@@ -10,7 +10,7 @@ import {
 } from "./booking-lifecycle.harness";
 
 /**
- * 20261128153700_push_email_honest_delivery.sql: honest push statuses, the
+ * 20261128161700_push_email_honest_delivery.sql: honest push statuses, the
  * email channel, the admin «الإشعارات» RPCs and campaign segments.
  */
 let db: PGlite;
