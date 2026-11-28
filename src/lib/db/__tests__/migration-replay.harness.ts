@@ -153,6 +153,10 @@ export async function replayAllMigrations(db: PGlite): Promise<void> {
     const sql = sanitizeMigrationForPglite(readMigrationFile(file));
     await db.exec(sql);
   }
+  // Production launched with school tutoring switched off (20261128220000), but most
+  // suites exercise tutoring bookings and capabilities, so tests start with it on.
+  // launch-scope-school-tutoring.test.ts covers both states.
+  await db.exec(`UPDATE public.categories SET is_active = true WHERE slug = 'tutoring'`);
 }
 
 /** Admin accounts carry only the admin role — clear signup grants first. */

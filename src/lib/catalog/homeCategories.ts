@@ -68,3 +68,31 @@ export const HOME_DOOR_IDS: readonly HomeDoorId[] = HOME_CATEGORY_IDS;
 export function visibleHomeDoors(categorySlugs: readonly string[]): HomeDoorId[] {
   return HOME_DOOR_IDS.filter((id) => categorySlugs.includes(id));
 }
+
+/**
+ * A customer link to a group whose DB category is switched off (e.g. school
+ * tutoring, hidden at launch on 28 Nov 2026) shows «الخدمة دي مش متاحة دلوقتي».
+ * Unknown until the live categories have loaded, so nothing flashes.
+ */
+export function isHomeCategoryUnavailable(
+  slug: string | null | undefined,
+  liveCategorySlugs: readonly string[] | undefined,
+): boolean {
+  if (!liveCategorySlugs || !isHomeCategoryId(slug)) return false;
+  return !liveCategorySlugs.includes(slug);
+}
+
+/** School tutoring (system, grade, school subjects) is offered only while its category is live. */
+export function isSchoolTutoringLive(liveCategorySlugs: readonly string[] | undefined): boolean {
+  return Boolean(liveCategorySlugs?.includes("tutoring"));
+}
+
+/**
+ * Doors on the public landing page. Before the live categories load (and during
+ * server render) it shows every group except school tutoring, so the page never
+ * promises a service that may be off; once loaded it shows exactly the live ones.
+ */
+export function landingDoorKeys(liveCategorySlugs: readonly string[] | undefined): HomeDoorId[] {
+  if (!liveCategorySlugs) return HOME_DOOR_IDS.filter((id) => id !== "tutoring");
+  return visibleHomeDoors(liveCategorySlugs);
+}

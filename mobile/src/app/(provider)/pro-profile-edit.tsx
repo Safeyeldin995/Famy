@@ -37,6 +37,7 @@ import { Text } from "@/ui/Text";
 import { PendingServiceRequestSummary } from "@/ui/provider/PendingServiceRequestSummary";
 import { ProviderServicePreparationNotesField } from "@/ui/provider/ProviderServicePreparationNotesField";
 import { normalizePreparationNotes } from "@shared/provider/preparationNotes";
+import { isLiveCategoryRow } from "@shared/catalog/closedBetaCategories";
 import { ProviderServiceLifecycleActions } from "@/ui/provider/ProviderServiceLifecycleActions";
 import {
   providerServiceStatusI18nKey,
@@ -161,8 +162,11 @@ export default function ProProfileEditScreen() {
   const approvedServiceRows = [...activeRows].sort(
     (a: { status?: string }, b: { status?: string }) => rankStatus(a.status) - rankStatus(b.status),
   );
+  // A switched-off category (school tutoring at launch) is never offered as a new service.
   const addableServices = isApprovedProvider
-    ? catalog.filter((s: { id: string }) => !selectedIds.has(String(s.id)))
+    ? catalog.filter(
+        (s: { id: string }) => !selectedIds.has(String(s.id)) && isLiveCategoryRow(s),
+      )
     : [];
 
   return (

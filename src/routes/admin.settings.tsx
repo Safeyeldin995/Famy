@@ -506,7 +506,14 @@ function CategoriesSection() {
               ) : (
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <p className="text-sm font-semibold">{catalogName(c, i18n.language)}</p>
+                    <p className="flex items-center gap-2 text-sm font-semibold">
+                      {catalogName(c, i18n.language)}
+                      {c.is_active ? null : (
+                        <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-bold text-muted-foreground">
+                          {t("admin.settings.categoryOff")}
+                        </span>
+                      )}
+                    </p>
                     <p className="text-start text-xs text-muted-foreground">
                       {adminLabel(c.slug, i18n.language)}
                     </p>

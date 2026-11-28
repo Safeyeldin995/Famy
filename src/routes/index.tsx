@@ -23,6 +23,8 @@ import heroWebp from "@/assets/onboarding/slide-3-peace.webp";
 import appWebp from "@/assets/onboarding/slide-2-booking.webp";
 import { siteHead, siteLanguage, siteStructuredData } from "@/lib/site/seo";
 import { LessonIllustration } from "@/components/lessons/LessonIllustration";
+import { useCategories } from "@/lib/db/queries";
+import { landingDoorKeys } from "@/lib/catalog/homeCategories";
 
 export const Route = createFileRoute("/")({
   head: ({ matches }) => {
@@ -30,14 +32,14 @@ export const Route = createFileRoute("/")({
       "/",
       {
         ar: {
-          title: "فامي | جليسات أطفال ومدرسين خصوصيين في مصر",
+          title: "فامي | جليسات أطفال ومدرسين قرآن وموسيقى في مصر",
           description:
-            "فامي بتربط العائلات بجليسات أطفال ومدرسين خصوصيين موثوقين في مصر. حمل التطبيق واحجز بأمان.",
+            "فامي بتربط العائلات بجليسات أطفال ومدرسين قرآن وموسيقى موثوقين في مصر. حمل التطبيق واحجز بأمان.",
         },
         en: {
-          title: "Famy | Trusted babysitters and tutors in Egypt",
+          title: "Famy | Trusted babysitters, Quran and music teachers in Egypt",
           description:
-            "Famy connects families with trusted babysitters and private tutors in Egypt. Get the app to book safely.",
+            "Famy connects families with trusted babysitters and Quran and music teachers in Egypt. Get the app to book safely.",
         },
       },
       siteLanguage(matches),
@@ -55,6 +57,7 @@ function Landing() {
   const { t } = useTranslation();
   const areas = useServiceAreas();
   const faqs = t("helpC.faqs", { returnObjects: true }) as { q: string; a: string }[];
+  const categoriesQ = useCategories();
 
   const iconBox = "grid h-16 w-16 shrink-0 place-items-center rounded-2xl";
   const doors = [
@@ -103,6 +106,9 @@ function Landing() {
       online: false,
     },
   ];
+  // Only the services that are on (admin → الإعدادات → الأقسام). School tutoring is off at launch.
+  const shownKeys = landingDoorKeys(categoriesQ.data?.map((c) => c.slug));
+  const shownDoors = doors.filter((door) => shownKeys.includes(door.key as never));
 
   return (
     <SiteLayout>
@@ -166,8 +172,10 @@ function Landing() {
 
       <SiteSection className="py-16 md:py-20">
         <SectionHeading title={t("site.services.title")} body={t("site.services.body")} />
-        <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {doors.map((door) => (
+        <div
+          className={`mt-10 grid gap-5 sm:grid-cols-2 ${shownDoors.length === 3 ? "lg:grid-cols-3" : "lg:grid-cols-4"}`}
+        >
+          {shownDoors.map((door) => (
             <article
               key={door.key}
               data-testid={`landing-door-${door.key}`}

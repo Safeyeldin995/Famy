@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { BookOpen, ChevronDown, GraduationCap, MapPin, Music, Sparkles } from "lucide-react";
 import { PrimaryButton } from "@/components/famio/ui";
 import { useTeachingCurricula } from "@/lib/db/teaching-queries";
+import { useSchoolTutoringLive } from "@/lib/catalog/useSchoolTutoringLive";
 import { currentLang } from "@/lib/i18n";
 import { ICON_STROKE } from "@/lib/icons/constants";
 import { useOnlineCancellationPolicySummary } from "@/lib/online/useOnlineCancellationPolicy";
@@ -15,8 +16,10 @@ export function OnlineCurriculaGrid({ signedIn }: { signedIn: boolean }) {
   const lang = currentLang();
   // Visitors can't read the taxonomy table: use the same list from the code.
   const curriculaQ = useTeachingCurricula(false, signedIn);
+  // School systems show only while school tutoring is on (admin → الإعدادات → الفئات).
+  const schoolLive = useSchoolTutoringLive();
   const live = (curriculaQ.data ?? []).filter((c) => c.code !== NO_CURRICULUM_CODE);
-  const curricula = live.length ? live : ONLINE_CURRICULA_FALLBACK;
+  const curricula = schoolLive ? (live.length ? live : ONLINE_CURRICULA_FALLBACK) : [];
   const target = (search: { curriculum?: string; track?: "quran" | "music" }) =>
     signedIn
       ? { to: ONLINE_WEB_ROUTE_IDS.tutors, search }
@@ -31,11 +34,13 @@ export function OnlineCurriculaGrid({ signedIn }: { signedIn: boolean }) {
     <section className="space-y-6" aria-labelledby="online-curricula-title">
       <div className="space-y-2">
         <h2 id="online-curricula-title" className="text-pro-22 font-extrabold text-foreground">
-          {t("onlineWeb.hub.curriculaTitle")}
+          {schoolLive ? t("onlineWeb.hub.curriculaTitle") : t("onlineWeb.hub.tracksTitle")}
         </h2>
-        <p className="max-w-2xl text-pro-15 text-muted-foreground">{t("onlineWeb.hub.curriculaLead")}</p>
+        {schoolLive ? (
+          <p className="max-w-2xl text-pro-15 text-muted-foreground">{t("onlineWeb.hub.curriculaLead")}</p>
+        ) : null}
       </div>
-      {signedIn && curriculaQ.isLoading ? (
+      {schoolLive && signedIn && curriculaQ.isLoading ? (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-busy="true">
           {Array.from({ length: 4 }).map((_, i) => (
             <div key={i} className="skeleton h-20 rounded-2xl" />

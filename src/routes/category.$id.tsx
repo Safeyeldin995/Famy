@@ -33,6 +33,7 @@ import { SlidersHorizontal } from "lucide-react";
 import { ICON_STROKE_BOLD } from "@/lib/icons/constants";
 import { LessonServiceTileRow } from "@/components/lessons/LessonServiceTileRow";
 import { isTutoringCategorySlug } from "@/lib/tutoring/teachingCapabilities";
+import { isHomeCategoryUnavailable } from "@/lib/catalog/homeCategories";
 
 export const Route = createFileRoute("/category/$id")({ component: CategoryPage });
 
@@ -109,6 +110,29 @@ export function CategoryPageContent({ categoryId }: { categoryId: string }) {
     levelId: studentEducation.educationLevelId,
   });
   const waitingForMatch = strictMatching && capsQ.isLoading;
+
+  // An old link or notification to a switched-off service (school tutoring at launch).
+  if (isHomeCategoryUnavailable(id, catsQ.data?.map((c: { slug: string }) => c.slug))) {
+    return (
+      <PhoneFrame bg="bg-background">
+        <CustomerPageHeader title={t("category.unavailableTitle")} backTo="/home" />
+        <div className="px-5 pt-6" data-testid="category-unavailable">
+          <EmptyState
+            title={t("category.unavailableTitle")}
+            body={t("category.unavailableBody")}
+            action={
+              <Link
+                to={previewPath("/home")}
+                className="focus-ring inline-flex min-h-11 items-center rounded-2xl bg-brand px-5 text-pro-14 font-extrabold text-white"
+              >
+                {t("category.unavailableCta")}
+              </Link>
+            }
+          />
+        </div>
+      </PhoneFrame>
+    );
+  }
 
   return (
     <PhoneFrame bg="bg-background">

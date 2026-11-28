@@ -91,8 +91,10 @@ function Home() {
             </p>
           ) : (
             <div className="grid grid-cols-2 gap-3">
-              {doors.map((id) => {
+              {doors.map((id, index) => {
                 const door = DOORS[id];
+                // With an odd number of doors (3 at launch) the last one spans the row.
+                const spanRow = doors.length % 2 === 1 && index === doors.length - 1;
                 const Icon = door.icon;
                 const lesson = homeCategoryLessonSlug(id);
                 return (
@@ -101,7 +103,7 @@ function Home() {
                     data-testid={`home-door-${id}`}
                     to={isPreviewRoute() ? "/preview/category/$id" : "/category/$id"}
                     params={{ id }}
-                    className={`focus-ring tap-scale relative flex min-h-40 flex-col justify-between gap-3 overflow-hidden rounded-3xl p-4 ${door.surface}`}
+                    className={`focus-ring tap-scale relative flex min-h-40 flex-col justify-between gap-3 overflow-hidden rounded-3xl p-4 ${door.surface} ${spanRow ? "col-span-2" : ""}`}
                   >
                     <span
                       className={`grid h-12 w-12 place-items-center overflow-hidden rounded-2xl bg-white shadow-sm ${door.ink}`}

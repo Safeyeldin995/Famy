@@ -205,7 +205,9 @@ function PromoFormFields({
     );
     const groups = new Map<string, { key: string; category: any; items: any[] }>();
     for (const s of services) {
-      if (!scope.serviceIds.includes(s.id) && !(s.is_active && fitsMode(s, mode))) continue;
+      // A switched-off category (school tutoring at launch) offers no new picks.
+      const live = s.is_active && s.category?.is_active !== false;
+      if (!scope.serviceIds.includes(s.id) && !(live && fitsMode(s, mode))) continue;
       const key = s.category_id ?? "";
       let g = groups.get(key);
       if (!g) {
@@ -328,6 +330,7 @@ function PromoFormFields({
                       }
                     />
                     {catalogName(c, i18n.language)}
+                    {c.is_active === false ? ` · ${t("admin.settings.categoryOff")}` : ""}
                   </label>
                 );
               })}
@@ -348,6 +351,7 @@ function PromoFormFields({
               <div key={group.key} className="mt-3">
                 <p className="text-xs font-bold">
                   {group.category ? catalogName(group.category, i18n.language) : ""}
+                  {group.category?.is_active === false ? ` · ${t("admin.settings.categoryOff")}` : ""}
                 </p>
                 <div className="mt-1.5 flex flex-wrap gap-2">
                   {group.items.map((s: any) => {

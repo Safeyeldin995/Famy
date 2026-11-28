@@ -1,4 +1,5 @@
 import { customerDayKey, isCompleteBirthDate } from "./customerDates";
+import { useSchoolTutoringLive } from "@/lib/catalog/useSchoolTutoringLive";
 import { FamilyMemberAgeField } from "./FamilyMemberAgeField";
 import { estimatedMemberBirthDate, memberAgeFromDate, memberMaxYears } from "@/lib/familyMemberAge";
 import { useMemo, useState } from "react";
@@ -158,6 +159,8 @@ export function FamilyMemberForm({
   nestedDatePicker?: boolean;
 }) {
   const { t } = useTranslation();
+  // School details only while school tutoring is on; a saved system and grade stay as they are.
+  const schoolLive = useSchoolTutoringLive();
   const [touched, setTouched] = useState(false);
   // Health notes about a child are sensitive data under Egypt's PDPL (Law 151/2020):
   // saving them needs the guardian's explicit consent each time they are submitted.
@@ -329,18 +332,20 @@ export function FamilyMemberForm({
         placeholder={t("familyMembers.accessNotesPlaceholder", "Any special needs we should know about")}
       />
 
-      <div className="space-y-3 rounded-2xl bg-surface-2 p-4">
-        <div className="text-pro-12 font-bold uppercase tracking-wide text-muted-foreground">
-          {t("studentEducation.sectionTitle", "School details")}{" "}
-          <span className="normal-case text-muted-foreground/70">
-            ({t("familyMembers.optional", "optional")})
-          </span>
+      {schoolLive ? (
+        <div className="space-y-3 rounded-2xl bg-surface-2 p-4">
+          <div className="text-pro-12 font-bold uppercase tracking-wide text-muted-foreground">
+            {t("studentEducation.sectionTitle", "School details")}{" "}
+            <span className="normal-case text-muted-foreground/70">
+              ({t("familyMembers.optional", "optional")})
+            </span>
+          </div>
+          <EducationProfileFields
+            value={value.education}
+            onChange={(education) => onChange({ ...value, education })}
+          />
         </div>
-        <EducationProfileFields
-          value={value.education}
-          onChange={(education) => onChange({ ...value, education })}
-        />
-      </div>
+      ) : null}
 
       <div className="space-y-3 rounded-2xl bg-surface-2 p-4">
         <div className="text-pro-12 font-bold uppercase tracking-wide text-muted-foreground">

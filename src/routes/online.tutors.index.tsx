@@ -8,7 +8,8 @@ import { QueryError } from "@/components/famio/QueryError";
 import { useOnlineStudentMatch } from "@/components/online/OnlineStudentMatch";
 import { customerProviders } from "@/components/famio/customerProviders";
 import { ProfileAvatar } from "@/components/provider/ProfileAvatar";
-import { useOnlineTutors } from "@/lib/db/queries";
+import { useCategories, useOnlineTutors } from "@/lib/db/queries";
+import { isSchoolTutoringLive } from "@/lib/catalog/homeCategories";
 import {
   useApprovedTeachingCapabilitiesForProviders,
   useTeachingCurricula,
@@ -58,6 +59,9 @@ function OnlineTutorsIndex() {
   // «الحجز لمين؟» → subject → only the tutors who teach that learner's system and grade (issue #536).
   const match = useOnlineStudentMatch();
   const curriculaQ = useTeachingCurricula();
+  // School systems (and their grades) only matter while school tutoring is on.
+  const categoriesQ = useCategories();
+  const schoolLive = isSchoolTutoringLive(categoriesQ.data?.map((c) => c.slug));
 
   const base = useMemo(
     () =>
@@ -112,7 +116,9 @@ function OnlineTutorsIndex() {
   }, [base, capsByProvider, q, search.curriculum, search.track, sort, match.active, match.matched]);
 
   const filterActive = !match.active && Boolean(search.curriculum || search.track);
-  const curricula = (curriculaQ.data ?? []).filter((c) => c.code !== NO_CURRICULUM_CODE);
+  const curricula = schoolLive
+    ? (curriculaQ.data ?? []).filter((c) => c.code !== NO_CURRICULUM_CODE)
+    : [];
   const chip = (active: boolean) =>
     `focus-ring shrink-0 whitespace-nowrap rounded-full border px-4 py-2 text-pro-13 font-bold transition-colors ${
       active

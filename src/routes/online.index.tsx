@@ -27,11 +27,11 @@ export const Route = createFileRoute("/online/")({
       {
         ar: {
           title: "دروس أونلاين | فامي",
-          description: "احجز درس خصوصي أونلاين مع مدرسين فامي الموثوقين من الموبايل أو الكمبيوتر، في كل مصر.",
+          description: "احجز درس قرآن أو موسيقى أونلاين مع مدرسين فامي الموثوقين من الموبايل أو الكمبيوتر، في كل مصر.",
         },
         en: {
           title: "Online lessons | Famy",
-          description: "Book live online tutoring with verified Famy tutors from your computer.",
+          description: "Book a live online Quran or music lesson with verified Famy teachers from your phone or computer.",
         },
       },
       siteLanguage(matches),

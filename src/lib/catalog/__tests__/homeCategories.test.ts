@@ -58,4 +58,35 @@ describe("home doors", () => {
     expect(homeCategoryDbSlug("quran")).toBe("quran");
     expect(homeCategoryDbSlug("music")).toBe("music");
   });
+
+  it("hides school tutoring while its category is off and brings it back when on (launch scope)", async () => {
+    const { visibleHomeDoors, isHomeCategoryUnavailable, isSchoolTutoringLive } = await import(
+      "../homeCategories"
+    );
+    const off = ["babysitting", "quran", "music"];
+    const on = ["babysitting", "quran", "music", "tutoring"];
+    expect(visibleHomeDoors(off)).toEqual(["quran", "music", "babysitting"]);
+    expect(visibleHomeDoors(on)).toEqual(["tutoring", "quran", "music", "babysitting"]);
+    expect(isHomeCategoryUnavailable("tutoring", off)).toBe(true);
+    expect(isHomeCategoryUnavailable("tutoring", on)).toBe(false);
+    expect(isHomeCategoryUnavailable("quran", off)).toBe(false);
+    // Not loaded yet, or not a customer group: never flash the message.
+    expect(isHomeCategoryUnavailable("tutoring", undefined)).toBe(false);
+    expect(isHomeCategoryUnavailable("cleaning", off)).toBe(false);
+    expect(isSchoolTutoringLive(off)).toBe(false);
+    expect(isSchoolTutoringLive(on)).toBe(true);
+    expect(isSchoolTutoringLive(undefined)).toBe(false);
+  });
+
+  it("landing doors never promise school tutoring before the live list loads", async () => {
+    const { landingDoorKeys } = await import("../homeCategories");
+    expect(landingDoorKeys(undefined)).toEqual(["quran", "music", "babysitting"]);
+    expect(landingDoorKeys(["babysitting", "quran", "music"])).toEqual(["quran", "music", "babysitting"]);
+    expect(landingDoorKeys(["babysitting", "quran", "music", "tutoring"])).toEqual([
+      "tutoring",
+      "quran",
+      "music",
+      "babysitting",
+    ]);
+  });
 });
