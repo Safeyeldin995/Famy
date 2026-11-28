@@ -1723,30 +1723,39 @@ export type Database = {
       }
       notification_preferences: {
         Row: {
+          booking_email: boolean
           booking_push: boolean
           campaign_in_app: boolean
           campaign_push: boolean
           chat_push: boolean
+          provider_email: boolean
+          reminder_email: boolean
           reminder_push: boolean
           support_push: boolean
           updated_at: string
           user_id: string
         }
         Insert: {
+          booking_email?: boolean
           booking_push?: boolean
           campaign_in_app?: boolean
           campaign_push?: boolean
           chat_push?: boolean
+          provider_email?: boolean
+          reminder_email?: boolean
           reminder_push?: boolean
           support_push?: boolean
           updated_at?: string
           user_id: string
         }
         Update: {
+          booking_email?: boolean
           booking_push?: boolean
           campaign_in_app?: boolean
           campaign_push?: boolean
           chat_push?: boolean
+          provider_email?: boolean
+          reminder_email?: boolean
           reminder_push?: boolean
           support_push?: boolean
           updated_at?: string

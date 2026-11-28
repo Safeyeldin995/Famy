@@ -24,7 +24,10 @@ const PROBLEM_LINKS: Record<
   attendance_failed: { route: "/admin/bookings", search: { filter: "attendance_failed" } },
   stuck_active: { route: "/admin/bookings", search: { filter: "stuck_active" } },
   stuck_pending: { route: "/admin/bookings", search: { filter: "stuck_pending" } },
-  push_failures: { route: "/admin/monitoring", hash: "failed-notifications" },
+  push_failures: {
+    route: "/admin/notifications",
+    search: { tab: "log", status: "failures", days: "7" },
+  },
   app_errors: { route: "/admin/monitoring", hash: "recent-errors" },
 };
 

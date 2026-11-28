@@ -97,16 +97,36 @@ export function useAdminRecentFailedNotifications() {
   return useQuery({
     queryKey: ["admin", "monitoring", "failed-notifications"],
     queryFn: async () => {
+      // Same rule as the summary count: push and email failures, last 7 days.
       const since = new Date(Date.now() - MONITORING_WINDOW_DAYS * 86_400_000).toISOString();
-      const { data, error } = await supabase
-        .from("notification_outbox")
-        .select("id, status, attempts, last_error_safe, created_at")
-        .in("status", ["failed", "dead"])
-        .gte("created_at", since)
-        .order("created_at", { ascending: false })
-        .limit(ROW_LIMIT);
+      const { data, error } = await (
+        supabase.rpc as unknown as (
+          fn: string,
+          args: Record<string, unknown>,
+        ) => Promise<{ data: unknown; error: Error | null }>
+      ).call(supabase, "admin_notification_log", {
+        p_channel: null,
+        p_status: "failures",
+        p_search: null,
+        p_since: since,
+        p_limit: ROW_LIMIT,
+        p_offset: 0,
+      });
       if (error) throw error;
-      return (data ?? []) as FailedNotificationRow[];
+      const rows = ((data as { rows?: unknown[] } | null)?.rows ?? []) as {
+        id: string;
+        status: string;
+        attempts: number;
+        error: string | null;
+        created_at: string;
+      }[];
+      return rows.map((r) => ({
+        id: r.id,
+        status: r.status,
+        attempts: r.attempts,
+        last_error_safe: r.error,
+        created_at: r.created_at,
+      })) as FailedNotificationRow[];
     },
   });
 }

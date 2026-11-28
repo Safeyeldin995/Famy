@@ -31,8 +31,15 @@ import {
   buildExpoPushMessages,
   chunkExpoMessages,
   EXPO_PUSH_URL,
+  EXPO_RECEIPTS_URL,
   expoTicketsNeedingExpiry,
+  RECEIPT_GIVE_UP_HOURS,
+  RECEIPT_MIN_AGE_MINUTES,
+  receiptErrorCode,
+  ticketErrorCode,
+  ticketIdsWithTokens,
   type ExpoPushResponse,
+  type ExpoReceiptsResponse,
 } from "./expo-push.ts";
 import {
   DEVICE_PUSH_TOKEN_CHANNEL,
@@ -130,8 +137,9 @@ async function sendWebPushBatch(
   subs: WebSub[],
   payload: string,
   supabase: ReturnType<typeof createClient>,
-): Promise<{ anySuccess: boolean; lastSafeError: string }> {
-  let anySuccess = false;
+): Promise<{ ok: number; failed: number; lastSafeError: string }> {
+  let ok = 0;
+  let failed = 0;
   let lastSafeError = "";
   for (const sub of subs) {
     try {
@@ -139,17 +147,19 @@ async function sendWebPushBatch(
         { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth_key } },
         payload,
       );
-      anySuccess = true;
+      ok++;
     } catch (err: unknown) {
+      failed++;
       const statusCode = (err as { statusCode?: number })?.statusCode;
       if (statusCode === 404 || statusCode === 410) {
         await supabase.rpc("mark_push_subscription_expired", { p_endpoint: sub.endpoint });
+        lastSafeError = lastSafeError || "web_subscription_expired";
       } else {
-        lastSafeError = "delivery_error";
+        lastSafeError = "web_delivery_error";
       }
     }
   }
-  return { anySuccess, lastSafeError };
+  return { ok, failed, lastSafeError };
 }
 
 async function sendExpoPushBatch(
@@ -158,47 +168,117 @@ async function sendExpoPushBatch(
   body: string,
   deepLink: string,
   tag: string,
+  outboxId: string,
   supabase: ReturnType<typeof createClient>,
-): Promise<{ anySuccess: boolean; lastSafeError: string }> {
-  if (!tokens.length) return { anySuccess: false, lastSafeError: "" };
+): Promise<{ ok: number; failed: number; lastSafeError: string }> {
+  if (!tokens.length) return { ok: 0, failed: 0, lastSafeError: "" };
 
-  let anySuccess = false;
+  let ok = 0;
+  let failed = 0;
   let lastSafeError = "";
+  for (const batch of chunkExpoMessages(buildExpoPushMessages(tokens, title, body, deepLink, tag))) {
+    try {
+      const res = await fetch(EXPO_PUSH_URL, {
+        method: "POST",
+        headers: expoHeaders(),
+        body: JSON.stringify(batch),
+      });
+      if (!res.ok) {
+        failed += batch.length;
+        lastSafeError = `expo_http_${res.status}`;
+        continue;
+      }
+      const json = (await res.json()) as ExpoPushResponse;
+      const tickets = json.data ?? [];
+      const batchTokens = batch.map((m) => m.to);
+      for (const ticket of tickets) {
+        if (ticket.status === "ok") ok++;
+        else {
+          failed++;
+          lastSafeError = ticketErrorCode(ticket) ?? "delivery_error";
+        }
+      }
+
+      const withIds = ticketIdsWithTokens(tickets, batchTokens);
+      if (withIds.length) {
+        await supabase.from("notification_push_tickets").upsert(
+          withIds.map((t) => ({ outbox_id: outboxId, ticket_id: t.ticketId, token: t.token })),
+          { onConflict: "ticket_id", ignoreDuplicates: true },
+        );
+      }
+
+      for (const token of expoTicketsNeedingExpiry(tickets, batchTokens)) {
+        await supabase.rpc("mark_device_push_token_expired", { p_token: token });
+      }
+    } catch {
+      failed += batch.length;
+      lastSafeError = "expo_request_error";
+    }
+  }
+  return { ok, failed, lastSafeError };
+}
+
+function expoHeaders(): Record<string, string> {
   const headers: Record<string, string> = {
     Accept: "application/json",
     "Content-Type": "application/json",
   };
   if (EXPO_ACCESS_TOKEN) headers.Authorization = `Bearer ${EXPO_ACCESS_TOKEN}`;
+  return headers;
+}
 
-  for (const batch of chunkExpoMessages(buildExpoPushMessages(tokens, title, body, deepLink, tag))) {
-    try {
-      const res = await fetch(EXPO_PUSH_URL, {
-        method: "POST",
-        headers,
-        body: JSON.stringify(batch),
-      });
-      if (!res.ok) {
-        lastSafeError = "delivery_error";
-        continue;
-      }
-      const json = (await res.json()) as ExpoPushResponse;
-      const tickets = json.data ?? [];
-      let batchSuccess = false;
-      for (const ticket of tickets) {
-        if (ticket.status === "ok") batchSuccess = true;
-      }
-      if (batchSuccess) anySuccess = true;
-      else lastSafeError = "delivery_error";
+/**
+ * Reads Expo receipts for tickets older than RECEIPT_MIN_AGE_MINUTES.
+ * An ok ticket only means Expo accepted the message; the receipt says whether
+ * Apple/Google accepted it (e.g. InvalidCredentials when the FCM key is not
+ * uploaded to EAS, DeviceNotRegistered when the app was removed).
+ */
+async function checkExpoReceipts(supabase: ReturnType<typeof createClient>): Promise<number> {
+  const olderThan = new Date(Date.now() - RECEIPT_MIN_AGE_MINUTES * 60_000).toISOString();
+  const { data: pending } = await supabase
+    .from("notification_push_tickets")
+    .select("ticket_id, created_at")
+    .is("checked_at", null)
+    .lte("created_at", olderThan)
+    .order("created_at", { ascending: true })
+    .limit(300);
+  const rows = (pending ?? []) as { ticket_id: string; created_at: string }[];
+  if (!rows.length) return 0;
 
-      const batchTokens = batch.map((m) => m.to);
-      for (const token of expoTicketsNeedingExpiry(tickets, batchTokens)) {
-        await supabase.rpc("mark_device_push_token_expired", { p_token: token });
+  let applied = 0;
+  try {
+    const res = await fetch(EXPO_RECEIPTS_URL, {
+      method: "POST",
+      headers: expoHeaders(),
+      body: JSON.stringify({ ids: rows.map((r) => r.ticket_id) }),
+    });
+    if (!res.ok) return 0;
+    const json = (await res.json()) as ExpoReceiptsResponse;
+    const receipts = json.data ?? {};
+    const giveUpBefore = Date.now() - RECEIPT_GIVE_UP_HOURS * 3_600_000;
+    for (const row of rows) {
+      const receipt = receipts[row.ticket_id];
+      if (receipt) {
+        await supabase.rpc("apply_push_ticket_receipt", {
+          p_ticket_id: row.ticket_id,
+          p_status: receipt.status === "ok" ? "ok" : "error",
+          p_error_code: receiptErrorCode(receipt),
+        });
+        applied++;
+      } else if (new Date(row.created_at).getTime() < giveUpBefore) {
+        // Expo no longer holds this receipt; stop asking. No error is invented.
+        await supabase.rpc("apply_push_ticket_receipt", {
+          p_ticket_id: row.ticket_id,
+          p_status: "ok",
+          p_error_code: null,
+        });
+        applied++;
       }
-    } catch {
-      lastSafeError = "delivery_error";
     }
+  } catch {
+    // Receipts are best-effort; the next run retries.
   }
-  return { anySuccess, lastSafeError };
+  return applied;
 }
 
 Deno.serve(async (req) => {
@@ -232,10 +312,16 @@ Deno.serve(async (req) => {
   if (dueErr) {
     return new Response(JSON.stringify({ error: "query_failed" }), { status: 500, headers: { "Content-Type": "application/json" } });
   }
+  const receiptsApplied = await checkExpoReceipts(supabase);
+
   if (!due || due.length === 0) {
-    return new Response(JSON.stringify({ processed: 0 }), { status: 200, headers: { "Content-Type": "application/json" } });
+    return new Response(JSON.stringify({ processed: 0, receipts: receiptsApplied }), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
   }
 
+  let noDevice = 0;
   let sent = 0;
   let failed = 0;
   let dead = 0;
@@ -254,7 +340,7 @@ Deno.serve(async (req) => {
         .eq("id", row.recipient_user_id)
         .maybeSingle();
 
-      const locale = profile?.locale === "ar" ? "ar" : "en";
+      const locale = profile?.locale === "en" ? "en" : "ar";
       const title = (locale === "ar" ? notif?.title_ar : notif?.title_en) || notif?.title_en || "Famy";
       const body = (locale === "ar" ? notif?.body_ar : notif?.body_en) || notif?.body_en || "";
       const deepLink = notif?.deep_link || "/";
@@ -281,25 +367,40 @@ Deno.serve(async (req) => {
       const webSubs = (subs ?? []) as WebSub[];
       const deviceTokens = deviceTokensFromRows(deviceRows as { token: string | null }[] | null);
 
-      // No active device to push to isn't a delivery failure — the in-app
-      // notification (already persisted before this row was ever enqueued)
-      // is still the source of truth for the notification center.
+      // No active device: the in-app notification still exists, but nothing
+      // was pushed. Record that honestly instead of calling it sent.
       if (webSubs.length === 0 && deviceTokens.length === 0) {
         await supabase.from("notification_outbox").update({
-          status: "sent", processed_at: new Date().toISOString(), attempts: row.attempts + 1,
+          status: "no_device",
+          processed_at: new Date().toISOString(),
+          attempts: row.attempts + 1,
+          last_error_safe: null,
+          delivery: { devices: 0, web_ok: 0, web_failed: 0, expo_ok: 0, expo_failed: 0 },
         }).eq("id", row.id);
-        sent++;
+        noDevice++;
         continue;
       }
 
       const payload = JSON.stringify({ title, body, deepLink, tag: row.notification_id });
-      let anySuccess = false;
       let lastSafeError = "";
+      const delivery = {
+        devices: webSubs.length + deviceTokens.length,
+        web_ok: 0,
+        web_failed: 0,
+        expo_ok: 0,
+        expo_failed: 0,
+      };
 
-      if (vapidReady && webSubs.length > 0) {
-        const web = await sendWebPushBatch(webSubs, payload, supabase);
-        anySuccess = web.anySuccess;
-        lastSafeError = web.lastSafeError;
+      if (webSubs.length > 0) {
+        if (vapidReady) {
+          const web = await sendWebPushBatch(webSubs, payload, supabase);
+          delivery.web_ok = web.ok;
+          delivery.web_failed = web.failed;
+          lastSafeError = web.lastSafeError;
+        } else {
+          delivery.web_failed = webSubs.length;
+          lastSafeError = "web_push_not_configured";
+        }
       }
 
       if (deviceTokens.length > 0) {
@@ -309,15 +410,22 @@ Deno.serve(async (req) => {
           body,
           deepLink,
           row.notification_id,
+          row.id,
           supabase,
         );
-        anySuccess = anySuccess || native.anySuccess;
-        if (!anySuccess && native.lastSafeError) lastSafeError = native.lastSafeError;
+        delivery.expo_ok = native.ok;
+        delivery.expo_failed = native.failed;
+        if (native.lastSafeError) lastSafeError = native.lastSafeError;
       }
 
+      const anySuccess = delivery.web_ok + delivery.expo_ok > 0;
       if (anySuccess) {
         await supabase.from("notification_outbox").update({
-          status: "sent", processed_at: new Date().toISOString(), attempts: row.attempts + 1,
+          status: "sent",
+          processed_at: new Date().toISOString(),
+          attempts: row.attempts + 1,
+          last_error_safe: delivery.web_failed + delivery.expo_failed > 0 ? lastSafeError || null : null,
+          delivery,
         }).eq("id", row.id);
         sent++;
       } else {
@@ -325,15 +433,17 @@ Deno.serve(async (req) => {
         if (nextAttempts >= MAX_ATTEMPTS) {
           await supabase.from("notification_outbox").update({
             status: "dead", attempts: nextAttempts,
-            last_error_safe: lastSafeError || "no_active_subscription",
+            last_error_safe: lastSafeError || "delivery_error",
             processed_at: new Date().toISOString(),
+            delivery,
           }).eq("id", row.id);
           dead++;
         } else {
           await supabase.from("notification_outbox").update({
             status: "failed", attempts: nextAttempts,
             next_attempt_at: new Date(Date.now() + backoffMinutes(nextAttempts) * 60_000).toISOString(),
-            last_error_safe: lastSafeError || "no_active_subscription",
+            last_error_safe: lastSafeError || "delivery_error",
+            delivery,
           }).eq("id", row.id);
           failed++;
         }
@@ -350,7 +460,7 @@ Deno.serve(async (req) => {
     }
   }
 
-  return new Response(JSON.stringify({ processed: due.length, sent, failed, dead }), {
+  return new Response(JSON.stringify({ processed: due.length, sent, noDevice, failed, dead, receipts: receiptsApplied }), {
     status: 200,
     headers: { "Content-Type": "application/json" },
   });

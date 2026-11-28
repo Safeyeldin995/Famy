@@ -336,7 +336,8 @@ const {
   shouldShowMobileCustomerExplanationPushModal,
 } = load(path.join(root, "src/lib/push/mobilePromptPolicy.ts"));
 assert.equal(shouldShowMobileLaunchPushModal("provider", "undetermined", false), true);
-assert.equal(shouldShowMobileLaunchPushModal("customer", "undetermined", false), false);
+assert.equal(shouldShowMobileLaunchPushModal("customer", "undetermined", false), true);
+assert.equal(shouldShowMobileLaunchPushModal("customer", "undetermined", true), false);
 assert.equal(shouldShowMobileCustomerExplanationPushModal("undetermined", false), true);
 assert.equal(shouldShowMobileCustomerExplanationPushModal("undetermined", true), false);
 const { pickCurrentBookingPayment } = load(path.join(root, "src/lib/payments/currentBookingPayment.ts"));
