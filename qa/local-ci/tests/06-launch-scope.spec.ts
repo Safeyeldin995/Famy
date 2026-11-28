@@ -27,7 +27,15 @@ async function tutoringActive(): Promise<boolean> {
 async function toggleTutoringFromAdmin(browser: import("@playwright/test").Browser, to: "off" | "on") {
   const { page, context } = await openAs(browser, "admin");
   await page.goto("/admin/settings");
-  const row = page.locator("li").filter({ hasText: "دروس خصوصية" }).first();
+  // Each settings section is a collapsed <details>; open «الفئات».
+  await page.locator("summary").filter({ has: page.getByText("الفئات", { exact: true }) }).click();
+  // The category row in «الفئات»: its name plus the enable/disable button (other lists
+  // on the page also mention «دروس خصوصية», e.g. service names).
+  const row = page
+    .locator("li")
+    .filter({ hasText: "دروس خصوصية" })
+    .filter({ has: page.getByRole("button", { name: /^(تعطيل|تفعيل)$/ }) })
+    .first();
   await row.getByRole("button", { name: to === "off" ? "تعطيل" : "تفعيل" }).click();
   await page.getByRole("button", { name: "تأكيد", exact: true }).click();
   if (to === "off") await expect(row.getByText("متوقف")).toBeVisible();
