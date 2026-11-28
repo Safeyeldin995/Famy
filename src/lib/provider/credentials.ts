@@ -392,7 +392,7 @@ export async function uploadCredentialFile(
   const path = credentialFilePath(providerId, kind, file.name, file.type, id);
   const { error } = await loose(client)
     .storage.from(CREDENTIALS_BUCKET)
-    .upload(path, file.body, { contentType: file.type, upsert: true });
+    .upload(path, file.body, { contentType: file.type, upsert: false });
   if (error) throw error;
   return path;
 }

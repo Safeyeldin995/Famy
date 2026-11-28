@@ -84,8 +84,7 @@ BEGIN
     RAISE EXCEPTION 'CREDENTIAL_PROVIDER_IMMUTABLE' USING ERRCODE = '22023';
   END IF;
 
-  IF TG_TABLE_NAME = 'provider_certificates' AND NOT v_is_admin
-     AND COALESCE(current_setting('famy.credential_review', true), '') <> 'on' THEN
+  IF TG_TABLE_NAME = 'provider_certificates' AND NOT v_is_admin THEN
     -- Providers never set review fields. Any edit by the provider sends it back to review.
     IF TG_OP = 'INSERT' THEN
       NEW.status := 'pending';
@@ -280,7 +279,6 @@ BEGIN
     RAISE EXCEPTION 'CERTIFICATE_REJECT_REASON_REQUIRED' USING ERRCODE = '22023';
   END IF;
 
-  PERFORM set_config('famy.credential_review', 'on', true);
   UPDATE public.provider_certificates
      SET status = p_status,
          review_note = NULLIF(btrim(COALESCE(p_note, '')), ''),
@@ -288,7 +286,6 @@ BEGIN
          reviewed_at = CASE WHEN p_status = 'pending' THEN NULL ELSE now() END
    WHERE id = p_certificate_id
    RETURNING * INTO v_row;
-  PERFORM set_config('famy.credential_review', '', true);
 
   IF v_row.id IS NULL THEN
     RAISE EXCEPTION 'CERTIFICATE_NOT_FOUND' USING ERRCODE = 'P0002';
