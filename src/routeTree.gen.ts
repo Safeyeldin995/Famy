@@ -52,6 +52,7 @@ import { Route as AdminCustomersRouteImport } from './routes/admin.customers'
 import { Route as AdminDocumentsExpiringRouteImport } from './routes/admin.documents-expiring'
 import { Route as AdminFinanceRouteImport } from './routes/admin.finance'
 import { Route as AdminMonitoringRouteImport } from './routes/admin.monitoring'
+import { Route as AdminNotificationsRouteImport } from './routes/admin.notifications'
 import { Route as AdminOnlineLessonIssuesRouteImport } from './routes/admin.online-lesson-issues'
 import { Route as AdminOperationsRouteImport } from './routes/admin.operations'
 import { Route as AdminPaymentMethodsRouteImport } from './routes/admin.payment-methods'
@@ -120,6 +121,7 @@ import { Route as ProIndexRouteImport } from './routes/pro.index'
 import { Route as ProApplyRouteImport } from './routes/pro.apply'
 import { Route as ProAvailabilityRouteImport } from './routes/pro.availability'
 import { Route as ProBookingsRouteImport } from './routes/pro.bookings'
+import { Route as ProDemandRouteImport } from './routes/pro.demand'
 import { Route as ProDocumentsRouteImport } from './routes/pro.documents'
 import { Route as ProEarningsRouteImport } from './routes/pro.earnings'
 import { Route as ProNotificationPreferencesRouteImport } from './routes/pro.notification-preferences'
@@ -140,15 +142,19 @@ import { Route as ApiMobileDebtCheckoutRouteImport } from './routes/api.mobile.d
 import { Route as ApiMobileParentGuardianEmailRouteImport } from './routes/api.mobile.parent-guardian-email'
 import { Route as ApiMobilePaymobCapabilitiesRouteImport } from './routes/api.mobile.paymob-capabilities'
 import { Route as ApiMobilePaymobCheckoutRouteImport } from './routes/api.mobile.paymob-checkout'
+import { Route as ApiNotificationsEmailWorkerRouteImport } from './routes/api.notifications.email-worker'
 import { Route as ApiOnlineSessionsPresencePollRouteImport } from './routes/api.online-sessions.presence-poll'
 import { Route as ApiSessionCapabilitiesRouteImport } from './routes/api.session.capabilities'
 import { Route as ApiSessionReportRouteImport } from './routes/api.session.report'
 import { Route as ApiSessionTokenRouteImport } from './routes/api.session.token'
+import { Route as ApiTranslationsProcessRouteImport } from './routes/api.translations.process'
+import { Route as ApiTranslationsReviewRouteImport } from './routes/api.translations.review'
 import { Route as OnlineAuthCallbackRouteImport } from './routes/online.auth.callback'
 import { Route as OnlineLessonsIndexRouteImport } from './routes/online.lessons.index'
 import { Route as OnlineLessonsBookingIdRouteImport } from './routes/online.lessons.$bookingId'
 import { Route as OnlineProviderLessonsRouteImport } from './routes/online.provider.lessons'
 import { Route as OnlineProviderRequestsRouteImport } from './routes/online.provider.requests'
+import { Route as OnlineStudentsStudentIdRouteImport } from './routes/online.students_.$studentId'
 import { Route as OnlineTutorsIndexRouteImport } from './routes/online.tutors.index'
 import { Route as OnlineTutorsProviderIdRouteImport } from './routes/online.tutors.$providerId'
 import { Route as PreviewAccountDeleteRouteImport } from './routes/preview.account.delete'
@@ -164,6 +170,7 @@ import { Route as PreviewAdminCasesRouteImport } from './routes/preview.admin.ca
 import { Route as PreviewAdminCustomersRouteImport } from './routes/preview.admin.customers'
 import { Route as PreviewAdminFinanceRouteImport } from './routes/preview.admin.finance'
 import { Route as PreviewAdminMonitoringRouteImport } from './routes/preview.admin.monitoring'
+import { Route as PreviewAdminNotificationsRouteImport } from './routes/preview.admin.notifications'
 import { Route as PreviewAdminOperationsRouteImport } from './routes/preview.admin.operations'
 import { Route as PreviewAdminPaymentMethodsRouteImport } from './routes/preview.admin.payment-methods'
 import { Route as PreviewAdminPaymentsRouteImport } from './routes/preview.admin.payments'
@@ -430,6 +437,11 @@ const AdminFinanceRoute = AdminFinanceRouteImport.update({
 const AdminMonitoringRoute = AdminMonitoringRouteImport.update({
   id: '/monitoring',
   path: '/monitoring',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminNotificationsRoute = AdminNotificationsRouteImport.update({
+  id: '/notifications',
+  path: '/notifications',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminOnlineLessonIssuesRoute = AdminOnlineLessonIssuesRouteImport.update({
@@ -774,6 +786,11 @@ const ProBookingsRoute = ProBookingsRouteImport.update({
   path: '/bookings',
   getParentRoute: () => ProRoute,
 } as any)
+const ProDemandRoute = ProDemandRouteImport.update({
+  id: '/demand',
+  path: '/demand',
+  getParentRoute: () => ProRoute,
+} as any)
 const ProDocumentsRoute = ProDocumentsRouteImport.update({
   id: '/documents',
   path: '/documents',
@@ -877,6 +894,12 @@ const ApiMobilePaymobCheckoutRoute = ApiMobilePaymobCheckoutRouteImport.update({
   path: '/api/mobile/paymob-checkout',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiNotificationsEmailWorkerRoute =
+  ApiNotificationsEmailWorkerRouteImport.update({
+    id: '/api/notifications/email-worker',
+    path: '/api/notifications/email-worker',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiOnlineSessionsPresencePollRoute =
   ApiOnlineSessionsPresencePollRouteImport.update({
     id: '/api/online-sessions/presence-poll',
@@ -896,6 +919,16 @@ const ApiSessionReportRoute = ApiSessionReportRouteImport.update({
 const ApiSessionTokenRoute = ApiSessionTokenRouteImport.update({
   id: '/api/session/token',
   path: '/api/session/token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiTranslationsProcessRoute = ApiTranslationsProcessRouteImport.update({
+  id: '/api/translations/process',
+  path: '/api/translations/process',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiTranslationsReviewRoute = ApiTranslationsReviewRouteImport.update({
+  id: '/api/translations/review',
+  path: '/api/translations/review',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OnlineAuthCallbackRoute = OnlineAuthCallbackRouteImport.update({
@@ -921,6 +954,11 @@ const OnlineProviderLessonsRoute = OnlineProviderLessonsRouteImport.update({
 const OnlineProviderRequestsRoute = OnlineProviderRequestsRouteImport.update({
   id: '/provider/requests',
   path: '/provider/requests',
+  getParentRoute: () => OnlineRoute,
+} as any)
+const OnlineStudentsStudentIdRoute = OnlineStudentsStudentIdRouteImport.update({
+  id: '/students_/$studentId',
+  path: '/students/$studentId',
   getParentRoute: () => OnlineRoute,
 } as any)
 const OnlineTutorsIndexRoute = OnlineTutorsIndexRouteImport.update({
@@ -999,6 +1037,12 @@ const PreviewAdminMonitoringRoute = PreviewAdminMonitoringRouteImport.update({
   path: '/monitoring',
   getParentRoute: () => PreviewAdminRoute,
 } as any)
+const PreviewAdminNotificationsRoute =
+  PreviewAdminNotificationsRouteImport.update({
+    id: '/notifications',
+    path: '/notifications',
+    getParentRoute: () => PreviewAdminRoute,
+  } as any)
 const PreviewAdminOperationsRoute = PreviewAdminOperationsRouteImport.update({
   id: '/operations',
   path: '/operations',
@@ -1312,6 +1356,7 @@ export interface FileRoutesByFullPath {
   '/admin/documents-expiring': typeof AdminDocumentsExpiringRoute
   '/admin/finance': typeof AdminFinanceRoute
   '/admin/monitoring': typeof AdminMonitoringRoute
+  '/admin/notifications': typeof AdminNotificationsRoute
   '/admin/online-lesson-issues': typeof AdminOnlineLessonIssuesRoute
   '/admin/operations': typeof AdminOperationsRoute
   '/admin/payment-methods': typeof AdminPaymentMethodsRoute
@@ -1376,6 +1421,7 @@ export interface FileRoutesByFullPath {
   '/pro/apply': typeof ProApplyRoute
   '/pro/availability': typeof ProAvailabilityRoute
   '/pro/bookings': typeof ProBookingsRoute
+  '/pro/demand': typeof ProDemandRoute
   '/pro/documents': typeof ProDocumentsRoute
   '/pro/earnings': typeof ProEarningsRoute
   '/pro/notification-preferences': typeof ProNotificationPreferencesRoute
@@ -1401,14 +1447,18 @@ export interface FileRoutesByFullPath {
   '/api/mobile/parent-guardian-email': typeof ApiMobileParentGuardianEmailRoute
   '/api/mobile/paymob-capabilities': typeof ApiMobilePaymobCapabilitiesRoute
   '/api/mobile/paymob-checkout': typeof ApiMobilePaymobCheckoutRoute
+  '/api/notifications/email-worker': typeof ApiNotificationsEmailWorkerRoute
   '/api/online-sessions/presence-poll': typeof ApiOnlineSessionsPresencePollRoute
   '/api/session/capabilities': typeof ApiSessionCapabilitiesRoute
   '/api/session/report': typeof ApiSessionReportRoute
   '/api/session/token': typeof ApiSessionTokenRoute
+  '/api/translations/process': typeof ApiTranslationsProcessRoute
+  '/api/translations/review': typeof ApiTranslationsReviewRoute
   '/online/auth/callback': typeof OnlineAuthCallbackRoute
   '/online/lessons/$bookingId': typeof OnlineLessonsBookingIdRouteWithChildren
   '/online/provider/lessons': typeof OnlineProviderLessonsRoute
   '/online/provider/requests': typeof OnlineProviderRequestsRoute
+  '/online/students/$studentId': typeof OnlineStudentsStudentIdRoute
   '/online/tutors/$providerId': typeof OnlineTutorsProviderIdRouteWithChildren
   '/preview/account/delete': typeof PreviewAccountDeleteRoute
   '/preview/addresses/$id': typeof PreviewAddressesIdRoute
@@ -1421,6 +1471,7 @@ export interface FileRoutesByFullPath {
   '/preview/admin/customers': typeof PreviewAdminCustomersRoute
   '/preview/admin/finance': typeof PreviewAdminFinanceRoute
   '/preview/admin/monitoring': typeof PreviewAdminMonitoringRoute
+  '/preview/admin/notifications': typeof PreviewAdminNotificationsRoute
   '/preview/admin/operations': typeof PreviewAdminOperationsRoute
   '/preview/admin/payment-methods': typeof PreviewAdminPaymentMethodsRoute
   '/preview/admin/payments': typeof PreviewAdminPaymentsRoute
@@ -1514,6 +1565,7 @@ export interface FileRoutesByTo {
   '/admin/documents-expiring': typeof AdminDocumentsExpiringRoute
   '/admin/finance': typeof AdminFinanceRoute
   '/admin/monitoring': typeof AdminMonitoringRoute
+  '/admin/notifications': typeof AdminNotificationsRoute
   '/admin/online-lesson-issues': typeof AdminOnlineLessonIssuesRoute
   '/admin/operations': typeof AdminOperationsRoute
   '/admin/payment-methods': typeof AdminPaymentMethodsRoute
@@ -1572,6 +1624,7 @@ export interface FileRoutesByTo {
   '/pro/apply': typeof ProApplyRoute
   '/pro/availability': typeof ProAvailabilityRoute
   '/pro/bookings': typeof ProBookingsRoute
+  '/pro/demand': typeof ProDemandRoute
   '/pro/documents': typeof ProDocumentsRoute
   '/pro/earnings': typeof ProEarningsRoute
   '/pro/notification-preferences': typeof ProNotificationPreferencesRoute
@@ -1597,13 +1650,17 @@ export interface FileRoutesByTo {
   '/api/mobile/parent-guardian-email': typeof ApiMobileParentGuardianEmailRoute
   '/api/mobile/paymob-capabilities': typeof ApiMobilePaymobCapabilitiesRoute
   '/api/mobile/paymob-checkout': typeof ApiMobilePaymobCheckoutRoute
+  '/api/notifications/email-worker': typeof ApiNotificationsEmailWorkerRoute
   '/api/online-sessions/presence-poll': typeof ApiOnlineSessionsPresencePollRoute
   '/api/session/capabilities': typeof ApiSessionCapabilitiesRoute
   '/api/session/report': typeof ApiSessionReportRoute
   '/api/session/token': typeof ApiSessionTokenRoute
+  '/api/translations/process': typeof ApiTranslationsProcessRoute
+  '/api/translations/review': typeof ApiTranslationsReviewRoute
   '/online/auth/callback': typeof OnlineAuthCallbackRoute
   '/online/provider/lessons': typeof OnlineProviderLessonsRoute
   '/online/provider/requests': typeof OnlineProviderRequestsRoute
+  '/online/students/$studentId': typeof OnlineStudentsStudentIdRoute
   '/preview/account/delete': typeof PreviewAccountDeleteRoute
   '/preview/addresses/$id': typeof PreviewAddressesIdRoute
   '/preview/addresses/new': typeof PreviewAddressesNewRoute
@@ -1615,6 +1672,7 @@ export interface FileRoutesByTo {
   '/preview/admin/customers': typeof PreviewAdminCustomersRoute
   '/preview/admin/finance': typeof PreviewAdminFinanceRoute
   '/preview/admin/monitoring': typeof PreviewAdminMonitoringRoute
+  '/preview/admin/notifications': typeof PreviewAdminNotificationsRoute
   '/preview/admin/operations': typeof PreviewAdminOperationsRoute
   '/preview/admin/payment-methods': typeof PreviewAdminPaymentMethodsRoute
   '/preview/admin/payments': typeof PreviewAdminPaymentsRoute
@@ -1714,6 +1772,7 @@ export interface FileRoutesById {
   '/admin/documents-expiring': typeof AdminDocumentsExpiringRoute
   '/admin/finance': typeof AdminFinanceRoute
   '/admin/monitoring': typeof AdminMonitoringRoute
+  '/admin/notifications': typeof AdminNotificationsRoute
   '/admin/online-lesson-issues': typeof AdminOnlineLessonIssuesRoute
   '/admin/operations': typeof AdminOperationsRoute
   '/admin/payment-methods': typeof AdminPaymentMethodsRoute
@@ -1778,6 +1837,7 @@ export interface FileRoutesById {
   '/pro/apply': typeof ProApplyRoute
   '/pro/availability': typeof ProAvailabilityRoute
   '/pro/bookings': typeof ProBookingsRoute
+  '/pro/demand': typeof ProDemandRoute
   '/pro/documents': typeof ProDocumentsRoute
   '/pro/earnings': typeof ProEarningsRoute
   '/pro/notification-preferences': typeof ProNotificationPreferencesRoute
@@ -1803,14 +1863,18 @@ export interface FileRoutesById {
   '/api/mobile/parent-guardian-email': typeof ApiMobileParentGuardianEmailRoute
   '/api/mobile/paymob-capabilities': typeof ApiMobilePaymobCapabilitiesRoute
   '/api/mobile/paymob-checkout': typeof ApiMobilePaymobCheckoutRoute
+  '/api/notifications/email-worker': typeof ApiNotificationsEmailWorkerRoute
   '/api/online-sessions/presence-poll': typeof ApiOnlineSessionsPresencePollRoute
   '/api/session/capabilities': typeof ApiSessionCapabilitiesRoute
   '/api/session/report': typeof ApiSessionReportRoute
   '/api/session/token': typeof ApiSessionTokenRoute
+  '/api/translations/process': typeof ApiTranslationsProcessRoute
+  '/api/translations/review': typeof ApiTranslationsReviewRoute
   '/online/auth/callback': typeof OnlineAuthCallbackRoute
   '/online/lessons/$bookingId': typeof OnlineLessonsBookingIdRouteWithChildren
   '/online/provider/lessons': typeof OnlineProviderLessonsRoute
   '/online/provider/requests': typeof OnlineProviderRequestsRoute
+  '/online/students_/$studentId': typeof OnlineStudentsStudentIdRoute
   '/online/tutors/$providerId': typeof OnlineTutorsProviderIdRouteWithChildren
   '/preview/account/delete': typeof PreviewAccountDeleteRoute
   '/preview/addresses/$id': typeof PreviewAddressesIdRoute
@@ -1823,6 +1887,7 @@ export interface FileRoutesById {
   '/preview/admin/customers': typeof PreviewAdminCustomersRoute
   '/preview/admin/finance': typeof PreviewAdminFinanceRoute
   '/preview/admin/monitoring': typeof PreviewAdminMonitoringRoute
+  '/preview/admin/notifications': typeof PreviewAdminNotificationsRoute
   '/preview/admin/operations': typeof PreviewAdminOperationsRoute
   '/preview/admin/payment-methods': typeof PreviewAdminPaymentMethodsRoute
   '/preview/admin/payments': typeof PreviewAdminPaymentsRoute
@@ -1924,6 +1989,7 @@ export interface FileRouteTypes {
     | '/admin/documents-expiring'
     | '/admin/finance'
     | '/admin/monitoring'
+    | '/admin/notifications'
     | '/admin/online-lesson-issues'
     | '/admin/operations'
     | '/admin/payment-methods'
@@ -1988,6 +2054,7 @@ export interface FileRouteTypes {
     | '/pro/apply'
     | '/pro/availability'
     | '/pro/bookings'
+    | '/pro/demand'
     | '/pro/documents'
     | '/pro/earnings'
     | '/pro/notification-preferences'
@@ -2013,14 +2080,18 @@ export interface FileRouteTypes {
     | '/api/mobile/parent-guardian-email'
     | '/api/mobile/paymob-capabilities'
     | '/api/mobile/paymob-checkout'
+    | '/api/notifications/email-worker'
     | '/api/online-sessions/presence-poll'
     | '/api/session/capabilities'
     | '/api/session/report'
     | '/api/session/token'
+    | '/api/translations/process'
+    | '/api/translations/review'
     | '/online/auth/callback'
     | '/online/lessons/$bookingId'
     | '/online/provider/lessons'
     | '/online/provider/requests'
+    | '/online/students/$studentId'
     | '/online/tutors/$providerId'
     | '/preview/account/delete'
     | '/preview/addresses/$id'
@@ -2033,6 +2104,7 @@ export interface FileRouteTypes {
     | '/preview/admin/customers'
     | '/preview/admin/finance'
     | '/preview/admin/monitoring'
+    | '/preview/admin/notifications'
     | '/preview/admin/operations'
     | '/preview/admin/payment-methods'
     | '/preview/admin/payments'
@@ -2126,6 +2198,7 @@ export interface FileRouteTypes {
     | '/admin/documents-expiring'
     | '/admin/finance'
     | '/admin/monitoring'
+    | '/admin/notifications'
     | '/admin/online-lesson-issues'
     | '/admin/operations'
     | '/admin/payment-methods'
@@ -2184,6 +2257,7 @@ export interface FileRouteTypes {
     | '/pro/apply'
     | '/pro/availability'
     | '/pro/bookings'
+    | '/pro/demand'
     | '/pro/documents'
     | '/pro/earnings'
     | '/pro/notification-preferences'
@@ -2209,13 +2283,17 @@ export interface FileRouteTypes {
     | '/api/mobile/parent-guardian-email'
     | '/api/mobile/paymob-capabilities'
     | '/api/mobile/paymob-checkout'
+    | '/api/notifications/email-worker'
     | '/api/online-sessions/presence-poll'
     | '/api/session/capabilities'
     | '/api/session/report'
     | '/api/session/token'
+    | '/api/translations/process'
+    | '/api/translations/review'
     | '/online/auth/callback'
     | '/online/provider/lessons'
     | '/online/provider/requests'
+    | '/online/students/$studentId'
     | '/preview/account/delete'
     | '/preview/addresses/$id'
     | '/preview/addresses/new'
@@ -2227,6 +2305,7 @@ export interface FileRouteTypes {
     | '/preview/admin/customers'
     | '/preview/admin/finance'
     | '/preview/admin/monitoring'
+    | '/preview/admin/notifications'
     | '/preview/admin/operations'
     | '/preview/admin/payment-methods'
     | '/preview/admin/payments'
@@ -2325,6 +2404,7 @@ export interface FileRouteTypes {
     | '/admin/documents-expiring'
     | '/admin/finance'
     | '/admin/monitoring'
+    | '/admin/notifications'
     | '/admin/online-lesson-issues'
     | '/admin/operations'
     | '/admin/payment-methods'
@@ -2389,6 +2469,7 @@ export interface FileRouteTypes {
     | '/pro/apply'
     | '/pro/availability'
     | '/pro/bookings'
+    | '/pro/demand'
     | '/pro/documents'
     | '/pro/earnings'
     | '/pro/notification-preferences'
@@ -2414,14 +2495,18 @@ export interface FileRouteTypes {
     | '/api/mobile/parent-guardian-email'
     | '/api/mobile/paymob-capabilities'
     | '/api/mobile/paymob-checkout'
+    | '/api/notifications/email-worker'
     | '/api/online-sessions/presence-poll'
     | '/api/session/capabilities'
     | '/api/session/report'
     | '/api/session/token'
+    | '/api/translations/process'
+    | '/api/translations/review'
     | '/online/auth/callback'
     | '/online/lessons/$bookingId'
     | '/online/provider/lessons'
     | '/online/provider/requests'
+    | '/online/students_/$studentId'
     | '/online/tutors/$providerId'
     | '/preview/account/delete'
     | '/preview/addresses/$id'
@@ -2434,6 +2519,7 @@ export interface FileRouteTypes {
     | '/preview/admin/customers'
     | '/preview/admin/finance'
     | '/preview/admin/monitoring'
+    | '/preview/admin/notifications'
     | '/preview/admin/operations'
     | '/preview/admin/payment-methods'
     | '/preview/admin/payments'
@@ -2539,10 +2625,13 @@ export interface RootRouteChildren {
   ApiMobileParentGuardianEmailRoute: typeof ApiMobileParentGuardianEmailRoute
   ApiMobilePaymobCapabilitiesRoute: typeof ApiMobilePaymobCapabilitiesRoute
   ApiMobilePaymobCheckoutRoute: typeof ApiMobilePaymobCheckoutRoute
+  ApiNotificationsEmailWorkerRoute: typeof ApiNotificationsEmailWorkerRoute
   ApiOnlineSessionsPresencePollRoute: typeof ApiOnlineSessionsPresencePollRoute
   ApiSessionCapabilitiesRoute: typeof ApiSessionCapabilitiesRoute
   ApiSessionReportRoute: typeof ApiSessionReportRoute
   ApiSessionTokenRoute: typeof ApiSessionTokenRoute
+  ApiTranslationsProcessRoute: typeof ApiTranslationsProcessRoute
+  ApiTranslationsReviewRoute: typeof ApiTranslationsReviewRoute
   ApiMobileAuthCompletePasswordRoute: typeof ApiMobileAuthCompletePasswordRoute
   ApiMobileAuthSetPasswordContextRoute: typeof ApiMobileAuthSetPasswordContextRoute
   ApiMobileOtpAbandonRoute: typeof ApiMobileOtpAbandonRoute
@@ -2854,6 +2943,13 @@ declare module '@tanstack/react-router' {
       path: '/monitoring'
       fullPath: '/admin/monitoring'
       preLoaderRoute: typeof AdminMonitoringRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/notifications': {
+      id: '/admin/notifications'
+      path: '/notifications'
+      fullPath: '/admin/notifications'
+      preLoaderRoute: typeof AdminNotificationsRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/online-lesson-issues': {
@@ -3332,6 +3428,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProBookingsRouteImport
       parentRoute: typeof ProRoute
     }
+    '/pro/demand': {
+      id: '/pro/demand'
+      path: '/demand'
+      fullPath: '/pro/demand'
+      preLoaderRoute: typeof ProDemandRouteImport
+      parentRoute: typeof ProRoute
+    }
     '/pro/documents': {
       id: '/pro/documents'
       path: '/documents'
@@ -3472,6 +3575,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiMobilePaymobCheckoutRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/notifications/email-worker': {
+      id: '/api/notifications/email-worker'
+      path: '/api/notifications/email-worker'
+      fullPath: '/api/notifications/email-worker'
+      preLoaderRoute: typeof ApiNotificationsEmailWorkerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/online-sessions/presence-poll': {
       id: '/api/online-sessions/presence-poll'
       path: '/api/online-sessions/presence-poll'
@@ -3498,6 +3608,20 @@ declare module '@tanstack/react-router' {
       path: '/api/session/token'
       fullPath: '/api/session/token'
       preLoaderRoute: typeof ApiSessionTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/translations/process': {
+      id: '/api/translations/process'
+      path: '/api/translations/process'
+      fullPath: '/api/translations/process'
+      preLoaderRoute: typeof ApiTranslationsProcessRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/translations/review': {
+      id: '/api/translations/review'
+      path: '/api/translations/review'
+      fullPath: '/api/translations/review'
+      preLoaderRoute: typeof ApiTranslationsReviewRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/online/auth/callback': {
@@ -3533,6 +3657,13 @@ declare module '@tanstack/react-router' {
       path: '/provider/requests'
       fullPath: '/online/provider/requests'
       preLoaderRoute: typeof OnlineProviderRequestsRouteImport
+      parentRoute: typeof OnlineRoute
+    }
+    '/online/students_/$studentId': {
+      id: '/online/students_/$studentId'
+      path: '/students/$studentId'
+      fullPath: '/online/students/$studentId'
+      preLoaderRoute: typeof OnlineStudentsStudentIdRouteImport
       parentRoute: typeof OnlineRoute
     }
     '/online/tutors/': {
@@ -3638,6 +3769,13 @@ declare module '@tanstack/react-router' {
       path: '/monitoring'
       fullPath: '/preview/admin/monitoring'
       preLoaderRoute: typeof PreviewAdminMonitoringRouteImport
+      parentRoute: typeof PreviewAdminRoute
+    }
+    '/preview/admin/notifications': {
+      id: '/preview/admin/notifications'
+      path: '/notifications'
+      fullPath: '/preview/admin/notifications'
+      preLoaderRoute: typeof PreviewAdminNotificationsRouteImport
       parentRoute: typeof PreviewAdminRoute
     }
     '/preview/admin/operations': {
@@ -4041,6 +4179,7 @@ interface AdminRouteChildren {
   AdminDocumentsExpiringRoute: typeof AdminDocumentsExpiringRoute
   AdminFinanceRoute: typeof AdminFinanceRoute
   AdminMonitoringRoute: typeof AdminMonitoringRoute
+  AdminNotificationsRoute: typeof AdminNotificationsRoute
   AdminOnlineLessonIssuesRoute: typeof AdminOnlineLessonIssuesRoute
   AdminOperationsRoute: typeof AdminOperationsRoute
   AdminPaymentMethodsRoute: typeof AdminPaymentMethodsRoute
@@ -4076,6 +4215,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminDocumentsExpiringRoute: AdminDocumentsExpiringRoute,
   AdminFinanceRoute: AdminFinanceRoute,
   AdminMonitoringRoute: AdminMonitoringRoute,
+  AdminNotificationsRoute: AdminNotificationsRoute,
   AdminOnlineLessonIssuesRoute: AdminOnlineLessonIssuesRoute,
   AdminOperationsRoute: AdminOperationsRoute,
   AdminPaymentMethodsRoute: AdminPaymentMethodsRoute,
@@ -4206,6 +4346,7 @@ interface OnlineRouteChildren {
   OnlineAuthCallbackRoute: typeof OnlineAuthCallbackRoute
   OnlineProviderLessonsRoute: typeof OnlineProviderLessonsRoute
   OnlineProviderRequestsRoute: typeof OnlineProviderRequestsRoute
+  OnlineStudentsStudentIdRoute: typeof OnlineStudentsStudentIdRoute
 }
 
 const OnlineRouteChildren: OnlineRouteChildren = {
@@ -4224,6 +4365,7 @@ const OnlineRouteChildren: OnlineRouteChildren = {
   OnlineAuthCallbackRoute: OnlineAuthCallbackRoute,
   OnlineProviderLessonsRoute: OnlineProviderLessonsRoute,
   OnlineProviderRequestsRoute: OnlineProviderRequestsRoute,
+  OnlineStudentsStudentIdRoute: OnlineStudentsStudentIdRoute,
 }
 
 const OnlineRouteWithChildren =
@@ -4266,6 +4408,7 @@ interface PreviewAdminRouteChildren {
   PreviewAdminCustomersRoute: typeof PreviewAdminCustomersRoute
   PreviewAdminFinanceRoute: typeof PreviewAdminFinanceRoute
   PreviewAdminMonitoringRoute: typeof PreviewAdminMonitoringRoute
+  PreviewAdminNotificationsRoute: typeof PreviewAdminNotificationsRoute
   PreviewAdminOperationsRoute: typeof PreviewAdminOperationsRoute
   PreviewAdminPaymentMethodsRoute: typeof PreviewAdminPaymentMethodsRoute
   PreviewAdminPaymentsRoute: typeof PreviewAdminPaymentsRoute
@@ -4292,6 +4435,7 @@ const PreviewAdminRouteChildren: PreviewAdminRouteChildren = {
   PreviewAdminCustomersRoute: PreviewAdminCustomersRoute,
   PreviewAdminFinanceRoute: PreviewAdminFinanceRoute,
   PreviewAdminMonitoringRoute: PreviewAdminMonitoringRoute,
+  PreviewAdminNotificationsRoute: PreviewAdminNotificationsRoute,
   PreviewAdminOperationsRoute: PreviewAdminOperationsRoute,
   PreviewAdminPaymentMethodsRoute: PreviewAdminPaymentMethodsRoute,
   PreviewAdminPaymentsRoute: PreviewAdminPaymentsRoute,
@@ -4430,6 +4574,7 @@ interface ProRouteChildren {
   ProApplyRoute: typeof ProApplyRoute
   ProAvailabilityRoute: typeof ProAvailabilityRoute
   ProBookingsRoute: typeof ProBookingsRoute
+  ProDemandRoute: typeof ProDemandRoute
   ProDocumentsRoute: typeof ProDocumentsRoute
   ProEarningsRoute: typeof ProEarningsRoute
   ProNotificationPreferencesRoute: typeof ProNotificationPreferencesRoute
@@ -4448,6 +4593,7 @@ const ProRouteChildren: ProRouteChildren = {
   ProApplyRoute: ProApplyRoute,
   ProAvailabilityRoute: ProAvailabilityRoute,
   ProBookingsRoute: ProBookingsRoute,
+  ProDemandRoute: ProDemandRoute,
   ProDocumentsRoute: ProDocumentsRoute,
   ProEarningsRoute: ProEarningsRoute,
   ProNotificationPreferencesRoute: ProNotificationPreferencesRoute,
@@ -4511,10 +4657,13 @@ const rootRouteChildren: RootRouteChildren = {
   ApiMobileParentGuardianEmailRoute: ApiMobileParentGuardianEmailRoute,
   ApiMobilePaymobCapabilitiesRoute: ApiMobilePaymobCapabilitiesRoute,
   ApiMobilePaymobCheckoutRoute: ApiMobilePaymobCheckoutRoute,
+  ApiNotificationsEmailWorkerRoute: ApiNotificationsEmailWorkerRoute,
   ApiOnlineSessionsPresencePollRoute: ApiOnlineSessionsPresencePollRoute,
   ApiSessionCapabilitiesRoute: ApiSessionCapabilitiesRoute,
   ApiSessionReportRoute: ApiSessionReportRoute,
   ApiSessionTokenRoute: ApiSessionTokenRoute,
+  ApiTranslationsProcessRoute: ApiTranslationsProcessRoute,
+  ApiTranslationsReviewRoute: ApiTranslationsReviewRoute,
   ApiMobileAuthCompletePasswordRoute: ApiMobileAuthCompletePasswordRoute,
   ApiMobileAuthSetPasswordContextRoute: ApiMobileAuthSetPasswordContextRoute,
   ApiMobileOtpAbandonRoute: ApiMobileOtpAbandonRoute,

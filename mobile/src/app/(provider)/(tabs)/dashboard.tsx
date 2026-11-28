@@ -23,6 +23,7 @@ import { ProviderBookingCard, type ProviderCardBooking } from "@/ui/provider/Pro
 import { HomeProviderActiveBookingCard } from "@/ui/provider/HomeProviderActiveBookingCard";
 import { TutorTeachingDataBanner } from "@/ui/provider/TutorTeachingDataBanner";
 import { ApprovedProfileCompletion } from "@/ui/provider/ApprovedProfileCompletion";
+import { TutorDemandCard } from "@/ui/provider/TutorDemandCard";
 import { Page, QueryState, moneyTextStyle } from "@/ui/Page";
 import { Text } from "@/ui/Text";
 import { Button } from "@/ui/Button";
@@ -331,6 +332,7 @@ export default function ProviderDashboard() {
           />
         </ProviderEmptyState>
       )}
+      <TutorDemandCard limit={3} />
     </Page>
   );
 }

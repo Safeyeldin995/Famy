@@ -341,12 +341,19 @@ async function safeProviderDetails(providerId: string) {
  * lesson (or a dual-role account) falls back to the participant-only card.
  * A failure here never breaks the booking page.
  */
-export async function bookingProviderForPage(bookingId: string, providerId: string) {
-  try {
-    const details = await safeProviderDetails(providerId);
-    if (details) return details;
-  } catch {
-    // fall through to the participant card
+export async function bookingProviderForPage(
+  bookingId: string,
+  providerId: string,
+  opts?: { viewerIsProvider?: boolean },
+) {
+  // The tutor viewing their own booking skips the customer-only RPC (it answers 403).
+  if (!opts?.viewerIsProvider) {
+    try {
+      const details = await safeProviderDetails(providerId);
+      if (details) return details;
+    } catch {
+      // fall through to the participant card
+    }
   }
   const { data, error } = await supabase.rpc('booking_provider_card' as never, {
     p_booking_id: bookingId,
@@ -755,10 +762,15 @@ export function useBooking(id: string | undefined) {
         .select("profile_id")
         .eq("id", data.provider_id)
         .maybeSingle();
+      const { data: sessionData } = await supabase.auth.getSession();
+      const viewerIsProvider =
+        !!providerMeta?.profile_id && sessionData.session?.user.id === providerMeta.profile_id;
       return {
         ...data,
         provider_profile_id: providerMeta?.profile_id ?? null,
-        provider: await bookingProviderForPage(String(data.id), String(data.provider_id)),
+        provider: await bookingProviderForPage(String(data.id), String(data.provider_id), {
+          viewerIsProvider,
+        }),
       };
     },
   });
@@ -1154,13 +1166,13 @@ export function useProviderServicePreparationNotes(
     queryFn: async () => {
       const { data, error } = await supabase
         .from('provider_services')
-        .select('preparation_notes')
+        .select('id, preparation_notes')
         .eq('provider_id', providerId!)
         .eq('service_id', serviceId!)
         .eq('status', 'approved')
         .maybeSingle();
       if (error) throw error;
-      return data?.preparation_notes ?? null;
+      return data?.preparation_notes ? { id: data.id as string, notes: data.preparation_notes } : null;
     },
   });
 }
@@ -1176,7 +1188,7 @@ export function useProviderServices(providerId: string | undefined) {
       // booking, even if the provider's own offering of it is still approved.
       const { data, error } = await (supabase
         .from('provider_services')
-        .select('price_override, preparation_notes, status, service:services!inner(*, category:categories(slug, name_en, name_ar))') as any)
+        .select('id, price_override, preparation_notes, status, service:services!inner(*, category:categories(slug, name_en, name_ar))') as any)
         .eq('provider_id', providerId!)
         .eq('status', 'approved')
         .eq('service.is_active', true);
@@ -1230,6 +1242,9 @@ export type NotificationPreferences = {
   support_push: boolean;
   campaign_push: boolean;
   campaign_in_app: boolean;
+  booking_email: boolean;
+  reminder_email: boolean;
+  provider_email: boolean;
 };
 
 const DEFAULT_NOTIFICATION_PREFERENCES: Omit<NotificationPreferences, 'user_id'> = {
@@ -1239,6 +1254,9 @@ const DEFAULT_NOTIFICATION_PREFERENCES: Omit<NotificationPreferences, 'user_id'>
   support_push: true,
   campaign_push: false,
   campaign_in_app: true,
+  booking_email: true,
+  reminder_email: true,
+  provider_email: true,
 };
 
 export function useNotificationPreferences() {

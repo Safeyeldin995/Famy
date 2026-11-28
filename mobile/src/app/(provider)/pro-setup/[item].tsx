@@ -23,6 +23,7 @@ import { SetupItemForm } from "@/ui/provider/SetupItemForm";
 import { ProviderHeader } from "@/ui/provider/ProviderHeader";
 import { TeachingGroupsSetup } from "@/ui/provider/TeachingGroupsSetup";
 import { CredentialsEditor } from "@/ui/provider/CredentialsEditor";
+import { readDemandPrefill } from "@shared/provider/tutorDemandInsights";
 import { Page, QueryState } from "@/ui/Page";
 import { isTutoringCategorySlug } from "@shared/tutoring/teachingCapabilities";
 
@@ -45,7 +46,15 @@ const isCredentialItem = (item: string): item is CredentialItem =>
   (CREDENTIAL_ITEMS as readonly string[]).includes(item);
 
 export default function ProSetupItemScreen() {
-  const { item } = useLocalSearchParams<{ item: string }>();
+  const params = useLocalSearchParams<{
+    item: string;
+    service?: string;
+    subject?: string;
+    curriculum?: string;
+    level?: string;
+  }>();
+  const item = params.item;
+  const prefill = readDemandPrefill(params);
   const { t } = useTranslation();
   const qc = useQueryClient();
   const providerQ = useMyProvider();
@@ -138,41 +147,42 @@ export default function ProSetupItemScreen() {
     body = isCredentialItem(item) ? (
       <CredentialsEditor kind={item} providerId={providerId!} />
     ) : item === "subjects" ? (
-      <TeachingGroupsSetup
-        providerId={providerId!}
-        services={
-          selected.filter((s) => isTutoringCategorySlug(s.category?.slug)) as {
-            id: string;
-            name_ar: string;
-            name_en: string;
-            minimum_price?: number | null;
-            maximum_price?: number | null;
-            allowed_session_durations?: number[] | null;
-          }[]
-        }
-      />
-    ) : (
-      <SetupItemForm
-        item={item}
-        snapshot={{
-          ...(snapshot.data as SetupSnapshot),
-          needsBabysitting,
-        }}
-        references={normalizedRefs}
-        rules={
-          (availability.data ?? []) as {
-            weekday: number;
-            start_time: string;
-            end_time: string;
-          }[]
-        }
-        needsBabysitting={needsBabysitting}
-        ageGroups={(ages.data ?? []) as { code: string; name_ar: string; name_en: string }[]}
-        providerId={providerId!}
-        profileId={profileId!}
-        onSave={persist}
-      />
-    );
+        <TeachingGroupsSetup
+          providerId={providerId!}
+          initial={prefill}
+          services={
+            selected.filter((s) => isTutoringCategorySlug(s.category?.slug)) as {
+              id: string;
+              name_ar: string;
+              name_en: string;
+              minimum_price?: number | null;
+              maximum_price?: number | null;
+              allowed_session_durations?: number[] | null;
+            }[]
+          }
+        />
+      ) : (
+        <SetupItemForm
+          item={item}
+          snapshot={{
+            ...(snapshot.data as SetupSnapshot),
+            needsBabysitting,
+          }}
+          references={normalizedRefs}
+          rules={
+            (availability.data ?? []) as {
+              weekday: number;
+              start_time: string;
+              end_time: string;
+            }[]
+          }
+          needsBabysitting={needsBabysitting}
+          ageGroups={(ages.data ?? []) as { code: string; name_ar: string; name_en: string }[]}
+          providerId={providerId!}
+          profileId={profileId!}
+          onSave={persist}
+        />
+      );
   }
 
   return (

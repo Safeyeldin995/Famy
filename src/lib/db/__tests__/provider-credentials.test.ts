@@ -10,7 +10,7 @@ import {
   tryAsUser,
 } from "./booking-lifecycle.harness";
 
-/** Provider education, experience and certificates (migration 20261128150500). */
+/** Provider education, experience and certificates (migration 20261128200000). */
 let db: PGlite;
 
 beforeAll(async () => {

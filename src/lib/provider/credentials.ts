@@ -2,7 +2,7 @@
  * Provider credentials (PO, 28 Nov): education, work experience and certificates.
  * Shared by the website and the mobile app (imported there as @shared/provider/credentials).
  * Every call takes the platform's Supabase client so this file stays client-agnostic.
- * Tables and RPCs come from migration 20261128150500_provider_credentials.sql.
+ * Tables and RPCs come from migration 20261128200000_provider_credentials.sql.
  */
 
 export type EducationRow = {

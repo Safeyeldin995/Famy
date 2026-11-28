@@ -2,6 +2,8 @@ import { PaymobAppReturn } from "@/components/site/PaymobAppReturn";
 import { CustomerPageHeader } from "@/components/famio/CustomerPageHeader";
 import { ProfileAvatar } from "@/components/provider/ProfileAvatar";
 import { previewPath } from "@/lib/preview/previewPath";
+import { LessonReportSection } from "@/components/lessonReports/LessonReportSection";
+import { onlineWebStudentProgressPath } from "@/lib/web/onlineWebSurface";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
   PhoneFrame,
@@ -523,6 +525,15 @@ export function BookingDetailContent({
             </Card>
           )}
 
+          {status ? (
+            <LessonReportSection
+              bookingId={id}
+              bookingStatus={status}
+              tutorName={provider.name}
+              progressHref={(learnerId, isChild) => onlineWebStudentProgressPath(isChild ? learnerId : null)}
+            />
+          ) : null}
+
           <SupportCasesCard
             tickets={supportTicketsQ.data ?? []}
             dispute={dispute}
@@ -727,7 +738,7 @@ export function BookingDetailContent({
             />
           </Card>
 
-          <CustomerPreparationNotesSection notes={preparationQ.data} className="mt-4" />
+          <CustomerPreparationNotesSection notes={preparationQ.data?.notes} providerServiceId={preparationQ.data?.id} className="mt-4" />
 
           {status === "on_the_way" || status === "arrived" ? (
             <button
@@ -964,7 +975,7 @@ export function BookingDetailContent({
           />
         </div>
 
-        <CustomerPreparationNotesSection notes={preparationQ.data} className="mt-4" />
+        <CustomerPreparationNotesSection notes={preparationQ.data?.notes} providerServiceId={preparationQ.data?.id} className="mt-4" />
 
         <div className="mt-4">
           <PaymentBlock
