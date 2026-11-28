@@ -341,12 +341,19 @@ async function safeProviderDetails(providerId: string) {
  * lesson (or a dual-role account) falls back to the participant-only card.
  * A failure here never breaks the booking page.
  */
-export async function bookingProviderForPage(bookingId: string, providerId: string) {
-  try {
-    const details = await safeProviderDetails(providerId);
-    if (details) return details;
-  } catch {
-    // fall through to the participant card
+export async function bookingProviderForPage(
+  bookingId: string,
+  providerId: string,
+  opts?: { viewerIsProvider?: boolean },
+) {
+  // The tutor viewing their own booking skips the customer-only RPC (it answers 403).
+  if (!opts?.viewerIsProvider) {
+    try {
+      const details = await safeProviderDetails(providerId);
+      if (details) return details;
+    } catch {
+      // fall through to the participant card
+    }
   }
   const { data, error } = await supabase.rpc('booking_provider_card' as never, {
     p_booking_id: bookingId,
@@ -755,10 +762,15 @@ export function useBooking(id: string | undefined) {
         .select("profile_id")
         .eq("id", data.provider_id)
         .maybeSingle();
+      const { data: sessionData } = await supabase.auth.getSession();
+      const viewerIsProvider =
+        !!providerMeta?.profile_id && sessionData.session?.user.id === providerMeta.profile_id;
       return {
         ...data,
         provider_profile_id: providerMeta?.profile_id ?? null,
-        provider: await bookingProviderForPage(String(data.id), String(data.provider_id)),
+        provider: await bookingProviderForPage(String(data.id), String(data.provider_id), {
+          viewerIsProvider,
+        }),
       };
     },
   });
