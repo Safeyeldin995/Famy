@@ -29,6 +29,10 @@ UPDATE public.settings
 SET value = jsonb_set(value, '{online_lessons_enabled}', 'true'::jsonb)
 WHERE key = 'release_features';
 UPDATE public.payment_methods SET is_active = true WHERE code = 'paymob';
+-- Production launched with school tutoring switched off (20261128220000). The
+-- journeys below book school tutoring, so the replay turns it back on;
+-- 06-launch-scope.spec.ts switches it off from the admin page and back on.
+UPDATE public.categories SET is_active = true WHERE slug = 'tutoring';
 
 -- Helper: act as a signed-in user for the next statements.
 CREATE OR REPLACE FUNCTION pg_temp.act_as(p_uid uuid, p_aal text DEFAULT 'aal1')

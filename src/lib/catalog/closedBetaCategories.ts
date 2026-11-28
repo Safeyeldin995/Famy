@@ -19,8 +19,7 @@ export function isClosedBetaCategoryRow(row: { slug?: string | null } | null | u
  * False only when the row's category is switched off by admin (categories.is_active).
  * New customers and new provider services skip such categories; existing rows stay readable.
  */
-export function isLiveCategoryRow(
-  row: { category?: { is_active?: boolean | null } | null } | null | undefined,
-): boolean {
-  return row?.category?.is_active !== false;
+export function isLiveCategoryRow(row: unknown): boolean {
+  const category = (row as { category?: { is_active?: boolean | null } | null } | null)?.category;
+  return category?.is_active !== false;
 }
