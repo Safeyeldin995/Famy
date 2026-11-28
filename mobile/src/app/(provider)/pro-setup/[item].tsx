@@ -22,6 +22,7 @@ import {
 import { SetupItemForm } from "@/ui/provider/SetupItemForm";
 import { ProviderHeader } from "@/ui/provider/ProviderHeader";
 import { TeachingGroupsSetup } from "@/ui/provider/TeachingGroupsSetup";
+import { CredentialsEditor } from "@/ui/provider/CredentialsEditor";
 import { readDemandPrefill } from "@shared/provider/tutorDemandInsights";
 import { Page, QueryState } from "@/ui/Page";
 import { isTutoringCategorySlug } from "@shared/tutoring/teachingCapabilities";
@@ -34,7 +35,15 @@ const SETUP_ITEMS = [
   "reference",
   "personal",
   "hours",
+  "education",
+  "experience",
+  "certificates",
 ] as const;
+
+const CREDENTIAL_ITEMS = ["education", "experience", "certificates"] as const;
+type CredentialItem = (typeof CREDENTIAL_ITEMS)[number];
+const isCredentialItem = (item: string): item is CredentialItem =>
+  (CREDENTIAL_ITEMS as readonly string[]).includes(item);
 
 export default function ProSetupItemScreen() {
   const params = useLocalSearchParams<{
@@ -135,8 +144,9 @@ export default function ProSetupItemScreen() {
       phone: row.phone,
       notes: row.notes ?? "",
     }));
-    body =
-      item === "subjects" ? (
+    body = isCredentialItem(item) ? (
+      <CredentialsEditor kind={item} providerId={providerId!} />
+    ) : item === "subjects" ? (
         <TeachingGroupsSetup
           providerId={providerId!}
           initial={prefill}

@@ -20,6 +20,7 @@ import { useOnlineCancellationPolicySummary } from "@/lib/online/useOnlineCancel
 import { summarizeTutorTeaching, type DirectoryCapability } from "@/lib/online/onlineTutorDirectory";
 import { groupTeaching, teachingGroupPrice } from "@/lib/provider/teachingGroups";
 import { ProviderTrustBadges, PublicProviderReviews } from "@/components/provider/ProviderTrust";
+import { ProviderCredentialsSection } from "@/components/provider/ProviderCredentialsSection";
 import { ONLINE_WEB_ROUTE_IDS, onlineWebTutorRequestPath } from "@/lib/web/onlineWebSurface";
 import { stashOnlineWebReturnTo } from "@/lib/web/onlineWebReturnTo";
 
@@ -207,6 +208,8 @@ function OnlineTutorProfile() {
               </ul>
             )}
           </section>
+
+          <ProviderCredentialsSection providerId={providerId} />
 
           <section className="space-y-3 rounded-3xl bg-white p-6 shadow-sm">
             <h2 className="text-pro-18 font-extrabold">{t("onlineWeb.hub.reviewsTitle")}</h2>

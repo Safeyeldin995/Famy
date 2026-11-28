@@ -23,6 +23,7 @@ import {
 import { groupTeaching, teachingGroupPrice } from "@/lib/provider/teachingGroups";
 import { useCurriculaWithStyle } from "@/lib/db/student-match-queries";
 import { ProviderTrustBadges, PublicProviderReviews } from "@/components/provider/ProviderTrust";
+import { ProviderCredentialsSection } from "@/components/provider/ProviderCredentialsSection";
 import { useProviderAvailability } from "@/lib/db/provider-queries";
 import { workingHoursSummary } from "@/lib/provider/workingHoursSummary";
 import { toUIProvider } from "@/lib/db/adapters";
@@ -393,6 +394,8 @@ export function ProviderProfileContent({ providerId }: { providerId: string }) {
             ) : null}
           </Section>
         ) : null}
+
+        <ProviderCredentialsSection providerId={p.id} className="mt-6 space-y-4" />
 
         <Section title={t("providerTrust.reviewsHeading")}>
           <PublicProviderReviews providerId={p.id} emptyText={t("providerPage.noReviews")} />

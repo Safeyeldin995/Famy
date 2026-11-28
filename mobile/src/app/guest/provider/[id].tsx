@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { Star } from "lucide-react-native";
 import { useGuestProvider } from "@/lib/queries";
 import { ProviderTrustBadges, PublicProviderReviews } from "@/ui/provider/ProviderTrust";
+import { ProviderCredentialsSection } from "@/ui/provider/ProviderCredentialsSection";
 import { getGuestZone, saveGuestIntent } from "@/lib/guest";
 import { localized, money } from "@/lib/presentation";
 import { providerRatingSummary } from "@/lib/providerRating";
@@ -159,6 +160,8 @@ export default function GuestProvider() {
                 </View>
               ))}
             </View>
+
+            <ProviderCredentialsSection providerId={id} />
 
             <View style={{ gap: space.sm }}>
               <Text size="lg" weight="heavy">

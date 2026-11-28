@@ -28,6 +28,7 @@ import { hapticLightImpact } from "@/ui/haptics";
 import { groupTeaching, teachingGroupPrice } from "@shared/provider/teachingGroups";
 import { useCurriculaWithStyle } from "@/lib/studentMatchQueries";
 import { ProviderTrustBadges, PublicProviderReviews } from "@/ui/provider/ProviderTrust";
+import { ProviderCredentialsSection } from "@/ui/provider/ProviderCredentialsSection";
 import { Avatar } from "@/ui/ProviderCard";
 import { Page, QueryState, ActionError, ui } from "@/ui/Page";
 import { Text } from "@/ui/Text";
@@ -417,6 +418,7 @@ export default function ProviderProfile() {
                     </View>
                   ) : null}
                 </QueryState>
+                <ProviderCredentialsSection providerId={id} />
                 <Section title={t("providerTrust.reviewsHeading")}>
                   <PublicProviderReviews
                     providerId={id}
