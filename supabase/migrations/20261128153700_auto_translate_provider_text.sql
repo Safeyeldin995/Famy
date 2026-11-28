@@ -553,6 +553,7 @@ BEGIN
     ), '{}'::jsonb)
   FROM public.reviews r
   WHERE r.id = p_review_id
+    AND r.deleted_at IS NULL
     AND r.moderation_hidden_at IS NULL;
 END;
 $$;
@@ -627,7 +628,7 @@ BEGIN
     WHERE t.entity_type = 'review'
       AND t.entity_id = ANY (p_entity_ids)
       AND t.target_lang = p_lang
-      AND (r.moderation_hidden_at IS NULL OR v_is_admin);
+      AND ((r.deleted_at IS NULL AND r.moderation_hidden_at IS NULL) OR v_is_admin);
   END IF;
 END;
 $$;

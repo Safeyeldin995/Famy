@@ -50,48 +50,55 @@ export const Route = createFileRoute("/api/translations/process")({
         const { runTranslationWorker } = await import("@/lib/translation/worker");
 
         try {
-          const result = await runTranslationWorker({
-            claimJobs: async (limit) => {
-              const { data, error } = await rpc("claim_text_translation_jobs", { p_limit: limit });
-              if (error) throw new Error("claim_failed");
-              return (data ?? []) as TranslationJob[];
+          const result = await runTranslationWorker(
+            {
+              claimJobs: async (limit) => {
+                const { data, error } = await rpc("claim_text_translation_jobs", {
+                  p_limit: limit,
+                });
+                if (error) throw new Error("claim_failed");
+                return (data ?? []) as TranslationJob[];
+              },
+              reserveBudget: async (chars) => {
+                const { data, error } = await rpc("reserve_text_translation_budget", {
+                  p_chars: chars,
+                });
+                if (error) throw new Error("budget_failed");
+                return data === true;
+              },
+              translate: (text, sourceLang, targetLang) =>
+                translator.translate(text, sourceLang, targetLang),
+              saveTranslation: async (input) => {
+                const { error } = await rpc("save_text_translation", {
+                  p_entity_type: input.entityType,
+                  p_entity_id: input.entityId,
+                  p_field: input.field,
+                  p_target_lang: input.targetLang,
+                  p_source_lang: input.sourceLang,
+                  p_source_hash: input.sourceHash,
+                  p_translated_text: input.text,
+                  p_model: translator.model,
+                });
+                if (error) throw new Error("save_failed");
+              },
+              finishJob: async (input) => {
+                const { error } = await rpc("finish_text_translation_job", {
+                  p_entity_type: input.entityType,
+                  p_entity_id: input.entityId,
+                  p_field: input.field,
+                  p_version: input.version,
+                  p_ok: input.ok,
+                  p_error: input.error,
+                  p_keep_langs: input.keepLangs as TextLang[],
+                });
+                if (error) throw new Error("finish_failed");
+              },
+              errorLabel: translationErrorLabel,
+              // Stay well inside the function time limit; leftovers run next minute.
+              deadlineMs: 25_000,
             },
-            reserveBudget: async (chars) => {
-              const { data, error } = await rpc("reserve_text_translation_budget", {
-                p_chars: chars,
-              });
-              if (error) throw new Error("budget_failed");
-              return data === true;
-            },
-            translate: (text, sourceLang, targetLang) =>
-              translator.translate(text, sourceLang, targetLang),
-            saveTranslation: async (input) => {
-              const { error } = await rpc("save_text_translation", {
-                p_entity_type: input.entityType,
-                p_entity_id: input.entityId,
-                p_field: input.field,
-                p_target_lang: input.targetLang,
-                p_source_lang: input.sourceLang,
-                p_source_hash: input.sourceHash,
-                p_translated_text: input.text,
-                p_model: translator.model,
-              });
-              if (error) throw new Error("save_failed");
-            },
-            finishJob: async (input) => {
-              const { error } = await rpc("finish_text_translation_job", {
-                p_entity_type: input.entityType,
-                p_entity_id: input.entityId,
-                p_field: input.field,
-                p_version: input.version,
-                p_ok: input.ok,
-                p_error: input.error,
-                p_keep_langs: input.keepLangs as TextLang[],
-              });
-              if (error) throw new Error("finish_failed");
-            },
-            errorLabel: translationErrorLabel,
-          });
+            10,
+          );
           return json({ ok: true, ...result });
         } catch (error) {
           const name = error instanceof Error ? error.name : "unknown";

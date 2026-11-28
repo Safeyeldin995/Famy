@@ -29,11 +29,11 @@ async function readyDatabase() {
       "CREATE TABLE public.settings (key text PRIMARY KEY, value jsonb NOT NULL);",
       "CREATE TABLE public.providers (id uuid PRIMARY KEY, profile_id uuid NOT NULL, onboarding_status text NOT NULL, deleted_at timestamptz, bio_ar text, bio_en text);",
       "CREATE TABLE public.provider_services (id uuid PRIMARY KEY, provider_id uuid NOT NULL, preparation_notes text);",
-      "CREATE TABLE public.reviews (id uuid PRIMARY KEY, comment text, provider_reply text, moderation_hidden_at timestamptz);",
+      "CREATE TABLE public.reviews (id uuid PRIMARY KEY, comment text, provider_reply text, moderation_hidden_at timestamptz, deleted_at timestamptz);",
       `INSERT INTO public.providers VALUES ('${APPROVED_ID}', '${OWNER_USER}', 'APPROVED', NULL, NULL, 'بدرس رياضيات لكل المراحل');`,
       `INSERT INTO public.providers VALUES ('${PENDING_ID}', '${ADMIN_USER}', 'SUBMITTED', NULL, 'I teach French', NULL);`,
       `INSERT INTO public.provider_services VALUES ('${PS_ID}', '${APPROVED_ID}', NULL);`,
-      `INSERT INTO public.reviews VALUES ('${REVIEW_ID}', 'Great teacher', NULL, NULL), ('${HIDDEN_REVIEW_ID}', 'hidden', NULL, now());`,
+      `INSERT INTO public.reviews VALUES ('${REVIEW_ID}', 'Great teacher', NULL, NULL, NULL), ('${HIDDEN_REVIEW_ID}', 'hidden', NULL, now(), NULL);`,
     ].join("\n"),
   );
   await db.exec(readFileSync(migrationPath, "utf8"));
@@ -247,6 +247,11 @@ describe("auto-translate migration", () => {
     await db.exec(`UPDATE public.providers SET deleted_at = now() WHERE id = '${APPROVED_ID}'`);
     await asRole(db, "anon");
     expect(await read("provider", [APPROVED_ID], "en")).toEqual([]);
+    await db.exec("RESET ROLE");
+
+    await db.exec(`UPDATE public.reviews SET deleted_at = now() WHERE id = '${REVIEW_ID}'`);
+    await asRole(db, "anon");
+    expect(await read("review", [REVIEW_ID], "ar")).toEqual([]);
   });
 
   it("clears a cached review translation when the review text changes", async () => {
