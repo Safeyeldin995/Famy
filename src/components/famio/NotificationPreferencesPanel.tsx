@@ -17,7 +17,7 @@ import {
 } from "@/lib/db/queries";
 import { getPushAvailability, subscribeToPush, unsubscribeFromPush, type PushAvailability } from "@/lib/push";
 
-type ToggleKey = Extract<keyof NotificationPreferences, `${string}_push`>;
+type ToggleKey = Extract<keyof NotificationPreferences, `${string}_push` | `${string}_email`>;
 
 function Toggle({ on, onClick, disabled, label }: { on: boolean; onClick: () => void; disabled?: boolean; label: string }) {
   const { t } = useTranslation();
@@ -107,6 +107,14 @@ export function NotificationPreferencesPanel({ providerMode = false }: { provide
     { key: "campaign_push", label: t("notifPrefs.marketing"), sub: t("notifPrefs.marketingSub") },
   ];
 
+  const emailCategories: { key: ToggleKey; label: string; sub: string }[] = [
+    { key: "booking_email", label: t("notifPrefs.emailBooking"), sub: t("notifPrefs.emailBookingSub") },
+    { key: "reminder_email", label: t("notifPrefs.emailReminders"), sub: t("notifPrefs.emailRemindersSub") },
+    ...(providerMode
+      ? [{ key: "provider_email" as ToggleKey, label: t("notifPrefs.emailAccount"), sub: t("notifPrefs.emailAccountSub") }]
+      : []),
+  ];
+
   if (providerMode && (availability === "unconfigured" || availability === "unsupported" || availability === "denied")) {
     return <Card className="space-y-3 p-4">
       <h2 className="text-sm font-bold">{t("providerPushUnavailable.title")}</h2>
@@ -194,6 +202,22 @@ export function NotificationPreferencesPanel({ providerMode = false }: { provide
           </Card>
         )}
         <p className="mt-2 px-1 text-pro-12 text-muted-foreground">{t("providerNotificationPolish.footer")}</p>
+      </div>
+
+      <div>
+        <h2 className="mb-2 px-1 text-pro-13 font-bold text-muted-foreground">{t("notifPrefs.emailSection")}</h2>
+        {prefsQ.isLoading ? (
+          <div className="h-24 animate-pulse rounded-3xl bg-surface-2" />
+        ) : prefsQ.isError ? null : (
+          <Card className="divide-y divide-border">
+            {emailCategories.map((c) => (
+              <Row key={c.key} label={c.label} sub={c.sub}>
+                <Toggle label={c.label} on={!!prefs?.[c.key]} onClick={() => toggle(c.key)} disabled={updatePrefs.isPending || !prefs} />
+              </Row>
+            ))}
+          </Card>
+        )}
+        <p className="mt-2 px-1 text-pro-12 text-muted-foreground">{t("notifPrefs.emailNote")}</p>
       </div>
     </div>
   );

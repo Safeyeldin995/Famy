@@ -55,6 +55,7 @@ export const ADMIN_NAV_GROUPS: (NavGroup & { titleFallback: string })[] = [
       { to: "/admin/online-lesson-issues", labelKey: "adminNav.onlineLessonIssues", icon: Video },
       { to: "/admin/reports-ugc", labelKey: "adminNav.reportsUgc", icon: Flag },
       { to: "/admin/monitoring", labelKey: "adminNav.monitoring", icon: Radar },
+      { to: "/admin/notifications", labelKey: "adminNav.notifications", icon: Megaphone },
     ],
   },
   {
@@ -96,7 +97,6 @@ export const ADMIN_NAV_GROUPS: (NavGroup & { titleFallback: string })[] = [
       { to: "/admin/zones", labelKey: "adminNav.zones", icon: MapPin },
       { to: "/admin/services", labelKey: "adminNav.services", icon: Layers },
       { to: "/admin/cancellation-reasons", labelKey: "adminNav.cancellationReasons", icon: Ban },
-      { to: "/admin/campaigns", labelKey: "adminNav.campaigns", icon: Megaphone },
       { to: "/admin/settings", labelKey: "adminNav.settings", icon: Settings },
       { to: "/admin/audit-log", labelKey: "adminNav.auditLog", icon: History },
     ],

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Modal, Platform, Pressable, StyleSheet, View } from "react-native";
+import { AppState, Modal, Platform, Pressable, StyleSheet, View } from "react-native";
 import * as Device from "expo-device";
 import * as Notifications from "expo-notifications";
 import Constants from "expo-constants";
@@ -16,6 +16,7 @@ import { navigatePushTarget } from "./pushNavigation";
 import { Button } from "@/ui/Button";
 import { Text } from "@/ui/Text";
 import { colors, radius, space } from "@/ui/theme";
+import { captureMobileSentryException } from "./sentry";
 import {
   shouldShowMobileCustomerExplanationPushModal,
   shouldShowMobileLaunchPushModal,
@@ -77,23 +78,30 @@ async function registerTokenWithBackend(token: string) {
   await AsyncStorage.setItem(ACTIVE_TOKEN_KEY, token);
 }
 
-/** Register when permission is granted; re-register when the Expo token changes. */
+/**
+ * Register when permission is granted; re-register when the Expo token changes.
+ * Runs on sign-in and every time the app comes back to the foreground, so a
+ * token that the server revoked (or a permission turned on in system
+ * settings) is picked up without the user doing anything. Failures are
+ * reported to Sentry instead of disappearing silently.
+ */
 export async function syncPushRegistration(): Promise<void> {
   if (!Device.isDevice || Platform.OS === "web") return;
-  await ensureAndroidChannel();
-  const { status: existing } = await Notifications.getPermissionsAsync();
-  if (existing !== "granted") return;
-  const token = await fetchExpoPushToken();
-  if (!token) return;
-  const previous = await AsyncStorage.getItem(ACTIVE_TOKEN_KEY);
-  if (previous === token) {
-    await supabase.rpc("register_device_push_token", {
-      p_token: token,
-      p_platform: Platform.OS === "ios" ? "ios" : "android",
-    });
-    return;
+  try {
+    await ensureAndroidChannel();
+    const { status: existing } = await Notifications.getPermissionsAsync();
+    if (existing !== "granted") return;
+    const token = await fetchExpoPushToken();
+    if (!token) {
+      captureMobileSentryException(new Error("push_token_unavailable"), { stage: "expo_token" });
+      return;
+    }
+    // Always upsert: the server may have revoked this token (DeviceNotRegistered,
+    // sign-out on another account) even though the device still has it.
+    await registerTokenWithBackend(token);
+  } catch (error) {
+    captureMobileSentryException(error, { stage: "push_registration" });
   }
-  await registerTokenWithBackend(token);
 }
 
 export async function revokeActivePushToken(): Promise<void> {
@@ -196,8 +204,9 @@ export function PushBridge() {
       const seen = (await AsyncStorage.getItem(PROMPT_SEEN_KEY)) === "1";
       const ws = workspace === "provider" ? "provider" : "customer";
       if (shouldShowMobileLaunchPushModal(ws, permission, seen)) setPromptOpen(true);
-    } catch {
+    } catch (error) {
       // Permission or token failures must not break the app shell.
+      captureMobileSentryException(error, { stage: "push_prompt" });
     }
   }, [session, workspace]);
 
@@ -205,6 +214,14 @@ export function PushBridge() {
     if (!ready || !session || !workspace) return;
     void runPromptFlow();
   }, [ready, session, workspace, runPromptFlow]);
+
+  useEffect(() => {
+    if (!session || Platform.OS === "web") return;
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active") void syncPushRegistration();
+    });
+    return () => sub.remove();
+  }, [session]);
 
   useEffect(() => {
     if (Platform.OS === "web") return;

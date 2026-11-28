@@ -1242,6 +1242,9 @@ export type NotificationPreferences = {
   support_push: boolean;
   campaign_push: boolean;
   campaign_in_app: boolean;
+  booking_email: boolean;
+  reminder_email: boolean;
+  provider_email: boolean;
 };
 
 const DEFAULT_NOTIFICATION_PREFERENCES: Omit<NotificationPreferences, 'user_id'> = {
@@ -1251,6 +1254,9 @@ const DEFAULT_NOTIFICATION_PREFERENCES: Omit<NotificationPreferences, 'user_id'>
   support_push: true,
   campaign_push: false,
   campaign_in_app: true,
+  booking_email: true,
+  reminder_email: true,
+  provider_email: true,
 };
 
 export function useNotificationPreferences() {

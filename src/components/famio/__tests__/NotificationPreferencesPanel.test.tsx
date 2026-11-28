@@ -16,6 +16,9 @@ vi.mock("@/lib/db/queries", () => ({
       reminder_push: true,
       support_push: true,
       campaign_push: false,
+      booking_email: true,
+      reminder_email: false,
+      provider_email: true,
     },
   }),
   useUpdateNotificationPreferences: () => ({ mutate: mocks.mutate }),
@@ -64,13 +67,16 @@ it.each(["default", "granted"])(
   (availability) => {
     mocks.availability = availability;
     render(<NotificationPreferencesPanel providerMode />);
-    expect(screen.getAllByText("providerNotificationPolish.on")).toHaveLength(4);
-    expect(screen.getAllByText("providerNotificationPolish.off")).toHaveLength(1);
+    // 5 push categories + 3 email categories (providers also see account emails).
+    expect(screen.getAllByText("providerNotificationPolish.on")).toHaveLength(6);
+    expect(screen.getAllByText("providerNotificationPolish.off")).toHaveLength(2);
     const booking = screen.getByRole("button", { name: "notifPrefs.bookingUpdates" });
     expect(booking.getAttribute("aria-pressed")).toBe("true");
     expect(booking.hasAttribute("disabled")).toBe(false);
     fireEvent.click(booking);
     expect(mocks.mutate).toHaveBeenCalledWith({ booking_push: false }, expect.any(Object));
+    fireEvent.click(screen.getByRole("button", { name: "notifPrefs.emailReminders" }));
+    expect(mocks.mutate).toHaveBeenCalledWith({ reminder_email: true }, expect.any(Object));
   },
 );
 it("leaves the shared customer panel unchanged", () => {

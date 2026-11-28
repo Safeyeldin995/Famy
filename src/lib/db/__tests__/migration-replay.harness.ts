@@ -53,6 +53,7 @@ $$;
 CREATE TABLE IF NOT EXISTS auth.users (
   id uuid PRIMARY KEY,
   email text,
+  email_confirmed_at timestamptz,
   phone text,
   phone_confirmed_at timestamptz,
   banned_until timestamptz,

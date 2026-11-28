@@ -1,0 +1,184 @@
+import { describe, expect, it, vi } from "vitest";
+import { emailActionUrl, renderNotificationEmail } from "../notificationEmailTemplate";
+import {
+  classifySendFailure,
+  runEmailWorker,
+  senderDomain,
+  type ClaimedEmailRow,
+  type EmailWorkerDeps,
+} from "../notificationEmailWorker.server";
+import { errorKey, isRetryable, notificationStatusTone } from "@/lib/db/admin-notification-queries";
+
+const ORIGIN = "https://famy-chi.vercel.app";
+
+function row(overrides: Partial<ClaimedEmailRow> = {}): ClaimedEmailRow {
+  return {
+    id: "row-1",
+    notification_id: "n-1",
+    recipient_user_id: "u-1",
+    attempts: 0,
+    to_email: "parent@example.com",
+    recipient_name: "منى أحمد",
+    locale: "ar",
+    type: "booking_confirmed",
+    title_ar: "حجزك اتأكد",
+    title_en: "Booking confirmed",
+    body_ar: "المدرس قبل الحصة",
+    body_en: "Your tutor accepted",
+    deep_link: "/booking/abc",
+    ...overrides,
+  };
+}
+
+describe("notification email template", () => {
+  it("renders Arabic RTL with the first name, the title and a same-site link", () => {
+    const email = renderNotificationEmail({
+      locale: "ar",
+      recipientName: "منى أحمد",
+      titleAr: "حجزك اتأكد",
+      titleEn: "Booking confirmed",
+      bodyAr: "المدرس قبل الحصة",
+      bodyEn: "Your tutor accepted",
+      deepLink: "/booking/abc",
+      siteOrigin: ORIGIN,
+    });
+    expect(email.subject).toBe("حجزك اتأكد");
+    expect(email.html).toContain('dir="rtl"');
+    expect(email.html).toContain("أهلا منى،");
+    expect(email.html).toContain(`${ORIGIN}/booking/abc`);
+    expect(email.text).toContain("افتح فامي");
+  });
+
+  it("renders English when the user chose English", () => {
+    const email = renderNotificationEmail({
+      locale: "en",
+      recipientName: null,
+      titleAr: "حجزك اتأكد",
+      titleEn: "Booking confirmed",
+      bodyAr: null,
+      bodyEn: "Your tutor accepted",
+      deepLink: null,
+      siteOrigin: ORIGIN,
+    });
+    expect(email.subject).toBe("Booking confirmed");
+    expect(email.html).toContain('dir="ltr"');
+    expect(email.html).toContain("Hi,");
+  });
+
+  it("escapes HTML in every user-controlled field", () => {
+    const email = renderNotificationEmail({
+      locale: "ar",
+      recipientName: "<script>x</script>",
+      titleAr: 'عنوان <img src=x onerror="a">',
+      titleEn: null,
+      bodyAr: "<b>نص</b>",
+      bodyEn: null,
+      deepLink: "/ok",
+      siteOrigin: ORIGIN,
+    });
+    expect(email.html).not.toContain("<script>");
+    expect(email.html).not.toContain("<img");
+    expect(email.html).not.toContain("<b>");
+    expect(email.html).toContain("&lt;b&gt;");
+  });
+
+  it("only links same-site paths", () => {
+    expect(emailActionUrl("/online/lessons/1", ORIGIN)).toBe(`${ORIGIN}/online/lessons/1`);
+    expect(emailActionUrl("https://evil.example", ORIGIN)).toBe(`${ORIGIN}/`);
+    expect(emailActionUrl("//evil.example/x", ORIGIN)).toBe(`${ORIGIN}/`);
+    expect(emailActionUrl('/x" onclick="y', ORIGIN)).toBe(`${ORIGIN}/`);
+    expect(emailActionUrl(null, `${ORIGIN}/`)).toBe(`${ORIGIN}/`);
+  });
+});
+
+function deps(overrides: Partial<EmailWorkerDeps> = {}, rows: ClaimedEmailRow[] = [row()]) {
+  const batches = [rows, []];
+  const complete = vi.fn(async () => {});
+  const recordStatus = vi.fn(async () => {});
+  const send = vi.fn(async () => ({ ok: true as const, id: "msg_1" }));
+  const d: EmailWorkerDeps = {
+    claimBatch: vi.fn(async () => batches.shift() ?? []),
+    complete,
+    recordStatus,
+    send,
+    env: { apiKey: "re_test", from: "Famy <notifications@famy.example>", siteOrigin: ORIGIN },
+    ...overrides,
+  };
+  return { d, complete, recordStatus, send };
+}
+
+describe("email worker", () => {
+  it("sends with a per-notification idempotency key and records the message id", async () => {
+    const { d, complete, recordStatus, send } = deps();
+    const summary = await runEmailWorker(d);
+    expect(recordStatus).toHaveBeenCalledWith(true, "famy.example");
+    expect(send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: "parent@example.com",
+        idempotencyKey: "famy-notification-n-1",
+      }),
+    );
+    expect(complete).toHaveBeenCalledWith("row-1", "sent", null, "msg_1");
+    expect(summary).toMatchObject({ configured: true, sent: 1 });
+  });
+
+  it("closes rows as not_configured without a sender, and never calls Resend", async () => {
+    const { d, complete, recordStatus, send } = deps({
+      env: { apiKey: "re_test", from: undefined, siteOrigin: ORIGIN },
+    });
+    const summary = await runEmailWorker(d);
+    expect(recordStatus).toHaveBeenCalledWith(false, null);
+    expect(send).not.toHaveBeenCalled();
+    expect(complete).toHaveBeenCalledWith("row-1", "not_configured", "email_not_configured", null);
+    expect(summary.notConfigured).toBe(1);
+  });
+
+  it("marks rows with no address as no_email", async () => {
+    const { d, complete, send } = deps({}, [row({ to_email: null })]);
+    await runEmailWorker(d);
+    expect(send).not.toHaveBeenCalled();
+    expect(complete).toHaveBeenCalledWith("row-1", "no_email", null, null);
+  });
+
+  it("retries 429/5xx/network and stops on other 4xx", async () => {
+    expect(classifySendFailure(429)).toEqual({ result: "retry", error: "resend_429" });
+    expect(classifySendFailure(503)).toEqual({ result: "retry", error: "resend_503" });
+    expect(classifySendFailure(null)).toEqual({ result: "retry", error: "network_error" });
+    expect(classifySendFailure(422)).toEqual({ result: "dead", error: "resend_422" });
+
+    const { d, complete } = deps({
+      send: vi.fn(async () => ({ ok: false as const, status: 403 })),
+    });
+    await runEmailWorker(d);
+    expect(complete).toHaveBeenCalledWith("row-1", "dead", "resend_403", null);
+  });
+
+  it("reads the sender domain only from a full address", () => {
+    expect(senderDomain("Famy <notifications@mail.famy.app>")).toBe("mail.famy.app");
+    expect(senderDomain("notifications@famy.app")).toBe("famy.app");
+    expect(senderDomain("Famy")).toBeNull();
+    expect(senderDomain(undefined)).toBeNull();
+  });
+});
+
+describe("admin notification helpers", () => {
+  it("maps stored error codes to readable reasons", () => {
+    expect(errorKey("receipt:InvalidCredentials")).toBe("invalidCredentials");
+    expect(errorKey("receipt:DeviceNotRegistered")).toBe("deviceNotRegistered");
+    expect(errorKey("receipt:Weird")).toBe("receiptOther");
+    expect(errorKey("web_push_not_configured")).toBe("webNotConfigured");
+    expect(errorKey("resend_403")).toBe("emailRejected");
+    expect(errorKey("resend_429")).toBe("emailServiceDown");
+    expect(errorKey("expo_http_500")).toBe("serviceDown");
+    expect(errorKey("something_new")).toBe("other");
+  });
+
+  it("offers a resend only where it can help", () => {
+    expect(isRetryable({ channel: "push", status: "no_device" })).toBe(true);
+    expect(isRetryable({ channel: "push", status: "sent" })).toBe(false);
+    expect(isRetryable({ channel: "email", status: "not_configured" })).toBe(true);
+    expect(isRetryable({ channel: "in_app", status: "unread" })).toBe(false);
+    expect(notificationStatusTone("dead")).toBe("bad");
+    expect(notificationStatusTone("no_device")).toBe("warn");
+  });
+});

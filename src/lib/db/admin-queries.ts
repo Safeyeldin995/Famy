@@ -1242,7 +1242,14 @@ export function useSetZoneProvider() {
 }
 
 // ---------- Notification campaigns ----------
-export type CampaignTarget = "customers" | "providers" | "all";
+export type CampaignTarget =
+  | "customers"
+  | "providers"
+  | "all"
+  | "customers_online"
+  | "customers_in_person"
+  | "providers_tutoring"
+  | "providers_babysitting";
 
 export function useAdminCampaigns() {
   return useQuery({

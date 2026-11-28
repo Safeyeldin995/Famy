@@ -134,4 +134,50 @@ test.describe.serial("admin", () => {
     expect(Number(promo?.discount_value)).toBe(15);
     expectNoErrors(errors);
   });
+  test("«الإشعارات»: test notification shows in the log; problems card opens failures", async ({ page, errors }) => {
+    await page.goto("/admin/notifications?tab=setup");
+    await expect(page.getByRole("heading", { name: "الإشعارات", level: 1 })).toBeVisible();
+    await expect(page.getByText("الأجهزة اللي بيوصلها إشعارات")).toBeVisible();
+    await page.getByRole("button", { name: "ابعتلي إشعار تجربة" }).click();
+    await expect(page.getByText("اتبعت، شوف موبايلك والإيميل خلال دقيقة")).toBeVisible();
+
+    const { data: test } = await db
+      .from("notifications")
+      .select("id")
+      .eq("user_id", seed.users.admin)
+      .eq("type", "admin_test")
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .single();
+    expect(test?.id).toBeTruthy();
+    const { data: outbox } = await db
+      .from("notification_outbox")
+      .select("status")
+      .eq("notification_id", test!.id)
+      .single();
+    expect(["queued", "processing", "no_device", "sent"]).toContain(outbox?.status);
+
+    await page.getByRole("link", { name: "شوف النتيجة في السجل" }).click();
+    await expect(page.getByRole("tab", { name: "السجل" })).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByText("إشعار تجربة من فامي").first()).toBeVisible();
+
+    await page.goto("/admin/notifications?tab=log&status=failures&days=7");
+    await expect(page.getByLabel("الحالة")).toHaveValue("failures");
+    await expect(page.getByRole("button", { name: "حاول مرة تانية" })).toHaveCount(0);
+    expectNoErrors(errors);
+  });
+
+  test("«إشعار جماعي»: the audience count matches the database", async ({ page, errors }) => {
+    await page.goto("/admin/campaigns");
+    await expect(page).toHaveURL(/\/admin\/notifications\?tab=broadcast/);
+    // AdminPicker: a button that opens a sheet of option buttons.
+    await page.getByLabel("الفئة المستهدفة").click();
+    await page.getByRole("dialog").getByRole("button", { name: "الجليسات", exact: true }).click();
+    await page.getByRole("button", { name: "هيوصل لكام واحد؟" }).click();
+    const { data: expected, error } = await db.rpc("famy_campaign_audience", { p_target: "providers_babysitting" });
+    expect(error).toBeNull();
+    const count = Array.isArray(expected) ? expected.length : 0;
+    await expect(page.getByText(new RegExp(`هيوصل لـ\\s*${count}`))).toBeVisible();
+    expectNoErrors(errors);
+  });
 });

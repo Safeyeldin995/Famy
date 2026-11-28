@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Route as AdminRoute } from "./admin.campaigns";
+import { AdminNotifications } from "./admin.notifications";
 
-const Page = AdminRoute.options.component!;
-
-export const Route = createFileRoute("/preview/admin/campaigns")({ component: Page });
+export const Route = createFileRoute("/preview/admin/campaigns")({
+  component: () => <AdminNotifications search={{ tab: "broadcast" }} />,
+});

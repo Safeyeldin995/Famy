@@ -3,6 +3,9 @@ import {
   chunkExpoMessages,
   expoTicketsNeedingExpiry,
   EXPO_BATCH_SIZE,
+  receiptErrorCode,
+  ticketErrorCode,
+  ticketIdsWithTokens,
 } from "./expo-push.ts";
 
 function assertEquals<T>(actual: T, expected: T, label: string) {
@@ -27,6 +30,8 @@ const many = Array.from({ length: EXPO_BATCH_SIZE + 3 }, (_, i) => ({
   title: "T",
   body: "B",
   sound: "default" as const,
+  priority: "high" as const,
+  channelId: "default" as const,
   data: { deepLink: "/", tag: "t" },
 }));
 assertEquals(chunkExpoMessages(many).length, 2, "batch count");
@@ -41,5 +46,30 @@ const expired = expoTicketsNeedingExpiry(
   ["tok-a", "tok-b", "tok-c"],
 );
 assertEquals(expired, ["tok-b"], "expired tokens");
+
+assertEquals(sample[0]?.channelId, "default", "android channel");
+assertEquals(sample[0]?.priority, "high", "priority");
+
+assertEquals(
+  ticketIdsWithTokens(
+    [{ status: "ok", id: "r1" }, { status: "error", details: { error: "DeviceNotRegistered" } }, { status: "ok" }],
+    ["tok-a", "tok-b", "tok-c"],
+  ),
+  [{ ticketId: "r1", token: "tok-a" }],
+  "ticket ids paired with tokens",
+);
+assertEquals(receiptErrorCode({ status: "ok" }), null, "ok receipt has no error");
+assertEquals(
+  receiptErrorCode({ status: "error", details: { error: "InvalidCredentials" } }),
+  "InvalidCredentials",
+  "receipt error code",
+);
+assertEquals(
+  receiptErrorCode({ status: "error", message: "secret <b>text</b>", details: { error: "bad code!" } }),
+  "unknown",
+  "unsafe receipt code is not stored",
+);
+assertEquals(ticketErrorCode({ status: "error", details: { error: "MessageRateExceeded" } }), "MessageRateExceeded", "ticket code");
+assertEquals(ticketErrorCode({ status: "error" }), "delivery_error", "ticket without code");
 
 console.log("PASS: expo-push unit tests");

@@ -12,7 +12,10 @@ import { proCard } from "@/ui/provider/cards";
 import { ProviderHeader } from "@/ui/provider/ProviderHeader";
 import { useToast } from "@/ui/Toast";
 
-type ToggleKey = Extract<keyof NotificationPreferences, `${string}_push` | "campaign_in_app">;
+type ToggleKey = Extract<
+  keyof NotificationPreferences,
+  `${string}_push` | `${string}_email` | "campaign_in_app"
+>;
 
 function ToggleRow({
   label,
@@ -104,6 +107,11 @@ export default function ProNotificationPreferencesScreen() {
     { key: "support_push", label: t("notifPrefs.support"), sub: t("notifPrefs.supportSub") },
     { key: "campaign_push", label: t("notifPrefs.marketing"), sub: t("notifPrefs.marketingSub") },
   ];
+  const emailCategories: { key: ToggleKey; label: string; sub: string }[] = [
+    { key: "booking_email", label: t("notifPrefs.emailBooking"), sub: t("notifPrefs.emailBookingSub") },
+    { key: "reminder_email", label: t("notifPrefs.emailReminders"), sub: t("notifPrefs.emailRemindersSub") },
+    { key: "provider_email", label: t("notifPrefs.emailAccount"), sub: t("notifPrefs.emailAccountSub") },
+  ];
 
   return (
     <Page
@@ -131,6 +139,24 @@ export default function ProNotificationPreferencesScreen() {
             onToggle={() => toggle("campaign_in_app")}
           />
         </View>
+        <Text size="sm" weight="bold" tone="muted">
+          {t("notifPrefs.emailSection")}
+        </Text>
+        <View style={proCard.card}>
+          {emailCategories.map((row) => (
+            <ToggleRow
+              key={row.key}
+              label={row.label}
+              sub={row.sub}
+              on={!!prefs?.[row.key]}
+              disabled={update.isPending}
+              onToggle={() => toggle(row.key)}
+            />
+          ))}
+        </View>
+        <Text size="xs" tone="muted">
+          {t("notifPrefs.emailNote")}
+        </Text>
       </QueryState>
     </Page>
   );
