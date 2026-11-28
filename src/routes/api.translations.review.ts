@@ -39,17 +39,17 @@ export const Route = createFileRoute("/api/translations/review")({
         }
 
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-        const rpc: Rpc = (fn, args) =>
-          (supabaseAdmin as unknown as { rpc: Rpc }).rpc(fn, args);
+        const rpc: Rpc = (fn, args) => (supabaseAdmin as unknown as { rpc: Rpc }).rpc(fn, args);
 
         const source = await rpc("review_text_for_translation", {
           p_review_id: body.reviewId,
           p_field: body.field,
         });
         if (source.error) return json({ ok: false, error: "server_error" }, 500);
-        const row = (Array.isArray(source.data) ? source.data[0] : null) as
-          | { source_text: string | null; existing_hashes: Record<string, string> | null }
-          | null;
+        const row = (Array.isArray(source.data) ? source.data[0] : null) as {
+          source_text: string | null;
+          existing_hashes: Record<string, string> | null;
+        } | null;
         const text = row?.source_text?.trim() ?? "";
         if (!text) return json({ ok: false, error: "not_found" }, 404);
 
@@ -65,9 +65,9 @@ export const Route = createFileRoute("/api/translations/review")({
             p_entity_ids: [body.reviewId],
             p_lang: body.lang,
           });
-          const hit = (cached.data as Array<{ field: string; translated_text: string }> | null)?.find(
-            (r) => r.field === body.field,
-          );
+          const hit = (
+            cached.data as Array<{ field: string; translated_text: string }> | null
+          )?.find((r) => r.field === body.field);
           if (!cached.error && hit) {
             return json({ ok: true, text: hit.translated_text, translated: true });
           }

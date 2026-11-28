@@ -5,14 +5,13 @@
  * round, so the language is always detected from the text itself, never from
  * the column it was saved in.
  *
- * Keep in sync with mobile/src/lib/textLanguage.ts (the mobile app cannot
- * import from src/).
+ * The mobile app imports this file through the `@shared` alias.
  */
 
 export type TextLang = "ar" | "en";
 
-const ARABIC_LETTER = /[ء-يٮ-ۓۺ-ۿݐ-ݿࢠ-ࣿ]/g;
-const LATIN_LETTER = /[A-Za-zÀ-ɏ]/g;
+const ARABIC_LETTER = /[\u0621-\u064A\u066E-\u06D3\u06FA-\u06FF\u0750-\u077F\u08A0-\u08C9]/g;
+const LATIN_LETTER = /[A-Za-z\u00C0-\u024F]/g;
 
 /** Arabic or English by letter count; null when the text has no letters. */
 export function detectTextLang(text: string | null | undefined): TextLang | null {
@@ -23,11 +22,7 @@ export function detectTextLang(text: string | null | undefined): TextLang | null
   return arabic >= latin ? "ar" : "en";
 }
 
-export type AuthoredText =
-  | string
-  | null
-  | undefined
-  | { ar?: string | null; en?: string | null };
+export type AuthoredText = string | null | undefined | { ar?: string | null; en?: string | null };
 
 interface Candidate {
   text: string;

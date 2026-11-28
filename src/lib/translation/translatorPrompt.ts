@@ -30,8 +30,8 @@ export function maxTokensFor(text: string): number {
   return Math.min(4096, Math.ceil(text.length * 1.5) + 256);
 }
 
-const TASHKEEL = /[ؐ-ًؚ-ٰٟۖ-ۭ]/g;
-const EASTERN_DIGITS = /[٠-٩۰-۹]/g;
+const TASHKEEL = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]/g;
+const EASTERN_DIGITS = /[\u0660-\u0669\u06F0-\u06F9]/g;
 
 function toWesternDigits(text: string): string {
   return text.replace(EASTERN_DIGITS, (d) => {
@@ -42,7 +42,11 @@ function toWesternDigits(text: string): string {
 
 /** Long digit runs (phone numbers, IDs) that must survive translation. */
 function longNumbers(text: string): string[] {
-  return (toWesternDigits(text).replace(/[\s\-–.()+]/g, "").match(/\d{7,}/g) ?? []).sort();
+  return (
+    toWesternDigits(text)
+      .replace(/[\s\-–.()+]/g, "")
+      .match(/\d{7,}/g) ?? []
+  ).sort();
 }
 
 export class TranslationRejected extends Error {
@@ -57,13 +61,12 @@ export class TranslationRejected extends Error {
  * faithful translation (wrong language, runaway length, lost phone numbers,
  * leaked tags).
  */
-export function cleanTranslation(
-  output: string,
-  sourceText: string,
-  targetLang: TextLang,
-): string {
+export function cleanTranslation(output: string, sourceText: string, targetLang: TextLang): string {
   let text = output.trim();
-  text = text.replace(/^<\s*source_text\s*>/i, "").replace(/<\s*\/\s*source_text\s*>$/i, "").trim();
+  text = text
+    .replace(/^<\s*source_text\s*>/i, "")
+    .replace(/<\s*\/\s*source_text\s*>$/i, "")
+    .trim();
   if (/^["«“'].*["»”']$/s.test(text) && !/^["«“']/.test(sourceText.trim())) {
     text = text.slice(1, -1).trim();
   }

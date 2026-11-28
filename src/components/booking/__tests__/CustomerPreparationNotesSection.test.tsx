@@ -45,7 +45,14 @@ describe("CustomerPreparationNotesSection", () => {
   it("shows the auto-translation to an English reader, with the original one tap away", async () => {
     await i18n.changeLanguage("en");
     rpc.mockResolvedValue({
-      data: [{ entity_id: "ps-1", field: "preparation_notes", translated_text: "Math books", source_lang: "ar" }],
+      data: [
+        {
+          entity_id: "ps-1",
+          field: "preparation_notes",
+          translated_text: "Math books",
+          source_lang: "ar",
+        },
+      ],
       error: null,
     });
     renderSection("كتب الرياضيات", "ps-1");

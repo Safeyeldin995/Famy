@@ -13,7 +13,15 @@ import { space } from "@/ui/theme";
 
 function NoteRow({ children }: { children: React.ReactNode }) {
   return (
-    <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space.sm, marginTop: space.xs }}>
+    <View
+      style={{
+        flexDirection: "row",
+        flexWrap: "wrap",
+        alignItems: "center",
+        gap: space.sm,
+        marginTop: space.xs,
+      }}
+    >
       {children}
     </View>
   );
@@ -33,6 +41,7 @@ function LinkButton({
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
+      accessibilityLabel={label}
       accessibilityState={{ disabled: Boolean(disabled), busy: Boolean(disabled) }}
       hitSlop={8}
       style={{ minHeight: 32, justifyContent: "center", opacity: disabled ? 0.6 : 1 }}
@@ -82,7 +91,9 @@ export function TranslatedText({
             </Text>
           ) : null}
           <LinkButton
-            label={showOriginal ? t("autoTranslate.showTranslation") : t("autoTranslate.showOriginal")}
+            label={
+              showOriginal ? t("autoTranslate.showTranslation") : t("autoTranslate.showOriginal")
+            }
             onPress={() => setShowOriginal((v) => !v)}
           />
         </NoteRow>
@@ -136,11 +147,16 @@ export function TranslatableReviewText({
               <Text size="sm" tone="muted">
                 {t("autoTranslate.label")}
               </Text>
-              <LinkButton label={t("autoTranslate.showOriginal")} onPress={() => setShowTranslation(false)} />
+              <LinkButton
+                label={t("autoTranslate.showOriginal")}
+                onPress={() => setShowTranslation(false)}
+              />
             </>
           ) : (
             <LinkButton
-              label={state === "loading" ? t("autoTranslate.translating") : t("autoTranslate.translate")}
+              label={
+                state === "loading" ? t("autoTranslate.translating") : t("autoTranslate.translate")
+              }
               onPress={() => void onTranslate()}
               disabled={state === "loading"}
             />

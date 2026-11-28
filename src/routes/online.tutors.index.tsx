@@ -16,6 +16,8 @@ import { formatEGP, formatNumber } from "@/lib/format";
 import { currentLang } from "@/lib/i18n";
 import { ICON_STROKE, ICON_STROKE_BOLD } from "@/lib/icons/constants";
 import { bioSnippet, cardCompletedCount, trustBadgeText } from "@/lib/provider/trustBadges";
+import { resolveDisplayText } from "@/lib/translation/textLanguage";
+import { translationKey, useTextTranslations } from "@/lib/translation/useTextTranslations";
 import { useProviderTrustStats } from "@/lib/db/trust-queries";
 import {
   DIRECTORY_TRACKS,
@@ -61,6 +63,11 @@ function OnlineTutorsIndex() {
     [tutorsQ.data],
   );
   const capsQ = useApprovedTeachingCapabilitiesForProviders(base.map((p) => p.id));
+  const bioTranslations = useTextTranslations(
+    "provider",
+    base.map((p) => p.id),
+    lang,
+  );
   const capsByProvider = useMemo(
     () => groupCapabilitiesByProvider((capsQ.data ?? []) as DirectoryCapability[]),
     [capsQ.data],
@@ -294,11 +301,22 @@ function OnlineTutorsIndex() {
                       <TutorLessonsCount providerId={p.id} />
                     </div>
                   </div>
-                  {bioSnippet(p.bio) ? (
-                    <p className="line-clamp-2 text-pro-14 leading-relaxed text-muted-foreground">
-                      {bioSnippet(p.bio)}
-                    </p>
-                  ) : null}
+                  {(() => {
+                    const bio = resolveDisplayText(
+                      { ar: p.bioAr, en: p.bioEn },
+                      bioTranslations.data?.get(translationKey(p.id, "bio")),
+                      lang,
+                    );
+                    const snippet = bioSnippet(bio.text);
+                    return snippet ? (
+                      <p
+                        className="line-clamp-2 text-pro-14 leading-relaxed text-muted-foreground"
+                        lang={bio.isTranslated ? lang : undefined}
+                      >
+                        {snippet}
+                      </p>
+                    ) : null;
+                  })()}
                   {p.summary.subjects.length ? (
                     <ul className="flex flex-wrap gap-1.5">
                       {p.summary.subjects.slice(0, 4).map((s) => (

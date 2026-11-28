@@ -10,7 +10,11 @@ type Props = {
   className?: string;
 };
 
-export function CustomerPreparationNotesSection({ notes, providerServiceId, className = "" }: Props) {
+export function CustomerPreparationNotesSection({
+  notes,
+  providerServiceId,
+  className = "",
+}: Props) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language?.startsWith("en") ? "en" : "ar";
   const text = preparationNotesForDisplay(notes);

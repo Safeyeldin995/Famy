@@ -38,14 +38,17 @@ export interface WorkerResult {
 }
 
 /** Translate due jobs. Each job ends either done (job removed) or retried later. */
-export async function runTranslationWorker(
-  deps: WorkerDeps,
-  limit = 20,
-): Promise<WorkerResult> {
+export async function runTranslationWorker(deps: WorkerDeps, limit = 20): Promise<WorkerResult> {
   const now = deps.now ?? Date.now;
   const started = now();
   const deadline = deps.deadlineMs ?? 45_000;
-  const result: WorkerResult = { jobs: 0, translated: 0, skipped: 0, failed: 0, budgetExhausted: false };
+  const result: WorkerResult = {
+    jobs: 0,
+    translated: 0,
+    skipped: 0,
+    failed: 0,
+    budgetExhausted: false,
+  };
 
   const jobs = await deps.claimJobs(limit);
   result.jobs = jobs.length;

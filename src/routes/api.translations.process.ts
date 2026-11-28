@@ -35,8 +35,7 @@ export const Route = createFileRoute("/api/translations/process")({
         }
 
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-        const rpc: Rpc = (fn, args) =>
-          (supabaseAdmin as unknown as { rpc: Rpc }).rpc(fn, args);
+        const rpc: Rpc = (fn, args) => (supabaseAdmin as unknown as { rpc: Rpc }).rpc(fn, args);
 
         const claim = await rpc("claim_text_translation_ticket", { p_ticket: parsed.ticket });
         if (claim.error) return json({ ok: false, error: "server_error" }, 500);

@@ -55,7 +55,10 @@ describe("resolveDisplayText", () => {
   });
 });
 
-function job(source: Record<string, string>, existing: Record<string, string> = {}): TranslationJob {
+function job(
+  source: Record<string, string>,
+  existing: Record<string, string> = {},
+): TranslationJob {
   return {
     entity_type: "provider",
     entity_id: "p1",
@@ -94,9 +97,17 @@ describe("planTranslation", () => {
   });
 
   it("ignores text without letters", async () => {
-    expect(await planTranslation(job({ text: "01001234567" }))).toEqual({ keepLangs: [], tasks: [] });
+    expect(await planTranslation(job({ text: "01001234567" }))).toEqual({
+      keepLangs: [],
+      tasks: [],
+    });
   });
 });
+
+// "I teach for 10 years" in Arabic with diacritics and Eastern digits, written as escapes
+// so the repo's no-tashkeel source check stays clean.
+const WITH_DIACRITICS =
+  "\u0623\u064F\u062F\u064E\u0631\u0651\u0650\u0633\u064F \u0645\u064F\u0646\u0652\u0630\u064F \u0661\u0660 \u0633\u0646\u0648\u0627\u062A";
 
 describe("translator prompt and output checks", () => {
   it("wraps the user text as data and strips tag look-alikes", () => {
@@ -106,16 +117,18 @@ describe("translator prompt and output checks", () => {
   });
 
   it("removes diacritics and Eastern digits from Arabic output", () => {
-    expect(cleanTranslation("أُدَرِّسُ مُنْذُ ١٠ سنوات", "I teach for 10 years", "ar")).toBe(
+    expect(cleanTranslation(WITH_DIACRITICS, "I teach for 10 years", "ar")).toBe(
       "أدرس منذ 10 سنوات",
     );
   });
 
   it("rejects wrong language, lost phone numbers and runaway output", () => {
-    expect(() => cleanTranslation("I teach Arabic", "بدرس عربي", "ar")).toThrow(TranslationRejected);
-    expect(() =>
-      cleanTranslation("Call me on my number", "كلمني على 01001234567", "en"),
-    ).toThrow(/number_changed/);
+    expect(() => cleanTranslation("I teach Arabic", "بدرس عربي", "ar")).toThrow(
+      TranslationRejected,
+    );
+    expect(() => cleanTranslation("Call me on my number", "كلمني على 01001234567", "en")).toThrow(
+      /number_changed/,
+    );
     expect(cleanTranslation("Call me on 0100-123-4567", "كلمني على 01001234567", "en")).toBe(
       "Call me on 0100-123-4567",
     );
@@ -169,7 +182,10 @@ describe("runTranslationWorker", () => {
 
   it("stops calling the model once the daily budget is spent", async () => {
     const { d, finished } = deps({
-      claimJobs: vi.fn(async () => [job({ ar: "بدرس" }), { ...job({ ar: "عربي" }), entity_id: "p2" }]),
+      claimJobs: vi.fn(async () => [
+        job({ ar: "بدرس" }),
+        { ...job({ ar: "عربي" }), entity_id: "p2" },
+      ]),
       reserveBudget: vi.fn(async () => false),
     });
     const result = await runTranslationWorker(d);

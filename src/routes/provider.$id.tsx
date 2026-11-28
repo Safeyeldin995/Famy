@@ -28,6 +28,8 @@ import { workingHoursSummary } from "@/lib/provider/workingHoursSummary";
 import { toUIProvider } from "@/lib/db/adapters";
 import { useTranslation } from "react-i18next";
 import { currentLang } from "@/lib/i18n";
+import { TranslatedText } from "@/components/translation/TranslatedText";
+import { translationKey, useTextTranslations } from "@/lib/translation/useTextTranslations";
 import { formatDate, formatEGP, formatNumber } from "@/lib/format";
 import { ArrowLeft, Heart, Share2, Star } from "lucide-react";
 import { toast } from "sonner";
@@ -59,6 +61,7 @@ export const Route = createFileRoute("/provider/$id")({
 });
 
 type ServiceRow = {
+  id?: string;
   price_override: number | null;
   preparation_notes?: string | null;
   service: {
@@ -91,6 +94,8 @@ export function ProviderProfileContent({ providerId }: { providerId: string }) {
   const { t } = useTranslation();
   const nav = useNavigate();
   const ar = currentLang() === "ar";
+  const lang = ar ? "ar" : "en";
+  const bioTranslations = useTextTranslations("provider", [id], lang);
 
   if (blocking) return null;
 
@@ -371,11 +376,14 @@ export function ProviderProfileContent({ providerId }: { providerId: string }) {
           <p className="mt-2 text-pro-12 text-muted-foreground">{t("providerPage.hoursHint")}</p>
         </Section>
 
-        {p.bio ? (
+        {p.bio || p.bioAr || p.bioEn ? (
           <Section title={t("providerPage.about", { name: firstName })}>
-            <p className="whitespace-pre-line text-pro-14 leading-relaxed text-foreground/85">
-              {p.bio}
-            </p>
+            <TranslatedText
+              authored={{ ar: p.bioAr, en: p.bioEn }}
+              translation={bioTranslations.data?.get(translationKey(p.id, "bio"))}
+              lang={lang}
+              className="whitespace-pre-line text-pro-14 leading-relaxed text-foreground/85"
+            />
             {p.languages.length > 0 ? (
               <p className="mt-3 text-pro-13 text-muted-foreground">
                 {t("providerPage.languages")}: {p.languages.map(languageLabel).join("، ")}
