@@ -106,7 +106,7 @@ function Landing() {
       online: false,
     },
   ];
-  // Only the services that are on (admin → الإعدادات → الأقسام). School tutoring is off at launch.
+  // Only the services that are on (admin → الإعدادات → الفئات). School tutoring is off at launch.
   const shownKeys = landingDoorKeys(categoriesQ.data?.map((c) => c.slug));
   const shownDoors = doors.filter((door) => shownKeys.includes(door.key as never));
 
