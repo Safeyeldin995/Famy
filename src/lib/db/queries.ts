@@ -1154,13 +1154,13 @@ export function useProviderServicePreparationNotes(
     queryFn: async () => {
       const { data, error } = await supabase
         .from('provider_services')
-        .select('preparation_notes')
+        .select('id, preparation_notes')
         .eq('provider_id', providerId!)
         .eq('service_id', serviceId!)
         .eq('status', 'approved')
         .maybeSingle();
       if (error) throw error;
-      return data?.preparation_notes ?? null;
+      return data?.preparation_notes ? { id: data.id as string, notes: data.preparation_notes } : null;
     },
   });
 }
@@ -1176,7 +1176,7 @@ export function useProviderServices(providerId: string | undefined) {
       // booking, even if the provider's own offering of it is still approved.
       const { data, error } = await (supabase
         .from('provider_services')
-        .select('price_override, preparation_notes, status, service:services!inner(*, category:categories(slug, name_en, name_ar))') as any)
+        .select('id, price_override, preparation_notes, status, service:services!inner(*, category:categories(slug, name_en, name_ar))') as any)
         .eq('provider_id', providerId!)
         .eq('status', 'approved')
         .eq('service.is_active', true);

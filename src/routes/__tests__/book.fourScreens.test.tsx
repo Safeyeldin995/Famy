@@ -167,6 +167,10 @@ vi.mock("@/lib/db/queries", () => ({
   useBooking: () => query(null),
   useCreateBooking: () => ({ mutateAsync: state.create, isPending: false }),
 }));
+vi.mock("@/lib/translation/useTextTranslations", () => ({
+  translationKey: (id: string, field: string) => `${id}:${field}`,
+  useTextTranslations: () => ({ data: new Map<string, string>() }),
+}));
 vi.mock("@/lib/db/family-members-queries", () => ({
   useActiveFamilyMembers: () => query(members),
 }));

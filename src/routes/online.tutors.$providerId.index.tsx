@@ -13,6 +13,8 @@ import { Clock, ShieldCheck, Star } from "lucide-react";
 import { useApprovedTeachingCapabilities } from "@/lib/db/teaching-queries";
 import { useCurriculaWithStyle } from "@/lib/db/student-match-queries";
 import { currentLang } from "@/lib/i18n";
+import { TranslatedText } from "@/components/translation/TranslatedText";
+import { translationKey, useTextTranslations } from "@/lib/translation/useTextTranslations";
 import { useOnlineCancellationPolicySummary } from "@/lib/online/useOnlineCancellationPolicy";
 import { summarizeTutorTeaching, type DirectoryCapability } from "@/lib/online/onlineTutorDirectory";
 import { groupTeaching, teachingGroupPrice } from "@/lib/provider/teachingGroups";
@@ -50,6 +52,7 @@ function OnlineTutorProfile() {
   );
   const policy = useOnlineCancellationPolicySummary();
   const lang = currentLang();
+  const bioTranslations = useTextTranslations("provider", [providerId], lang);
   const requestPath = onlineWebTutorRequestPath(providerId);
 
   if (!roleKnown) {
@@ -164,9 +167,13 @@ function OnlineTutorProfile() {
 
           <section className="space-y-3 rounded-3xl bg-white p-6 shadow-sm">
             <h2 className="text-pro-18 font-extrabold">{t("onlineWeb.hub.aboutTitle")}</h2>
-            <p className="whitespace-pre-line text-pro-15 leading-relaxed text-muted-foreground">
-              {ui.bio || t("onlineWeb.hub.noBio")}
-            </p>
+            <TranslatedText
+              authored={{ ar: ui.bioAr, en: ui.bioEn }}
+              translation={bioTranslations.data?.get(translationKey(providerId, "bio"))}
+              lang={lang}
+              fallback={t("onlineWeb.hub.noBio")}
+              className="whitespace-pre-line text-pro-15 leading-relaxed text-muted-foreground"
+            />
           </section>
 
           <section className="space-y-3 rounded-3xl bg-white p-6 shadow-sm">
