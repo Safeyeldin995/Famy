@@ -4,6 +4,7 @@ import { Link } from "@tanstack/react-router";
 import { ClipboardList, Pencil } from "lucide-react";
 import { ICON_STROKE } from "@/lib/icons/constants";
 import { useLessonReport } from "@/lib/db/lesson-report-queries";
+import { lessonReportTitleKey } from "@/lib/lessonReports/lessonReports";
 import { LessonReportForm } from "./LessonReportForm";
 import { LessonReportView } from "./LessonReportView";
 
@@ -69,11 +70,7 @@ export function LessonReportSection({
           className="flex items-center gap-2 text-pro-16 font-extrabold"
         >
           <ClipboardList className="h-5 w-5 text-brand" strokeWidth={ICON_STROKE} aria-hidden />
-          {showForm
-            ? ctx.report
-              ? t("lessonReport.write.editTitle")
-              : t("lessonReport.write.title")
-            : t("lessonReport.title")}
+          {t(lessonReportTitleKey(ctx.kind, showForm ? (ctx.report ? "edit" : "write") : "view"))}
         </h2>
         {isTutor && ctx.report && ctx.can_write && !editing ? (
           <button
@@ -82,7 +79,7 @@ export function LessonReportSection({
             onClick={() => setEditing(true)}
           >
             <Pencil className="h-4 w-4" strokeWidth={ICON_STROKE} aria-hidden />
-            {t("lessonReport.write.editTitle")}
+            {t(lessonReportTitleKey(ctx.kind, "edit"))}
           </button>
         ) : null}
       </div>

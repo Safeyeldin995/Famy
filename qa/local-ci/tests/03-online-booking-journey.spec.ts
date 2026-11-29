@@ -50,7 +50,7 @@ test.describe.serial("online lesson: book for a child, accept, pay from wallet, 
     await page.getByRole("button", { name: "تطبيق" }).click();
     await expect(page.getByText(/تم تطبيق الكود/)).toBeVisible();
 
-    await page.getByRole("button", { name: "اطلب درس" }).click();
+    await page.getByRole("button", { name: "اطلب حصة" }).click();
     await expect(page).toHaveURL(/\/online\/lessons\/[0-9a-f-]{36}/);
     bookingId = page.url().match(/lessons\/([0-9a-f-]{36})/)![1];
 
@@ -77,7 +77,7 @@ test.describe.serial("online lesson: book for a child, accept, pay from wallet, 
   test("tutor accepts the request", async ({ browser }) => {
     const { context, page, errors } = await openAs(browser, "tutor");
     await page.goto("/online/provider/requests");
-    await expect(page.getByRole("heading", { name: "طلبات الدروس الواردة" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "طلبات الحصص الواردة" })).toBeVisible();
     const request = page.getByRole("listitem").filter({ hasText: LOCAL_CI_USERS.customer.fullName });
     await expect(request).toHaveCount(1);
     await request.getByRole("button", { name: "اقبل" }).click();
