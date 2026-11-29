@@ -19,6 +19,7 @@ import type {
 } from "@/lib/db/teaching-queries";
 import type { SaveTeachingGroup } from "@/lib/db/teaching-group-queries";
 import { groupTeachingRows, teachingLevelDiff } from "@/lib/tutoring/teachingGroups";
+import { teachingGroupSaveErrorKey } from "@/lib/tutoring/teachingUpsertErrors";
 import { effectiveTeachingGroupStatuses } from "@/lib/provider/providerServiceReview";
 import { teachingLevelsForServiceAndCurriculum } from "@/lib/tutoring/teachingLevelFilters";
 import { allowedDurationsForSubject } from "@/lib/tutoring/teachingCapabilities";
@@ -173,8 +174,8 @@ export function GroupedTeachingSetup({
         sessionPrice: effectivePrice,
         ...(isLanguage && effectiveAudience ? { learnerAudience: effectiveAudience } : {}),
       });
-    } catch {
-      setError(t("providerApply.saveError"));
+    } catch (e) {
+      setError(t(teachingGroupSaveErrorKey(e, "providerApply.saveError")));
     } finally {
       setBusy(false);
     }

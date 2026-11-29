@@ -3,6 +3,7 @@ import { View } from "react-native";
 import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { groupTeachingRows, teachingLevelDiff } from "@shared/tutoring/teachingGroups";
+import { teachingGroupSaveErrorKey } from "@shared/tutoring/teachingUpsertErrors";
 import { allowedDurationsForSubject } from "@shared/tutoring/teachingCapabilities";
 import { teachingLevelsForServiceAndCurriculum } from "@shared/tutoring/teachingLevelFilters";
 import {
@@ -236,8 +237,8 @@ export function TeachingGroupsSetup({
         ...(isLanguage && effectiveAudience ? { learnerAudience: effectiveAudience } : {}),
       });
       router.back();
-    } catch {
-      setError(t("providerApply.saveError"));
+    } catch (e) {
+      setError(t(teachingGroupSaveErrorKey(e, "providerApply.saveError")));
     } finally {
       setBusy(false);
     }

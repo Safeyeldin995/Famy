@@ -2257,6 +2257,8 @@ const ar: Translation = {
       PREPAID_REQUIRED: "الحصص الأونلاين بتتدفع بالكارت أو المحفظة أو إنستاباي، مش كاش",
       GUARDIAN_CONSENT_REQUIRED: "محتاجين موافقة ولي الأمر قبل حجز الحصة دي",
       TOO_EARLY: "الخطوة دي لسه مافتحتش، جرب تاني قرب ميعاد الحصة",
+      AUDIENCE_KIDS_ONLY: "المدرس ده بيدرس للأطفال بس",
+      AUDIENCE_ADULTS_ONLY: "المدرس ده بيدرس للكبار بس",
     },
     onlineBirthDatePrompt: "ضيف تاريخ ميلادك علشان نتأكد إنك مستوفي سن الحجز للحصص الأونلاين",
     stepLabel: "الخطوة {{current}} من {{total}}",
@@ -4873,6 +4875,8 @@ const ar: Translation = {
       invalidPrice: "اتأكد من السعر بالجنيه جوه حدود الخدمة",
       subjectNotLinked: "المادة أو المنهج أو المستوى مش متاح للخدمة دي",
       selfReview: "لا يمكنك مراجعة قدرة التدريس الخاصة بك",
+      audienceRequired: "اختار بتدرس اللغة دي لمين: أطفال ولا كبار ولا الاتنين",
+      serviceInactive: "القسم ده مش متاح لمواد جديدة دلوقتي",
     },
     status: {
       pending: "قيد المراجعة",

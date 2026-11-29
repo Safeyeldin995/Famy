@@ -2308,6 +2308,8 @@ const en = {
       PREPAID_REQUIRED: "Online lessons are paid by card, wallet or InstaPay, not cash.",
       GUARDIAN_CONSENT_REQUIRED: "A parent's approval is needed before booking this lesson.",
       TOO_EARLY: "This step isn't open yet. Try again closer to the lesson time.",
+      AUDIENCE_KIDS_ONLY: "This tutor teaches kids only.",
+      AUDIENCE_ADULTS_ONLY: "This tutor teaches adults only.",
     },
     onlineBirthDatePrompt:
       "Add your date of birth so we can confirm you meet the age requirement for online lessons.",
@@ -4989,6 +4991,8 @@ const en = {
       subjectNotLinked:
         "This subject, curriculum, or level is not available for the selected service.",
       selfReview: "You cannot review your own teaching capability.",
+      audienceRequired: "Choose who you teach this language to: kids, adults or both.",
+      serviceInactive: "This section isn't open for new subjects right now.",
     },
     status: {
       pending: "Pending",
