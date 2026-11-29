@@ -79,7 +79,7 @@ describe("student_parent_links", () => {
     expect(row[0]?.status).toBe("notified");
   });
 
-  it("register_parent_guardian_contact refuses to replace a linked parent; revoking first tells the parent (#616)", async () => {
+  it("register_parent_guardian_contact refuses to replace a linked parent; only the parent removes it (#616, #636)", async () => {
     const linkedStudent = "00000000-0000-0000-0000-00000000c106";
     await db.exec(`
       INSERT INTO auth.users (id) VALUES ('${linkedStudent}') ON CONFLICT DO NOTHING;
@@ -127,11 +127,23 @@ describe("student_parent_links", () => {
     );
     expect(stillLinked[0]).toEqual({ status: "linked", parent_email: "first.parent@example.com" });
 
-    // Removing the link openly still works, and the parent is told.
+    // #636: the student can't remove the linked parent either.
     const revoke = await tryAsUser(db, linkedStudent, `SELECT public.revoke_parent_link($1::uuid)`, [
       firstLinkId,
     ]);
-    expect(revoke.error).toBeUndefined();
+    expect(revoke.error).toMatch(/parent_link_locked/);
+    const lockedRow = await queryRows<{ status: string }>(
+      db,
+      `SELECT status FROM public.student_parent_links WHERE id = $1`,
+      [firstLinkId],
+    );
+    expect(lockedRow[0]?.status).toBe("linked");
+
+    // The parent removes it in the app; then the student can list someone else.
+    const parentRevoke = await tryAsUser(db, PARENT_ID, `SELECT public.revoke_parent_link($1::uuid)`, [
+      firstLinkId,
+    ]);
+    expect(parentRevoke.error).toBeUndefined();
     const third = await tryAsUser(
       db,
       linkedStudent,
@@ -140,21 +152,13 @@ describe("student_parent_links", () => {
     );
     expect(third.error).toBeUndefined();
 
-    const removedNotice = await queryRows<{ n: string }>(
-      db,
-      `SELECT count(*)::text AS n FROM public.notifications
-       WHERE user_id = $1 AND type = 'student_parent_link_removed'
-         AND payload->>'student_id' = $2`,
-      [PARENT_ID, linkedStudent],
-    );
-    expect(Number(removedNotice[0]?.n)).toBe(1);
     const revokedRow = await queryRows<{ revoked_by: string | null }>(
       db,
       `SELECT revoked_by FROM public.student_parent_links
        WHERE student_id = $1 AND status = 'revoked' ORDER BY requested_at LIMIT 1`,
       [linkedStudent],
     );
-    expect(revokedRow[0]?.revoked_by).toBe("student");
+    expect(revokedRow[0]?.revoked_by).toBe("parent");
 
     const active = await queryRows<{ status: string }>(
       db,
@@ -201,6 +205,12 @@ describe("student_parent_links", () => {
       ["01022222222", "student.other@example.com"],
     );
     expect(resave.error).toMatch(/parent_link_locked/);
+
+    // #636: nor can the student drop the parent and start over with their own email.
+    const dropFirst = await tryAsUser(db, attacker, `SELECT public.revoke_parent_link($1::uuid)`, [
+      linkId,
+    ]);
+    expect(dropFirst.error).toMatch(/parent_link_locked/);
 
     // No guardian email (and so no token) goes out for a linked parent.
     const claim = await tryAsUser(
@@ -666,7 +676,7 @@ describe("student_parent_links", () => {
     );
   });
 
-  it("a student removing a linked parent notifies the parent and flags it for admin", async () => {
+  it("#636: a student can't revoke a linked parent; the parent or an admin can", async () => {
     const remover = "00000000-0000-0000-0000-00000000c115";
     await db.exec(`
       INSERT INTO auth.users (id) VALUES ('${remover}') ON CONFLICT DO NOTHING;
@@ -679,28 +689,91 @@ describe("student_parent_links", () => {
       `SELECT public.register_parent_guardian_contact($1, $2) AS payload`,
       ["01022222222", "remove.parent@example.com"],
     );
+    expect(reg.error).toBeUndefined();
     const linkId = (reg.rows?.[0]?.payload as { link_id: string }).link_id;
-    const before = await tryAsUser(
-      db,
-      ADMIN_ID,
-      `SELECT public.admin_student_parent_flag_count() AS n`,
-    );
-    const revoked = await tryAsUser(db, remover, `SELECT public.revoke_parent_link($1::uuid)`, [
+    const status = async () =>
+      (
+        await queryRows<{ status: string; revoked_by: string | null }>(
+          db,
+          `SELECT status, revoked_by FROM public.student_parent_links WHERE id = $1`,
+          [linkId],
+        )
+      )[0];
+    expect((await status())?.status).toBe("linked");
+
+    // The student's revoke is refused and changes nothing; the parent isn't told anything.
+    const byStudent = await tryAsUser(db, remover, `SELECT public.revoke_parent_link($1::uuid)`, [
       linkId,
     ]);
-    expect(revoked.error).toBeUndefined();
+    expect(byStudent.error).toMatch(/parent_link_locked/);
+    expect(await status()).toEqual({ status: "linked", revoked_by: null });
     const notice = await queryRows<{ n: string }>(
       db,
       `SELECT count(*)::text AS n FROM public.notifications
        WHERE user_id = $1 AND type = 'student_parent_link_removed' AND payload->>'link_id' = $2`,
       [PARENT_ID, linkId],
     );
-    expect(notice[0]?.n).toBe("1");
-    const after = await tryAsUser(
+    expect(notice[0]?.n).toBe("0");
+
+    // No other student path drops or replaces the linked parent either.
+    const replace = await tryAsUser(
+      db,
+      remover,
+      `SELECT public.register_parent_guardian_contact($1, $2) AS payload`,
+      ["01099990115", "other.parent@example.com"],
+    );
+    expect(replace.error).toMatch(/parent_link_locked/);
+    const update = await tryAsUser(
+      db,
+      remover,
+      `SELECT public.update_parent_guardian_contact($1, $2) AS payload`,
+      ["01022222222", "student.inbox115@example.com"],
+    );
+    expect(update.error).toMatch(/parent_link_locked/);
+    const reRequest = await tryAsUser(
+      db,
+      remover,
+      `SELECT public.claim_parent_guardian_email_send($1::uuid) AS c`,
+      [linkId],
+    );
+    expect(JSON.stringify(reRequest.rows?.[0]?.c ?? reRequest.error ?? "")).not.toMatch(/flag_token/);
+    expect(await status()).toEqual({ status: "linked", revoked_by: null });
+
+    // An admin can remove it (with a reason).
+    const byAdmin = await tryAsUser(
       db,
       ADMIN_ID,
-      `SELECT public.admin_student_parent_flag_count() AS n`,
+      `SELECT public.admin_revoke_student_link($1::uuid, $2)`,
+      [linkId, "Parent asked by phone"],
     );
-    expect(Number(after.rows?.[0]?.n)).toBe(Number(before.rows?.[0]?.n) + 1);
+    expect(byAdmin.error).toBeUndefined();
+    expect(await status()).toEqual({ status: "revoked", revoked_by: "admin" });
+  });
+
+  it("#636: a student can still withdraw a request the parent hasn't answered on Famy", async () => {
+    const withdrawer = "00000000-0000-0000-0000-00000000c116";
+    await db.exec(`
+      INSERT INTO auth.users (id) VALUES ('${withdrawer}') ON CONFLICT DO NOTHING;
+      INSERT INTO public.user_roles (user_id, role) VALUES ('${withdrawer}', 'customer') ON CONFLICT DO NOTHING;
+      UPDATE public.profiles SET date_of_birth = (CURRENT_DATE - interval '14 years')::date WHERE id = '${withdrawer}';
+    `);
+    const reg = await tryAsUser(
+      db,
+      withdrawer,
+      `SELECT public.register_parent_guardian_contact($1, $2) AS payload`,
+      ["01077770116", "not.on.famy@example.com"],
+    );
+    expect(reg.error).toBeUndefined();
+    const linkId = (reg.rows?.[0]?.payload as { link_id: string }).link_id;
+    const revoked = await tryAsUser(db, withdrawer, `SELECT public.revoke_parent_link($1::uuid)`, [
+      linkId,
+    ]);
+    expect(revoked.error).toBeUndefined();
+    const row = await queryRows<{ status: string; revoked_by: string | null }>(
+      db,
+      `SELECT status, revoked_by FROM public.student_parent_links WHERE id = $1`,
+      [linkId],
+    );
+    expect(row[0]).toEqual({ status: "revoked", revoked_by: "student" });
   });
 });

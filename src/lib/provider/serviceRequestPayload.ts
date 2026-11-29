@@ -1,4 +1,5 @@
 import { expandChipsToCatalogueCodes } from "./ageGroupCapabilities";
+import type { LearnerAudience } from "../tutoring/lessonServices";
 
 export type TeachingGroupDraft = {
   subject_id: string;
@@ -6,6 +7,8 @@ export type TeachingGroupDraft = {
   level_ids: string[];
   session_duration_min: number;
   session_price: number;
+  /** #632: «بتدرس لمين؟» — required for a language subject. */
+  learner_audience?: LearnerAudience;
 };
 
 export type RequirementFulfillmentDraft = {

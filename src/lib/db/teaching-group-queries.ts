@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import type { LearnerAudience } from "@/lib/tutoring/lessonServices";
 export type SaveTeachingGroup = {
   serviceId: string;
   subjectId: string;
@@ -7,6 +8,8 @@ export type SaveTeachingGroup = {
   levelIds: string[];
   sessionDurationMin: number;
   sessionPrice: number;
+  /** #632: required for a language the tutor hasn't chosen the audience for yet. */
+  learnerAudience?: LearnerAudience | null;
 };
 export function useSaveTeachingGroup() {
   const qc = useQueryClient();
@@ -19,12 +22,14 @@ export function useSaveTeachingGroup() {
         p_level_ids: input.levelIds,
         p_session_duration_min: input.sessionDurationMin,
         p_session_price: input.sessionPrice,
+        ...(input.learnerAudience ? { p_learner_audience: input.learnerAudience } : {}),
       });
       if (error) throw error;
       return data;
     },
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["my-teaching-capabilities"] });
+      void qc.invalidateQueries({ queryKey: ["approved-teaching-capabilities"] });
     },
   });
 }

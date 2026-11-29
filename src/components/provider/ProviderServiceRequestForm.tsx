@@ -31,6 +31,9 @@ import {
 } from "@/lib/tutoring/lessonServices";
 import { LessonIllustration } from "@/components/lessons/LessonIllustration";
 import { LessonSubjectChipRow } from "@/components/lessons/LessonSubjectChipRow";
+import { TeachingAudiencePicker } from "@/components/provider/TeachingAudienceChips";
+import { isLanguageSubjectCode } from "@/lib/tutoring/teachingAudience";
+import type { LearnerAudience } from "@/lib/tutoring/lessonServices";
 import { servicePriceUnit } from "@/lib/pricing/servicePackages";
 import { PrimaryButton } from "@/components/famio/ui";
 import { useMemo, useState } from "react";
@@ -103,6 +106,8 @@ export function ProviderServiceRequestForm({
     service.allowed_session_durations?.[0] ?? 60,
   );
   const [draftPrice, setDraftPrice] = useState<number | null>(null);
+  // #632: «بتدرس لمين؟» for a language — a required choice, never a silent default.
+  const [draftAudience, setDraftAudience] = useState<LearnerAudience | null>(null);
 
   const approvalRequirements = useMemo(
     () => (reqQ.data ?? []).filter((r) => r.required_for_provider_approval),
@@ -119,6 +124,9 @@ export function ProviderServiceRequestForm({
     [linksQ.data, service.id],
   );
   const subjects = (subjectsQ.data ?? []).filter((row) => linkedSubjectIds.has(row.id));
+  const draftIsLanguage = isLanguageSubjectCode(
+    subjects.find((row) => row.id === draftSubject)?.code,
+  );
   const effectiveDraftCurriculumId = requiresCurriculum ? draftCurriculum : naCurriculumId;
   const curriculum = (curriculaQ.data ?? []).find((row) => row.id === effectiveDraftCurriculumId);
   const filteredLevels = useMemo(
@@ -146,6 +154,10 @@ export function ProviderServiceRequestForm({
       toast.error(t("pro.serviceRequest.teachingIncomplete"));
       return;
     }
+    if (draftIsLanguage && !draftAudience) {
+      toast.error(t("teaching.missing.audience"));
+      return;
+    }
     if (
       !isPriceInRange(draftPrice, service.minimum_price ?? null, service.maximum_price ?? null)
     ) {
@@ -160,9 +172,11 @@ export function ProviderServiceRequestForm({
         level_ids: draftLevels,
         session_duration_min: draftDuration,
         session_price: draftPrice,
+        ...(draftIsLanguage && draftAudience ? { learner_audience: draftAudience } : {}),
       },
     ]);
     setDraftSubject("");
+    setDraftAudience(null);
     setDraftCurriculum("");
     setDraftLevels([]);
     setDraftPrice(null);
@@ -248,13 +262,19 @@ export function ProviderServiceRequestForm({
               value={draftSubject}
               groupAriaLabel={t("teaching.subject")}
               label={(row) => (lang === "ar" ? row.name_ar : row.name_en) ?? ""}
-              onChange={setDraftSubject}
+              onChange={(value) => {
+                setDraftSubject(value);
+                setDraftAudience(null);
+              }}
             />
             {!isLessonServiceSlug(service.slug) ? (
               <select
                 className="min-h-11 rounded-xl border border-border bg-surface px-3 text-sm"
                 value={draftSubject}
-                onChange={(e) => setDraftSubject(e.target.value)}
+                onChange={(e) => {
+                  setDraftSubject(e.target.value);
+                  setDraftAudience(null);
+                }}
               >
                 <option value="">{t("teaching.pickSubject")}</option>
                 {subjects.map((s) => (
@@ -277,6 +297,9 @@ export function ProviderServiceRequestForm({
                   </option>
                 ))}
               </select>
+            ) : null}
+            {draftIsLanguage ? (
+              <TeachingAudiencePicker value={draftAudience} onChange={setDraftAudience} />
             ) : null}
             <div className="flex flex-wrap gap-2">
               {((requiresCurriculum ? draftCurriculum : naCurriculumId) && draftSubject

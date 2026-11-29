@@ -2,9 +2,15 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
 import { useMyCredentials } from "@/lib/provider/credentialQueries";
 import { ProfileCompletionCard } from "./ProfileCompletionCard";
+import { useMyTeachingCapabilities } from "@/lib/provider/teachingQueries";
+import {
+  languagesNeedingAudience,
+  type AudienceCapabilityRow,
+} from "@shared/tutoring/teachingAudience";
 
 const TEACHING_SLUGS = new Set(["tutoring", "quran", "music", "languages"]);
-const APPROVED_EDITABLE = ["experience", "education", "certificates"] as const;
+// #632: «حدد بتدرس لمين» for a language still on the silent default.
+const APPROVED_EDITABLE = ["audience", "experience", "education", "certificates"] as const;
 
 /**
  * «كمل ملفك» on the approved provider's home. Everything the approval needed is already
@@ -13,6 +19,7 @@ const APPROVED_EDITABLE = ["experience", "education", "certificates"] as const;
  */
 export function ApprovedProfileCompletion({ providerId }: { providerId: string | undefined }) {
   const credentials = useMyCredentials(providerId);
+  const caps = useMyTeachingCapabilities(providerId);
   const categories = useQuery({
     enabled: !!providerId,
     queryKey: ["my-provider-service-categories", providerId],
@@ -27,7 +34,7 @@ export function ApprovedProfileCompletion({ providerId }: { providerId: string |
         .filter((slug): slug is string => !!slug);
     },
   });
-  if (!credentials.data || !categories.data) return null;
+  if (!credentials.data || !categories.data || caps.isLoading) return null;
   const slugs = categories.data;
   return (
     <ProfileCompletionCard
@@ -45,6 +52,9 @@ export function ApprovedProfileCompletion({ providerId }: { providerId: string |
         educationCount: credentials.data.education.length,
         experienceCount: credentials.data.experience.length,
         certificateCount: credentials.data.certificates.length,
+        audiencePending: languagesNeedingAudience(
+          (caps.data ?? []) as unknown as AudienceCapabilityRow[],
+        ).length,
       }}
     />
   );

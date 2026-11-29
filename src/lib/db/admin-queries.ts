@@ -455,51 +455,103 @@ export function useAdminCategories() {
   });
 }
 
-export function useSetCategoryActive() {
+// #630: every section change goes through admin_update_category, which writes the
+// admin audit log (who, when, before, after) with the admin's optional note.
+type CategoryPatch = {
+  is_active?: boolean;
+  online_allowed?: boolean;
+  name_en?: string;
+  name_ar?: string;
+  sort_order?: number;
+};
+type CategoryRow = Required<CategoryPatch> & { id: string };
+
+async function updateCategory(id: string, patch: CategoryPatch, note?: string): Promise<CategoryRow> {
+  // The generated Database types don't include this RPC yet.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data, error } = await (supabase.rpc as any)('admin_update_category', {
+    p_category_id: id,
+    p_is_active: patch.is_active ?? null,
+    p_online_allowed: patch.online_allowed ?? null,
+    p_name_en: patch.name_en ?? null,
+    p_name_ar: patch.name_ar ?? null,
+    p_sort_order: patch.sort_order ?? null,
+    p_note: note?.trim() ? note.trim() : null,
+  });
+  if (error) throw error;
+  return data as CategoryRow;
+}
+
+function useCategoryMutation<T>(
+  toPatch: (input: T) => { id: string; patch: CategoryPatch; note?: string },
+  check: (row: CategoryRow, patch: CategoryPatch) => boolean,
+  failure: string,
+  extraKeys: string[][] = [],
+) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, active }: { id: string; active: boolean }) => {
-      const { data, error } = await supabase.from('categories').update({ is_active: active }).eq('id', id).select('is_active').single();
-      if (error) throw error;
-      if (data.is_active !== active) throw new Error('Category active status did not persist.');
+    mutationFn: async (input: T) => {
+      const { id, patch, note } = toPatch(input);
+      const row = await updateCategory(id, patch, note);
+      if (!check(row, patch)) throw new Error(failure);
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin', 'categories'] });
       qc.invalidateQueries({ queryKey: ['categories'] });
+      qc.invalidateQueries({ queryKey: ['admin', 'audit-log'] });
+      for (const key of extraKeys) qc.invalidateQueries({ queryKey: key });
     },
   });
+}
+
+export function useSetCategoryActive() {
+  return useCategoryMutation(
+    ({ id, active, note }: { id: string; active: boolean; note?: string }) => ({
+      id,
+      patch: { is_active: active },
+      note,
+    }),
+    (row, patch) => row.is_active === patch.is_active,
+    'Category active status did not persist.',
+  );
 }
 
 /** Online on/off per category (e.g. music is at home only at launch). Every online path checks it. */
 export function useSetCategoryOnline() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: async ({ id, online }: { id: string; online: boolean }) => {
-      const { data, error } = await supabase.from('categories').update({ online_allowed: online }).eq('id', id).select('online_allowed').single();
-      if (error) throw error;
-      if (data.online_allowed !== online) throw new Error('Category online setting did not persist.');
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['admin', 'categories'] });
-      qc.invalidateQueries({ queryKey: ['categories'] });
-      qc.invalidateQueries({ queryKey: ['marketplace-services'] });
-    },
-  });
+  return useCategoryMutation(
+    ({ id, online, note }: { id: string; online: boolean; note?: string }) => ({
+      id,
+      patch: { online_allowed: online },
+      note,
+    }),
+    (row, patch) => row.online_allowed === patch.online_allowed,
+    'Category online setting did not persist.',
+    [['marketplace-services']],
+  );
 }
 
+/** Names and order of a section. */
 export function useUpdateCategoryNames() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: async ({ id, name_en, name_ar }: { id: string; name_en: string; name_ar: string }) => {
-      const { data, error } = await supabase.from('categories').update({ name_en, name_ar }).eq('id', id).select('name_en,name_ar').single();
-      if (error) throw error;
-      if (data.name_en !== name_en || data.name_ar !== name_ar) throw new Error('Category names did not persist.');
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['admin', 'categories'] });
-      qc.invalidateQueries({ queryKey: ['categories'] });
-    },
-  });
+  return useCategoryMutation(
+    ({
+      id,
+      name_en,
+      name_ar,
+      sort_order,
+      note,
+    }: {
+      id: string;
+      name_en: string;
+      name_ar: string;
+      sort_order?: number;
+      note?: string;
+    }) => ({ id, patch: { name_en, name_ar, sort_order }, note }),
+    (row, patch) =>
+      row.name_en === patch.name_en?.trim() &&
+      row.name_ar === patch.name_ar?.trim() &&
+      (patch.sort_order == null || row.sort_order === patch.sort_order),
+    'Category names did not persist.',
+  );
 }
 
 // ---------- Services ----------

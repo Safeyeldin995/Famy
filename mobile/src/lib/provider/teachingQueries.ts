@@ -12,7 +12,7 @@ export function useMyTeachingCapabilities(providerId: string | undefined) {
       const { data, error } = await supabase
         .from("provider_teaching_capabilities")
         .select(
-          "id, provider_id, service_id, subject_id, curriculum_id, level_id, session_duration_min, session_price, online_session_price, status, submitted_at, learner_audience, subject:teaching_subjects(code, name_en, name_ar, max_session_duration_min), curriculum:teaching_curricula(code, name_en, name_ar), level:teaching_levels(code, name_en, name_ar)",
+          "id, provider_id, service_id, subject_id, curriculum_id, level_id, session_duration_min, session_price, online_session_price, status, submitted_at, learner_audience, learner_audience_confirmed, subject:teaching_subjects(code, name_en, name_ar, max_session_duration_min), curriculum:teaching_curricula(code, name_en, name_ar), level:teaching_levels(code, name_en, name_ar)",
         )
         .eq("provider_id", providerId!);
       if (error) throw error;
@@ -102,6 +102,8 @@ export function useSaveTeachingGroup() {
       levelIds: string[];
       sessionDurationMin: number;
       sessionPrice: number;
+      /** #632: required for a language whose audience isn't chosen yet. */
+      learnerAudience?: "kids" | "adults" | "all" | null;
     }) => {
       const { error } = await supabase.rpc("provider_save_teaching_group", {
         p_service_id: input.serviceId,
@@ -110,11 +112,13 @@ export function useSaveTeachingGroup() {
         p_level_ids: input.levelIds,
         p_session_duration_min: input.sessionDurationMin,
         p_session_price: input.sessionPrice,
+        ...(input.learnerAudience ? { p_learner_audience: input.learnerAudience } : {}),
       });
       if (error) throw error;
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["my-teaching-capabilities"] });
+      qc.invalidateQueries({ queryKey: ["approved-teaching-capabilities"] });
     },
   });
 }

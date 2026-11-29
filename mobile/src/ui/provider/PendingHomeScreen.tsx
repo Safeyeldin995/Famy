@@ -33,6 +33,10 @@ import { ProviderAccountMenu } from "./ProviderAccountMenu";
 import { ProviderHeader } from "./ProviderHeader";
 import { colors, space } from "@/ui/theme";
 import { isTutoringCategorySlug } from "@shared/tutoring/teachingCapabilities";
+import {
+  languagesNeedingAudience,
+  type AudienceCapabilityRow,
+} from "@shared/tutoring/teachingAudience";
 
 type QuerySlice = {
   isPending?: boolean;
@@ -152,6 +156,9 @@ export function PendingHomeScreen({
             selectedFiltered.filter((s) => isTutoringCategorySlug(s.category?.slug)),
             subjects.data ?? [],
           ).length === 0,
+        audiencePending: languagesNeedingAudience(
+          (subjects.data ?? []) as unknown as AudienceCapabilityRow[],
+        ).length,
       };
       const model = pendingHomeModel(pendingData);
       const completionData = {

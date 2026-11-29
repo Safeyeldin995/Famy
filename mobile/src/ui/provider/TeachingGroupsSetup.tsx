@@ -26,12 +26,12 @@ import {
   useTeachingServiceLevels,
   useSetTeachingAudience,
 } from "@/lib/provider/teachingQueries";
-import { Choices } from "@/ui/Page";
+import { isLearnerAudience, type LearnerAudience } from "@shared/tutoring/lessonServices";
 import {
-  isLearnerAudience,
-  LEARNER_AUDIENCES,
-  type LearnerAudience,
-} from "@shared/tutoring/lessonServices";
+  confirmedTeachingAudience,
+  isLanguageSubjectCode,
+} from "@shared/tutoring/teachingAudience";
+import { TeachingAudiencePicker } from "./TeachingAudiencePicker";
 import { Button } from "@/ui/Button";
 import { Text } from "@/ui/Text";
 import { space } from "@/ui/theme";
@@ -60,35 +60,29 @@ type TeachingRow = {
   session_price: number;
   status: string;
   learner_audience?: string | null;
+  learner_audience_confirmed?: boolean | null;
 };
 
-/** «بتدرس لمين؟» for one language: kids, adults or both (saved right away). */
-function AudienceChoices({ serviceId, subjectId, audience }: {
+/** «بتدرس لمين؟» for one saved language: kids, adults or both (saved right away). */
+function AudienceChoices({ serviceId, subjectId, audience, confirmed }: {
   serviceId: string;
   subjectId: string;
   audience: string | null | undefined;
+  /** false = still on the silent default (#632): nothing shown as chosen. */
+  confirmed?: boolean;
 }) {
   const { t } = useTranslation();
   const set = useSetTeachingAudience();
-  const current: LearnerAudience = isLearnerAudience(audience) ? audience : "all";
+  const current: LearnerAudience | null =
+    confirmed === false ? null : isLearnerAudience(audience) ? audience : "all";
   const shown = set.isPending && set.variables ? set.variables.audience : current;
   return (
     <View style={{ gap: space.xs }}>
-      <Choices
-        label={t("languages.audienceLabel")}
+      <TeachingAudiencePicker
         value={shown}
-        options={LEARNER_AUDIENCES.map((value) => ({
-          value,
-          label: t(
-            value === "kids"
-              ? "languages.audienceKids"
-              : value === "adults"
-                ? "languages.audienceAdults"
-                : "languages.audienceAll",
-          ),
-        }))}
+        disabled={set.isPending}
         onChange={(value) => {
-          if (set.isPending || !isLearnerAudience(value) || value === current) return;
+          if (value === current) return;
           set.mutate({ serviceId, subjectId, audience: value });
         }}
       />
@@ -135,6 +129,8 @@ export function TeachingGroupsSetup({
   const [levelIds, setLevelIds] = useState<string[]>([]);
   const [duration, setDuration] = useState(60);
   const [price, setPrice] = useState<number | null>(null);
+  // #632: «بتدرس لمين؟» for a language — a required choice, never a silent default.
+  const [audience, setAudience] = useState<LearnerAudience | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -204,7 +200,12 @@ export function TeachingGroupsSetup({
     locked?.session_duration_min ??
     (durations.some((value) => value === duration) ? duration : durations[0]);
   const effectivePrice = locked?.session_price ?? price;
+  const isLanguage = isLanguageSubjectCode(subject?.code);
+  const effectiveAudience = isLanguage
+    ? (audience ?? confirmedTeachingAudience(rows, serviceId, subjectId))
+    : null;
   const valid =
+    (!isLanguage || !!effectiveAudience) &&
     !!service &&
     !!subjectId &&
     !!effectiveCurriculumId &&
@@ -213,6 +214,7 @@ export function TeachingGroupsSetup({
     isPriceInRange(effectivePrice, service.minimum_price ?? null, service.maximum_price ?? null);
 
   const resetChoice = () => {
+    setAudience(null);
     setSubjectId("");
     setCurriculumId("");
     setLevelIds([]);
@@ -231,6 +233,7 @@ export function TeachingGroupsSetup({
         levelIds: chosen,
         sessionDurationMin: effectiveDuration,
         sessionPrice: effectivePrice,
+        ...(isLanguage && effectiveAudience ? { learnerAudience: effectiveAudience } : {}),
       });
       router.back();
     } catch {
@@ -281,6 +284,13 @@ export function TeachingGroupsSetup({
                 serviceId={first.service_id}
                 subjectId={first.subject_id}
                 audience={first.learner_audience}
+                confirmed={
+                  group.rows.some((row) => row.learner_audience_confirmed === true)
+                    ? true
+                    : group.rows.some((row) => row.learner_audience_confirmed === false)
+                      ? false
+                      : undefined
+                }
               />
             ) : null}
             <Text tone="muted" size="sm">
@@ -293,6 +303,7 @@ export function TeachingGroupsSetup({
                 variant="secondary"
                 label={t("common.edit")}
                 onPress={() => {
+                  setAudience(null);
                   setServiceId(first.service_id);
                   setSubjectId(first.subject_id);
                   setCurriculumId(first.curriculum_id);
@@ -339,6 +350,7 @@ export function TeachingGroupsSetup({
         label={name}
         onChange={(value) => {
           setSubjectId(value);
+          setAudience(null);
           setLevelIds([]);
         }}
       />
@@ -349,6 +361,7 @@ export function TeachingGroupsSetup({
           options={availableSubjects.map((row) => ({ value: row.id, label: name(row) }))}
           onChange={(value) => {
             setSubjectId(value);
+            setAudience(null);
             setLevelIds([]);
           }}
         />
@@ -363,6 +376,9 @@ export function TeachingGroupsSetup({
             setLevelIds([]);
           }}
         />
+      ) : null}
+      {isLanguage ? (
+        <TeachingAudiencePicker value={effectiveAudience} onChange={setAudience} />
       ) : null}
       {subjectId && (requiresCurriculum ? curriculumId : naCurriculumId) ? (
         <View style={{ gap: space.sm }}>

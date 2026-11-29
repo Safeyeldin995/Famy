@@ -60,20 +60,40 @@ export function CatalogConfirm({
   onConfirm,
   onClose,
   busy = false,
+  withNote = false,
 }: {
   title: string;
   description: string;
-  onConfirm: () => void;
+  /** Receives the admin's optional note when `withNote` is set (kept in the audit log). */
+  onConfirm: (note?: string) => void;
   onClose: () => void;
   busy?: boolean;
+  withNote?: boolean;
 }) {
   const { t } = useTranslation();
+  const [note, setNote] = useState("");
   return (
     <CatalogSheet title={title} description={description} onClose={onClose} busy={busy}>
+      {withNote ? (
+        <label className="mb-3 grid gap-1.5">
+          <span className="text-xs font-bold text-muted-foreground">
+            {t("adminCatalog.auditNoteLabel")}
+          </span>
+          <textarea
+            value={note}
+            maxLength={500}
+            rows={2}
+            disabled={busy}
+            onChange={(e) => setNote(e.target.value)}
+            placeholder={t("adminCatalog.auditNotePlaceholder")}
+            className="focus-ring rounded-xl border border-border bg-surface px-3 py-2 text-sm"
+          />
+        </label>
+      ) : null}
       <button
         type="button"
         disabled={busy}
-        onClick={onConfirm}
+        onClick={() => onConfirm(withNote ? note.trim() || undefined : undefined)}
         className={`${adminControl} bg-brand text-brand-foreground`}
       >
         {busy ? t("common.saving") : t("common.confirm")}
@@ -89,12 +109,15 @@ export function ConfirmCatalogButton({
   onConfirm,
   disabled,
   className = adminControl,
+  withNote = false,
 }: {
   children: ReactNode;
   description: string;
-  onConfirm: () => void;
+  onConfirm: (note?: string) => void;
   disabled?: boolean;
   className?: string;
+  /** Ask for an optional note that goes to the admin audit log with the change. */
+  withNote?: boolean;
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -108,10 +131,11 @@ export function ConfirmCatalogButton({
           title={t("adminCatalog.confirmTitle")}
           description={description}
           busy={disabled}
+          withNote={withNote}
           onClose={() => setOpen(false)}
-          onConfirm={() => {
+          onConfirm={(note) => {
             setOpen(false);
-            onConfirm();
+            onConfirm(note);
           }}
         />
       )}

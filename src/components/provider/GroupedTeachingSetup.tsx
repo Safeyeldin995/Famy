@@ -35,7 +35,9 @@ import { LessonIllustration } from "@/components/lessons/LessonIllustration";
 import { LessonSubjectChipRow } from "@/components/lessons/LessonSubjectChipRow";
 import type { DemandPrefill } from "@/lib/provider/tutorDemandInsights";
 import { teachingSetupPrefill } from "@/lib/provider/teachingSetupPrefill";
-import { TeachingAudienceChips } from "./TeachingAudienceChips";
+import { TeachingAudienceChips, TeachingAudiencePicker } from "./TeachingAudienceChips";
+import type { LearnerAudience } from "@/lib/tutoring/lessonServices";
+import { confirmedTeachingAudience, isLanguageSubjectCode } from "@/lib/tutoring/teachingAudience";
 export type SetupTeachingService = {
   id: string;
   slug?: string | null;
@@ -89,6 +91,8 @@ export function GroupedTeachingSetup({
   const [duration, setDuration] = useState(prefill?.durationMin ?? 60);
   const [price, setPrice] = useState<number | null>(prefill?.price ?? null);
   const [editingGroupKey, setEditingGroupKey] = useState<string | null>(null);
+  // #632: «بتدرس لمين؟» for a language — a required choice, never a silent default.
+  const [audience, setAudience] = useState<LearnerAudience | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const service = services.find((row) => row.id === serviceId);
@@ -136,13 +140,18 @@ export function GroupedTeachingSetup({
   const availableSubjects = subjects.filter((row) =>
     links.some((link) => link.subject_id === row.id && link.service_id === serviceId),
   );
-  const missing = teachingMissingChoice(
-    subjectId,
-    effectiveCurriculumId,
-    chosen,
-    isPriceInRange(effectivePrice, service?.minimum_price ?? null, service?.maximum_price ?? null),
-    requiresCurriculum,
-  );
+  const isLanguage = isLanguageSubjectCode(subject?.code);
+  const effectiveAudience = isLanguage
+    ? (audience ?? confirmedTeachingAudience(rows, serviceId, subjectId))
+    : null;
+  const missing =
+    teachingMissingChoice(
+      subjectId,
+      effectiveCurriculumId,
+      chosen,
+      isPriceInRange(effectivePrice, service?.minimum_price ?? null, service?.maximum_price ?? null),
+      requiresCurriculum,
+    ) ?? (isLanguage && !effectiveAudience ? "audience" : null);
   const save = async () => {
     if (
       !service ||
@@ -162,6 +171,7 @@ export function GroupedTeachingSetup({
         levelIds: chosen,
         sessionDurationMin: effectiveDuration,
         sessionPrice: effectivePrice,
+        ...(isLanguage && effectiveAudience ? { learnerAudience: effectiveAudience } : {}),
       });
     } catch {
       setError(t("providerApply.saveError"));
@@ -171,6 +181,7 @@ export function GroupedTeachingSetup({
   };
   const reset = () => {
     setEditingGroupKey(null);
+    setAudience(null);
     setSelected([]);
     setPrice(null);
     setError("");
@@ -225,6 +236,13 @@ export function GroupedTeachingSetup({
                     serviceId={group.first.service_id}
                     subjectId={group.first.subject_id}
                     audience={group.first.learner_audience}
+                    confirmed={
+                      group.rows.some((row) => row.learner_audience_confirmed === true)
+                        ? true
+                        : group.rows.some((row) => row.learner_audience_confirmed === false)
+                          ? false
+                          : undefined
+                    }
                   />
                 ) : null}
                 <div className="flex flex-wrap gap-2">
@@ -259,6 +277,7 @@ export function GroupedTeachingSetup({
                     className="min-h-11 font-bold text-brand"
                     onClick={() => {
                       setEditingGroupKey(group.key);
+                      setAudience(null);
                       setServiceId(group.first.service_id);
                       setSubjectId(group.first.subject_id);
                       setCurriculumId(group.first.curriculum_id);
@@ -363,6 +382,9 @@ export function GroupedTeachingSetup({
               reset();
             }}
           />
+        ) : null}
+        {isLanguage ? (
+          <TeachingAudiencePicker value={effectiveAudience} onChange={setAudience} />
         ) : null}
         {subjectId && (requiresCurriculum ? curriculumId : naCurriculumId) ? (
           <BottomSheetMultiSelect

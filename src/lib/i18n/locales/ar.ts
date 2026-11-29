@@ -711,6 +711,10 @@ const ar: Translation = {
       certificates: { title: "شهاداتك", reason: "الشهادة اللي بنتأكد منها بتظهر بعلامة على ملفك" },
       reference: { title: "شخص نسأله عن شغلك", reason: "جزء من مراجعة فريق فامي" },
       personal: { title: "تاريخ الميلاد والعنوان", reason: "علشان نكمل بياناتك" },
+      audience: {
+        title: "حدد بتدرس لمين",
+        reason: "اختار أطفال أو كبار أو الاتنين لكل لغة بتدرسها",
+      },
     },
   },
   providerCredentials: {
@@ -1152,6 +1156,7 @@ const ar: Translation = {
     audienceAll: "الاتنين",
     audienceSaved: "اتحفظ",
     audienceSaveError: "محصلش حفظ، جرب تاني",
+    audienceChoose: "حدد بتدرس لمين",
     forWhomTitle: "الحصص لمين؟",
     languageTitle: "اللغة",
     forKids: "للأطفال",
@@ -4840,6 +4845,7 @@ const ar: Translation = {
       curriculum: "اختار المنهج",
       level: "اختار مستوى واحد على الأقل",
       price: "اختار سعر الحصة من الاختيارات المتاحة",
+      audience: "اختار بتدرس لمين",
     },
 
     whatITeach: "ما ادرسه",
@@ -5282,6 +5288,9 @@ Object.assign(ar, {
       "عرض للقيم المالية الحالية فقط، ولا يمكن تعديل الأسعار أو العمولة من هذه الشاشة",
     ownerDecision: "هذا التغيير يتطلب قرارا من مالك الشركة",
     settingsImpact: "يطبق الإعداد الجديد بعد الحفظ، راجع القيمة قبل التأكيد",
+    auditNoteLabel: "ملاحظة (اختياري)",
+    auditNotePlaceholder: "ليه بتعمل التغيير ده؟ هتظهر في سجل التغييرات",
+    sortOrder: "الترتيب",
     zoneImpact: "تغيير حالة المنطقة يؤثر على ظهور خدماتها في الحجوزات الجديدة",
     linkProvider: "ربط مقدم خدمة بمنطقة",
     providerSearch: "ابحث باسم مقدم الخدمة",
@@ -5316,6 +5325,7 @@ Object.assign(ar, {
     },
     entities: {
       services: "خدمة",
+      categories: "قسم",
       providers: "بيانات مقدم خدمة",
       bookings: "حجز",
       payments: "عملية دفع",

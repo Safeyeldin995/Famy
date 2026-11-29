@@ -9,6 +9,7 @@
 export type CompletionKey =
   | "photo"
   | "subjects"
+  | "audience"
   | "babysitting"
   | "hours"
   | "about"
@@ -34,12 +35,18 @@ export type ProfileCompletionData = {
   experienceCount: number;
   certificateCount: number;
   verifiedCertificateCount?: number;
+  /**
+   * #632: languages the tutor teaches whose «بتدرس لمين؟» is still the silent
+   * default. Shown as «حدد بتدرس لمين» until the tutor chooses.
+   */
+  audiencePending?: number;
 };
 
 /** Impact order: what a parent sees first and what makes the provider findable comes first. */
 const ORDER: CompletionKey[] = [
   "photo",
   "subjects",
+  "audience",
   "babysitting",
   "hours",
   "about",
@@ -80,6 +87,8 @@ export function profileCompletionModel(
     if (only && !only.includes(key)) return false;
     if (key === "babysitting") return data.needsBabysitting;
     if (key === "subjects") return data.needsSubjects;
+    // Only listed while a language still needs the choice; it isn't a new requirement.
+    if (key === "audience") return (data.audiencePending ?? 0) > 0;
     // Education is about teaching; experience and certificates (e.g. first aid) fit everyone.
     if (key === "education") return data.needsSubjects;
     return true;
@@ -92,6 +101,8 @@ export function profileCompletionModel(
         return data.experienceCount > 0;
       case "certificates":
         return data.certificateCount > 0;
+      case "audience":
+        return (data.audiencePending ?? 0) === 0;
       default:
         return data[key];
     }
@@ -117,4 +128,9 @@ export function profileCompletionModel(
     /** SVG ring with r=24: circumference 150.8. */
     strokeDashoffset: Number((150.8 * (1 - percent / 100)).toFixed(1)),
   };
+}
+
+/** The editor a «كمل ملفك» item opens (`/pro/setup/<item>`). */
+export function completionSetupItem(key: CompletionKey): string {
+  return key === "audience" ? "subjects" : key;
 }

@@ -5050,6 +5050,7 @@ export type Database = {
       provider_save_teaching_group: {
         Args: {
           p_curriculum_id: string
+          p_learner_audience?: string
           p_level_ids: string[]
           p_service_id: string
           p_session_duration_min: number
