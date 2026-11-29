@@ -104,6 +104,11 @@ describe("student_parent_links", () => {
       [firstLinkId],
     );
     expect(firstRow[0]?.status).toBe("linked");
+    // #654: the lock starts once the parent taps «تمام».
+    const firstAck = await tryAsUser(db, PARENT_ID, `SELECT public.parent_acknowledge_student_link($1::uuid)`, [
+      firstLinkId,
+    ]);
+    expect(firstAck.error).toBeUndefined();
 
     // #616: the student can't silently rewrite a linked parent.
     const second = await tryAsUser(
@@ -196,6 +201,11 @@ describe("student_parent_links", () => {
       [linkId],
     );
     expect(row[0]?.status).toBe("linked");
+    // #654: the lock starts once the parent taps «تمام».
+    const ack = await tryAsUser(db, PARENT_ID, `SELECT public.parent_acknowledge_student_link($1::uuid)`, [
+      linkId,
+    ]);
+    expect(ack.error).toBeUndefined();
 
     // Re-saving the same phone with another email is refused.
     const resave = await tryAsUser(
@@ -700,6 +710,11 @@ describe("student_parent_links", () => {
         )
       )[0];
     expect((await status())?.status).toBe("linked");
+    // #654: the lock starts once the parent taps «تمام».
+    const ack = await tryAsUser(db, PARENT_ID, `SELECT public.parent_acknowledge_student_link($1::uuid)`, [
+      linkId,
+    ]);
+    expect(ack.error).toBeUndefined();
 
     // The student's revoke is refused and changes nothing; the parent isn't told anything.
     const byStudent = await tryAsUser(db, remover, `SELECT public.revoke_parent_link($1::uuid)`, [
@@ -775,5 +790,136 @@ describe("student_parent_links", () => {
       [linkId],
     );
     expect(row[0]).toEqual({ status: "revoked", revoked_by: "student" });
+  });
+  it("#654: before the parent acknowledges, the student can fix a mistyped number", async () => {
+    const student = "00000000-0000-0000-0000-00000000c117";
+    const wrongAdult = "00000000-0000-0000-0000-00000000c118";
+    await db.exec(`
+      INSERT INTO auth.users (id) VALUES ('${student}'), ('${wrongAdult}') ON CONFLICT DO NOTHING;
+      INSERT INTO public.user_roles (user_id, role) VALUES
+        ('${student}', 'customer'), ('${wrongAdult}', 'customer') ON CONFLICT DO NOTHING;
+      UPDATE public.profiles SET date_of_birth = (CURRENT_DATE - interval '15 years')::date WHERE id = '${student}';
+      UPDATE public.profiles SET
+        phone = '201044440118', phone_verified = true,
+        date_of_birth = (CURRENT_DATE - interval '35 years')::date
+      WHERE id = '${wrongAdult}';
+    `);
+    const linkStatus = async () =>
+      (await tryAsUser(db, student, `SELECT public.student_parent_link_status() AS s`)).rows?.[0]?.s as {
+        link_id: string;
+        status: string;
+        parent_id: string | null;
+      };
+    const removedNotices = async () =>
+      Number(
+        (
+          await queryRows<{ n: string }>(
+            db,
+            `SELECT count(*)::text AS n FROM public.notifications
+              WHERE user_id = $1 AND type = 'student_parent_link_removed'`,
+            [wrongAdult],
+          )
+        )[0]?.n,
+      );
+
+    // The typo happens to be another adult's Famy number: linked, not acknowledged.
+    const typo = await tryAsUser(
+      db,
+      student,
+      `SELECT public.register_parent_guardian_contact($1, $2) AS payload`,
+      ["01044440118", "my.parent@example.com"],
+    );
+    expect(typo.error).toBeUndefined();
+    const typoId = (typo.rows?.[0]?.payload as { link_id: string }).link_id;
+    const typoRow = await queryRows<{ status: string; decided_at: string | null }>(
+      db,
+      `SELECT status, decided_at::text FROM public.student_parent_links WHERE id = $1`,
+      [typoId],
+    );
+    expect(typoRow[0]).toEqual({ status: "linked", decided_at: null });
+    // The student sees the same «اتبعت» as for a number that isn't on Famy.
+    expect(await linkStatus()).toMatchObject({ link_id: typoId, status: "notified", parent_id: null });
+
+    // Changing the number works, exactly as for a 'notified' request.
+    const fixed = await tryAsUser(
+      db,
+      student,
+      `SELECT public.update_parent_guardian_contact($1, $2) AS payload`,
+      ["01077770117", "my.parent@example.com"],
+    );
+    expect(fixed.error).toBeUndefined();
+    const fixedId = (fixed.rows?.[0]?.payload as { link_id: string }).link_id;
+    const old = await queryRows<{ status: string; revoked_by: string | null }>(
+      db,
+      `SELECT status, revoked_by FROM public.student_parent_links WHERE id = $1`,
+      [typoId],
+    );
+    expect(old[0]).toEqual({ status: "revoked", revoked_by: "student" });
+    expect(await linkStatus()).toMatchObject({ link_id: fixedId, status: "notified" });
+    // The person behind the mistyped number is told they were removed.
+    expect(await removedNotices()).toBe(1);
+
+    // Same for removing it: an unacknowledged link can be withdrawn.
+    const again = await tryAsUser(
+      db,
+      student,
+      `SELECT public.register_parent_guardian_contact($1, $2) AS payload`,
+      ["01044440118", "my.parent@example.com"],
+    );
+    expect(again.error).toBeUndefined();
+    const againId = (again.rows?.[0]?.payload as { link_id: string }).link_id;
+    const withdrawn = await tryAsUser(db, student, `SELECT public.revoke_parent_link($1::uuid)`, [againId]);
+    expect(withdrawn.error).toBeUndefined();
+    const againRow = await queryRows<{ status: string; revoked_by: string | null }>(
+      db,
+      `SELECT status, revoked_by FROM public.student_parent_links WHERE id = $1`,
+      [againId],
+    );
+    expect(againRow[0]).toEqual({ status: "revoked", revoked_by: "student" });
+    expect(await removedNotices()).toBe(2);
+  });
+
+  it("#654: once the parent acknowledges, the link is locked for the student", async () => {
+    const student = "00000000-0000-0000-0000-00000000c119";
+    const parent = "00000000-0000-0000-0000-00000000c11a";
+    await db.exec(`
+      INSERT INTO auth.users (id) VALUES ('${student}'), ('${parent}') ON CONFLICT DO NOTHING;
+      INSERT INTO public.user_roles (user_id, role) VALUES
+        ('${student}', 'customer'), ('${parent}', 'customer') ON CONFLICT DO NOTHING;
+      UPDATE public.profiles SET date_of_birth = (CURRENT_DATE - interval '13 years')::date WHERE id = '${student}';
+      UPDATE public.profiles SET
+        phone = '201044440119', phone_verified = true,
+        date_of_birth = (CURRENT_DATE - interval '45 years')::date
+      WHERE id = '${parent}';
+    `);
+    const reg = await tryAsUser(
+      db,
+      student,
+      `SELECT public.register_parent_guardian_contact($1, $2) AS payload`,
+      ["01044440119", "real.parent@example.com"],
+    );
+    expect(reg.error).toBeUndefined();
+    const linkId = (reg.rows?.[0]?.payload as { link_id: string }).link_id;
+    const ack = await tryAsUser(db, parent, `SELECT public.parent_acknowledge_student_link($1::uuid)`, [linkId]);
+    expect(ack.error).toBeUndefined();
+    // Now the student sees the parent, so the lock tells them nothing new.
+    const seen = await tryAsUser(db, student, `SELECT public.student_parent_link_status() AS s`);
+    expect(seen.rows?.[0]?.s).toMatchObject({ link_id: linkId, status: "linked", parent_id: parent });
+
+    const change = await tryAsUser(
+      db,
+      student,
+      `SELECT public.update_parent_guardian_contact($1, $2) AS payload`,
+      ["01077770119", "someone.else@example.com"],
+    );
+    expect(change.error).toMatch(/parent_link_locked/);
+    const remove = await tryAsUser(db, student, `SELECT public.revoke_parent_link($1::uuid)`, [linkId]);
+    expect(remove.error).toMatch(/parent_link_locked/);
+    const row = await queryRows<{ status: string; revoked_by: string | null }>(
+      db,
+      `SELECT status, revoked_by FROM public.student_parent_links WHERE id = $1`,
+      [linkId],
+    );
+    expect(row[0]).toEqual({ status: "linked", revoked_by: null });
   });
 });
