@@ -1,4 +1,5 @@
 import { FamilyMemberAgeField } from "./customer/FamilyMemberAgeField";
+import { useSchoolTutoringLive } from "@/lib/useSchoolTutoringLive";
 import { memberToday, memberAgeFromDate, memberMaxYears } from "@shared/familyMemberAge";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
@@ -29,6 +30,8 @@ export function FamilyMemberForm({
   const [touched, setTouched] = useState(false);
   const curricula = useTeachingCurricula();
   const levels = useTeachingLevels();
+  // School details only while school tutoring is on; a saved system and grade stay as they are.
+  const schoolLive = useSchoolTutoringLive();
   const set = <K extends keyof FamilyMemberInput>(key: K, next: FamilyMemberInput[K]) =>
     setValue((v) => {
       const age = memberAgeFromDate(v.date_of_birth);
@@ -121,6 +124,7 @@ export function FamilyMemberForm({
           <Text>{t("familyMembers.healthConsent")}</Text>
         </Pressable>
       )}
+      {schoolLive ? (
       <View style={{ backgroundColor: colors.surface2, borderRadius: 16, padding: space.lg, gap: space.md }}>
         <Text size="xs" weight="bold" tone="muted">
           {t("studentEducation.sectionTitle")}
@@ -160,6 +164,7 @@ export function FamilyMemberForm({
           />
         </QueryState>
       </View>
+      ) : null}
       <View style={{ backgroundColor: colors.surface2, borderRadius: 16, padding: space.lg, gap: space.md }}>
         <Text size="xs" weight="bold" tone="muted">
           {t("familyMembers.emergencyContact")} ({t("familyMembers.optional")})

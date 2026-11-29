@@ -3,7 +3,7 @@
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { isClosedBetaCategorySlug } from "@/lib/catalog/closedBetaCategories";
+import { isClosedBetaCategorySlug, isLiveCategoryRow } from "@/lib/catalog/closedBetaCategories";
 import { isQaCatalogService, isQaFixtureName } from "@/lib/catalog/qaCatalog";
 
 export type OnboardingStatus =
@@ -59,13 +59,16 @@ export function usePhase1Services() {
       const { data, error } = await supabase
         .from("services")
         .select(
-          "id, slug, name_en, name_ar, pricing_model, duration_min, fixed_start_time, provider_pricing_allowed, minimum_price, maximum_price, allowed_session_durations, online_allowed, category:categories(slug, name_en, name_ar, online_allowed)",
+          "id, slug, name_en, name_ar, pricing_model, duration_min, fixed_start_time, provider_pricing_allowed, minimum_price, maximum_price, allowed_session_durations, online_allowed, category:categories(slug, name_en, name_ar, online_allowed, is_active)",
         )
         .eq("is_active", true)
         .order("name_en");
       if (error) throw error;
       return (data ?? []).filter(
-        (s: any) => isClosedBetaCategorySlug(s.category?.slug) && !isQaCatalogService(s),
+        (s: any) =>
+          isClosedBetaCategorySlug(s.category?.slug) &&
+          isLiveCategoryRow(s) &&
+          !isQaCatalogService(s),
       );
     },
   });

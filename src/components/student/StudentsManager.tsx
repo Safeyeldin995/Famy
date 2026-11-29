@@ -4,6 +4,7 @@
  * website (/online/students). The 1 September «صح؟» notification opens it with
  * `?confirm=self` or `?confirm=<child id>`.
  */
+import { useSchoolTutoringLive } from "@/lib/catalog/useSchoolTutoringLive";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -75,6 +76,8 @@ export function StudentsManager({
   });
   const curricula = curriculaQ.data ?? [];
   const levels = levelsQ.data ?? [];
+  // School system and grade only while school tutoring is on; saved values stay stored.
+  const schoolLive = useSchoolTutoringLive();
   const confirmId = confirm === "self" ? MYSELF_LEARNER_ID : confirm;
   const confirmLearner = learners.find((l) => l.id === confirmId) ?? null;
 
@@ -159,7 +162,7 @@ export function StudentsManager({
           />
         ) : (
           <>
-            {confirmLearner && confirmLearner.levelId && editingId !== confirmLearner.id ? (
+            {schoolLive && confirmLearner && confirmLearner.levelId && editingId !== confirmLearner.id ? (
               <Card className="space-y-3 border border-brand/30 p-4">
                 <p className="text-pro-16 font-extrabold">
                   {confirmLearner.kind === "self"
@@ -190,7 +193,7 @@ export function StudentsManager({
             ) : null}
 
             {learners.map((l) =>
-              editingId === l.id ? (
+              schoolLive && editingId === l.id ? (
                 <StudentProfileSteps
                   key={l.id}
                   title={
@@ -211,7 +214,9 @@ export function StudentsManager({
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className="truncate text-pro-16 font-extrabold">{displayName(l)}</p>
-                      <p className="mt-0.5 text-pro-13 text-muted-foreground">{describe(l)}</p>
+                      {schoolLive ? (
+                        <p className="mt-0.5 text-pro-13 text-muted-foreground">{describe(l)}</p>
+                      ) : null}
                       {progressHref ? (
                         <Link
                           to={progressHref(learnerFamilyMemberId(l.id))}
@@ -226,14 +231,16 @@ export function StudentsManager({
                       ) : null}
                     </div>
                     <div className="flex shrink-0 items-center gap-1">
-                      <button
-                        type="button"
-                        className="focus-ring inline-flex min-h-11 items-center gap-1 rounded-full bg-surface-2 px-3 text-pro-12 font-extrabold"
-                        onClick={() => setEditingId(l.id)}
-                        aria-label={`${t("studentMatch.page.edit")} ${displayName(l)}`}
-                      >
-                        <Pencil className="h-3.5 w-3.5" aria-hidden /> {t("studentMatch.page.edit")}
-                      </button>
+                      {schoolLive ? (
+                        <button
+                          type="button"
+                          className="focus-ring inline-flex min-h-11 items-center gap-1 rounded-full bg-surface-2 px-3 text-pro-12 font-extrabold"
+                          onClick={() => setEditingId(l.id)}
+                          aria-label={`${t("studentMatch.page.edit")} ${displayName(l)}`}
+                        >
+                          <Pencil className="h-3.5 w-3.5" aria-hidden /> {t("studentMatch.page.edit")}
+                        </button>
+                      ) : null}
                       {l.kind === "child" ? (
                         <button
                           type="button"
@@ -293,7 +300,7 @@ export function StudentsManager({
           onCreated={(child) => {
             setAddingChild(false);
             // Ask for the new child's system and grade right away if the form left them empty.
-            if (!child.education_curriculum_id || !child.education_level_id) {
+            if (schoolLive && (!child.education_curriculum_id || !child.education_level_id)) {
               setEditingId(child.id);
             }
           }}

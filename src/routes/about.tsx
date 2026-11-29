@@ -13,12 +13,12 @@ export const Route = createFileRoute("/about")({
         ar: {
           title: "فامي | عن فامي",
           description:
-            "اتعرف على فامي وطريقة حجز جليسات الأطفال والمدرسين الخصوصيين في مناطق الخدمة المتاحة.",
+            "اتعرف على فامي وطريقة حجز جليسات الأطفال ومدرسين القرآن والموسيقى في البيت أو أونلاين.",
         },
         en: {
-          title: "About Famy | Babysitting and tutoring",
+          title: "About Famy | Babysitting, Quran and music",
           description:
-            "Learn how Famy helps families book babysitters and tutors in available service areas.",
+            "Learn how Famy helps families book babysitters and Quran and music teachers, at home or online.",
         },
       },
       siteLanguage(matches),

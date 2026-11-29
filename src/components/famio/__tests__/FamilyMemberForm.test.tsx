@@ -18,6 +18,8 @@ vi.mock("react-i18next", () => ({
   initReactI18next: { type: "3rdParty", init: () => {} },
 }));
 
+// School details show while school tutoring is on (the switch itself is covered by homeCategories.test.ts).
+vi.mock("@/lib/catalog/useSchoolTutoringLive", () => ({ useSchoolTutoringLive: () => true }));
 vi.mock("@/components/famio/EducationProfileFields", () => ({
   EducationProfileFields: () => null,
   educationValueFromIds: () => ({ educationCurriculumId: "", educationLevelId: "" }),

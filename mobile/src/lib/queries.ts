@@ -368,9 +368,11 @@ export function useMarketplaceServices(categorySlug?: string) {
       let query = supabase
         .from("services")
         .select(
-          "id,slug,name_en,name_ar,pricing_model,duration_min,fixed_start_time,category:categories!inner(slug,name_en,name_ar)",
+          "id,slug,name_en,name_ar,pricing_model,duration_min,fixed_start_time,category:categories!inner(slug,name_en,name_ar,is_active)",
         )
         .eq("is_active", true)
+        // A switched-off category (e.g. school tutoring at launch) offers nothing to customers.
+        .eq("category.is_active", true)
         .is("deleted_at", null)
         .order("name_en");
       if (categorySlug) query = query.eq("category.slug", categorySlug);

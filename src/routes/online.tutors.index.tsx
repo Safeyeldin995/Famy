@@ -8,7 +8,8 @@ import { QueryError } from "@/components/famio/QueryError";
 import { useOnlineStudentMatch } from "@/components/online/OnlineStudentMatch";
 import { customerProviders } from "@/components/famio/customerProviders";
 import { ProfileAvatar } from "@/components/provider/ProfileAvatar";
-import { useOnlineTutors } from "@/lib/db/queries";
+import { useCategories, useOnlineTutors } from "@/lib/db/queries";
+import { isSchoolTutoringLive } from "@/lib/catalog/homeCategories";
 import {
   useApprovedTeachingCapabilitiesForProviders,
   useTeachingCurricula,
@@ -58,6 +59,12 @@ function OnlineTutorsIndex() {
   // «الحجز لمين؟» → subject → only the tutors who teach that learner's system and grade (issue #536).
   const match = useOnlineStudentMatch();
   const curriculaQ = useTeachingCurricula();
+  // School systems (and their grades) only matter while school tutoring is on.
+  const categoriesQ = useCategories();
+  const schoolLive = isSchoolTutoringLive(categoriesQ.data?.map((c) => c.slug));
+  // An old link filtered by a school system while school tutoring is off.
+  const schoolLinkUnavailable = Boolean(search.curriculum) && categoriesQ.isSuccess && !schoolLive;
+  const curriculumFilter = schoolLive ? search.curriculum : undefined;
 
   const base = useMemo(
     () =>
@@ -95,7 +102,7 @@ function OnlineTutorsIndex() {
         match.active
           ? match.matched.has(p.id)
           : tutorMatchesFilter(capsByProvider.get(p.id) ?? [], {
-              curriculum: search.curriculum,
+              curriculum: curriculumFilter,
               track: search.track,
             }),
       )
@@ -109,10 +116,12 @@ function OnlineTutorsIndex() {
         };
       });
     return sortDirectoryTutors(rows, sort);
-  }, [base, capsByProvider, q, search.curriculum, search.track, sort, match.active, match.matched]);
+  }, [base, capsByProvider, q, curriculumFilter, search.track, sort, match.active, match.matched]);
 
-  const filterActive = !match.active && Boolean(search.curriculum || search.track);
-  const curricula = (curriculaQ.data ?? []).filter((c) => c.code !== NO_CURRICULUM_CODE);
+  const filterActive = !match.active && Boolean(curriculumFilter || search.track);
+  const curricula = schoolLive
+    ? (curriculaQ.data ?? []).filter((c) => c.code !== NO_CURRICULUM_CODE)
+    : [];
   const chip = (active: boolean) =>
     `focus-ring shrink-0 whitespace-nowrap rounded-full border px-4 py-2 text-pro-13 font-bold transition-colors ${
       active
@@ -127,6 +136,24 @@ function OnlineTutorsIndex() {
         <h1 className="text-pro-24 font-extrabold lg:text-pro-28">{t("onlineWeb.tutors.title")}</h1>
         <p className="text-pro-15 text-muted-foreground">{t("onlineWeb.tutors.lead")}</p>
       </header>
+
+      {schoolLinkUnavailable ? (
+        <div
+          className="space-y-2 rounded-3xl border border-border/60 bg-surface p-4"
+          data-testid="tutoring-unavailable"
+          role="status"
+        >
+          <p className="text-pro-16 font-extrabold">{t("category.unavailableTitle")}</p>
+          <p className="text-pro-14 text-muted-foreground">{t("category.unavailableBody")}</p>
+          <button
+            type="button"
+            className="focus-ring inline-flex min-h-11 items-center rounded-2xl bg-brand px-5 text-pro-14 font-extrabold text-white"
+            onClick={() => setFilter({})}
+          >
+            {t("onlineWeb.hub.seeTutors")}
+          </button>
+        </div>
+      ) : null}
 
       {match.panel}
 
