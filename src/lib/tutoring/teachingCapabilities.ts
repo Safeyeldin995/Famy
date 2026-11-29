@@ -117,7 +117,38 @@ export type TeachingCapabilityOption = {
   maxSessionDurationMin: number;
   /** Languages: who the tutor teaches with this capability (kids, adults or all). */
   audience?: "kids" | "adults" | "all";
+  /**
+   * Whether this capability can be taught online: its service and its category
+   * both allow online lessons (music is at home only — #641). Undefined = not loaded.
+   */
+  onlineAllowed?: boolean;
 };
+
+/**
+ * Online flag of a capability from its embedded service and category. Fails closed:
+ * a category the viewer can't read (switched off) or that has online switched off
+ * means the capability is not offered online.
+ */
+export function capabilityOnlineAllowed(
+  service:
+    | {
+        online_allowed: boolean | null;
+        category: { online_allowed: boolean | null } | null;
+      }
+    | null
+    | undefined,
+): boolean {
+  if (!service || service.online_allowed === false) return false;
+  if (!service.category) return false;
+  return service.category.online_allowed !== false;
+}
+
+/** Online contexts (online profile, online cards, online matching): hide capabilities that can't be taught online. */
+export function onlineTeachingCapabilities<T extends { onlineAllowed?: boolean }>(
+  caps: readonly T[],
+): T[] {
+  return caps.filter((cap) => cap.onlineAllowed !== false);
+}
 
 export function localizedTaxonomyName(
   row: { name_en?: string | null; name_ar?: string | null },

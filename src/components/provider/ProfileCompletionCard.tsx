@@ -15,8 +15,10 @@ import {
   MessageSquare,
   Phone,
   User,
+  Users,
 } from "lucide-react";
 import {
+  completionSetupItem,
   profileCompletionModel,
   type CompletionKey,
   type ProfileCompletionData,
@@ -26,6 +28,7 @@ import { useProPath } from "@/lib/provider/useProPath";
 const icons: Record<CompletionKey, typeof User> = {
   photo: User,
   subjects: BookOpen,
+  audience: Users,
   babysitting: Baby,
   hours: Clock,
   about: MessageSquare,
@@ -61,7 +64,7 @@ export function ProfileCompletionCard({
       <li key={key}>
         <Link
           to={proPath("/pro/setup/$item") as "/pro/setup/$item"}
-          params={{ item: key }}
+          params={{ item: completionSetupItem(key) }}
           className="focus-ring flex min-h-[60px] items-center gap-3 rounded-xl py-2 hover:bg-surface-2"
         >
           <span

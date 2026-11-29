@@ -13,6 +13,7 @@ import { toUIProvider, providerPriceLabel } from "@/lib/db/adapters";
 import { formatEGP, formatNumber } from "@/lib/format";
 import { Clock, ShieldCheck, Star } from "lucide-react";
 import { useApprovedTeachingCapabilities } from "@/lib/db/teaching-queries";
+import { onlineTeachingCapabilities } from "@/lib/tutoring/teachingCapabilities";
 import { useCurriculaWithStyle } from "@/lib/db/student-match-queries";
 import { currentLang } from "@/lib/i18n";
 import { TranslatedText } from "@/components/translation/TranslatedText";
@@ -65,7 +66,8 @@ function OnlineTutorProfile() {
   const guestProviderQ = useGuestOnlineTutor(roleKnown && !isAuthenticated ? providerId : undefined);
   const providerQ = isAuthenticated ? customerProviderQ : guestProviderQ;
   const capsQ = useApprovedTeachingCapabilities(roleKnown && !isTutorAccount ? providerId : undefined);
-  const caps = capsQ.data ?? [];
+  // Online profile: only what can be taught online (no music at-home-only lessons — #641).
+  const caps = onlineTeachingCapabilities(capsQ.data ?? []);
   const summary = summarizeTutorTeaching(caps as DirectoryCapability[]);
   const curriculaQ = useCurriculaWithStyle();
   const styleByCurriculum = new Map(

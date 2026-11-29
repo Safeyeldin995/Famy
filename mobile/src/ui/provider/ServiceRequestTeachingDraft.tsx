@@ -8,7 +8,10 @@ import {
   serviceRequiresTeachingCurriculum,
   TEACHING_CURRICULUM_NA_CODE,
   isLessonServiceSlug,
+  type LearnerAudience,
 } from "@shared/tutoring/lessonServices";
+import { isLanguageSubjectCode } from "@shared/tutoring/teachingAudience";
+import { TeachingAudiencePicker } from "./TeachingAudiencePicker";
 import { LessonIllustration } from "@/ui/lessons/LessonIllustration";
 import { LessonSubjectChips } from "@/ui/lessons/LessonSubjectChips";
 import { isPriceInRange } from "@shared/provider/priceOptions";
@@ -68,6 +71,8 @@ export function ServiceRequestTeachingDraft({
   );
   const [duration, setDuration] = useState(service.allowed_session_durations?.[0] ?? 60);
   const [price, setPrice] = useState<number | null>(null);
+  // issue 632: «بتدرس لمين؟» for a language — a required choice, never a silent default.
+  const [audience, setAudience] = useState<LearnerAudience | null>(null);
 
   const requiresCurriculum = serviceRequiresTeachingCurriculum(service.slug);
   const naCurriculumId =
@@ -101,8 +106,10 @@ export function ServiceRequestTeachingDraft({
     service.allowed_session_durations ?? [60, 90, 120, 180],
   );
 
+  const isLanguage = isLanguageSubjectCode(subject?.code);
   const addGroup = () => {
     if (
+      (isLanguage && !audience) ||
       !subjectId ||
       !effectiveCurriculumId ||
       levelIds.length === 0 ||
@@ -119,9 +126,11 @@ export function ServiceRequestTeachingDraft({
         level_ids: levelIds,
         session_duration_min: duration,
         session_price: price,
+        ...(isLanguage && audience ? { learner_audience: audience } : {}),
       },
     ]);
     setSubjectId("");
+    setAudience(null);
     setCurriculumId("");
     setLevelIds([]);
     setPrice(null);
@@ -167,6 +176,7 @@ export function ServiceRequestTeachingDraft({
         label={name}
         onChange={(value) => {
           setSubjectId(value);
+          setAudience(null);
           setLevelIds([]);
         }}
       />
@@ -177,6 +187,7 @@ export function ServiceRequestTeachingDraft({
           options={availableSubjects.map((row) => ({ value: row.id, label: name(row) }))}
           onChange={(value) => {
             setSubjectId(value);
+            setAudience(null);
             setLevelIds([]);
           }}
         />
@@ -194,6 +205,7 @@ export function ServiceRequestTeachingDraft({
           }}
         />
       ) : null}
+      {isLanguage ? <TeachingAudiencePicker value={audience} onChange={setAudience} /> : null}
       {subjectId && effectiveCurriculumId ? (
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
           {filteredLevels.map((row) => {

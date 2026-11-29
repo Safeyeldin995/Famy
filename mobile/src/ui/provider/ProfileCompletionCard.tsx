@@ -17,8 +17,10 @@ import {
   MessageSquare,
   Phone,
   User,
+  Users,
 } from "lucide-react-native";
 import {
+  completionSetupItem,
   profileCompletionModel,
   type CompletionKey,
   type ProfileCompletionData,
@@ -31,6 +33,7 @@ import { proCard } from "./cards";
 const icons: Record<CompletionKey, typeof User> = {
   photo: User,
   subjects: BookOpen,
+  audience: Users,
   babysitting: Baby,
   hours: Clock,
   about: MessageSquare,
@@ -67,7 +70,7 @@ export function ProfileCompletionCard({
         key={key}
         accessibilityRole="button"
         accessibilityLabel={`${t(`profileCompletion.items.${key}.title`)}. ${t(`profileCompletion.items.${key}.reason`)}`}
-        onPress={() => router.push({ pathname: "/pro-setup/[item]", params: { item: key } })}
+        onPress={() => router.push({ pathname: "/pro-setup/[item]", params: { item: completionSetupItem(key) } })}
         style={({ pressed }) => ({
           minHeight: 60,
           flexDirection: "row",

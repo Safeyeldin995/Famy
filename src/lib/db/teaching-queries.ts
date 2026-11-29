@@ -1,6 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import type { TeachingCapabilityOption } from "@/lib/tutoring/teachingCapabilities";
+import {
+  capabilityOnlineAllowed,
+  type TeachingCapabilityOption,
+} from "@/lib/tutoring/teachingCapabilities";
 import type { TeachingServiceLevelRow } from "@/lib/tutoring/teachingLevelFilters";
 
 const TAXONOMY_SELECT = "id, code, name_en, name_ar, is_active, sort_order";
@@ -39,6 +42,8 @@ export type ProviderTeachingCapabilityRow = {
   status: "pending" | "approved" | "rejected" | "suspended";
   submitted_at: string;
   learner_audience?: "kids" | "adults" | "all" | null;
+  /** #632: true once the tutor chose the audience; read on the tutor's own rows only. */
+  learner_audience_confirmed?: boolean | null;
   subject?: {
     code: string;
     name_en: string;
@@ -47,6 +52,10 @@ export type ProviderTeachingCapabilityRow = {
   } | null;
   curriculum?: { code: string; name_en: string; name_ar: string } | null;
   level?: { code: string; name_en: string; name_ar: string } | null;
+  service?: {
+    online_allowed: boolean | null;
+    category: { slug: string; online_allowed: boolean | null } | null;
+  } | null;
 };
 
 export type AdminTeachingCapabilityRow = ProviderTeachingCapabilityRow & {
@@ -65,7 +74,7 @@ export type AdminTeachingCapabilityRow = ProviderTeachingCapabilityRow & {
 };
 
 const CAPABILITY_SELECT =
-  "id, provider_id, service_id, subject_id, curriculum_id, level_id, session_duration_min, session_price, status, submitted_at, learner_audience, subject:teaching_subjects(code, name_en, name_ar, max_session_duration_min), curriculum:teaching_curricula(code, name_en, name_ar), level:teaching_levels(code, name_en, name_ar)";
+  "id, provider_id, service_id, subject_id, curriculum_id, level_id, session_duration_min, session_price, status, submitted_at, learner_audience, subject:teaching_subjects(code, name_en, name_ar, max_session_duration_min), curriculum:teaching_curricula(code, name_en, name_ar), level:teaching_levels(code, name_en, name_ar), service:services(online_allowed, category:categories(slug, online_allowed))";
 
 export function mapCapabilityOption(row: ProviderTeachingCapabilityRow): TeachingCapabilityOption {
   return {
@@ -88,6 +97,7 @@ export function mapCapabilityOption(row: ProviderTeachingCapabilityRow): Teachin
     status: row.status,
     maxSessionDurationMin: row.subject?.max_session_duration_min ?? 120,
     audience: row.learner_audience ?? "all",
+    onlineAllowed: capabilityOnlineAllowed(row.service),
   };
 }
 
@@ -211,7 +221,7 @@ export function useMyTeachingCapabilities(providerId: string | undefined) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("provider_teaching_capabilities")
-        .select(CAPABILITY_SELECT)
+        .select(`${CAPABILITY_SELECT}, learner_audience_confirmed`)
         .eq("provider_id", providerId!)
         .order("submitted_at", { ascending: false });
       if (error) throw error;

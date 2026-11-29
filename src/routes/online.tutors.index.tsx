@@ -1,4 +1,7 @@
-import { isTutoringCategorySlug } from "@/lib/tutoring/teachingCapabilities";
+import {
+  isTutoringCategorySlug,
+  onlineTeachingCapabilities,
+} from "@/lib/tutoring/teachingCapabilities";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { siteHead, siteLanguage } from "@/lib/site/seo";
 import { useMemo, useState } from "react";
@@ -98,7 +101,9 @@ function OnlineTutorsIndex() {
     lang,
   );
   const capsByProvider = useMemo(
-    () => groupCapabilitiesByProvider((capsQ.data ?? []) as DirectoryCapability[]),
+    () => groupCapabilitiesByProvider(
+        onlineTeachingCapabilities(capsQ.data ?? []) as DirectoryCapability[],
+      ),
     [capsQ.data],
   );
 

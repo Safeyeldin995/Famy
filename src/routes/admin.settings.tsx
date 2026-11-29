@@ -442,6 +442,7 @@ function CategoriesSection() {
   const [editing, setEditing] = useState<string | null>(null);
   const [nameEn, setNameEn] = useState("");
   const [nameAr, setNameAr] = useState("");
+  const [sortOrder, setSortOrder] = useState<number | "">("");
 
   return (
     <SectionCard
@@ -477,13 +478,35 @@ function CategoriesSection() {
                     dir="rtl"
                     className="h-9 w-full rounded-lg border border-border bg-surface px-2 text-sm"
                   />
+                  <label className="flex items-center gap-2 text-xs font-bold text-muted-foreground">
+                    {t("adminCatalog.sortOrder")}
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      dir="ltr"
+                      min={0}
+                      max={1000}
+                      value={sortOrder}
+                      onChange={(e) =>
+                        setSortOrder(e.target.value === "" ? "" : Math.trunc(Number(e.target.value)))
+                      }
+                      className="h-9 w-24 rounded-lg border border-border bg-surface px-2 text-sm"
+                    />
+                  </label>
                   <div className="flex gap-2">
                     <ConfirmCatalogButton
+                      withNote
                       description={t("adminCatalog.settingsImpact")}
                       disabled={updateNames.isPending}
-                      onConfirm={() =>
+                      onConfirm={(note) =>
                         updateNames.mutate(
-                          { id: c.id, name_en: nameEn, name_ar: nameAr },
+                          {
+                            id: c.id,
+                            name_en: nameEn,
+                            name_ar: nameAr,
+                            ...(sortOrder === "" ? {} : { sort_order: sortOrder }),
+                            note,
+                          },
                           {
                             onSuccess: () => setEditing(null),
                             onError: (e: any) =>
@@ -526,11 +549,12 @@ function CategoriesSection() {
                   </div>
                   <div className="flex shrink-0 flex-wrap items-center gap-2">
                     <ConfirmCatalogButton
+                      withNote
                       description={t("adminCatalog.settingsImpact")}
                       disabled={setOnline.isPending}
-                      onConfirm={() =>
+                      onConfirm={(note) =>
                         setOnline.mutate(
-                          { id: c.id, online: !c.online_allowed },
+                          { id: c.id, online: !c.online_allowed, note },
                           {
                             onError: (e: any) =>
                               toast.error(adminErrorText(t, e, t("admin.settings.categoryUpdateError"))),
@@ -548,17 +572,19 @@ function CategoriesSection() {
                         setEditing(c.id);
                         setNameEn(c.name_en);
                         setNameAr(c.name_ar);
+                        setSortOrder(typeof c.sort_order === "number" ? c.sort_order : "");
                       }}
                       className="focus-ring rounded-lg border border-border px-3 py-1.5 text-xs font-semibold"
                     >
                       {t("common.edit")}
                     </button>
                     <ConfirmCatalogButton
+                      withNote
                       description={t("adminCatalog.settingsImpact")}
                       disabled={setActive.isPending}
-                      onConfirm={() =>
+                      onConfirm={(note) =>
                         setActive.mutate(
-                          { id: c.id, active: !c.is_active },
+                          { id: c.id, active: !c.is_active, note },
                           {
                             onError: (e: any) =>
                               toast.error(adminErrorText(t, e, t("admin.settings.categoryUpdateError"))),

@@ -723,6 +723,10 @@ const en = {
         reason: "Part of the Famy team review",
       },
       personal: { title: "Birth date and address", reason: "To complete your details" },
+      audience: {
+        title: "Choose who you teach",
+        reason: "Pick kids, adults or both for each language you teach",
+      },
     },
   },
   providerCredentials: {
@@ -1174,6 +1178,7 @@ const en = {
     audienceAll: "Both",
     audienceSaved: "Saved",
     audienceSaveError: "Couldn't save, try again",
+    audienceChoose: "Choose who you teach",
     forWhomTitle: "Who are the lessons for?",
     languageTitle: "Language",
     forKids: "For kids",
@@ -4957,6 +4962,7 @@ const en = {
       curriculum: "Choose a curriculum",
       level: "Choose at least one level",
       price: "Choose a session price from the available options",
+      audience: "Choose who you teach",
     },
 
     whatITeach: "What I teach",
@@ -5414,6 +5420,9 @@ Object.assign(en, {
       "Current financial values, read-only. Pricing and commission cannot be changed here.",
     ownerDecision: "This change requires the business owner's decision",
     settingsImpact: "This setting takes effect after saving. Check the value before confirming.",
+    auditNoteLabel: "Note (optional)",
+    auditNotePlaceholder: "Why are you making this change? It shows in the audit log",
+    sortOrder: "Order",
     zoneImpact: "Changing this zone's status affects covered services for new bookings.",
     linkProvider: "Link a provider to a zone",
     providerSearch: "Search provider name",
@@ -5448,6 +5457,7 @@ Object.assign(en, {
     },
     entities: {
       services: "a service",
+      categories: "a section",
       providers: "a provider",
       bookings: "a booking",
       payments: "a payment",

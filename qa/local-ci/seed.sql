@@ -165,10 +165,12 @@ SELECT provider_id, service_id, 'pending' FROM fx_lang;
 
 INSERT INTO public.provider_teaching_capabilities (
   provider_id, service_id, subject_id, curriculum_id, level_id,
-  session_duration_min, session_price, online_session_price, status, learner_audience
+  session_duration_min, session_price, online_session_price, status, learner_audience,
+  learner_audience_confirmed
 )
 SELECT provider_id, service_id, subject_id, curriculum_id, level_id,
-  :lang_duration_min, :lang_online_price, :lang_online_price, 'approved', :'lang_audience'
+  :lang_duration_min, :lang_online_price, :lang_online_price, 'approved', :'lang_audience',
+  true -- she chose «أطفال» (#632)
 FROM fx_lang;
 
 INSERT INTO public.availability_rules (provider_id, weekday, start_time, end_time)

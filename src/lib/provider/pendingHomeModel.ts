@@ -9,6 +9,8 @@ export type PendingHomeData = {
   subjects: boolean;
   needsSubjects: boolean;
   missingSubjects?: { name_ar: string; name_en: string }[];
+  /** #632: languages still waiting for «بتدرس لمين؟» (shown in «كمل ملفك» only). */
+  audiencePending?: number;
 };
 
 const tasks = [

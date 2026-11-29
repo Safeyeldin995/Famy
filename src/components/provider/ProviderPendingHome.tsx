@@ -28,6 +28,7 @@ import {
   useSubmitOnboarding,
 } from "@/lib/provider/onboarding-queries";
 import { useMyTeachingCapabilities } from "@/lib/db/teaching-queries";
+import { languagesNeedingAudience } from "@/lib/tutoring/teachingAudience";
 import { useProPath } from "@/lib/provider/useProPath";
 import { QueryError } from "@/components/famio/QueryError";
 import { useProviderAvailability } from "@/lib/db/provider-queries";
@@ -225,6 +226,7 @@ function LivePendingHome({ providerId, changesRequested, reviewReason }: { provi
         missingSubjects: missingTeachingServices(selected.filter(s => isTutoringCategorySlug(s.category?.slug)), subjects.data!),
         needsSubjects: selected.some((s) => isTutoringCategorySlug(s.category?.slug)),
         subjects: missingTeachingServices(selected.filter(s => isTutoringCategorySlug(s.category?.slug)), subjects.data!).length === 0,
+        audiencePending: languagesNeedingAudience(subjects.data!).length,
       }}
     />
   );
