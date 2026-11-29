@@ -39,7 +39,7 @@ test.describe("guest copy (#620)", () => {
   });
 
   test("the 404 page speaks Egyptian Arabic", async ({ page }) => {
-    await page.goto("/this-page-does-not-exist");
+    await page.goto("/online/this-page-does-not-exist");
     await expect(page.getByRole("heading", { name: "الصفحة دي مش موجودة" })).toBeVisible();
     await expect(page.getByRole("link", { name: "ارجع للرئيسية" })).toBeVisible();
   });
