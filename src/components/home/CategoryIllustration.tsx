@@ -51,6 +51,8 @@ export function CategoryIllustration({ slug, className = "h-16 w-16" }: { slug: 
     case "music":
     case "quran-lessons":
     case "music-lessons":
+    case "languages":
+    case "language-learning":
       return (
         <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
           <rect width="64" height="64" rx="16" fill="#FDEAF2" />

@@ -362,7 +362,7 @@ function LessonReportForm({
         label={t("lessonReport.covered")}
         value={draft.covered}
         onChange={(covered) => set({ covered })}
-        placeholder={t(coveredPlaceholderKey(kind))}
+        placeholder={t(coveredPlaceholderKey(kind, subjectCode))}
         maxLength={COVERED_MAX}
         error={err("covered")}
         testID="lesson-report-covered"

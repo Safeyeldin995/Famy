@@ -416,9 +416,13 @@ export const lessonReportQueryKeys = {
   catalog: ["quran-catalog"] as const,
 };
 
-/** #611: the "what you covered" example fits the lesson: Quran, music or school. */
-export function coveredPlaceholderKey(kind: string | null | undefined): string {
+/** #611: the "what you covered" example fits the lesson: Quran, music, a language or school. */
+export function coveredPlaceholderKey(
+  kind: string | null | undefined,
+  subjectCode?: string | null,
+): string {
   if (kind === "quran") return "lessonReport.write.coveredPlaceholderQuran";
   if (kind === "music") return "lessonReport.write.coveredPlaceholderMusic";
+  if (subjectCode?.startsWith("lang_")) return "lessonReport.write.coveredPlaceholderLanguage";
   return "lessonReport.write.coveredPlaceholder";
 }

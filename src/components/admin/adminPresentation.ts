@@ -42,6 +42,7 @@ const labels: Record<string, [string, string]> = {
   tutoring: ["دروس خصوصية", "Tutoring"],
   quran: ["قرآن", "Quran"],
   music: ["موسيقى", "Music"],
+  languages: ["لغات", "Languages"],
   submit: ["قدم الطلب", "Submitted application"],
   submitted: ["الطلب اتقدم", "Submitted"],
   start_review: ["بدأ مراجعة الطلب", "Started review"],

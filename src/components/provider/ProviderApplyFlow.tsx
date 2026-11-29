@@ -291,6 +291,11 @@ export function ProviderApplyFlow({
                 <h2 id={`apply-door-${door}`} className="apply-label !mb-0">
                   {t(`providerApply.doors.${door}`)}
                 </h2>
+                {door === "languages" ? (
+                  <p className="text-pro-12 leading-relaxed text-muted-foreground">
+                    {t("languages.tutorGuideline")}
+                  </p>
+                ) : null}
                 {doorServices.map((service) => {
                   const tutoring = serviceDoor(service) !== "babysitting";
                   const fixed = isFixedPackage(service);

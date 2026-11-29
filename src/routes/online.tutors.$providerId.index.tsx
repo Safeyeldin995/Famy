@@ -181,6 +181,11 @@ function OnlineTutorProfile() {
 
           <section className="space-y-3 rounded-3xl bg-white p-6 shadow-sm">
             <h2 className="text-pro-18 font-extrabold">{t("onlineWeb.hub.teachesTitle")}</h2>
+            {caps.some((c) => c.subjectCode.startsWith("lang_")) ? (
+              <p className="text-pro-13 font-semibold leading-relaxed text-muted-foreground">
+                {t("languages.boundary")}
+              </p>
+            ) : null}
             {capsQ.isLoading || curriculaQ.isLoading ? (
               <div className="skeleton h-24 rounded-2xl" aria-busy="true" aria-label={t("common.loading")} />
             ) : capsQ.isError ? (
