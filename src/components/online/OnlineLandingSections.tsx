@@ -156,11 +156,12 @@ export function OnlineTutorRecruit() {
           </p>
           <p className="max-w-2xl text-pro-15 leading-relaxed text-muted-foreground">{t("onlineWeb.hub.recruitBody")}</p>
         </div>
-        <Link to="/pro/apply" search={{} as never} className="shrink-0">
+        {/* Tutors apply in the app; the website has no /pro area. */}
+        <a href="/#download" className="shrink-0">
           <PrimaryButton variant="outline" className="h-12 px-7">
             {t("onlineWeb.hub.recruitCta")}
           </PrimaryButton>
-        </Link>
+        </a>
       </div>
     </section>
   );

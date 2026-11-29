@@ -27,6 +27,7 @@ import { Route as NotificationPreferencesRouteImport } from './routes/notificati
 import { Route as NotificationsRouteImport } from './routes/notifications'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as OnlineRouteImport } from './routes/online'
+import { Route as OpenInAppRouteImport } from './routes/open-in-app'
 import { Route as OtpRouteImport } from './routes/otp'
 import { Route as PreviewRouteImport } from './routes/preview'
 import { Route as ProRouteImport } from './routes/pro'
@@ -67,6 +68,7 @@ import { Route as AdminServiceRequestsRouteImport } from './routes/admin.service
 import { Route as AdminServicesRouteImport } from './routes/admin.services'
 import { Route as AdminSettingsRouteImport } from './routes/admin.settings'
 import { Route as AdminStudentLinksRouteImport } from './routes/admin.student-links'
+import { Route as AdminTutorDemandRouteImport } from './routes/admin.tutor-demand'
 import { Route as AdminWalletsRouteImport } from './routes/admin.wallets'
 import { Route as AdminZonesRouteImport } from './routes/admin.zones'
 import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
@@ -313,6 +315,11 @@ const OnlineRoute = OnlineRouteImport.update({
   path: '/online',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OpenInAppRoute = OpenInAppRouteImport.update({
+  id: '/open-in-app',
+  path: '/open-in-app',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OtpRoute = OtpRouteImport.update({
   id: '/otp',
   path: '/otp',
@@ -513,6 +520,11 @@ const AdminSettingsRoute = AdminSettingsRouteImport.update({
 const AdminStudentLinksRoute = AdminStudentLinksRouteImport.update({
   id: '/student-links',
   path: '/student-links',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminTutorDemandRoute = AdminTutorDemandRouteImport.update({
+  id: '/tutor-demand',
+  path: '/tutor-demand',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminWalletsRoute = AdminWalletsRouteImport.update({
@@ -1333,6 +1345,7 @@ export interface FileRoutesByFullPath {
   '/notifications': typeof NotificationsRoute
   '/onboarding': typeof OnboardingRoute
   '/online': typeof OnlineRouteWithChildren
+  '/open-in-app': typeof OpenInAppRoute
   '/otp': typeof OtpRoute
   '/preview': typeof PreviewRouteWithChildren
   '/pro': typeof ProRouteWithChildren
@@ -1371,6 +1384,7 @@ export interface FileRoutesByFullPath {
   '/admin/services': typeof AdminServicesRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/student-links': typeof AdminStudentLinksRoute
+  '/admin/tutor-demand': typeof AdminTutorDemandRoute
   '/admin/wallets': typeof AdminWalletsRoute
   '/admin/zones': typeof AdminZonesRoute
   '/auth/callback': typeof AuthCallbackRoute
@@ -1544,6 +1558,7 @@ export interface FileRoutesByTo {
   '/notification-preferences': typeof NotificationPreferencesRoute
   '/notifications': typeof NotificationsRoute
   '/onboarding': typeof OnboardingRoute
+  '/open-in-app': typeof OpenInAppRoute
   '/otp': typeof OtpRoute
   '/profile': typeof ProfileRoute
   '/promo-codes': typeof PromoCodesRoute
@@ -1579,6 +1594,7 @@ export interface FileRoutesByTo {
   '/admin/services': typeof AdminServicesRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/student-links': typeof AdminStudentLinksRoute
+  '/admin/tutor-demand': typeof AdminTutorDemandRoute
   '/admin/wallets': typeof AdminWalletsRoute
   '/admin/zones': typeof AdminZonesRoute
   '/auth/callback': typeof AuthCallbackRoute
@@ -1749,6 +1765,7 @@ export interface FileRoutesById {
   '/notifications': typeof NotificationsRoute
   '/onboarding': typeof OnboardingRoute
   '/online': typeof OnlineRouteWithChildren
+  '/open-in-app': typeof OpenInAppRoute
   '/otp': typeof OtpRoute
   '/preview': typeof PreviewRouteWithChildren
   '/pro': typeof ProRouteWithChildren
@@ -1787,6 +1804,7 @@ export interface FileRoutesById {
   '/admin/services': typeof AdminServicesRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/student-links': typeof AdminStudentLinksRoute
+  '/admin/tutor-demand': typeof AdminTutorDemandRoute
   '/admin/wallets': typeof AdminWalletsRoute
   '/admin/zones': typeof AdminZonesRoute
   '/auth/callback': typeof AuthCallbackRoute
@@ -1966,6 +1984,7 @@ export interface FileRouteTypes {
     | '/notifications'
     | '/onboarding'
     | '/online'
+    | '/open-in-app'
     | '/otp'
     | '/preview'
     | '/pro'
@@ -2004,6 +2023,7 @@ export interface FileRouteTypes {
     | '/admin/services'
     | '/admin/settings'
     | '/admin/student-links'
+    | '/admin/tutor-demand'
     | '/admin/wallets'
     | '/admin/zones'
     | '/auth/callback'
@@ -2177,6 +2197,7 @@ export interface FileRouteTypes {
     | '/notification-preferences'
     | '/notifications'
     | '/onboarding'
+    | '/open-in-app'
     | '/otp'
     | '/profile'
     | '/promo-codes'
@@ -2212,6 +2233,7 @@ export interface FileRouteTypes {
     | '/admin/services'
     | '/admin/settings'
     | '/admin/student-links'
+    | '/admin/tutor-demand'
     | '/admin/wallets'
     | '/admin/zones'
     | '/auth/callback'
@@ -2381,6 +2403,7 @@ export interface FileRouteTypes {
     | '/notifications'
     | '/onboarding'
     | '/online'
+    | '/open-in-app'
     | '/otp'
     | '/preview'
     | '/pro'
@@ -2419,6 +2442,7 @@ export interface FileRouteTypes {
     | '/admin/services'
     | '/admin/settings'
     | '/admin/student-links'
+    | '/admin/tutor-demand'
     | '/admin/wallets'
     | '/admin/zones'
     | '/auth/callback'
@@ -2597,6 +2621,7 @@ export interface RootRouteChildren {
   NotificationsRoute: typeof NotificationsRoute
   OnboardingRoute: typeof OnboardingRoute
   OnlineRoute: typeof OnlineRouteWithChildren
+  OpenInAppRoute: typeof OpenInAppRoute
   OtpRoute: typeof OtpRoute
   PreviewRoute: typeof PreviewRouteWithChildren
   ProRoute: typeof ProRouteWithChildren
@@ -2768,6 +2793,13 @@ declare module '@tanstack/react-router' {
       path: '/online'
       fullPath: '/online'
       preLoaderRoute: typeof OnlineRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/open-in-app': {
+      id: '/open-in-app'
+      path: '/open-in-app'
+      fullPath: '/open-in-app'
+      preLoaderRoute: typeof OpenInAppRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/otp': {
@@ -3048,6 +3080,13 @@ declare module '@tanstack/react-router' {
       path: '/student-links'
       fullPath: '/admin/student-links'
       preLoaderRoute: typeof AdminStudentLinksRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/tutor-demand': {
+      id: '/admin/tutor-demand'
+      path: '/tutor-demand'
+      fullPath: '/admin/tutor-demand'
+      preLoaderRoute: typeof AdminTutorDemandRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/wallets': {
@@ -4194,6 +4233,7 @@ interface AdminRouteChildren {
   AdminServicesRoute: typeof AdminServicesRoute
   AdminSettingsRoute: typeof AdminSettingsRoute
   AdminStudentLinksRoute: typeof AdminStudentLinksRoute
+  AdminTutorDemandRoute: typeof AdminTutorDemandRoute
   AdminWalletsRoute: typeof AdminWalletsRoute
   AdminZonesRoute: typeof AdminZonesRoute
   AdminIndexRoute: typeof AdminIndexRoute
@@ -4230,6 +4270,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminServicesRoute: AdminServicesRoute,
   AdminSettingsRoute: AdminSettingsRoute,
   AdminStudentLinksRoute: AdminStudentLinksRoute,
+  AdminTutorDemandRoute: AdminTutorDemandRoute,
   AdminWalletsRoute: AdminWalletsRoute,
   AdminZonesRoute: AdminZonesRoute,
   AdminIndexRoute: AdminIndexRoute,
@@ -4629,6 +4670,7 @@ const rootRouteChildren: RootRouteChildren = {
   NotificationsRoute: NotificationsRoute,
   OnboardingRoute: OnboardingRoute,
   OnlineRoute: OnlineRouteWithChildren,
+  OpenInAppRoute: OpenInAppRoute,
   OtpRoute: OtpRoute,
   PreviewRoute: PreviewRouteWithChildren,
   ProRoute: ProRouteWithChildren,

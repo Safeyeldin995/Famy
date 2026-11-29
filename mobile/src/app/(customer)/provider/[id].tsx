@@ -41,7 +41,7 @@ import { normalizeServiceDeliveryMode } from "@shared/online/serviceMode";
 import { useSession } from "@/lib/session";
 import { UgcReportSheet } from "@/ui/ugc/UgcReportSheet";
 import { FirstLessonGuaranteePromise } from "@/ui/FirstLessonGuarantee";
-import { isTutoringCategorySlug } from "@shared/tutoring/teachingCapabilities";
+import { isTutoringCategorySlug, teacherRoleKey } from "@shared/tutoring/teachingCapabilities";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -251,13 +251,14 @@ export default function ProviderProfile() {
               <Text tone="muted">
                 {[
                   ...new Set(
-                    available.map((row) =>
-                      isTutoringCategorySlug(row.service.category?.slug)
-                        ? "roles.teacher"
-                        : "roles.babysitter",
+                    available.map(
+                      (row) =>
+                        teacherRoleKey(row.service.category?.slug) ??
+                        (row.service.category?.slug === "babysitting" ? "roles.babysitter" : null),
                     ),
                   ),
                 ]
+                  .filter((key): key is string => !!key)
                   .map((key) => t(key))
                   .join(uiListSeparator(i18n.language))}
               </Text>

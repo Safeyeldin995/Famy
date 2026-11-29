@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import { test, expect, db, openAs } from "./fixtures";
+import { test, expect, db, openAs, seed } from "./fixtures";
 import { LOCAL_CI_PASSWORD, LOCAL_CI_USERS } from "../fixtures.mjs";
 
 /**
@@ -129,6 +129,38 @@ test.describe.serial("launch scope: school tutoring switched off", () => {
       .eq("is_active", true)
       .eq("category.is_active", true);
     expect((offered ?? []).some((row) => (row.category as { slug?: string } | null)?.slug === "tutoring")).toBe(false);
+  });
+
+  test("tutor cards and profiles show no school subjects, prices or durations (#602)", async () => {
+    const url = process.env.LOCAL_SUPABASE_URL!;
+    const key = process.env.LOCAL_SUPABASE_PUBLISHABLE_KEY!;
+    const guest = createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
+    const guestCaps = await guest
+      .from("provider_teaching_capabilities")
+      .select("id")
+      .eq("provider_id", seed.providerId);
+    expect(guestCaps.error).toBeNull();
+    expect(guestCaps.data ?? []).toHaveLength(0);
+
+    const customer = createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
+    const signIn = await customer.auth.signInWithPassword({
+      email: LOCAL_CI_USERS.customer.email,
+      password: LOCAL_CI_PASSWORD,
+    });
+    expect(signIn.error).toBeNull();
+    const customerCaps = await customer
+      .from("provider_teaching_capabilities")
+      .select("id")
+      .eq("provider_id", seed.providerId);
+    expect(customerCaps.error).toBeNull();
+    expect(customerCaps.data ?? []).toHaveLength(0);
+
+    // The tutor still sees their own capabilities, so nothing is lost.
+    const { count } = await db
+      .from("provider_teaching_capabilities")
+      .select("id", { count: "exact", head: true })
+      .eq("provider_id", seed.providerId);
+    expect(count ?? 0).toBeGreaterThan(0);
   });
 
   test("switching it back on brings the school-tutor door back", async ({ browser, page }) => {

@@ -13,6 +13,7 @@ export const ADMIN_NAV_BADGE_ROUTES: Record<string, readonly AdminNavBadgeKey[]>
     "pending_services",
     "pending_teaching_groups",
     "pending_documents",
+    "pending_certificates",
   ],
   "/admin/documents-expiring": ["documents_expiring_soon"],
   "/admin/service-requests": ["new_service_requests"],
