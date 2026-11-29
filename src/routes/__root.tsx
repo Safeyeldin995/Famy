@@ -10,7 +10,8 @@ import {
   Scripts,
   redirect,
 } from "@tanstack/react-router";
-import { isWebSurfacePathAllowed } from "@/lib/web/webSurface";
+import { isWebSurfacePathAllowed, normalizeWebPathname } from "@/lib/web/webSurface";
+import { isProviderAppOnlyPath } from "@/lib/web/openInApp";
 
 function previewRoutesEnabledForWebSurface(): boolean {
   if (import.meta.env.SSR) {
@@ -83,6 +84,15 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     if (
       !isWebSurfacePathAllowed(location.pathname, location.search, { previewRoutesEnabled })
     ) {
+      // Provider links (emails, web pushes) open the app; the website has no provider area.
+      if (isProviderAppOnlyPath(normalizeWebPathname(location.pathname))) {
+        throw redirect({
+          to: "/open-in-app",
+          search: { to: location.href.startsWith("/") ? location.href : location.pathname },
+          replace: true,
+          statusCode: 302,
+        });
+      }
       throw redirect({ to: "/", replace: true, statusCode: 302 });
     }
   },

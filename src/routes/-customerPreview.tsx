@@ -125,7 +125,7 @@ export function CustomerPreview({ children }: { children: ReactNode }) {
 
     for (const categorySlug of ["babysitting", "tutoring"]) {
       const services = provider.services.filter(
-        (row) => row.service.category.slug === categorySlug,
+        (row) => row.service.category?.slug === categorySlug,
       );
       qc.setQueryData(
         ["marketplace-services", categorySlug],

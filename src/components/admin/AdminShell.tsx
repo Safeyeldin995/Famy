@@ -88,6 +88,7 @@ export const ADMIN_NAV_GROUPS: (NavGroup & { titleFallback: string })[] = [
       { to: "/admin/documents-expiring", labelKey: "adminNav.documentsExpiring", icon: FileText },
       { to: "/admin/student-links", labelKey: "adminNav.studentLinks", icon: UserRound },
       { to: "/admin/area-requests", labelKey: "adminNav.areaRequests", icon: MapPin },
+      { to: "/admin/tutor-demand", labelKey: "adminNav.tutorDemand", icon: BarChart3 },
     ],
   },
   {

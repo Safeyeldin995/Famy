@@ -208,7 +208,7 @@ export function Discovery({ category: group }: { category?: string }) {
         (filter === "top" && Number(p.ratings.rating_avg) >= 4.85) ||
         [...(a.data ?? []), ...(b.data ?? [])].some(
           (r) => {
-            const slug = r.services[0]?.service.category.slug;
+            const slug = r.services[0]?.service?.category?.slug;
             return (
               r.id === p.id && (filter === "tutoring" ? isTutoringCategorySlug(slug) : slug === filter)
             );

@@ -275,6 +275,9 @@ export function TeachingGroupsSetup({
           resetChoice();
         }}
       />
+      {isLessonServiceSlug(service?.slug) ? (
+        <Text weight="bold">{t("teaching.subject")}</Text>
+      ) : null}
       <LessonSubjectChips
         serviceSlug={service?.slug}
         subjects={availableSubjects as SubjectRow[]}
@@ -295,9 +298,7 @@ export function TeachingGroupsSetup({
             setLevelIds([]);
           }}
         />
-      ) : (
-        <Text weight="bold">{t("teaching.subject")}</Text>
-      )}
+      ) : null}
       {requiresCurriculum ? (
         <BottomSheetSelect
           label={t("teaching.curriculum")}
