@@ -21,9 +21,13 @@ export type DirectoryCapability = {
 };
 
 /** Tracks with no school curriculum, matched by subject code prefix. */
-export type DirectoryTrack = "quran" | "music";
+export type DirectoryTrack = "quran" | "music" | "languages";
 
-export const DIRECTORY_TRACKS: readonly DirectoryTrack[] = ["quran", "music"] as const;
+/**
+ * Tracks offered online (29 Nov 2026): Quran and languages. Music is at home only,
+ * so it is not an online track (its tutors are not online-eligible either).
+ */
+export const DIRECTORY_TRACKS: readonly DirectoryTrack[] = ["quran", "languages"] as const;
 
 /** Curriculum code used for subjects with no school curriculum. */
 export const NO_CURRICULUM_CODE = "na";
@@ -47,6 +51,7 @@ export const ONLINE_CURRICULA_FALLBACK: readonly { code: string; name_ar: string
 export function capabilityTrack(subjectCode: string): DirectoryTrack | null {
   if (subjectCode.startsWith("quran_")) return "quran";
   if (subjectCode.startsWith("music_")) return "music";
+  if (subjectCode.startsWith("lang_")) return "languages";
   return null;
 }
 

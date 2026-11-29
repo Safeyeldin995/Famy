@@ -371,6 +371,11 @@ export default function ProviderProfile() {
                   ) : null}
                   {groups.length ? (
                     <Section title={t("providerPage.teaches")}>
+                      {(caps.data ?? []).some((c) => c.subjectCode.startsWith("lang_")) ? (
+                        <Text tone="muted" size="sm" weight="bold">
+                          {t("languages.boundary")}
+                        </Text>
+                      ) : null}
                       {groups.map((g) => {
                         const price = teachingGroupPrice(g, t, (v) => money(v, i18n.language));
                         return (

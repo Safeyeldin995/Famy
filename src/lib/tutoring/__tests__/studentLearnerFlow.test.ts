@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  filterProvidersByMatch,
   MYSELF_LEARNER_ID,
   buildLearnerOptions,
   initialLearnerId,
@@ -144,7 +145,87 @@ describe("match arguments (mirror match_tutors_for_student)", () => {
       p_level_id: "g3",
       p_service_mode: "online",
       p_address_id: null,
+      p_audience: null,
     });
+  });
+  it("languages: subject + level + audience from the learner (child → kids, me → adults)", () => {
+    const base = {
+      serviceId: "s",
+      serviceSlug: "language-learning",
+      subjectId: "lang_english",
+      skillLevelId: "beg",
+      serviceMode: "online" as const,
+    };
+    expect(matchRpcArgs({ ...base, learner: { ...kid1, kind: "child" } })).toMatchObject({
+      p_subject_id: "lang_english",
+      p_curriculum_id: null,
+      p_level_id: "beg",
+      p_audience: "kids",
+    });
+    expect(
+      matchRpcArgs({ ...base, learner: { curriculumId: null, levelId: null, kind: "self" } }),
+    ).toMatchObject({ p_audience: "adults" });
+    // A guest says who the lessons are for; that wins over the guest's "me" learner.
+    expect(
+      matchRpcArgs({
+        ...base,
+        learner: { curriculumId: null, levelId: null, kind: "self" },
+        audience: "kids",
+      }),
+    ).toMatchObject({ p_audience: "kids" });
+    // Quran and music don't filter by audience.
+    expect(
+      matchRpcArgs({ ...base, serviceSlug: "quran-lessons", learner: { ...kid1, kind: "child" } }),
+    ).toMatchObject({ p_audience: null });
+  });
+  it("client mirror filters by audience for languages", () => {
+    const caps = [
+      {
+        providerId: "p1",
+        serviceId: "s",
+        status: "approved",
+        subjectCode: "lang_english",
+        curriculumId: "na",
+        levelId: "beg",
+        audience: "kids",
+      },
+      {
+        providerId: "p2",
+        serviceId: "s",
+        status: "approved",
+        subjectCode: "lang_english",
+        curriculumId: "na",
+        levelId: "beg",
+        audience: "adults",
+      },
+      {
+        providerId: "p3",
+        serviceId: "s",
+        status: "approved",
+        subjectCode: "lang_english",
+        curriculumId: "na",
+        levelId: "beg",
+        audience: "all",
+      },
+    ];
+    const providers = [{ id: "p1" }, { id: "p2" }, { id: "p3" }];
+    const crit = {
+      serviceId: "s",
+      subjectCode: "lang_english",
+      curriculumId: null,
+      levelId: "beg",
+    };
+    expect(
+      filterProvidersByMatch(providers, caps, { ...crit, audience: "kids" }).map((p) => p.id),
+    ).toEqual(["p1", "p3"]);
+    expect(
+      filterProvidersByMatch(providers, caps, { ...crit, audience: "adults" }).map((p) => p.id),
+    ).toEqual(["p2", "p3"]);
+    expect(filterProvidersByMatch(providers, caps, crit).map((p) => p.id)).toEqual([
+      "p1",
+      "p2",
+      "p3",
+    ]);
   });
   it("homework: system + grade, any subject", () => {
     expect(

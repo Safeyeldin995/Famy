@@ -470,6 +470,23 @@ export function useSetCategoryActive() {
   });
 }
 
+/** Online on/off per category (e.g. music is at home only at launch). Every online path checks it. */
+export function useSetCategoryOnline() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, online }: { id: string; online: boolean }) => {
+      const { data, error } = await supabase.from('categories').update({ online_allowed: online }).eq('id', id).select('online_allowed').single();
+      if (error) throw error;
+      if (data.online_allowed !== online) throw new Error('Category online setting did not persist.');
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin', 'categories'] });
+      qc.invalidateQueries({ queryKey: ['categories'] });
+      qc.invalidateQueries({ queryKey: ['marketplace-services'] });
+    },
+  });
+}
+
 export function useUpdateCategoryNames() {
   const qc = useQueryClient();
   return useMutation({

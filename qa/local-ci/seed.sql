@@ -9,7 +9,9 @@
 -- tutor_phone, parent2_id, parent2_phone, child2_name, child2_dob,
 -- child_name, child_dob, child_curriculum, child_level, service_slug,
 -- subject_code, duration_min, in_person_price, online_price, promo_code,
--- promo_percent, wallet_credit.
+-- promo_percent, wallet_credit, lang_tutor_id, lang_tutor_phone,
+-- lang_service_slug, lang_subject_code, lang_level_code, lang_audience,
+-- lang_duration_min, lang_online_price.
 
 \set ON_ERROR_STOP on
 SET client_min_messages = warning;
@@ -76,6 +78,7 @@ RESET ROLE;
 
 SELECT set_config('famy.allow_phone_write', 'on', false);
 UPDATE public.profiles SET phone = :'tutor_phone', phone_verified = true WHERE id = :'tutor_id';
+UPDATE public.profiles SET phone = :'lang_tutor_phone', phone_verified = true WHERE id = :'lang_tutor_id';
 
 -- ---------------------------------------------------------------------------
 -- 3. Approved tutor: online + in person, one zone, open every day.
@@ -132,6 +135,54 @@ SELECT set_config('app.onboarding_status_transition', '1', false);
 UPDATE public.providers p
 SET onboarding_status = 'APPROVED', is_verified = true, is_active = true
 FROM fx WHERE p.id = fx.provider_id;
+
+-- ---------------------------------------------------------------------------
+-- 3b. Approved languages tutor: English, beginner, kids only, online only.
+--     07-languages.spec.ts matches on language, level and audience.
+-- ---------------------------------------------------------------------------
+INSERT INTO public.providers (
+  profile_id, bio_ar, bio_en, years_experience, languages, hourly_rate, city,
+  is_active, onboarding_status, offering_mode, governorate,
+  min_notice_hours, max_advance_days, buffer_minutes
+) VALUES (
+  :'lang_tutor_id', 'مدرسة إنجليزي للأطفال، تجربة محلية.', 'English teacher for kids (local CI fixture).',
+  4, ARRAY['ar', 'en'], 0, 'Cairo',
+  true, 'DRAFT', 'online', 'cairo',
+  0, 60, 0
+);
+
+CREATE TEMP TABLE fx_lang AS
+SELECT
+  (SELECT id FROM public.providers WHERE profile_id = :'lang_tutor_id') AS provider_id,
+  (SELECT id FROM public.services WHERE slug = :'lang_service_slug') AS service_id,
+  (SELECT id FROM public.teaching_subjects WHERE code = :'lang_subject_code') AS subject_id,
+  (SELECT id FROM public.teaching_curricula WHERE code = 'na') AS curriculum_id,
+  (SELECT id FROM public.teaching_levels WHERE code = :'lang_level_code') AS level_id;
+GRANT SELECT ON fx_lang TO authenticated;
+
+INSERT INTO public.provider_services (provider_id, service_id, status)
+SELECT provider_id, service_id, 'pending' FROM fx_lang;
+
+INSERT INTO public.provider_teaching_capabilities (
+  provider_id, service_id, subject_id, curriculum_id, level_id,
+  session_duration_min, session_price, online_session_price, status, learner_audience
+)
+SELECT provider_id, service_id, subject_id, curriculum_id, level_id,
+  :lang_duration_min, :lang_online_price, :lang_online_price, 'approved', :'lang_audience'
+FROM fx_lang;
+
+INSERT INTO public.availability_rules (provider_id, weekday, start_time, end_time)
+SELECT fx_lang.provider_id, d, '08:00'::time, '22:00'::time FROM fx_lang, generate_series(0, 6) AS d;
+
+SELECT pg_temp.act_as(:'admin_id', 'aal2');
+SET ROLE authenticated;
+UPDATE public.provider_services ps SET status = 'approved'
+FROM fx_lang WHERE ps.provider_id = fx_lang.provider_id AND ps.service_id = fx_lang.service_id;
+RESET ROLE;
+
+UPDATE public.providers p
+SET onboarding_status = 'APPROVED', is_verified = true, is_active = true
+FROM fx_lang WHERE p.id = fx_lang.provider_id;
 
 -- ---------------------------------------------------------------------------
 -- 4. Customer: one child with a learning profile (system + grade), wallet
@@ -270,6 +321,7 @@ FROM seeded_bookings s WHERE s.label = 'held_review';
 \pset format unaligned
 SELECT json_build_object(
   'providerId', (SELECT provider_id FROM fx),
+  'langProviderId', (SELECT provider_id FROM fx_lang),
   'serviceId', (SELECT service_id FROM fx),
   'childId', (SELECT id FROM public.family_members WHERE customer_id = :'customer_id' LIMIT 1),
   'bookings', (SELECT json_object_agg(label, json_build_object('bookingId', booking_id, 'paymentId', payment_id)) FROM seeded_bookings),

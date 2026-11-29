@@ -330,6 +330,11 @@ export function ProviderProfileContent({ providerId }: { providerId: string }) {
 
         {groups.length > 0 ? (
           <Section title={t("providerPage.teaches")}>
+            {caps.some((c) => c.subjectCode.startsWith("lang_")) ? (
+              <p className="mb-2 text-pro-13 font-semibold leading-relaxed text-muted-foreground">
+                {t("languages.boundary")}
+              </p>
+            ) : null}
             <ul className="space-y-2.5">
               {groups.map((group) => (
                 <li key={group.key} className="rounded-2xl bg-surface-2/70 p-3.5">

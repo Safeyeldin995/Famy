@@ -35,6 +35,7 @@ import { LessonIllustration } from "@/components/lessons/LessonIllustration";
 import { LessonSubjectChipRow } from "@/components/lessons/LessonSubjectChipRow";
 import type { DemandPrefill } from "@/lib/provider/tutorDemandInsights";
 import { teachingSetupPrefill } from "@/lib/provider/teachingSetupPrefill";
+import { TeachingAudienceChips } from "./TeachingAudienceChips";
 export type SetupTeachingService = {
   id: string;
   slug?: string | null;
@@ -219,6 +220,13 @@ export function GroupedTeachingSetup({
                   {group.rows.map((row) => (row.level ? name(row.level) : "")).join(" · ")} ·{" "}
                   {group.first.session_price} {t("pricePicker.sessionUnit")}
                 </p>
+                {group.first.subject?.code?.startsWith("lang_") ? (
+                  <TeachingAudienceChips
+                    serviceId={group.first.service_id}
+                    subjectId={group.first.subject_id}
+                    audience={group.first.learner_audience}
+                  />
+                ) : null}
                 <div className="flex flex-wrap gap-2">
                   {effectiveTeachingGroupStatuses(
                     group.rows.map((row) => row.status),

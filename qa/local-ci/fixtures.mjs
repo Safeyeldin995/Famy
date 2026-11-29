@@ -31,6 +31,13 @@ export const LOCAL_CI_USERS = {
     signupRole: "provider",
     phone: "01000000201",
   },
+  // Teaches English online to kids only (languages, 29 Nov 2026).
+  langTutor: {
+    email: "lang-tutor@famy-local-ci.test",
+    fullName: "سارة مدرسة الإنجليزي",
+    signupRole: "provider",
+    phone: "01000000202",
+  },
 };
 
 export const LOCAL_CI_CHILD = {
@@ -53,6 +60,15 @@ export const LOCAL_CI_TUTORING = {
   durationMin: 60,
   inPersonPrice: 400,
   onlinePrice: 300,
+};
+
+export const LOCAL_CI_LANGUAGES = {
+  serviceSlug: "language-learning",
+  subjectCode: "lang_english",
+  levelCode: "skill_beginner",
+  audience: "kids",
+  durationMin: 60,
+  onlinePrice: 250,
 };
 
 export const LOCAL_CI_PROMO = {

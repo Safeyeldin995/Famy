@@ -268,6 +268,11 @@ export function ProviderApplyFlow({
               <Text weight="heavy" accessibilityRole="header">
                 {t(`providerApply.doors.${door}`)}
               </Text>
+              {door === "languages" ? (
+                <Text tone="muted" size="sm">
+                  {t("languages.tutorGuideline")}
+                </Text>
+              ) : null}
               {doorServices.map((service) => {
                 const selected = draft.services.includes(service.id);
                 const locked = lockedServices.includes(service.id);

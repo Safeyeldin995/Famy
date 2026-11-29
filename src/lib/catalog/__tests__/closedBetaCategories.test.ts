@@ -6,8 +6,15 @@ import {
 } from "@/lib/catalog/closedBetaCategories";
 
 describe("closedBetaCategories", () => {
-  it("admits babysitting, tutoring, Quran and music only", () => {
-    expect([...CLOSED_BETA_CATEGORY_SLUGS]).toEqual(["babysitting", "tutoring", "quran", "music"]);
+  it("admits babysitting, tutoring, Quran, music and languages only", () => {
+    expect([...CLOSED_BETA_CATEGORY_SLUGS]).toEqual([
+      "babysitting",
+      "tutoring",
+      "quran",
+      "music",
+      "languages",
+    ]);
+    expect(isClosedBetaCategorySlug("languages")).toBe(true);
     expect(isClosedBetaCategorySlug("quran")).toBe(true);
     expect(isClosedBetaCategorySlug("music")).toBe(true);
     expect(isClosedBetaCategorySlug("babysitting")).toBe(true);

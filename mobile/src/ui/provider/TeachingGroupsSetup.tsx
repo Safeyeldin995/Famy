@@ -24,7 +24,14 @@ import {
   useTeachingSubjects,
   useTeachingSubjectServices,
   useTeachingServiceLevels,
+  useSetTeachingAudience,
 } from "@/lib/provider/teachingQueries";
+import { Choices } from "@/ui/Page";
+import {
+  isLearnerAudience,
+  LEARNER_AUDIENCES,
+  type LearnerAudience,
+} from "@shared/tutoring/lessonServices";
 import { Button } from "@/ui/Button";
 import { Text } from "@/ui/Text";
 import { space } from "@/ui/theme";
@@ -52,7 +59,47 @@ type TeachingRow = {
   session_duration_min: number;
   session_price: number;
   status: string;
+  learner_audience?: string | null;
 };
+
+/** «بتدرس لمين؟» for one language: kids, adults or both (saved right away). */
+function AudienceChoices({ serviceId, subjectId, audience }: {
+  serviceId: string;
+  subjectId: string;
+  audience: string | null | undefined;
+}) {
+  const { t } = useTranslation();
+  const set = useSetTeachingAudience();
+  const current: LearnerAudience = isLearnerAudience(audience) ? audience : "all";
+  const shown = set.isPending && set.variables ? set.variables.audience : current;
+  return (
+    <View style={{ gap: space.xs }}>
+      <Choices
+        label={t("languages.audienceLabel")}
+        value={shown}
+        options={LEARNER_AUDIENCES.map((value) => ({
+          value,
+          label: t(
+            value === "kids"
+              ? "languages.audienceKids"
+              : value === "adults"
+                ? "languages.audienceAdults"
+                : "languages.audienceAll",
+          ),
+        }))}
+        onChange={(value) => {
+          if (set.isPending || !isLearnerAudience(value) || value === current) return;
+          set.mutate({ serviceId, subjectId, audience: value });
+        }}
+      />
+      {set.isError ? (
+        <Text tone="danger" size="sm">
+          {t("languages.audienceSaveError")}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
 
 export function TeachingGroupsSetup({
   providerId,
@@ -229,6 +276,13 @@ export function TeachingGroupsSetup({
               {uiListSeparator(i18n.language)}
               {first.session_price} {t("pricePicker.sessionUnit")}
             </Text>
+            {subjectName?.code?.startsWith("lang_") ? (
+              <AudienceChoices
+                serviceId={first.service_id}
+                subjectId={first.subject_id}
+                audience={first.learner_audience}
+              />
+            ) : null}
             <Text tone="muted" size="sm">
               {[...new Set(group.rows.map((row) => row.status))]
                 .map((status) => t(`providerSetup.status.${status}`))

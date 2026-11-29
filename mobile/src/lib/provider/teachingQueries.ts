@@ -12,7 +12,7 @@ export function useMyTeachingCapabilities(providerId: string | undefined) {
       const { data, error } = await supabase
         .from("provider_teaching_capabilities")
         .select(
-          "id, provider_id, service_id, subject_id, curriculum_id, level_id, session_duration_min, session_price, online_session_price, status, submitted_at, subject:teaching_subjects(code, name_en, name_ar, max_session_duration_min), curriculum:teaching_curricula(code, name_en, name_ar), level:teaching_levels(code, name_en, name_ar)",
+          "id, provider_id, service_id, subject_id, curriculum_id, level_id, session_duration_min, session_price, online_session_price, status, submitted_at, learner_audience, subject:teaching_subjects(code, name_en, name_ar, max_session_duration_min), curriculum:teaching_curricula(code, name_en, name_ar), level:teaching_levels(code, name_en, name_ar)",
         )
         .eq("provider_id", providerId!);
       if (error) throw error;
@@ -130,5 +130,32 @@ export function useRemoveTeachingCapability() {
       if (error) throw error;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["my-teaching-capabilities"] }),
+  });
+}
+
+// The generated Database types don't include this RPC yet.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const rpc = (name: string, args?: Record<string, unknown>) => (supabase.rpc as any)(name, args);
+
+/** Languages: who the tutor teaches for one language (kids, adults or both). */
+export function useSetTeachingAudience() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: {
+      serviceId: string;
+      subjectId: string;
+      audience: "kids" | "adults" | "all";
+    }) => {
+      const { error } = await rpc("provider_set_teaching_audience", {
+        p_service_id: input.serviceId,
+        p_subject_id: input.subjectId,
+        p_audience: input.audience,
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["my-teaching-capabilities"] });
+      qc.invalidateQueries({ queryKey: ["approved-teaching-capabilities"] });
+    },
   });
 }

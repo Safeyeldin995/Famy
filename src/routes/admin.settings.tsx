@@ -46,6 +46,7 @@ import {
 import {
   useAdminCategories,
   useSetCategoryActive,
+  useSetCategoryOnline,
   useUpdateCategoryNames,
   useAdminReminderRules,
   useCreateReminderRule,
@@ -436,6 +437,7 @@ function CategoriesSection() {
   const { t, i18n } = useTranslation();
   const q = useAdminCategories();
   const setActive = useSetCategoryActive();
+  const setOnline = useSetCategoryOnline();
   const updateNames = useUpdateCategoryNames();
   const [editing, setEditing] = useState<string | null>(null);
   const [nameEn, setNameEn] = useState("");
@@ -516,9 +518,31 @@ function CategoriesSection() {
                     </p>
                     <p className="text-start text-xs text-muted-foreground">
                       {adminLabel(c.slug, i18n.language)}
+                      {" · "}
+                      {c.online_allowed
+                        ? t("admin.settings.categoryOnlineOn")
+                        : t("admin.settings.categoryOnlineOff")}
                     </p>
                   </div>
-                  <div className="flex shrink-0 items-center gap-2">
+                  <div className="flex shrink-0 flex-wrap items-center gap-2">
+                    <ConfirmCatalogButton
+                      description={t("adminCatalog.settingsImpact")}
+                      disabled={setOnline.isPending}
+                      onConfirm={() =>
+                        setOnline.mutate(
+                          { id: c.id, online: !c.online_allowed },
+                          {
+                            onError: (e: any) =>
+                              toast.error(adminErrorText(t, e, t("admin.settings.categoryUpdateError"))),
+                          },
+                        )
+                      }
+                      className="focus-ring rounded-lg border border-border px-3 py-1.5 text-xs font-bold disabled:opacity-50"
+                    >
+                      {c.online_allowed
+                        ? t("admin.settings.categoryOnlineDisable")
+                        : t("admin.settings.categoryOnlineEnable")}
+                    </ConfirmCatalogButton>
                     <button
                       onClick={() => {
                         setEditing(c.id);

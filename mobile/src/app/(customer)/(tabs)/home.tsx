@@ -86,6 +86,12 @@ const DOORS: Record<
     titleKey: "home.doors.musicTitle",
     bodyKey: "home.doors.musicBody",
   },
+  languages: {
+    surface: colors.brandTint,
+    ink: colors.brand,
+    titleKey: "home.doors.languagesTitle",
+    bodyKey: "home.doors.languagesBody",
+  },
   babysitting: {
     icon: Baby,
     surface: colors.brandTint,

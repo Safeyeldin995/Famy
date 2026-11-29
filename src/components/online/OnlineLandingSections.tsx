@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { BookOpen, ChevronDown, GraduationCap, MapPin, Music, Sparkles } from "lucide-react";
+import { BookOpen, ChevronDown, GraduationCap, Languages, MapPin, Sparkles } from "lucide-react";
 import { PrimaryButton } from "@/components/famio/ui";
 import { useTeachingCurricula } from "@/lib/db/teaching-queries";
 import { useSchoolTutoringLive } from "@/lib/catalog/useSchoolTutoringLive";
@@ -20,7 +20,7 @@ export function OnlineCurriculaGrid({ signedIn }: { signedIn: boolean }) {
   const schoolLive = useSchoolTutoringLive();
   const live = (curriculaQ.data ?? []).filter((c) => c.code !== NO_CURRICULUM_CODE);
   const curricula = schoolLive ? (live.length ? live : ONLINE_CURRICULA_FALLBACK) : [];
-  const target = (search: { curriculum?: string; track?: "quran" | "music" }) =>
+  const target = (search: { curriculum?: string; track?: "quran" | "languages" }) =>
     signedIn
       ? { to: ONLINE_WEB_ROUTE_IDS.tutors, search }
       : {
@@ -73,7 +73,7 @@ export function OnlineCurriculaGrid({ signedIn }: { signedIn: boolean }) {
         {(
           [
             { track: "quran", Icon: BookOpen, title: "trackQuran", body: "trackQuranBody" },
-            { track: "music", Icon: Music, title: "trackMusic", body: "trackMusicBody" },
+            { track: "languages", Icon: Languages, title: "trackLanguages", body: "trackLanguagesBody" },
           ] as const
         ).map(({ track, Icon, title, body }) => {
           const link = target({ track });
