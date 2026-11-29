@@ -21,7 +21,10 @@ describe("upcoming booking copy (#618)", () => {
   it("uses the booking mode's real policy", () => {
     expect(
       upcomingPolicyLine({ fee_mode: "percent", fee_value: 50, free_cancel_hours: 4 }, money),
-    ).toEqual({ key: "bookFlow.policyFreeUntil", params: { hours: 4, fee: "50%" } });
+    ).toEqual({
+      key: "bookFlow.policyFreeUntil",
+      params: { hours: 4, hoursBefore: "4 ساعات", fee: "50%" },
+    });
     expect(
       upcomingPolicyLine({ fee_mode: "fixed", fee_value: 100, free_cancel_hours: 0 }, money),
     ).toEqual({ key: "bookFlow.policyFeeAlways", params: { fee: "100 ج.م" } });

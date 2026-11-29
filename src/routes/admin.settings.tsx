@@ -1,4 +1,5 @@
 import { adminErrorText } from "@/lib/admin/adminErrorText";
+import { validateCategoryEdit } from "@/lib/admin/validateCategoryEdit";
 import { adminLabel } from "@/components/admin/adminPresentation";
 import {
   ConfirmCatalogButton,
@@ -272,7 +273,9 @@ function ProviderReviewSlaSection() {
       ) : (
         <div className="flex flex-wrap items-end gap-3">
           <label className="block space-y-1">
-            <span className="text-pro-13 font-semibold">{t("admin.settings.providerReviewSlaHours")}</span>
+            <span className="text-pro-13 font-semibold">
+              {t("admin.settings.providerReviewSlaHours")}
+            </span>
             <input
               type="number"
               min={1}
@@ -443,6 +446,7 @@ function CategoriesSection() {
   const [nameEn, setNameEn] = useState("");
   const [nameAr, setNameAr] = useState("");
   const [sortOrder, setSortOrder] = useState<number | "">("");
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   return (
     <SectionCard
@@ -464,21 +468,45 @@ function CategoriesSection() {
             <li key={c.id} className="rounded-xl border border-border/60 p-3">
               {editing === c.id ? (
                 <div className="space-y-2">
-                  <input
-                    dir="ltr"
-                    value={nameEn}
-                    onChange={(e) => setNameEn(e.target.value)}
-                    placeholder={t("admin.cancellationReasons.nameEn")}
-                    className="h-9 w-full rounded-lg border border-border bg-surface px-2 text-sm"
-                  />
-                  <input
-                    value={nameAr}
-                    onChange={(e) => setNameAr(e.target.value)}
-                    placeholder={t("admin.cancellationReasons.nameAr")}
-                    dir="rtl"
-                    className="h-9 w-full rounded-lg border border-border bg-surface px-2 text-sm"
-                  />
-                  <label className="flex items-center gap-2 text-xs font-bold text-muted-foreground">
+                  <div>
+                    <input
+                      dir="ltr"
+                      value={nameEn}
+                      onChange={(e) => {
+                        setNameEn(e.target.value);
+                        setFieldErrors((prev) => {
+                          const next = { ...prev };
+                          delete next.name_en;
+                          return next;
+                        });
+                      }}
+                      placeholder={t("admin.cancellationReasons.nameEn")}
+                      className="h-9 w-full rounded-lg border border-border bg-surface px-2 text-sm"
+                    />
+                    {fieldErrors.name_en ? (
+                      <p className="mt-1 text-xs font-semibold text-coral">{fieldErrors.name_en}</p>
+                    ) : null}
+                  </div>
+                  <div>
+                    <input
+                      value={nameAr}
+                      onChange={(e) => {
+                        setNameAr(e.target.value);
+                        setFieldErrors((prev) => {
+                          const next = { ...prev };
+                          delete next.name_ar;
+                          return next;
+                        });
+                      }}
+                      placeholder={t("admin.cancellationReasons.nameAr")}
+                      dir="rtl"
+                      className="h-9 w-full rounded-lg border border-border bg-surface px-2 text-sm"
+                    />
+                    {fieldErrors.name_ar ? (
+                      <p className="mt-1 text-xs font-semibold text-coral">{fieldErrors.name_ar}</p>
+                    ) : null}
+                  </div>
+                  <label className="block text-xs font-bold text-muted-foreground">
                     {t("adminCatalog.sortOrder")}
                     <input
                       type="number"
@@ -487,33 +515,64 @@ function CategoriesSection() {
                       min={0}
                       max={1000}
                       value={sortOrder}
-                      onChange={(e) =>
-                        setSortOrder(e.target.value === "" ? "" : Math.trunc(Number(e.target.value)))
-                      }
-                      className="h-9 w-24 rounded-lg border border-border bg-surface px-2 text-sm"
+                      onChange={(e) => {
+                        setSortOrder(
+                          e.target.value === "" ? "" : Math.trunc(Number(e.target.value)),
+                        );
+                        setFieldErrors((prev) => {
+                          const next = { ...prev };
+                          delete next.sort_order;
+                          return next;
+                        });
+                      }}
+                      className="mt-1 h-9 w-24 rounded-lg border border-border bg-surface px-2 text-sm"
                     />
+                    {fieldErrors.sort_order ? (
+                      <p className="mt-1 text-xs font-semibold text-coral">
+                        {fieldErrors.sort_order}
+                      </p>
+                    ) : null}
                   </label>
                   <div className="flex gap-2">
                     <ConfirmCatalogButton
                       withNote
                       description={t("adminCatalog.settingsImpact")}
-                      disabled={updateNames.isPending}
-                      onConfirm={(note) =>
+                      disabled={
+                        updateNames.isPending ||
+                        Object.keys(
+                          validateCategoryEdit(
+                            { name_en: nameEn, name_ar: nameAr, sort_order: sortOrder },
+                            t,
+                          ),
+                        ).length > 0
+                      }
+                      onConfirm={(note) => {
+                        const errors = validateCategoryEdit(
+                          { name_en: nameEn, name_ar: nameAr, sort_order: sortOrder },
+                          t,
+                        );
+                        setFieldErrors(errors);
+                        if (Object.keys(errors).length > 0) return;
                         updateNames.mutate(
                           {
                             id: c.id,
-                            name_en: nameEn,
-                            name_ar: nameAr,
+                            name_en: nameEn.trim(),
+                            name_ar: nameAr.trim(),
                             ...(sortOrder === "" ? {} : { sort_order: sortOrder }),
                             note,
                           },
                           {
-                            onSuccess: () => setEditing(null),
+                            onSuccess: () => {
+                              setEditing(null);
+                              setFieldErrors({});
+                            },
                             onError: (e: any) =>
-                              toast.error(adminErrorText(t, e, t("admin.settings.categorySaveError"))),
+                              toast.error(
+                                adminErrorText(t, e, t("admin.settings.categorySaveError")),
+                              ),
                           },
-                        )
-                      }
+                        );
+                      }}
                       className="focus-ring rounded-lg bg-brand px-3 py-1.5 text-xs font-bold text-brand-foreground disabled:opacity-50"
                     >
                       {updateNames.isPending
@@ -557,7 +616,9 @@ function CategoriesSection() {
                           { id: c.id, online: !c.online_allowed, note },
                           {
                             onError: (e: any) =>
-                              toast.error(adminErrorText(t, e, t("admin.settings.categoryUpdateError"))),
+                              toast.error(
+                                adminErrorText(t, e, t("admin.settings.categoryUpdateError")),
+                              ),
                           },
                         )
                       }
@@ -573,6 +634,7 @@ function CategoriesSection() {
                         setNameEn(c.name_en);
                         setNameAr(c.name_ar);
                         setSortOrder(typeof c.sort_order === "number" ? c.sort_order : "");
+                        setFieldErrors({});
                       }}
                       className="focus-ring rounded-lg border border-border px-3 py-1.5 text-xs font-semibold"
                     >
@@ -587,7 +649,9 @@ function CategoriesSection() {
                           { id: c.id, active: !c.is_active, note },
                           {
                             onError: (e: any) =>
-                              toast.error(adminErrorText(t, e, t("admin.settings.categoryUpdateError"))),
+                              toast.error(
+                                adminErrorText(t, e, t("admin.settings.categoryUpdateError")),
+                              ),
                           },
                         )
                       }
@@ -1022,7 +1086,9 @@ function CancellationModeFields({
         />
       </label>
       <label className="block space-y-1" htmlFor={`${idPrefix}-hours`}>
-        <span className="text-pro-13 font-semibold">{t("admin.settings.cancellationFreeHours")}</span>
+        <span className="text-pro-13 font-semibold">
+          {t("admin.settings.cancellationFreeHours")}
+        </span>
         <input
           id={`${idPrefix}-hours`}
           type="number"
@@ -1044,8 +1110,16 @@ function CancellationPolicySection() {
   const { t } = useTranslation();
   const q = useCancellationPolicyAdmin();
   const update = useUpdateCancellationPolicy();
-  const [inPerson, setInPerson] = useState<CancellationDraft>({ mode: "fixed", value: "0", hours: "2" });
-  const [online, setOnline] = useState<CancellationDraft>({ mode: "fixed", value: "0", hours: "2" });
+  const [inPerson, setInPerson] = useState<CancellationDraft>({
+    mode: "fixed",
+    value: "0",
+    hours: "2",
+  });
+  const [online, setOnline] = useState<CancellationDraft>({
+    mode: "fixed",
+    value: "0",
+    hours: "2",
+  });
   useEffect(() => {
     if (q.data) {
       setInPerson(draftFromPolicy(q.data.in_person));
@@ -1269,7 +1343,9 @@ function AppReleaseSection() {
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block space-y-1">
-              <span className="text-pro-13 font-semibold">{t("admin.settings.storeLinksPlay")}</span>
+              <span className="text-pro-13 font-semibold">
+                {t("admin.settings.storeLinksPlay")}
+              </span>
               <input
                 dir="ltr"
                 inputMode="url"
@@ -1288,17 +1364,23 @@ function AppReleaseSection() {
               ) : null}
             </label>
             <label className="block space-y-1">
-              <span className="text-pro-13 font-semibold">{t("admin.settings.storeLinksApple")}</span>
+              <span className="text-pro-13 font-semibold">
+                {t("admin.settings.storeLinksApple")}
+              </span>
               <input
                 dir="ltr"
                 inputMode="url"
                 value={storeForm.app_store_url}
-                onChange={(e) => setStoreForm((f) => ({ ...f, app_store_url: e.target.value.trim() }))}
+                onChange={(e) =>
+                  setStoreForm((f) => ({ ...f, app_store_url: e.target.value.trim() }))
+                }
                 aria-invalid={!!storeUrlError("app_store_url")}
                 className="min-h-11 w-full rounded-xl border bg-surface px-3 text-pro-14"
               />
               {storeUrlError("app_store_url") ? (
-                <span className="block text-xs text-destructive">{storeUrlError("app_store_url")}</span>
+                <span className="block text-xs text-destructive">
+                  {storeUrlError("app_store_url")}
+                </span>
               ) : null}
               {errors.some((e) => e.field === "app_store_url") ? (
                 <span className="block text-xs text-destructive">
@@ -1340,7 +1422,8 @@ function AppReleaseSection() {
             toast.error(
               first && "code" in first && first.code === "store_link_required"
                 ? t("admin.settings.storeLinksInvalidUrl")
-                : errorText(first as AppReleaseValidationError) ?? t("admin.settings.appReleaseSaveError"),
+                : (errorText(first as AppReleaseValidationError) ??
+                    t("admin.settings.appReleaseSaveError")),
             );
             return;
           }

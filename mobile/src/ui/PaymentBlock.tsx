@@ -48,11 +48,14 @@ export function PaymentBlock({
   status,
   total,
   refetchBooking,
+  serviceMode,
 }: {
   bookingId: string;
   status: string;
   total: number | null;
   refetchBooking: () => Promise<unknown>;
+  /** When online, cash is never offered (server rejects prepaid-only). */
+  serviceMode?: string | null;
 }) {
   const { t, i18n } = useTranslation();
   const q = useBookingPayment(bookingId);
@@ -227,6 +230,11 @@ export function PaymentBlock({
       methodType: m.method_type,
     });
   }
+
+  const repayMethods =
+    serviceMode === "online"
+      ? (methods.data ?? []).filter((m) => m.method_type !== "cash")
+      : (methods.data ?? []);
 
   const canChoosePaymentMethod =
     isPaymentEligibleBookingStatus(status) &&
@@ -442,10 +450,10 @@ export function PaymentBlock({
           )}
         </>
       )}
-      {canChoosePaymentMethod && (methods.data?.length ?? 0) > 0 && (
+      {canChoosePaymentMethod && repayMethods.length > 0 && (
         <View style={{ gap: space.sm }}>
           <Text weight="bold">{t("payment.title")}</Text>
-          {methods.data!.map((m) => (
+          {repayMethods.map((m) => (
             <Button
               key={m.id}
               variant="secondary"

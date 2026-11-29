@@ -1002,6 +1002,7 @@ export function BookingDetailContent({
             pendingPaymentSelection={pendingPaymentSelection}
             paymobReturn={paymobReturn}
             autoStartPaymobCheckout={paymobCheckout}
+            serviceMode={(real as { service_mode?: string }).service_mode}
           />
         </div>
 

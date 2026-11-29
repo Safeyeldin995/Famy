@@ -10,6 +10,7 @@ import {
   onlineWebCancelPolicySummaryEn,
   onlineCancellationPolicyForWeb,
 } from "@/lib/online/smoothFlowUx";
+import { arabicHoursBeforeLabel, cancellationHoursParams } from "@/lib/i18n/arabicHours";
 
 function useCancellationPolicySetting() {
   return useQuery({
@@ -32,12 +33,19 @@ function useCancellationPolicySetting() {
  * copy that interpolates them ({{hours}}, {{percent}}). Falls back to the
  * default policy while loading.
  */
-export function useOnlineCancellationPolicyValues(): { hours: number; percent: number } {
+export function useOnlineCancellationPolicyValues(): {
+  hours: number;
+  hoursBefore: string;
+  percent: number;
+} {
   const q = useCancellationPolicySetting();
   const slice =
-    q.data === undefined ? onlineCancellationPolicyForWeb() : cancellationPolicyForMode(q.data, "online");
+    q.data === undefined
+      ? onlineCancellationPolicyForWeb()
+      : cancellationPolicyForMode(q.data, "online");
+  const hours = Number(slice.free_cancel_hours) || 0;
   return {
-    hours: Number(slice.free_cancel_hours) || 0,
+    ...cancellationHoursParams(hours),
     percent: slice.fee_mode === "percent" ? Number(slice.fee_value) || 0 : 0,
   };
 }
@@ -52,19 +60,14 @@ export function useOnlineCancellationPolicySummary(): {
   if (q.isLoading || q.data === undefined) {
     const fallback = onlineCancellationPolicyForWeb();
     return {
-      summary:
-        lang === "ar"
-          ? onlineWebCancelPolicySummaryAr()
-          : onlineWebCancelPolicySummaryEn(),
+      summary: lang === "ar" ? onlineWebCancelPolicySummaryAr() : onlineWebCancelPolicySummaryEn(),
       isLoading: q.isLoading,
     };
   }
 
   const slice = cancellationPolicyForMode(q.data, "online");
   const summary =
-    lang === "ar"
-      ? formatOnlineCancelPolicyAr(slice)
-      : formatOnlineCancelPolicyEn(slice);
+    lang === "ar" ? formatOnlineCancelPolicyAr(slice) : formatOnlineCancelPolicyEn(slice);
   return { summary, isLoading: false };
 }
 
@@ -73,10 +76,11 @@ function formatOnlineCancelPolicyAr(slice: {
   fee_value: number;
   fee_mode: string;
 }): string {
+  const hoursLabel = arabicHoursBeforeLabel(slice.free_cancel_hours);
   if (slice.fee_mode === "percent" && slice.fee_value > 0) {
-    return `لو لغيت قبل ${slice.free_cancel_hours} ساعات من الحصة، الإلغاء مجاني. بعد كده بتتخصم ${slice.fee_value}% من قيمة الحصة، والباقي يرجع لمحفظتك على فامي.`;
+    return `لو لغيت قبل ${hoursLabel} من الحصة، الإلغاء مجاني. بعد كده بتتخصم ${slice.fee_value}% من قيمة الحصة، والباقي يرجع لمحفظتك على فامي.`;
   }
-  return `لو لغيت قبل ${slice.free_cancel_hours} ساعات من الحصة، الإلغاء مجاني.`;
+  return `لو لغيت قبل ${hoursLabel} من الحصة، الإلغاء مجاني.`;
 }
 
 function formatOnlineCancelPolicyEn(slice: {

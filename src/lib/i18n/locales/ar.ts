@@ -2174,7 +2174,7 @@ const ar: Translation = {
   },
   bookFlow: {
     policyFree: "الإلغاء مجاني",
-    policyFreeUntil: "الإلغاء مجاني لحد {{hours}} ساعة قبل الميعاد، بعد كده رسوم {{fee}}",
+    policyFreeUntil: "الإلغاء مجاني لحد {{hoursBefore}} قبل الميعاد، بعد كده رسوم {{fee}}",
     policyFeeAlways: "الإلغاء عليه رسوم {{fee}}",
     notFound: "المحترف غير موجود",
     unavailable: "الحجز غير متاح",
@@ -4804,6 +4804,10 @@ const ar: Translation = {
       categoryOnlineEnable: "افتح الأونلاين",
       categoriesLoadError: "تعذر تحميل الفئات، حدث الصفحة",
       categorySaveError: "تعذر حفظ الفئة",
+      categoryNameEnRequired: "اكتب اسم الفئة بالإنجليزي",
+      categoryNameArRequired: "اكتب اسم الفئة بالعربي",
+      categoryNameTooLong: "اسم الفئة لازم يكون 80 حرف أو أقل",
+      categorySortInvalid: "الترتيب لازم يكون رقم من 0 لحد 1000",
       categoryUpdateError: "تعذر تحديث الفئة",
       disable: "تعطيل",
       enable: "تفعيل",
@@ -5882,7 +5886,7 @@ Object.assign(ar, {
       whyPaymentTitle: "دفع آمن",
       whyPaymentBody: "ادفع بالكارت أو من رصيدك أو إنستاباي",
       whyCancelTitle: "إلغاء مجاني",
-      whyCancelBody: "تقدر تلغي مجانا لحد {{hours}} ساعات قبل الحصة",
+      whyCancelBody: "تقدر تلغي مجانا لحد {{hoursBefore}} قبل الحصة",
       whyRefundTitle: "فلوسك محفوظة",
       whyRefundBody: "لو المدرس لغى الحصة فلوسك بترجع محفظتك على طول",
       subjectsTitle: "المواد",
@@ -6107,7 +6111,7 @@ Object.assign(ar, {
     },
     cancelPolicy: {
       title: "سياسة الإلغاء",
-      body: "الإلغاء مجاني لو قبل الحصة بأكتر من {{hours}} ساعات، بعد كده بتتخصم {{percent}}% من قيمة الحصة، والباقي يرجع لمحفظتك على فامي",
+      body: "الإلغاء مجاني لو قبل الحصة بأكتر من {{hoursBefore}}، بعد كده بتتخصم {{percent}}% من قيمة الحصة، والباقي يرجع لمحفظتك على فامي",
       feeNow: "لو لغيت دلوقتي، الرسوم {{amount}}",
     },
     providerLessons: {
@@ -6470,6 +6474,10 @@ Object.assign(ar, {
     notFound: "مش لاقيين الحاجة دي، حدث الصفحة",
     network: "النت فاصل أو بطيء، حاول تاني",
     duplicate: "ده موجود قبل كده",
+    categoryNameRequired: "اسم الفئة بالعربي والإنجليزي لازم يكون موجود",
+    categoryNameTooLong: "اسم الفئة طويل أوي، الحد 80 حرف",
+    categorySortInvalid: "الترتيب مش صحيح، لازم يكون من 0 لحد 1000",
+    categoryNothingToChange: "مفيش تغييرات للحفظ",
   },
 });
 

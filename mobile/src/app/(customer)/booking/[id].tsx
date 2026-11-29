@@ -535,6 +535,7 @@ export default function BookingDetail() {
                 status={b.status}
                 total={bookingAmountDue(b)}
                 refetchBooking={q.refetch}
+                serviceMode={(b as { service_mode?: string }).service_mode}
               />
             )}
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>

@@ -67,11 +67,14 @@ export function PaymentBlock({
   paymobReturn,
   autoStartPaymobCheckout,
   embedded = false,
+  serviceMode,
 }: {
   bookingId: string;
   viewer: ViewerRole;
   /** Booking's current lifecycle status — capture is DB-gated on 'completed', this mirrors that in the UI. */
   bookingStatus?: string;
+  /** When online, cash is never offered (server rejects prepaid-only). */
+  serviceMode?: string | null;
   /** Authoritative booking total from the database — required before deferred payment recovery can run. */
   authoritativePriceTotal?: number | null;
   /** Wizard-stashed payment method when post-create booking fetch was degraded. */
@@ -231,14 +234,19 @@ export function PaymentBlock({
     }
   };
 
+  const repayMethods =
+    serviceMode === "online"
+      ? (activeMethodsQ.data ?? []).filter((m) => m.method_type !== "cash")
+      : (activeMethodsQ.data ?? []);
+
   const paymentMethodChooser =
-    canCustomerRepay && (activeMethodsQ.data?.length ?? 0) > 0 ? (
+    canCustomerRepay && repayMethods.length > 0 ? (
       <div className="space-y-2 border-t border-border pt-3">
         <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
           {t("bookFlow.choosePaymentMethod")}
         </div>
         <div className="flex flex-col gap-2">
-          {(activeMethodsQ.data ?? []).map((m) => (
+          {repayMethods.map((m) => (
             <button
               key={m.id}
               type="button"

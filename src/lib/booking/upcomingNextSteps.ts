@@ -1,3 +1,5 @@
+import { cancellationHoursParams } from "@/lib/i18n/arabicHours";
+
 /**
  * #618: what the upcoming-booking page says about payment and cancelling,
  * from the real payment row and the cancellation policy of the booking's mode,
@@ -47,5 +49,8 @@ export function upcomingPolicyLine(
   const fee =
     policy.fee_mode === "percent" ? `${policy.fee_value}%` : formatMoney(policy.fee_value);
   if (policy.free_cancel_hours <= 0) return { key: "bookFlow.policyFeeAlways", params: { fee } };
-  return { key: "bookFlow.policyFreeUntil", params: { hours: policy.free_cancel_hours, fee } };
+  return {
+    key: "bookFlow.policyFreeUntil",
+    params: { ...cancellationHoursParams(policy.free_cancel_hours), fee },
+  };
 }
