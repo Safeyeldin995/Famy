@@ -206,7 +206,7 @@ function Landing() {
                   className="focus-ring mt-auto inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-brand px-4 text-pro-14 font-extrabold text-white shadow-sm"
                 >
                   <Video className="h-5 w-5" aria-hidden="true" />
-                  {t("home.doors.onlineCta")}
+                  {t(door.key === "quran" ? "home.doors.quranOnlineCta" : "home.doors.onlineCta")}
                 </Link>
               ) : (
                 <a

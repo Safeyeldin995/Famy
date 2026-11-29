@@ -22,7 +22,7 @@ export const Route = createFileRoute("/online/lessons/")({
     siteHeadPrivate(
       "/online/lessons",
       {
-        ar: { title: "حصصي | دروس أونلاين", description: "حصصك القادمة والسابقة على فامي." },
+        ar: { title: "حصصي | حصص أونلاين", description: "حصصك القادمة والسابقة على فامي." },
         en: { title: "My lessons | Online", description: "Your upcoming and past online lessons on Famy." },
       },
       siteLanguage(matches),

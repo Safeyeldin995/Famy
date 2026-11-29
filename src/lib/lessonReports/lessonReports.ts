@@ -126,6 +126,21 @@ export type LessonReportDraft = {
 };
 
 /** Instrument implied by the booking subject (`music_oud` → `oud`). */
+/** i18n key for the report heading; Quran reports read «تقرير الحفظ», never a lesson. */
+export function lessonReportTitleKey(
+  kind: LessonReportKind | null | undefined,
+  mode: "view" | "write" | "edit",
+): string {
+  if (kind === "quran") {
+    if (mode === "write") return "lessonReport.write.quranTitle";
+    if (mode === "edit") return "lessonReport.write.quranEditTitle";
+    return "lessonReport.quranReportTitle";
+  }
+  if (mode === "write") return "lessonReport.write.title";
+  if (mode === "edit") return "lessonReport.write.editTitle";
+  return "lessonReport.title";
+}
+
 export function instrumentFromSubject(
   subjectCode: string | null | undefined,
 ): MusicInstrument | null {

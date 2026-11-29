@@ -19,7 +19,7 @@ export function isTutoringCategorySlug(
   return slug === "tutoring" || slug === "quran" || slug === "music" || slug === "languages";
 }
 
-/** i18n key for the teacher role shown to customers: «مدرس قرآن», «مدرس موسيقى» or «مدرس خصوصي». */
+/** i18n key for the teacher role shown to customers: «محفظ قرآن», «مدرس موسيقى» or «مدرس خصوصي». */
 export function teacherRoleKey(slug: string | null | undefined): string | null {
   if (slug === "quran") return "roles.quranTeacher";
   if (slug === "music") return "roles.musicTeacher";
