@@ -668,3 +668,439 @@ describe("launch commission", () => {
     }
   });
 });
+
+describe("Final audit R1 money fixes (#598, #599, #600)", () => {
+  beforeEach(async () => {
+    await isolate();
+  });
+
+  const fullRefund = async (orderId: number, cents: number, txId = nextOrder++ * 10) =>
+    asServiceRole(db, () =>
+      queryRows<{ r: Record<string, unknown> }>(
+        db,
+        "SELECT public.paymob_apply_refund_webhook($1::bigint, $2::bigint, $3::bigint, false, '{}'::jsonb, 'cumulative', $3::bigint) AS r",
+        [txId, orderId, cents],
+      ),
+    );
+
+  const recovered = async (bookingId: string) => {
+    const rows = await queryRows<{ n: string }>(
+      db,
+      `SELECT COALESCE(sum(amount), 0)::text AS n FROM public.customer_wallet_entries
+       WHERE booking_id = $1 AND reason = 'card_refund_overpay_recovery' AND direction = 'debit'`,
+      [bookingId],
+    );
+    return Number(rows[0].n);
+  };
+
+  const drainWalletTo = async (target: number) => {
+    const balance = await walletBalance();
+    if (balance > target) {
+      await asServiceRole(db, () =>
+        db.query(
+          `SELECT public.customer_wallet_insert_entry($1, 'debit', $2, 'admin_debit', NULL, NULL, NULL, $3, '{}'::jsonb)`,
+          [IDS.customer, balance - target, randomUUID()],
+        ),
+      );
+    }
+  };
+
+  it("#598: a card refund after a guarantee refund is taken back from the wallet, once", async () => {
+    const { bookingId, orderId } = await completedLesson();
+    const price = await priceTotal(bookingId);
+    expect((await claim(bookingId)).error).toBeUndefined();
+    const before = await walletBalance();
+
+    const txId = nextOrder++ * 10;
+    const res = await fullRefund(orderId!, Math.round(price * 100), txId);
+    const overpay = res[0].r.card_overpay as { recovered: number; outstanding: number };
+    expect(Number(overpay.recovered)).toBeCloseTo(price, 2);
+    expect(Number(overpay.outstanding)).toBe(0);
+    expect(await walletBalance()).toBeCloseTo(before - price, 2);
+    expect(await recovered(bookingId)).toBeCloseTo(price, 2);
+
+    // The same Paymob callback again moves nothing.
+    await fullRefund(orderId!, Math.round(price * 100), txId);
+    expect(await walletBalance()).toBeCloseTo(before - price, 2);
+    expect(await recovered(bookingId)).toBeCloseTo(price, 2);
+
+    // The flag can be resolved now that nothing is outstanding.
+    const paymentRow = await queryRows<{ id: string }>(
+      db,
+      `SELECT id::text FROM public.payments WHERE booking_id = $1 AND paymob_order_id = $2`,
+      [bookingId, orderId],
+    );
+    const ok = await tryAsUser(
+      db,
+      IDS.adminUser,
+      `SELECT public.admin_resolve_paymob_flag($1, NULL, 'Paymob checked')`,
+      [paymentRow[0].id],
+    );
+    expect(ok.error).toBeUndefined();
+  });
+
+  it("#598: a card refund on a late, superseded capture already credited to the wallet is taken back", async () => {
+    const { bookingId, paymentId } = await completedLesson();
+    const price = await priceTotal(bookingId);
+    const other = await queryRows<{ id: string }>(
+      db,
+      `SELECT id::text FROM public.payments WHERE booking_id = $1 AND id <> $2`,
+      [bookingId, paymentId],
+    );
+    const lateId = other[0].id;
+    const lateOrder = nextOrder++;
+    // A second card attempt was captured late: the webhook gave it back to the
+    // wallet in full and closed it (paymob_apply_transaction_webhook, #440).
+    await db.exec(`
+        SET session_replication_role = replica;
+        UPDATE public.payments
+        SET status = 'refunded', captured_at = now(), payment_method_type = 'online',
+            payment_method_code = 'paymob', method = 'paymob', paymob_order_id = ${lateOrder},
+            currency = 'EGP',
+            metadata = jsonb_build_object('superseded_capture', true,
+              'excluded_from_booking_funding', true, 'refund_settled_via_wallet', true)
+        WHERE id = '${lateId}';
+        SET session_replication_role = origin;
+      `);
+    await asServiceRole(db, () =>
+      db.query(
+        `SELECT public.customer_wallet_insert_entry($1, 'credit', $2, 'paymob_superseded_capture', $3, $4, NULL, $5, '{}'::jsonb)`,
+        [IDS.customer, price, bookingId, lateId, `paymob_superseded_excess:${lateId}`],
+      ),
+    );
+    const before = await walletBalance();
+
+    // Paymob then refunds that same late capture to the card as well.
+    const res = await fullRefund(lateOrder, Math.round(price * 100));
+    const overpay = res[0].r.card_overpay as { recovered: number; outstanding: number };
+    expect(Number(overpay.recovered)).toBeCloseTo(price, 2);
+    expect(Number(overpay.outstanding)).toBe(0);
+    expect(await walletBalance()).toBeCloseTo(before - price, 2);
+    expect(await recovered(bookingId)).toBeCloseTo(price, 2);
+
+    // A card refund on the payment that funded the lesson, with no wallet
+    // refund for it, is not taken from the wallet.
+    const funded = await queryRows<{ o: string }>(
+      db,
+      `SELECT paymob_order_id::text AS o FROM public.payments WHERE id = $1`,
+      [paymentId],
+    );
+    await fullRefund(Number(funded[0].o), Math.round(price * 100));
+    expect(await recovered(bookingId)).toBeCloseTo(price, 2);
+  });
+
+  it("#598: what the wallet can't cover stays outstanding, blocks resolving, and the admin takes it later", async () => {
+    const { bookingId, orderId, paymentId } = await completedLesson();
+    const price = await priceTotal(bookingId);
+    expect((await claim(bookingId)).error).toBeUndefined();
+    // The customer spent most of the refund.
+    await drainWalletTo(price / 2);
+
+    const res = await fullRefund(orderId!, Math.round(price * 100));
+    const overpay = res[0].r.card_overpay as { recovered: number; outstanding: number };
+    expect(Number(overpay.recovered)).toBeCloseTo(price / 2, 2);
+    expect(Number(overpay.outstanding)).toBeCloseTo(price / 2, 2);
+    expect(await walletBalance()).toBeCloseTo(0, 2);
+    const meta = await queryRows<{ o: string }>(
+      db,
+      `SELECT metadata->>'card_overpay_outstanding' AS o FROM public.payments WHERE id = $1`,
+      [paymentId],
+    );
+    expect(Number(meta[0].o)).toBeCloseTo(price / 2, 2);
+
+    // The Paymob flag stays open until the money is taken or the admin waives it.
+    const blocked = await tryAsUser(
+      db,
+      IDS.adminUser,
+      `SELECT public.admin_resolve_paymob_flag($1, NULL, 'checked')`,
+      [paymentId],
+    );
+    expect(blocked.error).toMatch(/CARD_OVERPAY_OUTSTANDING/);
+    const notAdmin = await tryAsUser(
+      db,
+      IDS.customer,
+      `SELECT public.admin_recover_card_overpay($1, 'k1')`,
+      [paymentId],
+    );
+    expect(notAdmin.error).toMatch(/Admin required/);
+
+    // Later the wallet has money again: «اخصم من المحفظة».
+    await asServiceRole(db, () =>
+      db.query(
+        `SELECT public.customer_wallet_insert_entry($1, 'credit', $2, 'admin_credit', NULL, NULL, NULL, $3, '{}'::jsonb)`,
+        [IDS.customer, price, randomUUID()],
+      ),
+    );
+    const key = randomUUID();
+    const take = await tryAsUser(
+      db,
+      IDS.adminUser,
+      `SELECT public.admin_recover_card_overpay($1, $2) AS r`,
+      [paymentId, key],
+    );
+    expect(take.error).toBeUndefined();
+    const r = (take.rows?.[0] as { r: { recovered: number; outstanding: number } }).r;
+    expect(Number(r.recovered)).toBeCloseTo(price / 2, 2);
+    expect(Number(r.outstanding)).toBe(0);
+    expect(await recovered(bookingId)).toBeCloseTo(price, 2);
+    // Same key: no second debit.
+    const replay = await tryAsUser(
+      db,
+      IDS.adminUser,
+      `SELECT public.admin_recover_card_overpay($1, $2) AS r`,
+      [paymentId, key],
+    );
+    expect(replay.error).toBeUndefined();
+    expect(await recovered(bookingId)).toBeCloseTo(price, 2);
+
+    const ok = await tryAsUser(
+      db,
+      IDS.adminUser,
+      `SELECT public.admin_resolve_paymob_flag($1, NULL, 'checked')`,
+      [paymentId],
+    );
+    expect(ok.error).toBeUndefined();
+  });
+
+  it("#598: the admin can close the flag without taking the money, and it is recorded", async () => {
+    const { bookingId, orderId, paymentId } = await completedLesson();
+    const price = await priceTotal(bookingId);
+    expect((await claim(bookingId)).error).toBeUndefined();
+    await drainWalletTo(0);
+    await fullRefund(orderId!, Math.round(price * 100));
+
+    const waived = await tryAsUser(
+      db,
+      IDS.adminUser,
+      `SELECT public.admin_resolve_paymob_flag($1, NULL, 'العميل اتصل وهيرجعها كاش', true) AS r`,
+      [paymentId],
+    );
+    expect(waived.error).toBeUndefined();
+    const meta = await queryRows<{ w: string; o: string }>(
+      db,
+      `SELECT metadata->>'card_overpay_waived_total' AS w, metadata->>'card_overpay_outstanding' AS o
+       FROM public.payments WHERE id = $1`,
+      [paymentId],
+    );
+    expect(Number(meta[0].w)).toBeCloseTo(price, 2);
+    expect(Number(meta[0].o)).toBe(0);
+    const state = await queryRows<{ s: { outstanding: number } }>(
+      db,
+      `SELECT public.booking_card_overpay_state($1) AS s`,
+      [bookingId],
+    );
+    expect(Number(state[0].s.outstanding)).toBe(0);
+  });
+
+  it("#599: over the tutor's instant limit a claim waits for admin review, then pays once approved", async () => {
+    await setSetting("first_lesson_guarantee", { ...GUARANTEE_ON, max_per_tutor_30_days: 1 });
+    // The tutor already had one guarantee refund this month (another customer).
+    const earlier = await completedLesson({ providerId: IDS.provider });
+    await db.exec(`
+      SET session_replication_role = replica;
+      INSERT INTO public.first_lesson_guarantee_claims
+        (booking_id, customer_id, provider_id, payment_id, amount, wallet_entry_id, status)
+      VALUES ('${earlier.bookingId}', gen_random_uuid(), '${IDS.provider}', '${earlier.paymentId}', 10, gen_random_uuid(), 'claimed');
+      SET session_replication_role = origin;
+    `);
+
+    const { bookingId, paymentId } = await completedLesson({ providerId: IDS.provider });
+    await db.exec(`
+      SET session_replication_role = replica;
+      UPDATE public.bookings SET status = 'cancelled' WHERE id = '${earlier.bookingId}';
+      SET session_replication_role = origin;
+    `);
+    const price = await priceTotal(bookingId);
+    const before = await walletBalance();
+    const res = await claim(bookingId, IDS.customer, "مش مناسب");
+    expect(res.error).toBeUndefined();
+    expect(claimResult(res).status).toBe("pending_review");
+    expect(await walletBalance()).toBeCloseTo(before, 2);
+    expect((await status(bookingId)).claim).toMatchObject({ status: "pending_review" });
+
+    // It shows in the admin review list and in «مشاكل».
+    const review = await tryAsUser(
+      db,
+      IDS.adminUser,
+      `SELECT public.admin_first_lesson_guarantee_review() AS r`,
+    );
+    const pending = (review.rows?.[0] as { r: { pending: Array<{ id: string }> } }).r.pending;
+    expect(pending).toHaveLength(1);
+    const problems = await tryAsUser(db, IDS.adminUser, `SELECT public.admin_ops_problems() AS p`);
+    expect(
+      Number((problems.rows?.[0] as { p: { guarantee_review: number } }).p.guarantee_review),
+    ).toBeGreaterThanOrEqual(1);
+
+    // A pending claim can't be "reversed" (no money was paid).
+    const reverse = await tryAsUser(
+      db,
+      IDS.adminUser,
+      `SELECT public.admin_reverse_first_lesson_guarantee($1, 'x', $2)`,
+      [pending[0].id, randomUUID()],
+    );
+    expect(reverse.error).toMatch(/GUARANTEE_NOT_REVERSIBLE/);
+
+    const key = randomUUID();
+    const approve = await tryAsUser(
+      db,
+      IDS.adminUser,
+      `SELECT public.admin_decide_first_lesson_guarantee($1, true, NULL, $2) AS r`,
+      [pending[0].id, key],
+    );
+    expect(approve.error).toBeUndefined();
+    expect(await walletBalance()).toBeCloseTo(before + price, 2);
+    expect(await heldOnPayment(paymentId!)).toBe(0);
+    // Approving twice pays once.
+    await tryAsUser(
+      db,
+      IDS.adminUser,
+      `SELECT public.admin_decide_first_lesson_guarantee($1, true, NULL, $2) AS r`,
+      [pending[0].id, key],
+    );
+    expect(await walletBalance()).toBeCloseTo(before + price, 2);
+    expect((await status(bookingId)).claim).toMatchObject({ status: "claimed" });
+  });
+
+  it("#599: a rejected claim pays nothing and doesn't count toward the customer's monthly limit", async () => {
+    await setSetting("first_lesson_guarantee", { ...GUARANTEE_ON, max_per_tutor_30_days: 1 });
+    const earlier = await completedLesson({ providerId: IDS.provider });
+    await db.exec(`
+      SET session_replication_role = replica;
+      INSERT INTO public.first_lesson_guarantee_claims
+        (booking_id, customer_id, provider_id, payment_id, amount, wallet_entry_id, status)
+      VALUES ('${earlier.bookingId}', gen_random_uuid(), '${IDS.provider}', '${earlier.paymentId}', 10, gen_random_uuid(), 'claimed');
+      UPDATE public.bookings SET status = 'cancelled' WHERE id = '${earlier.bookingId}';
+      SET session_replication_role = origin;
+    `);
+    const { bookingId } = await completedLesson({ providerId: IDS.provider });
+    const before = await walletBalance();
+    expect((await claim(bookingId)).error).toBeUndefined();
+    const claimRow = await queryRows<{ id: string }>(
+      db,
+      `SELECT id::text FROM public.first_lesson_guarantee_claims WHERE booking_id = $1`,
+      [bookingId],
+    );
+    const noReason = await tryAsUser(
+      db,
+      IDS.adminUser,
+      `SELECT public.admin_decide_first_lesson_guarantee($1, false, NULL, $2)`,
+      [claimRow[0].id, randomUUID()],
+    );
+    expect(noReason.error).toMatch(/WALLET_REASON_REQUIRED/);
+    const rejected = await tryAsUser(
+      db,
+      IDS.adminUser,
+      `SELECT public.admin_decide_first_lesson_guarantee($1, false, 'نفس المدرس كتير', $2)`,
+      [claimRow[0].id, randomUUID()],
+    );
+    expect(rejected.error).toBeUndefined();
+    expect(await walletBalance()).toBeCloseTo(before, 2);
+    expect((await status(bookingId)).claim).toMatchObject({ status: "rejected" });
+
+    // Monthly limit 1: the rejected claim doesn't use it up.
+    await setSetting("first_lesson_guarantee", {
+      ...GUARANTEE_ON,
+      max_per_30_days: 1,
+      max_per_tutor_30_days: 10,
+    });
+    const other = await completedLesson({ providerId: IDS.otherProvider });
+    expect((await status(other.bookingId)).blocked).toBeNull();
+  });
+
+  it("#599: flags a tutor whose claims are too many for their first lessons", async () => {
+    const { bookingId } = await completedLesson();
+    expect((await claim(bookingId)).error).toBeUndefined();
+    await setSetting("first_lesson_guarantee", {
+      ...GUARANTEE_ON,
+      tutor_flag_ratio: 0.3,
+      tutor_flag_min_first_lessons: 1,
+    });
+    const review = await tryAsUser(
+      db,
+      IDS.adminUser,
+      `SELECT public.admin_first_lesson_guarantee_review() AS r`,
+    );
+    const flagged = (review.rows?.[0] as { r: { flagged_tutors: Array<{ provider_id: string }> } })
+      .r.flagged_tutors;
+    expect(flagged.map((f) => f.provider_id)).toContain(IDS.provider);
+
+    await setSetting("first_lesson_guarantee", {
+      ...GUARANTEE_ON,
+      tutor_flag_ratio: 0.3,
+      tutor_flag_min_first_lessons: 50,
+    });
+    const quiet = await tryAsUser(
+      db,
+      IDS.adminUser,
+      `SELECT public.admin_first_lesson_guarantee_review() AS r`,
+    );
+    expect((quiet.rows?.[0] as { r: { flagged_tutors: unknown[] } }).r.flagged_tutors).toHaveLength(
+      0,
+    );
+    const notAdmin = await tryAsUser(
+      db,
+      IDS.customer,
+      `SELECT public.admin_first_lesson_guarantee_review()`,
+    );
+    expect(notAdmin.error).toMatch(/Admin required/);
+  });
+
+  it("#600: has_role answers others' roles to admins only through the API; is_admin_account is internal", async () => {
+    const viaApi = (user: string, target: string) =>
+      tryAsUser(
+        db,
+        user,
+        `SELECT public.has_role($1::uuid, 'admin') AS r
+         FROM (SELECT set_config('request.path', '/rpc/has_role', true)) s`,
+        [target],
+      );
+    const asCustomer = await viaApi(IDS.customer, IDS.adminUser);
+    expect(asCustomer.error).toBeUndefined();
+    expect((asCustomer.rows?.[0] as { r: boolean }).r).toBe(false);
+
+    // Inside policies and other functions (another request path) nothing changes.
+    const internal = await tryAsUser(
+      db,
+      IDS.customer,
+      `SELECT public.has_role($1::uuid, 'admin') AS r
+       FROM (SELECT set_config('request.path', '/rest/v1/bookings', true)) s`,
+      [IDS.adminUser],
+    );
+    expect((internal.rows?.[0] as { r: boolean }).r).toBe(true);
+
+    // Own roles through the API still work.
+    const self = await tryAsUser(
+      db,
+      IDS.customer,
+      `SELECT public.has_role($1::uuid, 'customer') AS r
+       FROM (SELECT set_config('request.path', '/rpc/has_role', true)) s`,
+      [IDS.customer],
+    );
+    expect((self.rows?.[0] as { r: boolean }).r).toBe(true);
+
+    const fns = await queryRows<{ auth: boolean; anon: boolean; cfg: string[] | null }>(
+      db,
+      `SELECT has_function_privilege('authenticated', 'public.is_admin_account(uuid)', 'EXECUTE') AS auth,
+              has_function_privilege('anon', 'public.is_admin_account(uuid)', 'EXECUTE') AS anon,
+              (SELECT proconfig FROM pg_proc WHERE oid = 'public.is_phase1_category_slug(text)'::regprocedure) AS cfg`,
+    );
+    expect(fns[0].auth).toBe(false);
+    expect(fns[0].anon).toBe(false);
+    expect(fns[0].cfg).toContain("search_path=public");
+
+    for (const fn of [
+      "public.booking_card_overpay_state(uuid)",
+      "public.recover_card_refund_overpay(uuid, text, uuid)",
+      "public.first_lesson_guarantee_flagged_tutors()",
+      "public.first_lesson_guarantee_tutor_claims_30d(uuid)",
+      "public.reserve_review_translation_request(uuid, text, integer)",
+    ]) {
+      const rows = await queryRows<{ auth: boolean; anon: boolean }>(
+        db,
+        `SELECT has_function_privilege('authenticated', '${fn}', 'EXECUTE') AS auth,
+                has_function_privilege('anon', '${fn}', 'EXECUTE') AS anon`,
+      );
+      expect(rows[0]).toEqual({ auth: false, anon: false });
+    }
+  });
+});

@@ -17,7 +17,7 @@ import {
 
 /**
  * One line under a tutor's profile or a booking summary:
- * «لو أول حصة مع المدرس مش مناسبة، فلوسها بترجع لمحفظتك».
+ * «لو أول حصة مدفوعة مقدما مع المدرس مش مناسبة، فلوسها بترجع لمحفظتك».
  * Shown only while the guarantee is on and covers this section.
  */
 export function FirstLessonGuaranteePromise({

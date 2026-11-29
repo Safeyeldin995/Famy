@@ -172,10 +172,25 @@ AS $$
       AND p.status::text IN ('captured', 'partially_refunded', 'refunded')
       AND COALESCE(p.payment_method_type, '') IN ('online', 'manual_transfer')
   ),
+  -- A late capture on a superseded attempt was already given back in full to
+  -- the wallet (paymob_superseded_capture) and does not fund the booking. Any
+  -- card refund on it is paid twice, so it is measured on its own.
   money AS (
     SELECT
-      COALESCE(sum(public.payment_checkout_funded_total(p)), 0) AS funded,
-      COALESCE(sum(public.payment_gateway_refunded_total(p)), 0) AS gateway,
+      COALESCE(sum(public.payment_checkout_funded_total(p)) FILTER (WHERE NOT COALESCE((p.metadata->>'excluded_from_booking_funding')::boolean, false)), 0) AS funded,
+      COALESCE(sum(public.payment_gateway_refunded_total(p)) FILTER (WHERE NOT COALESCE((p.metadata->>'excluded_from_booking_funding')::boolean, false)), 0) AS gateway,
+      COALESCE(sum(GREATEST(
+        public.payment_gateway_refunded_total(p)
+        + COALESCE((
+            SELECT sum(e.amount)
+            FROM public.customer_wallet_entries e
+            WHERE e.payment_id = p.id
+              AND e.direction = 'credit'
+              AND e.reason = 'paymob_superseded_capture'
+          ), 0)
+        - public.payment_checkout_funded_total(p),
+        0
+      )) FILTER (WHERE COALESCE((p.metadata->>'excluded_from_booking_funding')::boolean, false)), 0) AS superseded_over,
       COALESCE(sum(COALESCE(NULLIF(p.metadata->>'card_overpay_waived_total', '')::numeric, 0)), 0) AS waived
     FROM pays p
   ),
@@ -203,8 +218,9 @@ AS $$
     'wallet_refunded', w.refunded,
     'recovered', w.recovered,
     'waived', m.waived,
-    'overpaid', GREATEST(m.gateway + w.refunded - m.funded, 0),
-    'outstanding', round(GREATEST(GREATEST(m.gateway + w.refunded - m.funded, 0) - w.recovered - m.waived, 0), 2)
+    'superseded_overpaid', m.superseded_over,
+    'overpaid', GREATEST(m.gateway + w.refunded - m.funded, 0) + m.superseded_over,
+    'outstanding', round(GREATEST(GREATEST(m.gateway + w.refunded - m.funded, 0) + m.superseded_over - w.recovered - m.waived, 0), 2)
   )
   FROM money m, wallet w;
 $$;

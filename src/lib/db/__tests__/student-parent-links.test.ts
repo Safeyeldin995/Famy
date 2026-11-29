@@ -459,6 +459,15 @@ describe("student_parent_links", () => {
     const c = claim.rows?.[0]?.c as { deduplicated: boolean; send_id: string };
     expect(c.deduplicated).toBe(false);
     expect(c.send_id).toBeTruthy();
+    // #597: the student never gets the parent's «ده مش ابني» token.
+    expect(c).not.toHaveProperty("flag_token");
+    const dedup = await tryAsUser(
+      db,
+      mailer,
+      `SELECT public.claim_parent_guardian_email_send($1::uuid) AS c`,
+      [linkId],
+    );
+    expect(dedup.rows?.[0]?.c).not.toHaveProperty("flag_token");
 
     // Students cannot release their own sends (that would bypass the limits).
     const selfRelease = await tryAsUser(
