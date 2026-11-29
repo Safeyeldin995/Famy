@@ -12,8 +12,10 @@ loadLocalCiEnv();
 export type Role = "anon" | "customer" | "parentNoDob" | "tutor" | "admin";
 
 export type SeedReport = {
-  users: { admin: string; customer: string; tutor: string; parentNoDob: string };
+  users: { admin: string; customer: string; tutor: string; parentNoDob: string; langTutor: string };
   providerId: string;
+  /** The languages tutor (English, beginner, kids, online). */
+  langProviderId: string;
   serviceId: string;
   childId: string;
   bookings: Record<

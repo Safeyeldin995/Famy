@@ -18,6 +18,7 @@ import { createClient } from "@supabase/supabase-js";
 import { loadLocalCiEnv } from "./env.mjs";
 import {
   LOCAL_CI_CHILD,
+  LOCAL_CI_LANGUAGES,
   LOCAL_CI_PASSWORD,
   LOCAL_CI_PROMO,
   LOCAL_CI_SECOND_CHILD,
@@ -85,6 +86,7 @@ const ids = {
   customer: await ensureUser("customer"),
   tutor: await ensureUser("tutor"),
   parentNoDob: await ensureUser("parentNoDob"),
+  langTutor: await ensureUser("langTutor"),
 };
 
 const report = runSeedSql({
@@ -110,6 +112,14 @@ const report = runSeedSql({
   promo_code: LOCAL_CI_PROMO.code,
   promo_percent: LOCAL_CI_PROMO.percent,
   wallet_credit: LOCAL_CI_WALLET_CREDIT,
+  lang_tutor_id: ids.langTutor,
+  lang_tutor_phone: LOCAL_CI_USERS.langTutor.phone,
+  lang_service_slug: LOCAL_CI_LANGUAGES.serviceSlug,
+  lang_subject_code: LOCAL_CI_LANGUAGES.subjectCode,
+  lang_level_code: LOCAL_CI_LANGUAGES.levelCode,
+  lang_audience: LOCAL_CI_LANGUAGES.audience,
+  lang_duration_min: LOCAL_CI_LANGUAGES.durationMin,
+  lang_online_price: LOCAL_CI_LANGUAGES.onlinePrice,
 });
 
 const adminTotp = await enrollAdminTotp();
@@ -127,5 +137,5 @@ fs.writeFileSync(
 );
 
 console.log(
-  `[seed] users=4 provider=${report.providerId} bookings=${Object.keys(report.bookings ?? {}).length} wallet=${report.walletBalance}`,
+  `[seed] users=5 provider=${report.providerId} bookings=${Object.keys(report.bookings ?? {}).length} wallet=${report.walletBalance}`,
 );

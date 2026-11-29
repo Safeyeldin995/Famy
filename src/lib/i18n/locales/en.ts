@@ -1172,6 +1172,8 @@ const en = {
     audienceAll: "Both",
     audienceSaved: "Saved",
     audienceSaveError: "Couldn't save, try again",
+    forWhomTitle: "Who are the lessons for?",
+    languageTitle: "Language",
     forKids: "For kids",
     forAdults: "For adults",
   },

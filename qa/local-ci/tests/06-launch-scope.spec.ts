@@ -82,9 +82,12 @@ test.describe.serial("launch scope: school tutoring switched off", () => {
     // Online offers Quran and languages; music is at home only (29 Nov 2026).
     await expect(services.getByRole("button")).toHaveCount(2);
     await expect(services.getByRole("button", { name: /موسيقى/ })).toHaveCount(0);
-    for (const service of [/قرآن/, /لغات/]) {
+    for (const [service, step] of [
+      [/قرآن/, "المادة"],
+      [/لغات/, "اللغة"],
+    ] as const) {
       await services.getByRole("button", { name: service }).click();
-      await expect(page.getByRole("group", { name: "المادة" })).toBeVisible();
+      await expect(page.getByRole("group", { name: step })).toBeVisible();
       await expect(page.getByText("نظام التعليم", { exact: true })).toHaveCount(0);
       await expect(page.getByText("السنة الدراسية", { exact: true })).toHaveCount(0);
     }

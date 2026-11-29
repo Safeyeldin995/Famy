@@ -193,6 +193,8 @@ export function matchRpcArgs(input: {
   learner: (Pick<LearnerOption, "curriculumId" | "levelId"> & { kind?: LearnerOption["kind"] }) | null;
   serviceMode: "online" | "in_person";
   addressId?: string | null;
+  /** Languages: who the lessons are for, when it is not the learner's kind (a guest picks it). */
+  audience?: "kids" | "adults" | null;
 }): {
   p_service_id: string;
   p_subject_id: string | null;
@@ -208,10 +210,13 @@ export function matchRpcArgs(input: {
     p_service_mode: input.serviceMode,
     p_address_id: input.addressId ?? null,
     // Languages: a child needs a tutor who teaches kids, the customer one who teaches adults.
-    p_audience:
-      isLanguageServiceSlug(input.serviceSlug) && input.learner?.kind
-        ? audienceForLearner(input.learner.kind === "child")
-        : null,
+    p_audience: !isLanguageServiceSlug(input.serviceSlug)
+      ? null
+      : input.audience
+        ? input.audience
+        : input.learner?.kind
+          ? audienceForLearner(input.learner.kind === "child")
+          : null,
   };
   if (kind === "skill") {
     return {

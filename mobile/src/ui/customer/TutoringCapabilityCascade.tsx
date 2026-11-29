@@ -94,7 +94,7 @@ export function TutoringCapabilityCascade({
         </Text>
       ) : null}
       <BottomSheetSelect
-        label={t("teaching.subject")}
+        label={t(isLanguageServiceSlug(serviceSlug) ? "languages.languageTitle" : "teaching.subject")}
         value={pick.subjectCode}
         options={subjects}
         onChange={(subjectCode) => {
@@ -115,7 +115,7 @@ export function TutoringCapabilityCascade({
         />
       ) : null}
       <BottomSheetSelect
-        label={t("studentEducation.grade")}
+        label={t(requiresCurriculum ? "studentEducation.grade" : "studentMatch.levelTitle")}
         value={pick.levelId}
         disabled={requiresCurriculum ? !pick.curriculumId : !pick.subjectCode}
         options={levels}

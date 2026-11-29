@@ -165,6 +165,14 @@ describe("match arguments (mirror match_tutors_for_student)", () => {
     expect(
       matchRpcArgs({ ...base, learner: { curriculumId: null, levelId: null, kind: "self" } }),
     ).toMatchObject({ p_audience: "adults" });
+    // A guest says who the lessons are for; that wins over the guest's "me" learner.
+    expect(
+      matchRpcArgs({
+        ...base,
+        learner: { curriculumId: null, levelId: null, kind: "self" },
+        audience: "kids",
+      }),
+    ).toMatchObject({ p_audience: "kids" });
     // Quran and music don't filter by audience.
     expect(
       matchRpcArgs({ ...base, serviceSlug: "quran-lessons", learner: { ...kid1, kind: "child" } }),

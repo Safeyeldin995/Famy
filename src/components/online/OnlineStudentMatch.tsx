@@ -38,6 +38,7 @@ import {
 import { currentLang } from "@/lib/i18n";
 import { ONLINE_WEB_ROUTE_IDS } from "@/lib/web/onlineWebSurface";
 import { tutoringServiceKind } from "@/lib/tutoring/tutoringProviderMatch";
+import { isLanguageServiceSlug } from "@/lib/tutoring/lessonServices";
 import {
   MYSELF_LEARNER_ID,
   buildLearnerOptions,
@@ -186,7 +187,12 @@ export function useOnlineStudentMatch(): OnlineStudentMatch {
   const skills = skillLevels(levelsQ.data ?? []);
   const curricula = curriculaQ.data ?? [];
 
-  const step = nextMatchStep({ learner, serviceSlug, subjectId, skillLevelId });
+  // Languages: a signed-in learner is a child or themself; a guest says who the lessons are for.
+  const isLanguage = isLanguageServiceSlug(serviceSlug);
+  const [guestAudience, setGuestAudience] = useState<"kids" | "adults" | null>(null);
+  const askGuestAudience = !isAuthenticated && isLanguage;
+  const baseStep = nextMatchStep({ learner, serviceSlug, subjectId, skillLevelId });
+  const step = baseStep === "results" && askGuestAudience && !guestAudience ? "subject" : baseStep;
   const showProfileSteps = (step === "profile" || editingProfile) && Boolean(service);
   const args =
     step === "results" && service && !editingProfile
@@ -197,6 +203,7 @@ export function useOnlineStudentMatch(): OnlineStudentMatch {
           skillLevelId,
           learner,
           serviceMode: "online",
+          audience: askGuestAudience ? guestAudience : null,
         })
       : null;
   const matchQ = useMatchTutorsForStudent(args);
@@ -398,6 +405,9 @@ export function useOnlineStudentMatch(): OnlineStudentMatch {
           </div>
         </div>
       ) : null}
+      {isLanguage ? (
+        <p className="text-pro-13 text-muted-foreground">{t("languages.boundary")}</p>
+      ) : null}
 
       {showProfileSteps ? (
         <StudentProfileSteps
@@ -439,12 +449,12 @@ export function useOnlineStudentMatch(): OnlineStudentMatch {
           {kind !== "homework" && subjects.length ? (
             <div className="space-y-2">
               <p className="text-pro-13 font-bold text-muted-foreground">
-                {t("studentMatch.subjectTitle")}
+                {t(isLanguage ? "languages.languageTitle" : "studentMatch.subjectTitle")}
               </p>
               <div
                 className="flex flex-wrap gap-2"
                 role="group"
-                aria-label={t("studentMatch.subjectTitle")}
+                aria-label={t(isLanguage ? "languages.languageTitle" : "studentMatch.subjectTitle")}
               >
                 {subjects.map((s) => (
                   <button
@@ -485,6 +495,33 @@ export function useOnlineStudentMatch(): OnlineStudentMatch {
                     }}
                   >
                     {name(s)}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
+          {askGuestAudience && subjectId && skillLevelId ? (
+            <div className="space-y-2">
+              <p className="text-pro-13 font-bold text-muted-foreground">
+                {t("languages.forWhomTitle")}
+              </p>
+              <div
+                className="flex flex-wrap gap-2"
+                role="group"
+                aria-label={t("languages.forWhomTitle")}
+              >
+                {(["kids", "adults"] as const).map((a) => (
+                  <button
+                    key={a}
+                    type="button"
+                    className={chipClass(a === guestAudience)}
+                    aria-pressed={a === guestAudience}
+                    onClick={() => {
+                      setGuestAudience(a);
+                      setDemandSent(false);
+                    }}
+                  >
+                    {t(a === "kids" ? "languages.forKids" : "languages.forAdults")}
                   </button>
                 ))}
               </div>

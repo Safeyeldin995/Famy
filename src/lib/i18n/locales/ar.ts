@@ -1152,6 +1152,8 @@ const ar: Translation = {
     audienceAll: "الاتنين",
     audienceSaved: "اتحفظ",
     audienceSaveError: "محصلش حفظ، جرب تاني",
+    forWhomTitle: "الحصص لمين؟",
+    languageTitle: "اللغة",
     forKids: "للأطفال",
     forAdults: "للكبار",
   },
