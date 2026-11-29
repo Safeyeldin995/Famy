@@ -1109,7 +1109,8 @@ const en = {
       musicTitle: "Music",
       musicBody: "Piano, guitar, oud and violin, at home",
       languagesTitle: "Languages",
-      languagesBody: "English, French, German and more by level, for kids and adults, at home or online",
+      languagesBody:
+        "English, French, German and more by level, for kids and adults, at home or online",
       babysitterTitle: "Babysitter",
       babysitterBody: "Care for your kids at home, by the hour, full day or overnight",
       quranOnlineCta: "Book a memorization session online",
@@ -5889,7 +5890,8 @@ Object.assign(en, {
       trackMusic: "Music",
       trackMusicBody: "Piano, guitar, oud and violin",
       trackLanguages: "Languages",
-      trackLanguagesBody: "English, Arabic for kids abroad and 7 more languages, for kids and adults",
+      trackLanguagesBody:
+        "English, Arabic for kids abroad and 7 more languages, for kids and adults",
       seeTutors: "See tutors",
       everywhereTitle: "Available across Egypt",
       everywhereBody: "Online lessons need no travel, so you can book from any governorate",
@@ -6709,6 +6711,7 @@ Object.assign(en, {
     tutoring: "Lessons",
     quran: "Quran memorization",
     music: "Music",
+    languages: "Languages",
     babysitting: "Babysitting",
   },
 });
