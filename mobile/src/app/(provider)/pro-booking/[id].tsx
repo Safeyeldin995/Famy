@@ -38,10 +38,7 @@ import { Page, QueryState, ActionError, moneyTextStyle } from "@/ui/Page";
 import { Button } from "@/ui/Button";
 import { Text } from "@/ui/Text";
 import { colors, space } from "@/ui/theme";
-import {
-  supervisionModeProviderLabel,
-  hasSupervisionNote,
-} from "@shared/booking/supervisionMode";
+import { supervisionModeProviderLabel, hasSupervisionNote } from "@shared/booking/supervisionMode";
 import { useToast } from "@/ui/Toast";
 import { bookingAmountDue, carriedFees } from "@shared/payments/amountDue";
 import {
@@ -91,7 +88,9 @@ export default function ProBookingDetail() {
     status === "pending" && b?.created_at && b?.start_at
       ? requestCountdown(String(b.created_at), String(b.start_at), expiryQ.data, new Date(nowMs))
       : null;
-  const breakdown = b ? providerMoneyBreakdown(b as Parameters<typeof providerMoneyBreakdown>[0]) : null;
+  const breakdown = b
+    ? providerMoneyBreakdown(b as Parameters<typeof providerMoneyBreakdown>[0])
+    : null;
   const mapUrl =
     !isOnline && status !== "pending" && addr ? directionsUrl(addr.lat, addr.lng) : null;
   const stepWindow =
@@ -143,7 +142,9 @@ export default function ProBookingDetail() {
     const text = encodeURIComponent(
       t("pro.support.bookingHelpSubject") + ` #${shortBookingCode(String(b?.id ?? ""))}`,
     );
-    void Linking.openURL(`https://wa.me/${digits}?text=${text}`).catch(() => router.push("/pro-help"));
+    void Linking.openURL(`https://wa.me/${digits}?text=${text}`).catch(() =>
+      router.push("/pro-help"),
+    );
   };
 
   const openBookingChat = async () => {
@@ -495,37 +496,39 @@ export default function ProBookingDetail() {
               />
             </View>
           ) : null}
-          {status === "confirmed" && !isOnline ? (
+          {status === "confirmed" ? (
             <>
-              <View style={{ gap: space.xs }}>
-                <Button
-                  label={t("pro.booking.onTheWay")}
-                  disabled={tooEarly || stepWindowClosed || mut.isPending}
-                  onPress={() => run("on_the_way")}
-                />
-                {tooEarly && stepOpensAt ? (
-                  <Text size="sm" tone="muted" style={{ textAlign: "center" }}>
-                    {t("pro.booking.tooEarly")}
-                  </Text>
-                ) : null}
-                {stepWindowClosed ? (
-                  <View style={{ gap: space.sm, alignItems: "center" }}>
+              {!isOnline ? (
+                <View style={{ gap: space.xs }}>
+                  <Button
+                    label={t("pro.booking.onTheWay")}
+                    disabled={tooEarly || stepWindowClosed || mut.isPending}
+                    onPress={() => run("on_the_way")}
+                  />
+                  {tooEarly && stepOpensAt ? (
                     <Text size="sm" tone="muted" style={{ textAlign: "center" }}>
-                      {t("pro.booking.bookingTimePassed")}
+                      {t("pro.booking.tooEarly")}
                     </Text>
-                    <Pressable
-                      accessibilityRole="link"
-                      accessibilityLabel={t("pro.booking.openSupportTicket")}
-                      onPress={openSupport}
-                      style={{ minHeight: 44, justifyContent: "center" }}
-                    >
-                      <Text tone="brand" weight="bold">
-                        {t("pro.booking.openSupportTicket")}
+                  ) : null}
+                  {stepWindowClosed ? (
+                    <View style={{ gap: space.sm, alignItems: "center" }}>
+                      <Text size="sm" tone="muted" style={{ textAlign: "center" }}>
+                        {t("pro.booking.bookingTimePassed")}
                       </Text>
-                    </Pressable>
-                  </View>
-                ) : null}
-              </View>
+                      <Pressable
+                        accessibilityRole="link"
+                        accessibilityLabel={t("pro.booking.openSupportTicket")}
+                        onPress={openSupport}
+                        style={{ minHeight: 44, justifyContent: "center" }}
+                      >
+                        <Text tone="brand" weight="bold">
+                          {t("pro.booking.openSupportTicket")}
+                        </Text>
+                      </Pressable>
+                    </View>
+                  ) : null}
+                </View>
+              ) : null}
               <Button
                 variant="ghost"
                 label={t("pro.booking.cancelJob")}
