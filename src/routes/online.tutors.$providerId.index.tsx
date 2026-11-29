@@ -34,7 +34,7 @@ export const Route = createFileRoute("/online/tutors/$providerId/")({
         ar: {
           title: "مدرس أونلاين | محفظ قرآن ومدرس لغات | فامي",
           description:
-            "شوف بيانات المدرس والمواد والأسعار واحجز حصة تحفيظ قرآن أو لغة أونلاين على فامي.",
+            "شوف بيانات المدرس والمواد والأسعار واحجز حصة تحفيظ قرآن أو لغة أونلاين على فامي",
         },
         en: {
           title: "Online tutor | Quran and languages | Famy",

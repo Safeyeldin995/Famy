@@ -18,7 +18,7 @@ function tutorLink(page: import("@playwright/test").Page, name: string) {
 
 async function pickLanguagesEnglishBeginner(page: import("@playwright/test").Page) {
   await page.goto("/online/tutors");
-  await page.getByRole("group", { name: "نوع الدرس" }).getByRole("button", { name: "تعلم لغات", exact: true }).click();
+  await page.getByRole("group", { name: "نوع الحصة" }).getByRole("button", { name: "تعلم لغات", exact: true }).click();
   await expect(page.getByText(BOUNDARY).first()).toBeVisible();
   await page.getByRole("group", { name: "اللغة" }).getByRole("button", { name: "إنجليزي" }).click();
   await page.getByRole("group", { name: "المستوى" }).getByRole("button", { name: "مبتدئ" }).click();
@@ -65,7 +65,7 @@ test.describe.serial("languages: match by language, level and audience, then boo
   test("a parent books an online English lesson for a child", async ({ browser }) => {
     const { context, page, errors } = await openAs(browser, "customer");
     await page.goto("/online/tutors");
-    await page.getByRole("group", { name: "نوع الدرس" }).getByRole("button", { name: "تعلم لغات", exact: true }).click();
+    await page.getByRole("group", { name: "نوع الحصة" }).getByRole("button", { name: "تعلم لغات", exact: true }).click();
     // A signed-in parent picks the child; the child means "kids".
     const learners = page.getByRole("group", { name: "الحجز لمين؟" });
     await learners.getByRole("button", { name: LOCAL_CI_CHILD.firstName }).click();
