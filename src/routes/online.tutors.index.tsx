@@ -1,5 +1,6 @@
 import { isTutoringCategorySlug } from "@/lib/tutoring/teachingCapabilities";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { siteHead, siteLanguage } from "@/lib/site/seo";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Clock, Search, ShieldCheck, Star } from "lucide-react";
@@ -36,6 +37,23 @@ import {
 type TutorsSearch = { curriculum?: string; track?: DirectoryTrack };
 
 export const Route = createFileRoute("/online/tutors/")({
+  head: ({ matches }) =>
+    siteHead(
+      "/online/tutors",
+      {
+        ar: {
+          title: "محفظين قرآن ومدرسين لغات أونلاين | فامي",
+          description:
+            "دور على محفظ قرآن أو مدرس لغات أونلاين موثق من فامي، واحجز حصة فيديو مباشرة من أي محافظة في مصر",
+        },
+        en: {
+          title: "Online Quran and language tutors | Famy",
+          description:
+            "Find a verified Quran or language tutor on Famy and book a live video lesson from anywhere in Egypt.",
+        },
+      },
+      siteLanguage(matches),
+    ),
   validateSearch: (search: Record<string, unknown>): TutorsSearch => ({
     curriculum:
       typeof search.curriculum === "string" && search.curriculum ? search.curriculum : undefined,

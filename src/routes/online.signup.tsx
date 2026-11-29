@@ -19,8 +19,24 @@ import {
 } from "@/lib/auth/onlineWebAuth";
 import { useOnlineWebAuthRedirect } from "@/lib/web/useOnlineWebAuthRedirect";
 import { ONLINE_WEB_ROUTE_IDS } from "@/lib/web/onlineWebSurface";
+import { siteHeadPrivate, siteLanguage } from "@/lib/site/seo";
 
 export const Route = createFileRoute("/online/signup")({
+  head: ({ matches }) =>
+    siteHeadPrivate(
+      "/online/signup",
+      {
+        ar: {
+          title: "إنشاء حساب طالب | حصص أونلاين | فامي",
+          description: "اعمل حساب طالب أو ولي أمر على فامي واحجز حصص تحفيظ قرآن ولغات أونلاين من الموقع",
+        },
+        en: {
+          title: "Student sign up | online lessons | Famy",
+          description: "Create a student or parent account on Famy to book online Quran and language lessons.",
+        },
+      },
+      siteLanguage(matches),
+    ),
   validateSearch: (search: Record<string, unknown> = {}): { returnTo?: string } => ({
     returnTo: typeof search.returnTo === "string" ? search.returnTo : undefined,
   }),

@@ -78,7 +78,7 @@ test.describe.serial("launch scope: school tutoring switched off", () => {
   test("Quran and languages never ask for a school system or grade", async ({ browser }) => {
     const { page, context } = await openAs(browser, "customer");
     await page.goto("/online/tutors");
-    const services = page.getByRole("group", { name: "نوع الدرس" });
+    const services = page.getByRole("group", { name: "نوع الحصة" });
     // Online offers Quran and languages; music is at home only (29 Nov 2026).
     await expect(services.getByRole("button")).toHaveCount(2);
     await expect(services.getByRole("button", { name: /موسيقى/ })).toHaveCount(0);

@@ -32,14 +32,14 @@ export const Route = createFileRoute("/")({
       "/",
       {
         ar: {
-          title: "فامي | جليسات أطفال ومدرسين قرآن وموسيقى في مصر",
+          title: "فامي | جليسات أطفال ومحفظين قرآن وموسيقى في البيت ولغات أونلاين في مصر",
           description:
-            "فامي بتربط العائلات بجليسات أطفال ومدرسين قرآن وموسيقى موثوقين في مصر. حمل التطبيق واحجز بأمان.",
+            "فامي بتربط العائلات بجليسات أطفال ومحفظين قرآن ومدرسين لغات أونلاين وموسيقى في البيت. حمل التطبيق واحجز بأمان.",
         },
         en: {
-          title: "Famy | Trusted babysitters, Quran and music teachers in Egypt",
+          title: "Famy | Babysitters, Quran, in-home music and online languages in Egypt",
           description:
-            "Famy connects families with trusted babysitters and Quran and music teachers in Egypt. Get the app to book safely.",
+            "Famy connects families with trusted babysitters, Quran and language tutors online, and in-home music teachers in Egypt. Get the app to book safely.",
         },
       },
       siteLanguage(matches),
