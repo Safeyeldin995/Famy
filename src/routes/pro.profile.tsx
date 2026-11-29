@@ -24,6 +24,7 @@ import "@/components/famio/providerApply.css";
 import { Card, PrimaryButton } from "@/components/famio/ui";
 import { QueryError } from "@/components/famio/QueryError";
 import { supabase } from "@/integrations/supabase/client";
+import { isLiveCategoryRow } from "@/lib/catalog/closedBetaCategories";
 
 import {
   useMyProvider,
@@ -287,9 +288,11 @@ function ProProfile() {
   );
   const isApprovedProvider = provider.onboarding_status === "APPROVED";
   const allCatalogServices = services.data ?? [];
+  // A switched-off category (school tutoring at launch) is never offered as a new service;
+  // services the provider already has stay listed.
   const profileServicesAll = isApprovedProvider
     ? allCatalogServices.filter((s: { id: string }) => myIds.has(s.id))
-    : allCatalogServices;
+    : allCatalogServices.filter((s: { id: string }) => isLiveCategoryRow(s) || myIds.has(s.id));
   const rejectedServices = isApprovedProvider
     ? profileServicesAll.filter((s: { id: string }) => myStatus.get(s.id) === "rejected")
     : [];
@@ -307,7 +310,7 @@ function ProProfile() {
     (a, b) => groupRank(a.id) - groupRank(b.id),
   );
   const addableServices = isApprovedProvider
-    ? allCatalogServices.filter((s: { id: string }) => !myIds.has(s.id))
+    ? allCatalogServices.filter((s: { id: string }) => !myIds.has(s.id) && isLiveCategoryRow(s))
     : [];
 
   const handleServiceToggle = (serviceId: string, currentlyOn: boolean) => {

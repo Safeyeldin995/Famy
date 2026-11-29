@@ -43,7 +43,7 @@ export function useAllServices() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("services")
-        .select("*, category:categories(slug, name_en, name_ar)")
+        .select("*, category:categories(slug, name_en, name_ar, is_active)")
         .eq("is_active", true)
         .order("name_en");
       if (error) throw error;

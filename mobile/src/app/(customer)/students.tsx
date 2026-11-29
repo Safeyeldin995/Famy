@@ -1,5 +1,6 @@
 // «أبنائي وبياناتي الدراسية» (issue 536 PR 2): each learner's system and grade,
 // add / edit / remove a child, and the «صح؟» grade confirmation after 1 September.
+import { useSchoolTutoringLive } from "@/lib/useSchoolTutoringLive";
 import { useState } from "react";
 import { Alert, View } from "react-native";
 import { useTranslation } from "react-i18next";
@@ -37,6 +38,8 @@ export default function Students() {
   const education = useCustomerEducationProfile();
   const profile = useMyProfile();
   const curricula = useCurriculaWithStyle();
+  // School system and grade only while school tutoring is on; saved values stay stored.
+  const schoolLive = useSchoolTutoringLive();
   const levels = useTeachingLevels();
   const save = useSaveStudentEducationProfile();
   const confirmGrade = useConfirmStudentGrade();
@@ -140,7 +143,7 @@ export default function Students() {
           refetch: () => Promise.all(queries.map((q) => q.refetch())),
         }}
       >
-        {confirmLearner && confirmLearner.levelId ? (
+        {schoolLive && confirmLearner && confirmLearner.levelId ? (
           <View style={[customerStyle.card, { gap: space.sm }]} accessibilityRole="summary">
             <Text weight="heavy">
               {confirmLearner.kind === "child" && confirmLearner.firstName
@@ -164,7 +167,7 @@ export default function Students() {
         ) : null}
 
         {learners.map((l) =>
-          editing === l.id ? (
+          schoolLive && editing === l.id ? (
             <StudentProfileSteps
               key={l.id}
               title={
@@ -186,9 +189,11 @@ export default function Students() {
                 <GraduationCap size={20} />
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text weight="heavy">{nameFor(l)}</Text>
-                  <Text size="sm" tone="muted">
-                    {summaryFor(l)}
-                  </Text>
+                  {schoolLive ? (
+                    <Text size="sm" tone="muted">
+                      {summaryFor(l)}
+                    </Text>
+                  ) : null}
                 </View>
               </View>
               <Button
@@ -208,13 +213,15 @@ export default function Students() {
                 testID="learner-progress-link"
               />
               <View style={{ flexDirection: "row", gap: space.sm }}>
-                <Button
-                  variant="secondary"
-                  label={t("studentMatch.page.edit")}
-                  accessibilityLabel={`${t("studentMatch.page.edit")} ${nameFor(l)}`}
-                  onPress={() => setEditing(l.id)}
-                  style={{ flex: 1 }}
-                />
+                {schoolLive ? (
+                  <Button
+                    variant="secondary"
+                    label={t("studentMatch.page.edit")}
+                    accessibilityLabel={`${t("studentMatch.page.edit")} ${nameFor(l)}`}
+                    onPress={() => setEditing(l.id)}
+                    style={{ flex: 1 }}
+                  />
+                ) : null}
                 {l.kind === "child" ? (
                   <Button
                     variant="ghost"

@@ -12,7 +12,7 @@ type MatrixService = {
   name_en: string;
   name_ar: string;
   online_allowed: boolean | null;
-  category: { slug: string | null } | null;
+  category: { slug: string | null; is_active: boolean | null } | null;
 };
 
 const ALL_ZONE_SERVICES_KEY = ["admin", "zone-services", "all"] as const;
@@ -23,12 +23,15 @@ function useMatrixServices() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("services")
-        .select("id, slug, name_en, name_ar, online_allowed, category:categories(slug)")
+        .select("id, slug, name_en, name_ar, online_allowed, category:categories(slug, is_active)")
         .eq("is_active", true)
         .is("deleted_at", null)
         .order("name_en");
       if (error) throw error;
-      return ((data ?? []) as unknown as MatrixService[]).filter((s) => !isQaCatalogService(s));
+      // Services of a switched-off category (school tutoring at launch) are hidden until it is back on.
+      return ((data ?? []) as unknown as MatrixService[]).filter(
+        (s) => !isQaCatalogService(s) && s.category?.is_active !== false,
+      );
     },
   });
 }

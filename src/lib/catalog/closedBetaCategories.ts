@@ -14,3 +14,12 @@ export function isClosedBetaCategorySlug(
 export function isClosedBetaCategoryRow(row: { slug?: string | null } | null | undefined) {
   return isClosedBetaCategorySlug(row?.slug ?? null);
 }
+
+/**
+ * False only when the row's category is switched off by admin (categories.is_active).
+ * New customers and new provider services skip such categories; existing rows stay readable.
+ */
+export function isLiveCategoryRow(row: unknown): boolean {
+  const category = (row as { category?: { is_active?: boolean | null } | null } | null)?.category;
+  return category?.is_active !== false;
+}

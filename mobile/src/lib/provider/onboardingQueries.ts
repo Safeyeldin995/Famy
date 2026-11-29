@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
-import { isClosedBetaCategorySlug } from "@shared/catalog/closedBetaCategories";
+import { isClosedBetaCategorySlug, isLiveCategoryRow } from "@shared/catalog/closedBetaCategories";
 import { isQaCatalogService, isQaFixtureName } from "@shared/catalog/qaCatalog";
 import { uploadProviderDocument, type PickedFile } from "./documentUpload";
 
@@ -91,14 +91,21 @@ export function usePhase1Services() {
       const { data, error } = await supabase
         .from("services")
         .select(
-          "id, slug, name_en, name_ar, pricing_model, duration_min, fixed_start_time, provider_pricing_allowed, minimum_price, maximum_price, allowed_session_durations, online_allowed, category:categories(slug, name_en, name_ar, online_allowed)",
+          "id, slug, name_en, name_ar, pricing_model, duration_min, fixed_start_time, provider_pricing_allowed, minimum_price, maximum_price, allowed_session_durations, online_allowed, category:categories(slug, name_en, name_ar, online_allowed, is_active)",
         )
         .eq("is_active", true)
         .order("name_en");
       if (error) throw error;
       return (data ?? []).filter((s) => {
-        const row = s as { category?: { slug?: string | null } | null; slug?: string };
-        return isClosedBetaCategorySlug(row.category?.slug) && !isQaCatalogService(row);
+        const row = s as {
+          category?: { slug?: string | null; is_active?: boolean | null } | null;
+          slug?: string;
+        };
+        return (
+          isClosedBetaCategorySlug(row.category?.slug) &&
+          isLiveCategoryRow(row) &&
+          !isQaCatalogService(row)
+        );
       });
     },
   });
