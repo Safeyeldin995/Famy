@@ -286,6 +286,11 @@ export function ProviderApplyFlow({
             {visibleServices.length > 0 && (
               <p className="text-pro-12 text-muted-foreground">{t("providerApply.doorsHint")}</p>
             )}
+            {draft.mode === "online" && (
+              <p className="text-pro-12 leading-relaxed text-muted-foreground">
+                {t("providerApply.musicInPersonOnly")}
+              </p>
+            )}
             {groupServicesByDoor(visibleServices).map(({ door, services: doorServices }) => (
               <section key={door} className="grid gap-3" aria-labelledby={`apply-door-${door}`}>
                 <h2 id={`apply-door-${door}`} className="apply-label !mb-0">

@@ -263,6 +263,11 @@ export function ProviderApplyFlow({
               {t("providerApply.doorsHint")}
             </Text>
           ) : null}
+          {draft.mode === "online" ? (
+            <Text size="sm" tone="muted">
+              {t("providerApply.musicInPersonOnly")}
+            </Text>
+          ) : null}
           {groupServicesByDoor(visibleServices).map(({ door, services: doorServices }) => (
             <View key={door} style={{ gap: space.md }}>
               <Text weight="heavy" accessibilityRole="header">
