@@ -229,6 +229,24 @@ describe("languages category", () => {
     );
     expect(bad.ok).toBe(false);
     expect(String(bad.error)).toContain("TEACHING_AUDIENCE_INVALID");
+
+    // A new level for the same language keeps the audience the tutor chose.
+    await addCapability(lang, "lang_spanish", "skill_advanced");
+    const levels = await queryRows<{ learner_audience: string }>(
+      db,
+      `SELECT learner_audience FROM public.provider_teaching_capabilities WHERE provider_id = $1`,
+      [IDS.provider],
+    );
+    expect(levels.map((r) => r.learner_audience)).toEqual(["adults", "adults"]);
+    // Another language starts at «الاتنين».
+    await addCapability(lang, "lang_german", "skill_advanced");
+    const german = await one<{ learner_audience: string }>(
+      `SELECT c.learner_audience FROM public.provider_teaching_capabilities c
+         JOIN public.teaching_subjects s ON s.id = c.subject_id
+        WHERE c.provider_id = $1 AND s.code = 'lang_german'`,
+      [IDS.provider],
+    );
+    expect(german.learner_audience).toBe("all");
   });
 
   it("keeps music at home only, Quran and languages online", async () => {

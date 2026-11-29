@@ -167,6 +167,38 @@ COMMENT ON COLUMN public.provider_teaching_capabilities.learner_audience IS
 -- Reads on this table are column-scoped; the audience is public card data like the level.
 GRANT SELECT (learner_audience) ON public.provider_teaching_capabilities TO anon, authenticated;
 
+-- A new level for a language the tutor already teaches keeps that language's
+-- audience (the audience is stated per language, not per level).
+CREATE OR REPLACE FUNCTION public.tg_capability_inherit_audience()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  IF NEW.learner_audience = 'all' THEN
+    NEW.learner_audience := COALESCE(
+      (SELECT c.learner_audience
+         FROM public.provider_teaching_capabilities c
+        WHERE c.provider_id = NEW.provider_id
+          AND c.service_id = NEW.service_id
+          AND c.subject_id = NEW.subject_id
+        ORDER BY c.updated_at DESC NULLS LAST
+        LIMIT 1),
+      NEW.learner_audience
+    );
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.tg_capability_inherit_audience() FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS trg_capability_inherit_audience ON public.provider_teaching_capabilities;
+CREATE TRIGGER trg_capability_inherit_audience
+  BEFORE INSERT ON public.provider_teaching_capabilities
+  FOR EACH ROW EXECUTE FUNCTION public.tg_capability_inherit_audience();
+
 -- The tutor sets the audience for one language (service + subject) at once.
 -- No re-review: it narrows who sees the tutor, it does not change price or subject.
 CREATE OR REPLACE FUNCTION public.provider_set_teaching_audience(
