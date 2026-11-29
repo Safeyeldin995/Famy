@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { publicSiteOrigin } from "@/lib/site/publicOrigin.server";
 import { z } from "zod";
 import {
   runEmailWorker,
@@ -31,11 +32,7 @@ type RpcClient = {
 };
 
 function siteOrigin(): string {
-  return (
-    process.env.FAMY_PRODUCTION_APP_ORIGIN?.trim() ||
-    process.env.PUBLIC_SITE_URL?.trim() ||
-    "https://famy-chi.vercel.app"
-  );
+  return publicSiteOrigin();
 }
 
 export const Route = createFileRoute("/api/notifications/email-worker")({

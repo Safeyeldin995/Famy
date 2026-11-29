@@ -35,9 +35,9 @@
 
 **روابط**
 
-- المساعدة: https://famy-chi.vercel.app/help  
-- الخصوصية: https://famy-chi.vercel.app/content/privacy  
-- حذف الحساب: https://famy-chi.vercel.app/account/delete
+- المساعدة: https://famyeg.com/help  
+- الخصوصية: https://famyeg.com/content/privacy  
+- حذف الحساب: https://famyeg.com/account/delete
 
 ## كلمات مفتاحية (App Store)
 

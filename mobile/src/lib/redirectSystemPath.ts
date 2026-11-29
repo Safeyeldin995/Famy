@@ -1,4 +1,5 @@
-const APP_LINK_HOST = "famy-chi.vercel.app";
+/** famyeg.com is canonical; the legacy Vercel host still serves links already shared. */
+const APP_LINK_HOSTS = ["famyeg.com", "famy-chi.vercel.app"];
 
 function pathnameAndSearch(rawPath: string): { pathname: string; search: string } {
   const trimmed = rawPath.trim();
@@ -25,7 +26,7 @@ function pathnameAndSearch(rawPath: string): { pathname: string; search: string 
 }
 
 function isUniversalHost(hostname: string): boolean {
-  return hostname === APP_LINK_HOST || hostname === `www.${APP_LINK_HOST}`;
+  return APP_LINK_HOSTS.some((h) => hostname === h || hostname === `www.${h}`);
 }
 
 /**

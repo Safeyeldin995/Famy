@@ -6,10 +6,10 @@ Draft copy and checklists for Google Play and the Apple App Store. **Do not trea
 
 | Field | URL |
 | --- | --- |
-| Support / marketing site | https://famy-chi.vercel.app |
-| Help | https://famy-chi.vercel.app/help |
-| Privacy policy | https://famy-chi.vercel.app/content/privacy |
-| Account deletion | https://famy-chi.vercel.app/account/delete |
+| Support / marketing site | https://famyeg.com |
+| Help | https://famyeg.com/help |
+| Privacy policy | https://famyeg.com/content/privacy |
+| Account deletion | https://famyeg.com/account/delete |
 
 ## App identity (from `app.json`)
 

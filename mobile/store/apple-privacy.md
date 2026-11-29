@@ -27,7 +27,7 @@ Use this when completing **App Privacy** in App Store Connect. Canonical store c
 
 ## Account deletion
 
-- In-app deletion for customers and providers; web flow at https://famy-chi.vercel.app/account/delete
+- In-app deletion for customers and providers; web flow at https://famyeg.com/account/delete
 
 ## Sign-in
 

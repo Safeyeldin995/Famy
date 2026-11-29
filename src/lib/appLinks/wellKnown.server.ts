@@ -1,6 +1,8 @@
+import { CANONICAL_SITE_HOST } from "@/lib/site/publicOrigin";
+
 const ANDROID_PACKAGE = "com.famy.app";
 const IOS_BUNDLE = "com.famy.app";
-const WEB_HOST = "famy-chi.vercel.app";
+const WEB_HOST = CANONICAL_SITE_HOST;
 
 export function assetLinksDocument(env: NodeJS.ProcessEnv = process.env): string {
   const sha256 = env.ANDROID_APP_LINK_SHA256?.trim();

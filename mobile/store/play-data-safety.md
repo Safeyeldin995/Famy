@@ -7,7 +7,7 @@ Complete the [Data safety form](https://support.google.com/googleplay/android-de
 - Data is **collected** to run accounts, bookings, payments, chat, and provider verification  
 - Data is **not sold**  
 - **Encryption in transit**: HTTPS to Famy APIs and Supabase  
-- **Deletion**: in-app account deletion flow + https://famy-chi.vercel.app/account/delete  
+- **Deletion**: in-app account deletion flow + https://famyeg.com/account/delete  
 
 ## Data types
 

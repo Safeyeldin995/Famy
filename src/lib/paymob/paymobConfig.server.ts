@@ -1,3 +1,4 @@
+import { CANONICAL_SITE_ORIGIN } from "@/lib/site/publicOrigin";
 import type { PaymobCheckoutChannel } from "./paymobChannels";
 
 export const PAYMOB_EGYPT_BASE_URL = "https://accept.paymob.com";
@@ -48,10 +49,11 @@ function resolveAppOrigin(env: NodeJS.ProcessEnv): string {
   const candidates = [env.FAMY_QA_APP_ORIGIN, env.FAMY_PRODUCTION_APP_ORIGIN, env.VITE_APP_ORIGIN];
   // On Vercel, fall back to this deployment's own address (Production uses the production
   // domain). Without it Paymob would send paying customers back to localhost.
-  const vercelHost =
-    env.VERCEL_ENV === "production" ? env.VERCEL_PROJECT_PRODUCTION_URL : env.VERCEL_URL;
-  if (vercelHost?.trim())
-    candidates.push(`https://${vercelHost.trim().replace(/^https?:\/\//, "")}`);
+  if (env.VERCEL_ENV === "production") {
+    candidates.push(CANONICAL_SITE_ORIGIN);
+  } else if (env.VERCEL_URL?.trim()) {
+    candidates.push(`https://${env.VERCEL_URL.trim().replace(/^https?:\/\//, "")}`);
+  }
   const origin = candidates.map((c) => c?.trim()).find((c) => !!c) ?? "http://localhost:8099";
   return origin.replace(/\/$/, "");
 }

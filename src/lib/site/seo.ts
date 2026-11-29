@@ -1,6 +1,7 @@
 import wordmark from "@/assets/famy-wordmark.png";
+import { CANONICAL_SITE_ORIGIN } from "./publicOrigin";
 
-export const SITE_ORIGIN = "https://famy-chi.vercel.app";
+export const SITE_ORIGIN = CANONICAL_SITE_ORIGIN;
 
 type Language = "ar" | "en";
 type Copy = Record<Language, { title: string; description: string }>;

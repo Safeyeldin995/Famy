@@ -24,6 +24,15 @@ describe("rewriteIncomingAppLinkPath", () => {
 
   it("sends unknown universal-host paths home", () => {
     expect(rewriteIncomingAppLinkPath("https://famy-chi.vercel.app/unknown/page")).toBe("/");
+    expect(rewriteIncomingAppLinkPath("https://famyeg.com/unknown/page")).toBe("/");
+    expect(rewriteIncomingAppLinkPath("https://www.famyeg.com/unknown/page")).toBe("/");
+  });
+
+  it("rewrites links on the canonical domain", () => {
+    expect(rewriteIncomingAppLinkPath("https://famyeg.com/p/abc-123")).toBe("/provider/abc-123");
+    expect(rewriteIncomingAppLinkPath("https://famyeg.com/online/lessons/b1/room")).toBe(
+      "/lesson-link/b1",
+    );
   });
 
   it("passes through non-universal custom scheme paths", () => {
