@@ -51,6 +51,11 @@ vi.mock("@/lib/db/admin-daily-ops-queries", () => ({
     mutateAsync: vi.fn(),
     isPending: false,
   }),
+  useAdminRecoverCardOverpay: () => ({
+    mutate: vi.fn(),
+    mutateAsync: vi.fn(),
+    isPending: false,
+  }),
 }));
 vi.mock("@/components/admin/FeeDebtsPanel", () => ({ FeeDebtsPanel: () => null }));
 vi.mock("@/lib/db/debt-queries", () => ({

@@ -133,8 +133,7 @@ GRANT EXECUTE ON FUNCTION public.flag_parent_link_by_token(uuid) TO anon, authen
 -- ===========================================================================
 ALTER TABLE public.customer_wallet_entries DROP CONSTRAINT IF EXISTS customer_wallet_entries_reason_check;
 ALTER TABLE public.customer_wallet_entries
-  ADD CONSTRAINT customer_wallet_entries_reason_check
-  CHECK (reason = ANY (ARRAY[
+  ADD CONSTRAINT customer_wallet_entries_reason_check CHECK (reason = ANY (ARRAY[
     'provider_cancelled',
     'customer_cancelled_refund',
     'admin_credit',
