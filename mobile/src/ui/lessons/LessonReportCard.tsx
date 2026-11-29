@@ -36,6 +36,8 @@ import {
   type LessonReportKind,
 } from "@shared/lessonReports/lessonReports";
 import { useLessonReport, useQuranCatalog, useSubmitLessonReport } from "@/lib/lessonReportQueries";
+import { appTextLang, translationKey, useTextTranslations } from "@/lib/textTranslations";
+import { TranslatedText } from "@/ui/translation/TranslatedText";
 import { Text } from "@/ui/Text";
 import { Button } from "@/ui/Button";
 import { Choices, ui } from "@/ui/Page";
@@ -162,6 +164,10 @@ export function LessonReportBody({
   const { t, i18n } = useTranslation();
   const lang = i18n.language === "en" ? "en" : "ar";
   const tone = UNDERSTANDING_COLORS[report.understanding];
+  // What the tutor wrote, in the reader's language (auto-translated).
+  const textLang = appTextLang(i18n.language);
+  const translations = useTextTranslations("lesson_report", [report.id], textLang);
+  const tr = (field: string) => translations.data?.get(translationKey(report.id, field));
   return (
     <View style={{ gap: space.md }} testID="lesson-report-view">
       {tutorName ? (
@@ -173,13 +179,18 @@ export function LessonReportBody({
         <Text size="sm" weight="bold" tone="muted">
           {t("lessonReport.covered")}
         </Text>
-        <Text>{report.covered}</Text>
+        <TranslatedText authored={report.covered} translation={tr("covered")} lang={textLang} />
       </View>
       <View style={{ gap: 2 }}>
         <Text size="sm" weight="bold" tone="muted">
           {t("lessonReport.homework")}
         </Text>
-        <Text>{report.homework || t("lessonReport.noHomework")}</Text>
+        <TranslatedText
+          authored={report.homework}
+          translation={tr("homework")}
+          lang={textLang}
+          fallback={t("lessonReport.noHomework")}
+        />
       </View>
       <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space.sm }}>
         <Text size="sm" weight="bold" tone="muted">
@@ -226,7 +237,14 @@ export function LessonReportBody({
             {t(`lessonReport.instruments.${report.music_instrument}`)}
             {report.music_level ? ` · ${t(`lessonReport.levels.${report.music_level}`)}` : ""}
           </Text>
-          {report.music_piece ? <Text tone="muted">{report.music_piece}</Text> : null}
+          {report.music_piece ? (
+            <TranslatedText
+              authored={report.music_piece}
+              translation={tr("music_piece")}
+              lang={textLang}
+              style={{ color: colors.muted }}
+            />
+          ) : null}
         </View>
       ) : null}
     </View>

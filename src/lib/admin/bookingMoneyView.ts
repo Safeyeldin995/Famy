@@ -54,6 +54,10 @@ export function bookingMoneyView(data: AdminBookingMoneySummary): BookingMoneyVi
   const guaranteeReversed = (data.wallet_entries ?? [])
     .filter((e) => e.direction === "debit" && e.reason === "first_lesson_guarantee_reversal")
     .reduce((sum, e) => sum + n(e.amount), 0);
+  // #598: money refunded twice (card + wallet) taken back from the wallet.
+  const overpayRecovered = (data.wallet_entries ?? [])
+    .filter((e) => e.direction === "debit" && e.reason === "card_refund_overpay_recovery")
+    .reduce((sum, e) => sum + n(e.amount), 0);
   // A card refund recorded by reference is not in the wallet.
   const cardRefunds = payments
     .filter((p) => p.refund_reference && p.refund_channel !== "customer_wallet")
@@ -70,7 +74,7 @@ export function bookingMoneyView(data: AdminBookingMoneySummary): BookingMoneyVi
     isCash,
     paid,
     walletApplied,
-    refunded: Math.max(walletRefunds - guaranteeReversed, 0) + cardRefunds,
+    refunded: Math.max(walletRefunds - guaranteeReversed - overpayRecovered, 0) + cardRefunds,
     cardRefunded,
     feeToTutor,
   };

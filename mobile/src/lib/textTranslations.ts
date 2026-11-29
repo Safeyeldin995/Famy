@@ -9,7 +9,8 @@ export type TranslatedEntityType =
   | "review"
   | "provider_education"
   | "provider_experience"
-  | "provider_certificate";
+  | "provider_certificate"
+  | "lesson_report";
 
 /** `${entityId}:${field}` -> translated text in the reader's language. */
 export type TranslationMap = Map<string, string>;
@@ -71,14 +72,19 @@ export async function requestReviewTranslation(
   field: "comment" | "provider_reply",
   lang: TextLang,
 ): Promise<string> {
+  // #600: signed-in readers only.
+  const { data } = await supabase.auth.getSession();
+  const accessToken = data.session?.access_token;
+  if (!accessToken) throw new Error("sign_in_required");
   const response = await fetch(
     `${appConfig.webOrigin.replace(/\/$/, "")}/api/translations/review`,
     {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
       body: JSON.stringify({ reviewId, field, lang }),
     },
   );
+  if (response.status === 401) throw new Error("sign_in_required");
   const body = (await response.json().catch(() => null)) as { ok?: boolean; text?: string } | null;
   if (!response.ok || !body?.ok || !body.text) throw new Error("translation_failed");
   return body.text;

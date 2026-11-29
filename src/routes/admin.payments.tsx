@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AdminBookingMoneyCard } from "@/components/admin/AdminBookingMoneyCard";
 import { AdminLink as Link } from "@/components/admin/AdminNavigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { paymentStatusLabel } from "@/lib/settlement/moneyText";
 import { toast } from "sonner";
@@ -14,6 +14,7 @@ import {
 import {
   useAdminPaymentQueue,
   useAdminPaymentQueueCounts,
+  useAdminRecoverCardOverpay,
   useAdminResolvePaymobFlag,
   type PaymentQueueTab,
 } from "@/lib/db/admin-daily-ops-queries";
@@ -27,6 +28,7 @@ import { formatEGP } from "@/lib/format";
 import { AdminQueryError } from "@/components/admin/AdminQueryError";
 import { useAdminRefundBreakdown } from "@/lib/db/debt-queries";
 import { FeeDebtsPanel } from "@/components/admin/FeeDebtsPanel";
+import { GuaranteeReviewPanel } from "@/components/admin/GuaranteeReviewPanel";
 import { AdminReasonSheet } from "@/components/admin/AdminReasonSheet";
 import {
   adminControl,
@@ -39,7 +41,7 @@ import {
 } from "@/components/admin/operations";
 import { isPreviewAdminRoute } from "@/lib/preview/constants";
 
-type PaymentsTab = PaymentQueueTab | "fee_payments" | "all";
+type PaymentsTab = PaymentQueueTab | "fee_payments" | "guarantee" | "all";
 
 export const Route = createFileRoute("/admin/payments")({
   component: AdminPaymentsRoute,
@@ -52,6 +54,7 @@ export const Route = createFileRoute("/admin/payments")({
       "cash_to_confirm",
       "paymob",
       "fee_payments",
+      "guarantee",
       "all",
     ];
     return {
@@ -78,6 +81,9 @@ function PaymentCard({ payment: p, cashRecorded }: { payment: any; cashRecorded:
   const recordCash = useRecordHistoricCash();
   const recordRefund = useRecordPaymentRefund();
   const resolvePaymob = useAdminResolvePaymobFlag();
+  const recoverOverpay = useAdminRecoverCardOverpay();
+  const recoverKey = useRef(crypto.randomUUID());
+  const [waiveSheet, setWaiveSheet] = useState(false);
   const [cashSheet, setCashSheet] = useState(false);
   const [refundSheet, setRefundSheet] = useState(false);
   const [resolveSheet, setResolveSheet] = useState(false);
@@ -96,13 +102,20 @@ function PaymentCard({ payment: p, cashRecorded }: { payment: any; cashRecorded:
   const [action, setAction] = useState<"confirm" | "reject" | null>(null);
   // A receipt on a cancelled booking is a refund, not a review.
   const reviewable = canReviewTransfer(p) && situation !== "refundDue";
-  const unmappedTx = Number((p.metadata as Record<string, unknown> | undefined)?.paymob_transaction_id);
+  const unmappedTx = Number(
+    (p.metadata as Record<string, unknown> | undefined)?.paymob_transaction_id,
+  );
   const busy =
     capture.isPending ||
     reject.isPending ||
     recordCash.isPending ||
     recordRefund.isPending ||
-    resolvePaymob.isPending;
+    resolvePaymob.isPending ||
+    recoverOverpay.isPending;
+  // #598: money the customer got twice (card refund + wallet refund).
+  const overpayOutstanding = Number(
+    (p.metadata as Record<string, unknown> | undefined)?.card_overpay_outstanding ?? 0,
+  );
   useEffect(() => {
     if (!p.proof_path || !reviewable) return;
     let active = true;
@@ -237,6 +250,52 @@ function PaymentCard({ payment: p, cashRecorded }: { payment: any; cashRecorded:
         >
           {t("admin.paymentSituation.confirmCash")}
         </button>
+      ) : situation === "paymobNeedsAction" && overpayOutstanding > 0 ? (
+        <div className="grid gap-2">
+          <p className="rounded-xl bg-destructive/10 px-3 py-2 text-sm font-bold text-destructive">
+            {t("admin.paymentSituation.overpayOutstanding", {
+              amount: formatEGP(overpayOutstanding),
+            })}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button
+              className={`${adminControl} bg-brand text-brand-foreground`}
+              disabled={busy}
+              onClick={() =>
+                recoverOverpay.mutate(
+                  { paymentId: p.id, idempotencyKey: recoverKey.current },
+                  {
+                    onSuccess: (r) => {
+                      recoverKey.current = crypto.randomUUID();
+                      if (r.recovered > 0) {
+                        toast.success(
+                          t("admin.paymentSituation.overpayRecovered", {
+                            amount: formatEGP(r.recovered),
+                          }),
+                        );
+                      }
+                      if (r.outstanding > 0) {
+                        toast.message(
+                          r.recovered > 0
+                            ? t("admin.paymentSituation.overpayStillLeft", {
+                                amount: formatEGP(r.outstanding),
+                              })
+                            : t("admin.paymentSituation.overpayNothing"),
+                        );
+                      }
+                    },
+                    onError: failure,
+                  },
+                )
+              }
+            >
+              {t("admin.paymentSituation.overpayRecover")}
+            </button>
+            <button className={adminControl} disabled={busy} onClick={() => setWaiveSheet(true)}>
+              {t("admin.paymentSituation.overpayWaive")}
+            </button>
+          </div>
+        </div>
       ) : situation === "paymobNeedsAction" ? (
         <button
           className={`${adminControl} bg-brand text-brand-foreground`}
@@ -255,7 +314,9 @@ function PaymentCard({ payment: p, cashRecorded }: { payment: any; cashRecorded:
           >
             {showMoney ? t("adminMoney.hide") : t("adminMoney.show")}
           </button>
-          {showMoney ? <AdminBookingMoneyCard bookingId={p.booking_id} customerId={p.customer.id} /> : null}
+          {showMoney ? (
+            <AdminBookingMoneyCard bookingId={p.booking_id} customerId={p.customer.id} />
+          ) : null}
         </div>
       ) : null}
       {resolveSheet && (
@@ -268,12 +329,35 @@ function PaymentCard({ payment: p, cashRecorded }: { payment: any; cashRecorded:
             resolvePaymob.mutate(
               {
                 paymentId: typeof p.id === "string" ? p.id : null,
-                unmappedTransactionId: Number.isFinite(unmappedTx) && unmappedTx > 0 ? unmappedTx : null,
+                unmappedTransactionId:
+                  Number.isFinite(unmappedTx) && unmappedTx > 0 ? unmappedTx : null,
                 note,
               },
               {
                 onSuccess: () => {
                   setResolveSheet(false);
+                  toast.success(t("adminOps.saved"));
+                },
+                onError: failure,
+              },
+            )
+          }
+        />
+      )}
+      {waiveSheet && (
+        <AdminReasonSheet
+          title={t("admin.paymentSituation.overpayWaive")}
+          description={t("admin.paymentSituation.overpayWaiveHint", {
+            amount: formatEGP(overpayOutstanding),
+          })}
+          busy={busy}
+          onClose={() => setWaiveSheet(false)}
+          onConfirm={(note) =>
+            resolvePaymob.mutate(
+              { paymentId: p.id, unmappedTransactionId: null, note, waiveOverpay: true },
+              {
+                onSuccess: () => {
+                  setWaiveSheet(false);
                   toast.success(t("adminOps.saved"));
                 },
                 onError: failure,
@@ -409,6 +493,7 @@ const PAYMENT_TABS: {
   { key: "cash_to_confirm", labelKey: "admin.paymentsQueue.cash", countKey: "cash_to_confirm" },
   { key: "paymob", labelKey: "admin.paymentsQueue.paymob", countKey: "paymob" },
   { key: "fee_payments", labelKey: "admin.paymentsQueue.fees", countKey: "fee_payments" },
+  { key: "guarantee", labelKey: "admin.paymentsQueue.guarantee" },
   { key: "all", labelKey: "admin.paymentsQueue.all" },
 ];
 
@@ -453,7 +538,7 @@ export function AdminPayments({ search }: { search: { tab?: PaymentsTab; status?
   const paymentRows =
     tab === "all"
       ? (allQ.data?.items ?? [])
-      : tab === "fee_payments"
+      : tab === "fee_payments" || tab === "guarantee"
         ? []
         : (queue.data?.items ?? []);
   const cashLedger = useAdminCashLedgerBookings(
@@ -463,14 +548,13 @@ export function AdminPayments({ search }: { search: { tab?: PaymentsTab; status?
   );
   const recorded = cashLedger.data ?? new Set<string>();
   const needsTotal = counts.data?.needs_action ?? 0;
-  const loading =
-    tab === "all" ? allQ.isLoading : tab === "fee_payments" ? counts.isLoading : queue.isLoading;
-  const error =
-    tab === "all" ? allQ.isError : tab === "fee_payments" ? counts.isError : queue.isError;
+  const ownPanel = tab === "fee_payments" || tab === "guarantee";
+  const loading = tab === "all" ? allQ.isLoading : ownPanel ? counts.isLoading : queue.isLoading;
+  const error = tab === "all" ? allQ.isError : ownPanel ? counts.isError : queue.isError;
   const refetch =
     tab === "all"
       ? () => allQ.refetch()
-      : tab === "fee_payments"
+      : ownPanel
         ? () => counts.refetch()
         : () => queue.refetch();
 
@@ -501,6 +585,8 @@ export function AdminPayments({ search }: { search: { tab?: PaymentsTab; status?
       </div>
       {tab === "fee_payments" ? (
         <FeeDebtsPanel />
+      ) : tab === "guarantee" ? (
+        <GuaranteeReviewPanel />
       ) : tab === "all" ? (
         <>
           <input
@@ -536,7 +622,7 @@ export function AdminPayments({ search }: { search: { tab?: PaymentsTab; status?
         <p>{t("adminOps.loading")}</p>
       ) : error ? (
         <AdminQueryError message={t("adminOps.loadError")} onRetry={refetch} />
-      ) : tab === "fee_payments" ? null : !paymentRows.length ? (
+      ) : ownPanel ? null : !paymentRows.length ? (
         <p>{t("admin.payments.noResults")}</p>
       ) : (
         <>
@@ -573,11 +659,7 @@ export function AdminPayments({ search }: { search: { tab?: PaymentsTab; status?
               >
                 {t("admin.auditLog.prev")}
               </button>
-              <button
-                type="button"
-                className={adminControl}
-                onClick={() => setPage((p) => p + 1)}
-              >
+              <button type="button" className={adminControl} onClick={() => setPage((p) => p + 1)}>
                 {t("admin.auditLog.next")}
               </button>
             </div>

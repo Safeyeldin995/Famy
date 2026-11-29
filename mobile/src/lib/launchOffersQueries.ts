@@ -50,8 +50,9 @@ export function useClaimFirstLessonGuarantee() {
         { p_booking_id: input.bookingId, p_feedback: input.feedback } as never,
       );
       if (error) throw error;
-      const r = (data ?? {}) as { amount?: number | string };
-      return { amount: Number(r.amount ?? 0) };
+      const r = (data ?? {}) as { amount?: number | string; status?: string };
+      // #599: over the tutor's limit the request waits for the team.
+      return { amount: Number(r.amount ?? 0), pendingReview: r.status === "pending_review" };
     },
     onSettled: (_d, _e, vars) => {
       void qc.invalidateQueries({ queryKey: ["first-lesson-guarantee", vars.bookingId] });

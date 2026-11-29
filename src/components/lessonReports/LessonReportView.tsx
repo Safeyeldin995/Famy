@@ -4,6 +4,9 @@ import { ICON_STROKE } from "@/lib/icons/constants";
 import { currentLang } from "@/lib/i18n";
 import { formatNumber } from "@/lib/format";
 import { formatQuranRange, type LessonReport } from "@/lib/lessonReports/lessonReports";
+import { TranslatedText } from "@/components/translation/TranslatedText";
+import { translationKey, useTextTranslations } from "@/lib/translation/useTextTranslations";
+import type { TextLang } from "@/lib/translation/textLanguage";
 
 const UNDERSTANDING_TONE: Record<string, string> = {
   needs_support: "bg-warning/15 text-warning",
@@ -22,6 +25,10 @@ export function LessonReportView({
   const { t } = useTranslation();
   const lang = currentLang();
   const num = (n: number) => formatNumber(n, lang);
+  const textLang: TextLang = lang === "ar" ? "ar" : "en";
+  // What the tutor wrote, in the reader's language (auto-translated).
+  const translations = useTextTranslations("lesson_report", [report.id], textLang);
+  const tr = (field: string) => translations.data?.get(translationKey(report.id, field));
   return (
     <div className="space-y-3" data-testid="lesson-report-view">
       {tutorName ? (
@@ -31,13 +38,22 @@ export function LessonReportView({
       ) : null}
       <div>
         <p className="text-pro-12 font-bold text-muted-foreground">{t("lessonReport.covered")}</p>
-        <p className="mt-0.5 whitespace-pre-line text-pro-14 text-foreground">{report.covered}</p>
+        <TranslatedText
+          authored={report.covered}
+          translation={tr("covered")}
+          lang={textLang}
+          className="mt-0.5 whitespace-pre-line text-pro-14 text-foreground"
+        />
       </div>
       <div>
         <p className="text-pro-12 font-bold text-muted-foreground">{t("lessonReport.homework")}</p>
-        <p className="mt-0.5 whitespace-pre-line text-pro-14 text-foreground">
-          {report.homework || t("lessonReport.noHomework")}
-        </p>
+        <TranslatedText
+          authored={report.homework}
+          translation={tr("homework")}
+          lang={textLang}
+          className="mt-0.5 whitespace-pre-line text-pro-14 text-foreground"
+          fallback={t("lessonReport.noHomework")}
+        />
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <p className="text-pro-12 font-bold text-muted-foreground">
@@ -78,10 +94,18 @@ export function LessonReportView({
             {report.music_level ? ` · ${t(`lessonReport.levels.${report.music_level}`)}` : ""}
           </p>
           {report.music_piece ? (
-            <p className="flex items-center gap-1.5 text-pro-13 text-muted-foreground">
-              <NotebookPen className="h-4 w-4" strokeWidth={ICON_STROKE} aria-hidden />
-              {report.music_piece}
-            </p>
+            <div className="flex items-start gap-1.5 text-pro-13 text-muted-foreground">
+              <NotebookPen
+                className="mt-0.5 h-4 w-4 shrink-0"
+                strokeWidth={ICON_STROKE}
+                aria-hidden
+              />
+              <TranslatedText
+                authored={report.music_piece}
+                translation={tr("music_piece")}
+                lang={textLang}
+              />
+            </div>
           ) : null}
         </div>
       ) : null}

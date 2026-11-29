@@ -128,16 +128,28 @@ export function FirstLessonGuaranteeSettingsSection() {
   const [enabled, setEnabled] = useState(false);
   const [hours, setHours] = useState("");
   const [cap, setCap] = useState("");
+  const [tutorCap, setTutorCap] = useState("");
+  const [flagPercent, setFlagPercent] = useState("");
+  const [flagMin, setFlagMin] = useState("");
   const [cats, setCats] = useState<string[]>([]);
   useEffect(() => {
     if (q.data) {
       setEnabled(q.data.enabled);
       setHours(String(q.data.window_hours));
       setCap(String(q.data.max_per_30_days));
+      setTutorCap(String(q.data.max_per_tutor_30_days));
+      setFlagPercent(String(Math.round(q.data.tutor_flag_ratio * 100)));
+      setFlagMin(String(q.data.tutor_flag_min_first_lessons));
       setCats(q.data.category_slugs);
     }
   }, [q.data]);
-  const valid = wholeIn(hours, 1, 168) && wholeIn(cap, 1, 10) && cats.length > 0;
+  const valid =
+    wholeIn(hours, 1, 168) &&
+    wholeIn(cap, 1, 10) &&
+    wholeIn(tutorCap, 1, 50) &&
+    wholeIn(flagPercent, 5, 100) &&
+    wholeIn(flagMin, 1, 1000) &&
+    cats.length > 0;
 
   return (
     <Card title={t("firstLessonGuarantee.settings.title")}>
@@ -169,6 +181,24 @@ export function FirstLessonGuaranteeSettingsSection() {
               value={cap}
               onChange={setCap}
             />
+            <NumberField
+              id="guarantee-max-tutor-30"
+              label={t("firstLessonGuarantee.settings.maxPerTutor30Days")}
+              value={tutorCap}
+              onChange={setTutorCap}
+            />
+            <NumberField
+              id="guarantee-flag-percent"
+              label={t("firstLessonGuarantee.settings.tutorFlagPercent")}
+              value={flagPercent}
+              onChange={setFlagPercent}
+            />
+            <NumberField
+              id="guarantee-flag-min"
+              label={t("firstLessonGuarantee.settings.tutorFlagMin")}
+              value={flagMin}
+              onChange={setFlagMin}
+            />
           </div>
           <CategoryPicker value={cats} onChange={setCats} />
           <ConfirmCatalogButton
@@ -180,6 +210,9 @@ export function FirstLessonGuaranteeSettingsSection() {
                   enabled,
                   window_hours: Number(hours),
                   max_per_30_days: Number(cap),
+                  max_per_tutor_30_days: Number(tutorCap),
+                  tutor_flag_ratio: Number(flagPercent) / 100,
+                  tutor_flag_min_first_lessons: Number(flagMin),
                   category_slugs: cats,
                 },
                 {

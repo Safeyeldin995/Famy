@@ -10,6 +10,12 @@ export type FirstLessonGuaranteeSettings = {
   enabled: boolean;
   window_hours: number;
   max_per_30_days: number;
+  /** #599: instant refunds per tutor in 30 days; beyond that, admin review. */
+  max_per_tutor_30_days: number;
+  /** #599: flag a tutor whose claims are more than this share of first lessons. */
+  tutor_flag_ratio: number;
+  /** #599: ...once they have at least this many first lessons. */
+  tutor_flag_min_first_lessons: number;
   category_slugs: string[];
 };
 
@@ -26,6 +32,9 @@ export const DEFAULT_FIRST_LESSON_GUARANTEE: FirstLessonGuaranteeSettings = {
   enabled: false,
   window_hours: 24,
   max_per_30_days: 2,
+  max_per_tutor_30_days: 3,
+  tutor_flag_ratio: 0.3,
+  tutor_flag_min_first_lessons: 5,
   category_slugs: [...DEFAULT_OFFER_CATEGORY_SLUGS],
 };
 
@@ -54,6 +63,12 @@ export function parseFirstLessonGuarantee(value: unknown): FirstLessonGuaranteeS
     enabled: v.enabled === true,
     window_hours: num(v.window_hours) ?? DEFAULT_FIRST_LESSON_GUARANTEE.window_hours,
     max_per_30_days: num(v.max_per_30_days) ?? DEFAULT_FIRST_LESSON_GUARANTEE.max_per_30_days,
+    max_per_tutor_30_days:
+      num(v.max_per_tutor_30_days) ?? DEFAULT_FIRST_LESSON_GUARANTEE.max_per_tutor_30_days,
+    tutor_flag_ratio: num(v.tutor_flag_ratio) ?? DEFAULT_FIRST_LESSON_GUARANTEE.tutor_flag_ratio,
+    tutor_flag_min_first_lessons:
+      num(v.tutor_flag_min_first_lessons) ??
+      DEFAULT_FIRST_LESSON_GUARANTEE.tutor_flag_min_first_lessons,
     category_slugs: slugs(v.category_slugs),
   };
 }
@@ -90,12 +105,22 @@ export type FirstLessonGuaranteeBlock =
   | "tutor_already_used"
   | "monthly_limit"
   | "no_payment"
+  | "cash_not_covered"
   | "payment_not_settled"
   | "card_refund_unknown"
   | "money_flag_open"
   | "issue_open"
   | "nothing_left"
   | "changed";
+
+export type FirstLessonGuaranteeClaimStatus =
+  "claimed" | "reversed" | "pending_review" | "rejected";
+
+export function parseGuaranteeClaimStatus(value: unknown): FirstLessonGuaranteeClaimStatus {
+  return value === "reversed" || value === "pending_review" || value === "rejected"
+    ? value
+    : "claimed";
+}
 
 export type FirstLessonGuaranteeStatus = {
   eligible: boolean;
@@ -105,7 +130,7 @@ export type FirstLessonGuaranteeStatus = {
   claim: {
     id: string;
     amount: number;
-    status: "claimed" | "reversed";
+    status: FirstLessonGuaranteeClaimStatus;
     created_at: string;
     reversed_at: string | null;
   } | null;
@@ -123,7 +148,7 @@ export function parseGuaranteeStatus(raw: unknown): FirstLessonGuaranteeStatus {
       ? {
           id: String(c.id),
           amount: num(c.amount) ?? 0,
-          status: c.status === "reversed" ? "reversed" : "claimed",
+          status: parseGuaranteeClaimStatus(c.status),
           created_at: String(c.created_at ?? ""),
           reversed_at: typeof c.reversed_at === "string" ? c.reversed_at : null,
         }
@@ -135,15 +160,18 @@ export function parseGuaranteeStatus(raw: unknown): FirstLessonGuaranteeStatus {
  * Which guarantee card a completed booking shows:
  *  - "offer": the button «الحصة مكانتش مناسبة»;
  *  - "claimed": the money went back to the wallet;
+ *  - "review": the request waits for the team (#599), or was declined;
  *  - "waiting": the lesson qualifies but the money cannot move yet (an open
  *    payment check), so tell the customer to come back or contact support;
  *  - null: nothing (not a first lesson, window closed, not covered, ...).
  */
 export function guaranteeCardState(
   status: FirstLessonGuaranteeStatus | null | undefined,
-): "offer" | "claimed" | "waiting" | null {
+): "offer" | "claimed" | "waiting" | "review" | "rejected" | null {
   if (!status) return null;
   if (status.claim?.status === "claimed") return "claimed";
+  if (status.claim?.status === "pending_review") return "review";
+  if (status.claim?.status === "rejected") return "rejected";
   if (status.claim) return null;
   if (status.eligible && status.amount > 0) return "offer";
   if (
@@ -170,6 +198,8 @@ export function guaranteeErrorKey(message: string | null | undefined): string {
       return "firstLessonGuarantee.errors.alreadyUsed";
     case "not_first_lesson":
       return "firstLessonGuarantee.errors.notFirst";
+    case "cash_not_covered":
+      return "firstLessonGuarantee.errors.cashNotCovered";
     default:
       return "firstLessonGuarantee.errors.generic";
   }
