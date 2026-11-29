@@ -35,7 +35,10 @@ import {
   servicesForHomeCategory,
 } from "@shared/catalog/homeCategories";
 import { categoryAllowsOnlineDiscovery } from "@shared/catalog/discoveryOnlineDelivery";
-import { isTutoringCategorySlug } from "@shared/tutoring/teachingCapabilities";
+import {
+  isTutoringCategorySlug,
+  onlineTeachingCapabilities,
+} from "@shared/tutoring/teachingCapabilities";
 import { colors } from "./theme";
 import { InPersonComingSoonCard } from "./customer/InPersonComingSoonCard";
 import { isFixedPackage, packageLabel } from "@shared/pricing/servicePackages";
@@ -102,14 +105,31 @@ export function Discovery({ category: group }: { category?: string }) {
   };
   const selectedAddress =
     addressId || addresses.data?.find((a) => a.is_default)?.id || addresses.data?.[0]?.id;
-  const onlineChoosable = !!onlineCaps.data?.onlineSessions && categoryAllowsOnlineDiscovery(group);
+  // The admin can close online per category (music is at home only at launch, #639).
+  const categoryRow = category
+    ? (categories.data as { slug: string; online_allowed?: boolean | null }[] | undefined)?.find(
+        (row) => row.slug === category,
+      )
+    : undefined;
+  const categoryOnlineKnown = !category || categories.isSuccess;
+  const onlineChoosable =
+    !!onlineCaps.data?.onlineSessions &&
+    categoryOnlineKnown &&
+    categoryAllowsOnlineDiscovery(group, categoryRow?.online_allowed);
   // No saved address usually means the customer lives outside our at-home zones:
-  // start on online lessons, which are open across Egypt.
+  // start on online lessons, which are open across Egypt — never for a category
+  // that has no online lessons.
   useEffect(() => {
     if (!modeTouched && onlineChoosable && addresses.isSuccess && !addresses.data?.length) {
       setServiceMode("online");
     }
   }, [modeTouched, onlineChoosable, addresses.isSuccess, addresses.data?.length]);
+  // A category that loses online (or never had it) always browses at home.
+  useEffect(() => {
+    if (!onlineChoosable && categoryOnlineKnown && serviceMode === "online") {
+      setServiceMode("in_person");
+    }
+  }, [onlineChoosable, categoryOnlineKnown, serviceMode]);
   const chooseMode = (mode: "in_person" | "online") => {
     setModeTouched(true);
     setServiceMode(mode);
@@ -117,7 +137,7 @@ export function Discovery({ category: group }: { category?: string }) {
   useEffect(() => {
     if (category && !serviceId && services.data?.[0]) setServiceId(services.data[0].id);
   }, [category, services.data, serviceId]);
-  const deliveryMode = normalizeServiceDeliveryMode(serviceMode);
+  const deliveryMode = normalizeServiceDeliveryMode(onlineChoosable ? serviceMode : "in_person");
   const a = useProviders({
     categorySlug: category || "babysitting",
     serviceId: serviceId || undefined,
@@ -215,6 +235,9 @@ export function Discovery({ category: group }: { category?: string }) {
   const caps = useApprovedTeachingCapabilitiesForProviders(
     isTutoringCategorySlug(category) || !category ? all.map((p) => p.id) : [],
   );
+  // Online browsing shows and matches only what can be taught online (#641).
+  const visibleCaps =
+    deliveryMode === "online" ? onlineTeachingCapabilities(caps.data ?? []) : (caps.data ?? []);
   const items = all
     .filter((p) => {
       const categoryMatches =
@@ -300,7 +323,7 @@ export function Discovery({ category: group }: { category?: string }) {
         }
     : null;
   const ranked = matchCriteria
-    ? filterProvidersByMatch(items, caps.data ?? [], matchCriteria)
+    ? filterProvidersByMatch(items, visibleCaps, matchCriteria)
     : items;
   const currentCurriculum =
     (curricula.data ?? []).find((c) => c.id === studentProfile.educationCurriculumId) ?? null;
@@ -397,7 +420,7 @@ export function Discovery({ category: group }: { category?: string }) {
         setSort={setSearchSort}
         verifiedOnly={verifiedOnly}
         setVerifiedOnly={setVerifiedOnly}
-        capabilities={caps.data ?? []}
+        capabilities={visibleCaps}
         providers={{
           isLoading: a.isLoading || b.isLoading,
           isError: a.isError || b.isError,
@@ -617,7 +640,7 @@ export function Discovery({ category: group }: { category?: string }) {
                   provider={p}
                   onPress={() => {
                     const cap = matchCriteria
-                      ? matchedCapabilityFor(p.id, caps.data ?? [], matchCriteria)
+                      ? matchedCapabilityFor(p.id, visibleCaps, matchCriteria)
                       : null;
                     const extra: Record<string, string> = {};
                     if (isTutoringCategorySlug(category) && learnerFamilyMemberId(student))

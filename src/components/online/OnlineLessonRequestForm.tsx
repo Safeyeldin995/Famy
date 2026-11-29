@@ -25,7 +25,10 @@ import {
 } from "@/components/online/OnlineWebParentLinkGate";
 import { useRegisterParentGuardianContact } from "@/lib/db/student-parent-link-queries";
 import { sendParentGuardianEmailFn } from "@/lib/email/parentGuardianEmail.functions";
-import { isTutoringCategorySlug } from "@/lib/tutoring/teachingCapabilities";
+import {
+  isTutoringCategorySlug,
+  onlineTeachingCapabilities,
+} from "@/lib/tutoring/teachingCapabilities";
 import { getBookingErrorMessage } from "@/lib/booking/errors";
 import {
   CheckoutPromoPicker,
@@ -176,7 +179,7 @@ export function OnlineLessonRequestForm({
   const serviceSlug = activeService?.service?.slug ?? null;
 
   const capabilitiesQ = useApprovedTeachingCapabilities(providerId, resolvedServiceId ?? undefined);
-  const capabilities = capabilitiesQ.data ?? [];
+  const capabilities = onlineTeachingCapabilities(capabilitiesQ.data ?? []);
   const selectedCapability: TeachingCapabilityOption | null =
     capabilities.find((row) => row.id === capabilityId) ?? null;
 
@@ -185,7 +188,9 @@ export function OnlineLessonRequestForm({
   const capServiceQ = useApprovedTeachingCapabilities(providerId);
   useEffect(() => {
     if (!initialCapabilityId || appliedCapRef.current === initialCapabilityId) return;
-    const cap = (capServiceQ.data ?? []).find((row) => row.id === initialCapabilityId);
+    const cap = onlineTeachingCapabilities(capServiceQ.data ?? []).find(
+      (row) => row.id === initialCapabilityId,
+    );
     if (!cap) return;
     if (cap.serviceId !== resolvedServiceId) {
       setServiceId(cap.serviceId);

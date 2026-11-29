@@ -13,3 +13,19 @@ describe("categoryAllowsOnlineDiscovery", () => {
     expect(categoryAllowsOnlineDiscovery("babysitting")).toBe(false);
   });
 });
+describe("categoryAllowsOnlineDiscovery with the category's online switch (#639)", () => {
+  it("hides online when the admin closed online for the category", () => {
+    expect(categoryAllowsOnlineDiscovery("music", false)).toBe(false);
+    expect(categoryAllowsOnlineDiscovery("quran", false)).toBe(false);
+  });
+
+  it("keeps online for open teaching categories", () => {
+    expect(categoryAllowsOnlineDiscovery("quran", true)).toBe(true);
+    expect(categoryAllowsOnlineDiscovery("languages", true)).toBe(true);
+    expect(categoryAllowsOnlineDiscovery("music", null)).toBe(true);
+  });
+
+  it("never opens online for babysitting, even if the flag says so", () => {
+    expect(categoryAllowsOnlineDiscovery("babysitting", true)).toBe(false);
+  });
+});

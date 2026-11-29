@@ -42,7 +42,11 @@ import { normalizeServiceDeliveryMode } from "@shared/online/serviceMode";
 import { useSession } from "@/lib/session";
 import { UgcReportSheet } from "@/ui/ugc/UgcReportSheet";
 import { FirstLessonGuaranteePromise } from "@/ui/FirstLessonGuarantee";
-import { isTutoringCategorySlug, teacherRoleKey } from "@shared/tutoring/teachingCapabilities";
+import {
+  isTutoringCategorySlug,
+  onlineTeachingCapabilities,
+  teacherRoleKey,
+} from "@shared/tutoring/teachingCapabilities";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -90,6 +94,9 @@ export default function ProviderProfile() {
     serviceMode,
   );
   const caps = useApprovedTeachingCapabilities(id);
+  // Online profile: only capabilities that can be taught online (#641).
+  const capRows =
+    serviceMode === "online" ? onlineTeachingCapabilities(caps.data ?? []) : (caps.data ?? []);
   const availability = useProviderAvailability(id);
   const favoriteIds = useFavoriteIds();
   const { session } = useSession();
@@ -106,7 +113,7 @@ export default function ProviderProfile() {
     (row) =>
       bookable.data?.has(row.service.id) &&
       (!isTutoringCategorySlug(row.service.category?.slug) ||
-        caps.data?.some((cap) => cap.serviceId === row.service.id)),
+        capRows.some((cap) => cap.serviceId === row.service.id)),
   );
   const care = available.filter((row) => !isTutoringCategorySlug(row.service.category?.slug));
   const tutoringIds = new Set(
@@ -115,7 +122,7 @@ export default function ProviderProfile() {
       .map((row) => row.service.id),
   );
   const groups = groupTeaching(
-    (caps.data ?? []).filter((cap) => tutoringIds.has(cap.serviceId)),
+    capRows.filter((cap) => tutoringIds.has(cap.serviceId)),
     new Map((curricula.data ?? []).map((c) => [c.code, c.level_label_style] as const)),
     ar ? "ar" : "en",
   );
@@ -371,7 +378,7 @@ export default function ProviderProfile() {
                   ) : null}
                   {groups.length ? (
                     <Section title={t("providerPage.teaches")}>
-                      {(caps.data ?? []).some((c) => c.subjectCode.startsWith("lang_")) ? (
+                      {capRows.some((c) => c.subjectCode.startsWith("lang_")) ? (
                         <Text tone="muted" size="sm" weight="bold">
                           {t("languages.boundary")}
                         </Text>
