@@ -1,3 +1,4 @@
+import { useOnlineCancellationPolicyValues } from "@/lib/online/useOnlineCancellationPolicy";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { siteHead, siteLanguage } from "@/lib/site/seo";
 import { useTranslation } from "react-i18next";
@@ -55,6 +56,7 @@ const WHY = [
 
 function OnlineHome() {
   const { t } = useTranslation();
+  const cancelPolicyValues = useOnlineCancellationPolicyValues();
   const { isAuthenticated, loading } = useAuth();
 
   const myProviderQ = useMyProvider();
@@ -169,7 +171,9 @@ function OnlineHome() {
                 <Icon className="h-5 w-5" strokeWidth={ICON_STROKE} aria-hidden="true" />
               </span>
               <h3 className="text-pro-16 font-bold text-foreground">{t(`onlineWeb.home.${key}Title`)}</h3>
-              <p className="text-pro-14 leading-relaxed text-muted-foreground">{t(`onlineWeb.home.${key}Body`)}</p>
+              <p className="text-pro-14 leading-relaxed text-muted-foreground">
+                {t(`onlineWeb.home.${key}Body`, cancelPolicyValues)}
+              </p>
             </div>
           ))}
         </div>

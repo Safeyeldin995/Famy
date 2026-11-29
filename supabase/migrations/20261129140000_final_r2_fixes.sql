@@ -7,7 +7,7 @@
 --     20261129120000_final_r1_money_security.sql
 --   first_lesson_guarantee_flagged_tutors
 --     20261129120000_final_r1_money_security.sql
---   my_launch_commission
+--   my_launch_commission, first_lesson_guarantee_status
 --     20261128160000_launch_offers.sql (only definition)
 -- Changes are marked with the issue number.
 
@@ -323,6 +323,8 @@ CREATE TABLE IF NOT EXISTS public.first_lesson_guarantee_flag_clears (
 );
 CREATE INDEX IF NOT EXISTS first_lesson_guarantee_flag_clears_provider_idx
   ON public.first_lesson_guarantee_flag_clears (provider_id, cleared_at DESC);
+CREATE INDEX IF NOT EXISTS first_lesson_guarantee_flag_clears_cleared_by_idx
+  ON public.first_lesson_guarantee_flag_clears (cleared_by);
 ALTER TABLE public.first_lesson_guarantee_flag_clears ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.first_lesson_guarantee_flag_clears FROM PUBLIC, anon, authenticated;
 GRANT ALL ON public.first_lesson_guarantee_flag_clears TO service_role;
@@ -513,3 +515,51 @@ GRANT EXECUTE ON FUNCTION public.my_launch_commission() TO authenticated;
 -- payment_methods.public_config; drop it so nobody edits the wrong place.
 -- ===========================================================================
 DELETE FROM public.settings WHERE key = 'instapay_receiver';
+
+-- ===========================================================================
+-- #620 (3): the customer's confirm step says whether the refund is instant or
+-- goes to review. first_lesson_guarantee_terms already computes it.
+-- ===========================================================================
+CREATE OR REPLACE FUNCTION public.first_lesson_guarantee_status(p_booking_id uuid)
+RETURNS jsonb
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_uid uuid := auth.uid();
+  v_customer uuid;
+  v_terms jsonb;
+  v_claim public.first_lesson_guarantee_claims%ROWTYPE;
+BEGIN
+  IF v_uid IS NULL THEN
+    RAISE EXCEPTION 'Authentication required.' USING ERRCODE = '42501';
+  END IF;
+  SELECT b.customer_id INTO v_customer FROM public.bookings b WHERE b.id = p_booking_id;
+  IF v_customer IS NULL OR (v_customer <> v_uid AND NOT public.has_role(v_uid, 'admin')) THEN
+    RAISE EXCEPTION 'Booking not found.' USING ERRCODE = 'P0002';
+  END IF;
+
+  v_terms := public.first_lesson_guarantee_terms(p_booking_id);
+  SELECT * INTO v_claim FROM public.first_lesson_guarantee_claims g WHERE g.booking_id = p_booking_id;
+
+  RETURN jsonb_build_object(
+    'eligible', (v_terms->>'eligible')::boolean,
+    'blocked', v_terms->>'blocked',
+    'amount', (v_terms->>'amount')::numeric,
+    'expires_at', v_terms->'expires_at',
+    -- #620: true when a claim now would wait for the team instead of paying at once.
+    'needs_review', COALESCE((v_terms->>'needs_review')::boolean, false),
+    'claim', CASE WHEN v_claim.id IS NULL THEN NULL ELSE jsonb_build_object(
+      'id', v_claim.id,
+      'amount', v_claim.amount,
+      'status', v_claim.status,
+      'created_at', v_claim.created_at,
+      'reversed_at', v_claim.reversed_at
+    ) END
+  );
+END;
+$$;
+REVOKE ALL ON FUNCTION public.first_lesson_guarantee_status(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.first_lesson_guarantee_status(uuid) TO authenticated;

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { providerServiceCategorySlugs } from "@shared/offers/launchOffers";
 import { useEffect, useState } from "react";
 import { logFamyEvent } from "@/lib/analytics";
 import { Pressable, Share, View } from "react-native";
@@ -402,7 +403,9 @@ export default function ProviderProfile() {
                           </View>
                         );
                       })}
-                      <FirstLessonGuaranteePromise categorySlug="tutoring" />
+                      <FirstLessonGuaranteePromise
+                        categorySlugs={providerServiceCategorySlugs({ services: available })}
+                      />
                     </Section>
                   ) : null}
                   {!available.length ? (

@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { adminMoneyErrorKey } from "@/lib/offers/adminMoneyErrors";
 import { AdminBookingMoneyCard } from "@/components/admin/AdminBookingMoneyCard";
 import { AdminLink as Link } from "@/components/admin/AdminNavigation";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -156,7 +157,8 @@ function PaymentCard({ payment: p, cashRecorded }: { payment: any; cashRecorded:
     setAction(null);
     toast.success(t("adminOps.saved"));
   };
-  const failure = () => toast.error(t("adminOps.actionError"));
+  const failure = (error?: unknown) =>
+    toast.error(t(adminMoneyErrorKey((error as { message?: string } | null)?.message)));
   return (
     <li className="min-w-0 space-y-3 rounded-2xl border border-border bg-surface p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">

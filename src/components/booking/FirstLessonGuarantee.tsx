@@ -5,7 +5,7 @@ import { ShieldCheck } from "lucide-react";
 import { formatEGP } from "@/lib/format/egp";
 import {
   guaranteeCardState,
-  guaranteeCoversCategory,
+  guaranteeCoversAnyCategory,
   guaranteeDeadlineLabel,
   guaranteeErrorKey,
 } from "@/lib/offers/launchOffers";
@@ -22,14 +22,17 @@ import {
  */
 export function FirstLessonGuaranteePromise({
   categorySlug,
+  categorySlugs,
   className = "",
 }: {
-  categorySlug: string | null | undefined;
+  categorySlug?: string | null;
+  /** #620: the sections the tutor really offers; any covered one shows the line. */
+  categorySlugs?: ReadonlyArray<string | null | undefined>;
   className?: string;
 }) {
   const { t } = useTranslation();
   const q = useFirstLessonGuaranteeSettings();
-  if (!guaranteeCoversCategory(q.data, categorySlug)) return null;
+  if (!guaranteeCoversAnyCategory(q.data, [categorySlug, ...(categorySlugs ?? [])])) return null;
   return (
     <p
       className={`flex items-start gap-2 rounded-xl bg-success/10 px-3 py-2 text-xs font-semibold text-success ${className}`}
@@ -44,6 +47,7 @@ export function FirstLessonGuaranteePromise({
 export function FirstLessonGuaranteeCard({ bookingId }: { bookingId: string }) {
   const { t, i18n } = useTranslation();
   const q = useFirstLessonGuaranteeStatus(bookingId);
+  const settings = useFirstLessonGuaranteeSettings();
   const claim = useClaimFirstLessonGuarantee();
   const [confirming, setConfirming] = useState(false);
   const [feedback, setFeedback] = useState("");
@@ -126,7 +130,12 @@ export function FirstLessonGuaranteeCard({ bookingId }: { bookingId: string }) {
         <div className="mt-3 space-y-2">
           <p className="text-sm font-bold">{t("firstLessonGuarantee.confirmTitle")}</p>
           <p className="text-xs text-muted-foreground">
-            {t("firstLessonGuarantee.confirmBody", { amount })}
+            {t(
+              q.data.needs_review
+                ? "firstLessonGuarantee.confirmBodyReview"
+                : "firstLessonGuarantee.confirmBody",
+              { amount },
+            )}
           </p>
           <label
             htmlFor={`guarantee-feedback-${bookingId}`}
@@ -159,7 +168,11 @@ export function FirstLessonGuaranteeCard({ bookingId }: { bookingId: string }) {
                       setConfirming(false);
                     },
                     onError: (e) =>
-                      toast.error(t(guaranteeErrorKey((e as { message?: string })?.message))),
+                      toast.error(
+                        t(guaranteeErrorKey((e as { message?: string })?.message), {
+                          count: settings.data?.max_per_30_days ?? 0,
+                        }),
+                      ),
                   },
                 )
               }

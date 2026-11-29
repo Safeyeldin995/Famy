@@ -415,3 +415,10 @@ export const lessonReportQueryKeys = {
   progress: (learnerId: string | null) => ["learner-progress", learnerId ?? "self"] as const,
   catalog: ["quran-catalog"] as const,
 };
+
+/** #611: the "what you covered" example fits the lesson: Quran, music or school. */
+export function coveredPlaceholderKey(kind: string | null | undefined): string {
+  if (kind === "quran") return "lessonReport.write.coveredPlaceholderQuran";
+  if (kind === "music") return "lessonReport.write.coveredPlaceholderMusic";
+  return "lessonReport.write.coveredPlaceholder";
+}

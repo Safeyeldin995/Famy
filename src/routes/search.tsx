@@ -1,3 +1,4 @@
+import { useSchoolTutoringLive } from "@/lib/catalog/useSchoolTutoringLive";
 import { CustomerFilterPicker } from "@/components/famio/CustomerFilterPicker";
 import { useCustomerPreviewPath } from "@/components/famio/useCustomerPreviewPath";
 import { isFixedPackage, packageLabel, type PackageService } from "@/lib/pricing/servicePackages";
@@ -40,6 +41,7 @@ function SearchPage() {
   const lang = currentLang();
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
+  const schoolTutoringLive = useSchoolTutoringLive();
   const search = useSearch({ strict: false });
   const [serviceId, setServiceId] = useState(search.serviceId ?? "");
   const [addressId, setAddressId] = useState("");
@@ -176,7 +178,7 @@ function SearchPage() {
             {t("categories.kidsTitle")}
           </Chip>
           <Chip active={filter === "tutoring"} onClick={() => setFilter("tutoring")}>
-            {t("categories.tutorTitle")}
+            {t(schoolTutoringLive ? "categories.tutorTitle" : "categories.tutorTitleQuranMusic")}
           </Chip>
           <Chip active={filter === "top"} onClick={() => setFilter("top")}>
             {t("category.sortTop")}
