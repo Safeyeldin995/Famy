@@ -19,7 +19,7 @@ Used only inside a live online lesson so the student and teacher can see and hea
 - **Sign in with Apple** is offered on iOS when any third-party sign-in is offered.
 
 **Account deletion**
-Profile → Delete account (customers) and Pro profile → Delete account (providers). The web page is https://famy-chi.vercel.app/account/delete
+Profile → Delete account (customers) and Pro profile → Delete account (providers). The web page is https://famyeg.com/account/delete
 
 **User-generated content (chat and reviews)**
 Booking chat includes in-thread actions to report a message or conversation and to block the other party; public provider reviews can be reported from the provider profile. Reports go to Famy admin for review. Blocking hides the conversation and prevents new messages and new bookings between the two users.

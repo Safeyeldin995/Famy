@@ -8,7 +8,7 @@ app.
 
 | Tier           | Supabase project                                           | App origin                                                   | Env file                       |
 | -------------- | ---------------------------------------------------------- | ------------------------------------------------------------ | ------------------------------ |
-| Production     | Production ref (masked `mjhk…nojp` elsewhere in this repo) | `https://famy-chi.vercel.app` (`FAMY_PRODUCTION_APP_ORIGIN`) | `.env` / Vercel Production env |
+| Production     | Production ref (masked `mjhk…nojp` elsewhere in this repo) | `https://famyeg.com` (`FAMY_PRODUCTION_APP_ORIGIN`) | `.env` / Vercel Production env |
 | QA / local E2E | Famy QA ref `bfwveoqbyqlhixjvdzha`                         | Local `:8099` or QA Preview URL                              | `.env.qa.local` only           |
 
 Every guardrail in `qa/` and `tools/production-reset/` that checks the

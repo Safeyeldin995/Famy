@@ -19,7 +19,7 @@ Famy Production and Famy QA are **separate Supabase projects**. QA commands must
    - `QA_SUPABASE_PUBLISHABLE_KEY=<publishable-key>`
    - `QA_SUPABASE_SECRET_KEY=<secret-key>` (Node-only; never `VITE_` prefix)
    - `FAMY_QA_APP_ORIGIN=http://localhost:8099` (or your QA Preview URL)
-   - `FAMY_PRODUCTION_APP_ORIGIN=https://famy-chi.vercel.app`
+   - `FAMY_PRODUCTION_APP_ORIGIN=https://famyeg.com`
 3. Run read-only preflight:
 
 ```bash

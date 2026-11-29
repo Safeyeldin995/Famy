@@ -1,3 +1,5 @@
+import { publicSiteOrigin } from "@/lib/site/publicOrigin.server";
+
 type SendParentGuardianEmailInput = {
   parentEmail: string;
   studentName: string;
@@ -14,11 +16,7 @@ function escapeHtml(text: string): string {
 }
 
 function appDownloadUrl(): string {
-  const siteOrigin =
-    process.env.PUBLIC_SITE_URL?.trim() ||
-    (process.env.VERCEL_URL?.trim() ? `https://${process.env.VERCEL_URL.trim()}` : "") ||
-    "https://famy-chi.vercel.app";
-  return `${siteOrigin.replace(/\/$/, "")}/download`;
+  return `${publicSiteOrigin()}/download`;
 }
 
 function flagUrl(flagToken: string, siteOrigin: string) {
@@ -35,10 +33,7 @@ export async function sendParentGuardianEmail(
   }
 
   const from = process.env.RESEND_FROM_EMAIL?.trim() || "Famy <notifications@famy.app>";
-  const siteOrigin =
-    process.env.PUBLIC_SITE_URL?.trim() ||
-    (process.env.VERCEL_URL?.trim() ? `https://${process.env.VERCEL_URL.trim()}` : "") ||
-    "https://famy-chi.vercel.app";
+  const siteOrigin = publicSiteOrigin();
   const flagLink = flagUrl(input.flagToken, siteOrigin);
   const download = appDownloadUrl();
   const studentName = escapeHtml(input.studentName);

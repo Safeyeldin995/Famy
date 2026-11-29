@@ -35,9 +35,9 @@ Camera and microphone are used only while you are in a live online lesson, and l
 
 **Links**
 
-- Help: https://famy-chi.vercel.app/help  
-- Privacy: https://famy-chi.vercel.app/content/privacy  
-- Delete account: https://famy-chi.vercel.app/account/delete
+- Help: https://famyeg.com/help  
+- Privacy: https://famyeg.com/content/privacy  
+- Delete account: https://famyeg.com/account/delete
 
 ## Keywords (App Store, comma-separated)
 

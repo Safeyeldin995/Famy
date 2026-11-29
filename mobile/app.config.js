@@ -7,15 +7,17 @@ const applePayMerchantId =
   undefined;
 
 const {
-  APP_LINK_HOST,
+  APP_LINK_HOSTS,
   ANDROID_APP_LINK_PATH_PREFIXES,
 } = require("./appLinkPrefixes");
 
-const universalLinkData = ANDROID_APP_LINK_PATH_PREFIXES.map((pathPrefix) => ({
-  scheme: "https",
-  host: APP_LINK_HOST,
-  pathPrefix,
-}));
+const universalLinkData = APP_LINK_HOSTS.flatMap((host) =>
+  ANDROID_APP_LINK_PATH_PREFIXES.map((pathPrefix) => ({
+    scheme: "https",
+    host,
+    pathPrefix,
+  })),
+);
 
 module.exports = ({ config }) => ({
   ...config,
@@ -33,7 +35,7 @@ module.exports = ({ config }) => ({
   },
   ios: {
     ...config.ios,
-    associatedDomains: [`applinks:${APP_LINK_HOST}`],
+    associatedDomains: APP_LINK_HOSTS.map((host) => `applinks:${host}`),
     googleServicesFile: process.env.GOOGLE_SERVICES_PLIST ?? "./GoogleService-Info.plist",
   },
   android: {
