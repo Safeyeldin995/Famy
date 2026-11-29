@@ -16,7 +16,7 @@ import { useProviderTrustStats } from "@/lib/trustQueries";
 import { Text } from "./Text";
 import { colors, fontSizeTokenForAvatarInitial, radius, space } from "./theme";
 import { ui } from "./Page";
-import { isTutoringCategorySlug } from "@shared/tutoring/teachingCapabilities";
+import { isTutoringCategorySlug, teacherRoleKey } from "@shared/tutoring/teachingCapabilities";
 
 export function Avatar({
   raw,
@@ -132,10 +132,11 @@ export function ProviderCard({
             ...new Set(
               p.services.map((item) => {
                 const slug = item.service?.category?.slug;
+                const teacherKey = teacherRoleKey(slug);
                 return slug === "babysitting"
                   ? t("roles.babysitter")
-                  : isTutoringCategorySlug(slug)
-                    ? t("roles.teacher")
+                  : teacherKey
+                    ? t(teacherKey)
                     : "";
               }),
             ),

@@ -742,9 +742,9 @@ function ProProfile() {
                   const on = myIds.has(s.id);
                   const sname = lang === "ar" ? (s.name_ar ?? s.name_en) : (s.name_en ?? s.name_ar);
                   const cname =
-                    lang === "ar"
+                    (lang === "ar"
                       ? (s.category?.name_ar ?? s.category?.name_en)
-                      : (s.category?.name_en ?? s.category?.name_ar);
+                      : (s.category?.name_en ?? s.category?.name_ar)) ?? t("category.paused");
                   const currentOverride = myPriceOverride.get(s.id);
                   const priceError = priceErrors[s.id];
                   return (
@@ -1031,9 +1031,9 @@ function ProProfile() {
                       const sname =
                         lang === "ar" ? (s.name_ar ?? s.name_en) : (s.name_en ?? s.name_ar);
                       const cname =
-                        lang === "ar"
+                        (lang === "ar"
                           ? (s.category?.name_ar ?? s.category?.name_en)
-                          : (s.category?.name_en ?? s.category?.name_ar);
+                          : (s.category?.name_en ?? s.category?.name_ar)) ?? t("category.paused");
                       return (
                         <div key={s.id} className="rounded-2xl border border-border bg-surface p-4">
                           <ServiceCard

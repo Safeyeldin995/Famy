@@ -1,7 +1,7 @@
 import { formatNumber } from "@/lib/format";
 import { toUIProvider, type UIProvider } from "@/lib/db/adapters";
 import { isClosedBetaCategorySlug } from "@/lib/catalog/closedBetaCategories";
-import { isTutoringCategorySlug } from "@/lib/tutoring/teachingCapabilities";
+import { teacherRoleKey } from "@/lib/tutoring/teachingCapabilities";
 export type CustomerProvider = UIProvider & { categorySlugs: string[] };
 
 export function customerRoleLabel(categories: string[], t: (key: string) => string): string {
@@ -9,9 +9,9 @@ export function customerRoleLabel(categories: string[], t: (key: string) => stri
     ...(categories.includes("babysitting") || categories.includes("kids")
       ? ["roles.babysitter"]
       : []),
-    ...(categories.some((slug) => isTutoringCategorySlug(slug)) ? ["roles.teacher"] : []),
+    ...categories.map((slug) => teacherRoleKey(slug)).filter((key): key is string => !!key),
   ];
-  return keys.map((key) => t(key)).join(" · ");
+  return [...new Set(keys)].map((key) => t(key)).join(" · ");
 }
 
 /** Preserve both categories when combining category-specific discovery results. */

@@ -41,6 +41,11 @@ export const WORK_QUEUE_ITEMS: ReadonlyArray<{
     search: { queue: "applications_over_sla" },
   },
   { key: "pending_documents", route: "/admin/providers", search: { queue: "pending_documents" } },
+  {
+    key: "pending_certificates",
+    route: "/admin/providers",
+    search: { queue: "pending_certificates" },
+  },
   { key: "pending_services", route: "/admin/providers", search: { queue: "pending_services" } },
   {
     key: "pending_teaching_groups",

@@ -100,7 +100,7 @@ export function seedCustomerBookingPreview(qc: QueryClient, provider: Record<str
     qc.setQueryData(["service-requirements", service.id], []);
     qc.setQueryData(
       ["approved-teaching-capabilities", "p1", service.id],
-      service.category.slug === "tutoring"
+      service.category?.slug === "tutoring"
         ? [
             bookingPreviewCapability,
             { ...bookingPreviewCapability, id: "booking-math-90", durationMin: 90, price: 600 },

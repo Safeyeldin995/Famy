@@ -1,3 +1,4 @@
+import { openInAppUrl, safeProviderTarget } from "@/lib/web/openInApp";
 /**
  * Transactional email for a notification row. Pure: no env, no network, so it
  * is unit-tested directly. All user-controlled text is HTML-escaped.
@@ -30,6 +31,8 @@ export function emailActionUrl(deepLink: string | null, siteOrigin: string): str
   const origin = siteOrigin.replace(/\/+$/, "");
   if (!deepLink || !deepLink.startsWith("/") || deepLink.startsWith("//")) return `${origin}/`;
   if (/[\s"'<>\\]/.test(deepLink)) return `${origin}/`;
+  // Provider screens live in the app; send providers to the page that opens it.
+  if (safeProviderTarget(deepLink)) return `${origin}${openInAppUrl(deepLink)}`;
   return `${origin}${deepLink}`;
 }
 

@@ -33,9 +33,10 @@ export function OnlineWebFooter() {
               </Link>
             </li>
             <li>
-              <Link to="/pro/apply" className={linkClass}>
+              {/* The provider area lives in the app; the website has no /pro. */}
+              <a href="/#download" className={linkClass}>
                 {t("onlineWeb.hub.footerBecomeTutor")}
-              </Link>
+              </a>
             </li>
             <li>
               <a href="/" className={linkClass}>
