@@ -113,4 +113,13 @@ describe("i18n locale completeness", () => {
     const unique = [...new Set(dynamic.map((d) => d.prefix))].sort();
     expect(unique.length).toBeGreaterThan(0);
   });
+
+  it("defines offerCategories labels for every launch-offer section slug", () => {
+    const slugs = ["tutoring", "quran", "music", "languages", "babysitting"] as const;
+    for (const slug of slugs) {
+      const key = `offerCategories.${slug}`;
+      expect(hasLocaleKey(enKeys, key), `missing en ${key}`).toBe(true);
+      expect(hasLocaleKey(arKeys, key), `missing ar ${key}`).toBe(true);
+    }
+  });
 });
