@@ -80,12 +80,18 @@ describe("home doors", () => {
 
   it("landing doors never promise school tutoring before the live list loads", async () => {
     const { landingDoorKeys } = await import("../homeCategories");
-    expect(landingDoorKeys(undefined)).toEqual(["quran", "music", "babysitting"]);
-    expect(landingDoorKeys(["babysitting", "quran", "music"])).toEqual(["quran", "music", "babysitting"]);
-    expect(landingDoorKeys(["babysitting", "quran", "music", "tutoring"])).toEqual([
+    expect(landingDoorKeys(undefined)).toEqual(["quran", "music", "languages", "babysitting"]);
+    expect(landingDoorKeys(["babysitting", "quran", "music", "languages"])).toEqual([
+      "quran",
+      "music",
+      "languages",
+      "babysitting",
+    ]);
+    expect(landingDoorKeys(["babysitting", "quran", "music", "tutoring", "languages"])).toEqual([
       "tutoring",
       "quran",
       "music",
+      "languages",
       "babysitting",
     ]);
   });
