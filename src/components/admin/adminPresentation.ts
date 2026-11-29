@@ -40,7 +40,7 @@ const labels: Record<string, [string, string]> = {
   card: ["بطاقة", "Card"],
   babysitting: ["جليسة أطفال", "Babysitting"],
   tutoring: ["دروس خصوصية", "Tutoring"],
-  quran: ["قرآن", "Quran"],
+  quran: ["تحفيظ قرآن", "Quran memorization"],
   music: ["موسيقى", "Music"],
   submit: ["قدم الطلب", "Submitted application"],
   submitted: ["الطلب اتقدم", "Submitted"],

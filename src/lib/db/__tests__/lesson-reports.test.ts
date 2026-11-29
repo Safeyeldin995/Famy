@@ -138,7 +138,7 @@ describe("submit_lesson_report", () => {
       [bookingId],
     );
     expect(notes).toHaveLength(1);
-    expect(notes[0]!.title_ar).toBe("تقرير حصة Mariam وصل");
+    expect(notes[0]!.title_ar).toBe("تقرير حفظ Mariam وصل");
     expect(notes[0]!.user_id).toBe(IDS.customer);
 
     // Editing the report does not notify again.

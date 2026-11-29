@@ -27,6 +27,7 @@ import {
   formatQuranRange,
   juzRange,
   lessonReportErrorKey,
+  lessonReportTitleKey,
   quranKindFromSubject,
   surahRange,
   validateDraft,
@@ -93,16 +94,12 @@ export function LessonReportCard({
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
         <ClipboardList size={20} color={colors.brand} />
         <Text weight="heavy" size="lg" style={{ flex: 1 }} accessibilityRole="header">
-          {showForm
-            ? ctx.report
-              ? t("lessonReport.write.editTitle")
-              : t("lessonReport.write.title")
-            : t("lessonReport.title")}
+          {t(lessonReportTitleKey(ctx.kind, showForm ? (ctx.report ? "edit" : "write") : "view"))}
         </Text>
         {isTutor && ctx.report && ctx.can_write && !editing ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={t("lessonReport.write.editTitle")}
+            accessibilityLabel={t(lessonReportTitleKey(ctx.kind, "edit"))}
             onPress={() => setEditing(true)}
             hitSlop={8}
             style={{ minHeight: 44, minWidth: 44, alignItems: "center", justifyContent: "center" }}

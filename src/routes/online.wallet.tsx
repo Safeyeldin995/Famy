@@ -20,7 +20,7 @@ export const Route = createFileRoute("/online/wallet")({
     siteHeadPrivate(
       "/online/wallet",
       {
-        ar: { title: "محفظة فامي | دروس أونلاين", description: "رصيد محفظتك لدروس أونلاين على فامي." },
+        ar: { title: "محفظة فامي | حصص أونلاين", description: "رصيد محفظتك لحصص أونلاين على فامي." },
         en: { title: "Famy wallet | Online lessons", description: "Your Famy wallet balance for online lessons." },
       },
       siteLanguage(matches),
