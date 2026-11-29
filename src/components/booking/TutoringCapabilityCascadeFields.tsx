@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { BottomSheetSelect } from "@/components/famio/BottomSheetSelect";
 import { CheckChip } from "@/components/famio/CheckChip";
 import type { TeachingCapabilityOption } from "@/lib/tutoring/teachingCapabilities";
-import { serviceRequiresTeachingCurriculum } from "@/lib/tutoring/lessonServices";
+import { isLanguageServiceSlug, serviceRequiresTeachingCurriculum } from "@/lib/tutoring/lessonServices";
 import { currentLang } from "@/lib/i18n";
 import {
   approvedCapabilitiesForService,
@@ -105,6 +105,11 @@ export function TutoringCapabilityCascadeFields({
 
   return (
     <div className="space-y-3">
+      {isLanguageServiceSlug(serviceSlug) ? (
+        <p className="rounded-xl bg-lavender/10 px-3 py-2 text-pro-13 font-semibold leading-relaxed text-foreground">
+          {t("languages.boundary")}
+        </p>
+      ) : null}
       <BottomSheetSelect
         label={t("teaching.subject")}
         value={pick.subjectCode}

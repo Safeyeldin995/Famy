@@ -38,6 +38,7 @@ export type ProviderTeachingCapabilityRow = {
   session_price: number;
   status: "pending" | "approved" | "rejected" | "suspended";
   submitted_at: string;
+  learner_audience?: "kids" | "adults" | "all" | null;
   subject?: {
     code: string;
     name_en: string;
@@ -64,7 +65,7 @@ export type AdminTeachingCapabilityRow = ProviderTeachingCapabilityRow & {
 };
 
 const CAPABILITY_SELECT =
-  "id, provider_id, service_id, subject_id, curriculum_id, level_id, session_duration_min, session_price, status, submitted_at, subject:teaching_subjects(code, name_en, name_ar, max_session_duration_min), curriculum:teaching_curricula(code, name_en, name_ar), level:teaching_levels(code, name_en, name_ar)";
+  "id, provider_id, service_id, subject_id, curriculum_id, level_id, session_duration_min, session_price, status, submitted_at, learner_audience, subject:teaching_subjects(code, name_en, name_ar, max_session_duration_min), curriculum:teaching_curricula(code, name_en, name_ar), level:teaching_levels(code, name_en, name_ar)";
 
 export function mapCapabilityOption(row: ProviderTeachingCapabilityRow): TeachingCapabilityOption {
   return {
@@ -86,6 +87,7 @@ export function mapCapabilityOption(row: ProviderTeachingCapabilityRow): Teachin
     price: row.session_price,
     status: row.status,
     maxSessionDurationMin: row.subject?.max_session_duration_min ?? 120,
+    audience: row.learner_audience ?? "all",
   };
 }
 
@@ -180,7 +182,7 @@ export function useApprovedTeachingCapabilities(
       if (serviceId) query = query.eq("service_id", serviceId);
       const { data, error } = await query;
       if (error) throw error;
-      return ((data ?? []) as ProviderTeachingCapabilityRow[]).map(mapCapabilityOption);
+      return ((data ?? []) as unknown as ProviderTeachingCapabilityRow[]).map(mapCapabilityOption);
     },
   });
 }
@@ -197,7 +199,7 @@ export function useApprovedTeachingCapabilitiesForProviders(providerIds: string[
         .eq("status", "approved")
         .in("provider_id", ids);
       if (error) throw error;
-      return ((data ?? []) as ProviderTeachingCapabilityRow[]).map(mapCapabilityOption);
+      return ((data ?? []) as unknown as ProviderTeachingCapabilityRow[]).map(mapCapabilityOption);
     },
   });
 }
@@ -213,7 +215,7 @@ export function useMyTeachingCapabilities(providerId: string | undefined) {
         .eq("provider_id", providerId!)
         .order("submitted_at", { ascending: false });
       if (error) throw error;
-      return (data ?? []) as ProviderTeachingCapabilityRow[];
+      return (data ?? []) as unknown as ProviderTeachingCapabilityRow[];
     },
   });
 }

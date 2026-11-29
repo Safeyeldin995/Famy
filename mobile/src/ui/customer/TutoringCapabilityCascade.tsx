@@ -2,7 +2,7 @@ import { useEffect, useMemo } from "react";
 import { View } from "react-native";
 import { useTranslation } from "react-i18next";
 import type { TeachingCapabilityOption } from "@shared/tutoring/teachingCapabilities";
-import { serviceRequiresTeachingCurriculum } from "@shared/tutoring/lessonServices";
+import { isLanguageServiceSlug, serviceRequiresTeachingCurriculum } from "@shared/tutoring/lessonServices";
 import {
   approvedCapabilitiesForService,
   capabilityPickAwaitingGrade,
@@ -88,6 +88,11 @@ export function TutoringCapabilityCascade({
 
   return (
     <View style={{ gap: space.lg }}>
+      {isLanguageServiceSlug(serviceSlug) ? (
+        <Text size="sm" weight="bold">
+          {t("languages.boundary")}
+        </Text>
+      ) : null}
       <BottomSheetSelect
         label={t("teaching.subject")}
         value={pick.subjectCode}

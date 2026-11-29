@@ -229,6 +229,35 @@ const ART: Record<string, LessonArtShape[]> = {
       ],
     },
   ],
+  // Two speech bubbles: conversation in two languages.
+  languages_bubbles: [
+    bg,
+    {
+      k: "path",
+      a: {
+        d: "M10 14 H36 A4 4 0 0 1 40 18 V32 A4 4 0 0 1 36 36 H20 L13 42 V36 H10 A4 4 0 0 1 6 32 V18 A4 4 0 0 1 10 14 Z",
+        fill: B,
+      },
+    },
+    {
+      k: "path",
+      a: { d: "M13 22 H33 M13 28 H27", stroke: W, strokeWidth: 2.4, strokeLinecap: "round" },
+    },
+    {
+      k: "path",
+      a: {
+        d: "M28 26 H54 A4 4 0 0 1 58 30 V44 A4 4 0 0 1 54 48 H51 V54 L44 48 H28 A4 4 0 0 1 24 44 V30 A4 4 0 0 1 28 26 Z",
+        fill: W,
+        stroke: S,
+        strokeWidth: 1.6,
+        strokeLinejoin: "round",
+      },
+    },
+    {
+      k: "path",
+      a: { d: "M31 34 H51 M37 40 H51", stroke: B, strokeWidth: 2.4, strokeLinecap: "round" },
+    },
+  ],
   music_violin: [
     bg,
     {
@@ -275,6 +304,8 @@ export const LESSON_ART: Record<LessonIllustrationKey, LessonArtShape[]> = {
   music_guitar: ART.music_guitar,
   music_oud: ART.music_oud,
   music_violin: ART.music_violin,
+  languages_tile: ART.languages_bubbles,
+  language_subject: ART.languages_bubbles,
 };
 
 const PALETTE: Record<LessonArtColor, string> = {

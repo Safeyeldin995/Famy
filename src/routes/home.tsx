@@ -204,6 +204,12 @@ const DOORS: Record<
     titleKey: "home.doors.musicTitle",
     bodyKey: "home.doors.musicBody",
   },
+  languages: {
+    surface: "bg-lavender/[0.14]",
+    ink: "text-lavender",
+    titleKey: "home.doors.languagesTitle",
+    bodyKey: "home.doors.languagesBody",
+  },
   babysitting: {
     icon: Baby,
     surface: "bg-brand/[0.08]",

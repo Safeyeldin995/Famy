@@ -4,12 +4,13 @@
  * (e.g. Arabic lessons and Quran). Quran and music are recognised by their own category
  * (once split from tutoring) or, before that, by the service slug.
  */
-export type ServiceDoor = "lessons" | "quran" | "music" | "babysitting";
+export type ServiceDoor = "lessons" | "quran" | "music" | "languages" | "babysitting";
 
 export const SERVICE_DOOR_ORDER: readonly ServiceDoor[] = [
   "lessons",
   "quran",
   "music",
+  "languages",
   "babysitting",
 ];
 
@@ -21,6 +22,7 @@ export function serviceDoor(service: DoorService): ServiceDoor {
   if (category === "babysitting") return "babysitting";
   if (category === "quran" || slug.startsWith("quran")) return "quran";
   if (category === "music" || slug.startsWith("music")) return "music";
+  if (category === "languages" || slug === "language-learning") return "languages";
   return "lessons";
 }
 

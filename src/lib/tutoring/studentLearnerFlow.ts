@@ -10,6 +10,7 @@
  * Pure helpers only: no React, no Supabase, no storage.
  */
 import { tutoringServiceKind, type TutoringServiceKind } from "./tutoringProviderMatch";
+import { audienceFits, audienceForLearner, isLanguageServiceSlug } from "./lessonServices";
 
 export const MYSELF_LEARNER_ID = "myself";
 
@@ -189,7 +190,7 @@ export function matchRpcArgs(input: {
   serviceSlug: string | null | undefined;
   subjectId: string | null;
   skillLevelId: string | null;
-  learner: Pick<LearnerOption, "curriculumId" | "levelId"> | null;
+  learner: (Pick<LearnerOption, "curriculumId" | "levelId"> & { kind?: LearnerOption["kind"] }) | null;
   serviceMode: "online" | "in_person";
   addressId?: string | null;
 }): {
@@ -199,12 +200,18 @@ export function matchRpcArgs(input: {
   p_level_id: string | null;
   p_service_mode: "online" | "in_person";
   p_address_id: string | null;
+  p_audience: "kids" | "adults" | null;
 } {
   const kind = tutoringServiceKind(input.serviceSlug);
   const base = {
     p_service_id: input.serviceId,
     p_service_mode: input.serviceMode,
     p_address_id: input.addressId ?? null,
+    // Languages: a child needs a tutor who teaches kids, the customer one who teaches adults.
+    p_audience:
+      isLanguageServiceSlug(input.serviceSlug) && input.learner?.kind
+        ? audienceForLearner(input.learner.kind === "child")
+        : null,
   };
   if (kind === "skill") {
     return {
@@ -306,7 +313,28 @@ type MatchCapability = {
   subjectCode: string;
   curriculumId: string;
   levelId: string;
+  audience?: string | null;
 };
+
+type MatchCriteria = {
+  serviceId: string;
+  subjectCode: string | null;
+  curriculumId: string | null;
+  levelId: string | null;
+  /** Languages only: the learner is a child (kids) or the customer (adults). */
+  audience?: "kids" | "adults" | null;
+};
+
+function capabilityMatches(c: MatchCapability, criteria: MatchCriteria): boolean {
+  return (
+    c.status === "approved" &&
+    c.serviceId === criteria.serviceId &&
+    (!criteria.subjectCode || c.subjectCode === criteria.subjectCode) &&
+    (!criteria.curriculumId || c.curriculumId === criteria.curriculumId) &&
+    (!criteria.levelId || c.levelId === criteria.levelId) &&
+    audienceFits(c.audience, criteria.audience)
+  );
+}
 
 /**
  * Client-side mirror of `match_tutors_for_student` for lists that already hold the
@@ -316,24 +344,10 @@ type MatchCapability = {
 export function filterProvidersByMatch<T extends { id: string }>(
   providers: T[],
   capabilities: MatchCapability[],
-  criteria: {
-    serviceId: string;
-    subjectCode: string | null;
-    curriculumId: string | null;
-    levelId: string | null;
-  },
+  criteria: MatchCriteria,
 ): T[] {
   const ok = new Set(
-    capabilities
-      .filter(
-        (c) =>
-          c.status === "approved" &&
-          c.serviceId === criteria.serviceId &&
-          (!criteria.subjectCode || c.subjectCode === criteria.subjectCode) &&
-          (!criteria.curriculumId || c.curriculumId === criteria.curriculumId) &&
-          (!criteria.levelId || c.levelId === criteria.levelId),
-      )
-      .map((c) => c.providerId),
+    capabilities.filter((c) => capabilityMatches(c, criteria)).map((c) => c.providerId),
   );
   return providers.filter((p) => ok.has(p.id));
 }
@@ -344,21 +358,10 @@ export function matchedCapabilityFor<
 >(
   providerId: string,
   capabilities: C[],
-  criteria: {
-    serviceId: string;
-    subjectCode: string | null;
-    curriculumId: string | null;
-    levelId: string | null;
-  },
+  criteria: MatchCriteria,
 ): C | null {
   const rows = capabilities.filter(
-    (c) =>
-      c.providerId === providerId &&
-      c.status === "approved" &&
-      c.serviceId === criteria.serviceId &&
-      (!criteria.subjectCode || c.subjectCode === criteria.subjectCode) &&
-      (!criteria.curriculumId || c.curriculumId === criteria.curriculumId) &&
-      (!criteria.levelId || c.levelId === criteria.levelId),
+    (c) => c.providerId === providerId && capabilityMatches(c, criteria),
   );
   rows.sort((a, b) => a.price - b.price || a.durationMin - b.durationMin);
   return rows[0] ?? null;

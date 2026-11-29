@@ -53,7 +53,12 @@ export type TutoringServiceKind = "school" | "homework" | "skill";
 
 /** Quran and music use a skill level, homework follow-up covers every subject, the rest is school tutoring. */
 export function tutoringServiceKind(serviceSlug: string | null | undefined): TutoringServiceKind {
-  if (serviceSlug === "quran-lessons" || serviceSlug === "music-lessons") return "skill";
+  if (
+    serviceSlug === "quran-lessons" ||
+    serviceSlug === "music-lessons" ||
+    serviceSlug === "language-learning"
+  )
+    return "skill";
   if (serviceSlug === "homework-support") return "homework";
   return "school";
 }

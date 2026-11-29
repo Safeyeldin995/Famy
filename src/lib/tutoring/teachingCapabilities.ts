@@ -9,20 +9,21 @@ export const LESSON_SESSION_DURATIONS_MIN = [45, 60, 90] as const;
  * capability prices, online allowed). Quran and music became their own
  * categories on 28 Nov 2026; they were part of "tutoring" before.
  */
-export const TEACHING_CATEGORY_SLUGS = ["tutoring", "quran", "music"] as const;
+export const TEACHING_CATEGORY_SLUGS = ["tutoring", "quran", "music", "languages"] as const;
 
 export type TeachingCategorySlug = (typeof TEACHING_CATEGORY_SLUGS)[number];
 
 export function isTutoringCategorySlug(
   slug: string | null | undefined,
 ): slug is TeachingCategorySlug {
-  return slug === "tutoring" || slug === "quran" || slug === "music";
+  return slug === "tutoring" || slug === "quran" || slug === "music" || slug === "languages";
 }
 
 /** i18n key for the teacher role shown to customers: «مدرس قرآن», «مدرس موسيقى» or «مدرس خصوصي». */
 export function teacherRoleKey(slug: string | null | undefined): string | null {
   if (slug === "quran") return "roles.quranTeacher";
   if (slug === "music") return "roles.musicTeacher";
+  if (slug === "languages") return "roles.languageTeacher";
   if (slug === "tutoring") return "roles.teacher";
   return null;
 }
@@ -33,7 +34,8 @@ export function isTutoringServiceSlug(slug: string | null | undefined): boolean 
     slug === "school-subject-tutoring" ||
     slug === "language-tutoring" ||
     slug === "quran-lessons" ||
-    slug === "music-lessons"
+    slug === "music-lessons" ||
+    slug === "language-learning"
   );
 }
 
@@ -113,6 +115,8 @@ export type TeachingCapabilityOption = {
   price: number;
   status: string;
   maxSessionDurationMin: number;
+  /** Languages: who the tutor teaches with this capability (kids, adults or all). */
+  audience?: "kids" | "adults" | "all";
 };
 
 export function localizedTaxonomyName(

@@ -110,7 +110,10 @@ export function useOnlineStudentMatch(): OnlineStudentMatch {
   const upsertSelf = useUpsertCustomerEducationProfile();
   const requestDemand = useRequestTutorAvailability();
 
-  const services = servicesQ.data ?? [];
+  // Online lessons only: music is at home only (categories.online_allowed), so it is not offered here.
+  const services = (servicesQ.data ?? []).filter(
+    (s) => s.online_allowed !== false && s.category?.online_allowed !== false,
+  );
   const [serviceId, setServiceIdState] = useState<string | null>(() => readStorage(SERVICE_KEY));
   const service = services.find((s) => s.id === serviceId) ?? services[0] ?? null;
   const serviceSlug = service?.slug ?? null;

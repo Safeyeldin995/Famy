@@ -6,18 +6,23 @@ import { isLessonServiceSlug, type LessonServiceSlug } from "../tutoring/lessonS
  * «قرآن» (quran), «موسيقى» (music) and «جليسة أطفال» (babysitting).
  * Quran and music keep the teaching rules (subjects, levels, online).
  */
-export type HomeCategoryId = "babysitting" | "tutoring" | "quran" | "music";
+export type HomeCategoryId = "babysitting" | "tutoring" | "quran" | "music" | "languages";
 
+/** Door order (PO, 29 Nov 2026): تحفيظ قرآن / موسيقى / لغات / جليسة أطفال; school tutoring first when on. */
 export const HOME_CATEGORY_IDS: readonly HomeCategoryId[] = [
   "tutoring",
   "quran",
   "music",
+  "languages",
   "babysitting",
 ];
 
-const LESSON_GROUPS: Record<"quran" | "music", LessonServiceSlug> = {
+type LessonGroupId = "quran" | "music" | "languages";
+
+const LESSON_GROUPS: Record<LessonGroupId, LessonServiceSlug> = {
   quran: "quran-lessons",
   music: "music-lessons",
+  languages: "language-learning",
 };
 
 export function isHomeCategoryId(value: string | null | undefined): value is HomeCategoryId {
@@ -31,13 +36,16 @@ export function homeCategoryDbSlug(id: HomeCategoryId): HomeCategoryId {
 
 /** Lesson service slug for Quran/music groups, else null. */
 export function homeCategoryLessonSlug(id: HomeCategoryId): LessonServiceSlug | null {
-  return id === "quran" || id === "music" ? LESSON_GROUPS[id] : null;
+  return id === "quran" || id === "music" || id === "languages" ? LESSON_GROUPS[id] : null;
 }
 
-/** DB category of a lesson service (quran-lessons → quran, music-lessons → music). */
-export function lessonServiceCategorySlug(slug: string | null | undefined): "quran" | "music" | null {
+/** DB category of a lesson service (quran-lessons → quran, music-lessons → music, language-learning → languages). */
+export function lessonServiceCategorySlug(
+  slug: string | null | undefined,
+): LessonGroupId | null {
   if (slug === "quran-lessons") return "quran";
   if (slug === "music-lessons") return "music";
+  if (slug === "language-learning") return "languages";
   return null;
 }
 
@@ -57,8 +65,8 @@ export function servicesForHomeCategory<T extends { slug?: string | null }>(
 }
 
 /**
- * The customer home shows four separate doors (PO, 28 Nov 2026): school
- * tutoring, Quran, music and babysitting never share a list on the home.
+ * The customer home shows separate doors (PO, 28–29 Nov 2026): school
+ * tutoring, Quran, music, languages and babysitting never share a list on the home.
  */
 export type HomeDoorId = HomeCategoryId;
 

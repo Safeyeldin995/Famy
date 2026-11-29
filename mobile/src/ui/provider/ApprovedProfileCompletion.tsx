@@ -3,7 +3,7 @@ import { supabase } from "@/lib/supabase";
 import { useMyCredentials } from "@/lib/provider/credentialQueries";
 import { ProfileCompletionCard } from "./ProfileCompletionCard";
 
-const TEACHING_SLUGS = new Set(["tutoring", "quran", "music"]);
+const TEACHING_SLUGS = new Set(["tutoring", "quran", "music", "languages"]);
 const APPROVED_EDITABLE = ["experience", "education", "certificates"] as const;
 
 /**

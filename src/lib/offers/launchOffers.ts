@@ -4,7 +4,7 @@
  * The database decides every rule; these only read settings and shape UI text.
  */
 
-export const DEFAULT_OFFER_CATEGORY_SLUGS = ["tutoring", "quran", "music"] as const;
+export const DEFAULT_OFFER_CATEGORY_SLUGS = ["tutoring", "quran", "music", "languages"] as const;
 
 export type FirstLessonGuaranteeSettings = {
   enabled: boolean;

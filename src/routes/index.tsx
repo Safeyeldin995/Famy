@@ -92,6 +92,18 @@ function Landing() {
           <LessonIllustration serviceSlug="music-lessons" className="h-16 w-16" />
         </span>
       ),
+      // Music is at home only for now (admin can switch online back on).
+      online: false,
+    },
+    {
+      key: "languages",
+      title: t("home.doors.languagesTitle"),
+      body: t("home.doors.languagesBody"),
+      art: (
+        <span className={`${iconBox} overflow-hidden`}>
+          <LessonIllustration serviceSlug="language-learning" className="h-16 w-16" />
+        </span>
+      ),
       online: true,
     },
     {

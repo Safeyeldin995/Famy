@@ -71,6 +71,7 @@ import {
   SubjectChips,
   gradeLabelFor,
 } from "./customer/StudentMatchControls";
+import { audienceForLearner, isLanguageServiceSlug } from "@shared/tutoring/lessonServices";
 
 export function Discovery({ category: group }: { category?: string }) {
   const { t, i18n } = useTranslation();
@@ -124,7 +125,7 @@ export function Discovery({ category: group }: { category?: string }) {
     serviceMode: deliveryMode,
     limit: category ? 50 : 60,
   });
-  // Teaching spans three categories; with a category set the three queries share one key.
+  // Teaching spans four categories; with a category set the queries share one key.
   const bTutoring = useProviders({
     categorySlug: category || "tutoring",
     serviceId: serviceId || undefined,
@@ -146,14 +147,27 @@ export function Discovery({ category: group }: { category?: string }) {
     serviceMode: deliveryMode,
     limit: category ? 50 : 60,
   });
+  const bLanguages = useProviders({
+    categorySlug: category || "languages",
+    serviceId: serviceId || undefined,
+    addressId: selectedAddress,
+    serviceMode: deliveryMode,
+    limit: category ? 50 : 60,
+  });
   const b = {
     data:
-      bTutoring.data || bQuran.data || bMusic.data
-        ? [...(bTutoring.data ?? []), ...(bQuran.data ?? []), ...(bMusic.data ?? [])]
+      bTutoring.data || bQuran.data || bMusic.data || bLanguages.data
+        ? [
+            ...(bTutoring.data ?? []),
+            ...(bQuran.data ?? []),
+            ...(bMusic.data ?? []),
+            ...(bLanguages.data ?? []),
+          ]
         : undefined,
-    isLoading: bTutoring.isLoading || bQuran.isLoading || bMusic.isLoading,
-    isError: bTutoring.isError || bQuran.isError || bMusic.isError,
-    refetch: () => Promise.all([bTutoring.refetch(), bQuran.refetch(), bMusic.refetch()]),
+    isLoading: bTutoring.isLoading || bQuran.isLoading || bMusic.isLoading || bLanguages.isLoading,
+    isError: bTutoring.isError || bQuran.isError || bMusic.isError || bLanguages.isError,
+    refetch: () =>
+      Promise.all([bTutoring.refetch(), bQuran.refetch(), bMusic.refetch(), bLanguages.refetch()]),
   };
   const members = useActiveFamilyMembers();
   const education = useCustomerEducationProfile();
@@ -272,6 +286,11 @@ export function Discovery({ category: group }: { category?: string }) {
           subjectCode: subjectRow?.code ?? null,
           curriculumId: null,
           levelId: skillLevelId,
+          // Languages: a child needs a tutor for kids, the customer one for adults.
+          audience:
+            isLanguageServiceSlug(selectedServiceSlug) && learner
+              ? audienceForLearner(learner.kind === "child")
+              : null,
         }
       : {
           serviceId,

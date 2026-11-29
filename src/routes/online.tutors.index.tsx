@@ -228,7 +228,13 @@ function OnlineTutorsIndex() {
                 aria-pressed={search.track === track}
                 onClick={() => setFilter({ track })}
               >
-                {t(track === "quran" ? "onlineWeb.hub.trackQuran" : "onlineWeb.hub.trackMusic")}
+                {t(
+                  track === "quran"
+                    ? "onlineWeb.hub.trackQuran"
+                    : track === "languages"
+                      ? "onlineWeb.hub.trackLanguages"
+                      : "onlineWeb.hub.trackMusic",
+                )}
               </button>
             ))}
           </div>

@@ -55,7 +55,7 @@ function SearchPage() {
     addressId: selectedAddressId,
     limit: 60,
   });
-  // Teaching lives in three categories (school tutoring, Quran, music); the «مدرس» filter covers all three.
+  // Teaching lives in four categories (school tutoring, Quran, music, languages); the «مدرس» filter covers them all.
   const tutorsQ = useProviders({
     categorySlug: "tutoring",
     serviceId: serviceId || undefined,
@@ -74,14 +74,26 @@ function SearchPage() {
     addressId: selectedAddressId,
     limit: 60,
   });
+  const languagesQ = useProviders({
+    categorySlug: "languages",
+    serviceId: serviceId || undefined,
+    addressId: selectedAddressId,
+    limit: 60,
+  });
   const teachersQ = {
     data:
-      tutorsQ.data || quranQ.data || musicQ.data
-        ? [...(tutorsQ.data ?? []), ...(quranQ.data ?? []), ...(musicQ.data ?? [])]
+      tutorsQ.data || quranQ.data || musicQ.data || languagesQ.data
+        ? [
+            ...(tutorsQ.data ?? []),
+            ...(quranQ.data ?? []),
+            ...(musicQ.data ?? []),
+            ...(languagesQ.data ?? []),
+          ]
         : undefined,
-    isLoading: tutorsQ.isLoading || quranQ.isLoading || musicQ.isLoading,
-    isError: tutorsQ.isError || quranQ.isError || musicQ.isError,
-    refetch: () => Promise.all([tutorsQ.refetch(), quranQ.refetch(), musicQ.refetch()]),
+    isLoading: tutorsQ.isLoading || quranQ.isLoading || musicQ.isLoading || languagesQ.isLoading,
+    isError: tutorsQ.isError || quranQ.isError || musicQ.isError || languagesQ.isError,
+    refetch: () =>
+      Promise.all([tutorsQ.refetch(), quranQ.refetch(), musicQ.refetch(), languagesQ.refetch()]),
   };
   const provsQ = {
     isLoading: babysittersQ.isLoading || teachersQ.isLoading,
@@ -108,7 +120,7 @@ function SearchPage() {
         p.areas.some((a) => a.toLowerCase().includes(term))
       );
     });
-  }, [q, filter, babysittersQ.data, tutorsQ.data, quranQ.data, musicQ.data]);
+  }, [q, filter, babysittersQ.data, tutorsQ.data, quranQ.data, musicQ.data, languagesQ.data]);
   const capabilityRows = useApprovedTeachingCapabilitiesForProviders(results.map((p) => p.id));
 
   const recoveryActions = (

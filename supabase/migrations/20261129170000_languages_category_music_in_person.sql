@@ -164,6 +164,9 @@ END $$;
 COMMENT ON COLUMN public.provider_teaching_capabilities.learner_audience IS
   'Who the tutor teaches with this capability: kids, adults or all. Used for languages.';
 
+-- Reads on this table are column-scoped; the audience is public card data like the level.
+GRANT SELECT (learner_audience) ON public.provider_teaching_capabilities TO anon, authenticated;
+
 -- The tutor sets the audience for one language (service + subject) at once.
 -- No re-review: it narrows who sees the tutor, it does not change price or subject.
 CREATE OR REPLACE FUNCTION public.provider_set_teaching_audience(

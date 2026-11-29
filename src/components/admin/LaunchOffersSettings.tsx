@@ -13,7 +13,7 @@ import {
   useUpdateLaunchCommissionSettings,
 } from "@/lib/db/launch-offers-queries";
 
-const OFFER_CATEGORIES = ["tutoring", "quran", "music", "babysitting"] as const;
+const OFFER_CATEGORIES = ["tutoring", "quran", "music", "languages", "babysitting"] as const;
 
 function Card({ title, children }: { title: string; children: ReactNode }) {
   return (
