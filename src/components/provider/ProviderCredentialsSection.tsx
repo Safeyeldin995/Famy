@@ -99,7 +99,9 @@ export function ProviderCredentialsSection({
     <section className={className} aria-label={t("providerCredentials.admin.title")}>
       {d.certificates.length ? (
         <div className="space-y-2">
-          <h2 className="text-pro-18 font-extrabold">{t("providerCredentials.profile.certificates")}</h2>
+          <h2 className="text-pro-18 font-extrabold">
+            {t("providerCredentials.profile.certificates")}
+          </h2>
           <ul className="space-y-2">
             {d.certificates.map((c) => (
               <CredentialItem
@@ -130,7 +132,9 @@ export function ProviderCredentialsSection({
       ) : null}
       {d.education.length ? (
         <div className="space-y-2">
-          <h2 className="text-pro-18 font-extrabold">{t("providerCredentials.profile.education")}</h2>
+          <h2 className="text-pro-18 font-extrabold">
+            {t("providerCredentials.profile.education")}
+          </h2>
           <ul className="space-y-2">
             {d.education.map((e) => {
               const years = yearRange(e.start_year, e.end_year, false, present);
@@ -142,7 +146,9 @@ export function ProviderCredentialsSection({
                   values={{ degree: e.degree, field_of_study: e.field_of_study }}
                   translations={educationT.data}
                   lang={lang}
-                  icon={<GraduationCap className="mt-0.5 h-5 w-5 shrink-0 text-brand" aria-hidden />}
+                  icon={
+                    <GraduationCap className="mt-0.5 h-5 w-5 shrink-0 text-brand" aria-hidden />
+                  }
                 >
                   {(text) => (
                     <>
@@ -164,7 +170,9 @@ export function ProviderCredentialsSection({
       ) : null}
       {d.experience.length ? (
         <div className="space-y-2">
-          <h2 className="text-pro-18 font-extrabold">{t("providerCredentials.profile.experience")}</h2>
+          <h2 className="text-pro-18 font-extrabold">
+            {t("providerCredentials.profile.experience")}
+          </h2>
           <ul className="space-y-2">
             {d.experience.map((w) => {
               const years = yearRange(w.start_year, w.end_year, w.is_current, present);
