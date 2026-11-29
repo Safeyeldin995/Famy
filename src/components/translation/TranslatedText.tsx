@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Languages } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
 import {
   needsTranslation,
   resolveDisplayText,
@@ -81,11 +82,16 @@ async function requestReviewTranslation(
   field: ReviewField,
   lang: TextLang,
 ): Promise<string> {
+  // #600: signed-in readers only.
+  const { data } = await supabase.auth.getSession();
+  const accessToken = data.session?.access_token;
+  if (!accessToken) throw new Error("sign_in_required");
   const response = await fetch("/api/translations/review", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
     body: JSON.stringify({ reviewId, field, lang }),
   });
+  if (response.status === 401) throw new Error("sign_in_required");
   const body = (await response.json().catch(() => null)) as { ok?: boolean; text?: string } | null;
   if (!response.ok || !body?.ok || !body.text) throw new Error("translation_failed");
   return body.text;
@@ -113,7 +119,7 @@ export function TranslatableReviewText({
   const { t } = useTranslation();
   const [translated, setTranslated] = useState<string | null>(null);
   const [showTranslation, setShowTranslation] = useState(false);
-  const [state, setState] = useState<"idle" | "loading" | "error">("idle");
+  const [state, setState] = useState<"idle" | "loading" | "error" | "signIn">("idle");
 
   const canTranslate = needsTranslation(text, lang);
   const translation = translated ?? cachedTranslation ?? null;
@@ -129,8 +135,8 @@ export function TranslatableReviewText({
       setTranslated(await requestReviewTranslation(reviewId, field, lang));
       setShowTranslation(true);
       setState("idle");
-    } catch {
-      setState("error");
+    } catch (error) {
+      setState(error instanceof Error && error.message === "sign_in_required" ? "signIn" : "error");
     }
   }
 
@@ -167,9 +173,11 @@ export function TranslatableReviewText({
               {state === "loading" ? t("autoTranslate.translating") : t("autoTranslate.translate")}
             </button>
           )}
-          {state === "error" ? (
+          {state === "error" || state === "signIn" ? (
             <span role="status" className="text-destructive">
-              {t("autoTranslate.failed")}
+              {state === "signIn"
+                ? t("autoTranslate.signInToTranslate")
+                : t("autoTranslate.failed")}
             </span>
           ) : null}
         </span>

@@ -361,9 +361,13 @@ function FirstLessonGuaranteeRow({
       </div>
       <p className="mt-1 text-xs">
         {t("firstLessonGuarantee.admin.claimed", { amount: egp(claim.amount) })}
-        {claim.status === "reversed" ? (
+        {claim.status !== "claimed" ? (
           <span className="ms-2 rounded-full bg-muted px-2 py-0.5 font-bold">
-            {t("firstLessonGuarantee.admin.reversedTag")}
+            {claim.status === "reversed"
+              ? t("firstLessonGuarantee.admin.reversedTag")
+              : claim.status === "pending_review"
+                ? t("firstLessonGuarantee.admin.pendingTag")
+                : t("firstLessonGuarantee.admin.rejectedTag")}
           </span>
         ) : null}
       </p>

@@ -70,7 +70,9 @@ export function AutoTranslatedNote({
         </Text>
       ) : null}
       <LinkButton
-        label={showingOriginal ? t("autoTranslate.showTranslation") : t("autoTranslate.showOriginal")}
+        label={
+          showingOriginal ? t("autoTranslate.showTranslation") : t("autoTranslate.showOriginal")
+        }
         onPress={onToggle}
       />
     </NoteRow>
@@ -143,7 +145,7 @@ export function TranslatableReviewText({
   const { t } = useTranslation();
   const [translated, setTranslated] = useState<string | null>(null);
   const [showTranslation, setShowTranslation] = useState(false);
-  const [state, setState] = useState<"idle" | "loading" | "error">("idle");
+  const [state, setState] = useState<"idle" | "loading" | "error" | "signIn">("idle");
   const canTranslate = needsTranslation(text, lang);
 
   async function onTranslate() {
@@ -156,8 +158,8 @@ export function TranslatableReviewText({
       setTranslated(await requestReviewTranslation(reviewId, field, lang));
       setShowTranslation(true);
       setState("idle");
-    } catch {
-      setState("error");
+    } catch (error) {
+      setState(error instanceof Error && error.message === "sign_in_required" ? "signIn" : "error");
     }
   }
 
@@ -185,9 +187,11 @@ export function TranslatableReviewText({
               disabled={state === "loading"}
             />
           )}
-          {state === "error" ? (
+          {state === "error" || state === "signIn" ? (
             <Text size="sm" tone="danger" accessibilityLiveRegion="polite">
-              {t("autoTranslate.failed")}
+              {state === "signIn"
+                ? t("autoTranslate.signInToTranslate")
+                : t("autoTranslate.failed")}
             </Text>
           ) : null}
         </NoteRow>

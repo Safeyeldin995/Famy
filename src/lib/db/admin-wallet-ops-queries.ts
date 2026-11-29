@@ -146,6 +146,7 @@ export type AdminOpsProblems = {
   stuck_pending: number;
   stuck_active: number;
   attendance_failed: number;
+  guarantee_review: number;
 };
 
 function num(v: unknown): number {
@@ -375,6 +376,7 @@ export function useAdminOpsProblems() {
         stuck_pending: num(raw.stuck_pending),
         stuck_active: num(raw.stuck_active),
         attendance_failed: num(raw.attendance_failed),
+        guarantee_review: num(raw.guarantee_review),
       };
     },
   });

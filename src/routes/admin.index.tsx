@@ -29,6 +29,7 @@ const PROBLEM_LINKS: Record<
     search: { tab: "log", status: "failures", days: "7" },
   },
   app_errors: { route: "/admin/monitoring", hash: "recent-errors" },
+  guarantee_review: { route: "/admin/payments", search: { tab: "guarantee" } },
 };
 
 function AdminHome() {

@@ -6,6 +6,7 @@ const en = {
     translate: "Translate",
     translating: "Translating",
     failed: "Translation isn't available right now",
+    signInToTranslate: "Sign in to translate",
   },
   bookingDuration: { hour: "hour", hours: "hours", minute: "minute", minutes: "minutes" },
   memberAge: {
@@ -705,8 +706,14 @@ const en = {
       about: { title: "A few words about you", reason: "Makes your profile clearer for parents" },
       experience: { title: "Your experience", reason: "Makes your profile clearer for parents" },
       education: { title: "Your education", reason: "Makes your profile clearer for parents" },
-      certificates: { title: "Your certificates", reason: "Certificates we verify show a badge on your profile" },
-      reference: { title: "Someone we can ask about your work", reason: "Part of the Famy team review" },
+      certificates: {
+        title: "Your certificates",
+        reason: "Certificates we verify show a badge on your profile",
+      },
+      reference: {
+        title: "Someone we can ask about your work",
+        reason: "Part of the Famy team review",
+      },
       personal: { title: "Birth date and address", reason: "To complete your details" },
     },
   },
@@ -758,7 +765,8 @@ const en = {
         rejected: "Needs changes",
       },
       verifiedBadge: "Verified certificate",
-      privacy: "Only the Famy team sees the file. Parents see the certificate name after we verify it",
+      privacy:
+        "Only the Famy team sees the file. Parents see the certificate name after we verify it",
     },
     startYear: "Start year",
     endYear: "End year",
@@ -1499,7 +1507,8 @@ const en = {
   },
   tutorDemand: {
     title: "What students are looking for",
-    subtitle: "Students who didn't find a matching tutor. Add the subject and start getting bookings",
+    subtitle:
+      "Students who didn't find a matching tutor. Add the subject and start getting bookings",
     seeAll: "See all",
     headline_zero: "1 student is looking for {{what}} {{where}}",
     headline_one: "1 student is looking for {{what}} {{where}}",
@@ -3581,6 +3590,15 @@ const en = {
         note: "Late capture shortfall, gateway refund signal, or unmapped order — reconcile in Paymob then mark resolved.",
       },
       resolvePaymob: "Mark resolved",
+      overpayOutstanding:
+        "The customer got this money back twice: {{amount}} still to take from their wallet",
+      overpayRecover: "Take from the wallet",
+      overpayRecovered: "{{amount}} taken from the wallet",
+      overpayStillLeft: "The wallet wasn't enough, {{amount}} left",
+      overpayNothing: "The wallet has no balance right now",
+      overpayWaive: "Close without taking it",
+      overpayWaiveHint: "The customer keeps {{amount}} extra. Write the reason",
+      overpayBlocksResolve: "Take the money first or choose «Close without taking it»",
       resolvePaymobHint:
         "Record what you did in Paymob (reconcile, refund, or map the order). This clears the queue only — it does not move money.",
       refundDue: {
@@ -4310,6 +4328,7 @@ const en = {
       receipts: "Receipts ready",
       cash: "Cash to confirm",
       paymob: "Paymob flags",
+      guarantee: "First-lesson guarantee",
       fees: "Fee payments",
       all: "All payments",
       loadMore: "Load more",
@@ -5481,6 +5500,7 @@ Object.assign(en, {
         admin_lesson_refund: "Lesson refund from Famy",
         first_lesson_guarantee: "First-lesson guarantee",
         first_lesson_guarantee_reversal: "First-lesson guarantee taken back",
+        card_refund_overpay_recovery: "Taken back: also refunded to the card",
       },
     },
     reason: {
@@ -5496,6 +5516,7 @@ Object.assign(en, {
       admin_lesson_refund: "Lesson refund from Famy",
       first_lesson_guarantee: "First-lesson guarantee",
       first_lesson_guarantee_reversal: "First-lesson guarantee taken back",
+      card_refund_overpay_recovery: "Taken back: also refunded to the card",
     },
     refundDisclosure:
       "Any refunded amount is added to your Famy wallet for use on your next Famy booking.",
@@ -5881,8 +5902,7 @@ Object.assign(en, {
       openLessons: "All my lessons",
       earnings: "Earnings",
       profileIncompleteTitle: "Complete your teaching details",
-      profileIncompleteBody:
-        "Add the subjects and levels you teach so students can find you",
+      profileIncompleteBody: "Add the subjects and levels you teach so students can find you",
       completeProfile: "Complete details",
       filterAll: "All",
       sortLabel: "Sort",
@@ -6086,6 +6106,7 @@ Object.assign(en, {
         admin_lesson_refund: "Lesson refund from Famy",
         first_lesson_guarantee: "First-lesson guarantee",
         first_lesson_guarantee_reversal: "First-lesson guarantee taken back",
+        card_refund_overpay_recovery: "Taken back: also refunded to the card",
       },
       balanceError: "We couldn't load your wallet balance. Try again.",
       entriesError: "We couldn't load wallet activity. Try again.",
@@ -6269,6 +6290,7 @@ Object.assign(en, {
       push_failures: "Notifications that failed",
       app_errors: "App errors",
       attendance_failed: "Online lessons with no attendance record",
+      guarantee_review: "First-lesson guarantee needs review",
     },
     problemDo: {
       paymob_flags: "Open payments, review each one and resolve it",
@@ -6277,6 +6299,7 @@ Object.assign(en, {
       push_failures: "Last 7 days. Open Notifications to see why",
       app_errors: "Last 7 days. See the details in System problems",
       attendance_failed: "Last 24 hours. Check LiveKit before these lessons are closed",
+      guarantee_review: "Approve or reject the requests, and check tutors with many claims",
     },
   },
   adminMoney: {
@@ -6468,6 +6491,7 @@ Object.assign(en, {
       admin_lesson_refund: "Lesson refund",
       first_lesson_guarantee: "First-lesson guarantee",
       first_lesson_guarantee_reversal: "First-lesson guarantee taken back",
+      card_refund_overpay_recovery: "Taken back: also refunded to the card",
       provider_cancelled: "Refund after provider cancelled",
       customer_cancelled_refund: "Refund after customer cancelled",
       online_no_show_refund: "Refund after an online no-show",
@@ -6499,7 +6523,8 @@ Object.assign(en, {
 
 Object.assign(en, {
   firstLessonGuarantee: {
-    promise: "If the first lesson with a tutor isn't a good fit, its price goes back to your wallet",
+    promise:
+      "If a prepaid first lesson with a tutor isn't a good fit, its price goes back to your wallet",
     offerTitle: "Lesson not a good fit?",
     offerBody:
       "This was your first lesson with this tutor. If it wasn't right, we put {{amount}} back in your wallet. You can ask until {{time}}.",
@@ -6514,30 +6539,56 @@ Object.assign(en, {
     waitingBody:
       "This was your first lesson with this tutor. We're checking the payment; once that's done you can get this lesson's price back.",
     success: "{{amount}} is back in your wallet",
+    reviewSent: "We got your request and will tell you once it's reviewed",
+    reviewBody: "Your request is with our team. We'll tell you the decision",
+    rejectedBody:
+      "We reviewed your request and couldn't refund this lesson. Contact support if you have a question",
     errors: {
       windowClosed: "The time to ask has passed",
       monthlyLimit: "You've used the guarantee twice in the last 30 days",
       alreadyUsed: "You already used the guarantee with this tutor",
       notFirst: "The guarantee covers the first lesson with each tutor only",
+      cashNotCovered: "The guarantee covers prepaid lessons only, not cash",
       generic: "We couldn't return the money right now. Contact support",
     },
     admin: {
       title: "First-lesson guarantee",
       claimed: "{{amount}} back to the wallet",
       reversedTag: "Taken back",
+      pendingTag: "In review",
+      rejectedTag: "Rejected",
       feedback: "Customer's note",
       reverse: "Take back",
       reverseNote: "Reason",
       reverseConfirm: "{{amount}} will be deducted from the customer's wallet",
       reverseDone: "Taken back from the wallet",
-      balanceTooLow: "The customer's balance is lower than the amount. Deduct what is there from Wallets",
+      balanceTooLow:
+        "The customer's balance is lower than the amount. Deduct what is there from Wallets",
       loadError: "We couldn't load the guarantee. Try again",
+    },
+    review: {
+      pendingTitle: "Requests waiting for review",
+      noPending: "No requests waiting",
+      flaggedTitle: "Tutors with many guarantee claims",
+      noFlagged: "No tutors to check",
+      tutorClaims: "{{count}} guarantee claims for this tutor in the last 30 days",
+      flaggedLine: "{{claims}} claims out of {{first}} first lessons",
+      approve: "Refund to wallet",
+      reject: "Reject",
+      rejectNote: "Reason (the customer won't see it)",
+      approved: "Refunded to the wallet",
+      rejected: "Request rejected",
+      openBooking: "Open booking",
+      loadError: "We couldn't load the requests. Try again",
     },
     settings: {
       title: "First-lesson guarantee",
       enabled: "On",
       windowHours: "Time to ask after the lesson (hours)",
       maxPer30Days: "Most uses per customer in 30 days",
+      maxPerTutor30Days: "Most instant refunds per tutor in 30 days",
+      tutorFlagPercent: "Alert me when a tutor's claims are over (%) of their first lessons",
+      tutorFlagMin: "After this many first lessons",
       categories: "Sections",
       saved: "Saved",
       saveError: "Couldn't save. Check the values",

@@ -68,6 +68,22 @@ export function FirstLessonGuaranteeCard({ bookingId }: { bookingId: string }) {
     );
   }
 
+  if (state === "review" || state === "rejected") {
+    return (
+      <section className="mt-4 rounded-2xl border border-border/60 bg-surface-2 p-4">
+        <p className="flex items-center gap-2 text-sm font-extrabold">
+          <ShieldCheck className="h-4 w-4" aria-hidden />
+          {t("firstLessonGuarantee.offerTitle")}
+        </p>
+        <p className="mt-1 text-xs text-muted-foreground">
+          {state === "review"
+            ? t("firstLessonGuarantee.reviewBody")
+            : t("firstLessonGuarantee.rejectedBody")}
+        </p>
+      </section>
+    );
+  }
+
   if (state === "waiting") {
     return (
       <section className="mt-4 rounded-2xl border border-border/60 bg-surface-2 p-4">
@@ -135,7 +151,11 @@ export function FirstLessonGuaranteeCard({ bookingId }: { bookingId: string }) {
                   { bookingId, feedback: feedback.trim() || null },
                   {
                     onSuccess: (r) => {
-                      toast.success(t("firstLessonGuarantee.success", { amount: egp(r.amount) }));
+                      toast.success(
+                        r.pendingReview
+                          ? t("firstLessonGuarantee.reviewSent")
+                          : t("firstLessonGuarantee.success", { amount: egp(r.amount) }),
+                      );
                       setConfirming(false);
                     },
                     onError: (e) =>

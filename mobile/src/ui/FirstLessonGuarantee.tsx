@@ -98,6 +98,24 @@ export function FirstLessonGuaranteeCard({ bookingId }: { bookingId: string }) {
     );
   }
 
+  if (state === "review" || state === "rejected") {
+    return (
+      <View style={[ui.card, { gap: space.sm }]}>
+        {title}
+        <Text tone="muted">
+          {state === "review"
+            ? t("firstLessonGuarantee.reviewBody")
+            : t("firstLessonGuarantee.rejectedBody")}
+        </Text>
+        {message ? (
+          <Text tone={message.tone} accessibilityLiveRegion="polite">
+            {message.text}
+          </Text>
+        ) : null}
+      </View>
+    );
+  }
+
   const amount = money(q.data.amount, lang);
   return (
     <View style={[ui.card, { gap: space.md }]}>
@@ -148,7 +166,9 @@ export function FirstLessonGuaranteeCard({ bookingId }: { bookingId: string }) {
                   onSuccess: (r) => {
                     setConfirming(false);
                     setMessage({
-                      text: t("firstLessonGuarantee.success", { amount: money(r.amount, lang) }),
+                      text: r.pendingReview
+                        ? t("firstLessonGuarantee.reviewSent")
+                        : t("firstLessonGuarantee.success", { amount: money(r.amount, lang) }),
                       tone: "success",
                     });
                   },

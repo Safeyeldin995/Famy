@@ -347,19 +347,20 @@ describe("first-lesson guarantee", () => {
     expect((await claim(b.bookingId)).ok).toBe(false);
   });
 
-  it("covers a collected cash lesson, waits for an unsettled payment, refuses an unpaid one", async () => {
+  it("covers prepaid lessons only: waits for an unsettled payment, refuses cash (#599) and unpaid", async () => {
     const pending = await completedLesson({ pay: "card_pending" });
     expect((await status(pending.bookingId)).blocked).toBe("payment_not_settled");
 
     await isolate();
     const cash = await completedLesson({ pay: "cash" });
-    const price = await priceTotal(cash.bookingId);
     const s = await status(cash.bookingId);
-    expect(s.eligible).toBe(true);
-    expect(Number(s.amount)).toBe(price);
+    expect(s.eligible).toBe(false);
+    expect(s.blocked).toBe("cash_not_covered");
     const before = await walletBalance();
-    expect((await claim(cash.bookingId)).error).toBeUndefined();
-    expect(await walletBalance()).toBeCloseTo(before + price, 2);
+    const refused = await claim(cash.bookingId);
+    expect(refused.ok).toBe(false);
+    expect(refused.error).toMatch(/GUARANTEE_BLOCKED:cash_not_covered/);
+    expect(await walletBalance()).toBeCloseTo(before, 2);
 
     await isolate();
     const unpaid = await completedLesson({ pay: "none" });

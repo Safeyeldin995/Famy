@@ -94,11 +94,7 @@ export function useAdminReports(
 }
 
 export type PaymentQueueTab =
-  | "needs_action"
-  | "refunds_due"
-  | "receipts_ready"
-  | "cash_to_confirm"
-  | "paymob";
+  "needs_action" | "refunds_due" | "receipts_ready" | "cash_to_confirm" | "paymob";
 
 export function useAdminPaymentQueue(
   tab: PaymentQueueTab,
@@ -119,7 +115,13 @@ export function useAdminPaymentQueue(
         p_offset: page * pageSize,
       });
       if (error) throw error;
-      return data as { total: number; items: unknown[]; tab: string; limit: number; offset: number };
+      return data as {
+        total: number;
+        items: unknown[];
+        tab: string;
+        limit: number;
+        offset: number;
+      };
     },
   });
 }
@@ -149,11 +151,14 @@ export function useAdminResolvePaymobFlag() {
       paymentId?: string | null;
       unmappedTransactionId?: number | null;
       note: string;
+      /** #598: close the flag without taking back money refunded twice. */
+      waiveOverpay?: boolean;
     }) => {
       const { error } = await (supabase.rpc as any)("admin_resolve_paymob_flag", {
         p_payment_id: input.paymentId ?? null,
         p_unmapped_transaction_id: input.unmappedTransactionId ?? null,
         p_note: input.note,
+        p_waive_overpay: input.waiveOverpay ?? false,
       });
       if (error) throw error;
     },
@@ -161,6 +166,28 @@ export function useAdminResolvePaymobFlag() {
       qc.invalidateQueries({ queryKey: ["admin", "payment-queue"] });
       qc.invalidateQueries({ queryKey: ["admin", "payment-queue-counts"] });
       qc.invalidateQueries({ queryKey: ["admin", "payments"] });
+    },
+  });
+}
+
+/** #598: take back from the wallet what the customer got twice (card + wallet). */
+export function useAdminRecoverCardOverpay() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { paymentId: string; idempotencyKey: string }) => {
+      const { data, error } = await (supabase.rpc as any)("admin_recover_card_overpay", {
+        p_payment_id: input.paymentId,
+        p_idempotency_key: input.idempotencyKey,
+      });
+      if (error) throw error;
+      const r = (data ?? {}) as { recovered?: number | string; outstanding?: number | string };
+      return { recovered: Number(r.recovered ?? 0), outstanding: Number(r.outstanding ?? 0) };
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin", "payment-queue"] });
+      qc.invalidateQueries({ queryKey: ["admin", "payments"] });
+      qc.invalidateQueries({ queryKey: ["admin", "booking-money"] });
+      qc.invalidateQueries({ queryKey: ["admin", "wallet-ledger"] });
     },
   });
 }

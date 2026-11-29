@@ -6,6 +6,7 @@ import {
   IDS,
   queryRows,
   seedLifecycleBooking,
+  tryAsAnon,
   tryAsUser,
 } from "./booking-lifecycle.harness";
 import { grantAdminOnlyRole } from "./migration-replay.harness";
@@ -212,12 +213,9 @@ describe("student_parent_links", () => {
     );
     const linkId = linkRows[0]?.id;
     expect(linkId).toBeTruthy();
-    const revoked = await tryAsUser(
-      db,
-      STRANGER_ID,
-      `SELECT public.revoke_parent_link($1::uuid)`,
-      [linkId],
-    );
+    const revoked = await tryAsUser(db, STRANGER_ID, `SELECT public.revoke_parent_link($1::uuid)`, [
+      linkId,
+    ]);
     expect(revoked.error).toMatch(/authorized|Not authorized/i);
   });
 
@@ -252,6 +250,16 @@ describe("student_parent_links", () => {
     );
     const token = link[0]?.flag_token;
     expect(token).toBeTruthy();
+    // #597: the token works only once the parent was actually emailed.
+    const tooEarly = await tryAsAnon(
+      db,
+      `SELECT public.flag_parent_link_by_token('${token}'::uuid)`,
+    );
+    expect(tooEarly.ok).toBe(false);
+    await db.exec(`
+      INSERT INTO public.parent_guardian_email_sends (student_id, parent_email, link_id)
+      SELECT student_id, parent_email, id FROM public.student_parent_links WHERE flag_token = '${token}';
+    `);
     await db.exec("SET LOCAL ROLE anon");
     await db.query(`SELECT public.flag_parent_link_by_token($1::uuid)`, [token]);
     const row = await queryRows<{ status: string }>(
@@ -303,7 +311,7 @@ describe("student_parent_links", () => {
   });
 
   it("admin_revoke_student_link requires reason, audits, and notifies", async () => {
-  const revokeStudent = "00000000-0000-0000-0000-00000000c107";
+    const revokeStudent = "00000000-0000-0000-0000-00000000c107";
     await db.exec(`
       INSERT INTO auth.users (id) VALUES ('${revokeStudent}') ON CONFLICT DO NOTHING;
       INSERT INTO public.user_roles (user_id, role) VALUES ('${revokeStudent}', 'customer') ON CONFLICT DO NOTHING;
@@ -516,7 +524,15 @@ describe("student_parent_links", () => {
     );
     expect(after.rows).toHaveLength(1);
     expect(Object.keys(after.rows![0]!).sort()).toEqual(
-      ["booking_id", "end_at", "price_total", "start_at", "status", "subject_code", "tutor_name"].sort(),
+      [
+        "booking_id",
+        "end_at",
+        "price_total",
+        "start_at",
+        "status",
+        "subject_code",
+        "tutor_name",
+      ].sort(),
     );
   });
 
@@ -534,13 +550,14 @@ describe("student_parent_links", () => {
       ["01022222222", "remove.parent@example.com"],
     );
     const linkId = (reg.rows?.[0]?.payload as { link_id: string }).link_id;
-    const before = await tryAsUser(db, ADMIN_ID, `SELECT public.admin_student_parent_flag_count() AS n`);
-    const revoked = await tryAsUser(
+    const before = await tryAsUser(
       db,
-      remover,
-      `SELECT public.revoke_parent_link($1::uuid)`,
-      [linkId],
+      ADMIN_ID,
+      `SELECT public.admin_student_parent_flag_count() AS n`,
     );
+    const revoked = await tryAsUser(db, remover, `SELECT public.revoke_parent_link($1::uuid)`, [
+      linkId,
+    ]);
     expect(revoked.error).toBeUndefined();
     const notice = await queryRows<{ n: string }>(
       db,
@@ -549,7 +566,11 @@ describe("student_parent_links", () => {
       [PARENT_ID, linkId],
     );
     expect(notice[0]?.n).toBe("1");
-    const after = await tryAsUser(db, ADMIN_ID, `SELECT public.admin_student_parent_flag_count() AS n`);
+    const after = await tryAsUser(
+      db,
+      ADMIN_ID,
+      `SELECT public.admin_student_parent_flag_count() AS n`,
+    );
     expect(Number(after.rows?.[0]?.n)).toBe(Number(before.rows?.[0]?.n) + 1);
   });
 });

@@ -3,8 +3,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { sendParentGuardianEmail } from "@/lib/email/parentGuardianEmail.server";
 
 export type ParentGuardianEmailFlowResult =
-  | { ok: true; deduplicated?: boolean }
-  | { ok: false; reason: string };
+  { ok: true; deduplicated?: boolean } | { ok: false; reason: string };
 
 function createAuthedSupabase(token: string) {
   const supabaseUrl = process.env.SUPABASE_URL;
@@ -19,12 +18,27 @@ function createAuthedSupabase(token: string) {
 }
 
 type ClaimPayload = {
+  link_id: string;
   parent_email: string;
   student_name: string;
-  flag_token: string;
   send_id?: string;
   deduplicated?: boolean;
 };
+
+/**
+ * The «ده مش ابني» token goes only into the parent's email. The student's own
+ * claim never returns it (#597), so it is read here with the service role.
+ */
+async function readFlagToken(linkId: string): Promise<string | null> {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data, error } = await (supabaseAdmin as any)
+    .from("student_parent_links")
+    .select("flag_token")
+    .eq("id", linkId)
+    .maybeSingle();
+  if (error || !data?.flag_token) return null;
+  return String(data.flag_token);
+}
 
 /**
  * Claims the student's email slot (as the student, so the database checks ownership and
@@ -49,11 +63,14 @@ export async function claimAndSendParentGuardianEmail(input: {
 
   let result: ParentGuardianEmailFlowResult;
   try {
-    result = await sendParentGuardianEmail({
-      parentEmail: payload.parent_email,
-      studentName: payload.student_name,
-      flagToken: payload.flag_token,
-    });
+    const flagToken = await readFlagToken(payload.link_id);
+    result = flagToken
+      ? await sendParentGuardianEmail({
+          parentEmail: payload.parent_email,
+          studentName: payload.student_name,
+          flagToken,
+        })
+      : { ok: false, reason: "link not found" };
   } catch (e) {
     result = { ok: false, reason: e instanceof Error ? e.message : "send failed" };
   }

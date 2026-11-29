@@ -8,7 +8,8 @@ export type TranslatedEntityType =
   | "review"
   | "provider_education"
   | "provider_experience"
-  | "provider_certificate";
+  | "provider_certificate"
+  | "lesson_report";
 
 /** `${entityId}:${field}` -> translated text in the viewer's language. */
 export type TranslationMap = Map<string, string>;

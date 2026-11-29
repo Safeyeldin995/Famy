@@ -9,9 +9,11 @@ import type { Json } from "@/integrations/supabase/types";
 import { supabase } from "@/integrations/supabase/client";
 import {
   parseFirstLessonGuarantee,
+  parseGuaranteeClaimStatus,
   parseGuaranteeStatus,
   parseLaunchCommission,
   parseMyLaunchCommission,
+  type FirstLessonGuaranteeClaimStatus,
   type FirstLessonGuaranteeSettings,
   type FirstLessonGuaranteeStatus,
   type LaunchCommissionSettings,
@@ -106,8 +108,9 @@ export function useClaimFirstLessonGuarantee() {
         p_feedback: input.feedback,
       });
       if (error) throw error;
-      const r = (data ?? {}) as { amount?: number | string };
-      return { amount: Number(r.amount ?? 0) };
+      const r = (data ?? {}) as { amount?: number | string; status?: string };
+      // #599: over the tutor's limit the request waits for the team.
+      return { amount: Number(r.amount ?? 0), pendingReview: r.status === "pending_review" };
     },
     onSettled: (_d, _e, vars) => {
       void qc.invalidateQueries({ queryKey: ["first-lesson-guarantee", vars.bookingId] });
@@ -134,7 +137,7 @@ export type AdminGuaranteeClaim = {
   id: string;
   amount: number;
   feedback: string | null;
-  status: "claimed" | "reversed";
+  status: FirstLessonGuaranteeClaimStatus;
   created_at: string;
   reversed_at: string | null;
   reverse_note: string | null;
@@ -155,7 +158,7 @@ export function useAdminFirstLessonGuarantee(bookingId: string | null | undefine
         id: String(r.id),
         amount: Number(r.amount ?? 0),
         feedback: typeof r.feedback === "string" ? r.feedback : null,
-        status: r.status === "reversed" ? "reversed" : "claimed",
+        status: parseGuaranteeClaimStatus(r.status),
         created_at: String(r.created_at ?? ""),
         reversed_at: typeof r.reversed_at === "string" ? r.reversed_at : null,
         reverse_note: typeof r.reverse_note === "string" ? r.reverse_note : null,
@@ -187,6 +190,90 @@ export function useAdminReverseFirstLessonGuarantee() {
       void qc.invalidateQueries({ queryKey: ["admin", "wallet-history", vars.customerId] });
       void qc.invalidateQueries({ queryKey: ["admin", "wallet-ledger"] });
       void qc.invalidateQueries({ queryKey: ["admin", "customer", vars.customerId] });
+    },
+  });
+}
+
+export type AdminGuaranteeReview = {
+  pending: Array<{
+    id: string;
+    booking_id: string;
+    amount: number;
+    feedback: string | null;
+    created_at: string;
+    customer_id: string;
+    customer_name: string | null;
+    provider_id: string;
+    provider_name: string | null;
+    tutor_claims_30d: number;
+  }>;
+  flagged_tutors: Array<{
+    provider_id: string;
+    provider_name: string | null;
+    first_lessons: number;
+    claims: number;
+  }>;
+};
+
+/** #599: guarantee claims waiting for the team, and tutors with many claims. */
+export function useAdminGuaranteeReview(enabled = true) {
+  return useQuery({
+    queryKey: ["admin", "first-lesson-guarantee-review"],
+    enabled,
+    queryFn: async (): Promise<AdminGuaranteeReview> => {
+      const { data, error } = await rpc("admin_first_lesson_guarantee_review");
+      if (error) throw error;
+      const v = (data ?? {}) as Record<string, unknown>;
+      const pending = Array.isArray(v.pending) ? (v.pending as Record<string, unknown>[]) : [];
+      const flagged = Array.isArray(v.flagged_tutors)
+        ? (v.flagged_tutors as Record<string, unknown>[])
+        : [];
+      return {
+        pending: pending.map((r) => ({
+          id: String(r.id),
+          booking_id: String(r.booking_id),
+          amount: Number(r.amount ?? 0),
+          feedback: typeof r.feedback === "string" ? r.feedback : null,
+          created_at: String(r.created_at ?? ""),
+          customer_id: String(r.customer_id ?? ""),
+          customer_name: typeof r.customer_name === "string" ? r.customer_name : null,
+          provider_id: String(r.provider_id ?? ""),
+          provider_name: typeof r.provider_name === "string" ? r.provider_name : null,
+          tutor_claims_30d: Number(r.tutor_claims_30d ?? 0),
+        })),
+        flagged_tutors: flagged.map((r) => ({
+          provider_id: String(r.provider_id),
+          provider_name: typeof r.provider_name === "string" ? r.provider_name : null,
+          first_lessons: Number(r.first_lessons ?? 0),
+          claims: Number(r.claims ?? 0),
+        })),
+      };
+    },
+  });
+}
+
+export function useAdminDecideFirstLessonGuarantee() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: {
+      claimId: string;
+      approve: boolean;
+      note: string | null;
+      idempotencyKey: string;
+    }) => {
+      const { error } = await rpc("admin_decide_first_lesson_guarantee", {
+        p_claim_id: input.claimId,
+        p_approve: input.approve,
+        p_note: input.note,
+        p_idempotency_key: input.idempotencyKey,
+      });
+      if (error) throw error;
+    },
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: ["admin", "first-lesson-guarantee-review"] });
+      void qc.invalidateQueries({ queryKey: ["admin", "first-lesson-guarantee"] });
+      void qc.invalidateQueries({ queryKey: ["admin", "ops-problems"] });
+      void qc.invalidateQueries({ queryKey: ["admin", "wallet-ledger"] });
     },
   });
 }
