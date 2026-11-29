@@ -8,7 +8,8 @@ import {
   type TextLang,
 } from "@/lib/translation/textLanguage";
 
-function AutoTranslatedNote({
+/** «مترجم تلقائي» plus the original/translation toggle. */
+export function AutoTranslatedNote({
   showingOriginal,
   onToggle,
 }: {

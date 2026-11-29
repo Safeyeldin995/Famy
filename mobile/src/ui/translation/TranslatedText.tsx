@@ -53,6 +53,30 @@ function LinkButton({
   );
 }
 
+/** «مترجم تلقائي» plus the original/translation toggle. */
+export function AutoTranslatedNote({
+  showingOriginal,
+  onToggle,
+}: {
+  showingOriginal: boolean;
+  onToggle: () => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <NoteRow>
+      {!showingOriginal ? (
+        <Text size="sm" tone="muted">
+          {t("autoTranslate.label")}
+        </Text>
+      ) : null}
+      <LinkButton
+        label={showingOriginal ? t("autoTranslate.showTranslation") : t("autoTranslate.showOriginal")}
+        onPress={onToggle}
+      />
+    </NoteRow>
+  );
+}
+
 /**
  * Provider-written text in the reader's language. Shows the auto-translation
  * (marked «مترجم تلقائي») when the provider wrote in the other language, with

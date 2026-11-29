@@ -3,7 +3,13 @@ import type { TextLang } from "@shared/translation/textLanguage";
 import { createTranslationLoader, type TranslationRow } from "@shared/translation/translationBatch";
 import { appConfig, supabase } from "./supabase";
 
-export type TranslatedEntityType = "provider" | "provider_service" | "review";
+export type TranslatedEntityType =
+  | "provider"
+  | "provider_service"
+  | "review"
+  | "provider_education"
+  | "provider_experience"
+  | "provider_certificate";
 
 /** `${entityId}:${field}` -> translated text in the reader's language. */
 export type TranslationMap = Map<string, string>;

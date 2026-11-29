@@ -1,4 +1,5 @@
 import { QueryError } from "@/components/famio/QueryError";
+import { adminDate } from "@/components/admin/adminPresentation";
 import {
   useAdminAreaRequests,
   useAdminAreaRequestSummary,
@@ -19,12 +20,7 @@ function AdminAreaRequests() {
   if (q.isError) return <QueryError onRetry={() => q.refetch()} />;
 
   const clusters = q.data ?? [];
-  const date = (iso: string) =>
-    new Date(iso).toLocaleDateString(i18n.language === "ar" ? "ar-EG" : "en-GB", {
-      day: "numeric",
-      month: "short",
-      timeZone: "Africa/Cairo",
-    });
+  const date = (iso: string) => adminDate(iso, i18n.language, false);
 
   return (
     <div className="space-y-4">

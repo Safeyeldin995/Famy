@@ -120,7 +120,7 @@ function AdminOnlineLessonsReportPage() {
   const dowLabels = useMemo(
     () =>
       [0, 1, 2, 3, 4, 5, 6].map((dow) =>
-        new Intl.DateTimeFormat(lang.startsWith("ar") ? "ar-EG" : "en-US", {
+        new Intl.DateTimeFormat(lang.startsWith("ar") ? "ar-EG-u-nu-latn" : "en-US", {
           weekday: "short",
           timeZone: "Africa/Cairo",
         }).format(new Date(Date.UTC(2024, 0, 7 + dow))),
