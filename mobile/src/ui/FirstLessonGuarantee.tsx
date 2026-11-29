@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { ShieldCheck } from "lucide-react-native";
 import {
   guaranteeCardState,
-  guaranteeCoversCategory,
+  guaranteeCoversAnyCategory,
   guaranteeDeadlineLabel,
   guaranteeErrorKey,
 } from "@shared/offers/launchOffers";
@@ -23,12 +23,15 @@ import { colors, radius, space } from "./theme";
 /** «لو أول حصة مع المدرس مش مناسبة، فلوسها بترجع لمحفظتك», only where it applies. */
 export function FirstLessonGuaranteePromise({
   categorySlug,
+  categorySlugs,
 }: {
-  categorySlug: string | null | undefined;
+  categorySlug?: string | null;
+  /** The sections the tutor really offers; any covered one shows the line. */
+  categorySlugs?: ReadonlyArray<string | null | undefined>;
 }) {
   const { t } = useTranslation();
   const q = useFirstLessonGuaranteeSettings();
-  if (!guaranteeCoversCategory(q.data, categorySlug)) return null;
+  if (!guaranteeCoversAnyCategory(q.data, [categorySlug, ...(categorySlugs ?? [])])) return null;
   return (
     <View
       style={{
@@ -53,6 +56,7 @@ export function FirstLessonGuaranteeCard({ bookingId }: { bookingId: string }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
   const q = useFirstLessonGuaranteeStatus(bookingId);
+  const settings = useFirstLessonGuaranteeSettings();
   const claim = useClaimFirstLessonGuarantee();
   const [confirming, setConfirming] = useState(false);
   const [feedback, setFeedback] = useState("");
@@ -138,7 +142,14 @@ export function FirstLessonGuaranteeCard({ bookingId }: { bookingId: string }) {
       ) : (
         <View style={{ gap: space.sm }}>
           <Text weight="bold">{t("firstLessonGuarantee.confirmTitle")}</Text>
-          <Text tone="muted">{t("firstLessonGuarantee.confirmBody", { amount })}</Text>
+          <Text tone="muted">
+            {t(
+              q.data.needs_review
+                ? "firstLessonGuarantee.confirmBodyReview"
+                : "firstLessonGuarantee.confirmBody",
+              { amount },
+            )}
+          </Text>
           <TextInput
             value={feedback}
             onChangeText={setFeedback}
@@ -174,7 +185,9 @@ export function FirstLessonGuaranteeCard({ bookingId }: { bookingId: string }) {
                   },
                   onError: (e) =>
                     setMessage({
-                      text: t(guaranteeErrorKey((e as { message?: string })?.message)),
+                      text: t(guaranteeErrorKey((e as { message?: string })?.message), {
+                        count: settings.data?.max_per_30_days ?? 0,
+                      }),
                       tone: "danger",
                     }),
                 },

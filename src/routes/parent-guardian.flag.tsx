@@ -3,6 +3,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { supabase } from "@/integrations/supabase/client";
 import { PrimaryButton } from "@/components/famio/ui";
+import { isGuardianFlagToken } from "@/lib/parentLink/guardianFlagToken";
 
 export const Route = createFileRoute("/parent-guardian/flag")({
   component: ParentGuardianFlagRoute,
@@ -14,6 +15,7 @@ export const Route = createFileRoute("/parent-guardian/flag")({
 function ParentGuardianFlagRoute() {
   const { t } = useTranslation();
   const { token } = Route.useSearch();
+  const validToken = isGuardianFlagToken(token);
   const flag = useMutation({
     mutationFn: async () => {
       const { data, error } = await (supabase.rpc as any)("flag_parent_link_by_token", {
@@ -30,18 +32,19 @@ function ParentGuardianFlagRoute() {
       <p className="text-pro-14 text-muted-foreground">{t("studentParentLink.flagPageBody")}</p>
       {flag.isSuccess ? (
         <p className="text-pro-14 font-semibold text-success">{t("studentParentLink.flagSubmitted")}</p>
+      ) : !validToken || flag.isError ? (
+        <p role="alert" className="text-pro-14 font-semibold text-coral">
+          {t("studentParentLink.flagInvalidLink")}
+        </p>
       ) : (
         <PrimaryButton
           className="h-11 w-full"
-          disabled={!token || flag.isPending}
+          disabled={flag.isPending}
           onClick={() => void flag.mutate()}
         >
           {t("studentParentLink.flagConfirm")}
         </PrimaryButton>
       )}
-      {flag.isError ? (
-        <p className="text-pro-13 text-coral">{t("studentParentLink.flagError")}</p>
-      ) : null}
     </div>
   );
 }

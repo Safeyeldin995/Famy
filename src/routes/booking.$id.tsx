@@ -34,6 +34,8 @@ import {
 import { useCancelBooking, useBookingCancellation } from "@/lib/db/cancellation-queries";
 import { useBookingCancellationFee, useBookingExpirySettings } from "@/lib/db/settings-queries";
 import { useBookingPayment } from "@/lib/db/payment-queries";
+import { useCancellationPolicyAdmin } from "@/lib/db/settings-queries";
+import { upcomingPaymentLine, upcomingPolicyLine } from "@/lib/booking/upcomingNextSteps";
 import { moneyHeld } from "@/lib/payments/refundOwed";
 import { autoCompleteClosesAt } from "@/lib/booking/completion-auto";
 import { formatDateTime } from "@/lib/format";
@@ -164,6 +166,11 @@ export function BookingDetailContent({
   // show it before the customer confirms.
   const cancelFee = useBookingCancellationFee(realQ.data?.id, dialog === "cancel");
   const cancelPayment = useBookingPayment(dialog === "cancel" ? realQ.data?.id : undefined);
+  // #618: the upcoming page reads the real payment and the policy of this booking's mode.
+  const upcomingPayment = useBookingPayment(
+    status === "pending" || status === "confirmed" ? realQ.data?.id : undefined,
+  );
+  const policyModesQ = useCancellationPolicyAdmin();
   // The fee is only deducted from money already paid (card or InstaPay receipt).
   const feeApplies =
     (cancelFee.data ?? 0) > 0 &&
@@ -931,6 +938,13 @@ export function BookingDetailContent({
 
   // view === "upcoming" (pending / confirmed) — nothing to track yet.
   const cancellable = status === "pending" || status === "confirmed";
+  const isOnlineBooking = String((real as { service_mode?: string }).service_mode) === "online";
+  const paymentLine = upcomingPaymentLine(upcomingPayment.data ?? null, (n) => formatEGP(n));
+  const policyLine = policyModesQ.data
+    ? upcomingPolicyLine(policyModesQ.data[isOnlineBooking ? "online" : "in_person"], (n) =>
+        formatEGP(n),
+      )
+    : null;
 
   return (
     <PhoneFrame bg="bg-white">
@@ -1032,14 +1046,22 @@ export function BookingDetailContent({
             />
             <NextStep
               icon={<UserCheck className="h-4 w-4" />}
-              title={t("bookingDetail.nextArriveTitle", { name: provider.name.split(" ")[0] })}
-              body={t("bookingDetail.nextArriveBody")}
+              title={
+                isOnlineBooking
+                  ? t("bookingDetail.nextJoinTitle", { name: provider.name.split(" ")[0] })
+                  : t("bookingDetail.nextArriveTitle", { name: provider.name.split(" ")[0] })
+              }
+              body={
+                isOnlineBooking ? t("bookingDetail.nextJoinBody") : t("bookingDetail.nextArriveBody")
+              }
             />
-            <NextStep
-              icon={<Check className="h-4 w-4" />}
-              title={t("bookingDetail.nextPayTitle")}
-              body={t("bookingDetail.nextPayBody")}
-            />
+            {paymentLine ? (
+              <NextStep
+                icon={<Check className="h-4 w-4" />}
+                title={t(paymentLine.key, paymentLine.params)}
+                body={t("bookingDetail.paymentLineBody")}
+              />
+            ) : null}
           </ol>
         </Card>
 
@@ -1049,8 +1071,13 @@ export function BookingDetailContent({
           </div>
           <div className="min-w-0">
             <div className="text-sm font-extrabold">{t("bookingDetail.guaranteeTitle")}</div>
+            {policyLine ? (
+              <p className="text-pro-12 leading-relaxed text-muted-foreground">
+                {t(policyLine.key, policyLine.params)}
+              </p>
+            ) : null}
             <p className="text-pro-12 leading-relaxed text-muted-foreground">
-              {t("bookingDetail.guaranteeBody")}
+              {t("bookingDetail.guaranteeSupport")}
             </p>
           </div>
         </div>

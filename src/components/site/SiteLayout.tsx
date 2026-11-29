@@ -160,7 +160,7 @@ export function SiteLayout({ children }: { children: ReactNode }) {
         </div>
         <div className="border-t border-border/60">
           <p className="mx-auto max-w-6xl px-5 py-5 text-pro-12 text-muted-foreground">
-            © {new Date().getFullYear()} Famy. {t("site.footer.rights")}
+            © <span dir="ltr">{new Date().getFullYear()}</span> {t("site.footer.rights")}
           </p>
         </div>
       </footer>

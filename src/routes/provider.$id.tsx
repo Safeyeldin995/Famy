@@ -1,4 +1,5 @@
 import { CustomerPreparationNotesSection } from "@/components/booking/CustomerPreparationNotesSection";
+import { providerServiceCategorySlugs } from "@/lib/offers/launchOffers";
 import { isFixedPackage, packageLabel } from "@/lib/pricing/servicePackages";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { PhoneFrame, EmptyState } from "@/components/famio/ui";
@@ -352,7 +353,10 @@ export function ProviderProfileContent({ providerId }: { providerId: string }) {
                 </li>
               ))}
             </ul>
-            <FirstLessonGuaranteePromise categorySlug="tutoring" className="mt-3" />
+            <FirstLessonGuaranteePromise
+              categorySlugs={providerServiceCategorySlugs(provQ.data)}
+              className="mt-3"
+            />
           </Section>
         ) : null}
 

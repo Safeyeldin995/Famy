@@ -28,6 +28,7 @@ import {
   type LessonReportDraft,
   type LessonReportKind,
   type Surah,
+  coveredPlaceholderKey,
 } from "@/lib/lessonReports/lessonReports";
 
 const fieldClass =
@@ -131,7 +132,7 @@ export function LessonReportForm({
           className={`${fieldClass} min-h-24`}
           value={draft.covered}
           maxLength={COVERED_MAX}
-          placeholder={t("lessonReport.write.coveredPlaceholder")}
+          placeholder={t(coveredPlaceholderKey(kind))}
           aria-invalid={has("covered")}
           onChange={(e) => set({ covered: e.target.value })}
           data-testid="lesson-report-covered"

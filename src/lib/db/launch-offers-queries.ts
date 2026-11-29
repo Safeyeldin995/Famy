@@ -277,3 +277,21 @@ export function useAdminDecideFirstLessonGuarantee() {
     },
   });
 }
+
+/** #613: clear a tutor flagged for too many guarantee claims. A note is required. */
+export function useAdminClearGuaranteeTutorFlag() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { providerId: string; note: string }) => {
+      const { error } = await rpc("admin_clear_guarantee_tutor_flag", {
+        p_provider_id: input.providerId,
+        p_note: input.note,
+      });
+      if (error) throw error;
+    },
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: ["admin", "first-lesson-guarantee-review"] });
+      void qc.invalidateQueries({ queryKey: ["admin", "ops-problems"] });
+    },
+  });
+}

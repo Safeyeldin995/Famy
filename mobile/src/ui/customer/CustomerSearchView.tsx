@@ -1,3 +1,4 @@
+import { useSchoolTutoringLive } from "@/lib/useSchoolTutoringLive";
 import { Pressable, TextInput, View } from "react-native";
 import { router } from "expo-router";
 import { Search, X } from "lucide-react-native";
@@ -41,6 +42,7 @@ type Props = {
 };
 export function CustomerSearchView(p: Props) {
   const { t, i18n } = useTranslation();
+  const schoolTutoringLive = useSchoolTutoringLive();
   const recovery = (
     <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center" }}>
       <Button
@@ -120,7 +122,12 @@ export function CustomerSearchView(p: Props) {
         options={[
           { value: "all", label: t("common.seeAll") },
           { value: "babysitting", label: t("categories.kidsTitle") },
-          { value: "tutoring", label: t("categories.tutorTitle") },
+          {
+            value: "tutoring",
+            label: t(
+              schoolTutoringLive ? "categories.tutorTitle" : "categories.tutorTitleQuranMusic",
+            ),
+          },
           { value: "top", label: t("category.sortTop") },
         ]}
       />

@@ -48,9 +48,13 @@ export default function StudentParentLinkScreen() {
       }
     >
       <View style={styles.stack}>
-        <ActionError
-          error={save.error || acknowledge.error || flag.error}
-        />
+        {/parent_link_locked/.test(String((save.error as { message?: string } | null)?.message ?? "")) ? (
+          <Text tone="danger" accessibilityLiveRegion="polite">
+            {t("studentParentLink.linkedLocked")}
+          </Text>
+        ) : (
+          <ActionError error={save.error || acknowledge.error || flag.error} />
+        )}
         {isParentCard && parentCard ? (
           <>
             <Text>{parentCard.student_name}</Text>
