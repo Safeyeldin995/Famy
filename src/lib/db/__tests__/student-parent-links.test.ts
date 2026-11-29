@@ -79,7 +79,7 @@ describe("student_parent_links", () => {
     expect(row[0]?.status).toBe("notified");
   });
 
-  it("register_parent_guardian_contact replaces an existing linked contact", async () => {
+  it("register_parent_guardian_contact refuses to replace a linked parent; revoking first tells the parent (#616)", async () => {
     const linkedStudent = "00000000-0000-0000-0000-00000000c106";
     await db.exec(`
       INSERT INTO auth.users (id) VALUES ('${linkedStudent}') ON CONFLICT DO NOTHING;
@@ -97,22 +97,49 @@ describe("student_parent_links", () => {
       ["01022222222", "first.parent@example.com"],
     );
     expect(first.error).toBeUndefined();
+    const firstLinkId = (first.rows?.[0]?.payload as { link_id: string }).link_id;
     const firstRow = await queryRows<{ status: string }>(
       db,
       `SELECT status FROM public.student_parent_links WHERE id = $1`,
-      [(first.rows?.[0]?.payload as { link_id: string }).link_id],
+      [firstLinkId],
     );
     expect(firstRow[0]?.status).toBe("linked");
 
+    // #616: the student can't silently rewrite a linked parent.
     const second = await tryAsUser(
       db,
       linkedStudent,
       `SELECT public.register_parent_guardian_contact($1, $2) AS payload`,
       ["01099998888", "new.parent@example.com"],
     );
-    expect(second.error).toBeUndefined();
+    expect(second.error).toMatch(/parent_link_locked/);
+    const viaUpdate = await tryAsUser(
+      db,
+      linkedStudent,
+      `SELECT public.update_parent_guardian_contact($1, $2) AS payload`,
+      ["01022222222", "student.own@example.com"],
+    );
+    expect(viaUpdate.error).toMatch(/parent_link_locked/);
+    const stillLinked = await queryRows<{ status: string; parent_email: string }>(
+      db,
+      `SELECT status, parent_email FROM public.student_parent_links WHERE id = $1`,
+      [firstLinkId],
+    );
+    expect(stillLinked[0]).toEqual({ status: "linked", parent_email: "first.parent@example.com" });
 
-    // The replaced parent is told; the link is never dropped silently.
+    // Removing the link openly still works, and the parent is told.
+    const revoke = await tryAsUser(db, linkedStudent, `SELECT public.revoke_parent_link($1::uuid)`, [
+      firstLinkId,
+    ]);
+    expect(revoke.error).toBeUndefined();
+    const third = await tryAsUser(
+      db,
+      linkedStudent,
+      `SELECT public.register_parent_guardian_contact($1, $2) AS payload`,
+      ["01099998888", "new.parent@example.com"],
+    );
+    expect(third.error).toBeUndefined();
+
     const removedNotice = await queryRows<{ n: string }>(
       db,
       `SELECT count(*)::text AS n FROM public.notifications
@@ -137,6 +164,100 @@ describe("student_parent_links", () => {
     );
     expect(active).toHaveLength(1);
     expect(active[0]?.status).toBe("notified");
+  });
+
+  it("#616: a student can't flag their linked parent with an email they control", async () => {
+    const attacker = "00000000-0000-0000-0000-00000000c120";
+    await db.exec(`
+      INSERT INTO auth.users (id) VALUES ('${attacker}') ON CONFLICT DO NOTHING;
+      INSERT INTO public.user_roles (user_id, role) VALUES ('${attacker}', 'customer') ON CONFLICT DO NOTHING;
+      UPDATE public.profiles SET
+        phone = '201055550120',
+        date_of_birth = (CURRENT_DATE - interval '15 years')::date,
+        full_name = 'Sneaky Student'
+      WHERE id = '${attacker}';
+    `);
+    // The student lists the real parent's phone with the student's own email.
+    const reg = await tryAsUser(
+      db,
+      attacker,
+      `SELECT public.register_parent_guardian_contact($1, $2) AS payload`,
+      ["01022222222", "student.inbox@example.com"],
+    );
+    expect(reg.error).toBeUndefined();
+    const linkId = (reg.rows?.[0]?.payload as { link_id: string }).link_id;
+    const row = await queryRows<{ status: string; flag_token: string }>(
+      db,
+      `SELECT status, flag_token::text FROM public.student_parent_links WHERE id = $1`,
+      [linkId],
+    );
+    expect(row[0]?.status).toBe("linked");
+
+    // Re-saving the same phone with another email is refused.
+    const resave = await tryAsUser(
+      db,
+      attacker,
+      `SELECT public.update_parent_guardian_contact($1, $2) AS payload`,
+      ["01022222222", "student.other@example.com"],
+    );
+    expect(resave.error).toMatch(/parent_link_locked/);
+
+    // No guardian email (and so no token) goes out for a linked parent.
+    const claim = await tryAsUser(
+      db,
+      attacker,
+      `SELECT public.claim_parent_guardian_email_send($1::uuid) AS c`,
+      [linkId],
+    );
+    expect(claim.error).toBeUndefined();
+    const c = claim.rows?.[0]?.c as Record<string, unknown>;
+    expect(c.skipped).toBe("linked");
+    expect(c).not.toHaveProperty("send_id");
+    expect(c).not.toHaveProperty("parent_email");
+    const sends = await queryRows<{ n: string }>(
+      db,
+      `SELECT count(*)::text AS n FROM public.parent_guardian_email_sends WHERE link_id = $1`,
+      [linkId],
+    );
+    expect(sends[0]?.n).toBe("0");
+
+    // Even with a token and a recorded send, a linked link can't be flagged by token.
+    await db.exec(`
+      INSERT INTO public.parent_guardian_email_sends (student_id, parent_email, link_id)
+      VALUES ('${attacker}', 'student.inbox@example.com', '${linkId}');
+    `);
+    const byToken = await tryAsAnon(
+      db,
+      `SELECT public.flag_parent_link_by_token('${row[0]!.flag_token}'::uuid)`,
+    );
+    expect(byToken.ok).toBe(false);
+    const after = await queryRows<{ status: string }>(
+      db,
+      `SELECT status FROM public.student_parent_links WHERE id = $1`,
+      [linkId],
+    );
+    expect(after[0]?.status).toBe("linked");
+
+    // The real parent still decides in the app.
+    const parentFlag = await tryAsUser(
+      db,
+      PARENT_ID,
+      `SELECT public.parent_flag_not_my_child($1::uuid) AS r`,
+      [linkId],
+    );
+    expect(parentFlag.error).toBeUndefined();
+    const flagged = await queryRows<{ status: string }>(
+      db,
+      `SELECT status FROM public.student_parent_links WHERE id = $1`,
+      [linkId],
+    );
+    expect(flagged[0]?.status).toBe("flagged_not_my_child");
+
+    // Keep the per-phone daily limit free for the tests below.
+    await db.exec(`
+      DELETE FROM public.parent_guardian_email_sends WHERE student_id = '${attacker}';
+      DELETE FROM public.student_parent_links WHERE student_id = '${attacker}';
+    `);
   });
 
   it("register_parent_guardian_contact auto-links when parent exists on Famy", async () => {

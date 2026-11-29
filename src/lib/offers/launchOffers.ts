@@ -94,6 +94,27 @@ export function guaranteeCoversCategory(
   return settings.category_slugs.includes(categorySlug);
 }
 
+/** #620: true when the guarantee covers any section the tutor really offers. */
+export function guaranteeCoversAnyCategory(
+  settings: FirstLessonGuaranteeSettings | null | undefined,
+  categorySlugs: ReadonlyArray<string | null | undefined>,
+): boolean {
+  return categorySlugs.some((slug) => guaranteeCoversCategory(settings, slug));
+}
+
+/** The section slugs of a provider's services (customer and guest provider rows). */
+export function providerServiceCategorySlugs(provider: unknown): string[] {
+  const services = (provider as { services?: unknown } | null | undefined)?.services;
+  if (!Array.isArray(services)) return [];
+  const slugs = new Set<string>();
+  for (const row of services) {
+    const slug = (row as { service?: { category?: { slug?: unknown } | null } | null } | null)
+      ?.service?.category?.slug;
+    if (typeof slug === "string" && slug) slugs.add(slug);
+  }
+  return [...slugs];
+}
+
 export type FirstLessonGuaranteeBlock =
   | "disabled"
   | "booking_not_found"
@@ -127,6 +148,8 @@ export type FirstLessonGuaranteeStatus = {
   blocked: FirstLessonGuaranteeBlock | null;
   amount: number;
   expires_at: string | null;
+  /** #620: a claim now would wait for the team instead of paying at once. */
+  needs_review?: boolean;
   claim: {
     id: string;
     amount: number;
@@ -144,6 +167,7 @@ export function parseGuaranteeStatus(raw: unknown): FirstLessonGuaranteeStatus {
     blocked: (typeof v.blocked === "string" ? v.blocked : null) as FirstLessonGuaranteeBlock | null,
     amount: num(v.amount) ?? 0,
     expires_at: typeof v.expires_at === "string" ? v.expires_at : null,
+    needs_review: v.needs_review === true,
     claim: c
       ? {
           id: String(c.id),

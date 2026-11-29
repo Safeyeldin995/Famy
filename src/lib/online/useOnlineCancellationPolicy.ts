@@ -11,11 +11,8 @@ import {
   onlineCancellationPolicyForWeb,
 } from "@/lib/online/smoothFlowUx";
 
-export function useOnlineCancellationPolicySummary(): {
-  summary: string;
-  isLoading: boolean;
-} {
-  const q = useQuery({
+function useCancellationPolicySetting() {
+  return useQuery({
     queryKey: ["settings", "cancellation_policy", "online-web"],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -28,6 +25,28 @@ export function useOnlineCancellationPolicySummary(): {
     },
     staleTime: 60_000,
   });
+}
+
+/**
+ * #620: the online free-cancel hours and late fee from the admin setting, for
+ * copy that interpolates them ({{hours}}, {{percent}}). Falls back to the
+ * default policy while loading.
+ */
+export function useOnlineCancellationPolicyValues(): { hours: number; percent: number } {
+  const q = useCancellationPolicySetting();
+  const slice =
+    q.data === undefined ? onlineCancellationPolicyForWeb() : cancellationPolicyForMode(q.data, "online");
+  return {
+    hours: Number(slice.free_cancel_hours) || 0,
+    percent: slice.fee_mode === "percent" ? Number(slice.fee_value) || 0 : 0,
+  };
+}
+
+export function useOnlineCancellationPolicySummary(): {
+  summary: string;
+  isLoading: boolean;
+} {
+  const q = useCancellationPolicySetting();
 
   const lang = currentLang();
   if (q.isLoading || q.data === undefined) {

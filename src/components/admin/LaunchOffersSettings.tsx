@@ -5,6 +5,7 @@ import { ChevronDown } from "lucide-react";
 import { AdminQueryError } from "@/components/admin/AdminQueryError";
 import { ConfirmCatalogButton } from "@/components/admin/CatalogControls";
 import { useBillingSettings } from "@/lib/db/settings-queries";
+import { useCategories } from "@/lib/db/queries";
 import {
   useFirstLessonGuaranteeSettings,
   useLaunchCommissionSettings,
@@ -82,13 +83,18 @@ function NumberField({
 
 function CategoryPicker({ value, onChange }: { value: string[]; onChange: (v: string[]) => void }) {
   const { t } = useTranslation();
+  // #611: a switched-off section (e.g. school tutoring at launch) is hidden here.
+  // Its saved choice stays in the setting and counts again once it is back on.
+  const activeQ = useCategories();
+  const active = new Set((activeQ.data ?? []).map((c) => c.slug));
+  const shown = activeQ.data ? OFFER_CATEGORIES.filter((slug) => active.has(slug)) : OFFER_CATEGORIES;
   return (
     <fieldset className="space-y-2">
       <legend className="text-pro-13 font-semibold">
         {t("firstLessonGuarantee.settings.categories")}
       </legend>
       <div className="flex flex-wrap gap-2">
-        {OFFER_CATEGORIES.map((slug) => {
+        {shown.map((slug) => {
           const on = value.includes(slug);
           return (
             <button

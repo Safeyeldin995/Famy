@@ -28,3 +28,19 @@ test.describe.serial("guest", () => {
     expect(profileErrors.console).toEqual([]);
   });
 });
+
+test.describe("guest copy (#620)", () => {
+  test("a guardian link without a valid token shows a plain message and no action", async ({ page }) => {
+    for (const path of ["/parent-guardian/flag", "/parent-guardian/flag?token=abc"]) {
+      await page.goto(path);
+      await expect(page.getByRole("alert")).toHaveText("اللينك ده مش صالح أو خلص");
+      await expect(page.getByRole("button", { name: "ده مش ابني" })).toHaveCount(0);
+    }
+  });
+
+  test("the 404 page speaks Egyptian Arabic", async ({ page }) => {
+    await page.goto("/online/this-page-does-not-exist");
+    await expect(page.getByRole("heading", { name: "الصفحة دي مش موجودة" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "ارجع للرئيسية" })).toBeVisible();
+  });
+});

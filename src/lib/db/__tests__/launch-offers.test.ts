@@ -645,6 +645,37 @@ describe("launch commission", () => {
     expect((off.rows?.[0] as { m: { active: boolean } }).m.active).toBe(false);
   });
 
+  it("#611: a switched-off section doesn't count for the banner, and the setting keeps its list", async () => {
+    await approvedAt("1 day");
+    await setSetting("launch_commission", OFFER);
+    const read = async () => {
+      const res = await tryAsUser(db, IDS.providerUser, `SELECT public.my_launch_commission() AS m`);
+      return (res.rows?.[0] as { m: { active: boolean; category_slugs?: string[] } }).m;
+    };
+    const on = await read();
+    expect(on.active).toBe(true);
+    expect(on.category_slugs).toContain("babysitting");
+
+    // The fixture tutor offers babysitting only; switch that section off.
+    await db.exec(`UPDATE public.categories SET is_active = false WHERE slug = 'babysitting'`);
+    try {
+      const off = await read();
+      expect(off.active).toBe(false);
+      await db.exec(`UPDATE public.categories SET is_active = false WHERE slug = 'tutoring'`);
+      await db.exec(`UPDATE public.categories SET is_active = true WHERE slug = 'babysitting'`);
+      const back = await read();
+      expect(back.active).toBe(true);
+      expect(back.category_slugs).not.toContain("tutoring");
+      const stored = await queryRows<{ slugs: string[] }>(
+        db,
+        `SELECT value->'category_slugs' AS slugs FROM public.settings WHERE key = 'launch_commission'`,
+      );
+      expect(stored[0]?.slugs).toContain("tutoring");
+    } finally {
+      await db.exec(`UPDATE public.categories SET is_active = true WHERE slug IN ('babysitting', 'tutoring')`);
+    }
+  });
+
   it("rejects invalid offer settings", async () => {
     const bad = [
       { ...OFFER, percent_online: 60 },
@@ -1043,6 +1074,88 @@ describe("Final audit R1 money fixes (#598, #599, #600)", () => {
       `SELECT public.admin_first_lesson_guarantee_review()`,
     );
     expect(notAdmin.error).toMatch(/Admin required/);
+  });
+
+  it("#613: the admin clears a flagged tutor with a note; new claims bring the flag back", async () => {
+    const { bookingId } = await completedLesson();
+    expect((await claim(bookingId)).error).toBeUndefined();
+    await setSetting("first_lesson_guarantee", {
+      ...GUARANTEE_ON,
+      tutor_flag_ratio: 0.3,
+      tutor_flag_min_first_lessons: 1,
+    });
+    const flaggedIds = async () => {
+      const review = await tryAsUser(
+        db,
+        IDS.adminUser,
+        `SELECT public.admin_first_lesson_guarantee_review() AS r`,
+      );
+      return (
+        review.rows?.[0] as { r: { flagged_tutors: Array<{ provider_id: string }> } }
+      ).r.flagged_tutors.map((f) => f.provider_id);
+    };
+    const problems = async () => {
+      const r = await tryAsUser(db, IDS.adminUser, `SELECT public.admin_ops_problems() AS p`);
+      return Number((r.rows?.[0] as { p: { guarantee_review: number } }).p.guarantee_review);
+    };
+    expect(await flaggedIds()).toContain(IDS.provider);
+    const before = await problems();
+
+    const noNote = await tryAsUser(
+      db,
+      IDS.adminUser,
+      `SELECT public.admin_clear_guarantee_tutor_flag($1::uuid, $2)`,
+      [IDS.provider, " "],
+    );
+    expect(noNote.error).toMatch(/GUARANTEE_FLAG_NOTE_REQUIRED/);
+    const notAdmin = await tryAsUser(
+      db,
+      IDS.customer,
+      `SELECT public.admin_clear_guarantee_tutor_flag($1::uuid, $2)`,
+      [IDS.provider, "trying"],
+    );
+    expect(notAdmin.error).toMatch(/Admin required/);
+
+    const cleared = await tryAsUser(
+      db,
+      IDS.adminUser,
+      `SELECT public.admin_clear_guarantee_tutor_flag($1::uuid, $2) AS r`,
+      [IDS.provider, "كلمنا المدرس والطلبات مظبوطة"],
+    );
+    expect(cleared.error).toBeUndefined();
+    expect(await flaggedIds()).not.toContain(IDS.provider);
+    expect(await problems()).toBe(before - 1);
+    const audit = await queryRows<{ reason: string }>(
+      db,
+      `SELECT reason FROM public.audit_logs
+       WHERE action = 'clear_guarantee_tutor_flag' AND entity_id = $1
+       ORDER BY created_at DESC LIMIT 1`,
+      [IDS.provider],
+    );
+    expect(audit[0]?.reason).toBe("كلمنا المدرس والطلبات مظبوطة");
+
+    const again = await tryAsUser(
+      db,
+      IDS.adminUser,
+      `SELECT public.admin_clear_guarantee_tutor_flag($1::uuid, $2)`,
+      [IDS.provider, "مرة تانية"],
+    );
+    expect(again.error).toMatch(/GUARANTEE_FLAG_NOT_FOUND/);
+
+    // More claims than at the clear bring the tutor back (simulated: the clear
+    // was taken when the tutor had fewer claims).
+    await db.exec(
+      `UPDATE public.first_lesson_guarantee_flag_clears SET claims_at_clear = 0 WHERE provider_id = '${IDS.provider}'`,
+    );
+    expect(await flaggedIds()).toContain(IDS.provider);
+    await db.exec(`DELETE FROM public.first_lesson_guarantee_flag_clears`);
+
+    const table = await queryRows<{ auth: boolean; anon: boolean }>(
+      db,
+      `SELECT has_table_privilege('authenticated', 'public.first_lesson_guarantee_flag_clears', 'SELECT') AS auth,
+              has_table_privilege('anon', 'public.first_lesson_guarantee_flag_clears', 'SELECT') AS anon`,
+    );
+    expect(table[0]).toEqual({ auth: false, anon: false });
   });
 
   it("#600: has_role answers others' roles to admins only through the API; is_admin_account is internal", async () => {

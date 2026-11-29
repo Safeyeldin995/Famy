@@ -34,6 +34,7 @@ import {
   type LessonReport,
   type LessonReportDraft,
   type LessonReportKind,
+  coveredPlaceholderKey,
 } from "@shared/lessonReports/lessonReports";
 import { useLessonReport, useQuranCatalog, useSubmitLessonReport } from "@/lib/lessonReportQueries";
 import { appTextLang, translationKey, useTextTranslations } from "@/lib/textTranslations";
@@ -361,7 +362,7 @@ function LessonReportForm({
         label={t("lessonReport.covered")}
         value={draft.covered}
         onChange={(covered) => set({ covered })}
-        placeholder={t("lessonReport.write.coveredPlaceholder")}
+        placeholder={t(coveredPlaceholderKey(kind))}
         maxLength={COVERED_MAX}
         error={err("covered")}
         testID="lesson-report-covered"
