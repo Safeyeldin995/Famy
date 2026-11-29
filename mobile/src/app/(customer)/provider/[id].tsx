@@ -94,7 +94,7 @@ export default function ProviderProfile() {
     serviceMode,
   );
   const caps = useApprovedTeachingCapabilities(id);
-  // Online profile: only capabilities that can be taught online (#641).
+  // Online profile: only capabilities that can be taught online (issue 641).
   const capRows =
     serviceMode === "online" ? onlineTeachingCapabilities(caps.data ?? []) : (caps.data ?? []);
   const availability = useProviderAvailability(id);

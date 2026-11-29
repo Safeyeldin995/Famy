@@ -105,7 +105,7 @@ export function Discovery({ category: group }: { category?: string }) {
   };
   const selectedAddress =
     addressId || addresses.data?.find((a) => a.is_default)?.id || addresses.data?.[0]?.id;
-  // The admin can close online per category (music is at home only at launch, #639).
+  // The admin can close online per category (music is at home only at launch, issue 639).
   const categoryRow = category
     ? (categories.data as { slug: string; online_allowed?: boolean | null }[] | undefined)?.find(
         (row) => row.slug === category,
@@ -235,7 +235,7 @@ export function Discovery({ category: group }: { category?: string }) {
   const caps = useApprovedTeachingCapabilitiesForProviders(
     isTutoringCategorySlug(category) || !category ? all.map((p) => p.id) : [],
   );
-  // Online browsing shows and matches only what can be taught online (#641).
+  // Online browsing shows and matches only what can be taught online (issue 641).
   const visibleCaps =
     deliveryMode === "online" ? onlineTeachingCapabilities(caps.data ?? []) : (caps.data ?? []);
   const items = all

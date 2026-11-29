@@ -9,7 +9,7 @@ import {
 } from "@shared/tutoring/teachingAudience";
 
 const TEACHING_SLUGS = new Set(["tutoring", "quran", "music", "languages"]);
-// #632: «حدد بتدرس لمين» for a language still on the silent default.
+// issue 632: «حدد بتدرس لمين» for a language still on the silent default.
 const APPROVED_EDITABLE = ["audience", "experience", "education", "certificates"] as const;
 
 /**

@@ -102,7 +102,7 @@ export function useSaveTeachingGroup() {
       levelIds: string[];
       sessionDurationMin: number;
       sessionPrice: number;
-      /** #632: required for a language whose audience isn't chosen yet. */
+      /** issue 632: required for a language whose audience isn't chosen yet. */
       learnerAudience?: "kids" | "adults" | "all" | null;
     }) => {
       const { error } = await supabase.rpc("provider_save_teaching_group", {

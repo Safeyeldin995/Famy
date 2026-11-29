@@ -68,7 +68,7 @@ function AudienceChoices({ serviceId, subjectId, audience, confirmed }: {
   serviceId: string;
   subjectId: string;
   audience: string | null | undefined;
-  /** false = still on the silent default (#632): nothing shown as chosen. */
+  /** false = still on the silent default (issue 632): nothing shown as chosen. */
   confirmed?: boolean;
 }) {
   const { t } = useTranslation();
@@ -129,7 +129,7 @@ export function TeachingGroupsSetup({
   const [levelIds, setLevelIds] = useState<string[]>([]);
   const [duration, setDuration] = useState(60);
   const [price, setPrice] = useState<number | null>(null);
-  // #632: «بتدرس لمين؟» for a language — a required choice, never a silent default.
+  // issue 632: «بتدرس لمين؟» for a language — a required choice, never a silent default.
   const [audience, setAudience] = useState<LearnerAudience | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);

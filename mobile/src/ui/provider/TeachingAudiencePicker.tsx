@@ -16,7 +16,7 @@ const LABEL: Record<LearnerAudience, string> = {
 };
 
 /**
- * «بتدرس لمين؟» chips. `value` null = nothing chosen yet (no silent default, #632):
+ * «بتدرس لمين؟» chips. `value` null = nothing chosen yet (no silent default, issue 632):
  * no chip is selected and «حدد بتدرس لمين» is shown.
  */
 export function TeachingAudiencePicker({

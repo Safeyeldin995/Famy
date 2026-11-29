@@ -71,7 +71,7 @@ export function ServiceRequestTeachingDraft({
   );
   const [duration, setDuration] = useState(service.allowed_session_durations?.[0] ?? 60);
   const [price, setPrice] = useState<number | null>(null);
-  // #632: «بتدرس لمين؟» for a language — a required choice, never a silent default.
+  // issue 632: «بتدرس لمين؟» for a language — a required choice, never a silent default.
   const [audience, setAudience] = useState<LearnerAudience | null>(null);
 
   const requiresCurriculum = serviceRequiresTeachingCurriculum(service.slug);
