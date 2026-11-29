@@ -320,6 +320,8 @@ describe("student learning profile (20261126160000)", () => {
 
   it("advances grades once per school year: kg -> g1, g12 stays, confirmed children are skipped", async () => {
     await seedDraftProvider(db);
+    // School tutoring is off at launch (#585); the advance only runs while it is on.
+    await db.exec(`UPDATE public.categories SET is_active = true WHERE slug = 'tutoring'`);
     const egAr = await id("teaching_curricula", "eg_national_ar");
     const kg = await id("teaching_levels", "kg");
     const g12 = await id("teaching_levels", "g12");
@@ -416,6 +418,57 @@ describe("student learning profile (20261126160000)", () => {
       [IDS.childMember],
     );
     expect(again[0]!.code).toBe("g5");
+  });
+
+  it("does nothing on 1 September while school tutoring is switched off", async () => {
+    await seedDraftProvider(db);
+    await db.exec(`UPDATE public.categories SET is_active = false WHERE slug = 'tutoring'`);
+    const g4 = await id("teaching_levels", "g4");
+    const egAr = await id("teaching_curricula", "eg_national_ar");
+    const year = (
+      await queryRows<{ y: number }>(db, `SELECT public.current_school_year() AS y`)
+    )[0]!.y;
+    await db.query(
+      `UPDATE public.family_members
+          SET education_curriculum_id = $1, education_level_id = $2, grade_confirmed_for_year = $3 - 1
+        WHERE id = $4`,
+      [egAr, g4, year, IDS.childMember],
+    );
+    await db.query(
+      `UPDATE public.settings SET value = jsonb_build_object('last_advanced_year', $1::int - 1)
+        WHERE key = 'student_grade_advance'`,
+      [year],
+    );
+
+    const run = await asServiceRole(db, () =>
+      queryRows<{ r: { status: string } }>(db, `SELECT public.advance_student_grades() AS r`),
+    );
+    expect(run[0]!.r.status).toBe("skipped_tutoring_inactive");
+
+    const level = await queryRows<{ code: string }>(
+      db,
+      `SELECT l.code FROM public.family_members fm JOIN public.teaching_levels l ON l.id = fm.education_level_id
+        WHERE fm.id = $1`,
+      [IDS.childMember],
+    );
+    expect(level[0]!.code).toBe("g4");
+    const notes = await queryRows<{ n: number }>(
+      db,
+      `SELECT count(*)::int AS n FROM public.notifications WHERE type = 'student_grade_advanced'`,
+    );
+    expect(notes[0]!.n).toBe(0);
+    // The year is not marked done, so the advance can still run once tutoring is back on.
+    const last = await queryRows<{ v: number }>(
+      db,
+      `SELECT (value->>'last_advanced_year')::int AS v FROM public.settings WHERE key = 'student_grade_advance'`,
+    );
+    expect(last[0]!.v).toBe(year - 1);
+
+    await db.exec(`UPDATE public.categories SET is_active = true WHERE slug = 'tutoring'`);
+    const later = await asServiceRole(db, () =>
+      queryRows<{ r: { status: string } }>(db, `SELECT public.advance_student_grades() AS r`),
+    );
+    expect(later[0]!.r.status).toBe("advanced");
   });
 
   it("keeps the advance away from end users; admin can run it", async () => {

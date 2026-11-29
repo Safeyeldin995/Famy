@@ -2,7 +2,13 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { TextLang } from "./textLanguage";
 
-export type TranslatedEntityType = "provider" | "provider_service" | "review";
+export type TranslatedEntityType =
+  | "provider"
+  | "provider_service"
+  | "review"
+  | "provider_education"
+  | "provider_experience"
+  | "provider_certificate";
 
 /** `${entityId}:${field}` -> translated text in the viewer's language. */
 export type TranslationMap = Map<string, string>;

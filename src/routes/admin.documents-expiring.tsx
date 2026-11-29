@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { AdminQueryError } from "@/components/admin/AdminQueryError";
+import { adminDate } from "@/components/admin/adminPresentation";
 
 export const Route = createFileRoute("/admin/documents-expiring")({ component: ExpiringDocuments });
 
@@ -15,7 +16,7 @@ type Row = {
 };
 
 function ExpiringDocuments() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const q = useQuery({
     queryKey: ["admin", "documents-expiring"],
     queryFn: async () => {
@@ -54,7 +55,7 @@ function ExpiringDocuments() {
               </div>
               <div className="flex items-center gap-3">
                 <span className="text-xs font-semibold tabular-nums" dir="ltr">
-                  {new Date(row.expires_at).toLocaleDateString("en-GB", { timeZone: "Africa/Cairo" })}
+                  {adminDate(row.expires_at, i18n.language, false)}
                 </span>
                 <Link
                   to="/admin/provider/$id"
