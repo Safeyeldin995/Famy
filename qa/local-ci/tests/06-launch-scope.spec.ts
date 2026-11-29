@@ -58,9 +58,9 @@ test.describe.serial("launch scope: school tutoring switched off", () => {
     await toggleTutoringFromAdmin(browser, "off");
   });
 
-  test("the landing page shows three doors and never promises school tutoring", async ({ page }) => {
+  test("the landing page shows the live doors and never promises school tutoring", async ({ page }) => {
     await page.goto("/");
-    for (const door of ["quran", "music", "babysitting"]) {
+    for (const door of ["quran", "music", "languages", "babysitting"]) {
       await expect(page.getByTestId(`landing-door-${door}`)).toBeVisible();
     }
     await expect(page.getByTestId("landing-door-tutoring")).toHaveCount(0);
@@ -75,18 +75,20 @@ test.describe.serial("launch scope: school tutoring switched off", () => {
     await context.close();
   });
 
-  test("Quran and music never ask for a school system or grade", async ({ browser }) => {
+  test("Quran and languages never ask for a school system or grade", async ({ browser }) => {
     const { page, context } = await openAs(browser, "customer");
     await page.goto("/online/tutors");
     const services = page.getByRole("group", { name: "نوع الدرس" });
+    // Online offers Quran and languages; music is at home only (29 Nov 2026).
     await expect(services.getByRole("button")).toHaveCount(2);
-    for (const service of [/قرآن/, /موسيقى/]) {
+    await expect(services.getByRole("button", { name: /موسيقى/ })).toHaveCount(0);
+    for (const service of [/قرآن/, /لغات/]) {
       await services.getByRole("button", { name: service }).click();
       await expect(page.getByRole("group", { name: "المادة" })).toBeVisible();
       await expect(page.getByText("نظام التعليم", { exact: true })).toHaveCount(0);
       await expect(page.getByText("السنة الدراسية", { exact: true })).toHaveCount(0);
     }
-    // Only «الكل» and the Quran and music tracks: no school systems to filter by.
+    // Only «الكل» and the Quran and languages tracks: no school systems to filter by.
     const filters = page.getByRole("group", { name: "اختار المنهج" });
     await expect(filters.getByRole("button")).toHaveCount(3);
 
