@@ -66,7 +66,7 @@ describe("cancellation policy line", () => {
     const p = normalizeCancellationPolicy({ fee_mode: "fixed", fee_value: 50, free_cancel_hours: 1 });
     expect(cancellationPolicyLine(p, fmt)).toEqual({
       key: "bookFlow.policyFreeUntil",
-      params: { hours: 1, fee: "50 ج.م" },
+      params: { hours: 1, hoursBefore: "ساعة", fee: "50 ج.م" },
     });
   });
   it("formats a percent fee and caps it at 100", () => {

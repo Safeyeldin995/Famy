@@ -4919,6 +4919,10 @@ const en = {
       categoryOnlineEnable: "Turn online on",
       categoriesLoadError: "Could not load categories. Please refresh.",
       categorySaveError: "Could not save category",
+      categoryNameEnRequired: "Enter the category name in English",
+      categoryNameArRequired: "Enter the category name in Arabic",
+      categoryNameTooLong: "Category name must be 80 characters or fewer",
+      categorySortInvalid: "Order must be an integer from 0 to 1000",
       categoryUpdateError: "Could not update category",
       disable: "Disable",
       enable: "Enable",
@@ -6618,6 +6622,10 @@ Object.assign(en, {
     notFound: "We couldn't find this. Refresh the page",
     network: "The connection is down or slow. Try again",
     duplicate: "This already exists",
+    categoryNameRequired: "Arabic and English names are required",
+    categoryNameTooLong: "Category name is too long (max 80 characters)",
+    categorySortInvalid: "Invalid order — use an integer from 0 to 1000",
+    categoryNothingToChange: "Nothing to save",
   },
 });
 

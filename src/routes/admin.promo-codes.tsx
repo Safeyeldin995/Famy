@@ -20,6 +20,7 @@ import {
 } from "@/lib/db/promo-codes-queries";
 import { useAdminCategories, useAdminPickerServices } from "@/lib/db/admin-queries";
 import { AdminQueryError } from "@/components/admin/AdminQueryError";
+import { promoRowFitsMode } from "@/lib/admin/promoModeScope";
 
 export const Route = createFileRoute("/admin/promo-codes")({ component: AdminPromoCodes });
 
@@ -43,10 +44,7 @@ type PromoForm = {
 
 type ScopeIds = { categoryIds: string[]; serviceIds: string[] };
 
-/** Online-only promos can only target catalog entries that allow online lessons. */
-function fitsMode(row: { online_allowed?: boolean | null }, mode: ApplicableMode): boolean {
-  return mode !== "online" || !!row.online_allowed;
-}
+const fitsMode = promoRowFitsMode;
 
 const MODE_LABEL_KEYS: Record<ApplicableMode, string> = {
   all: "admin.promoCodes.modeAll",
@@ -351,7 +349,9 @@ function PromoFormFields({
               <div key={group.key} className="mt-3">
                 <p className="text-xs font-bold">
                   {group.category ? catalogName(group.category, i18n.language) : ""}
-                  {group.category?.is_active === false ? ` · ${t("admin.settings.categoryOff")}` : ""}
+                  {group.category?.is_active === false
+                    ? ` · ${t("admin.settings.categoryOff")}`
+                    : ""}
                 </p>
                 <div className="mt-1.5 flex flex-wrap gap-2">
                   {group.items.map((s: any) => {

@@ -27,15 +27,15 @@ export function OnlineWebLessonPaymentPanel({ bookingId, total, onPaid }: Props)
   const balanceQ = useQuery({
     queryKey: ["customer-wallet-balance-web"],
     queryFn: async () => {
-      const { data, error } = await (supabase.rpc as (name: string, args?: object) => ReturnType<typeof supabase.rpc>)(
-        "customer_wallet_balances",
-      );
+      const { data, error } = await (
+        supabase.rpc as (name: string, args?: object) => ReturnType<typeof supabase.rpc>
+      )("customer_wallet_balances");
       if (error) throw error;
       const row = (data as { available_amount?: number }[] | null)?.[0];
       return Number(row?.available_amount ?? 0);
     },
   });
-  const walletBalance = balanceQ.isSuccess ? balanceQ.data ?? 0 : 0;
+  const walletBalance = balanceQ.isSuccess ? (balanceQ.data ?? 0) : 0;
 
   const onlineMethod = useMemo(
     () =>
@@ -53,7 +53,14 @@ export function OnlineWebLessonPaymentPanel({ bookingId, total, onPaid }: Props)
   // A transfer started elsewhere (e.g. the app) can't go through wallet/Paymob checkout;
   // show the same transfer instructions + receipt upload the booking page uses.
   if (mode === "manual_transfer") {
-    return <PaymentBlock bookingId={bookingId} viewer="customer" bookingStatus="confirmed" />;
+    return (
+      <PaymentBlock
+        bookingId={bookingId}
+        viewer="customer"
+        bookingStatus="confirmed"
+        serviceMode="online"
+      />
+    );
   }
 
   const payOnce = async () => {
@@ -72,10 +79,9 @@ export function OnlineWebLessonPaymentPanel({ bookingId, total, onPaid }: Props)
         });
         paymentId = payment.id;
       }
-      const { data: walletResult, error: walletErr } = await (supabase.rpc as (
-        name: string,
-        args?: object,
-      ) => ReturnType<typeof supabase.rpc>)("customer_apply_wallet_at_checkout", {
+      const { data: walletResult, error: walletErr } = await (
+        supabase.rpc as (name: string, args?: object) => ReturnType<typeof supabase.rpc>
+      )("customer_apply_wallet_at_checkout", {
         p_payment_id: paymentId,
       });
       if (walletErr) throw walletErr;

@@ -206,7 +206,9 @@ describe("documentBlockersFromReview", () => {
       isError: false,
     });
     expect(decision.canApprove).toBe(false);
-    expect(decision.documentBlockers.some((b) => b.errorCode === "national_id_required")).toBe(true);
+    expect(decision.documentBlockers.some((b) => b.errorCode === "national_id_required")).toBe(
+      true,
+    );
   });
 });
 
@@ -225,9 +227,9 @@ describe("extractAdminActionErrorText", () => {
 
 describe("translateAdminActionError", () => {
   it("maps known server approval failures to translation keys", () => {
-    expect(
-      translateAdminActionError("Application is incomplete and cannot be approved."),
-    ).toBe("admin.provider.approvalReview.serverErrors.incomplete");
+    expect(translateAdminActionError("Application is incomplete and cannot be approved.")).toBe(
+      "admin.provider.approvalReview.serverErrors.incomplete",
+    );
     expect(
       translateAdminActionError(
         "Required identity documents must be approved before provider approval.",
@@ -244,7 +246,10 @@ describe("translateAdminActionError", () => {
 describe("formatAdminActionErrorMessage (admin review toast path)", () => {
   it("translates PostgREST incomplete approval rejection in English", async () => {
     await i18n.changeLanguage("en");
-    const msg = formatAdminActionErrorMessage(i18n.t.bind(i18n), POSTGREST_INCOMPLETE_APPROVE_ERROR);
+    const msg = formatAdminActionErrorMessage(
+      i18n.t.bind(i18n),
+      POSTGREST_INCOMPLETE_APPROVE_ERROR,
+    );
     expect(msg).toBe("Application is incomplete and cannot be approved.");
     expect(msg).not.toContain("[object Object]");
   });

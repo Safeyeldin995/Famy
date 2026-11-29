@@ -12,6 +12,7 @@ import type { OnlineWalkthroughScene } from "@/lib/preview/onlineWalkthroughCons
 import { ONLINE_WALKTHROUGH_TUTOR } from "@/lib/preview/onlineWalkthroughConstants";
 import { ONLINE_WEB_ROUTE_IDS, ONLINE_WEB_WALLET_TERMS_AR } from "@/lib/web/onlineWebSurface";
 import { formatEGP } from "@/lib/format";
+import { cancellationHoursParams } from "@/lib/i18n/arabicHours";
 import { ICON_STROKE } from "@/lib/icons/constants";
 
 const MOCK_PROVIDER = {
@@ -207,7 +208,7 @@ function StudentPayment() {
         </p>
       </div>
       <p className="rounded-2xl bg-surface-2 px-3 py-2 text-pro-12 font-semibold text-muted-foreground">
-        {t("onlineWeb.cancelPolicy.body", { hours: 4, percent: 50 })}
+        {t("onlineWeb.cancelPolicy.body", { ...cancellationHoursParams(4), percent: 50 })}
       </p>
       <PrimaryButton className="h-12 w-full">{t("onlineWeb.walkthrough.confirmPay")}</PrimaryButton>
       <p className="text-pro-12 text-muted-foreground">{t("onlineWeb.walkthrough.refundNote")}</p>

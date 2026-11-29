@@ -22,6 +22,10 @@ const CODE_KEYS: Array<[RegExp, string]> = [
   [/not found|P0002/i, "adminErrors.notFound"],
   [/Failed to fetch|NetworkError|network|timeout/i, "adminErrors.network"],
   [/duplicate key|23505/i, "adminErrors.duplicate"],
+  [/CATEGORY_NAME_REQUIRED/, "adminErrors.categoryNameRequired"],
+  [/CATEGORY_NAME_TOO_LONG/, "adminErrors.categoryNameTooLong"],
+  [/CATEGORY_SORT_INVALID/, "adminErrors.categorySortInvalid"],
+  [/CATEGORY_NOTHING_TO_CHANGE/, "adminErrors.categoryNothingToChange"],
 ];
 
 export function adminErrorKey(error: unknown): string | null {

@@ -1,3 +1,5 @@
+import { cancellationHoursParams } from "@shared/i18n/arabicHours";
+
 /**
  * Pure rules for the customer "problem with this booking" sheet, mirroring the
  * database RPCs (report_no_show, open_booking_dispute, create_support_ticket).
@@ -154,8 +156,9 @@ export function cancellationPolicyLine(
   const fee =
     policy.fee_mode === "percent" ? `${policy.fee_value}%` : formatMoney(policy.fee_value);
   if (policy.free_cancel_hours <= 0) return { key: "bookFlow.policyFeeAlways", params: { fee } };
+  const { hours, hoursBefore } = cancellationHoursParams(policy.free_cancel_hours);
   return {
     key: "bookFlow.policyFreeUntil",
-    params: { hours: policy.free_cancel_hours, fee },
+    params: { hours, hoursBefore, fee },
   };
 }

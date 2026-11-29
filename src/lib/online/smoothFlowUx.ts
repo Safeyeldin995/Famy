@@ -1,4 +1,5 @@
 import { cancellationPolicyForMode } from "@/lib/customerWallet/cancellationPolicy";
+import { arabicHoursBeforeLabel } from "@/lib/i18n/arabicHours";
 
 /** Product PO v1: request → confirm → pay → join on web (parity with mobile smooth flow). */
 export const ONLINE_LESSON_FLOW_STEPS = ["request", "confirm", "pay", "join"] as const;
@@ -14,10 +15,11 @@ export function onlineCancellationPolicyForWeb() {
 
 export function onlineWebCancelPolicySummaryAr(): string {
   const { free_cancel_hours, fee_value, fee_mode } = onlineCancellationPolicyForWeb();
+  const hoursLabel = arabicHoursBeforeLabel(free_cancel_hours);
   if (fee_mode === "percent") {
-    return `لو لغيت قبل ${free_cancel_hours} ساعات من الحصة، الإلغاء مجاني. بعد كده بتتخصم ${fee_value}% من قيمة الحصة، والباقي يرجع لمحفظتك على فامي.`;
+    return `لو لغيت قبل ${hoursLabel} من الحصة، الإلغاء مجاني. بعد كده بتتخصم ${fee_value}% من قيمة الحصة، والباقي يرجع لمحفظتك على فامي.`;
   }
-  return `لو لغيت قبل ${free_cancel_hours} ساعات من الحصة، الإلغاء مجاني.`;
+  return `لو لغيت قبل ${hoursLabel} من الحصة، الإلغاء مجاني.`;
 }
 
 export function onlineWebCancelPolicySummaryEn(): string {
