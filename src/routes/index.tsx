@@ -17,9 +17,9 @@ import {
 import { SiteLayout, SiteSection } from "@/components/site/SiteLayout";
 import { StoreBadges } from "@/components/site/StoreBadges";
 import { useServiceAreas } from "@/components/site/useServiceAreas";
-import heroImage from "@/assets/onboarding/slide-3-peace.png";
+import heroImage from "@/assets/onboarding/hero-four-doors.jpg";
 import appImage from "@/assets/onboarding/slide-2-booking.png";
-import heroWebp from "@/assets/onboarding/slide-3-peace.webp";
+import heroWebp from "@/assets/onboarding/hero-four-doors.webp";
 import appWebp from "@/assets/onboarding/slide-2-booking.webp";
 import { siteHead, siteLanguage, siteStructuredData } from "@/lib/site/seo";
 import { LessonIllustration } from "@/components/lessons/LessonIllustration";
@@ -170,9 +170,9 @@ function Landing() {
               <img
                 src={heroImage}
                 alt={t("site.hero.imageAlt")}
-                className="relative mx-auto w-full max-w-md rounded-[2.5rem] shadow-float"
-                width={771}
-                height={720}
+                className="relative mx-auto w-full max-w-lg rounded-[2.5rem] shadow-float"
+                width={1200}
+                height={900}
                 loading="eager"
                 fetchPriority="high"
                 decoding="async"

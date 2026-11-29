@@ -55,7 +55,7 @@ function Onboarding() {
           <img
             src={slide.image}
             alt=""
-            className="max-h-[min(42vh,22rem)] w-full max-w-[20rem] object-contain"
+            className="aspect-square w-full max-w-[min(20rem,42vh)] rounded-[2rem] object-cover"
           />
         </div>
 

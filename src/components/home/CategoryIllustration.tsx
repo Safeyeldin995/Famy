@@ -1,5 +1,11 @@
 /** Flat mini-illustrations for category tiles — decorative, not line icons. */
-export function CategoryIllustration({ slug, className = "h-16 w-16" }: { slug: string; className?: string }) {
+export function CategoryIllustration({
+  slug,
+  className = "h-16 w-16",
+}: {
+  slug: string;
+  className?: string;
+}) {
   switch (slug) {
     case "home-cleaning":
       return (
@@ -48,17 +54,77 @@ export function CategoryIllustration({ slug, className = "h-16 w-16" }: { slug: 
         </svg>
       );
     case "quran":
-    case "music":
     case "quran-lessons":
-    case "music-lessons":
-    case "languages":
-    case "language-learning":
+      // Closed mushaf resting on a wooden rehal (stand), nothing on top of it.
       return (
         <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
           <rect width="64" height="64" rx="16" fill="#FDEAF2" />
-          <rect x="20" y="18" width="24" height="22" rx="4" fill="#fff" />
-          <rect x="31" y="18" width="2" height="22" fill="#FBD3E5" />
-          <circle cx="46" cy="44" r="6" fill="#F10E72" opacity="0.85" />
+          <path
+            d="M16 50l16-14 16 14"
+            stroke="#A0673F"
+            strokeWidth="4"
+            strokeLinecap="round"
+            fill="none"
+          />
+          <path
+            d="M16 36l16 6 16-6"
+            stroke="#C08457"
+            strokeWidth="4"
+            strokeLinecap="round"
+            fill="none"
+          />
+          <rect x="19" y="20" width="26" height="17" rx="3" fill="#2F6B4F" />
+          <rect
+            x="21"
+            y="22"
+            width="22"
+            height="13"
+            rx="2"
+            fill="none"
+            stroke="#E6C77A"
+            strokeWidth="1.5"
+          />
+          <circle cx="32" cy="28.5" r="3" fill="#E6C77A" />
+        </svg>
+      );
+    case "music":
+    case "music-lessons":
+      // Oud with a music note.
+      return (
+        <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
+          <rect width="64" height="64" rx="16" fill="#FDEAF2" />
+          <rect
+            x="34"
+            y="17"
+            width="5"
+            height="20"
+            rx="2"
+            transform="rotate(35 36 27)"
+            fill="#A0673F"
+          />
+          <ellipse cx="27" cy="40" rx="13" ry="12" fill="#D9A066" />
+          <circle cx="27" cy="40" r="3.5" fill="#7A4A26" />
+          <path d="M47 13v14" stroke="#E6287A" strokeWidth="3" strokeLinecap="round" />
+          <circle cx="44" cy="28" r="4" fill="#E6287A" />
+        </svg>
+      );
+    case "languages":
+    case "language-learning":
+      // Two speech bubbles for conversation practice.
+      return (
+        <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
+          <rect width="64" height="64" rx="16" fill="#FDEAF2" />
+          <path
+            d="M12 14h24a5 5 0 015 5v11a5 5 0 01-5 5H21l-7 6v-6h-2a5 5 0 01-5-5V19a5 5 0 015-5z"
+            fill="#E6287A"
+          />
+          <path
+            d="M28 28h22a5 5 0 015 5v10a5 5 0 01-5 5h-2v6l-7-6H28a5 5 0 01-5-5V33a5 5 0 015-5z"
+            fill="#fff"
+          />
+          <circle cx="32" cy="38" r="2" fill="#E6287A" />
+          <circle cx="39" cy="38" r="2" fill="#E6287A" />
+          <circle cx="46" cy="38" r="2" fill="#E6287A" />
         </svg>
       );
     case "pet-care":

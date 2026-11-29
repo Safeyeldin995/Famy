@@ -91,12 +91,13 @@ export default function Onboarding() {
           <Image
             source={slides[index]}
             accessible={false}
-            resizeMode="contain"
+            resizeMode="cover"
             style={{
-              width: "100%",
-              maxWidth: 320,
-              height: Math.min(height * 0.42, 352),
+              // Square painted scenes: keep the box square so the rounded corners clip the art.
+              width: Math.min(height * 0.42, 320),
+              height: Math.min(height * 0.42, 320),
               maxHeight: "100%",
+              borderRadius: 28,
             }}
           />
         </View>
