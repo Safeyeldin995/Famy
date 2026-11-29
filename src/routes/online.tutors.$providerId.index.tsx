@@ -25,8 +25,26 @@ import { ProviderTrustBadges, PublicProviderReviews } from "@/components/provide
 import { ProviderCredentialsSection } from "@/components/provider/ProviderCredentialsSection";
 import { ONLINE_WEB_ROUTE_IDS, onlineWebTutorRequestPath } from "@/lib/web/onlineWebSurface";
 import { stashOnlineWebReturnTo } from "@/lib/web/onlineWebReturnTo";
+import { siteHead, siteLanguage } from "@/lib/site/seo";
 
 export const Route = createFileRoute("/online/tutors/$providerId/")({
+  head: ({ matches, params }) =>
+    siteHead(
+      `/online/tutors/${params.providerId}`,
+      {
+        ar: {
+          title: "مدرس أونلاين | محفظ قرآن ومدرس لغات | فامي",
+          description:
+            "شوف بيانات المدرس والمواد والأسعار واحجز حصة تحفيظ قرآن أو لغة أونلاين على فامي",
+        },
+        en: {
+          title: "Online tutor | Quran and languages | Famy",
+          description:
+            "View this tutor's subjects and prices and book Quran memorization or language lessons online on Famy.",
+        },
+      },
+      siteLanguage(matches),
+    ),
   component: OnlineTutorProfile,
 });
 

@@ -56,9 +56,9 @@ const en = {
       onlineLessons: "Online lessons",
     },
     meta: {
-      homeTitle: "Famy — Trusted babysitters, Quran memorization and music teachers in Egypt",
+      homeTitle: "Famy — Babysitters, Quran, in-home music and online languages in Egypt",
       homeDescription:
-        "Book a babysitter or a Quran or music teacher reviewed by the Famy team, at home or online, at a time that suits you.",
+        "Book a babysitter, Quran teacher or language tutor reviewed by Famy, online or at home, with music at home only, at a time that suits you.",
       aboutTitle: "About Famy",
       joinTitle: "Join Famy as a provider",
       contactTitle: "Contact Famy",
@@ -66,16 +66,16 @@ const en = {
     hero: {
       eyebrow: "Trusted help for Egyptian families",
       title: "People you can trust, at home, on your schedule",
-      body: "Babysitters and Quran and music teachers whose ID and details our team reviews before they start. Choose, book and follow everything in the app.",
+      body: "Babysitters, Quran and language tutors, and in-home music teachers whose ID and details our team reviews before they start. Choose, book and follow everything in the app.",
       imageAlt: "Parent and child at home with a babysitter",
       primary: "Get started",
       secondary: "Become a provider",
       areas: "Now available in",
-      onlineLessons: "Book a Quran memorization or music session online",
+      onlineLessons: "Book Quran memorization or language lessons online",
     },
     services: {
       title: "Our services",
-      body: "Pick what you need: Quran memorization, music, or a babysitter at home.",
+      body: "Pick what you need: Quran memorization, languages, in-home music, or a babysitter.",
       babysittingHourly: "Hourly babysitting",
       babysittingHourlyBody: "Trusted sitters at home, by the hour.",
       babysittingFullDay: "Full-day babysitting",
@@ -93,7 +93,7 @@ const en = {
       music: "Music lessons",
       homeworkBody: "Help with daily homework and school follow-up.",
       quranBody: "Quran memorization, tajweed, and recitation with trusted teachers.",
-      musicBody: "Music lessons including piano, guitar, oud, and violin.",
+      musicBody: "In-home music lessons including piano, guitar, oud, and violin.",
       cta: "Get the app",
     },
     supervision: {
@@ -103,7 +103,7 @@ const en = {
     how: {
       title: "How Famy works",
       step1Title: "Pick a service",
-      step1Body: "A babysitter or a Quran or music teacher, and set your address.",
+      step1Body: "A babysitter, Quran teacher, language tutor, or in-home music teacher, and set your address.",
       step2Title: "Compare and book",
       step2Body: "See ratings, prices and open times, and book in minutes.",
       step3Title: "Relax and follow along",
@@ -147,7 +147,7 @@ const en = {
     faq: { title: "Frequently asked questions" },
     about: {
       title: "About Famy",
-      lead: "Famy is an Egyptian platform connecting families with trusted home-service providers, starting with babysitters and Quran and music teachers.",
+      lead: "Famy is an Egyptian platform connecting families with trusted home-service providers, starting with babysitters, Quran and language tutors, and in-home music teachers.",
       missionTitle: "Our mission",
       missionBody:
         "That every parent can easily find help they trust, without relying on word of mouth and without worry.",
@@ -192,7 +192,7 @@ const en = {
       unavailable: "Contact details aren't available right now. Please try again shortly.",
     },
     footer: {
-      tagline: "Trusted babysitters and Quran and music teachers for Egyptian families.",
+      tagline: "Trusted babysitters, Quran and language tutors, and in-home music teachers for Egyptian families.",
       company: "Famy",
       legal: "Legal",
       help: "Help",
@@ -608,6 +608,7 @@ const en = {
       babysitting: "Babysitting",
     },
     doorsHint: "You can pick more than one section, like Quran and languages",
+    musicInPersonOnly: "Music is in-person only for now",
     pending: {
       hello: "Hi {{name}}",
       progress: "{{done}} of {{total}} steps complete",
@@ -1113,11 +1114,12 @@ const en = {
       musicTitle: "Music",
       musicBody: "Piano, guitar, oud and violin, at home",
       languagesTitle: "Languages",
-      languagesBody: "English, French, German and more by level, for kids and adults, at home or online",
+      languagesBody:
+        "English, French, German and more by level, for kids and adults, at home or online",
       babysitterTitle: "Babysitter",
       babysitterBody: "Care for your kids at home, by the hour, full day or overnight",
       quranOnlineCta: "Book a memorization session online",
-      onlineCta: "Book an online lesson",
+      onlineCta: "Book a language lesson online",
       appCta: "Get the app",
     },
     babysittingTag: "Trusted sitters for your kids at home",
@@ -1645,7 +1647,7 @@ const en = {
     pickGovernorateFirst: "Choose your governorate first",
     showOnline: "See online lessons",
     guestOnlineTitle: "In another governorate?",
-    guestOnlineBody: "Online sessions are open across Egypt: Quran memorization and music",
+    guestOnlineBody: "Online sessions are open across Egypt: Quran memorization and languages",
     guestOnlineCta: "Sign up and book an online lesson",
     regionClosed: "Online lessons aren't available in your governorate right now",
     workMode: "How will you work?",
@@ -5883,7 +5885,7 @@ Object.assign(en, {
       navHome: "Home",
       navEarnings: "Earnings",
       navAccount: "Account",
-      footerTagline: "Live online lessons with verified tutors across Egypt",
+      footerTagline: "Live online Quran and language lessons with verified tutors across Egypt",
       footerTerms: "Terms of service",
       footerPrivacy: "Privacy policy",
       footerHelp: "Help",
@@ -5899,7 +5901,8 @@ Object.assign(en, {
       trackMusic: "Music",
       trackMusicBody: "Piano, guitar, oud and violin",
       trackLanguages: "Languages",
-      trackLanguagesBody: "English, Arabic for kids abroad and 7 more languages, for kids and adults",
+      trackLanguagesBody:
+        "English, Arabic for kids abroad and 7 more languages, for kids and adults",
       seeTutors: "See tutors",
       everywhereTitle: "Available across Egypt",
       everywhereBody: "Online lessons need no travel, so you can book from any governorate",
@@ -5998,8 +6001,8 @@ Object.assign(en, {
     walletTerms: "Your balance stays on Famy and you can use it on any future booking.",
     home: {
       badge: "Live video lessons",
-      title: "Quran memorization and music sessions, live online",
-      lead: "Pick a verified tutor, book and pay per lesson, and join from your phone or computer with no extra apps.",
+      title: "Quran memorization and language lessons, live online",
+      lead: "Pick a verified Quran or language tutor, book and pay per lesson, and join from your phone or computer with no extra apps.",
       browseTutors: "Browse tutors",
       browseTutorsSignIn: "Sign in to browse tutors",
       tutorRequests: "Lesson requests",
@@ -6025,7 +6028,7 @@ Object.assign(en, {
       subjectSchool: "School tutoring",
       subjectHomework: "Homework help",
       subjectQuran: "Quran memorization and tajweed",
-      subjectMusic: "Music lessons",
+      subjectMusic: "In-home music",
       ctaTitle: "Ready for your first lesson",
       ctaBody: "Choose your tutor now and start from home.",
     },
@@ -6107,7 +6110,16 @@ Object.assign(en, {
     },
     tutors: {
       title: "Online tutors",
-      lead: "Live video tutoring with Famy-verified tutors.",
+      lead: "Live video lessons with Famy-verified Quran and language tutors.",
+      seoTitle: "Online Quran and language tutors | Famy",
+      seoDescription:
+        "Find a verified Quran or language tutor on Famy and book a live video lesson from anywhere in Egypt.",
+      profileSeoTitle: "Online tutor | Quran and languages | Famy",
+      profileSeoDescription:
+        "View this tutor's subjects and prices and book Quran memorization or language lessons online on Famy.",
+      signupSeoTitle: "Student sign up | online lessons | Famy",
+      signupSeoDescription:
+        "Create a student or parent account on Famy to book online Quran and language lessons.",
       search: "Search by name or bio",
       empty: "No tutors yet",
       emptyBody:
@@ -6719,6 +6731,7 @@ Object.assign(en, {
     tutoring: "Lessons",
     quran: "Quran memorization",
     music: "Music",
+    languages: "Languages",
     babysitting: "Babysitting",
   },
 });
