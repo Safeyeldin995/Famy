@@ -12,5 +12,8 @@ UPDATE public.cancellation_reasons SET name_ar = 'السعر مش مناسب' WH
 UPDATE public.cancellation_reasons SET name_ar = 'الميعاد مش مناسب' WHERE code = 'customer_scheduling_conflict';
 UPDATE public.cancellation_reasons SET name_ar = 'سبب تاني' WHERE code = 'customer_other';
 
-UPDATE public.cancellation_reasons SET name_ar = 'تم الإلغاء بناء على طلب العميل (الدعم)' WHERE code = 'admin_customer_request';
-UPDATE public.cancellation_reasons SET name_ar = 'تم الإلغاء بناء على طلب مقدم الخدمة (الدعم)' WHERE code = 'admin_provider_request';
+UPDATE public.cancellation_reasons SET name_ar = 'مقدم الخدمة مردش في الوقت' WHERE code = 'provider_no_response';
+
+UPDATE public.cancellation_reasons SET name_ar = 'اتلغى بطلب العميل (الدعم)' WHERE code = 'admin_customer_request';
+UPDATE public.cancellation_reasons SET name_ar = 'اتلغى بطلب مقدم الخدمة (الدعم)' WHERE code = 'admin_provider_request';
+UPDATE public.cancellation_reasons SET name_ar = 'سبب تاني (الدعم)' WHERE code = 'admin_other';

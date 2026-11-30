@@ -415,8 +415,8 @@ const en = {
     renewal_required: "Update needed",
   },
   customerBooking: {
-    duration: "{{hoursLabel}}",
-    rateLine: "{{rate}} × {{hoursLabel}}",
+    duration: "{{hours}} hours",
+    rateLine: "{{rate}} × {{hours}} hours",
     address: "Address",
     addAddress: "+ New address",
     addMember: "+ Add a family member",
@@ -639,7 +639,7 @@ const en = {
     subtitles: {
       hourly: "Hourly price",
       tutoring: "Price per session",
-      continuous: "{{hoursLabel}} continuous · fixed price",
+      continuous: "{{hours}} continuous hours · fixed price",
       timed: "{{start}} to {{end}} · fixed price",
       morning: "{{time}} AM",
       evening: "{{time}} PM",
@@ -844,11 +844,11 @@ const en = {
   packages: {
     fullDay: "Full day · 8 continuous hours",
     overnight: "Night · 6 PM–midnight (Cairo)",
-    continuous: "{{hoursLabel}} continuous",
+    continuous: "{{hours}} continuous hours",
     timed: "{{hours}} hours · {{start}}–{{end}} (Cairo)",
     fullDayUnit: "EGP / day (8 hours)",
     overnightUnit: "EGP / night (6 PM–midnight)",
-    continuousUnit: "EGP / package ({{hoursLabel}})",
+    continuousUnit: "EGP / package ({{hours}} hours)",
     timedUnit: "EGP / package ({{start}}–{{end}} Cairo)",
     fixedPrice: "Fixed package price",
     fixedStart: "Fixed start time (Cairo, optional)",
