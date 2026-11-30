@@ -9,11 +9,17 @@ import { Button } from "@/ui/Button";
 import { CustomerEmptyState } from "@/ui/CustomerEmptyState";
 
 export default function Category() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // `mode=online` comes from a «بلغني» alert for an online request (issue 666).
+  const { id, mode } = useLocalSearchParams<{ id: string; mode?: string }>();
   const { t } = useTranslation();
   const categories = useCategories();
   // An old link or notification to a switched-off service (school tutoring at launch).
-  if (isHomeCategoryUnavailable(id, categories.data?.map((c) => c.slug))) {
+  if (
+    isHomeCategoryUnavailable(
+      id,
+      categories.data?.map((c) => c.slug),
+    )
+  ) {
     return (
       <View testID="category-unavailable" style={{ flex: 1, justifyContent: "center" }}>
         <CustomerEmptyState
@@ -29,7 +35,11 @@ export default function Category() {
   }
   return (
     <View testID="category-discovery" style={{ flex: 1 }}>
-      <Discovery key={id} category={id} />
+      <Discovery
+        key={`${id}:${mode ?? ""}`}
+        category={id}
+        initialMode={mode === "online" ? "online" : undefined}
+      />
     </View>
   );
 }

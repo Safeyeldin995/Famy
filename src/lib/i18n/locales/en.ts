@@ -2100,6 +2100,14 @@ const en = {
     bodyProvider: "Get instant alerts for new booking requests and important updates.",
     enable: "Enable notifications",
     notNow: "Not now",
+
+    deviceOn: "Notifications are on for this phone",
+    deviceOff: "Notifications are off on this phone, so you won't get alerts for requests and messages",
+    deviceBlocked: "Notifications are blocked in your phone settings. Turn them on there",
+    deviceUnsupported: "Notifications aren't available on this device",
+    turnOn: "Turn on notifications",
+    openSettings: "Open settings",
+    turnOnFailed: "We couldn't turn on notifications. Try again",
   },
   helpC: {
     title: "Help center",
@@ -5313,6 +5321,12 @@ const en = {
     browse: "Browse services",
     step: "Step {{step}} of {{total}}",
     addressCount: "{{countLabel}} saved addresses",
+  },
+  appError: {
+    title: "Something went wrong on this page",
+    body: "Try again. If it keeps happening, go back home",
+    retry: "Try again",
+    home: "Home",
   },
 };
 Object.assign(en, {

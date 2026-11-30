@@ -45,7 +45,7 @@ Complete the [Data safety form](https://support.google.com/googleplay/android-de
 - **Collected:** App interaction events (e.g. booking started, payment completed) via `@react-native-firebase/analytics`.
 - **Purpose:** Analytics only — product funnel measurement; **not** used for ads or profiling for advertising.
 - **Shared:** With Google as processor under the Firebase terms; **not sold**.
-- **Advertising ID:** Disabled in `mobile/firebase.json`; Android `AD_ID` permission is blocked in `app.config.js`.
+- **Advertising ID:** Disabled in `mobile/firebase.json`; the Android `AD_ID`, `ACCESS_ADSERVICES_AD_ID` and `ACCESS_ADSERVICES_ATTRIBUTION` permissions are blocked in `app.config.js`.
 - **User-identifying params:** Event payloads must not include names, phone numbers, or account identifiers (current implementation follows this).
 - **Play form:** Declare **App activity → App interactions** as collected, shared with Google for analytics, not used for advertising.
 

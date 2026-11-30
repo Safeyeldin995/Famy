@@ -487,3 +487,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
 });
+
+// A crash on this screen shows a retry screen instead of closing the app (issue 673).
+export { CustomerErrorBoundary as ErrorBoundary } from "@/ui/AppErrorBoundary";

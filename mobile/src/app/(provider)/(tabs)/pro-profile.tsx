@@ -265,3 +265,6 @@ export default function ProviderProfile() {
     </Page>
   );
 }
+
+// A crash on this screen shows a retry screen instead of closing the app (issue 673).
+export { ProviderErrorBoundary as ErrorBoundary } from "@/ui/AppErrorBoundary";
