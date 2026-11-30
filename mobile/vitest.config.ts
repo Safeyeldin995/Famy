@@ -60,6 +60,7 @@ export default defineConfig({
       "src/lib/provider/__tests__/pendingHomeTerminal.test.ts",
       "src/lib/provider/__tests__/proBookingConfirmedDock.test.ts",
       "src/ui/__tests__/providerGatingAccountMenu.test.ts",
+      "src/lib/__tests__/r5Platform.test.ts",
     ],
     setupFiles: [path.join(repoRoot, "qa/vitest-unit-qa-env-guard.mjs")],
   },

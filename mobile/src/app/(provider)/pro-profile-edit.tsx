@@ -197,7 +197,11 @@ export default function ProProfileEditScreen() {
           ? approvedServiceRows
               .map((row: { service_id: string }) => catalogById.get(row.service_id))
               .filter(Boolean)
-          : catalog
+          : // Still applying: a switched-off section is never offered (issue 687); a row the
+            // provider already has stays listed so it can be removed.
+            catalog.filter(
+              (s: { id: string }) => isLiveCategoryRow(s) || selectedIds.has(String(s.id)),
+            )
         ).map((service: Record<string, unknown>) => {
           const id = String(service.id);
           const on = selectedIds.has(id);

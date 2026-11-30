@@ -2108,6 +2108,14 @@ const en = {
     bodyProvider: "Get instant alerts for new booking requests and important updates.",
     enable: "Enable notifications",
     notNow: "Not now",
+
+    deviceOn: "Notifications are on for this phone",
+    deviceOff: "Notifications are off on this phone, so you won't get alerts for requests and messages",
+    deviceBlocked: "Notifications are blocked in your phone settings. Turn them on there",
+    deviceUnsupported: "Notifications aren't available on this device",
+    turnOn: "Turn on notifications",
+    openSettings: "Open settings",
+    turnOnFailed: "We couldn't turn on notifications. Try again",
   },
   helpC: {
     title: "Help center",
@@ -2698,6 +2706,22 @@ const en = {
     yesterday: "Yesterday",
   },
   pro: {
+    onlineSteps: {
+      noTravelSteps:
+        "This lesson is online, so it has no on-the-way or arrival steps. Join it from the booking page at its time.",
+    },
+    customerNoShow: {
+      button: "Customer isn't there",
+      title: "Customer isn't there?",
+      hint: "Tell us what happened, for example you reached the address and nobody opened or answered the phone. The Famy team will review your report.",
+      warning: "Once you send the report, the booking closes and you can't continue the service.",
+      reasonLabel: "What happened?",
+      send: "Send report",
+      back: "Back",
+      sent: "Report sent. The Famy team will review it.",
+      failed: "We couldn't send the report. Try again.",
+      reportOpen: "Your report that the customer wasn't there was received and the Famy team is reviewing it.",
+    },
     gateway: {
       title: "Famy Pro",
       body: "Join Famy as a service provider to receive bookings from families across Egypt.",
@@ -5321,6 +5345,12 @@ const en = {
     browse: "Browse services",
     step: "Step {{step}} of {{total}}",
     addressCount: "{{countLabel}} saved addresses",
+  },
+  appError: {
+    title: "Something went wrong on this page",
+    body: "Try again. If it keeps happening, go back home",
+    retry: "Try again",
+    home: "Home",
   },
 };
 Object.assign(en, {

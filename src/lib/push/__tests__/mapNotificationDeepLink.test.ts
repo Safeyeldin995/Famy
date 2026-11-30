@@ -108,9 +108,33 @@ describe("mapNotificationDeepLink", () => {
     expect(mapNotificationDeepLink("/account/students", "customer")).toEqual({
       pathname: "/students",
     });
-    expect(mapNotificationDeepLink("/online/tutors", "customer")).toEqual({
+    // Old «بلغني» alerts with no door go home, never to switched-off school tutoring (#666).
+    expect(mapNotificationDeepLink("/online/tutors", "customer")).toEqual({ pathname: "/home" });
+    expect(mapNotificationDeepLink("/online/tutors?category=quran", "customer")).toEqual({
       pathname: "/category/[id]",
-      params: { id: "tutoring" },
+      params: { id: "quran", mode: "online" },
+    });
+    expect(mapNotificationDeepLink("/online/tutors?category=languages", "customer")).toEqual({
+      pathname: "/category/[id]",
+      params: { id: "languages", mode: "online" },
+    });
+    expect(mapNotificationDeepLink("/online/tutors?category=other", "customer")).toEqual({
+      pathname: "/home",
+    });
+    expect(mapNotificationDeepLink("/category/languages", "customer")).toEqual({
+      pathname: "/category/[id]",
+      params: { id: "languages" },
+    });
+    expect(mapNotificationDeepLink("/category/babysitting", "customer")).toEqual({
+      pathname: "/category/[id]",
+      params: { id: "babysitting" },
+    });
+    expect(mapNotificationDeepLink("/category/quran?mode=online", "customer")).toEqual({
+      pathname: "/category/[id]",
+      params: { id: "quran", mode: "online" },
+    });
+    expect(mapNotificationDeepLink("/category/unknown", "customer")).toEqual({
+      pathname: "/home",
     });
     expect(mapNotificationDeepLink("/category/tutoring", "customer")).toEqual({
       pathname: "/category/[id]",

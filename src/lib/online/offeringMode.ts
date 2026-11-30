@@ -33,3 +33,29 @@ export function isOfferingModeSaveAllowed(
 ): boolean {
   return canEnableOnline || mode === "in_person";
 }
+
+type OnlineReadyServiceRow = {
+  status?: string | null;
+  service?: {
+    is_active?: boolean | null;
+    online_allowed?: boolean | null;
+    category?: { is_active?: boolean | null; online_allowed?: boolean | null } | null;
+  } | null;
+};
+
+/**
+ * An approved provider service that can be booked online right now: the service
+ * and its section allow online lessons and are switched on (#685). Music is at
+ * home only and school tutoring is off, so neither gets an online price.
+ */
+export function isOnlineReadyProviderService(row: OnlineReadyServiceRow): boolean {
+  const service = row.service;
+  const category = service?.category;
+  return (
+    row.status === "approved" &&
+    !!service?.online_allowed &&
+    service.is_active !== false &&
+    !!category?.online_allowed &&
+    category.is_active !== false
+  );
+}

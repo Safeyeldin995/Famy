@@ -115,7 +115,20 @@ export type ProviderHomeActiveBookingCtaKey =
   | "providerHome.cta.endSession"
   | "providerHome.openBooking";
 
-export function providerHomeActiveBookingCtaKey(status: string): ProviderHomeActiveBookingCtaKey | null {
+/**
+ * Online lessons have no on-the-way, arrival or start steps: the lesson room and
+ * the online wrap-up settle them (#679). The server refuses those steps too
+ * (BOOKING_ONLINE_NO_TRAVEL_STEPS), so the home card only opens the booking.
+ */
+export function isOnlineServiceMode(serviceMode: string | null | undefined): boolean {
+  return serviceMode === "online";
+}
+
+export function providerHomeActiveBookingCtaKey(
+  status: string,
+  serviceMode?: string | null,
+): ProviderHomeActiveBookingCtaKey | null {
+  if (isOnlineServiceMode(serviceMode)) return null;
   if (status === "confirmed") return "providerHome.cta.onTheWay";
   if (status === "on_the_way") return "providerHome.cta.arrived";
   if (status === "arrival_confirmed") return "providerHome.cta.startService";
@@ -125,7 +138,9 @@ export function providerHomeActiveBookingCtaKey(status: string): ProviderHomeAct
 
 export function providerHomeActiveBookingTargetStatus(
   status: string,
+  serviceMode?: string | null,
 ): string | null {
+  if (isOnlineServiceMode(serviceMode)) return null;
   if (status === "confirmed") return "on_the_way";
   if (status === "on_the_way") return "arrived";
   if (status === "arrival_confirmed") return "in_progress";

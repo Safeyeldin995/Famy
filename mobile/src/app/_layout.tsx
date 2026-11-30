@@ -1,6 +1,8 @@
 import "react-native-reanimated";
 import { useEffect, useState } from "react";
-import { Stack } from "expo-router";
+import { Stack, type ErrorBoundaryProps } from "expo-router";
+import { reloadAppAsync } from "expo";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { QueryClient, QueryClientProvider, focusManager } from "@tanstack/react-query";
@@ -19,14 +21,30 @@ import {
   Manrope_800ExtraBold,
 } from "@expo-google-fonts/manrope";
 import { initI18n } from "@/lib/i18n";
+import { shouldReloadForBootDirection } from "@/lib/bootDirection";
+import {
+  FONT_LOAD_TIMEOUT_MS,
+  NATIVE_SPLASH_LAST_RESORT_MS,
+  isBootstrapReady,
+} from "@/lib/bootstrapReady";
+import { captureMobileSentryException } from "@/lib/sentry";
+import { AppErrorFallback } from "@/ui/AppErrorBoundary";
 import { PushBridge } from "@/lib/push";
 import { SessionProvider } from "@/lib/session";
 import { AppReleaseGate } from "@/ui/AppReleaseGate";
-import { LaunchGate } from "@/ui/LaunchGate";
+import { LaunchGate, hideNativeSplashSafely } from "@/ui/LaunchGate";
 import { ToastProvider } from "@/ui/Toast";
 import { colors } from "@/ui/theme";
 
 SplashScreen.preventAutoHideAsync();
+// Last resort (issue 672): whatever happens during start-up, the native
+// splash never stays on top of the app forever.
+setTimeout(hideNativeSplashSafely, NATIVE_SPLASH_LAST_RESORT_MS);
+
+/** A screen that throws shows a retry screen instead of closing the app (issue 673). */
+export function ErrorBoundary(props: ErrorBoundaryProps) {
+  return <AppErrorFallback {...props} scope="root" />;
+}
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, staleTime: 30_000 } },
@@ -43,7 +61,8 @@ if (Platform.OS !== "web") {
 
 export default function RootLayout() {
   const [i18nReady, setI18nReady] = useState(false);
-  const [fontsLoaded] = useFonts({
+  const [fontsTimedOut, setFontsTimedOut] = useState(false);
+  const [fontsLoaded, fontError] = useFonts({
     Almarai_400Regular,
     Almarai_700Bold,
     Almarai_800ExtraBold,
@@ -53,10 +72,39 @@ export default function RootLayout() {
   });
 
   useEffect(() => {
-    initI18n().finally(() => setI18nReady(true));
+    let cancelled = false;
+    void (async () => {
+      try {
+        const { language, directionChanged } = await initI18n();
+        // First launch on a phone in the other direction: reload once while
+        // the splash is still up, so the first screen is laid out right (issue 671).
+        // Native only: the web build lays out from CSS and never needs a reload.
+        if (
+          Platform.OS !== "web" &&
+          (await shouldReloadForBootDirection(directionChanged, language, AsyncStorage))
+        ) {
+          await reloadAppAsync("layout direction");
+        }
+      } catch (error) {
+        captureMobileSentryException(error, { stage: "boot_i18n" });
+      }
+      if (!cancelled) setI18nReady(true);
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  const bootstrapReady = fontsLoaded && i18nReady;
+  // Fonts that fail or hang fall back to the system font (issue 672).
+  useEffect(() => {
+    const timer = setTimeout(() => setFontsTimedOut(true), FONT_LOAD_TIMEOUT_MS);
+    return () => clearTimeout(timer);
+  }, []);
+  useEffect(() => {
+    if (fontError) captureMobileSentryException(fontError, { stage: "boot_fonts" });
+  }, [fontError]);
+
+  const bootstrapReady = isBootstrapReady({ i18nReady, fontsLoaded, fontError, fontsTimedOut });
   if (!bootstrapReady) return null;
 
   return (

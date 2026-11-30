@@ -18,9 +18,9 @@ import { completeOnboarding } from "@/lib/onboarding";
 import { Text } from "@/ui/Text";
 import { Button } from "@/ui/Button";
 import { colors, space } from "@/ui/theme";
-import slideOne from "../../assets/onboarding/slide-1-trusted.png";
-import slideTwo from "../../assets/onboarding/slide-2-booking.png";
-import slideThree from "../../assets/onboarding/slide-3-peace.png";
+import slideOne from "../../assets/onboarding/slide-1-trusted.webp";
+import slideTwo from "../../assets/onboarding/slide-2-booking.webp";
+import slideThree from "../../assets/onboarding/slide-3-peace.webp";
 import wordmark from "../../assets/images/famy-wordmark.png";
 
 const slides = [slideOne, slideTwo, slideThree];

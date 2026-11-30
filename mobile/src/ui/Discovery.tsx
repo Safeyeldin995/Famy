@@ -80,7 +80,14 @@ import {
 } from "./customer/StudentMatchControls";
 import { audienceForLearner, isLanguageServiceSlug } from "@shared/tutoring/lessonServices";
 
-export function Discovery({ category: group }: { category?: string }) {
+export function Discovery({
+  category: group,
+  initialMode,
+}: {
+  category?: string;
+  /** Opened from a link that asked for online lessons; still falls back to at home when online is closed. */
+  initialMode?: "online";
+}) {
   const { t, i18n } = useTranslation();
   // Each home group is its own DB category (tutoring, quran, music, babysitting).
   const homeGroup = isHomeCategoryId(group) ? group : null;
@@ -90,8 +97,10 @@ export function Discovery({ category: group }: { category?: string }) {
   const [filter, setFilter] = useState("all");
   const [addressId, setAddressId] = useState("");
   const [serviceId, setServiceId] = useState("");
-  const [serviceMode, setServiceMode] = useState<"in_person" | "online">("in_person");
-  const [modeTouched, setModeTouched] = useState(false);
+  const [serviceMode, setServiceMode] = useState<"in_person" | "online">(
+    initialMode ?? "in_person",
+  );
+  const [modeTouched, setModeTouched] = useState(!!initialMode);
   const [sort, setSort] = useState("top");
   const [searchSort, setSearchSort] = useState<"default" | "price">("default");
   const [verifiedOnly, setVerifiedOnly] = useState(false);
@@ -129,11 +138,14 @@ export function Discovery({ category: group }: { category?: string }) {
     }
   }, [modeTouched, onlineChoosable, addresses.isSuccess, addresses.data?.length]);
   // A category that loses online (or never had it) always browses at home.
+  // Wait for the online switch to load, or a link that opens in online mode
+  // (issue 666) would drop back to at home before we know online is open.
+  const onlineSwitchKnown = onlineCaps.isSuccess || onlineCaps.isError;
   useEffect(() => {
-    if (!onlineChoosable && categoryOnlineKnown && serviceMode === "online") {
+    if (!onlineChoosable && categoryOnlineKnown && onlineSwitchKnown && serviceMode === "online") {
       setServiceMode("in_person");
     }
-  }, [onlineChoosable, categoryOnlineKnown, serviceMode]);
+  }, [onlineChoosable, categoryOnlineKnown, onlineSwitchKnown, serviceMode]);
   const chooseMode = (mode: "in_person" | "online") => {
     setModeTouched(true);
     setServiceMode(mode);

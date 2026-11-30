@@ -29,11 +29,14 @@ export type NativeDeepLinkTarget =
   | { pathname: "/student-parent-link"; params?: { linkId?: string } }
   | { pathname: "/students"; params?: { confirm?: string } }
   | { pathname: "/progress/[id]"; params: { id: string } }
-  | { pathname: "/category/[id]"; params: { id: string } };
+  | { pathname: "/category/[id]"; params: { id: string; mode?: "online" } };
 
 export function workspaceHome(workspace: PushWorkspace): NativeDeepLinkTarget {
   return workspace === "provider" ? { pathname: "/dashboard" } : { pathname: "/home" };
 }
+
+/** Home doors a notification may open (switched-off ones show «مش متاحة» themselves). */
+const HOME_CATEGORY_IDS = /^(tutoring|quran|music|languages|babysitting)$/;
 
 /** Maps Famy web notification deep links to Expo Router targets for the signed-in workspace. */
 export function mapNotificationDeepLink(
@@ -131,12 +134,26 @@ export function mapNotificationDeepLink(
     const confirm = query.get("confirm");
     return confirm ? { pathname: "/students", params: { confirm } } : { pathname: "/students" };
   }
+  // «بلغني» tutor alerts (issue #666): open the door the customer asked from,
+  // in the mode they asked for.
   if (path === "/online/tutors" && workspace === "customer") {
-    return { pathname: "/category/[id]", params: { id: "tutoring" } };
+    const category = query.get("category");
+    if (category && HOME_CATEGORY_IDS.test(category)) {
+      return { pathname: "/category/[id]", params: { id: category, mode: "online" } };
+    }
+    // Older alerts named no door; the app's online directory is school
+    // tutoring, which is switched off at launch.
+    return home;
   }
-  const categoryMatch = /^\/category\/(tutoring|quran|music)$/.exec(path);
-  if (categoryMatch && workspace === "customer") {
-    return { pathname: "/category/[id]", params: { id: categoryMatch[1] } };
+  const categoryMatch = /^\/category\/([a-z]+)$/.exec(path);
+  if (categoryMatch && HOME_CATEGORY_IDS.test(categoryMatch[1]!) && workspace === "customer") {
+    return {
+      pathname: "/category/[id]",
+      params: {
+        id: categoryMatch[1]!,
+        ...(query.get("mode") === "online" ? { mode: "online" as const } : {}),
+      },
+    };
   }
 
   if (path === "/notifications") {

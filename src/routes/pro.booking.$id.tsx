@@ -529,10 +529,18 @@ export function ProBookingDetail({ id, preview = false }: { id: string; preview?
 
         {b.status === "confirmed" && (
           <div className="space-y-2">
-            {opensHint}
-            <PrimaryButton onClick={() => run("on_the_way")} disabled={mut.isPending || tooEarly}>
-              {t("pro.booking.onTheWay")}
-            </PrimaryButton>
+            {/* Online lessons open their own page (redirect above) and have no travel steps (#679). */}
+            {String((b as { service_mode?: string }).service_mode) !== "online" ? (
+              <>
+                {opensHint}
+                <PrimaryButton
+                  onClick={() => run("on_the_way")}
+                  disabled={mut.isPending || tooEarly}
+                >
+                  {t("pro.booking.onTheWay")}
+                </PrimaryButton>
+              </>
+            ) : null}
             <button
               onClick={() => setDialog("cancel")}
               disabled={mut.isPending || cancelBooking.isPending}
