@@ -20,7 +20,6 @@ import { Route as FamilyMembersRouteImport } from './routes/family-members'
 import { Route as FavoritesRouteImport } from './routes/favorites'
 import { Route as HelpRouteImport } from './routes/help'
 import { Route as HomeRouteImport } from './routes/home'
-import { Route as JoinRouteImport } from './routes/join'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as MessagesRouteImport } from './routes/messages'
 import { Route as NotificationPreferencesRouteImport } from './routes/notification-preferences'
@@ -278,11 +277,6 @@ const HelpRoute = HelpRouteImport.update({
 const HomeRoute = HomeRouteImport.update({
   id: '/home',
   path: '/home',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const JoinRoute = JoinRouteImport.update({
-  id: '/join',
-  path: '/join',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -1338,7 +1332,6 @@ export interface FileRoutesByFullPath {
   '/favorites': typeof FavoritesRoute
   '/help': typeof HelpRoute
   '/home': typeof HomeRoute
-  '/join': typeof JoinRoute
   '/login': typeof LoginRoute
   '/messages': typeof MessagesRouteWithChildren
   '/notification-preferences': typeof NotificationPreferencesRoute
@@ -1553,7 +1546,6 @@ export interface FileRoutesByTo {
   '/favorites': typeof FavoritesRoute
   '/help': typeof HelpRoute
   '/home': typeof HomeRoute
-  '/join': typeof JoinRoute
   '/login': typeof LoginRoute
   '/notification-preferences': typeof NotificationPreferencesRoute
   '/notifications': typeof NotificationsRoute
@@ -1758,7 +1750,6 @@ export interface FileRoutesById {
   '/favorites': typeof FavoritesRoute
   '/help': typeof HelpRoute
   '/home': typeof HomeRoute
-  '/join': typeof JoinRoute
   '/login': typeof LoginRoute
   '/messages': typeof MessagesRouteWithChildren
   '/notification-preferences': typeof NotificationPreferencesRoute
@@ -1977,7 +1968,6 @@ export interface FileRouteTypes {
     | '/favorites'
     | '/help'
     | '/home'
-    | '/join'
     | '/login'
     | '/messages'
     | '/notification-preferences'
@@ -2192,7 +2182,6 @@ export interface FileRouteTypes {
     | '/favorites'
     | '/help'
     | '/home'
-    | '/join'
     | '/login'
     | '/notification-preferences'
     | '/notifications'
@@ -2396,7 +2385,6 @@ export interface FileRouteTypes {
     | '/favorites'
     | '/help'
     | '/home'
-    | '/join'
     | '/login'
     | '/messages'
     | '/notification-preferences'
@@ -2614,7 +2602,6 @@ export interface RootRouteChildren {
   FavoritesRoute: typeof FavoritesRoute
   HelpRoute: typeof HelpRoute
   HomeRoute: typeof HomeRoute
-  JoinRoute: typeof JoinRoute
   LoginRoute: typeof LoginRoute
   MessagesRoute: typeof MessagesRouteWithChildren
   NotificationPreferencesRoute: typeof NotificationPreferencesRoute
@@ -2744,13 +2731,6 @@ declare module '@tanstack/react-router' {
       path: '/home'
       fullPath: '/home'
       preLoaderRoute: typeof HomeRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/join': {
-      id: '/join'
-      path: '/join'
-      fullPath: '/join'
-      preLoaderRoute: typeof JoinRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -4663,7 +4643,6 @@ const rootRouteChildren: RootRouteChildren = {
   FavoritesRoute: FavoritesRoute,
   HelpRoute: HelpRoute,
   HomeRoute: HomeRoute,
-  JoinRoute: JoinRoute,
   LoginRoute: LoginRoute,
   MessagesRoute: MessagesRouteWithChildren,
   NotificationPreferencesRoute: NotificationPreferencesRoute,
