@@ -113,7 +113,7 @@ vi.mock("@/lib/db/provider-queries", () => ({
   useDeleteException: () => ({ mutate: vi.fn() }),
 }));
 
-import { AvailabilityPage } from "@/routes/pro.availability";
+import { AvailabilityPage } from "@/pages/pro.availability";
 
 describe("provider weekly availability save error", () => {
   afterEach(async () => {

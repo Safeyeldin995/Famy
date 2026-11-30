@@ -23,11 +23,17 @@ import { useServiceAreas } from "@/components/site/useServiceAreas";
 import heroImage from "@/assets/onboarding/hero-four-doors.jpg";
 import appImage from "@/assets/onboarding/slide-2-booking.png";
 import heroWebp from "@/assets/onboarding/hero-four-doors.webp";
+import heroWebp600 from "@/assets/onboarding/hero-four-doors-600.webp";
+import heroWebp900 from "@/assets/onboarding/hero-four-doors-900.webp";
 import appWebp from "@/assets/onboarding/slide-2-booking.webp";
 import { siteHead, siteLanguage, siteStructuredData } from "@/lib/site/seo";
 import { LessonIllustration } from "@/components/lessons/LessonIllustration";
 import { useCategories } from "@/lib/db/queries";
 import { landingDoorKeys } from "@/lib/catalog/homeCategories";
+
+// The hero shows at ~92% of a phone's width and at most 512px (max-w-lg) on larger screens.
+const HERO_SRCSET = `${heroWebp600} 600w, ${heroWebp900} 900w, ${heroWebp} 1200w`;
+const HERO_SIZES = "(min-width: 768px) 512px, 92vw";
 
 export const Route = createFileRoute("/")({
   head: ({ matches }) => {
@@ -49,7 +55,18 @@ export const Route = createFileRoute("/")({
     );
     return {
       ...seo,
-      links: [...seo.links, { rel: "preload", as: "image", href: heroWebp, type: "image/webp" }],
+      links: [
+        ...seo.links,
+        {
+          rel: "preload",
+          as: "image",
+          href: heroWebp600,
+          imageSrcSet: HERO_SRCSET,
+          imageSizes: HERO_SIZES,
+          type: "image/webp",
+          fetchPriority: "high",
+        },
+      ],
       scripts: [{ type: "application/ld+json", children: JSON.stringify(siteStructuredData) }],
     };
   },
@@ -174,7 +191,7 @@ function Landing() {
               aria-hidden="true"
             />
             <picture>
-              <source srcSet={heroWebp} type="image/webp" />
+              <source srcSet={HERO_SRCSET} sizes={HERO_SIZES} type="image/webp" />
               <img
                 src={heroImage}
                 alt={t("site.hero.imageAlt")}
@@ -304,7 +321,7 @@ function Landing() {
               src={appImage}
               alt={t("site.download.imageAlt")}
               className="mx-auto w-full max-w-sm rounded-[2.5rem] shadow-card"
-              width={771}
+              width={720}
               height={720}
               loading="lazy"
               decoding="async"

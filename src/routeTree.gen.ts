@@ -20,7 +20,6 @@ import { Route as FamilyMembersRouteImport } from './routes/family-members'
 import { Route as FavoritesRouteImport } from './routes/favorites'
 import { Route as HelpRouteImport } from './routes/help'
 import { Route as HomeRouteImport } from './routes/home'
-import { Route as JoinRouteImport } from './routes/join'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as MessagesRouteImport } from './routes/messages'
 import { Route as NotificationPreferencesRouteImport } from './routes/notification-preferences'
@@ -146,6 +145,7 @@ import { Route as ApiMobileParentGuardianEmailRouteImport } from './routes/api.m
 import { Route as ApiMobilePaymobCapabilitiesRouteImport } from './routes/api.mobile.paymob-capabilities'
 import { Route as ApiMobilePaymobCheckoutRouteImport } from './routes/api.mobile.paymob-checkout'
 import { Route as ApiNotificationsEmailWorkerRouteImport } from './routes/api.notifications.email-worker'
+import { Route as ApiNotificationsUnsubscribeRouteImport } from './routes/api.notifications.unsubscribe'
 import { Route as ApiOnlineSessionsPresencePollRouteImport } from './routes/api.online-sessions.presence-poll'
 import { Route as ApiSessionCapabilitiesRouteImport } from './routes/api.session.capabilities'
 import { Route as ApiSessionReportRouteImport } from './routes/api.session.report'
@@ -280,11 +280,6 @@ const HelpRoute = HelpRouteImport.update({
 const HomeRoute = HomeRouteImport.update({
   id: '/home',
   path: '/home',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const JoinRoute = JoinRouteImport.update({
-  id: '/join',
-  path: '/join',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -919,6 +914,12 @@ const ApiNotificationsEmailWorkerRoute =
     path: '/api/notifications/email-worker',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiNotificationsUnsubscribeRoute =
+  ApiNotificationsUnsubscribeRouteImport.update({
+    id: '/api/notifications/unsubscribe',
+    path: '/api/notifications/unsubscribe',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiOnlineSessionsPresencePollRoute =
   ApiOnlineSessionsPresencePollRouteImport.update({
     id: '/api/online-sessions/presence-poll',
@@ -1350,7 +1351,6 @@ export interface FileRoutesByFullPath {
   '/favorites': typeof FavoritesRoute
   '/help': typeof HelpRoute
   '/home': typeof HomeRoute
-  '/join': typeof JoinRoute
   '/login': typeof LoginRoute
   '/messages': typeof MessagesRouteWithChildren
   '/notification-preferences': typeof NotificationPreferencesRoute
@@ -1475,6 +1475,7 @@ export interface FileRoutesByFullPath {
   '/api/mobile/paymob-capabilities': typeof ApiMobilePaymobCapabilitiesRoute
   '/api/mobile/paymob-checkout': typeof ApiMobilePaymobCheckoutRoute
   '/api/notifications/email-worker': typeof ApiNotificationsEmailWorkerRoute
+  '/api/notifications/unsubscribe': typeof ApiNotificationsUnsubscribeRoute
   '/api/online-sessions/presence-poll': typeof ApiOnlineSessionsPresencePollRoute
   '/api/session/capabilities': typeof ApiSessionCapabilitiesRoute
   '/api/session/report': typeof ApiSessionReportRoute
@@ -1567,7 +1568,6 @@ export interface FileRoutesByTo {
   '/favorites': typeof FavoritesRoute
   '/help': typeof HelpRoute
   '/home': typeof HomeRoute
-  '/join': typeof JoinRoute
   '/login': typeof LoginRoute
   '/notification-preferences': typeof NotificationPreferencesRoute
   '/notifications': typeof NotificationsRoute
@@ -1682,6 +1682,7 @@ export interface FileRoutesByTo {
   '/api/mobile/paymob-capabilities': typeof ApiMobilePaymobCapabilitiesRoute
   '/api/mobile/paymob-checkout': typeof ApiMobilePaymobCheckoutRoute
   '/api/notifications/email-worker': typeof ApiNotificationsEmailWorkerRoute
+  '/api/notifications/unsubscribe': typeof ApiNotificationsUnsubscribeRoute
   '/api/online-sessions/presence-poll': typeof ApiOnlineSessionsPresencePollRoute
   '/api/session/capabilities': typeof ApiSessionCapabilitiesRoute
   '/api/session/report': typeof ApiSessionReportRoute
@@ -1774,7 +1775,6 @@ export interface FileRoutesById {
   '/favorites': typeof FavoritesRoute
   '/help': typeof HelpRoute
   '/home': typeof HomeRoute
-  '/join': typeof JoinRoute
   '/login': typeof LoginRoute
   '/messages': typeof MessagesRouteWithChildren
   '/notification-preferences': typeof NotificationPreferencesRoute
@@ -1899,6 +1899,7 @@ export interface FileRoutesById {
   '/api/mobile/paymob-capabilities': typeof ApiMobilePaymobCapabilitiesRoute
   '/api/mobile/paymob-checkout': typeof ApiMobilePaymobCheckoutRoute
   '/api/notifications/email-worker': typeof ApiNotificationsEmailWorkerRoute
+  '/api/notifications/unsubscribe': typeof ApiNotificationsUnsubscribeRoute
   '/api/online-sessions/presence-poll': typeof ApiOnlineSessionsPresencePollRoute
   '/api/session/capabilities': typeof ApiSessionCapabilitiesRoute
   '/api/session/report': typeof ApiSessionReportRoute
@@ -1995,7 +1996,6 @@ export interface FileRouteTypes {
     | '/favorites'
     | '/help'
     | '/home'
-    | '/join'
     | '/login'
     | '/messages'
     | '/notification-preferences'
@@ -2120,6 +2120,7 @@ export interface FileRouteTypes {
     | '/api/mobile/paymob-capabilities'
     | '/api/mobile/paymob-checkout'
     | '/api/notifications/email-worker'
+    | '/api/notifications/unsubscribe'
     | '/api/online-sessions/presence-poll'
     | '/api/session/capabilities'
     | '/api/session/report'
@@ -2212,7 +2213,6 @@ export interface FileRouteTypes {
     | '/favorites'
     | '/help'
     | '/home'
-    | '/join'
     | '/login'
     | '/notification-preferences'
     | '/notifications'
@@ -2327,6 +2327,7 @@ export interface FileRouteTypes {
     | '/api/mobile/paymob-capabilities'
     | '/api/mobile/paymob-checkout'
     | '/api/notifications/email-worker'
+    | '/api/notifications/unsubscribe'
     | '/api/online-sessions/presence-poll'
     | '/api/session/capabilities'
     | '/api/session/report'
@@ -2418,7 +2419,6 @@ export interface FileRouteTypes {
     | '/favorites'
     | '/help'
     | '/home'
-    | '/join'
     | '/login'
     | '/messages'
     | '/notification-preferences'
@@ -2543,6 +2543,7 @@ export interface FileRouteTypes {
     | '/api/mobile/paymob-capabilities'
     | '/api/mobile/paymob-checkout'
     | '/api/notifications/email-worker'
+    | '/api/notifications/unsubscribe'
     | '/api/online-sessions/presence-poll'
     | '/api/session/capabilities'
     | '/api/session/report'
@@ -2638,7 +2639,6 @@ export interface RootRouteChildren {
   FavoritesRoute: typeof FavoritesRoute
   HelpRoute: typeof HelpRoute
   HomeRoute: typeof HomeRoute
-  JoinRoute: typeof JoinRoute
   LoginRoute: typeof LoginRoute
   MessagesRoute: typeof MessagesRouteWithChildren
   NotificationPreferencesRoute: typeof NotificationPreferencesRoute
@@ -2675,6 +2675,7 @@ export interface RootRouteChildren {
   ApiMobilePaymobCapabilitiesRoute: typeof ApiMobilePaymobCapabilitiesRoute
   ApiMobilePaymobCheckoutRoute: typeof ApiMobilePaymobCheckoutRoute
   ApiNotificationsEmailWorkerRoute: typeof ApiNotificationsEmailWorkerRoute
+  ApiNotificationsUnsubscribeRoute: typeof ApiNotificationsUnsubscribeRoute
   ApiOnlineSessionsPresencePollRoute: typeof ApiOnlineSessionsPresencePollRoute
   ApiSessionCapabilitiesRoute: typeof ApiSessionCapabilitiesRoute
   ApiSessionReportRoute: typeof ApiSessionReportRoute
@@ -2768,13 +2769,6 @@ declare module '@tanstack/react-router' {
       path: '/home'
       fullPath: '/home'
       preLoaderRoute: typeof HomeRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/join': {
-      id: '/join'
-      path: '/join'
-      fullPath: '/join'
-      preLoaderRoute: typeof JoinRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -3650,6 +3644,13 @@ declare module '@tanstack/react-router' {
       path: '/api/notifications/email-worker'
       fullPath: '/api/notifications/email-worker'
       preLoaderRoute: typeof ApiNotificationsEmailWorkerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/notifications/unsubscribe': {
+      id: '/api/notifications/unsubscribe'
+      path: '/api/notifications/unsubscribe'
+      fullPath: '/api/notifications/unsubscribe'
+      preLoaderRoute: typeof ApiNotificationsUnsubscribeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/online-sessions/presence-poll': {
@@ -4705,7 +4706,6 @@ const rootRouteChildren: RootRouteChildren = {
   FavoritesRoute: FavoritesRoute,
   HelpRoute: HelpRoute,
   HomeRoute: HomeRoute,
-  JoinRoute: JoinRoute,
   LoginRoute: LoginRoute,
   MessagesRoute: MessagesRouteWithChildren,
   NotificationPreferencesRoute: NotificationPreferencesRoute,
@@ -4742,6 +4742,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiMobilePaymobCapabilitiesRoute: ApiMobilePaymobCapabilitiesRoute,
   ApiMobilePaymobCheckoutRoute: ApiMobilePaymobCheckoutRoute,
   ApiNotificationsEmailWorkerRoute: ApiNotificationsEmailWorkerRoute,
+  ApiNotificationsUnsubscribeRoute: ApiNotificationsUnsubscribeRoute,
   ApiOnlineSessionsPresencePollRoute: ApiOnlineSessionsPresencePollRoute,
   ApiSessionCapabilitiesRoute: ApiSessionCapabilitiesRoute,
   ApiSessionReportRoute: ApiSessionReportRoute,

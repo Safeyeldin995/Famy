@@ -50,6 +50,9 @@ jobs:
       - name: Typecheck
         run: npx tsc --noEmit
 
+      - name: Lint (rules of hooks, banned imports)
+        run: npx eslint -c eslint.ci.config.js src
+
       - name: Build
         run: npm run build
 

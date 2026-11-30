@@ -1,12 +1,16 @@
 import "./lib/error-capture";
+import { registerAllLanguages } from "./lib/i18n/serverResources";
 import { buildContentSecurityPolicy } from "./lib/security/contentSecurityPolicy";
 import { captureSentryServerException, initSentryServer } from "./lib/sentry/server";
 
 initSentryServer();
+// SSR renders either language, so the server holds both locale files.
+registerAllLanguages();
 
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
 import { handleQaMetaRequest } from "./lib/qa-meta-endpoint";
+import { legacyHostRedirectLocation } from "./lib/site/legacyHostRedirect";
 import {
   appleAppSiteAssociation,
   assetLinksDocument,
@@ -117,6 +121,10 @@ export default {
           appleAppSiteAssociation(process.env),
           "application/json; charset=utf-8",
         );
+      }
+      const canonicalLocation = legacyHostRedirectLocation(request);
+      if (canonicalLocation) {
+        return new Response(null, { status: 308, headers: { Location: canonicalLocation } });
       }
       const qaMeta = handleQaMetaRequest(request, process.env);
       if (qaMeta) return applyHtmlSecurityHeaders(qaMeta, pathname);

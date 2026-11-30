@@ -2,7 +2,8 @@ import { Link, useRouter } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Menu, X } from "lucide-react";
-import wordmark from "@/assets/famy-wordmark.png";
+// 240px export: the header/footer show it at ~100px wide (2x for sharp screens).
+import wordmark from "@/assets/famy-wordmark-240.png";
 import i18n from "@/lib/i18n";
 import { LanguageToggle } from "@/components/famio/LanguageToggle";
 import { StoreBadges } from "./StoreBadges";
@@ -35,8 +36,8 @@ export function SiteLayout({ children }: { children: ReactNode }) {
             <img
               src={wordmark}
               alt={t("common.appName")}
-              width={1092}
-              height={375}
+              width={240}
+              height={82}
               className="h-8 w-auto max-w-[6.5rem] object-contain"
             />
           </Link>
@@ -100,8 +101,8 @@ export function SiteLayout({ children }: { children: ReactNode }) {
             <img
               src={wordmark}
               alt={t("common.appName")}
-              width={1092}
-              height={375}
+              width={240}
+              height={82}
               loading="lazy"
               decoding="async"
               className="h-9 w-auto max-w-[7rem] object-contain"

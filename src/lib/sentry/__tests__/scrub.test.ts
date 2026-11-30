@@ -117,4 +117,27 @@ describe("scrubSentryEvent", () => {
     expect(event.user?.username).toBeUndefined();
     expect(event.user?.ip_address).toBeUndefined();
   });
+
+  it("scrubs performance traces: transaction names, span descriptions and span data (#732)", () => {
+    const id = "3f2a1b4c-5d6e-4f70-8a9b-0c1d2e3f4a5b";
+    const event = scrubSentryEvent({
+      type: "transaction",
+      transaction: `/online/auth/callback?code=secret-oauth-code&next=/online`,
+      spans: [
+        {
+          description: `GET https://x.supabase.co/rest/v1/bookings?id=eq.${id}&access_token=abc`,
+          data: { "http.url": `https://famyeg.com/online/lessons/${id}?code=one-time` },
+        },
+      ],
+    } as never) as unknown as {
+      transaction: string;
+      spans: Array<{ description: string; data: Record<string, string> }>;
+    };
+    expect(event.transaction).not.toContain("secret-oauth-code");
+    expect(event.transaction).toContain("/online/auth/callback");
+    expect(event.spans[0].description).not.toContain(id);
+    expect(event.spans[0].description).not.toContain("access_token=abc");
+    expect(event.spans[0].data["http.url"]).not.toContain(id);
+    expect(event.spans[0].data["http.url"]).not.toContain("one-time");
+  });
 });

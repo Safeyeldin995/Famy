@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { FamilyMembers } from "./family-members";
-import { NewFamilyMember } from "./family-members.new";
-import { EditFamilyMemberContent } from "./family-members.$id";
+import { FamilyMembers } from "@/pages/family-members";
+import { NewFamilyMember } from "@/pages/family-members.new";
+import { EditFamilyMemberContent } from "@/pages/family-members.id";
 import { CustomerPreview } from "./-customerPreview";
 
 export const Route = createFileRoute("/preview/family-members")({

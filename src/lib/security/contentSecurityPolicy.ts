@@ -119,6 +119,16 @@ export function buildContentSecurityPolicy(env: NodeJS.ProcessEnv = process.env)
     ...(supabase ? [supabase, `${supabase}/storage/v1/object/`] : []),
   ]);
 
+  // 'unsafe-inline' stays for now (#733): TanStack Start's SSR writes inline
+  // hydration scripts, and the HTML headers are set in src/server.ts outside the
+  // router, so there is no per-request nonce to hand to them yet. Moving to a nonce
+  // needs the nonce threaded from server.ts into the router's `ssr.nonce` plus
+  // 'strict-dynamic' for Firebase reCAPTCHA and Google Maps loaders; until then
+  // object-src/base-uri/frame-ancestors are locked down and no third-party inline
+  // script is allowed by host.
+  // The LiveKit and Google Maps wildcards are not narrowed on purpose: LiveKit
+  // Cloud moves calls to regional hosts (<project>.<region>.production.livekit.cloud)
+  // and Maps loads tiles and icons from the hosts Google documents for CSP.
   const scriptSrc = uniqueSources([
     "'self'",
     "'unsafe-inline'",

@@ -15,11 +15,11 @@ export const Route = createFileRoute("/content/$key")({
         {
           ar: {
             title: "شروط استخدام فامي | Famy",
-            description: "اقرأ شروط استخدام منصة فامي لخدمات رعاية الأطفال والتدريس.",
+            description: "اقرأ شروط استخدام فامي لتحفيظ القرآن والموسيقى واللغات وجليسات الأطفال",
           },
           en: {
             title: "Famy Terms of Use",
-            description: "Read the terms for using Famy's babysitting and tutoring platform.",
+            description: "Read the terms for using Famy for Quran, music, languages and babysitting.",
           },
         },
         language,
@@ -31,7 +31,7 @@ export const Route = createFileRoute("/content/$key")({
         {
           ar: {
             title: "سياسة خصوصية فامي | Famy",
-            description: "اقرأ سياسة خصوصية فامي وكيفية التعامل مع بيانات المستخدمين.",
+            description: "اقرأ سياسة خصوصية فامي وازاي بنتعامل مع بيانات المستخدمين",
           },
           en: {
             title: "Famy Privacy Policy",

@@ -19,6 +19,7 @@ export function initSentryServer(): void {
     release: process.env.SENTRY_RELEASE ?? process.env.VERCEL_GIT_COMMIT_SHA ?? undefined,
     sendDefaultPii: false,
     beforeSend: scrubSentryEvent,
+    beforeSendTransaction: scrubSentryEvent,
     tracesSampleRate: process.env.NODE_ENV === "production" ? 0.1 : 1,
   });
   initialized = true;

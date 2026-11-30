@@ -64,7 +64,7 @@ describe("admin catalog safety", () => {
     expect(code).toContain('t("adminCatalog.ownerDecision")');
   });
   it("keeps service update behind validation and a separate confirmation", () => {
-    const code = readFileSync("src/routes/admin.services.tsx", "utf8").replace(/\r\n/g, "\n");
+    const code = readFileSync("src/pages/admin.services.tsx", "utf8").replace(/\r\n/g, "\n");
     const prepare = code.slice(
       code.indexOf("const submitEdit ="),
       code.indexOf("const confirmEdit ="),

@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { ChatContent } from "./messages.$id";
+import { ChatContent } from "@/pages/messages.id";
 import { CustomerPreview } from "./-customerPreview";
 
 export const Route = createFileRoute("/preview/chat/$id")({

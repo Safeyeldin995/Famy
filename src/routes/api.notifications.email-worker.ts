@@ -7,6 +7,7 @@ import {
   type ClaimedEmailRow,
   type EmailResult,
 } from "@/lib/email/notificationEmailWorker.server";
+import { createUnsubscribeToken, unsubscribeUrl } from "@/lib/email/unsubscribeToken.server";
 
 /**
  * Called every minute by the database (pg_cron + pg_net) while notification
@@ -59,6 +60,10 @@ export const Route = createFileRoute("/api/notifications/email-worker")({
         try {
           const summary = await runEmailWorker({
             env: { apiKey, from: process.env.RESEND_FROM_EMAIL, siteOrigin: siteOrigin() },
+            unsubscribeUrlFor: (userId) => {
+              const token = createUnsubscribeToken(userId);
+              return token ? unsubscribeUrl(siteOrigin(), token) : null;
+            },
             recordStatus: async (configured, fromDomain) => {
               await admin.rpc("record_email_delivery_status", {
                 p_configured: configured,

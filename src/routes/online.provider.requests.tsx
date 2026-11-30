@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { BookingRequestActions } from "@/components/provider/BookingRequestActions";
+import { OnlineWebPushOffer } from "@/components/online/OnlineWebPushOffer";
 import { QueryError } from "@/components/famio/QueryError";
 import { requireOnlineWebSession } from "@/lib/web/onlineWebSession";
 import { filterWebOnlineBookingRows } from "@/lib/web/webOnlineDataBoundary";
@@ -23,6 +24,7 @@ function OnlineProviderRequests() {
   const providerQ = useMyProvider();
   const bookingsQ = useProviderBookings(providerQ.data?.id);
   const locale = formatLocale(currentLang());
+  const [respondedToRequest, setRespondedToRequest] = useState(false);
 
   const pending = useMemo(() => {
     const rows = filterWebOnlineBookingRows(bookingsQ.data ?? []);
@@ -42,6 +44,7 @@ function OnlineProviderRequests() {
 
   return (
     <div className="space-y-6">
+      <OnlineWebPushOffer audience="provider" armed={respondedToRequest} />
       <header className="rounded-3xl bg-white p-8 shadow-sm">
         <h1 className="text-pro-22 font-extrabold">{t("onlineWeb.providerRequests.title")}</h1>
         <p className="mt-3 text-pro-15 text-muted-foreground">{t("onlineWeb.providerRequests.lead")}</p>
@@ -75,7 +78,10 @@ function OnlineProviderRequests() {
                     />
                   </div>
                 </div>
-                <BookingRequestActions id={String(booking.id)} />
+                <BookingRequestActions
+                  id={String(booking.id)}
+                  onResponded={() => setRespondedToRequest(true)}
+                />
               </li>
             );
           })}

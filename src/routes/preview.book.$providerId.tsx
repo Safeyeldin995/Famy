@@ -1,6 +1,6 @@
 import { CustomerPreview } from "./-customerPreview";
 import { createFileRoute } from "@tanstack/react-router";
-import { BookContent } from "./book.$providerId";
+import { BookContent } from "@/pages/book.providerId";
 
 export const Route = createFileRoute("/preview/book/$providerId")({
   validateSearch: (search: Record<string, unknown>) => ({

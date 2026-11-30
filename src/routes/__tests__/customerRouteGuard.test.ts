@@ -10,7 +10,7 @@ function readRoute(name: string) {
 }
 
 describe("customer route guard wiring", () => {
-  it.each(["home.tsx", "bookings.tsx", "book.$providerId.tsx", "provider.$id.tsx"])(
+  it.each(["home.tsx", "bookings.tsx", "../pages/book.providerId.tsx", "../pages/provider.id.tsx"])(
     "guards %s for provider-only accounts",
     (file) => {
       const source = readRoute(`../${file}`);

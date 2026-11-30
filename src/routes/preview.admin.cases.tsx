@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { AdminCases } from "./admin.cases";
+import { AdminCases } from "@/pages/admin.cases";
 
 export const Route = createFileRoute("/preview/admin/cases")({
   validateSearch: (

@@ -11,6 +11,7 @@ vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string) => key, i18n: { language: "ar" } }),
 }));
 vi.mock("@tanstack/react-router", () => ({
+  getRouteApi: () => ({ useParams: () => ({}), useSearch: () => ({}), useRouteContext: () => ({}) }),
   createFileRoute: () => (v: unknown) => v,
   Link: ({ children }: any) => <a>{children}</a>,
 }));
@@ -75,7 +76,7 @@ vi.mock("@/components/admin/AdminReasonSheet", () => ({
     <button onClick={() => onConfirm("التحويل مش واضح")}>submit reason</button>
   ),
 }));
-import { AdminPayments } from "../admin.payments";
+import { AdminPayments } from "@/pages/admin.payments";
 const payment = {
   id: "p1",
   booking_id: "a1b2c3",

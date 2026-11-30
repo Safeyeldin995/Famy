@@ -34,6 +34,7 @@ import { OnlineWebLessonIssueReport } from "@/components/online/OnlineWebLessonI
 import { FirstLessonGuaranteeCard } from "@/components/booking/FirstLessonGuarantee";
 import { LessonReportSection } from "@/components/lessonReports/LessonReportSection";
 import { BookingRequestActions } from "@/components/provider/BookingRequestActions";
+import { OnlineWebPushOffer } from "@/components/online/OnlineWebPushOffer";
 import { useOnlineCancellationPolicySummary } from "@/lib/online/useOnlineCancellationPolicy";
 import { useBookingCancellationFee } from "@/lib/db/settings-queries";
 
@@ -61,6 +62,7 @@ function OnlineLessonDetail() {
   const paymentQ = useBookingPayment(bookingId, { providerSafe: isProviderViewer });
   const cancel = useCancelBooking();
   const [cancelOpen, setCancelOpen] = useState(false);
+  const [respondedToRequest, setRespondedToRequest] = useState(false);
   const cancelPolicyQ = useOnlineCancellationPolicySummary();
   const cancelFeeQ = useBookingCancellationFee(bookingId, cancelOpen);
   const cancellationQ = useBookingCancellation(
@@ -306,8 +308,12 @@ function OnlineLessonDetail() {
       ) : null}
 
       {isProvider && String(booking.status) === "pending" ? (
-        <BookingRequestActions id={bookingId} />
+        <BookingRequestActions id={bookingId} onResponded={() => setRespondedToRequest(true)} />
       ) : null}
+
+      {/* Browser notifications: customers after sending a request, tutors after answering one. */}
+      {isCustomer ? <OnlineWebPushOffer audience="customer" /> : null}
+      {isProvider ? <OnlineWebPushOffer audience="provider" armed={respondedToRequest} /> : null}
 
       {isCustomer && ["pending", "confirmed"].includes(String(booking.status)) ? (
         <button

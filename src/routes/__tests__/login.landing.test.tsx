@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import i18n from "@/lib/i18n";
-import { Login } from "@/routes/login";
+import { Login } from "@/pages/login";
 
 const mockNav = vi.fn();
 const mockSignIn = vi.fn();

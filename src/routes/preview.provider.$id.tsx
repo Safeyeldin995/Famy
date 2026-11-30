@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { CustomerPreview } from "./-customerPreview";
-import { ProviderProfileContent } from "./provider.$id";
+import { ProviderProfileContent } from "@/pages/provider.id";
 
 export const Route = createFileRoute("/preview/provider/$id")({
   component: PreviewProviderPage,

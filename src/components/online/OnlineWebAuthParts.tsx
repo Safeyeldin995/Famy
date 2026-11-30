@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Eye, EyeOff } from "lucide-react";
@@ -18,6 +18,25 @@ export function OnlineAuthDivider({ label }: { label?: string }) {
       {label ? <span className="h-px flex-1 bg-border" /> : null}
     </div>
   );
+}
+
+/**
+ * The sign-in and sign-up forms are server-rendered, so a fast visitor (or a
+ * password manager) can fill a field before React takes over. React keeps that
+ * text on screen but its state starts empty, which left the submit button
+ * disabled. On mount, adopt whatever is already in the field.
+ */
+function useAdoptTypedBeforeHydration(
+  ref: RefObject<HTMLInputElement | null>,
+  value: string,
+  onChange: (value: string) => void,
+) {
+  useEffect(() => {
+    const typed = ref.current?.value ?? "";
+    if (typed && typed !== value) onChange(typed);
+    // Only once, right after hydration.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 }
 
 const FIELD_CLASS =
@@ -42,6 +61,8 @@ export function OnlineTextField({
   placeholder?: string;
   ltr?: boolean;
 }) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  useAdoptTypedBeforeHydration(inputRef, value, onChange);
   return (
     <div className="space-y-2">
       <label htmlFor={id} className="block text-pro-13 font-bold text-muted-foreground">
@@ -49,6 +70,7 @@ export function OnlineTextField({
       </label>
       <div className={FIELD_CLASS}>
         <input
+          ref={inputRef}
           id={id}
           type={type}
           dir={ltr ? "ltr" : undefined}
@@ -83,6 +105,8 @@ export function OnlinePasswordField({
 }) {
   const { t } = useTranslation();
   const [show, setShow] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  useAdoptTypedBeforeHydration(inputRef, value, onChange);
   return (
     <div className="space-y-2">
       <label htmlFor={id} className="block text-pro-13 font-bold text-muted-foreground">
@@ -90,6 +114,7 @@ export function OnlinePasswordField({
       </label>
       <div className={`${FIELD_CLASS} gap-2 ps-4 pe-1.5`}>
         <input
+          ref={inputRef}
           id={id}
           type={show ? "text" : "password"}
           dir="ltr"

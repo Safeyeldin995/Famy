@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
+import { markCustomerPushPromptPending } from "@/lib/push-prompt";
 import { PrimaryButton } from "@/components/famio/ui";
 import { FirstLessonGuaranteePromise } from "@/components/booking/FirstLessonGuarantee";
 import { TutoringCapabilityCascadeFields } from "@/components/booking/TutoringCapabilityCascadeFields";
@@ -319,6 +320,8 @@ export function OnlineLessonRequestForm({
         idempotency_key: idempotencyKeyRef.current,
       });
       toast.success(t("onlineWeb.request.success"));
+      // The lesson page then offers browser notifications for the tutor's answer.
+      markCustomerPushPromptPending();
       if (
         bookingForSelf &&
         guardian.isMinorStudent &&

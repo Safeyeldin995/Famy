@@ -31,8 +31,22 @@ export function isSensitiveScrubKey(key: string): boolean {
   return false;
 }
 
+/** Query keys that carry one-time auth secrets in URLs (OAuth `code`/`state`, magic links). */
+const SENSITIVE_URL_PARAMS = new Set(["code", "state", "tokenhash"]);
+
+function isSensitiveUrlParam(key: string): boolean {
+  return SENSITIVE_URL_PARAMS.has(normalizeObjectKey(key)) || isSensitiveScrubKey(key);
+}
+
+const URL_IN_TEXT = /https?:\/\/[^\s"'<>]+/g;
+
+/** Redacts PII and scrubs the query of every URL inside free text (span descriptions, breadcrumbs). */
+export function scrubTextWithUrls(text: string): string {
+  return redactSensitiveText(text.replace(URL_IN_TEXT, (url) => scrubRequestUrl(url)));
+}
+
 export function scrubUnknown(value: unknown): unknown {
-  if (typeof value === "string") return redactSensitiveText(value);
+  if (typeof value === "string") return scrubTextWithUrls(value);
   if (Array.isArray(value)) return value.map(scrubUnknown);
   if (value && typeof value === "object") {
     const out: Record<string, unknown> = {};
@@ -55,6 +69,9 @@ export type ScrubbableRequest = {
 
 export type ScrubbableSentryEvent = {
   message?: string;
+  /** Transaction events: the page or request name (often a URL with ids). */
+  transaction?: string;
+  spans?: Array<{ description?: string; data?: Record<string, unknown> }>;
   user?: Record<string, unknown>;
   breadcrumbs?: Array<{ message?: string; data?: Record<string, unknown> }>;
   extra?: Record<string, unknown>;
@@ -75,7 +92,7 @@ const SENSITIVE_HEADER_NAMES = new Set([
 
 function scrubSearchParams(params: URLSearchParams): void {
   for (const key of [...params.keys()]) {
-    if (isSensitiveScrubKey(key)) {
+    if (isSensitiveUrlParam(key)) {
       params.set(key, "[redacted]");
       continue;
     }
@@ -180,6 +197,22 @@ export function applySentryScrubRules<T extends ScrubbableSentryEvent>(event: T)
 
   if (event.request) {
     event.request = scrubRequest(event.request);
+  }
+
+  // Performance traces (beforeSendTransaction): names, span descriptions and
+  // span data carry URLs such as /online/auth/callback?code=… and REST queries with ids.
+  if (typeof event.transaction === "string") {
+    event.transaction = event.transaction.startsWith("/")
+      ? scrubRequestUrl(event.transaction)
+      : scrubTextWithUrls(event.transaction);
+  }
+  if (event.spans?.length) {
+    event.spans = event.spans.map((span) => ({
+      ...span,
+      description:
+        typeof span.description === "string" ? scrubTextWithUrls(span.description) : span.description,
+      data: span.data ? (scrubUnknown(span.data) as Record<string, unknown>) : span.data,
+    }));
   }
 
   return event;

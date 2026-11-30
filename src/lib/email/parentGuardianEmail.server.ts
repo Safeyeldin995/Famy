@@ -1,4 +1,5 @@
 import { publicSiteOrigin } from "@/lib/site/publicOrigin.server";
+import { escapeHtml } from "./notificationEmailTemplate";
 
 type SendParentGuardianEmailInput = {
   parentEmail: string;
@@ -6,22 +7,84 @@ type SendParentGuardianEmailInput = {
   flagToken: string;
 };
 
-function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
-
-function appDownloadUrl(): string {
-  return `${publicSiteOrigin()}/download`;
+/** The landing page's download section (there is no /download page). */
+function appDownloadUrl(siteOrigin: string): string {
+  return `${siteOrigin.replace(/\/+$/, "")}/#download`;
 }
 
 function flagUrl(flagToken: string, siteOrigin: string) {
-  const base = siteOrigin.replace(/\/$/, "");
+  const base = siteOrigin.replace(/\/+$/, "");
   return `${base}/parent-guardian/flag?token=${encodeURIComponent(flagToken)}`;
+}
+
+export type RenderedParentGuardianEmail = { subject: string; html: string; text: string };
+
+/** Pure renderer, unit-tested. Every user-controlled value is escaped. */
+export function renderParentGuardianEmail(input: {
+  studentName: string;
+  flagLink: string;
+  downloadLink: string;
+}): RenderedParentGuardianEmail {
+  const student = escapeHtml(input.studentName);
+  const download = escapeHtml(input.downloadLink);
+  const flag = escapeHtml(input.flagLink);
+  const subject = `${input.studentName} سجلك كولي أمر على فامي`;
+  const preheader = `${input.studentName} سجلك كولي أمر على فامي عشان تتابع حصصه`;
+  const footerAr =
+    "وصلك الإيميل ده مرة واحدة عشان الطالب كتب إيميلك كولي أمر، ولو مش ابنك دوس «ده مش ابني» ومش هيوصلك تاني";
+  const footerEn =
+    "You got this one email because the student entered your address as their guardian. If this is not your child, use «This is not my child» and you will not hear from us again";
+  const btn =
+    "display:inline-block;background:#d40c60;color:#ffffff;text-decoration:none;padding:12px 22px;border-radius:999px;font-weight:700;font-size:15px;";
+
+  const html = `<!doctype html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(subject)}</title></head>
+<body style="margin:0;padding:0;background:#f6f3f5;">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;">${escapeHtml(preheader)}</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f6f3f5;padding:24px 12px;">
+    <tr><td align="center">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:16px;overflow:hidden;font-family:Almarai,Tahoma,'Segoe UI',Arial,sans-serif;color:#1f1419;">
+        <tr><td style="background:#d40c60;padding:18px 24px;text-align:right;color:#ffffff;font-size:20px;font-weight:700;">فامي</td></tr>
+        <tr><td dir="rtl" style="padding:24px;text-align:right;font-size:15px;line-height:1.8;">
+          <p style="margin:0 0 12px;">أهلا،</p>
+          <p style="margin:0 0 12px;"><strong>${student}</strong> سجل إيميلك كولي أمر على فامي، وبيحجز حصص أونلاين على المنصة</p>
+          <p style="margin:0 0 16px;">حمل تطبيق فامي عشان تتابع حصصه ومدفوعاته</p>
+          <p style="margin:0 0 16px;"><a href="${download}" style="${btn}">حمل فامي</a></p>
+          <p style="margin:0;">لو مش ولي أمر الطالب: <a href="${flag}" style="color:#d40c60;">ده مش ابني</a></p>
+        </td></tr>
+        <tr><td dir="ltr" style="padding:0 24px 24px;text-align:left;font-family:Manrope,'Segoe UI',Arial,sans-serif;font-size:14px;line-height:1.7;color:#3a2e34;">
+          <p style="margin:0 0 8px;">Hello,</p>
+          <p style="margin:0 0 8px;"><strong>${student}</strong> listed your email as their guardian on Famy and books online lessons on the platform.</p>
+          <p style="margin:0 0 8px;">Download Famy to follow their lessons and payments: <a href="${download}" style="color:#d40c60;">famyeg.com</a></p>
+          <p style="margin:0;">If this is not your child: <a href="${flag}" style="color:#d40c60;">This is not my child</a></p>
+        </td></tr>
+        <tr><td style="padding:16px 24px;border-top:1px solid #eee3e8;font-size:12px;line-height:1.7;color:#6f6168;">
+          <p dir="rtl" style="margin:0 0 6px;text-align:right;">${escapeHtml(footerAr)}</p>
+          <p dir="ltr" style="margin:0;text-align:left;">${escapeHtml(footerEn)}</p>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`;
+
+  const text = [
+    "أهلا،",
+    `${input.studentName} سجل إيميلك كولي أمر على فامي، وبيحجز حصص أونلاين على المنصة`,
+    `حمل تطبيق فامي عشان تتابع حصصه ومدفوعاته: ${input.downloadLink}`,
+    `لو مش ولي أمر الطالب: ${input.flagLink}`,
+    "",
+    "Hello,",
+    `${input.studentName} listed your email as their guardian on Famy and books online lessons on the platform.`,
+    `Download Famy to follow their lessons and payments: ${input.downloadLink}`,
+    `If this is not your child: ${input.flagLink}`,
+    "",
+    footerAr,
+    footerEn,
+  ].join("\n");
+
+  return { subject, html, text };
 }
 
 export async function sendParentGuardianEmail(
@@ -31,35 +94,18 @@ export async function sendParentGuardianEmail(
   if (!apiKey) {
     return { ok: false, reason: "RESEND_API_KEY is not configured" };
   }
+  // The sender must be on the verified domain; never guess one.
+  const from = process.env.RESEND_FROM_EMAIL?.trim();
+  if (!from) {
+    return { ok: false, reason: "RESEND_FROM_EMAIL is not configured" };
+  }
 
-  const from = process.env.RESEND_FROM_EMAIL?.trim() || "Famy <notifications@famy.app>";
   const siteOrigin = publicSiteOrigin();
-  const flagLink = flagUrl(input.flagToken, siteOrigin);
-  const download = appDownloadUrl();
-  const studentName = escapeHtml(input.studentName);
-  const downloadEsc = escapeHtml(download);
-  const flagEsc = escapeHtml(flagLink);
-
-  const subject = `${input.studentName} — online lessons on Famy`;
-  const html = `
-    <div dir="rtl" style="font-family: system-ui, sans-serif; max-width: 520px; margin: 0 auto;">
-      <p>مرحبا،</p>
-      <p><strong>${studentName}</strong> سجل بياناتك كولي امر على فامي وهيستخدم المنصة لحجز دروس اونلاين.</p>
-      <p>حمل تطبيق فامي عشان تتابع دروسه ومدفوعاته:</p>
-      <p><a href="${downloadEsc}">${downloadEsc}</a></p>
-      <p>لو مش ولي أمر الطالب، اضغط هنا:</p>
-      <p><a href="${flagEsc}">ده مش ابني</a></p>
-      <hr/>
-      <div dir="ltr">
-        <p>Hello,</p>
-        <p><strong>${studentName}</strong> listed you as their guardian on Famy and books online lessons on the platform.</p>
-        <p>Download Famy to follow their lessons and payments:</p>
-        <p><a href="${downloadEsc}">${downloadEsc}</a></p>
-        <p>If this is not your child:</p>
-        <p><a href="${flagEsc}">This is not my child</a></p>
-      </div>
-    </div>
-  `;
+  const rendered = renderParentGuardianEmail({
+    studentName: input.studentName,
+    flagLink: flagUrl(input.flagToken, siteOrigin),
+    downloadLink: appDownloadUrl(siteOrigin),
+  });
 
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
@@ -70,8 +116,9 @@ export async function sendParentGuardianEmail(
     body: JSON.stringify({
       from,
       to: [input.parentEmail],
-      subject,
-      html,
+      subject: rendered.subject,
+      html: rendered.html,
+      text: rendered.text,
     }),
   });
 
