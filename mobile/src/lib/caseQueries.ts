@@ -1,6 +1,6 @@
 /**
- * Customer problem reports on a booking: support tickets, disputes and
- * no-show reports. Reads are RLS-scoped to the booking's parties; every write
+ * Problem reports on a booking: support tickets, disputes and no-show reports
+ * (the provider's «العميل مش موجود» report uses useReportNoShow too). Reads are RLS-scoped to the booking's parties; every write
  * goes through the database RPCs (create_support_ticket, open_booking_dispute,
  * report_no_show), which validate status, ownership and duplicates.
  * Mirrors the website's src/lib/db/case-queries.ts.
@@ -35,6 +35,9 @@ function invalidate(qc: ReturnType<typeof useQueryClient>, bookingId: string) {
   void qc.invalidateQueries({ queryKey: ["booking", bookingId] });
   void qc.invalidateQueries({ queryKey: ["booking-cases", bookingId] });
   void qc.invalidateQueries({ queryKey: ["my-bookings"] });
+  // The provider booking screen and home card (provider no-show report, #680).
+  void qc.invalidateQueries({ queryKey: ["provider-booking", bookingId] });
+  void qc.invalidateQueries({ queryKey: ["provider-bookings"] });
 }
 
 /** All cases for one booking, newest first. */

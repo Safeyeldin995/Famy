@@ -44,6 +44,32 @@ export function hasActiveTicket(
 /** Category the customer app uses for booking support tickets. */
 export const BOOKING_SUPPORT_CATEGORY = "booking_issue";
 
+/**
+ * The provider's «العميل مش موجود» report on an in-person booking (#680). Same
+ * rule as report_no_show: on the way or arrived, and no open report yet. It is
+ * offered from the booking's start time, since nobody is late before then.
+ */
+export function providerCustomerNoShowOption(input: {
+  bookingStatus: string | null | undefined;
+  serviceMode: string | null | undefined;
+  startAt: string | null | undefined;
+  now: Date;
+  noShowReports?: CaseLike[] | null;
+}): { canReport: boolean; reportOpen: boolean } {
+  const inPerson = (input.serviceMode ?? "in_person") !== "online";
+  const reportOpen = inPerson && hasActiveCase(input.noShowReports);
+  const started =
+    !!input.startAt &&
+    Number.isFinite(+new Date(input.startAt)) &&
+    input.now.getTime() >= +new Date(input.startAt);
+  const canReport =
+    inPerson &&
+    started &&
+    (NO_SHOW_ELIGIBLE_STATUSES as readonly string[]).includes(input.bookingStatus ?? "") &&
+    !reportOpen;
+  return { canReport, reportOpen };
+}
+
 export type ProblemOptions = {
   noShow: boolean;
   dispute: boolean;

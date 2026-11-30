@@ -13,6 +13,7 @@ import {
   pickSoonestProviderHomeActiveBooking,
 } from "@shared/home/activeHomeBookings";
 import {
+  isBookingOnlineNoTravelStepsError,
   isBookingTooEarlyError,
   isProviderCompletionTooEarly,
   providerCompletionMinutesRemaining,
@@ -32,6 +33,7 @@ import { customerStyle } from "@/ui/customer/Primitives";
 type HomeBookingRow = {
   id: string;
   status?: string;
+  service_mode?: string | null;
   start_at: string;
   end_at?: string;
   session_started_at?: string | null;
@@ -50,7 +52,7 @@ export function HomeProviderActiveBookingCard({
 }) {
   const { t, i18n } = useTranslation();
   const mut = useProviderUpdateBookingStatus();
-  const [actionError, setActionError] = useState(false);
+  const [actionError, setActionError] = useState<"" | "generic" | "online">("");
   const [nowMs, setNowMs] = useState(() => Date.now());
   useEffect(() => {
     const timer = setInterval(() => setNowMs(Date.now()), 30_000);
@@ -93,8 +95,8 @@ export function HomeProviderActiveBookingCard({
   const statusKey = providerHomeActiveBookingStatusKey(status);
   const needsAction = providerHomeActiveBookingNeedsAction(status);
   const nextStepKey = providerHomeActiveBookingNextStepKey(status);
-  const ctaKey = providerHomeActiveBookingCtaKey(status);
-  const nextStatus = providerHomeActiveBookingTargetStatus(status);
+  const ctaKey = providerHomeActiveBookingCtaKey(status, focus.service_mode);
+  const nextStatus = providerHomeActiveBookingTargetStatus(status, focus.service_mode);
   const fullName = focus.party?.other_name || focus.customer?.full_name || t("pro.common.customer");
   const firstName = fullName.trim().split(/\s+/)[0] || fullName;
   const service = localized(focus.service, i18n.language);
@@ -137,13 +139,13 @@ export function HomeProviderActiveBookingCard({
 
   const runStatus = () => {
     if (!nextStatus) return;
-    setActionError(false);
+    setActionError("");
     mut.mutate(
       { id: focus.id, status: nextStatus },
       {
         onError: (e: Error) => {
           if (isBookingTooEarlyError(e)) mut.reset();
-          else setActionError(true);
+          else setActionError(isBookingOnlineNoTravelStepsError(e) ? "online" : "generic");
         },
       },
     );
@@ -199,7 +201,13 @@ export function HomeProviderActiveBookingCard({
         </View>
         {ctaKey ? (
           <View style={{ gap: space.xs }}>
-            <ActionError error={actionError} />
+            {actionError === "online" ? (
+              <Text tone="danger" accessibilityLiveRegion="polite">
+                {t("pro.onlineSteps.noTravelSteps")}
+              </Text>
+            ) : (
+              <ActionError error={actionError === "generic"} />
+            )}
             <Button
               label={t(ctaKey)}
               loading={mut.isPending}

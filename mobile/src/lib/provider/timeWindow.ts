@@ -1,4 +1,5 @@
 export {
+  isBookingOnlineNoTravelStepsError,
   isBookingTooEarlyError,
   isProviderCompletionTooEarly,
   isProviderStepTooEarly,

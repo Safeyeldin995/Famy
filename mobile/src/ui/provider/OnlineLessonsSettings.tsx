@@ -3,6 +3,7 @@ import { View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { isPriceInRange } from "@shared/provider/priceOptions";
 import {
+  isOnlineReadyProviderService,
   isOfferingModeOptionDisabled,
   isOfferingModeSaveAllowed,
   normalizeOfferingMode,
@@ -35,10 +36,11 @@ type ServiceRow = {
   service?: {
     name_en?: string;
     name_ar?: string;
+    is_active?: boolean | null;
     online_allowed?: boolean;
     minimum_price?: number | null;
     maximum_price?: number | null;
-    category?: { slug?: string; online_allowed?: boolean };
+    category?: { slug?: string; online_allowed?: boolean; is_active?: boolean | null };
   } | null;
 };
 
@@ -82,19 +84,19 @@ export function OnlineLessonsSettings({
   const saveCapPrice = useUpdateTeachingOnlinePrice();
 
   const onlineReady = useMemo(
-    () =>
-      services.filter(
-        (row) =>
-          row.status === "approved" &&
-          row.service?.online_allowed &&
-          row.service.category?.online_allowed,
-      ),
+    () => services.filter((row) => isOnlineReadyProviderService(row)),
     [services],
   );
 
+  // Only subjects whose service is open for online lessons get an online price:
+  // music is at home only and school tutoring is switched off (issue 685).
   const approvedCaps = useMemo(
-    () => capabilities.filter((row) => row.status === "approved"),
-    [capabilities],
+    () =>
+      capabilities.filter(
+        (row) =>
+          row.status === "approved" && onlineReady.some((r) => r.service_id === row.service_id),
+      ),
+    [capabilities, onlineReady],
   );
 
   const canEnableOnline = isVerified && isApproved && onlineReady.length > 0;

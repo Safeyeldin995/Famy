@@ -78,6 +78,12 @@ export function providerCompletionMinutesRemaining(
   return minutesUntilSessionCompletionAllowed(sessionDurationEndsAt(booking), now);
 }
 
+/** The server refused an on-the-way / arrival step on an online lesson (#679). */
+export function isBookingOnlineNoTravelStepsError(error: unknown): boolean {
+  const message = (error as { message?: unknown } | null)?.message;
+  return typeof message === "string" && message.includes("BOOKING_ONLINE_NO_TRAVEL_STEPS");
+}
+
 export function isBookingTooEarlyError(error: unknown): boolean {
   const message = (error as { message?: unknown } | null)?.message;
   return (

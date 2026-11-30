@@ -4,6 +4,7 @@ import {
   customerProblemOptions,
   isCaseDescriptionValid,
   normalizeCancellationPolicy,
+  providerCustomerNoShowOption,
   walletCheckoutSplit,
   hasActiveTicket,
   walletSplitView,
@@ -133,5 +134,46 @@ describe("walletSplitView", () => {
     });
     expect(walletSplitView({ ...ready, available: 0 })).toEqual({ kind: "none" });
     expect(walletSplitView({ ...ready, eligible: false, available: 100 })).toEqual({ kind: "none" });
+  });
+});
+
+describe("providerCustomerNoShowOption (#680)", () => {
+  const start = "2026-12-01T10:00:00.000Z";
+  const after = new Date("2026-12-01T10:05:00.000Z");
+  const before = new Date("2026-12-01T09:55:00.000Z");
+  const base = { serviceMode: "in_person", startAt: start, now: after };
+
+  it("offers the report on the way or arrived, from the start time", () => {
+    expect(providerCustomerNoShowOption({ ...base, bookingStatus: "on_the_way" }).canReport).toBe(true);
+    expect(providerCustomerNoShowOption({ ...base, bookingStatus: "arrived" }).canReport).toBe(true);
+    expect(
+      providerCustomerNoShowOption({ ...base, bookingStatus: "arrived", now: before }).canReport,
+    ).toBe(false);
+    for (const status of ["confirmed", "in_progress", "completion_requested", "no_show"]) {
+      expect(providerCustomerNoShowOption({ ...base, bookingStatus: status }).canReport).toBe(false);
+    }
+  });
+
+  it("never offers it for online lessons", () => {
+    expect(
+      providerCustomerNoShowOption({ ...base, serviceMode: "online", bookingStatus: "arrived" }),
+    ).toEqual({ canReport: false, reportOpen: false });
+  });
+
+  it("hides the button while a report is open and says so", () => {
+    expect(
+      providerCustomerNoShowOption({
+        ...base,
+        bookingStatus: "no_show",
+        noShowReports: [{ status: "open" }],
+      }),
+    ).toEqual({ canReport: false, reportOpen: true });
+    expect(
+      providerCustomerNoShowOption({
+        ...base,
+        bookingStatus: "arrived",
+        noShowReports: [{ status: "rejected" }],
+      }).canReport,
+    ).toBe(true);
   });
 });

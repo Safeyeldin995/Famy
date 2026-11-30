@@ -12,6 +12,7 @@ import {
   pickSoonestProviderHomeActiveBooking,
 } from "@/lib/home/activeHomeBookings";
 import {
+  isBookingOnlineNoTravelStepsError,
   isBookingTooEarlyError,
   isProviderStepTooEarly,
 } from "@/lib/booking/timeWindow";
@@ -25,6 +26,7 @@ import type { BookingParty } from "@/lib/db/booking-parties";
 type HomeBookingRow = {
   id: string;
   status: string;
+  service_mode?: string | null;
   start_at: string;
   customer?: { full_name?: string | null } | null;
   service?: { name_ar?: string | null; name_en?: string | null } | null;
@@ -51,6 +53,7 @@ export function HomeProviderActiveBookingCard({
   const lang = currentLang();
   const mut = useProviderUpdateBookingStatus();
   const [nowMs, setNowMs] = useState(() => Date.now());
+  const [onlineStepError, setOnlineStepError] = useState(false);
   useEffect(() => {
     const timer = window.setInterval(() => setNowMs(Date.now()), 30_000);
     return () => window.clearInterval(timer);
@@ -73,8 +76,8 @@ export function HomeProviderActiveBookingCard({
   const statusKey = providerHomeActiveBookingStatusKey(focus.status);
   const needsAction = providerHomeActiveBookingNeedsAction(focus.status);
   const nextStepKey = providerHomeActiveBookingNextStepKey(focus.status);
-  const ctaKey = providerHomeActiveBookingCtaKey(focus.status);
-  const nextStatus = providerHomeActiveBookingTargetStatus(focus.status);
+  const ctaKey = providerHomeActiveBookingCtaKey(focus.status, focus.service_mode);
+  const nextStatus = providerHomeActiveBookingTargetStatus(focus.status, focus.service_mode);
   const fullName = focus.party?.other_name || focus.customer?.full_name || t("pro.common.customer");
   const firstName = fullName.trim().split(/\s+/)[0] || fullName;
   const when = formatCustomerBookingListWhen(focus.start_at, lang);
@@ -84,9 +87,15 @@ export function HomeProviderActiveBookingCard({
 
   const runStatus = () => {
     if (!nextStatus) return;
+    setOnlineStepError(false);
     mut.mutate(
       { id: focus.id, status: nextStatus },
-      { onError: (e: Error) => isBookingTooEarlyError(e) && mut.reset() },
+      {
+        onError: (e: Error) => {
+          if (isBookingTooEarlyError(e)) mut.reset();
+          else if (isBookingOnlineNoTravelStepsError(e)) setOnlineStepError(true);
+        },
+      },
     );
   };
 
@@ -119,6 +128,11 @@ export function HomeProviderActiveBookingCard({
           <Clock className="h-4 w-4 shrink-0" strokeWidth={ICON_STROKE} aria-hidden="true" />
           <span>{when}</span>
         </p>
+        {onlineStepError ? (
+          <p className="mt-3 text-pro-13 font-bold text-destructive" role="alert">
+            {t("pro.onlineSteps.noTravelSteps")}
+          </p>
+        ) : null}
         {ctaKey ? (
           <button
             type="button"

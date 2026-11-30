@@ -2690,6 +2690,22 @@ const en = {
     yesterday: "Yesterday",
   },
   pro: {
+    onlineSteps: {
+      noTravelSteps:
+        "This lesson is online, so it has no on-the-way or arrival steps. Join it from the booking page at its time.",
+    },
+    customerNoShow: {
+      button: "Customer isn't there",
+      title: "Customer isn't there?",
+      hint: "Tell us what happened, for example you reached the address and nobody opened or answered the phone. The Famy team will review your report.",
+      warning: "Once you send the report, the booking closes and you can't continue the service.",
+      reasonLabel: "What happened?",
+      send: "Send report",
+      back: "Back",
+      sent: "Report sent. The Famy team will review it.",
+      failed: "We couldn't send the report. Try again.",
+      reportOpen: "Your report that the customer wasn't there was received and the Famy team is reviewing it.",
+    },
     gateway: {
       title: "Famy Pro",
       body: "Join Famy as a service provider to receive bookings from families across Egypt.",
