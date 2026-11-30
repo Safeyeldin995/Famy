@@ -41,6 +41,7 @@ import {
   isSupervisionMode,
 } from "@/lib/booking/supervisionMode";
 import "@/components/booking/customerBooking.css";
+import { bookingHoursDurationParams } from "@/lib/i18n/arabicHours";
 import { isFixedPackage, filterFixedStartSlots, packageLabel } from "@/lib/pricing/servicePackages";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -965,8 +966,11 @@ function BookContentForm({
   const durationText = tutoringQuote
     ? t("bookFlow.sessionLine", { minutes: formatNumber(tutoringQuote.durationMin) })
     : fixedPackage
-      ? t(packageLabel(activeService.service).key, packageLabel(activeService.service).values)
-      : t("customerBooking.duration", { hours: formatNumber(hours) });
+      ? t(
+          packageLabel(activeService.service, lang).key,
+          packageLabel(activeService.service, lang).values,
+        )
+      : t("customerBooking.duration", bookingHoursDurationParams(hours, lang));
   const whenText =
     date && selectedSlot
       ? t(
@@ -1550,7 +1554,7 @@ function BookContentForm({
                         ? t("packages.fixedPrice")
                         : t("customerBooking.rateLine", {
                             rate: formatEGP(ratePerHour),
-                            hours: formatNumber(hours),
+                            ...bookingHoursDurationParams(hours, lang),
                           })
                   }
                   value={formatEGP(subtotal)}

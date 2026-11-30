@@ -42,8 +42,13 @@ export default function CustomerOnlineSessionScreen() {
   }, [id]);
 
   return (
-    <Page title={t("onlineSession.title")} scrollHeader>
-      <CustomerPageHeader title={t("onlineSession.title")} onBack={() => router.back()} />
+    <Page
+      title={t("onlineSession.title")}
+      scrollHeader
+      header={
+        <CustomerPageHeader title={t("onlineSession.title")} onBack={() => router.back()} />
+      }
+    >
       {state.status === "loading" ? (
         <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
           <ActivityIndicator />

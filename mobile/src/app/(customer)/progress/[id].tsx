@@ -5,7 +5,12 @@ import { View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useLocalSearchParams } from "expo-router";
 import { BookOpen, ClipboardList, Music2 } from "lucide-react-native";
-import { juzWithProgress, percent, surahStatus } from "@shared/lessonReports/lessonReports";
+import {
+  juzWithProgress,
+  learnerProgressTutorKey,
+  percent,
+  surahStatus,
+} from "@shared/lessonReports/lessonReports";
 import { useLearnerProgress } from "@/lib/lessonReportQueries";
 import { Page, QueryState } from "@/ui/Page";
 import { Text } from "@/ui/Text";
@@ -215,7 +220,7 @@ export default function LearnerProgressScreen() {
               </Text>
               {r.tutor_name ? (
                 <Text size="sm" tone="muted">
-                  {t("learnerProgress.tutor", { name: r.tutor_name })}
+                  {t(learnerProgressTutorKey(r.kind), { name: r.tutor_name })}
                 </Text>
               ) : null}
               <LessonReportBody report={r} />

@@ -1,3 +1,5 @@
+import { bookingHoursDurationParams } from "../i18n/arabicHours";
+
 export type PackageService = {
   pricing_model?: string | null;
   duration_min?: number | null;
@@ -20,14 +22,16 @@ export function serviceQuote(
   };
 }
 
-export function packageLabel(service: PackageService) {
+export function packageLabel(service: PackageService, language = "en") {
   const hours = (service.duration_min ?? 0) / 60;
+  const hoursInt = Math.trunc(hours);
+  const { hoursLabel } = bookingHoursDurationParams(hoursInt, language);
   const start = service.fixed_start_time?.slice(0, 5);
   if (start === "18:00" && hours === 6) return { key: "packages.overnight", values: {} };
   if (!start && hours === 8) return { key: "packages.fullDay", values: {} };
   return {
     key: start ? "packages.timed" : "packages.continuous",
-    values: { hours, start, end: packageEndTime(service) },
+    values: { hours: hoursInt, hoursLabel, start, end: packageEndTime(service) },
   };
 }
 

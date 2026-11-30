@@ -8,6 +8,7 @@ import { ONLINE_WEB_TIME_ZONE } from "@/lib/online/onlineWebCairoTime";
 import { useLearnerProgress } from "@/lib/db/lesson-report-queries";
 import {
   juzWithProgress,
+  learnerProgressTutorKey,
   percent,
   surahStatus,
   type LearnerProgress,
@@ -233,7 +234,7 @@ export function LearnerProgressBody({ data }: { data: LearnerProgress }) {
                   </p>
                   {r.tutor_name ? (
                     <p className="text-pro-12 text-muted-foreground">
-                      {t("learnerProgress.tutor", { name: r.tutor_name })}
+                      {t(learnerProgressTutorKey(r.kind), { name: r.tutor_name })}
                     </p>
                   ) : null}
                   <LessonReportView report={r} />

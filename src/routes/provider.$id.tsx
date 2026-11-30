@@ -40,6 +40,8 @@ import { previewBookPath, previewPath } from "@/lib/preview/previewPath";
 import { ProviderWebShare } from "@/components/site/ProviderWebShare";
 import { siteHead, siteLanguage } from "@/lib/site/seo";
 import { FirstLessonGuaranteePromise } from "@/components/booking/FirstLessonGuarantee";
+import { upcomingPolicyLine } from "@/lib/booking/upcomingNextSteps";
+import { useCancellationPolicyForMode } from "@/lib/db/useCancellationPolicyForMode";
 import { ProviderBookingDecision } from "@/components/booking/ProviderBookingDecision";
 
 export const Route = createFileRoute("/provider/$id")({
@@ -98,6 +100,17 @@ export function ProviderProfileContent({ providerId }: { providerId: string }) {
   const nav = useNavigate();
   const ar = currentLang() === "ar";
   const lang = ar ? "ar" : "en";
+  const cancellationPolicy = useCancellationPolicyForMode("in_person");
+  const cancelHint = upcomingPolicyLine(
+    cancellationPolicy.data
+      ? {
+          fee_mode: cancellationPolicy.data.fee_mode === "percent" ? "percent" : "fixed",
+          fee_value: Number(cancellationPolicy.data.fee_value) || 0,
+          free_cancel_hours: Number(cancellationPolicy.data.free_cancel_hours) || 0,
+        }
+      : null,
+    formatEGP,
+  );
   const bioTranslations = useTextTranslations("provider", [id], lang);
 
   if (blocking) return null;
@@ -419,7 +432,7 @@ export function ProviderProfileContent({ providerId }: { providerId: string }) {
             hourlyRate={p.hourlyRate}
           />
           <StickyCta
-            hint={t("providerProfile.freeCancel")}
+            hint={cancelHint ? t(cancelHint.key, cancelHint.params) : undefined}
             onClick={() => nav({ to: previewBookPath(p.id), search: { serviceId: undefined } })}
           >
             {t("providerProfile.bookWith", { name: firstName })}

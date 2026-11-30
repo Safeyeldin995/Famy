@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { space } from "@/ui/theme";
 import { View, ActivityIndicator } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
@@ -29,31 +29,29 @@ export default function ProviderOnlineSessionScreen() {
     | { status: "error"; code: string }
   >({ status: "loading" });
 
-  const load = useCallback(() => {
+  useEffect(() => {
+    let cancelled = false;
     setState({ status: "loading" });
-    return fetchOnlineSessionToken({ bookingId: id })
+    fetchOnlineSessionToken({ bookingId: id })
       .then((result) => {
+        if (cancelled) return;
         if (!result.ok) setState({ status: "error", code: result.error });
         else setState({ status: "prejoin", token: result.token, url: result.url });
       })
       .catch(() => {
-        setState({ status: "error", code: "server_error" });
+        if (!cancelled) setState({ status: "error", code: "server_error" });
       });
-  }, [id]);
-
-  useEffect(() => {
-    let cancelled = false;
-    void load().then(() => {
-      if (cancelled) return;
-    });
     return () => {
       cancelled = true;
     };
-  }, [attempt, load]);
+  }, [attempt, id]);
 
   return (
-    <Page title={t("onlineSession.title")} scrollHeader>
-      <ProviderHeader title={t("onlineSession.title")} onBack={() => router.back()} />
+    <Page
+      title={t("onlineSession.title")}
+      scrollHeader
+      header={<ProviderHeader title={t("onlineSession.title")} onBack={() => router.back()} />}
+    >
       {state.status === "loading" ? (
         <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
           <ActivityIndicator />
@@ -65,11 +63,12 @@ export default function ProviderOnlineSessionScreen() {
             {t("onlineSession.joinFailed")}
           </Text>
           <Text>{onlineSessionErrorLabel(state.code, t)}</Text>
+          <Button label={t("onlineSession.retry")} onPress={() => setAttempt((n) => n + 1)} />
           <Button
-            label={t("onlineSession.retry")}
-            onPress={() => setAttempt((n) => n + 1)}
+            variant="secondary"
+            label={t("onlineSession.preJoinBack")}
+            onPress={() => router.back()}
           />
-          <Button variant="secondary" label={t("onlineSession.preJoinBack")} onPress={() => router.back()} />
         </View>
       ) : null}
       {state.status === "prejoin" ? (

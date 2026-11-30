@@ -12,3 +12,17 @@ export function arabicHoursBeforeLabel(hours: number): string {
 export function cancellationHoursParams(hours: number): { hours: number; hoursBefore: string } {
   return { hours, hoursBefore: arabicHoursBeforeLabel(hours) };
 }
+
+/** Babysitting duration and package copy: «ساعتين», «3 ساعات», «11 ساعة». */
+export function bookingHoursDurationParams(
+  hours: number,
+  language: string,
+): { hours: number; hoursLabel: string } {
+  const n = Math.trunc(Number(hours));
+  const safe = Number.isFinite(n) && n > 0 ? n : 0;
+  if (language.startsWith("ar")) {
+    return { hours: safe, hoursLabel: arabicHoursBeforeLabel(safe) };
+  }
+  const hoursLabel = safe === 1 ? "1 hour" : `${safe} hours`;
+  return { hours: safe, hoursLabel };
+}

@@ -415,8 +415,8 @@ const en = {
     renewal_required: "Update needed",
   },
   customerBooking: {
-    duration: "{{hours}} hours",
-    rateLine: "{{rate}} × {{hours}} hours",
+    duration: "{{hoursLabel}}",
+    rateLine: "{{rate}} × {{hoursLabel}}",
     address: "Address",
     addAddress: "+ New address",
     addMember: "+ Add a family member",
@@ -639,7 +639,7 @@ const en = {
     subtitles: {
       hourly: "Hourly price",
       tutoring: "Price per session",
-      continuous: "{{hours}} continuous hours · fixed price",
+      continuous: "{{hoursLabel}} continuous · fixed price",
       timed: "{{start}} to {{end}} · fixed price",
       morning: "{{time}} AM",
       evening: "{{time}} PM",
@@ -844,11 +844,11 @@ const en = {
   packages: {
     fullDay: "Full day · 8 continuous hours",
     overnight: "Night · 6 PM–midnight (Cairo)",
-    continuous: "{{hours}} continuous hours",
+    continuous: "{{hoursLabel}} continuous",
     timed: "{{hours}} hours · {{start}}–{{end}} (Cairo)",
     fullDayUnit: "EGP / day (8 hours)",
     overnightUnit: "EGP / night (6 PM–midnight)",
-    continuousUnit: "EGP / package ({{hours}} hours)",
+    continuousUnit: "EGP / package ({{hoursLabel}})",
     timedUnit: "EGP / package ({{start}}–{{end}} Cairo)",
     fixedPrice: "Fixed package price",
     fixedStart: "Fixed start time (Cairo, optional)",
@@ -1024,6 +1024,14 @@ const en = {
     setPasswordTitle: "Set a password",
     setPasswordBody: "You'll use this to sign in next time.",
     setPasswordFailed: "Could not set password.",
+    setPassword: {
+      errors: {
+        generic: "Could not set your password. Try again.",
+        authorization_missing: "Could not set your password. Try again.",
+        restart_required: "Sign in again and try once more.",
+        sign_in_required: "Password saved. Sign in with your new password.",
+      },
+    },
     passwordSet: "Password saved.",
     passwordSavedSignIn: "Password saved. Please sign in with your new password.",
     couldNotSetPassword: "Could not set the password. Please try again.",
@@ -1124,7 +1132,7 @@ const en = {
     },
     babysittingTag: "Trusted sitters for your kids at home",
     quranTitle: "Quran memorization",
-    quranTag: "Memorization, tajweed and review at home",
+    quranTag: "Memorization, tajweed and review with a hafiz, at home or online",
     musicTitle: "Music lessons",
     musicTag: "Piano, guitar, oud and violin",
     tutoringTag: "Private tutors for every subject",
@@ -2071,7 +2079,7 @@ const en = {
     blockedFundsOwed:
       "Famy still owes you a provider balance. Contact support before deleting your account.",
     walletForfeitWarning:
-      "You have {{amount}} EGP in your Famy wallet. If you delete your account, this balance will be lost and cannot be recovered.",
+      "You have {{amount}} in your Famy wallet. If you delete your account, this balance will be lost and cannot be recovered.",
     walletForfeitConfirm:
       "I understand my wallet balance will be forfeited and cannot be recovered",
     blockedActiveBookings: "Finish or cancel your upcoming bookings first.",
@@ -6633,14 +6641,21 @@ Object.assign(en, {
   firstLessonGuarantee: {
     promise:
       "If a prepaid first lesson with a tutor isn't a good fit, its price goes back to your wallet",
+    promiseQuran:
+      "If a prepaid first Quran lesson with a hafiz isn't a good fit, its price goes back to your wallet",
     offerTitle: "Lesson not a good fit?",
     offerBody:
       "This was your first lesson with this tutor. If it wasn't right, we put {{amount}} back in your wallet. You can ask until {{time}}.",
+    offerBodyQuran:
+      "This was your first lesson with this hafiz. If it wasn't right, we put {{amount}} back in your wallet. You can ask until {{time}}.",
     offerButton: "The lesson wasn't a good fit",
     confirmTitle: "Get this lesson's price back?",
     confirmBody: "We'll add {{amount}} to your Famy wallet. This works once per tutor.",
+    confirmBodyQuran: "We'll add {{amount}} to your Famy wallet. This works once per hafiz.",
     confirmBodyReview:
       "Our team will review your request for {{amount}} and tell you the decision. This works once per tutor.",
+    confirmBodyReviewQuran:
+      "Our team will review your request for {{amount}} and tell you the decision. This works once per hafiz.",
     feedbackLabel: "What wasn't right? (optional)",
     confirm: "Give me the money back",
     cancel: "No, keep it",
@@ -6648,6 +6663,8 @@ Object.assign(en, {
     claimedBody: "{{amount}} is in your wallet. Use it on any booking.",
     waitingBody:
       "This was your first lesson with this tutor. We're checking the payment; once that's done you can get this lesson's price back.",
+    waitingBodyQuran:
+      "This was your first lesson with this hafiz. We're checking the payment; once that's done you can get this lesson's price back.",
     success: "{{amount}} is back in your wallet",
     reviewSent: "We got your request and will tell you once it's reviewed",
     reviewBody: "Your request is with our team. We'll tell you the decision",
@@ -6779,6 +6796,7 @@ Object.assign(en, {
     piece: "Piece or skill",
     waiting: "The tutor will write the lesson report after the lesson.",
     waitingAfter: "The tutor hasn't written the report yet.",
+    waitingAfterQuran: "The hafiz hasn't written the memorization report yet.",
     loadError: "We couldn't load the lesson report.",
     write: {
       quranTitle: "Write the memorization report",
@@ -6856,5 +6874,6 @@ Object.assign(en, {
     musicTitle: "Music level",
     lessonOn: "{{date}} · {{subject}}",
     tutor: "Tutor: {{name}}",
+    tutorQuran: "Hafiz: {{name}}",
   },
 });

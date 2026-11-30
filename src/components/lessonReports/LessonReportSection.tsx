@@ -4,7 +4,7 @@ import { Link } from "@tanstack/react-router";
 import { ClipboardList, Pencil } from "lucide-react";
 import { ICON_STROKE } from "@/lib/icons/constants";
 import { useLessonReport } from "@/lib/db/lesson-report-queries";
-import { lessonReportTitleKey } from "@/lib/lessonReports/lessonReports";
+import { lessonReportTitleKey, lessonReportWaitingKey } from "@/lib/lessonReports/lessonReports";
 import { LessonReportForm } from "./LessonReportForm";
 import { LessonReportView } from "./LessonReportView";
 
@@ -95,7 +95,9 @@ export function LessonReportSection({
       ) : ctx.report ? (
         <LessonReportView report={ctx.report} tutorName={isTutor ? null : tutorName} />
       ) : (
-        <p className="text-pro-13 text-muted-foreground">{t("lessonReport.waitingAfter")}</p>
+        <p className="text-pro-13 text-muted-foreground">
+          {t(lessonReportWaitingKey(ctx.kind))}
+        </p>
       )}
 
       {href ? (

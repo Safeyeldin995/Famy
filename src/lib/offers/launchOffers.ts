@@ -102,6 +102,11 @@ export function guaranteeCoversAnyCategory(
   return categorySlugs.some((slug) => guaranteeCoversCategory(settings, slug));
 }
 
+/** Quran bookings use «المحفظ» copy instead of «المدرس». */
+export function firstLessonGuaranteeCopyKey(baseKey: string, categorySlug?: string | null): string {
+  return categorySlug === "quran" ? `${baseKey}Quran` : baseKey;
+}
+
 /** The section slugs of a provider's services (customer and guest provider rows). */
 export function providerServiceCategorySlugs(provider: unknown): string[] {
   const services = (provider as { services?: unknown } | null | undefined)?.services;
