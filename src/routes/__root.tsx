@@ -29,6 +29,9 @@ import { useEffect, useState, useCallback, Fragment, type ReactNode } from "reac
 import { createSessionQueryIsolation } from "@/lib/auth/sessionQueryIsolation";
 
 import appCss from "../styles.css?url";
+// The two Arabic faces above the fold (body text and extra-bold headings).
+import almaraiArabic400 from "../assets/fonts/almarai-400-arabic.woff2?url";
+import almaraiArabic800 from "../assets/fonts/almarai-800-arabic.woff2?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { LanguageProvider } from "../lib/i18n/LanguageProvider";
 import { getInitialLanguage } from "../lib/i18n/language.functions";
@@ -139,9 +142,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:description", content: ROOT_DESCRIPTION },
       { name: "twitter:image", content: SITE_SHARE_IMAGE },
     ],
-    // Fonts are self-hosted through styles.css (src/assets/fonts), so the first paint
-    // waits on one same-origin stylesheet instead of Google Fonts.
-    links: [{ rel: "stylesheet", href: appCss }],
+    // Fonts are self-hosted through styles.css (src/assets/fonts): same families and
+    // weights as before, so the first paint waits on one same-origin stylesheet
+    // instead of Google Fonts. The critical Arabic files start downloading at once.
+    links: [
+      { rel: "preload", as: "font", type: "font/woff2", href: almaraiArabic400, crossOrigin: "anonymous" },
+      { rel: "preload", as: "font", type: "font/woff2", href: almaraiArabic800, crossOrigin: "anonymous" },
+      { rel: "stylesheet", href: appCss },
+    ],
   }),
   shellComponent: RootShell,
   component: RootComponent,
