@@ -13,13 +13,12 @@ export const Route = createFileRoute("/account/delete")({
       {
         ar: {
           title: "حذف حساب فامي | Famy",
-          description:
-            "اعرف إيه اللي بيتحذف من حسابك على فامي، وسجل دخولك لإكمال طلب الحذف.",
+          description: "اعرف إيه اللي بيتحذف من حسابك على فامي، وسجل دخولك لإكمال طلب الحذف",
         },
         en: {
           title: "Delete your Famy account",
           description:
-            "See what Famy removes when you delete your account, and sign in to complete deletion.",
+            "See what Famy removes when you delete your account, and sign in to complete deletion",
         },
       },
       siteLanguage(matches),

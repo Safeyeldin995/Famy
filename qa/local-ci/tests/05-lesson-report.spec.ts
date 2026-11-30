@@ -24,7 +24,7 @@ test.describe.serial("lesson report: tutor writes it, parent reads it", () => {
     await section.getByTestId("lesson-report-homework").fill(homework);
     await section.getByRole("radio", { name: "ممتاز" }).click();
     await section.getByTestId("lesson-report-submit").click();
-    await expect(page.getByText("التقرير وصل للأهل")).toBeVisible();
+    await expect(page.getByText("التقرير وصل", { exact: true })).toBeVisible();
     await expect(section.getByText(covered)).toBeVisible();
 
     const { data: report } = await db

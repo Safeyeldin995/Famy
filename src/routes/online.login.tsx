@@ -7,14 +7,18 @@ export const Route = createFileRoute("/online/login")({
     siteHeadPrivate(
       "/online/login",
       {
-        ar: { title: "تسجيل الدخول | حصص أونلاين", description: "سجل دخولك لحجز حصص أونلاين على فامي." },
-        en: { title: "Sign in | Online lessons", description: "Sign in to book online lessons on Famy." },
+        ar: {
+          title: "تسجيل الدخول | حصص أونلاين",
+          description: "سجل دخولك لحجز حصص أونلاين على فامي",
+        },
+        en: {
+          title: "Sign in | Online lessons",
+          description: "Sign in to book online lessons on Famy",
+        },
       },
       siteLanguage(matches),
     ),
-  validateSearch: (
-    search: Record<string, unknown> = {},
-  ): { returnTo?: string; as?: "tutor" } => ({
+  validateSearch: (search: Record<string, unknown> = {}): { returnTo?: string; as?: "tutor" } => ({
     returnTo: typeof search.returnTo === "string" ? search.returnTo : undefined,
     as: search.as === "tutor" ? "tutor" : undefined,
   }),

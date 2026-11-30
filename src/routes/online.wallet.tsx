@@ -20,8 +20,11 @@ export const Route = createFileRoute("/online/wallet")({
     siteHeadPrivate(
       "/online/wallet",
       {
-        ar: { title: "محفظة فامي | حصص أونلاين", description: "رصيد محفظتك لحصص أونلاين على فامي." },
-        en: { title: "Famy wallet | Online lessons", description: "Your Famy wallet balance for online lessons." },
+        ar: { title: "محفظة فامي | حصص أونلاين", description: "رصيد محفظتك لحصص أونلاين على فامي" },
+        en: {
+          title: "Famy wallet | Online lessons",
+          description: "Your Famy wallet balance for online lessons",
+        },
       },
       siteLanguage(matches),
     ),
@@ -32,8 +35,7 @@ function OnlineWallet() {
   const { t, i18n } = useTranslation();
   const nav = useNavigate();
   const providerQ = useMyProvider();
-  const terms =
-    currentLang() === "ar" ? ONLINE_WEB_WALLET_TERMS_AR : t("onlineWeb.walletTerms");
+  const terms = currentLang() === "ar" ? ONLINE_WEB_WALLET_TERMS_AR : t("onlineWeb.walletTerms");
   const locale = formatLocale(i18n.language);
 
   useEffect(() => {
@@ -45,9 +47,9 @@ function OnlineWallet() {
   const balanceQ = useQuery({
     queryKey: ["customer-wallet-balance-web"],
     queryFn: async () => {
-      const { data, error } = await (supabase.rpc as (name: string, args?: object) => ReturnType<typeof supabase.rpc>)(
-        "customer_wallet_balances",
-      );
+      const { data, error } = await (
+        supabase.rpc as (name: string, args?: object) => ReturnType<typeof supabase.rpc>
+      )("customer_wallet_balances");
       if (error) throw error;
       const row = (data as { available_amount?: number }[] | null)?.[0];
       return Number(row?.available_amount ?? 0);
@@ -91,7 +93,11 @@ function OnlineWallet() {
       {entriesQ.isError ? (
         <div className="space-y-2 rounded-2xl border border-border/60 bg-white p-4">
           <p className="text-pro-14 text-coral">{t("onlineWeb.wallet.entriesError")}</p>
-          <button type="button" className="text-pro-13 font-bold text-brand underline" onClick={() => void entriesQ.refetch()}>
+          <button
+            type="button"
+            className="text-pro-13 font-bold text-brand underline"
+            onClick={() => void entriesQ.refetch()}
+          >
             {t("common.tryAgain")}
           </button>
         </div>
@@ -100,13 +106,23 @@ function OnlineWallet() {
         {(entriesQ.data ?? []).map((e) => {
           const at = new Date(e.created_at);
           return (
-            <li key={e.id} className="flex items-center justify-between gap-3 px-4 py-3 text-pro-14">
+            <li
+              key={e.id}
+              className="flex items-center justify-between gap-3 px-4 py-3 text-pro-14"
+            >
               <div className="min-w-0">
                 <span className="block text-muted-foreground">
-                  {t(`onlineWeb.wallet.reason.${e.reason}`, { defaultValue: t(`wallet.customer.reason.${e.reason}`, e.reason) })}
+                  {t(`onlineWeb.wallet.reason.${e.reason}`, {
+                    defaultValue: t(`wallet.customer.reason.${e.reason}`, e.reason),
+                  })}
                 </span>
                 <span className="text-pro-12 text-muted-foreground">
-                  {formatDate(at, { day: "numeric", month: "short", year: "numeric" }, locale, ONLINE_WEB_TIME_ZONE)}{" "}
+                  {formatDate(
+                    at,
+                    { day: "numeric", month: "short", year: "numeric" },
+                    locale,
+                    ONLINE_WEB_TIME_ZONE,
+                  )}{" "}
                   · {formatTime(at, locale, ONLINE_WEB_TIME_ZONE)}
                 </span>
               </div>
@@ -141,7 +157,9 @@ function WalletBalanceHeader({
   const { t, i18n } = useTranslation();
   return (
     <div className="rounded-3xl bg-white p-8 shadow-sm">
-      <p className="text-pro-14 font-bold text-muted-foreground">{t("onlineWeb.wallet.balanceLabel")}</p>
+      <p className="text-pro-14 font-bold text-muted-foreground">
+        {t("onlineWeb.wallet.balanceLabel")}
+      </p>
       {errored ? (
         <div className="mt-2 space-y-2">
           <p className="text-pro-14 text-coral">{t("onlineWeb.wallet.balanceError")}</p>

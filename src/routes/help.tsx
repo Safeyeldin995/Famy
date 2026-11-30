@@ -12,11 +12,11 @@ export const Route = createFileRoute("/help")({
       {
         ar: {
           title: "المساعدة | فامي",
-          description: "إجابات الأسئلة اللي بتتسأل كتير عن فامي، وطرق التواصل مع فريق الدعم.",
+          description: "إجابات الأسئلة اللي بتتسأل كتير عن فامي، وطرق التواصل مع فريق الدعم",
         },
         en: {
           title: "Help | Famy",
-          description: "Answers to common questions about Famy and ways to reach our support team.",
+          description: "Answers to common questions about Famy and ways to reach our support team",
         },
       },
       siteLanguage(matches),

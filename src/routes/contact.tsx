@@ -13,12 +13,12 @@ export const Route = createFileRoute("/contact")({
         ar: {
           title: "تواصل مع فامي | المساعدة والدعم",
           description:
-            "محتاج مساعدة في فامي؟ تواصل مع فريق الدعم من خلال وسائل الاتصال المتاحة على الموقع.",
+            "محتاج مساعدة في فامي؟ تواصل مع فريق الدعم من خلال وسائل الاتصال المتاحة على الموقع",
         },
         en: {
           title: "Contact Famy | Help and support",
           description:
-            "Need help with Famy? Find the support contact options currently available on the site.",
+            "Need help with Famy? Find the support contact options currently available on the site",
         },
       },
       siteLanguage(matches),

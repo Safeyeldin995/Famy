@@ -19,10 +19,10 @@ export const Route = createFileRoute("/online/students_/$studentId")({
     siteHeadPrivate(
       "/online/students",
       {
-        ar: { title: "التقدم | فامي", description: "تقارير الحصص وحفظ القرآن ومستوى الموسيقى." },
+        ar: { title: "التقدم | فامي", description: "تقارير الحصص وحفظ القرآن ومستوى الموسيقى" },
         en: {
           title: "Progress | Famy",
-          description: "Lesson reports, Quran memorization and music level.",
+          description: "Lesson reports, Quran memorization and music level",
         },
       },
       siteLanguage(matches),

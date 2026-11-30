@@ -101,7 +101,8 @@ function OnlineTutorsIndex() {
     lang,
   );
   const capsByProvider = useMemo(
-    () => groupCapabilitiesByProvider(
+    () =>
+      groupCapabilitiesByProvider(
         onlineTeachingCapabilities(capsQ.data ?? []) as DirectoryCapability[],
       ),
     [capsQ.data],
@@ -289,7 +290,15 @@ function OnlineTutorsIndex() {
           }
           body={
             filterActive || q
-              ? t("onlineWeb.hub.emptyFilteredBody")
+              ? t(
+                  search.track === "languages"
+                    ? "onlineWeb.hub.emptyFilteredBodyLanguages"
+                    : search.track === "quran"
+                      ? "onlineWeb.hub.emptyFilteredBodyQuran"
+                      : search.curriculum
+                        ? "onlineWeb.hub.emptyFilteredBodyCurriculum"
+                        : "onlineWeb.hub.emptyFilteredBody",
+                )
               : t("onlineWeb.hub.noTutorsBody")
           }
           action={

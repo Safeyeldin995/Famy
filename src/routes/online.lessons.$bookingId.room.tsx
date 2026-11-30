@@ -17,8 +17,8 @@ export const Route = createFileRoute("/online/lessons/$bookingId/room")({
     siteHeadPrivate(
       "/online/lessons/room",
       {
-        ar: { title: "غرفة الحصة | فامي", description: "حصة أونلاين مباشرة على فامي." },
-        en: { title: "Lesson room | Famy", description: "Live online lesson on Famy." },
+        ar: { title: "غرفة الحصة | فامي", description: "حصة أونلاين مباشرة على فامي" },
+        en: { title: "Lesson room | Famy", description: "Live online lesson on Famy" },
       },
       siteLanguage(matches),
     ),
