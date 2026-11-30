@@ -54,10 +54,15 @@ export function providerCustomerNoShowOption(input: {
   serviceMode: string | null | undefined;
   startAt: string | null | undefined;
   now: Date;
-  noShowReports?: CaseLike[] | null;
+  noShowReports?: (CaseLike & { reported_party?: string | null })[] | null;
 }): { canReport: boolean; reportOpen: boolean } {
   const inPerson = (input.serviceMode ?? "in_person") !== "online";
-  const reportOpen = inPerson && hasActiveCase(input.noShowReports);
+  // Any open report blocks a second one (the RPC refuses it); only a report about
+  // the customer is the provider's own «بلاغك» line.
+  const anyOpen = hasActiveCase(input.noShowReports);
+  const reportOpen =
+    inPerson &&
+    hasActiveCase((input.noShowReports ?? []).filter((r) => r.reported_party === "customer"));
   const started =
     !!input.startAt &&
     Number.isFinite(+new Date(input.startAt)) &&
@@ -66,7 +71,7 @@ export function providerCustomerNoShowOption(input: {
     inPerson &&
     started &&
     (NO_SHOW_ELIGIBLE_STATUSES as readonly string[]).includes(input.bookingStatus ?? "") &&
-    !reportOpen;
+    !anyOpen;
   return { canReport, reportOpen };
 }
 

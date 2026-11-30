@@ -1,6 +1,7 @@
 /**
  * Problem reports on a booking: support tickets, disputes and no-show reports
- * (the provider's «العميل مش موجود» report uses useReportNoShow too). Reads are RLS-scoped to the booking's parties; every write
+ * (the provider's «العميل مش موجود» report uses useReportNoShow too). Reads are
+ * RLS-scoped to the booking's parties; every write
  * goes through the database RPCs (create_support_ticket, open_booking_dispute,
  * report_no_show), which validate status, ownership and duplicates.
  * Mirrors the website's src/lib/db/case-queries.ts.
@@ -59,7 +60,7 @@ export function useBookingCases(bookingId: string | undefined) {
           .order("created_at", { ascending: false }),
         supabase
           .from("no_show_reports")
-          .select("id, booking_id, status, reason, admin_notes, created_at")
+          .select("id, booking_id, status, reason, admin_notes, reported_party, created_at")
           .eq("booking_id", bookingId!)
           .order("created_at", { ascending: false }),
       ]);
@@ -69,7 +70,7 @@ export function useBookingCases(bookingId: string | undefined) {
       return {
         tickets: (tickets.data ?? []) as TicketRow[],
         disputes: (disputes.data ?? []) as CaseRow[],
-        noShows: (noShows.data ?? []) as CaseRow[],
+        noShows: (noShows.data ?? []) as (CaseRow & { reported_party?: string | null })[],
       };
     },
   });

@@ -165,9 +165,18 @@ describe("providerCustomerNoShowOption (#680)", () => {
       providerCustomerNoShowOption({
         ...base,
         bookingStatus: "no_show",
-        noShowReports: [{ status: "open" }],
+        noShowReports: [{ status: "open", reported_party: "customer" }],
       }),
     ).toEqual({ canReport: false, reportOpen: true });
+    // The customer's report about the provider is not the provider's «بلاغك»,
+    // but it still blocks a second report.
+    expect(
+      providerCustomerNoShowOption({
+        ...base,
+        bookingStatus: "arrived",
+        noShowReports: [{ status: "info_requested", reported_party: "provider" }],
+      }),
+    ).toEqual({ canReport: false, reportOpen: false });
     expect(
       providerCustomerNoShowOption({
         ...base,
