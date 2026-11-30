@@ -1,4 +1,4 @@
-import { Pressable, View } from "react-native";
+import { Platform, Pressable, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import {
   useNotificationPreferences,
@@ -11,6 +11,7 @@ import { colors, space } from "@/ui/theme";
 import { proCard } from "@/ui/provider/cards";
 import { ProviderHeader } from "@/ui/provider/ProviderHeader";
 import { useToast } from "@/ui/Toast";
+import { PushDeviceStatus } from "@/ui/PushDeviceStatus";
 
 type ToggleKey = Extract<
   keyof NotificationPreferences,
@@ -120,6 +121,12 @@ export default function ProNotificationPreferencesScreen() {
       queries={[prefsQ]}
       contentStyle={{ paddingTop: space.sm }}
     >
+      {/* Device side first (issue 681): the switches below are useless while push is off here. */}
+      {Platform.OS !== "web" ? (
+        <View style={proCard.card}>
+          <PushDeviceStatus />
+        </View>
+      ) : null}
       <QueryState query={prefsQ}>
         <View style={proCard.card}>
           {categories.map((row) => (

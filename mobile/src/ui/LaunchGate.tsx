@@ -31,6 +31,13 @@ export {
 
 // A native process is the counterpart of a web tab session, not installation storage.
 let playedThisProcess = false;
+
+/** Hides the native splash; safe to call any number of times. */
+export function hideNativeSplashSafely(): void {
+  void SplashScreen.hideAsync().catch(() => {
+    /* May already be hidden. */
+  });
+}
 const imageSources = [famWhite, yBodyWhite, yEyesWhite];
 
 export function LaunchGate({
@@ -48,8 +55,17 @@ export function LaunchGate({
   const finish = useCallback(() => {
     playedThisProcess = true;
     if (Platform.OS === "web") markFamySplashPlayed();
+    // The intro fail-safe and an asset error end here without the frame
+    // callback ever running: hide the native splash too, or it stays on top
+    // forever (issue 672). hideAsync is idempotent.
+    hideNativeSplashSafely();
     setDone(true);
   }, []);
+  // Remounted in a process that already played the intro (Android Back, then
+  // reopen): nothing else would hide the native splash.
+  useEffect(() => {
+    if (done) hideNativeSplashSafely();
+  }, [done]);
   useEffect(() => {
     if (!bootstrapReady || !sessionReady) return;
     let cancelled = false;
@@ -133,11 +149,7 @@ export function NativeFamySplash({
     };
   }, [onComplete]);
 
-  const hideNativeSplash = useCallback(() => {
-    void SplashScreen.hideAsync().catch(() => {
-      /* May already be hidden. */
-    });
-  }, []);
+  const hideNativeSplash = useCallback(() => hideNativeSplashSafely(), []);
 
   const frameCallback = useFrameCallback((frame) => {
     "worklet";

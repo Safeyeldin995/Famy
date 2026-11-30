@@ -1,4 +1,4 @@
-import { Linking, Platform, Pressable, View } from "react-native";
+import { Platform, Pressable, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import {
   useNotificationPreferences,
@@ -9,10 +9,8 @@ import { Page, QueryState, ActionError } from "@/ui/Page";
 import { CustomerPageHeader } from "@/ui/CustomerPageHeader";
 import { customerStyle } from "@/ui/customer/Primitives";
 import { Text } from "@/ui/Text";
-import { Button } from "@/ui/Button";
 import { colors, space } from "@/ui/theme";
-import { useState } from "react";
-import { enableCustomerPushNotifications } from "@/lib/push";
+import { PushDeviceStatus } from "@/ui/PushDeviceStatus";
 import { useToast } from "@/ui/Toast";
 
 export default function CustomerNotificationPreferences() {
@@ -20,8 +18,6 @@ export default function CustomerNotificationPreferences() {
   const toast = useToast();
   const prefs = useNotificationPreferences();
   const update = useUpdateNotificationPreferences();
-  const [failed, setFailed] = useState(false);
-  const [enabling, setEnabling] = useState(false);
   const categories: [keyof NotificationPreferences, string][] = [
     ["booking_push", "bookingUpdates"],
     ["chat_push", "chatMessages"],
@@ -48,29 +44,7 @@ export default function CustomerNotificationPreferences() {
             {t("notifPrefs.pushUnsupported")}
           </Text>
         ) : (
-          <View style={{ gap: space.sm }}>
-            <Button
-              variant="secondary"
-              label={t(enabling ? "notifPrefs.enabling" : "notifPrefs.enable")}
-              loading={enabling}
-              onPress={async () => {
-                setEnabling(true);
-                setFailed(false);
-                try {
-                  await enableCustomerPushNotifications();
-                } catch {
-                  setFailed(true);
-                } finally {
-                  setEnabling(false);
-                }
-              }}
-            />
-            <Button
-              variant="ghost"
-              label={t("notifPrefs.title")}
-              onPress={() => void Linking.openSettings().catch(() => setFailed(true))}
-            />
-          </View>
+          <PushDeviceStatus />
         )}
       </View>
       <Text size="sm" weight="bold" tone="muted">
@@ -221,7 +195,7 @@ export default function CustomerNotificationPreferences() {
       <Text size="xs" tone="muted">
         {t("providerNotificationPolish.footer")}
       </Text>
-      <ActionError error={update.error || failed} />
+      <ActionError error={update.error} />
     </Page>
   );
 }

@@ -24,6 +24,14 @@ on:
         options:
           - github
           - eas-cloud
+      abis:
+        description: "CPU types in the APK (phones only = smaller download; all = also emulators)"
+        required: true
+        default: phones
+        type: choice
+        options:
+          - phones
+          - all
 
 permissions:
   contents: read
@@ -189,14 +197,37 @@ jobs:
           # Read by mobile/app.config.js and written into the native manifest only.
           # Without it the in-app map shows "unavailable".
           GOOGLE_MAPS_ANDROID_API_KEY: ${{ secrets.GOOGLE_MAPS_ANDROID_API_KEY }}
+          # Optional fallback when the DSN is not an EAS environment variable.
+          SENTRY_DSN_FALLBACK: ${{ secrets.EXPO_PUBLIC_SENTRY_DSN }}
         run: |
           if [ -z "$GOOGLE_MAPS_ANDROID_API_KEY" ]; then
             echo "::warning::GOOGLE_MAPS_ANDROID_API_KEY secret is not set; the address map will show as unavailable in this APK."
+          fi
+          # Only export when set, so an empty secret never hides the EAS value.
+          if [ -n "$SENTRY_DSN_FALLBACK" ]; then
+            export EXPO_PUBLIC_SENTRY_DSN="$SENTRY_DSN_FALLBACK"
+          fi
+          # Phones are ARM; dropping the x86 emulator builds roughly halves the
+          # download (#677). Choose "all" for an APK that runs on an emulator.
+          if [ "${{ inputs.abis }}" = "phones" ]; then
+            export ORG_GRADLE_PROJECT_reactNativeArchitectures="armeabi-v7a,arm64-v8a"
           fi
           apk_path="$RUNNER_TEMP/famy-${{ inputs.profile }}.apk"
           eas build --platform android --profile "${{ inputs.profile }}" \
             --local --non-interactive --output "$apk_path"
           echo "apk_path=$apk_path" >> "$GITHUB_ENV"
+
+      # Crash reports need the DSN inlined in the JS bundle (#674). Never prints it.
+      - name: Check crash reporting is configured
+        working-directory: .
+        run: |
+          hits=$(unzip -p "$apk_path" assets/index.android.bundle 2>/dev/null | strings | grep -c "ingest" || true)
+          if [ "${hits:-0}" -eq 0 ]; then
+            echo "::warning::This APK has no Sentry DSN, so crashes will not be reported. Add EXPO_PUBLIC_SENTRY_DSN (plain or sensitive visibility) to the EAS preview and production environments."
+          else
+            echo "Sentry DSN found in the bundle."
+          fi
+          ls -lh "$apk_path"
 
       - name: Upload Sentry source maps (optional)
         continue-on-error: true

@@ -17,6 +17,7 @@ import { Button } from "@/ui/Button";
 import { Text } from "@/ui/Text";
 import { colors, radius, space } from "@/ui/theme";
 import { captureMobileSentryException } from "./sentry";
+import { pushDeviceState, type PushDeviceState } from "./pushDeviceState";
 import {
   shouldShowMobileCustomerExplanationPushModal,
   shouldShowMobileLaunchPushModal,
@@ -133,7 +134,11 @@ function toPushWorkspace(workspace: Workspace): PushWorkspace {
   return workspace === "provider" ? "provider" : "customer";
 }
 
-function handlePushDeepLink(deepLink: string | null, workspace: Workspace | null, signedIn: boolean) {
+function handlePushDeepLink(
+  deepLink: string | null,
+  workspace: Workspace | null,
+  signedIn: boolean,
+) {
   if (!deepLink) return;
   if (!signedIn || !workspace) {
     void stashPendingPushDeepLink(deepLink);
@@ -143,15 +148,42 @@ function handlePushDeepLink(deepLink: string | null, workspace: Workspace | null
   navigatePushTarget(mapNotificationDeepLink(deepLink, toPushWorkspace(workspace)));
 }
 
-/** Explicit customer settings action; never report success without backend registration. */
-export async function enableCustomerPushNotifications(): Promise<void> {
-  if (!Device.isDevice || Platform.OS === "web") throw new Error("unsupported");
+function pushSupported(): boolean {
+  return Device.isDevice && Platform.OS !== "web";
+}
+
+/** The real push state of this phone: OS permission and a token Famy knows (issue #681). */
+export async function readPushDeviceState(): Promise<PushDeviceState> {
+  if (!pushSupported()) return "unsupported";
+  const permission = await Notifications.getPermissionsAsync();
+  const hasToken = !!(await AsyncStorage.getItem(ACTIVE_TOKEN_KEY));
+  return pushDeviceState({
+    supported: true,
+    status: permission.status,
+    canAskAgain: permission.canAskAgain,
+    hasToken,
+  });
+}
+
+/**
+ * Settings action for customers and providers. Asks the OS again when it
+ * still can; never reports "on" before the token is registered with Famy.
+ * Returns "blocked" when only the system settings can turn push on.
+ */
+export async function enablePushNotifications(): Promise<PushDeviceState> {
+  if (!pushSupported()) return "unsupported";
   await ensureAndroidChannel();
-  const permission = await Notifications.requestPermissionsAsync();
-  if (permission.status !== "granted") throw new Error("denied");
+  const current = await Notifications.getPermissionsAsync();
+  if (current.status !== "granted") {
+    if (current.status === "denied" && !current.canAskAgain) return "blocked";
+    const requested = await Notifications.requestPermissionsAsync();
+    if (requested.status !== "granted") return requested.canAskAgain ? "off" : "blocked";
+  }
   const token = await fetchExpoPushToken();
-  if (!token) throw new Error("unconfigured");
+  if (!token) throw new Error("push_token_unavailable");
   await registerTokenWithBackend(token);
+  await AsyncStorage.setItem(PROMPT_SEEN_KEY, "1");
+  return "on";
 }
 
 export function PushBridge() {

@@ -53,6 +53,10 @@ module.exports = ({ config }) => ({
       ...(config.android?.blockedPermissions ?? []),
       "android.permission.SYSTEM_ALERT_WINDOW",
       "com.google.android.gms.permission.AD_ID",
+      // Privacy Sandbox ad-services permissions merged in by Firebase Analytics
+      // (play-services-measurement). Famy collects no advertising ID (#676).
+      "android.permission.ACCESS_ADSERVICES_AD_ID",
+      "android.permission.ACCESS_ADSERVICES_ATTRIBUTION",
     ].filter((permission, index, all) => all.indexOf(permission) === index),
   },
 });

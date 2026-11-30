@@ -2,6 +2,7 @@ import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 import { I18nManager } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { withTimeout } from "./bootstrapReady";
 // Same strings as the web app, so copy stays identical across platforms.
 import en from "@shared/i18n/locales/en";
 import ar from "@shared/i18n/locales/ar";
@@ -13,7 +14,8 @@ const STORAGE_KEY = "famy.lang";
 /** Arabic is the default; English is used only when explicitly chosen. */
 async function detectLanguage(): Promise<AppLanguage> {
   try {
-    const saved = await AsyncStorage.getItem(STORAGE_KEY);
+    // A stuck storage read must not hold the splash (issue #672).
+    const saved = await withTimeout(AsyncStorage.getItem(STORAGE_KEY), 2_000, null);
     if (saved === "ar" || saved === "en") return saved;
   } catch {
     // storage unavailable: fall through to the device language
@@ -21,7 +23,12 @@ async function detectLanguage(): Promise<AppLanguage> {
   return "ar";
 }
 
-export async function initI18n(): Promise<AppLanguage> {
+/**
+ * Loads the saved language and applies its layout direction. `directionChanged`
+ * is true when React Native started in the other direction; the caller reloads
+ * once so the very first screen is laid out correctly (issue #671).
+ */
+export async function initI18n(): Promise<{ language: AppLanguage; directionChanged: boolean }> {
   const lng = await detectLanguage();
   await i18n.use(initReactI18next).init({
     resources: { en: { translation: en }, ar: { translation: ar } },
@@ -30,8 +37,8 @@ export async function initI18n(): Promise<AppLanguage> {
     interpolation: { escapeValue: false },
     returnNull: false,
   });
-  applyDirection(lng);
-  return lng;
+  const directionChanged = applyDirection(lng);
+  return { language: lng, directionChanged };
 }
 
 /**

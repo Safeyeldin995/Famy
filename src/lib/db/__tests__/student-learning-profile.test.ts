@@ -599,6 +599,20 @@ describe("student learning profile (20261126160000)", () => {
       [IDS.customer],
     );
     expect(after[0]).toEqual({ n: 1, notified: true });
+    // #666: an online request links to its own door in online mode, and the
+    // copy says «حصتك», never «درسك».
+    const alert = await queryRows<{ deep_link: string; body_ar: string; slug: string }>(
+      db,
+      `SELECT n.deep_link, n.body_ar, c.slug
+         FROM public.notifications n
+         JOIN public.services s ON s.id = $2
+         JOIN public.categories c ON c.id = s.category_id
+        WHERE n.user_id = $1 AND n.type = 'tutor_demand_available'`,
+      [IDS.customer, svc],
+    );
+    expect(alert[0]!.deep_link).toBe(`/online/tutors?category=${alert[0]!.slug}`);
+    expect(alert[0]!.body_ar).toContain("احجز حصتك");
+    expect(alert[0]!.body_ar).not.toContain("درسك");
 
     // Rate limit: 10 a day.
     const levels = await queryRows<{ id: string }>(
