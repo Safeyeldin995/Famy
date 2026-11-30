@@ -12,11 +12,14 @@ import { bookingCode } from "@/components/admin/operations";
 import {
   errorKey,
   isRetryable,
+  isValidTestEmail,
   notificationStatusTone,
   useAdminNotificationLog,
   useAdminNotificationOverview,
   useAdminRetryNotification,
   useAdminSendTestNotification,
+  useAdminTestNotificationResult,
+  type TestChannelResult,
   type NotificationChannel,
   type NotificationLogFilters,
   type NotificationLogRow,
@@ -354,10 +357,48 @@ function LogRow({
   );
 }
 
+function TestChannelLine({
+  label,
+  result,
+  loading,
+}: {
+  label: string;
+  result: TestChannelResult;
+  loading: boolean;
+}) {
+  const { t } = useTranslation();
+  const status = result?.status ?? null;
+  const text = loading
+    ? t("adminNotif.status.processing")
+    : status
+      ? t(`adminNotif.status.${status}`)
+      : t("adminNotif.setup.testNotSent");
+  const reason = result?.error ? t(`adminNotif.error.${errorKey(result.error)}`) : null;
+  return (
+    <p className="flex flex-wrap items-center justify-between gap-2 text-sm">
+      <span>{label}</span>
+      <span className="flex items-center gap-2">
+        {reason ? <span className="text-xs text-muted-foreground">{reason}</span> : null}
+        <span
+          className={`rounded-full px-2 py-0.5 text-xs font-bold ${
+            TONE[status ? notificationStatusTone(status) : "muted"]
+          }`}
+        >
+          {text}
+        </span>
+      </span>
+    </p>
+  );
+}
+
 function SetupTab() {
   const { t, i18n } = useTranslation();
   const q = useAdminNotificationOverview();
   const sendTest = useAdminSendTestNotification();
+  const [testEmail, setTestEmail] = useState("");
+  const [testRun, setTestRun] = useState<{ id: string; startedAt: number } | null>(null);
+  const testResult = useAdminTestNotificationResult(testRun?.id ?? null, testRun?.startedAt ?? 0);
+  const testEmailValid = isValidTestEmail(testEmail);
 
   if (q.isError) {
     return (
@@ -374,6 +415,7 @@ function SetupTab() {
     );
   }
   const o = q.data;
+  const emailChecked = !!o.email_status?.checked_at;
   const emailOn = o.email_status?.configured === true;
   const card = "rounded-2xl border border-border bg-surface p-4";
   const stat = (label: string, value: number | string) => (
@@ -409,9 +451,15 @@ function SetupTab() {
         </h2>
         <p className="flex items-center gap-2 text-sm">
           <span
-            className={`rounded-full px-2 py-0.5 text-xs font-bold ${emailOn ? TONE.ok : TONE.warn}`}
+            className={`rounded-full px-2 py-0.5 text-xs font-bold ${
+              emailOn ? TONE.ok : emailChecked ? TONE.warn : TONE.muted
+            }`}
           >
-            {emailOn ? t("adminNotif.setup.emailOn") : t("adminNotif.setup.emailOff")}
+            {emailOn
+              ? t("adminNotif.setup.emailOn")
+              : emailChecked
+                ? t("adminNotif.setup.emailOff")
+                : t("adminNotif.setup.emailUnchecked")}
           </span>
           {emailOn && o.email_status.from_domain ? (
             <span dir="ltr" className="text-xs text-muted-foreground">
@@ -446,26 +494,67 @@ function SetupTab() {
 
       <div className={card}>
         <h2 className="mb-2 text-sm font-extrabold">{t("adminNotif.setup.test")}</h2>
+        <label className="block text-xs font-bold text-muted-foreground" htmlFor="admin-test-email">
+          {t("adminNotif.setup.testEmailLabel")}
+        </label>
+        <input
+          id="admin-test-email"
+          type="email"
+          dir="ltr"
+          inputMode="email"
+          autoComplete="email"
+          value={testEmail}
+          onChange={(e) => setTestEmail(e.target.value)}
+          placeholder="name@example.com"
+          aria-invalid={!testEmailValid}
+          className="focus-ring mt-1 h-11 w-full rounded-xl border border-border bg-surface px-3 text-sm"
+        />
+        {!testEmailValid ? (
+          <p className="mt-1 text-xs font-semibold text-coral">
+            {t("adminNotif.setup.testEmailInvalid")}
+          </p>
+        ) : null}
         <button
           onClick={() =>
-            sendTest.mutate(undefined, {
-              onSuccess: () => toast.success(t("adminNotif.setup.testSent")),
-              onError: (e) =>
-                toast.error(
-                  /RATE_LIMIT/.test(String((e as { message?: string })?.message ?? ""))
-                    ? t("adminNotif.setup.testRateLimited")
-                    : adminErrorText(t, e, t("adminNotif.setup.testError")),
-                ),
-            })
+            sendTest.mutate(
+              { email: testEmail },
+              {
+                onSuccess: (id) => setTestRun({ id, startedAt: Date.now() }),
+                onError: (e) => {
+                  const message = String((e as { message?: string })?.message ?? "");
+                  toast.error(
+                    /RATE_LIMIT/.test(message)
+                      ? t("adminNotif.setup.testRateLimited")
+                      : /EMAIL_INVALID/.test(message)
+                        ? t("adminNotif.setup.testEmailInvalid")
+                        : adminErrorText(t, e, t("adminNotif.setup.testError")),
+                  );
+                },
+              },
+            )
           }
-          disabled={sendTest.isPending}
-          className="focus-ring inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand px-4 text-sm font-bold text-brand-foreground disabled:opacity-50"
+          disabled={sendTest.isPending || !testEmailValid}
+          className="focus-ring mt-3 inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand px-4 text-sm font-bold text-brand-foreground disabled:opacity-50"
         >
           <Send className="h-4 w-4" aria-hidden />
           {sendTest.isPending
             ? t("adminNotif.setup.testSending")
             : t("adminNotif.setup.testButton")}
         </button>
+        {testRun ? (
+          <div className="mt-3 space-y-1" aria-live="polite">
+            <TestChannelLine
+              label={t("adminNotif.channel.push")}
+              result={testResult.data?.push ?? null}
+              loading={!testResult.data}
+            />
+            <TestChannelLine
+              label={t("adminNotif.channel.email")}
+              result={testResult.data?.email ?? null}
+              loading={!testResult.data}
+            />
+          </div>
+        ) : null}
         <Link
           to="/admin/notifications"
           search={{ tab: "log", days: 1 }}

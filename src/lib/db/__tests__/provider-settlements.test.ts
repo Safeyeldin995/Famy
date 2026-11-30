@@ -186,7 +186,7 @@ describe("provider settlements ledger", () => {
         SELECT
           has_function_privilege(
             'anon',
-            'public.admin_provider_ledger_adjustment(uuid, text, numeric, text, text)',
+            'public.admin_provider_ledger_adjustment(uuid, text, numeric, text, text, text)',
             'EXECUTE'
           ) AS anon_admin,
           has_table_privilege('authenticated', 'public.provider_ledger_entries', 'INSERT') AS auth_insert,

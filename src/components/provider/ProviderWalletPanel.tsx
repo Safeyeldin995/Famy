@@ -69,7 +69,12 @@ export function ProviderWalletPanel({
   const famyInstapay = useFamyInstapay(audience === "pro");
   // The form keeps the direction and cap from when it was opened, so a balance
   // refetch can't turn a "received" record into a payout.
-  const [form, setForm] = useState<{ direction: "received" | "sent"; max: number } | null>(null);
+  // A new idempotency key per opened form, reused if the admin retries after an error.
+  const [form, setForm] = useState<{
+    direction: "received" | "sent";
+    max: number;
+    key: string;
+  } | null>(null);
   const open = form !== null;
   const [amount, setAmount] = useState("");
   const [reference, setReference] = useState("");
@@ -89,7 +94,11 @@ export function ProviderWalletPanel({
   const startRecord = () => {
     setAmount(String(Math.round(owed * 100) / 100));
     setReference("");
-    setForm({ direction: state === "providerOwes" ? "received" : "sent", max: owed });
+    setForm({
+      direction: state === "providerOwes" ? "received" : "sent",
+      max: owed,
+      key: crypto.randomUUID(),
+    });
   };
 
   const save = () => {
@@ -100,6 +109,7 @@ export function ProviderWalletPanel({
         amount: amountValue,
         reference: reference.trim(),
         reason: t("wallet.admin.reason"),
+        idempotencyKey: form.key,
       },
       {
         onSuccess: () => {

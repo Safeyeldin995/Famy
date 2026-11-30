@@ -121,15 +121,53 @@ export function useAdminNotificationLog(
   });
 }
 
+/** Light client check; the server validates the same way. Empty means "my account email". */
+export function isValidTestEmail(value: string): boolean {
+  const v = value.trim();
+  if (!v) return true;
+  return v.length <= 254 && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v);
+}
+
 export function useAdminSendTestNotification() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async () => {
-      const { data, error } = await rpc("admin_send_test_notification");
+    mutationFn: async (input?: { email?: string }) => {
+      const email = input?.email?.trim() || null;
+      const { data, error } = await rpc("admin_send_test_notification", { p_email: email });
       if (error) throw error;
       return data as string;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: adminNotificationKeys.all }),
+  });
+}
+
+export type TestChannelResult = { status: NotificationLogStatus; error: string | null } | null;
+export type TestNotificationResult = { push: TestChannelResult; email: TestChannelResult };
+
+/** Statuses that will not change any more for a test. */
+export function isTestChannelSettled(r: TestChannelResult): boolean {
+  if (!r) return true;
+  return !["queued", "processing", "failed"].includes(r.status);
+}
+
+/** Polls one test notification until both channels settle (or two minutes pass). */
+export function useAdminTestNotificationResult(notificationId: string | null, startedAt: number) {
+  return useQuery({
+    queryKey: ["admin", "notifications", "test", notificationId] as const,
+    queryFn: async (): Promise<TestNotificationResult> => {
+      const { data, error } = await rpc("admin_test_notification_result", {
+        p_notification_id: notificationId,
+      });
+      if (error) throw error;
+      const payload = (data ?? {}) as Partial<TestNotificationResult>;
+      return { push: payload.push ?? null, email: payload.email ?? null };
+    },
+    enabled: !!notificationId,
+    refetchInterval: (query) => {
+      const d = query.state.data;
+      if (d && isTestChannelSettled(d.push) && isTestChannelSettled(d.email)) return false;
+      return Date.now() - startedAt > 120_000 ? false : 5_000;
+    },
   });
 }
 

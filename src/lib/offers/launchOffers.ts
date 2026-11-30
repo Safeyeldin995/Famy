@@ -247,6 +247,56 @@ export function launchCommissionLastDay(endsAtIso: string, language: string): st
   }).format(end);
 }
 
+const CAIRO_PARTS = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Africa/Cairo",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  hourCycle: "h23",
+});
+
+function cairoParts(ms: number): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const p of CAIRO_PARTS.formatToParts(new Date(ms))) {
+    if (p.type !== "literal") out[p.type] = Number(p.value);
+  }
+  return out;
+}
+
+/** Cairo's offset from UTC (minutes) at an instant; DST-aware. */
+function cairoOffsetMinutes(ms: number): number {
+  const p = cairoParts(ms);
+  const asUtc = Date.UTC(p.year, p.month - 1, p.day, p.hour % 24, p.minute, p.second);
+  return Math.round((asUtc - Math.floor(ms / 1000) * 1000) / 60_000);
+}
+
+/** The Cairo calendar day (YYYY-MM-DD) of a stored instant. */
+export function cairoDateOfInstant(iso: string): string {
+  const p = cairoParts(new Date(iso).getTime());
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${p.year}-${pad(p.month)}-${pad(p.day)}`;
+}
+
+/**
+ * The first instant of a Cairo calendar day, as an ISO string. Uses the zone's
+ * real offset for that date (UTC+2 in winter, UTC+3 in summer).
+ */
+export function cairoStartOfDayIso(ymd: string): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd);
+  if (!m) return null;
+  const utcMidnight = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  let guess = utcMidnight - cairoOffsetMinutes(utcMidnight) * 60_000;
+  guess = utcMidnight - cairoOffsetMinutes(guess) * 60_000;
+  // A spring-forward day has no 00:00; its first instant is the moment the clock jumps.
+  if (cairoDateOfInstant(new Date(guess).toISOString()) !== ymd) {
+    guess += 60 * 60_000;
+  }
+  return new Date(guess).toISOString();
+}
+
 export type MyLaunchCommission =
   | { active: false }
   | {

@@ -12,6 +12,7 @@ import {
   useUpdateFirstLessonGuaranteeSettings,
   useUpdateLaunchCommissionSettings,
 } from "@/lib/db/launch-offers-queries";
+import { cairoDateOfInstant, cairoStartOfDayIso } from "@/lib/offers/launchOffers";
 
 const OFFER_CATEGORIES = ["tutoring", "quran", "music", "languages", "babysitting"] as const;
 
@@ -254,13 +255,11 @@ export function LaunchCommissionSettingsSection() {
       setInPerson(q.data.percent_in_person == null ? "" : String(q.data.percent_in_person));
       setOnline(q.data.percent_online == null ? "" : String(q.data.percent_online));
       setDays(String(q.data.duration_days));
-      setStartsAt(q.data.starts_at.slice(0, 10));
+      setStartsAt(cairoDateOfInstant(q.data.starts_at));
       setCats(q.data.category_slugs);
     }
   }, [q.data]);
-  const startIso = /^\d{4}-\d{2}-\d{2}$/.test(startsAt)
-    ? new Date(`${startsAt}T00:00:00+02:00`).toISOString()
-    : null;
+  const startIso = cairoStartOfDayIso(startsAt);
   const valid =
     percentOrEmpty(inPerson) &&
     percentOrEmpty(online) &&
@@ -343,7 +342,7 @@ export function LaunchCommissionSettingsSection() {
                   duration_days: Number(days),
                   // Keep the exact stored start when the day did not change.
                   starts_at:
-                    q.data && q.data.starts_at.slice(0, 10) === startsAt
+                    q.data && cairoDateOfInstant(q.data.starts_at) === startsAt
                       ? q.data.starts_at
                       : startIso!,
                   category_slugs: cats,
