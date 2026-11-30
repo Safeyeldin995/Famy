@@ -14,7 +14,10 @@ describe("locale chunks (#725)", () => {
   });
 
   it("registers both languages on the server before rendering", () => {
-    expect(read("src/server.ts")).toContain('import "./lib/i18n/serverResources";');
+    // An explicit call: package.json has "sideEffects": false, so a bare import would be dropped.
+    const server = read("src/server.ts");
+    expect(server).toContain('import { registerAllLanguages } from "./lib/i18n/serverResources";');
+    expect(server).toMatch(/^registerAllLanguages\(\);$/m);
   });
 
   it("loads the rendered language before hydrating in the browser", () => {

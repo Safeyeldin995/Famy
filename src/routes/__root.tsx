@@ -139,12 +139,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:description", content: ROOT_DESCRIPTION },
       { name: "twitter:image", content: SITE_SHARE_IMAGE },
     ],
-    links: [
-      { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Almarai:wght@400;700;800&display=swap" },
-      { rel: "stylesheet", href: appCss },
-    ],
+    // Fonts are self-hosted through styles.css (src/assets/fonts), so the first paint
+    // waits on one same-origin stylesheet instead of Google Fonts.
+    links: [{ rel: "stylesheet", href: appCss }],
   }),
   shellComponent: RootShell,
   component: RootComponent,

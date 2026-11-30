@@ -1,9 +1,11 @@
 import "./lib/error-capture";
-import "./lib/i18n/serverResources";
+import { registerAllLanguages } from "./lib/i18n/serverResources";
 import { buildContentSecurityPolicy } from "./lib/security/contentSecurityPolicy";
 import { captureSentryServerException, initSentryServer } from "./lib/sentry/server";
 
 initSentryServer();
+// SSR renders either language, so the server holds both locale files.
+registerAllLanguages();
 
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
