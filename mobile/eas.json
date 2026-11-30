@@ -12,7 +12,8 @@
       },
       "env": {
         "EXPO_PUBLIC_FIREBASE_TEST_MODE": "1",
-        "EXPO_PUBLIC_FIREBASE_FORCE_RECAPTCHA": "1"
+        "EXPO_PUBLIC_FIREBASE_FORCE_RECAPTCHA": "1",
+        "EXPO_PUBLIC_SENTRY_DSN": "https://c2885f737d2dc355f5f213b9e06ab89a@o4512519718174720.ingest.de.sentry.io/4512519736000592"
       }
     },
     "preview": {
@@ -23,7 +24,8 @@
       },
       "env": {
         "EXPO_PUBLIC_FIREBASE_TEST_MODE": "1",
-        "EXPO_PUBLIC_FIREBASE_FORCE_RECAPTCHA": "1"
+        "EXPO_PUBLIC_FIREBASE_FORCE_RECAPTCHA": "1",
+        "EXPO_PUBLIC_SENTRY_DSN": "https://c2885f737d2dc355f5f213b9e06ab89a@o4512519718174720.ingest.de.sentry.io/4512519736000592"
       }
     },
     "production": {
@@ -33,7 +35,9 @@
       "android": {
         "buildType": "app-bundle"
       },
-      "env": {}
+      "env": {
+        "EXPO_PUBLIC_SENTRY_DSN": "https://c2885f737d2dc355f5f213b9e06ab89a@o4512519718174720.ingest.de.sentry.io/4512519736000592"
+      }
     }
   },
   "submit": {
