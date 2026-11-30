@@ -8,7 +8,10 @@ import { QueryError } from "@/components/famio/QueryError";
 import { ProfileAvatar } from "@/components/provider/ProfileAvatar";
 import { useMyBookings } from "@/lib/db/queries";
 import { ONLINE_WEB_ROUTE_IDS } from "@/lib/web/onlineWebSurface";
-import { filterWebOnlineBookingRows, redactInPersonFieldsForWeb } from "@/lib/web/webOnlineDataBoundary";
+import {
+  filterWebOnlineBookingRows,
+  redactInPersonFieldsForWeb,
+} from "@/lib/web/webOnlineDataBoundary";
 import { bookingStatusTone } from "@/lib/utils";
 import { formatDate, formatTime, formatLocale } from "@/lib/format";
 import { ONLINE_WEB_TIME_ZONE } from "@/lib/online/onlineWebCairoTime";
@@ -22,8 +25,11 @@ export const Route = createFileRoute("/online/lessons/")({
     siteHeadPrivate(
       "/online/lessons",
       {
-        ar: { title: "حصصي | حصص أونلاين", description: "حصصك القادمة والسابقة على فامي." },
-        en: { title: "My lessons | Online", description: "Your upcoming and past online lessons on Famy." },
+        ar: { title: "حصصي | حصص أونلاين", description: "حصصك القادمة والسابقة على فامي" },
+        en: {
+          title: "My lessons | Online",
+          description: "Your upcoming and past online lessons on Famy",
+        },
       },
       siteLanguage(matches),
     ),
@@ -123,10 +129,17 @@ function OnlineLessonsIndex() {
                     />
                     <div className="min-w-0 flex-1">
                       <OnlineLessonStatusPill status={String(booking.status)} />
-                      <p className="mt-1 text-pro-16 font-bold">{providerName || t("provider2.unnamed")}</p>
+                      <p className="mt-1 text-pro-16 font-bold">
+                        {providerName || t("provider2.unnamed")}
+                      </p>
                       <p className="mt-1 flex items-center gap-1.5 text-pro-13 text-muted-foreground">
                         <Calendar className="h-4 w-4" strokeWidth={ICON_STROKE} aria-hidden />
-                        {formatDate(startAt, { weekday: "short", day: "numeric", month: "short" }, locale, ONLINE_WEB_TIME_ZONE)}
+                        {formatDate(
+                          startAt,
+                          { weekday: "short", day: "numeric", month: "short" },
+                          locale,
+                          ONLINE_WEB_TIME_ZONE,
+                        )}
                         <span aria-hidden>·</span>
                         {formatTime(startAt, locale, ONLINE_WEB_TIME_ZONE)}
                       </p>

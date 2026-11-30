@@ -23,10 +23,13 @@ export const Route = createFileRoute("/online/students")({
     siteHeadPrivate(
       "/online/students",
       {
-        ar: { title: "أبنائي | فامي", description: "نظام التعليم والسنة الدراسية لك ولأبنائك." },
+        ar: {
+          title: "أبنائي | فامي",
+          description: "بروفايلات أولادك وتقدمهم في حصص أونلاين على فامي",
+        },
         en: {
           title: "My children | Famy",
-          description: "School system and grade for you and your children.",
+          description: "Your children's profiles and progress in Famy online lessons",
         },
       },
       siteLanguage(matches),

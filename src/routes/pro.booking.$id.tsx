@@ -6,8 +6,8 @@ import { BookingStatusCard } from "@/components/provider/BookingStatusCard";
 import { StickyCta } from "@/components/famio/StickyCta";
 import { shortBookingCode } from "@/lib/provider/workScreenPresentation";
 import { useBookingParty } from "@/lib/db/booking-parties";
+import { formatProviderBookingActionErrorMessage } from "@/lib/booking/providerBookingActionErrors";
 import {
-  isBookingTooEarlyError,
   isProviderCompletionTooEarly,
   isProviderStepTooEarly,
   providerCompletionMinutesRemaining,
@@ -126,8 +126,8 @@ export function ProBookingDetail({ id, preview = false }: { id: string; preview?
       await reportNoShowMut.mutateAsync({ bookingId: id, reason, evidencePaths });
       setDialog("");
       toast.success(t("pro.booking.caseSubmitted"));
-    } catch (e: any) {
-      toast.error(e?.message ?? t("common.somethingWentWrong"));
+    } catch (e: unknown) {
+      toast.error(formatProviderBookingActionErrorMessage(t, e));
     }
   };
 
@@ -137,8 +137,8 @@ export function ProBookingDetail({ id, preview = false }: { id: string; preview?
       await openDispute.mutateAsync({ bookingId: id, reason, description, evidencePaths });
       setDialog("");
       toast.success(t("pro.booking.caseSubmitted"));
-    } catch (e: any) {
-      toast.error(e?.message ?? t("common.somethingWentWrong"));
+    } catch (e: unknown) {
+      toast.error(formatProviderBookingActionErrorMessage(t, e));
     }
   };
 
@@ -147,8 +147,8 @@ export function ProBookingDetail({ id, preview = false }: { id: string; preview?
       await createTicket.mutateAsync({ bookingId: id, category, subject, description });
       setDialog("");
       toast.success(t("pro.booking.caseSubmitted"));
-    } catch (e: any) {
-      toast.error(e?.message ?? t("common.somethingWentWrong"));
+    } catch (e: unknown) {
+      toast.error(formatProviderBookingActionErrorMessage(t, e));
     }
   };
 
@@ -233,12 +233,8 @@ export function ProBookingDetail({ id, preview = false }: { id: string; preview?
       { id, status, ...extra },
       {
         onSuccess,
-        onError: (e: any) =>
-          toast.error(
-            isBookingTooEarlyError(e)
-              ? t("pro.booking.tooEarly")
-              : (e?.message ?? t("common.somethingWentWrong")),
-          ),
+        onError: (e: unknown) =>
+          toast.error(formatProviderBookingActionErrorMessage(t, e)),
       },
     );
   };
@@ -675,12 +671,8 @@ export function ProBookingDetail({ id, preview = false }: { id: string; preview?
             { bookingId: b.id, reasonId, note },
             {
               onSuccess: () => setDialog(""),
-              onError: (e: any) =>
-                toast.error(
-                  isBookingTooEarlyError(e)
-                    ? t("pro.booking.tooEarly")
-                    : (e?.message ?? t("common.somethingWentWrong")),
-                ),
+              onError: (e: unknown) =>
+                toast.error(formatProviderBookingActionErrorMessage(t, e)),
             },
           )
         }

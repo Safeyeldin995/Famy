@@ -46,14 +46,15 @@ const COPY = {
   ar: {
     greeting: (name: string | null) => (name ? `أهلا ${name}،` : "أهلا،"),
     action: "افتح فامي",
-    footer: "وصلك الإيميل ده عشان عندك حساب على فامي. تقدر توقف الإيميلات من الإعدادات، الإشعارات.",
+    footer:
+      "وصلك الإيميل ده عشان عندك حساب على فامي. تقدر توقف الإيميلات من التطبيق في الإعدادات > الإشعارات",
     fallbackTitle: "إشعار من فامي",
   },
   en: {
     greeting: (name: string | null) => (name ? `Hi ${name},` : "Hi,"),
     action: "Open Famy",
     footer:
-      "You got this email because you have a Famy account. You can turn emails off in Settings, Notifications.",
+      "You got this email because you have a Famy account. You can turn emails off in the app under Settings > Notifications.",
     fallbackTitle: "A notification from Famy",
   },
 } as const;

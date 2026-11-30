@@ -537,7 +537,9 @@ export function OnlineLessonRequestForm({
               minutes: formatNumber(selectedCapability.durationMin, lang),
             })}
             {selectedSlot
-              ? ` · ${formatTime(selectedSlot.end, locale, ONLINE_WEB_TIME_ZONE)}`
+              ? ` · ${t("bookFlow.sessionUntil", {
+                  time: formatTime(selectedSlot.end, locale, ONLINE_WEB_TIME_ZONE),
+                })}`
               : null}
           </p>
           <p className="mt-2 text-pro-12 text-muted-foreground">
@@ -550,8 +552,8 @@ export function OnlineLessonRequestForm({
 
       <FirstLessonGuaranteePromise
         categorySlug={
-          (activeService?.service as { category?: { slug?: string } } | undefined)?.category?.slug ??
-          null
+          (activeService?.service as { category?: { slug?: string } } | undefined)?.category
+            ?.slug ?? null
         }
       />
 
