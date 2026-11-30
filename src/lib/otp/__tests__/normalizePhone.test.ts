@@ -83,3 +83,58 @@ describe("egyptMobileE164", () => {
     }
   });
 });
+
+describe("+20 phone field (PO: people type a leading 0)", () => {
+  const SHAPES = [
+    "01012345678",
+    "1012345678",
+    "+201012345678",
+    "+20 01012345678",
+    "+2001012345678",
+    "00201012345678",
+    "002001012345678",
+    "201012345678",
+    "2001012345678",
+    "010-1234-5678",
+    "(010) 1234 5678",
+    " 010 1234 5678 ",
+    "٠١٠١٢٣٤٥٦٧٨",
+    "۰۱۰۱۲۳۴۵۶۷۸",
+  ];
+
+  it("keeps only the 10 national digits for every typed or pasted shape", async () => {
+    const { egyptPhoneInputDigits } = await import("../normalizePhone");
+    for (const raw of SHAPES) expect(egyptPhoneInputDigits(raw), raw).toBe("1012345678");
+  });
+
+  it("drops a leading 0 typed first and caps at 10 digits", async () => {
+    const { egyptPhoneInputDigits } = await import("../normalizePhone");
+    expect(egyptPhoneInputDigits("0")).toBe("");
+    expect(egyptPhoneInputDigits("01")).toBe("1");
+    expect(egyptPhoneInputDigits("2")).toBe("2");
+    expect(egyptPhoneInputDigits("10123456789999")).toBe("1012345678");
+    expect(egyptPhoneInputDigits("abc")).toBe("");
+  });
+
+  it("shows the number as 10 1234 5678", async () => {
+    const { formatEgyptPhoneDisplay } = await import("../normalizePhone");
+    expect(formatEgyptPhoneDisplay("1012345678")).toBe("10 1234 5678");
+    expect(formatEgyptPhoneDisplay("01012345678")).toBe("10 1234 5678");
+    expect(formatEgyptPhoneDisplay("101")).toBe("10 1");
+    expect(formatEgyptPhoneDisplay("")).toBe("");
+  });
+
+  it("sends the same E.164 value for every shape, client and server", () => {
+    for (const raw of SHAPES) {
+      expect(normalizePhoneE164(raw), raw).toBe("+201012345678");
+      expect(egyptMobileE164(raw), raw).toBe("+201012345678");
+      expect(isValidEgyptMobile(raw), raw).toBe(true);
+    }
+  });
+
+  it("keeps non-Egyptian international numbers as they are", () => {
+    expect(normalizePhoneE164("+14155550123")).toBe("+14155550123");
+    expect(normalizePhoneE164("+44 7700 900123")).toBe("+447700900123");
+    expect(isValidEgyptMobile("+441012345678")).toBe(false);
+  });
+});

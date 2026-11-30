@@ -8,7 +8,8 @@ import { PhoneFrame, PrimaryButton } from "@/components/famio/ui";
 import { LanguageToggle } from "@/components/famio/LanguageToggle";
 import { useApp } from "@/lib/store";
 import { otpService, normalizePhone, type Role } from "@/lib/otp/OtpService";
-import { normalizeDigitsToWestern } from "@/lib/otp/normalizePhone";
+import { egyptPhoneInputDigits, isValidEgyptMobile } from "@/lib/otp/normalizePhone";
+import { PhoneNumberField } from "@/components/famio/PhoneNumberField";
 import { startPhoneOtpFlow, phoneOtpFlowErrorMessage } from "@/lib/otp/phoneOtpFlow";
 import { interpretSignupSendForLoginPhoneContinue } from "@/lib/auth/loginPhoneContinue";
 import {
@@ -94,12 +95,12 @@ export function Login({ previewMode = false }: { previewMode?: boolean } = {}) {
   useEffect(() => {
     if (loginSearch.mode === "signup") setRole("provider");
     if (loginSearch.phone) {
-      const local = loginSearch.phone.replace(/^\+20/, "").replace(/\D/g, "");
+      const local = egyptPhoneInputDigits(loginSearch.phone);
       if (local.length > 0) setPhone(local);
     }
   }, [loginSearch.mode, loginSearch.phone]);
 
-  const phoneValid = normalizeDigitsToWestern(phone).replace(/\D/g, "").length >= 9;
+  const phoneValid = isValidEgyptMobile(phone);
   const providerMode = role === "provider";
   const showOAuth =
     !accountDeleteFlow && role === "customer" && step === "phone" && oauthProviders.length > 0;
@@ -260,33 +261,15 @@ export function Login({ previewMode = false }: { previewMode?: boolean } = {}) {
           )}
 
           <section className="mt-6 space-y-5">
-            <div>
-              <label
-                htmlFor="login-phone"
-                className="mb-2 block text-pro-13 font-bold text-muted-foreground"
-              >
-                {t("auth.phoneNumber")}
-              </label>
-              <div dir="ltr" className={`${fieldClass} gap-2 px-3`}>
-                <span className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-surface-2 px-2.5 text-pro-14 font-extrabold text-foreground">
-                  <span aria-hidden="true">🇪🇬</span>
-                  <span>+20</span>
-                </span>
-                <input
-                  id="login-phone"
-                  inputMode="tel"
-                  dir="ltr"
-                  autoComplete="tel"
-                  placeholder={t("auth.phonePlaceholder")}
-                  value={phone}
-                  onChange={(e) => {
-                    setPhone(e.target.value.replace(/[^\d ]/g, ""));
-                    if (step === "password") resetPhoneStep();
-                  }}
-                  className="min-h-11 min-w-0 flex-1 bg-transparent px-1 text-[16px] font-bold tracking-wide outline-none placeholder:font-semibold placeholder:text-muted-foreground/50"
-                />
-              </div>
-            </div>
+            <PhoneNumberField
+              id="login-phone"
+              label={t("auth.phoneNumber")}
+              value={phone}
+              onChange={(v) => {
+                setPhone(v);
+                if (step === "password") resetPhoneStep();
+              }}
+            />
 
             {step === "password" ? (
               <div>

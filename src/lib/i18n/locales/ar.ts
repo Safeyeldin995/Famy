@@ -999,6 +999,8 @@ const ar: Translation = {
     backToCustomerLogin: "رجوع لتسجيل دخول العملاء",
     phoneNumber: "رقم الموبايل",
     phonePlaceholder: "اكتب رقم موبايلك",
+    phonePlaceholderExample: "10 1234 5678",
+    phoneInvalidEgypt: "اكتب رقم الموبايل صح، 11 رقم بيبدأ بـ 01",
     terms: "لما تكمل يبقى موافق على",
     termsLink: "شروط الخدمة",
     and: "و",

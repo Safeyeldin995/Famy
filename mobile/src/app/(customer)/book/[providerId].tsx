@@ -145,6 +145,7 @@ import { useCancellationPolicy } from "@/lib/caseQueries";
 import { FirstLessonGuaranteePromise } from "@/ui/FirstLessonGuarantee";
 import { cancellationPolicyLine, normalizeCancellationPolicy } from "@/lib/customerCasesPure";
 import { isTutoringCategorySlug } from "@shared/tutoring/teachingCapabilities";
+import { PhoneField } from "@/ui/PhoneField";
 type Slot = { start: Date; end: Date; label: string };
 export default function Book() {
   const {
@@ -1217,13 +1218,12 @@ function BookForm({
               <Text size="sm" tone="muted">
                 {t("studentParentLink.bookingStepLead")}
               </Text>
-              <Field
+              <PhoneField
                 label={t("studentParentLink.parentPhone")}
                 value={guardianPhone}
                 onChangeText={setGuardianPhone}
-                keyboardType="phone-pad"
-                placeholder={t("studentParentLink.parentPhoneHint")}
-                ltr
+                hint={t("studentParentLink.parentPhoneHint")}
+                optional
               />
               <Field
                 label={t("studentParentLink.parentEmail")}

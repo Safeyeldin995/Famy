@@ -4,7 +4,7 @@ import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { contactPhoneErrorKey } from "@shared/auth/oauthShared";
-import { normalizeDigitsToWestern } from "@shared/otp/normalizePhone";
+import { egyptMobileE164 } from "@shared/otp/normalizePhone";
 import { supabase } from "@/lib/supabase";
 import { KeyboardFormScreen } from "@/ui/KeyboardFormScreen";
 import { AuthLabeledField, AuthPhoneField, AuthTextField } from "@/ui/auth/AuthFields";
@@ -24,8 +24,8 @@ export default function OAuthSetupScreen() {
   const [booting, setBooting] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const contactPhoneDigits = normalizeDigitsToWestern(contactPhone).replace(/\D/g, "");
-  const contactPhoneValid = /^(0|20)?1[0125]\d{8}$/.test(contactPhoneDigits);
+  const contactPhoneE164 = egyptMobileE164(contactPhone);
+  const contactPhoneValid = contactPhoneE164 !== null;
   const valid = (!needsName || name.trim().length > 1) && (!needsPhone || contactPhoneValid);
 
   useEffect(() => {
@@ -68,7 +68,7 @@ export default function OAuthSetupScreen() {
     }
     if (needsPhone) {
       const { error: phoneError } = await supabase.rpc("set_my_contact_phone", {
-        p_phone: contactPhoneDigits,
+        p_phone: contactPhoneE164,
       });
       if (phoneError) {
         setLoading(false);
@@ -130,8 +130,7 @@ export default function OAuthSetupScreen() {
           <AuthPhoneField
             value={contactPhone}
             onChangeText={setContactPhone}
-            placeholder={t("auth.phonePlaceholder")}
-          />
+            />
         </AuthLabeledField>
       ) : null}
 

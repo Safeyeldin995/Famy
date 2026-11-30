@@ -5,7 +5,8 @@ import { toast } from "sonner";
 import { PhoneFrame, PrimaryButton, TopBar } from "@/components/famio/ui";
 import { useApp } from "@/lib/store";
 import { otpService, normalizePhone } from "@/lib/otp/OtpService";
-import { normalizeDigitsToWestern } from "@/lib/otp/normalizePhone";
+import { isValidEgyptMobile } from "@/lib/otp/normalizePhone";
+import { PhoneNumberField } from "@/components/famio/PhoneNumberField";
 import { startPhoneOtpFlow, phoneOtpFlowErrorMessage } from "@/lib/otp/phoneOtpFlow";
 
 export function Forgot({ previewMode = false }: { previewMode?: boolean } = {}) {
@@ -16,7 +17,7 @@ export function Forgot({ previewMode = false }: { previewMode?: boolean } = {}) 
   const nav = useNavigate();
   const { setProfile } = useApp();
   const { t, i18n } = useTranslation();
-  const valid = normalizeDigitsToWestern(phone).replace(/\D/g, "").length >= 9;
+  const valid = isValidEgyptMobile(phone);
 
   const submit = async () => {
     if (previewMode || !valid || loading) return;
@@ -65,30 +66,12 @@ export function Forgot({ previewMode = false }: { previewMode?: boolean } = {}) 
       </div>
 
       <div className="flex-1 px-5 pt-6">
-        <label className="block text-xs font-black uppercase tracking-widest text-muted-foreground">
-          {t("auth.phoneNumber")}
-        </label>
-        <div dir="ltr" className="mt-2 flex h-14 items-center gap-3 rounded-2xl bg-surface-2 px-4 focus-within:border-brand focus-within:ring-1 focus-within:ring-brand">
-          <span
-            className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-background text-pro-12 font-black text-foreground shadow-xs border border-border/50"
-            aria-hidden="true"
-          >
-            EG
-          </span>
-          <span className="text-[15px] font-black text-foreground" dir="ltr">
-            +20
-          </span>
-          <div className="h-6 w-px bg-border/80" />
-          <input
-            inputMode="tel"
-            dir="ltr"
-            autoComplete="tel"
-            placeholder={t("auth.phonePlaceholder")}
-            value={phone}
-            onChange={(e) => setPhone(e.target.value.replace(/[^\d ]/g, ""))}
-            className="min-h-11 min-w-0 flex-1 bg-transparent text-[15px] font-black outline-none placeholder:text-muted-foreground/60"
-          />
-        </div>
+        <PhoneNumberField
+          id="forgot-phone"
+          label={t("auth.phoneNumber")}
+          value={phone}
+          onChange={setPhone}
+        />
       </div>
       <div className="safe-bottom p-5">
         {errorMsg ? (

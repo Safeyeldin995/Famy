@@ -5,7 +5,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { customerAreaLabel } from "@/components/famio/customerAreaLabel";
 import { useServiceAreasSettings } from "@/lib/db/settings-queries";
 import { currentLang } from "@/lib/i18n";
-import { isValidEgyptMobile } from "@/lib/otp/normalizePhone";
+import { egyptMobileE164, isValidEgyptMobile } from "@/lib/otp/normalizePhone";
+import { PhoneNumberField } from "@/components/famio/PhoneNumberField";
 
 export type LeadDoor = "babysitting" | "music" | "quran" | "languages" | "tutoring";
 
@@ -54,7 +55,7 @@ export function AppLaunchLeadForm({
     const { error: rpcError } = await supabase.rpc(
       "submit_app_launch_lead" as never,
       {
-        p_phone: phone,
+        p_phone: egyptMobileE164(phone) ?? phone,
         p_area: area,
         p_door: door,
         p_name: name.trim() || null,
@@ -138,18 +139,12 @@ export function AppLaunchLeadForm({
             <option value="other">{t("site.notifyMe.areaOther")}</option>
           </select>
         </label>
-        <label className="space-y-1.5">
-          <span className="text-pro-13 font-bold text-foreground">{t("site.notifyMe.phone")}</span>
-          <input
-            className={field}
-            type="tel"
-            inputMode="tel"
-            autoComplete="tel"
-            dir="ltr"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-          />
-        </label>
+        <PhoneNumberField
+          id="notify-me-phone"
+          label={t("site.notifyMe.phone")}
+          value={phone}
+          onChange={setPhone}
+        />
       </div>
       <label className="block space-y-1.5">
         <span className="text-pro-13 font-bold text-foreground">{t("site.notifyMe.name")}</span>

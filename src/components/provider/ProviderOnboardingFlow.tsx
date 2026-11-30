@@ -74,6 +74,7 @@ import { partnerZoneIdsFor } from "@/lib/geo/zoneCombinations";
 import { useAvatarUrl } from "@/lib/db/queries";
 import { TeachingCapabilitiesEditor } from "@/components/provider/TeachingCapabilitiesEditor";
 import { isTutoringCategorySlug } from "@/lib/tutoring/teachingCapabilities";
+import { PhoneNumberField } from "@/components/famio/PhoneNumberField";
 
 const STEPS: OnboardingSection[] = [
   "personal",
@@ -1214,22 +1215,11 @@ export function ProviderOnboardingFlow({ previewMode = false, initialSection }: 
                   disabled={referencesLoadState !== "ready"}
                 />
                 {fieldHint(`reference-${idx === 0 ? 0 : 1}-refRelationship`)}
-                <label
-                  className="block text-sm font-semibold"
-                  htmlFor={`reference-${idx}-refPhone`}
-                >
-                  {t("pro.onboardingWizard.refPhone")}
-                </label>
-                <input
-                  aria-describedby={`reference-${idx}-refPhone-hint`}
+                <PhoneNumberField
                   id={`reference-${idx}-refPhone`}
-                  placeholder={t("pro.onboardingWizard.refPhone")}
+                  label={t("pro.onboardingWizard.refPhone")}
                   value={ref.phone}
-                  onChange={(e) =>
-                    (idx === 0 ? setRef1 : setRef2)({ ...ref, phone: e.target.value })
-                  }
-                  className={inputClass}
-                  inputMode="tel"
+                  onChange={(value) => (idx === 0 ? setRef1 : setRef2)({ ...ref, phone: value })}
                   disabled={referencesLoadState !== "ready"}
                 />
                 {fieldHint(`reference-${idx === 0 ? 0 : 1}-refPhone`)}
