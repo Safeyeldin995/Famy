@@ -11,6 +11,68 @@ const ADMIN_LIST_PAGE_SIZE = 50;
 
 export type AdminProviderFilter = "pending" | "verified" | "suspended" | "all";
 
+const ADMIN_PROVIDER_SCAN_BATCH = 100;
+
+async function providerIdsForCategorySlug(categorySlug: string): Promise<Set<string>> {
+  const { data: services, error: servicesError } = await supabase
+    .from('services')
+    .select('id, category:categories!inner(slug)')
+    .eq('category.slug', categorySlug);
+  if (servicesError) throw servicesError;
+  const serviceIds = [...new Set((services ?? []).map((row) => row.id))];
+  if (serviceIds.length === 0) return new Set();
+  // Lesson tutors (Quran, music, languages) are linked through their teaching
+  // capabilities as well as provider_services, so match either.
+  const [linksRes, capsRes] = await Promise.all([
+    supabase.from('provider_services').select('provider_id').in('service_id', serviceIds),
+    (supabase.from('provider_teaching_capabilities') as any)
+      .select('provider_id')
+      .in('service_id', serviceIds),
+  ]);
+  if (linksRes.error) throw linksRes.error;
+  if (capsRes.error) throw capsRes.error;
+  return new Set<string>([
+    ...(linksRes.data ?? []).map((row: { provider_id: string }) => row.provider_id),
+    ...((capsRes.data ?? []) as { provider_id: string }[]).map((row) => row.provider_id),
+  ]);
+}
+
+async function adminProvidersListWithCategory(
+  filter: AdminProviderFilter,
+  categorySlug: string,
+  query: string,
+  page: number,
+  limit: number,
+): Promise<{ total: number; items: unknown[] }> {
+  const categoryIds = await providerIdsForCategorySlug(categorySlug);
+  if (categoryIds.size === 0) return { total: 0, items: [] };
+  let offset = 0;
+  let total = 0;
+  const pageItems: unknown[] = [];
+  for (;;) {
+    const { data, error } = await (supabase.rpc as any)('admin_providers_list', {
+      p_query: query,
+      p_filter: filter,
+      p_queue: '',
+      p_limit: ADMIN_PROVIDER_SCAN_BATCH,
+      p_offset: offset,
+    });
+    if (error) throw error;
+    const row = data as { total: number; items: unknown[] };
+    const batch = row.items ?? [];
+    for (const item of batch) {
+      const id = (item as { id?: string }).id;
+      if (!id || !categoryIds.has(id)) continue;
+      if (total >= page * limit && pageItems.length < limit) pageItems.push(item);
+      total += 1;
+    }
+    if (batch.length < ADMIN_PROVIDER_SCAN_BATCH) break;
+    offset += ADMIN_PROVIDER_SCAN_BATCH;
+    if (row.total != null && offset >= Number(row.total)) break;
+  }
+  return { total, items: pageItems };
+}
+
 export function useAdminWorkQueueCounts() {
   return useQuery({
     queryKey: ["admin", "work-queue"],
@@ -95,12 +157,17 @@ export function useAdminProviders(
   query = "",
   page = 0,
   pageSize = ADMIN_LIST_PAGE_SIZE,
+  categorySlug?: string,
 ) {
   const q = query.trim();
   const limit = Math.max(1, Math.min(pageSize, 300));
+  const category = (categorySlug ?? '').trim();
   return useQuery({
-    queryKey: ['admin', 'providers', filter, queue ?? 'none', q, page, limit],
+    queryKey: ['admin', 'providers', filter, queue ?? 'none', q, page, limit, category || 'all-categories'],
     queryFn: async () => {
+      if (category && !queue) {
+        return adminProvidersListWithCategory(filter, category, q, page, limit);
+      }
       const { data, error } = await (supabase.rpc as any)('admin_providers_list', {
         p_query: q,
         p_filter: filter,

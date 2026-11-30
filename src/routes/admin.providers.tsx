@@ -3,6 +3,7 @@ import { createFileRoute, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
+  useAdminCategories,
   useAdminProviders,
   useSetProviderActive,
   useAdminIdentityConflicts,
@@ -14,6 +15,11 @@ import { AdminPendingCertificates } from "@/components/admin/AdminPendingCertifi
 import { adminLocationLabel } from "@/components/admin/adminLocationLabel";
 import { currentLang } from "@/lib/i18n";
 import { isProviderWorkQueueKey } from "@/lib/db/admin-work-queue";
+import {
+  visibleHomeDoors,
+  type HomeCategoryId,
+  homeCategoryDbSlug,
+} from "@/lib/catalog/homeCategories";
 
 export const Route = createFileRoute("/admin/providers")({ component: ProviderManagement });
 
@@ -40,16 +46,34 @@ function ProviderManagement() {
   });
   const queue = isProviderWorkQueueKey(queueParam) ? queueParam : undefined;
   const [filter, setFilter] = useState<AdminProviderFilter>("pending");
+  const [categorySlug, setCategorySlug] = useState<HomeCategoryId | "">("");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(0);
   const debouncedQuery = useDebounced(query, 300);
-  const q = useAdminProviders(queue ? "all" : filter, queue, debouncedQuery, page);
+  // Admin sees every door, including sections switched off for customers (e.g. school tutoring).
+  const categoriesQ = useAdminCategories();
+  const doorSlugs = visibleHomeDoors((categoriesQ.data ?? []).map((row) => row.slug));
+  const q = useAdminProviders(
+    queue ? "all" : filter,
+    queue,
+    debouncedQuery,
+    page,
+    undefined,
+    categorySlug || undefined,
+  );
   const conflictsQ = useAdminIdentityConflicts();
   const setActive = useSetProviderActive();
 
   useEffect(() => {
     setPage(0);
-  }, [debouncedQuery, filter, queue]);
+  }, [debouncedQuery, filter, queue, categorySlug]);
+
+  const categoryName = (slug: HomeCategoryId) => {
+    const row = (categoriesQ.data ?? []).find((c) => c.slug === homeCategoryDbSlug(slug));
+    const lang = currentLang();
+    if (!row) return slug;
+    return lang === "ar" ? row.name_ar || row.name_en : row.name_en || row.name_ar;
+  };
 
   const rows = (q.data?.items ?? []) as any[];
   const total = q.data?.total ?? 0;
@@ -102,6 +126,27 @@ function ProviderManagement() {
           </div>
         )}
       </div>
+      {!queue && doorSlugs.length > 0 && (
+        <div className="flex flex-wrap gap-1 rounded-xl border border-border bg-surface p-1">
+          <button
+            type="button"
+            onClick={() => setCategorySlug("")}
+            className={`focus-ring min-h-11 rounded-lg px-3 py-2 text-xs font-bold ${categorySlug === "" ? "bg-brand text-brand-foreground" : "text-muted-foreground"}`}
+          >
+            {t("admin.providers.filterAllDoors")}
+          </button>
+          {doorSlugs.map((slug) => (
+            <button
+              key={slug}
+              type="button"
+              onClick={() => setCategorySlug(slug)}
+              className={`focus-ring min-h-11 rounded-lg px-3 py-2 text-xs font-bold ${categorySlug === slug ? "bg-brand text-brand-foreground" : "text-muted-foreground"}`}
+            >
+              {categoryName(slug)}
+            </button>
+          ))}
+        </div>
+      )}
 
       {(conflictsQ.data ?? []).length > 0 && (
         <section
