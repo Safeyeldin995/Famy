@@ -4819,6 +4819,7 @@ export type Database = {
           p_amount: number
           p_reason: string
           p_note?: string | null
+          p_idempotency_key?: string | null
         }
         Returns: string
       }
@@ -4875,6 +4876,7 @@ export type Database = {
           p_reference: string
           p_reason: string
           p_note?: string | null
+          p_idempotency_key?: string | null
         }
         Returns: string
       }

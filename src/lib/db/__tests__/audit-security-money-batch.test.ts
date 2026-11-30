@@ -595,7 +595,17 @@ describe("audit security money batch", { concurrent: false }, () => {
     );
     expect(stored[0]?.idempotency_key).toBe(`admin_wallet:${IDS.customer}:${key}`);
 
-    const otherCustomer = IDS.otherProviderUser;
+    // A second customer account (the RPC only credits customers, #697).
+    const otherCustomer = "00000000-0000-0000-0000-0000000000c7";
+    await db.exec(`
+      INSERT INTO auth.users (id, raw_user_meta_data) VALUES ('${otherCustomer}', '{}'::jsonb)
+      ON CONFLICT (id) DO NOTHING;
+      INSERT INTO public.profiles (id, full_name, locale, phone)
+      VALUES ('${otherCustomer}', 'Second Customer', 'ar', '201088877760')
+      ON CONFLICT (id) DO NOTHING;
+      INSERT INTO public.user_roles (user_id, role) VALUES ('${otherCustomer}', 'customer')
+      ON CONFLICT DO NOTHING;
+    `);
     const cross = await tryAsUser(
       db,
       IDS.adminUser,

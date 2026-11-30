@@ -225,12 +225,15 @@ export function useRecordProviderTransfer(providerId: string | undefined) {
       amount: number;
       reference: string;
       reason: string;
+      /** One key per opened form: a retry after a lost response returns the first record. */
+      idempotencyKey: string;
     }) => {
       const args = {
         p_provider_id: providerId!,
         p_amount: input.amount,
         p_reference: input.reference,
         p_reason: input.reason,
+        p_idempotency_key: input.idempotencyKey,
       };
       const { error } =
         input.direction === "received"
