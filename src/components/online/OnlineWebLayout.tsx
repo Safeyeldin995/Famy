@@ -2,7 +2,8 @@ import { Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Menu, Video, X } from "lucide-react";
-import wordmark from "@/assets/famy-wordmark.png";
+// 240px export: the header/footer show it at ~100px wide (2x for sharp screens).
+import wordmark from "@/assets/famy-wordmark-240.png";
 import { LanguageToggle } from "@/components/famio/LanguageToggle";
 import { ONLINE_WEB_ROUTE_IDS } from "@/lib/web/onlineWebSurface";
 import { useOnlineWebNavTabs } from "@/lib/web/useOnlineWebNavTabs";
@@ -57,8 +58,8 @@ export function OnlineWebLayout() {
             <img
               src={wordmark}
               alt=""
-              width={1092}
-              height={375}
+              width={240}
+              height={82}
               className="h-7 w-auto max-w-[5.5rem] object-contain"
             />
             <span className="hidden items-center gap-1.5 rounded-full bg-brand/10 px-2.5 py-1 text-pro-12 font-bold text-brand sm:inline-flex">

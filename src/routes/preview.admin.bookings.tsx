@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { AdminBookings } from "./admin.bookings";
+import { AdminBookings } from "@/pages/admin.bookings";
 
 export const Route = createFileRoute("/preview/admin/bookings")({
   validateSearch: (search: Record<string, unknown>): { status?: string; booking?: string } => ({

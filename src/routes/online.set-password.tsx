@@ -1,6 +1,6 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { otpService } from "@/lib/otp/OtpService";
-import { SetPasswordScreen } from "@/routes/auth.set-password";
+import { SetPasswordScreen } from "@/pages/auth.set-password";
 import { consumeOnlineWebReturnTo } from "@/lib/web/onlineWebReturnTo";
 import { safeOnlineWebReturnTo } from "@/lib/web/onlineWebSession";
 import { ONLINE_WEB_ROUTE_IDS } from "@/lib/web/onlineWebSurface";

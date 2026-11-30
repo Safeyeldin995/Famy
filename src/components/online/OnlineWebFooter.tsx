@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import wordmark from "@/assets/famy-wordmark.png";
+// 240px export: the header/footer show it at ~100px wide (2x for sharp screens).
+import wordmark from "@/assets/famy-wordmark-240.png";
 
 /** Site footer for the online lessons web surface (legal, help, tutor recruiting). */
 export function OnlineWebFooter() {
@@ -12,7 +13,7 @@ export function OnlineWebFooter() {
     <footer className="border-t border-border/60 bg-white">
       <div className="mx-auto grid max-w-6xl gap-6 px-4 py-8 sm:px-5 md:grid-cols-[1fr_auto] md:items-center">
         <div className="min-w-0 space-y-2">
-          <img src={wordmark} alt="" width={1092} height={375} className="h-7 w-auto max-w-[5.5rem] object-contain" />
+          <img src={wordmark} alt="" width={240} height={82} className="h-7 w-auto max-w-[5.5rem] object-contain" />
           <p className="text-pro-13 text-muted-foreground">{t("onlineWeb.hub.footerTagline")}</p>
         </div>
         <nav aria-label={t("onlineWeb.hub.footerHelp")}>

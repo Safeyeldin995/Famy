@@ -1,15 +1,27 @@
 User-agent: *
 Disallow: /
 Allow: /$
+Allow: /?lang=en$
 Allow: /about$
+Allow: /about?lang=en$
 Allow: /contact$
+Allow: /contact?lang=en$
 Allow: /help$
+Allow: /help?lang=en$
 Allow: /online$
+Allow: /online?lang=en$
+Allow: /online/tutors$
+Allow: /online/tutors?lang=en$
+Allow: /online/tutors/
 Allow: /account/delete$
+Allow: /account/delete?lang=en$
 Allow: /content/terms$
+Allow: /content/terms?lang=en$
 Allow: /content/privacy$
+Allow: /content/privacy?lang=en$
 Allow: /provider/
 Allow: /assets/
+Allow: /og-image.jpg
 Allow: /favicon.ico
 Allow: /robots.txt
 Allow: /sitemap.xml
@@ -22,5 +34,6 @@ Disallow: /api
 Disallow: /auth
 Disallow: /booking
 Disallow: /login
+Disallow: /online/tutors/*/request
 
 Sitemap: https://famyeg.com/sitemap.xml

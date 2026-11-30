@@ -6,7 +6,14 @@ import { useProviderUpdateBookingStatus } from "@/lib/db/provider-queries";
 import { useCancelBooking } from "@/lib/db/cancellation-queries";
 
 /** Same mutations, disabled states and decline confirmation as booking detail. */
-export function BookingRequestActions({ id }: { id: string }) {
+export function BookingRequestActions({
+  id,
+  onResponded,
+}: {
+  id: string;
+  /** Called after the provider accepted or declined (e.g. to offer browser notifications). */
+  onResponded?: () => void;
+}) {
   const { t } = useTranslation();
   const update = useProviderUpdateBookingStatus();
   const cancel = useCancelBooking();
@@ -18,7 +25,9 @@ export function BookingRequestActions({ id }: { id: string }) {
         <button
           className="focus-ring min-h-11 rounded-xl border border-brand bg-brand text-pro-14 font-bold text-brand-foreground disabled:opacity-50"
           disabled={update.isPending}
-          onClick={() => update.mutate({ id, status: "confirmed" }, { onError })}
+          onClick={() =>
+            update.mutate({ id, status: "confirmed" }, { onSuccess: () => onResponded?.(), onError })
+          }
         >
           {t("proWork.accept")}
         </button>
@@ -45,7 +54,13 @@ export function BookingRequestActions({ id }: { id: string }) {
         onConfirm={(reasonId, note) =>
           cancel.mutate(
             { bookingId: id, reasonId, note },
-            { onSuccess: () => setDeclining(false), onError },
+            {
+              onSuccess: () => {
+                setDeclining(false);
+                onResponded?.();
+              },
+              onError,
+            },
           )
         }
       />

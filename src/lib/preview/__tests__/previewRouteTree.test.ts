@@ -45,8 +45,8 @@ describe("preview route tree", () => {
   });
 
   it("blocks preview login and forgot at the action boundary", () => {
-    const login = readFileSync(resolve(process.cwd(), "src/routes/login.tsx"), "utf8");
-    const forgot = readFileSync(resolve(process.cwd(), "src/routes/auth.forgot.tsx"), "utf8");
+    const login = readFileSync(resolve(process.cwd(), "src/pages/login.tsx"), "utf8");
+    const forgot = readFileSync(resolve(process.cwd(), "src/pages/auth.forgot.tsx"), "utf8");
     const previewLogin = readFileSync(
       resolve(process.cwd(), "src/routes/preview.login.tsx"),
       "utf8",

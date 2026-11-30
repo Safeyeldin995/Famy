@@ -14,10 +14,14 @@ function sitemapLocs(xml: string): string[] {
 
 describe("public website crawl files", () => {
   it("lists only allowlisted static pages in sitemap.xml", () => {
-    const paths = sitemapLocs(sitemap);
+    const paths = [...new Set(sitemapLocs(sitemap))];
     expect(paths).toEqual([...PUBLIC_STATIC_SITEMAP_PATHS]);
     for (const path of paths) {
-      expect(sitemap).toContain(`${SITE_ORIGIN}${path}`);
+      expect(sitemap).toContain(`<loc>${SITE_ORIGIN}${path}</loc>`);
+      expect(sitemap).toContain(`<loc>${SITE_ORIGIN}${path}?lang=en</loc>`);
+      expect(sitemap).toContain(
+        `<xhtml:link rel="alternate" hreflang="en" href="${SITE_ORIGIN}${path}?lang=en"/>`,
+      );
     }
   });
 
@@ -29,6 +33,7 @@ describe("public website crawl files", () => {
     for (const path of PUBLIC_STATIC_SITEMAP_PATHS) {
       const suffix = path === "/" ? "/$" : `${path}$`;
       expect(robots).toContain(`Allow: ${suffix}`);
+      expect(robots).toContain(`Allow: ${path === "/" ? "/" : path}?lang=en$`);
     }
   });
 

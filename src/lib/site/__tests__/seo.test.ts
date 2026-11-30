@@ -20,6 +20,31 @@ describe("public site SEO", () => {
     expect(head.meta).toContainEqual({ name: "twitter:title", content: copy.ar.title });
   });
 
+  it("makes English indexable at ?lang=en with hreflang alternates and a large share image (#730)", () => {
+    const en = siteHead("/about", copy, "en");
+    expect(en.links).toContainEqual({ rel: "canonical", href: `${SITE_ORIGIN}/about?lang=en` });
+    for (const head of [en, siteHead("/about", copy, "ar")]) {
+      expect(head.links).toContainEqual({ rel: "alternate", hrefLang: "ar", href: `${SITE_ORIGIN}/about` });
+      expect(head.links).toContainEqual({
+        rel: "alternate",
+        hrefLang: "en",
+        href: `${SITE_ORIGIN}/about?lang=en`,
+      });
+      expect(head.links).toContainEqual({
+        rel: "alternate",
+        hrefLang: "x-default",
+        href: `${SITE_ORIGIN}/about`,
+      });
+      expect(head.meta).toContainEqual({ property: "og:image", content: `${SITE_ORIGIN}/og-image.jpg` });
+      expect(head.meta).toContainEqual({ name: "twitter:card", content: "summary_large_image" });
+    }
+  });
+
+  it("does not advertise language alternates for noindex pages", () => {
+    const head = siteHead("/online/login", copy, "ar", { robots: "noindex, nofollow" });
+    expect(head.links.filter((link) => link.rel === "alternate")).toEqual([]);
+  });
+
   it("structured data contains only the real organization and website", () => {
     expect(siteStructuredData["@graph"].map((item) => item["@type"])).toEqual([
       "Organization",

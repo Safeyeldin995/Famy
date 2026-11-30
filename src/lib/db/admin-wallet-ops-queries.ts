@@ -341,12 +341,11 @@ export function useAdminOpsToday() {
   });
 }
 
-export type AdminProblemBookingKind = "stuck_pending" | "stuck_active" | "attendance_failed";
-export const ADMIN_PROBLEM_BOOKING_KINDS: AdminProblemBookingKind[] = [
-  "stuck_pending",
-  "stuck_active",
-  "attendance_failed",
-];
+import type { AdminProblemBookingKind } from "@/lib/admin/problemBookingKinds";
+export {
+  ADMIN_PROBLEM_BOOKING_KINDS,
+  type AdminProblemBookingKind,
+} from "@/lib/admin/problemBookingKinds";
 
 /** The bookings a home problem card counts (admin_ops_problem_booking_ids). */
 export function useAdminProblemBookingIds(kind: AdminProblemBookingKind | null) {

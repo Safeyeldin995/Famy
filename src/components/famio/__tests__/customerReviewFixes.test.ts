@@ -26,7 +26,7 @@ describe("customer review fixes", () => {
   });
 
   it("keeps party-only calls and emergency support, and hides empty closure cards", () => {
-    const booking = source("../../../routes/booking.$id.tsx");
+    const booking = source("../../../pages/booking.id.tsx");
     expect(booking).toContain("useBookingParty(id)");
     expect(booking).toMatch(/party\?\.other_phone &&\s*\(/);
     expect(booking).toContain("tel:$" + "{party.other_phone}");

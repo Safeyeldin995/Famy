@@ -6,7 +6,16 @@
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
+// Web Sentry release = the deployed commit (Vercel sets VERCEL_GIT_COMMIT_SHA at build time).
+// Source maps are not uploaded: that needs a SENTRY_AUTH_TOKEN, which does not exist yet.
+const appRelease = process.env.VITE_APP_RELEASE || process.env.VERCEL_GIT_COMMIT_SHA || "";
+
 export default defineConfig({
+  vite: {
+    define: {
+      "import.meta.env.VITE_APP_RELEASE": JSON.stringify(appRelease),
+    },
+  },
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this

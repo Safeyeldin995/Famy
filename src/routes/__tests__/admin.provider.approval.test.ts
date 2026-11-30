@@ -6,7 +6,7 @@ import i18n from "@/lib/i18n";
 import { formatAdminActionErrorMessage } from "@/lib/admin/providerApprovalReview";
 
 const source = readFileSync(
-  join(dirname(fileURLToPath(import.meta.url)), "../admin.provider.$id.tsx"),
+  join(dirname(fileURLToPath(import.meta.url)), "../../pages/admin.provider.id.tsx"),
   "utf8",
 );
 

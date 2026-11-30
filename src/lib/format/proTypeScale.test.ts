@@ -12,6 +12,7 @@ function sources(dir: string): string[] {
 it("keeps pro, provider and famio text at least 12px", () => {
   const files = [
     ...sources("src/routes").filter((file) => /[/\\]pro\.[^/\\]+\.tsx$/.test(file)),
+    ...sources("src/pages").filter((file) => /[/\\]pro\.[^/\\]+\.tsx$/.test(file)),
     ...sources("src/components/provider"),
     ...sources("src/components/famio"),
   ];

@@ -5,12 +5,8 @@ import {
 import { createFileRoute, notFound, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
-import {
-  ProviderSetupForm,
-  setupItems,
-  type SetupItem,
-  type SetupEdits,
-} from "@/components/provider/ProviderSetupForm";
+import { ProviderSetupForm, type SetupEdits } from "@/components/provider/ProviderSetupForm";
+import { setupItems, type SetupItem } from "@/lib/provider/setupItems";
 import { GroupedTeachingSetup } from "@/components/provider/GroupedTeachingSetup";
 import { CredentialsPage } from "@/components/provider/CredentialsEditor";
 import { credentialItems, type CredentialKind } from "@/lib/provider/credentials";

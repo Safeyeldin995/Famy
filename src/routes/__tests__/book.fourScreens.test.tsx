@@ -71,6 +71,7 @@ vi.mock("@/lib/db/debt-queries", () => ({
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: i18n.t.bind(i18n), i18n }) }));
 vi.mock("@/lib/i18n", () => ({ currentLang: () => state.lang }));
 vi.mock("@tanstack/react-router", () => ({
+  getRouteApi: () => ({ useParams: () => ({}), useSearch: () => ({}), useRouteContext: () => ({}) }),
   createFileRoute: () => (options: unknown) => ({ options }),
   useNavigate: () => state.navigate,
   Link: ({
@@ -243,7 +244,7 @@ vi.mock("@/integrations/supabase/client", () => ({
   },
 }));
 
-import { BookContent } from "../book.$providerId";
+import { BookContent } from "@/pages/book.providerId";
 const ctaButton = () => {
   const labels = [
     i18n.t("bookFlow.ctaPickWhen"),
