@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Baby,
@@ -16,6 +17,8 @@ import {
 } from "lucide-react";
 import { SiteLayout, SiteSection } from "@/components/site/SiteLayout";
 import { StoreBadges } from "@/components/site/StoreBadges";
+import { AppLaunchLeadForm, type LeadDoor } from "@/components/site/AppLaunchLeadForm";
+import { useStoreLinksSettings } from "@/lib/db/settings-queries";
 import { useServiceAreas } from "@/components/site/useServiceAreas";
 import heroImage from "@/assets/onboarding/hero-four-doors.jpg";
 import appImage from "@/assets/onboarding/slide-2-booking.png";
@@ -121,6 +124,11 @@ function Landing() {
   // Only the services that are on (admin → الإعدادات → الفئات). School tutoring is off at launch.
   const shownKeys = landingDoorKeys(categoriesQ.data?.map((c) => c.slug));
   const shownDoors = doors.filter((door) => shownKeys.includes(door.key as never));
+  // #727: until the app is on the stores, at-home services collect a «بلغني» number.
+  const storeLinks = useStoreLinksSettings();
+  const appOnStores = Boolean(storeLinks.data?.play_url || storeLinks.data?.app_store_url);
+  const leadDoors = shownDoors.map((door) => ({ key: door.key as LeadDoor, title: door.title }));
+  const [leadDoor, setLeadDoor] = useState<LeadDoor>("babysitting");
 
   return (
     <SiteLayout>
@@ -211,9 +219,10 @@ function Landing() {
               ) : (
                 <a
                   href="#download"
+                  onClick={() => setLeadDoor(door.key as LeadDoor)}
                   className="focus-ring mt-auto inline-flex min-h-12 items-center justify-center rounded-2xl border border-brand/25 bg-white px-4 text-pro-14 font-extrabold text-brand shadow-sm"
                 >
-                  {t("home.doors.appCta")}
+                  {t(appOnStores ? "home.doors.appCta" : "site.notifyMe.submit")}
                 </a>
               )}
             </article>
@@ -306,6 +315,9 @@ function Landing() {
             <p className="max-w-lg text-pro-16 leading-relaxed text-muted-foreground">
               {t("site.download.body")}
             </p>
+            {!appOnStores && leadDoors.length ? (
+              <AppLaunchLeadForm doors={leadDoors} door={leadDoor} onDoorChange={setLeadDoor} />
+            ) : null}
             <StoreBadges />
           </div>
         </SiteSection>

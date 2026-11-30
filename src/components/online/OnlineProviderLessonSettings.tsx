@@ -29,7 +29,11 @@ const MODE_OPTIONS: { value: ProviderOfferingMode; key: string }[] = [
 ];
 
 function Card({ children }: { children: React.ReactNode }) {
-  return <section className="min-w-0 space-y-3 rounded-3xl bg-white p-5 shadow-sm sm:p-6">{children}</section>;
+  return (
+    <section className="min-w-0 space-y-3 rounded-3xl bg-white p-5 shadow-sm sm:p-6">
+      {children}
+    </section>
+  );
 }
 
 /**
@@ -64,11 +68,15 @@ export function OnlineProviderLessonSettings({
   const cancelServicePrice = useCancelServiceOnlinePriceChange();
   const saveCapPrice = useSaveCapabilityOnlinePrice();
 
-  const onlineReady = useMemo(() => services.filter((row) => isOnlineReadyProviderService(row)), [services]);
+  const onlineReady = useMemo(
+    () => services.filter((row) => isOnlineReadyProviderService(row)),
+    [services],
+  );
   const approvedCaps = useMemo(
     () =>
       capabilities.filter(
-        (cap) => cap.status === "approved" && onlineReady.some((row) => row.service_id === cap.service_id),
+        (cap) =>
+          cap.status === "approved" && onlineReady.some((row) => row.service_id === cap.service_id),
       ),
     [capabilities, onlineReady],
   );
@@ -100,9 +108,15 @@ export function OnlineProviderLessonSettings({
         <h2 className="text-pro-16 font-extrabold">{t("pro.onlineLessons.modeLabel")}</h2>
         <p className="text-pro-13 text-muted-foreground">{t("pro.onlineLessons.modeHint")}</p>
         {!canEnableOnline ? (
-          <p className="text-pro-13 text-muted-foreground">{t("pro.onlineLessons.verifyRequired")}</p>
+          <p className="text-pro-13 text-muted-foreground">
+            {t("pro.onlineLessons.verifyRequired")}
+          </p>
         ) : null}
-        <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t("pro.onlineLessons.modeLabel")}>
+        <div
+          className="flex flex-wrap gap-2"
+          role="radiogroup"
+          aria-label={t("pro.onlineLessons.modeLabel")}
+        >
           {MODE_OPTIONS.map((option) => {
             const disabled = isOfferingModeOptionDisabled(option.value, canEnableOnline);
             const active = mode === option.value;
@@ -115,7 +129,9 @@ export function OnlineProviderLessonSettings({
                 disabled={disabled}
                 onClick={() => setMode(option.value)}
                 className={`focus-ring min-h-11 rounded-full border px-4 py-2 text-pro-13 font-bold disabled:opacity-40 ${
-                  active ? "border-navy bg-navy text-navy-foreground" : "border-border bg-white text-foreground"
+                  active
+                    ? "border-navy bg-navy text-navy-foreground"
+                    : "border-border bg-white text-foreground"
                 }`}
               >
                 {t(option.key)}
@@ -126,7 +142,9 @@ export function OnlineProviderLessonSettings({
         <PrimaryButton
           className="h-11 px-6"
           disabled={saveMode.isPending || !isOfferingModeSaveAllowed(mode, canEnableOnline)}
-          onClick={() => void run(() => saveMode.mutateAsync(mode), t("pro.onlineLessons.modeSaved"))}
+          onClick={() =>
+            void run(() => saveMode.mutateAsync(mode), t("pro.onlineLessons.modeSaved"))
+          }
         >
           {t("pro.onlineLessons.saveMode")}
         </PrimaryButton>
@@ -146,7 +164,9 @@ export function OnlineProviderLessonSettings({
             <h3 className="text-pro-15 font-extrabold">{label}</h3>
             {cap.online_session_price == null ? (
               <p className="text-pro-13 text-muted-foreground">
-                {t("pro.onlineLessons.usesInPersonPrice", { price: formatMoneyNumber(cap.session_price) })}
+                {t("pro.onlineLessons.usesInPersonPrice", {
+                  price: formatMoneyNumber(cap.session_price),
+                })}
               </p>
             ) : null}
             <PriceStepper
@@ -167,7 +187,10 @@ export function OnlineProviderLessonSettings({
                       providerId,
                       capabilityId: cap.id,
                       // Unchanged and never set: keep following the at-home price.
-                      price: cap.online_session_price == null && current === cap.session_price ? null : current,
+                      price:
+                        cap.online_session_price == null && current === cap.session_price
+                          ? null
+                          : current,
                     }),
                   t("pro.onlineLessons.onlinePriceSaved"),
                 )
@@ -215,14 +238,22 @@ export function OnlineProviderLessonSettings({
                   onClick={() =>
                     current != null &&
                     void run(
-                      () => saveServicePrice.mutateAsync({ providerId, serviceId: id, price: current, asRequest: isApproved }),
+                      () =>
+                        saveServicePrice.mutateAsync({
+                          providerId,
+                          serviceId: id,
+                          price: current,
+                          asRequest: isApproved,
+                        }),
                       isApproved
                         ? t("pro.onlineLessons.onlinePriceChangeSubmitted")
                         : t("pro.onlineLessons.onlinePriceSaved"),
                     )
                   }
                 >
-                  {isApproved ? t("pro.onlineLessons.requestOnlinePriceChange") : t("pro.common.save")}
+                  {isApproved
+                    ? t("pro.onlineLessons.requestOnlinePriceChange")
+                    : t("pro.common.save")}
                 </PrimaryButton>
                 {pending != null ? (
                   <PrimaryButton

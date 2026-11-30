@@ -20,7 +20,11 @@ export type OnlineSettingsServiceRow = {
     online_allowed?: boolean | null;
     minimum_price?: number | null;
     maximum_price?: number | null;
-    category?: { slug?: string | null; online_allowed?: boolean | null; is_active?: boolean | null } | null;
+    category?: {
+      slug?: string | null;
+      online_allowed?: boolean | null;
+      is_active?: boolean | null;
+    } | null;
   } | null;
 };
 
@@ -101,10 +105,13 @@ export function useSaveServiceOnlinePrice() {
       /** Approved providers ask Famy to review a new price instead of setting it. */
       asRequest: boolean;
     }) =>
-      rpc(asRequest ? "provider_request_online_price_change" : "provider_set_online_service_price", {
-        p_service_id: serviceId,
-        p_price: price,
-      }),
+      rpc(
+        asRequest ? "provider_request_online_price_change" : "provider_set_online_service_price",
+        {
+          p_service_id: serviceId,
+          p_price: price,
+        },
+      ),
     onSuccess: (_d, vars) => {
       void qc.invalidateQueries({ queryKey: [SERVICES_KEY, vars.providerId] });
     },

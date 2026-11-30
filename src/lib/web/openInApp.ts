@@ -62,7 +62,11 @@ export function openInAppUrl(target: string): string {
 /** famy:// link that opens the same screen in the app, in the right workspace. */
 export function appDeepLink(target: string | null): string {
   const workspace: PushWorkspace =
-    target && isProviderAppOnlyPath(pathOnly(target)) ? "provider" : target ? "customer" : "provider";
+    target && isProviderAppOnlyPath(pathOnly(target))
+      ? "provider"
+      : target
+        ? "customer"
+        : "provider";
   const route = mapNotificationDeepLink(target, workspace);
   let pathname: string = route.pathname;
   const params = ("params" in route ? route.params : undefined) as

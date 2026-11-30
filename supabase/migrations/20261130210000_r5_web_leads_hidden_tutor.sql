@@ -134,7 +134,7 @@ REVOKE ALL ON public.app_launch_leads FROM PUBLIC, anon, authenticated;
 DROP POLICY IF EXISTS app_launch_leads_admin_select ON public.app_launch_leads;
 CREATE POLICY app_launch_leads_admin_select ON public.app_launch_leads
   FOR SELECT TO authenticated
-  USING (public.has_role(auth.uid(), 'admin'));
+  USING (public.has_role((SELECT auth.uid()), 'admin'));
 GRANT SELECT ON public.app_launch_leads TO authenticated;
 
 DROP TRIGGER IF EXISTS trg_audit_app_launch_leads ON public.app_launch_leads;

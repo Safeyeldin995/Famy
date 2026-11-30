@@ -84,7 +84,11 @@ describe("#727 «بلغني» leads", () => {
     );
     expect(anonInsert.ok).toBe(false);
 
-    const customerRead = await tryAsUser(db, IDS.customer, `SELECT id FROM public.app_launch_leads`);
+    const customerRead = await tryAsUser(
+      db,
+      IDS.customer,
+      `SELECT id FROM public.app_launch_leads`,
+    );
     expect(customerRead.ok, customerRead.error).toBe(true);
     expect(customerRead.rows).toHaveLength(0);
 
@@ -122,7 +126,9 @@ describe("#727 «بلغني» leads", () => {
 
 describe("providers hidden from public discovery", () => {
   it("hides a flagged provider from guests and customers, not from the provider or admins", async () => {
-    await db.query(`UPDATE public.providers SET hidden_from_public = true WHERE id = $1`, [IDS.provider]);
+    await db.query(`UPDATE public.providers SET hidden_from_public = true WHERE id = $1`, [
+      IDS.provider,
+    ]);
     const check = `SELECT public.provider_hidden_from_discovery('${IDS.provider}'::uuid) AS hidden`;
 
     const asSuper = await queryRows<{ hidden: boolean }>(db, check);
@@ -144,7 +150,9 @@ describe("providers hidden from public discovery", () => {
     const direct = await tryAsUser(db, IDS.customer, check);
     expect(direct.ok).toBe(false);
 
-    await db.query(`UPDATE public.providers SET hidden_from_public = false WHERE id = $1`, [IDS.provider]);
+    await db.query(`UPDATE public.providers SET hidden_from_public = false WHERE id = $1`, [
+      IDS.provider,
+    ]);
   });
 
   it("skips hidden providers in every listing and matching function", async () => {

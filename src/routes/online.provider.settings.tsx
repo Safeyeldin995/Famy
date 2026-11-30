@@ -29,7 +29,9 @@ function OnlineProviderSettings() {
   if (!provider?.id) {
     return (
       <div className="rounded-3xl bg-white p-8 shadow-sm">
-        <p className="text-pro-15 text-muted-foreground">{t("onlineWeb.providerRequests.noProvider")}</p>
+        <p className="text-pro-15 text-muted-foreground">
+          {t("onlineWeb.providerRequests.noProvider")}
+        </p>
       </div>
     );
   }
