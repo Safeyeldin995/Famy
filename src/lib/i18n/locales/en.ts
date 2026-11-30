@@ -182,7 +182,7 @@ const en = {
     },
     openInApp: {
       title: "Open the Famy app",
-      body: "This page opens in the Famy app for providers",
+      body: "This screen opens in the Famy app",
       open: "Open the app",
       download: "Get the app",
     },
@@ -1194,6 +1194,7 @@ const en = {
     forWhomTitle: "Who are the lessons for?",
     languageTitle: "Language",
     forKids: "For kids",
+    forAll: "For kids and adults",
     forAdults: "For adults",
   },
   roles: {
@@ -2064,8 +2065,9 @@ const en = {
     menuLabel: "Delete my account",
     title: "Delete account",
     webPublicLead:
-      "Sign in with the phone number on your Famy account to confirm and finish deletion on this page.",
+      "Sign in the same way you created your account, with your phone, email or Google, to confirm and finish deletion on this page.",
     webSignIn: "Sign in to delete your account",
+    webSignInPhonePassword: "Created your account in the app with a phone number and password? Sign in here",
     intro:
       "This permanently removes your personal details from Famy. You will not be able to sign in again with this account.",
     deletedTitle: "What we delete",
@@ -6042,6 +6044,7 @@ Object.assign(en, {
       noTutorsTitle: "No online tutors yet",
       noTutorsBody: "We are reviewing new tutors now. Check back soon or book at home with Famy",
       aboutTitle: "About the tutor",
+      aboutTitleQuran: "About the Quran teacher",
       noBio: "This tutor hasn't written a bio yet",
       teachesTitle: "What they teach",
       colSubject: "Subject",
@@ -6052,9 +6055,11 @@ Object.assign(en, {
       noTeaching: "This tutor is still adding their subjects",
       reviewsTitle: "Student reviews",
       noReviews: "No reviews for this tutor yet",
+      noReviewsQuran: "No reviews for this Quran teacher yet",
       policyTitle: "Cancellation policy",
       bookCardTitle: "Book an online lesson",
       bookCardBody: "Pick a time and send the request. You pay after the tutor accepts",
+      bookCardBodyQuran: "Pick a time and send the request. You pay after the Quran teacher accepts",
       verified: "Verified",
       lessonsSkeleton: "Loading your lessons",
     },
@@ -6066,7 +6071,6 @@ Object.assign(en, {
       title: "Quran memorization and language lessons, live online",
       lead: "Pick a verified Quran or language tutor, book and pay per lesson, and join from your phone or computer with no extra apps.",
       browseTutors: "Browse tutors",
-      browseTutorsSignIn: "Sign in to browse tutors",
       tutorRequests: "Lesson requests",
       tutorLessons: "My lessons as a tutor",
       signIn: "Sign in",
@@ -6081,7 +6085,7 @@ Object.assign(en, {
       whyVerifiedTitle: "Verified tutors",
       whyVerifiedBody: "Famy checks every tutor's details and ID before they start.",
       whyPaymentTitle: "Secure payment",
-      whyPaymentBody: "Pay by card, wallet balance or InstaPay",
+      whyPaymentBody: "Pay by card or with your Famy wallet balance",
       whyCancelTitle: "Free cancellation",
       whyCancelBody: "Cancel for free up to {{hours}} hours before the lesson.",
       whyRefundTitle: "Your money is safe",
@@ -6169,6 +6173,7 @@ Object.assign(en, {
       wallet: "Wallet",
       providerRequests: "Incoming requests",
       providerLessons: "My lessons as tutor",
+      providerSettings: "Online settings",
     },
     tutors: {
       title: "Online tutors",
@@ -6319,6 +6324,11 @@ Object.assign(en, {
     cancelPolicy: {
       title: "Cancellation",
       body: "Cancel more than {{hours}} hours before the lesson for free. After that, a {{percent}}% fee applies; the rest is credited to your Famy wallet.",
+      summaryPercent:
+        "Cancel more than {{hours}} hours before the lesson for free. After that, a {{percent}}% fee applies and the rest goes back to your Famy wallet.",
+      summaryFixed:
+        "Cancel more than {{hours}} hours before the lesson for free. After that, a {{fee}} fee applies and the rest goes back to your Famy wallet.",
+      summaryFree: "You can cancel for free any time before the lesson starts.",
       feeNow: "If you cancel now, the fee is {{amount}}.",
     },
     walkthrough: {

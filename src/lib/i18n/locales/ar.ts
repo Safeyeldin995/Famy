@@ -180,7 +180,7 @@ const ar: Translation = {
     },
     openInApp: {
       title: "افتح تطبيق فامي",
-      body: "الصفحة دي بتتفتح من تطبيق فامي لمقدمي الخدمة",
+      body: "الشاشة دي بتتفتح من تطبيق فامي",
       open: "افتح التطبيق",
       download: "حمل التطبيق",
     },
@@ -1172,6 +1172,7 @@ const ar: Translation = {
     languageTitle: "اللغة",
     forKids: "للأطفال",
     forAdults: "للكبار",
+    forAll: "للصغار والكبار",
   },
   roles: {
     babysitter: "جليسة أطفال",
@@ -2028,8 +2029,9 @@ const ar: Translation = {
     menuLabel: "حذف حسابي",
     title: "حذف الحساب",
     webPublicLead:
-      "سجل دخول برقم الموبايل اللي على حسابك في فامي علشان تكمل وتأكد الحذف من الصفحة دي",
+      "سجل دخول بنفس الطريقة اللي عملت بيها حسابك، بالموبايل أو الإيميل أو جوجل، علشان تكمل وتأكد الحذف من الصفحة دي",
     webSignIn: "سجل دخول لحذف الحساب",
+    webSignInPhonePassword: "عملت حسابك من التطبيق برقم الموبايل وكلمة السر؟ سجل دخول من هنا",
     intro: "ده بيمسح بياناتك الشخصية من فامي نهائيا، مش هتقدر تسجل دخول تاني بنفس الحساب",
     deletedTitle: "اللي هيتمسح",
     deletedItems: [
@@ -5896,6 +5898,7 @@ Object.assign(ar, {
       noTutorsTitle: "لسه مفيش مدرسين أونلاين",
       noTutorsBody: "بنراجع مدرسين جداد دلوقتي، ارجع بعد شوية أو احجز في البيت من فامي",
       aboutTitle: "عن المدرس",
+      aboutTitleQuran: "عن المحفظ",
       noBio: "المدرس لسه مكتبش نبذة عن نفسه",
       teachesTitle: "بيدرس إيه",
       colSubject: "المادة",
@@ -5906,9 +5909,11 @@ Object.assign(ar, {
       noTeaching: "المدرس لسه بيكمل بيانات المواد",
       reviewsTitle: "تقييمات الطلبة",
       noReviews: "لسه مفيش تقييمات للمدرس ده",
+      noReviewsQuran: "لسه مفيش تقييمات للمحفظ ده",
       policyTitle: "سياسة الإلغاء",
       bookCardTitle: "احجز حصة أونلاين",
       bookCardBody: "اختار الميعاد وابعت الطلب، وبتدفع بعد ما المدرس يقبل",
+      bookCardBodyQuran: "اختار الميعاد وابعت الطلب، وبتدفع بعد ما المحفظ يقبل",
       verified: "موثق",
       lessonsSkeleton: "بنجيب حصصك",
     },
@@ -5920,7 +5925,6 @@ Object.assign(ar, {
       title: "حصص تحفيظ قرآن ولغات أونلاين مباشرة",
       lead: "اختار محفظ أو مدرس لغات موثوق، احجز حصتك وادفعها بالحصة، وادخلها من الموبايل أو الكمبيوتر من غير أي برنامج تاني",
       browseTutors: "تصفح المدرسين",
-      browseTutorsSignIn: "سجل دخولك عشان تتصفح المدرسين",
       tutorRequests: "طلبات الحصص",
       tutorLessons: "حصصي كمدرس",
       signIn: "تسجيل الدخول",
@@ -5935,7 +5939,7 @@ Object.assign(ar, {
       whyVerifiedTitle: "مدرسين موثقين",
       whyVerifiedBody: "فريق فامي بيراجع بيانات وهوية كل مدرس قبل ما يبدأ",
       whyPaymentTitle: "دفع آمن",
-      whyPaymentBody: "ادفع بالكارت أو من رصيدك أو إنستاباي",
+      whyPaymentBody: "ادفع بالكارت أو من رصيدك في فامي",
       whyCancelTitle: "إلغاء مجاني",
       whyCancelBody: "تقدر تلغي مجانا لحد {{hoursBefore}} قبل الحصة",
       whyRefundTitle: "فلوسك محفوظة",
@@ -6019,6 +6023,7 @@ Object.assign(ar, {
       wallet: "المحفظة",
       providerRequests: "طلبات واردة",
       providerLessons: "حصصي كمدرس",
+      providerSettings: "إعدادات الأونلاين",
     },
     tutors: {
       title: "مدرسين أونلاين",
@@ -6163,6 +6168,11 @@ Object.assign(ar, {
     cancelPolicy: {
       title: "سياسة الإلغاء",
       body: "الإلغاء مجاني لو قبل الحصة بأكتر من {{hoursBefore}}، بعد كده بتتخصم {{percent}}% من قيمة الحصة، والباقي يرجع لمحفظتك على فامي",
+      summaryPercent:
+        "لو لغيت قبل الحصة بأكتر من {{hoursBefore}} الإلغاء مجاني، بعد كده بتتخصم {{percent}}% من قيمة الحصة والباقي يرجع لمحفظتك على فامي",
+      summaryFixed:
+        "لو لغيت قبل الحصة بأكتر من {{hoursBefore}} الإلغاء مجاني، بعد كده بتتخصم رسوم {{fee}} والباقي يرجع لمحفظتك على فامي",
+      summaryFree: "تقدر تلغي الحصة مجانا في أي وقت قبل ما تبدأ",
       feeNow: "لو لغيت دلوقتي، الرسوم {{amount}}",
     },
     providerLessons: {

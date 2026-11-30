@@ -98,6 +98,7 @@ export function mapCapabilityOption(row: ProviderTeachingCapabilityRow): Teachin
     maxSessionDurationMin: row.subject?.max_session_duration_min ?? 120,
     audience: row.learner_audience ?? "all",
     onlineAllowed: capabilityOnlineAllowed(row.service),
+    categorySlug: row.service?.category?.slug ?? null,
   };
 }
 

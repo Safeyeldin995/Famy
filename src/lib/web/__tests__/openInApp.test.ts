@@ -3,6 +3,8 @@ import {
   isProviderAppOnlyPath,
   openInAppUrl,
   providerAppDeepLink,
+  appDeepLink,
+  safeAppTarget,
   safeProviderTarget,
 } from "../openInApp";
 import { isWebSurfacePathAllowed } from "../webSurface";
@@ -26,6 +28,15 @@ describe("provider links open the app (#594)", () => {
     expect(safeProviderTarget(42)).toBeNull();
   });
 
+  it("accepts customer app-only targets and opens them in the customer app (#717)", () => {
+    expect(safeAppTarget("/bookings")).toBe("/bookings");
+    expect(safeAppTarget("/booking/b1")).toBe("/booking/b1");
+    expect(safeAppTarget("/online/tutors")).toBeNull();
+    expect(safeAppTarget("//evil.com/booking/b1")).toBeNull();
+    expect(appDeepLink("/booking/b1")).toBe("famy://booking/b1");
+    expect(appDeepLink("/bookings")).toBe("famy://bookings");
+  });
+
   it("builds the app deep link for a provider booking", () => {
     expect(providerAppDeepLink("/pro/booking/b1")).toBe("famy://pro-booking/b1");
     expect(providerAppDeepLink(null)).toBe("famy://dashboard");
@@ -40,9 +51,12 @@ describe("provider links open the app (#594)", () => {
 
   it("sends provider email buttons to the open-in-app page", () => {
     const origin = "https://famy.example";
-    expect(emailActionUrl("/pro/booking/b1", origin)).toBe(
-      `${origin}${openInAppUrl("/pro/booking/b1")}`,
+    // Booking links open the lesson page, which offers the app for at-home bookings (#717).
+    expect(emailActionUrl("/pro/booking/b1", origin)).toBe(`${origin}/online/lessons/b1`);
+    expect(emailActionUrl("/booking/b1", origin)).toBe(`${origin}/online/lessons/b1`);
+    expect(emailActionUrl("/wallet", origin)).toBe(`${origin}/online/wallet`);
+    expect(emailActionUrl("/pro/onboarding", origin)).toBe(
+      `${origin}${openInAppUrl("/pro/onboarding")}`,
     );
-    expect(emailActionUrl("/booking/b1", origin)).toBe(`${origin}/booking/b1`);
   });
 });

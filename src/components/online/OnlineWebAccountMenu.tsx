@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { ChevronDown, LogOut } from "lucide-react";
+import { ChevronDown, LogOut, UserX } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth/useAuth";
 import { ONLINE_WEB_ROUTE_IDS } from "@/lib/web/onlineWebSurface";
@@ -53,6 +53,14 @@ export function OnlineWebAccountMenu() {
       </button>
       {open ? (
         <div className="absolute end-0 top-full z-50 mt-1 min-w-[10rem] rounded-2xl border border-border bg-white py-1 shadow-lg">
+          <Link
+            to="/account/delete"
+            className="focus-ring flex w-full items-center gap-2 px-4 py-2 text-pro-13 font-semibold text-foreground hover:bg-surface-2"
+            onClick={() => setOpen(false)}
+          >
+            <UserX className="h-4 w-4" aria-hidden />
+            {t("accountDeletion.menuLabel")}
+          </Link>
           <button
             type="button"
             className="focus-ring flex w-full items-center gap-2 px-4 py-2 text-pro-13 font-semibold text-coral hover:bg-surface-2"

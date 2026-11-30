@@ -122,6 +122,8 @@ export type TeachingCapabilityOption = {
    * both allow online lessons (music is at home only — #641). Undefined = not loaded.
    */
   onlineAllowed?: boolean;
+  /** The capability's section (quran, languages, …). Undefined = not loaded. */
+  categorySlug?: string | null;
 };
 
 /**
