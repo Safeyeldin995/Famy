@@ -3,6 +3,7 @@ import { createFileRoute, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
+  useAdminCategories,
   useAdminProviders,
   useSetProviderActive,
   useAdminIdentityConflicts,
@@ -14,7 +15,6 @@ import { AdminPendingCertificates } from "@/components/admin/AdminPendingCertifi
 import { adminLocationLabel } from "@/components/admin/adminLocationLabel";
 import { currentLang } from "@/lib/i18n";
 import { isProviderWorkQueueKey } from "@/lib/db/admin-work-queue";
-import { useCategories } from "@/lib/db/queries";
 import {
   visibleHomeDoors,
   type HomeCategoryId,
@@ -50,7 +50,8 @@ function ProviderManagement() {
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(0);
   const debouncedQuery = useDebounced(query, 300);
-  const categoriesQ = useCategories();
+  // Admin sees every door, including sections switched off for customers (e.g. school tutoring).
+  const categoriesQ = useAdminCategories();
   const doorSlugs = visibleHomeDoors((categoriesQ.data ?? []).map((row) => row.slug));
   const q = useAdminProviders(
     queue ? "all" : filter,

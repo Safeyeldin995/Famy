@@ -21,12 +21,20 @@ async function providerIdsForCategorySlug(categorySlug: string): Promise<Set<str
   if (servicesError) throw servicesError;
   const serviceIds = [...new Set((services ?? []).map((row) => row.id))];
   if (serviceIds.length === 0) return new Set();
-  const { data: links, error: linksError } = await supabase
-    .from('provider_services')
-    .select('provider_id')
-    .in('service_id', serviceIds);
-  if (linksError) throw linksError;
-  return new Set((links ?? []).map((row) => row.provider_id));
+  // Lesson tutors (Quran, music, languages) are linked through their teaching
+  // capabilities as well as provider_services, so match either.
+  const [linksRes, capsRes] = await Promise.all([
+    supabase.from('provider_services').select('provider_id').in('service_id', serviceIds),
+    (supabase.from('provider_teaching_capabilities') as any)
+      .select('provider_id')
+      .in('service_id', serviceIds),
+  ]);
+  if (linksRes.error) throw linksRes.error;
+  if (capsRes.error) throw capsRes.error;
+  return new Set<string>([
+    ...(linksRes.data ?? []).map((row: { provider_id: string }) => row.provider_id),
+    ...((capsRes.data ?? []) as { provider_id: string }[]).map((row) => row.provider_id),
+  ]);
 }
 
 async function adminProvidersListWithCategory(
