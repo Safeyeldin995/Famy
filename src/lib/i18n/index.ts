@@ -1,6 +1,7 @@
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 import type { Translation } from "./locales/en";
+import ar from "./locales/ar";
 import { createIsomorphicFn } from "@tanstack/react-start";
 import { getRequestHeader } from "@tanstack/react-start/server";
 import { languageCookie, readLanguageCookie } from "./languageCookie";
@@ -10,13 +11,14 @@ export type Lang = "en" | "ar";
 const STORAGE_KEY = "famio.lang";
 
 /**
- * Each locale is its own chunk (~250 KB of source). The browser loads only the
- * language the page was rendered in before hydrating (src/client.tsx); the
- * server and tests register both up front (registerLanguageResources).
+ * Arabic, the default language, ships with the app so most visitors hydrate at
+ * once. English (~250 KB of source) is its own chunk: the browser loads it only
+ * for pages rendered in English, before hydrating (src/client.tsx), or when the
+ * visitor switches language. The server and tests register both up front.
  */
 const LOCALE_LOADERS: Record<Lang, () => Promise<{ default: Translation }>> = {
   en: () => import("./locales/en"),
-  ar: () => import("./locales/ar"),
+  ar: () => Promise.resolve({ default: ar }),
 };
 
 function readStoredLang(): Lang {
@@ -34,7 +36,7 @@ export function renderedDocumentLanguage(): Lang | null {
 
 if (!i18n.isInitialized) {
   i18n.use(initReactI18next).init({
-    resources: {},
+    resources: { ar: { translation: ar } },
     partialBundledLanguages: true,
     initAsync: false,
     lng: readStoredLang(),
