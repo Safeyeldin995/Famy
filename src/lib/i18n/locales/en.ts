@@ -6082,7 +6082,7 @@ Object.assign(en, {
       resultsCount_other: "{{count}} teachers",
       emptyFilteredTitle: "No tutors for this choice yet",
       emptyFilteredBody: "Try another filter or see all tutors. New tutors join all the time",
-      emptyFilteredBodyQuran: "Try another track or see all hafizes. New tutors join all the time",
+      emptyFilteredBodyQuran: "Try another track or see all hafizes. New hafizes join all the time",
       emptyFilteredBodyLanguages:
         "Try another language or see all tutors. New tutors join all the time",
       emptyFilteredBodyCurriculum:
@@ -6911,7 +6911,7 @@ Object.assign(en, {
       quranEditTitle: "Edit the memorization report",
       title: "Write the lesson report",
       editTitle: "Edit the lesson report",
-      lead: "The learner and their family get it right away. Two lines are enough.",
+      lead: "The report is sent right away. Two lines are enough.",
       coveredPlaceholder: "e.g. Fractions: adding and subtracting",
       coveredPlaceholderQuran: "e.g. Memorized Surat Al-Mulk, ayah 1 to 10",
       coveredPlaceholderMusic: "e.g. C major scale on the piano",
