@@ -145,6 +145,7 @@ import { Route as ApiMobileParentGuardianEmailRouteImport } from './routes/api.m
 import { Route as ApiMobilePaymobCapabilitiesRouteImport } from './routes/api.mobile.paymob-capabilities'
 import { Route as ApiMobilePaymobCheckoutRouteImport } from './routes/api.mobile.paymob-checkout'
 import { Route as ApiNotificationsEmailWorkerRouteImport } from './routes/api.notifications.email-worker'
+import { Route as ApiNotificationsUnsubscribeRouteImport } from './routes/api.notifications.unsubscribe'
 import { Route as ApiOnlineSessionsPresencePollRouteImport } from './routes/api.online-sessions.presence-poll'
 import { Route as ApiSessionCapabilitiesRouteImport } from './routes/api.session.capabilities'
 import { Route as ApiSessionReportRouteImport } from './routes/api.session.report'
@@ -913,6 +914,12 @@ const ApiNotificationsEmailWorkerRoute =
     path: '/api/notifications/email-worker',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiNotificationsUnsubscribeRoute =
+  ApiNotificationsUnsubscribeRouteImport.update({
+    id: '/api/notifications/unsubscribe',
+    path: '/api/notifications/unsubscribe',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiOnlineSessionsPresencePollRoute =
   ApiOnlineSessionsPresencePollRouteImport.update({
     id: '/api/online-sessions/presence-poll',
@@ -1468,6 +1475,7 @@ export interface FileRoutesByFullPath {
   '/api/mobile/paymob-capabilities': typeof ApiMobilePaymobCapabilitiesRoute
   '/api/mobile/paymob-checkout': typeof ApiMobilePaymobCheckoutRoute
   '/api/notifications/email-worker': typeof ApiNotificationsEmailWorkerRoute
+  '/api/notifications/unsubscribe': typeof ApiNotificationsUnsubscribeRoute
   '/api/online-sessions/presence-poll': typeof ApiOnlineSessionsPresencePollRoute
   '/api/session/capabilities': typeof ApiSessionCapabilitiesRoute
   '/api/session/report': typeof ApiSessionReportRoute
@@ -1674,6 +1682,7 @@ export interface FileRoutesByTo {
   '/api/mobile/paymob-capabilities': typeof ApiMobilePaymobCapabilitiesRoute
   '/api/mobile/paymob-checkout': typeof ApiMobilePaymobCheckoutRoute
   '/api/notifications/email-worker': typeof ApiNotificationsEmailWorkerRoute
+  '/api/notifications/unsubscribe': typeof ApiNotificationsUnsubscribeRoute
   '/api/online-sessions/presence-poll': typeof ApiOnlineSessionsPresencePollRoute
   '/api/session/capabilities': typeof ApiSessionCapabilitiesRoute
   '/api/session/report': typeof ApiSessionReportRoute
@@ -1890,6 +1899,7 @@ export interface FileRoutesById {
   '/api/mobile/paymob-capabilities': typeof ApiMobilePaymobCapabilitiesRoute
   '/api/mobile/paymob-checkout': typeof ApiMobilePaymobCheckoutRoute
   '/api/notifications/email-worker': typeof ApiNotificationsEmailWorkerRoute
+  '/api/notifications/unsubscribe': typeof ApiNotificationsUnsubscribeRoute
   '/api/online-sessions/presence-poll': typeof ApiOnlineSessionsPresencePollRoute
   '/api/session/capabilities': typeof ApiSessionCapabilitiesRoute
   '/api/session/report': typeof ApiSessionReportRoute
@@ -2110,6 +2120,7 @@ export interface FileRouteTypes {
     | '/api/mobile/paymob-capabilities'
     | '/api/mobile/paymob-checkout'
     | '/api/notifications/email-worker'
+    | '/api/notifications/unsubscribe'
     | '/api/online-sessions/presence-poll'
     | '/api/session/capabilities'
     | '/api/session/report'
@@ -2316,6 +2327,7 @@ export interface FileRouteTypes {
     | '/api/mobile/paymob-capabilities'
     | '/api/mobile/paymob-checkout'
     | '/api/notifications/email-worker'
+    | '/api/notifications/unsubscribe'
     | '/api/online-sessions/presence-poll'
     | '/api/session/capabilities'
     | '/api/session/report'
@@ -2531,6 +2543,7 @@ export interface FileRouteTypes {
     | '/api/mobile/paymob-capabilities'
     | '/api/mobile/paymob-checkout'
     | '/api/notifications/email-worker'
+    | '/api/notifications/unsubscribe'
     | '/api/online-sessions/presence-poll'
     | '/api/session/capabilities'
     | '/api/session/report'
@@ -2662,6 +2675,7 @@ export interface RootRouteChildren {
   ApiMobilePaymobCapabilitiesRoute: typeof ApiMobilePaymobCapabilitiesRoute
   ApiMobilePaymobCheckoutRoute: typeof ApiMobilePaymobCheckoutRoute
   ApiNotificationsEmailWorkerRoute: typeof ApiNotificationsEmailWorkerRoute
+  ApiNotificationsUnsubscribeRoute: typeof ApiNotificationsUnsubscribeRoute
   ApiOnlineSessionsPresencePollRoute: typeof ApiOnlineSessionsPresencePollRoute
   ApiSessionCapabilitiesRoute: typeof ApiSessionCapabilitiesRoute
   ApiSessionReportRoute: typeof ApiSessionReportRoute
@@ -3630,6 +3644,13 @@ declare module '@tanstack/react-router' {
       path: '/api/notifications/email-worker'
       fullPath: '/api/notifications/email-worker'
       preLoaderRoute: typeof ApiNotificationsEmailWorkerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/notifications/unsubscribe': {
+      id: '/api/notifications/unsubscribe'
+      path: '/api/notifications/unsubscribe'
+      fullPath: '/api/notifications/unsubscribe'
+      preLoaderRoute: typeof ApiNotificationsUnsubscribeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/online-sessions/presence-poll': {
@@ -4721,6 +4742,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiMobilePaymobCapabilitiesRoute: ApiMobilePaymobCapabilitiesRoute,
   ApiMobilePaymobCheckoutRoute: ApiMobilePaymobCheckoutRoute,
   ApiNotificationsEmailWorkerRoute: ApiNotificationsEmailWorkerRoute,
+  ApiNotificationsUnsubscribeRoute: ApiNotificationsUnsubscribeRoute,
   ApiOnlineSessionsPresencePollRoute: ApiOnlineSessionsPresencePollRoute,
   ApiSessionCapabilitiesRoute: ApiSessionCapabilitiesRoute,
   ApiSessionReportRoute: ApiSessionReportRoute,
