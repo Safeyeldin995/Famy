@@ -23,6 +23,7 @@ import { Text } from "@/ui/Text";
 import { proCard } from "./cards";
 import { space } from "@/ui/theme";
 import { BottomSheetSelect } from "./BottomSheetSelect";
+import { PhoneField } from "@/ui/PhoneField";
 
 const GOVERNORATE_KEYS = [
   "cairo",
@@ -323,11 +324,9 @@ export function SetupItemForm({
                     )
                   }
                 />
-                <Field
+                <PhoneField
                   label={t("pro.onboardingWizard.refPhone")}
                   value={refs[index].phone}
-                  ltr
-                  keyboardType="phone-pad"
                   onChangeText={(phone) =>
                     setRefs((rows) => rows.map((row, i) => (i === index ? { ...row, phone } : row)))
                   }

@@ -21,7 +21,8 @@ import { Card } from "@/components/famio/ui";
 import { AlertTriangle, MapPin, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { contactPhoneErrorKey } from "@/lib/auth/oauth";
-import { normalizeDigitsToWestern } from "@/lib/otp/normalizePhone";
+import { egyptMobileE164 } from "@/lib/otp/normalizePhone";
+import { PhoneNumberField } from "@/components/famio/PhoneNumberField";
 
 export const Route = createFileRoute("/setup")({ component: SetupRoute });
 
@@ -53,8 +54,8 @@ function Setup() {
   const needsPhone = !!myProfile.data && !myProfile.data.phone;
   const [contactPhone, setContactPhone] = useState("");
   const [savingPhone, setSavingPhone] = useState(false);
-  const contactPhoneDigits = normalizeDigitsToWestern(contactPhone).replace(/\D/g, "");
-  const contactPhoneValid = /^(0|20)?1[0125]\d{8}$/.test(contactPhoneDigits);
+  const contactPhoneE164 = egyptMobileE164(contactPhone);
+  const contactPhoneValid = contactPhoneE164 !== null;
 
   useEffect(() => {
     if (myProfile.data?.full_name) {
@@ -127,9 +128,9 @@ function Setup() {
     if (existingAddresses.isLoading) {
       await existingAddresses.refetch();
     }
-    if (needsPhone) {
+    if (needsPhone && contactPhoneE164) {
       setSavingPhone(true);
-      const { error } = await supabase.rpc("set_my_contact_phone", { p_phone: contactPhoneDigits });
+      const { error } = await supabase.rpc("set_my_contact_phone", { p_phone: contactPhoneE164 });
       setSavingPhone(false);
       if (error) {
         toast.error(t(contactPhoneErrorKey(error.message)));
@@ -193,13 +194,13 @@ function Setup() {
 
         {needsPhone ? (
           <div>
-            <Field
+            <PhoneNumberField
+              id="setup-contact-phone"
               label={t("oauth.phoneLabel")}
               value={contactPhone}
-              onChange={(v) => setContactPhone(v.replace(/[^\d٠-٩ +]/g, ""))}
-              placeholder={t("auth.phonePlaceholder")}
+              onChange={setContactPhone}
+              hint={t("oauth.phoneHint")}
             />
-            <p className="mt-1.5 text-pro-12 text-muted-foreground">{t("oauth.phoneHint")}</p>
           </div>
         ) : null}
 

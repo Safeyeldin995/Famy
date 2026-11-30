@@ -7,7 +7,8 @@ import { FamyWordmark } from "@/components/famio/FamyWordmark";
 import { PhoneFrame, PrimaryButton } from "@/components/famio/ui";
 import { LanguageToggle } from "@/components/famio/LanguageToggle";
 import { otpService, normalizePhone } from "@/lib/otp/OtpService";
-import { normalizeDigitsToWestern } from "@/lib/otp/normalizePhone";
+import { isValidEgyptMobile } from "@/lib/otp/normalizePhone";
+import { PhoneNumberField } from "@/components/famio/PhoneNumberField";
 import { supabase } from "@/integrations/supabase/client";
 import { useMyRole } from "@/lib/db/provider-queries";
 
@@ -29,7 +30,7 @@ function StaffSignIn() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [signedIn, setSignedIn] = useState(false);
 
-  const phoneValid = normalizeDigitsToWestern(phone).replace(/\D/g, "").length >= 9;
+  const phoneValid = isValidEgyptMobile(phone);
 
   useEffect(() => {
     if (signedIn && !role.isLoading && role.data === "admin") {
@@ -89,28 +90,12 @@ function StaffSignIn() {
           <p className="mt-2 text-pro-14 font-medium text-muted-foreground">{t("staff.subtitle")}</p>
 
           <div className="mt-8 space-y-5">
-            <div>
-              <label
-                htmlFor="staff-phone"
-                className="mb-2 block text-pro-13 font-bold text-muted-foreground"
-              >
-                {t("auth.phoneNumber")}
-              </label>
-              <div dir="ltr" className={`${fieldClass} gap-2 px-3`}>
-                <span className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-surface-2 px-2.5 text-pro-14 font-extrabold">
-                  🇪🇬 +20
-                </span>
-                <input
-                  id="staff-phone"
-                  type="tel"
-                  inputMode="tel"
-                  autoComplete="tel"
-                  className="min-h-11 flex-1 bg-transparent text-pro-16 font-semibold outline-none"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                />
-              </div>
-            </div>
+            <PhoneNumberField
+              id="staff-phone"
+              label={t("auth.phoneNumber")}
+              value={phone}
+              onChange={setPhone}
+            />
             <div>
               <label
                 htmlFor="staff-password"

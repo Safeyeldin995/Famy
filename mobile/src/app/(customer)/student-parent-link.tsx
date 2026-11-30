@@ -15,6 +15,7 @@ import {
   useSaveParentGuardianContact,
   useStudentParentLinkStatus,
 } from "@/lib/studentParentLinkQueries";
+import { PhoneField } from "@/ui/PhoneField";
 
 export default function StudentParentLinkScreen() {
   const { t } = useTranslation();
@@ -103,13 +104,12 @@ export default function StudentParentLinkScreen() {
         ) : (
           <>
             <Text tone="muted">{t("studentParentLink.lead")}</Text>
-            <Field
+            <PhoneField
               label={t("studentParentLink.parentPhone")}
               value={phone}
               onChangeText={setPhone}
-              keyboardType="phone-pad"
-              placeholder={t("studentParentLink.parentPhoneHint")}
-              ltr
+              hint={t("studentParentLink.parentPhoneHint")}
+              optional
             />
             <Field
               label={t("studentParentLink.parentEmail")}

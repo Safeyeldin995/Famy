@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Pressable, StyleSheet, TextInput, View, type TextInputProps } from "react-native";
 import { useTranslation } from "react-i18next";
 import { Eye, EyeOff } from "lucide-react-native";
@@ -6,6 +6,11 @@ import { bodyTextInputProps } from "../a11y";
 import { Text } from "../Text";
 import { colors, fontSize, radius, space } from "../theme";
 import { useInputFont } from "./useInputFont";
+import {
+  egyptPhoneInputDigits,
+  formatEgyptPhoneDisplay,
+  isValidEgyptMobile,
+} from "@shared/otp/normalizePhone";
 
 export function AuthLabeledField({
   label,
@@ -35,37 +40,68 @@ export function AuthLabeledField({
   );
 }
 
+/**
+ * Egyptian mobile field: a fixed "+20" chip and a left-to-right number typed in
+ * Western digits. People can type or paste the number the way they know it
+ * (01…, +20…, 0020…, Arabic digits): the leading 0 and any country code are
+ * dropped and it shows as "10 1234 5678". `onChangeText` always receives the
+ * national digits only. The invalid message appears after leaving the field or
+ * when `showValidation` is set (e.g. after pressing continue), never while typing.
+ */
 export function AuthPhoneField({
   value,
   onChangeText,
   placeholder,
   testID = "auth-phone-input",
+  showValidation,
+  invalidMessage,
+  optional,
+  onBlur,
   ...rest
-}: Omit<TextInputProps, "value" | "onChangeText"> & {
+}: Omit<TextInputProps, "value" | "onChangeText" | "placeholder"> & {
   value: string;
   onChangeText: (value: string) => void;
-  placeholder: string;
+  placeholder?: string;
   testID?: string;
+  showValidation?: boolean;
+  invalidMessage?: string;
+  optional?: boolean;
 }) {
+  const { t } = useTranslation();
   const inputFont = useInputFont("bold");
+  const [touched, setTouched] = useState(false);
+  const digits = egyptPhoneInputDigits(value);
+  const invalid = digits.length === 0 ? !optional : !isValidEgyptMobile(digits);
+  const showError = invalid && ((touched && digits.length > 0) || Boolean(showValidation));
   return (
-    <View style={[styles.field, styles.ltr]}>
-      <View style={styles.prefix}>
-        <Text weight="heavy">🇪🇬 +20</Text>
+    <View style={{ gap: space.xs }}>
+      <View style={[styles.field, styles.ltr, showError && styles.fieldError]}>
+        <View style={styles.prefix}>
+          <Text weight="heavy">🇪🇬 +20</Text>
+        </View>
+        <TextInput
+          {...bodyTextInputProps()}
+          {...rest}
+          testID={testID}
+          value={formatEgyptPhoneDisplay(digits)}
+          onChangeText={(v) => onChangeText(egyptPhoneInputDigits(v))}
+          onBlur={(e) => {
+            setTouched(true);
+            onBlur?.(e);
+          }}
+          placeholder={placeholder ?? t("auth.phonePlaceholderExample")}
+          placeholderTextColor={colors.muted}
+          keyboardType="phone-pad"
+          autoComplete="tel"
+          textContentType="telephoneNumber"
+          style={[styles.input, { fontFamily: inputFont, writingDirection: "ltr", textAlign: "left" }]}
+        />
       </View>
-      <TextInput
-        {...bodyTextInputProps()}
-        {...rest}
-        testID={testID}
-        value={value}
-        onChangeText={(v) => onChangeText(v.replace(/[^\d٠-٩۰-۹ ]/g, ""))}
-        placeholder={placeholder}
-        placeholderTextColor={colors.muted}
-        keyboardType="phone-pad"
-        autoComplete="tel"
-        textContentType="telephoneNumber"
-        style={[styles.input, { fontFamily: inputFont, writingDirection: "ltr" }]}
-      />
+      {showError ? (
+        <Text size="sm" weight="bold" tone="danger" accessibilityLiveRegion="polite">
+          {invalidMessage ?? t("auth.phoneInvalidEgypt")}
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -170,6 +206,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.md,
   },
   ltr: { direction: "ltr" },
+  fieldError: { borderColor: colors.destructive },
   prefix: {
     minHeight: 40,
     justifyContent: "center",

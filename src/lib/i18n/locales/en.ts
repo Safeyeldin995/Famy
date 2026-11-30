@@ -1014,6 +1014,8 @@ const en = {
     backToCustomerLogin: "Back to customer sign-in",
     phoneNumber: "Phone number",
     phonePlaceholder: "Enter your mobile number",
+    phonePlaceholderExample: "10 1234 5678",
+    phoneInvalidEgypt: "Enter a valid mobile number: 11 digits starting with 01",
     terms: "By continuing, you agree to Famy's",
     termsLink: "Terms of Service",
     and: "and",

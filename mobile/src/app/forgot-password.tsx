@@ -2,7 +2,7 @@ import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { normalizeDigitsToWestern, normalizePhoneE164 } from "@shared/otp/normalizePhone";
+import { isValidEgyptMobile, normalizePhoneE164 } from "@shared/otp/normalizePhone";
 import { logAuthFailure } from "@/lib/auth/authDiagnostics";
 import {
   phoneOtpFlowErrorMessage,
@@ -22,7 +22,7 @@ export default function ForgotPassword() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [flowMismatchSignup, setFlowMismatchSignup] = useState(false);
-  const valid = normalizeDigitsToWestern(phone).replace(/\D/g, "").length >= 9;
+  const valid = isValidEgyptMobile(phone);
 
   const submit = async () => {
     if (!valid || loading) return;
@@ -68,7 +68,6 @@ export default function ForgotPassword() {
         <AuthPhoneField
           value={phone}
           onChangeText={setPhone}
-          placeholder={t("auth.phonePlaceholder")}
         />
       </AuthLabeledField>
 

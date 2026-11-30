@@ -25,6 +25,7 @@ import {
 } from "@/lib/provider/setupHelpers";
 
 import type { SetupItem } from "@/lib/provider/setupItems";
+import { PhoneNumberField } from "@/components/famio/PhoneNumberField";
 export { setupItems, type SetupItem } from "@/lib/provider/setupItems";
 export type SetupEdits = {
   file?: File;
@@ -365,11 +366,11 @@ export function ProviderSetupForm({
                   ]}
                   onChange={(value) => changeRef(index, "relationship", value)}
                 />
-                <TextField
+                <PhoneNumberField
+                  id={`setup-reference-${index}-phone`}
                   label={t("pro.onboardingWizard.refPhone")}
-                  type="tel"
                   value={row.phone}
-                  onChange={(e) => changeRef(index, "phone", e.target.value)}
+                  onChange={(value) => changeRef(index, "phone", value)}
                 />
               </div>
             ))}

@@ -98,7 +98,7 @@ async function signIn(chooseProviderTab: boolean) {
       screen.getByRole("button", { name: new RegExp(i18n.t("auth.providerSignupLink"), "i") }),
     );
   }
-  const phoneInputs = screen.getAllByPlaceholderText(i18n.t("auth.phonePlaceholder"));
+  const phoneInputs = screen.getAllByPlaceholderText(i18n.t("auth.phonePlaceholderExample"));
   await user.type(phoneInputs[0]!, "1012345678");
   await user.click(screen.getByTestId("login-submit"));
   await user.type(screen.getAllByPlaceholderText("••••••••")[0]!, "secret123");

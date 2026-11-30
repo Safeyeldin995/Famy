@@ -6,7 +6,7 @@ import { Image } from "expo-image";
 import * as AppleAuthentication from "expo-apple-authentication";
 import { useTranslation } from "react-i18next";
 import Svg, { Path } from "react-native-svg";
-import { normalizeDigitsToWestern, normalizePhoneE164 } from "@shared/otp/normalizePhone";
+import { isValidEgyptMobile, normalizePhoneE164 } from "@shared/otp/normalizePhone";
 import { interpretSignupSendForLoginPhoneContinue } from "@shared/auth/loginPhoneContinue";
 import {
   phoneOtpFlowErrorMessage,
@@ -84,7 +84,7 @@ export default function Login() {
     }
   }, [params.mode, params.phone]);
 
-  const phoneValid = normalizeDigitsToWestern(phone).replace(/\D/g, "").length >= 9;
+  const phoneValid = isValidEgyptMobile(phone);
 
   const resetPhoneStep = () => {
     setStep("phone");
@@ -285,7 +285,6 @@ export default function Login() {
             setPhone(value);
             if (step === "password") resetPhoneStep();
           }}
-          placeholder={t("auth.phonePlaceholder")}
         />
       </AuthLabeledField>
 

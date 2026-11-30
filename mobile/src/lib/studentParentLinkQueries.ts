@@ -1,5 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { appConfig, supabase } from "@/lib/supabase";
+import { egyptMobileE164 } from "@shared/otp/normalizePhone";
+
+/** Send a typed parent phone as +201…; anything that is not an Egyptian mobile goes as typed so the server can reject it. */
+function parentPhoneForServer(raw: string): string {
+  const trimmed = raw.trim();
+  return trimmed ? (egyptMobileE164(trimmed) ?? trimmed) : raw;
+}
 
 export function useStudentParentLinkStatus(options: { enabled?: boolean } = {}) {
   return useQuery({
@@ -19,7 +26,7 @@ export function useRegisterParentGuardianContact() {
   return useMutation({
     mutationFn: async (input: { parentPhone: string; parentEmail: string }) => {
       const { data, error } = await supabase.rpc("register_parent_guardian_contact", {
-        p_parent_phone: input.parentPhone,
+        p_parent_phone: parentPhoneForServer(input.parentPhone),
         p_parent_email: input.parentEmail,
       });
       if (error) throw error;
@@ -34,7 +41,7 @@ export function useUpdateParentGuardianContact() {
   return useMutation({
     mutationFn: async (input: { parentPhone: string; parentEmail: string }) => {
       const { data, error } = await supabase.rpc("update_parent_guardian_contact", {
-        p_parent_phone: input.parentPhone,
+        p_parent_phone: parentPhoneForServer(input.parentPhone),
         p_parent_email: input.parentEmail,
       });
       if (error) throw error;
@@ -122,7 +129,7 @@ export function useSaveParentGuardianContact() {
   return useMutation({
     mutationFn: async (input: { parentPhone: string; parentEmail: string }) => {
       const { data, error } = await supabase.rpc("register_parent_guardian_contact", {
-        p_parent_phone: input.parentPhone,
+        p_parent_phone: parentPhoneForServer(input.parentPhone),
         p_parent_email: input.parentEmail,
       });
       if (error) throw error;

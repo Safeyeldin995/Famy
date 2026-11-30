@@ -18,7 +18,7 @@ import { Text } from "@/ui/Text";
 import { Button } from "@/ui/Button";
 import { LocationPicker } from "./LocationPicker";
 import { AreaComingSoonCard } from "./AreaComingSoonCard";
-import { normalizeDigitsToWestern } from "@shared/otp/normalizePhone";
+import { egyptMobileE164 } from "@shared/otp/normalizePhone";
 import { contactPhoneErrorKey } from "@shared/auth/oauthShared";
 import {
   areaNameForZone,
@@ -28,6 +28,7 @@ import {
 } from "@shared/geo/serviceZones";
 import { useToast } from "@/ui/Toast";
 import { space } from "@/ui/theme";
+import { PhoneField } from "@/ui/PhoneField";
 export function AddressEditor({
   addressId,
   setup = false,
@@ -51,7 +52,7 @@ export function AddressEditor({
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const needsPhone = setup && !!profile.data && !profile.data.phone;
-  const phoneDigits = normalizeDigitsToWestern(phone).replace(/\D/g, "");
+  const phoneE164 = egyptMobileE164(phone);
   const initialized = useRef(false);
   const existing = setup
     ? (addresses.data?.find((a) => a.is_default) ?? addresses.data?.[0])
@@ -119,7 +120,7 @@ export function AddressEditor({
     if (
       !valid ||
       (setup && name.trim().length < 2) ||
-      (needsPhone && !/^(0|20)?1[0125]\d{8}$/.test(phoneDigits)) ||
+      (needsPhone && !phoneE164) ||
       (addressId && !existing)
     ) {
       setError(t("mobileBooking.addressRequired"));
@@ -137,7 +138,7 @@ export function AddressEditor({
           name,
           address: value,
           addressId: existing?.id,
-          contactPhone: needsPhone ? phoneDigits : undefined,
+          contactPhone: needsPhone ? (phoneE164 ?? undefined) : undefined,
         });
       else if (existing)
         savedId = (await updateAddress.mutateAsync({ ...value, id: existing.id })).id;
@@ -212,12 +213,7 @@ export function AddressEditor({
       ) : null}
       {needsPhone && (
         <View style={{ gap: space.sm }}>
-          <Field
-            label={t("oauth.phoneLabel")}
-            value={phone}
-            onChangeText={setPhone}
-            keyboardType="phone-pad"
-          />
+          <PhoneField label={t("oauth.phoneLabel")} value={phone} onChangeText={setPhone} />
           <Text size="xs" tone="muted">
             {t("oauth.phoneHint")}
           </Text>
