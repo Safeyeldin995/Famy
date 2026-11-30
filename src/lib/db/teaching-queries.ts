@@ -275,6 +275,35 @@ export function useRemoveTeachingCapability() {
   });
 }
 
+async function enrichAdminTeachingCapabilities(
+  providerId: string,
+  rpcRows: AdminTeachingCapabilityRow[],
+): Promise<AdminTeachingCapabilityRow[]> {
+  if (rpcRows.length === 0) return rpcRows;
+  const { data, error } = await (supabase.from("provider_teaching_capabilities") as any)
+    .select(`${CAPABILITY_SELECT}, learner_audience_confirmed`)
+    .eq("provider_id", providerId)
+    .in(
+      "id",
+      rpcRows.map((row) => row.id),
+    );
+  if (error) throw error;
+  const byId = new Map((data ?? []).map((row: ProviderTeachingCapabilityRow) => [row.id, row]));
+  return rpcRows.map((rpc) => {
+    const extra = byId.get(rpc.id) as ProviderTeachingCapabilityRow | undefined;
+    if (!extra) return rpc;
+    return {
+      ...rpc,
+      learner_audience: extra.learner_audience,
+      learner_audience_confirmed: extra.learner_audience_confirmed,
+      subject: extra.subject,
+      curriculum: extra.curriculum,
+      level: extra.level,
+      service: extra.service,
+    };
+  });
+}
+
 export function useAdminTeachingCapabilities(providerId: string | undefined) {
   return useQuery({
     enabled: !!providerId,
@@ -284,7 +313,8 @@ export function useAdminTeachingCapabilities(providerId: string | undefined) {
         p_provider_id: providerId!,
       });
       if (error) throw error;
-      return (data ?? []) as AdminTeachingCapabilityRow[];
+      const rows = (data ?? []) as AdminTeachingCapabilityRow[];
+      return enrichAdminTeachingCapabilities(providerId!, rows);
     },
   });
 }

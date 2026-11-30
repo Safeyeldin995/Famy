@@ -5,7 +5,11 @@ import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
 import { paymentStatusLabel } from "@/lib/settlement/moneyText";
-import { useAdminBookingById, useAdminBookings, useAdminResolveReschedule } from "@/lib/db/admin-queries";
+import {
+  useAdminBookingById,
+  useAdminBookings,
+  useAdminResolveReschedule,
+} from "@/lib/db/admin-queries";
 import {
   adminControl,
   adminScreen,
@@ -167,14 +171,14 @@ export const Route = createFileRoute("/admin/bookings")({
   }),
 });
 
-// Real booking_status enum: pending, confirmed, in_progress, completed,
-// cancelled, no_show. "Accepted" in the product brief maps to "confirmed" —
-// there is no separate "accepted" state in the schema. completion_requested
-// is included so the Operations dashboard can deep-link into it.
+// Booking statuses used in admin filters, including in-home visit states.
 const STATUS_FILTERS = [
   { key: "disputed", labelKey: "adminOps.status.disputed" },
   { key: "pending", labelKey: "admin.bookings.status.pending" },
   { key: "confirmed", labelKey: "admin.bookings.status.confirmed" },
+  { key: "on_the_way", labelKey: "adminOps.status.on_the_way" },
+  { key: "arrived", labelKey: "adminOps.status.arrived" },
+  { key: "arrival_confirmed", labelKey: "adminOps.status.arrival_confirmed" },
   { key: "in_progress", labelKey: "admin.bookings.status.inProgress" },
   { key: "completion_requested", labelKey: "admin.bookings.status.completionRequested" },
   { key: "completed", labelKey: "admin.bookings.status.completed" },
@@ -201,11 +205,7 @@ export function AdminBookings({
 }) {
   const { t, i18n } = useTranslation();
   const [status, setStatus] = useState<string>(
-    search.filter
-      ? search.filter
-      : search.statuses
-        ? "problems"
-        : (search.status ?? ""),
+    search.filter ? search.filter : search.statuses ? "problems" : (search.status ?? ""),
   );
   const [query, setQuery] = useState(search.booking ?? "");
   const pinnedId = /^[0-9a-f-]{36}$/i.test(search.booking ?? "") ? search.booking : undefined;
@@ -236,8 +236,7 @@ export function AdminBookings({
   const rows = useMemo(() => {
     const all = (bookingsQ.data ?? []) as any[];
     const pinned = pinnedQ.data as any;
-    const merged =
-      pinned && !all.some((b) => b.id === pinned.id) ? [pinned, ...all] : all;
+    const merged = pinned && !all.some((b) => b.id === pinned.id) ? [pinned, ...all] : all;
     const needle = query.trim().toLowerCase();
     if (!needle) return merged;
     return merged.filter((b: any) => matchesBooking(b, needle));
@@ -474,9 +473,12 @@ export function AdminBookings({
                     <AdminOnlineSessionTimeline
                       bookingId={b.id}
                       serviceMode={b.service_mode}
-                      sessionOutcome={(b as { online_session_outcome?: string | null }).online_session_outcome}
+                      sessionOutcome={
+                        (b as { online_session_outcome?: string | null }).online_session_outcome
+                      }
                       participantMinutes={
-                        (b as { online_participant_minutes?: number | null }).online_participant_minutes
+                        (b as { online_participant_minutes?: number | null })
+                          .online_participant_minutes
                       }
                     />
                     <AdminBookingReadContext bookingId={b.id} status={b.status} />

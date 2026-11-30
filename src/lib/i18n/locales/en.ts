@@ -67,7 +67,8 @@ const en = {
       eyebrow: "Trusted help for Egyptian families",
       title: "People you can trust, at home, on your schedule",
       body: "Babysitters, Quran and language tutors, and in-home music teachers whose ID and details our team reviews before they start. Choose, book and follow everything in the app.",
-      imageAlt: "A Quran teacher with a child, a girl playing the oud, an online language lesson, and a babysitter playing with a toddler",
+      imageAlt:
+        "A Quran teacher with a child, a girl playing the oud, an online language lesson, and a babysitter playing with a toddler",
       primary: "Get started",
       secondary: "Become a provider",
       areas: "Now available in",
@@ -103,7 +104,8 @@ const en = {
     how: {
       title: "How Famy works",
       step1Title: "Pick a service",
-      step1Body: "A babysitter, Quran teacher, language tutor, or in-home music teacher, and set your address.",
+      step1Body:
+        "A babysitter, Quran teacher, language tutor, or in-home music teacher, and set your address.",
       step2Title: "Compare and book",
       step2Body: "See ratings, prices and open times, and book in minutes.",
       step3Title: "Relax and follow along",
@@ -192,7 +194,8 @@ const en = {
       unavailable: "Contact details aren't available right now. Please try again shortly.",
     },
     footer: {
-      tagline: "Trusted babysitters, Quran and language tutors, and in-home music teachers for Egyptian families.",
+      tagline:
+        "Trusted babysitters, Quran and language tutors, and in-home music teachers for Egyptian families.",
       company: "Famy",
       legal: "Legal",
       help: "Help",
@@ -940,7 +943,8 @@ const en = {
   onboarding: {
     skip: "Skip",
     slide1Title: "Trusted teachers and sitters",
-    slide1Body: "Quran, music, languages and babysitting, with every profile and ID reviewed before they start",
+    slide1Body:
+      "Quran, music, languages and babysitting, with every profile and ID reviewed before they start",
     slide2Title: "Book in minutes",
     slide2Body: "Pick the service, day and time, at home or online",
     slide3Title: "Follow your child's progress",
@@ -2110,7 +2114,8 @@ const en = {
     notNow: "Not now",
 
     deviceOn: "Notifications are on for this phone",
-    deviceOff: "Notifications are off on this phone, so you won't get alerts for requests and messages",
+    deviceOff:
+      "Notifications are off on this phone, so you won't get alerts for requests and messages",
     deviceBlocked: "Notifications are blocked in your phone settings. Turn them on there",
     deviceUnsupported: "Notifications aren't available on this device",
     turnOn: "Turn on notifications",
@@ -2720,7 +2725,8 @@ const en = {
       back: "Back",
       sent: "Report sent. The Famy team will review it.",
       failed: "We couldn't send the report. Try again.",
-      reportOpen: "Your report that the customer wasn't there was received and the Famy team is reviewing it.",
+      reportOpen:
+        "Your report that the customer wasn't there was received and the Famy team is reviewing it.",
     },
     gateway: {
       title: "Famy Pro",
@@ -3402,7 +3408,7 @@ const en = {
   },
   adminServiceRequest: {
     listTitle: "New service requests",
-    listEmpty: "No pending service requests from approved providers.",
+    listEmpty: "No new service requests waiting for review",
     openReview: "Review",
     reviewTitle: "New service request",
     price: "Requested price",
@@ -3436,7 +3442,7 @@ const en = {
   },
   adminPriceChange: {
     listTitle: "Price change requests",
-    listEmpty: "No provider price changes waiting for review.",
+    listEmpty: "No price change requests waiting for review",
     openReview: "Review",
     kindInPerson: "In-person price",
     kindOnline: "Online price",
@@ -3449,7 +3455,7 @@ const en = {
     rejectPlaceholder: "Reason the provider will see (required to reject)",
     approved: "Price change approved",
     rejected: "Price change rejected",
-    notPending: "This price change is no longer pending.",
+    notPending: "This price change is not waiting for review anymore",
   },
   payment: {
     errors: {
@@ -3839,7 +3845,7 @@ const en = {
       kpiError: "Could not load KPIs. Please refresh.",
       revenue: "Revenue (captured)",
       activeBookings: "Active bookings",
-      pendingBookings: "Pending bookings",
+      pendingBookings: "Bookings awaiting provider",
       activeProviders: "Active providers",
       activeCustomers: "Active customers",
       pendingProviders: "Pending providers",
@@ -3932,6 +3938,7 @@ const en = {
       subtitle: "Verify new applications, review documents, and manage active/suspended status.",
       searchPlaceholder: "Search by name, phone or city…",
       filterPending: "Pending verification",
+      filterAllDoors: "All doors",
       filterVerified: "Verified",
       filterSuspended: "Suspended",
       filterAll: "All",
@@ -4297,10 +4304,10 @@ const en = {
         cancelled: "Cancelled",
       },
       status: {
-        pending: "Pending",
+        pending: "Awaiting provider",
         confirmed: "Accepted",
-        inProgress: "In Progress",
-        completionRequested: "Completion Requested",
+        inProgress: "In progress",
+        completionRequested: "Awaiting customer confirmation",
         completed: "Completed",
         cancelled: "Cancelled",
         noShow: "No-show",
@@ -5237,6 +5244,8 @@ const en = {
     price: "{{amount}} EGP / hour",
     tutoringPriceBySubject: "Priced per subject group",
     sessionPrice: "{{amount}} EGP / session",
+    deliveryHome: "At home",
+    deliveryOnline: "Online",
     groupStatus: "Group status: {{status}}",
     noTeachingGroups: "No teaching groups submitted.",
     retry: "Try again",

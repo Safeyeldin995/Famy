@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { AdminLink } from "./AdminNavigation";
 import { AdminStatusBadge } from "./AdminStatusBadge";
 import { adminDate } from "./adminPresentation";
+import { formatEGP } from "@/lib/utils";
 
 export type CustomerCardData = {
   id: string;
@@ -41,11 +42,7 @@ export function AdminCustomerCard({ customer: c }: { customer: CustomerCardData 
             ["totalBookings", c.totalBookings],
             ["completed", c.completedBookings],
             ["cancelled", c.cancelledBookings],
-            [
-              "totalSpent",
-              Number(c.totalSpent || 0).toLocaleString("en-US") +
-                (i18n.language.startsWith("ar") ? " ج.م" : " EGP"),
-            ],
+            ["totalSpent", formatEGP(Number(c.totalSpent || 0), undefined, i18n.language)],
           ] as const
         ).map(([key, value]) => (
           <div key={key}>

@@ -18,6 +18,7 @@ import { ChevronLeft, ShieldAlert } from "lucide-react";
 import { toast } from "sonner";
 import { AdminQueryError } from "@/components/admin/AdminQueryError";
 import { bookingAmountDue } from "@/lib/payments/amountDue";
+import { formatEGP } from "@/lib/utils";
 export const Route = createFileRoute("/admin/customer/$id")({ component: AdminCustomerRoute });
 
 export function AdminCustomer({ id }: { id: string }) {
@@ -29,7 +30,6 @@ export function AdminCustomer({ id }: { id: string }) {
   const setSuspended = useSetCustomerSuspended();
   const [showConfirm, setShowConfirm] = useState(false);
   const [revokeLinkId, setRevokeLinkId] = useState<string | null>(null);
-
 
   if (q.isLoading)
     return <div className="p-6 text-sm text-muted-foreground">{t("common.loading")}</div>;
@@ -195,20 +195,20 @@ export function AdminCustomer({ id }: { id: string }) {
                   search={{ booking: b.id } as never}
                   className="focus-ring flex items-center justify-between rounded-xl border border-border/60 bg-surface p-3 text-xs hover:border-brand"
                 >
-                <div>
-                  <p className="font-semibold">
-                    {adminDate(b.start_at, i18n.language)}{" "}
-                    <bdi dir="ltr" className="font-mono text-muted-foreground">
-                      {bookingCode(b.id)}
-                    </bdi>
-                  </p>
-                  <p className="text-muted-foreground">
-                    {bookingAmountDue(b)} {i18n.language.startsWith("ar") ? "ج.م" : "EGP"}
-                  </p>
-                </div>
-                <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-bold uppercase">
-                  {t("adminOps.status." + b.status, { defaultValue: t("adminOps.unknown") })}
-                </span>
+                  <div>
+                    <p className="font-semibold">
+                      {adminDate(b.start_at, i18n.language)}{" "}
+                      <bdi dir="ltr" className="font-mono text-muted-foreground">
+                        {bookingCode(b.id)}
+                      </bdi>
+                    </p>
+                    <p className="text-muted-foreground">
+                      {formatEGP(Number(bookingAmountDue(b)), undefined, i18n.language)}
+                    </p>
+                  </div>
+                  <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-bold uppercase">
+                    {t("adminOps.status." + b.status, { defaultValue: t("adminOps.unknown") })}
+                  </span>
                 </Link>
               </li>
             ))}
@@ -239,7 +239,7 @@ export function AdminCustomer({ id }: { id: string }) {
                     {(i18n.language.startsWith("ar")
                       ? pay.payment_method_name_ar
                       : pay.payment_method_name_en) || adminLabel(pay.method, i18n.language)}{" "}
-                    · {pay.amount} {i18n.language.startsWith("ar") ? "ج.م" : "EGP"}
+                    · {formatEGP(Number(pay.amount), undefined, i18n.language)}
                   </p>
                   <p className="text-muted-foreground">
                     {adminDate(pay.created_at, i18n.language)}
