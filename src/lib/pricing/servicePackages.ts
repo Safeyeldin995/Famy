@@ -1,4 +1,3 @@
-import i18next from "i18next";
 import { bookingHoursDurationParams } from "../i18n/arabicHours";
 
 export type PackageService = {
@@ -23,10 +22,13 @@ export function serviceQuote(
   };
 }
 
-/** `language` defaults to the active i18next language so callers that omit it still get «ساعتين» in Arabic. */
-export function packageLabel(service: PackageService, language: string = i18next.language || "en") {
+/**
+ * `hours` feeds the English strings; `hoursLabel` is the Arabic duration («ساعتين», «3 ساعات»)
+ * used only by the Arabic strings, so callers never need to pass the language.
+ */
+export function packageLabel(service: PackageService, _language?: string) {
   const hours = (service.duration_min ?? 0) / 60;
-  const { hoursLabel } = bookingHoursDurationParams(hours, language);
+  const { hoursLabel } = bookingHoursDurationParams(hours, "ar");
   const start = service.fixed_start_time?.slice(0, 5);
   if (start === "18:00" && hours === 6) return { key: "packages.overnight", values: {} };
   if (!start && hours === 8) return { key: "packages.fullDay", values: {} };

@@ -13,7 +13,10 @@ export function cancellationHoursParams(hours: number): { hours: number; hoursBe
   return { hours, hoursBefore: arabicHoursBeforeLabel(hours) };
 }
 
-/** Duration copy: «ساعتين», «3 ساعات», «11 ساعة», «4.5 ساعة». English locale strings keep using {{hours}}. */
+/**
+ * Duration copy: «ساعتين», «3 ساعات», «11 ساعة», «4.5 ساعة». Arabic strings read {{hoursLabel}};
+ * English strings keep reading {{hours}}, so passing "ar" everywhere is safe.
+ */
 export function bookingHoursDurationParams(
   hours: number,
   language: string,

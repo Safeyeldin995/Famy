@@ -28,7 +28,7 @@ describe("fixed package display and quotes", () => {
       packageLabel({ pricing_model: "fixed", duration_min: 120, fixed_start_time: "10:00" }),
     ).toEqual({
       key: "packages.timed",
-      values: { hours: 2, hoursLabel: "2 hours", start: "10:00", end: "12:00" },
+      values: { hours: 2, hoursLabel: "ساعتين", start: "10:00", end: "12:00" },
     });
   });
   it.each([

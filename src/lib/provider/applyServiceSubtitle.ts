@@ -1,4 +1,4 @@
-import i18next, { type TFunction } from "i18next";
+import type { TFunction } from "i18next";
 import { bookingHoursDurationParams } from "../i18n/arabicHours";
 import { isFixedPackage, packageEndTime, type PackageService } from "@/lib/pricing/servicePackages";
 import { isTutoringCategorySlug } from "../tutoring/teachingCapabilities";
@@ -25,6 +25,6 @@ export function applyServiceSubtitle(
   }
   return t(
     "providerApply.subtitles.continuous",
-    bookingHoursDurationParams((service.duration_min ?? 0) / 60, i18next.language || "en"),
+    bookingHoursDurationParams((service.duration_min ?? 0) / 60, "ar"),
   );
 }

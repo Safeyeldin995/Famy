@@ -117,7 +117,7 @@ test.describe.serial("online lesson: book for a child, accept, pay from wallet, 
     await page.getByRole("button", { name: "إلغاء الحصة" }).click();
     const dialog = page.getByText("تلغي الحصة؟").locator("xpath=..");
     await expect(dialog.getByText("لو لغيت دلوقتي مفيش رسوم إلغاء")).toBeVisible();
-    await dialog.getByRole("combobox").selectOption({ label: "تعارض في المواعيد" });
+    await dialog.getByRole("combobox").selectOption({ label: "الميعاد مش مناسب" });
     await dialog.getByRole("button", { name: "تأكيد" }).click();
 
     await expect.poll(async () => {
