@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  isOnlineReadyProviderService,
   isOfferingModeOptionDisabled,
   isOfferingModeSaveAllowed,
   normalizeOfferingMode,
@@ -30,5 +31,42 @@ describe("offeringMode", () => {
     expect(offeringModeAllowsInPerson("both")).toBe(true);
     expect(offeringModeAllowsInPerson("in_person")).toBe(true);
     expect(offeringModeAllowsInPerson("online")).toBe(false);
+  });
+});
+
+describe("isOnlineReadyProviderService (#685)", () => {
+  const quran = {
+    status: "approved",
+    service: {
+      is_active: true,
+      online_allowed: true,
+      category: { is_active: true, online_allowed: true },
+    },
+  };
+  it("accepts an approved service open for online lessons", () => {
+    expect(isOnlineReadyProviderService(quran)).toBe(true);
+  });
+  it("refuses music (section is at home only)", () => {
+    expect(
+      isOnlineReadyProviderService({
+        ...quran,
+        service: { ...quran.service, category: { is_active: true, online_allowed: false } },
+      }),
+    ).toBe(false);
+  });
+  it("refuses a switched-off section or service", () => {
+    expect(
+      isOnlineReadyProviderService({
+        ...quran,
+        service: { ...quran.service, category: { is_active: false, online_allowed: true } },
+      }),
+    ).toBe(false);
+    expect(
+      isOnlineReadyProviderService({ ...quran, service: { ...quran.service, is_active: false } }),
+    ).toBe(false);
+  });
+  it("refuses pending rows and rows without a service", () => {
+    expect(isOnlineReadyProviderService({ ...quran, status: "pending" })).toBe(false);
+    expect(isOnlineReadyProviderService({ status: "approved", service: null })).toBe(false);
   });
 });

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  isBookingOnlineNoTravelStepsError,
   isBookingTooEarlyError,
   isProviderCompletionTooEarly,
   isProviderStepTooEarly,
@@ -58,5 +59,13 @@ describe("provider booking time window", () => {
     );
     expect(isBookingTooEarlyError({ message: "تقدر تنهي الجلسة بعد 35 دقيقة" })).toBe(true);
     expect(isBookingTooEarlyError(new Error("other"))).toBe(false);
+    expect(
+      isBookingOnlineNoTravelStepsError({
+        message:
+          "BOOKING_ONLINE_NO_TRAVEL_STEPS: Online lessons have no on-the-way or arrival steps.",
+      }),
+    ).toBe(true);
+    expect(isBookingOnlineNoTravelStepsError(new Error("other"))).toBe(false);
+    expect(isBookingOnlineNoTravelStepsError(null)).toBe(false);
   });
 });

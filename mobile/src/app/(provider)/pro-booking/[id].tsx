@@ -7,6 +7,7 @@ import { bookingMemberAgeTranslation } from "@shared/familyMemberAge";
 import { bookingTeachingSummary } from "@shared/tutoring/bookingTeachingSummary";
 import { shortBookingCode } from "@/lib/provider/constants";
 import {
+  isBookingOnlineNoTravelStepsError,
   isBookingTooEarlyError,
   isProviderCompletionTooEarly,
   providerCompletionMinutesRemaining,
@@ -31,6 +32,7 @@ import { localized, money, dateTime } from "@/lib/presentation";
 import { joinUiParts } from "@shared/format/uiJoin";
 import { DeclineSheet } from "@/ui/provider/DeclineSheet";
 import { ProviderPaymentBlock } from "@/ui/provider/ProviderPaymentBlock";
+import { ProviderCustomerNoShow } from "@/ui/provider/ProviderCustomerNoShow";
 import { ProviderHeader } from "@/ui/provider/ProviderHeader";
 import { BookingStatusCard } from "@/ui/provider/BookingStatusCard";
 import { proCard } from "@/ui/provider/cards";
@@ -463,7 +465,13 @@ export default function ProBookingDetail() {
               <LessonReportCard bookingId={String(b.id)} bookingStatus={status} />
             ) : null}
             <ProviderPaymentBlock bookingId={id!} bookingStatus={status} />
-            <ActionError error={mut.error} />
+            {isBookingOnlineNoTravelStepsError(mut.error) ? (
+              <Text tone="danger" accessibilityLiveRegion="polite">
+                {t("pro.onlineSteps.noTravelSteps")}
+              </Text>
+            ) : (
+              <ActionError error={mut.error} />
+            )}
           </>
         ) : null}
       </QueryState>
@@ -556,6 +564,15 @@ export default function ProBookingDetail() {
             <Text tone="muted" style={{ textAlign: "center" }}>
               {t("pro.booking.waitingArrivalConfirm")}
             </Text>
+          ) : null}
+          {!isOnline && ["on_the_way", "arrived", "no_show"].includes(status) ? (
+            <ProviderCustomerNoShow
+              bookingId={id!}
+              status={status}
+              serviceMode={(b as { service_mode?: string | null }).service_mode}
+              startAt={typeof b.start_at === "string" ? b.start_at : null}
+              nowMs={nowMs}
+            />
           ) : null}
           {status === "arrival_confirmed" && !isOnline ? (
             <View style={{ gap: space.xs }}>

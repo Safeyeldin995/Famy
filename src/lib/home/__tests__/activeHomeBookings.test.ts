@@ -48,6 +48,18 @@ describe("activeHomeBookings", () => {
     expect(providerHomeActiveBookingTargetStatus("in_progress")).toBe("completion_requested");
   });
 
+  it("never offers travel or arrival steps for online lessons (#679)", () => {
+    for (const status of PROVIDER_HOME_ACTIVE_STATUSES) {
+      expect(providerHomeActiveBookingCtaKey(status, "online")).toBeNull();
+      expect(providerHomeActiveBookingTargetStatus(status, "online")).toBeNull();
+    }
+    expect(providerHomeActiveBookingCtaKey("confirmed", "in_person")).toBe(
+      "providerHome.cta.onTheWay",
+    );
+    expect(providerHomeActiveBookingTargetStatus("confirmed", "in_person")).toBe("on_the_way");
+    expect(providerHomeActiveBookingTargetStatus("on_the_way", null)).toBe("arrived");
+  });
+
   it("flags arrived and completion_requested for customer action CTAs", () => {
     expect(customerHomeActiveBookingNeedsAction("arrived")).toBe(true);
     expect(customerHomeActiveBookingNeedsAction("completion_requested")).toBe(true);
