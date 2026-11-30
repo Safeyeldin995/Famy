@@ -243,7 +243,7 @@ vi.mock("@/integrations/supabase/client", () => ({
   },
 }));
 
-import { BookContent } from "../book.$providerId";
+import { BookContent } from "@/pages/book.providerId";
 const ctaButton = () => {
   const labels = [
     i18n.t("bookFlow.ctaPickWhen"),

@@ -1,6 +1,6 @@
 import { CustomerPreview } from "./-customerPreview";
 import { createFileRoute } from "@tanstack/react-router";
-import { EditAddress } from "./addresses.$id";
+import { EditAddress } from "@/pages/addresses.id";
 
 export const Route = createFileRoute("/preview/addresses/$id")({
   component: PreviewEditAddress,

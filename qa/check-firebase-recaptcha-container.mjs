@@ -3,6 +3,7 @@
  * and that container lives in __root.tsx.
  *
  * Merge resolutions that restore login/otp/forgot containers must fail CI.
+ * The login/otp/forgot screens live in src/pages, so that folder must have none.
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
@@ -11,6 +12,7 @@ import { fileURLToPath } from "node:url";
 export const RECAPTCHA_CONTAINER_RE = /\bid=["']firebase-recaptcha["']/g;
 
 const DEFAULT_ROUTES_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "../src/routes");
+const DEFAULT_PAGES_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "../src/pages");
 const REQUIRED_RELATIVE_PATH = "__root.tsx";
 
 /**
@@ -81,6 +83,15 @@ const invokedDirectly =
 if (invokedDirectly) {
   const cliDir = process.argv[2] ?? process.env.FAMY_ROUTES_DIR ?? DEFAULT_ROUTES_DIR;
   const result = checkFirebaseRecaptchaContainer(cliDir);
+  const pageHits = findFirebaseRecaptchaContainers(DEFAULT_PAGES_DIR);
+
+  if (pageHits.length > 0) {
+    console.error(
+      `src/pages must not host id="firebase-recaptcha" (it belongs in src/routes/__root.tsx). ` +
+        `Found in: ${pageHits.map((hit) => hit.relativePath).join(", ")}.`,
+    );
+    process.exit(1);
+  }
 
   if (!result.ok) {
     console.error(result.message);

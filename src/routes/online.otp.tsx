@@ -1,6 +1,6 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { otpService } from "@/lib/otp/OtpService";
-import { OtpScreen } from "@/routes/otp";
+import { OtpScreen } from "@/pages/otp";
 import { ONLINE_WEB_ROUTE_IDS } from "@/lib/web/onlineWebSurface";
 
 export const Route = createFileRoute("/online/otp")({

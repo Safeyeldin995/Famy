@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { AdminCustomer } from "./admin.customer.$id";
+import { AdminCustomer } from "@/pages/admin.customer.id";
 
 export const Route = createFileRoute("/preview/admin/customer/$id")({
   component: PreviewAdminCustomer,

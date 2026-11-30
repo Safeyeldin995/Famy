@@ -109,24 +109,24 @@ describe("customer final polish", () => {
   });
 
   it("protects the audited touch targets and typography", () => {
-    const login = source("routes/login.tsx");
+    const login = source("pages/login.tsx");
     expect(login).toContain("flex min-h-11 w-full items-center justify-center");
     expect(login).toContain("inline-flex min-h-11 shrink-0");
     expect(login).toContain("h-11 w-11 shrink-0");
-    expect(source("routes/otp.tsx")).toContain("min-h-11 px-3 py-3 text-sm");
-    expect(source("routes/auth.forgot.tsx")).toContain("min-h-11 min-w-0");
+    expect(source("pages/otp.tsx")).toContain("min-h-11 px-3 py-3 text-sm");
+    expect(source("pages/auth.forgot.tsx")).toContain("min-h-11 min-w-0");
     expect(source("routes/onboarding.tsx")).toContain("min-h-11 min-w-11 px-2 py-3");
-    for (const file of ["login", "auth.forgot", "favorites", "promo-codes", "help"]) {
-      expect(source(`routes/${file}.tsx`)).not.toMatch(/text-\[(?:10|11)px\]/);
+    for (const file of ["pages/login", "pages/auth.forgot", "routes/favorites", "routes/promo-codes", "routes/help"]) {
+      expect(source(`${file}.tsx`)).not.toMatch(/text-\[(?:10|11)px\]/);
     }
     expect(source("routes/promo-codes.tsx")).toContain("inline-flex min-h-11");
-    for (const file of ["search", "category.$id"]) {
-      expect(source(`routes/${file}.tsx`)).not.toContain("<select");
-      expect(source(`routes/${file}.tsx`)).toContain("<CustomerFilterPicker");
+    for (const file of ["routes/search", "pages/category.id"]) {
+      expect(source(`${file}.tsx`)).not.toContain("<select");
+      expect(source(`${file}.tsx`)).toContain("<CustomerFilterPicker");
     }
     expect(source("routes/search.tsx")).toContain('useState(search.serviceId ?? "")');
     expect(source("routes/search.tsx")).toContain("onChange={setAddressId}");
-    expect(source("routes/category.$id.tsx")).toContain('value: "myself"');
-    expect(source("routes/category.$id.tsx")).toContain("onChange={setForWhom}");
+    expect(source("pages/category.id.tsx")).toContain('value: "myself"');
+    expect(source("pages/category.id.tsx")).toContain("onChange={setForWhom}");
   });
 });

@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { OtpScreen } from "./otp";
+import { OtpScreen } from "@/pages/otp";
 
 const PREVIEW_OTP_CONTEXT = {
   ok: true as const,

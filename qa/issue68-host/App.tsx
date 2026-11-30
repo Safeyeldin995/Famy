@@ -7,19 +7,19 @@ import {
   createRouter,
 } from "@tanstack/react-router";
 import { ProviderOnboardingFlow } from "@/components/provider/ProviderOnboardingFlow";
-import { OnboardingRoute } from "@/routes/pro.onboarding";
-import { BookContent } from "@/routes/book.$providerId";
+import { OnboardingRoute } from "@/pages/pro.onboarding";
+import { BookContent } from "@/pages/book.providerId";
 import { RequestUpdatedDetailsAction } from "@/components/admin/RequestUpdatedDetailsAction";
-import { AdminProvider } from "@/routes/admin.provider.$id";
-import { AdminServices } from "@/routes/admin.services";
+import { AdminProvider } from "@/pages/admin.provider.id";
+import { AdminServices } from "@/pages/admin.services";
 import { LanguageProvider } from "@/lib/i18n/LanguageProvider";
 import { useProviders } from "@/lib/db/queries";
 import { Toaster } from "@/components/ui/sonner";
 import { ProviderOnboardingFlowPre68 } from "../tests/issue68/fixtures/ProviderOnboardingFlow.pre68";
 import { MOCK_PROVIDER_ID } from "./constants.mjs";
 import { useAdminOnboardingReview, type OnboardingStatus } from "@/lib/provider/onboarding-queries";
-import { FamilyMembers } from "@/routes/family-members";
-import { NewFamilyMember } from "@/routes/family-members.new";
+import { FamilyMembers } from "@/pages/family-members";
+import { NewFamilyMember } from "@/pages/family-members.new";
 import { OtpCountdownProbe } from "./OtpCountdownProbe";
 
 const queryClient = new QueryClient({

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import i18n from "@/lib/i18n";
-import { OtpScreen, type OtpContextData } from "@/routes/otp";
+import { OtpScreen, type OtpContextData } from "@/pages/otp";
 
 const mockNav = vi.hoisted(() => vi.fn());
 const mockResendPhoneOtpFlow = vi.hoisted(() => vi.fn());

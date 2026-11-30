@@ -56,4 +56,5 @@ it("the retired wizard is not rendered by live or preview account routes", () =>
   ]) {
     expect(readFileSync(`src/routes/${route}.tsx`, "utf8")).not.toContain("ProviderOnboardingFlow");
   }
+  expect(readFileSync("src/pages/pro.onboarding.tsx", "utf8")).not.toContain("ProviderOnboardingFlow");
 });

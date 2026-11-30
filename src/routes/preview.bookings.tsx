@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Route as BookingsRoute } from "./bookings";
-import { BookingDetailContent } from "./booking.$id";
+import { BookingDetailContent } from "@/pages/booking.id";
 import { CustomerPreview } from "./-customerPreview";
 
 const Bookings = BookingsRoute.options.component!;
