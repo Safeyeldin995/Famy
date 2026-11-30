@@ -14,12 +14,7 @@ export default function Category() {
   const { t } = useTranslation();
   const categories = useCategories();
   // An old link or notification to a switched-off service (school tutoring at launch).
-  if (
-    isHomeCategoryUnavailable(
-      id,
-      categories.data?.map((c) => c.slug),
-    )
-  ) {
+  if (isHomeCategoryUnavailable(id, categories.data?.map((c) => c.slug))) {
     return (
       <View testID="category-unavailable" style={{ flex: 1, justifyContent: "center" }}>
         <CustomerEmptyState

@@ -78,7 +78,11 @@ export default function RootLayout() {
         const { language, directionChanged } = await initI18n();
         // First launch on a phone in the other direction: reload once while
         // the splash is still up, so the first screen is laid out right (issue 671).
-        if (await shouldReloadForBootDirection(directionChanged, language, AsyncStorage)) {
+        // Native only: the web build lays out from CSS and never needs a reload.
+        if (
+          Platform.OS !== "web" &&
+          (await shouldReloadForBootDirection(directionChanged, language, AsyncStorage))
+        ) {
           await reloadAppAsync("layout direction");
         }
       } catch (error) {
