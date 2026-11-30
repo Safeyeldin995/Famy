@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { router, type Href } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { View, TextInput, StyleSheet } from "react-native";
+import { View, TextInput, StyleSheet, Pressable } from "react-native";
 import { Page, ActionError } from "@/ui/Page";
 import { Button } from "@/ui/Button";
 import { Text } from "@/ui/Text";
@@ -11,6 +11,8 @@ import { revokeActivePushToken } from "@/lib/push";
 import { requestMobileAccountDeletion } from "@/lib/accountDeletion";
 import { CustomerPageHeader } from "@/ui/CustomerPageHeader";
 import { bodyTextInputProps } from "@/ui/a11y";
+import { money } from "@/lib/presentation";
+import { Check } from "lucide-react-native";
 
 type DeletionCheck = { ok: boolean; reason?: string; wallet_forfeit_amount?: number };
 
@@ -20,7 +22,7 @@ function leaveTo(backTo: Href) {
 }
 
 export default function DeleteAccountScreen({ backTo = "/profile" as Href }: { backTo?: Href }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [check, setCheck] = useState<DeletionCheck | null>(null);
   const [confirmText, setConfirmText] = useState("");
   const [walletForfeitConfirmed, setWalletForfeitConfirmed] = useState(false);
@@ -134,19 +136,45 @@ export default function DeleteAccountScreen({ backTo = "/profile" as Href }: { b
         <View style={styles.warnCard}>
           <Text weight="bold">
             {t("accountDeletion.walletForfeitWarning", {
-              amount: walletForfeitAmount.toFixed(2),
+              amount: money(walletForfeitAmount, i18n.language),
             })}
           </Text>
-          <Text
-            tone="brand"
-            size="sm"
-            onPress={() => setWalletForfeitConfirmed((v) => !v)}
+          <Pressable
             accessibilityRole="checkbox"
             accessibilityState={{ checked: walletForfeitConfirmed }}
+            accessibilityLabel={t("accountDeletion.walletForfeitConfirm")}
+            onPress={() => setWalletForfeitConfirmed((v) => !v)}
+            style={{
+              flexDirection: "row",
+              alignItems: "flex-start",
+              gap: space.sm,
+              minHeight: 44,
+              padding: space.md,
+              borderRadius: radius.md,
+              borderWidth: 1,
+              borderColor: walletForfeitConfirmed ? colors.brand : colors.border,
+            }}
           >
-            {walletForfeitConfirmed ? "☑ " : "☐ "}
-            {t("accountDeletion.walletForfeitConfirm")}
-          </Text>
+            <View
+              style={{
+                width: 22,
+                height: 22,
+                borderRadius: 6,
+                borderWidth: 1,
+                borderColor: walletForfeitConfirmed ? colors.brand : colors.border,
+                backgroundColor: walletForfeitConfirmed ? colors.brandTint : colors.surface,
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              {walletForfeitConfirmed ? (
+                <Check size={14} color={colors.brand} accessibilityElementsHidden />
+              ) : null}
+            </View>
+            <Text size="sm" style={{ flex: 1 }}>
+              {t("accountDeletion.walletForfeitConfirm")}
+            </Text>
+          </Pressable>
         </View>
       ) : null}
       {check?.ok ? (

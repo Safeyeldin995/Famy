@@ -28,6 +28,7 @@ import {
   juzRange,
   lessonReportErrorKey,
   lessonReportTitleKey,
+  lessonReportWaitingKey,
   quranKindFromSubject,
   surahRange,
   validateDraft,
@@ -121,7 +122,7 @@ export function LessonReportCard({
       ) : ctx.report ? (
         <LessonReportBody report={ctx.report} tutorName={isTutor ? null : tutorName} />
       ) : (
-        <Text tone="muted">{t("lessonReport.waitingAfter")}</Text>
+        <Text tone="muted">{t(lessonReportWaitingKey(ctx.kind))}</Text>
       )}
 
       {showProgressLink && !isTutor ? (

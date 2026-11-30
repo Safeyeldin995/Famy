@@ -1299,7 +1299,7 @@ export function seedPreviewAdminQueries(qc: import("@tanstack/react-query").Quer
         id: "cr-1",
         actor_type: "customer",
         name_en: "Schedule conflict",
-        name_ar: "تعارض في المواعيد",
+        name_ar: "الميعاد مش مناسب",
         is_active: true,
         sort_order: 1,
       },

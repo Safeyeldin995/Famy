@@ -36,6 +36,10 @@ import {
 } from "@shared/catalog/homeCategories";
 import { categoryAllowsOnlineDiscovery } from "@shared/catalog/discoveryOnlineDelivery";
 import {
+  discoveryLessonGroupTagKey,
+  discoveryLessonGroupTitleKey,
+} from "@shared/catalog/discoveryLessonGroupCopy";
+import {
   isTutoringCategorySlug,
   onlineTeachingCapabilities,
 } from "@shared/tutoring/teachingCapabilities";
@@ -398,7 +402,7 @@ export function Discovery({
     }
   };
   const title = lessonGroup
-    ? t(lessonGroup === "quran-lessons" ? "home.quranTitle" : "home.musicTitle")
+    ? t(discoveryLessonGroupTitleKey(lessonGroup))
     : category
       ? localized(
           categories.data?.find((c) => c.slug === category),
@@ -448,8 +452,10 @@ export function Discovery({
         <CustomerPageHeader
           title={title}
           subtitle={(() => {
-            if (lessonGroup)
-              return t(lessonGroup === "quran-lessons" ? "home.quranTag" : "home.musicTag");
+            if (lessonGroup) {
+              const tagKey = discoveryLessonGroupTagKey(lessonGroup);
+              return tagKey ? t(tagKey) : "";
+            }
             const row = categories.data?.find((c) => c.slug === category);
             return (
               (i18n.language === "ar" ? row?.description_ar : row?.description_en) ||
@@ -483,7 +489,10 @@ export function Discovery({
               value: s.id,
               label: isFixedPackage(s)
                 ? joinUiParts(
-                    [localized(s, i18n.language), t(packageLabel(s).key, packageLabel(s).values)],
+                    [
+                      localized(s, i18n.language),
+                      t(packageLabel(s, i18n.language).key, packageLabel(s, i18n.language).values),
+                    ],
                     i18n.language,
                   )
                 : localized(s, i18n.language),

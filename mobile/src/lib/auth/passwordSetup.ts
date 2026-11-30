@@ -7,7 +7,6 @@ export type CompletePasswordResult =
   | {
       ok: false;
       error: "authorization_missing" | "restart_required" | "sign_in_required";
-      message: string;
       nextStep?: "signup" | "reset";
       passwordUpdated?: boolean;
     };
@@ -27,7 +26,6 @@ export async function completePasswordSetup(password: string): Promise<CompleteP
         | "authorization_missing"
         | "restart_required"
         | "sign_in_required",
-      message: body.message ?? "Could not set password. Try again.",
       nextStep: body.nextStep,
       passwordUpdated: body.passwordUpdated,
     };
@@ -42,11 +40,7 @@ export async function completePasswordSetup(password: string): Promise<CompleteP
   };
 
   if (!data.ok || !data.authEmail || !data.userId) {
-    return {
-      ok: false,
-      error: "authorization_missing",
-      message: "Could not set password. Try again.",
-    };
+    return { ok: false, error: "authorization_missing" };
   }
 
   await supabase.auth.signOut();
@@ -57,24 +51,14 @@ export async function completePasswordSetup(password: string): Promise<CompleteP
   await clearMobileAuthCookies();
 
   if (signInError) {
-    return {
-      ok: false,
-      error: "sign_in_required",
-      message: "Password saved. Please sign in with your new password.",
-      passwordUpdated: true,
-    };
+    return { ok: false, error: "sign_in_required", passwordUpdated: true };
   }
 
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user || user.id !== data.userId) {
-    return {
-      ok: false,
-      error: "sign_in_required",
-      message: "Password saved. Please sign in with your new password.",
-      passwordUpdated: true,
-    };
+    return { ok: false, error: "sign_in_required", passwordUpdated: true };
   }
 
   return { ok: true, purpose: data.purpose ?? "signup", role: data.role };

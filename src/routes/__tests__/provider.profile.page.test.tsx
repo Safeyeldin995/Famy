@@ -163,6 +163,10 @@ vi.mock("@/lib/db/trust-queries", () => ({
     }),
   usePublicProviderReviews: () => ({ ...query({ pages: [[]] }), hasNextPage: false }),
 }));
+vi.mock("@/lib/db/useCancellationPolicyForMode", () => ({
+  useCancellationPolicyForMode: () =>
+    query({ fee_mode: "fixed", fee_value: 50, free_cancel_hours: 1 }),
+}));
 vi.mock("@/lib/db/provider-queries", () => ({
   useProviderAvailability: () =>
     query([{ weekday: 0, start_time: "09:00:00", end_time: "17:00:00" }]),

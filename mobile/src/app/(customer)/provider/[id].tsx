@@ -39,6 +39,11 @@ import { useToast } from "@/ui/Toast";
 import { customerStyle } from "@/ui/customer/Primitives";
 import { ProviderBookingDecision } from "@/ui/customer/ProviderBookingDecision";
 import { normalizeServiceDeliveryMode } from "@shared/online/serviceMode";
+import { useCancellationPolicy } from "@/lib/caseQueries";
+import {
+  cancellationPolicyLine,
+  normalizeCancellationPolicy,
+} from "@/lib/customerCasesPure";
 import { useSession } from "@/lib/session";
 import { UgcReportSheet } from "@/ui/ugc/UgcReportSheet";
 import { FirstLessonGuaranteePromise } from "@/ui/FirstLessonGuarantee";
@@ -75,6 +80,11 @@ export default function ProviderProfile() {
     capabilityId?: string;
   }>();
   const serviceMode = normalizeServiceDeliveryMode(serviceModeParam);
+  const cancellationPolicy = useCancellationPolicy(serviceMode === "online" ? "online" : "in_person");
+  const cancelHint = cancellationPolicyLine(
+    normalizeCancellationPolicy(cancellationPolicy.data),
+    (amount) => money(amount, i18n.language),
+  );
   useEffect(() => {
     if (id) void logFamyEvent("view_provider");
   }, [id]);
@@ -218,9 +228,11 @@ export default function ProviderProfile() {
               preferredServiceId={fromServiceId}
               hourlyRate={Number(p.hourly_rate ?? 0)}
             />
-            <Text size="xs" tone="muted" style={{ textAlign: "center" }}>
-              {t("providerProfile.freeCancel")}
-            </Text>
+            {cancelHint ? (
+              <Text size="xs" tone="muted" style={{ textAlign: "center" }}>
+                {t(cancelHint.key, cancelHint.params)}
+              </Text>
+            ) : null}
             <Button
               label={t("providerProfile.bookWith", { name: firstName })}
               onPress={() =>

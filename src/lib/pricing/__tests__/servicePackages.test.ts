@@ -26,7 +26,10 @@ describe("fixed package display and quotes", () => {
     expect(servicePriceUnit(night).key).toBe("packages.overnightUnit");
     expect(
       packageLabel({ pricing_model: "fixed", duration_min: 120, fixed_start_time: "10:00" }),
-    ).toEqual({ key: "packages.timed", values: { hours: 2, start: "10:00", end: "12:00" } });
+    ).toEqual({
+      key: "packages.timed",
+      values: { hours: 2, hoursLabel: "ساعتين", start: "10:00", end: "12:00" },
+    });
   });
   it.each([
     ["2026-01-15", "16:00:00.000Z"],

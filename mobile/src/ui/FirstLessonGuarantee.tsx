@@ -7,6 +7,7 @@ import {
   guaranteeCoversAnyCategory,
   guaranteeDeadlineLabel,
   guaranteeErrorKey,
+  firstLessonGuaranteeCopyKey,
 } from "@shared/offers/launchOffers";
 import {
   useClaimFirstLessonGuarantee,
@@ -45,14 +46,20 @@ export function FirstLessonGuaranteePromise({
     >
       <ShieldCheck size={18} color={colors.success} accessible={false} />
       <Text size="sm" weight="bold" tone="success" style={{ flexShrink: 1 }}>
-        {t("firstLessonGuarantee.promise")}
+        {t(firstLessonGuaranteeCopyKey("firstLessonGuarantee.promise", categorySlug))}
       </Text>
     </View>
   );
 }
 
 /** Completed booking: «الحصة مكانتش مناسبة» puts the lesson price back in the wallet. */
-export function FirstLessonGuaranteeCard({ bookingId }: { bookingId: string }) {
+export function FirstLessonGuaranteeCard({
+  bookingId,
+  categorySlug,
+}: {
+  bookingId: string;
+  categorySlug?: string | null;
+}) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
   const q = useFirstLessonGuaranteeStatus(bookingId);
@@ -97,7 +104,9 @@ export function FirstLessonGuaranteeCard({ bookingId }: { bookingId: string }) {
     return (
       <View style={[ui.card, { gap: space.sm }]}>
         {title}
-        <Text tone="muted">{t("firstLessonGuarantee.waitingBody")}</Text>
+        <Text tone="muted">
+          {t(firstLessonGuaranteeCopyKey("firstLessonGuarantee.waitingBody", categorySlug))}
+        </Text>
       </View>
     );
   }
@@ -125,7 +134,7 @@ export function FirstLessonGuaranteeCard({ bookingId }: { bookingId: string }) {
     <View style={[ui.card, { gap: space.md }]}>
       {title}
       <Text tone="muted">
-        {t("firstLessonGuarantee.offerBody", {
+        {t(firstLessonGuaranteeCopyKey("firstLessonGuarantee.offerBody", categorySlug), {
           amount,
           time: q.data.expires_at ? guaranteeDeadlineLabel(q.data.expires_at, lang) : "",
         })}
@@ -144,9 +153,12 @@ export function FirstLessonGuaranteeCard({ bookingId }: { bookingId: string }) {
           <Text weight="bold">{t("firstLessonGuarantee.confirmTitle")}</Text>
           <Text tone="muted">
             {t(
-              q.data.needs_review
-                ? "firstLessonGuarantee.confirmBodyReview"
-                : "firstLessonGuarantee.confirmBody",
+              firstLessonGuaranteeCopyKey(
+                q.data.needs_review
+                  ? "firstLessonGuarantee.confirmBodyReview"
+                  : "firstLessonGuarantee.confirmBody",
+                categorySlug,
+              ),
               { amount },
             )}
           </Text>

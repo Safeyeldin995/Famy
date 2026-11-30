@@ -1,4 +1,5 @@
 import { formatNumber, formatEGP } from "@/lib/format";
+import { bookingHoursDurationParams } from "@/lib/i18n/arabicHours";
 import type { ReactNode, AnchorHTMLAttributes } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -332,7 +333,10 @@ describe("four-screen booking journey", () => {
       expect(screen.getByText(timeLabel!)).toBeTruthy();
       expect(
         screen.getByText(
-          i18n.t("customerBooking.rateLine", { rate: formatEGP(250), hours: formatNumber(4) }),
+          i18n.t("customerBooking.rateLine", {
+            rate: formatEGP(250),
+            ...bookingHoursDurationParams(4, lang),
+          }),
         ),
       ).toBeTruthy();
       const serviceRow = screen
@@ -341,7 +345,7 @@ describe("four-screen booking journey", () => {
         })
         .closest(".booking-review-row");
       expect(serviceRow?.textContent).toContain(
-        i18n.t("customerBooking.duration", { hours: formatNumber(4) }),
+        i18n.t("customerBooking.duration", bookingHoursDurationParams(4, lang)),
       );
       expect(screen.getByText(i18n.t("customerBooking.recipient"))).toBeTruthy();
     },

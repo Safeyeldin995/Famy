@@ -12,3 +12,20 @@ export function arabicHoursBeforeLabel(hours: number): string {
 export function cancellationHoursParams(hours: number): { hours: number; hoursBefore: string } {
   return { hours, hoursBefore: arabicHoursBeforeLabel(hours) };
 }
+
+/**
+ * Duration copy: «ساعتين», «3 ساعات», «11 ساعة», «4.5 ساعة». Arabic strings read {{hoursLabel}};
+ * English strings keep reading {{hours}}, so passing "ar" everywhere is safe.
+ */
+export function bookingHoursDurationParams(
+  hours: number,
+  language: string,
+): { hours: number; hoursLabel: string } {
+  const raw = Number(hours);
+  const safe = Number.isFinite(raw) && raw > 0 ? Math.round(raw * 100) / 100 : 0;
+  const whole = Number.isInteger(safe);
+  if (language.startsWith("ar")) {
+    return { hours: safe, hoursLabel: whole ? arabicHoursBeforeLabel(safe) : `${safe} ساعة` };
+  }
+  return { hours: safe, hoursLabel: safe === 1 ? "1 hour" : `${safe} hours` };
+}

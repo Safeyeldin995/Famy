@@ -86,6 +86,7 @@ import {
   shouldPersistEducationAfterBookingSuccess,
 } from "@shared/tutoring/bookingEducationAutofill";
 import { isLessonServiceSlug } from "@shared/tutoring/lessonServices";
+import { bookingHoursDurationParams } from "@shared/i18n/arabicHours";
 import { localized, dateTime } from "@/lib/presentation";
 import { Page, QueryState, Field, Choices, moneyTextStyle, ui } from "@/ui/Page";
 import { Text } from "@/ui/Text";
@@ -969,7 +970,7 @@ function BookForm({
               subtitle={(() => {
                 // Same subtitles as web book.$providerId ServiceCard.
                 if (isFixedPackage(s.service))
-                  return t(packageLabel(s.service).key, packageLabel(s.service).values);
+                  return t(packageLabel(s.service, lang).key, packageLabel(s.service, lang).values);
                 if (isTutoringCategorySlug(s.service.category?.slug)) {
                   const prices = (allCaps.data ?? [])
                     .filter((c) => c.serviceId === s.service.id)
@@ -1012,7 +1013,7 @@ function BookForm({
                     onPress={() => setHours(Math.max(2, hours - 2))}
                   />
                   <Text weight="heavy" style={{ flex: 1, textAlign: "center" }}>
-                    {t("customerBooking.duration", { hours: String(hours) })}
+                    {t("customerBooking.duration", bookingHoursDurationParams(hours, lang))}
                   </Text>
                   <Button
                     variant="secondary"
@@ -1066,7 +1067,7 @@ function BookForm({
             </>
           ) : fixed ? (
             <Text>
-              {t(packageLabel(service!.service).key, packageLabel(service!.service).values)}
+              {t(packageLabel(service!.service, lang).key, packageLabel(service!.service, lang).values)}
             </Text>
           ) : null}
         </>
@@ -1247,10 +1248,10 @@ function BookForm({
                       ? t("bookFlow.sessionLine", { minutes: String(capability.durationMin) })
                       : fixed
                         ? t(
-                            packageLabel(service!.service).key,
-                            packageLabel(service!.service).values,
+                            packageLabel(service!.service, lang).key,
+                            packageLabel(service!.service, lang).values,
                           )
-                        : t("customerBooking.duration", { hours: String(hours) }),
+                        : t("customerBooking.duration", bookingHoursDurationParams(hours, lang)),
                   ],
                   lang,
                 ),
@@ -1374,7 +1375,7 @@ function BookForm({
                           ? t("packages.fixedPrice")
                           : t("customerBooking.rateLine", {
                               rate: money(quote.subtotal / (duration / 60), lang),
-                              hours: String(hours),
+                              ...bookingHoursDurationParams(hours, lang),
                             })
                       : t(
                           {

@@ -80,7 +80,7 @@ export default function SetPasswordScreen() {
         router.replace("/login");
         return;
       }
-      setError(res.message);
+      setError(t(`auth.setPassword.errors.${res.error}`, { defaultValue: t("auth.setPassword.errors.generic") }));
       if (res.error === "authorization_missing") router.replace("/login");
       return;
     }

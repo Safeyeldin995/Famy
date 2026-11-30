@@ -127,6 +127,14 @@ export type LessonReportDraft = {
 
 /** Instrument implied by the booking subject (`music_oud` → `oud`). */
 /** i18n key for the report heading; Quran reports read «تقرير الحفظ», never a lesson. */
+export function lessonReportWaitingKey(kind: LessonReportKind | null | undefined): string {
+  return kind === "quran" ? "lessonReport.waitingAfterQuran" : "lessonReport.waitingAfter";
+}
+
+export function learnerProgressTutorKey(kind: LessonReportKind | null | undefined): string {
+  return kind === "quran" ? "learnerProgress.tutorQuran" : "learnerProgress.tutor";
+}
+
 export function lessonReportTitleKey(
   kind: LessonReportKind | null | undefined,
   mode: "view" | "write" | "edit",

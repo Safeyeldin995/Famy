@@ -333,9 +333,12 @@ export default function ProBookingDetail() {
                     </Text>
                     <Text weight="bold" size="sm" style={{ flex: 1 }}>
                       {status !== "pending" && addr
-                        ? [addr.street, addr.building, addr.area, addr.city]
-                            .filter(Boolean)
-                            .join("، ")
+                        ? joinUiParts(
+                            [addr.street, addr.building, addr.area, addr.city].filter(
+                              (part): part is string => Boolean(part),
+                            ),
+                            i18n.language,
+                          )
                         : zoneName
                           ? t("pro.booking.areaOnly", { area: zoneName })
                           : t("pro.booking.addressMissing")}

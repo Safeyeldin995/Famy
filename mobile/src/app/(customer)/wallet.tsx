@@ -18,8 +18,11 @@ export default function CustomerWalletScreen() {
   const hasEntries = (entries.data ?? []).length > 0;
 
   return (
-    <Page title={t("wallet.customer.title")} scrollHeader>
-      <CustomerPageHeader title={t("wallet.customer.title")} />
+    <Page
+      title={t("wallet.customer.title")}
+      scrollHeader
+      header={<CustomerPageHeader title={t("wallet.customer.title")} />}
+    >
       <QueryState query={balances} />
       {balances.data ? (
         <View style={{ gap: space.sm, marginTop: space.md }}>

@@ -8,6 +8,7 @@ import {
   guaranteeCoversAnyCategory,
   guaranteeDeadlineLabel,
   guaranteeErrorKey,
+  firstLessonGuaranteeCopyKey,
 } from "@/lib/offers/launchOffers";
 import {
   useClaimFirstLessonGuarantee,
@@ -38,13 +39,19 @@ export function FirstLessonGuaranteePromise({
       className={`flex items-start gap-2 rounded-xl bg-success/10 px-3 py-2 text-xs font-semibold text-success ${className}`}
     >
       <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-      <span>{t("firstLessonGuarantee.promise")}</span>
+      <span>{t(firstLessonGuaranteeCopyKey("firstLessonGuarantee.promise", categorySlug))}</span>
     </p>
   );
 }
 
 /** On a completed booking: «الحصة مكانتش مناسبة» → the price back to the wallet. */
-export function FirstLessonGuaranteeCard({ bookingId }: { bookingId: string }) {
+export function FirstLessonGuaranteeCard({
+  bookingId,
+  categorySlug,
+}: {
+  bookingId: string;
+  categorySlug?: string | null;
+}) {
   const { t, i18n } = useTranslation();
   const q = useFirstLessonGuaranteeStatus(bookingId);
   const settings = useFirstLessonGuaranteeSettings();
@@ -96,7 +103,7 @@ export function FirstLessonGuaranteeCard({ bookingId }: { bookingId: string }) {
           {t("firstLessonGuarantee.offerTitle")}
         </p>
         <p className="mt-1 text-xs text-muted-foreground">
-          {t("firstLessonGuarantee.waitingBody")}
+          {t(firstLessonGuaranteeCopyKey("firstLessonGuarantee.waitingBody", categorySlug))}
         </p>
       </section>
     );
@@ -113,7 +120,7 @@ export function FirstLessonGuaranteeCard({ bookingId }: { bookingId: string }) {
         {t("firstLessonGuarantee.offerTitle")}
       </p>
       <p className="mt-1 text-xs text-muted-foreground">
-        {t("firstLessonGuarantee.offerBody", {
+        {t(firstLessonGuaranteeCopyKey("firstLessonGuarantee.offerBody", categorySlug), {
           amount,
           time: q.data.expires_at ? guaranteeDeadlineLabel(q.data.expires_at, i18n.language) : "",
         })}
@@ -131,9 +138,12 @@ export function FirstLessonGuaranteeCard({ bookingId }: { bookingId: string }) {
           <p className="text-sm font-bold">{t("firstLessonGuarantee.confirmTitle")}</p>
           <p className="text-xs text-muted-foreground">
             {t(
-              q.data.needs_review
-                ? "firstLessonGuarantee.confirmBodyReview"
-                : "firstLessonGuarantee.confirmBody",
+              firstLessonGuaranteeCopyKey(
+                q.data.needs_review
+                  ? "firstLessonGuarantee.confirmBodyReview"
+                  : "firstLessonGuarantee.confirmBody",
+                categorySlug,
+              ),
               { amount },
             )}
           </p>
