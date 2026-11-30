@@ -138,8 +138,11 @@ test.describe.serial("admin", () => {
     await page.goto("/admin/notifications?tab=setup");
     await expect(page.getByRole("heading", { name: "الإشعارات", level: 1 })).toBeVisible();
     await expect(page.getByText("الأجهزة اللي بيوصلها إشعارات")).toBeVisible();
+    // #699: the test email goes to an address the admin types; the card shows each channel.
+    await page.getByLabel("ابعت الإيميل على (اختياري)").fill("famy.e2e.test@example.com");
     await page.getByRole("button", { name: "ابعتلي إشعار تجربة" }).click();
-    await expect(page.getByText("اتبعت، شوف موبايلك والإيميل خلال دقيقة")).toBeVisible();
+    await expect(page.getByText("إشعار على الموبايل", { exact: true })).toBeVisible();
+    await expect(page.getByText("إيميل", { exact: true })).toBeVisible();
 
     const { data: test } = await db
       .from("notifications")
@@ -156,6 +159,13 @@ test.describe.serial("admin", () => {
       .eq("notification_id", test!.id)
       .single();
     expect(["queued", "processing", "no_device", "sent"]).toContain(outbox?.status);
+    const { data: email } = await db
+      .from("notification_email_outbox")
+      .select("status, override_email")
+      .eq("notification_id", test!.id)
+      .single();
+    expect(email?.override_email).toBe("famy.e2e.test@example.com");
+    expect(["queued", "processing", "sent", "failed", "not_configured"]).toContain(email?.status);
 
     await page.getByRole("link", { name: "شوف النتيجة في السجل" }).click();
     await expect(page.getByRole("tab", { name: "السجل" })).toHaveAttribute("aria-selected", "true");
