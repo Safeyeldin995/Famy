@@ -15,7 +15,7 @@ const CODE_KEYS: Array<[RegExp, string]> = [
   [/WALLET_REASON_REQUIRED|reason is required/i, "adminErrors.reasonRequired"],
   [/WALLET_CATEGORY_INVALID/, "adminErrors.reasonRequired"],
   [/WALLET_AMOUNT_INVALID|must be positive/i, "adminErrors.amountInvalid"],
-  [/WALLET_IDEMPOTENCY_CONFLICT/, "adminErrors.duplicateSubmit"],
+  [/WALLET_IDEMPOTENCY_CONFLICT|LEDGER_IDEMPOTENCY_CONFLICT/, "adminErrors.duplicateSubmit"],
   [/WALLET_BOOKING_MISMATCH/, "adminErrors.bookingMismatch"],
   [/Admin required|42501|permission denied|not allowed/i, "adminErrors.notAllowed"],
   [/MFA|aal2/i, "adminErrors.mfaRequired"],

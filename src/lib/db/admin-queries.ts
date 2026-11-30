@@ -1054,34 +1054,6 @@ export type AdminCustomerWalletEntry = {
   metadata: { admin_reason?: string } | null;
 };
 
-export function useAdminAdjustCustomerWallet() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: async (input: {
-      customerId: string;
-      direction: 'credit' | 'debit';
-      amount: number;
-      reasonNote: string;
-      bookingId?: string | null;
-      /** Required: one key per adjustment, reused on retry (#527). */
-      idempotencyKey: string;
-    }) => {
-      const { error } = await (supabase.rpc as any)('admin_adjust_customer_wallet', {
-        p_customer_id: input.customerId,
-        p_direction: input.direction,
-        p_amount: input.amount,
-        p_reason_note: input.reasonNote,
-        p_booking_id: input.bookingId ?? null,
-        p_idempotency_key: input.idempotencyKey,
-      });
-      if (error) throw error;
-    },
-    onSuccess: (_data, vars) => {
-      qc.invalidateQueries({ queryKey: ['admin', 'customer', vars.customerId, 'wallet'] });
-    },
-  });
-}
-
 export function useSetCustomerSuspended() {
   const qc = useQueryClient();
   return useMutation({
