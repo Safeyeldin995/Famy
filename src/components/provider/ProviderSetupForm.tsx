@@ -24,16 +24,8 @@ import {
   type WorkingRule,
 } from "@/lib/provider/setupHelpers";
 
-export const setupItems = [
-  "photo",
-  "about",
-  "babysitting",
-  "subjects",
-  "reference",
-  "personal",
-  "hours",
-] as const;
-export type SetupItem = (typeof setupItems)[number];
+import type { SetupItem } from "@/lib/provider/setupItems";
+export { setupItems, type SetupItem } from "@/lib/provider/setupItems";
 export type SetupEdits = {
   file?: File;
   experience?: {

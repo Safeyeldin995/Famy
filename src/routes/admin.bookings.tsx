@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { ADMIN_PROBLEM_BOOKING_KINDS, type AdminProblemBookingKind } from "@/lib/db/admin-wallet-ops-queries";
+import { ADMIN_PROBLEM_BOOKING_KINDS, type AdminProblemBookingKind } from "@/lib/admin/problemBookingKinds";
 import { AdminBookingsRoute } from "@/pages/admin.bookings";
 
 export const Route = createFileRoute("/admin/bookings")({

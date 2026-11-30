@@ -13,6 +13,7 @@ const mockToast = vi.hoisted(() => ({
 }));
 
 vi.mock("@tanstack/react-router", () => ({
+  getRouteApi: () => ({ useParams: () => ({}), useSearch: () => ({}), useRouteContext: () => ({}) }),
   useNavigate: () => mockNav,
   createFileRoute: () => () => ({
     beforeLoad: async () => ({}),

@@ -11,6 +11,7 @@ vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string) => key, i18n: { language: "ar" } }),
 }));
 vi.mock("@tanstack/react-router", () => ({
+  getRouteApi: () => ({ useParams: () => ({}), useSearch: () => ({}), useRouteContext: () => ({}) }),
   createFileRoute: () => (v: unknown) => v,
   Link: ({ children }: any) => <a>{children}</a>,
 }));

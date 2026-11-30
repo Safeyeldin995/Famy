@@ -17,9 +17,11 @@ export function initSentryClient(): void {
   Sentry.init({
     dsn,
     environment: import.meta.env.MODE,
-    release: import.meta.env.VITE_APP_RELEASE ?? undefined,
+    // Set at build time from the deploy's commit (vite.config.ts), so errors map to a deploy.
+    release: import.meta.env.VITE_APP_RELEASE || undefined,
     sendDefaultPii: false,
     beforeSend: scrubSentryEvent,
+    beforeSendTransaction: scrubSentryEvent,
     integrations: [Sentry.browserTracingIntegration()],
     tracesSampleRate: import.meta.env.PROD ? 0.1 : 1,
   });

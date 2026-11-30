@@ -226,6 +226,32 @@ function ProProfile() {
     }
   };
 
+  // Hooks stay above the loading/error returns (rules of hooks).
+  const resubmitService = useMutation({
+    mutationFn: async (serviceId: string) => {
+      const { error } = await supabase.rpc("provider_resubmit_rejected_service", {
+        p_service_id: serviceId,
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["my-provider-services", provider?.id] });
+      void qc.invalidateQueries({ queryKey: ["provider-marketplace-eligibility", provider?.id] });
+    },
+  });
+  const removeRejectedService = useMutation({
+    mutationFn: async (serviceId: string) => {
+      const { error } = await supabase.rpc("provider_remove_onboarding_service", {
+        p_service_id: serviceId,
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["my-provider-services", provider?.id] });
+      void qc.invalidateQueries({ queryKey: ["provider-marketplace-eligibility", provider?.id] });
+    },
+  });
+
   if (p.isLoading) {
     return (
       <ProviderShell>
@@ -322,30 +348,6 @@ function ProProfile() {
       },
     );
   };
-  const resubmitService = useMutation({
-    mutationFn: async (serviceId: string) => {
-      const { error } = await supabase.rpc("provider_resubmit_rejected_service", {
-        p_service_id: serviceId,
-      });
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ["my-provider-services", provider.id] });
-      void qc.invalidateQueries({ queryKey: ["provider-marketplace-eligibility", provider.id] });
-    },
-  });
-  const removeRejectedService = useMutation({
-    mutationFn: async (serviceId: string) => {
-      const { error } = await supabase.rpc("provider_remove_onboarding_service", {
-        p_service_id: serviceId,
-      });
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ["my-provider-services", provider.id] });
-      void qc.invalidateQueries({ queryKey: ["provider-marketplace-eligibility", provider.id] });
-    },
-  });
 
   const submitPrice = (serviceId: string, min: number | null, max: number | null) => {
     const value = priceDrafts[serviceId];

@@ -2,6 +2,7 @@
 export const PUBLIC_STATIC_SITEMAP_PATHS = [
   "/",
   "/online",
+  "/online/tutors",
   "/about",
   "/help",
   "/contact",

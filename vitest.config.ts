@@ -8,7 +8,10 @@ const repoRoot = path.dirname(fileURLToPath(import.meta.url));
 export default defineConfig({
   plugins: [tsconfigPaths()],
   test: {
-    setupFiles: [path.join(repoRoot, "qa/vitest-unit-qa-env-guard.mjs")],
+    setupFiles: [
+      path.join(repoRoot, "qa/vitest-unit-qa-env-guard.mjs"),
+      path.join(repoRoot, "src/lib/i18n/testSetup.ts"),
+    ],
     clearMocks: false,
     projects: [
       {

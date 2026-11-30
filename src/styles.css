@@ -403,3 +403,16 @@ html[data-hide-dev-overlays="1"] #vercel-live-feedback,
 html[data-hide-dev-overlays="1"] [class*="vercel-live-feedback"] {
   display: none !important;
 }
+
+/*
+ * iOS zooms into any focused field under 16px. The viewport no longer blocks
+ * zoom (people must be able to pinch-zoom, #726), so text fields on touch
+ * screens are at least 16px instead. Unlayered so it wins over text-sm/text-xs.
+ */
+@media (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]),
+  select,
+  textarea {
+    font-size: max(16px, 1em);
+  }
+}

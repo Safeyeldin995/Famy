@@ -9,9 +9,15 @@ import {
   HeadContent,
   Scripts,
   redirect,
+  rootRouteId,
 } from "@tanstack/react-router";
 import { isWebSurfacePathAllowed, normalizeWebPathname } from "@/lib/web/webSurface";
 import { isProviderAppOnlyPath } from "@/lib/web/openInApp";
+
+/** True when the URL matched a page route (not only the root, which means "no such page"). */
+function matchesAppPage(matches: ReadonlyArray<{ routeId: string }>): boolean {
+  return matches.some((match) => match.routeId !== rootRouteId);
+}
 
 function previewRoutesEnabledForWebSurface(): boolean {
   if (import.meta.env.SSR) {
@@ -34,6 +40,11 @@ import { SuppressHostedDevOverlays } from "../components/site/SuppressHostedDevO
 import { initSentryClient } from "../lib/sentry/client";
 
 import { useTranslation } from "react-i18next";
+import { SITE_SHARE_IMAGE } from "../lib/site/seo";
+
+const ROOT_TITLE = "Famy | Quran, music, languages and babysitting in Egypt";
+const ROOT_DESCRIPTION =
+  "Famy connects families in Egypt with verified Quran teachers, language tutors, in-home music teachers and babysitters.";
 
 function NotFoundComponent() {
   const { t } = useTranslation();
@@ -79,11 +90,15 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  beforeLoad: ({ location }) => {
+  beforeLoad: ({ location, matches }) => {
     const previewRoutesEnabled = previewRoutesEnabledForWebSurface();
     if (
       !isWebSurfacePathAllowed(location.pathname, location.search, { previewRoutesEnabled })
     ) {
+      // A URL that is no page at all (typo, dead link) falls through to the
+      // router's not-found page (HTTP 404) instead of a silent jump to the
+      // homepage, which search engines treat as a "soft 404".
+      if (!matchesAppPage(matches)) return;
       // Provider links (emails, web pushes) open the app; the website has no provider area.
       if (isProviderAppOnlyPath(normalizeWebPathname(location.pathname))) {
         throw redirect({
@@ -93,33 +108,41 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           statusCode: 302,
         });
       }
+      // A real app page the website doesn't serve: the landing page explains how to get the app.
       throw redirect({ to: "/", replace: true, statusCode: 302 });
     }
   },
-  loader: async () => ({ language: await getInitialLanguage() }),
+  loader: async ({ location }) => ({
+    language: await getInitialLanguage({
+      data: { requested: (location.search as Record<string, unknown> | undefined)?.lang },
+    }),
+  }),
   head: () => ({
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1" },
+      // No maximum-scale: people must be able to pinch-zoom (WCAG 1.4.4). Inputs are
+      // at least 16px, so iOS does not zoom into them on focus.
+      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { name: "theme-color", content: "#142B6F" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
       { name: "mobile-web-app-capable", content: "yes" },
-      { title: "Famy — Trusted help. Happy families." },
-      { name: "description", content: "Famy connects modern families with trusted, verified household professionals in Egypt." },
-      { property: "og:title", content: "Famy — Trusted help. Happy families." },
-      { property: "og:description", content: "Famy connects modern families with trusted, verified household professionals in Egypt." },
+      // Fallbacks only: public pages set their own copy through siteHead().
+      { title: ROOT_TITLE },
+      { name: "description", content: ROOT_DESCRIPTION },
+      { property: "og:title", content: ROOT_TITLE },
+      { property: "og:description", content: ROOT_DESCRIPTION },
       { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-      { name: "twitter:title", content: "Famy — Trusted help. Happy families." },
-      { name: "twitter:description", content: "Famy connects modern families with trusted, verified household professionals in Egypt." },
-      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/2ca0773f-3e87-4b1a-be08-0eb9219f0ad6" },
-      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/2ca0773f-3e87-4b1a-be08-0eb9219f0ad6" },
+      { property: "og:image", content: SITE_SHARE_IMAGE },
+      { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:title", content: ROOT_TITLE },
+      { name: "twitter:description", content: ROOT_DESCRIPTION },
+      { name: "twitter:image", content: SITE_SHARE_IMAGE },
     ],
     links: [
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Almarai:wght@300;400;700;800&display=swap" },
+      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Almarai:wght@400;700;800&display=swap" },
       { rel: "stylesheet", href: appCss },
     ],
   }),
