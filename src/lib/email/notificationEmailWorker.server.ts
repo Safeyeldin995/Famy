@@ -45,8 +45,11 @@ export type EmailWorkerDeps = {
     html: string;
     text: string;
     idempotencyKey: string;
+    headers?: Record<string, string>;
   }) => Promise<{ ok: true; id: string | null } | { ok: false; status: number | null }>;
   env: { apiKey: string | undefined; from: string | undefined; siteOrigin: string };
+  /** Signed one-click unsubscribe link for a recipient, or null if unavailable. */
+  unsubscribeUrlFor?: (userId: string) => string | null;
   now?: () => number;
 };
 
@@ -70,6 +73,18 @@ export function classifySendFailure(status: number | null): { result: EmailResul
   if (status === null) return { result: "retry", error: "network_error" };
   if (status === 429 || status >= 500) return { result: "retry", error: `resend_${status}` };
   return { result: "dead", error: `resend_${status}` };
+}
+
+/**
+ * RFC 8058 one-click unsubscribe headers, required by Gmail and Yahoo for bulk
+ * senders. Without a signed link no header is sent rather than a broken one.
+ */
+export function listUnsubscribeHeaders(url: string | null): Record<string, string> | undefined {
+  if (!url) return undefined;
+  return {
+    "List-Unsubscribe": `<${url}>`,
+    "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+  };
 }
 
 const BATCH_SIZE = 25;
@@ -111,6 +126,7 @@ export async function runEmailWorker(deps: EmailWorkerDeps): Promise<EmailWorker
         continue;
       }
 
+      const unsubscribe = deps.unsubscribeUrlFor?.(row.recipient_user_id) ?? null;
       const rendered = renderNotificationEmail({
         locale: row.locale === "en" ? "en" : "ar",
         recipientName: row.recipient_name,
@@ -120,6 +136,7 @@ export async function runEmailWorker(deps: EmailWorkerDeps): Promise<EmailWorker
         bodyEn: row.body_en,
         deepLink: row.deep_link,
         siteOrigin: deps.env.siteOrigin,
+        unsubscribeUrl: unsubscribe,
       });
 
       let outcome: Awaited<ReturnType<EmailWorkerDeps["send"]>>;
@@ -132,6 +149,7 @@ export async function runEmailWorker(deps: EmailWorkerDeps): Promise<EmailWorker
           text: rendered.text,
           // One email per outbox row, even if a retry races a slow success.
           idempotencyKey: `famy-notification-${row.notification_id}`,
+          headers: listUnsubscribeHeaders(unsubscribe),
         });
       } catch {
         outcome = { ok: false, status: null };
@@ -171,6 +189,10 @@ export async function sendWithResend(
       subject: message.subject,
       html: message.html,
       text: message.text,
+      // No tracking options are requested: Resend click and open tracking are
+      // domain settings and must stay off, since rewritten links hurt
+      // deliverability.
+      ...(message.headers ? { headers: message.headers } : {}),
     }),
   });
   if (!res.ok) return { ok: false, status: res.status };
