@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { AdminLink } from "./AdminNavigation";
 import { AdminStatusBadge } from "./AdminStatusBadge";
 import { adminDate } from "./adminPresentation";
-import { formatEGP } from "@/lib/utils";
+import { formatEGP } from "@/lib/format/egp";
 
 export type CustomerCardData = {
   id: string;
