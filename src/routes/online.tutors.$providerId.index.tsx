@@ -124,6 +124,12 @@ function OnlineTutorProfile() {
   const firstName = (ui.name || t("provider2.unnamed")).split(" ")[0];
   const bookLabel = t("providerProfile.bookWith", { name: firstName });
   const groups = groupTeaching(caps as DirectoryCapability[], styleByCurriculum, lang);
+  // #721: «محفظ» wording when the tutor only teaches Quran online.
+  const capCategories = [...new Set(caps.map((c) => c.categorySlug).filter(Boolean))];
+  const singleCategory = capCategories.length === 1 ? (capCategories[0] ?? null) : null;
+  const quranOnly = singleCategory === "quran";
+  const hubKey = (key: "aboutTitle" | "noReviews" | "bookCardBody") =>
+    `onlineWeb.hub.${key}${quranOnly ? "Quran" : ""}`;
   const bookCta = isAuthenticated ? (
     <Link to="/online/tutors/$providerId/request" params={{ providerId }} className="block">
       <PrimaryButton className="h-12 w-full">{bookLabel}</PrimaryButton>
@@ -189,7 +195,7 @@ function OnlineTutorProfile() {
           />
 
           <section className="space-y-3 rounded-3xl bg-white p-6 shadow-sm">
-            <h2 className="text-pro-18 font-extrabold">{t("onlineWeb.hub.aboutTitle")}</h2>
+            <h2 className="text-pro-18 font-extrabold">{t(hubKey("aboutTitle"))}</h2>
             <TranslatedText
               authored={{ ar: ui.bioAr, en: ui.bioEn }}
               translation={bioTranslations.data?.get(translationKey(providerId, "bio"))}
@@ -219,6 +225,11 @@ function OnlineTutorProfile() {
                     <p className="text-pro-15 font-extrabold text-foreground">
                       {g.curriculum ? `${g.subject} · ${g.curriculum}` : g.subject}
                     </p>
+                    {languageAudienceKey(caps, g.key) ? (
+                      <span className="inline-flex rounded-full bg-brand/10 px-2.5 py-0.5 text-pro-12 font-bold text-brand">
+                        {t(languageAudienceKey(caps, g.key)!)}
+                      </span>
+                    ) : null}
                     <p className="text-pro-14 text-muted-foreground">
                       {g.ranges
                         .map((r) => (r.to ? t("providerPage.levelRange", r) : r.from))
@@ -239,7 +250,7 @@ function OnlineTutorProfile() {
 
           <section className="space-y-3 rounded-3xl bg-white p-6 shadow-sm">
             <h2 className="text-pro-18 font-extrabold">{t("onlineWeb.hub.reviewsTitle")}</h2>
-            <PublicProviderReviews providerId={providerId} emptyText={t("onlineWeb.hub.noReviews")} />
+            <PublicProviderReviews providerId={providerId} emptyText={t(hubKey("noReviews"))} />
           </section>
         </div>
 
@@ -257,8 +268,11 @@ function OnlineTutorProfile() {
                 {summary.durations.map((d) => t("onlineWeb.hub.durationMin", { count: d })).join(" · ")}
               </p>
             ) : null}
-            <p className="text-pro-13 leading-relaxed text-muted-foreground">{t("onlineWeb.hub.bookCardBody")}</p>
-            <FirstLessonGuaranteePromise categorySlugs={providerServiceCategorySlugs(providerQ.data)} />
+            <p className="text-pro-13 leading-relaxed text-muted-foreground">{t(hubKey("bookCardBody"))}</p>
+            <FirstLessonGuaranteePromise
+              categorySlug={singleCategory}
+              categorySlugs={providerServiceCategorySlugs(providerQ.data)}
+            />
             <div className="hidden lg:block">{bookCta}</div>
           </section>
           <section className="space-y-2 rounded-3xl bg-white p-6 shadow-sm">
@@ -284,4 +298,17 @@ function OnlineProfileBackLink() {
       {t("common.back")}
     </Link>
   );
+}
+
+/** #721: who a language group is for, from the approved capabilities' audience. */
+function languageAudienceKey(
+  caps: ReadonlyArray<{ subjectCode: string; curriculumCode: string; audience?: string }>,
+  groupKey: string,
+): string | null {
+  const rows = caps.filter((c) => `${c.subjectCode}|${c.curriculumCode}` === groupKey);
+  if (!rows.length || !rows[0]!.subjectCode.startsWith("lang_")) return null;
+  const audiences = new Set(rows.map((c) => c.audience ?? "all"));
+  if (audiences.size === 1 && audiences.has("kids")) return "languages.forKids";
+  if (audiences.size === 1 && audiences.has("adults")) return "languages.forAdults";
+  return "languages.forAll";
 }

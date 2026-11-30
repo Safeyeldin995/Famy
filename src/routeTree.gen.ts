@@ -43,6 +43,7 @@ import { Route as AddressesIndexRouteImport } from './routes/addresses.index'
 import { Route as AddressesIdRouteImport } from './routes/addresses.$id'
 import { Route as AddressesNewRouteImport } from './routes/addresses.new'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
+import { Route as AdminAppLeadsRouteImport } from './routes/admin.app-leads'
 import { Route as AdminAreaRequestsRouteImport } from './routes/admin.area-requests'
 import { Route as AdminAuditLogRouteImport } from './routes/admin.audit-log'
 import { Route as AdminBookingsRouteImport } from './routes/admin.bookings'
@@ -156,6 +157,7 @@ import { Route as OnlineLessonsIndexRouteImport } from './routes/online.lessons.
 import { Route as OnlineLessonsBookingIdRouteImport } from './routes/online.lessons.$bookingId'
 import { Route as OnlineProviderLessonsRouteImport } from './routes/online.provider.lessons'
 import { Route as OnlineProviderRequestsRouteImport } from './routes/online.provider.requests'
+import { Route as OnlineProviderSettingsRouteImport } from './routes/online.provider.settings'
 import { Route as OnlineStudentsStudentIdRouteImport } from './routes/online.students_.$studentId'
 import { Route as OnlineTutorsIndexRouteImport } from './routes/online.tutors.index'
 import { Route as OnlineTutorsProviderIdRouteImport } from './routes/online.tutors.$providerId'
@@ -393,6 +395,11 @@ const AddressesNewRoute = AddressesNewRouteImport.update({
 const AdminIndexRoute = AdminIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminAppLeadsRoute = AdminAppLeadsRouteImport.update({
+  id: '/app-leads',
+  path: '/app-leads',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminAreaRequestsRoute = AdminAreaRequestsRouteImport.update({
@@ -968,6 +975,11 @@ const OnlineProviderRequestsRoute = OnlineProviderRequestsRouteImport.update({
   path: '/provider/requests',
   getParentRoute: () => OnlineRoute,
 } as any)
+const OnlineProviderSettingsRoute = OnlineProviderSettingsRouteImport.update({
+  id: '/provider/settings',
+  path: '/provider/settings',
+  getParentRoute: () => OnlineRoute,
+} as any)
 const OnlineStudentsStudentIdRoute = OnlineStudentsStudentIdRouteImport.update({
   id: '/students_/$studentId',
   path: '/students/$studentId',
@@ -1359,6 +1371,7 @@ export interface FileRoutesByFullPath {
   '/account/students': typeof AccountStudentsRoute
   '/addresses/$id': typeof AddressesIdRoute
   '/addresses/new': typeof AddressesNewRoute
+  '/admin/app-leads': typeof AdminAppLeadsRoute
   '/admin/area-requests': typeof AdminAreaRequestsRoute
   '/admin/audit-log': typeof AdminAuditLogRoute
   '/admin/bookings': typeof AdminBookingsRoute
@@ -1472,6 +1485,7 @@ export interface FileRoutesByFullPath {
   '/online/lessons/$bookingId': typeof OnlineLessonsBookingIdRouteWithChildren
   '/online/provider/lessons': typeof OnlineProviderLessonsRoute
   '/online/provider/requests': typeof OnlineProviderRequestsRoute
+  '/online/provider/settings': typeof OnlineProviderSettingsRoute
   '/online/students/$studentId': typeof OnlineStudentsStudentIdRoute
   '/online/tutors/$providerId': typeof OnlineTutorsProviderIdRouteWithChildren
   '/preview/account/delete': typeof PreviewAccountDeleteRoute
@@ -1570,6 +1584,7 @@ export interface FileRoutesByTo {
   '/account/students': typeof AccountStudentsRoute
   '/addresses/$id': typeof AddressesIdRoute
   '/addresses/new': typeof AddressesNewRoute
+  '/admin/app-leads': typeof AdminAppLeadsRoute
   '/admin/area-requests': typeof AdminAreaRequestsRoute
   '/admin/audit-log': typeof AdminAuditLogRoute
   '/admin/bookings': typeof AdminBookingsRoute
@@ -1676,6 +1691,7 @@ export interface FileRoutesByTo {
   '/online/auth/callback': typeof OnlineAuthCallbackRoute
   '/online/provider/lessons': typeof OnlineProviderLessonsRoute
   '/online/provider/requests': typeof OnlineProviderRequestsRoute
+  '/online/provider/settings': typeof OnlineProviderSettingsRoute
   '/online/students/$studentId': typeof OnlineStudentsStudentIdRoute
   '/preview/account/delete': typeof PreviewAccountDeleteRoute
   '/preview/addresses/$id': typeof PreviewAddressesIdRoute
@@ -1779,6 +1795,7 @@ export interface FileRoutesById {
   '/account/students': typeof AccountStudentsRoute
   '/addresses/$id': typeof AddressesIdRoute
   '/addresses/new': typeof AddressesNewRoute
+  '/admin/app-leads': typeof AdminAppLeadsRoute
   '/admin/area-requests': typeof AdminAreaRequestsRoute
   '/admin/audit-log': typeof AdminAuditLogRoute
   '/admin/bookings': typeof AdminBookingsRoute
@@ -1892,6 +1909,7 @@ export interface FileRoutesById {
   '/online/lessons/$bookingId': typeof OnlineLessonsBookingIdRouteWithChildren
   '/online/provider/lessons': typeof OnlineProviderLessonsRoute
   '/online/provider/requests': typeof OnlineProviderRequestsRoute
+  '/online/provider/settings': typeof OnlineProviderSettingsRoute
   '/online/students_/$studentId': typeof OnlineStudentsStudentIdRoute
   '/online/tutors/$providerId': typeof OnlineTutorsProviderIdRouteWithChildren
   '/preview/account/delete': typeof PreviewAccountDeleteRoute
@@ -1998,6 +2016,7 @@ export interface FileRouteTypes {
     | '/account/students'
     | '/addresses/$id'
     | '/addresses/new'
+    | '/admin/app-leads'
     | '/admin/area-requests'
     | '/admin/audit-log'
     | '/admin/bookings'
@@ -2111,6 +2130,7 @@ export interface FileRouteTypes {
     | '/online/lessons/$bookingId'
     | '/online/provider/lessons'
     | '/online/provider/requests'
+    | '/online/provider/settings'
     | '/online/students/$studentId'
     | '/online/tutors/$providerId'
     | '/preview/account/delete'
@@ -2209,6 +2229,7 @@ export interface FileRouteTypes {
     | '/account/students'
     | '/addresses/$id'
     | '/addresses/new'
+    | '/admin/app-leads'
     | '/admin/area-requests'
     | '/admin/audit-log'
     | '/admin/bookings'
@@ -2315,6 +2336,7 @@ export interface FileRouteTypes {
     | '/online/auth/callback'
     | '/online/provider/lessons'
     | '/online/provider/requests'
+    | '/online/provider/settings'
     | '/online/students/$studentId'
     | '/preview/account/delete'
     | '/preview/addresses/$id'
@@ -2417,6 +2439,7 @@ export interface FileRouteTypes {
     | '/account/students'
     | '/addresses/$id'
     | '/addresses/new'
+    | '/admin/app-leads'
     | '/admin/area-requests'
     | '/admin/audit-log'
     | '/admin/bookings'
@@ -2530,6 +2553,7 @@ export interface FileRouteTypes {
     | '/online/lessons/$bookingId'
     | '/online/provider/lessons'
     | '/online/provider/requests'
+    | '/online/provider/settings'
     | '/online/students_/$studentId'
     | '/online/tutors/$providerId'
     | '/preview/account/delete'
@@ -2905,6 +2929,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/admin/'
       preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/app-leads': {
+      id: '/admin/app-leads'
+      path: '/app-leads'
+      fullPath: '/admin/app-leads'
+      preLoaderRoute: typeof AdminAppLeadsRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/area-requests': {
@@ -3698,6 +3729,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OnlineProviderRequestsRouteImport
       parentRoute: typeof OnlineRoute
     }
+    '/online/provider/settings': {
+      id: '/online/provider/settings'
+      path: '/provider/settings'
+      fullPath: '/online/provider/settings'
+      preLoaderRoute: typeof OnlineProviderSettingsRouteImport
+      parentRoute: typeof OnlineRoute
+    }
     '/online/students_/$studentId': {
       id: '/online/students_/$studentId'
       path: '/students/$studentId'
@@ -4208,6 +4246,7 @@ const AdminReportsRouteWithChildren = AdminReportsRoute._addFileChildren(
 )
 
 interface AdminRouteChildren {
+  AdminAppLeadsRoute: typeof AdminAppLeadsRoute
   AdminAreaRequestsRoute: typeof AdminAreaRequestsRoute
   AdminAuditLogRoute: typeof AdminAuditLogRoute
   AdminBookingsRoute: typeof AdminBookingsRoute
@@ -4245,6 +4284,7 @@ interface AdminRouteChildren {
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
+  AdminAppLeadsRoute: AdminAppLeadsRoute,
   AdminAreaRequestsRoute: AdminAreaRequestsRoute,
   AdminAuditLogRoute: AdminAuditLogRoute,
   AdminBookingsRoute: AdminBookingsRoute,
@@ -4387,6 +4427,7 @@ interface OnlineRouteChildren {
   OnlineAuthCallbackRoute: typeof OnlineAuthCallbackRoute
   OnlineProviderLessonsRoute: typeof OnlineProviderLessonsRoute
   OnlineProviderRequestsRoute: typeof OnlineProviderRequestsRoute
+  OnlineProviderSettingsRoute: typeof OnlineProviderSettingsRoute
   OnlineStudentsStudentIdRoute: typeof OnlineStudentsStudentIdRoute
 }
 
@@ -4406,6 +4447,7 @@ const OnlineRouteChildren: OnlineRouteChildren = {
   OnlineAuthCallbackRoute: OnlineAuthCallbackRoute,
   OnlineProviderLessonsRoute: OnlineProviderLessonsRoute,
   OnlineProviderRequestsRoute: OnlineProviderRequestsRoute,
+  OnlineProviderSettingsRoute: OnlineProviderSettingsRoute,
   OnlineStudentsStudentIdRoute: OnlineStudentsStudentIdRoute,
 }
 

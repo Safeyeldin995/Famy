@@ -23,6 +23,7 @@ export const ONLINE_WEB_ROUTE_IDS = {
   lessons: `${ONLINE_WEB_PREFIX}/lessons`,
   providerRequests: `${ONLINE_WEB_PREFIX}/provider/requests`,
   providerLessons: `${ONLINE_WEB_PREFIX}/provider/lessons`,
+  providerSettings: `${ONLINE_WEB_PREFIX}/provider/settings`,
 } as const;
 
 export function onlineWebLessonPath(bookingId: string): string {
