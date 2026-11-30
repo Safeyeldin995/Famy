@@ -126,7 +126,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       data: { requested: (location.search as Record<string, unknown> | undefined)?.lang },
     }),
   }),
-  head: () => ({
+  head: ({ loaderData }) => ({
     meta: [
       { charSet: "utf-8" },
       // No maximum-scale: people must be able to pinch-zoom (WCAG 1.4.4). Inputs are
@@ -150,10 +150,17 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     ],
     // Fonts are self-hosted through styles.css (src/assets/fonts): same families and
     // weights as before, so the first paint waits on one same-origin stylesheet
-    // instead of Google Fonts. The critical Arabic files start downloading at once.
+    // instead of Google Fonts. On Arabic pages the critical files start at once.
     links: [
-      { rel: "preload", as: "font", type: "font/woff2", href: almaraiArabic400, crossOrigin: "anonymous" },
-      { rel: "preload", as: "font", type: "font/woff2", href: almaraiArabic800, crossOrigin: "anonymous" },
+      ...(loaderData?.language === "en"
+        ? []
+        : [almaraiArabic400, almaraiArabic800].map((href) => ({
+            rel: "preload",
+            as: "font",
+            type: "font/woff2",
+            href,
+            crossOrigin: "anonymous" as const,
+          }))),
       { rel: "stylesheet", href: appCss },
     ],
   }),
