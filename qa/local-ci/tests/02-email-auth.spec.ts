@@ -15,7 +15,7 @@ test.describe.serial("student email account on /online", () => {
     await expect(page.getByRole("heading", { name: "اعمل حساب طالب" })).toBeVisible();
     await page.getByLabel("الاسم").fill(student.name);
     await page.getByRole("textbox", { name: "الإيميل" }).fill(student.email);
-    await page.getByRole("textbox", { name: "كلمة المرور", exact: true }).fill(LOCAL_CI_PASSWORD);
+    await page.getByRole("textbox", { name: "كلمة السر", exact: true }).fill(LOCAL_CI_PASSWORD);
     await page.getByRole("button", { name: "اعمل حساب" }).click();
 
     // Bookings need a phone, so a new student lands on «كمل بياناتك» first.
@@ -41,7 +41,7 @@ test.describe.serial("student email account on /online", () => {
     await expect(page.getByRole("heading", { name: "دخول الطلبة وأولياء الأمور" })).toBeVisible();
     await page.getByRole("tab", { name: "الإيميل" }).click();
     await page.getByRole("textbox", { name: "الإيميل" }).fill(student.email);
-    await page.getByRole("textbox", { name: "كلمة المرور", exact: true }).fill(LOCAL_CI_PASSWORD);
+    await page.getByRole("textbox", { name: "كلمة السر", exact: true }).fill(LOCAL_CI_PASSWORD);
     await page.getByRole("button", { name: "تسجيل الدخول" }).click();
     await expect(page).toHaveURL((url) => url.pathname === "/online/tutors");
     const session = await page.evaluate(() =>
