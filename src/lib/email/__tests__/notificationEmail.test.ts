@@ -45,7 +45,7 @@ describe("notification email template", () => {
     expect(email.subject).toBe("حجزك اتأكد");
     expect(email.html).toContain('dir="rtl"');
     expect(email.html).toContain("أهلا منى،");
-    expect(email.html).toContain(`${ORIGIN}/booking/abc`);
+    expect(email.html).toContain(`${ORIGIN}/online/lessons/abc`);
     expect(email.text).toContain("افتح فامي");
   });
 

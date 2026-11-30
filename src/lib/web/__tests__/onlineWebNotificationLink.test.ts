@@ -4,7 +4,21 @@ import { onlineWebNotificationHref } from "../onlineWebNotificationLink";
 describe("onlineWebNotificationHref", () => {
   it("keeps same-site paths", () => {
     expect(onlineWebNotificationHref("/online/lessons/abc")).toBe("/online/lessons/abc");
-    expect(onlineWebNotificationHref("/booking/abc#review")).toBe("/booking/abc");
+  });
+  it("opens booking links on the lesson page, which offers the app for at-home bookings (#717)", () => {
+    expect(onlineWebNotificationHref("/booking/abc#review")).toBe("/online/lessons/abc");
+    expect(onlineWebNotificationHref("/booking/abc?review=1")).toBe("/online/lessons/abc");
+    expect(onlineWebNotificationHref("/pro/booking/abc")).toBe("/online/lessons/abc");
+  });
+  it("opens the wallet on /online/wallet (#717)", () => {
+    expect(onlineWebNotificationHref("/wallet")).toBe("/online/wallet");
+  });
+  it("sends other app-only screens to the open-in-app page (#717)", () => {
+    expect(onlineWebNotificationHref("/pro/onboarding")).toBe("/open-in-app?to=%2Fpro%2Fonboarding");
+    expect(onlineWebNotificationHref("/pro/profile#price-1")).toBe("/open-in-app?to=%2Fpro%2Fprofile");
+    expect(onlineWebNotificationHref("/bookings")).toBe("/open-in-app?to=%2Fbookings");
+    expect(onlineWebNotificationHref("/category/music")).toBe("/open-in-app?to=%2Fcategory%2Fmusic");
+    expect(onlineWebNotificationHref("/admin/notifications")).toBe("/admin/notifications");
   });
   it("opens a linked student's progress under /online", () => {
     expect(onlineWebNotificationHref("/account/students/abc")).toBe("/online/students/abc");

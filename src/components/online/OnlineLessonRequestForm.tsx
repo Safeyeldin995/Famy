@@ -1,4 +1,4 @@
-import { useOnlineCancellationPolicyValues } from "@/lib/online/useOnlineCancellationPolicy";
+import { useOnlineCancellationPolicySummary } from "@/lib/online/useOnlineCancellationPolicy";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "@tanstack/react-router";
@@ -99,7 +99,7 @@ export function OnlineLessonRequestForm({
   const [parentEmail, setParentEmail] = useState("");
   const guardian = useOnlineStudentNeedsGuardianContact();
   const registerGuardian = useRegisterParentGuardianContact();
-  const cancelPolicyValues = useOnlineCancellationPolicyValues();
+  const cancelPolicy = useOnlineCancellationPolicySummary();
   const profileQ = useMyProfile();
   const membersQ = useActiveFamilyMembers();
   const educationQ = useCustomerEducationProfile();
@@ -544,7 +544,7 @@ export function OnlineLessonRequestForm({
               : null}
           </p>
           <p className="mt-2 text-pro-12 text-muted-foreground">
-            {t("onlineWeb.cancelPolicy.body", cancelPolicyValues)}
+            {cancelPolicy.summary}
           </p>
         </div>
       ) : null}

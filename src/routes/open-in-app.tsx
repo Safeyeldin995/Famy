@@ -2,12 +2,12 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { Smartphone } from "lucide-react";
 import { SiteLayout, SiteSection } from "@/components/site/SiteLayout";
-import { providerAppDeepLink, safeProviderTarget } from "@/lib/web/openInApp";
+import { appDeepLink, safeAppTarget } from "@/lib/web/openInApp";
 import { siteHeadPrivate, siteLanguage } from "@/lib/site/seo";
 
 export const Route = createFileRoute("/open-in-app")({
   validateSearch: (search: Record<string, unknown>) => ({
-    to: safeProviderTarget(search.to) ?? undefined,
+    to: safeAppTarget(search.to) ?? undefined,
   }),
   head: ({ matches }) =>
     siteHeadPrivate(
@@ -15,11 +15,11 @@ export const Route = createFileRoute("/open-in-app")({
       {
         ar: {
           title: "افتح تطبيق فامي",
-          description: "الصفحة دي بتوجهك لتطبيق فامي لمقدمي الخدمة من المتصفح",
+          description: "الصفحة دي بتفتح الشاشة دي في تطبيق فامي",
         },
         en: {
           title: "Open the Famy app",
-          description: "This page opens the Famy provider app from your browser.",
+          description: "This page opens this screen in the Famy app.",
         },
       },
       siteLanguage(matches),
@@ -30,7 +30,7 @@ export const Route = createFileRoute("/open-in-app")({
 function OpenInApp() {
   const { t } = useTranslation();
   const { to } = Route.useSearch();
-  const appLink = providerAppDeepLink(to ?? null);
+  const appLink = appDeepLink(to ?? null);
 
   return (
     <SiteLayout>

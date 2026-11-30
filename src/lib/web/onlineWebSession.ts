@@ -1,6 +1,7 @@
 import { redirect } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { ONLINE_WEB_PREFIX, ONLINE_WEB_ROUTE_IDS } from "./onlineWebSurface";
+import { ACCOUNT_DELETE_PATH } from "./webSurface";
 
 /** Online web pages that need a signed-in browser session. */
 export function isOnlineWebProtectedPath(pathname: string): boolean {
@@ -19,6 +20,8 @@ export function isOnlineWebProtectedPath(pathname: string): boolean {
  */
 export function safeOnlineWebReturnTo(raw: string | null | undefined, fallback: string): string {
   if (typeof raw !== "string") return fallback;
+  // Account deletion signs in through the online login too (#718).
+  if (raw === ACCOUNT_DELETE_PATH) return raw;
   if (!raw.startsWith(`${ONLINE_WEB_PREFIX}/`) && raw !== ONLINE_WEB_PREFIX) return fallback;
   if (raw.startsWith("//") || raw.includes("\\")) return fallback;
   return raw;

@@ -3,6 +3,8 @@
 import { isOnlineWebSurfacePath } from "./onlineWebSurface";
 
 export const ACCOUNT_DELETE_INTENT = "account-delete";
+/** Public account deletion page (Google Play web deletion URL). */
+export const ACCOUNT_DELETE_PATH = "/account/delete";
 
 export type WebSurfaceOptions = {
   previewRoutesEnabled: boolean;

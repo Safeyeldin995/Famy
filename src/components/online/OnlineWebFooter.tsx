@@ -34,6 +34,11 @@ export function OnlineWebFooter() {
               </Link>
             </li>
             <li>
+              <Link to="/account/delete" className={linkClass}>
+                {t("accountDeletion.menuLabel")}
+              </Link>
+            </li>
+            <li>
               {/* The provider area lives in the app; the website has no /pro. */}
               <a href="/#download" className={linkClass}>
                 {t("onlineWeb.hub.footerBecomeTutor")}

@@ -12,7 +12,7 @@ import {
   rootRouteId,
 } from "@tanstack/react-router";
 import { isWebSurfacePathAllowed, normalizeWebPathname } from "@/lib/web/webSurface";
-import { isProviderAppOnlyPath } from "@/lib/web/openInApp";
+import { webPathForAppLink } from "@/lib/web/openInApp";
 
 /** True when the URL matched a page route (not only the root, which means "no such page"). */
 function matchesAppPage(matches: ReadonlyArray<{ routeId: string }>): boolean {
@@ -98,19 +98,25 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     if (
       !isWebSurfacePathAllowed(location.pathname, location.search, { previewRoutesEnabled })
     ) {
-      // A URL that is no page at all (typo, dead link) falls through to the
-      // router's not-found page (HTTP 404) instead of a silent jump to the
-      // homepage, which search engines treat as a "soft 404".
-      if (!matchesAppPage(matches)) return;
-      // Provider links (emails, web pushes) open the app; the website has no provider area.
-      if (isProviderAppOnlyPath(normalizeWebPathname(location.pathname))) {
+      // Links from emails and notifications (#717): bookings open the lesson page,
+      // the wallet opens /online/wallet and app-only screens open the app page.
+      const pathname = normalizeWebPathname(location.pathname);
+      const target = webPathForAppLink(
+        location.href.startsWith("/") ? location.href : pathname,
+      );
+      if (target && target !== "/" && target !== location.href) {
+        const [to, query = ""] = target.split("?");
         throw redirect({
-          to: "/open-in-app",
-          search: { to: location.href.startsWith("/") ? location.href : location.pathname },
+          to: to as never,
+          search: Object.fromEntries(new URLSearchParams(query)) as never,
           replace: true,
           statusCode: 302,
         });
       }
+      // A URL that is no page at all (typo, dead link) falls through to the
+      // router's not-found page (HTTP 404) instead of a silent jump to the
+      // homepage, which search engines treat as a "soft 404".
+      if (!matchesAppPage(matches)) return;
       // A real app page the website doesn't serve: the landing page explains how to get the app.
       throw redirect({ to: "/", replace: true, statusCode: 302 });
     }

@@ -12,6 +12,7 @@ import { onlineLessonJourneyIndex } from "@/lib/online/onlineLessonJourney";
 import { cancelDialogCopy, cancelSuccessCopy } from "@/lib/online/onlineLessonCancelCopy";
 import { ONLINE_WEB_ROUTE_IDS, onlineWebStudentProgressPath } from "@/lib/web/onlineWebSurface";
 import { assertWebOnlineBookingRow } from "@/lib/web/webOnlineDataBoundary";
+import { openInAppUrl } from "@/lib/web/openInApp";
 import { bookingAmountDue } from "@/lib/payments/amountDue";
 import { authorizeSessionJoin, paymentCapturedForJoin, sessionJoinWindow } from "@/lib/livekit/sessionAccess";
 import { formatDate, formatTime, formatLocale, formatEGP, formatNumber } from "@/lib/format";
@@ -111,7 +112,21 @@ function OnlineLessonDetail() {
 
   const boundary = assertWebOnlineBookingRow(booking);
   if (!boundary.ok) {
-    return <p className="text-pro-14 text-muted-foreground">{t("common.pageNotFound")}</p>;
+    // At-home bookings live in the app (#717): links from emails land here.
+    const appTarget =
+      userId === String(booking.customer_id) ? `/booking/${booking.id}` : `/pro/booking/${booking.id}`;
+    return (
+      <div className="rounded-3xl bg-white p-8 text-center shadow-sm">
+        <h1 className="text-pro-18 font-extrabold">{t("site.openInApp.title")}</h1>
+        <p className="mt-2 text-pro-14 text-muted-foreground">{t("site.openInApp.body")}</p>
+        <a
+          href={openInAppUrl(appTarget)}
+          className="focus-ring mt-5 inline-flex min-h-12 items-center justify-center rounded-2xl bg-brand px-6 text-sm font-bold text-white"
+        >
+          {t("site.openInApp.open")}
+        </a>
+      </div>
+    );
   }
 
   const isCustomer = userId === String(booking.customer_id);

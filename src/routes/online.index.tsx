@@ -63,14 +63,11 @@ function OnlineHome() {
 
   const myProviderQ = useMyProvider();
   const isTutor = isAuthenticated && Boolean(myProviderQ.data?.id);
-  // The primary action follows the session: browse (student), requests (tutor),
-  // or sign in (visitor). Never ask a signed-in user to sign in.
+  // The primary action follows the session: browse (student and visitor) or
+  // requests (tutor). Visitors browse tutors without an account and sign in only
+  // when they ask for a lesson (#719).
   const primary = !isAuthenticated
-    ? {
-        to: ONLINE_WEB_ROUTE_IDS.login,
-        search: { returnTo: ONLINE_WEB_ROUTE_IDS.tutors },
-        label: t("onlineWeb.home.browseTutorsSignIn"),
-      }
+    ? { to: ONLINE_WEB_ROUTE_IDS.tutors, search: undefined, label: t("onlineWeb.home.browseTutors") }
     : isTutor
       ? { to: ONLINE_WEB_ROUTE_IDS.providerRequests, search: undefined, label: t("onlineWeb.home.tutorRequests") }
       : { to: ONLINE_WEB_ROUTE_IDS.tutors, search: undefined, label: t("onlineWeb.home.browseTutors") };

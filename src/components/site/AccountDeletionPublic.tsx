@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { SiteLayout, SiteSection } from "@/components/site/SiteLayout";
-import { ACCOUNT_DELETE_INTENT } from "@/lib/web/webSurface";
+import { ACCOUNT_DELETE_INTENT, ACCOUNT_DELETE_PATH } from "@/lib/web/webSurface";
 
 /** Signed-out view for `/account/delete` (Google Play web deletion URL). */
 export function AccountDeletionPublic() {
@@ -35,13 +35,23 @@ export function AccountDeletionPublic() {
           </p>
         </section>
 
-        <Link
-          to="/login"
-          search={{ intent: ACCOUNT_DELETE_INTENT }}
-          className="focus-ring mt-8 inline-flex min-h-12 items-center justify-center rounded-full bg-brand px-8 text-pro-16 font-extrabold text-brand-foreground"
-        >
-          {t("accountDeletion.webSignIn")}
-        </Link>
+        <div className="mt-8 flex flex-col items-start gap-4">
+          {/* Phone, email and Google accounts all sign in here (#718). */}
+          <Link
+            to="/online/login"
+            search={{ returnTo: ACCOUNT_DELETE_PATH }}
+            className="focus-ring inline-flex min-h-12 items-center justify-center rounded-full bg-brand px-8 text-pro-16 font-extrabold text-brand-foreground"
+          >
+            {t("accountDeletion.webSignIn")}
+          </Link>
+          <Link
+            to="/login"
+            search={{ intent: ACCOUNT_DELETE_INTENT }}
+            className="focus-ring text-pro-14 font-bold text-brand underline-offset-4 hover:underline"
+          >
+            {t("accountDeletion.webSignInPhonePassword")}
+          </Link>
+        </div>
       </SiteSection>
     </SiteLayout>
   );
