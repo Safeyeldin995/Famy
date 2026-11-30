@@ -13,7 +13,8 @@ export type OnlineWebNavTab = {
     | "onlineWeb.nav.lessons"
     | "onlineWeb.nav.wallet"
     | "onlineWeb.nav.providerRequests"
-    | "onlineWeb.nav.providerLessons";
+    | "onlineWeb.nav.providerLessons"
+    | "onlineWeb.nav.providerSettings";
 };
 
 function isOnlineWalkthroughPath(): boolean {
@@ -58,6 +59,10 @@ export function useOnlineWebNavTabs(): OnlineWebNavTab[] {
         {
           to: ONLINE_WEB_ROUTE_IDS.providerLessons,
           key: "onlineWeb.nav.providerLessons",
+        },
+        {
+          to: ONLINE_WEB_ROUTE_IDS.providerSettings,
+          key: "onlineWeb.nav.providerSettings",
         },
         { to: "/pro/earnings", key: "onlineWeb.hub.navEarnings" },
         { to: "/pro/profile", key: "onlineWeb.hub.navAccount" },

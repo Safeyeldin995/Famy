@@ -4,13 +4,13 @@ import {
   cancellationPolicyForMode,
   type CancellationPolicySettings,
 } from "@/lib/customerWallet/cancellationPolicy";
-import { currentLang } from "@/lib/i18n";
+import { useTranslation } from "react-i18next";
 import {
-  onlineWebCancelPolicySummaryAr,
-  onlineWebCancelPolicySummaryEn,
+  onlineCancelPolicySummary,
+  onlineWebCancelPolicySummary,
   onlineCancellationPolicyForWeb,
 } from "@/lib/online/smoothFlowUx";
-import { arabicHoursBeforeLabel, cancellationHoursParams } from "@/lib/i18n/arabicHours";
+import { cancellationHoursParams } from "@/lib/i18n/arabicHours";
 
 function useCancellationPolicySetting() {
   return useQuery({
@@ -55,41 +55,13 @@ export function useOnlineCancellationPolicySummary(): {
   isLoading: boolean;
 } {
   const q = useCancellationPolicySetting();
-
-  const lang = currentLang();
+  const { t } = useTranslation();
+  const tt = t as unknown as (key: string, values?: Record<string, unknown>) => string;
   if (q.isLoading || q.data === undefined) {
-    const fallback = onlineCancellationPolicyForWeb();
-    return {
-      summary: lang === "ar" ? onlineWebCancelPolicySummaryAr() : onlineWebCancelPolicySummaryEn(),
-      isLoading: q.isLoading,
-    };
+    return { summary: onlineWebCancelPolicySummary(tt), isLoading: q.isLoading };
   }
-
-  const slice = cancellationPolicyForMode(q.data, "online");
-  const summary =
-    lang === "ar" ? formatOnlineCancelPolicyAr(slice) : formatOnlineCancelPolicyEn(slice);
-  return { summary, isLoading: false };
-}
-
-function formatOnlineCancelPolicyAr(slice: {
-  free_cancel_hours: number;
-  fee_value: number;
-  fee_mode: string;
-}): string {
-  const hoursLabel = arabicHoursBeforeLabel(slice.free_cancel_hours);
-  if (slice.fee_mode === "percent" && slice.fee_value > 0) {
-    return `لو لغيت قبل ${hoursLabel} من الحصة، الإلغاء مجاني. بعد كده بتتخصم ${slice.fee_value}% من قيمة الحصة، والباقي يرجع لمحفظتك على فامي.`;
-  }
-  return `لو لغيت قبل ${hoursLabel} من الحصة، الإلغاء مجاني.`;
-}
-
-function formatOnlineCancelPolicyEn(slice: {
-  free_cancel_hours: number;
-  fee_value: number;
-  fee_mode: string;
-}): string {
-  if (slice.fee_mode === "percent" && slice.fee_value > 0) {
-    return `Cancel more than ${slice.free_cancel_hours} hours before the lesson for free. After that, a ${slice.fee_value}% fee applies; the rest is credited to your Famy wallet.`;
-  }
-  return `Cancel more than ${slice.free_cancel_hours} hours before the lesson for free.`;
+  return {
+    summary: onlineCancelPolicySummary(cancellationPolicyForMode(q.data, "online"), tt),
+    isLoading: false,
+  };
 }

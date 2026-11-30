@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { ONLINE_WEB_ROUTE_IDS } from "@/lib/web/onlineWebSurface";
+import { ACCOUNT_DELETE_PATH } from "@/lib/web/webSurface";
 
 /** Where email confirmation and Google sign-in send the browser back to. */
 export function onlineAuthCallbackUrl(origin: string) {
@@ -27,6 +28,8 @@ export function resolveOnlinePostAuthTarget(input: {
   profileFullName: string | null | undefined;
   returnTo: string;
 }): string {
+  // Someone deleting their account is not asked to finish their profile first (#718).
+  if (input.returnTo === ACCOUNT_DELETE_PATH) return input.returnTo;
   if (!input.profilePhone?.trim() || !input.profileFullName?.trim()) {
     return ONLINE_WEB_ROUTE_IDS.completeProfile;
   }
