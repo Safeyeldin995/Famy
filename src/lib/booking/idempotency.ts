@@ -18,6 +18,8 @@ export type BookingSubmissionPayload = {
   teaching_curriculum_code?: string | null;
   teaching_level_code?: string | null;
   supervision_mode?: string | null;
+  children?: string[] | null;
+  babysitting_details?: unknown;
 };
 
 export type IdempotencyKeyState = {
@@ -58,6 +60,9 @@ export function bookingSubmissionFingerprint(payload: BookingSubmissionPayload):
     teaching_curriculum_code: normalizeOptionalText(payload.teaching_curriculum_code),
     teaching_level_code: normalizeOptionalText(payload.teaching_level_code),
     supervision_mode: payload.supervision_mode ?? null,
+    // Only babysitting sends these; other payloads keep the same fingerprint.
+    ...(payload.children?.length ? { children: payload.children } : {}),
+    ...(payload.babysitting_details ? { babysitting_details: payload.babysitting_details } : {}),
   };
   return JSON.stringify(normalized);
 }

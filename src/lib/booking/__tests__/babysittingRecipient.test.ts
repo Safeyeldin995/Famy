@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { ageInWholeMonthsUtc, childAgeMonthsInSupportedRange } from "@/lib/booking/childAgeMonths";
+import {
+  ageInWholeMonthsAtCairoDate,
+  childAgeMonthsInSupportedRange,
+} from "@/lib/booking/childAgeMonths";
 import {
   bookingFamilyMemberId,
   canContinueForWhom,
@@ -7,11 +10,11 @@ import {
   showMyselfOption,
 } from "@/lib/booking/babysittingRecipient";
 
-describe("ageInWholeMonthsUtc", () => {
+describe("ageInWholeMonthsAtCairoDate", () => {
   it("matches PostgreSQL whole-month age at UTC calendar dates", () => {
-    expect(ageInWholeMonthsUtc("2023-09-28", "2026-09-28T10:00:00Z")).toBe(36);
-    expect(ageInWholeMonthsUtc("2023-09-29", "2026-09-28T10:00:00Z")).toBe(35);
-    expect(ageInWholeMonthsUtc("2024-01-31", "2024-02-29T10:00:00Z")).toBe(0);
+    expect(ageInWholeMonthsAtCairoDate("2023-09-28", "2026-09-28T10:00:00Z")).toBe(36);
+    expect(ageInWholeMonthsAtCairoDate("2023-09-29", "2026-09-28T10:00:00Z")).toBe(35);
+    expect(ageInWholeMonthsAtCairoDate("2024-01-31", "2024-02-29T10:00:00Z")).toBe(0);
     expect(childAgeMonthsInSupportedRange(0)).toBe(true);
     expect(childAgeMonthsInSupportedRange(215)).toBe(true);
     expect(childAgeMonthsInSupportedRange(216)).toBe(false);

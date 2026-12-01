@@ -1,4 +1,4 @@
-import { ageInWholeMonthsUtc } from "@/lib/booking/childAgeMonths";
+import { ageInWholeMonthsAtCairoDate } from "@/lib/booking/childAgeMonths";
 
 /** Schema defaults from `20260627164621`. The babysitting fixture does not override them. */
 export const FIXTURE_MAX_ADVANCE_DAYS = 60;
@@ -15,7 +15,7 @@ export function dateOfBirthForWholeMonthsUtc(atInstant: Date, months: number): s
   const lastDay = new Date(Date.UTC(dobY, dobM0 + 1, 0)).getUTCDate();
   const dobD = Math.min(atInstant.getUTCDate(), lastDay);
   const iso = `${String(dobY).padStart(4, "0")}-${String(dobM0 + 1).padStart(2, "0")}-${String(dobD).padStart(2, "0")}`;
-  const age = ageInWholeMonthsUtc(iso, atInstant);
+  const age = ageInWholeMonthsAtCairoDate(iso, atInstant);
   if (age !== months) {
     throw new Error(
       `dateOfBirthForWholeMonthsUtc: ${iso} is ${age} months at ${atInstant.toISOString()}, expected ${months}`,
@@ -65,7 +65,7 @@ export function planCrossBandRescheduleUtc(args: {
   const hourUtc = args.slotHourUtc ?? 10;
   const { originalStart, dateOfBirth } = args;
 
-  const ageOriginal = ageInWholeMonthsUtc(dateOfBirth, originalStart);
+  const ageOriginal = ageInWholeMonthsAtCairoDate(dateOfBirth, originalStart);
   if (ageOriginal !== TODDLER_MAX_MONTHS) {
     throw new Error(
       `cross-band fixture requires ${TODDLER_MAX_MONTHS} months at original start; got ${ageOriginal} (dob ${dateOfBirth} at ${originalStart.toISOString()})`,
@@ -73,7 +73,7 @@ export function planCrossBandRescheduleUtc(args: {
   }
 
   const sameBand = new Date(originalStart.getTime() + 24 * 60 * 60 * 1000);
-  const ageSame = ageInWholeMonthsUtc(dateOfBirth, sameBand);
+  const ageSame = ageInWholeMonthsAtCairoDate(dateOfBirth, sameBand);
   if (ageSame !== TODDLER_MAX_MONTHS) {
     throw new Error(
       `cross-band fixture requires ${TODDLER_MAX_MONTHS} months at same-band +24h; got ${ageSame} at ${sameBand.toISOString()}`,
@@ -106,7 +106,7 @@ export function planCrossBandRescheduleUtc(args: {
     if (candidate.getTime() <= sameBand.getTime()) continue;
     if (candidate.getTime() < earliest.getTime()) continue;
     if (candidate.getTime() > latest.getTime()) break;
-    if (ageInWholeMonthsUtc(dateOfBirth, candidate) === PRESCHOOL_MIN_MONTHS) {
+    if (ageInWholeMonthsAtCairoDate(dateOfBirth, candidate) === PRESCHOOL_MIN_MONTHS) {
       return candidate;
     }
   }

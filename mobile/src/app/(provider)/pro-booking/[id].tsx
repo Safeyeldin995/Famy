@@ -41,6 +41,7 @@ import { ProviderPaymentBlock } from "@/ui/provider/ProviderPaymentBlock";
 import { ProviderCustomerNoShow } from "@/ui/provider/ProviderCustomerNoShow";
 import { ProviderHeader } from "@/ui/provider/ProviderHeader";
 import { BookingStatusCard } from "@/ui/provider/BookingStatusCard";
+import { BabysittingDetailsCard } from "@/ui/provider/BabysittingDetailsCard";
 import { proCard } from "@/ui/provider/cards";
 import { Page, QueryState, ActionError, moneyTextStyle } from "@/ui/Page";
 import { Button } from "@/ui/Button";
@@ -366,6 +367,15 @@ export default function ProBookingDetail() {
                   </Text>
                 </View>
               ) : null}
+              <BabysittingDetailsCard
+                details={(b as { babysitting_details?: unknown }).babysitting_details}
+                childCount={(b as { child_count?: number | null }).child_count}
+                children={
+                  (b as { children?: Parameters<typeof BabysittingDetailsCard>[0]["children"] })
+                    .children
+                }
+                status={status}
+              />
               {!isOnline ? (
                 <>
                   <View style={proCard.row}>

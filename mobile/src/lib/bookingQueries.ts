@@ -358,6 +358,9 @@ export type CreateBookingInput = {
   teaching_level_code?: string | null;
   supervision_mode?: string | null;
   service_mode?: "in_person" | "online";
+  /** Babysitting: every chosen child (the first is family_member_id). */
+  children?: string[] | null;
+  babysitting_details?: unknown;
 };
 
 export type CreateBookingResult = Tables["bookings"]["Row"] & {
@@ -395,6 +398,9 @@ export function useCreateBooking() {
         p_teaching_level_code: input.teaching_level_code ?? undefined,
         p_supervision_mode: input.supervision_mode ?? undefined,
         p_service_mode: input.service_mode ?? "in_person",
+        // Sent only for babysitting, so other bookings call the same arguments as before.
+        ...(input.children?.length ? { p_children: input.children } : {}),
+        ...(input.babysitting_details ? { p_babysitting_details: input.babysitting_details } : {}),
       } as never);
       if (error) {
         throw mapBookingRpcError(error);
@@ -881,6 +887,23 @@ export function useBookingCancellationFee(bookingId: string | undefined, enabled
       });
       if (error) throw error;
       return Number(data ?? 0);
+    },
+  });
+}
+
+/** A sitter's limit, extra-child price, age groups and special-needs badge. */
+export function useBabysittingTerms(providerIds: string[], enabled = true) {
+  const ids = [...new Set(providerIds.filter(Boolean))].sort().slice(0, 200);
+  return useQuery({
+    enabled: enabled && ids.length > 0,
+    queryKey: ["babysitting-terms", ids],
+    staleTime: 60_000,
+    queryFn: async (): Promise<import("@shared/booking/babysittingDetails").BabysittingTerms[]> => {
+      const { data, error } = await supabase.rpc("babysitting_provider_terms" as never, {
+        p_provider_ids: ids,
+      } as never);
+      if (error) throw error;
+      return (data ?? []) as import("@shared/booking/babysittingDetails").BabysittingTerms[];
     },
   });
 }

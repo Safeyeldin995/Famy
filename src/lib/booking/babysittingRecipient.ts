@@ -1,4 +1,7 @@
-import { ageInWholeMonthsUtc, childAgeMonthsInSupportedRange } from "@/lib/booking/childAgeMonths";
+import {
+  ageInWholeMonthsAtCairoDate,
+  childAgeMonthsInSupportedRange,
+} from "@/lib/booking/childAgeMonths";
 
 export type BookingFamilyMember = {
   id: string;
@@ -25,7 +28,7 @@ export function familyMemberSelectableForBabysitting(
 ): { ok: boolean; reason?: "missing_dob" | "out_of_range" } {
   if (!member.date_of_birth) return { ok: false, reason: "missing_dob" };
   if (!startAt) return { ok: true };
-  const months = ageInWholeMonthsUtc(member.date_of_birth, startAt);
+  const months = ageInWholeMonthsAtCairoDate(member.date_of_birth, startAt);
   if (!childAgeMonthsInSupportedRange(months)) return { ok: false, reason: "out_of_range" };
   return { ok: true };
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ageInWholeMonthsUtc } from "@/lib/booking/childAgeMonths";
+import { ageInWholeMonthsAtCairoDate } from "@/lib/booking/childAgeMonths";
 import {
   addUtcMonthsAtHour,
   dateOfBirthForWholeMonthsUtc,
@@ -18,11 +18,14 @@ describe("cross-band reschedule window", () => {
     const plusOne = addUtcMonthsAtHour(originalStart, 1);
     const plusTwo = addUtcMonthsAtHour(originalStart, 2);
 
-    expect(ageInWholeMonthsUtc(dateOfBirth, originalStart)).toBe(TODDLER_MAX_MONTHS);
+    expect(ageInWholeMonthsAtCairoDate(dateOfBirth, originalStart)).toBe(TODDLER_MAX_MONTHS);
     expect(
-      ageInWholeMonthsUtc(dateOfBirth, new Date(originalStart.getTime() + 24 * 60 * 60 * 1000)),
+      ageInWholeMonthsAtCairoDate(
+        dateOfBirth,
+        new Date(originalStart.getTime() + 24 * 60 * 60 * 1000),
+      ),
     ).toBe(TODDLER_MAX_MONTHS);
-    expect(ageInWholeMonthsUtc(dateOfBirth, plusOne)).toBe(PRESCHOOL_MIN_MONTHS);
+    expect(ageInWholeMonthsAtCairoDate(dateOfBirth, plusOne)).toBe(PRESCHOOL_MIN_MONTHS);
     expect(isWithinAdvanceWindow(plusOne, now)).toBe(true);
     expect(isWithinAdvanceWindow(plusTwo, now)).toBe(false);
     expect((plusTwo.getTime() - now.getTime()) / 86_400_000).toBeGreaterThan(
@@ -30,7 +33,7 @@ describe("cross-band reschedule window", () => {
     );
 
     const planned = planCrossBandRescheduleUtc({ originalStart, dateOfBirth, now });
-    expect(ageInWholeMonthsUtc(dateOfBirth, planned)).toBe(PRESCHOOL_MIN_MONTHS);
+    expect(ageInWholeMonthsAtCairoDate(dateOfBirth, planned)).toBe(PRESCHOOL_MIN_MONTHS);
     expect(isWithinAdvanceWindow(planned, now)).toBe(true);
     expect(planned.toISOString()).toBe(plusOne.toISOString());
   });
@@ -41,8 +44,8 @@ describe("cross-band reschedule window", () => {
     const dateOfBirth = dateOfBirthForWholeMonthsUtc(originalStart, TODDLER_MAX_MONTHS);
     const planned = planCrossBandRescheduleUtc({ originalStart, dateOfBirth, now });
 
-    expect(ageInWholeMonthsUtc(dateOfBirth, originalStart)).toBe(TODDLER_MAX_MONTHS);
-    expect(ageInWholeMonthsUtc(dateOfBirth, planned)).toBe(PRESCHOOL_MIN_MONTHS);
+    expect(ageInWholeMonthsAtCairoDate(dateOfBirth, originalStart)).toBe(TODDLER_MAX_MONTHS);
+    expect(ageInWholeMonthsAtCairoDate(dateOfBirth, planned)).toBe(PRESCHOOL_MIN_MONTHS);
     expect(isWithinAdvanceWindow(planned, now)).toBe(true);
   });
 

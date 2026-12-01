@@ -45,6 +45,7 @@ import {
   useRequirementsForService,
   useBookingConfig,
   useSaveStudentEducationProfile,
+  useBabysittingTerms,
 } from "@/lib/bookingQueries";
 import { logFamyEvent } from "@/lib/analytics";
 import { supabase } from "@/lib/supabase";
@@ -112,6 +113,15 @@ import { customerMoney as money, customerNumber } from "@/lib/customerFormat";
 import { providerRatingSummary } from "@/lib/providerRating";
 import { joinUiParts } from "@shared/format/uiJoin";
 import { SupervisionModeChoices } from "@/ui/customer/SupervisionModeChoices";
+import { BabysittingBookingDetails } from "@/ui/customer/BabysittingBookingDetails";
+import {
+  EMPTY_BABYSITTING_ANSWERS,
+  babysittingAnswersReady,
+  buildBabysittingDetails,
+  childForSitter,
+  sitterMaxChildren,
+  type BabysittingAnswers,
+} from "@shared/booking/babysittingDetails";
 import { CheckoutPromoPicker } from "@/ui/customer/CheckoutPromoPicker";
 import { RebookPrefillNoticeList } from "@/ui/customer/RebookPrefillNotice";
 import type { RebookPrefillNotice } from "@shared/booking/rebookPrefill";
@@ -246,6 +256,12 @@ function BookForm({
   const [slot, setSlot] = useState<Slot | null>(null);
   const [addressId, setAddressId] = useState(rebookInitial?.addressId ?? "");
   const [recipient, setRecipient] = useState(rebookInitial?.forWhom ?? initialForWhom ?? "myself");
+  // Babysitting: one or more children; the first one is also `recipient`.
+  const [childIds, setChildIds] = useState<string[]>(() => {
+    const first = rebookInitial?.forWhom ?? initialForWhom;
+    return first && first !== "myself" ? [first] : [];
+  });
+  const [bsAnswers, setBsAnswers] = useState<BabysittingAnswers>(EMPTY_BABYSITTING_ANSWERS);
   const [guardianPhone, setGuardianPhone] = useState("");
   const [guardianEmail, setGuardianEmail] = useState("");
   const saveGuardian = useSaveParentGuardianContact();
@@ -282,7 +298,8 @@ function BookForm({
   const { goBack: goBackStep } = useBookingBackGuard({
     step,
     setStep,
-    hasChoices: step > 0 || !!slot || !!methodId || !!notes.trim() || !!applied,
+    hasChoices:
+      step > 0 || !!slot || !!methodId || !!notes.trim() || !!applied || childIds.length > 0,
     busy,
   });
   const idempotency = useRef<IdempotencyKeyState | null>(null);
@@ -380,6 +397,13 @@ function BookForm({
     if (babysitting && recipient === "myself") setRecipient("");
     if (!babysitting && !recipient) setRecipient("myself");
   }, [babysitting, recipient, guardDefault]);
+  // Babysitting keeps `recipient` on the first chosen child.
+  useEffect(() => {
+    if (!babysitting) return;
+    setRecipient(childIds[0] ?? "");
+  }, [babysitting, childIds]);
+  const bsTermsQ = useBabysittingTerms([providerId], babysitting);
+  const bsTerms = bsTermsQ.data?.find((row) => row.provider_id === providerId) ?? null;
 
   useEffect(() => {
     if (!capability) return;
@@ -467,16 +491,30 @@ function BookForm({
     requirementChoices: choices,
     travelFee: isOnlineBooking ? 0 : Number(zone.data?.travel_fee ?? 0),
     promoDiscount: applied?.discount ?? 0,
+    extraChildren: babysitting
+      ? { count: Math.max(childIds.length, 1), pricePerHour: bsTerms?.extra_child_price ?? 0 }
+      : null,
   });
   // Earlier unpaid cancellation fees are added to this booking by the server.
   const carriedFees = feeDebts.data?.total ?? 0;
   const amountDue = quote.total + carriedFees;
-  const recipientReady = canContinueForWhom({
-    isBabysitting: babysitting,
-    forWhom: recipient,
-    members: members.data ?? [],
-    startAt: currentSlot?.start ?? null,
-  });
+  const bsChildren = (members.data ?? []).filter((m) => childIds.includes(m.id));
+  const recipientReady = babysitting
+    ? bsChildren.length > 0 &&
+      bsChildren.length === childIds.length &&
+      childIds.length <= sitterMaxChildren(bsTerms) &&
+      bsChildren.every(
+        (m) =>
+          familyMemberSelectableForBabysitting(m, currentSlot?.start ?? null).ok &&
+          childForSitter(m, currentSlot?.start ?? null, bsTerms).ok,
+      ) &&
+      babysittingAnswersReady(bsAnswers)
+    : canContinueForWhom({
+        isBabysitting: babysitting,
+        forWhom: recipient,
+        members: members.data ?? [],
+        startAt: currentSlot?.start ?? null,
+      });
   const onlineLearnerAgeIssue = isOnlineBooking
     ? onlineBookingLearnerAgeIssue(
         recipient,
@@ -632,6 +670,8 @@ function BookForm({
           : supervisionRequired && isSupervisionMode(supervisionMode)
             ? supervisionMode
             : null,
+        children: babysitting ? childIds : null,
+        babysittingDetails: babysitting ? buildBabysittingDetails(bsAnswers, childIds) : null,
       });
       idempotency.current = resolveIdempotencyKey(
         idempotency.current,
@@ -730,38 +770,68 @@ function BookForm({
       setBusy(false);
     }
   }
+  const memberLabel = (m: { full_name: string | null; date_of_birth?: string | null }) => {
+    const age = m.date_of_birth ? memberAgeTranslation(m.date_of_birth) : null;
+    return joinUiParts(
+      [m.full_name ?? "", age ? t(age.key, { count: age.count }) : ""].filter(Boolean),
+      lang,
+    );
+  };
   const recipientUI = (
     <View nativeID="booking-recipient" style={{ gap: 12 }}>
-      <Choices
-        label={t("bookFlow.forWhomTitle")}
-        value={recipient}
-        onChange={(v) => {
-          touch("forWhom");
-          setRecipient(v);
-        }}
-        options={[
-          ...(!babysitting ? [{ value: "myself", label: t("bookFlow.forWhomMyself") }] : []),
-          ...(members.data ?? [])
-            .filter(
-              (m) =>
-                (!isOnlineBooking || (memberAgeFromDate(m.date_of_birth)?.years ?? 0) >= 12) &&
-                (!babysitting ||
-                  familyMemberSelectableForBabysitting(m, currentSlot?.start ?? null).ok),
-            )
-            .map((m) => ({
-              value: m.id,
-              label: joinUiParts(
-                [
-                  m.full_name,
-                  t(memberAgeTranslation(m.date_of_birth).key, {
-                    count: memberAgeTranslation(m.date_of_birth).count,
-                  }),
-                ],
-                lang,
-              ),
-            })),
-        ]}
-      />
+      {babysitting ? (
+        <BabysittingBookingDetails
+          members={(members.data ?? []).filter(
+            // Children with no birth date stay visible (disabled, "add their birth date");
+            // adults and out-of-range ages are not offered.
+            (m) =>
+              !m.date_of_birth ||
+              familyMemberSelectableForBabysitting(m, currentSlot?.start ?? null).ok ||
+              childIds.includes(m.id),
+          )}
+          memberLabel={memberLabel}
+          childIds={childIds}
+          onChildIds={(ids) => {
+            touch("forWhom");
+            setChildIds(ids);
+          }}
+          answers={bsAnswers}
+          onAnswers={setBsAnswers}
+          terms={bsTerms}
+          startAt={currentSlot?.start ?? null}
+        />
+      ) : (
+        <Choices
+          label={t("bookFlow.forWhomTitle")}
+          value={recipient}
+          onChange={(v) => {
+            touch("forWhom");
+            setRecipient(v);
+          }}
+          options={[
+            ...(!babysitting ? [{ value: "myself", label: t("bookFlow.forWhomMyself") }] : []),
+            ...(members.data ?? [])
+              .filter(
+                (m) =>
+                  (!isOnlineBooking || (memberAgeFromDate(m.date_of_birth)?.years ?? 0) >= 12) &&
+                  (!babysitting ||
+                    familyMemberSelectableForBabysitting(m, currentSlot?.start ?? null).ok),
+              )
+              .map((m) => ({
+                value: m.id,
+                label: joinUiParts(
+                  [
+                    m.full_name,
+                    t(memberAgeTranslation(m.date_of_birth).key, {
+                      count: memberAgeTranslation(m.date_of_birth).count,
+                    }),
+                  ],
+                  lang,
+                ),
+              })),
+          ]}
+        />
+      )}
       <QueryState query={members} empty={babysitting && !members.data?.length} />
       <Button
         variant="secondary"
@@ -1393,7 +1463,8 @@ function BookForm({
             }}
           >
             {Object.entries({
-              subtotal: quote.subtotal,
+              subtotal: quote.baseSubtotal,
+              extra_children: quote.extraChildrenTotal,
               platform_fee: quote.fee,
               vat: quote.vat,
               extras_total: quote.extrasTotal,
@@ -1404,8 +1475,13 @@ function BookForm({
             })
               .filter(
                 ([key, v]) =>
-                  !["extras_total", "travel_fee", "discount", "carried_fees"].includes(key) ||
-                  Number(v) > 0,
+                  ![
+                    "extra_children",
+                    "extras_total",
+                    "travel_fee",
+                    "discount",
+                    "carried_fees",
+                  ].includes(key) || Number(v) > 0,
               )
               .map(([key, v]) => (
                 <View
@@ -1431,20 +1507,25 @@ function BookForm({
                         : fixed
                           ? t("packages.fixedPrice")
                           : t("customerBooking.rateLine", {
-                              rate: money(quote.subtotal / (duration / 60), lang),
+                              rate: money(quote.baseSubtotal / (duration / 60), lang),
                               ...bookingHoursDurationParams(hours, lang),
                             })
-                      : t(
-                          {
-                            platform_fee: "bookFlow.serviceFee",
-                            vat: "customerRound2.vat",
-                            extras_total: "bookFlow.extrasTotal",
-                            travel_fee: "bookFlow.travelFee",
-                            discount: "bookFlow.promoDiscount",
-                            carried_fees: "bookFlow.carriedFees",
-                            total: "bookFlow.total",
-                          }[key] ?? `mobile.price.${key}`,
-                        )}
+                      : key === "extra_children"
+                        ? t("babysittingBooking.extraChildrenLine", {
+                            price: money(Number(bsTerms?.extra_child_price ?? 0), lang),
+                            ...bookingHoursDurationParams(duration / 60, lang),
+                          })
+                        : t(
+                            {
+                              platform_fee: "bookFlow.serviceFee",
+                              vat: "customerRound2.vat",
+                              extras_total: "bookFlow.extrasTotal",
+                              travel_fee: "bookFlow.travelFee",
+                              discount: "bookFlow.promoDiscount",
+                              carried_fees: "bookFlow.carriedFees",
+                              total: "bookFlow.total",
+                            }[key] ?? `mobile.price.${key}`,
+                          )}
                   </Text>
                   <Text
                     size={key === "total" ? "lg" : "md"}

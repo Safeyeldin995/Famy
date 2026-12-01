@@ -28,6 +28,8 @@ import { CustomerChips, CustomerEmpty, customerStyle } from "./customer/Primitiv
 import { Button } from "./Button";
 import { Bell, Search, SlidersHorizontal } from "lucide-react-native";
 import { router } from "expo-router";
+import { useBabysittingTerms } from "@/lib/bookingQueries";
+import { sitterFitsChildren } from "@shared/booking/babysittingDetails";
 import {
   homeCategoryDbSlug,
   homeCategoryLessonSlug,
@@ -113,6 +115,7 @@ export function Discovery({
   const [sort, setSort] = useState("top");
   const [searchSort, setSearchSort] = useState<"default" | "price">("default");
   const [verifiedOnly, setVerifiedOnly] = useState(false);
+  const [bsKids, setBsKids] = useState<string[]>([]);
   const [showFilters, setShowFilters] = useState(false);
   const onlineCaps = useOnlineSessionsAvailable();
   const addresses = useAddresses();
@@ -352,7 +355,23 @@ export function Discovery({
     ? filterProvidersByMatch(items, visibleCaps, matchCriteria)
     : items;
   // «تصفية» on a door narrows this same list and keeps service, child and subject (issue 797).
-  const ranked = verifiedOnly ? matched.filter((p) => p.is_verified) : matched;
+  const verifiedRanked = verifiedOnly ? matched.filter((p) => p.is_verified) : matched;
+  // Babysitting: show only sitters who take every child picked here (age group and count).
+  const babysittingDoor = category === "babysitting";
+  const bsTerms = useBabysittingTerms(
+    babysittingDoor ? verifiedRanked.map((p) => p.id) : [],
+    babysittingDoor,
+  );
+  const bsChildren = (members.data ?? []).filter((m) => bsKids.includes(m.id));
+  const ranked =
+    babysittingDoor && bsChildren.length && bsTerms.data
+      ? verifiedRanked.filter((p) =>
+          sitterFitsChildren(
+            bsTerms.data?.find((row) => row.provider_id === p.id) ?? null,
+            bsChildren,
+          ),
+        )
+      : verifiedRanked;
   const currentCurriculum =
     (curricula.data ?? []).find((c) => c.id === studentProfile.educationCurriculumId) ?? null;
   const currentLevel =
@@ -529,6 +548,31 @@ export function Discovery({
           />
         </QueryState>
       </View>
+      {category === "babysitting" && (members.data ?? []).length ? (
+        <View style={customerStyle.card}>
+          <Text weight="bold">{t("babysittingBooking.childrenTitle")}</Text>
+          <View style={ui.wrap}>
+            {(members.data ?? []).map((m) => {
+              const on = bsKids.includes(m.id);
+              return (
+                <Button
+                  key={m.id}
+                  variant={on ? "primary" : "secondary"}
+                  label={m.full_name ?? ""}
+                  onPress={() =>
+                    setBsKids((ids) => (on ? ids.filter((id) => id !== m.id) : [...ids, m.id]))
+                  }
+                />
+              );
+            })}
+          </View>
+          {bsChildren.some((m) => !m.date_of_birth) ? (
+            <Text size="sm" tone="muted">
+              {t("babysittingBooking.childBlocked.missing_dob")}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
       {isTutoringCategorySlug(category) ? (
         <QueryState
           query={{
@@ -701,6 +745,7 @@ export function Discovery({
                     const extra: Record<string, string> = {};
                     if (isTutoringCategorySlug(category) && learnerFamilyMemberId(student))
                       extra.forWhom = student;
+                    if (babysittingDoor && bsKids[0]) extra.forWhom = bsKids[0];
                     if (cap) {
                       extra.capabilityId = cap.id;
                       extra.serviceId = cap.serviceId;

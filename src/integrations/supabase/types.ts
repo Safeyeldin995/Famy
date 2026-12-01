@@ -312,6 +312,69 @@ export type Database = {
           },
         ]
       }
+      booking_children: {
+        Row: {
+          allergies: string | null
+          booking_id: string
+          created_at: string
+          date_of_birth: string | null
+          emergency_contact_name: string | null
+          emergency_contact_phone: string | null
+          family_member_id: string | null
+          full_name: string | null
+          gender: string | null
+          medical_notes: string | null
+          position: number
+          special_needs: boolean
+          special_needs_note: string | null
+        }
+        Insert: {
+          allergies?: string | null
+          booking_id: string
+          created_at?: string
+          date_of_birth?: string | null
+          emergency_contact_name?: string | null
+          emergency_contact_phone?: string | null
+          family_member_id?: string | null
+          full_name?: string | null
+          gender?: string | null
+          medical_notes?: string | null
+          position: number
+          special_needs?: boolean
+          special_needs_note?: string | null
+        }
+        Update: {
+          allergies?: string | null
+          booking_id?: string
+          created_at?: string
+          date_of_birth?: string | null
+          emergency_contact_name?: string | null
+          emergency_contact_phone?: string | null
+          family_member_id?: string | null
+          full_name?: string | null
+          gender?: string | null
+          medical_notes?: string | null
+          position?: number
+          special_needs?: boolean
+          special_needs_note?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "booking_children_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "booking_children_family_member_id_fkey"
+            columns: ["family_member_id"]
+            isOneToOne: false
+            referencedRelation: "family_members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       booking_family_member_snapshots: {
         Row: {
           access_notes: string | null
@@ -740,6 +803,9 @@ export type Database = {
       }
       bookings: {
         Row: {
+          babysitting_details: Json | null
+          child_count: number
+          extra_child_price_per_hour: number
           address_id: string | null
           arrival_confirmed_at: string | null
           arrival_confirmed_by: string | null
@@ -809,6 +875,9 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          babysitting_details?: Json | null
+          child_count?: number
+          extra_child_price_per_hour?: number
           address_id?: string | null
           arrival_confirmed_at?: string | null
           arrival_confirmed_by?: string | null
@@ -877,6 +946,9 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          babysitting_details?: Json | null
+          child_count?: number
+          extra_child_price_per_hour?: number
           address_id?: string | null
           arrival_confirmed_at?: string | null
           arrival_confirmed_by?: string | null
@@ -3089,6 +3161,8 @@ export type Database = {
       }
       providers: {
         Row: {
+          babysitting_extra_child_price: number
+          special_needs_experience: boolean
           bio_ar: string | null
           bio_en: string | null
           buffer_minutes: number
@@ -3120,6 +3194,8 @@ export type Database = {
           years_experience: number
         }
         Insert: {
+          babysitting_extra_child_price?: number
+          special_needs_experience?: boolean
           bio_ar?: string | null
           bio_en?: string | null
           buffer_minutes?: number
@@ -3151,6 +3227,8 @@ export type Database = {
           years_experience?: number
         }
         Update: {
+          babysitting_extra_child_price?: number
+          special_needs_experience?: boolean
           bio_ar?: string | null
           bio_en?: string | null
           buffer_minutes?: number
@@ -4470,8 +4548,20 @@ export type Database = {
           p_teaching_subject_code?: string
           p_supervision_mode?: string
           p_service_mode?: string
+          p_children?: string[]
+          p_babysitting_details?: Json
         }
         Returns: Json
+      }
+      babysitting_provider_terms: {
+        Args: { p_provider_ids: string[] }
+        Returns: {
+          age_groups: string[]
+          extra_child_price: number
+          max_children: number | null
+          provider_id: string
+          special_needs_experience: boolean
+        }[]
       }
       create_provider_profile: {
         Args: {
@@ -5001,6 +5091,10 @@ export type Database = {
       provider_required_documents_approved: {
         Args: { p_provider_id: string }
         Returns: boolean
+      }
+      provider_set_babysitting_terms: {
+        Args: { p_extra_child_price: number; p_special_needs_experience: boolean }
+        Returns: Json
       }
       provider_save_onboarding_section: {
         Args: { p_payload: Json; p_section: string }

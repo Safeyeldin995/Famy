@@ -215,6 +215,48 @@ describe("online lessons: children under 12 booked by a parent", () => {
     expect(res.error).not.toMatch(/BOOKING_PARENT_SUPERVISION_REQUIRED/);
   });
 
+  it("refuses a children list on an online lesson (no way around the parent check)", async () => {
+    // An adult account, so the account-owner age check alone would pass.
+    await asServiceRole(db, () =>
+      db.query(`UPDATE public.profiles SET date_of_birth = DATE '1990-01-01' WHERE id = $1`, [
+        IDS.customer,
+      ]),
+    );
+    const before = await asServiceRole(db, () =>
+      queryRows<{ n: number }>(db, `SELECT count(*)::int AS n FROM public.bookings`),
+    );
+    const { startAt, endAt } = nextSlot();
+    // IDS.childMember is 6: an under-12 child with no parent confirmation,
+    // sent only in p_children with a NULL family member.
+    const res = await tryAsUser(
+      db,
+      IDS.customer,
+      `SELECT public.create_booking(
+         $1::uuid, $2::uuid, NULL,
+         $3::timestamptz, $4::timestamptz, $5::uuid,
+         NULL, NULL, NULL, '[]'::jsonb,
+         $6::uuid, $7, $8, $9, NULL, 'online', $10::uuid[]
+       ) AS result`,
+      [
+        IDS.provider,
+        setup.serviceId,
+        startAt,
+        endAt,
+        randomUUID(),
+        setup.capabilityId,
+        setup.tax.subject_code,
+        setup.tax.curriculum_code,
+        setup.tax.level_code,
+        `{${IDS.childMember}}`,
+      ],
+    );
+    expect(res.error).toMatch(/BOOKING_INVALID_BOOKING_REQUEST: A children list is only for babysitting/);
+    const after = await asServiceRole(db, () =>
+      queryRows<{ n: number }>(db, `SELECT count(*)::int AS n FROM public.bookings`),
+    );
+    expect(after[0]?.n).toBe(before[0]?.n);
+  });
+
   it("never stores the online parent value on an in-person booking", async () => {
     const service = await queryRows<{ id: string }>(
       db,
