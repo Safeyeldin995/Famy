@@ -185,7 +185,9 @@ jobs:
         run: |
           if [ "${{ inputs.backend }}" = "ci-local" ]; then
             dir=mobile/maestro/journeys
-            all="10-first-run 11-sign-in-leading-zero 12-sign-up-phone 13-sign-up-code 14-four-doors 15-booking-back-button 16-cancel-shows-fee 17-payment-screen 18-online-room 19-notification-settings 20-provider-screens 21-help-report-problem"
+            # Order matters: the customer signs in once (11) and 14-19 and 21 reuse that
+            # session; the provider (20) and the new sign-up (12, 13) come last.
+            all="10-first-run 11-sign-in-leading-zero 14-four-doors 15-booking-back-button 16-cancel-shows-fee 17-payment-screen 18-online-room 19-notification-settings 21-help-report-problem 20-provider-screens 12-sign-up-phone 13-sign-up-code"
           else
             dir=mobile/maestro/flows
             all="01-customer-sign-in 02-in-person-booking-request 06-report-problem"

@@ -2,11 +2,7 @@ appId: com.famy.app
 name: Payment choices on a booking (card opens Paymob, InstaPay shows instructions)
 ---
 # Only screenshots what the seeded data allows; never pays.
-- runFlow:
-    file: _sign-in.yaml
-    env:
-      PHONE: ${CI_CUSTOMER_PHONE}
-      PASSWORD: ${CI_PASSWORD}
+- runFlow: _customer-session.yaml
 - tapOn:
     id: "tab-bookings"
 - extendedWaitUntil:

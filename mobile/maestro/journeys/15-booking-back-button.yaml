@@ -2,11 +2,12 @@ appId: com.famy.app
 name: Booking steps keep their choices when the phone's back button is pressed
 ---
 # Depends on the seeded languages tutor (qa/local-ci/fixtures.mjs langTutor).
-- runFlow:
-    file: _sign-in.yaml
-    env:
-      PHONE: ${CI_CUSTOMER_PHONE}
-      PASSWORD: ${CI_PASSWORD}
+- runFlow: _customer-session.yaml
+- scrollUntilVisible:
+    element:
+      id: "home-door-languages"
+    direction: DOWN
+    timeout: 20000
 - tapOn:
     id: "home-door-languages"
 - extendedWaitUntil:

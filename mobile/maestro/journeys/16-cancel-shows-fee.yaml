@@ -2,11 +2,7 @@ appId: com.famy.app
 name: Cancelling a booking shows the fee before the confirm
 ---
 # Uses a seeded booking; nothing is cancelled (the flow backs out).
-- runFlow:
-    file: _sign-in.yaml
-    env:
-      PHONE: ${CI_CUSTOMER_PHONE}
-      PASSWORD: ${CI_PASSWORD}
+- runFlow: _customer-session.yaml
 - tapOn:
     id: "tab-bookings"
 - extendedWaitUntil:
