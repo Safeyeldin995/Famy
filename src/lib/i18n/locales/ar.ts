@@ -1336,6 +1336,7 @@ const ar: Translation = {
     discountPercent: "خصم {{value}}٪",
   },
   addresses: {
+    openSettings: "افتح الإعدادات",
     outsideServiceArea:
       "العنوان ده برة مناطق خدمتنا الحالية، اختار مكان جوه المنطقة الملونة على الخريطة",
     pinInArea: "الدبوس جوه {{area}}",
@@ -1349,8 +1350,8 @@ const ar: Translation = {
     summary: "{{count}} محفوظ",
     addAddress: "أضف عنوانا",
     editAddress: "تعديل العنوان",
-    geoDenied: "محتاجين إذن الموقع علشان نحدد مكانك",
-    geoFailed: "لم نتمكن من تحديد موقعك، حدده على الخريطة",
+    geoDenied: "اسمح لفامي تعرف موقعك من إعدادات الموبايل، أو اختار مكانك على الخريطة",
+    geoFailed: "معرفناش نحدد مكانك، حرك الخريطة واختار البيت",
     empty: "لا توجد عناوين محفوظة بعد",
     emptyBody: "أضف عنوانا لحجز الخدمات بشكل أسرع",
     default: "افتراضي",

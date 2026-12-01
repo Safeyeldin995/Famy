@@ -1359,6 +1359,7 @@ const en = {
     discountPercent: "{{value}}% off",
   },
   addresses: {
+    openSettings: "Open settings",
     outsideServiceArea:
       "This address is outside the areas we serve right now. Choose a spot inside the shaded area on the map.",
     pinInArea: "Pin is inside {{area}}",
@@ -1373,8 +1374,8 @@ const en = {
     summary: "{{count}} saved",
     addAddress: "Add address",
     editAddress: "Edit address",
-    geoDenied: "Location permission is required to use your current position.",
-    geoFailed: "Couldn't get your location. Set it manually on the map.",
+    geoDenied: "Allow Famy to use your location in your phone settings, or pick your place on the map",
+    geoFailed: "We couldn't find your location, move the map and pick your home",
     empty: "No saved addresses yet",
     emptyBody: "Add an address to book services faster.",
     default: "Default",
