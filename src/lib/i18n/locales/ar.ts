@@ -987,6 +987,10 @@ const ar: Translation = {
     otpHint: "معاينة فقط — التحقق برمز OTP متوقف",
   },
   auth: {
+    otpOffline: "مفيش نت دلوقتي، اتأكد من النت وحاول تاني",
+    otpChangeNumber: "غير الرقم",
+    otpLoading: "لحظة واحدة",
+    otpExpiredStartAgain: "الكود انتهى وقته، اكتب رقمك وهنبعتلك كود جديد",
     welcomeBack: "أهلا بيك تاني",
     signInSubtitle: "سجل دخولك برقم موبايلك وكلمة المرور",
     signUpTitle: "اعمل حسابك على فامي",

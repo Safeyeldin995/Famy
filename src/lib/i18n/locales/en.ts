@@ -1002,6 +1002,10 @@ const en = {
     otpHint: "Preview only — OTP verification is disabled.",
   },
   auth: {
+    otpOffline: "No internet right now, check your connection and try again",
+    otpChangeNumber: "Change the number",
+    otpLoading: "One moment",
+    otpExpiredStartAgain: "The code expired, enter your number and we'll send a new one",
     welcomeBack: "Welcome back",
     signInSubtitle: "Sign in with your mobile number and password.",
     signUpTitle: "Create your Famy account",

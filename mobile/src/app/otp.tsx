@@ -7,6 +7,7 @@ import { Clock } from "lucide-react-native";
 import { shouldAbandonOtpOnExpiry } from "@/lib/cacheInvalidation";
 import { formatOtpExpiryClock, formatOtpSecondsDuration } from "@/lib/auth/otpCountdown";
 import { fetchMobileOtpContext } from "@/lib/auth/mobileOtpApi";
+import { setPendingLoginNoticeKey } from "@/lib/auth/bannedAccountSession";
 import { readOtpFlowPhone } from "@/lib/auth/mobileOtpFlowPhone";
 import { logAuthFailure } from "@/lib/auth/authDiagnostics";
 import {
@@ -60,11 +61,23 @@ export default function OtpScreen() {
   const recoveryAttempted = useRef(false);
   const paramPhone = typeof params.phone === "string" ? params.phone : "";
 
+  // Offline or a dropped request must never leave «جار التحميل…» on screen forever (#796).
+  const [contextFailed, setContextFailed] = useState(false);
+  const [contextAttempt, setContextAttempt] = useState(0);
+
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const res = await fetchMobileOtpContext();
+      let res: Awaited<ReturnType<typeof fetchMobileOtpContext>>;
+      try {
+        res = await fetchMobileOtpContext();
+      } catch {
+        if (cancelled) return;
+        setContextFailed(true);
+        return;
+      }
       if (cancelled) return;
+      setContextFailed(false);
       setLoadingContext(false);
       if (
         !res.ok ||
@@ -72,6 +85,7 @@ export default function OtpScreen() {
         typeof res.data !== "object" ||
         !(res.data as { ok?: boolean }).ok
       ) {
+        setPendingLoginNoticeKey("auth.sessionExpired");
         router.replace(params.purpose === "reset" ? "/forgot-password" : "/login");
         return;
       }
@@ -85,7 +99,7 @@ export default function OtpScreen() {
     return () => {
       cancelled = true;
     };
-  }, [paramPhone, params.purpose]);
+  }, [paramPhone, params.purpose, contextAttempt]);
 
   useEffect(() => {
     const id = setInterval(() => {
@@ -107,7 +121,8 @@ export default function OtpScreen() {
       return;
     }
     void abandonPhoneOtpFlow().then(() => {
-      setError(t("auth.sessionExpired"));
+      // The notice must live on the screen we go to, not on this one that is being removed.
+      setPendingLoginNoticeKey("auth.otpExpiredStartAgain");
       router.replace(context?.purpose === "reset" ? "/forgot-password" : "/login");
     });
   }, [context?.purpose, loading, loadingContext, otpExpiresIn, resending, t]);
@@ -254,6 +269,7 @@ export default function OtpScreen() {
       );
       setError(msg);
       if (res.flowAbandoned) {
+        setPendingLoginNoticeKey("auth.sessionExpired");
         router.replace(context.purpose === "reset" ? "/forgot-password" : "/login");
       }
       if (res.retryAfter) setResendAvailableIn(res.retryAfter);
@@ -263,11 +279,37 @@ export default function OtpScreen() {
     setOtpExpiresIn(5 * 60);
   };
 
+  if (contextFailed) {
+    return (
+      <SafeAreaView style={styles.safe}>
+        <View style={[styles.center, { gap: 12, paddingHorizontal: 24 }]}>
+          <Text weight="bold" style={{ textAlign: "center" }}>
+            {t("auth.otpOffline")}
+          </Text>
+          <Button
+            label={t("common.retry")}
+            onPress={() => {
+              setContextFailed(false);
+              setContextAttempt((n) => n + 1);
+            }}
+          />
+          <Button
+            variant="secondary"
+            label={t("auth.otpChangeNumber")}
+            onPress={() =>
+              router.replace(params.purpose === "reset" ? "/forgot-password" : "/login")
+            }
+          />
+        </View>
+      </SafeAreaView>
+    );
+  }
+
   if (loadingContext || !context) {
     return (
       <SafeAreaView style={styles.safe}>
         <View style={styles.center}>
-          <Text tone="muted">{t("common.loading")}</Text>
+          <Text tone="muted">{t("auth.otpLoading")}</Text>
         </View>
       </SafeAreaView>
     );
