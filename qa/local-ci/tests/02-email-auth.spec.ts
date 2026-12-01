@@ -39,7 +39,11 @@ test.describe.serial("student email account on /online", () => {
   test("signs in again with email and password", async ({ page, errors }) => {
     await page.goto("/online/login?returnTo=/online/tutors");
     await expect(page.getByRole("heading", { name: "دخول الطلبة وأولياء الأمور" })).toBeVisible();
-    await page.getByRole("tab", { name: "الإيميل" }).click();
+    // The tab is a real link, so a click before hydration loads ?method=email
+    // instead of being dropped. Either way the email tab ends up selected.
+    const emailTab = page.getByRole("tab", { name: "الإيميل" });
+    await emailTab.click();
+    await expect(emailTab).toHaveAttribute("aria-selected", "true");
     await page.getByRole("textbox", { name: "الإيميل" }).fill(student.email);
     await page.getByRole("textbox", { name: "كلمة السر", exact: true }).fill(LOCAL_CI_PASSWORD);
     await page.getByRole("button", { name: "تسجيل الدخول" }).click();

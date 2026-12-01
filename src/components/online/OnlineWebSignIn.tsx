@@ -28,15 +28,29 @@ import {
 } from "@/components/online/OnlineWebAuthParts";
 
 export type OnlineSignInAudience = "student" | "tutor";
-type Method = "phone" | "email";
+export type OnlineSignInMethod = "phone" | "email";
+type Method = OnlineSignInMethod;
 type PhoneStep = "phone" | "password";
 
 export function OnlineWebSignIn({
   returnTo,
   audience = "student",
+  initialMethod = "phone",
+  methodHref,
+  onMethodChange,
 }: {
   returnTo: string;
   audience?: OnlineSignInAudience;
+  /** Method shown on first render (from `?method=` so it also works before hydration). */
+  initialMethod?: OnlineSignInMethod;
+  /**
+   * When set, each method tab is a real link to this URL. A tap that lands
+   * before the page has hydrated (slow phone) then loads the page with that
+   * method instead of being lost; after hydration the click is handled here.
+   */
+  methodHref?: (method: OnlineSignInMethod) => string;
+  /** Keeps the URL in sync after a client-side switch. */
+  onMethodChange?: (method: OnlineSignInMethod) => void;
 }) {
   useOnlineWebAuthRedirect(returnTo);
   const isTutor = audience === "tutor";
@@ -44,7 +58,7 @@ export function OnlineWebSignIn({
   const { setProfile, setAuthed } = useApp();
   const { t, i18n } = useTranslation();
 
-  const [method, setMethod] = useState<Method>("phone");
+  const [method, setMethod] = useState<Method>(initialMethod);
   const [phoneStep, setPhoneStep] = useState<PhoneStep>("phone");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
@@ -183,6 +197,7 @@ export function OnlineWebSignIn({
     setPhoneStep("phone");
     setPassword("");
     resetErrors();
+    onMethodChange?.(next);
   };
 
   return (
@@ -213,20 +228,38 @@ export function OnlineWebSignIn({
           aria-label={t("onlineWeb.auth.methodLabel")}
           className="grid grid-cols-2 gap-1 rounded-2xl bg-surface-2 p-1"
         >
-          {(["phone", "email"] as const).map((m) => (
-            <button
-              key={m}
-              type="button"
-              role="tab"
-              aria-selected={method === m}
-              onClick={() => switchMethod(m)}
-              className={`focus-ring min-h-11 rounded-xl text-pro-13 font-bold transition-colors ${
-                method === m ? "bg-white text-foreground shadow-sm" : "text-muted-foreground"
-              }`}
-            >
-              {m === "phone" ? t("onlineWeb.auth.methodPhone") : t("onlineWeb.auth.methodEmail")}
-            </button>
-          ))}
+          {(["phone", "email"] as const).map((m) => {
+            const tabClass = `focus-ring flex min-h-11 items-center justify-center rounded-xl text-pro-13 font-bold transition-colors ${
+              method === m ? "bg-white text-foreground shadow-sm" : "text-muted-foreground"
+            }`;
+            const label = m === "phone" ? t("onlineWeb.auth.methodPhone") : t("onlineWeb.auth.methodEmail");
+            return methodHref ? (
+              <a
+                key={m}
+                href={methodHref(m)}
+                role="tab"
+                aria-selected={method === m}
+                onClick={(e) => {
+                  e.preventDefault();
+                  if (method !== m) switchMethod(m);
+                }}
+                className={tabClass}
+              >
+                {label}
+              </a>
+            ) : (
+              <button
+                key={m}
+                type="button"
+                role="tab"
+                aria-selected={method === m}
+                onClick={() => switchMethod(m)}
+                className={tabClass}
+              >
+                {label}
+              </button>
+            );
+          })}
         </div>
       ) : null}
 
