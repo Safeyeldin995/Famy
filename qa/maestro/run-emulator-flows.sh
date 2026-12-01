@@ -116,6 +116,7 @@ for flow in "${FLOWS[@]}"; do
   (
     cd "$dir" && maestro test "${extra_env[@]}" \
       --format junit --output "$dir/junit.xml" \
+      --test-output-dir "$dir/maestro-output" \
       "$file"
   ) > "$dir/maestro.log" 2>&1
   status=$?
