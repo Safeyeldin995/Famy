@@ -1,28 +1,27 @@
 appId: com.famy.app
 name: Booking steps keep their choices when the phone's back button is pressed
 ---
-# Depends on the seeded languages tutor (qa/local-ci/fixtures.mjs langTutor).
+# Depends on the seeded محفظة أمل (qa/local-ci/emulator-seed.mjs), online and at home.
 - runFlow: _customer-session.yaml
 - scrollUntilVisible:
     element:
-      id: "home-door-languages"
+      id: "home-door-quran"
     direction: DOWN
     centerElement: true
     timeout: 20000
 - tapOn:
-    id: "home-door-languages"
+    id: "home-door-quran"
 - extendedWaitUntil:
     visible:
       id: "category-discovery"
     timeout: 20000
-- takeScreenshot: languages-list
-- tapOn:
-    text: ".*سارة.*"
-    optional: true
+- extendedWaitUntil:
+    visible: ".*أمل.*"
+    timeout: 20000
+- takeScreenshot: quran-list
+- tapOn: ".*أمل.*"
 - takeScreenshot: tutor-profile
-- tapOn:
-    text: ".*(احجز|Book).*"
-    optional: true
+- tapOn: ".*(احجز|Book).*"
 - takeScreenshot: booking-step-1
 - tapOn:
     text: ".*(كمل|التالي|متابعة|Continue|Next).*"

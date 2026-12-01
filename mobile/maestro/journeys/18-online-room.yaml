@@ -1,6 +1,8 @@
 appId: com.famy.app
 name: Online lesson room pre-join (camera and microphone check)
 ---
+# Seeded by qa/local-ci/emulator-seed.mjs: a paid online Quran lesson with أمل
+# that starts a few minutes after seeding, so the join window is open.
 - runFlow: _customer-session.yaml
 - tapOn:
     id: "tab-bookings"
@@ -9,21 +11,39 @@ name: Online lesson room pre-join (camera and microphone check)
       id: "bookings-list-screen"
     timeout: 20000
 - tapOn:
-    id: "booking-row-.*"
+    text: ".*أمل.*"
     index: 0
 - extendedWaitUntil:
     visible:
       id: "booking-status"
     timeout: 20000
+# Two lessons with أمل: if this one has no join button, open the other.
 - scrollUntilVisible:
     element:
-      text: ".*(ادخل الحصة|الحصة الأونلاين|Join).*"
+      text: ".*(ادخل الحصة|Join).*"
     direction: DOWN
     centerElement: true
     optional: true
-- tapOn:
-    text: ".*(ادخل الحصة|Join).*"
-    optional: true
+- runFlow:
+    when:
+      notVisible: ".*(ادخل الحصة|Join).*"
+    commands:
+      - back
+      - tapOn:
+          text: ".*أمل.*"
+          index: 1
+      - extendedWaitUntil:
+          visible:
+            id: "booking-status"
+          timeout: 20000
+      - scrollUntilVisible:
+          element:
+            text: ".*(ادخل الحصة|Join).*"
+          direction: DOWN
+          centerElement: true
+          timeout: 20000
+- takeScreenshot: booking-with-join
+- tapOn: ".*(ادخل الحصة|Join).*"
 - runFlow:
     when:
       visible: ".*(While using the app|Only this time|Allow).*"
@@ -35,5 +55,8 @@ name: Online lesson room pre-join (camera and microphone check)
       visible: ".*(While using the app|Only this time|Allow).*"
     commands:
       - tapOn: ".*(While using the app|Allow).*"
+- extendedWaitUntil:
+    visible: ".*(قبل ما تدخل|الميكروفون|الكاميرا|بنفتح الغرفة).*"
+    timeout: 30000
 - takeScreenshot: online-room-prejoin
 - back

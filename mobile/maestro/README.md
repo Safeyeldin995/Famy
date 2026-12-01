@@ -24,16 +24,17 @@ Journeys (`mobile/maestro/journeys`):
 | 10-first-run | splash, the 3 onboarding slides, language switch, login |
 | 11-sign-in-leading-zero | customer signs in typing `010…` with the leading 0 |
 | 12/13-sign-up | new customer, phone with leading 0, code read from the local server log |
-| 14-four-doors | Quran, music, languages, babysitting open with their own titles |
-| 15-booking-back-button | phone back button inside booking stays in the booking |
+| 14-four-doors | Quran, music, languages, babysitting open with their own titles and list the seeded provider |
+| 15-booking-back-button | phone back button inside a booking with the seeded محفظة stays in the booking |
 | 16-cancel-shows-fee | cancel sheet shows the fee (backs out, cancels nothing) |
-| 17-payment-screen | payment section and InstaPay instructions |
-| 18-online-room | pre-join camera and microphone screen |
+| 17-payment-screen | unpaid online lesson: payment section and InstaPay instructions |
+| 18-online-room | paid online lesson starting now: pre-join camera and microphone screen |
 | 19-notification-settings | real push state |
-| 20-provider-screens | provider home, bookings, «تقييماتي», payout methods |
+| 20-provider-screens | provider home, bookings, «تقييماتي» lists the seeded review, the seeded payout method |
+| 22-babysitting-two-children | two children with the sitter: extra-child price line and the questions (stops before confirming) |
 | 21-help-report-problem | help and report a problem |
 
-Steps that depend on seeded data are `optional`, so they leave screenshots instead of failing.
+The emulator data comes from `qa/local-ci/seed.mjs` plus `qa/local-ci/emulator-seed.mjs` (a محفظة, a music teacher and a sitter in the Sheikh Zayed area, two young children, a paid online lesson that starts a few minutes after seeding, an unpaid one, a request for the tutor, a review and a payout method). The web CI job applies `emulator-seed.mjs` after its own journeys, so a broken fixture fails the pull request. The remaining `optional` steps only cover screens that vary between app versions.
 
 ## qa: the hosted Famy QA project (release gate)
 

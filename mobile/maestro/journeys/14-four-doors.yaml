@@ -15,6 +15,10 @@ name: The 4 doors open with their own titles
       id: "category-discovery"
     timeout: 20000
 - assertVisible: ".*(تحفيظ|قرآن|Quran).*"
+# Seeded محفظة (qa/local-ci/fixtures.mjs LOCAL_CI_EMULATOR_USERS.quranTutor).
+- extendedWaitUntil:
+    visible: ".*أمل.*"
+    timeout: 20000
 - takeScreenshot: door-quran
 - back
 - scrollUntilVisible:
@@ -31,6 +35,10 @@ name: The 4 doors open with their own titles
     timeout: 20000
 - assertVisible: ".*(موسيقى|Music).*"
 - assertNotVisible: ".*(دروس موسيقى أونلاين).*"
+# Seeded music teacher, at home only.
+- extendedWaitUntil:
+    visible: ".*مازن.*"
+    timeout: 20000
 - takeScreenshot: door-music
 - back
 - scrollUntilVisible:
@@ -61,5 +69,9 @@ name: The 4 doors open with their own titles
       id: "category-discovery"
     timeout: 20000
 - assertVisible: ".*(جليس|Babysit).*"
+# Seeded sitter (age groups, extra-child price, special-needs badge).
+- extendedWaitUntil:
+    visible: ".*نهى.*"
+    timeout: 20000
 - takeScreenshot: door-babysitting
 - back

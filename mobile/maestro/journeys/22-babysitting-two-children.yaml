@@ -1,0 +1,92 @@
+appId: com.famy.app
+name: Babysitting for two children shows the extra-child price and the questions
+---
+# Seeded by qa/local-ci/emulator-seed.mjs: the sitter نهى (toddler, preschool
+# and school-age; +50 ج.م per extra child per hour; max 3) and the customer's
+# children سلمى (4) and آدم (2). Stops before confirming; never books.
+- runFlow: _customer-session.yaml
+- scrollUntilVisible:
+    element:
+      id: "home-door-babysitting"
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
+- tapOn:
+    id: "home-door-babysitting"
+- extendedWaitUntil:
+    visible:
+      id: "category-discovery"
+    timeout: 20000
+- extendedWaitUntil:
+    visible: ".*نهى.*"
+    timeout: 20000
+- tapOn: ".*نهى.*"
+- takeScreenshot: sitter-profile
+- assertVisible: ".*عندها خبرة مع الاحتياجات الخاصة.*"
+- tapOn: ".*(احجز|Book).*"
+- takeScreenshot: booking-start
+# Walk the steps until the children question shows (service, day and time).
+- repeat:
+    times: 4
+    while:
+      notVisible: ".*مين من ولادك.*"
+    commands:
+      - tapOn:
+          text: ".*(كمل|التالي|متابعة|Continue|Next).*"
+          optional: true
+- extendedWaitUntil:
+    visible: ".*مين من ولادك.*"
+    timeout: 20000
+- tapOn: ".*سلمى.*"
+- tapOn: ".*آدم.*"
+- takeScreenshot: two-children-chosen
+# The questions for the sitter.
+- scrollUntilVisible:
+    element:
+      text: ".*المطلوب من الجليسة.*"
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
+- tapOn: "أكل"
+- tapOn: "نوم"
+- scrollUntilVisible:
+    element:
+      text: ".*مين موجود في البيت.*"
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
+- tapOn: ".*الجليسة لوحدها مع الأطفال.*"
+- scrollUntilVisible:
+    element:
+      text: ".*فيه حيوانات أليفة.*"
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
+- tapOn: "لأ"
+- scrollUntilVisible:
+    element:
+      text: ".*احتياجات خاصة.*"
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
+- takeScreenshot: babysitting-questions
+# The quote shows the extra-child line (server price, two children).
+- repeat:
+    times: 3
+    while:
+      notVisible: ".*لكل طفل زيادة.*"
+    commands:
+      - scrollUntilVisible:
+          element:
+            text: ".*لكل طفل زيادة.*"
+          direction: DOWN
+          centerElement: true
+          optional: true
+      - tapOn:
+          text: ".*(كمل|التالي|متابعة|Continue|Next).*"
+          optional: true
+- extendedWaitUntil:
+    visible: ".*\\+50.*لكل طفل زيادة.*"
+    timeout: 20000
+- takeScreenshot: extra-child-price-line
+- back
