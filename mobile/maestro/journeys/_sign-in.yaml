@@ -17,8 +17,8 @@ appId: com.famy.app
     id: "auth-password-input"
 - inputText: ${PASSWORD}
 - hideKeyboard
-- tapOn:
-    id: "auth-continue"
+# The password step's button has no testID in APKs built before #819; use its label.
+- tapOn: "(تسجيل الدخول|Sign in)"
 - runFlow: _dismiss-system-dialogs.yaml
 # Android 13+ asks for notifications after sign-in.
 - runFlow:
