@@ -174,7 +174,10 @@ export function Discovery({
     serviceMode: deliveryMode,
     limit: category ? 50 : 60,
   });
-  const areaProvidersSettled = areaProviders.isSuccess || areaProviders.isError;
+  // Wait for the saved addresses too, or the pick would come from a list that ignores the area.
+  const areaProvidersSettled =
+    (addresses.isSuccess || addresses.isError) &&
+    (areaProviders.isSuccess || areaProviders.isError);
   useEffect(() => {
     if (!category || serviceId || !services.data?.length || !areaProvidersSettled) return;
     const pick = defaultDoorServiceId(services.data, areaProviders.data);
