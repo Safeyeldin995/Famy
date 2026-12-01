@@ -16,7 +16,6 @@ import {
   findAdminNavLocation,
   type AdminNavSection,
 } from "@/components/admin/adminNavConfig";
-import { useAdminAppLeadsWaitingCount } from "@/lib/db/admin-app-lead-queries";
 import famyLogo from "@/assets/famy-wordmark.png";
 import { AdminGlobalSearch } from "@/components/admin/AdminGlobalSearch";
 
@@ -41,12 +40,10 @@ export function AdminShell({
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const queue = useAdminWorkQueueCounts();
   const studentParentFlags = useAdminStudentParentFlagCount();
-  const appLeadsWaiting = useAdminAppLeadsWaitingCount(!previewMode);
   const navBadgeExtras = {
     pendingSettlements: 0,
     providersAtCashLimit: 0,
     studentParentFlags: studentParentFlags.data ?? 0,
-    appLeadsWaiting: appLeadsWaiting.data ?? 0,
   };
   const tabBadge = (to: string) =>
     queue.data != null ? adminNavBadgeCount(to, queue.data, navBadgeExtras) : 0;

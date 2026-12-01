@@ -42,7 +42,6 @@ import { Route as AddressesIndexRouteImport } from './routes/addresses.index'
 import { Route as AddressesIdRouteImport } from './routes/addresses.$id'
 import { Route as AddressesNewRouteImport } from './routes/addresses.new'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
-import { Route as AdminAppLeadsRouteImport } from './routes/admin.app-leads'
 import { Route as AdminAreaRequestsRouteImport } from './routes/admin.area-requests'
 import { Route as AdminAuditLogRouteImport } from './routes/admin.audit-log'
 import { Route as AdminBookingsRouteImport } from './routes/admin.bookings'
@@ -390,11 +389,6 @@ const AddressesNewRoute = AddressesNewRouteImport.update({
 const AdminIndexRoute = AdminIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => AdminRoute,
-} as any)
-const AdminAppLeadsRoute = AdminAppLeadsRouteImport.update({
-  id: '/app-leads',
-  path: '/app-leads',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminAreaRequestsRoute = AdminAreaRequestsRouteImport.update({
@@ -1371,7 +1365,6 @@ export interface FileRoutesByFullPath {
   '/account/students': typeof AccountStudentsRoute
   '/addresses/$id': typeof AddressesIdRoute
   '/addresses/new': typeof AddressesNewRoute
-  '/admin/app-leads': typeof AdminAppLeadsRoute
   '/admin/area-requests': typeof AdminAreaRequestsRoute
   '/admin/audit-log': typeof AdminAuditLogRoute
   '/admin/bookings': typeof AdminBookingsRoute
@@ -1584,7 +1577,6 @@ export interface FileRoutesByTo {
   '/account/students': typeof AccountStudentsRoute
   '/addresses/$id': typeof AddressesIdRoute
   '/addresses/new': typeof AddressesNewRoute
-  '/admin/app-leads': typeof AdminAppLeadsRoute
   '/admin/area-requests': typeof AdminAreaRequestsRoute
   '/admin/audit-log': typeof AdminAuditLogRoute
   '/admin/bookings': typeof AdminBookingsRoute
@@ -1795,7 +1787,6 @@ export interface FileRoutesById {
   '/account/students': typeof AccountStudentsRoute
   '/addresses/$id': typeof AddressesIdRoute
   '/addresses/new': typeof AddressesNewRoute
-  '/admin/app-leads': typeof AdminAppLeadsRoute
   '/admin/area-requests': typeof AdminAreaRequestsRoute
   '/admin/audit-log': typeof AdminAuditLogRoute
   '/admin/bookings': typeof AdminBookingsRoute
@@ -2016,7 +2007,6 @@ export interface FileRouteTypes {
     | '/account/students'
     | '/addresses/$id'
     | '/addresses/new'
-    | '/admin/app-leads'
     | '/admin/area-requests'
     | '/admin/audit-log'
     | '/admin/bookings'
@@ -2229,7 +2219,6 @@ export interface FileRouteTypes {
     | '/account/students'
     | '/addresses/$id'
     | '/addresses/new'
-    | '/admin/app-leads'
     | '/admin/area-requests'
     | '/admin/audit-log'
     | '/admin/bookings'
@@ -2439,7 +2428,6 @@ export interface FileRouteTypes {
     | '/account/students'
     | '/addresses/$id'
     | '/addresses/new'
-    | '/admin/app-leads'
     | '/admin/area-requests'
     | '/admin/audit-log'
     | '/admin/bookings'
@@ -2923,13 +2911,6 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/admin/'
       preLoaderRoute: typeof AdminIndexRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/app-leads': {
-      id: '/admin/app-leads'
-      path: '/app-leads'
-      fullPath: '/admin/app-leads'
-      preLoaderRoute: typeof AdminAppLeadsRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/area-requests': {
@@ -4247,7 +4228,6 @@ const AdminReportsRouteWithChildren = AdminReportsRoute._addFileChildren(
 )
 
 interface AdminRouteChildren {
-  AdminAppLeadsRoute: typeof AdminAppLeadsRoute
   AdminAreaRequestsRoute: typeof AdminAreaRequestsRoute
   AdminAuditLogRoute: typeof AdminAuditLogRoute
   AdminBookingsRoute: typeof AdminBookingsRoute
@@ -4285,7 +4265,6 @@ interface AdminRouteChildren {
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
-  AdminAppLeadsRoute: AdminAppLeadsRoute,
   AdminAreaRequestsRoute: AdminAreaRequestsRoute,
   AdminAuditLogRoute: AdminAuditLogRoute,
   AdminBookingsRoute: AdminBookingsRoute,

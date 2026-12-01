@@ -4,7 +4,6 @@ import {
   createBookingLifecycleDb,
   queryRows,
   seedLifecycleBooking,
-  tryAsAnon,
 } from "./booking-lifecycle.harness";
 
 // 20261201090000_egypt_phone_canonical.sql: every typed shape of an Egyptian
@@ -77,23 +76,5 @@ describe("existing normalizers keep their stored format", () => {
       );
     }
     expect(await one(`SELECT public.normalize_reference_phone('') AS v`)).toBeNull();
-  });
-
-  it("submit_app_launch_lead accepts the national digits the +20 field sends", async () => {
-    const res = await tryAsAnon(
-      db,
-      `SELECT public.submit_app_launch_lead('1012345678', 'other', 'music', NULL, 'ar')`,
-    );
-    expect(res.ok, res.error).toBe(true);
-    const plusZero = await tryAsAnon(
-      db,
-      `SELECT public.submit_app_launch_lead('+2001012345678', 'other', 'music', NULL, 'ar')`,
-    );
-    expect(plusZero.ok, plusZero.error).toBe(true);
-    const rows = await queryRows<{ n: number }>(
-      db,
-      `SELECT count(*)::int AS n FROM public.app_launch_leads WHERE phone = '01012345678' AND door = 'music'`,
-    );
-    expect(Number(rows[0]?.n)).toBe(1);
   });
 });

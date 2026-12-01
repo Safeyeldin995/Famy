@@ -12,7 +12,6 @@ import {
   useAdminOpsToday,
 } from "@/lib/db/admin-wallet-ops-queries";
 import { formatEGP } from "@/lib/format/egp";
-import { useAdminAppLeadsWaitingCount } from "@/lib/db/admin-app-lead-queries";
 
 export const Route = createFileRoute("/admin/")({ component: AdminHome });
 
@@ -85,7 +84,6 @@ function AdminHome() {
         { key: "commission", value: egp(today.data.commission_today), route: "/admin/reports" },
       ]
     : [];
-  const leadsWaiting = useAdminAppLeadsWaitingCount();
 
   const openProblems = problems.data
     ? (Object.keys(PROBLEM_LINKS) as (keyof AdminOpsProblems)[]).filter((k) => problems.data[k] > 0)
@@ -142,17 +140,7 @@ function AdminHome() {
       >
         {() =>
           queue.data ? (
-            <AdminWorkQueue
-              counts={queue.data}
-              extra={[
-                {
-                  key: "app_leads",
-                  label: t("adminHome.queue.app_leads"),
-                  count: leadsWaiting.data ?? 0,
-                  route: "/admin/app-leads",
-                },
-              ]}
-            />
+            <AdminWorkQueue counts={queue.data} />
           ) : null
         }
       </AdminQueryState>
