@@ -41,6 +41,13 @@ import {
 import { Search } from "lucide-react";
 import { AdminQueryError } from "@/components/admin/AdminQueryError";
 import { bookingAmountDue } from "@/lib/payments/amountDue";
+import { AdminStatusBadge } from "@/components/admin/AdminStatusBadge";
+import {
+  ADMIN_BOOKING_DAYS,
+  adminBookingDayRange,
+  type AdminBookingDay,
+  type AdminBookingDayField,
+} from "@/lib/admin/adminDayRange";
 
 
 const routeApi = getRouteApi("/admin/bookings");
@@ -158,6 +165,17 @@ function AdminRescheduleHistory({
   );
 }
 
+/** The four everyday filters, one row that scrolls on a phone (#772). */
+const QUICK_FILTERS = [
+  { key: "", labelKey: "adminOps.all" },
+  { key: "problems", labelKey: "admin.bookings.quick.problems" },
+  { key: "pending", labelKey: "admin.bookings.quick.pending" },
+  { key: "active_now", labelKey: "admin.bookings.quick.activeNow" },
+] as const;
+
+/** Statuses that mean the lesson or visit is happening right now. */
+const ACTIVE_NOW_STATUSES = ["on_the_way", "arrived", "arrival_confirmed", "in_progress"];
+
 // Booking statuses used in admin filters, including in-home visit states.
 const STATUS_FILTERS = [
   { key: "disputed", labelKey: "adminOps.status.disputed" },
@@ -179,7 +197,7 @@ function latestPayment(payments: any[] | null | undefined) {
 }
 
 function paymentTone(status: string | undefined) {
-  if (!status) return "bg-muted text-muted-foreground";
+  if (!status) return "bg-amber-100 text-amber-800";
   if (status === "captured") return "bg-mint/20 text-success";
   if (status === "rejected" || status === "failed") return "bg-coral/10 text-coral";
   return "bg-amber-100 text-amber-700";
@@ -188,11 +206,24 @@ function paymentTone(status: string | undefined) {
 export function AdminBookings({
   search,
 }: {
-  search: { status?: string; statuses?: string; booking?: string; filter?: string };
+  search: {
+    status?: string;
+    statuses?: string;
+    booking?: string;
+    filter?: string;
+    day?: AdminBookingDay;
+    dayField?: AdminBookingDayField;
+  };
 }) {
   const { t, i18n } = useTranslation();
   const [status, setStatus] = useState<string>(
     search.filter ? search.filter : search.statuses ? "problems" : (search.status ?? ""),
+  );
+  const [day, setDay] = useState<AdminBookingDay | "">(search.day ?? "");
+  const dayField: AdminBookingDayField = search.dayField ?? "start_at";
+  const range = useMemo(
+    () => (day ? { field: dayField, ...adminBookingDayRange(day) } : undefined),
+    [day, dayField],
   );
   const [query, setQuery] = useState(search.booking ?? "");
   const pinnedId = /^[0-9a-f-]{36}$/i.test(search.booking ?? "") ? search.booking : undefined;
@@ -213,8 +244,15 @@ export function AdminBookings({
       ? { ids: idsQ.data ?? [] }
       : status === "problems"
         ? ["disputed", "no_show"]
-        : status || undefined,
-    { enabled: !idsQ || idsQ.isSuccess },
+        : status === "active_now"
+          ? ACTIVE_NOW_STATUSES
+          : status || undefined,
+    {
+      enabled: !idsQ || idsQ.isSuccess,
+      range,
+      // «حصص النهارده» on the home page leaves cancelled bookings out.
+      excludeCancelled: !!range && range.field === "start_at" && !status,
+    },
   );
   const q = idsQ && !idsQ.isSuccess ? idsQ : bookingsQ;
   const cancelBooking = useCancelBooking();
@@ -235,7 +273,7 @@ export function AdminBookings({
       <AdminOnlineSessionReviewQueue />
 
       <div className="flex flex-wrap items-center gap-3">
-        <div className="flex h-10 min-w-[260px] flex-1 items-center gap-2 rounded-xl border border-border bg-surface px-3">
+        <div className="flex h-11 min-w-0 flex-1 basis-60 items-center gap-2 rounded-xl border border-border bg-surface px-3">
           <Search className="h-4 w-4 text-muted-foreground" />
           <input
             value={query}
@@ -245,26 +283,57 @@ export function AdminBookings({
             className="w-full bg-transparent text-sm outline-none"
           />
         </div>
-        <div className="flex w-full flex-wrap gap-2" aria-label={t("admin.bookings.allStatuses")}>
-          {[
-            { key: "", labelKey: "adminOps.all" },
-            { key: "problems", labelKey: "adminWorkQueue.bookings_needing_action" },
-            { key: "lifecycle_attention", labelKey: "adminWorkQueue.bookings_lifecycle_attention" },
-            ...(problemKind
-              ? [{ key: problemKind, labelKey: `adminHome.problem.${problemKind}` }]
-              : []),
-            ...STATUS_FILTERS,
-          ].map((s) => (
-            <button
-              key={s.key}
-              aria-pressed={status === s.key}
-              onClick={() => setStatus(s.key)}
-              className={`${adminControl} ${status === s.key ? "bg-brand text-brand-foreground" : "bg-surface"}`}
-            >
+        <select
+          value={STATUS_FILTERS.some((s) => s.key === status) ? status : ""}
+          onChange={(e) => setStatus(e.target.value)}
+          aria-label={t("admin.bookings.statusSelect")}
+          className={`${adminControl} bg-surface`}
+        >
+          <option value="">{t("admin.bookings.statusSelect")}</option>
+          {STATUS_FILTERS.map((s) => (
+            <option key={s.key} value={s.key}>
               {t(s.labelKey)}
-            </button>
+            </option>
           ))}
-        </div>
+        </select>
+      </div>
+      <div
+        className="-mx-4 flex gap-2 overflow-x-auto px-4 sm:-mx-6 sm:px-6"
+        role="group"
+        aria-label={t("admin.bookings.dayLabel")}
+      >
+        {(["", ...ADMIN_BOOKING_DAYS] as const).map((d) => (
+          <button
+            key={d || "all"}
+            type="button"
+            aria-pressed={day === d}
+            onClick={() => setDay(d)}
+            className={`${adminControl} shrink-0 whitespace-nowrap ${day === d ? "bg-brand text-brand-foreground" : "bg-surface"}`}
+          >
+            {t(`admin.bookings.day.${d || "all"}`)}
+          </button>
+        ))}
+      </div>
+      <div
+        className="-mx-4 flex gap-2 overflow-x-auto px-4 sm:-mx-6 sm:px-6"
+        role="group"
+        aria-label={t("admin.bookings.allStatuses")}
+      >
+        {[
+          ...QUICK_FILTERS,
+          { key: "lifecycle_attention", labelKey: "admin.bookings.quick.attention" },
+          ...(problemKind ? [{ key: problemKind, labelKey: `adminHome.problem.${problemKind}` }] : []),
+        ].map((s) => (
+          <button
+            key={s.key}
+            type="button"
+            aria-pressed={status === s.key}
+            onClick={() => setStatus(s.key)}
+            className={`${adminControl} shrink-0 whitespace-nowrap ${status === s.key ? "bg-brand text-brand-foreground" : "bg-surface"}`}
+          >
+            {t(s.labelKey)}
+          </button>
+        ))}
       </div>
 
       {q.isLoading ? (
@@ -298,7 +367,7 @@ export function AdminBookings({
                       >
                         {b.customer?.full_name || t("admin.bookings.customer")}
                       </Link>
-                      {" → "}
+                      <span className="text-muted-foreground">{t("admin.bookings.with")}</span>
                       <Link
                         to={"/admin/provider/$id" as const}
                         params={{ id: b.provider?.id }}
@@ -318,11 +387,11 @@ export function AdminBookings({
                     </bdi>
                   </div>
                   <div className="flex shrink-0 flex-col items-end gap-1">
-                    <span className="rounded-full bg-muted px-2 py-1 text-xs font-bold">
+                    <AdminStatusBadge status={b.status}>
                       {t(`adminOps.status.${b.status}`, { defaultValue: t("adminOps.unknown") })}
-                    </span>
+                    </AdminStatusBadge>
                     <span
-                      className={`rounded-full px-2 py-0.5 text-xs font-bold uppercase ${paymentTone(payment?.status)}`}
+                      className={`rounded-md px-2 py-0.5 text-xs font-bold ${paymentTone(payment?.status)}`}
                     >
                       {payment
                         ? paymentStatusLabel(payment.status, t)

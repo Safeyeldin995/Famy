@@ -12,6 +12,7 @@ import {
   useAdminOpsToday,
 } from "@/lib/db/admin-wallet-ops-queries";
 import { formatEGP } from "@/lib/format/egp";
+import { useAdminAppLeadsWaitingCount } from "@/lib/db/admin-app-lead-queries";
 
 export const Route = createFileRoute("/admin/")({ component: AdminHome });
 
@@ -48,16 +49,43 @@ function AdminHome() {
     },
   ).format(new Date());
 
-  const stats = today.data
+  // Each number opens the list it counts (#767).
+  const stats: Array<{
+    key: string;
+    value: string;
+    route: string;
+    search?: Record<string, string>;
+  }> = today.data
     ? [
-        { key: "lessons", value: today.data.lessons_today.toLocaleString("en-US") },
-        { key: "requests", value: today.data.requests_today.toLocaleString("en-US") },
-        { key: "completed", value: today.data.completed_today.toLocaleString("en-US") },
-        { key: "cancelled", value: today.data.cancelled_today.toLocaleString("en-US") },
-        { key: "paid", value: egp(today.data.paid_today) },
-        { key: "commission", value: egp(today.data.commission_today) },
+        {
+          key: "lessons",
+          value: today.data.lessons_today.toLocaleString("en-US"),
+          route: "/admin/bookings",
+          search: { day: "today" },
+        },
+        {
+          key: "requests",
+          value: today.data.requests_today.toLocaleString("en-US"),
+          route: "/admin/bookings",
+          search: { day: "today", dayField: "created_at" },
+        },
+        {
+          key: "completed",
+          value: today.data.completed_today.toLocaleString("en-US"),
+          route: "/admin/bookings",
+          search: { day: "today", dayField: "status_changed_at", status: "completed" },
+        },
+        {
+          key: "cancelled",
+          value: today.data.cancelled_today.toLocaleString("en-US"),
+          route: "/admin/bookings",
+          search: { day: "today", dayField: "status_changed_at", status: "cancelled" },
+        },
+        { key: "paid", value: egp(today.data.paid_today), route: "/admin/payments" },
+        { key: "commission", value: egp(today.data.commission_today), route: "/admin/reports" },
       ]
     : [];
+  const leadsWaiting = useAdminAppLeadsWaitingCount();
 
   const openProblems = problems.data
     ? (Object.keys(PROBLEM_LINKS) as (keyof AdminOpsProblems)[]).filter((k) => problems.data[k] > 0)
@@ -87,13 +115,19 @@ function AdminHome() {
                 />
               ))
             : stats.map((s) => (
-                <div
+                <Link
                   key={s.key}
-                  className="rounded-2xl border border-border bg-surface px-4 py-3 shadow-sm"
+                  to={s.route as never}
+                  search={s.search as never}
+                  className="focus-ring block rounded-2xl border border-border bg-surface px-4 py-3 shadow-sm hover:border-brand"
                 >
-                  <p className="text-xs text-muted-foreground">{t(`adminHome.today.${s.key}`)}</p>
-                  <p className="mt-1 text-lg font-extrabold tabular-nums">{s.value}</p>
-                </div>
+                  <span className="block text-xs text-muted-foreground">
+                    {t(`adminHome.today.${s.key}`)}
+                  </span>
+                  <span className="mt-1 block whitespace-nowrap text-lg font-extrabold tabular-nums">
+                    {s.value}
+                  </span>
+                </Link>
               ))}
         </section>
       )}
@@ -106,7 +140,21 @@ function AdminHome() {
         errorMessage={t("adminHome.loadError")}
         skeletonCount={6}
       >
-        {() => (queue.data ? <AdminWorkQueue counts={queue.data} /> : null)}
+        {() =>
+          queue.data ? (
+            <AdminWorkQueue
+              counts={queue.data}
+              extra={[
+                {
+                  key: "app_leads",
+                  label: t("adminHome.queue.app_leads"),
+                  count: leadsWaiting.data ?? 0,
+                  route: "/admin/app-leads",
+                },
+              ]}
+            />
+          ) : null
+        }
       </AdminQueryState>
 
       <section aria-label={t("adminHome.problems")} className="space-y-3">

@@ -371,17 +371,28 @@ export function useAdminBookingById(bookingId: string | undefined) {
 
 export function useAdminBookings(
   status?: string | string[] | { ids: string[] },
-  options: { enabled?: boolean } = {},
+  options: {
+    enabled?: boolean;
+    /** Only bookings whose `field` falls in [from, to) (Cairo day switch, #767). */
+    range?: { field: "start_at" | "created_at" | "status_changed_at"; from: string; to: string };
+    /** Leave cancelled bookings out (the home «حصص النهارده» count does). */
+    excludeCancelled?: boolean;
+  } = {},
 ) {
+  const { range, excludeCancelled = false } = options;
   return useQuery({
-    queryKey: ['admin', 'bookings', status ?? 'all'],
+    queryKey: ['admin', 'bookings', status ?? 'all', range ?? null, excludeCancelled],
     enabled: options.enabled ?? true,
     queryFn: async () => {
       let q = supabase
         .from('bookings')
         .select(ADMIN_BOOKING_SELECT)
-        .order('created_at', { ascending: false })
+        .order(range?.field === 'start_at' ? 'start_at' : 'created_at', {
+          ascending: range?.field === 'start_at',
+        })
         .limit(200);
+      if (range) q = q.gte(range.field, range.from).lt(range.field, range.to);
+      if (excludeCancelled) q = q.neq('status', 'cancelled' as never);
       if (status && typeof status === 'object' && !Array.isArray(status)) {
         if (!status.ids.length) return [];
         q = q.in('id', status.ids);

@@ -63,15 +63,25 @@ export const WORK_QUEUE_ITEMS: ReadonlyArray<{
   { key: "providers_at_cash_limit", route: "/admin/finance" },
 ];
 
-export function AdminWorkQueue({ counts }: { counts: Record<AdminWorkQueueKey, number> }) {
+/** A card outside the server work queue, e.g. «بلغني» leads (#768). */
+export type AdminWorkQueueExtra = { key: string; label: string; count: number; route: string };
+
+export function AdminWorkQueue({
+  counts,
+  extra = [],
+}: {
+  counts: Record<AdminWorkQueueKey, number>;
+  extra?: AdminWorkQueueExtra[];
+}) {
   const { t } = useTranslation();
   const open = WORK_QUEUE_ITEMS.filter((item) => (counts[item.key] ?? 0) > 0);
   const done = WORK_QUEUE_ITEMS.filter((item) => (counts[item.key] ?? 0) === 0);
+  const openExtra = extra.filter((item) => item.count > 0);
 
   return (
     <section aria-label={t("adminHome.needsYou")} className="space-y-3">
       <h2 className="text-base font-extrabold">{t("adminHome.needsYou")}</h2>
-      {open.length === 0 ? (
+      {open.length === 0 && openExtra.length === 0 ? (
         <p className="rounded-2xl border border-border bg-surface p-5 text-center text-sm font-bold">
           {t("adminHome.allClear")}
         </p>
@@ -87,6 +97,18 @@ export function AdminWorkQueue({ counts }: { counts: Record<AdminWorkQueueKey, n
               <span className="text-sm font-semibold">{t(`adminHome.queue.${item.key}`)}</span>
               <span className="min-w-10 rounded-xl bg-brand/10 px-2 py-1 text-center text-lg font-extrabold tabular-nums text-brand">
                 {counts[item.key].toLocaleString("en-US")}
+              </span>
+            </Link>
+          ))}
+          {openExtra.map((item) => (
+            <Link
+              key={item.key}
+              to={item.route as never}
+              className="focus-ring flex min-h-16 items-center justify-between gap-3 rounded-2xl border border-border bg-surface px-4 py-3 shadow-sm hover:border-brand"
+            >
+              <span className="text-sm font-semibold">{item.label}</span>
+              <span className="min-w-10 rounded-xl bg-brand/10 px-2 py-1 text-center text-lg font-extrabold tabular-nums text-brand">
+                {item.count.toLocaleString("en-US")}
               </span>
             </Link>
           ))}

@@ -1,13 +1,28 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ADMIN_PROBLEM_BOOKING_KINDS, type AdminProblemBookingKind } from "@/lib/admin/problemBookingKinds";
 import { AdminBookingsRoute } from "@/pages/admin.bookings";
+import {
+  isAdminBookingDay,
+  isAdminBookingDayField,
+  type AdminBookingDay,
+  type AdminBookingDayField,
+} from "@/lib/admin/adminDayRange";
 
 export const Route = createFileRoute("/admin/bookings")({
   component: AdminBookingsRoute,
   validateSearch: (
     search: Record<string, unknown>,
-  ): { status?: string; statuses?: string; booking?: string; filter?: string } => ({
+  ): {
+    status?: string;
+    statuses?: string;
+    booking?: string;
+    filter?: string;
+    day?: AdminBookingDay;
+    dayField?: AdminBookingDayField;
+  } => ({
     ...(typeof search.booking === "string" ? { booking: search.booking } : {}),
+    ...(isAdminBookingDay(search.day) ? { day: search.day } : {}),
+    ...(isAdminBookingDayField(search.dayField) ? { dayField: search.dayField } : {}),
     ...(search.filter === "lifecycle_attention" ||
     ADMIN_PROBLEM_BOOKING_KINDS.includes(search.filter as AdminProblemBookingKind)
       ? { filter: search.filter as string }
