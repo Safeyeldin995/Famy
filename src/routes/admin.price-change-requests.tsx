@@ -20,8 +20,7 @@ function AdminPriceChangeRequestsList() {
 
   const rows = q.data ?? [];
   return (
-    <div className="space-y-4">
-      <h1 className="text-xl font-extrabold">{t("adminPriceChange.listTitle")}</h1>
+    <div className="space-y-4 px-4 py-5 sm:px-6">
       {rows.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t("adminPriceChange.listEmpty")}</p>
       ) : (

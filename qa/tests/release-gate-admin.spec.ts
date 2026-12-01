@@ -39,7 +39,7 @@ const RELEASE_GATE_SCREENS: ReleaseGateScreen[] = [
   },
   {
     path: "/admin/monitoring",
-    heading: /monitoring/i,
+    heading: /monitoring|system/i,
     async waitForLoaded(page) {
       await expect(page.locator(".grid.grid-cols-1.gap-3 .animate-pulse")).toHaveCount(0, {
         timeout: 20_000,

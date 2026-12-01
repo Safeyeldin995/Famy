@@ -58,7 +58,7 @@ function CustomerManagement() {
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
   return (
-    <AdminPage title={t("admin.customers.title")} subtitle={t("admin.customers.subtitle")}>
+    <AdminPage>
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
         <AdminSearchBar
           value={query}
@@ -82,12 +82,12 @@ function CustomerManagement() {
         isEmpty={rows.length === 0}
         emptyTitle={t("admin.customers.noResults")}
       >
-        <div className="grid gap-3 sm:hidden">
+        <div className="grid gap-3 md:hidden">
           {rows.map((c: any) => (
             <AdminCustomerCard key={c.id} customer={c} />
           ))}
         </div>
-        <AdminTable className="hidden sm:block">
+        <AdminTable className="hidden md:block">
           <AdminTableHead>
             <AdminTableTh>{t("admin.customers.customer")}</AdminTableTh>
             <AdminTableTh>{t("admin.customers.registered")}</AdminTableTh>

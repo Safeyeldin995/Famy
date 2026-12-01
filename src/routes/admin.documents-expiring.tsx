@@ -30,13 +30,7 @@ function ExpiringDocuments() {
   });
 
   return (
-    <div className="space-y-4 px-5 py-5">
-      <div>
-        <h1 className="text-sm font-bold uppercase tracking-widest text-muted-foreground">
-          {t("admin.documentsExpiring.title")}
-        </h1>
-        <p className="text-xs text-muted-foreground">{t("admin.documentsExpiring.subtitle")}</p>
-      </div>
+    <div className="space-y-4 px-4 py-5 sm:px-6">
       {q.isLoading ? (
         <div className="h-24 animate-pulse rounded-2xl bg-muted" />
       ) : q.isError ? (

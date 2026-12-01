@@ -156,12 +156,8 @@ function AdminPerformancePage() {
   const empty = t("admin.performance.noData");
 
   return (
-    <main className="space-y-6 px-4 py-5 sm:px-6">
+    <div className="space-y-6 px-4 py-5 sm:px-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-extrabold">{t("admin.performance.title")}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">{t("admin.performance.subtitle")}</p>
-        </div>
         <div className="flex gap-2" role="group" aria-label={t("admin.performance.range")}>
           {RANGES.map((d) => (
             <button
@@ -354,6 +350,6 @@ function AdminPerformancePage() {
           );
         }}
       </AdminQueryState>
-    </main>
+    </div>
   );
 }

@@ -37,7 +37,10 @@ export function AdminReviewSection({
     mutate.mutate(
       { providerId, section, decision, reason },
       {
-        onSuccess: () => setRequestingChanges(false),
+        onSuccess: () => {
+          setRequestingChanges(false);
+          toast.success(t(`adminReview.sectionSaved.${decision}`));
+        },
         onError: (error) =>
           toast.error(formatAdminActionErrorMessage(t, error, "adminReview.sectionSaveError")),
       },

@@ -29,6 +29,8 @@ import { balanceSentence } from "@/lib/settlement/moneyText";
 import { providerCashDebtNearLimit } from "@/lib/settlement/settlementPresentation";
 import { formatEGP } from "@/lib/utils";
 import { useLang } from "@/components/famio/LanguageToggle";
+import { ProviderWalletPanel } from "@/components/provider/ProviderWalletPanel";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 
 export const Route = createFileRoute("/admin/finance")({ component: AdminFinancePage });
 
@@ -88,6 +90,7 @@ function AdminFinancePage() {
   const [anchor, setAnchor] = useState(() => new Date().toISOString());
   const [fromDay, setFromDay] = useState("");
   const [toDay, setToDay] = useState("");
+  const [accountRow, setAccountRow] = useState<AdminFinanceProviderRow | null>(null);
 
   const range = useMemo(() => {
     if (preset === "custom") return financeRangeForDays(fromDay, toDay);
@@ -176,12 +179,42 @@ function AdminFinancePage() {
   };
 
 
+  // A tutor's account opens beside the list, with the record-transfer action
+  // already on it (#776), so paying tutors never leaves this page.
+  const rowActionLabel = (row: AdminFinanceProviderRow) =>
+    row.net > 0
+      ? t("admin.finance.recordPayout")
+      : row.net < 0
+        ? t("admin.finance.recordReceived")
+        : t("admin.finance.openAccount");
+
   return (
-    <main className="space-y-6 px-4 py-5 sm:px-6">
-      <header>
-        <h1 className="text-xl font-extrabold">{t("admin.finance.title")}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{t("admin.finance.subtitle")}</p>
-      </header>
+    <div className="space-y-6 px-4 py-5 sm:px-6">
+      <Sheet open={accountRow != null} onOpenChange={(o) => (!o ? setAccountRow(null) : null)}>
+        <SheetContent
+          side={lang === "ar" ? "left" : "right"}
+          className="w-full overflow-y-auto sm:max-w-xl"
+        >
+          <SheetHeader className="text-start sm:text-start">
+            <SheetTitle>{accountRow?.full_name ?? t("admin.finance.colProvider")}</SheetTitle>
+            {accountRow ? (
+              <Link
+                to="/admin/provider/$id"
+                params={{ id: accountRow.provider_id }}
+                hash="provider-account"
+                className="focus-ring text-sm font-bold text-brand"
+              >
+                {t("admin.finance.openProviderPage")}
+              </Link>
+            ) : null}
+          </SheetHeader>
+          {accountRow ? (
+            <div className="mt-4">
+              <ProviderWalletPanel providerId={accountRow.provider_id} audience="admin" />
+            </div>
+          ) : null}
+        </SheetContent>
+      </Sheet>
 
       <section className="space-y-3 rounded-2xl border border-border bg-surface p-4">
         <p className="text-sm font-bold">{t("admin.finance.periodLabel")}</p>
@@ -245,16 +278,8 @@ function AdminFinancePage() {
       </section>
 
       <section className="space-y-3">
-        <div>
-          <h2 className="text-base font-extrabold">{t("admin.finance.paidTitle")}</h2>
-          <p className="text-xs text-muted-foreground">{t("admin.finance.paidHint")}</p>
-        </div>
-        {!range && periodQ.isError && preset !== "custom" ? (
-          <AdminQueryError
-            message={t("admin.finance.loadError")}
-            onRetry={() => periodQ.refetch()}
-          />
-        ) : !range ? null : (
+        <h2 className="text-base font-extrabold">{t("admin.finance.paidTitle")}</h2>
+        {!range ? null : (
           <AdminQueryState
             isLoading={summaryQ.isLoading}
             isError={summaryQ.isError}
@@ -279,7 +304,6 @@ function AdminFinancePage() {
                     <MoneyCard
                       label={t("admin.finance.paidTotal")}
                       value={formatEGP(total)}
-                      hint={t("admin.finance.paidTotalHint")}
                       tone="brand"
                     />
                     {cards.map((c) => (
@@ -287,7 +311,6 @@ function AdminFinancePage() {
                         key={c.key}
                         label={c.label}
                         value={formatEGP(c.amount)}
-                        hint={c.hint}
                       />
                     ))}
                   </div>
@@ -295,7 +318,6 @@ function AdminFinancePage() {
                     <MoneyCard
                       label={t("admin.finance.platformShare")}
                       value={formatEGP(data.platform_share)}
-                      hint={t("admin.finance.platformShareHint")}
                       tone="brand"
                     />
                   </div>
@@ -307,21 +329,16 @@ function AdminFinancePage() {
       </section>
 
       <section className="space-y-3">
-        <div>
-          <h2 className="text-base font-extrabold">{t("admin.finance.accountsTitle")}</h2>
-          <p className="text-xs text-muted-foreground">{t("admin.finance.accountsHint")}</p>
-        </div>
+        <h2 className="text-base font-extrabold">{t("admin.finance.accountsTitle")}</h2>
         {summaryQ.data ? (
           <div className="grid gap-3 sm:grid-cols-2">
             <MoneyCard
               label={t("admin.finance.owedToProviders")}
               value={formatEGP(summaryQ.data.owed_to_providers)}
-              hint={t("admin.finance.owedToProvidersHint")}
             />
             <MoneyCard
               label={t("admin.finance.owedByProviders")}
               value={formatEGP(summaryQ.data.owed_by_providers)}
-              hint={t("admin.finance.owedByProvidersHint")}
               tone={summaryQ.data.owed_by_providers > 0 ? "warn" : "default"}
             />
           </div>
@@ -340,23 +357,13 @@ function AdminFinancePage() {
           <AdminEmptyState title={t("admin.finance.providersEmpty")} />
         ) : (
           <>
-            <ul className="space-y-2 sm:hidden">
+            <ul className="space-y-2 md:hidden">
               {rows.map((row) => (
                 <li
                   key={row.provider_id}
                   className="space-y-1 rounded-2xl border border-border bg-surface p-3"
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="font-bold">{row.full_name ?? "—"}</p>
-                    <Link
-                      to="/admin/provider/$id"
-                      params={{ id: row.provider_id }}
-                      hash="provider-account"
-                      className="focus-ring text-xs font-bold text-brand"
-                    >
-                      {t("admin.finance.openAccount")}
-                    </Link>
-                  </div>
+                  <p className="font-bold">{row.full_name ?? "—"}</p>
                   <p
                     className={`text-sm font-bold ${
                       row.net < 0
@@ -369,10 +376,17 @@ function AdminFinancePage() {
                     {balanceSentence(row.net, "admin", t, formatEGP)}
                   </p>
                   <div>{statusCell(row)}</div>
+                  <button
+                    type="button"
+                    onClick={() => setAccountRow(row)}
+                    className="focus-ring mt-1 min-h-11 w-full rounded-xl bg-brand px-3 text-sm font-bold text-brand-foreground"
+                  >
+                    {rowActionLabel(row)}
+                  </button>
                 </li>
               ))}
             </ul>
-            <div className="hidden sm:block">
+            <div className="hidden md:block">
               <AdminTable>
                 <AdminTableHead>
                   <AdminTableTh>{t("admin.finance.colProvider")}</AdminTableTh>
@@ -383,7 +397,16 @@ function AdminFinancePage() {
                 <AdminTableBody>
                   {rows.map((row) => (
                     <AdminTableRow key={row.provider_id}>
-                      <AdminTableTd className="font-semibold">{row.full_name ?? "—"}</AdminTableTd>
+                      <AdminTableTd className="font-semibold">
+                        <Link
+                          to="/admin/provider/$id"
+                          params={{ id: row.provider_id }}
+                          hash="provider-account"
+                          className="focus-ring text-foreground hover:text-brand hover:underline"
+                        >
+                          {row.full_name ?? "—"}
+                        </Link>
+                      </AdminTableTd>
                       <AdminTableTd
                         className={`text-sm font-bold ${
                           row.net < 0
@@ -397,14 +420,13 @@ function AdminFinancePage() {
                       </AdminTableTd>
                       <AdminTableTd>{statusCell(row)}</AdminTableTd>
                       <AdminTableTd>
-                        <Link
-                          to="/admin/provider/$id"
-                          params={{ id: row.provider_id }}
-                          hash="provider-account"
-                          className="focus-ring text-xs font-bold text-brand"
+                        <button
+                          type="button"
+                          onClick={() => setAccountRow(row)}
+                          className="focus-ring min-h-10 whitespace-nowrap rounded-xl bg-brand px-3 text-xs font-bold text-brand-foreground"
                         >
-                          {t("admin.finance.openAccount")}
-                        </Link>
+                          {rowActionLabel(row)}
+                        </button>
                       </AdminTableTd>
                     </AdminTableRow>
                   ))}
@@ -415,18 +437,6 @@ function AdminFinancePage() {
         )}
       </section>
 
-      <section className="space-y-2 rounded-2xl border border-border bg-surface-2/40 p-4">
-        <h2 className="text-sm font-extrabold">{t("admin.finance.howTitle")}</h2>
-        <ul className="list-disc space-y-1 ps-5 text-sm text-muted-foreground">
-          <li>{t("admin.finance.how1")}</li>
-          <li>{t("admin.finance.how2")}</li>
-          <li>{t("admin.finance.how3")}</li>
-          {limit != null ? (
-            <li>{t("admin.finance.how4", { limit: formatEGP(limit) })}</li>
-          ) : null}
-          <li>{t("admin.finance.how5")}</li>
-        </ul>
-      </section>
-    </main>
+    </div>
   );
 }

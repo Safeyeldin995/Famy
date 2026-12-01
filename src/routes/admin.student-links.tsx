@@ -40,14 +40,10 @@ function AdminStudentLinks() {
   const revoke = useAdminRevokeStudentLink();
   const rows = q.data ?? [];
 
-  const subtitle = useMemo(() => t("admin.studentLinks.subtitle"), [t]);
 
   return (
-    <main className="mx-auto max-w-5xl px-4 py-8">
-      <h1 className="text-2xl font-extrabold">{t("admin.studentLinks.title")}</h1>
-      <p className="mt-2 text-sm text-muted-foreground">{subtitle}</p>
-
-      <div className="mt-5 flex flex-wrap gap-3">
+    <div className="px-4 py-5 sm:px-6">
+      <div className="flex flex-wrap gap-3">
         <label className="text-xs font-semibold">
           {t("admin.studentLinks.filterStatus")}
           <select
@@ -174,6 +170,6 @@ function AdminStudentLinks() {
           }}
         />
       ) : null}
-    </main>
+    </div>
   );
 }

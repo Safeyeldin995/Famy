@@ -12,5 +12,14 @@ export { AdminEmptyState } from "./AdminEmptyState";
 export { AdminBackLink } from "./AdminBackLink";
 export { AdminConfirmModal } from "./AdminConfirmModal";
 export { AdminSectionShell } from "./AdminSectionShell";
-export { AdminTable, AdminTableHead, AdminTableTh, AdminTableBody, AdminTableRow, AdminTableTd } from "./AdminTable";
+export {
+  AdminTable,
+  AdminTableHead,
+  AdminTableTh,
+  AdminTableBody,
+  AdminTableRow,
+  AdminTableTd,
+  AdminResponsiveTable,
+  type AdminColumn,
+} from "./AdminTable";
 export { adminToneClass, statusToTone } from "./statusTones";

@@ -1,7 +1,13 @@
 import type { ReactNode } from "react";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { useTranslation } from "react-i18next";
 import { AdminDangerButton, AdminPrimaryButton, AdminSecondaryButton } from "./AdminButtons";
 
+/**
+ * The one admin confirmation (#778): it has an accessible name, opens with
+ * focus on «رجوع», closes on Escape or a click outside unless it is saving,
+ * returns focus to the button that opened it, and shows «لحظة…» while busy.
+ */
 export function AdminConfirmModal({
   open,
   title,
@@ -28,29 +34,62 @@ export function AdminConfirmModal({
   children?: ReactNode;
 }) {
   const { t } = useTranslation();
-  if (!open) return null;
+  const ConfirmButton = destructive ? AdminDangerButton : AdminPrimaryButton;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-foreground/40 p-4 sm:items-center" role="dialog" aria-modal="true">
-      <div className="w-full max-w-md rounded-xl border border-border/60 bg-surface p-5 shadow-lg">
-        <h2 className="text-base font-extrabold text-foreground">{title}</h2>
-        {body ? <p className="mt-2 text-sm font-medium text-muted-foreground">{body}</p> : null}
-        {children}
-        <div className="mt-5 flex justify-end gap-2">
-          <AdminSecondaryButton onClick={onCancel} disabled={busy}>
-            {cancelLabel ?? t("common.cancel")}
-          </AdminSecondaryButton>
-          {destructive ? (
-            <AdminDangerButton onClick={onConfirm} disabled={busy || confirmDisabled}>
-              {confirmLabel ?? t("common.confirm")}
-            </AdminDangerButton>
+    <DialogPrimitive.Root
+      open={open}
+      onOpenChange={(next) => {
+        if (!next && !busy) onCancel();
+      }}
+    >
+      <DialogPrimitive.Portal>
+        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-foreground/40" />
+        <DialogPrimitive.Content
+          className="fixed inset-x-4 bottom-4 z-50 mx-auto max-h-[90dvh] w-auto max-w-md overflow-y-auto rounded-xl border border-border/60 bg-surface p-5 shadow-lg sm:inset-x-0 sm:top-1/2 sm:bottom-auto sm:-translate-y-1/2"
+          onOpenAutoFocus={(e) => {
+            e.preventDefault();
+            (e.currentTarget as HTMLElement)
+              .querySelector<HTMLButtonElement>("[data-admin-confirm-cancel]")
+              ?.focus();
+          }}
+          onEscapeKeyDown={(e) => {
+            if (busy) e.preventDefault();
+          }}
+          onInteractOutside={(e) => {
+            if (busy) e.preventDefault();
+          }}
+        >
+          <DialogPrimitive.Title className="text-base font-extrabold text-foreground">
+            {title}
+          </DialogPrimitive.Title>
+          {body ? (
+            <DialogPrimitive.Description asChild>
+              <div className="mt-2 text-sm font-medium text-muted-foreground">{body}</div>
+            </DialogPrimitive.Description>
           ) : (
-            <AdminPrimaryButton onClick={onConfirm} disabled={busy || confirmDisabled}>
-              {confirmLabel ?? t("common.confirm")}
-            </AdminPrimaryButton>
+            <DialogPrimitive.Description className="sr-only">{title}</DialogPrimitive.Description>
           )}
-        </div>
-      </div>
-    </div>
+          {children}
+          <div className="mt-5 flex flex-wrap justify-end gap-2">
+            <AdminSecondaryButton
+              data-admin-confirm-cancel=""
+              onClick={onCancel}
+              disabled={busy}
+              className="min-h-11"
+            >
+              {cancelLabel ?? t("common.back")}
+            </AdminSecondaryButton>
+            <ConfirmButton
+              onClick={onConfirm}
+              disabled={busy || confirmDisabled}
+              className="min-h-11"
+            >
+              {busy ? t("admin.confirm.busy") : (confirmLabel ?? t("common.confirm"))}
+            </ConfirmButton>
+          </div>
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
   );
 }

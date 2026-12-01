@@ -7,7 +7,7 @@ import {
   catalogName,
 } from "@/components/admin/CatalogControls";
 import { adminLocationLabel } from "@/components/admin/adminLocationLabel";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, useSearch } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -61,25 +61,42 @@ import {
   LaunchCommissionSettingsSection,
 } from "@/components/admin/LaunchOffersSettings";
 
-export const Route = createFileRoute("/admin/settings")({ component: AdminSettings });
+const SETTINGS_TABS = ["money", "booking", "app"] as const;
+type SettingsTab = (typeof SETTINGS_TABS)[number];
 
+export const Route = createFileRoute("/admin/settings")({
+  validateSearch: (search: Record<string, unknown>): { tab?: SettingsTab } =>
+    SETTINGS_TABS.includes(search.tab as SettingsTab) ? { tab: search.tab as SettingsTab } : {},
+  component: AdminSettings,
+});
+
+/**
+ * One settings card. The closed card shows the current value, not an
+ * explanation (#777); `subtitle` is accepted for old call sites and ignored.
+ */
 function SectionCard({
   title,
-  subtitle,
+  summary,
+  defaultOpen = false,
   children,
 }: {
   title: string;
   subtitle?: string;
+  summary?: React.ReactNode;
+  defaultOpen?: boolean;
   children: React.ReactNode;
 }) {
   return (
-    <details className="group/settings rounded-2xl border border-border/60 bg-surface p-5 shadow-sm">
+    <details
+      open={defaultOpen || undefined}
+      className="group/settings rounded-2xl border border-border/60 bg-surface p-5 shadow-sm"
+    >
       <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
-        <span>
+        <span className="min-w-0">
           <span className="block text-sm font-extrabold">{title}</span>
-          {subtitle && (
-            <span className="mt-1 block text-xs font-normal text-muted-foreground">{subtitle}</span>
-          )}
+          {summary ? (
+            <span className="mt-1 block text-xs font-semibold text-muted-foreground">{summary}</span>
+          ) : null}
         </span>
         <ChevronDown
           aria-hidden
@@ -132,20 +149,136 @@ function useSavedFlash(pending: boolean, succeeded: boolean) {
   return saved;
 }
 
+/**
+ * «عمولة فامي» first and open (#766): the in-person rate is shown read-only
+ * (an owner decision, never changed from this screen), the online rate is
+ * editable, and the launch offer is one tap away.
+ */
+function CommissionSection() {
+  const { t } = useTranslation();
+  const q = useBillingSettings();
+  const update = useUpdateBillingSettings();
+  const [onlineCommission, setOnlineCommission] = useState("");
+  useEffect(() => {
+    if (q.data) {
+      setOnlineCommission(
+        q.data.commission_percent_online == null ? "" : String(q.data.commission_percent_online),
+      );
+    }
+  }, [q.data]);
+  const onlineCommissionNumber = onlineCommission.trim() === "" ? null : Number(onlineCommission);
+  const onlineCommissionValid =
+    onlineCommission.trim() === "" ||
+    (Number.isFinite(onlineCommissionNumber) &&
+      onlineCommissionNumber! >= 0 &&
+      onlineCommissionNumber! <= 50);
+  const changed =
+    !!q.data && (q.data.commission_percent_online ?? null) !== onlineCommissionNumber;
+  const inPerson = q.data?.commission_percent;
+  const online = q.data?.commission_percent_online ?? inPerson;
+  // Only the online rate changes here; everything else is sent back as stored.
+  const save = () =>
+    q.data &&
+    update.mutate(
+      {
+        vat_percent: Number(q.data.vat_percent),
+        platform_fee: Number(q.data.platform_fee),
+        commission_percent: q.data?.commission_percent ?? null,
+        commission_percent_online: onlineCommissionNumber,
+      },
+      {
+        onSuccess: () => toast.success(t("admin.settings.saved", "Saved")),
+        onError: () => toast.error(t("common.somethingWentWrong")),
+      },
+    );
+  return (
+    <SectionCard
+      title={t("admin.settings.commissionTitle")}
+      defaultOpen
+      summary={
+        q.data
+          ? t("admin.settings.commissionSummary", {
+              inPerson: inPerson == null ? "—" : `${inPerson}%`,
+              online: online == null ? "—" : `${online}%`,
+            })
+          : undefined
+      }
+    >
+      {q.isLoading ? (
+        <p>{t("common.loading")}</p>
+      ) : q.isError ? (
+        <AdminQueryError
+          message={t("admin.settings.billingLoadError")}
+          error={q.error}
+          onRetry={() => q.refetch()}
+        />
+      ) : (
+        <div className="space-y-3">
+          <div className="space-y-1 rounded-xl bg-surface-2 p-3">
+            <div className="flex flex-wrap justify-between gap-3 font-semibold">
+              <span>{t("admin.settings.commissionPercent")}</span>
+              <bdi dir="ltr" className="font-extrabold">
+                {inPerson == null ? "—" : `${inPerson}%`}
+              </bdi>
+            </div>
+            <p className="text-xs text-muted-foreground">{t("adminCatalog.ownerDecision")}</p>
+          </div>
+          <label className="block space-y-1">
+            <span className="text-pro-13 font-semibold">
+              {t("admin.settings.commissionPercentOnline")}
+            </span>
+            <input
+              id="online-rate-input"
+              inputMode="decimal"
+              dir="ltr"
+              value={onlineCommission}
+              onChange={(e) => setOnlineCommission(e.target.value)}
+              aria-invalid={!onlineCommissionValid || undefined}
+              className="min-h-11 w-full rounded-xl border bg-surface px-3 text-pro-14"
+            />
+            <span
+              className={`block text-xs ${onlineCommissionValid ? "text-muted-foreground" : "font-semibold text-destructive"}`}
+            >
+              {onlineCommissionValid
+                ? t("admin.settings.commissionOnlineHint")
+                : t("admin.settings.invalidPercent50")}
+            </span>
+          </label>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <a
+              href="#launch-commission"
+              onClick={() => {
+                const card = document.getElementById("launch-commission");
+                if (card instanceof HTMLDetailsElement) card.open = true;
+              }}
+              className="focus-ring inline-flex min-h-11 items-center text-sm font-bold text-brand"
+            >
+              {t("admin.settings.commissionLaunchLink")}
+            </a>
+            <ConfirmCatalogButton
+              description={t("adminCatalog.billingConfirm")}
+              onConfirm={save}
+              disabled={!onlineCommissionValid || !changed || update.isPending}
+            >
+              {t("common.save")}
+            </ConfirmCatalogButton>
+          </div>
+        </div>
+      )}
+    </SectionCard>
+  );
+}
+
 function BillingSection() {
   const { t } = useTranslation();
   const q = useBillingSettings();
   const update = useUpdateBillingSettings();
   const [vat, setVat] = useState("");
   const [fee, setFee] = useState("");
-  const [onlineCommission, setOnlineCommission] = useState("");
   useEffect(() => {
     if (q.data) {
       setVat(String(q.data.vat_percent ?? ""));
       setFee(String(q.data.platform_fee ?? ""));
-      setOnlineCommission(
-        q.data.commission_percent_online == null ? "" : String(q.data.commission_percent_online),
-      );
     }
   }, [q.data]);
   const vatNumber = Number(vat);
@@ -167,26 +300,18 @@ function BillingSection() {
     vatNumber >= 0 &&
     vatNumber <= 100 &&
     feeNumber >= 0;
-  const onlineCommissionNumber = onlineCommission.trim() === "" ? null : Number(onlineCommission);
-  const onlineCommissionValid =
-    onlineCommission.trim() === "" ||
-    (Number.isFinite(onlineCommissionNumber) &&
-      onlineCommissionNumber! >= 0 &&
-      onlineCommissionNumber! <= 50);
   const changed =
     !!q.data &&
-    (vatNumber !== Number(q.data.vat_percent) ||
-      feeNumber !== Number(q.data.platform_fee) ||
-      (q.data.commission_percent_online ?? null) !== onlineCommissionNumber);
-  // VAT and the platform fee are editable; the commission is passed through
-  // exactly as stored, so this screen can never change it.
+    (vatNumber !== Number(q.data.vat_percent) || feeNumber !== Number(q.data.platform_fee));
+  // VAT and the platform fee are editable; both commissions are passed through
+  // exactly as stored, so this card can never change them.
   const save = () =>
     update.mutate(
       {
         vat_percent: vatNumber,
         platform_fee: feeNumber,
         commission_percent: q.data?.commission_percent ?? null,
-        commission_percent_online: onlineCommissionNumber,
+        commission_percent_online: q.data?.commission_percent_online ?? null,
       },
       {
         onSuccess: () => toast.success(t("admin.settings.saved", "Saved")),
@@ -196,7 +321,14 @@ function BillingSection() {
   return (
     <SectionCard
       title={t("admin.settings.paymentsTitle")}
-      subtitle={t("adminCatalog.billingEditable")}
+      summary={
+        q.data
+          ? t("admin.settings.billingSummary", {
+              vat: q.data.vat_percent ?? 0,
+              fee: q.data.platform_fee ?? 0,
+            })
+          : undefined
+      }
     >
       {q.isLoading ? (
         <p>{t("common.loading")}</p>
@@ -239,35 +371,10 @@ function BillingSection() {
               </label>
             );
           })}
-          <div className="flex flex-wrap justify-between gap-3 rounded-xl bg-surface-2 p-3">
-            <span>{t("admin.settings.commissionPercent")}</span>
-            <bdi dir="ltr">{q.data?.commission_percent ?? "—"}</bdi>
-          </div>
-          <label className="block space-y-1">
-            <span className="text-pro-13 font-semibold">
-              {t("admin.settings.commissionPercentOnline")}
-            </span>
-            <input
-              inputMode="decimal"
-              dir="ltr"
-              value={onlineCommission}
-              onChange={(e) => setOnlineCommission(e.target.value)}
-              aria-invalid={!onlineCommissionValid}
-              className="min-h-11 w-full rounded-xl border bg-surface px-3 text-pro-14"
-            />
-            {!onlineCommissionValid ? (
-              <span className="block text-pro-13 font-semibold text-coral">
-                {t("admin.settings.invalidPercent50")}
-              </span>
-            ) : null}
-          </label>
-          <p className="rounded-xl border p-3 text-pro-13 font-semibold">
-            {t("adminCatalog.ownerDecision")}
-          </p>
           <ConfirmCatalogButton
             description={t("adminCatalog.billingConfirm")}
             onConfirm={save}
-            disabled={!valid || !onlineCommissionValid || !changed || update.isPending}
+            disabled={!valid || !changed || update.isPending}
           >
             {t("common.save")}
           </ConfirmCatalogButton>
@@ -1486,29 +1593,66 @@ function PlatformContentSection() {
   );
 }
 
+/**
+ * Three tabs, money first (#777): the cards a wrong value costs money on are
+ * never below developer switches.
+ */
 function AdminSettings() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
+  // Not strict: the same page also renders under /preview/admin/settings.
+  const search = useSearch({ strict: false }) as { tab?: unknown };
+  const navigate = useNavigate();
+  const tab: SettingsTab = SETTINGS_TABS.includes(search.tab as SettingsTab)
+    ? (search.tab as SettingsTab)
+    : "money";
   return (
     <div className={catalogScreen}>
-      <div>
-        <h1 className="text-sm font-bold uppercase tracking-widest text-muted-foreground">
-          {t("admin.layout.nav.settings")}
-        </h1>
-        <p className="text-xs text-muted-foreground">{t("admin.settings.subtitle")}</p>
+      <div
+        role="tablist"
+        aria-label={t("adminNav.section.settings")}
+        className="-mx-4 flex gap-1.5 overflow-x-auto px-4 sm:-mx-6 sm:px-6"
+      >
+        {SETTINGS_TABS.map((key) => (
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            aria-selected={tab === key}
+            onClick={() => void navigate({ to: ".", search: { tab: key } as never })}
+            className={`focus-ring whitespace-nowrap rounded-full px-4 text-sm font-bold ${
+              tab === key ? "bg-brand text-brand-foreground" : "bg-surface-2 text-muted-foreground"
+            }`}
+          >
+            {t(`admin.settings.tabs.${key}`)}
+          </button>
+        ))}
       </div>
-      <ReleaseFeaturesSection />
-      <AppReleaseSection />
-      <BillingSection />
-      <LaunchCommissionSettingsSection />
-      <FirstLessonGuaranteeSettingsSection />
-      <ProviderSettlementSettingsSection />
-      <CancellationPolicySection />
-      <BookingExpirySection />
-      <ProviderReviewSlaSection />
-      <CategoriesSection />
-      <ServiceAreasSection />
-      <ReminderRulesSection />
-      <PlatformContentSection />
+      <div role="tabpanel" className="space-y-4">
+        {tab === "money" ? (
+          <>
+            <CommissionSection />
+            <BillingSection />
+            <LaunchCommissionSettingsSection />
+            <FirstLessonGuaranteeSettingsSection />
+            <CancellationPolicySection />
+            <ProviderSettlementSettingsSection />
+          </>
+        ) : tab === "booking" ? (
+          <>
+            <CategoriesSection />
+            <ServiceAreasSection />
+            <BookingExpirySection />
+            <ReminderRulesSection />
+            <ProviderReviewSlaSection />
+          </>
+        ) : (
+          <>
+            <AppReleaseSection />
+            <ReleaseFeaturesSection />
+            <PlatformContentSection />
+          </>
+        )}
+      </div>
     </div>
   );
 }

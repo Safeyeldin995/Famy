@@ -1,5 +1,16 @@
 import { AdminPicker } from "@/components/admin/AdminPicker";
 import { AdminRelativeTime } from "@/components/admin/AdminRelativeTime";
+import { adminDate } from "@/components/admin/adminPresentation";
+
+/** Open cases older than three days get a red age (#782). */
+function caseAgeDays(createdAt: string | null | undefined) {
+  const at = createdAt ? Date.parse(createdAt) : NaN;
+  return Number.isFinite(at) ? (Date.now() - at) / 86_400_000 : 0;
+}
+
+function isOpenCase(status: string | null | undefined) {
+  return status !== "resolved" && status !== "closed" && status !== "cancelled";
+}
 import { AdminLink as Link } from "@/components/admin/AdminNavigation";
 import { getRouteApi } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
@@ -75,7 +86,7 @@ function BookingContext({ row }: { row: any }) {
       )}
       {booking?.provider?.profile?.full_name && booking?.provider?.id && (
         <>
-          {" → "}
+          <span className="text-muted-foreground">{t("admin.bookings.with")}</span>
           <Link
             to={"/admin/provider/$id" as const}
             params={{ id: booking.provider.id }}
@@ -433,11 +444,17 @@ function CaseRow({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="truncate text-sm font-bold">{title}</p>
-          <p
-            className="text-xs text-muted-foreground"
-            title={operationDate(row.created_at, i18n.language)}
-          >
-            <AdminRelativeTime value={row.created_at} />
+          <p className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+            <span
+              className={
+                isOpenCase(row.status) && caseAgeDays(row.created_at) >= 3
+                  ? "rounded-md bg-destructive/10 px-1.5 py-0.5 font-bold text-destructive"
+                  : undefined
+              }
+            >
+              <AdminRelativeTime value={row.created_at} />
+            </span>
+            <span>· {adminDate(row.created_at, i18n.language, false)}</span>
           </p>
           <BookingContext row={row} />
           <p className="mt-2 break-words text-sm">{row.reason || row.description}</p>
@@ -522,12 +539,6 @@ export function AdminCases({
 
   return (
     <div className={adminScreen}>
-      <div>
-        <h1 className="text-sm font-bold uppercase tracking-widest text-muted-foreground">
-          {t("admin.cases.title")}
-        </h1>
-        <p className="text-xs text-muted-foreground">{t("admin.cases.subtitle")}</p>
-      </div>
 
       <div className="flex flex-wrap gap-2">
         {[

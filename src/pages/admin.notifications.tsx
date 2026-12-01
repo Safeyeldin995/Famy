@@ -1,3 +1,4 @@
+import { AdminResponsiveTable } from "@/components/admin/AdminTable";
 import { getRouteApi, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -55,9 +56,8 @@ export function AdminNotifications({ search }: { search: Search }) {
   const setTab = (tab: Tab) => void navigate({ to: "/admin/notifications", search: { tab } });
 
   return (
-    <main className="space-y-4 px-4 py-5 sm:px-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-extrabold">{t("adminNotif.title")}</h1>
+    <div className="space-y-4 px-4 py-5 sm:px-6">
+      <div className="flex flex-wrap items-center justify-end gap-3">
         {/* #775: the test is reachable from every tab. */}
         <Link
           to="/admin/notifications"
@@ -89,7 +89,7 @@ export function AdminNotifications({ search }: { search: Search }) {
       {search.tab === "log" ? <LogTab search={search} /> : null}
       {search.tab === "broadcast" ? <AdminCampaignsPanel /> : null}
       {search.tab === "setup" ? <SetupTab /> : null}
-    </main>
+    </div>
   );
 }
 
@@ -202,48 +202,100 @@ function LogTab({ search }: { search: Search }) {
           <p className="text-xs font-semibold text-muted-foreground">
             {t("adminNotif.log.count", { count: q.data.total })}
           </p>
-          <div className="overflow-x-auto rounded-2xl border border-border bg-surface">
-            <table className="w-full min-w-[820px] text-xs">
-              <thead className="text-muted-foreground">
-                <tr className="border-b border-border/60">
-                  <th className="px-3 py-2 text-start font-semibold">{t("adminNotif.col.date")}</th>
-                  <th className="px-3 py-2 text-start font-semibold">
-                    {t("adminNotif.col.recipient")}
-                  </th>
-                  <th className="px-3 py-2 text-start font-semibold">
-                    {t("adminNotif.col.notification")}
-                  </th>
-                  <th className="px-3 py-2 text-start font-semibold">
-                    {t("adminNotif.col.channel")}
-                  </th>
-                  <th className="px-3 py-2 text-start font-semibold">
-                    {t("adminNotif.col.status")}
-                  </th>
-                  <th className="px-3 py-2 text-start font-semibold">
-                    {t("adminNotif.col.reason")}
-                  </th>
-                  <th className="px-3 py-2" />
-                </tr>
-              </thead>
-              <tbody>
-                {q.data.rows.map((row) => (
-                  <LogRow
-                    key={`${row.channel}-${row.id}`}
-                    row={row}
-                    language={i18n.language}
-                    retrying={retry.isPending && retry.variables?.id === row.id}
-                    onRetry={() =>
-                      retry.mutate(row, {
-                        onSuccess: () => toast.success(t("adminNotif.log.retryQueued")),
-                        onError: (e) =>
-                          toast.error(adminErrorText(t, e, t("adminNotif.log.retryError"))),
+          <AdminResponsiveTable
+            rows={q.data.rows}
+            rowKey={(row) => `${row.channel}-${row.id}`}
+            columns={[
+              {
+                key: "notification",
+                primary: true,
+                header: t("adminNotif.col.notification"),
+                cell: (row) => (
+                  <>
+                    <span className="block font-semibold">{logTitle(row, i18n.language)}</span>
+                    {row.booking_id ? (
+                      <Link
+                        to={"/admin/bookings" as const}
+                        search={{ booking: row.booking_id } as never}
+                        className="text-xs text-brand hover:underline"
+                      >
+                        <bdi dir="ltr">{bookingCode(row.booking_id)}</bdi>
+                      </Link>
+                    ) : null}
+                  </>
+                ),
+              },
+              {
+                key: "status",
+                badge: true,
+                header: t("adminNotif.col.status"),
+                nowrap: true,
+                cell: (row) => (
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-xs font-bold ${TONE[notificationStatusTone(row.status)]}`}
+                  >
+                    {t(`adminNotif.status.${row.status}`, {
+                      defaultValue: adminLabel(row.status, i18n.language),
+                    })}
+                  </span>
+                ),
+              },
+              {
+                key: "date",
+                header: t("adminNotif.col.date"),
+                nowrap: true,
+                cell: (row) => adminDate(row.created_at, i18n.language),
+              },
+              {
+                key: "recipient",
+                header: t("adminNotif.col.recipient"),
+                cell: (row) => (
+                  <>
+                    <span className="block font-semibold">{row.recipient_name ?? "—"}</span>
+                    {row.recipient_phone ? (
+                      <span dir="ltr" className="block tabular-nums text-muted-foreground">
+                        {row.recipient_phone}
+                      </span>
+                    ) : null}
+                  </>
+                ),
+              },
+              {
+                key: "channel",
+                header: t("adminNotif.col.channel"),
+                nowrap: true,
+                cell: (row) => t(`adminNotif.channel.${row.channel}`),
+              },
+              {
+                key: "reason",
+                header: t("adminNotif.col.reason"),
+                cell: (row) =>
+                  row.error
+                    ? t(`adminNotif.error.${errorKey(row.error)}`, {
+                        defaultValue: t("adminNotif.error.other"),
                       })
-                    }
-                  />
-                ))}
-              </tbody>
-            </table>
-          </div>
+                    : "—",
+              },
+            ]}
+            actions={(row) =>
+              isRetryable(row) ? (
+                <button
+                  onClick={() =>
+                    retry.mutate(row, {
+                      onSuccess: () => toast.success(t("adminNotif.log.retryQueued")),
+                      onError: (e) =>
+                        toast.error(adminErrorText(t, e, t("adminNotif.log.retryError"))),
+                    })
+                  }
+                  disabled={retry.isPending && retry.variables?.id === row.id}
+                  className="focus-ring inline-flex min-h-11 items-center justify-center gap-1 rounded-lg border border-border px-3 text-xs font-bold disabled:opacity-50"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" aria-hidden />
+                  {t("adminNotif.log.retry")}
+                </button>
+              ) : null
+            }
+          />
           <div className="flex items-center justify-between gap-3">
             <button
               disabled={page === 0}
@@ -272,72 +324,9 @@ function LogTab({ search }: { search: Search }) {
   );
 }
 
-function LogRow({
-  row,
-  language,
-  retrying,
-  onRetry,
-}: {
-  row: NotificationLogRow;
-  language: string;
-  retrying: boolean;
-  onRetry: () => void;
-}) {
-  const { t } = useTranslation();
+function logTitle(row: NotificationLogRow, language: string) {
   const ar = language.startsWith("ar");
-  const title = (ar ? row.title_ar : row.title_en) || row.title_ar || row.title_en || "—";
-  return (
-    <tr className="border-b border-border/40 align-top">
-      <td className="whitespace-nowrap px-3 py-2">{adminDate(row.created_at, language)}</td>
-      <td className="px-3 py-2">
-        <span className="block font-semibold">{row.recipient_name ?? "—"}</span>
-        {row.recipient_phone ? (
-          <span dir="ltr" className="block tabular-nums text-muted-foreground">
-            {row.recipient_phone}
-          </span>
-        ) : null}
-      </td>
-      <td className="max-w-[18rem] break-words px-3 py-2">
-        <span className="block font-semibold">{title}</span>
-        {row.booking_id ? (
-          <Link
-            to={"/admin/bookings" as const}
-            search={{ booking: row.booking_id } as never}
-            className="text-brand hover:underline"
-          >
-            <bdi dir="ltr">{bookingCode(row.booking_id)}</bdi>
-          </Link>
-        ) : null}
-      </td>
-      <td className="whitespace-nowrap px-3 py-2">{t(`adminNotif.channel.${row.channel}`)}</td>
-      <td className="whitespace-nowrap px-3 py-2">
-        <span
-          className={`rounded-full px-2 py-0.5 font-bold ${TONE[notificationStatusTone(row.status)]}`}
-        >
-          {t(`adminNotif.status.${row.status}`, { defaultValue: adminLabel(row.status, language) })}
-        </span>
-      </td>
-      <td className="max-w-[14rem] break-words px-3 py-2 text-muted-foreground">
-        {row.error
-          ? t(`adminNotif.error.${errorKey(row.error)}`, {
-              defaultValue: t("adminNotif.error.other"),
-            })
-          : "—"}
-      </td>
-      <td className="px-3 py-2 text-end">
-        {isRetryable(row) ? (
-          <button
-            onClick={onRetry}
-            disabled={retrying}
-            className="focus-ring inline-flex min-h-11 items-center gap-1 rounded-lg border border-border px-3 text-xs font-bold disabled:opacity-50"
-          >
-            <RotateCcw className="h-3.5 w-3.5" aria-hidden />
-            {t("adminNotif.log.retry")}
-          </button>
-        ) : null}
-      </td>
-    </tr>
-  );
+  return (ar ? row.title_ar : row.title_en) || row.title_ar || row.title_en || "—";
 }
 
 function TestChannelLine({

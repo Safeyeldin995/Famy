@@ -1,4 +1,4 @@
-import { adminLabel } from "@/components/admin/adminPresentation";
+import { adminDate, adminLabel } from "@/components/admin/adminPresentation";
 import { AdminLink as Link } from "@/components/admin/AdminNavigation";
 import { getRouteApi } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
@@ -37,6 +37,8 @@ import { ScheduleDateSheet } from "@/components/provider/ScheduleDateSheet";
 import { ProviderApprovalDecisionSummary } from "@/components/admin/ProviderApprovalDecisionSummary";
 import { TeachingCapabilityReviewQueue } from "@/components/admin/TeachingCapabilityReviewQueue";
 import { ProviderWalletPanel } from "@/components/provider/ProviderWalletPanel";
+import { AdminConfirmModal } from "@/components/admin/AdminConfirmModal";
+import { AdminDocumentViewer } from "@/components/admin/AdminDocumentViewer";
 import { ProviderPayoutMethodsPanel } from "@/components/provider/ProviderPayoutMethodsPanel";
 import { AdminProviderStatementPanel } from "@/components/admin/AdminProviderStatementPanel";
 import { RequestUpdatedDetailsAction } from "@/components/admin/RequestUpdatedDetailsAction";
@@ -64,6 +66,13 @@ type ReviewPayload = {
   zones?: Array<{ id: string; name_en?: string; name_ar?: string }>;
   events?: Array<{ action?: string; new_status?: string }>;
 };
+
+/** «12 سنة خبرة» with the right Arabic plural (#792). */
+function experienceLabel(t: (key: string, options?: Record<string, unknown>) => string, value: unknown) {
+  const years = Number(value);
+  if (!Number.isFinite(years)) return "—";
+  return t("adminReview.yearsExperience", { count: Math.round(years) });
+}
 
 function latin(value: unknown) {
   const number = Number(value);
@@ -131,7 +140,10 @@ function IdentityDocuments({
                   onClick={() =>
                     review.mutate(
                       { documentId: document.id, status: "approved" },
-                      { onError: (error) => toast.error(formatAdminActionErrorMessage(t, error)) },
+                      {
+                        onSuccess: () => toast.success(t("adminReview.documentApproved")),
+                        onError: (error) => toast.error(formatAdminActionErrorMessage(t, error)),
+                      },
                     )
                   }
                   className="focus-ring min-h-11 rounded-xl bg-brand px-4 text-sm font-bold text-brand-foreground disabled:opacity-50"
@@ -174,7 +186,10 @@ function IdentityDocuments({
                       review.mutate(
                         { documentId: document.id, status: "rejected", reason: reason.trim() },
                         {
-                          onSuccess: () => setRejecting(null),
+                          onSuccess: () => {
+                            setRejecting(null);
+                            toast.success(t("adminReview.documentRejected"));
+                          },
                           onError: (error) => toast.error(formatAdminActionErrorMessage(t, error)),
                         },
                       )
@@ -381,6 +396,7 @@ function HoursAndZones({
   const vacations = useProviderVacations(providerId);
   const addVacation = useAddVacation();
   const deleteVacation = useDeleteVacation();
+  const [vacationToDelete, setVacationToDelete] = useState<string | null>(null);
   const [showDateSheet, setShowDateSheet] = useState(false);
   const lang = currentLang() === "ar" ? "ar" : "en";
   const displayDate = (value: string) => {
@@ -452,8 +468,8 @@ function HoursAndZones({
               <button
                 type="button"
                 disabled={deleteVacation.isPending}
-                onClick={() => deleteVacation.mutate({ id: row.id, providerId })}
-                aria-label={t("common.delete")}
+                onClick={() => setVacationToDelete(row.id)}
+                aria-label={t("admin.provider.deleteVacation")}
                 className="focus-ring grid min-h-11 min-w-11 place-items-center rounded-xl border border-border"
               >
                 <Trash2 className="h-4 w-4" />
@@ -461,6 +477,28 @@ function HoursAndZones({
             </li>
           ))}
         </ul>
+        <AdminConfirmModal
+          open={vacationToDelete != null}
+          destructive
+          title={t("admin.provider.deleteVacationTitle")}
+          body={t("admin.provider.deleteVacationBody")}
+          confirmLabel={t("admin.provider.deleteVacationConfirm")}
+          busy={deleteVacation.isPending}
+          onCancel={() => setVacationToDelete(null)}
+          onConfirm={() =>
+            vacationToDelete &&
+            deleteVacation.mutate(
+              { id: vacationToDelete, providerId },
+              {
+                onSuccess: () => {
+                  setVacationToDelete(null);
+                  toast.success(t("admin.provider.vacationDeleted"));
+                },
+                onError: () => toast.error(t("common.somethingWentWrong")),
+              },
+            )
+          }
+        />
         <button
           type="button"
           disabled={addVacation.isPending}
@@ -544,6 +582,7 @@ export function AdminProvider({ id }: { id: string }) {
   const [confirmAll, setConfirmAll] = useState(false);
   const [confirmReject, setConfirmReject] = useState(false);
   const [confirmSuspend, setConfirmSuspend] = useState(false);
+  const [viewer, setViewer] = useState<{ path: string; url: string | null } | null>(null);
   const p: any = provider.data;
   const payload = onboarding.data as ReviewPayload | undefined;
   const decision = useMemo(
@@ -585,12 +624,16 @@ export function AdminProvider({ id }: { id: string }) {
   const canReview = ["SUBMITTED", "UNDER_REVIEW"].includes(p.onboarding_status);
   const submittedAt = p.resubmitted_at ?? p.submitted_at;
   const details = payload?.details;
+  // Documents open beside the review, not in a new tab (#779): a pop-up opened
+  // after an await is blocked on phones and Safari.
   const openDocument = async (path: string) => {
+    setViewer({ path, url: null });
     try {
       const url = await signing.mutateAsync(path);
-      window.open(url, "_blank", "noopener");
+      setViewer((current) => (current?.path === path ? { path, url } : current));
     } catch {
-      toast.error(t("common.somethingWentWrong"));
+      setViewer(null);
+      toast.error(t("adminReview.documentOpenError"));
     }
   };
 
@@ -626,7 +669,10 @@ export function AdminProvider({ id }: { id: string }) {
           onClick={() =>
             action.mutate(
               { providerId: id, action: "start_review" },
-              { onError: (error) => toast.error(formatAdminActionErrorMessage(t, error)) },
+              {
+                onSuccess: () => toast.success(t("adminReview.reviewStarted")),
+                onError: (error) => toast.error(formatAdminActionErrorMessage(t, error)),
+              },
             )
           }
           className="focus-ring min-h-11 rounded-xl px-2 text-sm font-bold text-muted-foreground disabled:opacity-50"
@@ -690,9 +736,12 @@ export function AdminProvider({ id }: { id: string }) {
             [t("admin.provider.rate"), t("adminReview.price", { amount: latin(p.hourly_rate) })],
             [
               t("admin.provider.experience"),
-              t("adminReview.ageYears", { count: latin(p.years_experience) }),
+              experienceLabel(t, p.years_experience),
             ],
-            [t("adminReview.birthDate"), details?.date_of_birth],
+            [
+              t("adminReview.birthDate"),
+              details?.date_of_birth ? adminDate(details.date_of_birth, currentLang(), false) : null,
+            ],
             [
               t("adminReview.governorate"),
               adminLocationLabel(details?.governorate, currentLang(), t, payload.zones),
@@ -775,7 +824,7 @@ export function AdminProvider({ id }: { id: string }) {
                   t("pro.onboardingWizard.ageGroups." + age.age_group_code, age.age_group_code),
                 )}
                 {age.years_experience != null
-                  ? ` · ${t("adminReview.ageYears", { count: latin(age.years_experience) })}`
+                  ? ` · ${experienceLabel(t, age.years_experience)}`
                   : null}
               </li>
             ))}
@@ -845,52 +894,24 @@ export function AdminProvider({ id }: { id: string }) {
             : t("admin.provider.unsuspendProvider")}
         </button>
       )}
-      {confirmAll && (
-        <div
-          role="presentation"
-          className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4"
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="approve-all-title"
-            className="w-full max-w-sm rounded-2xl bg-surface p-5"
-          >
-            <h2 id="approve-all-title" className="text-lg font-bold">
-              {t("adminReview.approveAll")}
-            </h2>
-            <p className="mt-2 text-sm">{t("adminReview.approveAllConfirm")}</p>
-            <div className="mt-4 flex gap-2">
-              <button
-                type="button"
-                onClick={() => setConfirmAll(false)}
-                className="focus-ring min-h-11 flex-1 rounded-xl border border-border px-3 text-sm font-bold"
-              >
-                {t("common.cancel")}
-              </button>
-              <button
-                type="button"
-                disabled={approveAll.isPending}
-                onClick={() =>
-                  approveAll.mutate(id, {
-                    onSuccess: () => {
-                      setConfirmAll(false);
-                      toast.success(t("adminReview.approveAllSuccess"));
-                    },
-                    onError: (error) =>
-                      toast.error(
-                        formatAdminActionErrorMessage(t, error, "adminReview.approveAllError"),
-                      ),
-                  })
-                }
-                className="focus-ring min-h-11 flex-1 rounded-xl bg-brand px-3 text-sm font-bold text-brand-foreground disabled:opacity-50"
-              >
-                {t("adminReview.approveAll")}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <AdminConfirmModal
+        open={confirmAll}
+        title={t("adminReview.approveAll")}
+        body={t("adminReview.approveAllConfirm")}
+        confirmLabel={t("adminReview.approveAll")}
+        busy={approveAll.isPending}
+        onCancel={() => setConfirmAll(false)}
+        onConfirm={() =>
+          approveAll.mutate(id, {
+            onSuccess: () => {
+              setConfirmAll(false);
+              toast.success(t("adminReview.approveAllSuccess"));
+            },
+            onError: (error) =>
+              toast.error(formatAdminActionErrorMessage(t, error, "adminReview.approveAllError")),
+          })
+        }
+      />
       {confirmReject && (
         <AdminReasonSheet
           title={t("adminReview.rejectApplication")}
@@ -906,62 +927,52 @@ export function AdminProvider({ id }: { id: string }) {
                 reasonPublic: reason,
               },
               {
-                onSuccess: () => setConfirmReject(false),
+                onSuccess: () => {
+                  setConfirmReject(false);
+                  toast.success(t("adminReview.applicationRejected"));
+                },
                 onError: (error) => toast.error(formatAdminActionErrorMessage(t, error)),
               },
             )
           }
         />
       )}
-      {confirmSuspend && (
-        <div
-          role="presentation"
-          className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4"
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="suspend-title"
-            className="w-full max-w-sm rounded-2xl bg-surface p-5"
-          >
-            <h2 id="suspend-title" className="text-lg font-bold">
-              {p.is_active
-                ? t("admin.provider.suspendConfirmTitle")
-                : t("admin.provider.unsuspendConfirmTitle")}
-            </h2>
-            <p className="mt-2 text-sm">
-              {p.is_active
-                ? t("admin.provider.suspendConfirmBody")
-                : t("admin.provider.unsuspendConfirmBody")}
-            </p>
-            <div className="mt-4 flex gap-2">
-              <button
-                type="button"
-                onClick={() => setConfirmSuspend(false)}
-                className="focus-ring min-h-11 flex-1 rounded-xl border border-border px-3 text-sm font-bold"
-              >
-                {t("common.cancel")}
-              </button>
-              <button
-                type="button"
-                disabled={setActive.isPending}
-                onClick={() =>
-                  setActive.mutate(
-                    { id, active: !p.is_active },
-                    {
-                      onSuccess: () => setConfirmSuspend(false),
-                      onError: () => toast.error(t("common.somethingWentWrong")),
-                    },
-                  )
-                }
-                className="focus-ring min-h-11 flex-1 rounded-xl bg-coral px-3 text-sm font-bold text-coral-foreground disabled:opacity-50"
-              >
-                {t("common.confirm")}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <AdminConfirmModal
+        open={confirmSuspend}
+        destructive={p.is_active}
+        title={
+          p.is_active
+            ? t("admin.provider.suspendConfirmTitle")
+            : t("admin.provider.unsuspendConfirmTitle")
+        }
+        body={
+          p.is_active
+            ? t("admin.provider.suspendConfirmBody")
+            : t("admin.provider.unsuspendConfirmBody")
+        }
+        confirmLabel={
+          p.is_active ? t("admin.provider.suspendProvider") : t("admin.provider.unsuspendProvider")
+        }
+        busy={setActive.isPending}
+        onCancel={() => setConfirmSuspend(false)}
+        onConfirm={() =>
+          setActive.mutate(
+            { id, active: !p.is_active },
+            {
+              onSuccess: () => {
+                setConfirmSuspend(false);
+                toast.success(
+                  p.is_active
+                    ? t("admin.provider.suspendedToast")
+                    : t("admin.provider.unsuspendedToast"),
+                );
+              },
+              onError: () => toast.error(t("common.somethingWentWrong")),
+            },
+          )
+        }
+      />
+      <AdminDocumentViewer viewer={viewer} onClose={() => setViewer(null)} />
     </main>
   );
 }

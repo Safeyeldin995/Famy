@@ -280,12 +280,6 @@ export const PREVIEW_SCREEN_GROUPS: {
         badge: "new",
       },
       {
-        to: "/preview/admin/operations",
-        labelKey: "admin.layout.nav.operations",
-        fallback: "Operations",
-        badge: "new",
-      },
-      {
         to: "/preview/admin/monitoring",
         labelKey: "admin.layout.nav.monitoring",
         fallback: "Monitoring",

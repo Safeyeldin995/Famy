@@ -149,8 +149,6 @@ function AdminOnlineLessonsReportPage() {
 
   return (
     <div className={adminScreen}>
-      <h1 className="text-xl font-bold">{t("admin.onlineReports.title")}</h1>
-      <p className="text-sm text-muted-foreground">{t("admin.onlineReports.subtitle")}</p>
 
       <div className="flex flex-wrap gap-2">
         {(

@@ -81,12 +81,8 @@ function ProviderManagement() {
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
   return (
-    <div className="px-5 py-5 space-y-4">
+    <div className="space-y-4 px-4 py-5 sm:px-6">
       <div>
-        <h1 className="text-sm font-bold uppercase tracking-widest text-muted-foreground">
-          {t("admin.providers.title")}
-        </h1>
-        <p className="text-xs text-muted-foreground">{t("admin.providers.subtitle")}</p>
         {queue && (
           <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
             <span className="font-bold">{t("adminWorkQueue." + queue)}</span>

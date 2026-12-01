@@ -81,29 +81,6 @@ function AdminReportsPage() {
 
   return (
     <div className={adminScreen}>
-      <h1 className="text-xl font-bold">{t("admin.reports.title")}</h1>
-      <p className="text-sm text-muted-foreground">{t("admin.reports.subtitle")}</p>
-      {q.data?.date_basis ? (
-        <ul className="space-y-1 rounded-xl bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
-          {METRIC_KEYS.map((key) => {
-            const basis = q.data!.date_basis[key];
-            if (!basis) return null;
-            return (
-              <li key={key}>
-                <strong className="text-foreground">{columnLabels[key]}:</strong>{" "}
-                {t("admin.reports.basisLine", {
-                  basis: t(`admin.reports.dateBasis.${basis.basis}`, { defaultValue: basis.basis }),
-                  timestamp: adminDate(basis.timestamp, lang),
-                })}
-              </li>
-            );
-          })}
-        </ul>
-      ) : (
-        <p className="rounded-xl bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
-          {t("admin.reports.dateBasisNote")}
-        </p>
-      )}
       <div className="flex flex-wrap gap-2">
         {(
           [
@@ -169,13 +146,25 @@ function AdminReportsPage() {
       ) : q.isError ? (
         <AdminQueryError message={t("admin.reports.loadError")} onRetry={() => q.refetch()} />
       ) : q.data ? (
+        <>
+        <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
+          {METRIC_KEYS.map((key) => (
+            <li key={key} className="rounded-xl border border-border bg-surface px-3 py-2.5">
+              <p className="text-xs font-semibold text-muted-foreground">{columnLabels[key]}</p>
+              <p className="mt-1 whitespace-nowrap text-base font-extrabold tabular-nums" dir="ltr">
+                {formatMetric(key, Number(q.data!.totals[key] ?? 0))}
+              </p>
+            </li>
+          ))}
+        </ul>
+        <p className="text-xs text-muted-foreground">{t("admin.reports.dateBasisNote")}</p>
         <div className="overflow-x-auto rounded-xl border">
-          <table className="w-full min-w-[72rem] text-sm">
+          <table className="w-full text-sm">
             <thead className="bg-muted/50 text-start">
               <tr>
-                <th className="p-2">{columnLabels.bucket_start}</th>
+                <th className="p-2 text-xs">{columnLabels.bucket_start}</th>
                 {METRIC_KEYS.map((key) => (
-                  <th key={key} className="p-2">
+                  <th key={key} className="p-2 text-xs">
                     {columnLabels[key]}
                   </th>
                 ))}
@@ -186,7 +175,7 @@ function AdminReportsPage() {
                 <tr key={row.bucket_start} className="border-t">
                   <td className="p-2 whitespace-nowrap">{formatBucket(row.bucket_start)}</td>
                   {METRIC_KEYS.map((key) => (
-                    <td key={key} className="p-2 tabular-nums">
+                    <td key={key} className="whitespace-nowrap p-2 tabular-nums">
                       {formatMetric(key, Number(row[key] ?? 0))}
                     </td>
                   ))}
@@ -195,7 +184,7 @@ function AdminReportsPage() {
               <tr className="border-t bg-muted/40 font-bold">
                 <td className="p-2">{columnLabels.totals}</td>
                 {METRIC_KEYS.map((key) => (
-                  <td key={key} className="p-2 tabular-nums">
+                  <td key={key} className="whitespace-nowrap p-2 tabular-nums">
                     {formatMetric(key, Number(q.data!.totals[key] ?? 0))}
                   </td>
                 ))}
@@ -203,6 +192,7 @@ function AdminReportsPage() {
             </tbody>
           </table>
         </div>
+        </>
       ) : null}
     </div>
   );

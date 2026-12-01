@@ -16,9 +16,12 @@ import { cairoDateOfInstant, cairoStartOfDayIso } from "@/lib/offers/launchOffer
 
 const OFFER_CATEGORIES = ["tutoring", "quran", "music", "languages", "babysitting"] as const;
 
-function Card({ title, children }: { title: string; children: ReactNode }) {
+function Card({ title, id, children }: { title: string; id?: string; children: ReactNode }) {
   return (
-    <details className="group/settings rounded-2xl border border-border/60 bg-surface p-5 shadow-sm">
+    <details
+      id={id}
+      className="group/settings scroll-mt-24 rounded-2xl border border-border/60 bg-surface p-5 shadow-sm"
+    >
       <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
         <span className="block text-sm font-extrabold">{title}</span>
         <ChevronDown
@@ -270,7 +273,7 @@ export function LaunchCommissionSettingsSection() {
   const regularOn = billing.data?.commission_percent_online ?? regularIn;
 
   return (
-    <Card title={t("launchCommission.settings.title")}>
+    <Card id="launch-commission" title={t("launchCommission.settings.title")}>
       {q.isLoading ? (
         <p className="text-xs text-muted-foreground">{t("common.loading")}</p>
       ) : q.isError ? (

@@ -121,12 +121,6 @@ function AdminMonitoring() {
 
   return (
     <div className={catalogScreen}>
-      <div>
-        <h1 className="text-sm font-bold uppercase tracking-widest text-muted-foreground">
-          {t("admin.layout.nav.monitoring")}
-        </h1>
-        <p className="text-xs text-muted-foreground">{t("admin.monitoring.subtitle")}</p>
-      </div>
 
       {summaryQ.isLoading ? (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-3">

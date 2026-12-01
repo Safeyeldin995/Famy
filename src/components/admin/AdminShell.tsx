@@ -7,104 +7,18 @@ import { supabase } from "@/integrations/supabase/client";
 import { useMyRole } from "@/lib/db/provider-queries";
 import { LanguageToggle } from "@/components/famio/LanguageToggle";
 import { normalizeAdminPathname } from "@/lib/preview/previewPath";
-import {
-  ClipboardList,
-  ShieldCheck,
-  Wallet,
-  UserRound,
-  Settings,
-  Layers,
-  MapPin,
-  BellRing,
-  CreditCard,
-  Tag,
-  Ban,
-  Megaphone,
-  LifeBuoy,
-  Activity,
-  History,
-  Radar,
-  BarChart3,
-  LayoutDashboard,
-  PanelLeftClose,
-  PanelLeft,
-  LogOut,
-  Menu,
-  X,
-  CircleDollarSign,
-  FileText,
-  Video,
-  Flag,
-} from "lucide-react";
+import { PanelLeftClose, PanelLeft, LogOut, Menu, X, ShieldCheck } from "lucide-react";
 import { useAdminWorkQueueCounts } from "@/lib/db/admin-queries";
 import { adminNavBadgeCount, adminNavBadgeUrgentCount } from "@/lib/admin/adminNavBadges";
 import { useAdminStudentParentFlagCount } from "@/lib/db/student-parent-link-queries";
-import type { LucideIcon } from "lucide-react";
+import {
+  ADMIN_NAV,
+  findAdminNavLocation,
+  type AdminNavSection,
+} from "@/components/admin/adminNavConfig";
+import { useAdminAppLeadsWaitingCount } from "@/lib/db/admin-app-lead-queries";
 import famyLogo from "@/assets/famy-wordmark.png";
 import { AdminGlobalSearch } from "@/components/admin/AdminGlobalSearch";
-
-type NavItem = { to: string; labelKey: string; icon: LucideIcon; exact?: boolean };
-type NavGroup = { titleKey: string; items: NavItem[] };
-
-export const ADMIN_NAV_GROUPS: (NavGroup & { titleFallback: string })[] = [
-  {
-    titleKey: "adminNav.group.daily",
-    titleFallback: "Daily follow-up",
-    items: [
-      { to: "/admin", labelKey: "adminNav.today", icon: LayoutDashboard, exact: true },
-      { to: "/admin/cases", labelKey: "adminNav.cases", icon: LifeBuoy },
-      { to: "/admin/online-lesson-issues", labelKey: "adminNav.onlineLessonIssues", icon: Video },
-      { to: "/admin/reports-ugc", labelKey: "adminNav.reportsUgc", icon: Flag },
-      { to: "/admin/monitoring", labelKey: "adminNav.monitoring", icon: Radar },
-      { to: "/admin/notifications", labelKey: "adminNav.notifications", icon: Megaphone },
-    ],
-  },
-  {
-    titleKey: "adminNav.group.bookings",
-    titleFallback: "Bookings",
-    items: [{ to: "/admin/bookings", labelKey: "adminNav.bookings", icon: ClipboardList }],
-  },
-  {
-    titleKey: "adminNav.group.money",
-    titleFallback: "Money",
-    items: [
-      { to: "/admin/payments", labelKey: "adminNav.payments", icon: CreditCard },
-      { to: "/admin/wallets", labelKey: "adminNav.wallets", icon: Wallet },
-      { to: "/admin/finance", labelKey: "adminNav.finance", icon: CircleDollarSign },
-      { to: "/admin/reports", labelKey: "adminNav.reports", icon: FileText },
-      { to: "/admin/reports/online", labelKey: "adminNav.onlineReports", icon: BarChart3 },
-      { to: "/admin/performance", labelKey: "adminNav.performance", icon: Activity },
-      { to: "/admin/promo-codes", labelKey: "adminNav.promoCodes", icon: Tag },
-      { to: "/admin/payment-methods", labelKey: "adminNav.paymentMethods", icon: CreditCard },
-    ],
-  },
-  {
-    titleKey: "adminNav.group.people",
-    titleFallback: "People",
-    items: [
-      { to: "/admin/customers", labelKey: "adminNav.customers", icon: UserRound },
-      { to: "/admin/providers", labelKey: "adminNav.providers", icon: ShieldCheck },
-      { to: "/admin/service-requests", labelKey: "adminNav.serviceRequests", icon: Layers },
-      { to: "/admin/price-change-requests", labelKey: "adminNav.priceChangeRequests", icon: Tag },
-      { to: "/admin/documents-expiring", labelKey: "adminNav.documentsExpiring", icon: FileText },
-      { to: "/admin/student-links", labelKey: "adminNav.studentLinks", icon: UserRound },
-      { to: "/admin/area-requests", labelKey: "adminNav.areaRequests", icon: MapPin },
-      { to: "/admin/app-leads", labelKey: "adminNav.appLeads", icon: BellRing },
-      { to: "/admin/tutor-demand", labelKey: "adminNav.tutorDemand", icon: BarChart3 },
-    ],
-  },
-  {
-    titleKey: "adminNav.group.settings",
-    titleFallback: "Settings",
-    items: [
-      { to: "/admin/zones", labelKey: "adminNav.zones", icon: MapPin },
-      { to: "/admin/services", labelKey: "adminNav.services", icon: Layers },
-      { to: "/admin/cancellation-reasons", labelKey: "adminNav.cancellationReasons", icon: Ban },
-      { to: "/admin/settings", labelKey: "adminNav.settings", icon: Settings },
-      { to: "/admin/audit-log", labelKey: "adminNav.auditLog", icon: History },
-    ],
-  },
-];
 
 export function AdminShell({
   children,
@@ -120,32 +34,34 @@ export function AdminShell({
   const isStatementPrint = /\/statement\/print\/?$/.test(rawPathname);
   const pathname = normalizeAdminPathname(rawPathname)
     .replace(/^\/admin\/provider\//, "/admin/providers/")
-    .replace(/^\/admin\/customer\//, "/admin/customers/");
+    .replace(/^\/admin\/customer\//, "/admin/customers/")
+    .replace(/^\/admin\/price-change\//, "/admin/price-change-requests/")
+    .replace(/^\/admin\/service-request\//, "/admin/service-requests/");
   const [collapsed, setCollapsed] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const queue = useAdminWorkQueueCounts();
   const studentParentFlags = useAdminStudentParentFlagCount();
+  const appLeadsWaiting = useAdminAppLeadsWaitingCount(!previewMode);
   const navBadgeExtras = {
     pendingSettlements: 0,
     providersAtCashLimit: 0,
     studentParentFlags: studentParentFlags.data ?? 0,
+    appLeadsWaiting: appLeadsWaiting.data ?? 0,
   };
+  const tabBadge = (to: string) =>
+    queue.data != null ? adminNavBadgeCount(to, queue.data, navBadgeExtras) : 0;
+  const tabUrgent = (to: string) =>
+    queue.data != null ? adminNavBadgeUrgentCount(to, queue.data) : 0;
+  const sectionBadge = (section: AdminNavSection) =>
+    section.tabs.reduce((sum, tab) => sum + tabBadge(tab.to), 0);
+  const sectionUrgent = (section: AdminNavSection) =>
+    section.tabs.reduce((sum, tab) => sum + tabUrgent(tab.to), 0);
   const mobileTabs = useRef<HTMLElement>(null);
   useEffect(() => {
-    let active = true;
-    const reveal = () => {
-      const tab = mobileTabs.current?.querySelector<HTMLElement>('[data-admin-active="true"]');
-      if (active && tab && window.matchMedia("(max-width: 1023px)").matches)
-        tab.scrollIntoView({ block: "nearest", inline: "center" });
-    };
-    reveal();
-    void document.fonts?.ready.then(reveal);
-    window.addEventListener("resize", reveal);
-    return () => {
-      active = false;
-      window.removeEventListener("resize", reveal);
-    };
-  }, [rawPathname, role.isLoading]);
+    if (!mobileNavOpen) return;
+    const tab = mobileTabs.current?.querySelector<HTMLElement>('[data-admin-active="true"]');
+    tab?.scrollIntoView({ block: "nearest" });
+  }, [mobileNavOpen]);
 
   useEffect(() => {
     setMobileNavOpen(false);
@@ -192,31 +108,34 @@ export function AdminShell({
     return previewMode ? printBody : <AdminMfaGate>{printBody}</AdminMfaGate>;
   }
 
-  const flatTabs = ADMIN_NAV_GROUPS.flatMap((g) => g.items);
-  // The most specific matching item wins, so /admin/reports/online does not
-  // also light up /admin/reports, and /admin/reports-ugc never matches it.
-  const matches = (tab: NavItem) =>
-    tab.exact ? pathname === tab.to : pathname === tab.to || pathname.startsWith(`${tab.to}/`);
-  const currentTab = flatTabs.filter(matches).sort((a, b) => b.to.length - a.to.length)[0];
-  const isActive = (tab: NavItem) => currentTab?.to === tab.to;
+  const location = findAdminNavLocation(pathname);
+  const currentSection = location?.section ?? null;
+
+  const badgePill = (count: number, urgent: number, active: boolean) =>
+    count > 0 ? (
+      <span
+        className={`min-w-[1.25rem] shrink-0 rounded-md px-1.5 py-0.5 text-center text-[11px] font-extrabold tabular-nums ${
+          urgent > 0
+            ? "bg-coral text-white"
+            : active
+              ? "bg-brand-foreground/20 text-brand-foreground"
+              : "bg-brand/15 text-brand"
+        }`}
+      >
+        {count > 99 ? "99+" : count.toLocaleString("en-US")}
+      </span>
+    ) : null;
 
   const shell = (
     <AdminPreviewContext.Provider value={previewMode}>
       <div className="min-h-dvh bg-[#FEFAFC] text-foreground">
         <header className="sticky top-0 z-30 border-b border-border/50 bg-surface/95 backdrop-blur-sm">
-          <div className="flex items-center justify-between gap-4 px-4 py-2.5 sm:px-6">
+          <div className="flex items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
             <div className="flex min-w-0 items-center gap-3">
               <img src={famyLogo} alt="Famy" className="h-6 w-auto shrink-0 object-contain" />
-              <div className="hidden min-w-0 sm:block">
-                <p className="truncate text-sm font-extrabold text-foreground">
-                  {t("admin.layout.badge")}
-                </p>
-                {currentTab ? (
-                  <p className="truncate text-xs font-medium text-muted-foreground">
-                    {t(currentTab.labelKey)}
-                  </p>
-                ) : null}
-              </div>
+              <p className="hidden truncate text-sm font-extrabold text-foreground sm:block">
+                {t("admin.layout.badge")}
+              </p>
             </div>
             <div className="flex flex-1 items-center justify-end gap-2">
               <AdminGlobalSearch />
@@ -251,6 +170,7 @@ export function AdminShell({
                     nav({ to: "/staff", replace: true });
                   }}
                   className="focus-ring inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-bold text-muted-foreground hover:bg-surface-2 hover:text-foreground"
+                  aria-label={t("admin.layout.signOut")}
                 >
                   <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
                   <span className="hidden sm:inline">{t("admin.layout.signOut")}</span>
@@ -262,11 +182,11 @@ export function AdminShell({
 
         <div className="mx-auto flex max-w-[90rem] gap-0 lg:gap-6 lg:px-6 lg:py-5">
           <aside
-            className={`hidden shrink-0 border-border/50 bg-surface lg:block lg:rounded-xl lg:border lg:shadow-sm ${
+            className={`hidden shrink-0 self-start border-border/50 bg-surface lg:sticky lg:top-[4.5rem] lg:block lg:rounded-xl lg:border lg:shadow-sm ${
               collapsed ? "w-[4.5rem]" : "w-60"
             }`}
           >
-            <div className="flex items-center justify-end border-b border-border/40 p-2">
+            <div className="flex items-center justify-end border-b border-border/40 p-1.5">
               <button
                 type="button"
                 onClick={() => setCollapsed((c) => !c)}
@@ -285,34 +205,27 @@ export function AdminShell({
               </button>
             </div>
             <nav
-              className="max-h-[calc(100dvh-8rem)] overflow-y-auto p-2"
+              className="max-h-[calc(100dvh-7.5rem)] overflow-y-auto p-2"
               aria-label={t("admin.layout.navAria", "Admin navigation")}
             >
-              {ADMIN_NAV_GROUPS.map((group) => (
-                <div key={group.titleKey} className="mb-3 last:mb-0">
-                  {!collapsed ? (
-                    <p className="mb-1 px-2 text-xs font-extrabold uppercase tracking-wider text-muted-foreground">
-                      {t(group.titleKey, group.titleFallback)}
+              {ADMIN_NAV.map((group) => (
+                <div key={group.key} className="mb-2.5 last:mb-0">
+                  {group.titleKey && !collapsed ? (
+                    <p className="mb-0.5 px-2 text-xs font-extrabold text-muted-foreground">
+                      {t(group.titleKey)}
                     </p>
                   ) : null}
                   <ul className="space-y-0.5">
-                    {group.items.map((tab) => {
-                      const active = isActive(tab);
-                      const Icon = tab.icon;
-                      const href = tab.to;
-                      const badge =
-                        queue.data != null
-                          ? adminNavBadgeCount(tab.to, queue.data, navBadgeExtras)
-                          : 0;
-                      const urgent =
-                        queue.data != null ? adminNavBadgeUrgentCount(tab.to, queue.data) : 0;
+                    {group.sections.map((section) => {
+                      const active = currentSection?.key === section.key;
+                      const Icon = section.icon;
                       return (
-                        <li key={tab.to}>
+                        <li key={section.key}>
                           <Link
-                            to={href as "/admin"}
+                            to={section.tabs[0].to as "/admin"}
                             activeOptions={{ exact: true }}
-                            title={collapsed ? t(tab.labelKey) : undefined}
-                            className={`focus-ring flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm font-semibold transition-colors ${
+                            title={collapsed ? t(section.labelKey) : undefined}
+                            className={`focus-ring flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm font-semibold transition-colors ${
                               active
                                 ? "bg-brand text-brand-foreground shadow-sm"
                                 : "text-muted-foreground hover:bg-surface-2 hover:text-foreground"
@@ -321,21 +234,9 @@ export function AdminShell({
                           >
                             <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                             {!collapsed ? (
-                              <span className="min-w-0 flex-1 truncate">{t(tab.labelKey)}</span>
+                              <span className="min-w-0 flex-1 truncate">{t(section.labelKey)}</span>
                             ) : null}
-                            {badge > 0 ? (
-                              <span
-                                className={`min-w-[1.25rem] rounded-md px-1.5 py-0.5 text-center text-[10px] font-extrabold tabular-nums ${
-                                  urgent > 0
-                                    ? "bg-coral text-white"
-                                    : active
-                                      ? "bg-brand-foreground/20 text-brand-foreground"
-                                      : "bg-brand/15 text-brand"
-                                }`}
-                              >
-                                {badge > 99 ? "99+" : badge.toLocaleString("en-US")}
-                              </span>
-                            ) : null}
+                            {badgePill(sectionBadge(section), sectionUrgent(section), active)}
                           </Link>
                         </li>
                       );
@@ -351,46 +252,34 @@ export function AdminShell({
               <nav
                 id="admin-mobile-nav"
                 ref={mobileTabs}
-                className="max-h-[min(70dvh,28rem)] overflow-y-auto border-b border-border/50 bg-surface p-3 lg:hidden"
+                className="max-h-[min(75dvh,36rem)] overflow-y-auto border-b border-border/50 bg-surface p-3 lg:hidden"
                 aria-label={t("admin.layout.navAria", "Admin navigation")}
               >
-                {ADMIN_NAV_GROUPS.map((group) => (
-                  <div key={group.titleKey} className="mb-4 last:mb-0">
-                    <p className="mb-1 px-1 text-xs font-extrabold uppercase tracking-wider text-muted-foreground">
-                      {t(group.titleKey, group.titleFallback)}
-                    </p>
-                    <ul className="space-y-1">
-                      {group.items.map((tab) => {
-                        const active = isActive(tab);
-                        const badge =
-                          queue.data != null
-                            ? adminNavBadgeCount(tab.to, queue.data, navBadgeExtras)
-                            : 0;
-                        const urgent =
-                          queue.data != null ? adminNavBadgeUrgentCount(tab.to, queue.data) : 0;
+                {ADMIN_NAV.map((group) => (
+                  <div key={group.key} className="mb-3 last:mb-0">
+                    {group.titleKey ? (
+                      <p className="mb-1 px-1 text-xs font-extrabold text-muted-foreground">
+                        {t(group.titleKey)}
+                      </p>
+                    ) : null}
+                    <ul className="grid grid-cols-2 gap-1.5">
+                      {group.sections.map((section) => {
+                        const active = currentSection?.key === section.key;
                         return (
-                          <li key={tab.to}>
+                          <li key={section.key}>
                             <Link
-                              to={tab.to as "/admin"}
+                              to={section.tabs[0].to as "/admin"}
                               activeOptions={{ exact: true }}
                               data-admin-active={active ? "true" : undefined}
                               className={`focus-ring flex min-h-11 items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm font-semibold ${
                                 active
                                   ? "bg-brand text-brand-foreground"
-                                  : "bg-surface-2 text-muted-foreground"
+                                  : "bg-surface-2 text-foreground"
                               }`}
                               aria-current={active ? "page" : undefined}
                             >
-                              <span>{t(tab.labelKey)}</span>
-                              {badge > 0 ? (
-                                <span
-                                  className={`rounded-md px-2 py-0.5 text-xs font-extrabold tabular-nums ${
-                                    urgent > 0 ? "bg-coral text-white" : "bg-brand/15 text-brand"
-                                  }`}
-                                >
-                                  {badge.toLocaleString("en-US")}
-                                </span>
-                              ) : null}
+                              <span className="min-w-0">{t(section.labelKey)}</span>
+                              {badgePill(sectionBadge(section), sectionUrgent(section), active)}
                             </Link>
                           </li>
                         );
@@ -399,6 +288,45 @@ export function AdminShell({
                   </div>
                 ))}
               </nav>
+            ) : null}
+            {location?.isListPage && currentSection ? (
+              <div className="space-y-3 border-b border-border/50 px-4 pt-5 pb-3 sm:px-6">
+                <h1 className="text-xl font-extrabold text-foreground">
+                  {t(currentSection.labelKey)}
+                </h1>
+                {currentSection.tabs.length > 1 ? (
+                  <nav
+                    aria-label={t(currentSection.labelKey)}
+                    className="-mx-4 overflow-x-auto px-4 sm:-mx-6 sm:px-6"
+                  >
+                    <ul className="flex w-max gap-1.5">
+                      {currentSection.tabs.map((tab) => {
+                        const active = location.tab.to === tab.to;
+                        const count = tabBadge(tab.to);
+                        return (
+                          <li key={tab.to}>
+                            <Link
+                              to={tab.to as "/admin"}
+                              activeOptions={{ exact: true }}
+                              aria-current={active ? "page" : undefined}
+                              className={`focus-ring inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-bold ${
+                                active
+                                  ? "bg-brand text-brand-foreground"
+                                  : count > 0
+                                    ? "bg-surface-2 text-foreground hover:bg-brand/10"
+                                    : "bg-surface-2 text-muted-foreground hover:bg-brand/10"
+                              }`}
+                            >
+                              {t(tab.labelKey)}
+                              {badgePill(count, tabUrgent(tab.to), active)}
+                            </Link>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </nav>
+                ) : null}
+              </div>
             ) : null}
             {children}
           </main>

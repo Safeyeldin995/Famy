@@ -994,15 +994,7 @@ export function AdminServices() {
 
   return (
     <div className={catalogScreen}>
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h1 className="text-sm font-bold uppercase tracking-widest text-muted-foreground">
-            {t("admin.layout.nav.services")}
-          </h1>
-          <p className="text-xs text-muted-foreground">
-            {t("admin.services.catalogViews.subtitle")}
-          </p>
-        </div>
+      <div className="flex items-start justify-end gap-3">
         <button
           onClick={() => {
             setTab("services");

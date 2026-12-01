@@ -8,7 +8,11 @@ export function AdminTable({
   className?: string;
 }) {
   return (
-    <div className={`overflow-x-auto rounded-xl border border-border/50 ${className}`}>
+    // The table scrolls inside its own box, so the header row stays visible
+    // while the owner scrolls a long list (#773).
+    <div
+      className={`max-h-[75dvh] overflow-auto overscroll-x-contain rounded-xl border border-border/50 ${className}`}
+    >
       <table className="w-full min-w-[640px] border-collapse text-sm">{children}</table>
     </div>
   );
@@ -16,8 +20,8 @@ export function AdminTable({
 
 export function AdminTableHead({ children }: { children: ReactNode }) {
   return (
-    <thead className="sticky top-0 z-10 bg-surface-2/95 backdrop-blur-sm">
-      <tr className="border-b border-border/60 text-start text-xs font-bold uppercase tracking-wide text-muted-foreground">
+    <thead className="sticky top-0 z-10 bg-surface-2">
+      <tr className="border-b border-border/60 text-start text-xs font-bold text-muted-foreground">
         {children}
       </tr>
     </thead>
@@ -31,7 +35,7 @@ export function AdminTableTh({
   children?: ReactNode;
   className?: string;
 }) {
-  return <th className={`px-3 py-2.5 font-bold ${className}`}>{children}</th>;
+  return <th className={`whitespace-nowrap px-3 py-2.5 text-start font-bold ${className}`}>{children}</th>;
 }
 
 export function AdminTableBody({ children }: { children: ReactNode }) {
@@ -67,4 +71,109 @@ export function AdminTableTd({
   className?: string;
 }) {
   return <td className={`px-3 py-3 align-middle text-sm ${className}`}>{children}</td>;
+}
+
+/** One column of {@link AdminResponsiveTable}. */
+export type AdminColumn<T> = {
+  key: string;
+  header: ReactNode;
+  cell: (row: T) => ReactNode;
+  /** The row's name: bold title line on a phone card. */
+  primary?: boolean;
+  /** A status badge: top end of a phone card. */
+  badge?: boolean;
+  /** Numbers, money, dates and phones never wrap. */
+  nowrap?: boolean;
+  align?: "start" | "end";
+  className?: string;
+};
+
+/**
+ * One list pattern for the admin (#773): a table from `md` up, with a header
+ * that stays visible; below `md` every row becomes a card with its name, its
+ * status, two or three label/value lines and full-width actions. No sideways
+ * scroll on a phone.
+ */
+export function AdminResponsiveTable<T>({
+  rows,
+  columns,
+  rowKey,
+  actions,
+  className = "",
+}: {
+  rows: T[];
+  columns: AdminColumn<T>[];
+  rowKey: (row: T) => string;
+  actions?: (row: T) => ReactNode;
+  className?: string;
+}) {
+  const primary = columns.find((c) => c.primary) ?? columns[0];
+  const badge = columns.find((c) => c.badge);
+  const rest = columns.filter((c) => c !== primary && c !== badge);
+  // The table comes first in the page so "first match" lookups land on the
+  // visible desktop copy; the phone cards follow it.
+  return (
+    <div className={className}>
+      <div className="hidden md:block">
+        <AdminTable>
+          <AdminTableHead>
+            {columns.map((c) => (
+              <AdminTableTh key={c.key} className={c.align === "end" ? "text-end" : ""}>
+                {c.header}
+              </AdminTableTh>
+            ))}
+            {actions ? <AdminTableTh /> : null}
+          </AdminTableHead>
+          <AdminTableBody>
+            {rows.map((row) => (
+              <AdminTableRow key={rowKey(row)}>
+                {columns.map((c) => (
+                  <AdminTableTd
+                    key={c.key}
+                    className={`${c.align === "end" ? "text-end" : ""} ${
+                      c.nowrap ? "whitespace-nowrap tabular-nums" : "max-w-[22rem] break-words"
+                    } ${c.primary ? "font-semibold" : ""} ${c.className ?? ""}`}
+                  >
+                    {c.cell(row)}
+                  </AdminTableTd>
+                ))}
+                {actions ? (
+                  <AdminTableTd className="whitespace-nowrap">
+                    <div className="flex gap-2">{actions(row)}</div>
+                  </AdminTableTd>
+                ) : null}
+              </AdminTableRow>
+            ))}
+          </AdminTableBody>
+        </AdminTable>
+      </div>
+      <ul className="grid gap-2 md:hidden">
+        {rows.map((row) => (
+          <li key={rowKey(row)} className="rounded-2xl border border-border bg-surface p-3">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0 break-words text-sm font-bold">{primary.cell(row)}</div>
+              {badge ? <div className="shrink-0">{badge.cell(row)}</div> : null}
+            </div>
+            {rest.length > 0 ? (
+              <dl className="mt-2 grid gap-1 text-sm">
+                {rest.map((c) => (
+                  <div key={c.key} className="flex min-w-0 items-baseline justify-between gap-3">
+                    <dt className="shrink-0 text-xs text-muted-foreground">{c.header}</dt>
+                    <dd
+                      className={`min-w-0 text-end ${c.nowrap ? "whitespace-nowrap tabular-nums" : "break-words"}`}
+                    >
+                      {c.cell(row)}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            ) : null}
+            {actions && actions(row) ? (
+              <div className="mt-3 grid gap-2 [&>*]:min-h-11 [&>*]:w-full">{actions(row)}</div>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
 }

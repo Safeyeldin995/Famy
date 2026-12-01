@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Search, X } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { AdminSearchBar } from "@/components/admin/AdminSearchBar";
@@ -6,7 +7,72 @@ import { useAdminGlobalSearch } from "@/lib/db/admin-daily-ops-queries";
 import { bookingCode } from "@/components/admin/operations";
 import { AdminLink as Link } from "@/components/admin/AdminNavigation";
 
+/**
+ * Global admin search. On wide screens it sits in the header; on phones a
+ * search button opens the same search as a full-width sheet (#774).
+ */
 export function AdminGlobalSearch() {
+  const { t } = useTranslation();
+  const [sheetOpen, setSheetOpen] = useState(false);
+
+  useEffect(() => {
+    if (!sheetOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSheetOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [sheetOpen]);
+
+  return (
+    <>
+      <div className="hidden w-full max-w-md md:block">
+        <AdminGlobalSearchPanel />
+      </div>
+      <button
+        type="button"
+        className="focus-ring grid h-9 w-9 place-items-center rounded-lg border border-border bg-surface text-foreground md:hidden"
+        onClick={() => setSheetOpen(true)}
+        aria-label={t("admin.globalSearch.open")}
+      >
+        <Search className="h-4 w-4" aria-hidden="true" />
+      </button>
+      {sheetOpen ? (
+        <div
+          className="fixed inset-0 z-50 bg-foreground/40 md:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label={t("admin.globalSearch.open")}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setSheetOpen(false);
+          }}
+        >
+          <div className="flex items-start gap-2 border-b border-border bg-surface p-3 shadow-lg">
+            <div className="min-w-0 flex-1">
+              <AdminGlobalSearchPanel autoFocus onDone={() => setSheetOpen(false)} />
+            </div>
+            <button
+              type="button"
+              className="focus-ring grid h-10 w-10 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-surface-2"
+              onClick={() => setSheetOpen(false)}
+              aria-label={t("common.close")}
+            >
+              <X className="h-5 w-5" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+function AdminGlobalSearchPanel({
+  autoFocus = false,
+  onDone,
+}: {
+  autoFocus?: boolean;
+  onDone?: () => void;
+}) {
   const { t } = useTranslation();
   const nav = useNavigate();
   const [query, setQuery] = useState("");
@@ -31,8 +97,9 @@ export function AdminGlobalSearch() {
       data.bookings.items.length > 0);
 
   return (
-    <div ref={wrapRef} className="relative hidden w-full max-w-md md:block">
+    <div ref={wrapRef} className="relative w-full">
       <AdminSearchBar
+        autoFocus={autoFocus}
         value={query}
         onChange={(v) => {
           setQuery(v);
@@ -62,6 +129,7 @@ export function AdminGlobalSearch() {
                       className="flex w-full flex-col rounded-lg px-2 py-2 text-start hover:bg-muted"
                       onClick={() => {
                         setOpen(false);
+                        onDone?.();
                         void nav({ to: "/admin/customer/$id", params: { id: c.id } });
                       }}
                     >
@@ -84,6 +152,7 @@ export function AdminGlobalSearch() {
                       className="flex w-full flex-col rounded-lg px-2 py-2 text-start hover:bg-muted"
                       onClick={() => {
                         setOpen(false);
+                        onDone?.();
                         void nav({ to: "/admin/provider/$id", params: { id: p.provider_id } });
                       }}
                     >
@@ -105,14 +174,20 @@ export function AdminGlobalSearch() {
                       to="/admin/bookings"
                       search={{ booking: b.id }}
                       className="flex w-full flex-col rounded-lg px-2 py-2 hover:bg-muted"
-                      onClick={() => setOpen(false)}
+                      onClick={() => {
+                        setOpen(false);
+                        onDone?.();
+                      }}
                     >
                       <span className="font-semibold">
                         <bdi dir="ltr">{bookingCode(b.id)}</bdi> ·{" "}
                         {t(`adminOps.status.${b.status}`, { defaultValue: t("adminOps.unknown") })}
                       </span>
                       <span className="text-xs text-muted-foreground">
-                        {b.customer_name ?? "—"} → {b.provider_name ?? "—"}
+                        {t("admin.globalSearch.withProvider", {
+                          customer: b.customer_name ?? "—",
+                          provider: b.provider_name ?? "—",
+                        })}
                       </span>
                     </Link>
                   ))}

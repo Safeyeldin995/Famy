@@ -26,7 +26,7 @@ async function tutoringActive(): Promise<boolean> {
 
 async function toggleTutoringFromAdmin(browser: import("@playwright/test").Browser, to: "off" | "on") {
   const { page, context } = await openAs(browser, "admin");
-  await page.goto("/admin/settings");
+  await page.goto("/admin/settings?tab=booking");
   // Each settings section is a collapsed <details>; open «الفئات».
   await page.locator("summary").filter({ has: page.getByText("الفئات", { exact: true }) }).click();
   // The category row in «الفئات»: its name plus the enable/disable button (other lists
