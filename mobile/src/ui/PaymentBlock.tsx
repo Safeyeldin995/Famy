@@ -28,6 +28,7 @@ import { QueryState, moneyTextStyle, ui } from "./Page";
 import { space } from "./theme";
 import { Button } from "./Button";
 import { Text } from "./Text";
+import { useToast } from "./Toast";
 import { BrandLogo, PaymentLogos } from "./PaymentLogos";
 import { money } from "@/lib/presentation";
 import { useWalletBalances } from "@/lib/walletQueries";
@@ -58,6 +59,7 @@ export function PaymentBlock({
   serviceMode?: string | null;
 }) {
   const { t, i18n } = useTranslation();
+  const toast = useToast();
   const q = useBookingPayment(bookingId);
   const methods = useActivePaymentMethods();
   const create = useCreatePayment();
@@ -65,6 +67,8 @@ export function PaymentBlock({
   const recoveryStarted = useRef(false);
   const [selection, setSelection] = useState<PendingPaymentSelection | null>(null);
   const [busy, setBusy] = useState(false);
+  // Separate spinners for the two receipt pickers (#742).
+  const [uploading, setUploading] = useState<"image" | "pdf" | null>(null);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const paymentEligible = isPaymentEligibleBookingStatus(status);
@@ -287,6 +291,7 @@ export function PaymentBlock({
         asset = result.assets[0];
       }
       setBusy(true);
+      setUploading(pdf ? "pdf" : "image");
       await uploadProof(bookingId, p.id, asset);
       await q.refetch();
       setMessage(t("payment.receiptUploaded"));
@@ -300,16 +305,24 @@ export function PaymentBlock({
       );
     } finally {
       setBusy(false);
+      setUploading(null);
     }
   }
+  // InstaPay errors show right under the buttons the customer pressed, not at the top (#742).
+  const inlineFeedback = type === "manual_transfer";
+  const feedback = (
+    <>
+      {error ? <Text tone="danger">{error}</Text> : null}
+      {message ? <Text tone="brand">{message}</Text> : null}
+    </>
+  );
   return (
     <View style={ui.card}>
       <Text size="xl" weight="heavy">
         {t("payment.title")}
       </Text>
       <QueryState query={q} />
-      {error && <Text tone="danger">{error}</Text>}
-      {message && <Text>{message}</Text>}
+      {inlineFeedback ? null : feedback}
       {!p && !q.isLoading && !q.isError && (
         <>
           <Text>{t(selection ? "bookFlow.paymentDeferred" : "payment.noneRecorded")}</Text>
@@ -344,6 +357,11 @@ export function PaymentBlock({
           {type === "manual_transfer" && (
             <>
               {p.method === "instapay" && <BrandLogo brand="instapay" height={16} />}
+              {paymentEligible && p.status === "pending_review" && !p.proof_path && (
+                <Text weight="bold">
+                  {t("payment.instapayStep1", { amount: money(p.amount, i18n.language) })}
+                </Text>
+              )}
               {paymentEligible && payLink && p.status === "pending_review" && !p.proof_path && (
                 <Button
                   label={t("payment.openInstapay")}
@@ -355,38 +373,48 @@ export function PaymentBlock({
                 />
               )}
               {handle && (
-                <>
-                  <Text style={ui.ltr}>{handle}</Text>
+                <View style={{ gap: space.xs }}>
+                  <Text size="sm" tone="muted">
+                    {t("payment.instapayAddressLabel")}
+                  </Text>
+                  <Text weight="bold" style={ui.ltr} selectable>
+                    {handle}
+                  </Text>
                   <Button
                     variant="secondary"
-                    label={t("mobile.copyCode")}
+                    label={t("payment.copyAddress")}
                     onPress={() => {
+                      setError("");
                       void Clipboard.setStringAsync(handle)
                         .then((ok) => {
                           if (!ok) throw new Error();
-                          setMessage(t("mobile.copied"));
+                          toast.show(t("payment.addressCopied"));
                         })
                         .catch(() => setError(t("common.somethingWentWrong")));
                     }}
                   />
-                </>
+                </View>
               )}
               {note && <Text>{note}</Text>}
               {paymentEligible && p.status === "pending_review" && !p.proof_path && (
                 <>
+                  <Text weight="bold">{t("payment.instapayStep2")}</Text>
                   <Button
-                    label={t("payment.uploadReceipt")}
-                    loading={busy}
+                    label={t("payment.uploadReceiptPhoto")}
+                    loading={uploading === "image"}
+                    disabled={busy && uploading !== "image"}
                     onPress={() => void receipt()}
                   />
                   <Button
-                    variant="secondary"
-                    label={t("mobileBooking.uploadPdf")}
-                    loading={busy}
+                    variant="ghost"
+                    label={t("payment.uploadPdfLink")}
+                    loading={uploading === "pdf"}
+                    disabled={busy && uploading !== "pdf"}
                     onPress={() => void receipt(true)}
                   />
                 </>
               )}
+              {feedback}
             </>
           )}
           {type === "manual_transfer" && p.proof_path && !refundOnTheWay && (

@@ -3519,6 +3519,13 @@ const en = {
     notPending: "This price change is not waiting for review anymore",
   },
   payment: {
+    instapayStep1: "1. Transfer {{amount}} on InstaPay",
+    instapayStep2: "2. Upload a photo of the receipt",
+    instapayAddressLabel: "Famy's InstaPay address",
+    copyAddress: "Copy the address",
+    addressCopied: "Address copied",
+    uploadReceiptPhoto: "Upload a photo of the receipt",
+    uploadPdfLink: "Receipt is a PDF? Upload it here",
     errors: {
       notCompleted: "You can confirm the payment once the booking is completed.",
       notAllowed: "You're not allowed to change this payment.",
