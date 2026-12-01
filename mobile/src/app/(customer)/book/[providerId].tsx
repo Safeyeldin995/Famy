@@ -2,6 +2,8 @@ import { CustomerPreparationNotesSection } from "@/ui/customer/CustomerPreparati
 import { CustomerPageHeader } from "@/ui/CustomerPageHeader";
 import { memberAgeTranslation } from "@shared/familyMemberAge";
 import { CustomerBookingWhen } from "@/ui/customer/BookingWhen";
+import { useBookingBackGuard } from "@/ui/customer/useBookingBackGuard";
+import { bookingSummaryDateTime } from "@shared/booking/bookingLabels";
 import { bookingScreenPrimaryCtaKey } from "@shared/booking/bookingStepCta";
 import { bookingFieldHintForStep, type BookingFieldHint } from "@shared/booking/bookingFieldHints";
 import { BookingVisitRequirements } from "@/ui/customer/BookingVisitRequirements";
@@ -87,7 +89,7 @@ import {
 } from "@shared/tutoring/bookingEducationAutofill";
 import { isLessonServiceSlug } from "@shared/tutoring/lessonServices";
 import { bookingHoursDurationParams } from "@shared/i18n/arabicHours";
-import { localized, dateTime } from "@/lib/presentation";
+import { localized } from "@/lib/presentation";
 import { Page, QueryState, Field, Choices, moneyTextStyle, ui } from "@/ui/Page";
 import { Text } from "@/ui/Text";
 import { Button } from "@/ui/Button";
@@ -120,7 +122,7 @@ import { BookRebookGate } from "@/ui/customer/BookRebookGate";
 import {
   requiresSupervisionMode,
   type SupervisionMode,
-  supervisionModeProviderLabel,
+  supervisionModeOptionLabel,
   isSupervisionMode,
 } from "@shared/booking/supervisionMode";
 import { normalizeServiceDeliveryMode } from "@shared/online/serviceMode";
@@ -276,6 +278,13 @@ function BookForm({
     levelId: rebookInitial?.education.educationLevelId ?? "",
   });
   const [saveSchool, setSaveSchool] = useState(false);
+  // System back walks the steps like the header arrow and never drops the choices (issue 793).
+  const { goBack: goBackStep } = useBookingBackGuard({
+    step,
+    setStep,
+    hasChoices: step > 0 || !!slot || !!methodId || !!notes.trim() || !!applied,
+    busy,
+  });
   const idempotency = useRef<IdempotencyKeyState | null>(null);
   const submitting = useRef(false);
   const userDate = useRef(false);
@@ -339,7 +348,8 @@ function BookForm({
   const slots = useAvailableSlots(providerId, date, duration || 120, {
     serviceId: service?.service.id,
     addressId: isOnlineBooking ? null : addressId || null,
-    cairoTime: fixed,
+    // Providers' hours are Cairo wall time; picker, labels and summary all use Cairo (issue 802).
+    cairoTime: true,
     fixedStartTime: fixed ? service?.service.fixed_start_time : null,
   });
   const available = useMemo(
@@ -820,25 +830,62 @@ function BookForm({
       ) : null}
     </View>
   );
+  // When the provider or the price can't load, show one clear error and one retry: no empty
+  // name, no "0، 0 حجز", no NaN total (issue 801).
+  const loadFailed =
+    provider.isError ||
+    servicesQ.isError ||
+    billing.isError ||
+    (provider.isSuccess && !provider.data);
+  if (loadFailed) {
+    return (
+      <Page
+        header={<CustomerPageHeader title={t("bookFlow.loadFailedTitle")} onBack={goBackStep} />}
+        title={t("bookFlow.loadFailedTitle")}
+      >
+        <View style={[ui.card, { gap: space.md }]}>
+          <Text>{t("bookFlow.loadFailedBody")}</Text>
+          <Button
+            label={t("common.retry")}
+            onPress={() => {
+              void provider.refetch();
+              void servicesQ.refetch();
+              void billing.refetch();
+              void bookable.refetch();
+              void settings.refetch();
+            }}
+          />
+        </View>
+      </Page>
+    );
+  }
+  // Lessons only ask "where" on step 3; babysitting asks where and for whom (issue 799).
+  const stepTitleKey =
+    BOOKING_SCREENS[step] === "whereWho" && tutoring
+      ? "customerBooking.titles.where"
+      : `customerBooking.titles.${BOOKING_SCREENS[step]}`;
+  const quranLesson = service?.service.category?.slug === "quran";
+  const lessonCtaKey = (screen: (typeof BOOKING_SCREENS)[number], reviewing: boolean) =>
+    screen === "when" && !reviewing && tutoring
+      ? quranLesson
+        ? "bookFlow.ctaConfirmQuranLesson"
+        : "bookFlow.ctaConfirmLesson"
+      : bookingScreenPrimaryCtaKey(screen, reviewing);
   return (
     <Page
       header={
         <CustomerPageHeader
-          title={t(`customerBooking.titles.${BOOKING_SCREENS[step]}`, {
+          title={t(stepTitleKey, {
             name: provider.data?.profile.full_name?.split(" ")[0] || "",
           })}
           subtitle={t("customerRound2.step", {
             step: String(step + 1),
             total: isOnlineBooking ? String(ONLINE_LESSON_BOOK_STEPS) : "4",
           })}
-          onBack={() => {
-            if (busy) return;
-            if (step > 0) setStep(step - 1);
-            else router.back();
-          }}
+          onBack={goBackStep}
         />
       }
-      title={t(`customerBooking.titles.${BOOKING_SCREENS[step]}`, {
+      title={t(stepTitleKey, {
         name: provider.data?.profile.full_name?.split(" ")[0] || "",
       })}
       footer={
@@ -852,7 +899,9 @@ function BookForm({
                 ? t("common.loading")
                 : tutoring && !capability
                   ? t("customerBooking.tutoringPrice")
-                  : money(amountDue, lang)}
+                  : Number.isFinite(amountDue)
+                    ? money(amountDue, lang)
+                    : t("bookFlow.dash")}
             </Text>
           </View>
           {reason && !busy ? (
@@ -868,7 +917,7 @@ function BookForm({
                     ? "onlineLesson.requestLesson"
                     : step === 3
                       ? "mobileBooking.confirmBooking"
-                      : bookingScreenPrimaryCtaKey(BOOKING_SCREENS[step], editing),
+                      : lessonCtaKey(BOOKING_SCREENS[step], editing),
                 )}
                 loading={busy}
                 disabled={
@@ -947,14 +996,21 @@ function BookForm({
             <View style={{ flex: 1, gap: 4 }}>
               <Text weight="heavy">{provider.data?.profile.full_name}</Text>
               <Text size="xs" tone="muted">
-                <Star size={12} color={colors.warning} />{" "}
-                {providerRatingSummary(
-                  Number(provider.data?.ratings?.rating_avg ?? 0),
-                  t("customerBooking.jobs", {
-                    count: provider.data?.ratings?.rating_count ?? 0,
-                    countLabel: String(provider.data?.ratings?.rating_count ?? 0),
-                  }),
-                  lang,
+                {Number(provider.data?.ratings?.rating_count ?? 0) > 0 ? (
+                  <>
+                    <Star size={12} color={colors.warning} />{" "}
+                    {providerRatingSummary(
+                      Number(provider.data?.ratings?.rating_avg ?? 0),
+                      t("customerBooking.jobs", {
+                        count: provider.data?.ratings?.rating_count ?? 0,
+                        countLabel: String(provider.data?.ratings?.rating_count ?? 0),
+                      }),
+                      lang,
+                    )}
+                  </>
+                ) : (
+                  // A teacher with no reviews yet is new, not "0.0" (issue 799).
+                  t("providerPage.newOnFamy")
                 )}
               </Text>
             </View>
@@ -1026,7 +1082,6 @@ function BookForm({
               ) : null}
             </BookingServiceCard>
           ))}
-          {!services.length && !loading && <Text>{t("bookFlow.unavailableBody")}</Text>}
           {tutoring ? (
             <>
               {recipientUI}
@@ -1088,6 +1143,7 @@ function BookForm({
             <BookingVisitRequirements
               categorySlug={service?.service.category?.slug}
               requirements={requirements.data ?? []}
+              supervisionChosen={!!supervisionMode}
             />
           ) : null}
           {fieldHint?.focusId === "booking-schedule" ? (
@@ -1101,7 +1157,7 @@ function BookForm({
               service={service?.service ?? {}}
               durationMinutes={duration || 120}
               maxAdvanceDays={settings.data?.max_advance_days ?? 12}
-              cairoTime={fixed}
+              cairoTime
               locale={locale}
               date={date}
               selected={currentSlot}
@@ -1260,7 +1316,7 @@ function BookForm({
               {
                 label: t("bookFlow.rowDate"),
                 value: currentSlot
-                  ? dateTime(currentSlot.start.toISOString(), lang)
+                  ? bookingSummaryDateTime(currentSlot.start, lang)
                   : t("bookFlow.dash"),
                 step: 1,
               },
@@ -1285,7 +1341,7 @@ function BookForm({
                 ? [
                     {
                       label: t("bookFlow.supervision.label"),
-                      value: supervisionModeProviderLabel(supervisionMode, t) ?? "",
+                      value: supervisionModeOptionLabel(supervisionMode, t),
                       step: tutoring ? 0 : 2,
                     },
                   ]
@@ -1462,7 +1518,10 @@ function BookForm({
         </>
       )}
       {error && <Text tone="danger">{error}</Text>}
-      {blocked && !loading && <Text>{t("bookFlow.unavailableBody")}</Text>}
+      {(blocked || !services.length) && !loading ? (
+        // Said once, not twice (issue 801).
+        <Text>{t("bookFlow.unavailableBody")}</Text>
+      ) : null}
 
       {missing && step > 0 && (
         <Button

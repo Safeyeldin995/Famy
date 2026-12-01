@@ -19,7 +19,6 @@ export function SupervisionModeChoices({
   const { t } = useTranslation();
   return (
     <View style={{ gap: space.md }}>
-      <Text weight="bold">{t("bookFlow.supervision.title")}</Text>
       <Text tone="muted" size="sm">
         {t("bookFlow.supervision.intro")}
       </Text>

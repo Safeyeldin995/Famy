@@ -116,11 +116,14 @@ export function CustomerSearchView(p: Props) {
           </Pressable>
         )}
       </View>
+      <Text size="sm" weight="bold">
+        {t("customerSearch.typeLabel")}
+      </Text>
       <CustomerChips
         value={p.filter}
         onChange={p.setFilter}
         options={[
-          { value: "all", label: t("common.seeAll") },
+          { value: "all", label: t("customerSearch.all") },
           { value: "babysitting", label: t("categories.kidsTitle") },
           {
             value: "tutoring",
@@ -128,9 +131,11 @@ export function CustomerSearchView(p: Props) {
               schoolTutoringLive ? "categories.tutorTitle" : "categories.tutorTitleQuranMusic",
             ),
           },
-          { value: "top", label: t("category.sortTop") },
         ]}
       />
+      <Text size="sm" weight="bold">
+        {t("customerSearch.sortLabel")}
+      </Text>
       <CustomerChips
         value={p.sort}
         onChange={(v) => p.setSort(v as "default" | "price")}
@@ -139,11 +144,14 @@ export function CustomerSearchView(p: Props) {
           { value: "price", label: t("category.sortPrice") },
         ]}
       />
+      <Text size="sm" weight="bold">
+        {t("customerSearch.verifiedLabel")}
+      </Text>
       <CustomerChips
         value={p.verifiedOnly ? "verified" : "all"}
         onChange={(v) => p.setVerifiedOnly(v === "verified")}
         options={[
-          { value: "all", label: t("common.seeAll") },
+          { value: "all", label: t("customerSearch.all") },
           { value: "verified", label: t("customerSearch.verifiedOnly") },
         ]}
       />
