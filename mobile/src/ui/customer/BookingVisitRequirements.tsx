@@ -15,13 +15,16 @@ type RequirementRow = {
 export function BookingVisitRequirements({
   categorySlug,
   requirements,
+  supervisionChosen = false,
 }: {
   categorySlug?: string | null;
   requirements: RequirementRow[];
+  /** Once the supervision choice is made it is no longer "required before booking" (#799). */
+  supervisionChosen?: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const ar = i18n.language === "ar";
-  const supervision = requiresSupervisionMode(categorySlug);
+  const supervision = requiresSupervisionMode(categorySlug) && !supervisionChosen;
   const items = requirements
     .filter((row) => row.required_during_booking && row.fulfillment_mode !== "either")
     .map((row) => (ar ? row.name_ar : row.name_en) || row.name_en);

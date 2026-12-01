@@ -122,7 +122,7 @@ import { BookRebookGate } from "@/ui/customer/BookRebookGate";
 import {
   requiresSupervisionMode,
   type SupervisionMode,
-  supervisionModeProviderLabel,
+  supervisionModeOptionLabel,
   isSupervisionMode,
 } from "@shared/booking/supervisionMode";
 import { normalizeServiceDeliveryMode } from "@shared/online/serviceMode";
@@ -830,11 +830,23 @@ function BookForm({
       ) : null}
     </View>
   );
+  // Lessons only ask "where" on step 3; babysitting asks where and for whom (#799).
+  const stepTitleKey =
+    BOOKING_SCREENS[step] === "whereWho" && tutoring
+      ? "customerBooking.titles.where"
+      : `customerBooking.titles.${BOOKING_SCREENS[step]}`;
+  const quranLesson = service?.service.category?.slug === "quran";
+  const lessonCtaKey = (screen: (typeof BOOKING_SCREENS)[number], reviewing: boolean) =>
+    screen === "when" && !reviewing && tutoring
+      ? quranLesson
+        ? "bookFlow.ctaConfirmQuranLesson"
+        : "bookFlow.ctaConfirmLesson"
+      : bookingScreenPrimaryCtaKey(screen, reviewing);
   return (
     <Page
       header={
         <CustomerPageHeader
-          title={t(`customerBooking.titles.${BOOKING_SCREENS[step]}`, {
+          title={t(stepTitleKey, {
             name: provider.data?.profile.full_name?.split(" ")[0] || "",
           })}
           subtitle={t("customerRound2.step", {
@@ -844,7 +856,7 @@ function BookForm({
           onBack={goBackStep}
         />
       }
-      title={t(`customerBooking.titles.${BOOKING_SCREENS[step]}`, {
+      title={t(stepTitleKey, {
         name: provider.data?.profile.full_name?.split(" ")[0] || "",
       })}
       footer={
@@ -874,7 +886,7 @@ function BookForm({
                     ? "onlineLesson.requestLesson"
                     : step === 3
                       ? "mobileBooking.confirmBooking"
-                      : bookingScreenPrimaryCtaKey(BOOKING_SCREENS[step], editing),
+                      : lessonCtaKey(BOOKING_SCREENS[step], editing),
                 )}
                 loading={busy}
                 disabled={
@@ -953,14 +965,21 @@ function BookForm({
             <View style={{ flex: 1, gap: 4 }}>
               <Text weight="heavy">{provider.data?.profile.full_name}</Text>
               <Text size="xs" tone="muted">
-                <Star size={12} color={colors.warning} />{" "}
-                {providerRatingSummary(
-                  Number(provider.data?.ratings?.rating_avg ?? 0),
-                  t("customerBooking.jobs", {
-                    count: provider.data?.ratings?.rating_count ?? 0,
-                    countLabel: String(provider.data?.ratings?.rating_count ?? 0),
-                  }),
-                  lang,
+                {Number(provider.data?.ratings?.rating_count ?? 0) > 0 ? (
+                  <>
+                    <Star size={12} color={colors.warning} />{" "}
+                    {providerRatingSummary(
+                      Number(provider.data?.ratings?.rating_avg ?? 0),
+                      t("customerBooking.jobs", {
+                        count: provider.data?.ratings?.rating_count ?? 0,
+                        countLabel: String(provider.data?.ratings?.rating_count ?? 0),
+                      }),
+                      lang,
+                    )}
+                  </>
+                ) : (
+                  // A teacher with no reviews yet is new, not "0.0" (#799).
+                  t("providerPage.newOnFamy")
                 )}
               </Text>
             </View>
@@ -1094,6 +1113,7 @@ function BookForm({
             <BookingVisitRequirements
               categorySlug={service?.service.category?.slug}
               requirements={requirements.data ?? []}
+              supervisionChosen={!!supervisionMode}
             />
           ) : null}
           {fieldHint?.focusId === "booking-schedule" ? (
@@ -1291,7 +1311,7 @@ function BookForm({
                 ? [
                     {
                       label: t("bookFlow.supervision.label"),
-                      value: supervisionModeProviderLabel(supervisionMode, t) ?? "",
+                      value: supervisionModeOptionLabel(supervisionMode, t),
                       step: tutoring ? 0 : 2,
                     },
                   ]

@@ -98,7 +98,7 @@ const en = {
       cta: "Get the app",
     },
     supervision: {
-      title: "Safety during every booking",
+      title: "Who will be with the child?",
       body: "For babysitting and lessons at home, either a home camera stays on or a responsible adult must be present for the whole visit — no exceptions.",
     },
     how: {
@@ -459,6 +459,7 @@ const en = {
       service: "What would you like from {{name}}?",
       when: "When?",
       whereWho: "Where and who?",
+      where: "Address",
       review: "Review and confirm",
     },
     jobs: "{{count}} bookings",
@@ -2275,6 +2276,8 @@ const en = {
     },
   },
   bookFlow: {
+    ctaConfirmLesson: "Confirm the lesson time",
+    ctaConfirmQuranLesson: "Confirm the Quran lesson time",
     cairoTimeNote: "These times are in Cairo time",
     exitTitle: "Leave the booking?",
     exitBody: "Your choices will be cleared",
