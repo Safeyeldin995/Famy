@@ -5,10 +5,22 @@ appId: com.famy.app
 - launchApp:
     clearState: true
     clearKeychain: true
-- extendedWaitUntil:
-    visible:
-      id: "onboarding-next"
-    timeout: 30000
+# Wait up to ~90 s for onboarding, clearing any system "isn't responding"
+# dialog that covers it on a slow emulator.
+- repeat:
+    while:
+      notVisible:
+        id: "onboarding-next"
+    times: 15
+    commands:
+      - runFlow: _dismiss-system-dialogs.yaml
+      - extendedWaitUntil:
+          visible:
+            id: "onboarding-next"
+          timeout: 6000
+          optional: true
+- assertVisible:
+    id: "onboarding-next"
 - takeScreenshot: onboarding-1
 - tapOn:
     id: "onboarding-language"

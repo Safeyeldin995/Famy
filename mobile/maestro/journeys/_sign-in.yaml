@@ -19,6 +19,7 @@ appId: com.famy.app
 - hideKeyboard
 - tapOn:
     id: "auth-continue"
+- runFlow: _dismiss-system-dialogs.yaml
 # Android 13+ asks for notifications after sign-in.
 - runFlow:
     when:

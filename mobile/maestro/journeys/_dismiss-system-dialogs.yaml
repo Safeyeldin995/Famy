@@ -1,0 +1,13 @@
+# The software-rendered emulator sometimes shows "<app> isn't responding" for
+# the launcher or system UI. It is not our app, but it covers the screen, so
+# wait it out instead of failing the journey.
+appId: com.famy.app
+---
+- repeat:
+    times: 3
+    commands:
+      - runFlow:
+          when:
+            visible: ".*isn't responding.*"
+          commands:
+            - tapOn: "Wait"
