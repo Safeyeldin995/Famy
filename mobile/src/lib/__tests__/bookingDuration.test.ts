@@ -36,3 +36,35 @@ describe("booking detail duration on Android Hermes", () => {
     expect(formatBookingDurationLabel(start, end, "en", t)).toBe("1 hour · 30 minutes");
   });
 });
+
+describe("Egyptian Arabic duration labels (#806)", () => {
+  const arT = (key: string) =>
+    (
+      {
+        "bookingDuration.hour": "ساعة",
+        "bookingDuration.hours": "ساعات",
+        "bookingDuration.minute": "دقيقة",
+        "bookingDuration.minutes": "دقايق",
+      } as Record<string, string>
+    )[key] ?? key;
+  const at = (minutes: number) =>
+    formatBookingDurationLabel(
+      "2026-10-14T10:00:00.000Z",
+      new Date(Date.parse("2026-10-14T10:00:00.000Z") + minutes * 60_000).toISOString(),
+      "ar",
+      arT,
+    );
+
+  it.each([
+    [60, "ساعة"],
+    [120, "ساعتين"],
+    [180, "3 ساعات"],
+    [660, "11 ساعة"],
+    [90, "ساعة و30 دقيقة"],
+    [150, "ساعتين و30 دقيقة"],
+    [45, "45 دقيقة"],
+    [5, "5 دقايق"],
+  ])("%s minutes reads «%s»", (minutes, label) => {
+    expect(at(minutes)).toBe(label);
+  });
+});

@@ -1,3 +1,4 @@
+import { useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { Check } from "lucide-react-native";
@@ -10,6 +11,7 @@ import {
 } from "@/lib/provider/availabilityHelpers";
 
 import { Text } from "@/ui/Text";
+import { ConfirmSheet } from "@/ui/ConfirmSheet";
 import { colors, radius, space } from "@/ui/theme";
 
 const chipOrder = [6, 0, 1, 2, 3, 4, 5];
@@ -37,6 +39,42 @@ export function WeeklyHoursEditor({
     (a, b) => chipOrder.indexOf(a.weekday) - chipOrder.indexOf(b.weekday),
   );
   const rows = sameHours ? sortedRows.slice(0, 1) : sortedRows;
+  // Per-day hours before «نفس المواعيد كل يوم» was ticked, so unticking in the same
+  // visit brings them back.
+  const perDayBeforeShared = useRef<WorkingRule[] | null>(null);
+  const [confirmShared, setConfirmShared] = useState(false);
+  const firstRow = sortedRows[0];
+
+  const applyShared = () => {
+    perDayBeforeShared.current = value.map((row) => ({ ...row }));
+    onSameHoursChange(true);
+    onChange(
+      setSharedWorkingHours(value, firstRow?.start_time ?? "09:00", firstRow?.end_time ?? "17:00"),
+    );
+  };
+
+  const toggleSameHours = () => {
+    if (sameHours) {
+      onSameHoursChange(false);
+      const saved = perDayBeforeShared.current;
+      perDayBeforeShared.current = null;
+      if (saved) {
+        onChange(
+          value.map((row) => {
+            const before = saved.find((item) => item.weekday === row.weekday);
+            return before ? { ...row, start_time: before.start_time, end_time: before.end_time } : row;
+          }),
+        );
+      }
+      return;
+    }
+    // Days that already share one time need no question.
+    if (value.length > 1 && !hasSharedWorkingHours(value)) {
+      setConfirmShared(true);
+      return;
+    }
+    applyShared();
+  };
 
   const toggleDay = (weekday: number) => {
     if (value.some((row) => row.weekday === weekday)) {
@@ -68,19 +106,7 @@ export function WeeklyHoursEditor({
         accessibilityLabel={t("providerSetup.sameHours")}
         accessibilityState={{ checked: sameHours, disabled }}
         disabled={disabled}
-        onPress={() => {
-          const next = !sameHours;
-          onSameHoursChange(next);
-          if (next) {
-            onChange(
-              setSharedWorkingHours(
-                value,
-                value[0]?.start_time ?? "09:00",
-                value[0]?.end_time ?? "17:00",
-              ),
-            );
-          }
-        }}
+        onPress={toggleSameHours}
         style={[
           direction,
           { minHeight: 44, alignItems: "center", gap: space.md, opacity: disabled ? 0.5 : 1 },
@@ -186,6 +212,20 @@ export function WeeklyHoursEditor({
           </View>
         </View>
       ))}
+      <ConfirmSheet
+        visible={confirmShared}
+        title={t("scheduleUi.sameHoursConfirm", {
+          start: timeChoiceLabel(firstRow?.start_time ?? "09:00", i18n.language),
+          end: timeChoiceLabel(firstRow?.end_time ?? "17:00", i18n.language),
+        })}
+        confirmLabel={t("scheduleUi.yes")}
+        cancelLabel={t("scheduleUi.no")}
+        onCancel={() => setConfirmShared(false)}
+        onConfirm={() => {
+          setConfirmShared(false);
+          applyShared();
+        }}
+      />
     </View>
   );
 }

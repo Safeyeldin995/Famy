@@ -5,11 +5,15 @@ import { Landmark } from "lucide-react-native";
 import { Text } from "@/ui/Text";
 import { Button } from "@/ui/Button";
 import { Field } from "@/ui/Page";
+import { PhoneField } from "@/ui/PhoneField";
+import { ConfirmSheet } from "@/ui/ConfirmSheet";
+import { useToast } from "@/ui/Toast";
 import { BrandLogo, payoutBrand } from "@/ui/PaymentLogos";
 import { colors, radius, space } from "@/ui/theme";
 import {
   PAYOUT_METHODS,
   buildPayoutInsert,
+  type PayoutMethodRow,
   emptyPayoutDraft,
   payoutDestination,
   type PayoutFieldError,
@@ -46,7 +50,10 @@ export function ProviderPayoutMethods({ providerId }: { providerId: string | und
   const { add, remove, makeDefault } = usePayoutMethodMutations(providerId);
   const [draft, setDraft] = useState<PayoutMethodDraft | null>(null);
   const [errors, setErrors] = useState<PayoutFieldError[]>([]);
-  const [message, setMessage] = useState("");
+  // Success is a toast; failures stay in the card in the danger colour.
+  const [failure, setFailure] = useState("");
+  const [confirmRemove, setConfirmRemove] = useState<PayoutMethodRow | null>(null);
+  const toast = useToast();
 
   if (!providerId) return null;
   const rows = list.data ?? [];
@@ -65,7 +72,7 @@ export function ProviderPayoutMethods({ providerId }: { providerId: string | und
   const err = (f: PayoutFieldError) =>
     errors.includes(f) ? (
       <Text size="xs" tone="danger">
-        {t(`payout.pro.errors.${f}`)}
+        {t(f === "walletPhone" ? "payout.pro.errors.walletPhonePlus20" : `payout.pro.errors.${f}`)}
       </Text>
     ) : null;
 
@@ -77,12 +84,28 @@ export function ProviderPayoutMethods({ providerId }: { providerId: string | und
       return;
     }
     setErrors([]);
+    setFailure("");
     add.mutate(built.row, {
       onSuccess: () => {
         setDraft(null);
-        setMessage(t("payout.pro.saved"));
+        toast.show(t("payout.pro.saved"));
       },
-      onError: () => setMessage(t("payout.pro.failed")),
+      onError: () => setFailure(t("payout.pro.failed")),
+    });
+  };
+
+  const confirmRemoval = () => {
+    if (!confirmRemove) return;
+    setFailure("");
+    remove.mutate(confirmRemove, {
+      onSuccess: () => {
+        setConfirmRemove(null);
+        toast.show(t("payout.pro.removed"));
+      },
+      onError: () => {
+        setConfirmRemove(null);
+        setFailure(t("payout.pro.removeFailed"));
+      },
     });
   };
 
@@ -147,16 +170,20 @@ export function ProviderPayoutMethods({ providerId }: { providerId: string | und
           <Text size="sm" style={{ writingDirection: "ltr", textAlign: "left" }}>
             {payoutDestination(r)}
           </Text>
-          <View style={{ flexDirection: "row", gap: 16 }}>
+          <View style={{ flexDirection: "row", gap: space.lg, flexWrap: "wrap" }}>
             {!r.is_default ? (
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={t("payout.pro.makeDefault")}
                 disabled={busy}
-                onPress={() =>
-                  makeDefault.mutate(r, { onError: () => setMessage(t("payout.pro.failed")) })
-                }
-                style={{ paddingVertical: 6 }}
+                onPress={() => {
+                  setFailure("");
+                  makeDefault.mutate(r, {
+                    onSuccess: () => toast.show(t("payout.pro.saved")),
+                    onError: () => setFailure(t("payout.pro.failed")),
+                  });
+                }}
+                style={{ minHeight: 44, minWidth: 44, justifyContent: "center" }}
               >
                 <Text size="sm" weight="bold" tone="brand">
                   {t("payout.pro.makeDefault")}
@@ -167,13 +194,8 @@ export function ProviderPayoutMethods({ providerId }: { providerId: string | und
               accessibilityRole="button"
               accessibilityLabel={`${t("payout.pro.remove")} ${t(`payout.methods.${r.method}`)}`}
               disabled={busy}
-              onPress={() =>
-                remove.mutate(r, {
-                  onSuccess: () => setMessage(t("payout.pro.removed")),
-                  onError: () => setMessage(t("payout.pro.failed")),
-                })
-              }
-              style={{ paddingVertical: 6 }}
+              onPress={() => setConfirmRemove(r)}
+              style={{ minHeight: 44, minWidth: 44, justifyContent: "center" }}
             >
               <Text size="sm" weight="bold" tone="danger">
                 {t("payout.pro.remove")}
@@ -266,13 +288,11 @@ export function ProviderPayoutMethods({ providerId }: { providerId: string | und
             </>
           ) : (
             <>
-              <Field
+              <PhoneField
                 label={t("payout.pro.walletPhone")}
-                placeholder="01012345678"
+                hint={t("payout.pro.walletPhoneHint")}
                 value={draft.walletPhone}
                 onChangeText={(v) => set({ walletPhone: v })}
-                keyboardType="phone-pad"
-                ltr
               />
               {err("walletPhone")}
             </>
@@ -292,16 +312,27 @@ export function ProviderPayoutMethods({ providerId }: { providerId: string | und
           variant="secondary"
           label={t("payout.pro.add")}
           onPress={() => {
-            setMessage("");
+            setFailure("");
             setDraft(emptyPayoutDraft());
           }}
         />
       )}
-      {message ? (
-        <Text size="sm" tone="muted">
-          {message}
+      {failure ? (
+        <Text size="sm" tone="danger" accessibilityLiveRegion="polite">
+          {failure}
         </Text>
       ) : null}
+      <ConfirmSheet
+        visible={confirmRemove !== null}
+        title={t("payout.pro.removeConfirmTitle")}
+        body={t("payout.pro.removeConfirmBody")}
+        confirmLabel={t("payout.pro.remove")}
+        cancelLabel={t("payout.pro.back")}
+        loading={remove.isPending}
+        danger
+        onCancel={() => setConfirmRemove(null)}
+        onConfirm={confirmRemoval}
+      />
     </View>
   );
 }
