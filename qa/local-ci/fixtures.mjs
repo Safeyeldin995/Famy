@@ -80,3 +80,50 @@ export const LOCAL_CI_WALLET_CREDIT = 2000;
 
 /** Files written by the seed for the Playwright run (gitignored under qa/.auth/). */
 export const LOCAL_CI_STATE_DIR = "qa/.auth/local-ci";
+
+// ---------------------------------------------------------------------------
+// Emulator-only extras (qa/local-ci/emulator-seed.mjs). Never used by the web
+// Playwright journeys, so those keep their exact provider and booking counts.
+// ---------------------------------------------------------------------------
+export const LOCAL_CI_EMULATOR_USERS = {
+  quranTutor: {
+    email: "quran-tutor@famy-local-ci.test",
+    fullName: "أمل المحفظة",
+    signupRole: "provider",
+    phone: "01000000203",
+  },
+  musicTutor: {
+    email: "music-tutor@famy-local-ci.test",
+    fullName: "مازن مدرس البيانو",
+    signupRole: "provider",
+    phone: "01000000204",
+  },
+  sitter: {
+    email: "sitter@famy-local-ci.test",
+    fullName: "نهى الجليسة",
+    signupRole: "provider",
+    phone: "01000000205",
+  },
+};
+
+/** Two young children of the emulator customer, for the babysitting flow. */
+export const LOCAL_CI_EMULATOR_CHILDREN = [
+  { fullName: "سلمى التجربة", relationship: "daughter", dateOfBirth: "2022-05-10" },
+  { fullName: "آدم التجربة", relationship: "son", dateOfBirth: "2024-08-20" },
+];
+
+export const LOCAL_CI_EMULATOR_AREA = {
+  nameEn: "Sheikh Zayed",
+  nameAr: "الشيخ زايد",
+  lat: 30.03,
+  lng: 30.98,
+};
+
+export const LOCAL_CI_EMULATOR_PRICES = {
+  quranInPerson: 300,
+  quranOnline: 250,
+  musicInPerson: 350,
+  sitterHourly: 200,
+  sitterExtraChild: 50,
+  sitterMaxChildren: 3,
+};

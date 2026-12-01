@@ -30,9 +30,12 @@ name: Provider home, reviews, booking detail and payout methods
     optional: true
 - tapOn:
     text: ".*(تقييماتي|My reviews).*"
-    optional: true
+# «تقييماتي» must not show the generic error (#794) and must list the
+# seeded review (qa/local-ci/emulator-seed.sql).
+- extendedWaitUntil:
+    visible: ".*شرح ممتاز.*"
+    timeout: 20000
 - takeScreenshot: provider-reviews
-# «تقييماتي» must not show the generic error (#794).
 - assertNotVisible: ".*(حدث خطأ ما|حصلت مشكلة).*"
 - back
 - scrollUntilVisible:
@@ -45,3 +48,7 @@ name: Provider home, reviews, booking detail and payout methods
     text: ".*(طرق السحب|طرق استلام|Payout).*"
     optional: true
 - takeScreenshot: provider-payout-methods
+# The seeded Vodafone Cash wallet (qa/local-ci/emulator-seed.sql).
+- extendedWaitUntil:
+    visible: ".*(فودافون كاش|Vodafone).*"
+    timeout: 20000

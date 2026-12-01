@@ -162,6 +162,13 @@ jobs:
       - name: Journeys (guest, email auth, online booking, admin)
         run: npm run test:e2e:local
 
+      # The Android emulator run (mobile-maestro.yml) adds these fixtures on top
+      # of seed.mjs. Applying them here catches a broken fixture in the PR
+      # instead of in the next emulator run. It runs after the web journeys so
+      # their provider and booking counts stay exactly as seed.mjs leaves them.
+      - name: Emulator fixtures apply cleanly
+        run: node qa/local-ci/emulator-seed.mjs
+
       - name: Upload report on failure
         if: failure()
         uses: actions/upload-artifact@v4
