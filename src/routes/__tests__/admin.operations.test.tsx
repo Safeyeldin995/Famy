@@ -59,6 +59,14 @@ vi.mock("@/lib/db/admin-daily-ops-queries", () => ({
   }),
 }));
 vi.mock("@/components/admin/FeeDebtsPanel", () => ({ FeeDebtsPanel: () => null }));
+vi.mock("@/components/admin/AdminBookingMoneyCard", () => ({
+  AdminBookingMoneyCard: ({ customerId }: any) => <p>money card for {customerId}</p>,
+  AdminRefundToWalletDialog: ({ bookingId, customerId, customerName }: any) => (
+    <p>
+      wallet refund {bookingId} {customerId} {customerName}
+    </p>
+  ),
+}));
 vi.mock("@/lib/db/debt-queries", () => ({
   useAdminRefundBreakdown: () => ({
     data: { paid: 0, fee: 0, carried: 0, refund: 0 },
@@ -114,10 +122,34 @@ describe("payment review actions", () => {
       expect.any(Object),
     );
   });
-  it("cannot capture an incomplete booking", () => {
+  it("a receipt before the lesson ends says when it can be confirmed and can still be rejected (#788)", () => {
     h.payments = [{ ...payment, booking: { ...payment.booking, status: "confirmed" } }];
-    render(<AdminPayments search={{ tab: "receipts_ready" }} />);
-    expect((screen.getByText("adminOps.confirmTransfer") as HTMLButtonElement).disabled).toBe(true);
+    render(<AdminPayments search={{ tab: "receipts_waiting" }} />);
+    expect(screen.queryByText("adminOps.confirmTransfer")).toBeNull();
+    expect(screen.getByText("adminOps.completedOnly")).toBeTruthy();
+    expect(screen.getByText("admin.paymentSituation.reviewAfterLesson.label")).toBeTruthy();
+    expect(screen.getByText("adminOps.rejectReason")).toBeTruthy();
+  });
+  it("the refund-due primary button opens the wallet refund for the queue row's customer (#784, #762)", () => {
+    h.payments = [
+      {
+        ...payment,
+        status: "captured",
+        payment_method_type: "online",
+        method: "paymob",
+        proof_path: null,
+        customer_id: "c1",
+        booking: { ...payment.booking, status: "cancelled", customer: { id: "c1", full_name: "عميل" } },
+      },
+    ];
+    render(<AdminPayments search={{ tab: "refunds_due" }} />);
+    expect(screen.getByText("adminOps.booking", { exact: false })).toBeTruthy();
+    fireEvent.click(screen.getByText("admin.paymentSituation.refundToWallet"));
+    expect(screen.getByText("wallet refund a1b2c3 c1 عميل")).toBeTruthy();
+    expect(screen.getByText("admin.paymentSituation.refundOutside")).toBeTruthy();
+    // The money details link exists now that the queue row's customer id is used.
+    fireEvent.click(screen.getByText("adminMoney.show"));
+    expect(screen.getByText("money card for c1")).toBeTruthy();
   });
   it("historic captured payment has no receipt/reject actions", () => {
     h.payments = [{ ...payment, status: "captured" }];

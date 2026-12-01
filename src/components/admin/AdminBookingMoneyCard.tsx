@@ -235,14 +235,69 @@ function MoneyCardBody({
   );
 }
 
+/**
+ * «رجع الفلوس لمحفظة العميل» straight from a payment row (#762, #784): loads the
+ * booking's money and opens the same confirm as the money card, so the button
+ * always moves money or says why it can't.
+ */
+export function AdminRefundToWalletDialog({
+  bookingId,
+  customerId,
+  customerName,
+  onClose,
+}: {
+  bookingId: string;
+  customerId: string;
+  customerName?: string | null;
+  onClose: () => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const q = useAdminBookingMoney(bookingId);
+  const egp = (n: number) => formatEGP(n, undefined, i18n.language);
+  if (q.data && !q.data.refund_terms.blocked) {
+    return (
+      <RefundToWalletModal
+        data={q.data}
+        customerId={customerId}
+        customerName={customerName}
+        egp={egp}
+        onClose={onClose}
+      />
+    );
+  }
+  const blocked = q.data?.refund_terms.blocked;
+  return (
+    <AdminConfirmModal
+      open
+      title={t("adminMoney.refundTitle")}
+      body={
+        q.isLoading
+          ? t("common.loading")
+          : q.isError || !q.data
+            ? t("adminMoney.loadError")
+            : t(`adminMoney.blocked.${blocked}`, {
+                defaultValue: t("adminMoney.blocked.no_held_money"),
+              })
+      }
+      confirmLabel={t("adminMoney.refundAction")}
+      confirmDisabled
+      cancelLabel={t("common.close")}
+      onConfirm={() => undefined}
+      onCancel={onClose}
+    />
+  );
+}
+
 function RefundToWalletModal({
   data,
   customerId,
+  customerName,
   egp,
   onClose,
 }: {
   data: AdminBookingMoneySummary;
   customerId: string;
+  customerName?: string | null;
   egp: (n: number) => string;
   onClose: () => void;
 }) {
@@ -260,6 +315,11 @@ function RefundToWalletModal({
     <AdminConfirmModal
       open
       title={t("adminMoney.refundTitle")}
+      body={
+        customerName
+          ? t("adminMoney.refundTo", { name: customerName })
+          : t("adminMoney.refundToCustomer")
+      }
       confirmLabel={
         invalidAmount
           ? t("adminMoney.refundAction")
@@ -301,10 +361,17 @@ function RefundToWalletModal({
           dir="ltr"
           value={amount}
           onChange={(e) => setAmount(e.target.value)}
+          aria-invalid={invalidAmount}
+          aria-describedby="wallet-refund-amount-hint"
           className="h-10 rounded-lg border border-border bg-surface px-3 text-sm"
         />
-        <p className="text-xs text-muted-foreground">
-          {t("adminMoney.refundMax", { amount: egp(terms.max_refundable) })}
+        <p
+          id="wallet-refund-amount-hint"
+          className={`text-xs ${invalidAmount ? "font-semibold text-coral" : "text-muted-foreground"}`}
+        >
+          {invalidAmount
+            ? t("adminMoney.refundAmountInvalid", { amount: egp(terms.max_refundable) })
+            : t("adminMoney.refundMax", { amount: egp(terms.max_refundable) })}
           {terms.mode === "cancelled" && terms.cancellation_fee > 0
             ? ` · ${t("adminMoney.refundFeeHint", { amount: egp(terms.cancellation_fee) })}`
             : ""}
@@ -319,8 +386,12 @@ function RefundToWalletModal({
           value={note}
           onChange={(e) => setNote(e.target.value)}
           placeholder={t("adminMoney.refundNotePlaceholder")}
+          aria-invalid={missingNote}
           className="rounded-lg border border-border bg-surface px-3 py-2 text-sm"
         />
+        {missingNote ? (
+          <p className="text-xs font-semibold text-coral">{t("adminMoney.refundNoteRequired")}</p>
+        ) : null}
       </div>
     </AdminConfirmModal>
   );

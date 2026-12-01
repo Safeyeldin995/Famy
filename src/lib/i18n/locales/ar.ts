@@ -3538,6 +3538,10 @@ const ar: Translation = {
       },
     },
     feeDebts: {
+      openReceiptFirst: "افتح الإيصال الأول عشان تقدر تأكد",
+      approveTitle: "استلمت {{amount}} من {{name}}؟",
+      approveBody: "مديونيته هتقل بنفس المبلغ، ومينفعش ترجع في التأكيد ده من هنا",
+      approveButton: "أيوه استلمت",
       overpaid: "مبالغ مدفوعة مرتين يلزم ردها",
       overpaidLine: "دفع {{name}} مبلغ {{amount}} بعد تسوية الرسوم بطريقة أخرى",
       recordRefund: "تسجيل رد المبلغ",
@@ -3567,6 +3571,18 @@ const ar: Translation = {
       },
     },
     paymentSituation: {
+      refundToWallet: "رجع الفلوس لمحفظة العميل",
+      refundOutside: "رجعتها بره فامي (سجل بس)",
+      refundOutsideNote: "ده تسجيل بس، مفيش فلوس هتتحرك",
+      theCustomer: "العميل",
+      overpayConfirmTitle: "تخصم {{amount}} من محفظة {{name}}؟",
+      overpayConfirmBody: "رصيده دلوقتي {{balance}} وهيبقى {{after}}",
+      overpayConfirmNoBalance: "مقدرناش نجيب رصيده دلوقتي، هنخصم اللي في المحفظة بس",
+      overpayConfirmButton: "اخصم",
+      reviewAfterLesson: {
+        label: "مستني الحصة تخلص",
+        note: "العميل رفع إيصال، هتقدر تأكد الاستلام بعد ما الحصة تخلص، وتقدر ترفضه دلوقتي لو فيه مشكلة",
+      },
       refundFeeNote: "رسوم الإلغاء {{fee}} تبقى لمقدم الخدمة وتضاف إلى رصيده عند التسجيل",
       refundCarriedNote:
         "رسوم إلغاء سابقة بقيمة {{amount}} أضيفت على هذا الحجز، تحتفظ بها المنصة وتضاف إلى رصيد مقدمي الخدمة المستحقين",
@@ -4340,6 +4356,8 @@ const ar: Translation = {
       working: "جار التنفيذ…",
     },
     paymentsQueue: {
+      receiptsWaiting: "إيصالات مستنية الحصة تخلص",
+      feePaymentsWaiting: "دفعات رسوم مستنية مراجعتك: {{count}}",
       title: "المدفوعات — تحتاج إجراء",
       subtitle:
         "قوائم عمل تصفى على الخادم، والتحويلات بانتظار إيصال من العميل تبقى في الانتظار وليست هنا",
@@ -4774,6 +4792,9 @@ const ar: Translation = {
       noCampaigns: "لا توجد حملات بعد",
     },
     settings: {
+      invalidPercent100: "اكتب رقم من 0 لـ 100",
+      invalidPercent50: "اكتب رقم من 0 لـ 50، أو سيبه فاضي",
+      invalidAmountZeroUp: "اكتب رقم صفر أو أكبر",
       cancellationTitle: "سياسة الإلغاء",
       cancellationSubtitle:
         "رسوم الإلغاء المتأخر وعدم حضور العميل، وتذهب الرسوم كاملة إلى مقدم الخدمة",
@@ -5281,6 +5302,8 @@ const ar: Translation = {
 };
 Object.assign(ar, {
   adminOps: {
+    rejectHint: "الإيصال هيترفض والعميل هيتبلغ بالسبب ويقدر يرفع إيصال تاني",
+    confirmTransferAmount: "استلمت {{amount}} من {{name}}؟",
     search: "ابحث بالاسم أو رقم الحجز",
     all: "الكل",
     cancel: "إلغاء مع ذكر السبب",
@@ -5311,7 +5334,7 @@ Object.assign(ar, {
     proof: "إيصال التحويل",
     proofError: "تعذر فتح الإيصال، حاول مرة أخرى",
     noProof: "لم يرفع إيصال تحويل",
-    completedOnly: "يتاح التأكيد بعد اكتمال الحجز",
+    completedOnly: "هتقدر تأكد بعد ما الحصة تخلص",
     allPayments: "كل المدفوعات",
     readOnlyPayment: "هذه الدفعة للعرض فقط",
     booking: "الحجز",
@@ -5543,6 +5566,12 @@ Object.assign(ar, {
     },
     refundDisclosure: "أي مبلغ مسترد بيتضاف لرصيدك في فامي وتقدر تستخدمه في أي حجز جاي",
     admin: {
+      amountPositive: "اكتب مبلغ أكبر من صفر",
+      amountOverOwed: "المبلغ أكبر من المستحق ({{amount}})",
+      referenceNeeded: "اكتب رقم العملية عشان تقدر تحفظ",
+      confirmReceived: "تسجل إنك استلمت {{amount}} من مقدم الخدمة؟",
+      confirmSent: "تسجل إنك حولت {{amount}} لمقدم الخدمة؟",
+      confirmBody: "ده تسجيل بس لفلوس اتحركت فعلا برقم العملية {{reference}}، والرصيد هيتعدل بيها",
       cancellationFee: "رسوم إلغاء دفعها العميل لمقدم الخدمة",
       carriedFee: "رسوم إلغاء سابقة حصلها مقدم الخدمة نقدا لصالح مقدم خدمة آخر",
       title: "حساب مقدم الخدمة",
@@ -6325,6 +6354,7 @@ Object.assign(ar, {
     allClear: "مفيش حاجة مستنياك دلوقتي",
     restClear: "باقي الحاجات تمام ({{count}})",
     queue: {
+      online_session_reviews: "حصص أونلاين محتاجة مراجعة",
       payments_pending_review: "مدفوعات محتاجة قرار",
       open_cases: "شكاوى مفتوحة",
       bookings_needing_action: "حجوزات فيها خلاف أو غياب",
@@ -6367,6 +6397,10 @@ Object.assign(ar, {
     },
   },
   adminMoney: {
+    refundTo: "هيترجع لمحفظة {{name}} في فامي",
+    refundToCustomer: "هيترجع لمحفظة العميل في فامي",
+    refundAmountInvalid: "المبلغ لازم يكون أكبر من صفر ومايزيدش عن {{amount}}",
+    refundNoteRequired: "اكتب السبب الأول",
     title: "الفلوس",
     show: "تفاصيل الفلوس",
     hide: "اخفي التفاصيل",
@@ -6415,6 +6449,7 @@ Object.assign(ar, {
     refundError: "ماقدرناش نرجع الفلوس، حاول تاني",
   },
   adminNotif: {
+    testShortcut: "جرب الإشعارات",
     title: "الإشعارات",
     tabs: { log: "السجل", broadcast: "إشعار جماعي", setup: "الأجهزة والإعداد" },
     channel: { push: "إشعار على الموبايل", email: "إيميل", in_app: "جوه التطبيق" },
@@ -6453,7 +6488,7 @@ Object.assign(ar, {
       reason: "السبب",
     },
     log: {
-      search: "دور",
+      search: "بحث",
       searchPlaceholder: "اسم أو رقم موبايل",
       channel: "الطريقة",
       status: "الحالة",
@@ -6475,6 +6510,9 @@ Object.assign(ar, {
     },
     broadcast: { history: "الإشعارات الجماعية اللي فاتت" },
     setup: {
+      testResultError: "مقدرناش نجيب النتيجة",
+      testRetry: "حاول تاني",
+      testStillPending: "لسه موصلش، شوف السجل",
       loadError: "البيانات محملتش",
       devices: "الأجهزة اللي بيوصلها إشعارات",
       android: "أندرويد",
@@ -6506,6 +6544,11 @@ Object.assign(ar, {
     },
   },
   adminWallet: {
+    amountPositive: "اكتب مبلغ أكبر من صفر",
+    amountOverBalance: "المبلغ أكبر من الرصيد ({{amount}})",
+    pickCategory: "اختار السبب الأول",
+    noteNeeded: "اكتب تفاصيل السبب",
+    categoryRequired: "السبب (مطلوب)",
     title: "المحفظة",
     add: "إضافة رصيد",
     deduct: "خصم رصيد",

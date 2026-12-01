@@ -3629,6 +3629,10 @@ const en = {
       },
     },
     feeDebts: {
+      openReceiptFirst: "Open the receipt first to confirm",
+      approveTitle: "Received {{amount}} from {{name}}?",
+      approveBody: "Their debt goes down by the same amount. This can’t be undone from here",
+      approveButton: "Yes, received",
       overpaid: "Duplicate payments to refund",
       overpaidLine: "{{name}} paid {{amount}} after the fees were settled another way",
       recordRefund: "Record refund",
@@ -3659,6 +3663,18 @@ const en = {
       },
     },
     paymentSituation: {
+      refundToWallet: "Refund to the customer’s wallet",
+      refundOutside: "Refunded outside Famy (record only)",
+      refundOutsideNote: "This only records it, no money moves",
+      theCustomer: "the customer",
+      overpayConfirmTitle: "Take {{amount}} from {{name}}’s wallet?",
+      overpayConfirmBody: "Balance now {{balance}}, after this {{after}}",
+      overpayConfirmNoBalance: "Couldn’t load the balance; only what is in the wallet will be taken",
+      overpayConfirmButton: "Take it",
+      reviewAfterLesson: {
+        label: "Waiting for the lesson",
+        note: "The customer uploaded a receipt. You can confirm it after the lesson, or reject it now if something is wrong",
+      },
       refundFeeNote:
         "The {{fee}} cancellation fee stays with the provider and is added to their balance when you record this",
       refundCarriedNote:
@@ -4450,6 +4466,8 @@ const en = {
       working: "Working…",
     },
     paymentsQueue: {
+      receiptsWaiting: "Receipts waiting for the lesson",
+      feePaymentsWaiting: "Fee payments waiting for you: {{count}}",
       title: "Payments — needs action",
       subtitle:
         "Work queues filtered on the server. Transfers still waiting for a customer receipt stay in waiting, not here.",
@@ -4888,6 +4906,9 @@ const en = {
       noCampaigns: "No campaigns yet.",
     },
     settings: {
+      invalidPercent100: "Enter a number from 0 to 100",
+      invalidPercent50: "Enter 0 to 50, or leave it empty",
+      invalidAmountZeroUp: "Enter zero or more",
       cancellationTitle: "Cancellation policy",
       cancellationSubtitle:
         "Fees for late cancellation and customer no-show. The whole fee goes to the provider",
@@ -5417,6 +5438,8 @@ const en = {
 };
 Object.assign(en, {
   adminOps: {
+    rejectHint: "The receipt will be rejected; the customer gets the reason and can upload another one",
+    confirmTransferAmount: "Did {{amount}} from {{name}} reach Famy?",
     search: "Search name or booking code",
     all: "All",
     cancel: "Cancel with reason",
@@ -5447,7 +5470,7 @@ Object.assign(en, {
     proof: "Transfer proof",
     proofError: "Could not open the proof. Please retry.",
     noProof: "No transfer proof uploaded",
-    completedOnly: "Confirmation awaits booking completion",
+    completedOnly: "You can confirm once the lesson is completed",
     allPayments: "All payments",
     readOnlyPayment: "Read-only payment",
     booking: "Booking",
@@ -5682,6 +5705,12 @@ Object.assign(en, {
     refundDisclosure:
       "Any refunded amount is added to your Famy wallet for use on your next Famy booking.",
     admin: {
+      amountPositive: "Enter an amount above zero",
+      amountOverOwed: "More than what is owed ({{amount}})",
+      referenceNeeded: "Add the transfer reference to save",
+      confirmReceived: "Record that you received {{amount}} from the provider?",
+      confirmSent: "Record that you sent {{amount}} to the provider?",
+      confirmBody: "This only records money that already moved (reference {{reference}}); the balance changes by it",
       cancellationFee: "Cancellation fee the customer paid the provider",
       carriedFee: "Earlier cancellation fee the provider collected in cash for another provider",
       title: "Provider account",
@@ -6479,6 +6508,7 @@ Object.assign(en, {
     allClear: "Nothing is waiting for you right now",
     restClear: "Everything else is clear ({{count}})",
     queue: {
+      online_session_reviews: "Online lessons to review",
       payments_pending_review: "Payments needing a decision",
       open_cases: "Open complaints",
       bookings_needing_action: "Bookings with a dispute or no-show",
@@ -6521,6 +6551,10 @@ Object.assign(en, {
     },
   },
   adminMoney: {
+    refundTo: "Goes back to {{name}}’s Famy wallet",
+    refundToCustomer: "Goes back to the customer’s Famy wallet",
+    refundAmountInvalid: "Enter more than zero and no more than {{amount}}",
+    refundNoteRequired: "Write the reason first",
     title: "Money",
     show: "Money details",
     hide: "Hide details",
@@ -6568,6 +6602,7 @@ Object.assign(en, {
     refundError: "We couldn't refund this. Try again.",
   },
   adminNotif: {
+    testShortcut: "Test notifications",
     title: "Notifications",
     tabs: { log: "Log", broadcast: "Broadcast", setup: "Devices and setup" },
     channel: { push: "Phone push", email: "Email", in_app: "In the app" },
@@ -6628,6 +6663,9 @@ Object.assign(en, {
     },
     broadcast: { history: "Past broadcasts" },
     setup: {
+      testResultError: "Couldn’t load the result",
+      testRetry: "Try again",
+      testStillPending: "Not delivered yet, check the log",
       loadError: "The data did not load",
       devices: "Devices that receive notifications",
       android: "Android",
@@ -6659,6 +6697,11 @@ Object.assign(en, {
     },
   },
   adminWallet: {
+    amountPositive: "Enter an amount above zero",
+    amountOverBalance: "More than the balance ({{amount}})",
+    pickCategory: "Pick the reason first",
+    noteNeeded: "Write the details",
+    categoryRequired: "Reason (required)",
     title: "Wallet",
     add: "Add balance",
     deduct: "Deduct balance",
