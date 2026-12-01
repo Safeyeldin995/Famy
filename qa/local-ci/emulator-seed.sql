@@ -133,16 +133,13 @@ FROM efx, unnest(ARRAY[quran_provider, music_provider, sitter_provider]) AS p, g
 INSERT INTO public.provider_age_group_capabilities (provider_id, age_group_code)
 SELECT sitter_provider, g FROM efx, unnest(ARRAY['toddler', 'preschool', 'school_age']) AS g;
 
--- Zone coverage: every door's service, and all providers including the tutor.
+-- Zone coverage: the three doors' services and providers. The tutor keeps
+-- only seed.sql's zone (a provider's zones must be an allowed combination).
 INSERT INTO public.zone_services (zone_id, service_id)
-SELECT DISTINCT efx.zone_id, s FROM efx,
-  unnest(ARRAY[quran_service, music_service, sitter_service,
-               (SELECT id FROM public.services WHERE slug = 'school-subject-tutoring')]) AS s
-WHERE s IS NOT NULL
+SELECT efx.zone_id, s FROM efx, unnest(ARRAY[quran_service, music_service, sitter_service]) AS s
 ON CONFLICT DO NOTHING;
 INSERT INTO public.zone_providers (zone_id, provider_id)
-SELECT efx.zone_id, p FROM efx,
-  unnest(ARRAY[quran_provider, music_provider, sitter_provider, tutor_provider]) AS p
+SELECT efx.zone_id, p FROM efx, unnest(ARRAY[quran_provider, music_provider, sitter_provider]) AS p
 ON CONFLICT DO NOTHING;
 
 -- The admin approves each service (the same UPDATE the admin page sends).
