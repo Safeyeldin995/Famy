@@ -1512,8 +1512,8 @@ function BookForm({
                             })
                       : key === "extra_children"
                         ? t("babysittingBooking.extraChildrenLine", {
-                            count: Math.max(childIds.length - 1, 1),
                             price: money(Number(bsTerms?.extra_child_price ?? 0), lang),
+                            ...bookingHoursDurationParams(duration / 60, lang),
                           })
                         : t(
                             {

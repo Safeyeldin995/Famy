@@ -354,3 +354,192 @@ describe("babysitting: the sitter's terms", () => {
     expect(res.ok).toBe(false);
   });
 });
+
+describe("babysitting: review fixes", () => {
+  const ids = (n: number) => Array.from({ length: n }, () => randomUUID());
+
+  // Production: the hourly babysitting service's maximum price is 500.
+  const setHourlyMax = () =>
+    db.exec(`UPDATE public.services SET maximum_price = 500 WHERE slug = 'hourly-babysitting'`);
+
+  it("caps the extra-child price at the hourly babysitting maximum", async () => {
+    await setHourlyMax();
+    const cap = await queryRows<{ max: string }>(
+      db,
+      `SELECT maximum_price::text AS max FROM public.services WHERE slug = 'hourly-babysitting'`,
+    );
+    const max = Number(cap[0]?.max);
+    expect(max).toBeGreaterThan(0);
+    const atMax = await tryAsUser(
+      db,
+      IDS.providerUser,
+      `SELECT public.provider_set_babysitting_terms($1::numeric, false)`,
+      [max],
+    );
+    expect(atMax.ok, atMax.error).toBe(true);
+    const above = await tryAsUser(
+      db,
+      IDS.providerUser,
+      `SELECT public.provider_set_babysitting_terms($1::numeric, false)`,
+      [max + 1],
+    );
+    expect(above.ok).toBe(false);
+    expect(String(above.error)).toMatch(/BABYSITTING_EXTRA_CHILD_PRICE_INVALID/);
+  });
+
+  it("does not let the sitter change her terms with a direct table update", async () => {
+    for (const sql of [
+      `UPDATE public.providers SET babysitting_extra_child_price = 1999 WHERE id = $1`,
+      `UPDATE public.providers SET special_needs_experience = true WHERE id = $1`,
+    ]) {
+      const res = await tryAsUser(db, IDS.providerUser, sql, [IDS.provider]);
+      expect(res.ok).toBe(false);
+      expect(String(res.error)).toMatch(/provider_set_babysitting_terms/);
+    }
+    const row = await queryRows<{ price: string; special: boolean }>(
+      db,
+      `SELECT babysitting_extra_child_price::text AS price, special_needs_experience AS special
+         FROM public.providers WHERE id = $1`,
+      [IDS.provider],
+    );
+    expect(Number(row[0]?.price)).toBe(50);
+    expect(row[0]?.special).toBe(false);
+  });
+
+  it("refuses to price extra children above the cap, even if the row holds more", async () => {
+    await setHourlyMax();
+    await db.exec(
+      `UPDATE public.providers SET babysitting_extra_child_price = 1500 WHERE id = '${IDS.provider}'`,
+    );
+    const two = await book([IDS.childMember, SIBLING]);
+    expect(two.ok).toBe(false);
+    expect(String(two.error)).toMatch(/Extra child price no longer meets pricing rules/);
+    const one = await book([IDS.childMember]);
+    expect(one.ok, one.error).toBe(true);
+  });
+
+  it("charges fixed packages per extra child for every package hour", async () => {
+    const id = await bookOk([IDS.childMember, SIBLING]);
+    const b = await booking(id);
+    // 2-hour booking: 150 × 2 base + 50 × 1 extra child × 2 hours.
+    expect(Number(b.price_subtotal)).toBe(400);
+  });
+
+  it("caps the children list and special needs at 20 before anything else", async () => {
+    const many = await book(ids(21));
+    expect(many.ok).toBe(false);
+    expect(String(many.error)).toMatch(/Too many children in one request/);
+    const needs = await book([IDS.childMember], {
+      home_presence: "alone",
+      pets: ["none"],
+      special_needs: ids(21).map((id) => ({ family_member_id: id })),
+    });
+    expect(needs.ok).toBe(false);
+    expect(String(needs.error)).toMatch(/Too many special needs entries/);
+  });
+
+  it("refuses two special-needs entries for the same child", async () => {
+    const res = await book([IDS.childMember, SIBLING], {
+      home_presence: "alone",
+      pets: ["none"],
+      special_needs: [
+        { family_member_id: SIBLING, note: "a" },
+        { family_member_id: SIBLING, note: "b" },
+      ],
+    });
+    expect(res.ok).toBe(false);
+    expect(String(res.error)).toMatch(/one special needs entry/);
+  });
+
+  it("refuses details or a children list on a service that is not babysitting", async () => {
+    const svc = await queryRows<{ id: string }>(
+      db,
+      `SELECT s.id FROM public.services s JOIN public.categories c ON c.id = s.category_id
+        WHERE c.slug <> 'babysitting' LIMIT 1`,
+    );
+    const { first } = lifecycleBookingDates();
+    const res = await tryAsUser(db, IDS.customer, BOOK_SQL, [
+      IDS.provider,
+      svc[0]!.id,
+      IDS.addressInZone,
+      first,
+      randomUUID(),
+      `{${IDS.childMember}}`,
+      null,
+    ]);
+    expect(res.ok).toBe(false);
+    expect(String(res.error)).toMatch(/A children list is only for babysitting/);
+  });
+
+  it("treats a sitter with no age groups as taking no children", async () => {
+    await db.exec(
+      `DELETE FROM public.provider_age_group_capabilities WHERE provider_id = '${IDS.provider}'`,
+    );
+    const res = await book([IDS.childMember]);
+    expect(res.ok).toBe(false);
+    expect(String(res.error)).toMatch(/BOOKING_CHILD_AGE_NOT_ACCEPTED|BOOKING_PROVIDER_INELIGIBLE/);
+  });
+
+  it("gives babysitters with no age groups every group when the migration runs", async () => {
+    await db.exec(
+      `DELETE FROM public.provider_age_group_capabilities WHERE provider_id = '${IDS.provider}'`,
+    );
+    await db.exec(
+      readFileSync(
+        path.resolve(
+          process.cwd(),
+          "supabase/migrations/20261201190000_babysitting_booking_details.sql",
+        ),
+        "utf8",
+      ),
+    );
+    const rows = await queryRows<{ n: number; all: number }>(
+      db,
+      `SELECT (SELECT count(*)::int FROM public.provider_age_group_capabilities
+                WHERE provider_id = $1) AS n,
+              (SELECT count(*)::int FROM public.child_age_groups WHERE is_active) AS "all"`,
+      [IDS.provider],
+    );
+    expect(rows[0]?.n).toBe(rows[0]?.all);
+    expect(rows[0]?.n).toBeGreaterThan(0);
+  });
+
+  it("works out the age on the Cairo date of a 00:30 start", async () => {
+    // Born 2023-01-01: 36 months (preschool, which the sitter takes) on Cairo
+    // 2026-01-01, but still 35 months (toddler) on the UTC date 2025-12-31.
+    const child = randomUUID();
+    await db.exec(`
+      INSERT INTO public.family_members (id, customer_id, full_name, relationship, date_of_birth, is_active)
+      VALUES ('${child}', '${IDS.customer}', 'Edge', 'son', DATE '2023-01-01', true);
+    `);
+    // Server-only function (not granted to clients): called by the test owner.
+    const check = async (startAt: string) => {
+      await db.exec("SAVEPOINT cairo_age");
+      try {
+        await db.query(
+          `SELECT public.assert_babysitting_booking_eligible($1::uuid, $2::uuid, $3::uuid, $4::uuid, $5::timestamptz)`,
+          [IDS.provider, serviceId, IDS.customer, child, startAt],
+        );
+        await db.exec("RELEASE SAVEPOINT cairo_age");
+        return { ok: true, error: undefined as string | undefined };
+      } catch (error) {
+        await db.exec("ROLLBACK TO SAVEPOINT cairo_age");
+        return { ok: false, error: error instanceof Error ? error.message : String(error) };
+      }
+    };
+    const justAfterMidnight = await check("2026-01-01T00:30:00+02:00");
+    expect(justAfterMidnight.ok, justAfterMidnight.error).toBe(true);
+    const lateEvening = await check("2025-12-31T23:30:00+02:00");
+    expect(lateEvening.ok).toBe(false);
+    expect(String(lateEvening.error)).toMatch(/does not support this child age group/);
+    const def = await queryRows<{ d: string }>(
+      db,
+      `SELECT pg_get_functiondef(p.oid) AS d FROM pg_proc p
+        WHERE p.proname = 'create_booking' AND p.pronamespace = 'public'::regnamespace`,
+    );
+    expect(def[0]?.d).toContain(
+      "(p_start_at AT TIME ZONE 'Africa/Cairo')::date, v_bs_fm.date_of_birth",
+    );
+    expect(def[0]?.d).not.toContain("(p_start_at AT TIME ZONE 'utc')::date, v_bs_fm");
+  });
+});

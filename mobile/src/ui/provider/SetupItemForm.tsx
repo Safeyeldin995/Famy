@@ -4,6 +4,7 @@ import * as ImagePicker from "expo-image-picker";
 import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
 import {
+  extraChildPriceMax,
   mergeExperiencePayload,
   mergeReferencesPayload,
   setupDateOfBirth,
@@ -194,8 +195,9 @@ export function SetupItemForm({
           return;
         }
         const extra = Number(extraChildPrice || "0");
-        if (!Number.isFinite(extra) || extra < 0 || extra > 2000) {
-          setError(t("providerSetup.extraChildPriceInvalid"));
+        const extraMax = extraChildPriceMax(snapshot);
+        if (!Number.isFinite(extra) || extra < 0 || extra > extraMax) {
+          setError(t("providerSetup.extraChildPriceInvalid", { max: extraMax }));
           return;
         }
         await onSave({

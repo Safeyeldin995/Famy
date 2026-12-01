@@ -9,9 +9,15 @@
 --    never more than the sitter's max_children_per_booking, and every child's
 --    age group must be one the sitter takes (provider_age_group_capabilities,
 --    already enforced for one child by assert_babysitting_booking_eligible).
+--    A sitter with no age groups takes no children; sitters who offer
+--    babysitting with no groups yet are given all groups once, below.
+--    Ages are worked out on the Cairo date of the booking start.
 -- 3. The server prices it:
 --      subtotal = base price + extra_child_price × (children − 1) × hours
---    The extra price is read from the sitter's row at insert and snapshotted
+--    It also applies to fixed packages: extra × (children − 1) × package hours.
+--    The extra price is capped at the hourly babysitting service's maximum
+--    price, can be changed only through provider_set_babysitting_terms, and is
+--    read from the sitter's row at insert and snapshotted
 --    on the booking, so VAT, promos, commission, launch commission, the
 --    guarantee, wallet and refunds all work on the one stored total.
 -- 4. The booking stores what the parent asked for (tasks, who is home, pets,
@@ -196,6 +202,7 @@ DECLARE
   v_member uuid;
   v_note text;
   v_needs jsonb := '[]'::jsonb;
+  v_seen uuid[] := '{}';
 BEGIN
   IF p_details IS NULL OR jsonb_typeof(p_details) = 'null' THEN
     RETURN NULL;
@@ -252,6 +259,9 @@ BEGIN
     IF jsonb_typeof(p_details->'special_needs') <> 'array' THEN
       RAISE EXCEPTION 'BOOKING_INVALID_BOOKING_REQUEST: Invalid babysitting details.' USING ERRCODE = '23514';
     END IF;
+    IF jsonb_array_length(p_details->'special_needs') > 20 THEN
+      RAISE EXCEPTION 'BOOKING_INVALID_BOOKING_REQUEST: Too many special needs entries.' USING ERRCODE = '23514';
+    END IF;
     FOR v_item IN SELECT jsonb_array_elements(p_details->'special_needs') LOOP
       IF jsonb_typeof(v_item) <> 'object' OR NOT (v_item ? 'family_member_id') THEN
         RAISE EXCEPTION 'BOOKING_INVALID_BOOKING_REQUEST: Invalid babysitting details.' USING ERRCODE = '23514';
@@ -264,6 +274,10 @@ BEGIN
       IF p_children IS NULL OR NOT v_member = ANY (p_children) THEN
         RAISE EXCEPTION 'BOOKING_INVALID_BOOKING_REQUEST: Special needs must be for a child in this booking.' USING ERRCODE = '23514';
       END IF;
+      IF v_member = ANY (v_seen) THEN
+        RAISE EXCEPTION 'BOOKING_INVALID_BOOKING_REQUEST: Each child can have one special needs entry.' USING ERRCODE = '23514';
+      END IF;
+      v_seen := v_seen || v_member;
       v_note := NULLIF(btrim(COALESCE(v_item->>'note', '')), '');
       IF v_note IS NOT NULL AND char_length(v_note) > 300 THEN
         RAISE EXCEPTION 'BOOKING_INVALID_BOOKING_REQUEST: Special needs note is too long.' USING ERRCODE = '23514';
@@ -332,44 +346,59 @@ BEGIN
   END IF;
   v_def := replace(v_def, v_anchor, v_new);
 
-  -- 3. Normalize the children list before the fingerprint, so a replay of the
-  --    same request matches. The first child stays in family_member_id.
-  v_anchor := E'  v_fingerprint := public.booking_request_fingerprint(\n';
-  v_new := E'  -- Babysitting: one or more of the customer''s own children.\n'
-    || E'  IF p_children IS NOT NULL AND cardinality(p_children) > 0 THEN\n'
-    || E'    SELECT array_agg(c ORDER BY ord) INTO v_bs_children\n'
-    || E'      FROM (\n'
-    || E'        SELECT c, min(ord) AS ord\n'
-    || E'          FROM unnest(p_children) WITH ORDINALITY AS u(c, ord)\n'
-    || E'         WHERE c IS NOT NULL\n'
-    || E'         GROUP BY c\n'
-    || E'      ) d;\n'
-    || E'    IF v_bs_children IS NULL OR cardinality(v_bs_children) <> cardinality(p_children) THEN\n'
-    || E'      RAISE EXCEPTION \'BOOKING_INVALID_BOOKING_REQUEST: Each child can be chosen once.\'\n'
-    || E'        USING ERRCODE = \'23514\';\n'
-    || E'    END IF;\n'
-    || E'    IF v_category_slug IS DISTINCT FROM \'babysitting\' AND cardinality(v_bs_children) > 1 THEN\n'
-    || E'      RAISE EXCEPTION \'BOOKING_INVALID_BOOKING_REQUEST: Only babysitting can include several children.\'\n'
-    || E'        USING ERRCODE = \'23514\';\n'
-    || E'    END IF;\n'
-    || E'    IF p_family_member_id IS NOT NULL AND p_family_member_id IS DISTINCT FROM v_bs_children[1] THEN\n'
-    || E'      RAISE EXCEPTION \'BOOKING_INVALID_BOOKING_REQUEST: The first child must match the booking family member.\'\n'
-    || E'        USING ERRCODE = \'23514\';\n'
-    || E'    END IF;\n'
-    || E'    p_family_member_id := v_bs_children[1];\n'
-    || E'  ELSIF p_family_member_id IS NOT NULL THEN\n'
-    || E'    v_bs_children := ARRAY[p_family_member_id];\n'
+  -- 3. Right after the category is read, BEFORE the supervision and online-age
+  --    checks: cap the inputs, allow a children list only for babysitting, and
+  --    put the first child in family_member_id so every later check sees it.
+  v_anchor := E'  JOIN public.categories cat ON cat.id = s.category_id\n  WHERE s.id = p_service_id;\n';
+  v_new := v_anchor
+    || E'\n'
+    || E'  -- Input limits first, before any dedupe or fingerprint work.\n'
+    || E'  IF cardinality(p_children) > 20 THEN\n'
+    || E'    RAISE EXCEPTION \'BOOKING_INVALID_BOOKING_REQUEST: Too many children in one request.\'\n'
+    || E'      USING ERRCODE = \'23514\';\n'
     || E'  END IF;\n'
-    || E'  IF v_category_slug = \'babysitting\' THEN\n'
-    || E'    v_bs_details := public.babysitting_details_normalize(p_babysitting_details, v_bs_children);\n'
-    || E'  ELSIF p_babysitting_details IS NOT NULL AND jsonb_typeof(p_babysitting_details) <> \'null\' THEN\n'
+    || E'  IF jsonb_typeof(p_babysitting_details) = \'object\'\n'
+    || E'     AND jsonb_typeof(p_babysitting_details->\'special_needs\') = \'array\'\n'
+    || E'     AND jsonb_array_length(p_babysitting_details->\'special_needs\') > 20 THEN\n'
+    || E'    RAISE EXCEPTION \'BOOKING_INVALID_BOOKING_REQUEST: Too many special needs entries.\'\n'
+    || E'      USING ERRCODE = \'23514\';\n'
+    || E'  END IF;\n'
+    || E'  -- A children list is babysitting only: any other service keeps using\n'
+    || E'  -- p_family_member_id, so the online age and supervision rules always see it.\n'
+    || E'  IF cardinality(p_children) > 0 AND v_category_slug IS DISTINCT FROM \'babysitting\' THEN\n'
+    || E'    RAISE EXCEPTION \'BOOKING_INVALID_BOOKING_REQUEST: A children list is only for babysitting.\'\n'
+    || E'      USING ERRCODE = \'23514\';\n'
+    || E'  END IF;\n'
+    || E'  IF p_babysitting_details IS NOT NULL AND jsonb_typeof(p_babysitting_details) <> \'null\'\n'
+    || E'     AND v_category_slug IS DISTINCT FROM \'babysitting\' THEN\n'
     || E'    RAISE EXCEPTION \'BOOKING_INVALID_BOOKING_REQUEST: Babysitting details are only for babysitting.\'\n'
     || E'      USING ERRCODE = \'23514\';\n'
     || E'  END IF;\n'
-    || E'\n'
-    || E'  v_fingerprint := public.booking_request_fingerprint(\n';
+    || E'  IF v_category_slug = \'babysitting\' THEN\n'
+    || E'    IF cardinality(p_children) > 0 THEN\n'
+    || E'      SELECT array_agg(c ORDER BY ord) INTO v_bs_children\n'
+    || E'        FROM (\n'
+    || E'          SELECT c, min(ord) AS ord\n'
+    || E'            FROM unnest(p_children) WITH ORDINALITY AS u(c, ord)\n'
+    || E'           WHERE c IS NOT NULL\n'
+    || E'           GROUP BY c\n'
+    || E'        ) d;\n'
+    || E'      IF v_bs_children IS NULL OR cardinality(v_bs_children) <> cardinality(p_children) THEN\n'
+    || E'        RAISE EXCEPTION \'BOOKING_INVALID_BOOKING_REQUEST: Each child can be chosen once.\'\n'
+    || E'          USING ERRCODE = \'23514\';\n'
+    || E'      END IF;\n'
+    || E'      IF p_family_member_id IS NOT NULL AND p_family_member_id IS DISTINCT FROM v_bs_children[1] THEN\n'
+    || E'        RAISE EXCEPTION \'BOOKING_INVALID_BOOKING_REQUEST: The first child must match the booking family member.\'\n'
+    || E'          USING ERRCODE = \'23514\';\n'
+    || E'      END IF;\n'
+    || E'      p_family_member_id := v_bs_children[1];\n'
+    || E'    ELSIF p_family_member_id IS NOT NULL THEN\n'
+    || E'      v_bs_children := ARRAY[p_family_member_id];\n'
+    || E'    END IF;\n'
+    || E'    v_bs_details := public.babysitting_details_normalize(p_babysitting_details, v_bs_children);\n'
+    || E'  END IF;\n';
   IF (length(v_def) - length(replace(v_def, v_anchor, ''))) / length(v_anchor) <> 1 THEN
-    RAISE EXCEPTION 'babysitting details: fingerprint anchor not found exactly once';
+    RAISE EXCEPTION 'babysitting details: category anchor not found exactly once';
   END IF;
   v_def := replace(v_def, v_anchor, v_new);
 
@@ -408,10 +437,11 @@ BEGIN
     || E'      END IF;\n'
     || E'      IF v_bs_fm.date_of_birth IS NOT NULL THEN\n'
     || E'        v_bs_months := (\n'
-    || E'          EXTRACT(YEAR FROM age((p_start_at AT TIME ZONE \'utc\')::date, v_bs_fm.date_of_birth)) * 12\n'
-    || E'          + EXTRACT(MONTH FROM age((p_start_at AT TIME ZONE \'utc\')::date, v_bs_fm.date_of_birth))\n'
+    || E'          EXTRACT(YEAR FROM age((p_start_at AT TIME ZONE \'Africa/Cairo\')::date, v_bs_fm.date_of_birth)) * 12\n'
+    || E'          + EXTRACT(MONTH FROM age((p_start_at AT TIME ZONE \'Africa/Cairo\')::date, v_bs_fm.date_of_birth))\n'
     || E'        )::int;\n'
     || E'        v_bs_group := public.child_age_group_for_months(v_bs_months);\n'
+    || E'        -- A sitter with no age groups takes no children.\n'
     || E'        IF v_bs_group IS NOT NULL AND NOT EXISTS (\n'
     || E'          SELECT 1 FROM public.provider_age_group_capabilities ag\n'
     || E'           WHERE ag.provider_id = p_provider_id AND ag.age_group_code = v_bs_group\n'
@@ -424,7 +454,7 @@ BEGIN
     || E'        v_bs_group := NULL;\n'
     || E'      END IF;\n'
     || E'      -- Ownership, active, birth date and age range: the same rule (and the\n'
-    || E'      -- same UTC date) as the one-child check.\n'
+    || E'      -- same Cairo date) as the one-child check.\n'
     || E'      PERFORM public.assert_babysitting_booking_eligible(\n'
     || E'        p_provider_id, p_service_id, v_uid, v_bs_child, p_start_at\n'
     || E'      );\n'
@@ -530,6 +560,12 @@ BEGIN
     || E'    NEW.extra_child_price_per_hour := COALESCE((\n'
     || E'      SELECT p.babysitting_extra_child_price FROM public.providers p WHERE p.id = NEW.provider_id\n'
     || E'    ), 0);\n'
+    || E'    IF NEW.child_count > 1 AND NEW.extra_child_price_per_hour > COALESCE((\n'
+    || E'      SELECT s_cap.maximum_price FROM public.services s_cap WHERE s_cap.slug = \'hourly-babysitting\'\n'
+    || E'    ), NEW.extra_child_price_per_hour) THEN\n'
+    || E'      RAISE EXCEPTION \'BOOKING_PROVIDER_INELIGIBLE: Extra child price no longer meets pricing rules.\'\n'
+    || E'        USING ERRCODE = \'23514\';\n'
+    || E'    END IF;\n'
     || E'    IF NEW.child_count > 1 THEN\n'
     || E'      v_expected_subtotal := v_expected_subtotal + ROUND(\n'
     || E'        NEW.extra_child_price_per_hour * (NEW.child_count - 1)\n'
@@ -547,6 +583,28 @@ BEGIN
     RAISE EXCEPTION 'babysitting details: pricing anchor not found exactly once';
   END IF;
   EXECUTE replace(v_def, v_anchor, v_new);
+END
+$do$;
+
+-- ---------------------------------------------------------------------------
+-- A child's age is worked out on the Cairo date of the booking start (a 00:30
+-- Cairo start is still the previous day in UTC).
+DO $do$
+DECLARE
+  v_def text;
+  v_old constant text := '(p_start_at AT TIME ZONE ''utc'')::date';
+  v_new constant text := '(p_start_at AT TIME ZONE ''Africa/Cairo'')::date';
+BEGIN
+  v_def := pg_get_functiondef(
+    'public.assert_babysitting_booking_eligible(uuid,uuid,uuid,uuid,timestamp with time zone)'::regprocedure
+  );
+  IF position(v_new IN v_def) > 0 AND position(v_old IN v_def) = 0 THEN
+    RETURN; -- already applied
+  END IF;
+  IF (length(v_def) - length(replace(v_def, v_old, ''))) / length(v_old) <> 3 THEN
+    RAISE EXCEPTION 'babysitting details: expected 3 UTC dates in assert_babysitting_booking_eligible';
+  END IF;
+  EXECUTE replace(v_def, v_old, v_new);
 END
 $do$;
 
@@ -600,6 +658,7 @@ AS $function$
 DECLARE
   v_uid uuid := auth.uid();
   v_provider_id uuid;
+  v_cap numeric;
 BEGIN
   IF v_uid IS NULL THEN
     RAISE EXCEPTION 'Authentication required.' USING ERRCODE = '42501';
@@ -608,14 +667,20 @@ BEGIN
   IF v_provider_id IS NULL THEN
     RAISE EXCEPTION 'Provider authorization required.' USING ERRCODE = '42501';
   END IF;
-  IF p_extra_child_price IS NULL OR p_extra_child_price < 0 OR p_extra_child_price > 2000 THEN
-    RAISE EXCEPTION 'BABYSITTING_EXTRA_CHILD_PRICE_INVALID: Extra child price must be between 0 and 2000.'
+  -- Never above the hourly babysitting service's maximum price.
+  SELECT LEAST(COALESCE(s.maximum_price, 2000), 2000) INTO v_cap
+    FROM public.services s WHERE s.slug = 'hourly-babysitting';
+  v_cap := COALESCE(v_cap, 2000);
+  IF p_extra_child_price IS NULL OR p_extra_child_price < 0 OR p_extra_child_price > v_cap THEN
+    RAISE EXCEPTION 'BABYSITTING_EXTRA_CHILD_PRICE_INVALID: Extra child price must be between 0 and %.', v_cap
       USING ERRCODE = '23514';
   END IF;
+  PERFORM set_config('app.babysitting_terms_update', '1', true);
   UPDATE public.providers
      SET babysitting_extra_child_price = round(p_extra_child_price, 2),
          special_needs_experience = COALESCE(p_special_needs_experience, false)
    WHERE id = v_provider_id;
+  PERFORM set_config('app.babysitting_terms_update', '', true);
   RETURN jsonb_build_object(
     'extra_child_price', round(p_extra_child_price, 2),
     'special_needs_experience', COALESCE(p_special_needs_experience, false)
@@ -625,6 +690,54 @@ $function$;
 
 REVOKE ALL ON FUNCTION public.provider_set_babysitting_terms(numeric, boolean) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.provider_set_babysitting_terms(numeric, boolean) TO authenticated;
+
+-- The two terms columns change only through provider_set_babysitting_terms.
+-- App users (authenticated / anon, sitters and admins alike) cannot set them
+-- with a direct table write; a client insert gets the defaults.
+CREATE OR REPLACE FUNCTION public.tg_guard_provider_babysitting_terms()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path TO 'public'
+AS $function$
+BEGIN
+  IF current_user NOT IN ('authenticated', 'anon')
+     OR current_setting('app.babysitting_terms_update', true) = '1' THEN
+    RETURN NEW;
+  END IF;
+  IF TG_OP = 'INSERT' THEN
+    NEW.babysitting_extra_child_price := 0;
+    NEW.special_needs_experience := false;
+    RETURN NEW;
+  END IF;
+  IF NEW.babysitting_extra_child_price IS DISTINCT FROM OLD.babysitting_extra_child_price
+     OR NEW.special_needs_experience IS DISTINCT FROM OLD.special_needs_experience THEN
+    RAISE EXCEPTION 'Babysitting terms can only be changed through provider_set_babysitting_terms.'
+      USING ERRCODE = '42501';
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+
+DROP TRIGGER IF EXISTS trg_guard_provider_babysitting_terms ON public.providers;
+CREATE TRIGGER trg_guard_provider_babysitting_terms
+  BEFORE INSERT OR UPDATE ON public.providers
+  FOR EACH ROW EXECUTE FUNCTION public.tg_guard_provider_babysitting_terms();
+
+-- Sitters who offer babysitting but have no age groups yet take every group
+-- (PO decision). From now on, no groups means no children.
+INSERT INTO public.provider_age_group_capabilities (provider_id, age_group_code)
+SELECT DISTINCT ps.provider_id, g.code
+  FROM public.provider_services ps
+  JOIN public.services s ON s.id = ps.service_id
+  JOIN public.categories c ON c.id = s.category_id
+  CROSS JOIN public.child_age_groups g
+ WHERE c.slug = 'babysitting'
+   AND g.is_active
+   AND NOT EXISTS (
+     SELECT 1 FROM public.provider_age_group_capabilities ag
+      WHERE ag.provider_id = ps.provider_id
+   )
+ON CONFLICT DO NOTHING;
 
 -- The onboarding snapshot shows them back to the sitter.
 DO $do$
@@ -645,6 +758,8 @@ BEGIN
     v_anchor
       || ', ''babysitting_extra_child_price'', v_provider.babysitting_extra_child_price'
       || ', ''special_needs_experience'', v_provider.special_needs_experience'
+      || ', ''babysitting_extra_child_price_max'', (SELECT LEAST(COALESCE(s_cap.maximum_price, 2000), 2000)'
+      || ' FROM public.services s_cap WHERE s_cap.slug = ''hourly-babysitting'')'
   );
 END
 $do$;

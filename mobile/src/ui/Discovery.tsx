@@ -566,6 +566,11 @@ export function Discovery({
               );
             })}
           </View>
+          {bsChildren.some((m) => !m.date_of_birth) ? (
+            <Text size="sm" tone="muted">
+              {t("babysittingBooking.childBlocked.missing_dob")}
+            </Text>
+          ) : null}
         </View>
       ) : null}
       {isTutoringCategorySlug(category) ? (

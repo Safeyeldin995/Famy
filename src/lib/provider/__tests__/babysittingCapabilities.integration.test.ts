@@ -34,7 +34,7 @@ import {
   PRESCHOOL_MIN_MONTHS,
   TODDLER_MAX_MONTHS,
 } from "./babysittingCrossBandWindow";
-import { ageInWholeMonthsUtc } from "@/lib/booking/childAgeMonths";
+import { ageInWholeMonthsAtCairoDate } from "@/lib/booking/childAgeMonths";
 
 const admin = createOtpIntegrationClient();
 const anonKey = process.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? process.env.VITE_SUPABASE_ANON_KEY;
@@ -459,9 +459,9 @@ describeIf("babysitting capabilities credentialed QA", () => {
       originalStart: start.start,
       dateOfBirth,
     });
-    expect(ageInWholeMonthsUtc(dateOfBirth, start.start)).toBe(TODDLER_MAX_MONTHS);
-    expect(ageInWholeMonthsUtc(dateOfBirth, sameBandEnd)).toBe(TODDLER_MAX_MONTHS);
-    expect(ageInWholeMonthsUtc(dateOfBirth, crossStart)).toBe(PRESCHOOL_MIN_MONTHS);
+    expect(ageInWholeMonthsAtCairoDate(dateOfBirth, start.start)).toBe(TODDLER_MAX_MONTHS);
+    expect(ageInWholeMonthsAtCairoDate(dateOfBirth, sameBandEnd)).toBe(TODDLER_MAX_MONTHS);
+    expect(ageInWholeMonthsAtCairoDate(dateOfBirth, crossStart)).toBe(PRESCHOOL_MIN_MONTHS);
     expect(crossStart.getTime() - Date.now()).toBeLessThanOrEqual(
       FIXTURE_MAX_ADVANCE_DAYS * 86_400_000,
     );

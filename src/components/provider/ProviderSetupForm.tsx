@@ -18,6 +18,7 @@ import {
   type OnboardingReference,
 } from "@/lib/provider/onboardingReferences";
 import {
+  extraChildPriceMax,
   setupDateOfBirth,
   hasSharedWorkingHours,
   type SetupSnapshot,
@@ -132,8 +133,11 @@ export function ProviderSetupForm({
   );
   const [specialNeeds, setSpecialNeeds] = useState(!!snapshot.provider?.special_needs_experience);
   const extraChildPriceNumber = Number(extraChildPrice || "0");
+  const extraChildPriceLimit = extraChildPriceMax(snapshot);
   const extraChildPriceValid =
-    Number.isFinite(extraChildPriceNumber) && extraChildPriceNumber >= 0 && extraChildPriceNumber <= 2000;
+    Number.isFinite(extraChildPriceNumber) &&
+    extraChildPriceNumber >= 0 &&
+    extraChildPriceNumber <= extraChildPriceLimit;
   const [refs, setRefs] = useState([
     references[0] ?? { ...emptyReference },
     references[1] ?? { ...emptyReference },
@@ -349,7 +353,7 @@ export function ProviderSetupForm({
             <p className="text-xs text-muted-foreground">
               {extraChildPriceValid
                 ? t("providerSetup.extraChildPriceHint")
-                : t("providerSetup.extraChildPriceInvalid")}
+                : t("providerSetup.extraChildPriceInvalid", { max: extraChildPriceLimit })}
             </p>
             <CheckChip selected={specialNeeds} onClick={() => setSpecialNeeds((v) => !v)}>
               {t("providerSetup.specialNeedsExperience")}

@@ -12,6 +12,7 @@ import {
 } from "../babysittingDetails";
 import { buildBookingQuote, buildBookingRequest } from "../bookingRequest";
 import { bookingSubmissionFingerprint } from "../idempotency";
+import { ageInWholeMonthsAtCairoDate } from "../childAgeMonths";
 
 const terms = {
   provider_id: "p",
@@ -109,6 +110,35 @@ describe("which children a sitter takes", () => {
       ),
     ).toBe(false);
     expect(sitterMaxChildren({ max_children: null })).toBe(1);
+  });
+
+  it("treats a child with no birth date as not fitting", () => {
+    expect(sitterFitsChildren(terms, [{ id: "c", date_of_birth: null }], at)).toBe(false);
+  });
+
+  it("treats a sitter with no age groups as taking no children", () => {
+    const child = { id: "a", date_of_birth: "2022-01-01" };
+    for (const age_groups of [[], null]) {
+      expect(childForSitter(child, at, { ...terms, age_groups })).toEqual({
+        ok: false,
+        reason: "age_not_accepted",
+      });
+      expect(sitterFitsChildren({ ...terms, age_groups }, [child], at)).toBe(false);
+    }
+  });
+
+  it("counts the age on the Cairo date of a 00:30 start", () => {
+    // 00:30 Cairo on 1 Jan 2025 is still 31 Dec 2024 in UTC.
+    const start = "2024-12-31T22:30:00Z";
+    expect(ageInWholeMonthsAtCairoDate("2022-01-01", start)).toBe(36);
+    expect(childForSitter({ id: "a", date_of_birth: "2022-01-01" }, start, terms)).toEqual({
+      ok: true,
+      group: "preschool",
+    });
+    // One hour earlier (23:30 Cairo on 31 Dec) the child is still a toddler.
+    expect(
+      childForSitter({ id: "a", date_of_birth: "2022-01-01" }, "2024-12-31T21:30:00Z", terms),
+    ).toEqual({ ok: false, reason: "age_not_accepted" });
   });
 });
 

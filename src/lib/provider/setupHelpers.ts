@@ -11,6 +11,8 @@ export type SetupSnapshot = {
     max_children_per_booking?: number | null;
     babysitting_extra_child_price?: number | string | null;
     special_needs_experience?: boolean | null;
+    /** Highest extra-child price allowed (the hourly babysitting maximum). */
+    babysitting_extra_child_price_max?: number | string | null;
   };
   details?: {
     previous_work?: string | null;
@@ -149,4 +151,10 @@ export function addPackageWorkingHours(rules: WorkingRule[], service: PackageSer
     }
     return merged;
   });
+}
+
+/** Highest extra price per extra child per hour the server accepts. */
+export function extraChildPriceMax(snapshot: Pick<SetupSnapshot, "provider">): number {
+  const max = Number(snapshot.provider?.babysitting_extra_child_price_max ?? 2000);
+  return Number.isFinite(max) && max >= 0 ? Math.min(max, 2000) : 2000;
 }

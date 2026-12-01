@@ -3,7 +3,7 @@
 // (create_booking + tg_validate_booking_service) is authoritative; this mirrors
 // it so the app can show the right choices and price before booking.
 
-import { ageInWholeMonthsUtc } from "./childAgeMonths";
+import { ageInWholeMonthsAtCairoDate } from "./childAgeMonths";
 
 export const BABYSITTING_TASKS = [
   "food",
@@ -62,11 +62,12 @@ export function childForSitter(
 ): ChildForSitterResult {
   if (!child.date_of_birth) return { ok: false, reason: "missing_dob" };
   const at = startAt ?? new Date();
-  const months = ageInWholeMonthsUtc(child.date_of_birth, at);
+  const months = ageInWholeMonthsAtCairoDate(child.date_of_birth, at);
   const group = childAgeGroupForMonths(months);
   if (!group) return { ok: false, reason: "out_of_range" };
-  const groups = terms?.age_groups;
-  if (groups && groups.length && !groups.includes(group)) {
+  // Terms not loaded yet: the server still checks. Loaded with no age groups:
+  // this sitter takes no children.
+  if (terms && !(terms.age_groups ?? []).includes(group)) {
     return { ok: false, reason: "age_not_accepted" };
   }
   return { ok: true, group };
@@ -89,10 +90,8 @@ export function sitterFitsChildren(
   if (!terms) return true;
   if (!children.length) return true;
   if (children.length > sitterMaxChildren(terms)) return false;
-  return children.every((child) => {
-    const r = childForSitter(child, startAt, terms);
-    return r.ok || r.reason === "missing_dob";
-  });
+  // A child with no birth date fits no sitter: the server needs the age.
+  return children.every((child) => childForSitter(child, startAt, terms).ok);
 }
 
 /** Extra price for children after the first, for the whole booking (2 decimals). */
