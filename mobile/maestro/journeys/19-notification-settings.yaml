@@ -9,6 +9,7 @@ name: Notification settings show the real push state
     element:
       text: ".*(الإشعارات|Notifications).*"
     direction: DOWN
+    centerElement: true
 - tapOn: ".*(الإشعارات|Notifications).*"
 - extendedWaitUntil:
     visible:

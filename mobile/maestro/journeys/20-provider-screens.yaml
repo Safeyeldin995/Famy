@@ -9,7 +9,7 @@ name: Provider home, reviews, booking detail and payout methods
       PASSWORD: ${CI_PASSWORD}
 - takeScreenshot: provider-home
 - tapOn:
-    id: "tab-bookings"
+    text: "الحجوزات"
     optional: true
 - takeScreenshot: provider-bookings
 - tapOn:
@@ -19,13 +19,14 @@ name: Provider home, reviews, booking detail and payout methods
 - takeScreenshot: provider-booking-detail
 - back
 - tapOn:
-    id: "tab-profile"
+    text: "حسابي"
     optional: true
 - takeScreenshot: provider-profile
 - scrollUntilVisible:
     element:
       text: ".*(تقييماتي|My reviews).*"
     direction: DOWN
+    centerElement: true
     optional: true
 - tapOn:
     text: ".*(تقييماتي|My reviews).*"
@@ -38,6 +39,7 @@ name: Provider home, reviews, booking detail and payout methods
     element:
       text: ".*(طرق السحب|طرق استلام|Payout).*"
     direction: DOWN
+    centerElement: true
     optional: true
 - tapOn:
     text: ".*(طرق السحب|طرق استلام|Payout).*"

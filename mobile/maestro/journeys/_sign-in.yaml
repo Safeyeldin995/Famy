@@ -27,8 +27,9 @@ appId: com.famy.app
     commands:
       - takeScreenshot: notification-permission-prompt
       - tapOn: "Allow"
+# Customer nav has tab-profile; the provider nav has pro-tab-profile (APKs
+# before #823 have neither there, so the shared «حسابي» label is the check).
 - extendedWaitUntil:
-    visible:
-      id: "tab-profile"
+    visible: "(حسابي|Account|My account)"
     timeout: 30000
 - takeScreenshot: signed-in-home

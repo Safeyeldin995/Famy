@@ -20,6 +20,7 @@ name: Payment choices on a booking (card opens Paymob, InstaPay shows instructio
     element:
       text: ".*(ادفع|الدفع|Pay).*"
     direction: DOWN
+    centerElement: true
     optional: true
 - takeScreenshot: payment-section
 - tapOn:

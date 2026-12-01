@@ -8,6 +8,7 @@ name: Help and report a problem
     element:
       id: "profile-help-link"
     direction: DOWN
+    centerElement: true
 - tapOn:
     id: "profile-help-link"
 - extendedWaitUntil:
