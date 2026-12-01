@@ -31,6 +31,7 @@ import { colors, radius, shadow, space } from "@/ui/theme";
 import { CustomerProfilePhoto } from "@/ui/customer/CustomerProfilePhoto";
 import { CustomerPageHeader } from "@/ui/CustomerPageHeader";
 import { CustomerMenuSection, CustomerMenuRow } from "@/ui/customer/Primitives";
+import { customerAreaLabel } from "../../../../../src/components/famio/customerAreaLabel";
 
 export default function Profile() {
   const { t, i18n } = useTranslation();
@@ -128,11 +129,9 @@ export default function Profile() {
             Icon={MapPin}
             label={t("profile.addresses")}
             detail={
-              address.data?.area === "Sheikh Zayed"
-                ? t("customerAreas.sheikhZayed")
-                : address.data?.area === "6th of October"
-                  ? t("customerAreas.october")
-                  : address.data?.area || t("profile.addAddress")
+              address.data?.area
+                ? customerAreaLabel(address.data.area, t)
+                : t("profile.addAddress")
             }
             onPress={() => router.push("/addresses")}
           />

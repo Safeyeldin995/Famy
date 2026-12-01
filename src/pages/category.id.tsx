@@ -34,6 +34,7 @@ import { ICON_STROKE_BOLD } from "@/lib/icons/constants";
 import { LessonServiceTileRow } from "@/components/lessons/LessonServiceTileRow";
 import { isTutoringCategorySlug } from "@/lib/tutoring/teachingCapabilities";
 import { isHomeCategoryUnavailable } from "@/lib/catalog/homeCategories";
+import { defaultDoorServiceId } from "@/lib/catalog/defaultDoorService";
 
 
 const routeApi = getRouteApi("/category/$id");
@@ -45,9 +46,15 @@ export function CategoryPageContent({ categoryId }: { categoryId: string }) {
   const catsQ = useCategories();
   const servicesQ = useMarketplaceServices(id);
   const [serviceId, setServiceId] = useState("");
+  // Open on a service someone actually offers, not the first by name (babysitting opened on
+  // «ليوم كامل» with no full-day sitters). Same query as the list before a service is picked.
+  const offeredQ = useProviders({ categorySlug: id, limit: 50 });
+  const offeredSettled = offeredQ.isSuccess || offeredQ.isError;
   useEffect(() => {
-    if (!serviceId && servicesQ.data?.[0]?.id) setServiceId(servicesQ.data[0].id);
-  }, [serviceId, servicesQ.data]);
+    if (serviceId || !servicesQ.data?.length || !offeredSettled) return;
+    const pick = defaultDoorServiceId(servicesQ.data, offeredQ.data);
+    if (pick) setServiceId(pick);
+  }, [serviceId, servicesQ.data, offeredSettled, offeredQ.data]);
   const selectedServiceSlug = (servicesQ.data ?? []).find(
     (row: { id: string; slug?: string | null }) => row.id === serviceId,
   )?.slug;

@@ -42,6 +42,7 @@ export default defineConfig({
       "src/ui/__tests__/chatThreadPresentation.test.ts",
       "src/ui/__tests__/noGlobalCryptoRandomUUID.test.ts",
       "src/ui/__tests__/starRating.test.ts",
+      "src/ui/__tests__/declineSheetNoLoop.test.tsx",
       "src/lib/__tests__/paymobWalletMethods.test.ts",
       "src/lib/__tests__/paymobPaymentChannel.test.ts",
       "src/lib/auth/__tests__/oauthMobile.test.ts",

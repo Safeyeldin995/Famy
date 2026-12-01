@@ -55,6 +55,7 @@ import { useSession } from "@/lib/session";
 import { maybePromptForStoreReview } from "@/lib/storeReviewPrompt";
 import { latestCompletedBookingWithoutReview } from "@/lib/customerBookingsList";
 import { dismissRatePrompt, loadDismissedRatePrompts } from "@/lib/ratePromptDismissals";
+import { customerAreaLabel } from "../../../../../src/components/famio/customerAreaLabel";
 import {
   bumpHomeFocusEffect,
   bumpHomeQueryFetch,
@@ -124,6 +125,7 @@ export default function Home() {
   const isAr = i18n.language !== "en";
   const profile = useMyProfile();
   const address = useDefaultAddress();
+  const homeArea = address.data?.area ? customerAreaLabel(address.data.area, t) : "";
   const categories = useCategories();
   const unread = useUnreadNotificationCount();
   const bookings = useMyBookings();
@@ -284,11 +286,11 @@ export default function Home() {
               onPress={() => router.push("/addresses")}
               style={({ pressed }) => [styles.chip, shadow.card, pressed && { opacity: 0.8 }]}
               accessibilityRole="button"
-              accessibilityLabel={address.data?.area || t("customerHome.chooseArea")}
+              accessibilityLabel={homeArea || t("customerHome.chooseArea")}
             >
               <MapPin size={16} color={colors.brand} strokeWidth={2.4} />
               <Text size="sm" weight="bold" numberOfLines={1} style={{ flexShrink: 1 }}>
-                {address.data?.area || t("customerHome.chooseArea")}
+                {homeArea || t("customerHome.chooseArea")}
               </Text>
               <ChevronDown size={16} color={colors.muted} />
             </Pressable>
