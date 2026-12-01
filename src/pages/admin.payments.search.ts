@@ -7,6 +7,7 @@ const ALLOWED_TABS: AdminPaymentsTab[] = [
   "needs_action",
   "refunds_due",
   "receipts_ready",
+  "receipts_waiting",
   "cash_to_confirm",
   "paymob",
   "fee_payments",

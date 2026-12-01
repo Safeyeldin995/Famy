@@ -29,3 +29,21 @@ describe("admin work queue counts", () => {
     ).toThrow();
   });
 });
+
+describe("admin work queue labels (#786)", () => {
+  it("every card on «مطلوب منك» has Arabic and English text", async () => {
+    const { default: ar } = await import("@/lib/i18n/locales/ar");
+    const { default: en } = await import("@/lib/i18n/locales/en");
+    const arQueue = (ar as any).adminHome.queue as Record<string, string>;
+    const enQueue = (en as any).adminHome.queue as Record<string, string>;
+    for (const item of WORK_QUEUE_ITEMS) {
+      expect(arQueue[item.key], item.key).toBeTruthy();
+      expect(enQueue[item.key], item.key).toBeTruthy();
+    }
+  });
+
+  it("the online lesson reviews card opens the review box, not the whole list", () => {
+    const item = WORK_QUEUE_ITEMS.find((i) => i.key === "online_session_reviews");
+    expect(item?.hash).toBe("online-session-reviews");
+  });
+});

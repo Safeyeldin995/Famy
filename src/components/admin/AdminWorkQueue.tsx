@@ -10,6 +10,8 @@ export const WORK_QUEUE_ITEMS: ReadonlyArray<{
   key: AdminWorkQueueKey;
   route: string;
   search?: Record<string, string>;
+  /** Section to scroll to on the target page. */
+  hash?: string;
 }> = [
   { key: "payments_pending_review", route: "/admin/payments", search: { tab: "needs_action" } },
   { key: "open_cases", route: "/admin/cases" },
@@ -21,6 +23,7 @@ export const WORK_QUEUE_ITEMS: ReadonlyArray<{
   {
     key: "online_session_reviews",
     route: "/admin/bookings",
+    hash: "online-session-reviews",
   },
   {
     key: "bookings_lifecycle_attention",
@@ -82,6 +85,7 @@ export function AdminWorkQueue({ counts }: { counts: Record<AdminWorkQueueKey, n
               key={item.key}
               to={item.route as never}
               search={item.search as never}
+              hash={item.hash}
               className="focus-ring flex min-h-16 items-center justify-between gap-3 rounded-2xl border border-border bg-surface px-4 py-3 shadow-sm hover:border-brand"
             >
               <span className="text-sm font-semibold">{t(`adminHome.queue.${item.key}`)}</span>

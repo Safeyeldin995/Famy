@@ -94,7 +94,12 @@ export function useAdminReports(
 }
 
 export type PaymentQueueTab =
-  "needs_action" | "refunds_due" | "receipts_ready" | "cash_to_confirm" | "paymob";
+  | "needs_action"
+  | "refunds_due"
+  | "receipts_ready"
+  | "receipts_waiting"
+  | "cash_to_confirm"
+  | "paymob";
 
 export function useAdminPaymentQueue(
   tab: PaymentQueueTab,
@@ -133,9 +138,14 @@ export function useAdminPaymentQueueCounts() {
       const { data, error } = await supabase.rpc("admin_payment_queue_counts");
       if (error) throw error;
       return data as {
+        /** Rows in the «تحتاج إجراء» list. */
         needs_action: number;
+        /** needs_action plus fee payments: the home card, sidebar badge and banner. */
+        decisions_total: number;
         refunds_due: number;
         receipts_ready: number;
+        /** Receipts that can only be confirmed after the lesson is completed (#788). */
+        receipts_waiting: number;
         cash_to_confirm: number;
         fee_payments: number;
         paymob: number;

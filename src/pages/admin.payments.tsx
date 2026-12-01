@@ -1,6 +1,11 @@
 import { getRouteApi } from "@tanstack/react-router";
 import { adminMoneyErrorKey } from "@/lib/offers/adminMoneyErrors";
-import { AdminBookingMoneyCard } from "@/components/admin/AdminBookingMoneyCard";
+import {
+  AdminBookingMoneyCard,
+  AdminRefundToWalletDialog,
+} from "@/components/admin/AdminBookingMoneyCard";
+import { AdminConfirmModal } from "@/components/admin/AdminConfirmModal";
+import { useAdminCustomerWalletHistory } from "@/lib/db/admin-wallet-ops-queries";
 import { AdminLink as Link } from "@/components/admin/AdminNavigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -54,6 +59,57 @@ const TONE_CLASS: Record<SituationTone, string> = {
   problem: "bg-destructive/10 text-destructive",
 };
 
+/**
+ * #763: taking back money refunded twice debits the customer's wallet, so it is
+ * confirmed with the amount, the customer and the balance before and after.
+ */
+function OverpayRecoverConfirm({
+  customerId,
+  customerName,
+  amount,
+  busy,
+  onCancel,
+  onConfirm,
+}: {
+  customerId: string | null;
+  customerName: string | null;
+  amount: number;
+  busy: boolean;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  const { t } = useTranslation();
+  const wallet = useAdminCustomerWalletHistory(customerId ?? "", 0, 1);
+  const balance = wallet.data?.balance;
+  // The server takes at most what is in the wallet now; the rest stays open.
+  const taken = balance == null ? amount : Math.min(amount, Math.max(balance, 0));
+  return (
+    <AdminConfirmModal
+      open
+      destructive
+      title={t("admin.paymentSituation.overpayConfirmTitle", {
+        amount: formatEGP(amount),
+        name: customerName || t("admin.paymentSituation.theCustomer"),
+      })}
+      body={
+        wallet.isLoading
+          ? t("common.loading")
+          : balance == null
+            ? t("admin.paymentSituation.overpayConfirmNoBalance")
+            : t("admin.paymentSituation.overpayConfirmBody", {
+                balance: formatEGP(balance),
+                after: formatEGP(balance - taken),
+              })
+      }
+      confirmLabel={t("admin.paymentSituation.overpayConfirmButton")}
+      cancelLabel={t("common.back")}
+      busy={busy}
+      onCancel={onCancel}
+      onConfirm={onConfirm}
+    />
+  );
+}
+
 function PaymentCard({ payment: p, cashRecorded }: { payment: any; cashRecorded: boolean }) {
   const { t, i18n } = useTranslation();
   const capture = useCapturePayment();
@@ -68,6 +124,13 @@ function PaymentCard({ payment: p, cashRecorded }: { payment: any; cashRecorded:
   const [refundSheet, setRefundSheet] = useState(false);
   const [resolveSheet, setResolveSheet] = useState(false);
   const [showMoney, setShowMoney] = useState(false);
+  const [walletRefund, setWalletRefund] = useState(false);
+  const [recoverConfirm, setRecoverConfirm] = useState(false);
+  // The queue RPC returns customer_id and booking.customer, not a top-level
+  // customer object (#784).
+  const customerId: string | null =
+    p.customer_id ?? p.booking?.customer?.id ?? p.customer?.id ?? null;
+  const customerName: string | null = p.booking?.customer?.full_name ?? null;
   // The customer's cancellation fee (if any) stays with the provider, and earlier unpaid fees
   // the booking carried stay with Famy for theirs; only the rest is refunded.
   const refundFee = useAdminRefundBreakdown(p.id, refundSheet);
@@ -194,33 +257,37 @@ function PaymentCard({ payment: p, cashRecorded }: { payment: any; cashRecorded:
       ) : null}
       {reviewable ? (
         <div className="space-y-2">
+          {p.booking?.status !== "completed" ? (
+            // #788: the server confirms a receipt only after the lesson; say so on
+            // the button area instead of a faded button.
+            <p className="text-sm font-semibold">{t("adminOps.completedOnly")}</p>
+          ) : null}
           <div className="flex flex-wrap gap-2">
-            <button
-              className={`${adminControl} bg-brand text-brand-foreground`}
-              disabled={busy || p.booking?.status !== "completed" || !p.proof_path}
-              onClick={() => setAction("confirm")}
-            >
-              {t("adminOps.confirmTransfer")}
-            </button>
+            {p.booking?.status === "completed" ? (
+              <button
+                className={`${adminControl} bg-brand text-brand-foreground`}
+                disabled={busy || !p.proof_path}
+                onClick={() => setAction("confirm")}
+              >
+                {t("adminOps.confirmTransfer")}
+              </button>
+            ) : null}
             <button className={adminControl} disabled={busy} onClick={() => setAction("reject")}>
               {t("adminOps.rejectReason")}
             </button>
           </div>
-          {p.booking?.status !== "completed" && (
-            <p className="text-xs text-muted-foreground">{t("adminOps.completedOnly")}</p>
-          )}
         </div>
       ) : situation === "refundDue" ? (
         <div className="flex flex-wrap gap-2">
           <button
             className={`${adminControl} bg-brand text-brand-foreground`}
-            disabled={busy}
-            onClick={() => setShowMoney(true)}
+            disabled={busy || !p.booking_id || !customerId}
+            onClick={() => setWalletRefund(true)}
           >
-            {t("adminMoney.refundAction")}
+            {t("admin.paymentSituation.refundToWallet")}
           </button>
           <button className={adminControl} disabled={busy} onClick={() => setRefundSheet(true)}>
-            {t("admin.paymentSituation.recordRefund")}
+            {t("admin.paymentSituation.refundOutside")}
           </button>
         </div>
       ) : situation === "cashUnconfirmed" ? (
@@ -242,33 +309,7 @@ function PaymentCard({ payment: p, cashRecorded }: { payment: any; cashRecorded:
             <button
               className={`${adminControl} bg-brand text-brand-foreground`}
               disabled={busy}
-              onClick={() =>
-                recoverOverpay.mutate(
-                  { paymentId: p.id, idempotencyKey: recoverKey.current },
-                  {
-                    onSuccess: (r) => {
-                      recoverKey.current = crypto.randomUUID();
-                      if (r.recovered > 0) {
-                        toast.success(
-                          t("admin.paymentSituation.overpayRecovered", {
-                            amount: formatEGP(r.recovered),
-                          }),
-                        );
-                      }
-                      if (r.outstanding > 0) {
-                        toast.message(
-                          r.recovered > 0
-                            ? t("admin.paymentSituation.overpayStillLeft", {
-                                amount: formatEGP(r.outstanding),
-                              })
-                            : t("admin.paymentSituation.overpayNothing"),
-                        );
-                      }
-                    },
-                    onError: failure,
-                  },
-                )
-              }
+              onClick={() => setRecoverConfirm(true)}
             >
               {t("admin.paymentSituation.overpayRecover")}
             </button>
@@ -286,7 +327,52 @@ function PaymentCard({ payment: p, cashRecorded }: { payment: any; cashRecorded:
           {t("admin.paymentSituation.resolvePaymob")}
         </button>
       ) : null}
-      {p.booking_id && p.customer?.id ? (
+      {recoverConfirm ? (
+        <OverpayRecoverConfirm
+          customerId={customerId}
+          customerName={customerName}
+          amount={overpayOutstanding}
+          busy={busy}
+          onCancel={() => setRecoverConfirm(false)}
+          onConfirm={() =>
+            recoverOverpay.mutate(
+              { paymentId: p.id, idempotencyKey: recoverKey.current },
+              {
+                onSuccess: (r) => {
+                  setRecoverConfirm(false);
+                  recoverKey.current = crypto.randomUUID();
+                  if (r.recovered > 0) {
+                    toast.success(
+                      t("admin.paymentSituation.overpayRecovered", {
+                        amount: formatEGP(r.recovered),
+                      }),
+                    );
+                  }
+                  if (r.outstanding > 0) {
+                    toast.message(
+                      r.recovered > 0
+                        ? t("admin.paymentSituation.overpayStillLeft", {
+                            amount: formatEGP(r.outstanding),
+                          })
+                        : t("admin.paymentSituation.overpayNothing"),
+                    );
+                  }
+                },
+                onError: failure,
+              },
+            )
+          }
+        />
+      ) : null}
+      {walletRefund && p.booking_id && customerId ? (
+        <AdminRefundToWalletDialog
+          bookingId={p.booking_id}
+          customerId={customerId}
+          customerName={customerName}
+          onClose={() => setWalletRefund(false)}
+        />
+      ) : null}
+      {p.booking_id && customerId ? (
         <div>
           <button
             type="button"
@@ -296,7 +382,7 @@ function PaymentCard({ payment: p, cashRecorded }: { payment: any; cashRecorded:
             {showMoney ? t("adminMoney.hide") : t("adminMoney.show")}
           </button>
           {showMoney ? (
-            <AdminBookingMoneyCard bookingId={p.booking_id} customerId={p.customer.id} />
+            <AdminBookingMoneyCard bookingId={p.booking_id} customerId={customerId} />
           ) : null}
         </div>
       ) : null}
@@ -349,13 +435,14 @@ function PaymentCard({ payment: p, cashRecorded }: { payment: any; cashRecorded:
       )}
       {refundSheet && (
         <AdminReasonSheet
-          title={t("admin.paymentSituation.recordRefund")}
+          title={t("admin.paymentSituation.refundOutside")}
           description={
             refundFee.isLoading
               ? t("common.loading")
               : refundFee.isError
                 ? t("admin.paymentSituation.refundFeeError")
                 : [
+                    t("admin.paymentSituation.refundOutsideNote"),
                     feeAmount > 0
                       ? t("admin.paymentSituation.refundFeeNote", { fee: formatEGP(feeAmount) })
                       : "",
@@ -419,7 +506,12 @@ function PaymentCard({ payment: p, cashRecorded }: { payment: any; cashRecorded:
           aria-label={t("adminOps.confirmQuestion")}
           className="space-y-2 rounded-xl bg-muted p-3"
         >
-          <p className="font-bold">{t("adminOps.confirmQuestion")}</p>
+          <p className="font-bold">
+            {t("adminOps.confirmTransferAmount", {
+              amount: formatEGP(Number(p.amount ?? 0)),
+              name: customerName || t("admin.paymentSituation.theCustomer"),
+            })}
+          </p>
           <p className="text-xs">{t("adminOps.confirmHint")}</p>
           <div className="flex gap-2">
             <button
@@ -443,7 +535,7 @@ function PaymentCard({ payment: p, cashRecorded }: { payment: any; cashRecorded:
       {action === "reject" && reviewable && (
         <AdminReasonSheet
           title={t("adminOps.rejectReason")}
-          description={t("adminOps.confirmHint")}
+          description={t("adminOps.rejectHint")}
           busy={busy}
           onClose={() => setAction(null)}
           onConfirm={(reason) =>
@@ -464,6 +556,7 @@ const PAYMENT_TABS: {
     | "needs_action"
     | "refunds_due"
     | "receipts_ready"
+    | "receipts_waiting"
     | "cash_to_confirm"
     | "paymob"
     | "fee_payments";
@@ -471,6 +564,11 @@ const PAYMENT_TABS: {
   { key: "needs_action", labelKey: "admin.paymentsQueue.needsAction", countKey: "needs_action" },
   { key: "refunds_due", labelKey: "admin.paymentsQueue.refunds", countKey: "refunds_due" },
   { key: "receipts_ready", labelKey: "admin.paymentsQueue.receipts", countKey: "receipts_ready" },
+  {
+    key: "receipts_waiting",
+    labelKey: "admin.paymentsQueue.receiptsWaiting",
+    countKey: "receipts_waiting",
+  },
   { key: "cash_to_confirm", labelKey: "admin.paymentsQueue.cash", countKey: "cash_to_confirm" },
   { key: "paymob", labelKey: "admin.paymentsQueue.paymob", countKey: "paymob" },
   { key: "fee_payments", labelKey: "admin.paymentsQueue.fees", countKey: "fee_payments" },
@@ -500,6 +598,7 @@ export function AdminPayments({ search }: { search: { tab?: PaymentsTab; status?
     tab === "needs_action" ||
     tab === "refunds_due" ||
     tab === "receipts_ready" ||
+    tab === "receipts_waiting" ||
     tab === "cash_to_confirm" ||
     tab === "paymob"
       ? tab
@@ -528,7 +627,9 @@ export function AdminPayments({ search }: { search: { tab?: PaymentsTab; status?
       .map((p: any) => p.booking_id),
   );
   const recorded = cashLedger.data ?? new Set<string>();
-  const needsTotal = counts.data?.needs_action ?? 0;
+  // #785: the same number as the home card and the sidebar badge.
+  const needsTotal = counts.data?.decisions_total ?? counts.data?.needs_action ?? 0;
+  const feePayments = counts.data?.fee_payments ?? 0;
   const ownPanel = tab === "fee_payments" || tab === "guarantee";
   const loading = tab === "all" ? allQ.isLoading : ownPanel ? counts.isLoading : queue.isLoading;
   const error = tab === "all" ? allQ.isError : ownPanel ? counts.isError : queue.isError;
@@ -564,6 +665,15 @@ export function AdminPayments({ search }: { search: { tab?: PaymentsTab; status?
           );
         })}
       </div>
+      {tab === "needs_action" && feePayments > 0 ? (
+        <Link
+          to="/admin/payments"
+          search={{ tab: "fee_payments" }}
+          className="block rounded-xl border border-border bg-surface px-3 py-2 text-sm font-bold text-brand hover:underline"
+        >
+          {t("admin.paymentsQueue.feePaymentsWaiting", { count: feePayments })}
+        </Link>
+      ) : null}
       {tab === "fee_payments" ? (
         <FeeDebtsPanel />
       ) : tab === "guarantee" ? (

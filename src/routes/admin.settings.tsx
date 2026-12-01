@@ -150,6 +150,15 @@ function BillingSection() {
   }, [q.data]);
   const vatNumber = Number(vat);
   const feeNumber = Number(fee);
+  // #791: say which field is wrong instead of a grey «حفظ».
+  const vatError =
+    vat.trim() === "" || !Number.isFinite(vatNumber) || vatNumber < 0 || vatNumber > 100
+      ? t("admin.settings.invalidPercent100")
+      : null;
+  const feeError =
+    fee.trim() === "" || !Number.isFinite(feeNumber) || feeNumber < 0
+      ? t("admin.settings.invalidAmountZeroUp")
+      : null;
   const valid =
     vat.trim() !== "" &&
     fee.trim() !== "" &&
@@ -204,19 +213,32 @@ function BillingSection() {
               ["vatPercent", vat, setVat],
               ["platformFee", fee, setFee],
             ] as const
-          ).map(([key, value, set]) => (
-            <label key={key} className="block space-y-1">
-              <span className="text-pro-13 font-semibold">{t(`admin.settings.${key}`)}</span>
-              <input
-                id={`billing-${key}`}
-                inputMode="decimal"
-                dir="ltr"
-                value={value}
-                onChange={(e) => set(e.target.value)}
-                className="min-h-11 w-full rounded-xl border bg-surface px-3 text-pro-14"
-              />
-            </label>
-          ))}
+          ).map(([key, value, set]) => {
+            const error = key === "vatPercent" ? vatError : feeError;
+            return (
+              <label key={key} className="block space-y-1">
+                <span className="text-pro-13 font-semibold">{t(`admin.settings.${key}`)}</span>
+                <input
+                  id={`billing-${key}`}
+                  inputMode="decimal"
+                  dir="ltr"
+                  value={value}
+                  onChange={(e) => set(e.target.value)}
+                  aria-invalid={!!error}
+                  aria-describedby={error ? `billing-${key}-error` : undefined}
+                  className="min-h-11 w-full rounded-xl border bg-surface px-3 text-pro-14"
+                />
+                {error ? (
+                  <span
+                    id={`billing-${key}-error`}
+                    className="block text-pro-13 font-semibold text-coral"
+                  >
+                    {error}
+                  </span>
+                ) : null}
+              </label>
+            );
+          })}
           <div className="flex flex-wrap justify-between gap-3 rounded-xl bg-surface-2 p-3">
             <span>{t("admin.settings.commissionPercent")}</span>
             <bdi dir="ltr">{q.data?.commission_percent ?? "—"}</bdi>
@@ -230,8 +252,14 @@ function BillingSection() {
               dir="ltr"
               value={onlineCommission}
               onChange={(e) => setOnlineCommission(e.target.value)}
+              aria-invalid={!onlineCommissionValid}
               className="min-h-11 w-full rounded-xl border bg-surface px-3 text-pro-14"
             />
+            {!onlineCommissionValid ? (
+              <span className="block text-pro-13 font-semibold text-coral">
+                {t("admin.settings.invalidPercent50")}
+              </span>
+            ) : null}
           </label>
           <p className="rounded-xl border p-3 text-pro-13 font-semibold">
             {t("adminCatalog.ownerDecision")}
