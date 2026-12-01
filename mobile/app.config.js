@@ -6,6 +6,11 @@ const applePayMerchantId =
   process.env.EXPO_PUBLIC_APPLE_PAY_MERCHANT_ID?.trim() ||
   undefined;
 
+const { resolveApkBackend, withCleartextForEmulator } = require("./emulatorBackend");
+
+// Emulator test builds only (FAMY_APK_BACKEND=ci-local); null for every other build.
+const emulatorBackend = resolveApkBackend(process.env);
+
 const {
   APP_LINK_HOSTS,
   ANDROID_APP_LINK_PATH_PREFIXES,
@@ -22,7 +27,7 @@ const universalLinkData = APP_LINK_HOSTS.flatMap((host) =>
 module.exports = ({ config }) => ({
   ...config,
   plugins: [
-    ...(config.plugins ?? []),
+    ...(emulatorBackend ? withCleartextForEmulator(config.plugins ?? []) : (config.plugins ?? [])),
     // Writes the keys into the native manifest/plist only; never into JS.
     ["react-native-maps", { androidGoogleMapsApiKey: androidMapsKey, iosGoogleMapsApiKey: iosMapsKey }],
     ["./plugins/withPaymob.js", { applePayMerchantId }],
@@ -32,6 +37,7 @@ module.exports = ({ config }) => ({
     // Expo strips android/ios.config at runtime, so expose only whether a key exists.
     googleMapsConfigured: { android: !!androidMapsKey, ios: !!iosMapsKey },
     applePayMerchantId,
+    ...(emulatorBackend ?? {}),
   },
   ios: {
     ...config.ios,

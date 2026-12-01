@@ -308,6 +308,7 @@ export default function Login() {
             hidePasswordLabel={t("auth.hidePassword")}
             autoComplete="current-password"
             textContentType="password"
+            testID="auth-password-input"
             placeholder="••••••••"
             onSubmitEditing={signIn}
           />

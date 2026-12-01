@@ -1,0 +1,10 @@
+appId: com.famy.app
+name: Customer sign-in typing the number with a leading 0
+---
+- runFlow:
+    file: _sign-in.yaml
+    env:
+      PHONE: ${CI_CUSTOMER_PHONE}
+      PASSWORD: ${CI_PASSWORD}
+- assertVisible:
+    id: "tab-bookings"
