@@ -2,6 +2,7 @@ import { CustomerPreparationNotesSection } from "@/ui/customer/CustomerPreparati
 import { CustomerPageHeader } from "@/ui/CustomerPageHeader";
 import { memberAgeTranslation } from "@shared/familyMemberAge";
 import { CustomerBookingWhen } from "@/ui/customer/BookingWhen";
+import { useBookingBackGuard } from "@/ui/customer/useBookingBackGuard";
 import { bookingScreenPrimaryCtaKey } from "@shared/booking/bookingStepCta";
 import { bookingFieldHintForStep, type BookingFieldHint } from "@shared/booking/bookingFieldHints";
 import { BookingVisitRequirements } from "@/ui/customer/BookingVisitRequirements";
@@ -276,6 +277,13 @@ function BookForm({
     levelId: rebookInitial?.education.educationLevelId ?? "",
   });
   const [saveSchool, setSaveSchool] = useState(false);
+  // System back walks the steps like the header arrow and never drops the choices (#793).
+  const { goBack: goBackStep } = useBookingBackGuard({
+    step,
+    setStep,
+    hasChoices: step > 0 || !!slot || !!methodId || !!notes.trim() || !!applied,
+    busy,
+  });
   const idempotency = useRef<IdempotencyKeyState | null>(null);
   const submitting = useRef(false);
   const userDate = useRef(false);
@@ -831,11 +839,7 @@ function BookForm({
             step: String(step + 1),
             total: isOnlineBooking ? String(ONLINE_LESSON_BOOK_STEPS) : "4",
           })}
-          onBack={() => {
-            if (busy) return;
-            if (step > 0) setStep(step - 1);
-            else router.back();
-          }}
+          onBack={goBackStep}
         />
       }
       title={t(`customerBooking.titles.${BOOKING_SCREENS[step]}`, {

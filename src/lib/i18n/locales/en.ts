@@ -2255,6 +2255,10 @@ const en = {
     },
   },
   bookFlow: {
+    exitTitle: "Leave the booking?",
+    exitBody: "Your choices will be cleared",
+    exitKeep: "Keep booking",
+    exitLeave: "Leave",
     policyFree: "Cancelling is free",
     policyFreeUntil: "Free cancellation up to {{hours}} hours before the start, then a {{fee}} fee",
     policyFeeAlways: "Cancelling has a {{fee}} fee",

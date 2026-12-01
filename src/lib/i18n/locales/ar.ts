@@ -2209,6 +2209,10 @@ const ar: Translation = {
     },
   },
   bookFlow: {
+    exitTitle: "تخرج من الحجز؟",
+    exitBody: "اختياراتك هتتمسح",
+    exitKeep: "كمل الحجز",
+    exitLeave: "اخرج",
     policyFree: "الإلغاء مجاني",
     policyFreeUntil: "الإلغاء مجاني لحد {{hoursBefore}} قبل الميعاد، بعد كده رسوم {{fee}}",
     policyFeeAlways: "الإلغاء عليه رسوم {{fee}}",
