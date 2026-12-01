@@ -231,12 +231,6 @@ export function AdminBookings({
 
   return (
     <div className={adminScreen}>
-      <div>
-        <h1 className="text-sm font-bold uppercase tracking-widest text-muted-foreground">
-          {t("admin.bookings.title")}
-        </h1>
-        <p className="text-xs text-muted-foreground">{t("admin.bookings.subtitle")}</p>
-      </div>
 
       <AdminOnlineSessionReviewQueue />
 

@@ -24,7 +24,7 @@ export const paymentStatuses = [
 export const adminControl =
   "focus-ring min-h-11 rounded-xl border border-border px-3 py-2 text-sm font-semibold disabled:opacity-50";
 export const adminScreen =
-  "space-y-4 px-4 py-5 text-sm [&_button]:min-h-11 [&_input]:min-h-11 [&_select]:min-h-11 [&_textarea]:text-sm";
+  "space-y-4 px-4 py-5 sm:px-6 text-sm [&_button]:min-h-11 [&_input]:min-h-11 [&_select]:min-h-11 [&_textarea]:text-sm";
 export function bookingCode(id?: string) {
   return id ? `#${id.replace(/-/g, "").slice(0, 6).toUpperCase()}` : "—";
 }

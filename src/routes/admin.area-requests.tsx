@@ -23,12 +23,8 @@ function AdminAreaRequests() {
   const date = (iso: string) => adminDate(iso, i18n.language, false);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 px-4 py-5 sm:px-6">
       <AreaRequestSummary date={date} />
-      <div>
-        <h1 className="text-xl font-extrabold">{t("adminAreaRequests.title")}</h1>
-        <p className="text-sm text-muted-foreground">{t("adminAreaRequests.subtitle")}</p>
-      </div>
       {clusters.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t("adminAreaRequests.empty")}</p>
       ) : (

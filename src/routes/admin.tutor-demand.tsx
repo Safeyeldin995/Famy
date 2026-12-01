@@ -38,8 +38,7 @@ function AdminTutorDemand() {
     "focus-ring min-h-11 rounded-xl border border-border bg-surface px-3 text-sm font-semibold";
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-xl font-extrabold">{t("adminTutorDemand.title")}</h1>
+    <div className="space-y-4 px-4 py-5 sm:px-6">
       <div className="flex flex-wrap gap-2">
         <select
           aria-label={t("adminTutorDemand.category")}

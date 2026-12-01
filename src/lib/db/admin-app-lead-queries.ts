@@ -43,7 +43,25 @@ export function useSetAppLaunchLeadContacted() {
       if (error) throw error;
     },
     onSuccess: () => {
+      // Also refreshes the waiting count behind the home card and sidebar badge.
       void qc.invalidateQueries({ queryKey: KEY });
     },
+  });
+}
+
+/** «بلغني» requests nobody has called yet: home card and sidebar badge (#768). */
+export function useAdminAppLeadsWaitingCount(enabled = true) {
+  return useQuery({
+    queryKey: [...KEY, "waiting-count"],
+    enabled,
+    queryFn: async () => {
+      const { count, error } = await supabase
+        .from("app_launch_leads" as never)
+        .select("id", { count: "exact", head: true })
+        .is("contacted_at", null);
+      if (error) throw error;
+      return count ?? 0;
+    },
+    refetchInterval: 60_000,
   });
 }

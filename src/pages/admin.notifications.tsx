@@ -54,8 +54,7 @@ export function AdminNotifications({ search }: { search: Search }) {
   const setTab = (tab: Tab) => void navigate({ to: "/admin/notifications", search: { tab } });
 
   return (
-    <main className="space-y-4 px-4 py-5 sm:px-6">
-      <h1 className="text-xl font-extrabold">{t("adminNotif.title")}</h1>
+    <div className="space-y-4 px-4 py-5 sm:px-6">
       <div role="tablist" aria-label={t("adminNotif.title")} className="flex flex-wrap gap-2">
         {TABS.map((tab) => (
           <button
@@ -76,7 +75,7 @@ export function AdminNotifications({ search }: { search: Search }) {
       {search.tab === "log" ? <LogTab search={search} /> : null}
       {search.tab === "broadcast" ? <AdminCampaignsPanel /> : null}
       {search.tab === "setup" ? <SetupTab /> : null}
-    </main>
+    </div>
   );
 }
 

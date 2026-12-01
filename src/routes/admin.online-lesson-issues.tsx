@@ -50,9 +50,7 @@ function AdminOnlineLessonIssues() {
   });
 
   return (
-    <main className="mx-auto max-w-5xl px-4 py-8">
-      <h1 className="text-2xl font-extrabold">{t("admin.onlineLessonIssues.title")}</h1>
-      <p className="mt-2 text-sm text-muted-foreground">{t("admin.onlineLessonIssues.subtitle")}</p>
+    <div className="px-4 py-5 sm:px-6">
       {q.isLoading ? <p className="mt-6">{t("common.loading")}</p> : null}
       {q.isError ? (
         <div className="mt-6">
@@ -133,6 +131,6 @@ function AdminOnlineLessonIssues() {
           }}
         />
       ) : null}
-    </main>
+    </div>
   );
 }

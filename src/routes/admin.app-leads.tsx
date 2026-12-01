@@ -56,9 +56,8 @@ function AdminAppLeads() {
     }`;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 px-4 py-5 sm:px-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-extrabold">{t("adminAppLeads.title")}</h1>
         <div className="flex gap-2">
           <button type="button" className={chip(!showAll)} onClick={() => setShowAll(false)}>
             {t("adminAppLeads.filterOpen")}

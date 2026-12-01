@@ -12,7 +12,7 @@ import { adminControl } from "./operations";
 import { adminDate } from "./adminPresentation";
 
 export const catalogScreen =
-  "space-y-4 px-4 py-5 text-sm [overflow-wrap:anywhere] [&_button]:min-h-11 [&_button]:min-w-11 [&_input:not([type=checkbox])]:min-h-11 [&_select]:min-h-11 [&_summary]:min-h-11 [&_summary]:content-center [&_label]:min-w-0";
+  "space-y-4 px-4 py-5 sm:px-6 text-sm [overflow-wrap:anywhere] [&_button]:min-h-11 [&_button]:min-w-11 [&_input:not([type=checkbox])]:min-h-11 [&_select]:min-h-11 [&_summary]:min-h-11 [&_summary]:content-center [&_label]:min-w-0";
 
 export function CatalogSheet({
   title,

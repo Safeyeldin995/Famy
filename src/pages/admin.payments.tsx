@@ -541,8 +541,6 @@ export function AdminPayments({ search }: { search: { tab?: PaymentsTab; status?
 
   return (
     <div className={adminScreen}>
-      <h1 className="text-xl font-bold">{t("admin.paymentsQueue.title")}</h1>
-      <p className="text-sm text-muted-foreground">{t("admin.paymentsQueue.subtitle")}</p>
       {needsTotal > 0 ? (
         <p className="rounded-xl bg-amber-500/15 px-3 py-2 text-sm font-bold text-amber-800 dark:text-amber-200">
           {t("admin.paymentSituation.needsAction", { count: needsTotal })}

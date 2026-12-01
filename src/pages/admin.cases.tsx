@@ -522,12 +522,6 @@ export function AdminCases({
 
   return (
     <div className={adminScreen}>
-      <div>
-        <h1 className="text-sm font-bold uppercase tracking-widest text-muted-foreground">
-          {t("admin.cases.title")}
-        </h1>
-        <p className="text-xs text-muted-foreground">{t("admin.cases.subtitle")}</p>
-      </div>
 
       <div className="flex flex-wrap gap-2">
         {[

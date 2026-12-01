@@ -179,11 +179,7 @@ export function AdminReportsUgc() {
   const busy = resolve.isPending || hideReview.isPending || adminUnblock.isPending;
 
   return (
-    <main className="mx-auto max-w-5xl px-4 py-8">
-      <h1 className="text-2xl font-extrabold">{t("admin.reportsUgc.title")}</h1>
-      <p className="mt-2 text-sm text-muted-foreground">
-        {tab === "reports" ? t("admin.reportsUgc.subtitle") : t("admin.reportsUgc.blocksSubtitle")}
-      </p>
+    <div className="px-4 py-5 sm:px-6">
       <div className="mt-4 flex gap-2">
         <button
           type="button"
@@ -369,6 +365,6 @@ export function AdminReportsUgc() {
           }}
         />
       ) : null}
-    </main>
+    </div>
   );
 }

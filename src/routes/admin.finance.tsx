@@ -177,11 +177,7 @@ function AdminFinancePage() {
 
 
   return (
-    <main className="space-y-6 px-4 py-5 sm:px-6">
-      <header>
-        <h1 className="text-xl font-extrabold">{t("admin.finance.title")}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{t("admin.finance.subtitle")}</p>
-      </header>
+    <div className="space-y-6 px-4 py-5 sm:px-6">
 
       <section className="space-y-3 rounded-2xl border border-border bg-surface p-4">
         <p className="text-sm font-bold">{t("admin.finance.periodLabel")}</p>
@@ -427,6 +423,6 @@ function AdminFinancePage() {
           <li>{t("admin.finance.how5")}</li>
         </ul>
       </section>
-    </main>
+    </div>
   );
 }

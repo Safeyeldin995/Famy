@@ -58,7 +58,7 @@ function CustomerManagement() {
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
   return (
-    <AdminPage title={t("admin.customers.title")} subtitle={t("admin.customers.subtitle")}>
+    <AdminPage>
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
         <AdminSearchBar
           value={query}

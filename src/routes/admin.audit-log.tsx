@@ -220,12 +220,6 @@ function AdminAuditLog() {
 
   return (
     <div className={catalogScreen}>
-      <div>
-        <h1 className="text-sm font-bold uppercase tracking-widest text-muted-foreground">
-          {t("admin.layout.nav.auditLog")}
-        </h1>
-        <p className="text-xs text-muted-foreground">{t("admin.auditLog.subtitle")}</p>
-      </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-6">
         <AdminPicker

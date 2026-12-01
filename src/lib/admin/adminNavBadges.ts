@@ -34,6 +34,8 @@ export type AdminNavBadgeExtras = {
   pendingSettlements: number;
   providersAtCashLimit: number;
   studentParentFlags: number;
+  /** «بلغني» requests nobody has called yet (#768). */
+  appLeadsWaiting?: number;
 };
 
 export function adminNavBadgeUrgentCount(
@@ -51,6 +53,7 @@ export function adminNavBadgeCount(
   extras: AdminNavBadgeExtras,
 ): number {
   if (route === "/admin/student-links") return extras.studentParentFlags;
+  if (route === "/admin/app-leads") return extras.appLeadsWaiting ?? 0;
   const keys = ADMIN_NAV_BADGE_ROUTES[route];
   if (!keys?.length) return 0;
   return keys.reduce((sum, key) => sum + (queue[key] ?? 0), 0);

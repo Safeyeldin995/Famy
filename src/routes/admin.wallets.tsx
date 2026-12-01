@@ -57,8 +57,7 @@ function AdminWalletsRoute() {
   const field = "h-10 rounded-lg border border-border bg-surface px-3 text-sm";
 
   return (
-    <main className="space-y-4 px-4 py-5 sm:px-6">
-      <h1 className="text-xl font-extrabold">{t("adminWallet.ledgerTitle")}</h1>
+    <div className="space-y-4 px-4 py-5 sm:px-6">
 
       <div className="flex flex-wrap items-end gap-3">
         <label className="grid gap-1 text-xs font-semibold">
@@ -244,6 +243,6 @@ function AdminWalletsRoute() {
           ) : null}
         </>
       )}
-    </main>
+    </div>
   );
 }

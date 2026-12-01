@@ -1,6 +1,7 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { Route as AdminRoute } from "./admin.operations";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
-const Page = AdminRoute.options.component!;
-
-export const Route = createFileRoute("/preview/admin/operations")({ component: Page });
+export const Route = createFileRoute("/preview/admin/operations")({
+  beforeLoad: () => {
+    throw redirect({ to: "/preview/admin" });
+  },
+});

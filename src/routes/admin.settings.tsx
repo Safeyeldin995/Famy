@@ -1462,12 +1462,6 @@ function AdminSettings() {
   const { t, i18n } = useTranslation();
   return (
     <div className={catalogScreen}>
-      <div>
-        <h1 className="text-sm font-bold uppercase tracking-widest text-muted-foreground">
-          {t("admin.layout.nav.settings")}
-        </h1>
-        <p className="text-xs text-muted-foreground">{t("admin.settings.subtitle")}</p>
-      </div>
       <ReleaseFeaturesSection />
       <AppReleaseSection />
       <BillingSection />

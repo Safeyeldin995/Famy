@@ -64,11 +64,8 @@ function AdminHome() {
     : [];
 
   return (
-    <main className="space-y-6 px-4 py-5 sm:px-6">
-      <div>
-        <h1 className="text-xl font-extrabold">{t("adminHome.title")}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{dateLabel}</p>
-      </div>
+    <div className="space-y-6 px-4 py-5 sm:px-6">
+      <p className="text-sm font-semibold text-muted-foreground">{dateLabel}</p>
 
       {today.isError ? (
         <AdminQueryError
@@ -154,6 +151,6 @@ function AdminHome() {
       </section>
 
       <AdminFinanceHomeStrip />
-    </main>
+    </div>
   );
 }
