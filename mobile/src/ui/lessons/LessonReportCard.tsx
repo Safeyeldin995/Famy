@@ -1,8 +1,9 @@
 // Lesson report on a booking screen (migration 20261128190000): the tutor writes or
 // edits it after the lesson; the family reads it. Mirrors the website's
 // LessonReportSection / LessonReportForm / LessonReportView.
-import { useMemo, useState } from "react";
-import { Alert, Pressable, TextInput, View } from "react-native";
+import { useEffect, useMemo, useRef, useState } from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { Pressable, TextInput, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { router } from "expo-router";
 import {
@@ -43,6 +44,7 @@ import { appTextLang, translationKey, useTextTranslations } from "@/lib/textTran
 import { TranslatedText } from "@/ui/translation/TranslatedText";
 import { Text } from "@/ui/Text";
 import { Button } from "@/ui/Button";
+import { useToast } from "@/ui/Toast";
 import { Choices, ui } from "@/ui/Page";
 import { bodyTextInputProps } from "@/ui/a11y";
 import { customerStyle } from "@/ui/customer/Primitives";
@@ -299,6 +301,9 @@ function MultilineField({
   );
 }
 
+/** Local draft key per booking, so a call, a crash or the back button never loses a report. */
+export const lessonReportDraftKey = (bookingId: string) => `famy:lesson-report-draft:${bookingId}`;
+
 function LessonReportForm({
   bookingId,
   kind,
@@ -318,6 +323,41 @@ function LessonReportForm({
     emptyDraft(kind, subjectCode, existing),
   );
   const [showErrors, setShowErrors] = useState(false);
+  const toast = useToast();
+  const [restored, setRestored] = useState(false);
+  const [sendError, setSendError] = useState("");
+  const draftReady = useRef(false);
+  const draftKey = lessonReportDraftKey(bookingId);
+
+  // Restore an unsent draft once, then keep saving every change (debounced).
+  useEffect(() => {
+    let cancelled = false;
+    AsyncStorage.getItem(draftKey)
+      .then((raw) => {
+        if (cancelled || !raw) return;
+        const saved = JSON.parse(raw) as { kind?: string; draft?: LessonReportDraft };
+        if (saved?.kind === kind && saved.draft) {
+          setDraft(saved.draft);
+          setRestored(true);
+        }
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (!cancelled) draftReady.current = true;
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [draftKey, kind]);
+
+  useEffect(() => {
+    if (!draftReady.current) return;
+    const timer = setTimeout(() => {
+      void AsyncStorage.setItem(draftKey, JSON.stringify({ kind, draft })).catch(() => undefined);
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [draft, draftKey, kind]);
+
   const catalog = useQuranCatalog(kind === "quran");
   const submit = useSubmitLessonReport(bookingId);
   const surahs = useMemo(() => catalog.data?.surahs ?? [], [catalog.data]);
@@ -335,14 +375,23 @@ function LessonReportForm({
   const onSubmit = () => {
     setShowErrors(true);
     if (errors.length || (kind === "quran" && !surahs.length)) return;
+    setSendError("");
     submit.mutate(
       { kind, draft },
       {
         onSuccess: () => {
-          Alert.alert(existing ? t("lessonReport.write.saved") : t("lessonReport.write.sent"));
+          draftReady.current = false;
+          void AsyncStorage.removeItem(draftKey).catch(() => undefined);
+          toast.show(existing ? t("lessonReport.write.saved") : t("lessonReport.write.sent"));
           onDone();
         },
-        onError: (error) => Alert.alert(t(lessonReportErrorKey(error))),
+        onError: (error) => {
+          const key = lessonReportErrorKey(error);
+          // Generic failures say the text is still here; specific ones keep their own message.
+          setSendError(
+            key === "lessonReport.errors.generic" ? t("lessonReport.write.sendFailed") : t(key),
+          );
+        },
       },
     );
   };
@@ -356,6 +405,11 @@ function LessonReportForm({
   return (
     <View style={{ gap: space.lg }} testID="lesson-report-form">
       <Text tone="muted">{t("lessonReport.write.lead")}</Text>
+      {restored ? (
+        <Text tone="brand" weight="bold" size="sm" accessibilityLiveRegion="polite">
+          {t("lessonReport.write.draftRestored")}
+        </Text>
+      ) : null}
       <MultilineField
         label={t("lessonReport.covered")}
         value={draft.covered}
@@ -580,6 +634,11 @@ function LessonReportForm({
         </Text>
       ) : null}
 
+      {sendError ? (
+        <Text tone="danger" weight="bold" size="sm" accessibilityLiveRegion="polite">
+          {sendError}
+        </Text>
+      ) : null}
       <Button
         testID="lesson-report-submit"
         label={existing ? t("lessonReport.write.save") : t("lessonReport.write.submit")}

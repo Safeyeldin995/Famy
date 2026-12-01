@@ -18,6 +18,6 @@ describe("provider booking confirmed dock", () => {
   });
 
   it("keeps on-the-way hidden for online bookings", () => {
-    expect(screenSource).toMatch(/\{!isOnline \? \([\s\S]*label=\{t\("pro\.booking\.onTheWay"\)\}/);
+    expect(screenSource).toMatch(/\{!isOnline \? \([\s\S]*label=\{t\("pro\.booking\.steps\.onTheWay"\)\}/);
   });
 });

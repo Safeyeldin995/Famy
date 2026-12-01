@@ -57,6 +57,7 @@ export default defineConfig({
       "src/lib/__tests__/redirectSystemPath.test.ts",
       "src/lib/__tests__/resolveOnlineLessonLink.test.ts",
       "src/lib/provider/__tests__/gates.test.ts",
+      "src/lib/provider/__tests__/f5ProviderFixes.test.ts",
       "src/lib/provider/__tests__/onboardingErrors.test.ts",
       "src/lib/provider/__tests__/providerAccountBack.test.ts",
       "src/lib/provider/__tests__/providerHeaderBack.test.ts",

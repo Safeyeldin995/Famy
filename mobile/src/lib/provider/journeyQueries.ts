@@ -38,8 +38,14 @@ export type ProviderReviewRow = {
   rating: number;
   comment: string | null;
   created_at: string;
-  customer?: { full_name?: string | null } | null;
 };
+
+/**
+ * Columns for the provider's own reviews. `reviews.customer_id` references
+ * auth.users, not profiles, so PostgREST cannot embed the customer profile
+ * (PGRST200). The screen shows «عميل» instead of a name.
+ */
+export const PROVIDER_MY_REVIEWS_COLUMNS = "id, rating, comment, created_at";
 
 export function useProviderMyReviews(providerId: string | undefined) {
   return useQuery({
@@ -48,7 +54,7 @@ export function useProviderMyReviews(providerId: string | undefined) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("reviews")
-        .select("id, rating, comment, created_at, customer:profiles!reviews_customer_id_fkey(full_name)")
+        .select(PROVIDER_MY_REVIEWS_COLUMNS)
         .eq("provider_id", providerId!)
         .is("deleted_at", null)
         .order("created_at", { ascending: false })
