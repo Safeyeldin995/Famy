@@ -133,7 +133,7 @@ export function AdminResponsiveTable<T>({
                 ))}
               </dl>
             ) : null}
-            {actions ? (
+            {actions && actions(row) ? (
               <div className="mt-3 grid gap-2 [&>*]:min-h-11 [&>*]:w-full">{actions(row)}</div>
             ) : null}
           </li>

@@ -357,7 +357,7 @@ function AdminFinancePage() {
           <AdminEmptyState title={t("admin.finance.providersEmpty")} />
         ) : (
           <>
-            <ul className="space-y-2 sm:hidden">
+            <ul className="space-y-2 md:hidden">
               {rows.map((row) => (
                 <li
                   key={row.provider_id}
@@ -386,7 +386,7 @@ function AdminFinancePage() {
                 </li>
               ))}
             </ul>
-            <div className="hidden sm:block">
+            <div className="hidden md:block">
               <AdminTable>
                 <AdminTableHead>
                   <AdminTableTh>{t("admin.finance.colProvider")}</AdminTableTh>
