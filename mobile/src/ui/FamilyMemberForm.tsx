@@ -154,6 +154,7 @@ export function FamilyMemberForm({
       {/* Health, access and emergency details are optional: keep the first screen short (issue 800). */}
       <Pressable
         accessibilityRole="button"
+        accessibilityLabel={t(showMore ? "familyMembers.lessDetails" : "familyMembers.moreDetails")}
         accessibilityState={{ expanded: showMore }}
         onPress={() => setShowMore((v) => !v)}
         style={{ minHeight: 44, justifyContent: "center" }}
