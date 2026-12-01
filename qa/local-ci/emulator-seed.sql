@@ -160,6 +160,20 @@ UPDATE public.providers p
 SET onboarding_status = 'APPROVED', is_verified = true, is_active = true
 FROM efx WHERE p.id IN (efx.quran_provider, efx.music_provider, efx.sitter_provider);
 
+-- Service requirements (e.g. checks a sitter must pass) are reviewed by the
+-- admin in the app; the fixture records them as waived for these test
+-- providers so they are bookable.
+INSERT INTO public.provider_requirement_fulfillments (provider_id, requirement_id, status, notes)
+SELECT ps.provider_id, sr.id, 'waived', 'emulator fixture'
+FROM public.provider_services ps
+JOIN efx ON ps.provider_id IN (efx.quran_provider, efx.music_provider, efx.sitter_provider)
+JOIN public.service_requirements sr
+  ON sr.service_id = ps.service_id AND sr.is_active AND sr.required_for_provider_approval
+WHERE NOT EXISTS (
+  SELECT 1 FROM public.provider_requirement_fulfillments f
+  WHERE f.provider_id = ps.provider_id AND f.requirement_id = sr.id
+);
+
 -- The sitter's own terms, through the app's RPC.
 SELECT pg_temp.act_as(:'sitter_id');
 SET ROLE authenticated;
@@ -168,6 +182,7 @@ RESET ROLE;
 
 -- ---------------------------------------------------------------------------
 -- 4. Two young children for the customer (babysitting, more than one child).
+SELECT set_config('efx.customer_id', :'customer_id', false);
 -- ---------------------------------------------------------------------------
 SELECT pg_temp.act_as(:'customer_id');
 SET ROLE authenticated;
@@ -176,6 +191,38 @@ VALUES
   (:'customer_id', :'child_a_name', :'child_a_rel', :'child_a_dob'::date, true),
   (:'customer_id', :'child_b_name', :'child_b_rel', :'child_b_dob'::date, true);
 RESET ROLE;
+
+-- Every door's provider must be bookable where the journeys book or list
+-- them; fail here with the reasons instead of deep inside create_booking.
+DO $$
+DECLARE
+  r record;
+  v_address uuid := (SELECT id FROM public.addresses
+                      WHERE user_id = current_setting('efx.customer_id')::uuid AND is_default
+                      LIMIT 1);
+  v_reasons text;
+BEGIN
+  FOR r IN
+    SELECT * FROM (VALUES
+      ('quran online', (SELECT quran_provider FROM efx), (SELECT quran_service FROM efx), 'online'),
+      ('quran at home', (SELECT quran_provider FROM efx), (SELECT quran_service FROM efx), 'in_person'),
+      ('music at home', (SELECT music_provider FROM efx), (SELECT music_service FROM efx), 'in_person'),
+      ('babysitting at home', (SELECT sitter_provider FROM efx), (SELECT sitter_service FROM efx), 'in_person')
+    ) AS t(label, provider_id, service_id, mode)
+  LOOP
+    IF NOT EXISTS (
+      SELECT 1 FROM public.marketplace_eligibility_internal(
+        r.provider_id, r.service_id, CASE WHEN r.mode = 'online' THEN NULL ELSE v_address END, r.mode
+      ) e WHERE e.is_eligible
+    ) THEN
+      SELECT string_agg(array_to_string(e.failure_reasons, ','), ' | ') INTO v_reasons
+      FROM public.marketplace_eligibility_internal(
+        r.provider_id, r.service_id, CASE WHEN r.mode = 'online' THEN NULL ELSE v_address END, r.mode
+      ) e;
+      RAISE EXCEPTION 'emulator seed: % is not bookable: %', r.label, COALESCE(v_reasons, 'no eligibility row');
+    END IF;
+  END LOOP;
+END $$;
 
 -- ---------------------------------------------------------------------------
 -- 5. Bookings, made through create_booking as the customer.
@@ -228,8 +275,6 @@ BEGIN
   RETURN v_booking;
 END;
 $$;
-
-SELECT set_config('efx.customer_id', :'customer_id', false);
 
 SELECT pg_temp.emu_book('quran_now', quran_provider, quran_service, :'quran_id'::uuid,
   2, 18, 'quran_memorization', 'na', 'skill_beginner', 'online', true) FROM efx;
