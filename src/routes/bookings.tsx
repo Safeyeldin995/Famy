@@ -1,3 +1,4 @@
+import { cairoDateLabel, cairoTimeLabel } from "@/lib/format/cairoTime";
 import { useBookingParties } from "@/lib/db/booking-parties";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
@@ -119,15 +120,8 @@ function Bookings() {
             const start = new Date(b.start_at);
             const end = new Date(b.end_at);
             const hours = Math.max(1, Math.round((+end - +start) / 36e5));
-            const dateLabel = start.toLocaleDateString(locale, {
-              weekday: "short",
-              month: "short",
-              day: "numeric",
-            });
-            const timeLabel = start.toLocaleTimeString(locale, {
-              hour: "numeric",
-              minute: "2-digit",
-            });
+            const dateLabel = cairoDateLabel(start, locale);
+            const timeLabel = cairoTimeLabel(start, locale);
             const shortId = b.id.slice(0, 8).toUpperCase();
             const isPast = tab !== "upcoming";
             const expired = isProviderNoResponseCancellation(b);

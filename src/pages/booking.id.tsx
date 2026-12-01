@@ -1,3 +1,4 @@
+import { cairoDateTimeLabel } from "@/lib/format/cairoTime";
 import { PaymobAppReturn } from "@/components/site/PaymobAppReturn";
 import { CustomerPageHeader } from "@/components/famio/CustomerPageHeader";
 import { ProfileAvatar } from "@/components/provider/ProfileAvatar";
@@ -524,7 +525,7 @@ export function BookingDetailContent({
                   </p>
                   <p>
                     {t("bookingDetail.cancelledAt")}:{" "}
-                    {new Date(cancellation.cancelled_at).toLocaleString(locale)}
+                    {cairoDateTimeLabel(cancellation.cancelled_at, locale)}
                   </p>
                 </div>
               )}

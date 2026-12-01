@@ -1,3 +1,4 @@
+import { cairoDateLabel, famyDateLocale } from "@shared/format/cairoTime";
 import { Pressable, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import {
@@ -166,10 +167,11 @@ export function PublicProviderReviews({
                   </View>
                   <View style={{ flex: 1 }} />
                   <Text size="xs" tone="muted">
-                    {new Date(r.created_at).toLocaleDateString(
-                      lang === "ar" ? "ar-EG-u-nu-latn" : "en-EG",
-                      { day: "numeric", month: "long", year: "numeric" },
-                    )}
+                    {cairoDateLabel(r.created_at, famyDateLocale(lang), {
+                      day: "numeric",
+                      month: "long",
+                      year: "numeric",
+                    })}
                   </Text>
                 </View>
                 {lesson.length ? (
