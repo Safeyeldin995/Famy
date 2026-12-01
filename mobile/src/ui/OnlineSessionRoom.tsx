@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Linking, Platform, View, StyleSheet, Pressable } from "react-native";
+import { Alert, Linking, Platform, View, StyleSheet, Pressable } from "react-native";
+import { Mic, MicOff, PhoneOff, ScreenShare, SwitchCamera, Video, VideoOff } from "lucide-react-native";
 import {
   AudioSession,
   LiveKitRoom,
@@ -15,7 +16,11 @@ import { Text } from "./Text";
 import { Button } from "./Button";
 import { colors, space } from "./theme";
 import { reportOnlineSessionAndLeave } from "@/lib/onlineSessionApi";
-import { canOfferScreenShare, micButtonLabelKey } from "@/lib/onlineSessionUi";
+import {
+  cameraButtonLabelKey,
+  canOfferScreenShare,
+  micButtonLabelKey,
+} from "@/lib/onlineSessionUi";
 
 let registered = false;
 
@@ -134,6 +139,34 @@ function SessionCallControls({
     }
   }, [bookingId, onLeave, room]);
 
+  // Leaving asks first: one stray tap must not throw a child out of a paid lesson (issue 749).
+  const confirmLeave = () =>
+    Alert.alert(t("onlineSession.leaveTitle"), t("onlineSession.leaveBody"), [
+      { text: t("onlineSession.leaveStay"), style: "cancel" },
+      { text: t("onlineSession.leaveConfirm"), style: "destructive", onPress: () => room.disconnect() },
+    ]);
+
+  const control = (opts: {
+    on: boolean;
+    label: string;
+    Icon: typeof Mic;
+    onPress: () => void;
+  }) => (
+    <Pressable
+      key={opts.label}
+      style={[styles.controlBtn, !opts.on && styles.controlOff]}
+      onPress={opts.onPress}
+      accessibilityRole="button"
+      accessibilityLabel={opts.label}
+      accessibilityState={{ checked: opts.on }}
+    >
+      <opts.Icon size={22} color={opts.on ? colors.foreground : colors.destructive} />
+      <Text size="sm" weight="bold" style={{ textAlign: "center" }}>
+        {opts.label}
+      </Text>
+    </Pressable>
+  );
+
   return (
     <View style={styles.controls}>
       {controlError ? (
@@ -141,50 +174,46 @@ function SessionCallControls({
           {t("onlineSession.controlFailed")}
         </Text>
       ) : null}
+      <View style={styles.controlRow}>
+        {control({
+          on: micEnabled,
+          label: t(micButtonLabelKey(micEnabled)),
+          Icon: micEnabled ? Mic : MicOff,
+          onPress: toggleMic,
+        })}
+        {control({
+          on: camEnabled,
+          label: t(cameraButtonLabelKey(camEnabled)),
+          Icon: camEnabled ? Video : VideoOff,
+          onPress: toggleCam,
+        })}
+        {control({ on: true, label: t("onlineSession.flipCamera"), Icon: SwitchCamera, onPress: flipCamera })}
+        {canOfferScreenShare(Platform.OS, party)
+          ? control({ on: true, label: t("onlineSession.screenShare"), Icon: ScreenShare, onPress: shareScreen })
+          : null}
+      </View>
       <Pressable
-        style={styles.controlBtn}
-        onPress={toggleMic}
+        style={[styles.leaveBtn]}
+        onPress={confirmLeave}
         accessibilityRole="button"
-        accessibilityLabel={t(micButtonLabelKey(micEnabled))}
+        accessibilityLabel={t("onlineSession.leave")}
       >
-        <Text>{t(micButtonLabelKey(micEnabled))}</Text>
+        <PhoneOff size={20} color={colors.destructive} />
+        <Text weight="bold" tone="danger">
+          {t("onlineSession.leave")}
+        </Text>
       </Pressable>
       <Pressable
-        style={styles.controlBtn}
-        onPress={toggleCam}
-        accessibilityRole="button"
-        accessibilityLabel={camEnabled ? t("onlineSession.cameraOn") : t("onlineSession.cameraOff")}
-      >
-        <Text>{camEnabled ? t("onlineSession.cameraOn") : t("onlineSession.cameraOff")}</Text>
-      </Pressable>
-      <Pressable
-        style={styles.controlBtn}
-        onPress={flipCamera}
-        accessibilityRole="button"
-        accessibilityLabel={t("onlineSession.flipCamera")}
-      >
-        <Text>{t("onlineSession.flipCamera")}</Text>
-      </Pressable>
-      {canOfferScreenShare(Platform.OS, party) ? (
-        <Pressable
-          style={styles.controlBtn}
-          onPress={shareScreen}
-          accessibilityRole="button"
-          accessibilityLabel={t("onlineSession.screenShare")}
-        >
-          <Text>{t("onlineSession.screenShare")}</Text>
-        </Pressable>
-      ) : null}
-      <Pressable
-        style={[styles.controlBtn, styles.reportBtn]}
+        style={styles.reportLink}
         onPress={reportAndLeave}
         disabled={reporting}
         accessibilityRole="button"
         accessibilityLabel={t("onlineSession.reportAndLeave")}
       >
-        <Text tone="danger">{t("onlineSession.reportAndLeave")}</Text>
+        <Text size="sm" tone="muted" style={{ textDecorationLine: "underline" }}>
+          {t("onlineSession.reportAndLeave")}
+        </Text>
       </Pressable>
-      <Button label={t("onlineSession.leave")} variant="secondary" onPress={() => room.disconnect()} />
     </View>
   );
 }
@@ -319,13 +348,31 @@ const styles = StyleSheet.create({
   },
   centered: { flex: 1, alignItems: "center", justifyContent: "center" },
   controls: { gap: space.sm },
+  controlRow: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
   controlBtn: {
-    minHeight: 44,
+    flexGrow: 1,
+    flexBasis: "22%",
+    minWidth: 72,
+    minHeight: 64,
+    alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: space.md,
-    borderRadius: 10,
+    gap: 4,
+    paddingHorizontal: space.sm,
+    paddingVertical: space.sm,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: colors.border,
   },
-  reportBtn: { borderColor: colors.destructive },
+  controlOff: { backgroundColor: colors.surface2, borderColor: colors.destructive },
+  leaveBtn: {
+    minHeight: 48,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: space.sm,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    borderColor: colors.destructive,
+  },
+  reportLink: { minHeight: 44, alignItems: "center", justifyContent: "center" },
 });

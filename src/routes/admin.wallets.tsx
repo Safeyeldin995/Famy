@@ -195,7 +195,7 @@ function AdminWalletsRoute() {
                     e.category || e.note ? (
                       <>
                         {e.category ? (
-                          <span className="block font-semibold">
+                          <span className="font-semibold">
                             {t(`adminWallet.category.${e.category}`)}
                           </span>
                         ) : null}

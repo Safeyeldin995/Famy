@@ -8,7 +8,8 @@
  */
 
 export type PaymentSituation =
-  | "review" // transfer receipt waiting for admin review
+  | "review" // transfer receipt waiting for admin review (lesson completed)
+  | "reviewAfterLesson" // receipt uploaded, but it can only be confirmed after the lesson (#788)
   | "awaitingProof" // transfer chosen, no receipt yet
   | "awaitingCard" // online card payment not completed
   | "cashAtVisit" // cash, booking still active: provider collects at the visit
@@ -115,7 +116,11 @@ export function paymentSituation(
       if (booking !== "completed") return "cashAtVisit";
       return hasCashLedger ? "cashRecorded" : "cashUnconfirmed";
     }
-    if (type === "manual_transfer") return withProof.proof_path ? "review" : "awaitingProof";
+    if (type === "manual_transfer") {
+      if (!withProof.proof_path) return "awaitingProof";
+      // The server confirms a receipt only after the lesson is completed (#788).
+      return booking === "completed" ? "review" : "reviewAfterLesson";
+    }
     if (type === "online") return "awaitingCard";
   }
   return "other";
@@ -130,6 +135,7 @@ export function situationTone(s: PaymentSituation): SituationTone {
     case "refundDue":
     case "paymobNeedsAction":
       return "action";
+    case "reviewAfterLesson":
     case "awaitingProof":
     case "awaitingCard":
     case "cashAtVisit":

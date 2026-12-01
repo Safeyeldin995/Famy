@@ -28,6 +28,16 @@ export function FamilyMemberForm({
   const [value, setValue] = useState(initial ?? emptyMember());
   const [consent, setConsent] = useState(false);
   const [touched, setTouched] = useState(false);
+  const [showMore, setShowMore] = useState(() =>
+    [
+      initial?.phone,
+      initial?.allergies,
+      initial?.medical_notes,
+      initial?.access_notes,
+      initial?.emergency_contact_name,
+      initial?.emergency_contact_phone,
+    ].some((v) => !!v?.trim()),
+  );
   const curricula = useTeachingCurricula();
   const levels = useTeachingLevels();
   // School details only while school tutoring is on; a saved system and grade stay as they are.
@@ -100,30 +110,6 @@ export function FamilyMemberForm({
           })),
         ]}
       />
-      {optionalFields.map(([key, label]) => (
-        <Field
-          key={key}
-          label={t(`familyMembers.${label}`)}
-          placeholder={t(`familyMembers.${label}Placeholder`)}
-          value={value[key] ?? ""}
-          onChangeText={(v) => set(key, v)}
-          ltr={key.includes("phone")}
-          keyboardType={key.includes("phone") ? "phone-pad" : "default"}
-          multiline={["allergies", "medical_notes", "access_notes"].includes(key)}
-        />
-      ))}
-      {(value.allergies?.trim() || value.medical_notes?.trim()) && (
-        <Pressable
-          accessibilityRole="checkbox"
-          accessibilityLabel={t("familyMembers.healthConsent")}
-          accessibilityState={{ checked: consent }}
-          onPress={() => setConsent((v) => !v)}
-          style={[ui.card, { minHeight: 44, borderColor: consent ? colors.brand : colors.border }]}
-        >
-          <Text weight="bold">{t(consent ? "mobile.consentGiven" : "mobile.consentNeeded")}</Text>
-          <Text>{t("familyMembers.healthConsent")}</Text>
-        </Pressable>
-      )}
       {schoolLive ? (
       <View style={{ backgroundColor: colors.surface2, borderRadius: 16, padding: space.lg, gap: space.md }}>
         <Text size="xs" weight="bold" tone="muted">
@@ -165,6 +151,44 @@ export function FamilyMemberForm({
         </QueryState>
       </View>
       ) : null}
+      {/* Health, access and emergency details are optional: keep the first screen short (issue 800). */}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t(showMore ? "familyMembers.lessDetails" : "familyMembers.moreDetails")}
+        accessibilityState={{ expanded: showMore }}
+        onPress={() => setShowMore((v) => !v)}
+        style={{ minHeight: 44, justifyContent: "center" }}
+      >
+        <Text weight="bold" tone="brand">
+          {t(showMore ? "familyMembers.lessDetails" : "familyMembers.moreDetails")}
+        </Text>
+      </Pressable>
+      {showMore ? (
+        <>
+      {optionalFields.map(([key, label]) => (
+        <Field
+          key={key}
+          label={t(`familyMembers.${label}`)}
+          placeholder={t(`familyMembers.${label}Placeholder`)}
+          value={value[key] ?? ""}
+          onChangeText={(v) => set(key, v)}
+          ltr={key.includes("phone")}
+          keyboardType={key.includes("phone") ? "phone-pad" : "default"}
+          multiline={["allergies", "medical_notes", "access_notes"].includes(key)}
+        />
+      ))}
+      {(value.allergies?.trim() || value.medical_notes?.trim()) && (
+        <Pressable
+          accessibilityRole="checkbox"
+          accessibilityLabel={t("familyMembers.healthConsent")}
+          accessibilityState={{ checked: consent }}
+          onPress={() => setConsent((v) => !v)}
+          style={[ui.card, { minHeight: 44, borderColor: consent ? colors.brand : colors.border }]}
+        >
+          <Text weight="bold">{t(consent ? "mobile.consentGiven" : "mobile.consentNeeded")}</Text>
+          <Text>{t("familyMembers.healthConsent")}</Text>
+        </Pressable>
+      )}
       <View style={{ backgroundColor: colors.surface2, borderRadius: 16, padding: space.lg, gap: space.md }}>
         <Text size="xs" weight="bold" tone="muted">
           {t("familyMembers.emergencyContact")} ({t("familyMembers.optional")})
@@ -184,6 +208,8 @@ export function FamilyMemberForm({
           ltr
         />
       </View>
+        </>
+      ) : null}
       {touched && !valid && (
         <Text tone="danger" accessibilityLiveRegion="polite">
           {t("mobile.memberInvalid")}

@@ -1,5 +1,5 @@
 import { getRouteApi, useNavigate } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { BellRing, Mail, RotateCcw, Send, Smartphone } from "lucide-react";
@@ -12,6 +12,7 @@ import { bookingCode } from "@/components/admin/operations";
 import {
   errorKey,
   isRetryable,
+  isTestChannelSettled,
   isValidTestEmail,
   notificationStatusTone,
   useAdminNotificationLog,
@@ -55,6 +56,18 @@ export function AdminNotifications({ search }: { search: Search }) {
 
   return (
     <div className="space-y-4 px-4 py-5 sm:px-6">
+      <div className="flex flex-wrap items-center justify-end gap-3">
+        {/* #775: the test is reachable from every tab. */}
+        <Link
+          to="/admin/notifications"
+          search={{ tab: "setup" }}
+          hash="notification-test"
+          className="focus-ring inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand px-4 text-sm font-bold text-brand-foreground"
+        >
+          <Send className="h-4 w-4" aria-hidden />
+          {t("adminNotif.testShortcut")}
+        </Link>
+      </div>
       <div role="tablist" aria-label={t("adminNotif.title")} className="flex flex-wrap gap-2">
         {TABS.map((tab) => (
           <button
@@ -330,19 +343,29 @@ function TestChannelLine({
   label,
   result,
   loading,
+  timedOut,
 }: {
   label: string;
   result: TestChannelResult;
   loading: boolean;
+  /** Two minutes passed and polling stopped while this channel was still pending. */
+  timedOut: boolean;
 }) {
   const { t } = useTranslation();
   const status = result?.status ?? null;
+  const stillPending = timedOut && !isTestChannelSettled(result);
   const text = loading
     ? t("adminNotif.status.processing")
-    : status
-      ? t(`adminNotif.status.${status}`)
-      : t("adminNotif.setup.testNotSent");
-  const reason = result?.error ? t(`adminNotif.error.${errorKey(result.error)}`) : null;
+    : stillPending
+      ? t("adminNotif.setup.testStillPending")
+      : status
+        ? t(`adminNotif.status.${status}`, { defaultValue: status })
+        : t("adminNotif.setup.testNotSent");
+  const reason = result?.error
+    ? t(`adminNotif.error.${errorKey(result.error)}`, {
+        defaultValue: t("adminNotif.error.other"),
+      })
+    : null;
   return (
     <p className="flex flex-wrap items-center justify-between gap-2 text-sm">
       <span>{label}</span>
@@ -368,6 +391,23 @@ function SetupTab() {
   const [testRun, setTestRun] = useState<{ id: string; startedAt: number } | null>(null);
   const testResult = useAdminTestNotificationResult(testRun?.id ?? null, testRun?.startedAt ?? 0);
   const testEmailValid = isValidTestEmail(testEmail);
+  // Polling stops after two minutes; flip pending channels to a final word then.
+  const [testTimedOut, setTestTimedOut] = useState(false);
+  useEffect(() => {
+    setTestTimedOut(false);
+    if (!testRun) return;
+    const left = Math.max(0, testRun.startedAt + 120_000 - Date.now());
+    const id = window.setTimeout(() => setTestTimedOut(true), left + 1_000);
+    return () => window.clearTimeout(id);
+  }, [testRun]);
+  const testCardRef = useRef<HTMLDivElement>(null);
+  const ready = !!q.data;
+  useEffect(() => {
+    if (!ready || typeof window === "undefined") return;
+    if (window.location.hash !== "#notification-test") return;
+    testCardRef.current?.scrollIntoView({ block: "start" });
+    document.getElementById("admin-test-email")?.focus({ preventScroll: true });
+  }, [ready]);
 
   if (q.isError) {
     return (
@@ -461,7 +501,7 @@ function SetupTab() {
         </Link>
       </div>
 
-      <div className={card}>
+      <div id="notification-test" ref={testCardRef} className={`${card} scroll-mt-24`}>
         <h2 className="mb-2 text-sm font-extrabold">{t("adminNotif.setup.test")}</h2>
         <label className="block text-xs font-bold text-muted-foreground" htmlFor="admin-test-email">
           {t("adminNotif.setup.testEmailLabel")}
@@ -512,16 +552,33 @@ function SetupTab() {
         </button>
         {testRun ? (
           <div className="mt-3 space-y-1" aria-live="polite">
-            <TestChannelLine
-              label={t("adminNotif.channel.push")}
-              result={testResult.data?.push ?? null}
-              loading={!testResult.data}
-            />
-            <TestChannelLine
-              label={t("adminNotif.channel.email")}
-              result={testResult.data?.email ?? null}
-              loading={!testResult.data}
-            />
+            {testResult.isError ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-coral/10 px-3 py-2 text-sm font-semibold text-coral">
+                <span>{t("adminNotif.setup.testResultError")}</span>
+                <button
+                  type="button"
+                  onClick={() => void testResult.refetch()}
+                  className="focus-ring min-h-11 rounded-lg border border-border bg-surface px-3 text-xs font-bold text-foreground"
+                >
+                  {t("adminNotif.setup.testRetry")}
+                </button>
+              </div>
+            ) : (
+              <>
+                <TestChannelLine
+                  label={t("adminNotif.channel.push")}
+                  result={testResult.data?.push ?? null}
+                  loading={testResult.isLoading}
+                  timedOut={testTimedOut}
+                />
+                <TestChannelLine
+                  label={t("adminNotif.channel.email")}
+                  result={testResult.data?.email ?? null}
+                  loading={testResult.isLoading}
+                  timedOut={testTimedOut}
+                />
+              </>
+            )}
           </div>
         ) : null}
         <Link

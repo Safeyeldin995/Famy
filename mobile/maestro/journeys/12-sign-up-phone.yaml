@@ -1,0 +1,14 @@
+appId: com.famy.app
+name: New customer sign-up, part 1 (phone with leading 0 until the code screen)
+---
+- runFlow: _first-run.yaml
+- tapOn:
+    id: "auth-phone-input"
+- inputText: ${CI_NEW_PHONE}
+- tapOn:
+    id: "auth-continue"
+- extendedWaitUntil:
+    visible:
+      id: "otp-code-0"
+    timeout: 30000
+- takeScreenshot: otp-screen

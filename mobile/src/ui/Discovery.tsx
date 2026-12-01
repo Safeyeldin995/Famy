@@ -80,6 +80,15 @@ import {
 } from "./customer/StudentMatchControls";
 import { audienceForLearner, isLanguageServiceSlug } from "@shared/tutoring/lessonServices";
 
+
+/** The "add your address" hint names who this door shows (issue 798). */
+function addressHintKey(category: string | null | undefined) {
+  if (category === "quran") return "customerHome.addressHintQuran";
+  if (category === "babysitting") return "customerHome.addressHintBabysitting";
+  if (category) return "customerHome.addressHintTeachers";
+  return "customerHome.addressHint";
+}
+
 export function Discovery({
   category: group,
   initialMode,
@@ -104,6 +113,7 @@ export function Discovery({
   const [sort, setSort] = useState("top");
   const [searchSort, setSearchSort] = useState<"default" | "price">("default");
   const [verifiedOnly, setVerifiedOnly] = useState(false);
+  const [showFilters, setShowFilters] = useState(false);
   const onlineCaps = useOnlineSessionsAvailable();
   const addresses = useAddresses();
   const categories = useCategories();
@@ -338,9 +348,11 @@ export function Discovery({
           levelId: studentProfile.educationLevelId,
         }
     : null;
-  const ranked = matchCriteria
+  const matched = matchCriteria
     ? filterProvidersByMatch(items, visibleCaps, matchCriteria)
     : items;
+  // «تصفية» on a door narrows this same list and keeps service, child and subject (issue 797).
+  const ranked = verifiedOnly ? matched.filter((p) => p.is_verified) : matched;
   const currentCurriculum =
     (curricula.data ?? []).find((c) => c.id === studentProfile.educationCurriculumId) ?? null;
   const currentLevel =
@@ -470,16 +482,33 @@ export function Discovery({
               label={t("category.filters")}
               icon={<SlidersHorizontal size={14} color={colors.brand} />}
               style={{ minHeight: 44, borderRadius: radius.pill, paddingHorizontal: space.md + 2 }}
-              onPress={() => router.push("/search")}
+              onPress={() => setShowFilters((v) => !v)}
             />
           }
         />
       }
     >
+      {showFilters ? (
+        <View style={[customerStyle.card, { gap: space.sm }]}>
+          <Text size="sm" weight="bold">
+            {t("customerSearch.verifiedLabel")}
+          </Text>
+          <CustomerChips
+            value={verifiedOnly ? "verified" : "all"}
+            onChange={(v) => setVerifiedOnly(v === "verified")}
+            options={[
+              { value: "all", label: t("customerSearch.all") },
+              { value: "verified", label: t("customerSearch.verifiedOnly") },
+            ]}
+          />
+        </View>
+      ) : null}
       <View style={customerStyle.card}>
-        <Text weight="heavy">
-          {t("customerRound2.results", { countLabel: String(ranked.length) })}
-        </Text>
+        {ranked.length ? (
+          <Text weight="heavy">
+            {t("customerRound2.results", { countLabel: String(ranked.length) })}
+          </Text>
+        ) : null}
         <QueryState query={services} empty={!services.data?.length}>
           <BottomSheetSelect
             label={t("search2.service")}
@@ -639,16 +668,22 @@ export function Discovery({
                 />
               ) : null}
             </CustomerEmpty>
-          ) : !ranked.length ? (
+          ) : !ranked.length && (deliveryMode !== "in_person" || matched.length > 0) ? (
+            // One empty state per page (issue 798): at home the "coming soon" card below says it all.
             <CustomerEmpty
               Icon={Search}
               title={t("customerRound2.noProviders")}
               body={t("customerRound2.noProvidersBody")}
             >
-              <Button label={t("category.filters")} onPress={() => router.push("/search")} />
+              {verifiedOnly ? (
+                <Button
+                  label={t("customerSearch.showAll")}
+                  onPress={() => setVerifiedOnly(false)}
+                />
+              ) : null}
             </CustomerEmpty>
           ) : null}
-          {!ranked.length && deliveryMode === "in_person" ? (
+          {!matched.length && deliveryMode === "in_person" ? (
             <InPersonComingSoonCard
               serviceId={serviceId || null}
               onShowOnline={onlineChoosable ? () => chooseMode("online") : undefined}
@@ -699,17 +734,18 @@ export function Discovery({
         <CustomerEmpty
           Icon={Search}
           title={t("customerHome.chooseArea")}
-          body={t("customerHome.addressHint")}
+          body={t(addressHintKey(category))}
         >
           <Button label={t("addresses.addAddress")} onPress={() => router.push("/addresses/new")} />
+          {onlineChoosable ? (
+            <Button
+              variant="secondary"
+              label={t("onlineNationwide.showOnline")}
+              onPress={() => chooseMode("online")}
+            />
+          ) : null}
         </CustomerEmpty>
       )}
-      {!selectedAddress && deliveryMode === "in_person" ? (
-        <InPersonComingSoonCard
-          serviceId={serviceId || null}
-          onShowOnline={onlineChoosable ? () => chooseMode("online") : undefined}
-        />
-      ) : null}
     </Page>
   );
 }

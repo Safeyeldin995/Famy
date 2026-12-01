@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { formatEGP } from "@/lib/utils";
 import { useAdminDebtActions, useAdminFeeDebts } from "@/lib/db/debt-queries";
 import { AdminReasonSheet } from "@/components/admin/AdminReasonSheet";
+import { AdminConfirmModal } from "@/components/admin/AdminConfirmModal";
 import { AdminQueryError } from "@/components/admin/AdminQueryError";
 import { adminDate } from "@/components/admin/adminPresentation";
 import { bookingCode } from "@/components/admin/operations";
@@ -25,11 +26,25 @@ export function FeeDebtsPanel() {
   const [sheet, setSheet] = useState<{ kind: "reject" | "waive" | "refund"; id: string } | null>(
     null,
   );
+  // #764: approving clears what the customer owes, so it needs the receipt seen
+  // first and a confirm that names the amount and the customer.
+  const [approve, setApprove] = useState<{ id: string; amount: number; name: string } | null>(null);
+  const [openedReceipts, setOpenedReceipts] = useState<ReadonlySet<string>>(new Set());
   const busy = review.isPending || waive.isPending || refundOverpayment.isPending;
-  const openReceipt = async (path: string) => {
+  const openReceipt = async (id: string, path: string) => {
+    // Open the tab synchronously so pop-up blockers allow it, then load the link.
+    const tab = window.open("", "_blank");
     try {
-      window.open(await getSignedProofUrl(path), "_blank", "noopener,noreferrer");
+      const url = await getSignedProofUrl(path);
+      if (tab) {
+        tab.opener = null;
+        tab.location.href = url;
+      } else {
+        window.open(url, "_blank", "noopener,noreferrer");
+      }
+      setOpenedReceipts((prev) => new Set(prev).add(id));
     } catch {
+      tab?.close();
       toast.error(t("admin.feeDebts.receiptError"));
     }
   };
@@ -46,6 +61,7 @@ export function FeeDebtsPanel() {
   const fail = () => toast.error(t("admin.feeDebts.failed"));
   const ok = () => {
     setSheet(null);
+    setApprove(null);
     toast.success(t("adminOps.saved"));
   };
 
@@ -86,17 +102,20 @@ export function FeeDebtsPanel() {
                     <button
                       type="button"
                       className={`${btn} border border-border`}
-                      onClick={() => void openReceipt(s.proof_path!)}
+                      onClick={() => void openReceipt(s.id, s.proof_path!)}
                     >
                       {t("admin.feeDebts.viewReceipt")}
                     </button>
                   ) : null}
                   <button
                     type="button"
-                    disabled={busy}
+                    disabled={busy || (!!s.proof_path && !openedReceipts.has(s.id))}
+                    aria-describedby={
+                      s.proof_path && !openedReceipts.has(s.id) ? `fee-receipt-${s.id}` : undefined
+                    }
                     className={`${btn} bg-brand text-brand-foreground`}
                     onClick={() =>
-                      review.mutate({ id: s.id, approve: true }, { onSuccess: ok, onError: fail })
+                      setApprove({ id: s.id, amount: s.amount, name: s.customer_name || "—" })
                     }
                   >
                     {t("admin.feeDebts.confirm")}
@@ -110,6 +129,11 @@ export function FeeDebtsPanel() {
                     {t("admin.feeDebts.reject")}
                   </button>
                 </div>
+                {s.proof_path && !openedReceipts.has(s.id) ? (
+                  <p id={`fee-receipt-${s.id}`} className="text-xs font-semibold">
+                    {t("admin.feeDebts.openReceiptFirst")}
+                  </p>
+                ) : null}
               </li>
             ))}
           </ul>
@@ -185,6 +209,24 @@ export function FeeDebtsPanel() {
             ))}
           </ul>
         </div>
+      ) : null}
+
+      {approve ? (
+        <AdminConfirmModal
+          open
+          title={t("admin.feeDebts.approveTitle", {
+            amount: formatEGP(approve.amount),
+            name: approve.name,
+          })}
+          body={t("admin.feeDebts.approveBody")}
+          confirmLabel={t("admin.feeDebts.approveButton")}
+          cancelLabel={t("common.back")}
+          busy={review.isPending}
+          onCancel={() => setApprove(null)}
+          onConfirm={() =>
+            review.mutate({ id: approve.id, approve: true }, { onSuccess: ok, onError: fail })
+          }
+        />
       ) : null}
 
       {sheet ? (

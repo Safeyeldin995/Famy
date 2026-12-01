@@ -75,67 +75,128 @@ export function AdminWalletPanel({
       ) : q.data.items.length === 0 ? (
         <p className="py-2 text-xs text-muted-foreground">{t("adminWallet.empty")}</p>
       ) : (
-        <div className="mt-2 overflow-x-auto">
-          <table className="w-full min-w-[640px] text-start text-xs">
-            <thead className="text-muted-foreground">
-              <tr className="border-b border-border/60">
-                <th className="py-2 pe-2 text-start font-semibold">{t("adminWallet.col.date")}</th>
-                <th className="py-2 pe-2 text-start font-semibold">{t("adminWallet.col.move")}</th>
-                <th className="py-2 pe-2 text-end font-semibold">{t("adminWallet.col.amount")}</th>
-                <th className="py-2 pe-2 text-end font-semibold">
-                  {t("adminWallet.col.balanceAfter")}
-                </th>
-                <th className="py-2 pe-2 text-start font-semibold">{t("adminWallet.col.by")}</th>
-                <th className="py-2 pe-2 text-start font-semibold">
-                  {t("adminWallet.col.reason")}
-                </th>
-                <th className="py-2 text-start font-semibold">{t("adminWallet.col.booking")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {q.data.items.map((e) => (
-                <tr key={e.id} className="border-b border-border/40 align-top">
-                  <td className="py-2 pe-2 whitespace-nowrap">
-                    {adminDate(e.created_at, i18n.language)}
-                  </td>
-                  <td className="py-2 pe-2">
+        <div className="mt-2">
+          {/* #789: on a phone each move is a card, so an amount is never cut off. */}
+          <ul className="space-y-2 sm:hidden">
+            {q.data.items.map((e) => (
+              <li key={e.id} className="rounded-xl border border-border/60 p-3 text-xs">
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="min-w-0 font-semibold">
                     {t(`adminWallet.reason.${e.reason}`, {
                       defaultValue: t("adminWallet.reason.other"),
                     })}
-                  </td>
-                  <td
-                    className={`py-2 pe-2 text-end font-bold tabular-nums ${e.direction === "credit" ? "text-success" : ""}`}
+                  </span>
+                  <bdi
+                    dir="ltr"
+                    className={`shrink-0 whitespace-nowrap text-sm font-extrabold tabular-nums ${e.direction === "credit" ? "text-success" : ""}`}
                   >
                     {e.direction === "credit" ? "+" : "-"}
                     {egp(e.amount)}
-                  </td>
-                  <td className="py-2 pe-2 text-end tabular-nums">{egp(e.balance_after)}</td>
-                  <td className="py-2 pe-2">{e.admin_name ?? t("adminWallet.automatic")}</td>
-                  <td className="py-2 pe-2 max-w-[16rem] break-words">
+                  </bdi>
+                </div>
+                <p className="mt-1 text-muted-foreground">
+                  {adminDate(e.created_at, i18n.language)} ·{" "}
+                  {e.admin_name ?? t("adminWallet.automatic")}
+                </p>
+                <p className="mt-1 text-muted-foreground">
+                  {t("adminWallet.col.balanceAfter")}:{" "}
+                  <bdi dir="ltr" className="whitespace-nowrap tabular-nums">
+                    {egp(e.balance_after)}
+                  </bdi>
+                </p>
+                {e.category || e.note ? (
+                  <p className="mt-1 break-words">
                     {e.category ? (
-                      <span className="block font-semibold">
+                      <span className="font-semibold">
                         {t(`adminWallet.category.${e.category}`)}
                       </span>
                     ) : null}
-                    {e.note ? <span className="block text-muted-foreground">{e.note}</span> : null}
-                  </td>
-                  <td className="py-2">
-                    {e.booking_id ? (
-                      <Link
-                        to={"/admin/bookings" as const}
-                        search={{ booking: e.booking_id } as never}
-                        className="font-mono text-brand hover:underline"
-                      >
-                        <bdi dir="ltr">{bookingCode(e.booking_id)}</bdi>
-                      </Link>
-                    ) : (
-                      "—"
-                    )}
-                  </td>
+                    {e.category && e.note ? " · " : null}
+                    {e.note ? <span className="text-muted-foreground">{e.note}</span> : null}
+                  </p>
+                ) : null}
+                {e.booking_id ? (
+                  <Link
+                    to={"/admin/bookings" as const}
+                    search={{ booking: e.booking_id } as never}
+                    className="mt-1 inline-block font-mono text-brand hover:underline"
+                  >
+                    <bdi dir="ltr">{bookingCode(e.booking_id)}</bdi>
+                  </Link>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+          <div className="hidden overflow-x-auto sm:block">
+            <table className="w-full min-w-[640px] text-start text-xs">
+              <thead className="text-muted-foreground">
+                <tr className="border-b border-border/60">
+                  <th className="py-2 pe-2 text-start font-semibold">
+                    {t("adminWallet.col.date")}
+                  </th>
+                  <th className="py-2 pe-2 text-start font-semibold">
+                    {t("adminWallet.col.move")}
+                  </th>
+                  <th className="py-2 pe-2 text-end font-semibold">
+                    {t("adminWallet.col.amount")}
+                  </th>
+                  <th className="py-2 pe-2 text-end font-semibold">
+                    {t("adminWallet.col.balanceAfter")}
+                  </th>
+                  <th className="py-2 pe-2 text-start font-semibold">{t("adminWallet.col.by")}</th>
+                  <th className="py-2 pe-2 text-start font-semibold">
+                    {t("adminWallet.col.reason")}
+                  </th>
+                  <th className="py-2 text-start font-semibold">{t("adminWallet.col.booking")}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {q.data.items.map((e) => (
+                  <tr key={e.id} className="border-b border-border/40 align-top">
+                    <td className="py-2 pe-2 whitespace-nowrap">
+                      {adminDate(e.created_at, i18n.language)}
+                    </td>
+                    <td className="py-2 pe-2">
+                      {t(`adminWallet.reason.${e.reason}`, {
+                        defaultValue: t("adminWallet.reason.other"),
+                      })}
+                    </td>
+                    <td
+                      className={`py-2 pe-2 text-end font-bold tabular-nums whitespace-nowrap ${e.direction === "credit" ? "text-success" : ""}`}
+                    >
+                      {e.direction === "credit" ? "+" : "-"}
+                      {egp(e.amount)}
+                    </td>
+                    <td className="py-2 pe-2 text-end tabular-nums">{egp(e.balance_after)}</td>
+                    <td className="py-2 pe-2">{e.admin_name ?? t("adminWallet.automatic")}</td>
+                    <td className="py-2 pe-2 max-w-[16rem] break-words">
+                      {e.category ? (
+                        <span className="block font-semibold">
+                          {t(`adminWallet.category.${e.category}`)}
+                        </span>
+                      ) : null}
+                      {e.note ? (
+                        <span className="block text-muted-foreground">{e.note}</span>
+                      ) : null}
+                    </td>
+                    <td className="py-2">
+                      {e.booking_id ? (
+                        <Link
+                          to={"/admin/bookings" as const}
+                          search={{ booking: e.booking_id } as never}
+                          className="font-mono text-brand hover:underline"
+                        >
+                          <bdi dir="ltr">{bookingCode(e.booking_id)}</bdi>
+                        </Link>
+                      ) : (
+                        "—"
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           {q.data.total > PAGE_SIZE ? (
             <div className="mt-2 flex items-center justify-between text-xs">
               <button
@@ -201,6 +262,19 @@ function WalletAdjustModal({
     Number.isFinite(value) && value > 0 && (direction === "credit" || value <= balance);
   const noteOk = category !== "other" || note.trim().length > 0;
   const ready = amountOk && !!category && noteOk;
+  // #791: the first thing that keeps the button grey, in words.
+  const blocker =
+    amount.trim() === ""
+      ? null
+      : !Number.isFinite(value) || value <= 0
+        ? t("adminWallet.amountPositive")
+        : direction === "debit" && value > balance
+          ? t("adminWallet.amountOverBalance", { amount: egp(balance) })
+          : !category
+            ? t("adminWallet.pickCategory")
+            : !noteOk
+              ? t("adminWallet.noteNeeded")
+              : null;
 
   return (
     <AdminConfirmModal
@@ -260,6 +334,7 @@ function WalletAdjustModal({
           dir="ltr"
           value={amount}
           onChange={(e) => setAmount(e.target.value)}
+          aria-invalid={amount.trim() !== "" && !amountOk}
           className="h-10 rounded-lg border border-border bg-surface px-3 text-sm"
         />
         {direction === "debit" ? (
@@ -269,7 +344,7 @@ function WalletAdjustModal({
             {t("adminWallet.balanceNow", { amount: egp(balance) })}
           </p>
         ) : null}
-        <span className="text-xs font-semibold">{t("adminWallet.category.label")}</span>
+        <span className="text-xs font-semibold">{t("adminWallet.categoryRequired")}</span>
         <div
           className="flex flex-wrap gap-2"
           role="radiogroup"
@@ -301,6 +376,11 @@ function WalletAdjustModal({
           placeholder={t("adminWallet.notePlaceholder")}
           className="rounded-lg border border-border bg-surface px-3 py-2 text-sm"
         />
+        {blocker ? (
+          <p role="status" className="text-xs font-semibold text-coral">
+            {blocker}
+          </p>
+        ) : null}
       </div>
     </AdminConfirmModal>
   );

@@ -53,6 +53,19 @@ export const paymentSituationFixtures = [
     expect: "review",
   },
   {
+    name: "reviewAfterLesson transfer receipt before the lesson is completed (#788)",
+    sql: ["pending_review", "manual_transfer", "instapay", "proof.jpg", "confirmed", false],
+    ts: {
+      status: "pending_review",
+      payment_method_type: "manual_transfer",
+      method: "instapay",
+      proof_path: "proof.jpg",
+      booking: { status: "confirmed" },
+      hasCashLedger: false,
+    },
+    expect: "reviewAfterLesson",
+  },
+  {
     name: "cashUnconfirmed completed cash",
     sql: ["pending", "cash", "cash", null, "completed", false],
     ts: {

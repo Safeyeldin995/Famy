@@ -1,0 +1,21 @@
+appId: com.famy.app
+name: Notification settings show the real push state
+---
+- runFlow:
+    file: _sign-in.yaml
+    env:
+      PHONE: ${CI_CUSTOMER_PHONE}
+      PASSWORD: ${CI_PASSWORD}
+- tapOn:
+    id: "tab-profile"
+- takeScreenshot: profile
+- scrollUntilVisible:
+    element:
+      text: ".*(الإشعارات|Notifications).*"
+    direction: DOWN
+- tapOn: ".*(الإشعارات|Notifications).*"
+- extendedWaitUntil:
+    visible:
+      id: "push-device-status"
+    timeout: 20000
+- takeScreenshot: notification-settings

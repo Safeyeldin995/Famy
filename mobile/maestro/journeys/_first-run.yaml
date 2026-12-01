@@ -1,0 +1,30 @@
+# First launch on a clean install: splash, the 3 onboarding slides, the
+# language switch both ways, then the login screen.
+appId: com.famy.app
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- extendedWaitUntil:
+    visible:
+      id: "onboarding-next"
+    timeout: 30000
+- takeScreenshot: onboarding-1
+- tapOn:
+    id: "onboarding-language"
+- takeScreenshot: onboarding-1-english
+- tapOn:
+    id: "onboarding-language"
+- tapOn:
+    id: "onboarding-next"
+- takeScreenshot: onboarding-2
+- tapOn:
+    id: "onboarding-next"
+- takeScreenshot: onboarding-3
+- tapOn:
+    id: "onboarding-next"
+- extendedWaitUntil:
+    visible:
+      id: "auth-phone-input"
+    timeout: 20000
+- takeScreenshot: login

@@ -1,3 +1,5 @@
+import { isLocalCiLoopbackRuntime } from "./localCiRuntime.server";
+
 export type OtpProviderKind = "mock" | "meta" | "firebase" | "http_sms";
 
 const PRODUCTION_OTP_PROVIDERS: OtpProviderKind[] = ["meta", "firebase", "http_sms"];
@@ -10,6 +12,11 @@ function isProductionRuntime(): boolean {
 
 export function resolveOtpProviderKind(): OtpProviderKind {
   const configured = process.env.OTP_PROVIDER?.trim();
+
+  // Loopback CI stack only (emulator and browser journeys): no SMS provider there.
+  if (configured === "mock" && isLocalCiLoopbackRuntime()) {
+    return "mock";
+  }
 
   if (isProductionRuntime()) {
     if (configured === "mock") {

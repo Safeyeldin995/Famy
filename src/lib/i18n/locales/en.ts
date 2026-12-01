@@ -98,7 +98,7 @@ const en = {
       cta: "Get the app",
     },
     supervision: {
-      title: "Safety during every booking",
+      title: "Who will be with the child?",
       body: "For babysitting and lessons at home, either a home camera stays on or a responsible adult must be present for the whole visit — no exceptions.",
     },
     how: {
@@ -335,6 +335,9 @@ const en = {
     openAdminOnWeb: "Open admin dashboard",
   },
   customerHome: {
+    addressHintQuran: "Add your address to see Quran teachers near you",
+    addressHintBabysitting: "Add your address to see babysitters near you",
+    addressHintTeachers: "Add your address to see teachers near you",
     profileEdit: "Edit name and address",
     chooseArea: "Choose your area",
     addressHint: "Add your address to see babysitters and teachers who serve your area.",
@@ -388,6 +391,11 @@ const en = {
   customerSetup: { arrivalDetails: "Details to help your provider find you" },
   customerChat: { unavailable: "This conversation is not available yet" },
   customerSearch: {
+    typeLabel: "Type",
+    sortLabel: "Sort",
+    verifiedLabel: "Verification",
+    all: "All",
+    showAll: "Show all",
     placeholder: "Search for a babysitter or teacher",
     results: "Results: {{value}}",
     sortNext: "Next available",
@@ -451,6 +459,7 @@ const en = {
       service: "What would you like from {{name}}?",
       when: "When?",
       whereWho: "Where and who?",
+      where: "Address",
       review: "Review and confirm",
     },
     jobs: "{{count}} bookings",
@@ -1002,6 +1011,10 @@ const en = {
     otpHint: "Preview only — OTP verification is disabled.",
   },
   auth: {
+    otpOffline: "No internet right now, check your connection and try again",
+    otpChangeNumber: "Change the number",
+    otpLoading: "One moment",
+    otpExpiredStartAgain: "The code expired, enter your number and we'll send a new one",
     welcomeBack: "Welcome back",
     signInSubtitle: "Sign in with your mobile number and password.",
     signUpTitle: "Create your Famy account",
@@ -1325,8 +1338,8 @@ const en = {
     addAddress: "Add address",
     payment: "Payment methods",
     paymentSub: "Cards & wallets",
-    family: "Family members",
-    familySub: "Add kids & guardians",
+    family: "My children and family",
+    familySub: "Add your children to book for them quickly and follow their progress",
     preferences: "Preferences",
     language: "Language",
     support: "Support & legal",
@@ -1359,6 +1372,7 @@ const en = {
     discountPercent: "{{value}}% off",
   },
   addresses: {
+    openSettings: "Open settings",
     outsideServiceArea:
       "This address is outside the areas we serve right now. Choose a spot inside the shaded area on the map.",
     pinInArea: "Pin is inside {{area}}",
@@ -1373,8 +1387,8 @@ const en = {
     summary: "{{count}} saved",
     addAddress: "Add address",
     editAddress: "Edit address",
-    geoDenied: "Location permission is required to use your current position.",
-    geoFailed: "Couldn't get your location. Set it manually on the map.",
+    geoDenied: "Allow Famy to use your location in your phone settings, or pick your place on the map",
+    geoFailed: "We couldn't find your location, move the map and pick your home",
     empty: "No saved addresses yet",
     emptyBody: "Add an address to book services faster.",
     default: "Default",
@@ -1448,6 +1462,9 @@ const en = {
     linkedLocked: "Only your parent can change this link from their Famy account",
   },
   familyMembers: {
+    addChild: "+ Add a child",
+    moreDetails: "More details (optional)",
+    lessDetails: "Hide extra details",
     title: "Family Members",
     addMember: "Add family member",
     empty: "No family members yet",
@@ -1611,6 +1628,8 @@ const en = {
     privacyNote: "You only see counts, never student details",
   },
   reschedule: {
+    pickNewTime: "Pick another time",
+    needsApproval: "We'll send your request to the provider, who needs to accept it",
     title: "Rescheduling",
     requestButton: "Request a different time",
     sendRequest: "Send request",
@@ -1667,6 +1686,7 @@ const en = {
     deliveryOnline: "Online",
   },
   onlineNationwide: {
+    inPersonSoonBodyNoOnline: "This service hasn't reached your area yet, choose your governorate and we'll tell you when it does",
     governorate: "Your governorate",
     governoratePlaceholder: "Choose a governorate",
     governorateHint: "So we know where to go next",
@@ -1741,6 +1761,12 @@ const en = {
     },
   },
   onlineSession: {
+    micOn: "Mic on",
+    micOff: "Mic off",
+    leaveTitle: "Leave the lesson?",
+    leaveBody: "You can come back while the lesson time is still running",
+    leaveStay: "Stay in the lesson",
+    leaveConfirm: "Leave",
     title: "Live session",
     joinCustomer: "Join session",
     joinProvider: "Join session",
@@ -2255,6 +2281,15 @@ const en = {
     },
   },
   bookFlow: {
+    loadFailedTitle: "Booking",
+    loadFailedBody: "We couldn't load the booking details, check your connection and try again",
+    ctaConfirmLesson: "Confirm the lesson time",
+    ctaConfirmQuranLesson: "Confirm the Quran lesson time",
+    cairoTimeNote: "These times are in Cairo time",
+    exitTitle: "Leave the booking?",
+    exitBody: "Your choices will be cleared",
+    exitKeep: "Keep booking",
+    exitLeave: "Leave",
     policyFree: "Cancelling is free",
     policyFreeUntil: "Free cancellation up to {{hours}} hours before the start, then a {{fee}} fee",
     policyFeeAlways: "Cancelling has a {{fee}} fee",
@@ -2488,6 +2523,17 @@ const en = {
     completed: "Finished",
   },
   bookingDetail: {
+    cancelFeeLoading: "Working out the cancellation fee",
+    cancelFeeLoadFailed: "We couldn't work out the cancellation fee, try again",
+    cancelNoFeeNow: "Cancelling now has no fee",
+    cancelNoteOptional: "Note (optional)",
+    cancelNoteRequired: "Write the reason (required)",
+    cancelPickReasonFirst: "Choose a cancellation reason first",
+    cancelNoteNeeded: "Write the reason to cancel",
+    cancelConfirm: "Yes, cancel the booking",
+    cancelConfirmWithFee: "Yes, cancel the booking ({{amount}} fee)",
+    keepBooking: "No, keep the booking",
+    cancelFailed: "The cancellation didn't go through, try again",
     cancelFeeNoticeUnpaid:
       "If you cancel now, a {{amount}} cancellation fee for the provider will be added to your account, and you'll need to pay it before booking again. This cannot be undone",
     cancelWithFee: "Cancel booking (cancellation fee applies)",
@@ -3503,6 +3549,13 @@ const en = {
     notPending: "This price change is not waiting for review anymore",
   },
   payment: {
+    instapayStep1: "1. Transfer {{amount}} on InstaPay",
+    instapayStep2: "2. Upload a photo of the receipt",
+    instapayAddressLabel: "Famy's InstaPay address",
+    copyAddress: "Copy the address",
+    addressCopied: "Address copied",
+    uploadReceiptPhoto: "Upload a photo of the receipt",
+    uploadPdfLink: "Receipt is a PDF? Upload it here",
     errors: {
       notCompleted: "You can confirm the payment once the booking is completed.",
       notAllowed: "You're not allowed to change this payment.",
@@ -3630,6 +3683,10 @@ const en = {
       },
     },
     feeDebts: {
+      openReceiptFirst: "Open the receipt first to confirm",
+      approveTitle: "Received {{amount}} from {{name}}?",
+      approveBody: "Their debt goes down by the same amount. This can’t be undone from here",
+      approveButton: "Yes, received",
       overpaid: "Duplicate payments to refund",
       overpaidLine: "{{name}} paid {{amount}} after the fees were settled another way",
       recordRefund: "Record refund",
@@ -3660,6 +3717,18 @@ const en = {
       },
     },
     paymentSituation: {
+      refundToWallet: "Refund to the customer’s wallet",
+      refundOutside: "Refunded outside Famy (record only)",
+      refundOutsideNote: "This only records it, no money moves",
+      theCustomer: "the customer",
+      overpayConfirmTitle: "Take {{amount}} from {{name}}’s wallet?",
+      overpayConfirmBody: "Balance now {{balance}}, after this {{after}}",
+      overpayConfirmNoBalance: "Couldn’t load the balance; only what is in the wallet will be taken",
+      overpayConfirmButton: "Take it",
+      reviewAfterLesson: {
+        label: "Waiting for the lesson",
+        note: "The customer uploaded a receipt. You can confirm it after the lesson, or reject it now if something is wrong",
+      },
       refundFeeNote:
         "The {{fee}} cancellation fee stays with the provider and is added to their balance when you record this",
       refundCarriedNote:
@@ -4474,6 +4543,8 @@ const en = {
       working: "Working…",
     },
     paymentsQueue: {
+      receiptsWaiting: "Receipts waiting for the lesson",
+      feePaymentsWaiting: "Fee payments waiting for you: {{count}}",
       title: "Payments",
       subtitle: "",
       needsAction: "Needs a decision",
@@ -4913,6 +4984,9 @@ const en = {
       noCampaigns: "No campaigns yet.",
     },
     settings: {
+      invalidPercent100: "Enter a number from 0 to 100",
+      invalidPercent50: "Enter 0 to 50, or leave it empty",
+      invalidAmountZeroUp: "Enter zero or more",
       cancellationTitle: "Cancellation policy",
       cancellationSubtitle:
         "Fees for late cancellation and customer no-show. The whole fee goes to the provider",
@@ -5470,6 +5544,8 @@ const en = {
 };
 Object.assign(en, {
   adminOps: {
+    rejectHint: "The receipt will be rejected; the customer gets the reason and can upload another one",
+    confirmTransferAmount: "Did {{amount}} from {{name}} reach Famy?",
     search: "Search name or booking code",
     all: "All",
     cancel: "Cancel with reason",
@@ -5500,7 +5576,7 @@ Object.assign(en, {
     proof: "Transfer proof",
     proofError: "Could not open the proof. Please retry.",
     noProof: "No transfer proof uploaded",
-    completedOnly: "Confirmation awaits booking completion",
+    completedOnly: "You can confirm once the lesson is completed",
     allPayments: "All payments",
     readOnlyPayment: "Read-only payment",
     booking: "Booking",
@@ -5735,6 +5811,12 @@ Object.assign(en, {
     refundDisclosure:
       "Any refunded amount is added to your Famy wallet for use on your next Famy booking.",
     admin: {
+      amountPositive: "Enter an amount above zero",
+      amountOverOwed: "More than what is owed ({{amount}})",
+      referenceNeeded: "Add the transfer reference to save",
+      confirmReceived: "Record that you received {{amount}} from the provider?",
+      confirmSent: "Record that you sent {{amount}} to the provider?",
+      confirmBody: "This only records money that already moved (reference {{reference}}); the balance changes by it",
       cancellationFee: "Cancellation fee the customer paid the provider",
       carriedFee: "Earlier cancellation fee the provider collected in cash for another provider",
       title: "Provider account",
@@ -6542,6 +6624,7 @@ Object.assign(en, {
     allClear: "Nothing is waiting for you right now",
     restClear: "Everything else is clear ({{count}})",
     queue: {
+      online_session_reviews: "Online lessons to review",
       app_leads: "People waiting for a call",
       payments_pending_review: "Payments needing a decision",
       open_cases: "Open complaints",
@@ -6585,6 +6668,10 @@ Object.assign(en, {
     },
   },
   adminMoney: {
+    refundTo: "Goes back to {{name}}’s Famy wallet",
+    refundToCustomer: "Goes back to the customer’s Famy wallet",
+    refundAmountInvalid: "Enter more than zero and no more than {{amount}}",
+    refundNoteRequired: "Write the reason first",
     title: "Money",
     show: "Money details",
     hide: "Hide details",
@@ -6632,6 +6719,7 @@ Object.assign(en, {
     refundError: "We couldn't refund this. Try again.",
   },
   adminNotif: {
+    testShortcut: "Test notifications",
     title: "Notifications",
     tabs: { log: "Log", broadcast: "Broadcast", setup: "Devices and setup" },
     channel: { push: "Phone push", email: "Email", in_app: "In the app" },
@@ -6692,6 +6780,9 @@ Object.assign(en, {
     },
     broadcast: { history: "Past broadcasts" },
     setup: {
+      testResultError: "Couldn’t load the result",
+      testRetry: "Try again",
+      testStillPending: "Not delivered yet, check the log",
       loadError: "The data did not load",
       devices: "Devices that receive notifications",
       android: "Android",
@@ -6723,6 +6814,11 @@ Object.assign(en, {
     },
   },
   adminWallet: {
+    amountPositive: "Enter an amount above zero",
+    amountOverBalance: "More than the balance ({{amount}})",
+    pickCategory: "Pick the reason first",
+    noteNeeded: "Write the details",
+    categoryRequired: "Reason (required)",
     title: "Wallet",
     add: "Add balance",
     deduct: "Deduct balance",

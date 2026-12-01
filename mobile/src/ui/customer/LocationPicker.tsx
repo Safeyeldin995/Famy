@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Modal, Pressable, View } from "react-native";
+import { Linking, Modal, Pressable, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import * as Location from "expo-location";
 import { MapPin, LocateFixed, Pencil, Check, ArrowRight, ArrowLeft } from "lucide-react-native";
@@ -11,6 +11,7 @@ import { colors, space } from "../theme";
 import MapSurface from "./MapSurface";
 import { parseMapMessage, type MapPosition } from "./mapMessages";
 import type { ServiceZone } from "@shared/geo/serviceZones";
+import { withTimeout } from "@/lib/locateWithTimeout";
 
 const fallback = { lat: 29.9765, lng: 30.9317 };
 function Pin() {
@@ -60,6 +61,8 @@ export function LocationPicker({
   const [previewFailed, setPreviewFailed] = useState(false);
   const [locating, setLocating] = useState(false);
   const [notice, setNotice] = useState("");
+  // Android stops asking after "Don't allow": offer the phone's settings instead (issue 747).
+  const [needsSettings, setNeedsSettings] = useState(false);
   const valid = isValidLatLng(value);
   const Back = i18n.language === "ar" ? ArrowRight : ArrowLeft;
   function show(position: MapPosition | null) {
@@ -74,13 +77,32 @@ export function LocationPicker({
   async function locate() {
     setLocating(true);
     setNotice("");
+    setNeedsSettings(false);
     try {
       const permission = await Location.requestForegroundPermissionsAsync();
       if (!permission.granted) {
+        setNeedsSettings(permission.canAskAgain === false);
         setNotice(t("addresses.geoDenied"));
         return;
       }
-      const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
+      // Last known fix first (instant), then a balanced fix capped at 10 seconds: indoors on a
+      // cheap phone a high-accuracy fix can spin forever (issue 747).
+      const known = await Location.getLastKnownPositionAsync({ maxAge: 5 * 60_000 }).catch(
+        () => null,
+      );
+      const position =
+        known ??
+        (await withTimeout(
+          Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
+          10_000,
+          null,
+        ));
+      if (!position) {
+        // Open the map so the parent can move the pin herself.
+        show(null);
+        setNotice(t("addresses.geoFailed"));
+        return;
+      }
       const next = { lat: position.coords.latitude, lng: position.coords.longitude };
       if (!isValidLatLng(next)) throw new Error("invalid_coordinates");
       show(next);
@@ -187,9 +209,16 @@ export function LocationPicker({
         </View>
       )}
       {!open && notice ? (
-        <Text tone="danger" size="xs">
+        <Text tone="danger" size="sm">
           {notice}
         </Text>
+      ) : null}
+      {!open && needsSettings ? (
+        <Button
+          variant="secondary"
+          label={t("addresses.openSettings")}
+          onPress={() => void Linking.openSettings().catch(() => undefined)}
+        />
       ) : null}
       <Modal visible={open} animationType="slide" onRequestClose={() => setOpen(false)}>
         <SafeAreaView
@@ -259,7 +288,7 @@ export function LocationPicker({
                 {t("locationPicker.sheetHintBody")}
               </Text>
               {notice ? (
-                <Text size="xs" tone="danger">
+                <Text size="sm" tone="danger">
                   {notice}
                 </Text>
               ) : null}
