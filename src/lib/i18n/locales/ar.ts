@@ -1596,6 +1596,8 @@ const ar: Translation = {
     privacyNote: "بنوريك العدد بس، من غير أي بيانات عن الطلبة",
   },
   reschedule: {
+    pickNewTime: "اختار معاد تاني",
+    needsApproval: "هنبعت طلبك لمقدم الخدمة ولازم يوافق",
     title: "إعادة الجدولة",
     requestButton: "طلب موعد آخر",
     sendRequest: "إرسال الطلب",

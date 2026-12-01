@@ -1625,6 +1625,8 @@ const en = {
     privacyNote: "You only see counts, never student details",
   },
   reschedule: {
+    pickNewTime: "Pick another time",
+    needsApproval: "We'll send your request to the provider, who needs to accept it",
     title: "Rescheduling",
     requestButton: "Request a different time",
     sendRequest: "Send request",
