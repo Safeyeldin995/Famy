@@ -1,5 +1,7 @@
 import { RefreshCw } from "lucide-react";
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
+import { captureSentryException } from "@/lib/sentry/client";
 
 type AdminQueryErrorProps = {
   message: string;
@@ -10,19 +12,15 @@ type AdminQueryErrorProps = {
 
 export function AdminQueryError({ message, error, onRetry, compact = false }: AdminQueryErrorProps) {
   const { t } = useTranslation();
-  const detail = error instanceof Error ? error.message : null;
+  // Raw database or network text is for us, not the owner (#782): it goes to
+  // Sentry and the page shows one plain sentence.
+  useEffect(() => {
+    if (error) captureSentryException(error, { surface: "admin", message });
+  }, [error, message]);
 
   return (
     <div className={`rounded-lg border border-destructive/30 bg-destructive/5 text-destructive ${compact ? "p-2 text-xs" : "p-3 text-sm"}`}>
       <p className="font-semibold">{message}</p>
-      {detail && detail !== message && (
-        <details className="mt-1 text-[11px] opacity-80">
-          <summary className="cursor-pointer">{t("adminFinal.technicalDetails")}</summary>
-          <p className="mt-1 break-words" dir="ltr">
-            {detail}
-          </p>
-        </details>
-      )}
       <button
         type="button"
         onClick={onRetry}
