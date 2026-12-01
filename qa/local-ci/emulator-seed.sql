@@ -34,6 +34,18 @@ $$;
 -- tutor's pending request below needs it on, as seed.sql leaves it.
 UPDATE public.categories SET is_active = true WHERE slug = 'tutoring';
 
+-- Production's launch scope (admin → الإعدادات → الأقسام): the four doors are
+-- on, Quran and languages online and at home, music at home only. The local
+-- replay starts from the migration defaults, so mirror that here.
+UPDATE public.categories SET is_active = true
+WHERE slug IN ('quran', 'music', 'languages', 'babysitting');
+UPDATE public.categories SET online_allowed = true WHERE slug IN ('quran', 'languages');
+UPDATE public.categories SET online_allowed = false WHERE slug IN ('music', 'babysitting');
+UPDATE public.services SET is_active = true
+WHERE slug IN ('quran-lessons', 'music-lessons', 'hourly-babysitting');
+UPDATE public.services SET online_allowed = true WHERE slug = 'quran-lessons';
+UPDATE public.services SET online_allowed = false WHERE slug IN ('music-lessons', 'hourly-babysitting');
+
 -- ---------------------------------------------------------------------------
 -- 1. Service area + zone, and the customer's default address inside it.
 -- ---------------------------------------------------------------------------
