@@ -1,3 +1,4 @@
+import { AdminResponsiveTable } from "@/components/admin/AdminTable";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -134,88 +135,95 @@ function AdminWalletsRoute() {
               {t("adminWallet.empty")}
             </p>
           ) : (
-            <div className="overflow-x-auto rounded-2xl border border-border bg-surface">
-              <table className="w-full min-w-[760px] text-xs">
-                <thead className="text-muted-foreground">
-                  <tr className="border-b border-border/60">
-                    <th className="px-3 py-2 text-start font-semibold">
-                      {t("adminWallet.col.date")}
-                    </th>
-                    <th className="px-3 py-2 text-start font-semibold">
-                      {t("adminWallet.col.customer")}
-                    </th>
-                    <th className="px-3 py-2 text-start font-semibold">
-                      {t("adminWallet.col.move")}
-                    </th>
-                    <th className="px-3 py-2 text-end font-semibold">
-                      {t("adminWallet.col.amount")}
-                    </th>
-                    <th className="px-3 py-2 text-start font-semibold">
-                      {t("adminWallet.col.by")}
-                    </th>
-                    <th className="px-3 py-2 text-start font-semibold">
-                      {t("adminWallet.col.reason")}
-                    </th>
-                    <th className="px-3 py-2 text-start font-semibold">
-                      {t("adminWallet.col.booking")}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {q.data.items.map((e) => (
-                    <tr key={e.id} className="border-b border-border/40 align-top">
-                      <td className="whitespace-nowrap px-3 py-2">
-                        {adminDate(e.created_at, i18n.language)}
-                      </td>
-                      <td className="px-3 py-2">
-                        <Link
-                          to="/admin/customer/$id"
-                          params={{ id: e.customer_id }}
-                          className="font-semibold text-brand hover:underline"
-                        >
-                          {e.customer_name ?? "—"}
-                        </Link>
-                      </td>
-                      <td className="px-3 py-2">
-                        {t(`adminWallet.reason.${e.reason}`, {
-                          defaultValue: t("adminWallet.reason.other"),
-                        })}
-                      </td>
-                      <td
-                        className={`px-3 py-2 text-end font-bold tabular-nums ${e.direction === "credit" ? "text-success" : ""}`}
-                      >
-                        {e.direction === "credit" ? "+" : "-"}
-                        {egp(e.amount)}
-                      </td>
-                      <td className="px-3 py-2">{e.admin_name ?? t("adminWallet.automatic")}</td>
-                      <td className="max-w-[16rem] break-words px-3 py-2">
+            <AdminResponsiveTable
+              rows={q.data.items}
+              rowKey={(e) => e.id}
+              columns={[
+                {
+                  key: "customer",
+                  primary: true,
+                  header: t("adminWallet.col.customer"),
+                  cell: (e) => (
+                    <Link
+                      to="/admin/customer/$id"
+                      params={{ id: e.customer_id }}
+                      className="font-semibold text-brand hover:underline"
+                    >
+                      {e.customer_name ?? "—"}
+                    </Link>
+                  ),
+                },
+                {
+                  key: "amount",
+                  badge: true,
+                  header: t("adminWallet.col.amount"),
+                  align: "end",
+                  nowrap: true,
+                  cell: (e) => (
+                    <span
+                      dir="ltr"
+                      className={`font-bold tabular-nums ${e.direction === "credit" ? "text-success" : ""}`}
+                    >
+                      {e.direction === "credit" ? "+" : "-"}
+                      {egp(e.amount)}
+                    </span>
+                  ),
+                },
+                {
+                  key: "date",
+                  header: t("adminWallet.col.date"),
+                  nowrap: true,
+                  cell: (e) => adminDate(e.created_at, i18n.language),
+                },
+                {
+                  key: "move",
+                  header: t("adminWallet.col.move"),
+                  cell: (e) =>
+                    t(`adminWallet.reason.${e.reason}`, {
+                      defaultValue: t("adminWallet.reason.other"),
+                    }),
+                },
+                {
+                  key: "by",
+                  header: t("adminWallet.col.by"),
+                  cell: (e) => e.admin_name ?? t("adminWallet.automatic"),
+                },
+                {
+                  key: "reason",
+                  header: t("adminWallet.col.reason"),
+                  cell: (e) =>
+                    e.category || e.note ? (
+                      <>
                         {e.category ? (
                           <span className="block font-semibold">
                             {t(`adminWallet.category.${e.category}`)}
                           </span>
                         ) : null}
-                        {e.note ? (
-                          <span className="block text-muted-foreground">{e.note}</span>
-                        ) : null}
-                      </td>
-                      <td className="px-3 py-2">
-                        {e.booking_id ? (
-                          <Link
-                            to={"/admin/bookings" as const}
-                            search={{ booking: e.booking_id } as never}
-                            className="font-mono text-brand hover:underline"
-                          >
-                            <bdi dir="ltr">{bookingCode(e.booking_id)}</bdi>
-                          </Link>
-                        ) : (
-                          "—"
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                        {e.note ? <span className="block text-muted-foreground">{e.note}</span> : null}
+                      </>
+                    ) : (
+                      "—"
+                    ),
+                },
+                {
+                  key: "booking",
+                  header: t("adminWallet.col.booking"),
+                  nowrap: true,
+                  cell: (e) =>
+                    e.booking_id ? (
+                      <Link
+                        to={"/admin/bookings" as const}
+                        search={{ booking: e.booking_id } as never}
+                        className="font-mono text-brand hover:underline"
+                      >
+                        <bdi dir="ltr">{bookingCode(e.booking_id)}</bdi>
+                      </Link>
+                    ) : (
+                      "—"
+                    ),
+                },
+              ]}
+            />
           )}
           {q.data.total > PAGE_SIZE ? (
             <div className="flex items-center justify-between text-xs">

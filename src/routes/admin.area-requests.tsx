@@ -1,3 +1,4 @@
+import { AdminResponsiveTable } from "@/components/admin/AdminTable";
 import { QueryError } from "@/components/famio/QueryError";
 import { adminDate } from "@/components/admin/adminPresentation";
 import {
@@ -83,34 +84,41 @@ function AreaRequestSummary({ date }: { date: (iso: string) => string }) {
       {rows.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t("onlineNationwide.adminWaitlistEmpty")}</p>
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-border bg-surface">
-          <table className="min-w-full text-sm">
-            <thead>
-              <tr className="text-xs text-muted-foreground">
-                <th className="px-4 py-2 text-start">{t("onlineNationwide.adminWaitlistGovernorate")}</th>
-                <th className="px-4 py-2 text-start">{t("onlineNationwide.adminWaitlistService")}</th>
-                <th className="px-4 py-2 text-end">{t("onlineNationwide.adminWaitlistCustomers")}</th>
-                <th className="px-4 py-2 text-end">{t("onlineNationwide.adminWaitlistLatest")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={`${r.governorate}:${r.service_id ?? "any"}`} className="border-t border-border">
-                  <td className="px-4 py-2 font-bold">
-                    {governorateName(r.governorate, i18n.language) ||
-                      t("onlineNationwide.adminWaitlistUnknown")}
-                  </td>
-                  <td className="px-4 py-2">
-                    {(ar ? r.service_name_ar : r.service_name_en) ||
-                      t("onlineNationwide.adminWaitlistAnyService")}
-                  </td>
-                  <td className="px-4 py-2 text-end tabular-nums">{r.customer_count}</td>
-                  <td className="px-4 py-2 text-end">{date(r.last_requested_at)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <AdminResponsiveTable
+          rows={rows}
+          rowKey={(r) => `${r.governorate}:${r.service_id ?? "any"}`}
+          columns={[
+            {
+              key: "governorate",
+              primary: true,
+              header: t("onlineNationwide.adminWaitlistGovernorate"),
+              cell: (r) =>
+                governorateName(r.governorate, i18n.language) ||
+                t("onlineNationwide.adminWaitlistUnknown"),
+            },
+            {
+              key: "service",
+              header: t("onlineNationwide.adminWaitlistService"),
+              cell: (r) =>
+                (ar ? r.service_name_ar : r.service_name_en) ||
+                t("onlineNationwide.adminWaitlistAnyService"),
+            },
+            {
+              key: "customers",
+              header: t("onlineNationwide.adminWaitlistCustomers"),
+              align: "end",
+              nowrap: true,
+              cell: (r) => r.customer_count,
+            },
+            {
+              key: "latest",
+              header: t("onlineNationwide.adminWaitlistLatest"),
+              align: "end",
+              nowrap: true,
+              cell: (r) => date(r.last_requested_at),
+            },
+          ]}
+        />
       )}
     </section>
   );
