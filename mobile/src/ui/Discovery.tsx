@@ -47,6 +47,7 @@ import {
 } from "@shared/tutoring/teachingCapabilities";
 import { colors } from "./theme";
 import { InPersonComingSoonCard } from "./customer/InPersonComingSoonCard";
+import { defaultDoorServiceId } from "@shared/catalog/defaultDoorService";
 import { isFixedPackage, packageLabel } from "@shared/pricing/servicePackages";
 import {
   hasStudentEducation,
@@ -163,10 +164,24 @@ export function Discovery({
     setModeTouched(true);
     setServiceMode(mode);
   };
-  useEffect(() => {
-    if (category && !serviceId && services.data?.[0]) setServiceId(services.data[0].id);
-  }, [category, services.data, serviceId]);
   const deliveryMode = normalizeServiceDeliveryMode(onlineChoosable ? serviceMode : "in_person");
+  // Everyone in this door near the customer, whatever the service: picks the service the door
+  // opens on, and tells "nobody offers this service" apart from "we are not in your area yet".
+  // Without a category it is the same query as `a` below, so it costs nothing extra.
+  const areaProviders = useProviders({
+    categorySlug: category || "babysitting",
+    addressId: selectedAddress,
+    serviceMode: deliveryMode,
+    limit: category ? 50 : 60,
+  });
+  const areaProvidersSettled = areaProviders.isSuccess || areaProviders.isError;
+  useEffect(() => {
+    if (!category || serviceId || !services.data?.length || !areaProvidersSettled) return;
+    const pick = defaultDoorServiceId(services.data, areaProviders.data);
+    if (pick) setServiceId(pick);
+  }, [category, services.data, serviceId, areaProvidersSettled, areaProviders.data]);
+  const areaServed =
+    !!category && deliveryMode === "in_person" && (areaProviders.data?.length ?? 0) > 0;
   const a = useProviders({
     categorySlug: category || "babysitting",
     serviceId: serviceId || undefined,
@@ -712,7 +727,8 @@ export function Discovery({
                 />
               ) : null}
             </CustomerEmpty>
-          ) : !ranked.length && (deliveryMode !== "in_person" || matched.length > 0) ? (
+          ) : !ranked.length &&
+            (deliveryMode !== "in_person" || matched.length > 0 || areaServed) ? (
             // One empty state per page (issue 798): at home the "coming soon" card below says it all.
             <CustomerEmpty
               Icon={Search}
@@ -727,7 +743,8 @@ export function Discovery({
               ) : null}
             </CustomerEmpty>
           ) : null}
-          {!matched.length && deliveryMode === "in_person" ? (
+          {/* "Not in your area yet" only when nobody nearby offers anything in this door. */}
+          {!matched.length && deliveryMode === "in_person" && !areaServed ? (
             <InPersonComingSoonCard
               serviceId={serviceId || null}
               onShowOnline={onlineChoosable ? () => chooseMode("online") : undefined}

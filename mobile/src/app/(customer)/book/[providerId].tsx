@@ -57,6 +57,7 @@ import {
   bookingScreenForStep,
 } from "@shared/booking/bookingScreens";
 import { bookingDisabledReason } from "@shared/booking/disabledReason";
+import { customerAreaLabel } from "../../../../../src/components/famio/customerAreaLabel";
 import {
   checkoutAddressOutsideArea,
   checkoutAddressReady,
@@ -1277,7 +1278,7 @@ function BookForm({
                   options={pinned.map((a) => ({
                     value: a.id,
                     label: joinUiParts(
-                      [a.area, a.street, a.building].filter(Boolean) as string[],
+                      [a.area ? customerAreaLabel(a.area, t) : "", a.street, a.building].filter(Boolean) as string[],
                       lang,
                     ),
                   }))}

@@ -37,13 +37,18 @@ export function DeclineSheet({
   const selected = reasons.data?.find((r) => r.id === reasonId);
   const needsNote = selected?.requires_note;
 
+  // Clear the form when the sheet closes. Depend on the stable `reset` and on the mutation's
+  // status, never on the `cancel` result object: it is a new object every render, and
+  // resetting it re-renders this component, so `[cancel]` looped until React gave up
+  // («Maximum update depth exceeded») on every provider home with a pending request.
+  const resetCancel = cancel.reset;
+  const cancelIdle = cancel.isIdle;
   useEffect(() => {
-    if (!visible) {
-      setReasonId(null);
-      setNote("");
-      cancel.reset();
-    }
-  }, [cancel, visible]);
+    if (visible) return;
+    setReasonId(null);
+    setNote("");
+    if (!cancelIdle) resetCancel();
+  }, [visible, cancelIdle, resetCancel]);
 
   const confirm = () => {
     if (!reasonId || (needsNote && !note.trim()) || cancel.isPending) return;

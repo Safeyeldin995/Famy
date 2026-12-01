@@ -317,6 +317,18 @@ WITH b AS (
 SELECT public.customer_apply_wallet_at_checkout(id) FROM ins;
 RESET ROLE;
 
+-- Spend what is left of seed.sql's wallet gift, so the unpaid lesson shows the
+-- real choices (card, InstaPay) instead of «رصيدك يكفي الحصة دي».
+SELECT public.customer_wallet_balance_internal(:'customer_id') AS emu_wallet_left \gset
+SELECT pg_temp.act_as(:'admin_id', 'aal2');
+SET ROLE authenticated;
+SELECT public.admin_wallet_adjust(
+  :'customer_id', 'debit', :emu_wallet_left, 'correction', 'تصفير رصيد تجربة المحاكي', NULL,
+  'emulator-seed-wallet-zero'
+)
+WHERE :emu_wallet_left > 0;
+RESET ROLE;
+
 -- "Starting in a few minutes" has no app path: move the paid lesson so the
 -- join window is open for the whole emulator run.
 SELECT pg_temp.act_as_system();

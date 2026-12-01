@@ -20,6 +20,7 @@ import { ProviderCard } from "../ProviderCard";
 import { colors, fontSize, fonts, radius, space } from "../theme";
 import { CustomerChips, CustomerEmpty, customerStyle } from "./Primitives";
 import { bodyTextInputProps } from "../a11y";
+import { customerAreaLabel } from "../../../../src/components/famio/customerAreaLabel";
 
 type Props = {
   term: string;
@@ -179,7 +180,7 @@ export function CustomerSearchView(p: Props) {
           onChange={p.setAddressId}
           options={(p.addresses.data ?? []).map((a) => ({
             value: a.id,
-            label: a.area || a.city || "",
+            label: a.area ? customerAreaLabel(a.area, t) : a.city || "",
           }))}
         />
       </View>

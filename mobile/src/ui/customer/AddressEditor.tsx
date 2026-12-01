@@ -29,6 +29,7 @@ import {
 import { useToast } from "@/ui/Toast";
 import { space } from "@/ui/theme";
 import { PhoneField } from "@/ui/PhoneField";
+import { customerAreaLabel } from "../../../../src/components/famio/customerAreaLabel";
 export function AddressEditor({
   addressId,
   setup = false,
@@ -81,12 +82,7 @@ export function AddressEditor({
   const set = (key: keyof AddressInput, v: AddressInput[keyof AddressInput]) =>
     setValue((s) => ({ ...s, [key]: v }));
   const areaNames = (areas.data?.areas ?? []).filter((a) => a.enabled).map((a) => a.name);
-  const areaLabel = (name: string) =>
-    name === "Sheikh Zayed"
-      ? t("customerAreas.sheikhZayed")
-      : name === "6th of October"
-        ? t("customerAreas.october")
-        : name;
+  const areaLabel = (name: string) => customerAreaLabel(name, t);
   const pin = isValidLatLng({ lat: value.lat ?? NaN, lng: value.lng ?? NaN })
     ? { lat: value.lat!, lng: value.lng! }
     : null;
