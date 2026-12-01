@@ -2330,7 +2330,7 @@ const ar: Translation = {
     promoError: {
       not_found: "الكود ده مش صالح",
       inactive: "الكود ده مش شغال دلوقتي",
-      not_started: "الكود ده لسه مفعّلش",
+      not_started: "الكود ده لسه متفعلش",
       expired: "الكود ده خلص",
       exhausted: "الكود ده وصل لحد الاستخدام",
       min_total: "إجمالي الحجز أقل من الحد الأدنى للكود",
