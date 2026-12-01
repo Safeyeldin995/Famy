@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { isValidEgyptMobile, normalizePhoneE164 } from "@shared/otp/normalizePhone";
 import { logAuthFailure } from "@/lib/auth/authDiagnostics";
+import { consumePendingLoginNoticeKey } from "@/lib/auth/bannedAccountSession";
 import {
   phoneOtpFlowErrorMessage,
   startPhoneOtpFlow,
@@ -21,6 +22,11 @@ export default function ForgotPassword() {
   const [phone, setPhone] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // An expired reset code sends the user here: say why (issue 796).
+  useEffect(() => {
+    const noticeKey = consumePendingLoginNoticeKey();
+    if (noticeKey) setError(t(noticeKey));
+  }, [t]);
   const [flowMismatchSignup, setFlowMismatchSignup] = useState(false);
   const valid = isValidEgyptMobile(phone);
 

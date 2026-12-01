@@ -21,6 +21,9 @@ export default defineConfig({
     environment: "node",
     include: [
       "src/lib/auth/__tests__/firebasePhone.test.ts",
+      "src/lib/__tests__/cancelConfirm.test.ts",
+      "src/lib/__tests__/bookingBack.test.ts",
+      "src/lib/__tests__/bookingCairoTime.test.ts",
       "src/lib/auth/__tests__/firebasePhoneTestMode.test.ts",
       "src/lib/auth/__tests__/otpCodeInputLogic.test.ts",
       "src/lib/auth/__tests__/phoneOtpFlow.verify.test.ts",
@@ -54,6 +57,7 @@ export default defineConfig({
       "src/lib/__tests__/redirectSystemPath.test.ts",
       "src/lib/__tests__/resolveOnlineLessonLink.test.ts",
       "src/lib/provider/__tests__/gates.test.ts",
+      "src/lib/provider/__tests__/f5ProviderFixes.test.ts",
       "src/lib/provider/__tests__/onboardingErrors.test.ts",
       "src/lib/provider/__tests__/providerAccountBack.test.ts",
       "src/lib/provider/__tests__/providerHeaderBack.test.ts",

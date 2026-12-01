@@ -38,6 +38,7 @@ export function ApprovedProfileCompletion({ providerId }: { providerId: string |
   const slugs = categories.data;
   return (
     <ProfileCompletionCard
+      approved
       only={APPROVED_EDITABLE}
       data={{
         photo: true,

@@ -1,0 +1,4 @@
+appId: com.famy.app
+name: First run, onboarding and language
+---
+- runFlow: _first-run.yaml

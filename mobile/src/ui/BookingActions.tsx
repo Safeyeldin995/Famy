@@ -24,6 +24,7 @@ import { BookingProblem } from "./BookingProblem";
 import { useToast } from "./Toast";
 import { customerRebookParams, shouldShowCustomerRebook } from "@shared/booking/customerRebook";
 import { hapticSuccess } from "./haptics";
+import { cancelBlockReason, cancelFeeState } from "@/lib/cancelConfirm";
 export function BookingActions({
   booking,
   suppressRebook = false,
@@ -63,6 +64,7 @@ export function BookingActions({
   const [error, setError] = useState("");
   const cancelFee = useBookingCancellationFee(booking.id, open);
   const cancelPayment = useBookingPayment(open ? booking.id : undefined);
+  const [cancelError, setCancelError] = useState("");
   // The fee is only deducted from money already paid (card or InstaPay receipt).
   const feeApplies =
     (cancelFee.data ?? 0) > 0 &&
@@ -77,6 +79,19 @@ export function BookingActions({
     r.applicable_statuses.includes(booking.status),
   );
   const selected = available.find((r) => r.id === reasonId);
+  const feeState = cancelFeeState({
+    status: booking.status,
+    feeLoading: cancelFee.isLoading || cancelPayment.isLoading,
+    feeError: cancelFee.isError || cancelPayment.isError,
+    feeLoaded: cancelFee.isSuccess && cancelPayment.isSuccess,
+  });
+  const cancelBlock = cancelBlockReason({
+    feeState,
+    reasonSelected: !!selected,
+    requiresNote: !!selected?.requires_note,
+    note,
+  });
+  const feeAmount = money(cancelFee.data ?? 0, i18n.language);
   // After the provider set off, cancelling is still possible but has a fee.
   const lateStage = booking.status === "on_the_way" || booking.status === "arrived";
   const cancellable = booking.status === "pending" || booking.status === "confirmed" || lateStage;
@@ -187,19 +202,36 @@ export function BookingActions({
       )}
       {open && cancellable && (
         <>
-          <Text weight={(cancelFee.data ?? 0) > 0 ? "bold" : undefined}>
-            {booking.status === "pending"
-              ? t("bookingDetail.cancelRequestFree")
-              : feeApplies
-              ? t("bookingDetail.cancelFeeNotice", {
-                  amount: money(cancelFee.data ?? 0, i18n.language),
-                })
-              : (cancelFee.data ?? 0) > 0 && cancelPayment.isSuccess
-                ? t("bookingDetail.cancelFeeNoticeUnpaid", {
-                    amount: money(cancelFee.data ?? 0, i18n.language),
-                  })
-                : t("bookingDetail.cancelIrreversible")}
-          </Text>
+          {feeState === "loading" ? (
+            <Text tone="muted">{t("bookingDetail.cancelFeeLoading")}</Text>
+          ) : feeState === "error" ? (
+            <>
+              <Text tone="danger">{t("bookingDetail.cancelFeeLoadFailed")}</Text>
+              <Button
+                variant="secondary"
+                label={t("common.retry")}
+                onPress={() => {
+                  void cancelFee.refetch();
+                  void cancelPayment.refetch();
+                }}
+              />
+            </>
+          ) : (
+            <Text weight={(cancelFee.data ?? 0) > 0 ? "bold" : undefined}>
+              {booking.status === "pending"
+                ? t("bookingDetail.cancelRequestFree")
+                : feeApplies
+                  ? t("bookingDetail.cancelFeeNotice", { amount: feeAmount })
+                  : (cancelFee.data ?? 0) > 0
+                    ? t("bookingDetail.cancelFeeNoticeUnpaid", { amount: feeAmount })
+                    : t("bookingDetail.cancelNoFeeNow")}
+            </Text>
+          )}
+          {feeState === "known" ? (
+            <Text size="sm" tone="muted">
+              {t("bookingDetail.cancelIrreversible")}
+            </Text>
+          ) : null}
           {booking.service_mode === "online" ? (
             <Text size="sm" tone="muted">
               {t("wallet.refundDisclosure")}
@@ -209,23 +241,45 @@ export function BookingActions({
           <Choices
             label={t("bookingDetail.cancelReasonLabel")}
             value={reasonId}
-            onChange={setReasonId}
+            onChange={(value) => {
+              setReasonId(value);
+              setCancelError("");
+            }}
             options={available.map((r) => ({
               value: r.id,
               label: i18n.language === "ar" ? r.name_ar : r.name_en,
             }))}
           />
           <Field
-            label={t("bookingDetail.cancelReasonPlaceholder")}
+            label={t(
+              selected?.requires_note
+                ? "bookingDetail.cancelNoteRequired"
+                : "bookingDetail.cancelNoteOptional",
+            )}
             value={note}
             onChangeText={setNote}
             multiline
           />
+          {cancelError ? <Text tone="danger">{cancelError}</Text> : null}
+          {cancelBlock === "reason" || cancelBlock === "note" ? (
+            <Text size="sm" tone="muted">
+              {t(
+                cancelBlock === "reason"
+                  ? "bookingDetail.cancelPickReasonFirst"
+                  : "bookingDetail.cancelNoteNeeded",
+              )}
+            </Text>
+          ) : null}
           <Button
-            label={t("bookingDetail.confirmAction")}
-            disabled={!selected || (selected.requires_note && !note.trim())}
+            label={
+              feeApplies
+                ? t("bookingDetail.cancelConfirmWithFee", { amount: feeAmount })
+                : t("bookingDetail.cancelConfirm")
+            }
+            disabled={cancelBlock !== null}
             loading={cancel.isPending}
-            onPress={() =>
+            onPress={() => {
+              setCancelError("");
               cancel.mutate(
                 { bookingId: booking.id, reasonId, note },
                 {
@@ -235,21 +289,23 @@ export function BookingActions({
                       booking.status === "pending"
                         ? t("bookingDetail.cancelRequestDone")
                         : feeApplies
-                          ? t("bookingDetail.cancelDoneFee", {
-                              amount: money(cancelFee.data ?? 0, i18n.language),
-                            })
+                          ? t("bookingDetail.cancelDoneFee", { amount: feeAmount })
                           : t("bookingDetail.cancelDoneFree"),
                     );
                   },
-                  onError: () => setError(t("common.somethingWentWrong")),
+                  onError: () => setCancelError(t("bookingDetail.cancelFailed")),
                 },
-              )
-            }
+              );
+            }}
           />
           <Button
             variant="secondary"
-            label={t("bookingDetail.keep")}
-            onPress={() => setOpen(false)}
+            label={t("bookingDetail.keepBooking")}
+            disabled={cancel.isPending}
+            onPress={() => {
+              setOpen(false);
+              setCancelError("");
+            }}
           />
         </>
       )}

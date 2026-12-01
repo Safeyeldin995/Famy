@@ -1,0 +1,33 @@
+appId: com.famy.app
+name: Payment choices on a booking (card opens Paymob, InstaPay shows instructions)
+---
+# Only screenshots what the seeded data allows; never pays.
+- runFlow:
+    file: _sign-in.yaml
+    env:
+      PHONE: ${CI_CUSTOMER_PHONE}
+      PASSWORD: ${CI_PASSWORD}
+- tapOn:
+    id: "tab-bookings"
+- extendedWaitUntil:
+    visible:
+      id: "bookings-list-screen"
+    timeout: 20000
+- tapOn:
+    id: "booking-row-.*"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: "booking-status"
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: ".*(ادفع|الدفع|Pay).*"
+    direction: DOWN
+    optional: true
+- takeScreenshot: payment-section
+- tapOn:
+    text: ".*(إنستاباي|InstaPay).*"
+    optional: true
+- takeScreenshot: instapay-instructions
+- back

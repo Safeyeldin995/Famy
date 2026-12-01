@@ -9,7 +9,7 @@ import { Page, QueryState, Confirm, ActionError, ui } from "@/ui/Page";
 import { Text } from "@/ui/Text";
 import { Button } from "@/ui/Button";
 import { CustomerPageHeader } from "@/ui/CustomerPageHeader";
-import { Users, Plus, Pencil, Trash2 } from "lucide-react-native";
+import { Users, Plus, Pencil, Trash2, LineChart } from "lucide-react-native";
 import { CustomerEmpty, customerStyle } from "@/ui/customer/Primitives";
 import { colors, space } from "@/ui/theme";
 import { useToast } from "@/ui/Toast";
@@ -27,7 +27,7 @@ export default function FamilyMembers() {
       footer={
         q.data?.length ? (
           <Button
-            label={t("familyMembers.addMember")}
+            label={t("familyMembers.addChild")}
             icon={<Plus size={16} color="white" />}
             onPress={() => router.push("/family-members/new")}
           />
@@ -66,7 +66,7 @@ export default function FamilyMembers() {
             body={t("customerRound2.emptyFamilyBody")}
           >
             <Button
-              label={t("familyMembers.addMember")}
+              label={t("familyMembers.addChild")}
               icon={<Plus size={16} color="white" />}
               onPress={() => router.push("/family-members/new")}
             />
@@ -98,6 +98,14 @@ export default function FamilyMembers() {
                 </Text>
               </View>
             </View>
+            {m.is_active && (m.relationship === "son" || m.relationship === "daughter") ? (
+              <Button
+                variant="ghost"
+                icon={<LineChart size={16} color={colors.brandText} />}
+                label={t("learnerProgress.linkLabel", { name: m.full_name.trim().split(/\s+/)[0] })}
+                onPress={() => router.push({ pathname: "/progress/[id]", params: { id: m.id } })}
+              />
+            ) : null}
             {m.is_active ? (
               <View
                 style={[

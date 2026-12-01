@@ -8,6 +8,7 @@ import { unreadConversationCount, useConversations } from "@/lib/chatQueries";
 import { dashboardUpcomingBookings } from "@shared/provider/providerWorkHelpers";
 import { earningsHeadlineKind } from "@shared/earnings/aggregateProviderEarnings";
 import { pickProviderNextAction } from "@shared/provider/providerNextAction";
+import { pickSoonestProviderHomeActiveBooking } from "@shared/home/activeHomeBookings";
 import {
   useMyProvider,
   useMyProviderServices,
@@ -69,6 +70,20 @@ export default function ProviderDashboard() {
       rejectedService,
     });
   }, [bookingsQ.data, docsQ.data, pending, servicesQ.data, upcoming]);
+  // The active booking card already shows this booking; don't repeat it as «حجزك الجاي».
+  const activeHomeBooking =
+    !bookingsQ.isError && bookingsQ.data
+      ? pickSoonestProviderHomeActiveBooking(
+          all.map((b) => ({ ...b, status: String(b.status ?? ""), start_at: String(b.start_at) })),
+        )
+      : null;
+  const showNextAction =
+    !!nextAction &&
+    !(
+      nextAction.kind === "start_job" &&
+      activeHomeBooking &&
+      nextAction.bookingId === activeHomeBooking.id
+    );
   const mtdNet = earningsQ.data?.mtd.net ?? 0;
   const mtdBookingValue = earningsQ.data?.mtd.bookingValue ?? 0;
   const mtdKind = earningsHeadlineKind(mtdNet > 0, mtdBookingValue > 0);
@@ -239,7 +254,7 @@ export default function ProviderDashboard() {
           })}
         </Text>
       </Pressable>
-      {nextAction ? <ProviderNextActionStrip action={nextAction} /> : null}
+      {showNextAction && nextAction ? <ProviderNextActionStrip action={nextAction} /> : null}
       <ApprovedProfileCompletion providerId={providerId} />
       {statsQ.data && provider?.is_verified ? (
         <ProviderPerformanceCard stats={statsQ.data} />

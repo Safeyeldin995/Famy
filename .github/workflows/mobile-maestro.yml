@@ -1,18 +1,44 @@
-# Manual-only: Android emulator Maestro runs are too heavy for every PR (APK build + emulator + QA OTP).
-# PRs still validate flow YAML in the main CI job `Validate Maestro release flows`.
+# Manual-only: Android emulator Maestro runs are too heavy for every PR.
+# PRs still validate flow YAML in the main CI job (`node qa/check-maestro-flows.mjs`).
+#
+# Two backends, never Production:
+#   ci-local (default): a throwaway Supabase stack + the web server started on
+#     this runner, with the deterministic seed from qa/local-ci. Needs an APK
+#     built by mobile-apk.yml with backend=ci-local (pass its run id).
+#   qa: the hosted Famy QA project, with the release-gate flows 01-06. Needs a
+#     QA APK (apk_run_id or the MAESTRO_APK_URL secret) and the QA OTP secrets.
 name: Mobile Maestro (manual emulator)
 
 on:
   workflow_dispatch:
     inputs:
       confirm_emulator_run:
-        description: "Run all Maestro flows on an Android emulator (needs MAESTRO_APK_URL secret)"
+        description: "Run Maestro flows on an Android emulator"
         required: true
         type: boolean
         default: false
+      apk_run_id:
+        description: "Run id of a 'Mobile preview APK' run whose APK to test (empty = MAESTRO_APK_URL secret)"
+        required: false
+        default: ""
+        type: string
+      backend:
+        description: "Backend the flows run against"
+        required: true
+        default: ci-local
+        type: choice
+        options:
+          - ci-local
+          - qa
+      flows:
+        description: "Space-separated flow names without .yaml, or 'all'"
+        required: false
+        default: all
+        type: string
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: mobile-maestro-manual-${{ github.ref }}
@@ -29,36 +55,26 @@ jobs:
       - name: Validate flow definitions
         run: node qa/check-maestro-flows.mjs
 
-      - name: Manual emulator note
-        run: |
-          {
-            echo "### Maestro on CI"
-            echo ""
-            echo "This workflow does **not** run on pull requests. Emulator runs are **manual-only** because they need:"
-            echo "- A release-candidate **APK** (EAS preview/production profile)"
-            echo "- **QA** Supabase OTP test user (\`MAESTRO_TEST_PHONE\` / \`MAESTRO_TEST_OTP\`)"
-            echo "- Android emulator time (~30+ min)"
-            echo ""
-            echo "Every PR still runs \`node qa/check-maestro-flows.mjs\` in the **Unit, Typecheck, Build** job."
-          } >> "$GITHUB_STEP_SUMMARY"
-
   emulator-maestro:
-    name: Run Maestro on Android emulator
+    name: Run Maestro on Android emulator (${{ inputs.backend }})
     if: inputs.confirm_emulator_run == true
     needs: validate-flows
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
+    env:
+      OUT_DIR: ${{ github.workspace }}/maestro-out
+      WEB_LOG: ${{ github.workspace }}/maestro-out/web-server.log
     steps:
       - uses: actions/checkout@v7
 
-      - name: Require MAESTRO_APK_URL
-        env:
-          MAESTRO_APK_URL: ${{ secrets.MAESTRO_APK_URL }}
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android/sdk/ndk || true
+
+      - name: Enable KVM for the emulator
         run: |
-          if [ -z "$MAESTRO_APK_URL" ]; then
-            echo "::error::Set repository secret MAESTRO_APK_URL (HTTPS URL to a Famy Android APK built from QA)."
-            exit 1
-          fi
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
 
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -71,31 +87,170 @@ jobs:
           curl -Ls "https://get.maestro.mobile.dev" | bash
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
 
-      - name: Download APK
+      # ---- APK -----------------------------------------------------------
+      - name: Download APK from the given build run
+        if: inputs.apk_run_id != ''
+        uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ inputs.apk_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          pattern: famy-android-*
+          path: ${{ runner.temp }}/apk
+          merge-multiple: true
+
+      - name: Download APK from MAESTRO_APK_URL
+        if: inputs.apk_run_id == ''
         env:
           MAESTRO_APK_URL: ${{ secrets.MAESTRO_APK_URL }}
         run: |
-          curl -fL "$MAESTRO_APK_URL" -o "$RUNNER_TEMP/famy-maestro.apk"
-          file "$RUNNER_TEMP/famy-maestro.apk"
+          if [ -z "$MAESTRO_APK_URL" ]; then
+            echo "::error::Pass apk_run_id (a 'Mobile preview APK' run) or set the MAESTRO_APK_URL secret."
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/apk"
+          curl -fL "$MAESTRO_APK_URL" -o "$RUNNER_TEMP/apk/famy-maestro.apk"
 
-      - name: Verify APK targets QA Supabase (not Production)
-        run: node qa/verify-maestro-apk-qa.mjs "$RUNNER_TEMP/famy-maestro.apk"
+      - name: Pick the APK
+        run: |
+          apk="$(find "$RUNNER_TEMP/apk" -name '*.apk' | head -1)"
+          [ -n "$apk" ] || { echo "::error::No .apk found in the downloaded artifact"; exit 1; }
+          echo "APK=$apk" >> "$GITHUB_ENV"
+          ls -lh "$apk"
 
-      - name: Run flows on emulator
+      # Refuses any APK that embeds the Production Supabase project.
+      - name: Verify the APK never targets Production
+        run: |
+          if [ "${{ inputs.backend }}" = "ci-local" ]; then
+            node qa/verify-maestro-apk-qa.mjs "$APK" --allow-ci-local | tee "$RUNNER_TEMP/verify.txt"
+            grep -q "loopback CI stack" "$RUNNER_TEMP/verify.txt" \
+              || { echo "::error::backend=ci-local needs an APK built by mobile-apk.yml with backend=ci-local"; exit 1; }
+          else
+            node qa/verify-maestro-apk-qa.mjs "$APK"
+          fi
+
+      # ---- Local backend (ci-local only) ------------------------------------
+      - name: Setup Node
+        if: inputs.backend == 'ci-local'
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        if: inputs.backend == 'ci-local'
+        run: npm ci
+
+      - name: Setup Supabase CLI
+        if: inputs.backend == 'ci-local'
+        uses: supabase/setup-cli@v1
+        with:
+          version: 3.4.0
+
+      - name: Start local Supabase and seed it
+        if: inputs.backend == 'ci-local'
+        run: |
+          node qa/local-ci/prepare-migrations.mjs
+          supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,postgres-meta,mailpit
+          node qa/local-ci/write-env.mjs
+          node qa/local-ci/seed.mjs
+          node qa/local-ci/emulator-auth-aliases.mjs
+
+      # The APK was built with the CLI's deterministic development anon key.
+      - name: Check the APK's key matches this stack
+        if: inputs.backend == 'ci-local'
+        run: |
+          running="$(supabase status -o env | sed -n 's/^ANON_KEY="\{0,1\}\([^"]*\)"\{0,1\}$/\1/p')"
+          expected="$(node qa/ci/local-anon-key.mjs)"
+          if [ "$running" != "$expected" ]; then
+            echo "::error::The local stack's anon key changed (Supabase CLI default). Update qa/ci/local-anon-key.mjs and rebuild the ci-local APK."
+            exit 1
+          fi
+
+      - name: Build and start the local web server (port 8099)
+        if: inputs.backend == 'ci-local'
+        run: |
+          set -a; . ./.env.local-ci; set +a
+          npm run build
+          mkdir -p "$OUT_DIR"
+          nohup node qa/local-ci/serve-build.mjs --port 8099 > "$WEB_LOG" 2>&1 &
+          for i in $(seq 1 60); do
+            curl -fsS -o /dev/null http://127.0.0.1:8099/ && exit 0
+            sleep 2
+          done
+          echo "::error::The local web server did not start"; tail -50 "$WEB_LOG"; exit 1
+
+      # ---- Flows ----------------------------------------------------------
+      - name: Choose flows
+        run: |
+          if [ "${{ inputs.backend }}" = "ci-local" ]; then
+            dir=mobile/maestro/journeys
+            all="10-first-run 11-sign-in-leading-zero 12-sign-up-phone 13-sign-up-code 14-four-doors 15-booking-back-button 16-cancel-shows-fee 17-payment-screen 18-online-room 19-notification-settings 20-provider-screens 21-help-report-problem"
+          else
+            dir=mobile/maestro/flows
+            all="01-customer-sign-in 02-in-person-booking-request 06-report-problem"
+          fi
+          flows="${{ inputs.flows }}"
+          if [ -z "$flows" ] || [ "$flows" = "all" ]; then flows="$all"; fi
+          echo "FLOWS_DIR=$GITHUB_WORKSPACE/$dir" >> "$GITHUB_ENV"
+          echo "FLOWS=$flows" >> "$GITHUB_ENV"
+          echo "Flows: $flows"
+
+      - name: Run flows on the emulator
+        id: run
+        continue-on-error: true
         uses: reactivecircus/android-emulator-runner@v2
         env:
-          MAESTRO_TEST_PHONE: ${{ secrets.MAESTRO_TEST_PHONE }}
-          MAESTRO_TEST_OTP: ${{ secrets.MAESTRO_TEST_OTP }}
+          # ci-local identities (qa/local-ci/fixtures.mjs). Typed with the
+          # leading 0 on purpose: the +20 field must normalise it.
+          CI_CUSTOMER_PHONE: "01000000101"
+          CI_PROVIDER_PHONE: "01000000201"
+          CI_NEW_PHONE: "01000000909"
+          CI_PASSWORD: "Famy-local-ci-2026!"
+          # qa backend (release-gate flows).
+          MAESTRO_TEST_PHONE: ${{ secrets.MAESTRO_TEST_PHONE || '1012345678' }}
+          MAESTRO_TEST_OTP: ${{ secrets.MAESTRO_TEST_OTP || '123456' }}
         with:
           api-level: 34
           arch: x86_64
           target: google_apis
-          profile: Nexus 6
-          script: |
-            adb install -r "$RUNNER_TEMP/famy-maestro.apk"
-            cd mobile
-            export MAESTRO_TEST_PHONE="${MAESTRO_TEST_PHONE:-1012345678}"
-            export MAESTRO_TEST_OTP="${MAESTRO_TEST_OTP:-123456}"
-            maestro test maestro/flows/01-customer-sign-in.yaml
-            maestro test maestro/flows/02-in-person-booking-request.yaml
-            maestro test maestro/flows/06-report-problem.yaml
+          profile: pixel_6
+          ram-size: 4096M
+          disk-size: 6000M
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back emulated -camera-front emulated
+          disable-animations: true
+          script: bash qa/maestro/run-emulator-flows.sh "$APK" "$OUT_DIR" "$FLOWS_DIR" $FLOWS
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### Maestro on the emulator (${{ inputs.backend }})"
+            echo ""
+            echo "| Flow | Result | Notes |"
+            echo "|---|---|---|"
+            if [ -f "$OUT_DIR/results.tsv" ]; then
+              while IFS=$'\t' read -r flow result note; do
+                echo "| $flow | $result | ${note//|/\\|} |"
+              done < "$OUT_DIR/results.tsv"
+            else
+              echo "| (no results) | the emulator step did not run | |"
+            fi
+            echo ""
+            echo "Screenshots, screen recordings, logcat and JUnit reports are in the **maestro-results** artifact."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: maestro-results
+          path: ${{ env.OUT_DIR }}
+          retention-days: 14
+          if-no-files-found: warn
+
+      - name: Fail when a flow failed or the app crashed
+        if: steps.run.outcome != 'success'
+        run: |
+          echo "::error::At least one flow failed or the app crashed. See the summary and the maestro-results artifact."
+          exit 1

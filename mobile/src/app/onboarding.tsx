@@ -59,6 +59,7 @@ export default function Onboarding() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={t("onboarding.skip")}
+              testID="onboarding-skip"
               onPress={finish}
               style={styles.skip}
             >
@@ -78,6 +79,7 @@ export default function Onboarding() {
               accessibilityRole="button"
               accessibilityLabel={t(ar ? "common.switchToEnglish" : "common.switchToArabic")}
               onPress={switchLanguage}
+              testID="onboarding-language"
               style={styles.language}
             >
               <Languages size={14} color={colors.foreground} />
@@ -147,6 +149,7 @@ export default function Onboarding() {
           <Button
             label={t(index === 2 ? "common.getStarted" : "common.continue")}
             disabled={finishing}
+            testID="onboarding-next"
             onPress={index === 2 ? finish : () => setIndex(index + 1)}
             style={{ borderRadius: 999 }}
           />

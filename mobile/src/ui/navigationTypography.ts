@@ -1,5 +1,5 @@
 import type { TextStyle } from "react-native";
-import { COMPACT_FONT_SCALE_CAP } from "./a11y";
+import { COMPACT_FONT_SCALE_CAP, FIXED_FONT_SCALE_CAP } from "./a11y";
 import { colors, fontSize, fonts } from "./theme";
 
 type FontWeight = "regular" | "bold" | "heavy";
@@ -27,6 +27,6 @@ export function tabBarLabelStyle(language: string): TextStyle {
     fontFamily: familyFor(language, "bold"),
     fontSize: fontSize.xs,
     lineHeight: 22,
-    maxFontSizeMultiplier: COMPACT_FONT_SCALE_CAP,
+    maxFontSizeMultiplier: FIXED_FONT_SCALE_CAP,
   } as TextStyle;
 }

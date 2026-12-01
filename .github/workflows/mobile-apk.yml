@@ -32,6 +32,14 @@ on:
         options:
           - phones
           - all
+      backend:
+        description: "Backend the APK talks to (ci-local = emulator test build for the Mobile Maestro workflow; never give it to people)"
+        required: true
+        default: production
+        type: choice
+        options:
+          - production
+          - ci-local
 
 permissions:
   contents: read
@@ -209,10 +217,20 @@ jobs:
           fi
           # Phones are ARM; dropping the x86 emulator builds roughly halves the
           # download (#677). Choose "all" for an APK that runs on an emulator.
-          if [ "${{ inputs.abis }}" = "phones" ]; then
+          if [ "${{ inputs.abis }}" = "phones" ] && [ "${{ inputs.backend }}" != "ci-local" ]; then
             export ORG_GRADLE_PROJECT_reactNativeArchitectures="armeabi-v7a,arm64-v8a"
           fi
-          apk_path="$RUNNER_TEMP/famy-${{ inputs.profile }}.apk"
+          # Emulator test build: the APK talks to the throwaway Supabase stack and
+          # web server that mobile-maestro.yml starts on its runner (10.0.2.2).
+          # The key is the local stack's well-known development anon key, derived
+          # here from the CLI's default JWT secret; mobile-maestro.yml checks it
+          # matches the running stack before any flow runs.
+          if [ "${{ inputs.backend }}" = "ci-local" ]; then
+            export FAMY_APK_BACKEND=ci-local
+            FAMY_APK_SUPABASE_KEY="$(node ../qa/ci/local-anon-key.mjs)"
+            export FAMY_APK_SUPABASE_KEY
+          fi
+          apk_path="$RUNNER_TEMP/famy-${{ inputs.profile }}${{ inputs.backend == 'ci-local' && '-ci-local' || '' }}.apk"
           eas build --platform android --profile "${{ inputs.profile }}" \
             --local --non-interactive --output "$apk_path"
           echo "apk_path=$apk_path" >> "$GITHUB_ENV"
@@ -246,7 +264,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: famy-android-${{ inputs.profile }}-${{ steps.short_sha.outputs.sha }}
+          name: famy-android-${{ inputs.profile }}${{ inputs.backend == 'ci-local' && '-ci-local' || '' }}-${{ steps.short_sha.outputs.sha }}
           path: ${{ env.apk_path }}
           retention-days: 14
 
@@ -254,6 +272,8 @@ jobs:
       # use EAS cloud build minutes; if it fails the GitHub artifact is still there.
       - name: Share APK on Expo
         id: expo_share
+        # Emulator test builds stay in GitHub artifacts only.
+        if: inputs.backend != 'ci-local'
         continue-on-error: true
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
@@ -272,6 +292,7 @@ jobs:
             echo "### Android APK (GitHub runner)"
             echo ""
             echo "- Profile: \`${{ inputs.profile }}\`"
+            echo "- Backend: \`${{ inputs.backend }}\`"
             echo "- Commit: \`${{ steps.short_sha.outputs.sha }}\`"
             echo ""
             echo "Download the APK from the [workflow run artifacts](${RUN_URL}#artifacts)."

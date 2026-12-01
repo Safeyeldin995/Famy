@@ -76,11 +76,16 @@ export function inspectApkDecompressedText(apkPath) {
 
 /**
  * @param {string} text Decompressed bundle/config text.
+ * @param {{ allowCiLocal?: boolean }} [options] Accept an emulator build for the loopback CI stack.
  * @returns {{ ok: boolean, hasQa: boolean, hasProd: boolean, message?: string }}
  */
-export function verifyApkQaIdentityFromText(text) {
+/** Supabase URL baked into emulator test builds (mobile/emulatorBackend.js). */
+export const CI_LOCAL_EMULATOR_SUPABASE_URL = "http://10.0.2.2:54321";
+
+export function verifyApkQaIdentityFromText(text, { allowCiLocal = false } = {}) {
   const hasQa = text.includes(KNOWN_QA_PROJECT_REF);
   const hasProd = text.includes(KNOWN_PRODUCTION_PROJECT_REF);
+  const hasCiLocal = text.includes(CI_LOCAL_EMULATOR_SUPABASE_URL);
 
   if (hasProd) {
     return {
@@ -91,6 +96,10 @@ export function verifyApkQaIdentityFromText(text) {
         `[maestro] APK embeds Production Supabase ref ${KNOWN_PRODUCTION_PROJECT_REF}. ` +
         "Build the APK with QA Supabase URL (EAS env EXPO_PUBLIC_SUPABASE_URL / extra.supabaseUrl).",
     };
+  }
+
+  if (allowCiLocal && hasCiLocal) {
+    return { ok: true, hasQa, hasProd, backend: "ci-local" };
   }
 
   if (!hasQa) {
@@ -111,7 +120,7 @@ export function verifyApkQaIdentityFromText(text) {
  * @param {string} apkPath
  * @returns {{ ok: boolean, hasQa: boolean, hasProd: boolean, message?: string }}
  */
-export function verifyApkQaIdentity(apkPath) {
+export function verifyApkQaIdentity(apkPath, options = {}) {
   const text = inspectApkDecompressedText(apkPath);
-  return verifyApkQaIdentityFromText(text);
+  return verifyApkQaIdentityFromText(text, options);
 }

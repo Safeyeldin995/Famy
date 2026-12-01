@@ -15,7 +15,14 @@ function leaveTo(backTo: Href) {
   else router.navigate(backTo);
 }
 
-export function HelpScreen({ backTo = "/profile" as Href }: { backTo?: Href }) {
+export function HelpScreen({
+  backTo = "/profile" as Href,
+  audience = "customer",
+}: {
+  backTo?: Href;
+  /** Providers get their own questions (payouts, commission, no-shows), not the parents' list. */
+  audience?: "customer" | "provider";
+}) {
   const { t } = useTranslation();
   const q = useSupportContact();
   const [error, setError] = useState(false);
@@ -30,7 +37,9 @@ export function HelpScreen({ backTo = "/profile" as Href }: { backTo?: Href }) {
   };
   const phone = q.data?.phone?.replace(/[^\d+]/g, "");
   const whatsapp = q.data?.whatsapp?.replace(/\D/g, "");
-  const faqs = t("helpC.faqs", { returnObjects: true }) as { q: string; a: string }[];
+  const faqs = t(audience === "provider" ? "helpC.providerFaqs" : "helpC.faqs", {
+    returnObjects: true,
+  }) as { q: string; a: string }[];
   return (
     <View testID="help-screen" style={{ flex: 1 }}>
       <Page

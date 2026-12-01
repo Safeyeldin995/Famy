@@ -2,10 +2,15 @@
 const TAB_BAR_LABEL_GAP = 12;
 const TAB_SCROLL_EXTRA = 16;
 
-/** Max system font scale multipliers (accessibility on, layouts stay stable on Android). */
-export const BODY_FONT_SCALE_CAP = 1.15;
-/** Headings, bold labels, buttons, tabs and headers: grow a little, never break the layout. */
-export const COMPACT_FONT_SCALE_CAP = 1.1;
+/**
+ * Max system font scale multipliers. Parents who set Android "large text" (1.3) must get it
+ * for everything they read (issue 746); verified at 360 px with no clipping on customer screens.
+ */
+export const BODY_FONT_SCALE_CAP = 1.3;
+/** Headings, bold labels, buttons and headers: grow almost as much, titles may wrap. */
+export const COMPACT_FONT_SCALE_CAP = 1.2;
+/** Truly fixed slots only (bottom tab labels): they cannot wrap or grow the bar. */
+export const FIXED_FONT_SCALE_CAP = 1.1;
 
 const compactTextSizes = new Set(["hero", "title", "xxl", "xl"]);
 

@@ -13,6 +13,8 @@ import { BottomSheetSelect } from "./provider/BottomSheetSelect";
 import { scheduleTimeChoices, timeChoiceLabel } from "@shared/provider/scheduleDate";
 import { formatBookingDurationLabel } from "@/lib/bookingDuration";
 import { rescheduleErrorKey } from "@/lib/serverErrorMessages";
+import { useAvailableSlots, useProviderBookingSettings } from "@/lib/bookingQueries";
+import { CustomerBookingWhen } from "./customer/BookingWhen";
 
 function rescheduleErrorMessage(error: unknown, t: (key: string) => string) {
   return t(rescheduleErrorKey(error));
@@ -22,7 +24,17 @@ export function RescheduleSection({
   booking,
   viewer = "customer",
 }: {
-  booking: { id: string; customer_id: string; status: string; start_at: string; end_at: string };
+  booking: {
+    id: string;
+    customer_id: string;
+    status: string;
+    start_at: string;
+    end_at: string;
+    provider_id?: string | null;
+    service_id?: string | null;
+    address_id?: string | null;
+    service_mode?: string | null;
+  };
   viewer?: "customer" | "provider";
 }) {
   const { t, i18n } = useTranslation();
@@ -38,6 +50,29 @@ export function RescheduleSection({
     `${String(initial.getHours()).padStart(2, "0")}:${String(initial.getMinutes()).padStart(2, "0")}`,
   );
   const [reason, setReason] = useState("");
+  // The customer picks from the provider's real free times, like when booking (issue 748).
+  const [pickDay, setPickDay] = useState(() => {
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    return d;
+  });
+  const [pickSlot, setPickSlot] = useState<{ start: Date; end: Date; label: string } | null>(null);
+  const online = booking.service_mode === "online";
+  const slotSource = viewer === "customer" && !!booking.provider_id;
+  const providerSettings = useProviderBookingSettings(slotSource ? booking.provider_id! : undefined, {
+    serviceId: booking.service_id ?? null,
+    addressId: online ? null : (booking.address_id ?? null),
+  });
+  const freeSlots = useAvailableSlots(
+    slotSource ? booking.provider_id! : undefined,
+    pickDay,
+    Math.max(30, Math.round((+new Date(booking.end_at) - +new Date(booking.start_at)) / 60000)),
+    {
+      serviceId: booking.service_id ?? null,
+      addressId: online ? null : (booking.address_id ?? null),
+      cairoTime: true,
+    },
+  );
   const [form, setForm] = useState<"" | "request" | "reject" | "withdraw" | "counter">("");
   const [history, setHistory] = useState(false);
   const open = requests.data?.find((row) => row.status === "pending");
@@ -141,32 +176,46 @@ export function RescheduleSection({
             </Text>
           )
         ) : null}
-        {form === "request" && !open && viewer === "customer" && (
+        {form === "request" && !open && viewer === "customer" && slotSource && (
           <>
-            <DateField label={t("reschedule.proposedTime")} value={date} onChange={setDate} />
-            <BottomSheetSelect
-              label={t("pro.schedule.start")}
-              value={time}
-              options={scheduleTimeChoices(time, false).map((value) => ({
-                value,
-                label: timeChoiceLabel(value, i18n.language),
-              }))}
-              onChange={setTime}
+            <Text weight="bold">{t("reschedule.pickNewTime")}</Text>
+            <CustomerBookingWhen
+              providerId={booking.provider_id!}
+              serviceId={booking.service_id ?? ""}
+              addressId={online ? "" : (booking.address_id ?? "")}
+              service={{}}
+              durationMinutes={Math.max(30, Math.round(sessionMs / 60000))}
+              maxAdvanceDays={providerSettings.data?.max_advance_days ?? 12}
+              cairoTime
+              locale={i18n.language === "ar" ? "ar-EG-u-nu-latn" : "en-GB"}
+              date={pickDay}
+              selected={pickSlot}
+              slots={(freeSlots.data ?? []).filter(
+                (slot) => +slot.start !== +new Date(booking.start_at),
+              )}
+              loading={freeSlots.isLoading || freeSlots.isFetching}
+              error={freeSlots.isError}
+              onRetry={() => freeSlots.refetch()}
+              onDateChange={(day) => {
+                setPickDay(day);
+                setPickSlot(null);
+              }}
+              onTimeChange={setPickSlot}
             />
             <Text size="sm" tone="muted">
-              {t("reschedule.sameDuration", { duration: durationLabel })}
+              {t("reschedule.needsApproval")}
             </Text>
             <Field label={t("reschedule.reasonOptional")} value={reason} onChangeText={setReason} />
             <Button
               label={t("reschedule.sendRequest")}
               loading={action.isPending}
-              disabled={!valid}
+              disabled={!pickSlot || sessionMs <= 0}
               onPress={() => {
-                if (valid)
+                if (pickSlot && sessionMs > 0)
                   perform({
                     type: "request",
-                    start: start.toISOString(),
-                    end: new Date(+start + sessionMs).toISOString(),
+                    start: pickSlot.start.toISOString(),
+                    end: new Date(+pickSlot.start + sessionMs).toISOString(),
                     reason,
                   });
               }}

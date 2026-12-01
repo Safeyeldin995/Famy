@@ -9,16 +9,29 @@ import { useTranslation } from "react-i18next";
 import { operationDate } from "@/components/admin/operations";
 import { bookingCode } from "@/components/admin/operations";
 import { toast } from "sonner";
+import { useEffect } from "react";
 
 export function AdminOnlineSessionReviewQueue() {
   const { t, i18n } = useTranslation();
   const q = useAdminOnlineSessionReviews("open");
   const resolve = useResolveOnlineSessionReview();
 
-  if (q.isLoading || !q.data?.length) return null;
+  const hasRows = !!q.data?.length;
+  // The home card links here with #online-session-reviews; the box only exists
+  // once the reviews load, so scroll then (#786).
+  useEffect(() => {
+    if (!hasRows || typeof window === "undefined") return;
+    if (window.location.hash !== "#online-session-reviews") return;
+    document.getElementById("online-session-reviews")?.scrollIntoView({ block: "start" });
+  }, [hasRows]);
+
+  if (q.isLoading || !hasRows || !q.data) return null;
 
   return (
-    <div className="mb-6 space-y-2 rounded-xl border border-border/60 bg-surface p-4">
+    <div
+      id="online-session-reviews"
+      className="mb-6 scroll-mt-24 space-y-2 rounded-xl border border-border/60 bg-surface p-4"
+    >
       <p className="text-sm font-bold">{t("admin.bookings.onlineSessionReviewQueue")}</p>
       <ul className="space-y-2 text-xs">
         {q.data.map((row) => (

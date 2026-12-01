@@ -1,8 +1,17 @@
 import { sessionJoinWindow } from "@shared/livekit/sessionAccess";
 
-/** The mic button names the action it performs: mute while the mic is on. */
-export function micButtonLabelKey(micEnabled: boolean): "onlineSession.mute" | "onlineSession.unmute" {
-  return micEnabled ? "onlineSession.mute" : "onlineSession.unmute";
+/**
+ * Mic and camera buttons always name the current state the same way (issue 749): «الميك شغال» /
+ * «الميك مقفول», «الكاميرا شغالة» / «الكاميرا مقفولة». The icon and tint say the same.
+ */
+export function micButtonLabelKey(micEnabled: boolean): "onlineSession.micOn" | "onlineSession.micOff" {
+  return micEnabled ? "onlineSession.micOn" : "onlineSession.micOff";
+}
+
+export function cameraButtonLabelKey(
+  camEnabled: boolean,
+): "onlineSession.cameraOn" | "onlineSession.cameraOff" {
+  return camEnabled ? "onlineSession.cameraOn" : "onlineSession.cameraOff";
 }
 
 /**

@@ -19,6 +19,7 @@ import {
 import { adminDate } from "@/components/admin/adminPresentation";
 import { bookingCode } from "@/components/admin/operations";
 import { AdminQueryError } from "@/components/admin/AdminQueryError";
+import { AdminConfirmModal } from "@/components/admin/AdminConfirmModal";
 import { useLang } from "@/components/famio/LanguageToggle";
 import { InstapayLogo } from "@/components/famio/PaymentLogos";
 import { useFamyInstapay } from "@/lib/db/payout-queries";
@@ -78,6 +79,7 @@ export function ProviderWalletPanel({
   const open = form !== null;
   const [amount, setAmount] = useState("");
   const [reference, setReference] = useState("");
+  const [confirming, setConfirming] = useState(false);
 
   if (!providerId) return null;
 
@@ -90,6 +92,15 @@ export function ProviderWalletPanel({
   const owed = Math.abs(net);
   const amountValue = Number(amount);
   const amountValid = !!form && amountValue > 0 && amountValue <= form.max + 0.005;
+  // #791: say why «حفظ» is grey.
+  const amountError =
+    !form || amount.trim() === ""
+      ? null
+      : !Number.isFinite(amountValue) || amountValue <= 0
+        ? t("wallet.admin.amountPositive")
+        : amountValue > form.max + 0.005
+          ? t("wallet.admin.amountOverOwed", { amount: formatEGP(form.max) })
+          : null;
 
   const startRecord = () => {
     setAmount(String(Math.round(owed * 100) / 100));
@@ -113,6 +124,7 @@ export function ProviderWalletPanel({
       },
       {
         onSuccess: () => {
+          setConfirming(false);
           setForm(null);
           toast.success(t("wallet.admin.saved"));
         },
@@ -211,10 +223,8 @@ export function ProviderWalletPanel({
                 className="mt-1 block min-h-11 w-full rounded-xl border border-border bg-background px-3 text-sm tabular-nums"
               />
             </label>
-            {amount && !amountValid ? (
-              <p className="text-xs font-bold text-destructive">
-                {t("wallet.admin.amountTooHigh")}
-              </p>
+            {amountError ? (
+              <p className="text-xs font-bold text-destructive">{amountError}</p>
             ) : null}
             <label className="block text-sm">
               <span className="font-semibold">{t("wallet.admin.reference")}</span>
@@ -225,12 +235,15 @@ export function ProviderWalletPanel({
                 className="mt-1 block min-h-11 w-full rounded-xl border border-border bg-background px-3 text-sm"
               />
             </label>
+            {amountValid && !reference.trim() ? (
+              <p className="text-xs font-bold">{t("wallet.admin.referenceNeeded")}</p>
+            ) : null}
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
                 disabled={record.isPending || !amountValid || !reference.trim()}
                 className="focus-ring min-h-11 rounded-xl bg-brand px-4 text-sm font-bold text-brand-foreground disabled:opacity-50"
-                onClick={save}
+                onClick={() => setConfirming(true)}
               >
                 {t("wallet.admin.save")}
               </button>
@@ -246,6 +259,24 @@ export function ProviderWalletPanel({
           </div>
         ) : null}
       </div>
+
+      {audience === "admin" && form && confirming ? (
+        <AdminConfirmModal
+          open
+          title={t(
+            form.direction === "received"
+              ? "wallet.admin.confirmReceived"
+              : "wallet.admin.confirmSent",
+            { amount: formatEGP(amountValue) },
+          )}
+          body={t("wallet.admin.confirmBody", { reference: reference.trim() })}
+          confirmLabel={t("wallet.admin.save")}
+          cancelLabel={t("common.back")}
+          busy={record.isPending}
+          onCancel={() => setConfirming(false)}
+          onConfirm={save}
+        />
+      ) : null}
 
       <details className="rounded-xl border border-border px-3 py-2 text-sm">
         <summary className="cursor-pointer font-bold">{t(`${ns}.howTitle`)}</summary>

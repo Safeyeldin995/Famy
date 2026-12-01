@@ -1,9 +1,10 @@
 import type { OtpSendMeta } from "./OtpProvider";
 import type { OTPProvider } from "./OtpProvider";
+import { isLocalCiLoopbackRuntime } from "./localCiRuntime.server";
 
 export function isOtpMockLoggingAllowed(): boolean {
   const env = process.env.NODE_ENV;
-  return env === "development" || env === "test";
+  return env === "development" || env === "test" || isLocalCiLoopbackRuntime();
 }
 
 export function assertMockOtpProviderAllowed(): void {

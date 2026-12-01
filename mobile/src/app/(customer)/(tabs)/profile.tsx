@@ -17,7 +17,6 @@ import {
   Wallet,
   UserCheck,
   UserX,
-  GraduationCap,
 } from "lucide-react-native";
 import { memberAgeFromDate } from "@shared/familyMemberAge";
 import { formatEgyptPhoneInternationalDisplay } from "@shared/otp/normalizePhone";
@@ -137,17 +136,12 @@ export default function Profile() {
             }
             onPress={() => router.push("/addresses")}
           />
+          {/* One place for children and family, with progress on each card (issue 800). */}
           <CustomerMenuRow
             Icon={Users}
             label={t("profile.family")}
             detail={t("profile.familySub")}
             onPress={() => router.push("/family-members")}
-          />
-          <CustomerMenuRow
-            Icon={GraduationCap}
-            label={t("studentMatch.page.title")}
-            detail={t("studentMatch.page.lead")}
-            onPress={() => router.push("/students")}
             last={!isMinorStudent}
           />
           {isMinorStudent ? (

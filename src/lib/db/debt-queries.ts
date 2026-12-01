@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { uploadPaymentProofFile } from "@/lib/db/payment-queries";
+import { invalidateAdminPaymentQueue } from "@/lib/db/admin-payment-invalidation";
 
 export type CustomerDebt = {
   id: string;
@@ -159,6 +160,8 @@ export function useAdminDebtActions() {
   const done = () => {
     qc.invalidateQueries({ queryKey: ["admin", "fee-debts"] });
     qc.invalidateQueries({ queryKey: ["admin-finance-summary"] });
+    // Fee payments are part of «محتاج قرار» on Payments, the home card and the badge.
+    invalidateAdminPaymentQueue(qc);
   };
   const review = useMutation({
     mutationFn: async (v: { id: string; approve: boolean; reason?: string }) => {

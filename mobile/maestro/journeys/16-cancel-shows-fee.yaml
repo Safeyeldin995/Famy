@@ -1,0 +1,34 @@
+appId: com.famy.app
+name: Cancelling a booking shows the fee before the confirm
+---
+# Uses a seeded booking; nothing is cancelled (the flow backs out).
+- runFlow:
+    file: _sign-in.yaml
+    env:
+      PHONE: ${CI_CUSTOMER_PHONE}
+      PASSWORD: ${CI_PASSWORD}
+- tapOn:
+    id: "tab-bookings"
+- extendedWaitUntil:
+    visible:
+      id: "bookings-list-screen"
+    timeout: 20000
+- takeScreenshot: bookings-list
+- tapOn:
+    id: "booking-row-.*"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: "booking-status"
+    timeout: 20000
+- takeScreenshot: booking-detail
+- scrollUntilVisible:
+    element:
+      text: ".*(إلغاء|Cancel).*"
+    direction: DOWN
+    optional: true
+- tapOn:
+    text: ".*(إلغاء الحجز|الغي الحجز|Cancel booking).*"
+    optional: true
+- takeScreenshot: cancel-sheet-with-fee
+- back

@@ -4,7 +4,11 @@ import { useTranslation } from "react-i18next";
 import { Clock } from "lucide-react-native";
 import { useAvailableSlots } from "@/lib/bookingQueries";
 import { filterFixedStartSlots, type PackageService } from "@shared/pricing/servicePackages";
-import { bookingTimeLabel, bookingWhenValues } from "@shared/booking/bookingLabels";
+import {
+  bookingTimeLabel,
+  bookingWhenValues,
+  deviceTimeDiffersFromCairo,
+} from "@shared/booking/bookingLabels";
 import { Text } from "../Text";
 import { colors, space } from "../theme";
 import { QueryState } from "../Page";
@@ -111,6 +115,11 @@ export function CustomerBookingWhen(props: Props) {
       <Text size="sm" weight="bold">
         {t("bookFlow.timesLabel")}
       </Text>
+      {props.cairoTime && deviceTimeDiffersFromCairo() ? (
+        <Text size="sm" tone="muted">
+          {t("bookFlow.cairoTimeNote")}
+        </Text>
+      ) : null}
       <QueryState
         query={{ isLoading: props.loading, isError: props.error, refetch: props.onRetry }}
       >

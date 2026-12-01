@@ -82,7 +82,7 @@ export default function ProviderMyReviews() {
                   {customerNumber(row.rating, i18n.language)}
                 </Text>
                 <Text tone="muted" size="sm" style={{ flex: 1 }} numberOfLines={1}>
-                  {row.customer?.full_name ?? t("pro.common.customer")}
+                  {t("pro.common.customer")}
                 </Text>
               </View>
               {row.comment ? <Text size="sm">{row.comment}</Text> : null}

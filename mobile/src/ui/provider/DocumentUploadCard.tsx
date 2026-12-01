@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Pressable, View } from "react-native";
+import { Linking, Modal, Pressable, StyleSheet, View } from "react-native";
 import * as DocumentPicker from "expo-document-picker";
 import * as ImagePicker from "expo-image-picker";
 import { useTranslation } from "react-i18next";
@@ -30,14 +30,40 @@ export function DocumentUploadCard({
   const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [cameraDenied, setCameraDenied] = useState(false);
+  const [chooser, setChooser] = useState(false);
 
-  const pick = async (pdf: boolean) => {
+  // «صور دلوقتي» first: the ID is in her hand, not in the gallery.
+  const pick = async (source: "camera" | "photos" | "file") => {
+    setChooser(false);
     if (disabled || busy) return;
     setError("");
+    setCameraDenied(false);
     setBusy(true);
     try {
+      // Let the sheet finish closing; iOS will not present a picker over a closing modal.
+      await new Promise((resolve) => setTimeout(resolve, 350));
       let asset: PickedFile | null = null;
-      if (pdf) {
+      if (source === "camera") {
+        const permission = await ImagePicker.requestCameraPermissionsAsync();
+        if (!permission.granted) {
+          setCameraDenied(true);
+          return;
+        }
+        const result = await ImagePicker.launchCameraAsync({
+          mediaTypes: ["images"],
+          quality: 0.85,
+        });
+        if (!result.canceled && result.assets[0]) {
+          const a = result.assets[0];
+          asset = {
+            uri: a.uri,
+            mimeType: a.mimeType ?? "image/jpeg",
+            fileName: a.fileName ?? `document-${Date.now()}.jpg`,
+            fileSize: a.fileSize,
+          };
+        }
+      } else if (source === "file") {
         const result = await DocumentPicker.getDocumentAsync({
           type: ["application/pdf", "image/jpeg", "image/png"],
           copyToCacheDirectory: true,
@@ -76,6 +102,64 @@ export function DocumentUploadCard({
       setBusy(false);
     }
   };
+
+  const deniedNote = cameraDenied ? (
+    <View style={{ gap: space.xs }}>
+      <Text tone="danger" size="sm">
+        {t("providerDocuments.cameraDenied")}
+      </Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t("providerDocuments.openSettings")}
+        onPress={() => void Linking.openSettings().catch(() => undefined)}
+        style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start" }}
+      >
+        <Text tone="brand" weight="bold" size="sm">
+          {t("providerDocuments.openSettings")}
+        </Text>
+      </Pressable>
+    </View>
+  ) : null;
+
+  const chooserSheet = (
+    <Modal
+      visible={chooser}
+      transparent
+      animationType="slide"
+      onRequestClose={() => setChooser(false)}
+    >
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t("providerDocuments.back")}
+        style={styles.backdrop}
+        onPress={() => setChooser(false)}
+      />
+      <View style={styles.sheet} accessibilityViewIsModal>
+        <Text size="lg" weight="heavy">
+          {t("providerDocuments.chooseHow")}
+        </Text>
+        <Button label={t("providerDocuments.takePhoto")} onPress={() => void pick("camera")} />
+        <Text tone="muted" size="sm">
+          {t("providerDocuments.cameraWhy")}
+        </Text>
+        <Button
+          variant="secondary"
+          label={t("providerDocuments.chooseFromPhotos")}
+          onPress={() => void pick("photos")}
+        />
+        <Button
+          variant="secondary"
+          label={t("providerDocuments.uploadPdf")}
+          onPress={() => void pick("file")}
+        />
+        <Button
+          variant="ghost"
+          label={t("providerDocuments.back")}
+          onPress={() => setChooser(false)}
+        />
+      </View>
+    </Modal>
+  );
 
   if (compact) {
     const approved = statusLabel === t("providerDocuments.approved");
@@ -123,8 +207,8 @@ export function DocumentUploadCard({
               accessibilityLabel={t(
                 captured ? "providerDocuments.replace" : "providerDocuments.upload",
               )}
-              onPress={() => void pick(true)}
-              style={{ minHeight: 44, justifyContent: "center" }}
+              onPress={() => setChooser(true)}
+              style={{ minHeight: 44, minWidth: 44, justifyContent: "center" }}
             >
               <Text tone="brand" weight="bold" size="xs">
                 {t(captured ? "providerDocuments.replace" : "providerDocuments.upload")}
@@ -142,6 +226,8 @@ export function DocumentUploadCard({
             {error}
           </Text>
         ) : null}
+        {deniedNote}
+        {chooserSheet}
       </View>
     );
   }
@@ -161,20 +247,27 @@ export function DocumentUploadCard({
           {error}
         </Text>
       ) : null}
+      {deniedNote}
       <Button
         variant="secondary"
         loading={busy}
         disabled={disabled}
         label={t(captured ? "providerDocuments.replace" : "providerDocuments.upload")}
-        onPress={() => void pick(false)}
+        onPress={() => setChooser(true)}
       />
-      <Button
-        variant="ghost"
-        loading={busy}
-        disabled={disabled}
-        label={t("providerDocuments.uploadIdFile")}
-        onPress={() => void pick(true)}
-      />
+      {chooserSheet}
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.35)" },
+  sheet: {
+    backgroundColor: colors.surface,
+    borderTopStartRadius: radius.xl,
+    borderTopEndRadius: radius.xl,
+    padding: space.lg,
+    paddingBottom: space.xl,
+    gap: space.md,
+  },
+});
