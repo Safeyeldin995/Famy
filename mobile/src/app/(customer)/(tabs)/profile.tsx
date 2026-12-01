@@ -135,7 +135,7 @@ export default function Profile() {
             }
             onPress={() => router.push("/addresses")}
           />
-          {/* One place for children and family, with progress on each card (#800). */}
+          {/* One place for children and family, with progress on each card (issue 800). */}
           <CustomerMenuRow
             Icon={Users}
             label={t("profile.family")}

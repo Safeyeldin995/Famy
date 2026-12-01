@@ -8,7 +8,7 @@ const ACCOUNT_DELETED_NOTICE_KEY = "auth.accountDeleted";
 let pendingLoginNoticeKey: string | null = null;
 let handlingBanned: Promise<void> | null = null;
 
-/** One-time notice for the next login / forgot-password screen (e.g. an expired code, #796). */
+/** One-time notice for the next login / forgot-password screen (e.g. an expired code, issue 796). */
 export function setPendingLoginNoticeKey(key: string): void {
   pendingLoginNoticeKey = key;
 }

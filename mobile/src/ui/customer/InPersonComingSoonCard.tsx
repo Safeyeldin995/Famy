@@ -56,7 +56,7 @@ export function InPersonComingSoonCard({
         <Text weight="heavy">{t("onlineNationwide.inPersonSoonTitle")}</Text>
       </View>
       <Text size="sm" tone="muted">
-        {/* Only mention online lessons when this door really has them (#798). */}
+        {/* Only mention online lessons when this door really has them (issue 798). */}
         {t(onShowOnline ? "onlineNationwide.inPersonSoonBody" : "onlineNationwide.inPersonSoonBodyNoOnline")}
       </Text>
       {request.isSuccess || limited ? (

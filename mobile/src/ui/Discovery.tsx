@@ -81,7 +81,7 @@ import {
 import { audienceForLearner, isLanguageServiceSlug } from "@shared/tutoring/lessonServices";
 
 
-/** The "add your address" hint names who this door shows (#798). */
+/** The "add your address" hint names who this door shows (issue 798). */
 function addressHintKey(category: string | null | undefined) {
   if (category === "quran") return "customerHome.addressHintQuran";
   if (category === "babysitting") return "customerHome.addressHintBabysitting";
@@ -351,7 +351,7 @@ export function Discovery({
   const matched = matchCriteria
     ? filterProvidersByMatch(items, visibleCaps, matchCriteria)
     : items;
-  // «تصفية» on a door narrows this same list and keeps service, child and subject (#797).
+  // «تصفية» on a door narrows this same list and keeps service, child and subject (issue 797).
   const ranked = verifiedOnly ? matched.filter((p) => p.is_verified) : matched;
   const currentCurriculum =
     (curricula.data ?? []).find((c) => c.id === studentProfile.educationCurriculumId) ?? null;
@@ -669,7 +669,7 @@ export function Discovery({
               ) : null}
             </CustomerEmpty>
           ) : !ranked.length && (deliveryMode !== "in_person" || matched.length > 0) ? (
-            // One empty state per page (#798): at home the "coming soon" card below says it all.
+            // One empty state per page (issue 798): at home the "coming soon" card below says it all.
             <CustomerEmpty
               Icon={Search}
               title={t("customerRound2.noProviders")}

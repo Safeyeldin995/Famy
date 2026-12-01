@@ -50,7 +50,7 @@ export function RescheduleSection({
     `${String(initial.getHours()).padStart(2, "0")}:${String(initial.getMinutes()).padStart(2, "0")}`,
   );
   const [reason, setReason] = useState("");
-  // The customer picks from the provider's real free times, like when booking (#748).
+  // The customer picks from the provider's real free times, like when booking (issue 748).
   const [pickDay, setPickDay] = useState(() => {
     const d = new Date();
     d.setHours(0, 0, 0, 0);

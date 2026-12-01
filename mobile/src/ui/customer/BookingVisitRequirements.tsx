@@ -19,7 +19,7 @@ export function BookingVisitRequirements({
 }: {
   categorySlug?: string | null;
   requirements: RequirementRow[];
-  /** Once the supervision choice is made it is no longer "required before booking" (#799). */
+  /** Once the supervision choice is made it is no longer "required before booking" (issue 799). */
   supervisionChosen?: boolean;
 }) {
   const { t, i18n } = useTranslation();

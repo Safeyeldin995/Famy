@@ -93,7 +93,7 @@ export default function Notifications() {
                   ]}
                   onPress={() => {
                     // Open first: a slow or failed "mark as read" must never block the way back
-                    // to a booking that needs action (#743). Marking is retried on the next open.
+                    // to a booking that needs action (issue 743). Marking is retried on the next open.
                     if (n.deep_link) openNotificationDeepLink(n.deep_link, "customer");
                     if (!n.read_at) mark.mutate(n.id);
                   }}

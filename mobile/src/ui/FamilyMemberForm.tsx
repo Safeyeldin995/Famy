@@ -151,7 +151,7 @@ export function FamilyMemberForm({
         </QueryState>
       </View>
       ) : null}
-      {/* Health, access and emergency details are optional: keep the first screen short (#800). */}
+      {/* Health, access and emergency details are optional: keep the first screen short (issue 800). */}
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: showMore }}

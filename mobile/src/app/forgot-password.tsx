@@ -22,7 +22,7 @@ export default function ForgotPassword() {
   const [phone, setPhone] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // An expired reset code sends the user here: say why (#796).
+  // An expired reset code sends the user here: say why (issue 796).
   useEffect(() => {
     const noticeKey = consumePendingLoginNoticeKey();
     if (noticeKey) setError(t(noticeKey));

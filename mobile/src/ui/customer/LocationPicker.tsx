@@ -61,7 +61,7 @@ export function LocationPicker({
   const [previewFailed, setPreviewFailed] = useState(false);
   const [locating, setLocating] = useState(false);
   const [notice, setNotice] = useState("");
-  // Android stops asking after "Don't allow": offer the phone's settings instead (#747).
+  // Android stops asking after "Don't allow": offer the phone's settings instead (issue 747).
   const [needsSettings, setNeedsSettings] = useState(false);
   const valid = isValidLatLng(value);
   const Back = i18n.language === "ar" ? ArrowRight : ArrowLeft;
@@ -86,7 +86,7 @@ export function LocationPicker({
         return;
       }
       // Last known fix first (instant), then a balanced fix capped at 10 seconds: indoors on a
-      // cheap phone a high-accuracy fix can spin forever (#747).
+      // cheap phone a high-accuracy fix can spin forever (issue 747).
       const known = await Location.getLastKnownPositionAsync({ maxAge: 5 * 60_000 }).catch(
         () => null,
       );

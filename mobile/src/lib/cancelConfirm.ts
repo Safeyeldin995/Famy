@@ -1,5 +1,5 @@
 /**
- * When the customer may press "cancel" (#741, #750). The fee must be known before
+ * When the customer may press "cancel" (issues 741, 750). The fee must be known before
  * confirming: a slow or failed fee lookup never lets a paid booking be cancelled blind.
  */
 export type CancelFeeState = "free" | "loading" | "error" | "known";

@@ -61,7 +61,7 @@ export default function OtpScreen() {
   const recoveryAttempted = useRef(false);
   const paramPhone = typeof params.phone === "string" ? params.phone : "";
 
-  // Offline or a dropped request must never leave «جار التحميل…» on screen forever (#796).
+  // Offline or a dropped request must never leave «جار التحميل…» on screen forever (issue 796).
   const [contextFailed, setContextFailed] = useState(false);
   const [contextAttempt, setContextAttempt] = useState(0);
 

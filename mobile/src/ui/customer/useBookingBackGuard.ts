@@ -10,7 +10,7 @@ type BeforeRemoveEvent = {
 };
 
 /**
- * Routes the system back button through the booking steps (#793). Returns `goBack`
+ * Routes the system back button through the booking steps (issue 793). Returns `goBack`
  * for the header arrow so both back paths behave the same.
  */
 export function useBookingBackGuard(options: {

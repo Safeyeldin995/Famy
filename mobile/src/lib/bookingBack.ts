@@ -1,5 +1,5 @@
 /**
- * What "back" does inside the booking flow (#793). The system back button (Android
+ * What "back" does inside the booking flow (issue 793). The system back button (Android
  * hardware or gesture) must behave like the header arrow: one step back, choices kept.
  * Leaving from the first step with choices made asks once before discarding them.
  */

@@ -168,7 +168,7 @@ export default function ProviderProfile() {
             accessibilityRole="button"
             accessibilityLabel={t("common.back")}
             style={iconStyle}
-            // Back to the list the parent came from, with its filters (#795); home only when
+            // Back to the list the parent came from, with its filters (issue 795); home only when
             // the profile was opened from a link or a notification.
             onPress={() => (router.canGoBack() ? router.back() : router.navigate("/home"))}
           >

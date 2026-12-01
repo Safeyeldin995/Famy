@@ -4,7 +4,7 @@ const TAB_SCROLL_EXTRA = 16;
 
 /**
  * Max system font scale multipliers. Parents who set Android "large text" (1.3) must get it
- * for everything they read (#746); verified at 360 px with no clipping on customer screens.
+ * for everything they read (issue 746); verified at 360 px with no clipping on customer screens.
  */
 export const BODY_FONT_SCALE_CAP = 1.3;
 /** Headings, bold labels, buttons and headers: grow almost as much, titles may wrap. */

@@ -1,7 +1,7 @@
 import { sessionJoinWindow } from "@shared/livekit/sessionAccess";
 
 /**
- * Mic and camera buttons always name the current state the same way (#749): «الميك شغال» /
+ * Mic and camera buttons always name the current state the same way (issue 749): «الميك شغال» /
  * «الميك مقفول», «الكاميرا شغالة» / «الكاميرا مقفولة». The icon and tint say the same.
  */
 export function micButtonLabelKey(micEnabled: boolean): "onlineSession.micOn" | "onlineSession.micOff" {

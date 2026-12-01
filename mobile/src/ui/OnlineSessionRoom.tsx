@@ -139,7 +139,7 @@ function SessionCallControls({
     }
   }, [bookingId, onLeave, room]);
 
-  // Leaving asks first: one stray tap must not throw a child out of a paid lesson (#749).
+  // Leaving asks first: one stray tap must not throw a child out of a paid lesson (issue 749).
   const confirmLeave = () =>
     Alert.alert(t("onlineSession.leaveTitle"), t("onlineSession.leaveBody"), [
       { text: t("onlineSession.leaveStay"), style: "cancel" },

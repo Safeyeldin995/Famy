@@ -67,7 +67,7 @@ export function PaymentBlock({
   const recoveryStarted = useRef(false);
   const [selection, setSelection] = useState<PendingPaymentSelection | null>(null);
   const [busy, setBusy] = useState(false);
-  // Separate spinners for the two receipt pickers (#742).
+  // Separate spinners for the two receipt pickers (issue 742).
   const [uploading, setUploading] = useState<"image" | "pdf" | null>(null);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -308,7 +308,7 @@ export function PaymentBlock({
       setUploading(null);
     }
   }
-  // InstaPay errors show right under the buttons the customer pressed, not at the top (#742).
+  // InstaPay errors show right under the buttons the customer pressed, not at the top (issue 742).
   const inlineFeedback = type === "manual_transfer";
   const feedback = (
     <>

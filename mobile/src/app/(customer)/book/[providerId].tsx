@@ -278,7 +278,7 @@ function BookForm({
     levelId: rebookInitial?.education.educationLevelId ?? "",
   });
   const [saveSchool, setSaveSchool] = useState(false);
-  // System back walks the steps like the header arrow and never drops the choices (#793).
+  // System back walks the steps like the header arrow and never drops the choices (issue 793).
   const { goBack: goBackStep } = useBookingBackGuard({
     step,
     setStep,
@@ -348,7 +348,7 @@ function BookForm({
   const slots = useAvailableSlots(providerId, date, duration || 120, {
     serviceId: service?.service.id,
     addressId: isOnlineBooking ? null : addressId || null,
-    // Providers' hours are Cairo wall time; picker, labels and summary all use Cairo (#802).
+    // Providers' hours are Cairo wall time; picker, labels and summary all use Cairo (issue 802).
     cairoTime: true,
     fixedStartTime: fixed ? service?.service.fixed_start_time : null,
   });
@@ -831,7 +831,7 @@ function BookForm({
     </View>
   );
   // When the provider or the price can't load, show one clear error and one retry: no empty
-  // name, no "0، 0 حجز", no NaN total (#801).
+  // name, no "0، 0 حجز", no NaN total (issue 801).
   const loadFailed =
     provider.isError ||
     servicesQ.isError ||
@@ -859,7 +859,7 @@ function BookForm({
       </Page>
     );
   }
-  // Lessons only ask "where" on step 3; babysitting asks where and for whom (#799).
+  // Lessons only ask "where" on step 3; babysitting asks where and for whom (issue 799).
   const stepTitleKey =
     BOOKING_SCREENS[step] === "whereWho" && tutoring
       ? "customerBooking.titles.where"
@@ -1009,7 +1009,7 @@ function BookForm({
                     )}
                   </>
                 ) : (
-                  // A teacher with no reviews yet is new, not "0.0" (#799).
+                  // A teacher with no reviews yet is new, not "0.0" (issue 799).
                   t("providerPage.newOnFamy")
                 )}
               </Text>
@@ -1519,7 +1519,7 @@ function BookForm({
       )}
       {error && <Text tone="danger">{error}</Text>}
       {(blocked || !services.length) && !loading ? (
-        // Said once, not twice (#801).
+        // Said once, not twice (issue 801).
         <Text>{t("bookFlow.unavailableBody")}</Text>
       ) : null}
 
