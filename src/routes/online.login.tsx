@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useRouterState } from "@tanstack/react-router";
 import { OnlineWebSignIn } from "@/components/online/OnlineWebSignIn";
 import { onlineLoginMethodHref } from "@/lib/web/onlineLoginMethodHref";
 import { siteHeadPrivate, siteLanguage } from "@/lib/site/seo";
@@ -31,21 +31,21 @@ export const Route = createFileRoute("/online/login")({
 
 function OnlineWebSignInRoute() {
   const { returnTo, as, method } = Route.useSearch();
-  const navigate = useNavigate();
+  const searchStr = useRouterState({ select: (s) => s.location.searchStr });
   return (
     <OnlineWebSignIn
       key={as ?? "student"}
       returnTo={returnTo ?? "/online"}
       audience={as === "tutor" ? "tutor" : "student"}
       initialMethod={method === "email" ? "email" : "phone"}
-      methodHref={(m) => onlineLoginMethodHref({ returnTo, as }, m)}
-      onMethodChange={(m) =>
-        void navigate({
-          to: "/online/login",
-          search: (prev) => ({ ...prev, method: m === "email" ? "email" : undefined }),
-          replace: true,
-        })
-      }
+      methodHref={(m) => onlineLoginMethodHref(searchStr, m)}
+      onMethodChange={(m) => {
+        // Only mirror the choice in the address bar (refresh keeps it). Every
+        // other param (lang, returnTo, as) stays as it is.
+        if (typeof window !== "undefined") {
+          window.history.replaceState(window.history.state, "", onlineLoginMethodHref(window.location.search, m));
+        }
+      }}
     />
   );
 }
