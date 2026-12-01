@@ -1,0 +1,24 @@
+appId: com.famy.app
+name: Help and report a problem
+---
+- runFlow:
+    file: _sign-in.yaml
+    env:
+      PHONE: ${CI_CUSTOMER_PHONE}
+      PASSWORD: ${CI_PASSWORD}
+- tapOn:
+    id: "tab-profile"
+- scrollUntilVisible:
+    element:
+      id: "profile-help-link"
+    direction: DOWN
+- tapOn:
+    id: "profile-help-link"
+- extendedWaitUntil:
+    visible:
+      id: "help-screen"
+    timeout: 20000
+- takeScreenshot: help
+- tapOn:
+    id: "help-report-issue"
+- takeScreenshot: report-problem

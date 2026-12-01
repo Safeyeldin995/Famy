@@ -1,0 +1,48 @@
+appId: com.famy.app
+name: Booking steps keep their choices when the phone's back button is pressed
+---
+# Depends on the seeded languages tutor (qa/local-ci/fixtures.mjs langTutor).
+- runFlow:
+    file: _sign-in.yaml
+    env:
+      PHONE: ${CI_CUSTOMER_PHONE}
+      PASSWORD: ${CI_PASSWORD}
+- tapOn:
+    id: "home-door-languages"
+- extendedWaitUntil:
+    visible:
+      id: "category-discovery"
+    timeout: 20000
+- takeScreenshot: languages-list
+- tapOn:
+    text: ".*سارة.*"
+    optional: true
+- takeScreenshot: tutor-profile
+- tapOn:
+    text: ".*(احجز|Book).*"
+    optional: true
+- takeScreenshot: booking-step-1
+- tapOn:
+    text: ".*(كمل|التالي|متابعة|Continue|Next).*"
+    optional: true
+- takeScreenshot: booking-step-2
+- back
+- takeScreenshot: after-back-from-step-2
+# Back must land on the previous step, still inside the booking.
+- assertNotVisible:
+    id: "home-promos"
+- assertNotVisible:
+    id: "category-discovery"
+- tapOn:
+    text: ".*(كمل|التالي|متابعة|Continue|Next).*"
+    optional: true
+- tapOn:
+    text: ".*(كمل|التالي|متابعة|Continue|Next).*"
+    optional: true
+- takeScreenshot: booking-step-3
+- back
+- takeScreenshot: after-back-from-step-3
+- assertNotVisible:
+    id: "home-promos"
+- assertNotVisible:
+    id: "category-discovery"

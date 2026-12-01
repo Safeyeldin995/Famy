@@ -1,0 +1,33 @@
+# Phone + password sign-in. PHONE is typed exactly as a person would type it
+# (with the leading 0); the +20 field must normalise it.
+appId: com.famy.app
+---
+- runFlow: _first-run.yaml
+- tapOn:
+    id: "auth-phone-input"
+- inputText: ${PHONE}
+- takeScreenshot: login-phone-typed
+- tapOn:
+    id: "auth-continue"
+- extendedWaitUntil:
+    visible:
+      id: "auth-password-input"
+    timeout: 20000
+- tapOn:
+    id: "auth-password-input"
+- inputText: ${PASSWORD}
+- hideKeyboard
+- tapOn:
+    id: "auth-continue"
+# Android 13+ asks for notifications after sign-in.
+- runFlow:
+    when:
+      visible: "Allow"
+    commands:
+      - takeScreenshot: notification-permission-prompt
+      - tapOn: "Allow"
+- extendedWaitUntil:
+    visible:
+      id: "tab-profile"
+    timeout: 30000
+- takeScreenshot: signed-in-home

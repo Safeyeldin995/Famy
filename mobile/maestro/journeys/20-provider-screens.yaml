@@ -1,0 +1,45 @@
+appId: com.famy.app
+name: Provider home, reviews, booking detail and payout methods
+---
+# Seeded tutor (qa/local-ci/fixtures.mjs tutor).
+- runFlow:
+    file: _sign-in.yaml
+    env:
+      PHONE: ${CI_PROVIDER_PHONE}
+      PASSWORD: ${CI_PASSWORD}
+- takeScreenshot: provider-home
+- tapOn:
+    id: "tab-bookings"
+    optional: true
+- takeScreenshot: provider-bookings
+- tapOn:
+    id: "booking-row-.*"
+    index: 0
+    optional: true
+- takeScreenshot: provider-booking-detail
+- back
+- tapOn:
+    id: "tab-profile"
+    optional: true
+- takeScreenshot: provider-profile
+- scrollUntilVisible:
+    element:
+      text: ".*(تقييماتي|My reviews).*"
+    direction: DOWN
+    optional: true
+- tapOn:
+    text: ".*(تقييماتي|My reviews).*"
+    optional: true
+- takeScreenshot: provider-reviews
+# «تقييماتي» must not show the generic error (#794).
+- assertNotVisible: ".*حدث خطأ ما.*"
+- back
+- scrollUntilVisible:
+    element:
+      text: ".*(طرق السحب|طرق استلام|Payout).*"
+    direction: DOWN
+    optional: true
+- tapOn:
+    text: ".*(طرق السحب|طرق استلام|Payout).*"
+    optional: true
+- takeScreenshot: provider-payout-methods

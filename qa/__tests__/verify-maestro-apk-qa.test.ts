@@ -115,3 +115,15 @@ describe("verify-maestro-apk-qa", () => {
     expect(run.stdout).toContain("APK QA identity OK");
   });
 });
+describe("verifyApkQaIdentityFromText (ci-local emulator builds)", () => {
+  it("accepts the loopback emulator build only when allowed", () => {
+    const text = '{"extra":{"supabaseUrl":"http://10.0.2.2:54321"}}';
+    expect(verifyApkQaIdentityFromText(text, { allowCiLocal: true })).toMatchObject({ ok: true, backend: "ci-local" });
+    expect(verifyApkQaIdentityFromText(text).ok).toBe(false);
+  });
+
+  it("still refuses a build that embeds the Production ref", () => {
+    const text = `http://10.0.2.2:54321 https://${KNOWN_PRODUCTION_PROJECT_REF}.supabase.co`;
+    expect(verifyApkQaIdentityFromText(text, { allowCiLocal: true }).ok).toBe(false);
+  });
+});

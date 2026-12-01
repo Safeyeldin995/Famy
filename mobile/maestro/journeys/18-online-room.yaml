@@ -1,0 +1,42 @@
+appId: com.famy.app
+name: Online lesson room pre-join (camera and microphone check)
+---
+- runFlow:
+    file: _sign-in.yaml
+    env:
+      PHONE: ${CI_CUSTOMER_PHONE}
+      PASSWORD: ${CI_PASSWORD}
+- tapOn:
+    id: "tab-bookings"
+- extendedWaitUntil:
+    visible:
+      id: "bookings-list-screen"
+    timeout: 20000
+- tapOn:
+    id: "booking-row-.*"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: "booking-status"
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: ".*(ادخل الحصة|الحصة الأونلاين|Join).*"
+    direction: DOWN
+    optional: true
+- tapOn:
+    text: ".*(ادخل الحصة|Join).*"
+    optional: true
+- runFlow:
+    when:
+      visible: ".*(While using the app|Only this time|Allow).*"
+    commands:
+      - takeScreenshot: camera-mic-permission
+      - tapOn: ".*(While using the app|Allow).*"
+- runFlow:
+    when:
+      visible: ".*(While using the app|Only this time|Allow).*"
+    commands:
+      - tapOn: ".*(While using the app|Allow).*"
+- takeScreenshot: online-room-prejoin
+- back

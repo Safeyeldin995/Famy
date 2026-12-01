@@ -1,16 +1,45 @@
-# Maestro — release gate flows
+# Maestro on an Android emulator
 
-**CI (every PR):** only validates YAML via `node qa/check-maestro-flows.mjs` in the main CI workflow.
+**CI (every PR):** `node qa/check-maestro-flows.mjs` validates the flow files only.
 
-**Emulator runs are manual-only** — GitHub Actions workflow `Mobile Maestro (manual emulator)` (`workflow_dispatch`). They are not run on every PR because they need:
+**Emulator runs are manual:** GitHub Actions → `Mobile Maestro (manual emulator)`. They never touch Production.
 
-- Android emulator API 34+
-- APK from `eas build` (preview or release-gate profile)
-- `MAESTRO_TEST_PHONE` / `MAESTRO_TEST_OTP` from the QA Supabase branch (never Production)
+## ci-local (default): our own throwaway backend
 
-```bash
-cd mobile
-maestro test maestro/flows/01-customer-sign-in.yaml
-```
+The runner starts `supabase start` with every migration, the deterministic seed from `qa/local-ci`, and the production web build on port 8099. The emulator reaches them at `10.0.2.2`. Phone codes come from the mock OTP provider, which only works on that loopback stack.
 
-See [docs/store/staged-rollout.md](../../docs/store/staged-rollout.md) and [docs/qa/release-checklist.md](../../docs/qa/release-checklist.md).
+1. Build an emulator APK: run `Mobile preview APK` with `backend=ci-local` (this forces all CPU types). It stays in GitHub artifacts only and is never shared on expo.dev.
+2. Run `Mobile Maestro` with `apk_run_id` = that run's id, `backend=ci-local`, and `flows=all` or a list of names.
+3. The run summary lists pass or fail per flow. The `maestro-results` artifact holds, for each flow:
+   - screenshots;
+   - a screen recording (the first 3 minutes);
+   - logcat;
+   - any crash lines;
+   - the JUnit report.
+
+Journeys (`mobile/maestro/journeys`):
+
+| Flow | Checks |
+|---|---|
+| 10-first-run | splash, the 3 onboarding slides, language switch, login |
+| 11-sign-in-leading-zero | customer signs in typing `010…` with the leading 0 |
+| 12/13-sign-up | new customer, phone with leading 0, code read from the local server log |
+| 14-four-doors | Quran, music, languages, babysitting open with their own titles |
+| 15-booking-back-button | phone back button inside booking stays in the booking |
+| 16-cancel-shows-fee | cancel sheet shows the fee (backs out, cancels nothing) |
+| 17-payment-screen | payment section and InstaPay instructions |
+| 18-online-room | pre-join camera and microphone screen |
+| 19-notification-settings | real push state |
+| 20-provider-screens | provider home, bookings, «تقييماتي», payout methods |
+| 21-help-report-problem | help and report a problem |
+
+Steps that depend on seeded data are `optional`, so they leave screenshots instead of failing.
+
+## qa: the hosted Famy QA project (release gate)
+
+The release-gate flows `01`–`06` in `mobile/maestro/flows`. They need:
+
+- a QA-targeted APK;
+- `MAESTRO_TEST_PHONE` and `MAESTRO_TEST_OTP`.
+
+`qa/verify-maestro-apk-qa.mjs` refuses any APK that embeds the Production project.

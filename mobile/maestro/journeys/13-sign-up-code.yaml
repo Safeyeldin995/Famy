@@ -1,0 +1,15 @@
+appId: com.famy.app
+name: New customer sign-up, part 2 (type the code read from the local server log)
+---
+# Continues on the code screen left open by 12-sign-up-phone.yaml (no relaunch).
+- tapOn:
+    id: "otp-code-0"
+- inputText: ${MAESTRO_OTP}
+- takeScreenshot: otp-typed
+- tapOn:
+    id: "auth-verify"
+- extendedWaitUntil:
+    notVisible:
+      id: "otp-code-0"
+    timeout: 30000
+- takeScreenshot: after-code

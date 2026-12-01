@@ -31,5 +31,39 @@ for (const file of REQUIRED) {
   }
 }
 
+// Emulator journeys (mobile-maestro.yml, backend ci-local). Unlike the release
+// gate above they may use optional steps for data-dependent screens, but every
+// file must be a Maestro flow, every runFlow target must exist, and every flow
+// the workflow lists must exist.
+const JOURNEYS_DIR = path.resolve(process.cwd(), "mobile/maestro/journeys");
+const WORKFLOW = path.resolve(process.cwd(), ".github/workflows/mobile-maestro.yml");
+let journeyCount = 0;
+if (fs.existsSync(JOURNEYS_DIR)) {
+  for (const file of fs.readdirSync(JOURNEYS_DIR).filter((f) => f.endsWith(".yaml"))) {
+    journeyCount += 1;
+    const raw = fs.readFileSync(path.join(JOURNEYS_DIR, file), "utf8");
+    if (!raw.includes("appId:")) {
+      console.error(`[maestro] Journey missing appId: ${file}`);
+      failed = true;
+    }
+    for (const match of raw.matchAll(/runFlow:\s*(?:\n\s*file:\s*)?([\w.-]+\.yaml)/g)) {
+      if (!fs.existsSync(path.join(JOURNEYS_DIR, match[1]))) {
+        console.error(`[maestro] ${file} runs a missing flow: ${match[1]}`);
+        failed = true;
+      }
+    }
+  }
+  if (fs.existsSync(WORKFLOW)) {
+    const workflow = fs.readFileSync(WORKFLOW, "utf8");
+    const listed = workflow.match(/all="(10-[^"]+)"/)?.[1]?.split(/\s+/) ?? [];
+    for (const name of listed) {
+      if (!fs.existsSync(path.join(JOURNEYS_DIR, `${name}.yaml`))) {
+        console.error(`[maestro] mobile-maestro.yml lists a missing journey: ${name}`);
+        failed = true;
+      }
+    }
+  }
+}
+
 if (failed) process.exit(1);
-console.log(`[release-gate] Maestro flows OK (${REQUIRED.length})`);
+console.log(`[release-gate] Maestro flows OK (${REQUIRED.length}); emulator journeys OK (${journeyCount})`);
