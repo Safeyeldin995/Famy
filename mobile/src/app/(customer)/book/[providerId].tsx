@@ -782,7 +782,10 @@ function BookForm({
       {babysitting ? (
         <BabysittingBookingDetails
           members={(members.data ?? []).filter(
+            // Children with no birth date stay visible (disabled, "add their birth date");
+            // adults and out-of-range ages are not offered.
             (m) =>
+              !m.date_of_birth ||
               familyMemberSelectableForBabysitting(m, currentSlot?.start ?? null).ok ||
               childIds.includes(m.id),
           )}

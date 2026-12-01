@@ -287,8 +287,7 @@ REVOKE ALL ON FUNCTION public.babysitting_details_normalize(jsonb, uuid[]) FROM 
 -- create_booking: two new optional arguments, children checks, children rows.
 DO $do$
 DECLARE
-  v_old regprocedure :=
-    'public.create_booking(uuid,uuid,uuid,timestamp with time zone,timestamp with time zone,uuid,uuid,text,uuid,jsonb,uuid,text,text,text,text,text)'::regprocedure;
+  v_old regprocedure;
   v_def text;
   v_marker constant text := 'p_babysitting_details';
 
@@ -300,6 +299,7 @@ BEGIN
     RETURN; -- already applied
   END IF;
 
+  v_old := 'public.create_booking(uuid,uuid,uuid,timestamp with time zone,timestamp with time zone,uuid,uuid,text,uuid,jsonb,uuid,text,text,text,text,text)'::regprocedure;
   v_def := pg_get_functiondef(v_old);
   IF position(v_marker IN v_def) > 0 THEN
     RAISE EXCEPTION 'babysitting details: create_booking already mentions %', v_marker;

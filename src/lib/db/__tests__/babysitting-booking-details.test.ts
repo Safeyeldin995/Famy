@@ -1,6 +1,8 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { PGlite } from "@electric-sql/pglite";
 import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import {
   approveProviderApplication,
   asUser,
@@ -294,6 +296,21 @@ describe("babysitting: the children's notes stay private", () => {
       [id],
     );
     expect(res.ok).toBe(false);
+  });
+});
+
+describe("babysitting: the migration", () => {
+  it("can run twice", async () => {
+    const sql = readFileSync(
+      path.resolve(
+        process.cwd(),
+        "supabase/migrations/20261201190000_babysitting_booking_details.sql",
+      ),
+      "utf8",
+    );
+    await db.exec(sql);
+    const id = await bookOk([IDS.childMember, SIBLING]);
+    expect(Number((await booking(id)).price_subtotal)).toBe(400);
   });
 });
 
