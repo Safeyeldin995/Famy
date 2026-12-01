@@ -1,11 +1,13 @@
 /** OTP timer copy for mobile (no web-only @/lib/format imports). */
+import { waitDuration } from "@shared/auth/waitDuration";
 
+/** Seconds under a minute, then minutes, then hours and minutes (see waitDuration). */
 export function formatOtpSecondsDuration(
   seconds: number,
   t: (key: string, options?: Record<string, unknown>) => string,
 ): string {
-  const value = Math.max(0, Math.ceil(seconds));
-  return t("auth.durationSeconds", { formatted: String(value), count: value });
+  const wait = waitDuration(seconds);
+  return t(wait.key, wait.params);
 }
 
 export function formatOtpExpiryClock(totalSeconds: number): string {

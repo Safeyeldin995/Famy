@@ -1,3 +1,4 @@
+import { cairoDateLabel, famyDateLocale } from "@shared/format/cairoTime";
 import { useState } from "react";
 import { View } from "react-native";
 import { useTranslation } from "react-i18next";
@@ -44,10 +45,11 @@ export function PromoCard({ offer }: { offer: FeaturedPromoCode }) {
           {offer.expires_at && (
             <Text size="xs" weight="bold" tone="inverse" style={{ opacity: 0.6, marginTop: space.xs }}>
               {t("promoCodes.expires", {
-                date: new Date(offer.expires_at).toLocaleDateString(
-                  i18n.language === "ar" ? "ar-EG-u-nu-latn" : "en-EG",
-                  { day: "numeric", month: "short", year: "numeric" },
-                ),
+                date: cairoDateLabel(offer.expires_at, famyDateLocale(i18n.language), {
+                  day: "numeric",
+                  month: "short",
+                  year: "numeric",
+                }),
               })}
             </Text>
           )}

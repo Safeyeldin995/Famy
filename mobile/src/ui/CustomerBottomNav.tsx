@@ -8,6 +8,7 @@ import { unreadConversationCount, useConversations } from "@/lib/chatQueries";
 import { Text } from "./Text";
 import { colors, space } from "./theme";
 import { hapticLightImpact } from "./haptics";
+import { CUSTOMER_NAV_BOTTOM_OFFSET, CUSTOMER_NAV_TAB_MIN_HEIGHT } from "./a11y";
 
 const tabs = { home: Home, bookings: Calendar, profile: User };
 type BottomTabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>["tabBar"]>>[0];
@@ -79,7 +80,7 @@ const styles = StyleSheet.create({
     direction: "ltr",
     start: 12,
     end: 12,
-    bottom: 12,
+    bottom: CUSTOMER_NAV_BOTTOM_OFFSET,
     borderRadius: 28,
     borderWidth: 1,
     borderColor: "rgba(230,224,228,.5)",
@@ -92,7 +93,7 @@ const styles = StyleSheet.create({
   },
   tab: {
     flex: 1,
-    minHeight: 64,
+    minHeight: CUSTOMER_NAV_TAB_MIN_HEIGHT,
     alignItems: "center",
     gap: space.xs,
     paddingHorizontal: space.sm,

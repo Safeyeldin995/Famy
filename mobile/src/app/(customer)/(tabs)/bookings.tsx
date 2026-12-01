@@ -1,3 +1,4 @@
+import { cairoDateLabel, cairoTimeLabel } from "@shared/format/cairoTime";
 import { Pressable, View } from "react-native";
 import { router } from "expo-router";
 import { CalendarDays, Clock } from "lucide-react-native";
@@ -213,17 +214,13 @@ export default function Bookings() {
                       <View style={[customerStyle.row, { gap: space.xs }]}>
                         <CalendarDays size={12} color={colors.muted} />
                         <Text size="xs" tone="muted">
-                          {start.toLocaleDateString(locale, {
-                            weekday: "short",
-                            month: "short",
-                            day: "numeric",
-                          })}
+                          {cairoDateLabel(start, locale)}
                         </Text>
                       </View>
                       <View style={[customerStyle.row, { gap: space.xs }]}>
                         <Clock size={12} color={colors.muted} />
                         <Text size="xs" tone="muted">
-                          {start.toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" })}
+                          {cairoTimeLabel(start, locale)}
                           {uiListSeparator(i18n.language)}
                           {t("bookings.hoursShort", { hours: String(hours) })}
                         </Text>

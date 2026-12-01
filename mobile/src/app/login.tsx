@@ -217,6 +217,7 @@ export default function Login() {
   const primaryFooter =
     step === "password" ? (
       <Button
+        testID="auth-sign-in"
         label={t("auth.signIn")}
         onPress={signIn}
         loading={loading}

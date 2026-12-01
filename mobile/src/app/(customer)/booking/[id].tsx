@@ -1,3 +1,4 @@
+import { cairoDateLabel, cairoTimeLabel } from "@shared/format/cairoTime";
 import { PaymentBlock } from "@/ui/PaymentBlock";
 import { bookingDurationUnitKey } from "@/lib/bookingDuration";
 import { BookingActions } from "@/ui/BookingActions";
@@ -123,14 +124,8 @@ export default function BookingDetail() {
         provider:
           party.party?.other_name || b.provider?.profile.full_name || t("provider2.unnamed"),
         service: localized(b.service, i18n.language),
-        date: new Intl.DateTimeFormat(locale, {
-          weekday: "short",
-          month: "short",
-          day: "numeric",
-        }).format(new Date(b.start_at)),
-        time: new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit" }).format(
-          new Date(b.start_at),
-        ),
+        date: cairoDateLabel(b.start_at, locale),
+        time: cairoTimeLabel(b.start_at, locale),
         duration: `${new Intl.NumberFormat(locale).format(durationHours)} ${durationUnit}`,
         address: location
           ? [location.street, location.building, location.compound, location.city]
@@ -468,6 +463,12 @@ export default function BookingDetail() {
               </Text>
               {fields
                 .filter((field) => field !== "total")
+                // Optional lines (extras, travel, discount) only show when they apply.
+                .filter(
+                  (field) =>
+                    !["extras_total", "travel_fee", "discount"].includes(field) ||
+                    Number(b[`price_${field}`] ?? 0) !== 0,
+                )
                 .map(
                   (field) =>
                     b[`price_${field}`] != null && (

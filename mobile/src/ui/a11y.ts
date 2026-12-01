@@ -43,11 +43,34 @@ export function scaledTabBarHeight(
   return Math.max(80, 44 + labelLines * labelLineHeight * fontScale + TAB_BAR_LABEL_GAP) + bottomInset;
 }
 
-/** Bottom padding for tab screens that scroll outside `Page` (e.g. customer home). */
+/**
+ * The floating customer nav (`CustomerBottomNav`): it sits this far above the screen edge,
+ * and each tab is at least this tall (icon, label and padding).
+ */
+export const CUSTOMER_NAV_BOTTOM_OFFSET = 12;
+export const CUSTOMER_NAV_TAB_MIN_HEIGHT = 64;
+/** Tab content: 12 top padding + 36 icon + 4 gap + one label line (11 px, capped at 1.1). */
+const CUSTOMER_NAV_TAB_CONTENT = 12 + 36 + 4;
+const CUSTOMER_NAV_LABEL_LINE = 18;
+
+/** How much of the screen bottom the floating customer nav covers, inset included. */
+export function customerNavFootprint(fontScale: number, bottomInset: number) {
+  const label = CUSTOMER_NAV_LABEL_LINE * Math.min(fontScale, FIXED_FONT_SCALE_CAP);
+  const tab = Math.max(CUSTOMER_NAV_TAB_MIN_HEIGHT, CUSTOMER_NAV_TAB_CONTENT + label);
+  return CUSTOMER_NAV_BOTTOM_OFFSET + tab + Math.max(bottomInset, 8);
+}
+
+/**
+ * Bottom padding for customer tab screens, so the last row scrolls fully above the
+ * floating nav instead of ending under it (tapping it would hit a tab).
+ */
 export function tabScrollContentPadding(
   fontScale: number,
   bottomInset: number,
   extra = TAB_SCROLL_EXTRA,
 ) {
-  return scaledTabBarHeight(fontScale, 22, bottomInset) + TAB_BAR_LABEL_GAP + extra;
+  return Math.max(
+    scaledTabBarHeight(fontScale, 22, bottomInset) + TAB_BAR_LABEL_GAP,
+    customerNavFootprint(fontScale, bottomInset),
+  ) + extra;
 }

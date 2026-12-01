@@ -1,13 +1,18 @@
 import type { TFunction } from "i18next";
 import { formatNumber } from "@/lib/format";
+import { waitDuration } from "@/lib/auth/waitDuration";
 
-/** Localized seconds label for OTP resend cooldown (numerals + unit in selected language). */
+/**
+ * Wait time for OTP resend and rate limits: seconds under a minute, then minutes, then
+ * hours and minutes («حاول مرة تانية بعد 51 دقيقة», not «بعد 3017 ثانية»).
+ */
 export function formatOtpSecondsDuration(seconds: number, t: TFunction): string {
-  const value = Math.max(0, Math.ceil(seconds));
-  return t("auth.durationSeconds", {
-    formatted: formatNumber(value),
-    count: value,
-  });
+  const wait = waitDuration(seconds);
+  const params =
+    wait.key === "auth.durationSeconds"
+      ? { ...wait.params, formatted: formatNumber(Number(wait.params.count)) }
+      : wait.params;
+  return t(wait.key, params);
 }
 
 function formatTwoDigitSeconds(secs: number): string {

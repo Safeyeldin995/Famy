@@ -244,6 +244,11 @@ export function AddressEditor({
         onChange={chooseArea}
         options={areaNames.map((name) => ({ value: name, label: areaLabel(name) }))}
       />
+      {areas.isSuccess && areaNames.length === 0 ? (
+        <Text size="sm" tone="muted" testID="address-no-areas">
+          {t("setup.noAreasYet")}
+        </Text>
+      ) : null}
       <Field
         label={t("setup.address")}
         placeholder={t("setup.addressPlaceholder")}

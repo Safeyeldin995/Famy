@@ -1,3 +1,4 @@
+import { cairoDateLabel, famyDateLocale } from "@shared/format/cairoTime";
 import { View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useFeaturedPromoCodes, useMyPromoRedemptions } from "@/lib/queries";
@@ -69,10 +70,11 @@ export default function Promos() {
                 </View>
               </View>
               <Text size="xs" weight="bold" tone="muted">
-                {new Date(p.redeemed_at).toLocaleDateString(
-                  i18n.language === "ar" ? "ar-EG-u-nu-latn" : "en-EG",
-                  { day: "numeric", month: "short", year: "numeric" },
-                )}{" "}
+                {cairoDateLabel(p.redeemed_at, famyDateLocale(i18n.language), {
+                  day: "numeric",
+                  month: "short",
+                  year: "numeric",
+                })}{" "}
                 {uiListSeparator(i18n.language)}
                 {money(p.discount_amount, i18n.language)}
               </Text>
