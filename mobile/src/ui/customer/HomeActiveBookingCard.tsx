@@ -1,7 +1,7 @@
 import { Pressable, View } from "react-native";
 import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { CalendarDays, Clock } from "lucide-react-native";
+import { CalendarDays } from "lucide-react-native";
 import {
   customerHomeActiveBookingCtaKey,
   customerHomeActiveBookingNeedsAction,
@@ -11,6 +11,7 @@ import {
 } from "@shared/home/activeHomeBookings";
 import { customerBookingListWhen, localized } from "@/lib/presentation";
 import { customerNumber } from "@/lib/customerFormat";
+import { joinUiParts } from "@shared/format/uiJoin";
 import { Text } from "@/ui/Text";
 import { Button } from "@/ui/Button";
 import { colors, radius, space } from "@/ui/theme";
@@ -59,6 +60,8 @@ export function HomeActiveBookingCard({
           borderWidth: needsAction ? 2 : 1,
           borderColor: needsAction ? colors.brand : colors.border,
           backgroundColor: needsAction ? colors.brandTint : colors.surface,
+          // Compact: sits below the 4 doors on Home.
+          gap: space.sm,
         },
       ]}
     >
@@ -68,13 +71,11 @@ export function HomeActiveBookingCard({
       <Text size="lg" weight="heavy">
         {statusKey ? t(statusKey) : t(`status.${focus.status}`)}
       </Text>
-      <Text weight="bold">{name}</Text>
-      <Text size="sm" tone="muted">
-        {service}
+      <Text size="sm" weight="bold" numberOfLines={2}>
+        {joinUiParts([name, service ?? ""], i18n.language)}
       </Text>
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
         <CalendarDays size={16} color={colors.muted} accessible={false} />
-        <Clock size={16} color={colors.muted} accessible={false} />
         <Text size="sm" tone="muted" style={{ flex: 1 }}>
           {when}
         </Text>

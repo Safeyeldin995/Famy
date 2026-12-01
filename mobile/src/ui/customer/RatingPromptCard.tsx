@@ -41,11 +41,35 @@ export function RatingPromptCard({ bookingId, providerName, onDismiss, testID }:
           borderWidth: 1,
           borderColor: colors.border,
           backgroundColor: colors.surface,
-          gap: space.md,
+          paddingVertical: space.sm,
+          gap: 0,
         },
       ]}
     >
-      <Text weight="heavy">{t("customerHome.ratePrompt", { provider: providerName })}</Text>
+      {/* Compact: one line with the name and «مش دلوقتي», then the stars.
+          Tapping a star (or the name) opens the review form. */}
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t("customerHome.openRateForm")}
+          onPress={() => openReview()}
+          style={{ flex: 1, minHeight: 44, justifyContent: "center" }}
+        >
+          <Text weight="heavy" numberOfLines={2}>
+            {t("customerHome.ratePrompt", { provider: providerName })}
+          </Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t("customerHome.ratePromptLater")}
+          onPress={onDismiss}
+          style={{ minHeight: 44, minWidth: 44, justifyContent: "center", alignItems: "center" }}
+        >
+          <Text size="sm" tone="muted">
+            {t("customerHome.ratePromptLater")}
+          </Text>
+        </Pressable>
+      </View>
       <View style={{ flexDirection: "row", justifyContent: "center", gap: space.xs }}>
         {STAR_RATINGS.map((star) => (
           <Pressable
@@ -61,33 +85,13 @@ export function RatingPromptCard({ bookingId, providerName, onDismiss, testID }:
             }}
           >
             <Star
-              size={32}
+              size={28}
               color={isStarFilled(star, 0) ? colors.border : colors.ratingGold}
               fill="transparent"
             />
           </Pressable>
         ))}
       </View>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t("customerHome.openRateForm")}
-        onPress={() => openReview()}
-        style={{ minHeight: 44, justifyContent: "center" }}
-      >
-        <Text size="sm" tone="brand" weight="bold" style={{ textAlign: "center" }}>
-          {t("customerHome.openRateForm")}
-        </Text>
-      </Pressable>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t("customerHome.ratePromptLater")}
-        onPress={onDismiss}
-        style={{ minHeight: 44, justifyContent: "center" }}
-      >
-        <Text size="sm" tone="muted" style={{ textAlign: "center" }}>
-          {t("customerHome.ratePromptLater")}
-        </Text>
-      </Pressable>
     </View>
   );
 }

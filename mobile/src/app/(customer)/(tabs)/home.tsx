@@ -65,7 +65,15 @@ import {
 
 const DOORS: Record<
   HomeDoorId,
-  { surface: string; ink: string; titleKey: string; bodyKey: string; icon?: typeof Baby }
+  {
+    surface: string;
+    ink: string;
+    titleKey: string;
+    bodyKey: string;
+    /** One short line that fits the compact 2×2 tile (the full body stays the a11y hint). */
+    shortKey: string;
+    icon?: typeof Baby;
+  }
 > = {
   tutoring: {
     icon: GraduationCap,
@@ -73,24 +81,28 @@ const DOORS: Record<
     ink: colors.lavender,
     titleKey: "home.doors.tutorTitle",
     bodyKey: "home.doors.tutorBody",
+    shortKey: "home.doors.tutorShort",
   },
   quran: {
     surface: colors.brandTint,
     ink: colors.brand,
     titleKey: "home.doors.quranTitle",
     bodyKey: "home.doors.quranBody",
+    shortKey: "home.doors.quranShort",
   },
   music: {
     surface: colors.lavenderTint,
     ink: colors.lavender,
     titleKey: "home.doors.musicTitle",
     bodyKey: "home.doors.musicBody",
+    shortKey: "home.doors.musicShort",
   },
   languages: {
     surface: colors.brandTint,
     ink: colors.brand,
     titleKey: "home.doors.languagesTitle",
     bodyKey: "home.doors.languagesBody",
+    shortKey: "home.doors.languagesShort",
   },
   babysitting: {
     icon: Baby,
@@ -98,6 +110,7 @@ const DOORS: Record<
     ink: colors.brand,
     titleKey: "home.doors.babysitterTitle",
     bodyKey: "home.doors.babysitterBody",
+    shortKey: "home.doors.babysitterShort",
   },
 };
 
@@ -241,14 +254,9 @@ export default function Home() {
           onRefresh={async () => {
             setRefreshing(true);
             try {
-              const core = [
-                profile,
-                address,
-                categories,
-                unread,
-                bookings,
-                promos,
-              ].map((q) => q.refetch());
+              const core = [profile, address, categories, unread, bookings, promos].map((q) =>
+                q.refetch(),
+              );
               if (legacyFreeze || activeIds.length) core.push(parties.refetch());
               await Promise.all(core);
               if (legacyFreeze) {
@@ -310,25 +318,10 @@ export default function Home() {
       </LinearGradient>
 
       <FeeDebtBanner />
-      {!bookings.isError && bookings.data ? (
-        <HomeActiveBookingCard bookings={bookings.data} parties={parties.data} />
-      ) : null}
-      {rateTarget ? (
-        <RatingPromptCard
-          testID="home-rate-prompt"
-          bookingId={rateTarget.id}
-          onDismiss={() => dismissRateTarget(rateTarget.id)}
-          providerName={
-            parties.data?.get(rateTarget.id)?.other_name ||
-            rateTarget.provider?.profile.full_name ||
-            t("provider2.unnamed")
-          }
-        />
-      ) : null}
 
-      {bookAgainSection}
-
-      <View style={[styles.sectionCompact, !returning && styles.sectionAboveFold]}>
+      {/* The 4 doors come first so a new booking never needs scrolling,
+          even with an active booking and a rating prompt below. */}
+      <View style={[styles.sectionCompact, styles.sectionAboveFold]}>
         <QueryState query={categories} empty={!doors.length} emptyKey="home.doors.empty">
           <View style={styles.doors}>
             {doors.map((id) => {
@@ -352,19 +345,19 @@ export default function Home() {
                   <View style={styles.doorTop}>
                     <View style={styles.tileIcon}>
                       {lesson ? (
-                        <LessonIllustration serviceSlug={lesson} width={40} height={40} />
+                        <LessonIllustration serviceSlug={lesson} width={32} height={32} />
                       ) : Icon ? (
-                        <Icon size={24} color={door.ink} strokeWidth={2.4} />
+                        <Icon size={22} color={door.ink} strokeWidth={2.4} />
                       ) : null}
                     </View>
-                    <Arrow size={20} color={door.ink} />
+                    <Arrow size={18} color={door.ink} />
                   </View>
-                  <View style={{ gap: space.xs }}>
-                    <Text size="lg" weight="heavy">
+                  <View style={{ gap: 2 }}>
+                    <Text size="xl" weight="heavy" numberOfLines={2}>
                       {t(door.titleKey)}
                     </Text>
-                    <Text size="xs" weight="bold" tone="muted">
-                      {t(door.bodyKey)}
+                    <Text size="xs" weight="bold" tone="muted" numberOfLines={2}>
+                      {t(door.shortKey)}
                     </Text>
                   </View>
                 </Pressable>
@@ -373,6 +366,25 @@ export default function Home() {
           </View>
         </QueryState>
       </View>
+
+      {!bookings.isError && bookings.data ? (
+        <HomeActiveBookingCard bookings={bookings.data} parties={parties.data} />
+      ) : null}
+      {rateTarget ? (
+        <RatingPromptCard
+          testID="home-rate-prompt"
+          bookingId={rateTarget.id}
+          onDismiss={() => dismissRateTarget(rateTarget.id)}
+          providerName={
+            parties.data?.get(rateTarget.id)?.other_name ||
+            rateTarget.provider?.profile.full_name ||
+            t("provider2.unnamed")
+          }
+        />
+      ) : null}
+
+      {bookAgainSection}
+
       {promos.isError ? (
         <QueryState query={promos} />
       ) : promos.data?.length ? (
@@ -468,19 +480,21 @@ const styles = StyleSheet.create({
   sectionCompact: { paddingHorizontal: space.xl, paddingTop: space.lg, gap: space.md },
   sectionAboveFold: { paddingTop: space.md },
   doors: { flexDirection: "row", flexWrap: "wrap", gap: space.md },
+  // Compact 2×2 grid: four doors fit under the header on a 360×740 phone.
   door: {
     flexGrow: 1,
     flexBasis: "45%",
-    minHeight: 148,
+    minHeight: 104,
     borderRadius: radius.xl,
-    padding: space.lg,
-    gap: space.md,
+    paddingHorizontal: space.md,
+    paddingVertical: space.md,
+    gap: space.sm,
     justifyContent: "space-between",
   },
   doorTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" },
   tileIcon: {
-    width: 48,
-    height: 48,
+    width: 40,
+    height: 40,
     borderRadius: radius.lg,
     backgroundColor: colors.surface,
     alignItems: "center",
