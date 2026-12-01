@@ -2255,6 +2255,7 @@ const en = {
     },
   },
   bookFlow: {
+    cairoTimeNote: "These times are in Cairo time",
     exitTitle: "Leave the booking?",
     exitBody: "Your choices will be cleared",
     exitKeep: "Keep booking",

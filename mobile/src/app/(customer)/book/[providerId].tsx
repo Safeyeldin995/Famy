@@ -3,6 +3,7 @@ import { CustomerPageHeader } from "@/ui/CustomerPageHeader";
 import { memberAgeTranslation } from "@shared/familyMemberAge";
 import { CustomerBookingWhen } from "@/ui/customer/BookingWhen";
 import { useBookingBackGuard } from "@/ui/customer/useBookingBackGuard";
+import { bookingSummaryDateTime } from "@shared/booking/bookingLabels";
 import { bookingScreenPrimaryCtaKey } from "@shared/booking/bookingStepCta";
 import { bookingFieldHintForStep, type BookingFieldHint } from "@shared/booking/bookingFieldHints";
 import { BookingVisitRequirements } from "@/ui/customer/BookingVisitRequirements";
@@ -88,7 +89,7 @@ import {
 } from "@shared/tutoring/bookingEducationAutofill";
 import { isLessonServiceSlug } from "@shared/tutoring/lessonServices";
 import { bookingHoursDurationParams } from "@shared/i18n/arabicHours";
-import { localized, dateTime } from "@/lib/presentation";
+import { localized } from "@/lib/presentation";
 import { Page, QueryState, Field, Choices, moneyTextStyle, ui } from "@/ui/Page";
 import { Text } from "@/ui/Text";
 import { Button } from "@/ui/Button";
@@ -347,7 +348,8 @@ function BookForm({
   const slots = useAvailableSlots(providerId, date, duration || 120, {
     serviceId: service?.service.id,
     addressId: isOnlineBooking ? null : addressId || null,
-    cairoTime: fixed,
+    // Providers' hours are Cairo wall time; picker, labels and summary all use Cairo (#802).
+    cairoTime: true,
     fixedStartTime: fixed ? service?.service.fixed_start_time : null,
   });
   const available = useMemo(
@@ -1105,7 +1107,7 @@ function BookForm({
               service={service?.service ?? {}}
               durationMinutes={duration || 120}
               maxAdvanceDays={settings.data?.max_advance_days ?? 12}
-              cairoTime={fixed}
+              cairoTime
               locale={locale}
               date={date}
               selected={currentSlot}
@@ -1264,7 +1266,7 @@ function BookForm({
               {
                 label: t("bookFlow.rowDate"),
                 value: currentSlot
-                  ? dateTime(currentSlot.start.toISOString(), lang)
+                  ? bookingSummaryDateTime(currentSlot.start, lang)
                   : t("bookFlow.dash"),
                 step: 1,
               },

@@ -2209,6 +2209,7 @@ const ar: Translation = {
     },
   },
   bookFlow: {
+    cairoTimeNote: "المواعيد دي بتوقيت القاهرة",
     exitTitle: "تخرج من الحجز؟",
     exitBody: "اختياراتك هتتمسح",
     exitKeep: "كمل الحجز",
