@@ -200,8 +200,7 @@ export function Login({ previewMode = false }: { previewMode?: boolean } = {}) {
   const fieldClass =
     "flex h-14 items-center rounded-2xl border border-border/80 bg-white transition-colors focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/15";
 
-  const primaryDisabled =
-    !phoneValid || loading || (step === "password" && password.length < 1);
+  const primaryDisabled = !phoneValid || loading || (step === "password" && password.length < 1);
 
   const primaryLabel =
     loading && step === "password"
@@ -257,7 +256,14 @@ export function Login({ previewMode = false }: { previewMode?: boolean } = {}) {
               </p>
             </div>
           ) : (
-            <div className="pt-10" aria-hidden="true" />
+            <div className="space-y-2 pt-10">
+              <h1 className="text-[1.875rem] font-extrabold leading-tight text-foreground text-balance">
+                {t("auth.welcomeTitle")}
+              </h1>
+              <p className="text-pro-14 font-medium leading-relaxed text-muted-foreground">
+                {t("auth.welcomeBody")}
+              </p>
+            </div>
           )}
 
           <section className="mt-6 space-y-5">

@@ -20,7 +20,7 @@ export default function Favorites() {
         <CustomerPageHeader
           hero
           title={t("favs.title")}
-          subtitle={t("favs.emptyBody")}
+          subtitle={t("favs.subtitle")}
           backTo="/profile"
         />
       }
