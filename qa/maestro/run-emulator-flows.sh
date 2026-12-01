@@ -21,7 +21,8 @@ RESULTS="$OUT/results.tsv"
 : > "$RESULTS"
 
 adb wait-for-device
-adb install -r -g "$APK" >/dev/null || { echo "::error::Could not install the APK on the emulator"; exit 1; }
+# No -g: the permission prompts are part of what we check.
+adb install -r "$APK" >/dev/null || { echo "::error::Could not install the APK on the emulator"; exit 1; }
 
 # Crash signatures we want to surface in the summary.
 CRASH_RE='FATAL EXCEPTION|ANR in '"$APP_ID"'|ReactNativeJS.*(Error|TypeError|Unhandled)|com\.facebook\.react\.common\.JavascriptException|Process: '"$APP_ID"'.*has died'
