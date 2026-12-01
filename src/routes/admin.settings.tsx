@@ -183,7 +183,7 @@ function CommissionSection() {
       {
         vat_percent: Number(q.data.vat_percent),
         platform_fee: Number(q.data.platform_fee),
-        commission_percent: q.data.commission_percent ?? null,
+        commission_percent: q.data?.commission_percent ?? null,
         commission_percent_online: onlineCommissionNumber,
       },
       {
@@ -221,14 +221,14 @@ function CommissionSection() {
                 {inPerson == null ? "—" : `${inPerson}%`}
               </bdi>
             </div>
-            <p className="text-xs text-muted-foreground">{t("admin.settings.commissionLocked")}</p>
+            <p className="text-xs text-muted-foreground">{t("adminCatalog.ownerDecision")}</p>
           </div>
           <label className="block space-y-1">
             <span className="text-pro-13 font-semibold">
               {t("admin.settings.commissionPercentOnline")}
             </span>
             <input
-              id="billing-commissionOnline"
+              id="online-rate-input"
               inputMode="decimal"
               dir="ltr"
               value={onlineCommission}

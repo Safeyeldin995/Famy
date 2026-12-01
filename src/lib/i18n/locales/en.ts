@@ -5051,7 +5051,6 @@ const en = {
       tabs: { money: "Money", booking: "Sections and booking", app: "App" },
       commissionTitle: "Famy commission",
       commissionSummary: "At home {{inPerson}}% · Online {{online}}%",
-      commissionLocked: "This rate is fixed and is not changed here, because it affects every account",
       commissionOnlineHint: "Leave empty to use the at-home rate, 0 to 50",
       commissionOnlineInvalid: "Enter a number from 0 to 50, or leave it empty",
       commissionLaunchLink: "Lower commission for new tutors",
@@ -5655,7 +5654,7 @@ Object.assign(en, {
     billingConfirm: "The new values apply to new bookings only. Existing bookings are not changed.",
     billingReadonly:
       "Current financial values, read-only. Pricing and commission cannot be changed here.",
-    ownerDecision: "This change requires the business owner's decision",
+    ownerDecision: "This rate is fixed and is not changed here, changing it is the owner's decision",
     settingsImpact: "This setting takes effect after saving. Check the value before confirming.",
     auditNoteLabel: "Note (optional)",
     auditNotePlaceholder: "Why are you making this change? It shows in the audit log",

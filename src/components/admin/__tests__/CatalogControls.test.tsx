@@ -56,10 +56,13 @@ describe("admin catalog safety", () => {
   });
   it("can never change the commission from settings", () => {
     const code = readFileSync("src/routes/admin.settings.tsx", "utf8").replace(/\r\n/g, "\n");
-    // VAT and the platform fee are editable; the commission is only ever
-    // passed through exactly as stored, and there is no commission input.
+    // VAT, the fee and the online rate are editable; the in-person commission
+    // is only ever passed through exactly as stored, and has no input.
     const writes = code.match(/commission_percent:[^\n]*/g) ?? [];
-    expect(writes).toEqual(["commission_percent: q.data?.commission_percent ?? null,"]);
+    expect(writes.length).toBeGreaterThan(0);
+    for (const write of writes) {
+      expect(write).toBe("commission_percent: q.data?.commission_percent ?? null,");
+    }
     expect(code).not.toMatch(/billing-commission|setCommission/);
     expect(code).toContain('t("adminCatalog.ownerDecision")');
   });

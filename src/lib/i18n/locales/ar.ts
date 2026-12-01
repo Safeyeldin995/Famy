@@ -4933,7 +4933,6 @@ const ar: Translation = {
       tabs: { money: "الفلوس", booking: "الأقسام والحجز", app: "التطبيق" },
       commissionTitle: "عمولة فامي",
       commissionSummary: "في البيت {{inPerson}}% · أونلاين {{online}}%",
-      commissionLocked: "النسبة دي ثابتة ومش بتتغير من هنا عشان بتأثر على كل الحسابات",
       commissionOnlineHint: "سيبها فاضية لو هي نفس نسبة البيت، ومن 0 لـ 50",
       commissionOnlineInvalid: "اكتب رقم من 0 لـ 50، أو سيبها فاضية",
       commissionLaunchLink: "عمولة أقل للمدرسين الجداد",
@@ -5518,7 +5517,7 @@ Object.assign(ar, {
     billingConfirm: "تطبق القيم الجديدة على الحجوزات الجديدة فقط، ولا تتغير الحجوزات السابقة",
     billingReadonly:
       "عرض للقيم المالية الحالية فقط، ولا يمكن تعديل الأسعار أو العمولة من هذه الشاشة",
-    ownerDecision: "هذا التغيير يتطلب قرارا من مالك الشركة",
+    ownerDecision: "النسبة دي ثابتة ومش بتتغير من هنا، تغييرها قرار صاحب الشركة",
     settingsImpact: "يطبق الإعداد الجديد بعد الحفظ، راجع القيمة قبل التأكيد",
     auditNoteLabel: "ملاحظة (اختياري)",
     auditNotePlaceholder: "ليه بتعمل التغيير ده؟ هتظهر في سجل التغييرات",
