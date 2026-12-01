@@ -66,7 +66,7 @@ export const WORK_QUEUE_ITEMS: ReadonlyArray<{
   { key: "providers_at_cash_limit", route: "/admin/finance" },
 ];
 
-/** A card outside the server work queue, e.g. «بلغني» leads (#768). */
+/** A card outside the server work queue. */
 export type AdminWorkQueueExtra = { key: string; label: string; count: number; route: string };
 
 export function AdminWorkQueue({

@@ -137,10 +137,9 @@ export const ADMIN_NAV: AdminNavGroup[] = [
     sections: [
       {
         key: "leads",
-        labelKey: "adminNav.appLeads",
+        labelKey: "adminNav.demand",
         icon: BellRing,
         tabs: [
-          { to: "/admin/app-leads", labelKey: "adminNav.appLeadsTab" },
           { to: "/admin/area-requests", labelKey: "adminNav.areaRequests" },
           { to: "/admin/tutor-demand", labelKey: "adminNav.tutorDemand" },
         ],
