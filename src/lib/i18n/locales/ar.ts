@@ -4932,7 +4932,7 @@ const ar: Translation = {
       paymentsTitle: "الضريبة ورسوم الخدمة",
       tabs: { money: "الفلوس", booking: "الأقسام والحجز", app: "التطبيق" },
       commissionTitle: "عمولة فامي",
-      commissionSummary: "في البيت {{inPerson}}% · أونلاين {{online}}%",
+      commissionSummary: "في البيت {{inPerson}} · أونلاين {{online}}",
       commissionOnlineHint: "سيبها فاضية لو هي نفس نسبة البيت، ومن 0 لـ 50",
       commissionOnlineInvalid: "اكتب رقم من 0 لـ 50، أو سيبها فاضية",
       commissionLaunchLink: "عمولة أقل للمدرسين الجداد",
@@ -6456,7 +6456,7 @@ Object.assign(ar, {
   },
   adminHome: {
     title: "النهارده",
-    loadError: "ماقدرناش نحمل البيانات، حاول تاني",
+    loadError: "مقدرناش نحمل البيانات",
     today: {
       lessons: "حصص النهارده",
       requests: "طلبات جديدة",

@@ -5050,7 +5050,7 @@ const en = {
       paymentsTitle: "Tax and service fee",
       tabs: { money: "Money", booking: "Sections and booking", app: "App" },
       commissionTitle: "Famy commission",
-      commissionSummary: "At home {{inPerson}}% · Online {{online}}%",
+      commissionSummary: "At home {{inPerson}} · Online {{online}}",
       commissionOnlineHint: "Leave empty to use the at-home rate, 0 to 50",
       commissionOnlineInvalid: "Enter a number from 0 to 50, or leave it empty",
       commissionLaunchLink: "Lower commission for new tutors",

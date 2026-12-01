@@ -198,8 +198,8 @@ function CommissionSection() {
       summary={
         q.data
           ? t("admin.settings.commissionSummary", {
-              inPerson: inPerson ?? "—",
-              online: online ?? "—",
+              inPerson: inPerson == null ? "—" : `${inPerson}%`,
+              online: online == null ? "—" : `${online}%`,
             })
           : undefined
       }
