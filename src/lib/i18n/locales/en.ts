@@ -1742,6 +1742,12 @@ const en = {
     },
   },
   onlineSession: {
+    micOn: "Mic on",
+    micOff: "Mic off",
+    leaveTitle: "Leave the lesson?",
+    leaveBody: "You can come back while the lesson time is still running",
+    leaveStay: "Stay in the lesson",
+    leaveConfirm: "Leave",
     title: "Live session",
     joinCustomer: "Join session",
     joinProvider: "Join session",

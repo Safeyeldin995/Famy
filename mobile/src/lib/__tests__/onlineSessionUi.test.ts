@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  cameraButtonLabelKey,
   canOfferScreenShare,
   isJoinWindowOpen,
   JOIN_WINDOW_TICK_MS,
@@ -7,10 +8,12 @@ import {
   readJsonBody,
 } from "../onlineSessionUi";
 
-describe("micButtonLabelKey", () => {
-  it("offers mute while the mic is on and unmute while it is off", () => {
-    expect(micButtonLabelKey(true)).toBe("onlineSession.mute");
-    expect(micButtonLabelKey(false)).toBe("onlineSession.unmute");
+describe("mic and camera labels (#749)", () => {
+  it("name the current state the same way for both controls", () => {
+    expect(micButtonLabelKey(true)).toBe("onlineSession.micOn");
+    expect(micButtonLabelKey(false)).toBe("onlineSession.micOff");
+    expect(cameraButtonLabelKey(true)).toBe("onlineSession.cameraOn");
+    expect(cameraButtonLabelKey(false)).toBe("onlineSession.cameraOff");
   });
 });
 
