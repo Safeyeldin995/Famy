@@ -6,6 +6,7 @@ name: The 4 doors open with their own titles
     element:
       id: "home-door-quran"
     direction: DOWN
+    centerElement: true
     timeout: 20000
 - tapOn:
     id: "home-door-quran"
@@ -20,6 +21,7 @@ name: The 4 doors open with their own titles
     element:
       id: "home-door-music"
     direction: DOWN
+    centerElement: true
     timeout: 20000
 - tapOn:
     id: "home-door-music"
@@ -35,6 +37,7 @@ name: The 4 doors open with their own titles
     element:
       id: "home-door-languages"
     direction: DOWN
+    centerElement: true
     timeout: 20000
 - tapOn:
     id: "home-door-languages"
@@ -49,6 +52,7 @@ name: The 4 doors open with their own titles
     element:
       id: "home-door-babysitting"
     direction: DOWN
+    centerElement: true
     timeout: 20000
 - tapOn:
     id: "home-door-babysitting"

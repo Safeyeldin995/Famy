@@ -19,6 +19,7 @@ name: Online lesson room pre-join (camera and microphone check)
     element:
       text: ".*(ادخل الحصة|الحصة الأونلاين|Join).*"
     direction: DOWN
+    centerElement: true
     optional: true
 - tapOn:
     text: ".*(ادخل الحصة|Join).*"

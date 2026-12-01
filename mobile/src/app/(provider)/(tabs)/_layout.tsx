@@ -36,6 +36,7 @@ export default function ProviderTabs() {
         <Tabs.Screen
           name="dashboard"
           options={{
+            tabBarButtonTestID: "pro-tab-dashboard",
             title: t("pro.nav.dashboard"),
             tabBarIcon: ({ color, focused }) => (
               <LayoutDashboard size={22} color={focused ? colors.brand : color} />
@@ -45,6 +46,7 @@ export default function ProviderTabs() {
         <Tabs.Screen
           name="jobs"
           options={{
+            tabBarButtonTestID: "pro-tab-jobs",
             title: t("pro.nav.jobs"),
             tabBarIcon: ({ color, focused }) => (
               <ClipboardList size={22} color={focused ? colors.brand : color} />
@@ -54,6 +56,7 @@ export default function ProviderTabs() {
         <Tabs.Screen
           name="earnings"
           options={{
+            tabBarButtonTestID: "pro-tab-earnings",
             title: t("pro.nav.earnings"),
             tabBarIcon: ({ color, focused }) => (
               <Wallet size={22} color={focused ? colors.brand : color} />
@@ -63,6 +66,7 @@ export default function ProviderTabs() {
         <Tabs.Screen
           name="pro-profile"
           options={{
+            tabBarButtonTestID: "pro-tab-profile",
             title: t("pro.nav.profile"),
             tabBarIcon: ({ color, focused }) => (
               <User size={22} color={focused ? colors.brand : color} />

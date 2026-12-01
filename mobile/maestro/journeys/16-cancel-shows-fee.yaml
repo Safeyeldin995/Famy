@@ -22,6 +22,7 @@ name: Cancelling a booking shows the fee before the confirm
     element:
       text: ".*(إلغاء|Cancel).*"
     direction: DOWN
+    centerElement: true
     optional: true
 - tapOn:
     text: ".*(إلغاء الحجز|الغي الحجز|Cancel booking).*"
