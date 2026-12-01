@@ -1,4 +1,5 @@
 import { AdminLink as Link } from "@/components/admin/AdminNavigation";
+import { AdminBabysittingDetails } from "@/components/admin/AdminBabysittingDetails";
 import { memberAgeTranslation } from "@/lib/familyMemberAge";
 import { getRouteApi } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
@@ -518,6 +519,17 @@ export function AdminBookings({
                         )}
                       </div>
                     )}
+                    <AdminBabysittingDetails
+                      details={(b as { babysitting_details?: unknown }).babysitting_details}
+                      childCount={(b as { child_count?: number | null }).child_count}
+                      children={
+                        (
+                          b as {
+                            children?: Parameters<typeof AdminBabysittingDetails>[0]["children"];
+                          }
+                        ).children
+                      }
+                    />
                     <AdminBookingMoneyCard bookingId={b.id} customerId={b.customer_id} />
                     <AdminBookingLifecyclePanel booking={b} />
                     <AdminOnlineSessionTimeline

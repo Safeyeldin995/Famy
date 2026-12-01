@@ -141,6 +141,14 @@ function ProviderSetupRoute() {
         ),
       });
     }
+    if (edits.babysittingTerms) {
+      const { error } = await supabase.rpc("provider_set_babysitting_terms", {
+        p_extra_child_price: edits.babysittingTerms.extra_child_price,
+        p_special_needs_experience: edits.babysittingTerms.special_needs_experience,
+      });
+      if (error) throw error;
+      await qc.invalidateQueries({ queryKey: ["provider-onboarding-snapshot"] });
+    }
     if (edits.references) {
       const current = await refs.refetch();
       if (current.error || !current.data)

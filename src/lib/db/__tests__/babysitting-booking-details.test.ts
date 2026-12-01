@@ -276,6 +276,15 @@ describe("babysitting: the children's notes stay private", () => {
     expect(await childRowsAs(IDS.providerUser, id)).toHaveLength(2);
   });
 
+  it("clears the children's names and notes when the account is deleted", async () => {
+    const def = await queryRows<{ def: string }>(
+      db,
+      `SELECT pg_get_functiondef('public.anonymize_account(uuid,boolean)'::regprocedure) AS def`,
+    );
+    expect(def[0]?.def).toMatch(/UPDATE public\.booking_children bc/);
+    expect(def[0]?.def).toMatch(/special_needs_note = NULL/);
+  });
+
   it("gives clients no way to write children rows", async () => {
     const id = await bookOk([IDS.childMember]);
     const res = await tryAsUser(
@@ -303,7 +312,11 @@ describe("babysitting: the sitter's terms", () => {
     );
     expect(bad.ok).toBe(false);
     const terms = await asUser(db, IDS.customer, async () =>
-      queryRows<{ extra_child_price: string; special_needs_experience: boolean; age_groups: string[] }>(
+      queryRows<{
+        extra_child_price: string;
+        special_needs_experience: boolean;
+        age_groups: string[];
+      }>(
         db,
         `SELECT extra_child_price::text, special_needs_experience, age_groups
            FROM public.babysitting_provider_terms(ARRAY[$1::uuid])`,

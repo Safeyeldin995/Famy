@@ -24,6 +24,7 @@ import { proCard } from "./cards";
 import { space } from "@/ui/theme";
 import { BottomSheetSelect } from "./BottomSheetSelect";
 import { PhoneField } from "@/ui/PhoneField";
+import { supabase } from "@/lib/supabase";
 
 const GOVERNORATE_KEYS = [
   "cairo",
@@ -94,6 +95,10 @@ export function SetupItemForm({
   );
   const [maxChildren, setMaxChildren] = useState(snapshot.provider?.max_children_per_booking ?? 1);
   const [ages, setAges] = useState((snapshot.age_group_capabilities ?? []).map((row) => row.code));
+  const [extraChildPrice, setExtraChildPrice] = useState(
+    String(Number(snapshot.provider?.babysitting_extra_child_price ?? 0)),
+  );
+  const [specialNeeds, setSpecialNeeds] = useState(!!snapshot.provider?.special_needs_experience);
   const [refs, setRefs] = useState([
     references[0] ?? { ...emptyReference },
     references[1] ?? { ...emptyReference },
@@ -188,6 +193,11 @@ export function SetupItemForm({
           setError(t("providerSetup.missing.babysitting"));
           return;
         }
+        const extra = Number(extraChildPrice || "0");
+        if (!Number.isFinite(extra) || extra < 0 || extra > 2000) {
+          setError(t("providerSetup.extraChildPriceInvalid"));
+          return;
+        }
         await onSave({
           experience: {
             max_children_per_booking: maxChildren,
@@ -198,6 +208,11 @@ export function SetupItemForm({
             })),
           },
         });
+        const { error: termsError } = await supabase.rpc(
+          "provider_set_babysitting_terms" as never,
+          { p_extra_child_price: extra, p_special_needs_experience: specialNeeds } as never,
+        );
+        if (termsError) throw termsError;
         return;
       }
       if (item === "reference") {
@@ -290,6 +305,31 @@ export function SetupItemForm({
             options={childrenOptions}
             onChange={(value) => setMaxChildren(Number(value))}
           />
+          <Field
+            label={t("providerSetup.extraChildPrice")}
+            value={extraChildPrice}
+            keyboardType="number-pad"
+            maxLength={4}
+            onChangeText={(v) => setExtraChildPrice(v.replace(/\D/g, ""))}
+          />
+          <Text size="sm" tone="muted">
+            {t("providerSetup.extraChildPriceHint")}
+          </Text>
+          <Pressable
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: specialNeeds }}
+            accessibilityLabel={t("providerSetup.specialNeedsExperience")}
+            onPress={() => setSpecialNeeds((v) => !v)}
+            style={[
+              ui.choice,
+              { minHeight: 48, flexDirection: "row", gap: space.sm, alignItems: "center" },
+            ]}
+          >
+            <Text size="lg">{specialNeeds ? "☑" : "☐"}</Text>
+            <Text weight="bold" style={{ flexShrink: 1 }}>
+              {t("providerSetup.specialNeedsExperience")}
+            </Text>
+          </Pressable>
           <Text weight="bold">{t("providerSetup.ages")}</Text>
           <View style={ui.wrap}>
             {ageGroups.map((g) => {

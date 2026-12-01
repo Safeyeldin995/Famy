@@ -2,6 +2,7 @@ import { bookingFamilyMemberId } from "./babysittingRecipient";
 import { serviceQuote, type PackageService } from "@/lib/pricing/servicePackages";
 import { tutoringSessionQuote } from "@/lib/tutoring/teachingCapabilities";
 import type { BookingSupervisionValue } from "./supervisionMode";
+import { extraChildrenSubtotal, type buildBabysittingDetails } from "./babysittingDetails";
 
 type Capability = {
   id: string;
@@ -26,12 +27,16 @@ export function buildBookingRequest(choices: {
   requirementChoices: Record<string, "customer" | "provider">;
   selectedCapability: Capability | null;
   supervisionMode: BookingSupervisionValue | null;
+  /** Babysitting: every chosen child, the first one becomes family_member_id. */
+  children?: string[] | null;
+  babysittingDetails?: ReturnType<typeof buildBabysittingDetails> | null;
 }) {
+  const children = (choices.children ?? []).filter(Boolean);
   return {
     provider_id: choices.providerId,
     service_id: choices.serviceId,
     address_id: choices.addressId,
-    family_member_id: bookingFamilyMemberId(choices.forWhom),
+    family_member_id: children.length ? children[0] : bookingFamilyMemberId(choices.forWhom),
     start_at: choices.start.toISOString(),
     end_at: choices.end.toISOString(),
     promo_code_id: choices.promoStatus === "applied" ? choices.appliedPromoId : null,
@@ -46,6 +51,8 @@ export function buildBookingRequest(choices: {
     teaching_level_code: choices.selectedCapability?.levelCode ?? null,
     supervision_mode: choices.supervisionMode,
     service_mode: choices.serviceMode ?? "in_person",
+    ...(children.length ? { children } : {}),
+    ...(choices.babysittingDetails ? { babysitting_details: choices.babysittingDetails } : {}),
   };
 }
 
@@ -61,13 +68,23 @@ export function buildBookingQuote(input: {
   requirementChoices: Record<string, "customer" | "provider">;
   travelFee: number;
   promoDiscount: number;
+  /** Babysitting: the sitter's extra hourly price for each child after the first. */
+  extraChildren?: { count: number; pricePerHour: number | string | null } | null;
 }) {
   const tutoringQuote = input.capability
     ? tutoringSessionQuote(input.capability.durationMin, input.capability.price)
     : null;
-  const subtotal = tutoringQuote
+  const baseSubtotal = tutoringQuote
     ? tutoringQuote.subtotal
     : serviceQuote(input.service, input.rate, input.hours).subtotal;
+  const extraChildrenTotal = input.extraChildren
+    ? extraChildrenSubtotal(
+        input.extraChildren.pricePerHour,
+        input.extraChildren.count,
+        input.hours,
+      )
+    : 0;
+  const subtotal = baseSubtotal + extraChildrenTotal;
   const fee = input.fee;
   const vat = Math.round(subtotal * (input.vatPercent / 100));
   const extrasTotal = input.requirements.reduce((sum, r) => {
@@ -78,5 +95,15 @@ export function buildBookingQuote(input: {
   }, 0);
   const travelFee = input.travelFee;
   const total = Math.max(0, subtotal + fee + vat + extrasTotal + travelFee - input.promoDiscount);
-  return { tutoringQuote, subtotal, fee, vat, extrasTotal, travelFee, total };
+  return {
+    tutoringQuote,
+    subtotal,
+    baseSubtotal,
+    extraChildrenTotal,
+    fee,
+    vat,
+    extrasTotal,
+    travelFee,
+    total,
+  };
 }

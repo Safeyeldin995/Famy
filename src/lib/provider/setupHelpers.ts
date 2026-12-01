@@ -9,6 +9,8 @@ export type SetupSnapshot = {
     bio_en?: string | null;
     languages?: string[] | null;
     max_children_per_booking?: number | null;
+    babysitting_extra_child_price?: number | string | null;
+    special_needs_experience?: boolean | null;
   };
   details?: {
     previous_work?: string | null;

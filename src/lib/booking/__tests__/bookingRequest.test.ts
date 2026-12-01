@@ -52,6 +52,8 @@ describe("original booking payload and quote contracts", () => {
     expect(buildBookingQuote(quote)).toEqual({
       tutoringQuote: null,
       subtotal: 1000,
+      baseSubtotal: 1000,
+      extraChildrenTotal: 0,
       fee: 20,
       vat: 140,
       extrasTotal: 0,
@@ -83,6 +85,8 @@ describe("original booking payload and quote contracts", () => {
       ).toEqual({
         tutoringQuote: null,
         subtotal: rate,
+        baseSubtotal: rate,
+        extraChildrenTotal: 0,
         fee: 20,
         vat: serviceId === "full-day" ? 196 : 126,
         extrasTotal: 0,
@@ -169,6 +173,8 @@ describe("original booking payload and quote contracts", () => {
     ).toEqual({
       tutoringQuote: null,
       subtotal: 1000,
+      baseSubtotal: 1000,
+      extraChildrenTotal: 0,
       fee: 20,
       vat: 140,
       extrasTotal: 100,

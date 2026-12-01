@@ -1,0 +1,179 @@
+// Babysitting with several children: the sitter's terms, which children she can
+// take, the price for extra children, and the parent's answers. The server
+// (create_booking + tg_validate_booking_service) is authoritative; this mirrors
+// it so the app can show the right choices and price before booking.
+
+import { ageInWholeMonthsUtc } from "./childAgeMonths";
+
+export const BABYSITTING_TASKS = [
+  "food",
+  "sleep",
+  "homework",
+  "play",
+  "bath",
+  "school_pickup",
+] as const;
+export type BabysittingTask = (typeof BABYSITTING_TASKS)[number];
+
+export const HOME_PRESENCE = ["alone", "family_present"] as const;
+export type HomePresence = (typeof HOME_PRESENCE)[number];
+
+export const BABYSITTING_PETS = ["none", "cats", "dogs", "other"] as const;
+export type BabysittingPet = (typeof BABYSITTING_PETS)[number];
+
+/** Same bands as public.child_age_groups (months, inclusive). */
+export const CHILD_AGE_GROUP_BANDS: { code: string; min: number; max: number }[] = [
+  { code: "newborn", min: 0, max: 2 },
+  { code: "infant", min: 3, max: 11 },
+  { code: "toddler", min: 12, max: 35 },
+  { code: "preschool", min: 36, max: 71 },
+  { code: "school_age", min: 72, max: 155 },
+  { code: "teenager", min: 156, max: 215 },
+];
+
+export type BabysittingTerms = {
+  provider_id: string;
+  max_children: number | null;
+  extra_child_price: number | string | null;
+  special_needs_experience: boolean | null;
+  age_groups: string[] | null;
+};
+
+export type BabysittingChild = {
+  id: string;
+  date_of_birth?: string | null;
+  is_active?: boolean | null;
+};
+
+export function childAgeGroupForMonths(months: number | null): string | null {
+  if (months == null || !Number.isFinite(months)) return null;
+  return CHILD_AGE_GROUP_BANDS.find((b) => months >= b.min && months <= b.max)?.code ?? null;
+}
+
+export type ChildForSitterResult =
+  | { ok: true; group: string | null }
+  | { ok: false; reason: "missing_dob" | "out_of_range" | "age_not_accepted" };
+
+/** Can this sitter take this child at the booking start? */
+export function childForSitter(
+  child: BabysittingChild,
+  startAt: string | Date | null,
+  terms: Pick<BabysittingTerms, "age_groups"> | null | undefined,
+): ChildForSitterResult {
+  if (!child.date_of_birth) return { ok: false, reason: "missing_dob" };
+  const at = startAt ?? new Date();
+  const months = ageInWholeMonthsUtc(child.date_of_birth, at);
+  const group = childAgeGroupForMonths(months);
+  if (!group) return { ok: false, reason: "out_of_range" };
+  const groups = terms?.age_groups;
+  if (groups && groups.length && !groups.includes(group)) {
+    return { ok: false, reason: "age_not_accepted" };
+  }
+  return { ok: true, group };
+}
+
+/** The most children this sitter takes in one booking (never below 1). */
+export function sitterMaxChildren(
+  terms: Pick<BabysittingTerms, "max_children"> | null | undefined,
+) {
+  const max = Number(terms?.max_children ?? 1);
+  return Number.isFinite(max) && max >= 1 ? Math.floor(max) : 1;
+}
+
+/** Does this sitter fit every chosen child (list filter on a door)? */
+export function sitterFitsChildren(
+  terms: BabysittingTerms | null | undefined,
+  children: BabysittingChild[],
+  startAt: string | Date | null = null,
+): boolean {
+  if (!terms) return true;
+  if (!children.length) return true;
+  if (children.length > sitterMaxChildren(terms)) return false;
+  return children.every((child) => {
+    const r = childForSitter(child, startAt, terms);
+    return r.ok || r.reason === "missing_dob";
+  });
+}
+
+/** Extra price for children after the first, for the whole booking (2 decimals). */
+export function extraChildrenSubtotal(
+  pricePerHour: number | string | null | undefined,
+  childCount: number,
+  hours: number,
+): number {
+  const price = Number(pricePerHour ?? 0);
+  if (!Number.isFinite(price) || price <= 0 || childCount <= 1 || !(hours > 0)) return 0;
+  return Math.round(price * (childCount - 1) * hours * 100) / 100;
+}
+
+export type BabysittingAnswers = {
+  tasks: BabysittingTask[];
+  homePresence: HomePresence | "";
+  pets: BabysittingPet[];
+  /** family_member_id → note ("" when the toggle is on without a note). */
+  specialNeeds: Record<string, string>;
+};
+
+export const EMPTY_BABYSITTING_ANSWERS: BabysittingAnswers = {
+  tasks: [],
+  homePresence: "",
+  pets: [],
+  specialNeeds: {},
+};
+
+/** «لأ» clears the pets, and a pet clears «لأ». */
+export function togglePet(pets: BabysittingPet[], pet: BabysittingPet): BabysittingPet[] {
+  if (pets.includes(pet)) return pets.filter((p) => p !== pet);
+  if (pet === "none") return ["none"];
+  return [...pets.filter((p) => p !== "none"), pet];
+}
+
+export function toggleTask(tasks: BabysittingTask[], task: BabysittingTask): BabysittingTask[] {
+  return tasks.includes(task) ? tasks.filter((t) => t !== task) : [...tasks, task];
+}
+
+/** The questions a parent must answer before continuing. */
+export function babysittingAnswersReady(answers: BabysittingAnswers): boolean {
+  return !!answers.homePresence && answers.pets.length > 0;
+}
+
+/** Payload for create_booking.p_babysitting_details (special needs only for chosen children). */
+export function buildBabysittingDetails(
+  answers: BabysittingAnswers,
+  childIds: string[],
+): {
+  tasks: BabysittingTask[];
+  home_presence: HomePresence | null;
+  pets: BabysittingPet[];
+  special_needs: { family_member_id: string; note: string | null }[];
+} {
+  return {
+    tasks: BABYSITTING_TASKS.filter((t) => answers.tasks.includes(t)),
+    home_presence: answers.homePresence || null,
+    pets: BABYSITTING_PETS.filter((p) => answers.pets.includes(p)),
+    special_needs: childIds
+      .filter((id) => Object.prototype.hasOwnProperty.call(answers.specialNeeds, id))
+      .map((id) => ({
+        family_member_id: id,
+        note: answers.specialNeeds[id]?.trim().slice(0, 300) || null,
+      })),
+  };
+}
+
+/** What the booking stores (bookings.babysitting_details). */
+export type StoredBabysittingDetails = {
+  tasks?: string[] | null;
+  home_presence?: string | null;
+  pets?: string[] | null;
+  children?: {
+    position?: number;
+    age_months?: number | null;
+    age_group?: string | null;
+    special_needs?: boolean;
+  }[];
+} | null;
+
+export function parseStoredBabysittingDetails(value: unknown): StoredBabysittingDetails {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  return value as StoredBabysittingDetails;
+}

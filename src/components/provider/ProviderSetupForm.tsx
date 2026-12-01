@@ -43,6 +43,8 @@ export type SetupEdits = {
   references?: { index: number; value: Partial<OnboardingReference> }[];
   personal?: { date_of_birth: string; governorate: string; area: string; full_address: string };
   rules?: WorkingRule[];
+  /** Babysitting: extra price per additional child per hour, and special-needs experience. */
+  babysittingTerms?: { extra_child_price: number; special_needs_experience: boolean };
   services?: PackageService[];
   applicationEditable?: boolean;
 };
@@ -125,6 +127,13 @@ export function ProviderSetupForm({
   );
   const [maxChildren, setMaxChildren] = useState(snapshot.provider?.max_children_per_booking ?? 1);
   const [ages, setAges] = useState((snapshot.age_group_capabilities ?? []).map((row) => row.code));
+  const [extraChildPrice, setExtraChildPrice] = useState(
+    String(Number(snapshot.provider?.babysitting_extra_child_price ?? 0)),
+  );
+  const [specialNeeds, setSpecialNeeds] = useState(!!snapshot.provider?.special_needs_experience);
+  const extraChildPriceNumber = Number(extraChildPrice || "0");
+  const extraChildPriceValid =
+    Number.isFinite(extraChildPriceNumber) && extraChildPriceNumber >= 0 && extraChildPriceNumber <= 2000;
   const [refs, setRefs] = useState([
     references[0] ?? { ...emptyReference },
     references[1] ?? { ...emptyReference },
@@ -153,7 +162,7 @@ export function ProviderSetupForm({
           years >= 0 &&
           years <= 40
         : item === "babysitting"
-          ? ages.length > 0 && maxChildren >= 1 && maxChildren <= 6
+          ? ages.length > 0 && maxChildren >= 1 && maxChildren <= 6 && extraChildPriceValid
           : item === "reference"
             ? buildReferencesPayload(refs[0], refs[1]).ok
             : item === "personal"
@@ -190,7 +199,17 @@ export function ProviderSetupForm({
                 : item === "personal"
                   ? { personal: { date_of_birth: dob!, governorate, area, full_address: address } }
                   : { rules: hours };
-      await onSave(edits);
+      await onSave(
+        item === "babysitting"
+          ? {
+              ...edits,
+              babysittingTerms: {
+                extra_child_price: extraChildPriceNumber,
+                special_needs_experience: specialNeeds,
+              },
+            }
+          : edits,
+      );
     } catch {
       setError(t("providerApply.saveError"));
     } finally {
@@ -319,6 +338,22 @@ export function ProviderSetupForm({
               unitLabel={t("providerSetup.children")}
               onChange={setMaxChildren}
             />
+            <TextField
+              label={t("providerSetup.extraChildPrice")}
+              inputMode="numeric"
+              dir="ltr"
+              maxLength={4}
+              value={extraChildPrice}
+              onChange={(e) => setExtraChildPrice(e.target.value.replace(/\D/g, ""))}
+            />
+            <p className="text-xs text-muted-foreground">
+              {extraChildPriceValid
+                ? t("providerSetup.extraChildPriceHint")
+                : t("providerSetup.extraChildPriceInvalid")}
+            </p>
+            <CheckChip selected={specialNeeds} onClick={() => setSpecialNeeds((v) => !v)}>
+              {t("providerSetup.specialNeedsExperience")}
+            </CheckChip>
             <p className="apply-label">{t("providerSetup.ages")}</p>
             <div className="flex flex-wrap gap-2">
               {ageGroups.map((row) => {

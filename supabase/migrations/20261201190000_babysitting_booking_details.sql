@@ -684,3 +684,40 @@ $function$;
 
 REVOKE ALL ON FUNCTION public.babysitting_provider_terms(uuid[]) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.babysitting_provider_terms(uuid[]) TO anon, authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Account deletion clears the children's names and health notes in
+-- booking_children too, like booking_family_member_snapshots.
+DO $do$
+DECLARE
+  v_def text;
+  v_anchor constant text := E'  WHERE bfms.booking_id = b.id\n    AND b.customer_id = p_user_id;\n';
+BEGIN
+  v_def := pg_get_functiondef('public.anonymize_account(uuid,boolean)'::regprocedure);
+  IF position('booking_children' IN v_def) > 0 THEN
+    RETURN;
+  END IF;
+  IF (length(v_def) - length(replace(v_def, v_anchor, ''))) / length(v_anchor) <> 1 THEN
+    RAISE EXCEPTION 'babysitting details: anonymize anchor not found exactly once';
+  END IF;
+  EXECUTE replace(
+    v_def,
+    v_anchor,
+    v_anchor
+      || E'\n'
+      || E'  UPDATE public.booking_children bc\n'
+      || E'  SET\n'
+      || E'    full_name = v_deleted_label,\n'
+      || E'    date_of_birth = NULL,\n'
+      || E'    gender = NULL,\n'
+      || E'    allergies = NULL,\n'
+      || E'    medical_notes = NULL,\n'
+      || E'    special_needs_note = NULL,\n'
+      || E'    emergency_contact_name = NULL,\n'
+      || E'    emergency_contact_phone = NULL\n'
+      || E'  FROM public.bookings b\n'
+      || E'  WHERE bc.booking_id = b.id\n'
+      || E'    AND b.customer_id = p_user_id;\n'
+  );
+END
+$do$;
