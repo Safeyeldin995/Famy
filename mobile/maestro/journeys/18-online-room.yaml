@@ -1,11 +1,7 @@
 appId: com.famy.app
 name: Online lesson room pre-join (camera and microphone check)
 ---
-- runFlow:
-    file: _sign-in.yaml
-    env:
-      PHONE: ${CI_CUSTOMER_PHONE}
-      PASSWORD: ${CI_PASSWORD}
+- runFlow: _customer-session.yaml
 - tapOn:
     id: "tab-bookings"
 - extendedWaitUntil:

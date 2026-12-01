@@ -1,11 +1,7 @@
 appId: com.famy.app
 name: Help and report a problem
 ---
-- runFlow:
-    file: _sign-in.yaml
-    env:
-      PHONE: ${CI_CUSTOMER_PHONE}
-      PASSWORD: ${CI_PASSWORD}
+- runFlow: _customer-session.yaml
 - tapOn:
     id: "tab-profile"
 - scrollUntilVisible:

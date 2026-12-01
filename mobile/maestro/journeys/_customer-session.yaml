@@ -1,0 +1,30 @@
+# Reuse the customer session when the app is already signed in, so a run
+# signs the customer in once. Each sign-in asks the server to check the phone,
+# and the server rate-limits repeated checks for the same number
+# («محاولات كثيرة، حاول مرة تانية بعد …»).
+appId: com.famy.app
+---
+- launchApp
+- runFlow: _dismiss-system-dialogs.yaml
+- extendedWaitUntil:
+    visible:
+      id: "tab-profile"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      notVisible:
+        id: "tab-profile"
+    file: _sign-in.yaml
+    env:
+      PHONE: ${CI_CUSTOMER_PHONE}
+      PASSWORD: ${CI_PASSWORD}
+- runFlow:
+    when:
+      visible:
+        id: "tab-home"
+    commands:
+      - tapOn:
+          id: "tab-home"
+- assertVisible:
+    id: "tab-profile"

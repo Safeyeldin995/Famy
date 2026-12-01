@@ -1,11 +1,12 @@
 appId: com.famy.app
 name: The 4 doors open with their own titles
 ---
-- runFlow:
-    file: _sign-in.yaml
-    env:
-      PHONE: ${CI_CUSTOMER_PHONE}
-      PASSWORD: ${CI_PASSWORD}
+- runFlow: _customer-session.yaml
+- scrollUntilVisible:
+    element:
+      id: "home-door-quran"
+    direction: DOWN
+    timeout: 20000
 - tapOn:
     id: "home-door-quran"
 - extendedWaitUntil:
@@ -15,6 +16,11 @@ name: The 4 doors open with their own titles
 - assertVisible: ".*(تحفيظ|قرآن|Quran).*"
 - takeScreenshot: door-quran
 - back
+- scrollUntilVisible:
+    element:
+      id: "home-door-music"
+    direction: DOWN
+    timeout: 20000
 - tapOn:
     id: "home-door-music"
 - extendedWaitUntil:
@@ -25,6 +31,11 @@ name: The 4 doors open with their own titles
 - assertNotVisible: ".*(دروس موسيقى أونلاين).*"
 - takeScreenshot: door-music
 - back
+- scrollUntilVisible:
+    element:
+      id: "home-door-languages"
+    direction: DOWN
+    timeout: 20000
 - tapOn:
     id: "home-door-languages"
 - extendedWaitUntil:
@@ -34,6 +45,11 @@ name: The 4 doors open with their own titles
 - assertVisible: ".*(لغات|Languages).*"
 - takeScreenshot: door-languages
 - back
+- scrollUntilVisible:
+    element:
+      id: "home-door-babysitting"
+    direction: DOWN
+    timeout: 20000
 - tapOn:
     id: "home-door-babysitting"
 - extendedWaitUntil:
