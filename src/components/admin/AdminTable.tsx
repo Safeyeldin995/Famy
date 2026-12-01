@@ -110,35 +110,10 @@ export function AdminResponsiveTable<T>({
   const primary = columns.find((c) => c.primary) ?? columns[0];
   const badge = columns.find((c) => c.badge);
   const rest = columns.filter((c) => c !== primary && c !== badge);
+  // The table comes first in the page so "first match" lookups land on the
+  // visible desktop copy; the phone cards follow it.
   return (
     <div className={className}>
-      <ul className="grid gap-2 md:hidden">
-        {rows.map((row) => (
-          <li key={rowKey(row)} className="rounded-2xl border border-border bg-surface p-3">
-            <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0 break-words text-sm font-bold">{primary.cell(row)}</div>
-              {badge ? <div className="shrink-0">{badge.cell(row)}</div> : null}
-            </div>
-            {rest.length > 0 ? (
-              <dl className="mt-2 grid gap-1 text-sm">
-                {rest.map((c) => (
-                  <div key={c.key} className="flex min-w-0 items-baseline justify-between gap-3">
-                    <dt className="shrink-0 text-xs text-muted-foreground">{c.header}</dt>
-                    <dd
-                      className={`min-w-0 text-end ${c.nowrap ? "whitespace-nowrap tabular-nums" : "break-words"}`}
-                    >
-                      {c.cell(row)}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            ) : null}
-            {actions && actions(row) ? (
-              <div className="mt-3 grid gap-2 [&>*]:min-h-11 [&>*]:w-full">{actions(row)}</div>
-            ) : null}
-          </li>
-        ))}
-      </ul>
       <div className="hidden md:block">
         <AdminTable>
           <AdminTableHead>
@@ -172,6 +147,33 @@ export function AdminResponsiveTable<T>({
           </AdminTableBody>
         </AdminTable>
       </div>
+      <ul className="grid gap-2 md:hidden">
+        {rows.map((row) => (
+          <li key={rowKey(row)} className="rounded-2xl border border-border bg-surface p-3">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0 break-words text-sm font-bold">{primary.cell(row)}</div>
+              {badge ? <div className="shrink-0">{badge.cell(row)}</div> : null}
+            </div>
+            {rest.length > 0 ? (
+              <dl className="mt-2 grid gap-1 text-sm">
+                {rest.map((c) => (
+                  <div key={c.key} className="flex min-w-0 items-baseline justify-between gap-3">
+                    <dt className="shrink-0 text-xs text-muted-foreground">{c.header}</dt>
+                    <dd
+                      className={`min-w-0 text-end ${c.nowrap ? "whitespace-nowrap tabular-nums" : "break-words"}`}
+                    >
+                      {c.cell(row)}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            ) : null}
+            {actions && actions(row) ? (
+              <div className="mt-3 grid gap-2 [&>*]:min-h-11 [&>*]:w-full">{actions(row)}</div>
+            ) : null}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
