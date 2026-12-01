@@ -47,7 +47,7 @@ test.describe.serial("admin", () => {
 
   test("global search finds a customer by an international phone number", async ({ page, errors }) => {
     await page.goto("/admin");
-    const search = page.getByPlaceholder(/ابحث عن عميل أو مقدم خدمة أو حجز/);
+    const search = page.getByPlaceholder(/دور على عميل أو مدرس أو حجز/);
     await search.fill(`+20${LOCAL_CI_USERS.customer.phone.slice(1)}`);
     const result = page.getByRole("button", { name: new RegExp(LOCAL_CI_USERS.customer.fullName) });
     await expect(result).toBeVisible();
