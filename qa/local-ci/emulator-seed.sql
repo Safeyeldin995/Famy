@@ -110,8 +110,8 @@ SELECT quran_provider, quran_service, 'pending' FROM efx
 UNION ALL SELECT music_provider, music_service, 'pending' FROM efx
 UNION ALL SELECT sitter_provider, sitter_service, 'pending' FROM efx;
 
-UPDATE public.provider_services ps SET price_override = :sitter_hourly
-FROM efx WHERE ps.provider_id = efx.sitter_provider AND ps.service_id = efx.sitter_service;
+-- The sitter's hourly price is providers.hourly_rate (set above); the
+-- catalogue's hourly babysitting service does not take a per-provider override.
 
 INSERT INTO public.provider_teaching_capabilities (
   provider_id, service_id, subject_id, curriculum_id, level_id,
