@@ -80,7 +80,6 @@ export default function Notifications() {
                   key={n.id}
                   accessibilityRole="button"
                   accessibilityLabel={`${text.title}. ${t(n.read_at ? "mobile.read" : "mobile.unread")}`}
-                  disabled={mark.isPending}
                   style={[
                     customerStyle.card,
                     customerStyle.row,
@@ -92,13 +91,11 @@ export default function Notifications() {
                       borderColor: n.read_at ? "transparent" : colors.brandTintStrong,
                     },
                   ]}
-                  onPress={async () => {
-                    try {
-                      if (!n.read_at) await mark.mutateAsync(n.id);
-                    } catch {
-                      return;
-                    }
+                  onPress={() => {
+                    // Open first: a slow or failed "mark as read" must never block the way back
+                    // to a booking that needs action (#743). Marking is retried on the next open.
                     if (n.deep_link) openNotificationDeepLink(n.deep_link, "customer");
+                    if (!n.read_at) mark.mutate(n.id);
                   }}
                 >
                   <View

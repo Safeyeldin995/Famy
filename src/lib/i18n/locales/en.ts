@@ -2488,6 +2488,17 @@ const en = {
     completed: "Finished",
   },
   bookingDetail: {
+    cancelFeeLoading: "Working out the cancellation fee",
+    cancelFeeLoadFailed: "We couldn't work out the cancellation fee, try again",
+    cancelNoFeeNow: "Cancelling now has no fee",
+    cancelNoteOptional: "Note (optional)",
+    cancelNoteRequired: "Write the reason (required)",
+    cancelPickReasonFirst: "Choose a cancellation reason first",
+    cancelNoteNeeded: "Write the reason to cancel",
+    cancelConfirm: "Yes, cancel the booking",
+    cancelConfirmWithFee: "Yes, cancel the booking ({{amount}} fee)",
+    keepBooking: "No, keep the booking",
+    cancelFailed: "The cancellation didn't go through, try again",
     cancelFeeNoticeUnpaid:
       "If you cancel now, a {{amount}} cancellation fee for the provider will be added to your account, and you'll need to pay it before booking again. This cannot be undone",
     cancelWithFee: "Cancel booking (cancellation fee applies)",

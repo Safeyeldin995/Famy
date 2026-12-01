@@ -2429,6 +2429,17 @@ const ar: Translation = {
     completed: "خلصت",
   },
   bookingDetail: {
+    cancelFeeLoading: "بنحسب رسوم الإلغاء",
+    cancelFeeLoadFailed: "معرفناش نحسب رسوم الإلغاء، جرب تاني",
+    cancelNoFeeNow: "الإلغاء دلوقتي من غير رسوم",
+    cancelNoteOptional: "ملاحظة (اختياري)",
+    cancelNoteRequired: "اكتب السبب (مطلوب)",
+    cancelPickReasonFirst: "اختار سبب الإلغاء الأول",
+    cancelNoteNeeded: "اكتب السبب علشان تقدر تلغي",
+    cancelConfirm: "أيوه، الغي الحجز",
+    cancelConfirmWithFee: "أيوه، الغي الحجز (رسوم {{amount}})",
+    keepBooking: "لا، خلي الحجز",
+    cancelFailed: "الإلغاء ماتمش، جرب تاني",
     cancelFeeNoticeUnpaid:
       "لو لغيت دلوقتي هيتسجل عليك {{amount}} رسوم إلغاء بتروح لمقدم الخدمة، ولازم تدفعها قبل ما تحجز تاني، والإلغاء مش هينفع يترجع",
     cancelWithFee: "الغي الحجز (فيه رسوم إلغاء)",
