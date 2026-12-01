@@ -32,7 +32,7 @@ name: Provider home, reviews, booking detail and payout methods
     optional: true
 - takeScreenshot: provider-reviews
 # «تقييماتي» must not show the generic error (#794).
-- assertNotVisible: ".*حدث خطأ ما.*"
+- assertNotVisible: ".*(حدث خطأ ما|حصلت مشكلة).*"
 - back
 - scrollUntilVisible:
     element:

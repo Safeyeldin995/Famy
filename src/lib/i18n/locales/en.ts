@@ -927,7 +927,7 @@ const en = {
     verifying: "Verifying…",
     getStarted: "Get Started",
     backHome: "Back home",
-    somethingWentWrong: "Something went wrong",
+    somethingWentWrong: "Something went wrong — try again",
     error: "Something went wrong. Please try again.",
     errorTitle: "Something went wrong",
     tryAgain: "Please try again.",
@@ -1045,7 +1045,7 @@ const en = {
     phoneNumber: "Phone number",
     phonePlaceholder: "Enter your mobile number",
     phonePlaceholderExample: "10 1234 5678",
-    phoneInvalidEgypt: "Enter a valid mobile number: 11 digits starting with 01",
+    phoneInvalidEgypt: "Enter a valid mobile number, e.g. 10 1234 5678",
     terms: "By continuing, you agree to Famy's",
     termsLink: "Terms of Service",
     and: "and",
@@ -1065,9 +1065,9 @@ const en = {
     accountMode: "Account",
     contactDetails: "Contact",
     noProviderAccount:
-      'This number isn\'t registered as a provider. Switch to "Customer" above, or sign up as a provider first.',
+      "This number isn't registered as a provider. Sign in as a customer or sign up as a provider.",
     providerNote:
-      "Providers must complete verification and admin approval before receiving bookings.",
+      "The Famy team must review and approve your profile before you can receive bookings.",
     password: "Password",
     phone: "Phone number",
     forgot: "Forgot password?",
@@ -1162,7 +1162,7 @@ const en = {
     addressPlaceholder: "Street name and nearest landmark",
     notes: "Additional notes",
     notesPlaceholder: "Any arrival instructions, like a gate code",
-    saveFailed: "Could not save your profile.",
+    saveFailed: "Couldn't save your profile. Try again.",
   },
   home: {
     doors: {
@@ -1270,9 +1270,9 @@ const en = {
   bookings: {
     title: "My bookings",
     subtitle: "Upcoming visits and booking history",
-    subtitleUpcoming: "Your scheduled appointments",
-    subtitleHistory: "Visits you've completed",
-    subtitleCancelled: "Cancelled and missed appointments",
+    subtitleUpcoming: "Your upcoming appointments",
+    subtitleHistory: "Bookings you've completed",
+    subtitleCancelled: "Cancelled and missed bookings",
     upcoming: "Upcoming",
     completed: "History",
     cancelled: "Cancelled",
@@ -1281,8 +1281,8 @@ const en = {
     expiredReason: "The provider did not respond in time",
     invoice: "Invoice",
     emptyTitle: "No {{tab}} bookings",
-    emptyBody: "When you book a Famy professional, you'll see it here.",
-    browse: "Browse professionals",
+    emptyBody: "When you book, your bookings will show up here.",
+    browse: "Browse providers",
     hoursShort: "{{hours}}h",
     whatsNext: "What happens next",
     confirmed: "Booking confirmed",
@@ -1377,8 +1377,8 @@ const en = {
     availableEmpty: "No promo codes right now",
     availableEmptyBody: "Check back later for new offers.",
     history: "Used codes",
-    historyEmpty: "No promo codes used yet",
-    historyEmptyBody: "Codes you redeem on bookings will show up here.",
+    historyEmpty: "You haven't used any promo codes yet",
+    historyEmptyBody: "Codes you use on bookings will show up here.",
     used: "Used",
     expires: "Expires {{date}}",
     minSpend: "Min. {{amount}}",
@@ -1408,9 +1408,9 @@ const en = {
     geoFailed: "We couldn't find your location, move the map and pick your home",
     empty: "No saved addresses yet",
     emptyBody: "Add an address to book services faster.",
-    default: "Default",
-    makeDefault: "Make default",
-    missingLocation: "No location set",
+    default: "Primary",
+    makeDefault: "Make primary address",
+    missingLocation: "Location not set on the map",
     deleteTitle: "Delete this address?",
     deleteBody: "Past bookings that used this address are not affected.",
     saved: "Address saved",
@@ -1487,7 +1487,7 @@ const en = {
     empty: "No family members yet",
     emptyBody: "Add a family member to book services for them.",
     privacyNotice:
-      "Medical and access notes are only shared with the professional assigned to your booking, and only while that booking is active.",
+      "Health and access details are only shared with the provider for your booking, and only for that booking.",
     inactive: "Inactive",
     deactivateTitle: "Remove this family member?",
     deactivateBody:
@@ -1528,7 +1528,7 @@ const en = {
       "As the parent or guardian, I agree that Famy may store this health information and show it only to the provider of this child's booking, as described in the Privacy Policy.",
     healthConsentRequired:
       "Please give your consent to save health information, or clear it if you don't want to add it.",
-    accessNotes: "Access notes",
+    accessNotes: "How to reach them",
     accessNotesPlaceholder: "Any special needs we should know about",
     emergencyContact: "Emergency contact",
     emergencyContactName: "Name",
@@ -1748,7 +1748,9 @@ const en = {
   onlineLesson: {
     requestLesson: "Request lesson",
     noteOptional: "Note for the teacher (optional)",
-    requestHint: "The teacher will confirm first; you pay after confirmation.",
+    requestHint: "{{role}} will respond first; you pay after they confirm.",
+    requestHintRoleQuran: "Your Quran teacher",
+    requestHintRoleTeacher: "The teacher",
     payTitle: "Pay for the lesson",
     payNowOneTap: "Pay now",
     confirmWalletPay: "Confirm",
@@ -2129,8 +2131,9 @@ const en = {
   },
   favs: {
     title: "Favorites",
+    subtitle: "Providers you've saved",
     emptyTitle: "No favorites yet",
-    emptyBody: "Tap the heart on a professional to save them here.",
+    emptyBody: "Tap the heart on a provider to save them here.",
     browse: "Browse",
     book: "Book",
     findProviders: "Find a provider",
@@ -2144,7 +2147,8 @@ const en = {
     webPublicLead:
       "Sign in the same way you created your account, with your phone, email or Google, to confirm and finish deletion on this page.",
     webSignIn: "Sign in to delete your account",
-    webSignInPhonePassword: "Created your account in the app with a phone number and password? Sign in here",
+    webSignInPhonePassword:
+      "Created your account in the app with a phone number and password? Sign in here",
     intro:
       "This permanently removes your personal details from Famy. You will not be able to sign in again with this account.",
     deletedTitle: "What we delete",
@@ -2963,7 +2967,8 @@ const en = {
       notFound: "Booking not found",
       errors: {
         cancellationNoteRequired: "Add a cancellation note — this reason requires one.",
-        cancellationReasonStatus: "This cancellation reason doesn't apply to the booking's current status.",
+        cancellationReasonStatus:
+          "This cancellation reason doesn't apply to the booking's current status.",
         cancellationReasonRole: "This cancellation reason isn't available for you.",
         cancellationReasonUnavailable: "This cancellation reason isn't available.",
         cancellationTooLate:
@@ -6277,7 +6282,8 @@ Object.assign(en, {
       policyTitle: "Cancellation policy",
       bookCardTitle: "Book an online lesson",
       bookCardBody: "Pick a time and send the request. You pay after the tutor accepts",
-      bookCardBodyQuran: "Pick a time and send the request. You pay after the Quran teacher accepts",
+      bookCardBodyQuran:
+        "Pick a time and send the request. You pay after the Quran teacher accepts",
       verified: "Verified",
       lessonsSkeleton: "Loading your lessons",
     },

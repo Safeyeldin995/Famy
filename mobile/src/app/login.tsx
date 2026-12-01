@@ -46,9 +46,7 @@ type Step = "phone" | "password";
 export default function Login() {
   const params = useLocalSearchParams<{ mode?: string; phone?: string }>();
   const { t } = useTranslation();
-  const [role, setRole] = useState<Role>(
-    params.mode === "signup" ? "provider" : "customer",
-  );
+  const [role, setRole] = useState<Role>(params.mode === "signup" ? "provider" : "customer");
   const [step, setStep] = useState<Step>("phone");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
@@ -194,8 +192,7 @@ export default function Login() {
       router.replace("/workspace-on-web");
       return;
     }
-    const defaultPath =
-      workspace === "provider" ? "/dashboard" : (route.path as string);
+    const defaultPath = workspace === "provider" ? "/dashboard" : (route.path as string);
     await replaceAfterLoginNavigation(workspace, defaultPath);
   };
 
@@ -259,7 +256,7 @@ export default function Login() {
               setRole("customer");
               resetPhoneStep();
             }}
-            hitSlop={8}
+            style={{ minHeight: 44, justifyContent: "center" }}
           >
             <Text size="sm" weight="heavy" tone="brand">
               {t("auth.backToCustomerLogin")}
@@ -276,7 +273,14 @@ export default function Login() {
           </Text>
           <Text tone="muted">{t("auth.signInSubtitle")}</Text>
         </View>
-      ) : null}
+      ) : (
+        <View style={{ gap: space.sm }}>
+          <Text size="hero" weight="heavy">
+            {t("auth.welcomeTitle")}
+          </Text>
+          <Text tone="muted">{t("auth.welcomeBody")}</Text>
+        </View>
+      )}
 
       <AuthLabeledField label={t("auth.phoneNumber")}>
         <AuthPhoneField
@@ -423,7 +427,9 @@ export default function Login() {
               size="xs"
               weight="heavy"
               tone="brand"
-              onPress={() => router.push({ pathname: "/content/[key]", params: { key: "privacy" } })}
+              onPress={() =>
+                router.push({ pathname: "/content/[key]", params: { key: "privacy" } })
+              }
             >
               {t("auth.privacyLink")}
             </Text>
@@ -492,6 +498,11 @@ const styles = StyleSheet.create({
   oauthPressed: { opacity: 0.92 },
   oauthDisabled: { opacity: 0.6 },
   appleBtn: { width: "100%", height: 48 },
-  providerLink: { marginTop: space.md, paddingVertical: space.sm },
+  providerLink: {
+    marginTop: space.md,
+    minHeight: 44,
+    justifyContent: "center",
+    paddingVertical: space.sm,
+  },
   termsRow: { marginTop: space.sm },
 });

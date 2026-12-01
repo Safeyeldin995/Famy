@@ -1123,7 +1123,10 @@ function BookForm({
             </>
           ) : fixed ? (
             <Text>
-              {t(packageLabel(service!.service, lang).key, packageLabel(service!.service, lang).values)}
+              {t(
+                packageLabel(service!.service, lang).key,
+                packageLabel(service!.service, lang).values,
+              )}
             </Text>
           ) : null}
         </>
@@ -1263,11 +1266,6 @@ function BookForm({
       {(step === 3 || isOnlineRequestStep(step, isOnlineBooking)) && (
         <>
           <FirstLessonGuaranteePromise categorySlug={service?.service.category?.slug} />
-          {isOnlineBooking ? (
-            <Text size="sm" tone="muted">
-              {t("onlineLesson.requestHint")}
-            </Text>
-          ) : null}
           {needsGuardianContact ? (
             <View style={{ gap: space.sm }}>
               <Text weight="bold">{t("studentParentLink.title")}</Text>
@@ -1381,7 +1379,10 @@ function BookForm({
               </View>
             ))}
           </View>
-          <CustomerPreparationNotesSection notes={service?.preparation_notes} providerServiceId={service?.id} />
+          <CustomerPreparationNotesSection
+            notes={service?.preparation_notes}
+            providerServiceId={service?.id}
+          />
           <View
             style={{
               borderRadius: 16,
@@ -1472,7 +1473,12 @@ function BookForm({
                 {t("wallet.refundDisclosure")}
               </Text>
               <Text size="sm" tone="muted">
-                {t("onlineLesson.requestHint")}
+                {t("onlineLesson.requestHint", {
+                  role:
+                    service?.service.category?.slug === "quran"
+                      ? t("onlineLesson.requestHintRoleQuran")
+                      : t("onlineLesson.requestHintRoleTeacher"),
+                })}
               </Text>
             </>
           ) : null}
