@@ -335,6 +335,9 @@ const en = {
     openAdminOnWeb: "Open admin dashboard",
   },
   customerHome: {
+    addressHintQuran: "Add your address to see Quran teachers near you",
+    addressHintBabysitting: "Add your address to see babysitters near you",
+    addressHintTeachers: "Add your address to see teachers near you",
     profileEdit: "Edit name and address",
     chooseArea: "Choose your area",
     addressHint: "Add your address to see babysitters and teachers who serve your area.",
@@ -388,6 +391,11 @@ const en = {
   customerSetup: { arrivalDetails: "Details to help your provider find you" },
   customerChat: { unavailable: "This conversation is not available yet" },
   customerSearch: {
+    typeLabel: "Type",
+    sortLabel: "Sort",
+    verifiedLabel: "Verification",
+    all: "All",
+    showAll: "Show all",
     placeholder: "Search for a babysitter or teacher",
     results: "Results: {{value}}",
     sortNext: "Next available",
@@ -1672,6 +1680,7 @@ const en = {
     deliveryOnline: "Online",
   },
   onlineNationwide: {
+    inPersonSoonBodyNoOnline: "This service hasn't reached your area yet, choose your governorate and we'll tell you when it does",
     governorate: "Your governorate",
     governoratePlaceholder: "Choose a governorate",
     governorateHint: "So we know where to go next",

@@ -330,6 +330,9 @@ const ar: Translation = {
     openAdminOnWeb: "افتح لوحة التحكم",
   },
   customerHome: {
+    addressHintQuran: "ضيف عنوانك علشان تشوف المحفظين القريبين منك",
+    addressHintBabysitting: "ضيف عنوانك علشان تشوف الجليسات القريبين منك",
+    addressHintTeachers: "ضيف عنوانك علشان تشوف المدرسين القريبين منك",
     profileEdit: "عدل الاسم والعنوان",
     chooseArea: "اختار منطقتك",
     addressHint: "أضف عنوانك علشان تشوف جليسات الأطفال والمدرسين المتاحين في منطقتك",
@@ -383,6 +386,11 @@ const ar: Translation = {
   customerSetup: { arrivalDetails: "تفاصيل تساعد مقدم الخدمة يوصل" },
   customerChat: { unavailable: "المحادثة دي مش متاحة لسه" },
   customerSearch: {
+    typeLabel: "النوع",
+    sortLabel: "الترتيب",
+    verifiedLabel: "التوثيق",
+    all: "الكل",
+    showAll: "اعرض الكل",
     placeholder: "ابحث عن جليسة أطفال أو مدرس",
     results: "النتائج: {{value}}",
     sortNext: "الأقرب موعدا",
@@ -1643,6 +1651,7 @@ const ar: Translation = {
     deliveryOnline: "أونلاين",
   },
   onlineNationwide: {
+    inPersonSoonBodyNoOnline: "الخدمة دي لسه موصلتش منطقتك، اختار محافظتك وهنبلغك أول ما توصل",
     governorate: "محافظتك",
     governoratePlaceholder: "اختار المحافظة",
     governorateHint: "علشان نعرف فين محتاجين نوصل",
