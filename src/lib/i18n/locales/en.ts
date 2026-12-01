@@ -2276,6 +2276,8 @@ const en = {
     },
   },
   bookFlow: {
+    loadFailedTitle: "Booking",
+    loadFailedBody: "We couldn't load the booking details, check your connection and try again",
     ctaConfirmLesson: "Confirm the lesson time",
     ctaConfirmQuranLesson: "Confirm the Quran lesson time",
     cairoTimeNote: "These times are in Cairo time",

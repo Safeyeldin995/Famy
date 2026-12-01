@@ -830,6 +830,35 @@ function BookForm({
       ) : null}
     </View>
   );
+  // When the provider or the price can't load, show one clear error and one retry: no empty
+  // name, no "0، 0 حجز", no NaN total (#801).
+  const loadFailed =
+    provider.isError ||
+    servicesQ.isError ||
+    billing.isError ||
+    (provider.isSuccess && !provider.data);
+  if (loadFailed) {
+    return (
+      <Page
+        header={<CustomerPageHeader title={t("bookFlow.loadFailedTitle")} onBack={goBackStep} />}
+        title={t("bookFlow.loadFailedTitle")}
+      >
+        <View style={[ui.card, { gap: space.md }]}>
+          <Text>{t("bookFlow.loadFailedBody")}</Text>
+          <Button
+            label={t("common.retry")}
+            onPress={() => {
+              void provider.refetch();
+              void servicesQ.refetch();
+              void billing.refetch();
+              void bookable.refetch();
+              void settings.refetch();
+            }}
+          />
+        </View>
+      </Page>
+    );
+  }
   // Lessons only ask "where" on step 3; babysitting asks where and for whom (#799).
   const stepTitleKey =
     BOOKING_SCREENS[step] === "whereWho" && tutoring
@@ -870,7 +899,9 @@ function BookForm({
                 ? t("common.loading")
                 : tutoring && !capability
                   ? t("customerBooking.tutoringPrice")
-                  : money(amountDue, lang)}
+                  : Number.isFinite(amountDue)
+                    ? money(amountDue, lang)
+                    : t("bookFlow.dash")}
             </Text>
           </View>
           {reason && !busy ? (
@@ -1051,7 +1082,6 @@ function BookForm({
               ) : null}
             </BookingServiceCard>
           ))}
-          {!services.length && !loading && <Text>{t("bookFlow.unavailableBody")}</Text>}
           {tutoring ? (
             <>
               {recipientUI}
@@ -1488,7 +1518,10 @@ function BookForm({
         </>
       )}
       {error && <Text tone="danger">{error}</Text>}
-      {blocked && !loading && <Text>{t("bookFlow.unavailableBody")}</Text>}
+      {(blocked || !services.length) && !loading ? (
+        // Said once, not twice (#801).
+        <Text>{t("bookFlow.unavailableBody")}</Text>
+      ) : null}
 
       {missing && step > 0 && (
         <Button

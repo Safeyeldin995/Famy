@@ -2230,6 +2230,8 @@ const ar: Translation = {
     },
   },
   bookFlow: {
+    loadFailedTitle: "الحجز",
+    loadFailedBody: "مقدرناش نحمل بيانات الحجز، اتأكد من النت وحاول تاني",
     ctaConfirmLesson: "أكد ميعاد الحصة",
     ctaConfirmQuranLesson: "أكد ميعاد حصة التحفيظ",
     cairoTimeNote: "المواعيد دي بتوقيت القاهرة",
@@ -2242,7 +2244,7 @@ const ar: Translation = {
     policyFeeAlways: "الإلغاء عليه رسوم {{fee}}",
     notFound: "المحترف غير موجود",
     unavailable: "الحجز غير متاح",
-    unavailableBody: "هذا المحترف لا يقبل حجوزات جديدة حاليا، تصفح محترفين آخرين",
+    unavailableBody: "مقدم الخدمة مش بيقبل حجوزات جديدة دلوقتي، شوف غيره",
     backToSearch: "تصفح المحترفين",
     paymentFailed: "لم نتمكن من حفظ طريقة الدفع",
     choosePaymentMethod: "اختار طريقة الدفع",
