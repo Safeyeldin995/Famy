@@ -22,6 +22,14 @@ export function bookingDurationParts(startIso: string, endIso: string) {
   return { hours, minutes, totalMinutes };
 }
 
+/** Egyptian Arabic count + unit: «ساعة», «ساعتين», «3 ساعات», «11 ساعة». */
+function arabicCount(n: number, one: string, two: string, few: string, many: string) {
+  if (n === 1) return one;
+  if (n === 2) return two;
+  if (n % 100 >= 3 && n % 100 <= 10) return `${n} ${few}`;
+  return `${n} ${many}`;
+}
+
 export function formatBookingDurationLabel(
   startIso: string,
   endIso: string,
@@ -29,16 +37,33 @@ export function formatBookingDurationLabel(
   t: (key: string, opts?: Record<string, unknown>) => string,
 ) {
   const { hours, minutes } = bookingDurationParts(startIso, endIso);
+  const ar = language.startsWith("ar");
   const parts: string[] = [];
   if (hours > 0) {
     parts.push(
-      `${new Intl.NumberFormat(language.startsWith("ar") ? "ar-EG-u-nu-latn" : "en-US").format(hours)} ${t(bookingDurationUnitKey(hours, language))}`,
+      ar
+        ? arabicCount(
+            hours,
+            t("bookingDuration.hour"),
+            "ساعتين",
+            t("bookingDuration.hours"),
+            t("bookingDuration.hour"),
+          )
+        : `${new Intl.NumberFormat("en-US").format(hours)} ${t(bookingDurationUnitKey(hours, language))}`,
     );
   }
   if (minutes > 0) {
     parts.push(
-      `${new Intl.NumberFormat(language.startsWith("ar") ? "ar-EG-u-nu-latn" : "en-US").format(minutes)} ${t(bookingDurationMinuteKey(minutes, language))}`,
+      ar
+        ? arabicCount(
+            minutes,
+            t("bookingDuration.minute"),
+            "دقيقتين",
+            t("bookingDuration.minutes"),
+            t("bookingDuration.minute"),
+          )
+        : `${new Intl.NumberFormat("en-US").format(minutes)} ${t(bookingDurationMinuteKey(minutes, language))}`,
     );
   }
-  return joinUiParts(parts, language);
+  return ar ? parts.join(" و") : joinUiParts(parts, language);
 }

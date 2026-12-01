@@ -28,7 +28,13 @@ import { OnlineSessionJoinButton } from "@/ui/OnlineSessionJoinButton";
 import { OnlineLessonIssueReport } from "@/ui/OnlineLessonIssueReport";
 import { LessonReportCard } from "@/ui/lessons/LessonReportCard";
 import { useProviderBooking, useProviderUpdateBookingStatus } from "@/lib/provider/queries";
-import { localized, money, dateTime } from "@/lib/presentation";
+import { localized, money } from "@/lib/presentation";
+import {
+  formatProviderBookingWhen,
+  providerStepOpensParts,
+} from "@shared/provider/providerBookingWhen";
+import { egyptMobileNationalDigits, formatEgyptPhoneDisplay } from "@shared/otp/normalizePhone";
+import { ConfirmSheet } from "@/ui/ConfirmSheet";
 import { joinUiParts } from "@shared/format/uiJoin";
 import { DeclineSheet } from "@/ui/provider/DeclineSheet";
 import { ProviderPaymentBlock } from "@/ui/provider/ProviderPaymentBlock";
@@ -67,6 +73,9 @@ export default function ProBookingDetail() {
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [dialog, setDialog] = useState<"" | "decline" | "cancel">("");
   const [chatFeedback, setChatFeedback] = useState<"" | "unavailable" | "error">("");
+  const [pendingStep, setPendingStep] = useState<
+    "" | "on_the_way" | "arrived" | "in_progress" | "completion_requested"
+  >("");
 
   useEffect(() => {
     const timer = setInterval(() => setNowMs(Date.now()), 30_000);
@@ -80,6 +89,10 @@ export default function ProBookingDetail() {
   const isOnline =
     String((b as { service_mode?: string } | undefined)?.service_mode ?? "") === "online";
   const phone = isOnline ? null : (party?.other_phone ?? customer.phone ?? null);
+  const phoneNational = phone ? egyptMobileNationalDigits(phone) : null;
+  const phoneDisplay = phoneNational ? `+20 ${formatEgyptPhoneDisplay(phoneNational)}` : phone;
+  const phoneDial = phoneNational ? `+20${phoneNational}` : phone;
+  const isLesson = b ? Boolean(bookingTeachingSummary(b, i18n.language)) : false;
   const service = b?.service as { name_ar?: string; name_en?: string } | undefined;
   const loc = Array.isArray(b?.location) ? b?.location[0] : b?.location;
   const addr = loc as Record<string, string | null> | undefined;
@@ -135,6 +148,15 @@ export default function ProBookingDetail() {
         )
       : 0;
 
+  const opensParts = stepOpensAt
+    ? providerStepOpensParts(stepOpensAt, i18n.language, new Date(nowMs))
+    : null;
+  const opensHint = opensParts
+    ? opensParts.today
+      ? t("pro.booking.opensAtToday", { time: opensParts.time })
+      : t("pro.booking.opensAt", { date: opensParts.date, time: opensParts.time })
+    : t("pro.booking.tooEarly");
+
   const openSupport = () => {
     const digits = supportQ.data?.whatsapp?.replace(/\D/g, "");
     if (!digits) {
@@ -161,20 +183,40 @@ export default function ProBookingDetail() {
     else router.push({ pathname: "/pro-chat/[id]", params: { id: result.data } });
   };
 
-  const run = (nextStatus: string, onSuccess?: () => void) => {
+  const run = (nextStatus: string, onSettled?: () => void) => {
     mut.mutate(
       { id: id!, status: nextStatus },
       {
         onSuccess: () => {
           toast.show(t("mobile.bookingUpdated"));
-          onSuccess?.();
+          onSettled?.();
         },
         onError: (e: Error) => {
+          // Close the confirm sheet so the error under the booking is visible.
+          onSettled?.();
           if (isBookingTooEarlyError(e)) {
             mut.reset();
           }
         },
       },
+    );
+  };
+
+  const confirmTitleKey = pendingStep
+    ? `pro.booking.stepConfirm.${pendingStep}${
+        isLesson && (pendingStep === "in_progress" || pendingStep === "completion_requested")
+          ? "_lesson"
+          : ""
+      }`
+    : "";
+
+  const openMap = (url: string) => {
+    void Linking.openURL(url).catch(() => toast.show(t("pro.booking.mapFailed")));
+  };
+  const callCustomer = () => {
+    if (!phoneDial) return;
+    void Linking.openURL(`tel:${phoneDial}`).catch(() =>
+      toast.show(t("pro.booking.callFailed", { phone: phoneDisplay ?? phoneDial })),
     );
   };
 
@@ -235,7 +277,7 @@ export default function ProBookingDetail() {
                 {t(
                   chatFeedback === "error"
                     ? "bookingChat.loadFailed"
-                    : "bookingChat.unavailableBody",
+                    : "bookingChat.unavailableBodyProvider",
                 )}
               </Text>
             )}
@@ -263,16 +305,16 @@ export default function ProBookingDetail() {
               <View style={proCard.row}>
                 <Calendar size={16} color={colors.brand} />
                 <Text tone="muted" size="sm" style={{ flex: 1 }}>
-                  {t("pro.booking.date")}
+                  {t("pro.booking.when")}
                 </Text>
                 <Text weight="bold" size="sm" style={{ flex: 1 }}>
-                  {dateTime(String(b.start_at), i18n.language)}
+                  {formatProviderBookingWhen(String(b.start_at), i18n.language)}
                 </Text>
               </View>
               <View style={proCard.row}>
                 <Clock size={16} color={colors.brand} />
                 <Text tone="muted" size="sm" style={{ flex: 1 }}>
-                  {t("pro.booking.time")}
+                  {t("pro.booking.duration")}
                 </Text>
                 <Text weight="bold" size="sm" style={{ flex: 1 }}>
                   {formatBookingDurationLabel(
@@ -348,8 +390,8 @@ export default function ProBookingDetail() {
                     <Pressable
                       accessibilityRole="link"
                       accessibilityLabel={t("pro.booking.openMap")}
-                      onPress={() => void Linking.openURL(mapUrl).catch(() => undefined)}
-                      style={[proCard.row, { justifyContent: "flex-start", minHeight: 44 }]}
+                      onPress={() => openMap(mapUrl)}
+                      style={[proCard.row, { justifyContent: "flex-start", minHeight: 48 }]}
                     >
                       <Navigation size={18} color={colors.brand} />
                       <Text weight="bold" tone="brand">
@@ -361,15 +403,24 @@ export default function ProBookingDetail() {
               ) : null}
               {phone ? (
                 <Pressable
-                  accessibilityRole="link"
-                  accessibilityLabel={`${t("helpC.call")} ${phone}`}
-                  onPress={() => Linking.openURL(`tel:${phone}`)}
-                  style={[proCard.row, { justifyContent: "flex-start" }]}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${t("pro.booking.callCustomer")} ${phoneDisplay ?? ""}`}
+                  onPress={callCustomer}
+                  style={[proCard.row, { justifyContent: "flex-start", minHeight: 48 }]}
                 >
                   <Phone size={18} color={colors.brand} />
-                  <Text weight="bold" tone="brand" style={{ writingDirection: "ltr" }}>
-                    {phone}
-                  </Text>
+                  <View style={{ flex: 1 }}>
+                    <Text weight="bold" tone="brand">
+                      {t("pro.booking.callCustomer")}
+                    </Text>
+                    <Text
+                      size="sm"
+                      tone="muted"
+                      style={{ writingDirection: "ltr", alignSelf: "flex-start" }}
+                    >
+                      {phoneDisplay}
+                    </Text>
+                  </View>
                 </Pressable>
               ) : null}
             </View>
@@ -512,13 +563,13 @@ export default function ProBookingDetail() {
               {!isOnline ? (
                 <View style={{ gap: space.xs }}>
                   <Button
-                    label={t("pro.booking.onTheWay")}
+                    label={t("pro.booking.steps.onTheWay")}
                     disabled={tooEarly || stepWindowClosed || mut.isPending}
-                    onPress={() => run("on_the_way")}
+                    onPress={() => setPendingStep("on_the_way")}
                   />
-                  {tooEarly && stepOpensAt ? (
+                  {tooEarly ? (
                     <Text size="sm" tone="muted" style={{ textAlign: "center" }}>
-                      {t("pro.booking.tooEarly")}
+                      {opensHint}
                     </Text>
                   ) : null}
                   {stepWindowClosed ? (
@@ -551,10 +602,10 @@ export default function ProBookingDetail() {
           {status === "on_the_way" && !isOnline ? (
             <View style={{ gap: space.xs }}>
               <Button
-                label={t("pro.booking.iHaveArrived")}
+                label={t("pro.booking.steps.arrived")}
                 loading={mut.isPending}
                 disabled={stepWindowClosed}
-                onPress={() => run("arrived")}
+                onPress={() => setPendingStep("arrived")}
               />
               {stepWindowClosed ? (
                 <Text size="sm" tone="muted" style={{ textAlign: "center" }}>
@@ -580,13 +631,15 @@ export default function ProBookingDetail() {
           {status === "arrival_confirmed" && !isOnline ? (
             <View style={{ gap: space.xs }}>
               <Button
-                label={t("pro.booking.startService")}
+                label={t(
+                  isLesson ? "pro.booking.steps.startLesson" : "pro.booking.steps.startService",
+                )}
                 disabled={tooEarly || stepWindowClosed || mut.isPending}
-                onPress={() => run("in_progress")}
+                onPress={() => setPendingStep("in_progress")}
               />
-              {tooEarly && stepOpensAt ? (
+              {tooEarly ? (
                 <Text size="sm" tone="muted" style={{ textAlign: "center" }}>
-                  {t("pro.booking.tooEarly")}
+                  {opensHint}
                 </Text>
               ) : null}
             </View>
@@ -594,9 +647,9 @@ export default function ProBookingDetail() {
           {status === "in_progress" ? (
             <View style={{ gap: space.xs }}>
               <Button
-                label={t("pro.booking.requestCompletion")}
+                label={t(isLesson ? "pro.booking.steps.doneLesson" : "pro.booking.steps.done")}
                 disabled={completionTooEarly || mut.isPending}
-                onPress={() => run("completion_requested")}
+                onPress={() => setPendingStep("completion_requested")}
               />
               {completionTooEarly ? (
                 <Text size="sm" tone="muted" style={{ textAlign: "center" }}>
@@ -619,6 +672,19 @@ export default function ProBookingDetail() {
           ) : null}
         </View>
       ) : null}
+      <ConfirmSheet
+        visible={pendingStep !== ""}
+        title={confirmTitleKey ? t(confirmTitleKey) : ""}
+        body={t("pro.booking.stepConfirm.body")}
+        confirmLabel={t("pro.booking.stepConfirm.yes")}
+        cancelLabel={t("pro.booking.notYet")}
+        loading={mut.isPending}
+        onCancel={() => setPendingStep("")}
+        onConfirm={() => {
+          if (!pendingStep) return;
+          run(pendingStep, () => setPendingStep(""));
+        }}
+      />
       <DeclineSheet
         bookingId={id!}
         visible={dialog === "decline" || dialog === "cancel"}

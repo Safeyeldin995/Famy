@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { useTranslation } from "react-i18next";
+import { usePreventRemove } from "expo-router";
+import { scheduleRuleLabel } from "@/lib/provider/scheduleRuleLabel";
+import { ConfirmSheet } from "@/ui/ConfirmSheet";
 import { Trash2 } from "lucide-react-native";
 import { hasSharedWorkingHours, type WorkingRule } from "@/lib/provider/availabilityHelpers";
 import {
@@ -25,7 +28,6 @@ import { ProviderHeader } from "@/ui/provider/ProviderHeader";
 import { Button } from "@/ui/Button";
 import { Text } from "@/ui/Text";
 import { colors, radius, space } from "@/ui/theme";
-import { customerNumber } from "@/lib/customerFormat";
 import { useToast } from "@/ui/Toast";
 
 const NOTICE_HOURS = [0, 1, 2, 3, 6, 12, 24] as const;
@@ -54,7 +56,7 @@ function RuleChipRow({
     >
       {values.map((value) => {
         const active = selected === value;
-        const label = `${customerNumber(value, i18n.language)} ${t(`scheduleUi.${unitKey}`)}`;
+        const label = scheduleRuleLabel(value, unitKey, i18n.language, t);
         return (
           <Pressable
             key={value}
@@ -109,8 +111,31 @@ export default function ProviderSchedule() {
     max_advance_days: 60,
   });
   const [rows, setRows] = useState<WorkingRule[]>([]);
+  const [loadedRows, setLoadedRows] = useState<WorkingRule[]>([]);
   const [sameHours, setSameHours] = useState(true);
   const [saved, setSaved] = useState(false);
+  const [confirmVacation, setConfirmVacation] = useState(false);
+  const [leaveRepeat, setLeaveRepeat] = useState<null | (() => void)>(null);
+  const [leaving, setLeaving] = useState(false);
+  const rowsKey = (list: WorkingRule[]) =>
+    JSON.stringify(
+      [...list]
+        .sort((a, b) => a.weekday - b.weekday)
+        .map((r) => [r.weekday, r.start_time, r.end_time]),
+    );
+  // Working hours save with «حفظ الجدول»; everything below saves on tap. Leaving
+  // with unsaved hours asks first, so nothing is lost silently.
+  const hoursDirty = rowsKey(rows) !== rowsKey(loadedRows);
+
+  usePreventRemove(hoursDirty && !leaving, ({ repeat }) => setLeaveRepeat(() => repeat));
+  useEffect(() => {
+    if (!leaving || !leaveRepeat) return;
+    const repeat = leaveRepeat;
+    setLeaveRepeat(null);
+    repeat();
+  }, [leaving, leaveRepeat]);
+
+  const leave = () => setLeaving(true);
 
   useEffect(() => {
     if (!availQ.data) return;
@@ -124,6 +149,7 @@ export default function ProviderSchedule() {
         end_time: String(row!.end_time).slice(0, 5),
       }));
     setRows(loaded);
+    setLoadedRows(loaded);
     setSameHours(hasSharedWorkingHours(availQ.data as WorkingRule[]));
   }, [availQ.data]);
 
@@ -141,9 +167,10 @@ export default function ProviderSchedule() {
     provider?.max_advance_days,
   ]);
 
-  const handleSave = () => {
+  const handleSave = (onDone?: () => void) => {
     if (!provider?.id || availQ.isPending || availQ.isError || save.isPending) return;
     setSaved(false);
+    const savedRows = rows;
     save.mutate(
       {
         providerId: String(provider.id),
@@ -156,7 +183,9 @@ export default function ProviderSchedule() {
       {
         onSuccess: () => {
           setSaved(true);
+          setLoadedRows(savedRows);
           toast.show(t("pro.common.saved"));
+          onDone?.();
         },
       },
     );
@@ -227,11 +256,16 @@ export default function ProviderSchedule() {
           />
         </View>
       </QueryState>
+      {hoursDirty ? (
+        <Text tone="brand" weight="bold" accessibilityLiveRegion="polite">
+          {t("scheduleUi.unsaved")}
+        </Text>
+      ) : null}
       <Button
         label={t(save.isPending ? "pro.common.saving" : "pro.schedule.saveSchedule")}
         loading={save.isPending}
         disabled={!provider?.id || availQ.isPending || availQ.isError}
-        onPress={handleSave}
+        onPress={() => handleSave()}
       />
       {save.isError ? <ActionError error={save.error} /> : null}
       {saved && !save.isError ? (
@@ -272,7 +306,9 @@ export default function ProviderSchedule() {
           accessibilityRole="switch"
           accessibilityLabel={t("pro.schedule.vacationMode")}
           accessibilityState={{ checked: vacation, disabled: updateProv.isPending }}
-          onPress={() => updateProv.mutate({ vacation_mode: !vacation })}
+          onPress={() =>
+            vacation ? updateProv.mutate({ vacation_mode: false }) : setConfirmVacation(true)
+          }
           disabled={updateProv.isPending}
           style={{
             minHeight: 44,
@@ -298,7 +334,34 @@ export default function ProviderSchedule() {
         <Text tone="muted" size="sm">
           {t("pro.schedule.vacationSub")}
         </Text>
+        {vacation ? (
+          <Text tone="brand" weight="bold" size="sm">
+            {t("scheduleUi.vacationOnBanner")}
+          </Text>
+        ) : null}
       </View>
+      <ConfirmSheet
+        visible={confirmVacation}
+        title={t("scheduleUi.vacationConfirmTitle")}
+        body={t("scheduleUi.vacationConfirmBody")}
+        confirmLabel={t("scheduleUi.vacationConfirmYes")}
+        cancelLabel={t("scheduleUi.back")}
+        loading={updateProv.isPending}
+        onCancel={() => setConfirmVacation(false)}
+        onConfirm={() =>
+          updateProv.mutate({ vacation_mode: true }, { onSettled: () => setConfirmVacation(false) })
+        }
+      />
+      <ConfirmSheet
+        visible={leaveRepeat !== null && !leaving}
+        title={t("scheduleUi.unsavedTitle")}
+        confirmLabel={t("scheduleUi.saveAndLeave")}
+        cancelLabel={t("scheduleUi.leaveWithoutSaving")}
+        loading={save.isPending}
+        onCancel={leave}
+        onDismiss={() => setLeaveRepeat(null)}
+        onConfirm={() => handleSave(leave)}
+      />
       {(["vacation", "holiday"] as const).map((kind) => {
         const query = kind === "vacation" ? vacations : exceptions;
         const items = query.data ?? [];

@@ -48,6 +48,6 @@ describe("formatProviderBookingActionErrorMessage", () => {
     await i18n.changeLanguage("ar");
     expect(
       formatProviderBookingActionErrorMessage(t, { message: "Unexpected upstream failure" }),
-    ).toBe("حدث خطأ ما");
+    ).toBe("حصلت مشكلة، جرب تاني");
   });
 });

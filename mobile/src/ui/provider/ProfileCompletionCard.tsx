@@ -51,9 +51,18 @@ const icons: Record<CompletionKey, typeof User> = {
 export function ProfileCompletionCard({
   data,
   only,
+  approved = false,
+  missingLabel = false,
 }: {
   data: ProfileCompletionData;
   only?: readonly CompletionKey[];
+  /**
+   * Approved providers: no percentage (it only counted the optional extras, so a working
+   * teacher saw «0%»), a count of what is left, and «ناقص» instead of «مطلوب».
+   */
+  approved?: boolean;
+  /** Checklist page of an approved account: keep the percentage, but say «ناقص». */
+  missingLabel?: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const [showDone, setShowDone] = useState(false);
@@ -112,7 +121,11 @@ export function ProfileCompletionCard({
                 }}
               >
                 <Text size="xs" weight="bold" style={{ color: colors.warning }}>
-                  {t("profileCompletion.requiredTag")}
+                  {t(
+                    approved || missingLabel
+                      ? "profileCompletion.missingTag"
+                      : "profileCompletion.requiredTag",
+                  )}
                 </Text>
               </View>
             ) : null}
@@ -131,8 +144,23 @@ export function ProfileCompletionCard({
   return (
     <View
       style={[proCard.card, { gap: space.md }]}
-      accessibilityLabel={t("profileCompletion.ringLabel", { percent: percentText })}
+      accessibilityLabel={
+        approved
+          ? t("profileCompletion.optionalLeft", { count: model.todo.length })
+          : t("profileCompletion.ringLabel", { percent: percentText })
+      }
     >
+      {approved ? (
+        <View style={{ gap: space.xs }}>
+          <Text weight="heavy">{t("profileCompletion.approvedTitle")}</Text>
+          <Text tone="brand" weight="bold" size="sm">
+            {t("profileCompletion.optionalLeft", { count: model.todo.length })}
+          </Text>
+          <Text tone="muted" size="xs">
+            {t("profileCompletion.hintApproved")}
+          </Text>
+        </View>
+      ) : (
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.lg }}>
         <View style={{ width: 58, height: 58, alignItems: "center", justifyContent: "center" }}>
           <Svg width={58} height={58} viewBox="0 0 58 58" accessible={false}>
@@ -158,13 +186,16 @@ export function ProfileCompletionCard({
           <Text weight="heavy">{t("profileCompletion.title")}</Text>
           <Text tone="muted" size="xs">
             {t(
-              model.items.some((i) => i.required)
-                ? "profileCompletion.hint"
-                : "profileCompletion.hintOptional",
+              missingLabel
+                ? "profileCompletion.hintApproved"
+                : model.items.some((i) => i.required)
+                  ? "profileCompletion.hint"
+                  : "profileCompletion.hintOptional",
             )}
           </Text>
         </View>
       </View>
+      )}
       <View style={{ borderTopWidth: 1, borderTopColor: colors.border }}>
         {model.todo.map((item) => row(item.key, false, item.next, item.required))}
       </View>

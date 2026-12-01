@@ -24,7 +24,7 @@ function Favorites() {
 
   return (
     <PhoneFrame bg="bg-background">
-      <CustomerPageHero title={t("favs.title")} subtitle={t("favs.emptyBody")} backTo="/profile" />
+      <CustomerPageHero title={t("favs.title")} subtitle={t("favs.subtitle")} backTo="/profile" />
       <div className="space-y-2.5 px-5 pb-12 pt-2">
         {q.isLoading ? (
           Array.from({ length: 3 }).map((_, i) => (

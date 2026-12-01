@@ -19,6 +19,7 @@ import {
   UserX,
 } from "lucide-react-native";
 import { memberAgeFromDate } from "@shared/familyMemberAge";
+import { formatEgyptPhoneInternationalDisplay } from "@shared/otp/normalizePhone";
 import { reloadAppAsync } from "expo";
 import { applyDirection, saveLanguage } from "@/lib/i18n";
 import { useMyProfile, useDefaultAddress } from "@/lib/queries";
@@ -89,7 +90,7 @@ export default function Profile() {
             </Text>
             {profile.data?.phone ? (
               <Text tone="muted" weight="bold" style={{ direction: "ltr" }}>
-                {profile.data.phone}
+                {formatEgyptPhoneInternationalDisplay(profile.data.phone)}
               </Text>
             ) : null}
             <Pressable

@@ -77,7 +77,14 @@ describe("egyptMobileE164", () => {
   });
 
   it("rejects numbers that are not Egyptian mobiles", () => {
-    for (const raw of ["", "0100552235", "010055223521", "01305522352", "0225551234", "+441005522352"]) {
+    for (const raw of [
+      "",
+      "0100552235",
+      "010055223521",
+      "01305522352",
+      "0225551234",
+      "+441005522352",
+    ]) {
       expect(egyptMobileE164(raw)).toBeNull();
       expect(isValidEgyptMobile(raw)).toBe(false);
     }
@@ -122,6 +129,9 @@ describe("+20 phone field (PO: people type a leading 0)", () => {
     expect(formatEgyptPhoneDisplay("01012345678")).toBe("10 1234 5678");
     expect(formatEgyptPhoneDisplay("101")).toBe("10 1");
     expect(formatEgyptPhoneDisplay("")).toBe("");
+    const { formatEgyptPhoneInternationalDisplay } = await import("../normalizePhone");
+    expect(formatEgyptPhoneInternationalDisplay("+201012345678")).toBe("+20 10 1234 5678");
+    expect(formatEgyptPhoneInternationalDisplay("201000000101")).toBe("+20 10 0000 0101");
   });
 
   it("sends the same E.164 value for every shape, client and server", () => {

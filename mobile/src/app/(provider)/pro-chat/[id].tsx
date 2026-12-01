@@ -97,9 +97,35 @@ export default function ProviderChatScreen() {
             />
           </View>
         ) : !conv.data ? (
-          <View style={ui.card}>
-            <Text weight="heavy">{t("customerChat.unavailable")}</Text>
-            <Text tone="muted">{t("bookingChat.unavailableBody")}</Text>
+          <View style={{ gap: space.md }}>
+            <View style={styles.header}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t("common.back")}
+                onPress={() =>
+                  router.canGoBack() ? router.back() : router.replace("/pro-messages")
+                }
+                style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}
+              >
+                {i18n.language.startsWith("ar") ? (
+                  <ArrowRight size={22} color={colors.foreground} />
+                ) : (
+                  <ArrowLeft size={22} color={colors.foreground} />
+                )}
+              </Pressable>
+              <Text weight="heavy" style={{ flex: 1 }}>
+                {t("bookingChat.title")}
+              </Text>
+            </View>
+            <View style={ui.card}>
+              <Text weight="heavy">{t("customerChat.unavailable")}</Text>
+              <Text tone="muted">{t("bookingChat.unavailableBodyProvider")}</Text>
+              <Button
+                variant="secondary"
+                label={t("bookingChat.backToMessages")}
+                onPress={() => router.replace("/pro-messages")}
+              />
+            </View>
           </View>
         ) : (
           <>

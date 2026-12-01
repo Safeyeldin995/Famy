@@ -81,6 +81,8 @@ export function PendingHomeScreen({
   const gateQuery = combineQueries(queries as QuerySlice[]);
   const ready = !!provider && gateQuery.isSuccess && !gateQuery.isLoading && !gateQuery.isPending;
   const terminal = providerOnboardingTerminal(onboardingStatus);
+  // An approved teacher opening the checklist is improving a live profile, not an application.
+  const approvedAccount = onboardingStatus === "APPROVED";
 
   let body = null;
   if (ready) {
@@ -239,7 +241,7 @@ export function PendingHomeScreen({
               <Text tone="success">{t("providerComplete.message")}</Text>
             </View>
           ) : null}
-          <ProfileCompletionCard data={completionData} />
+          <ProfileCompletionCard data={completionData} missingLabel={approvedAccount} />
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t("providerDocuments.title")}
@@ -276,10 +278,10 @@ export function PendingHomeScreen({
 
   return (
     <Page
-      title={t("providerApply.checklist")}
+      title={t(approvedAccount ? "providerApply.checklistApproved" : "providerApply.checklist")}
       header={
         <ProviderHeader
-          title={t("providerApply.checklist")}
+          title={t(approvedAccount ? "providerApply.checklistApproved" : "providerApply.checklist")}
           action={<ProviderAccountMenu />}
           hideBack={!providerHeaderShowsBack(router.canGoBack())}
         />

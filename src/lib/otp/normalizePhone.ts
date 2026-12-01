@@ -59,7 +59,10 @@ export function isValidE164Phone(phone: string): boolean {
 export function egyptMobileNationalDigits(raw: string): string | null {
   let digits = normalizeDigitsToWestern(raw).replace(/\D/g, "");
   if (digits.startsWith("0020")) digits = digits.slice(4);
-  else if (digits.startsWith("20") && (digits.length === 12 || (digits.length === 13 && digits.charAt(2) === "0"))) {
+  else if (
+    digits.startsWith("20") &&
+    (digits.length === 12 || (digits.length === 13 && digits.charAt(2) === "0"))
+  ) {
     digits = digits.slice(2);
   }
   digits = digits.replace(/^0+/, "");
@@ -98,4 +101,12 @@ export function egyptPhoneInputDigits(raw: string): string {
 export function formatEgyptPhoneDisplay(raw: string): string {
   const digits = egyptPhoneInputDigits(raw);
   return [digits.slice(0, 2), digits.slice(2, 6), digits.slice(6, 10)].filter(Boolean).join(" ");
+}
+
+/** Stored E.164 or national input → "+20 10 1234 5678" for display (LTR). */
+export function formatEgyptPhoneInternationalDisplay(raw: string): string {
+  const e164 = raw.startsWith("+") ? raw : egyptMobileE164(raw);
+  if (!e164 || !e164.startsWith("+20")) return raw;
+  const national = e164.slice(3);
+  return `+20 ${formatEgyptPhoneDisplay(national)}`;
 }

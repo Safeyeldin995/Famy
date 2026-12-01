@@ -7,5 +7,5 @@ export default function ProHelpScreen() {
   const provider = p.data as Record<string, unknown> | null | undefined;
   const status = provider?.onboarding_status as string | undefined;
   const backTo = providerSelfServiceBackTarget(!!provider, status);
-  return <HelpScreen backTo={backTo} />;
+  return <HelpScreen backTo={backTo} audience="provider" />;
 }
