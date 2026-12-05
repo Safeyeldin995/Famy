@@ -1,6 +1,5 @@
 import { View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { requiresSupervisionMode } from "@shared/booking/supervisionMode";
 import { Text } from "@/ui/Text";
 import { colors, space } from "@/ui/theme";
 
@@ -13,18 +12,19 @@ type RequirementRow = {
 };
 
 export function BookingVisitRequirements({
-  categorySlug,
+  supervisionRequired,
   requirements,
   supervisionChosen = false,
 }: {
-  categorySlug?: string | null;
+  /** From bookingNeedsSupervision: children only, never an adult booking for themself. */
+  supervisionRequired: boolean;
   requirements: RequirementRow[];
   /** Once the supervision choice is made it is no longer "required before booking" (issue 799). */
   supervisionChosen?: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const ar = i18n.language === "ar";
-  const supervision = requiresSupervisionMode(categorySlug) && !supervisionChosen;
+  const supervision = supervisionRequired && !supervisionChosen;
   const items = requirements
     .filter((row) => row.required_during_booking && row.fulfillment_mode !== "either")
     .map((row) => (ar ? row.name_ar : row.name_en) || row.name_en);

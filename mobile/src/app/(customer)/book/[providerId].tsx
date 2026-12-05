@@ -131,7 +131,7 @@ import type { RebookFormInitial } from "@shared/booking/rebookFormBootstrap";
 import { useRebookSeedGuard } from "@/lib/booking/rebookSeedGuard";
 import { BookRebookGate } from "@/ui/customer/BookRebookGate";
 import {
-  requiresSupervisionMode,
+  bookingNeedsSupervision,
   type SupervisionMode,
   supervisionModeOptionLabel,
   isSupervisionMode,
@@ -330,7 +330,13 @@ function BookForm({
   const tutoring = isTutoringCategorySlug(service?.service.category?.slug);
   const isLessonService = isLessonServiceSlug(service?.service.slug);
   const babysitting = service?.service.category?.slug === "babysitting";
-  const supervisionRequired = requiresSupervisionMode(service?.service.category?.slug);
+  // «مين هيكون موجود مع الطفل؟» is for children only: an adult booking a lesson for themself
+  // is not asked (create_booking applies the same rule).
+  const supervisionRequired = bookingNeedsSupervision({
+    categorySlug: service?.service.category?.slug,
+    familyMemberId: recipient,
+    familyMemberBirthDate: members.data?.find((m) => m.id === recipient)?.date_of_birth ?? null,
+  });
   const fixed = !tutoring && isFixedPackage(service?.service);
   const caps = useApprovedTeachingCapabilities(providerId, service?.service.id);
   const allCaps = useApprovedTeachingCapabilities(providerId);
@@ -1215,7 +1221,7 @@ function BookForm({
           ) : null}
           {!isOnlineBooking ? (
             <BookingVisitRequirements
-              categorySlug={service?.service.category?.slug}
+              supervisionRequired={supervisionRequired}
               requirements={requirements.data ?? []}
               supervisionChosen={!!supervisionMode}
             />
