@@ -53,10 +53,7 @@ import { BookingJourneyStepper } from "@/ui/BookingJourneyStepper";
 import { OnlineLessonTimeline } from "@/ui/online/OnlineLessonTimeline";
 import { OnlineLessonPaymentPanel } from "@/ui/online/OnlineLessonPaymentPanel";
 import { useBookingStatusHistory } from "@/lib/bookingJourneyQueries";
-import {
-  supervisionModeProviderLabel,
-  hasSupervisionNote,
-} from "@shared/booking/supervisionMode";
+import { supervisionModeProviderLabel, hasSupervisionNote } from "@shared/booking/supervisionMode";
 import { bookingAmountDue, carriedFees } from "@shared/payments/amountDue";
 import { moneyHeld } from "@shared/payments/refundOwed";
 
@@ -454,7 +451,10 @@ export default function BookingDetail() {
               </View>
             </View>
             {activeBooking ? (
-              <CustomerPreparationNotesSection notes={preparation.data?.notes} providerServiceId={preparation.data?.id} />
+              <CustomerPreparationNotesSection
+                notes={preparation.data?.notes}
+                providerServiceId={preparation.data?.id}
+              />
             ) : null}
             <RescheduleSection booking={b} viewer="customer" />
             <View style={ui.card}>
@@ -503,7 +503,13 @@ export default function BookingDetail() {
             </View>
             <OnlineSessionJoinButton
               booking={b}
-              providerProfileId={b.provider?.profile?.id}
+              // marketplace_provider_details has no profile id, so the provider's user id
+              // comes from the booking party RPC (the server re-checks on join).
+              providerProfileId={
+                party.party?.viewer_role === "customer"
+                  ? party.party.other_user_id
+                  : b.provider?.profile?.id
+              }
               viewerUserId={session?.user.id}
               paymentStatus={payment.data?.status}
               paymentMethodType={payment.data?.payment_method_type}
