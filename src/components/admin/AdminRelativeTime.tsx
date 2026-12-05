@@ -21,7 +21,7 @@ export function AdminRelativeTime({
   return (
     <span title={adminDate(value, i18n.language)}>
       {now !== null && value
-        ? (oldest ? (ar ? "أقدم حاجة مستنية من " : "Oldest waiting for ") : ar ? "من " : "Ago: ") +
+        ? (oldest ? (ar ? "أقدم عنصر معلق منذ " : "Oldest waiting for ") : ar ? "منذ " : "Ago: ") +
           adminRelativeAge(value, now, i18n.language)
         : "—"}
     </span>

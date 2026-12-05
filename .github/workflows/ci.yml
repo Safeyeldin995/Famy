@@ -76,6 +76,9 @@ jobs:
       - name: Check Arabic locale plural forms
         run: node qa/check-ar-plurals.mjs
 
+      - name: Check Arabic copy is clear Modern Standard Arabic
+        run: node qa/check-ar-dialect.mjs
+
       - name: Validate Maestro release flows
         run: |
           node qa/check-maestro-flows.mjs

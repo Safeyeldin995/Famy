@@ -18,13 +18,13 @@ test.describe.serial("lesson report: tutor writes it, parent reads it", () => {
 
     // Submitting empty shows the field errors and sends nothing.
     await section.getByTestId("lesson-report-submit").click();
-    await expect(section.getByText("اختار مستواه في الحصة")).toBeVisible();
+    await expect(section.getByText("اختر مستواه في الحصة")).toBeVisible();
 
     await section.getByTestId("lesson-report-covered").fill(covered);
     await section.getByTestId("lesson-report-homework").fill(homework);
     await section.getByRole("radio", { name: "ممتاز" }).click();
     await section.getByTestId("lesson-report-submit").click();
-    await expect(page.getByText("التقرير وصل", { exact: true })).toBeVisible();
+    await expect(page.getByText("تم إرسال التقرير", { exact: true })).toBeVisible();
     await expect(section.getByText(covered)).toBeVisible();
 
     const { data: report } = await db
@@ -47,7 +47,7 @@ test.describe.serial("lesson report: tutor writes it, parent reads it", () => {
     expect(notes).toHaveLength(1);
     expect(notes?.[0]).toMatchObject({
       user_id: seed.users.customer,
-      title_ar: `تقرير حصة ${LOCAL_CI_CHILD.firstName} وصل`,
+      title_ar: `تقرير حصة ${LOCAL_CI_CHILD.firstName} جاهز`,
       deep_link: `/online/lessons/${bookingId()}`,
     });
     expectNoErrors(errors);

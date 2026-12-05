@@ -11,7 +11,7 @@ name: New customer sign-up, part 2 (code from the local server log, then a passw
     id: "auth-verify"
     optional: true
 - extendedWaitUntil:
-    visible: "(اختار كلمة سر|Choose a password|Set a password).*"
+    visible: "(اختر كلمة مرور|Choose a password|Set a password).*"
     timeout: 30000
 - takeScreenshot: set-password
 # The two password fields have no testIDs in this APK; tap them by position

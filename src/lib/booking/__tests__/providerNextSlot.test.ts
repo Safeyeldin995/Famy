@@ -33,6 +33,6 @@ describe("formatProviderNextSlotLine", () => {
       true,
       now,
     );
-    expect(text).toMatch(/بكرة/);
+    expect(text).toMatch(/غدا/);
   });
 });

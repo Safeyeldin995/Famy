@@ -10,7 +10,7 @@ export const Route = createFileRoute("/online/login")({
       {
         ar: {
           title: "تسجيل الدخول | حصص أونلاين",
-          description: "سجل دخولك لحجز حصص أونلاين على فامي",
+          description: "سجل الدخول لحجز حصص أونلاين على فامي",
         },
         en: {
           title: "Sign in | Online lessons",

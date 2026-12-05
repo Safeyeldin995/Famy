@@ -211,7 +211,7 @@ describe("provider weekly availability save error", () => {
   it("renders Arabic calendar dates and keeps reason text on a muted second line", async () => {
     await i18n.changeLanguage("ar");
     render(<AvailabilityPage />);
-    expect(screen.getByText("1 نوفمبر لحد 3 نوفمبر")).toBeTruthy();
+    expect(screen.getByText("1 نوفمبر حتى 3 نوفمبر")).toBeTruthy();
     expect(screen.getByText("الثلاثاء 10 نوفمبر")).toBeTruthy();
     expect(screen.getByText("Vacation note").className).toContain("text-muted-foreground");
     expect(screen.getByText("Day-off note").className).toContain("text-muted-foreground");
@@ -247,7 +247,7 @@ describe("provider weekly availability save error", () => {
     await i18n.changeLanguage("ar");
     rerender(<AvailabilityPage />);
     expect(screen.getByRole("alert").textContent).toBe(
-      "لم نتمكن من حفظ مواعيدك الأسبوعية، وجدولك السابق زي ما هو",
+      "تعذر حفظ مواعيدك الأسبوعية، وبقي جدولك السابق كما هو",
     );
     expect(screen.queryByText("تم الحفظ")).toBeNull();
     expect(screen.queryByText("Saved")).toBeNull();

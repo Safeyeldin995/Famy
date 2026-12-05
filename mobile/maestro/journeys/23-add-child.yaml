@@ -22,7 +22,7 @@ name: Adding a child keeps what was typed, picks the age in one tap, and saves
       id: "family-member-name"
     timeout: 20000
 - assertVisible: "Maestro Kid"
-- assertVisible: ".*رجعنالك اللي كتبته.*"
+- assertVisible: ".*استعدنا ما كتبته.*"
 - takeScreenshot: add-child-draft-restored
 # Saving without an age keeps the form and what was typed, and says why.
 - scrollUntilVisible:

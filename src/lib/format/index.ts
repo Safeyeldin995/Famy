@@ -82,11 +82,11 @@ export function formatNotificationDate(
   const label =
     date.toDateString() === now.toDateString()
       ? ar
-        ? "النهارده"
+        ? "اليوم"
         : "Today"
       : date.toDateString() === yesterday.toDateString()
         ? ar
-          ? "امبارح"
+          ? "أمس"
           : "Yesterday"
         : formatDate(date, undefined, language);
   return joinUiParts([label, formatTime(date, language)], language);

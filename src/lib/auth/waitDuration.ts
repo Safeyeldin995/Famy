@@ -13,11 +13,11 @@ function arabicCount(n: number, one: string, two: string, few: string, many: str
 }
 
 export function arabicSecondsLabel(n: number): string {
-  return arabicCount(n, "ثانية", "ثانيتين", "ثواني", "ثانية");
+  return arabicCount(n, "ثانية", "ثانيتين", "ثوان", "ثانية");
 }
 
 export function arabicMinutesLabel(n: number): string {
-  return arabicCount(n, "دقيقة", "دقيقتين", "دقايق", "دقيقة");
+  return arabicCount(n, "دقيقة", "دقيقتين", "دقائق", "دقيقة");
 }
 
 export function arabicHoursLabel(n: number): string {

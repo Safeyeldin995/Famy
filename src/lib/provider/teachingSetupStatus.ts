@@ -32,7 +32,7 @@ export function gradeSummary(
     .map((range) =>
       range.to
         ? ar
-          ? `من ${range.from} لحد ${range.to}`
+          ? `من ${range.from} إلى ${range.to}`
           : `${range.from} to ${range.to}`
         : range.from,
     )
@@ -41,7 +41,7 @@ export function gradeSummary(
 export function teachingDuration(minutes: number, ar: boolean) {
   const labels: Record<number, [string, string]> = {
     60: ["ساعة", "One hour"],
-    90: ["ساعة ونص", "One and a half hours"],
+    90: ["ساعة ونصف", "One and a half hours"],
     120: ["ساعتين", "Two hours"],
     180: ["3 ساعات", "Three hours"],
   };

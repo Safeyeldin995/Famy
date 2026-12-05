@@ -10,7 +10,7 @@ export const Route = createFileRoute("/p/$id")({
       {
         ar: {
           title: "مقدم خدمة على فامي | Famy",
-          description: "حد شارك معاك مقدم خدمة على فامي. حمل التطبيق علشان تشوف البروفايل وتحجز.",
+          description: "شارك معك أحدهم مقدم خدمة على فامي، نزل التطبيق لترى ملفه وتحجز",
         },
         en: {
           title: "Famy provider profile",

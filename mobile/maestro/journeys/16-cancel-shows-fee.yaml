@@ -25,7 +25,7 @@ name: Cancelling a booking shows the fee before the confirm
     centerElement: true
     optional: true
 - tapOn:
-    text: ".*(إلغاء الحجز|الغي الحجز|Cancel booking).*"
+    text: ".*(إلغاء الحجز|ألغ الحجز|Cancel booking).*"
     optional: true
 - takeScreenshot: cancel-sheet-with-fee
 - back

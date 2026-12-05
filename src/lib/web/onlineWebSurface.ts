@@ -4,7 +4,7 @@ import { normalizeWebPathname } from "./webSurface";
 export const ONLINE_WEB_PREFIX = "/online";
 
 export const ONLINE_WEB_WALLET_TERMS_AR =
-  "رصيدك متاح تستخدمه في أي حجز جاي على فامي";
+  "يمكنك استخدام رصيدك في أي حجز قادم على فامي";
 
 /** Planned v1 routes (#398, aligned with PO decisions on #397). */
 export const ONLINE_WEB_ROUTE_IDS = {

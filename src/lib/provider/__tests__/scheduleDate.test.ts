@@ -15,7 +15,7 @@ it.each([
   ["09:30", "9:30 ص", "9:30 AM"],
   ["12:00", "12 م", "12 PM"],
   ["17:00", "5 م", "5 PM"],
-  ["24:00", "12 بالليل", "midnight"],
+  ["24:00", "12 منتصف الليل", "midnight"],
   ["09:17", "9:17 ص", "9:17 AM"],
 ])("labels %s with Latin digits and localized periods", (value, ar, en) => {
   expect(timeChoiceLabel(value, "ar")).toBe(ar);

@@ -30,7 +30,7 @@ test.describe("full provider onboarding lifecycle", () => {
     });
     const providerPage = await providerContext.newPage();
     await providerPage.goto("/pro/onboarding");
-    await expect(providerPage.getByRole("heading", { name: /provider onboarding|تسجيل مزود/i })).toBeVisible({ timeout: 20_000 });
+    await expect(providerPage.getByRole("heading", { name: /provider onboarding|تسجيل مقدم/i })).toBeVisible({ timeout: 20_000 });
 
     const { providerId } = await submitProviderOnboarding(providerUser!.userId, {
       fullName: `QA Flow Provider ${suffix}`,
@@ -92,7 +92,7 @@ test.describe("full provider onboarding lifecycle", () => {
       onboarding_status: "NEEDS_CHANGES",
       review_reason_public: "ID photo is blurry",
     });
-    await expect(providerPage.getByRole("heading", { name: /provider onboarding|تسجيل مزود/i })).toBeVisible({ timeout: 15_000 });
+    await expect(providerPage.getByRole("heading", { name: /provider onboarding|تسجيل مقدم/i })).toBeVisible({ timeout: 15_000 });
     await expect(providerPage.getByText(/personal details|البيانات الشخصية/i)).toBeVisible({ timeout: 15_000 });
 
     await supabaseAdmin.from("provider_documents").update({ status: "pending", rejected_reason: null }).eq("id", frontDoc!.id);
@@ -200,7 +200,7 @@ test.describe("Arabic onboarding RTL", () => {
     await page.addInitScript(() => localStorage.setItem("famio.lang", "ar"));
     await page.goto("/pro/onboarding");
     await expect(page.locator("html[dir='rtl']")).toBeVisible({ timeout: 20_000 });
-    await expect(page.getByRole("heading", { name: /تسجيل مزود الخدمة/i })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /تسجيل مقدم الخدمة/i })).toBeVisible();
     await expect(page.getByText(/البيانات الشخصية/i)).toBeVisible();
   });
 

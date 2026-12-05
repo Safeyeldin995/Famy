@@ -35,7 +35,7 @@ describe("formatProviderBookingActionErrorMessage", () => {
       formatProviderBookingActionErrorMessage(t, {
         message: "A note is required for this cancellation reason.",
       }),
-    ).toBe("اكتب سبب الإلغاء، السبب ده محتاج ملاحظة");
+    ).toBe("اكتب سبب الإلغاء، فهذا السبب يحتاج إلى ملاحظة");
     expect(
       formatProviderBookingActionErrorMessage(t, {
         message:
@@ -48,6 +48,6 @@ describe("formatProviderBookingActionErrorMessage", () => {
     await i18n.changeLanguage("ar");
     expect(
       formatProviderBookingActionErrorMessage(t, { message: "Unexpected upstream failure" }),
-    ).toBe("حصلت مشكلة، جرب تاني");
+    ).toBe("حدثت مشكلة، حاول مرة أخرى");
   });
 });

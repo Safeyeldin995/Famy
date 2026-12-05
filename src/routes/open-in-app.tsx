@@ -15,7 +15,7 @@ export const Route = createFileRoute("/open-in-app")({
       {
         ar: {
           title: "افتح تطبيق فامي",
-          description: "الصفحة دي بتفتح الشاشة دي في تطبيق فامي",
+          description: "تفتح هذه الصفحة الشاشة المطلوبة في تطبيق فامي",
         },
         en: {
           title: "Open the Famy app",

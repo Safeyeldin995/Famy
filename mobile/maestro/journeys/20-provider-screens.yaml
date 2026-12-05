@@ -36,7 +36,7 @@ name: Provider home, reviews, booking detail and payout methods
     visible: ".*شرح ممتاز.*"
     timeout: 20000
 - takeScreenshot: provider-reviews
-- assertNotVisible: ".*(حدث خطأ ما|حصلت مشكلة).*"
+- assertNotVisible: ".*(حدث خطأ ما|حدثت مشكلة).*"
 - back
 - scrollUntilVisible:
     element:

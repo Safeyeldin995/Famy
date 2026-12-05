@@ -13,7 +13,7 @@ test("parent adds a child from a small phone without losing anything", async ({ 
   await page.addStyleTag({ content: "html { font-size: 130% !important; }" });
 
   await page.goto("/online/students");
-  await page.getByRole("button", { name: /ضيف ابن/ }).first().click();
+  await page.getByRole("button", { name: /أضف طفلا/ }).first().click();
   const body = page.getByTestId("add-child-sheet-body");
   await expect(body).toBeVisible();
 
@@ -22,7 +22,7 @@ test("parent adds a child from a small phone without losing anything", async ({ 
 
   // Saving with no age keeps the sheet open, keeps the name, and says what is missing.
   await body.getByTestId("family-member-save").click();
-  await expect(body.getByText("في خانات ناقصة، كملها وبعدين احفظ")).toBeVisible();
+  await expect(body.getByText("هناك خانات ناقصة، أكملها ثم احفظ")).toBeVisible();
   await expect(body.getByPlaceholder("اكتب الاسم بالكامل")).toHaveValue(childName);
 
   // A tap outside the sheet does not close it while something is typed.

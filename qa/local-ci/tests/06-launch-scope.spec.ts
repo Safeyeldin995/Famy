@@ -71,7 +71,7 @@ test.describe.serial("launch scope: school tutoring switched off", () => {
   test("an old school-system link says the service is not available", async ({ browser }) => {
     const { page, context } = await openAs(browser, "customer");
     await page.goto("/online/tutors?curriculum=british");
-    await expect(page.getByTestId("tutoring-unavailable")).toContainText("الخدمة دي مش متاحة دلوقتي");
+    await expect(page.getByTestId("tutoring-unavailable")).toContainText("هذه الخدمة غير متاحة الآن");
     await context.close();
   });
 
@@ -92,13 +92,13 @@ test.describe.serial("launch scope: school tutoring switched off", () => {
       await expect(page.getByText("السنة الدراسية", { exact: true })).toHaveCount(0);
     }
     // Only «الكل» and the Quran and languages tracks: no school systems to filter by.
-    const filters = page.getByRole("group", { name: "اختار المنهج" });
+    const filters = page.getByRole("group", { name: "اختر المنهج" });
     await expect(filters.getByRole("button")).toHaveCount(3);
 
     await page.goto("/online/students");
-    await expect(page.getByRole("button", { name: "ضيف ابن" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "أضف طفلا" })).toBeVisible();
     await expect(page.getByRole("button", { name: /^عدل/ })).toHaveCount(0);
-    await page.getByRole("button", { name: "ضيف ابن" }).click();
+    await page.getByRole("button", { name: "أضف طفلا" }).click();
     await expect(page.getByText("بيانات المدرسة")).toHaveCount(0);
     await context.close();
   });

@@ -8,7 +8,7 @@ it("cash confirms a booking without implying an immediate charge", () => {
     next: "bookingUx.cashNext",
   });
   expect(en.bookingUx.cashCta).toBe("Confirm booking — pay cash on arrival");
-  expect(ar.bookingUx.cashCta).toBe("أكد الحجز — الدفع كاش عند الوصول");
+  expect(ar.bookingUx.cashCta).toBe("أكد الحجز، والدفع نقدا عند الوصول");
 });
 it("transfer explains the receipt and manual review", () => {
   expect(paymentPresentation("manual_transfer")).toEqual({

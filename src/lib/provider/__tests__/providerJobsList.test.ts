@@ -63,7 +63,7 @@ describe("providerJobsList", () => {
 
   it("formats tomorrow and weekday labels", () => {
     const tomorrowKey = "2026-11-13";
-    expect(providerUpcomingDayLabel(tomorrowKey, "ar", now)).toBe("بكرة");
+    expect(providerUpcomingDayLabel(tomorrowKey, "ar", now)).toBe("غدا");
     expect(providerUpcomingDayLabel(todayKey, "ar", now)).toMatch(/12/);
     expect(providerUpcomingDayLabel("2026-11-14", "ar", now)).toMatch(/14.*نوفمبر/);
   });

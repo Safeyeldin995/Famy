@@ -65,7 +65,7 @@ describe("booking session lifecycle (issue scenarios)", () => {
       `),
     );
     const blocked = await updateBookingStatus(db, IDS.providerUser, bookingId, "on_the_way");
-    expectRejected(blocked, /ميعاد الجلسة|23514/i, "late on_the_way");
+    expectRejected(blocked, /انتهى الموعد|23514/i, "late on_the_way");
 
     const ids = await asUser(db, IDS.adminUser, () =>
       queryRows<{ booking_id: string }>(

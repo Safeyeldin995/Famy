@@ -28,7 +28,7 @@ export const Route = createFileRoute("/online/signup")({
       {
         ar: {
           title: "إنشاء حساب طالب | حصص أونلاين | فامي",
-          description: "اعمل حساب طالب أو ولي أمر على فامي واحجز حصص تحفيظ قرآن ولغات أونلاين من الموقع",
+          description: "أنشئ حساب طالب أو ولي أمر على فامي واحجز حصص تحفيظ قرآن ولغات أونلاين من الموقع",
         },
         en: {
           title: "Student sign up | online lessons | Famy",

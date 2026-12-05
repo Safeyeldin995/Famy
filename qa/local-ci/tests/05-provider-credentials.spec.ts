@@ -87,8 +87,8 @@ test.describe.serial("provider credentials", () => {
     await page.getByRole("link", { name: /TEFL/ }).click();
     const section = page.getByRole("region", { name: "التعليم والخبرة والشهادات" });
     await expect(section).toBeVisible();
-    await section.getByRole("button", { name: "اتأكدنا منها" }).click();
-    await expect(section.getByText("اتأكدنا منها").first()).toBeVisible();
+    await section.getByRole("button", { name: "تحقق" }).click();
+    await expect(section.getByText("تم التحقق منها").first()).toBeVisible();
     await expect
       .poll(async () => {
         const { data } = await db
@@ -107,6 +107,6 @@ test.describe.serial("provider credentials", () => {
     await page.goto(`/online/tutors/${seed.providerId}`);
     await expect(page.getByRole("heading", { name: "الشهادات" })).toBeVisible();
     await expect(page.getByText("TEFL")).toBeVisible();
-    await expect(page.getByText("شهادة متأكد منها")).toBeVisible();
+    await expect(page.getByText("شهادة موثقة")).toBeVisible();
   });
 });

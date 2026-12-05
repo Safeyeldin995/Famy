@@ -92,7 +92,7 @@ export function providerUpcomingDayLabel(
 ): string {
   const tomorrowKey = cairoTomorrowDayKey(now);
   if (dayKey === tomorrowKey) {
-    return language.startsWith("ar") ? "بكرة" : "Tomorrow";
+    return language.startsWith("ar") ? "غدا" : "Tomorrow";
   }
   const [year, month, day] = dayKey.split("-").map(Number);
   const date = new Date(Date.UTC(year, month - 1, day, 12));

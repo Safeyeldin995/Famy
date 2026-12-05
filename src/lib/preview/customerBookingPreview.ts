@@ -25,7 +25,7 @@ export const bookingPreviewServices = [
   },
   {
     id: "booking-night",
-    name_ar: "بالليل",
+    name_ar: "ليلا",
     name_en: "Overnight",
     pricing_model: "fixed",
     duration_min: 360,

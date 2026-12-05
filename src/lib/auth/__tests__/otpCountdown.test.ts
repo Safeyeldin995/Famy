@@ -22,10 +22,10 @@ describe("otpCountdown", () => {
     const t = i18n.t.bind(i18n);
     expect(formatOtpSecondsDuration(3017, t)).toBe("51 دقيقة");
     expect(formatOtpSecondsDuration(120, t)).toBe("دقيقتين");
-    expect(formatOtpSecondsDuration(300, t)).toBe("5 دقايق");
+    expect(formatOtpSecondsDuration(300, t)).toBe("5 دقائق");
     expect(formatOtpSecondsDuration(3600, t)).toBe("ساعة");
-    expect(formatOtpSecondsDuration(7500, t)).toBe("ساعتين و5 دقايق");
-    expect(formatOtpSecondsDuration(5, t)).toBe("5 ثواني");
+    expect(formatOtpSecondsDuration(7500, t)).toBe("ساعتين و5 دقائق");
+    expect(formatOtpSecondsDuration(5, t)).toBe("5 ثوان");
     expect(formatOtpSecondsDuration(1, t)).toBe("ثانية");
   });
 

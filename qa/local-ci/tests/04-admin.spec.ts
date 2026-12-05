@@ -13,9 +13,9 @@ async function openBookingMoney(page: Page, bookingId: string) {
     if (!(await row.getByRole("button", { name: "إخفاء التفاصيل" }).isVisible())) {
       await row.getByRole("button", { name: "التفاصيل" }).click();
     }
-    await expect(row.getByRole("region", { name: "الفلوس" })).toBeVisible({ timeout: 2_000 });
+    await expect(row.getByRole("region", { name: "المبالغ" })).toBeVisible({ timeout: 2_000 });
   }).toPass();
-  return row.getByRole("region", { name: "الفلوس" });
+  return row.getByRole("region", { name: "المبالغ" });
 }
 
 // The admin session passed the TOTP screen in global setup (aal2).
@@ -24,11 +24,11 @@ test.use({ storageState: storageStateFor("admin") });
 test.describe.serial("admin", () => {
   let reviewRowText = "";
 
-  test("«النهارده» loads with no errors", async ({ page, errors }) => {
+  test("«اليوم» loads with no errors", async ({ page, errors }) => {
     await page.goto("/admin");
-    await expect(page.getByRole("heading", { name: "النهارده" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "اليوم" })).toBeVisible();
     await expect(page.getByText("مطلوب منك").first()).toBeVisible();
-    await expect(page.getByText("مشاكل").first()).toBeVisible();
+    await expect(page.getByText("المشكلات").first()).toBeVisible();
     expectNoErrors(errors);
   });
 
@@ -40,14 +40,14 @@ test.describe.serial("admin", () => {
       await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
       await expect(page.getByText("جار التحميل…")).toHaveCount(0);
       await expect(page.locator(".animate-pulse")).toHaveCount(0);
-      await expect(page.getByRole("button", { name: "حاول مرة تانية" })).toHaveCount(0);
+      await expect(page.getByRole("button", { name: "حاول مرة أخرى" })).toHaveCount(0);
       expectNoErrors(errors);
     });
   }
 
   test("global search finds a customer by an international phone number", async ({ page, errors }) => {
     await page.goto("/admin");
-    const search = page.getByPlaceholder(/دور على عميل أو مدرس أو حجز/);
+    const search = page.getByPlaceholder(/ابحث عن عميل أو مقدم خدمة أو حجز/);
     await search.fill(`+20${LOCAL_CI_USERS.customer.phone.slice(1)}`);
     const result = page.getByRole("button", { name: new RegExp(LOCAL_CI_USERS.customer.fullName) });
     await expect(result).toBeVisible();
@@ -66,20 +66,20 @@ test.describe.serial("admin", () => {
 
     // An upcoming paid lesson cannot be refunded while it is still on.
     const upcomingCard = await openBookingMoney(page, upcoming);
-    await expect(upcomingCard.getByRole("button", { name: "رد ثمن الحصة للمحفظة" })).toBeDisabled();
-    await expect(upcomingCard.getByText("الحجز لسه شغال، الغيه الأول")).toBeVisible();
+    await expect(upcomingCard.getByRole("button", { name: "إعادة ثمن الحصة إلى المحفظة" })).toBeDisabled();
+    await expect(upcomingCard.getByText("الحجز ما زال نشطا، ألغه أولا")).toBeVisible();
 
     const card = await openBookingMoney(page, held);
-    await card.getByRole("button", { name: "رد ثمن الحصة للمحفظة" }).click();
+    await card.getByRole("button", { name: "إعادة ثمن الحصة إلى المحفظة" }).click();
     const amount = page.getByLabel("المبلغ");
     await expect(amount).toHaveValue(String(price));
     await page.getByLabel("السبب").fill("العميل اشتكى من الحصة");
-    await page.getByRole("button", { name: /^رجع / }).click();
-    await expect(page.getByText(/رجعنا .* لمحفظة العميل/)).toBeVisible();
+    await page.getByRole("button", { name: /^إعادة \d/ }).click();
+    await expect(page.getByText(/أعيد .* إلى محفظة العميل/)).toBeVisible();
 
     await expect.poll(() => walletBalance(seed.users.customer)).toBeCloseTo(before + price, 2);
     // Everything held is back with the customer: the action is now blocked.
-    await expect(card.getByRole("button", { name: "رد ثمن الحصة للمحفظة" })).toBeDisabled();
+    await expect(card.getByRole("button", { name: "إعادة ثمن الحصة إلى المحفظة" })).toBeDisabled();
     const { data: entries } = await db
       .from("customer_wallet_entries")
       .select("direction, amount, admin_id")
@@ -91,9 +91,9 @@ test.describe.serial("admin", () => {
 
   test("online review queue: an attendance review is listed and closed", async ({ page, errors }) => {
     await page.goto("/admin/bookings");
-    const queue = page.getByText("مراجعات تداخل الجلسات الأونلاين").locator("xpath=..");
+    const queue = page.getByText("مراجعات الحصص الأونلاين").locator("xpath=..");
     await expect(queue).toBeVisible();
-    const row = queue.getByRole("listitem").filter({ hasText: "الطالب والمدرس اتقابلوا 12 دقيقة من 30" });
+    const row = queue.getByRole("listitem").filter({ hasText: "التقى الطالب والمدرس 12 دقيقة من أصل 30" });
     await expect(row).toHaveCount(1);
     reviewRowText = (await row.innerText()).trim();
     await row.getByRole("button", { name: "إغلاق البلاغ" }).click();
@@ -119,7 +119,7 @@ test.describe.serial("admin", () => {
     await page.getByRole("button", { name: "كود خصم جديد" }).click();
     const form = page.getByRole("heading", { name: "كود خصم جديد" }).locator("xpath=..");
     await form.getByLabel("الرمز").fill(code);
-    await form.getByLabel("نوع الحجز").selectOption({ label: "الحصص الأونلاين بس" });
+    await form.getByLabel("نوع الحجز").selectOption({ label: "الحصص الأونلاين فقط" });
     await form.getByLabel("نوع الخصم").selectOption({ label: "نسبة مئوية" });
     await form.getByLabel("الخصم (%)").fill("15");
     await page.getByRole("button", { name: "إنشاء الكود" }).click();
@@ -137,12 +137,12 @@ test.describe.serial("admin", () => {
   test("«الإشعارات»: test notification shows in the log; problems card opens failures", async ({ page, errors }) => {
     await page.goto("/admin/notifications?tab=setup");
     await expect(page.getByRole("heading", { name: "الإشعارات", level: 1 })).toBeVisible();
-    await expect(page.getByText("الأجهزة اللي بيوصلها إشعارات")).toBeVisible();
+    await expect(page.getByText("الأجهزة التي تصلها الإشعارات")).toBeVisible();
     // #699: the test email goes to an address the admin types; the card shows each channel.
-    await page.getByLabel("ابعت الإيميل على (اختياري)").fill("famy.e2e.test@example.com");
-    await page.getByRole("button", { name: "ابعتلي إشعار تجربة" }).click();
-    await expect(page.getByText("إشعار على الموبايل", { exact: true })).toBeVisible();
-    await expect(page.getByText("إيميل", { exact: true })).toBeVisible();
+    await page.getByLabel("إرسال البريد إلى (اختياري)").fill("famy.e2e.test@example.com");
+    await page.getByRole("button", { name: "أرسل لي إشعارا تجريبيا" }).click();
+    await expect(page.getByText("إشعار على الهاتف", { exact: true })).toBeVisible();
+    await expect(page.getByText("بريد إلكتروني", { exact: true })).toBeVisible();
 
     const { data: test } = await db
       .from("notifications")
@@ -167,13 +167,13 @@ test.describe.serial("admin", () => {
     expect(email?.override_email).toBe("famy.e2e.test@example.com");
     expect(["queued", "processing", "sent", "failed", "not_configured"]).toContain(email?.status);
 
-    await page.getByRole("link", { name: "شوف النتيجة في السجل" }).click();
+    await page.getByRole("link", { name: "راجع النتيجة في السجل" }).click();
     await expect(page.getByRole("tab", { name: "السجل" })).toHaveAttribute("aria-selected", "true");
-    await expect(page.getByText("إشعار تجربة من فامي").first()).toBeVisible();
+    await expect(page.getByText("إشعار تجريبي من فامي").first()).toBeVisible();
 
     await page.goto("/admin/notifications?tab=log&status=failures&days=7");
     await expect(page.getByLabel("الحالة")).toHaveValue("failures");
-    await expect(page.getByRole("button", { name: "حاول مرة تانية" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "حاول مرة أخرى" })).toHaveCount(0);
     expectNoErrors(errors);
   });
 
@@ -183,11 +183,11 @@ test.describe.serial("admin", () => {
     // AdminPicker: a button that opens a sheet of option buttons.
     await page.getByLabel("الفئة المستهدفة").click();
     await page.getByRole("dialog").getByRole("button", { name: "الجليسات", exact: true }).click();
-    await page.getByRole("button", { name: "هيوصل لكام واحد؟" }).click();
+    await page.getByRole("button", { name: "كم شخصا ستصله الحملة؟" }).click();
     const { data: expected, error } = await db.rpc("famy_campaign_audience", { p_target: "providers_babysitting" });
     expect(error).toBeNull();
     const count = Array.isArray(expected) ? expected.length : 0;
-    await expect(page.getByText(new RegExp(`هيوصل لـ\\s*${count}`))).toBeVisible();
+    await expect(page.getByText(new RegExp(`ستصل إلى\\s*${count}`))).toBeVisible();
     expectNoErrors(errors);
   });
 });

@@ -90,7 +90,7 @@ it("emits one approved-provider group notice until read, despite price and durat
   ).rows;
   expect(notices).toHaveLength(1);
   expect(notices[0].payload.capability_ids).toEqual(saved.ids);
-  expect(notices[0].body_ar).toContain("بنراجع المادة");
+  expect(notices[0].body_ar).toContain("نراجع المادة");
   await save(levels, 500);
   await save(levels, 500, 90);
   expect(
@@ -130,7 +130,7 @@ it("sends one localized post-approval group notice and rejects self-review", asy
     )
   ).rows;
   expect(notices).toHaveLength(1);
-  expect(notices[0].body_ar).toContain("اتوافق");
+  expect(notices[0].body_ar).toContain("تمت الموافقة");
   expect(notices[0].body_en).toContain("approved");
   await db.exec("SAVEPOINT grant_admin_to_provider");
   await expect(
@@ -206,7 +206,7 @@ it.each([false, true])(
       )
     ).rows;
     expect(notices).toHaveLength(1);
-    expect(notices[0].title_ar).toBe("اتوافق على طلبك! بقيت ظاهر للعملاء");
+    expect(notices[0].title_ar).toBe("تمت الموافقة على طلبك، وأصبحت ظاهرا للعملاء");
     const subjectName = (
       await db.query<{ name_ar: string; name_en: string }>(
         "SELECT name_ar,name_en FROM teaching_subjects WHERE id=$1",
@@ -223,17 +223,17 @@ it.each([false, true])(
     expect(notices[0].body_ar.split(groupAr)).toHaveLength(2);
     expect(notices[0].body_en).toContain(`${subjectName.name_en} (${curriculumName.name_en})`);
     expect(notices[0].body_ar).not.toContain("English-only");
-    const items = notices[0].body_ar.split(". اتوافق على: ")[1].split("، ");
+    const items = notices[0].body_ar.split("، والمعتمد: ")[1].split("، ");
     if (overflow) {
       expect(items).toHaveLength(6);
-      expect(items.at(-1)).toBe("وغيرهم");
+      expect(items.at(-1)).toBe("وغيرها");
       expect(notices[0].body_en).toContain("and more");
     } else {
       expect(items).toHaveLength(3);
       expect(notices[0].body_ar).toContain("خدمة تجريبية");
       expect(notices[0].body_ar).toContain("خدمة تانية");
       expect(notices[0].body_en).toContain("English-only service name");
-      expect(notices[0].body_ar).not.toContain("وغيرهم");
+      expect(notices[0].body_ar).not.toContain("وغيرها");
     }
   },
 );

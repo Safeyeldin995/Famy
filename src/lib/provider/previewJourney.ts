@@ -84,7 +84,7 @@ export function seedProviderJourney(qc: QueryClient) {
           sender_role: "customer",
           message_type: "text",
           system_key: null,
-          body: "أهلا يا منى، آدم مستنيكي. شكرا ليكي!",
+          body: "مرحبا منى، آدم بانتظارك، شكرا لك",
           created_at: PREVIEW_NOW_ISO,
         },
       ],
@@ -96,7 +96,7 @@ export function seedProviderJourney(qc: QueryClient) {
         status: row.status === "completed" ? "captured" : "pending",
         amount: row.price_total,
         payment_method_code: "cash",
-        payment_method_name_ar: "كاش",
+        payment_method_name_ar: "نقدا",
         payment_method_name_en: "Cash",
       });
   }
@@ -106,7 +106,7 @@ export function seedProviderJourney(qc: QueryClient) {
       {
         id: "journey-request",
         title_ar: "طلب حجز جديد",
-        body_ar: "سارة حسن طلبت جليسة أطفال بكرة الساعة 2 م.",
+        body_ar: "طلبت سارة حسن جليسة أطفال غدا الساعة 2 مساء",
         title_en: "New booking request",
         body_en: "Sara requested babysitting tomorrow at 2 PM.",
         created_at: PREVIEW_NOW_ISO,
@@ -115,8 +115,8 @@ export function seedProviderJourney(qc: QueryClient) {
       },
       {
         id: "journey-approved",
-        title_ar: "طلبك اتوافق عليه",
-        body_ar: "تقدري تستقبلي طلبات جديدة دلوقتي.",
+        title_ar: "تمت الموافقة على طلبك",
+        body_ar: "يمكنك استقبال طلبات جديدة الآن",
         title_en: "Application approved",
         body_en: "You can receive new requests now.",
         created_at: PREVIEW_NOW_ISO,
@@ -125,8 +125,8 @@ export function seedProviderJourney(qc: QueryClient) {
       },
       {
         id: "journey-payment",
-        title_ar: "الدفعة وصلت",
-        body_ar: "اتدفع 540 جنيه عن الحجز اللي خلص.",
+        title_ar: "وصلت الدفعة",
+        body_ar: "تم دفع 540 جنيها عن الحجز المكتمل",
         title_en: "Payment received",
         body_en: "EGP 540 was paid for the completed booking.",
         created_at: "2026-08-31T10:00:00.000Z",

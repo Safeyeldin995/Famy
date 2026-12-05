@@ -56,7 +56,7 @@ describe("money glossary (Arabic)", () => {
         "provider",
         t,
       ),
-    ).toBe("فامي استلمت تحويلك");
+    ).toBe("استلمت فامي تحويلك");
     expect(settlementTone({ status: "pending", direction: "provider_pays_famy", amount: 5 })).toBe(
       "pending",
     );

@@ -8,7 +8,7 @@ import { LOCAL_CI_CHILD, LOCAL_CI_LANGUAGES, LOCAL_CI_USERS } from "../fixtures.
  * and audience fit; the school maths tutor never shows under languages.
  */
 
-const BOUNDARY = "دي حصص لغة بالمستويات، مش مذاكرة منهج المدرسة";
+const BOUNDARY = "هذه حصص لغة بالمستويات، وليست مذاكرة لمنهج المدرسة";
 const langTutor = LOCAL_CI_USERS.langTutor.fullName;
 const mathTutor = LOCAL_CI_USERS.tutor.fullName;
 
@@ -30,20 +30,20 @@ test.describe.serial("languages: match by language, level and audience, then boo
     errors,
   }) => {
     await pickLanguagesEnglishBeginner(page);
-    const forWhom = page.getByRole("group", { name: "الحصص لمين؟" });
+    const forWhom = page.getByRole("group", { name: "لمن الحصص؟" });
     await forWhom.getByRole("button", { name: "للأطفال" }).click();
     await expect(tutorLink(page, langTutor).first()).toBeVisible();
     await expect(tutorLink(page, mathTutor)).toHaveCount(0);
 
     // She teaches kids only: nobody for adults.
     await forWhom.getByRole("button", { name: "للكبار" }).click();
-    await expect(page.getByText(/مفيش مدرس متاح/).first()).toBeVisible();
+    await expect(page.getByText(/لا يوجد مدرس متاح/).first()).toBeVisible();
     await expect(tutorLink(page, langTutor)).toHaveCount(0);
 
     // And beginner only: nobody for kids at intermediate.
     await forWhom.getByRole("button", { name: "للأطفال" }).click();
     await page.getByRole("group", { name: "المستوى" }).getByRole("button", { name: "متوسط" }).click();
-    await expect(page.getByText(/مفيش مدرس متاح/).first()).toBeVisible();
+    await expect(page.getByText(/لا يوجد مدرس متاح/).first()).toBeVisible();
     await expect(tutorLink(page, langTutor)).toHaveCount(0);
     expectNoErrors(errors);
   });
@@ -67,7 +67,7 @@ test.describe.serial("languages: match by language, level and audience, then boo
     await page.goto("/online/tutors");
     await page.getByRole("group", { name: "نوع الحصة" }).getByRole("button", { name: "تعلم لغات", exact: true }).click();
     // A signed-in parent picks the child; the child means "kids".
-    const learners = page.getByRole("group", { name: "الحجز لمين؟" });
+    const learners = page.getByRole("group", { name: "لمن الحجز؟" });
     await learners.getByRole("button", { name: LOCAL_CI_CHILD.firstName }).click();
     await page.getByRole("group", { name: "اللغة" }).getByRole("button", { name: "إنجليزي" }).click();
     await page.getByRole("group", { name: "المستوى" }).getByRole("button", { name: "مبتدئ" }).click();
@@ -75,14 +75,14 @@ test.describe.serial("languages: match by language, level and audience, then boo
 
     // For the parent themself (an adult) she is not a match.
     await learners.getByRole("button", { name: "أنا" }).click();
-    await expect(page.getByText(/مفيش مدرس متاح/).first()).toBeVisible();
+    await expect(page.getByText(/لا يوجد مدرس متاح/).first()).toBeVisible();
     await learners.getByRole("button", { name: LOCAL_CI_CHILD.firstName }).click();
 
     await tutorLink(page, langTutor).first().click();
     await expect(page).toHaveURL(/\/online\/tutors\/[0-9a-f-]{36}\/request/);
     await expect(page.getByText(BOUNDARY).first()).toBeVisible();
 
-    const forWhom = page.getByRole("group", { name: "الحجز لمين؟" });
+    const forWhom = page.getByRole("group", { name: "لمن الحجز؟" });
     await forWhom.getByRole("button", { name: LOCAL_CI_CHILD.firstName }).click();
     await expect(forWhom.getByRole("button", { name: LOCAL_CI_CHILD.firstName })).toHaveAttribute(
       "aria-pressed",
@@ -94,9 +94,9 @@ test.describe.serial("languages: match by language, level and audience, then boo
     });
     await duration.click();
 
-    const days = page.getByText("اختار اليوم").locator("xpath=..").getByRole("button");
+    const days = page.getByText("اختر اليوم").locator("xpath=..").getByRole("button");
     await days.nth(6).click();
-    const times = page.getByText("اختار المعاد").locator("xpath=..").getByRole("button");
+    const times = page.getByText("اختر الموعد").locator("xpath=..").getByRole("button");
     await times.first().click();
 
     await page.getByRole("button", { name: "اطلب حصة" }).click();

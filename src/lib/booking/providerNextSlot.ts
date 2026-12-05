@@ -34,7 +34,7 @@ export function formatProviderNextSlotLine(
   const day =
     dayKey === cairoBookingDayKey(now)
       ? language.startsWith("ar")
-        ? "النهارده"
+        ? "اليوم"
         : "Today"
       : providerUpcomingDayLabel(dayKey, language, now);
   const time = bookingTimeLabel(slot.start, locale, cairoTime);

@@ -12,7 +12,7 @@ it("compresses consecutive equal days in either language without changing input"
     "Sunday to Thursday · 9 AM to 5 PM",
   ]);
   expect(workingHoursSummary(rules, i18n.getFixedT("ar"))).toEqual([
-    "من الأحد لحد الخميس · 9 ص لـ 5 م",
+    "من الأحد إلى الخميس · 9 ص إلى 5 م",
   ]);
   expect(rules.map((row) => row.weekday)).toEqual([4, 2, 0, 1, 3]);
 });
@@ -38,7 +38,7 @@ it("keeps split intervals and only merges days whose full schedules match", () =
 });
 it("renders overnight 24:00 as midnight and handles no schedule", () => {
   expect(workingHoursSummary([rule(5, "18:00", "24:00")], i18n.getFixedT("ar"))).toEqual([
-    "الجمعة · 6 م لـ 12 بالليل",
+    "الجمعة · 6 م إلى 12 منتصف الليل",
   ]);
   expect(workingHoursSummary([rule(5, "18:00", "24:00")], i18n.getFixedT("en"))).toEqual([
     "Friday · 6 PM to 12 midnight",

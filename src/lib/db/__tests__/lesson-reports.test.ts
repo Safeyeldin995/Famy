@@ -138,7 +138,7 @@ describe("submit_lesson_report", () => {
       [bookingId],
     );
     expect(notes).toHaveLength(1);
-    expect(notes[0]!.title_ar).toBe("تقرير حفظ Mariam وصل");
+    expect(notes[0]!.title_ar).toBe("تقرير حفظ Mariam جاهز");
     expect(notes[0]!.user_id).toBe(IDS.customer);
 
     // Editing the report does not notify again.
@@ -314,7 +314,7 @@ describe("reading reports", () => {
        WHERE user_id = $1 AND type = 'lesson_report_ready_parent'`,
       [PARENT_ID],
     );
-    expect(parentNote[0]?.title_ar).toBe("تقرير حصة Lifecycle وصل");
+    expect(parentNote[0]?.title_ar).toBe("تقرير حصة Lifecycle جاهز");
     expect(parentNote[0]?.deep_link).toBe(`/account/students/${IDS.customer}`);
 
     const read = await tryAsUser(db, PARENT_ID, `SELECT public.get_lesson_report($1) AS r`, [
