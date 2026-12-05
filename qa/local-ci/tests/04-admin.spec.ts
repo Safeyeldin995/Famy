@@ -93,7 +93,7 @@ test.describe.serial("admin", () => {
     await page.goto("/admin/bookings");
     const queue = page.getByText("مراجعات الحصص الأونلاين").locator("xpath=..");
     await expect(queue).toBeVisible();
-    const row = queue.getByRole("listitem").filter({ hasText: "الطالب والمدرس اتقابلوا 12 دقيقة من 30" });
+    const row = queue.getByRole("listitem").filter({ hasText: "التقى الطالب والمدرس 12 دقيقة من أصل 30" });
     await expect(row).toHaveCount(1);
     reviewRowText = (await row.innerText()).trim();
     await row.getByRole("button", { name: "إغلاق البلاغ" }).click();

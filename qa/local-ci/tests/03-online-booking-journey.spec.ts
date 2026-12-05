@@ -148,7 +148,7 @@ test.describe.serial("online lesson: book for a child, accept, pay from wallet, 
 
 test.describe("learner picker for a parent who never gave their own birth date", () => {
   // Regression for #566: the learner picker sits outside the parent birth-date gate.
-  test("«الحجز لمين؟» comes first; the parent's own birth date is not asked to book for a child", async ({ browser }) => {
+  test("«لمن الحجز؟» comes first; the parent's own birth date is not asked to book for a child", async ({ browser }) => {
     const { context, page } = await openAs(browser, "parentNoDob");
     await page.goto(`/online/tutors/${seed.providerId}/request`);
     const forWhom = page.getByRole("group", { name: "لمن الحجز؟" });

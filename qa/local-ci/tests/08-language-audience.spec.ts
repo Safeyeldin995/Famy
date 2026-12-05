@@ -3,7 +3,7 @@ import { test, expect, db, seed } from "./fixtures";
 import { LOCAL_CI_PASSWORD, LOCAL_CI_USERS } from "../fixtures.mjs";
 
 /**
- * #632: «بتدرس لمين؟» (أطفال / كبار / الاتنين) is a required choice when a tutor
+ * #632: «لمن تدرس؟» (أطفال / كبار / الاتنين) is a required choice when a tutor
  * adds a language — nothing is chosen for them. A language still on the old
  * silent default keeps its data and reads as "not chosen" (the app's «كمل ملفك»
  * shows «حدد بتدرس لمين») until the tutor chooses.
@@ -32,7 +32,7 @@ async function tutorClient(): Promise<SupabaseClient> {
   return client;
 }
 
-test.describe.serial("#632: «بتدرس لمين؟» is required for a language", () => {
+test.describe.serial("#632: «لمن تدرس؟» is required for a language", () => {
   let ids: Ids;
   let providerId: string;
   let tutor: SupabaseClient;
@@ -66,7 +66,7 @@ test.describe.serial("#632: «بتدرس لمين؟» is required for a language
     tutor = await tutorClient();
   });
 
-  test("adding a language without «بتدرس لمين؟» is refused and saves nothing", async () => {
+  test("adding a language without «لمن تدرس؟» is refused and saves nothing", async () => {
     const group = {
       subject_id: ids.english,
       curriculum_id: ids.na,
