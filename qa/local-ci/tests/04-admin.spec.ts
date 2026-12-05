@@ -24,7 +24,7 @@ test.use({ storageState: storageStateFor("admin") });
 test.describe.serial("admin", () => {
   let reviewRowText = "";
 
-  test("«النهارده» loads with no errors", async ({ page, errors }) => {
+  test("«اليوم» loads with no errors", async ({ page, errors }) => {
     await page.goto("/admin");
     await expect(page.getByRole("heading", { name: "اليوم" })).toBeVisible();
     await expect(page.getByText("مطلوب منك").first()).toBeVisible();
@@ -169,7 +169,7 @@ test.describe.serial("admin", () => {
 
     await page.getByRole("link", { name: "راجع النتيجة في السجل" }).click();
     await expect(page.getByRole("tab", { name: "السجل" })).toHaveAttribute("aria-selected", "true");
-    await expect(page.getByText("إشعار تجربة من فامي").first()).toBeVisible();
+    await expect(page.getByText("إشعار تجريبي من فامي").first()).toBeVisible();
 
     await page.goto("/admin/notifications?tab=log&status=failures&days=7");
     await expect(page.getByLabel("الحالة")).toHaveValue("failures");

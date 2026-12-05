@@ -47,7 +47,7 @@ test.describe.serial("lesson report: tutor writes it, parent reads it", () => {
     expect(notes).toHaveLength(1);
     expect(notes?.[0]).toMatchObject({
       user_id: seed.users.customer,
-      title_ar: `تقرير حصة ${LOCAL_CI_CHILD.firstName} وصل`,
+      title_ar: `تقرير حصة ${LOCAL_CI_CHILD.firstName} جاهز`,
       deep_link: `/online/lessons/${bookingId()}`,
     });
     expectNoErrors(errors);
