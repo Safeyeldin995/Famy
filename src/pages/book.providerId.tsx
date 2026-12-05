@@ -35,7 +35,7 @@ import { CheckoutPromoPicker } from "@/components/booking/CheckoutPromoPicker";
 import { BookingDetailsSheet } from "@/components/booking/BookingDetailsSheet";
 import { SupervisionModeFields } from "@/components/booking/SupervisionModeFields";
 import {
-  requiresSupervisionMode,
+  bookingNeedsSupervision,
   type SupervisionMode,
   supervisionModeProviderLabel,
   isSupervisionMode,
@@ -341,7 +341,15 @@ function BookContentForm({
   );
   const isBabysitting = isBabysittingCategorySlug(activeService?.service?.category?.slug);
   const isTutoring = isTutoringCategorySlug(activeService?.service?.category?.slug);
-  const supervisionRequired = requiresSupervisionMode(activeService?.service?.category?.slug);
+  // «مين هيكون موجود مع الطفل؟» is for children only: an adult booking a lesson for themself
+  // is not asked (create_booking applies the same rule).
+  const supervisionRequired = bookingNeedsSupervision({
+    categorySlug: activeService?.service?.category?.slug,
+    familyMemberId: forWhom,
+    familyMemberBirthDate:
+      (familyMembersQ.data ?? []).find((m: { id: string }) => m.id === forWhom)?.date_of_birth ??
+      null,
+  });
   const isLessonService = isLessonServiceSlug(activeService?.service?.slug);
   const capabilitiesQ = useApprovedTeachingCapabilities(
     providerId,
@@ -1233,7 +1241,7 @@ function BookContentForm({
           {stepKey === "when" && (
             <>
               <BookingVisitRequirements
-                categorySlug={activeService?.service?.category?.slug}
+                supervisionRequired={supervisionRequired}
                 requirements={bookingRequirements}
               />
               <div id="booking-schedule" tabIndex={-1}>

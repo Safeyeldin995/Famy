@@ -1,6 +1,5 @@
 import { useTranslation } from "react-i18next";
 import { currentLang } from "@/lib/i18n";
-import { requiresSupervisionMode } from "@/lib/booking/supervisionMode";
 
 type RequirementRow = {
   id: string;
@@ -11,15 +10,16 @@ type RequirementRow = {
 };
 
 export function BookingVisitRequirements({
-  categorySlug,
+  supervisionRequired,
   requirements,
 }: {
-  categorySlug?: string | null;
+  /** From bookingNeedsSupervision: children only, never an adult booking for themself. */
+  supervisionRequired: boolean;
   requirements: RequirementRow[];
 }) {
   const { t } = useTranslation();
   const ar = currentLang() === "ar";
-  const supervision = requiresSupervisionMode(categorySlug);
+  const supervision = supervisionRequired;
   const items = requirements
   .filter((row) => row.required_during_booking && row.fulfillment_mode !== "either")
     .map((row) => (ar ? row.name_ar : row.name_en) || row.name_en);

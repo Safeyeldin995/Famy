@@ -26,14 +26,8 @@ name: Booking steps keep their choices when the phone's back button is pressed
 - extendedWaitUntil:
     visible: ".*الخطوة 1 من.*"
     timeout: 20000
-# At home a quran lesson asks how the lesson is supervised before the time step.
-- scrollUntilVisible:
-    element:
-      text: ".*فرد بالغ موجود.*"
-    direction: DOWN
-    centerElement: true
-    timeout: 20000
-- tapOn: ".*فرد بالغ موجود.*"
+# «أنا» is picked: an adult's own lesson never asks «مين هيكون موجود مع الطفل؟».
+- assertNotVisible: ".*مين هيكون موجود مع الطفل.*"
 - tapOn: ".*(اختار الميعاد|Choose a time).*"
 - extendedWaitUntil:
     visible: ".*الخطوة 2 من.*"
@@ -41,7 +35,7 @@ name: Booking steps keep their choices when the phone's back button is pressed
 - takeScreenshot: booking-step-2
 - back
 - takeScreenshot: after-back-from-step-2
-# Back lands on the previous step, still inside the booking, with the choice kept.
+# Back lands on the previous step, still inside the booking, with the choices kept.
 - extendedWaitUntil:
     visible: ".*الخطوة 1 من.*"
     timeout: 10000
@@ -49,12 +43,6 @@ name: Booking steps keep their choices when the phone's back button is pressed
     id: "home-promos"
 - assertNotVisible:
     id: "category-discovery"
-- scrollUntilVisible:
-    element:
-      text: ".*فرد بالغ موجود.*"
-    direction: DOWN
-    centerElement: true
-    timeout: 20000
 - assertVisible:
     text: ".*(اختار الميعاد|Choose a time).*"
     enabled: true
