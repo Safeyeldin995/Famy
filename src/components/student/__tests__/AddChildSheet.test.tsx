@@ -16,18 +16,40 @@ vi.mock("@/lib/db/family-members-queries", () => ({
 vi.mock("@/components/famio/FamilyMemberForm", () => ({
   emptyFamilyMemberFormValue: () => ({ fullName: "" }),
   familyMemberFormValueToInput: (v: unknown) => v,
-  FamilyMemberForm: ({ onSubmit, submitLabel }: { onSubmit: () => void; submitLabel: string }) => (
-    <button type="button" onClick={onSubmit}>
-      {submitLabel}
-    </button>
+  FamilyMemberForm: ({
+    value,
+    onChange,
+    onSubmit,
+    submitLabel,
+    error,
+  }: {
+    value: { fullName: string };
+    onChange: (v: { fullName: string }) => void;
+    onSubmit: () => void;
+    submitLabel: string;
+    error?: string;
+  }) => (
+    <>
+      <input
+        aria-label="name"
+        value={value.fullName}
+        onChange={(e) => onChange({ fullName: e.target.value })}
+      />
+      {error ? <p role="alert">{error}</p> : null}
+      <button type="button" onClick={onSubmit}>
+        {submitLabel}
+      </button>
+    </>
   ),
 }));
 
 import { AddChildSheet } from "../AddChildSheet";
+import { FORM_DRAFT_KEYS, clearFormDraft } from "@/lib/formDraft";
 
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  clearFormDraft(FORM_DRAFT_KEYS.addChild);
 });
 
 describe("AddChildSheet («ضيف ابن» in place)", () => {
@@ -62,5 +84,27 @@ describe("AddChildSheet («ضيف ابن» in place)", () => {
 
     expect(await screen.findByRole("alert")).toBeTruthy();
     expect(onCreated).not.toHaveBeenCalled();
+  });
+
+  it("keeps what was typed when the sheet closes by mistake, and forgets it once saved", async () => {
+    const first = render(<AddChildSheet onClose={vi.fn()} onCreated={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText("name"), { target: { value: "Layla" } });
+    first.unmount();
+
+    render(<AddChildSheet onClose={vi.fn()} onCreated={vi.fn()} />);
+    expect((screen.getByLabelText("name") as HTMLInputElement).value).toBe("Layla");
+    expect(screen.getByText("familyMembers.draftRestored")).toBeTruthy();
+
+    state.mutateAsync.mockResolvedValue({
+      id: "child-new",
+      education_curriculum_id: null,
+      education_level_id: null,
+    });
+    fireEvent.click(screen.getByText("common.save"));
+    await waitFor(() => expect(state.toast).toHaveBeenCalled());
+    cleanup();
+
+    render(<AddChildSheet onClose={vi.fn()} onCreated={vi.fn()} />);
+    expect((screen.getByLabelText("name") as HTMLInputElement).value).toBe("");
   });
 });

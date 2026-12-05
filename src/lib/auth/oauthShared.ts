@@ -37,9 +37,17 @@ export function mobileOAuthRedirectUrl(scheme: string) {
 export function resolvePostOAuthNavigationTarget(input: {
   profilePhone: string | null | undefined;
   profileFullName: string | null | undefined;
+  /** profiles.phone_verified; false means the phone still needs its SMS code. */
+  profilePhoneVerified?: boolean | null;
   landingPath: string | null | undefined;
 }): "/setup" | string {
-  if (!input.profilePhone?.trim() || !input.profileFullName?.trim()) return "/setup";
+  if (
+    !input.profilePhone?.trim() ||
+    !input.profileFullName?.trim() ||
+    input.profilePhoneVerified === false
+  ) {
+    return "/setup";
+  }
   return input.landingPath ?? "/home";
 }
 

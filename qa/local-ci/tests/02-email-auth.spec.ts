@@ -1,4 +1,4 @@
-import { test, expect, db, expectNoErrors } from "./fixtures";
+import { test, expect, db, expectNoErrors, setKnownOtp } from "./fixtures";
 import { LOCAL_CI_PASSWORD } from "../fixtures.mjs";
 
 // Unique per run so a re-run against the same stack still signs up fresh.
@@ -18,19 +18,28 @@ test.describe.serial("student email account on /online", () => {
     await page.getByRole("textbox", { name: "كلمة المرور", exact: true }).fill(LOCAL_CI_PASSWORD);
     await page.getByRole("button", { name: "إنشاء حساب" }).click();
 
-    // Bookings need a phone, so a new student lands on «كمل بياناتك» first.
+    // Every account needs a verified mobile: a new student confirms it by SMS code first.
     await expect(page).toHaveURL(/\/online\/complete-profile/);
     await expect(page.getByRole("heading", { name: "أكمل بياناتك" })).toBeVisible();
     await page.getByLabel("رقم هاتفك").fill(student.phone.slice(1));
-    await page.getByRole("button", { name: "احفظ وتابع" }).click();
+    await page.getByTestId("contact-phone-send").click();
+    await expect(page.getByTestId("contact-phone-verify-code")).toBeVisible();
+    const code = await setKnownOtp(`+2${student.phone}`);
+    await page.getByTestId("otp-input").fill(code);
     await expect(page).toHaveURL((url) => url.pathname === "/online/tutors");
 
     const { data: users } = await db.auth.admin.listUsers({ perPage: 200 });
     const user = users.users.find((u) => u.email === student.email);
     expect(user?.email_confirmed_at, "local stack auto-confirms email").toBeTruthy();
-    const { data: profile } = await db.from("profiles").select("full_name, phone").eq("id", user!.id).single();
+    const { data: profile } = await db
+      .from("profiles")
+      .select("full_name, phone, phone_verified, phone_verified_at")
+      .eq("id", user!.id)
+      .single();
     expect(profile?.full_name).toBe(student.name);
-    expect(profile?.phone).toBeTruthy();
+    expect(profile?.phone).toBe(`2${student.phone}`);
+    expect(profile?.phone_verified).toBe(true);
+    expect(profile?.phone_verified_at, "verified by the server after the code").toBeTruthy();
     const { data: roles } = await db.from("user_roles").select("role").eq("user_id", user!.id);
     expect(roles?.map((r) => r.role)).toEqual(["customer"]);
     expectNoErrors(errors);

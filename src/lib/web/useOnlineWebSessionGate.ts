@@ -29,6 +29,7 @@ export function useOnlineWebSessionGate(): boolean {
     resolveOnlinePostAuthTarget({
       profilePhone: profileQ.data.phone,
       profileFullName: profileQ.data.full_name,
+      profilePhoneVerified: profileQ.data.phone_verified,
       returnTo: href,
     }) === ONLINE_WEB_ROUTE_IDS.completeProfile;
 

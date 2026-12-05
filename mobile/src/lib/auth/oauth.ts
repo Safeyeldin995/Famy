@@ -126,7 +126,7 @@ export async function resolvePostMobileOAuthRoute(): Promise<PostMobileOAuthRout
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("phone, full_name")
+    .select("phone, full_name, phone_verified")
     .eq("id", userId)
     .maybeSingle();
 
@@ -146,6 +146,7 @@ export async function resolvePostMobileOAuthRoute(): Promise<PostMobileOAuthRout
   const target = resolvePostOAuthNavigationTarget({
     profilePhone: profile?.phone,
     profileFullName: profile?.full_name,
+    profilePhoneVerified: profile?.phone_verified,
     landingPath,
   });
   if (target === "/setup") return { kind: "setup" };

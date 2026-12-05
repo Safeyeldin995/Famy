@@ -2,7 +2,7 @@ import { customerDayKey, isCompleteBirthDate } from "./customerDates";
 import { useSchoolTutoringLive } from "@/lib/catalog/useSchoolTutoringLive";
 import { FamilyMemberAgeField } from "./FamilyMemberAgeField";
 import { estimatedMemberBirthDate, memberAgeFromDate, memberMaxYears } from "@/lib/familyMemberAge";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Loader2 } from "lucide-react";
 import { PrimaryButton } from "@/components/famio/ui";
@@ -150,6 +150,7 @@ export function FamilyMemberForm({
   submitting,
   submitLabel,
   nestedDatePicker = false,
+  error,
 }: {
   value: FamilyMemberFormValue;
   onChange: (v: FamilyMemberFormValue) => void;
@@ -157,6 +158,8 @@ export function FamilyMemberForm({
   submitting: boolean;
   submitLabel: string;
   nestedDatePicker?: boolean;
+  /** A save error, shown next to the save button so it is seen. */
+  error?: string;
 }) {
   const { t } = useTranslation();
   // School details only while school tutoring is on; a saved system and grade stay as they are.
@@ -190,14 +193,24 @@ export function FamilyMemberForm({
   const hasHealthNotes = hasFamilyMemberHealthNotes(value);
   const consentMissing = hasHealthNotes && !healthConsent;
 
+  const root = useRef<HTMLDivElement>(null);
   const submit = () => {
     setTouched(true);
-    if (!valid || consentMissing || submitting) return;
+    if (submitting) return;
+    if (!valid || consentMissing) {
+      // Keep everything typed and take the parent to the first missing field.
+      requestAnimationFrame(() =>
+        root.current
+          ?.querySelector("[data-form-error]")
+          ?.scrollIntoView?.({ block: "center", behavior: "smooth" }),
+      );
+      return;
+    }
     onSubmit();
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5" ref={root}>
       <Field
         label={t("familyMembers.fullName", "Full name")}
         value={value.fullName}
@@ -379,6 +392,16 @@ export function FamilyMemberForm({
         )}
       </div>
 
+      {touched && (!valid || consentMissing) ? (
+        <p role="alert" className="text-pro-14 font-bold text-brand">
+          {t("familyMembers.fixMissing")}
+        </p>
+      ) : null}
+      {error ? (
+        <p role="alert" className="text-pro-14 font-bold text-destructive">
+          {error}
+        </p>
+      ) : null}
       <PrimaryButton onClick={submit} disabled={submitting} data-testid="family-member-save">
         {submitting ? <Loader2 className="h-5 w-5 animate-spin" /> : submitLabel}
       </PrimaryButton>
@@ -393,7 +416,11 @@ export function hasFamilyMemberHealthNotes(
 }
 
 function ErrorText({ children }: { children: React.ReactNode }) {
-  return <p className="mt-1 text-pro-12 font-semibold text-brand">{children}</p>;
+  return (
+    <p data-form-error className="mt-1 text-pro-12 font-semibold text-brand">
+      {children}
+    </p>
+  );
 }
 
 function Field({
