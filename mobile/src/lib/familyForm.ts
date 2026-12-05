@@ -34,6 +34,42 @@ export function emptyMember(): FamilyMemberInput {
     education_level_id: null,
   };
 }
+export type MemberInvalidReason =
+  "name" | "age" | "relationship" | "phone" | "emergency" | "consent";
+
+/** The first thing the parent still has to fix, so the message can say exactly what. */
+export function memberInvalidReason(
+  value: FamilyMemberInput,
+  consent: boolean,
+  today: string,
+): MemberInvalidReason | null {
+  const dob = value.date_of_birth;
+  const age = memberAgeFromDate(dob, today);
+  const date = new Date(`${dob}T12:00:00Z`);
+  const dateValid =
+    /^\d{4}-\d{2}-\d{2}$/.test(dob) &&
+    Number.isFinite(date.getTime()) &&
+    date.toISOString().slice(0, 10) === dob &&
+    dob <= today;
+  const phoneValid = (s?: string | null) =>
+    !s?.trim() || /^\+\d{8,15}$/.test(normalizePhoneE164(s.trim()));
+  if (!value.full_name.trim()) return "name";
+  if (
+    !relationships.includes(value.relationship) ||
+    (value.relationship === "other" && !value.relationship_other?.trim())
+  )
+    return "relationship";
+  if (!dateValid || !age || age.years > memberMaxYears(value.relationship)) return "age";
+  if (!phoneValid(value.phone)) return "phone";
+  if (
+    !phoneValid(value.emergency_contact_phone) ||
+    (!!value.emergency_contact_name?.trim() && !value.emergency_contact_phone?.trim())
+  )
+    return "emergency";
+  if ((value.allergies?.trim() || value.medical_notes?.trim()) && !consent) return "consent";
+  return null;
+}
+
 export function validMember(value: FamilyMemberInput, consent: boolean, today: string) {
   const dob = value.date_of_birth;
   const age = memberAgeFromDate(dob, today);

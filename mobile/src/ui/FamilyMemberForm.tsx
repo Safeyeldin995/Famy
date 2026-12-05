@@ -6,7 +6,13 @@ import { clearFormDraft, isFormDirty, readFormDraft, saveFormDraft } from "@shar
 import { Pressable, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useTeachingCurricula, useTeachingLevels, type FamilyMemberInput } from "@/lib/queries";
-import { emptyMember, validMember, memberInput, relationships } from "@/lib/familyForm";
+import {
+  emptyMember,
+  validMember,
+  memberInput,
+  memberInvalidReason,
+  relationships,
+} from "@/lib/familyForm";
 import { localized } from "@/lib/presentation";
 import { Field, Choices, QueryState, ActionError, ui } from "./Page";
 import { Text } from "./Text";
@@ -77,6 +83,7 @@ export function FamilyMemberForm({
     (l) => curriculum?.code !== "british" || ["g10", "g11", "g12"].includes(l.code),
   );
   const valid = validMember(value, consent, today);
+  const invalidReason = memberInvalidReason(value, consent, today);
   const optionalFields = [
     ["phone", "phone"],
     ["allergies", "allergies"],
@@ -159,45 +166,52 @@ export function FamilyMemberForm({
         ]}
       />
       {schoolLive ? (
-      <View style={{ backgroundColor: colors.surface2, borderRadius: 16, padding: space.lg, gap: space.md }}>
-        <Text size="xs" weight="bold" tone="muted">
-          {t("studentEducation.sectionTitle")}
-        </Text>
-        <QueryState query={curricula} empty={!curricula.data?.length}>
-          <BottomSheetSelect
-            label={t("studentEducation.curriculum")}
-            value={value.education_curriculum_id ?? ""}
-            onChange={(v) =>
-              setValue((current) => ({
-                ...current,
-                education_curriculum_id: v || null,
-                education_level_id: null,
-              }))
-            }
-            options={[
-              { value: "", label: t("studentEducation.optionalNone") },
-              ...(curricula.data ?? []).map((r) => ({
-                value: r.id,
-                label: localized(r, i18n.language),
-              })),
-            ]}
-          />
-        </QueryState>
-        <QueryState query={levels} empty={!levels.data?.length}>
-          <BottomSheetSelect
-            label={t("studentEducation.grade")}
-            value={value.education_level_id ?? ""}
-            onChange={(v) => set("education_level_id", v || null)}
-            options={[
-              { value: "", label: t("studentEducation.optionalNone") },
-              ...(value.education_curriculum_id ? filteredLevels : []).map((r) => ({
-                value: r.id,
-                label: localized(r, i18n.language),
-              })),
-            ]}
-          />
-        </QueryState>
-      </View>
+        <View
+          style={{
+            backgroundColor: colors.surface2,
+            borderRadius: 16,
+            padding: space.lg,
+            gap: space.md,
+          }}
+        >
+          <Text size="xs" weight="bold" tone="muted">
+            {t("studentEducation.sectionTitle")}
+          </Text>
+          <QueryState query={curricula} empty={!curricula.data?.length}>
+            <BottomSheetSelect
+              label={t("studentEducation.curriculum")}
+              value={value.education_curriculum_id ?? ""}
+              onChange={(v) =>
+                setValue((current) => ({
+                  ...current,
+                  education_curriculum_id: v || null,
+                  education_level_id: null,
+                }))
+              }
+              options={[
+                { value: "", label: t("studentEducation.optionalNone") },
+                ...(curricula.data ?? []).map((r) => ({
+                  value: r.id,
+                  label: localized(r, i18n.language),
+                })),
+              ]}
+            />
+          </QueryState>
+          <QueryState query={levels} empty={!levels.data?.length}>
+            <BottomSheetSelect
+              label={t("studentEducation.grade")}
+              value={value.education_level_id ?? ""}
+              onChange={(v) => set("education_level_id", v || null)}
+              options={[
+                { value: "", label: t("studentEducation.optionalNone") },
+                ...(value.education_curriculum_id ? filteredLevels : []).map((r) => ({
+                  value: r.id,
+                  label: localized(r, i18n.language),
+                })),
+              ]}
+            />
+          </QueryState>
+        </View>
       ) : null}
       {/* Health, access and emergency details are optional: keep the first screen short (issue 800). */}
       <Pressable
@@ -213,54 +227,68 @@ export function FamilyMemberForm({
       </Pressable>
       {showMore ? (
         <>
-      {optionalFields.map(([key, label]) => (
-        <Field
-          key={key}
-          label={t(`familyMembers.${label}`)}
-          placeholder={t(`familyMembers.${label}Placeholder`)}
-          value={value[key] ?? ""}
-          onChangeText={(v) => set(key, v)}
-          ltr={key.includes("phone")}
-          keyboardType={key.includes("phone") ? "phone-pad" : "default"}
-          multiline={["allergies", "medical_notes", "access_notes"].includes(key)}
-        />
-      ))}
-      {(value.allergies?.trim() || value.medical_notes?.trim()) && (
-        <Pressable
-          accessibilityRole="checkbox"
-          accessibilityLabel={t("familyMembers.healthConsent")}
-          accessibilityState={{ checked: consent }}
-          onPress={() => setConsent((v) => !v)}
-          style={[ui.card, { minHeight: 44, borderColor: consent ? colors.brand : colors.border }]}
-        >
-          <Text weight="bold">{t(consent ? "mobile.consentGiven" : "mobile.consentNeeded")}</Text>
-          <Text>{t("familyMembers.healthConsent")}</Text>
-        </Pressable>
-      )}
-      <View style={{ backgroundColor: colors.surface2, borderRadius: 16, padding: space.lg, gap: space.md }}>
-        <Text size="xs" weight="bold" tone="muted">
-          {t("familyMembers.emergencyContact")} ({t("familyMembers.optional")})
-        </Text>
-        <Field
-          label={t("familyMembers.emergencyContactName")}
-          placeholder={t("familyMembers.emergencyContactNamePlaceholder")}
-          value={value.emergency_contact_name ?? ""}
-          onChangeText={(v) => set("emergency_contact_name", v)}
-        />
-        <Field
-          label={t("familyMembers.emergencyContactPhone")}
-          placeholder={t("familyMembers.phonePlaceholder")}
-          value={value.emergency_contact_phone ?? ""}
-          onChangeText={(v) => set("emergency_contact_phone", v)}
-          keyboardType="phone-pad"
-          ltr
-        />
-      </View>
+          {optionalFields.map(([key, label]) => (
+            <Field
+              key={key}
+              label={t(`familyMembers.${label}`)}
+              placeholder={t(`familyMembers.${label}Placeholder`)}
+              value={value[key] ?? ""}
+              onChangeText={(v) => set(key, v)}
+              ltr={key.includes("phone")}
+              keyboardType={key.includes("phone") ? "phone-pad" : "default"}
+              multiline={["allergies", "medical_notes", "access_notes"].includes(key)}
+            />
+          ))}
+          {(value.allergies?.trim() || value.medical_notes?.trim()) && (
+            <Pressable
+              accessibilityRole="checkbox"
+              accessibilityLabel={t("familyMembers.healthConsent")}
+              accessibilityState={{ checked: consent }}
+              onPress={() => setConsent((v) => !v)}
+              style={[
+                ui.card,
+                { minHeight: 44, borderColor: consent ? colors.brand : colors.border },
+              ]}
+            >
+              <Text weight="bold">
+                {t(consent ? "mobile.consentGiven" : "mobile.consentNeeded")}
+              </Text>
+              <Text>{t("familyMembers.healthConsent")}</Text>
+            </Pressable>
+          )}
+          <View
+            style={{
+              backgroundColor: colors.surface2,
+              borderRadius: 16,
+              padding: space.lg,
+              gap: space.md,
+            }}
+          >
+            <Text size="xs" weight="bold" tone="muted">
+              {t("familyMembers.emergencyContact")} ({t("familyMembers.optional")})
+            </Text>
+            <Field
+              label={t("familyMembers.emergencyContactName")}
+              placeholder={t("familyMembers.emergencyContactNamePlaceholder")}
+              value={value.emergency_contact_name ?? ""}
+              onChangeText={(v) => set("emergency_contact_name", v)}
+            />
+            <Field
+              label={t("familyMembers.emergencyContactPhone")}
+              placeholder={t("familyMembers.phonePlaceholder")}
+              value={value.emergency_contact_phone ?? ""}
+              onChangeText={(v) => set("emergency_contact_phone", v)}
+              keyboardType="phone-pad"
+              ltr
+            />
+          </View>
         </>
       ) : null}
       {touched && !valid && (
         <Text tone="danger" accessibilityLiveRegion="polite" testID="family-member-invalid">
-          {t("mobile.memberInvalid")}
+          {t(
+            invalidReason ? `mobile.memberInvalidReason.${invalidReason}` : "mobile.memberInvalid",
+          )}
         </Text>
       )}
       <ActionError error={error} />

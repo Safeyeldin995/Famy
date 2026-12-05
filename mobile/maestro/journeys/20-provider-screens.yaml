@@ -38,15 +38,15 @@ name: Provider home, reviews, booking detail and payout methods
 - takeScreenshot: provider-reviews
 - assertNotVisible: ".*(حدث خطأ ما|حدثت مشكلة).*"
 - back
+# Payout methods live on the «الأرباح» tab.
+- tapOn:
+    id: "pro-tab-earnings"
 - scrollUntilVisible:
     element:
-      text: ".*(طرق السحب|طرق استلام|Payout).*"
+      text: ".*(فودافون كاش|Vodafone).*"
     direction: DOWN
     centerElement: true
-    optional: true
-- tapOn:
-    text: ".*(طرق السحب|طرق استلام|Payout).*"
-    optional: true
+    timeout: 20000
 - takeScreenshot: provider-payout-methods
 # The seeded Vodafone Cash wallet (qa/local-ci/emulator-seed.sql).
 - extendedWaitUntil:

@@ -298,8 +298,16 @@ const en = {
     dateFormat: "YYYY-MM-DD",
     consentGiven: "Consent given",
     consentNeeded: "Tap to give consent",
+    memberInvalidReason: {
+      name: "Enter the name",
+      relationship: "Choose the relationship",
+      age: "Choose the age",
+      phone: "The phone number is not valid",
+      emergency: "Enter a valid emergency contact phone",
+      consent: "Agree to saving the health details",
+    },
     memberInvalid:
-      "Check the name, birth date (YYYY-MM-DD), relationship, phone numbers and health consent.",
+      "Check the required details, then save",
     price: {
       subtotal: "Subtotal",
       extras_total: "Extras",

@@ -1,6 +1,6 @@
-import { useEffect, useRef } from "react";
-import { Alert } from "react-native";
-import { router, useNavigation } from "expo-router";
+import { useCallback, useEffect, useRef } from "react";
+import { Alert, BackHandler } from "react-native";
+import { router, useFocusEffect, useNavigation } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { bookingBackAction, isUserBackAction } from "@/lib/bookingBack";
 
@@ -40,22 +40,48 @@ export function useBookingBackGuard(options: {
   };
 
   useEffect(() => {
-    const unsubscribe = navigation.addListener("beforeRemove" as never, ((e: BeforeRemoveEvent) => {
-      if (allowExit.current || !isUserBackAction(e.data?.action?.type)) return;
-      const { step, setStep, hasChoices, busy } = latest.current;
-      if (busy) {
+    const unsubscribe = navigation.addListener(
+      "beforeRemove" as never,
+      ((e: BeforeRemoveEvent) => {
+        if (allowExit.current || !isUserBackAction(e.data?.action?.type)) return;
+        const { step, setStep, hasChoices, busy } = latest.current;
+        if (busy) {
+          e.preventDefault();
+          return;
+        }
+        const action = bookingBackAction(step, hasChoices);
+        if (action.type === "exit") return;
         e.preventDefault();
-        return;
-      }
-      const action = bookingBackAction(step, hasChoices);
-      if (action.type === "exit") return;
-      e.preventDefault();
-      if (action.type === "step") setStep(action.to);
-      else confirmExit(() => navigation.dispatch(e.data.action as never));
-    }) as never);
+        if (action.type === "step") setStep(action.to);
+        else confirmExit(() => navigation.dispatch(e.data.action as never));
+      }) as never,
+    );
     return unsubscribe;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [navigation]);
+
+  // Android hardware/gesture back: intercept it before the navigator sees it. The
+  // beforeRemove listener alone did not stop the native stack from popping the screen
+  // (emulator run 47531625842, journey 15), so this is the primary guard on Android.
+  useFocusEffect(
+    useCallback(() => {
+      const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+        if (allowExit.current) return false;
+        const { step, setStep, hasChoices, busy } = latest.current;
+        if (busy) return true;
+        const action = bookingBackAction(step, hasChoices);
+        if (action.type === "exit") return false;
+        if (action.type === "step") setStep(action.to);
+        else
+          confirmExit(() =>
+            navigation.canGoBack() ? navigation.goBack() : router.navigate("/home"),
+          );
+        return true;
+      });
+      return () => sub.remove();
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [navigation]),
+  );
 
   /** Header arrow: same rules as the system back button. */
   const goBack = () => {

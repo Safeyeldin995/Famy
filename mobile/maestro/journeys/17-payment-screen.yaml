@@ -1,8 +1,10 @@
 appId: com.famy.app
-name: Payment choices on a booking (card opens Paymob, InstaPay shows instructions)
+name: Payment on an unpaid online lesson (card pay card shows before the lesson)
 ---
 # Seeded by qa/local-ci/emulator-seed.mjs: an online Quran lesson with أمل,
-# confirmed and not paid yet. Never pays.
+# confirmed and not paid yet. Online lessons are paid by card or Famy wallet
+# only (InstaPay is offered on at-home bookings), so this checks the card pay
+# card. Never pays.
 - runFlow: _customer-session.yaml
 - tapOn:
     id: "tab-bookings"
@@ -18,19 +20,15 @@ name: Payment choices on a booking (card opens Paymob, InstaPay shows instructio
       id: "booking-status"
     timeout: 20000
 # Two lessons with أمل: if this one is the paid one, open the other.
+- scrollUntilVisible:
+    element:
+      text: ".*ادفع ثمن الحصة.*"
+    direction: DOWN
+    centerElement: true
+    optional: true
 - runFlow:
     when:
-      notVisible: ".*(إنستاباي|InstaPay).*"
-    commands:
-      - scrollUntilVisible:
-          element:
-            text: ".*(إنستاباي|InstaPay).*"
-          direction: DOWN
-          centerElement: true
-          optional: true
-- runFlow:
-    when:
-      notVisible: ".*(إنستاباي|InstaPay).*"
+      notVisible: ".*ادفع ثمن الحصة.*"
     commands:
       - back
       - tapOn:
@@ -42,14 +40,11 @@ name: Payment choices on a booking (card opens Paymob, InstaPay shows instructio
           timeout: 20000
       - scrollUntilVisible:
           element:
-            text: ".*(إنستاباي|InstaPay).*"
+            text: ".*ادفع ثمن الحصة.*"
           direction: DOWN
           centerElement: true
           timeout: 20000
 - takeScreenshot: payment-section
-- tapOn: ".*(إنستاباي|InstaPay).*"
-- extendedWaitUntil:
-    visible: ".*(انسخ العنوان|عنوان إنستاباي|famy@instapay).*"
-    timeout: 20000
-- takeScreenshot: instapay-instructions
+- assertVisible: ".*بالبطاقة.*"
+- assertVisible: ".*ادفع الآن.*"
 - back
