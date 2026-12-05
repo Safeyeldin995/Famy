@@ -31,7 +31,7 @@ export const Route = createFileRoute("/content/$key")({
         {
           ar: {
             title: "سياسة خصوصية فامي | Famy",
-            description: "اقرأ سياسة خصوصية فامي وازاي بنتعامل مع بيانات المستخدمين",
+            description: "اقرأ سياسة خصوصية فامي وكيف نتعامل مع بيانات المستخدمين",
           },
           en: {
             title: "Famy Privacy Policy",

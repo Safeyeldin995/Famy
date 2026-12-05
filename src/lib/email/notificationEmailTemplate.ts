@@ -59,11 +59,11 @@ function firstName(name: string | null): string | null {
 
 const COPY = {
   ar: {
-    greeting: (name: string | null) => (name ? `أهلا ${name}،` : "أهلا،"),
+    greeting: (name: string | null) => (name ? `مرحبا ${name}،` : "مرحبا،"),
     action: "افتح فامي",
     footer:
-      "وصلك الإيميل ده عشان عندك حساب على فامي، وتقدر توقف الإيميلات من الإعدادات ثم الإشعارات",
-    unsubscribe: "وقف الإيميلات",
+      "وصلتك هذه الرسالة لأن لديك حسابا على فامي، ويمكنك إيقاف رسائل البريد من الإعدادات ثم الإشعارات",
+    unsubscribe: "إيقاف رسائل البريد",
     fallbackTitle: "إشعار من فامي",
   },
   en: {

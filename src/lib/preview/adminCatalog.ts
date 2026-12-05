@@ -9,7 +9,7 @@ export function seedAdminCatalog(qc: QueryClient) {
   });
   for (const key of ["terms", "privacy", "about", "contact"])
     qc.setQueryData(["settings", "content", key], {
-      body_ar: "نص تجريبي للمعاينة بس. راجع المحتوى قبل النشر.",
+      body_ar: "نص تجريبي للمعاينة فقط، راجع المحتوى قبل النشر",
       body_en: "Synthetic preview content only.",
     });
   const categories = [
@@ -104,14 +104,14 @@ export function seedAdminCatalog(qc: QueryClient) {
       {
         id: "pm-cash",
         code: "cash",
-        name_ar: "كاش بعد الخدمة",
+        name_ar: "نقدا بعد الخدمة",
         name_en: "Cash",
         method_type: "cash",
         is_active: true,
         is_default: true,
         display_order: 1,
         public_config: {},
-        instructions_ar: "ادفع لمقدم الخدمة بعد ما الخدمة تخلص.",
+        instructions_ar: "ادفع لمقدم الخدمة بعد انتهاء الخدمة",
         instructions_en: "Pay after the service.",
       },
       {
@@ -123,8 +123,8 @@ export function seedAdminCatalog(qc: QueryClient) {
         is_active: true,
         is_default: false,
         display_order: 2,
-        public_config: { handle: "demo-only", note: "معاينة بس" },
-        instructions_ar: "حول المبلغ وارفع صورة الإيصال للمراجعة.",
+        public_config: { handle: "demo-only", note: "معاينة فقط" },
+        instructions_ar: "حول المبلغ وارفع صورة الإيصال للمراجعة",
         instructions_en: "Upload your transfer receipt.",
       },
     ],
@@ -134,9 +134,9 @@ export function seedAdminCatalog(qc: QueryClient) {
       id: "cr-1",
       actor_type: "customer",
       code: "schedule_conflict",
-      name_ar: "ميعادي اتغير",
+      name_ar: "تغير موعدي",
       name_en: "Schedule changed",
-      description_ar: "اختار ميعاد تاني يناسبك",
+      description_ar: "اختر موعدا آخر يناسبك",
       description_en: "Choose another time",
       is_active: true,
       display_order: 1,

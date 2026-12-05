@@ -92,8 +92,8 @@ export function CustomerPreview({ children }: { children: ReactNode }) {
       [
         {
           id: "n1",
-          title_ar: "حجزك اتأكد",
-          body_ar: "منى هتيجي في المعاد اللي اخترته. شوف تفاصيل الحجز.",
+          title_ar: "تم تأكيد حجزك",
+          body_ar: "ستصل منى في الموعد الذي اخترته، اطلع على تفاصيل الحجز",
           title_en: "Booking confirmed",
           body_en: "View your booking details.",
           read_at: null,
@@ -104,7 +104,7 @@ export function CustomerPreview({ children }: { children: ReactNode }) {
         {
           id: "n2",
           title_ar: "شكرا على تقييمك",
-          body_ar: "رأيك بيساعد العائلات تختار الخدمة المناسبة.",
+          body_ar: "رأيك يساعد العائلات على اختيار الخدمة المناسبة",
           title_en: "Thanks for your review",
           body_en: "Your feedback helps families.",
           read_at: yesterday.toISOString(),

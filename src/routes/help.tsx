@@ -12,7 +12,7 @@ export const Route = createFileRoute("/help")({
       {
         ar: {
           title: "المساعدة | فامي",
-          description: "إجابات الأسئلة اللي بتتسأل كتير عن فامي، وطرق التواصل مع فريق الدعم",
+          description: "إجابات الأسئلة الشائعة عن فامي، وطرق التواصل مع فريق الدعم",
         },
         en: {
           title: "Help | Famy",

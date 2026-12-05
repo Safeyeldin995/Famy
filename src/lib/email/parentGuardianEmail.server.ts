@@ -28,10 +28,10 @@ export function renderParentGuardianEmail(input: {
   const student = escapeHtml(input.studentName);
   const download = escapeHtml(input.downloadLink);
   const flag = escapeHtml(input.flagLink);
-  const subject = `${input.studentName} سجلك كولي أمر على فامي`;
-  const preheader = `${input.studentName} سجلك كولي أمر على فامي عشان تتابع حصصه`;
+  const subject = `${input.studentName} سجلك وليا للأمر على فامي`;
+  const preheader = `${input.studentName} سجلك وليا للأمر على فامي لتتابع حصصه`;
   const footerAr =
-    "وصلك الإيميل ده مرة واحدة عشان الطالب كتب إيميلك كولي أمر، ولو مش ابنك دوس «ده مش ابني» ومش هيوصلك تاني";
+    "وصلتك هذه الرسالة مرة واحدة لأن الطالب كتب بريدك بصفتك ولي أمره، وإذا لم يكن ابنك فاضغط «ليس ابني» ولن تصلك رسائل أخرى";
   const footerEn =
     "You got this one email because the student entered your address as their guardian. If this is not your child, use «This is not my child» and you will not hear from us again";
   const btn =
@@ -47,11 +47,11 @@ export function renderParentGuardianEmail(input: {
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:16px;overflow:hidden;font-family:Almarai,Tahoma,'Segoe UI',Arial,sans-serif;color:#1f1419;">
         <tr><td style="background:#d40c60;padding:18px 24px;text-align:right;color:#ffffff;font-size:20px;font-weight:700;">فامي</td></tr>
         <tr><td dir="rtl" style="padding:24px;text-align:right;font-size:15px;line-height:1.8;">
-          <p style="margin:0 0 12px;">أهلا،</p>
-          <p style="margin:0 0 12px;"><strong>${student}</strong> سجل إيميلك كولي أمر على فامي، وبيحجز حصص أونلاين على المنصة</p>
-          <p style="margin:0 0 16px;">حمل تطبيق فامي عشان تتابع حصصه ومدفوعاته</p>
-          <p style="margin:0 0 16px;"><a href="${download}" style="${btn}">حمل فامي</a></p>
-          <p style="margin:0;">لو مش ولي أمر الطالب: <a href="${flag}" style="color:#d40c60;">ده مش ابني</a></p>
+          <p style="margin:0 0 12px;">مرحبا،</p>
+          <p style="margin:0 0 12px;"><strong>${student}</strong> سجل بريدك بصفتك ولي أمره على فامي، ويحجز حصصا أونلاين على المنصة</p>
+          <p style="margin:0 0 16px;">نزل تطبيق فامي لتتابع حصصه ومدفوعاته</p>
+          <p style="margin:0 0 16px;"><a href="${download}" style="${btn}">نزل فامي</a></p>
+          <p style="margin:0;">إذا لم تكن ولي أمر الطالب: <a href="${flag}" style="color:#d40c60;">ليس ابني</a></p>
         </td></tr>
         <tr><td dir="ltr" style="padding:0 24px 24px;text-align:left;font-family:Manrope,'Segoe UI',Arial,sans-serif;font-size:14px;line-height:1.7;color:#3a2e34;">
           <p style="margin:0 0 8px;">Hello,</p>
@@ -70,10 +70,10 @@ export function renderParentGuardianEmail(input: {
 </html>`;
 
   const text = [
-    "أهلا،",
-    `${input.studentName} سجل إيميلك كولي أمر على فامي، وبيحجز حصص أونلاين على المنصة`,
-    `حمل تطبيق فامي عشان تتابع حصصه ومدفوعاته: ${input.downloadLink}`,
-    `لو مش ولي أمر الطالب: ${input.flagLink}`,
+    "مرحبا،",
+    `${input.studentName} سجل بريدك بصفتك ولي أمره على فامي، ويحجز حصصا أونلاين على المنصة`,
+    `نزل تطبيق فامي لتتابع حصصه ومدفوعاته: ${input.downloadLink}`,
+    `إذا لم تكن ولي أمر الطالب: ${input.flagLink}`,
     "",
     "Hello,",
     `${input.studentName} listed your email as their guardian on Famy and books online lessons on the platform.`,

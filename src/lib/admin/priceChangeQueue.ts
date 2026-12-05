@@ -55,5 +55,5 @@ export function expandAdminPriceChangeQueue(
 }
 
 export function adminPriceChangeKindLabelAr(kind: AdminPriceChangeKind): string {
-  return kind === "online" ? "سعر أونلاين" : "سعر حضوري";
+  return kind === "online" ? "سعر أونلاين" : "سعر منزلي";
 }

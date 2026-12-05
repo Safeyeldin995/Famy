@@ -101,7 +101,7 @@ function PreviewSetup() {
         profile: { full_name: "منى عادل" },
         provider: {
           years_experience: 3,
-          bio_ar: "بحب الأطفال وبتعامل معاهم بصبر",
+          bio_ar: "أحب الأطفال وأتعامل معهم بصبر",
           max_children_per_booking: 2,
         },
         details: {

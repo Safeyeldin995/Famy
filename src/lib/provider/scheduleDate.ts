@@ -17,7 +17,7 @@ export function scheduleDate(parts: { year: string; month: string; day: string }
 /** Display-only labels: persisted time values remain HH:MM. */
 export function timeChoiceLabel(value: string, language: string) {
   const ar = language.startsWith("ar");
-  if (value === "24:00") return ar ? "12 بالليل" : "midnight";
+  if (value === "24:00") return ar ? "12 منتصف الليل" : "midnight";
   const [hour, minute] = value.split(":").map(Number);
   return new Intl.DateTimeFormat(ar ? "ar-EG-u-nu-latn" : "en-EG", {
     timeZone: "UTC",

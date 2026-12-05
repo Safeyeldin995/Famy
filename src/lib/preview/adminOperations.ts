@@ -47,7 +47,7 @@ export function seedAdminOperations(qc: QueryClient) {
           id: "message-preview",
           sender_role: "customer",
           message_type: "text",
-          body: "محتاجة مساعدة بخصوص ميعاد الحجز",
+          body: "أحتاج مساعدة بخصوص موعد الحجز",
           created_at: at(-2),
         },
       ],
@@ -68,7 +68,7 @@ export function seedAdminOperations(qc: QueryClient) {
     ],
   );
   const kinds = ["support-tickets", "disputes", "no-show-reports"];
-  const texts = ["استفسار عن التحويل", "الخدمة ماكملتش زي الاتفاق", "مقدم الخدمة ماحضرش"];
+  const texts = ["استفسار عن التحويل", "لم تكتمل الخدمة كما اتفقنا", "لم يحضر مقدم الخدمة"];
   kinds.forEach((kind, index) =>
     qc.setQueryData(
       ["admin", kind, {}],

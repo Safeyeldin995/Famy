@@ -25,19 +25,19 @@ type PageState = "confirm" | "done" | "invalid" | "error";
 
 const COPY: Record<PageState, { ar: string; en: string }> = {
   confirm: {
-    ar: "عايز توقف إيميلات الإشعارات من فامي؟ الإشعارات جوه التطبيق هتفضل شغالة",
+    ar: "هل تريد إيقاف رسائل البريد الخاصة بإشعارات فامي؟ ستبقى الإشعارات داخل التطبيق مفعلة",
     en: "Stop Famy notification emails? In-app notifications stay on",
   },
   done: {
-    ar: "تمام، وقفنا إيميلات الإشعارات. تقدر ترجعها من الإعدادات ثم الإشعارات",
+    ar: "تم إيقاف رسائل البريد الخاصة بالإشعارات، ويمكنك إعادة تفعيلها من الإعدادات ثم الإشعارات",
     en: "Done, notification emails are off. You can turn them back on in Settings, Notifications",
   },
   invalid: {
-    ar: "اللينك ده مش شغال. تقدر توقف الإيميلات من الإعدادات ثم الإشعارات",
+    ar: "هذا الرابط لا يعمل، ويمكنك إيقاف رسائل البريد من الإعدادات ثم الإشعارات",
     en: "This link is not valid. You can turn emails off in Settings, Notifications",
   },
   error: {
-    ar: "حصلت مشكلة، جرب تاني بعد شوية",
+    ar: "حدثت مشكلة، حاول مرة أخرى بعد قليل",
     en: "Something went wrong, please try again shortly",
   },
 };
@@ -49,7 +49,7 @@ function page(state: PageState, token: string | null, status = 200): Response {
     : "/api/notifications/unsubscribe";
   const form =
     state === "confirm"
-      ? `<form method="post" action="${escapeHtml(action)}"><input type="hidden" name="List-Unsubscribe" value="One-Click"><button type="submit">وقف الإيميلات · Unsubscribe</button></form>`
+      ? `<form method="post" action="${escapeHtml(action)}"><input type="hidden" name="List-Unsubscribe" value="One-Click"><button type="submit">إيقاف رسائل البريد · Unsubscribe</button></form>`
       : "";
   const html = `<!doctype html>
 <html lang="ar" dir="rtl">

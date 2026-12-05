@@ -24,8 +24,8 @@ export const Route = createFileRoute("/online/students")({
       "/online/students",
       {
         ar: {
-          title: "أبنائي | فامي",
-          description: "بروفايلات أولادك وتقدمهم في حصص أونلاين على فامي",
+          title: "أطفالي | فامي",
+          description: "ملفات أطفالك وتقدمهم في الحصص الأونلاين على فامي",
         },
         en: {
           title: "My children | Famy",
