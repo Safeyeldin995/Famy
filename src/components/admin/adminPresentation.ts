@@ -22,20 +22,20 @@ export function adminDate(value: string | null | undefined, language = "ar", wit
 const labels: Record<string, [string, string]> = {
   draft: ["مسودة", "Draft"],
   scheduled: ["مجدولة", "Scheduled"],
-  sending: ["جاري الإرسال", "Sending"],
-  sent: ["اتبعتت", "Sent"],
+  sending: ["جار الإرسال", "Sending"],
+  sent: ["تم الإرسال", "Sent"],
   cancelled: ["ملغية", "Cancelled"],
   failed: ["فشل", "Failed"],
-  dead: ["الإرسال وقف", "Stopped"],
-  pending: ["مستنية", "Pending"],
+  dead: ["توقف الإرسال", "Stopped"],
+  pending: ["معلقة", "Pending"],
   customers: ["العملاء", "Customers"],
   providers: ["مقدمو الخدمة", "Providers"],
   all: ["الكل", "Everyone"],
   customers_online: ["عملاء حجزوا أونلاين", "Customers who booked online"],
-  customers_in_person: ["عملاء حجزوا في البيت", "Customers who booked at home"],
-  providers_tutoring: ["المدرسين", "Tutors"],
+  customers_in_person: ["عملاء حجزوا في المنزل", "Customers who booked at home"],
+  providers_tutoring: ["المدرسون", "Tutors"],
   providers_babysitting: ["الجليسات", "Babysitters"],
-  cash: ["كاش", "Cash"],
+  cash: ["نقدا", "Cash"],
   manual_transfer: ["تحويل يدوي", "Manual transfer"],
   card: ["بطاقة", "Card"],
   babysitting: ["جليسة أطفال", "Babysitting"],
@@ -44,7 +44,7 @@ const labels: Record<string, [string, string]> = {
   music: ["موسيقى", "Music"],
   languages: ["لغات", "Languages"],
   submit: ["قدم الطلب", "Submitted application"],
-  submitted: ["الطلب اتقدم", "Submitted"],
+  submitted: ["تم تقديم الطلب", "Submitted"],
   start_review: ["بدأ مراجعة الطلب", "Started review"],
   under_review: ["تحت المراجعة", "Under review"],
   approve: ["وافق على الطلب", "Approved application"],
@@ -52,10 +52,10 @@ const labels: Record<string, [string, string]> = {
   reject: ["رفض الطلب", "Rejected application"],
   rejected: ["مرفوض", "Rejected"],
   request_changes: ["طلب تعديل", "Requested changes"],
-  needs_changes: ["محتاج تعديل", "Needs changes"],
+  needs_changes: ["يحتاج تعديلا", "Needs changes"],
   request_updated_details: ["طلب تحديث البيانات", "Requested updated details"],
   suspend: ["أوقف الحساب", "Suspended account"],
-  unsuspend: ["رجع الحساب", "Reactivated account"],
+  unsuspend: ["أعاد تفعيل الحساب", "Reactivated account"],
   suspended: ["موقوف", "Suspended"],
   online: ["دفع أونلاين", "Online payment"],
   instapay: ["إنستاباي", "InstaPay"],
@@ -80,13 +80,13 @@ export function adminErrorSummary(value: string | null | undefined, language = "
   const ar = language.startsWith("ar");
   if (/token.*(expired|invalid)|(expired|invalid).*token/i.test(message))
     return ar
-      ? "الجهاز مش بيستقبل إشعارات (التوكن انتهى أو مش صالح)"
+      ? "الجهاز لا يستقبل الإشعارات (انتهت صلاحية الرمز أو أصبح غير صالح)"
       : "Device cannot receive notifications (expired or invalid token)";
   if (/timeout|timed out/i.test(message))
-    return ar ? "الخدمة اتأخرت في الرد" : "Service took too long to respond";
+    return ar ? "تأخرت الخدمة في الرد" : "Service took too long to respond";
   if (/network|connection|fetch/i.test(message))
-    return ar ? "في مشكلة في الاتصال بالخدمة" : "Connection to the service failed";
-  return ar ? "حصلت مشكلة محتاجة مراجعة" : "A problem needs review";
+    return ar ? "تعذر الاتصال بالخدمة" : "Connection to the service failed";
+  return ar ? "حدثت مشكلة تحتاج مراجعة" : "A problem needs review";
 }
 
 export function adminRelativeAge(value: string, now: number, language: string) {
