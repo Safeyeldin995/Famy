@@ -294,8 +294,16 @@ const ar: Translation = {
     dateFormat: "YYYY-MM-DD",
     consentGiven: "تمت الموافقة",
     consentNeeded: "اضغط للموافقة",
+    memberInvalidReason: {
+      name: "اكتب الاسم",
+      relationship: "اختر صلة القرابة",
+      age: "اختر العمر",
+      phone: "رقم الهاتف غير صحيح",
+      emergency: "اكتب رقم هاتف صحيح لجهة الطوارئ",
+      consent: "وافق على حفظ البيانات الصحية",
+    },
     memberInvalid:
-      "راجع الاسم وتاريخ الميلاد (YYYY-MM-DD) وصلة القرابة وأرقام الهاتف والموافقة على البيانات الصحية",
+      "راجع البيانات المطلوبة ثم احفظ",
     price: {
       subtotal: "المجموع الفرعي",
       extras_total: "الإضافات",

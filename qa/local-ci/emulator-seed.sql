@@ -309,8 +309,11 @@ WITH b AS (
   FROM public.bookings bk JOIN emu_bookings e ON e.booking_id = bk.id
   WHERE e.label = 'quran_now'
 ), ins AS (
-  INSERT INTO public.payments (booking_id, customer_id, payment_method_id, amount, currency, status)
-  SELECT b.id, :'customer_id', (SELECT id FROM public.payment_methods WHERE code = 'paymob'), b.amount, 'EGP', 'pending'
+  -- payment_method_type 'online' is what online checkout writes (Production rows
+  -- captured from the wallet carry it too). Without it the join button stays
+  -- hidden, because only card/InstaPay captures unlock the lesson room.
+  INSERT INTO public.payments (booking_id, customer_id, payment_method_id, payment_method_type, amount, currency, status)
+  SELECT b.id, :'customer_id', (SELECT id FROM public.payment_methods WHERE code = 'paymob'), 'online', b.amount, 'EGP', 'pending'
   FROM b
   RETURNING id
 )
@@ -381,5 +384,19 @@ SELECT json_build_object(
     'sitter', (SELECT sitter_provider FROM efx)
   ),
   'bookings', (SELECT json_object_agg(label, booking_id) FROM emu_bookings),
-  'children', (SELECT count(*) FROM public.family_members WHERE customer_id = :'customer_id' AND is_active)
+  'children', (SELECT count(*) FROM public.family_members WHERE customer_id = :'customer_id' AND is_active),
+  -- The lesson-room journey (18) needs a confirmed online lesson with a
+  -- captured card/wallet payment; report its state so CI shows why if not.
+  'quran_now', (
+    SELECT json_build_object(
+      'status', bk.status, 'mode', bk.service_mode,
+      'payment_status', py.status, 'payment_type', py.payment_method_type
+    )
+    FROM emu_bookings e JOIN public.bookings bk ON bk.id = e.booking_id
+    LEFT JOIN LATERAL (
+      SELECT status, payment_method_type FROM public.payments
+      WHERE booking_id = bk.id ORDER BY created_at DESC LIMIT 1
+    ) py ON true
+    WHERE e.label = 'quran_now'
+  )
 );

@@ -35,7 +35,12 @@ name: Adding a child keeps what was typed, picks the age in one tap, and saves
     id: "family-member-save"
 - assertVisible:
     id: "family-member-invalid"
-- assertVisible: "Maestro Kid"
+- assertVisible: "اختر العمر"
+- scrollUntilVisible:
+    element: "Maestro Kid"
+    direction: UP
+    centerElement: true
+    timeout: 20000
 # The age is right in the form: one tap, no pop-up list.
 - scrollUntilVisible:
     element:

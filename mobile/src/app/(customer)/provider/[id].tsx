@@ -29,6 +29,7 @@ import { hapticLightImpact } from "@/ui/haptics";
 import { groupTeaching, teachingGroupPrice } from "@shared/provider/teachingGroups";
 import { useCurriculaWithStyle } from "@/lib/studentMatchQueries";
 import { ProviderTrustBadges, PublicProviderReviews } from "@/ui/provider/ProviderTrust";
+import { useBabysittingTerms } from "@/lib/bookingQueries";
 import { ProviderCredentialsSection } from "@/ui/provider/ProviderCredentialsSection";
 import { Avatar } from "@/ui/ProviderCard";
 import { Page, QueryState, ActionError, ui } from "@/ui/Page";
@@ -40,10 +41,7 @@ import { customerStyle } from "@/ui/customer/Primitives";
 import { ProviderBookingDecision } from "@/ui/customer/ProviderBookingDecision";
 import { normalizeServiceDeliveryMode } from "@shared/online/serviceMode";
 import { useCancellationPolicy } from "@/lib/caseQueries";
-import {
-  cancellationPolicyLine,
-  normalizeCancellationPolicy,
-} from "@/lib/customerCasesPure";
+import { cancellationPolicyLine, normalizeCancellationPolicy } from "@/lib/customerCasesPure";
 import { useSession } from "@/lib/session";
 import { UgcReportSheet } from "@/ui/ugc/UgcReportSheet";
 import { FirstLessonGuaranteePromise } from "@/ui/FirstLessonGuarantee";
@@ -80,7 +78,9 @@ export default function ProviderProfile() {
     capabilityId?: string;
   }>();
   const serviceMode = normalizeServiceDeliveryMode(serviceModeParam);
-  const cancellationPolicy = useCancellationPolicy(serviceMode === "online" ? "online" : "in_person");
+  const cancellationPolicy = useCancellationPolicy(
+    serviceMode === "online" ? "online" : "in_person",
+  );
   const cancelHint = cancellationPolicyLine(
     normalizeCancellationPolicy(cancellationPolicy.data),
     (amount) => money(amount, i18n.language),
@@ -126,6 +126,8 @@ export default function ProviderProfile() {
         capRows.some((cap) => cap.serviceId === row.service.id)),
   );
   const care = available.filter((row) => !isTutoringCategorySlug(row.service.category?.slug));
+  const offersBabysitting = available.some((row) => row.service.category?.slug === "babysitting");
+  const sitterTerms = useBabysittingTerms(id ? [id] : [], offersBabysitting);
   const tutoringIds = new Set(
     available
       .filter((row) => isTutoringCategorySlug(row.service.category?.slug))
@@ -308,6 +310,11 @@ export default function ProviderProfile() {
               tutoring={onlyTutoring}
               verifiedFallback={p.is_verified}
             />
+            {sitterTerms.data?.[0]?.special_needs_experience ? (
+              <Text size="sm" tone="brand" weight="bold" testID="provider-special-needs-badge">
+                {t("babysittingBooking.specialExperienceBadge")}
+              </Text>
+            ) : null}
             {bio ? (
               <Section title={t("providerPage.about", { name: firstName })}>
                 <TranslatedText
@@ -384,7 +391,10 @@ export default function ProviderProfile() {
                                 </Text>
                               )}
                             </View>
-                            <CustomerPreparationNotesSection notes={row.preparation_notes} providerServiceId={row.id} />
+                            <CustomerPreparationNotesSection
+                              notes={row.preparation_notes}
+                              providerServiceId={row.id}
+                            />
                           </View>
                         );
                       })}

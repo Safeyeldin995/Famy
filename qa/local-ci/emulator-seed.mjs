@@ -104,5 +104,5 @@ fs.writeFileSync(
 );
 
 console.log(
-  `[emulator-seed] providers=${Object.keys(report.providers ?? {}).length} bookings=${Object.keys(report.bookings ?? {}).length} children=${report.children ?? 0}`,
+  `[emulator-seed] providers=${Object.keys(report.providers ?? {}).length} bookings=${Object.keys(report.bookings ?? {}).length} children=${report.children ?? 0} quran_now=${JSON.stringify(report.quran_now ?? null)}`,
 );
