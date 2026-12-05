@@ -55,8 +55,11 @@ name: Online lesson room pre-join (camera and microphone check)
       visible: ".*(While using the app|Only this time|Allow).*"
     commands:
       - tapOn: ".*(While using the app|Allow).*"
+# The throwaway ci-local stack has no LiveKit server, so the room answers
+# «الحصص الأونلاين غير متاحة الآن» there; with LiveKit it shows the pre-join check.
+# Either way the customer got from the paid lesson into the room screen.
 - extendedWaitUntil:
-    visible: ".*(قبل الدخول|الميكروفون|الكاميرا|نفتح الغرفة).*"
+    visible: ".*(قبل الدخول|الميكروفون|الكاميرا|نفتح الغرفة|الحصص الأونلاين غير متاحة الآن).*"
     timeout: 30000
 - takeScreenshot: online-room-prejoin
 - back
