@@ -20,13 +20,13 @@ name: Online lesson room pre-join (camera and microphone check)
 # Two lessons with أمل: if this one has no join button, open the other.
 - scrollUntilVisible:
     element:
-      text: ".*(ادخل الحصة|Join).*"
+      text: ".*(ادخل إلى الحصة|Join).*"
     direction: DOWN
     centerElement: true
     optional: true
 - runFlow:
     when:
-      notVisible: ".*(ادخل الحصة|Join).*"
+      notVisible: ".*(ادخل إلى الحصة|Join).*"
     commands:
       - back
       - tapOn:
@@ -38,12 +38,12 @@ name: Online lesson room pre-join (camera and microphone check)
           timeout: 20000
       - scrollUntilVisible:
           element:
-            text: ".*(ادخل الحصة|Join).*"
+            text: ".*(ادخل إلى الحصة|Join).*"
           direction: DOWN
           centerElement: true
           timeout: 20000
 - takeScreenshot: booking-with-join
-- tapOn: ".*(ادخل الحصة|Join).*"
+- tapOn: ".*(ادخل إلى الحصة|Join).*"
 - runFlow:
     when:
       visible: ".*(While using the app|Only this time|Allow).*"
@@ -56,7 +56,7 @@ name: Online lesson room pre-join (camera and microphone check)
     commands:
       - tapOn: ".*(While using the app|Allow).*"
 - extendedWaitUntil:
-    visible: ".*(قبل ما تدخل|الميكروفون|الكاميرا|بنفتح الغرفة).*"
+    visible: ".*(قبل الدخول|الميكروفون|الكاميرا|نفتح الغرفة).*"
     timeout: 30000
 - takeScreenshot: online-room-prejoin
 - back

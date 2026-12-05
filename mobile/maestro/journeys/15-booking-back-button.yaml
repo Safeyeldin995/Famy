@@ -26,9 +26,9 @@ name: Booking steps keep their choices when the phone's back button is pressed
 - extendedWaitUntil:
     visible: ".*الخطوة 1 من.*"
     timeout: 20000
-# «أنا» is picked: an adult's own lesson never asks «مين هيكون موجود مع الطفل؟».
-- assertNotVisible: ".*مين هيكون موجود مع الطفل.*"
-- tapOn: ".*(اختار الميعاد|Choose a time).*"
+# «أنا» is picked: an adult's own lesson never asks «من سيكون موجودا مع الطفل؟».
+- assertNotVisible: ".*من سيكون موجودا مع الطفل.*"
+- tapOn: ".*(اختر الموعد|Choose a time).*"
 - extendedWaitUntil:
     visible: ".*الخطوة 2 من.*"
     timeout: 20000
@@ -44,5 +44,5 @@ name: Booking steps keep their choices when the phone's back button is pressed
 - assertNotVisible:
     id: "category-discovery"
 - assertVisible:
-    text: ".*(اختار الميعاد|Choose a time).*"
+    text: ".*(اختر الموعد|Choose a time).*"
     enabled: true

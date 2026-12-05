@@ -77,7 +77,7 @@ async function adminWithSecondFactor(baseURL: string) {
     }
     await codeInput.fill(totpCode(seed.adminTotpSecret));
     await page.getByRole("button", { name: "تأكيد" }).click();
-    await expect(page.getByRole("heading", { name: "النهارده" })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole("heading", { name: "اليوم" })).toBeVisible({ timeout: 30_000 });
     await context.storageState({ path: statePath("admin") });
     await context.close();
   } finally {

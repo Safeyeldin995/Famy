@@ -41,6 +41,15 @@ Safeyeldin is the Product Owner and final approval authority. He is non-technica
 - Never say "green" without naming the exact gate that passed.
 - Never claim success from a printed success banner when the command exited non-zero.
 
+## Arabic copy
+
+All Arabic UI copy (admin, website, mobile app for customers and providers, emails, push and in-app notifications, SQL notification texts and user-facing error messages, store listings) is written in clear, simple Modern Standard Arabic: «فصحى مبسطة مفهومة» (Product Owner decision, December 2026).
+
+- No Egyptian dialect («دلوقتي، عايز، بتاع، مش، إزاي، كده، هنبلغك») and nothing stiff, archaic or bureaucratic. Short and direct: «احجز الآن», not «قم بإجراء الحجز»; «لا توجد حجوزات بعد», not «لا يوجد أي حجوزات حتى اللحظة».
+- No tashkeel or diacritics, no trailing periods on UI strings, Western digits, and correct plurals through the shared helpers.
+- Keep the established terms: «محفظ/محفظة»، «حصة تحفيظ»، «تقرير الحفظ»، «جليسة أطفال»، «فامي»، «مقدم الخدمة».
+- `node qa/check-ar-dialect.mjs` guards the shared locale, the iOS permission strings and the Arabic store listing; CI runs it with the other Arabic checks.
+
 ## Source of truth
 
 Use this order:

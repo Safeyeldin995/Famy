@@ -12,17 +12,17 @@ const student = {
 test.describe.serial("student email account on /online", () => {
   test("signs up with email (auto-confirmed locally) and completes the phone step", async ({ page, errors }) => {
     await page.goto("/online/signup?returnTo=/online/tutors");
-    await expect(page.getByRole("heading", { name: "اعمل حساب طالب" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "إنشاء حساب طالب" })).toBeVisible();
     await page.getByLabel("الاسم").fill(student.name);
-    await page.getByRole("textbox", { name: "الإيميل" }).fill(student.email);
-    await page.getByRole("textbox", { name: "كلمة السر", exact: true }).fill(LOCAL_CI_PASSWORD);
-    await page.getByRole("button", { name: "اعمل حساب" }).click();
+    await page.getByRole("textbox", { name: "البريد الإلكتروني" }).fill(student.email);
+    await page.getByRole("textbox", { name: "كلمة المرور", exact: true }).fill(LOCAL_CI_PASSWORD);
+    await page.getByRole("button", { name: "إنشاء حساب" }).click();
 
     // Bookings need a phone, so a new student lands on «كمل بياناتك» first.
     await expect(page).toHaveURL(/\/online\/complete-profile/);
-    await expect(page.getByRole("heading", { name: "كمل بياناتك" })).toBeVisible();
-    await page.getByLabel("رقم موبايلك").fill(student.phone.slice(1));
-    await page.getByRole("button", { name: "احفظ وكمل" }).click();
+    await expect(page.getByRole("heading", { name: "أكمل بياناتك" })).toBeVisible();
+    await page.getByLabel("رقم هاتفك").fill(student.phone.slice(1));
+    await page.getByRole("button", { name: "احفظ وتابع" }).click();
     await expect(page).toHaveURL((url) => url.pathname === "/online/tutors");
 
     const { data: users } = await db.auth.admin.listUsers({ perPage: 200 });
@@ -38,14 +38,14 @@ test.describe.serial("student email account on /online", () => {
 
   test("signs in again with email and password", async ({ page, errors }) => {
     await page.goto("/online/login?returnTo=/online/tutors");
-    await expect(page.getByRole("heading", { name: "دخول الطلبة وأولياء الأمور" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "دخول الطلاب وأولياء الأمور" })).toBeVisible();
     // The tab is a real link, so a click before hydration loads ?method=email
     // instead of being dropped. Either way the email tab ends up selected.
-    const emailTab = page.getByRole("tab", { name: "الإيميل" });
+    const emailTab = page.getByRole("tab", { name: "البريد الإلكتروني" });
     await emailTab.click();
     await expect(emailTab).toHaveAttribute("aria-selected", "true");
-    await page.getByRole("textbox", { name: "الإيميل" }).fill(student.email);
-    await page.getByRole("textbox", { name: "كلمة السر", exact: true }).fill(LOCAL_CI_PASSWORD);
+    await page.getByRole("textbox", { name: "البريد الإلكتروني" }).fill(student.email);
+    await page.getByRole("textbox", { name: "كلمة المرور", exact: true }).fill(LOCAL_CI_PASSWORD);
     await page.getByRole("button", { name: "تسجيل الدخول" }).click();
     await expect(page).toHaveURL((url) => url.pathname === "/online/tutors");
     const session = await page.evaluate(() =>

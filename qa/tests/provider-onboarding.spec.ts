@@ -10,7 +10,7 @@ test.describe("provider onboarding RTL", () => {
     await page.addInitScript(() => localStorage.setItem("famio.lang", "ar"));
     await page.goto("/pro/onboarding");
     await expect(page.locator("html[dir='rtl']")).toBeVisible({ timeout: 20_000 });
-    await expect(page.getByRole("heading", { name: /تسجيل مزود الخدمة/i })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /تسجيل مقدم الخدمة/i })).toBeVisible();
     await expect(page.getByText(/البيانات الشخصية/i)).toBeVisible();
   });
 });

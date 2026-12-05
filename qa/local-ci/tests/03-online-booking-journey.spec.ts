@@ -28,7 +28,7 @@ test.describe.serial("online lesson: book for a child, accept, pay from wallet, 
     await expect(page).toHaveURL(/\/online\/tutors\/[0-9a-f-]{36}\/request/);
 
     // Learner picker: the child, not the account owner.
-    const forWhom = page.getByRole("group", { name: "الحجز لمين؟" });
+    const forWhom = page.getByRole("group", { name: "لمن الحجز؟" });
     await expect(forWhom.getByRole("button", { name: "أنا" })).toBeVisible();
     await forWhom.getByRole("button", { name: LOCAL_CI_CHILD.firstName }).click();
     await expect(forWhom.getByRole("button", { name: LOCAL_CI_CHILD.firstName })).toHaveAttribute("aria-pressed", "true");
@@ -39,13 +39,13 @@ test.describe.serial("online lesson: book for a child, accept, pay from wallet, 
     await page.getByRole("button", { name: new RegExp(`${LOCAL_CI_TUTORING.durationMin} دقيقة`) }).click();
 
     // A day a week out, then the first free time.
-    const days = page.getByText("اختار اليوم").locator("xpath=..").getByRole("button");
+    const days = page.getByText("اختر اليوم").locator("xpath=..").getByRole("button");
     await days.nth(7).click();
-    const times = page.getByText("اختار المعاد").locator("xpath=..").getByRole("button");
+    const times = page.getByText("اختر الموعد").locator("xpath=..").getByRole("button");
     await times.first().click();
 
     // Promo code (online only), applied in the checkout sheet.
-    await page.getByRole("button", { name: "عندك كود خصم؟" }).click();
+    await page.getByRole("button", { name: "هل لديك كود خصم؟" }).click();
     await page.getByRole("textbox", { name: "كود الخصم" }).fill(LOCAL_CI_PROMO.code);
     await page.getByRole("button", { name: "تطبيق" }).click();
     await expect(page.getByText(/تم تطبيق الكود/)).toBeVisible();
@@ -80,7 +80,7 @@ test.describe.serial("online lesson: book for a child, accept, pay from wallet, 
     await expect(page.getByRole("heading", { name: "طلبات الحصص الواردة" })).toBeVisible();
     const request = page.getByRole("listitem").filter({ hasText: LOCAL_CI_USERS.customer.fullName });
     await expect(request).toHaveCount(1);
-    await request.getByRole("button", { name: "اقبل" }).click();
+    await request.getByRole("button", { name: "قبول" }).click();
     await expect(request).toHaveCount(0);
 
     const { data: booking } = await db.from("bookings").select("status").eq("id", bookingId).single();
@@ -92,10 +92,10 @@ test.describe.serial("online lesson: book for a child, accept, pay from wallet, 
   test("parent pays the whole lesson from the wallet (no card gateway)", async ({ browser }) => {
     const { context, page, errors, stubbedHosts } = await openAs(browser, "customer");
     await page.goto(`/online/lessons/${bookingId}`);
-    await expect(page.getByRole("heading", { name: "ادفع تمن الحصة" })).toBeVisible();
-    await expect(page.getByText("رصيدك يكفي الحصة دي")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "ادفع ثمن الحصة" })).toBeVisible();
+    await expect(page.getByText("رصيدك يكفي هذه الحصة")).toBeVisible();
     await page.getByRole("button", { name: "تأكيد" }).click();
-    await expect(page.getByRole("heading", { name: "ادفع تمن الحصة" })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "ادفع ثمن الحصة" })).toHaveCount(0);
 
     const { data: booking } = await db.from("bookings").select("price_total").eq("id", bookingId).single();
     const { data: payment } = await db
@@ -115,8 +115,8 @@ test.describe.serial("online lesson: book for a child, accept, pay from wallet, 
     const { context, page, errors } = await openAs(browser, "customer");
     await page.goto(`/online/lessons/${bookingId}`);
     await page.getByRole("button", { name: "إلغاء الحصة" }).click();
-    const dialog = page.getByText("تلغي الحصة؟").locator("xpath=..");
-    await expect(dialog.getByText("لو لغيت دلوقتي مفيش رسوم إلغاء")).toBeVisible();
+    const dialog = page.getByText("إلغاء الحصة؟").locator("xpath=..");
+    await expect(dialog.getByText("إذا ألغيت الآن فلن تكون هناك رسوم إلغاء")).toBeVisible();
     await dialog.getByRole("combobox").selectOption({ label: "الميعاد مش مناسب" });
     await dialog.getByRole("button", { name: "تأكيد" }).click();
 
@@ -151,7 +151,7 @@ test.describe("learner picker for a parent who never gave their own birth date",
   test("«الحجز لمين؟» comes first; the parent's own birth date is not asked to book for a child", async ({ browser }) => {
     const { context, page } = await openAs(browser, "parentNoDob");
     await page.goto(`/online/tutors/${seed.providerId}/request`);
-    const forWhom = page.getByRole("group", { name: "الحجز لمين؟" });
+    const forWhom = page.getByRole("group", { name: "لمن الحجز؟" });
     await expect(forWhom.getByRole("button", { name: LOCAL_CI_SECOND_CHILD.firstName })).toBeVisible();
     await forWhom.getByRole("button", { name: LOCAL_CI_SECOND_CHILD.firstName }).click();
     await expect(page.getByRole("textbox", { name: "تاريخ الميلاد" })).toHaveCount(0);
