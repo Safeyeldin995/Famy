@@ -37,8 +37,8 @@ describe("customer notification presentation", () => {
     expect(formatCustomerNotificationTime(now, "en")).toBe("12:30 AM");
     expect(groups[0].key).toBe("2026-01-01");
     expect(groupCustomerNotifications(items, "en", now)[1].label).toBe("Yesterday");
-    expect(groups[0].label).toBe("النهارده");
-    expect(groups[1].label).toBe("امبارح");
+    expect(groups[0].label).toBe("اليوم");
+    expect(groups[1].label).toBe("أمس");
     expect(groups[2].label).toMatch(/29.*2025/);
     expect(groups[2].label).not.toMatch(/[٠-٩]/);
     expect(items[0].id).toBe("old");

@@ -45,10 +45,10 @@ it("summarizes consecutive grades and localizes teaching durations", () => {
       ],
       true,
     ),
-  ).toBe("من رياض الأطفال لحد الصف الأول");
+  ).toBe("من رياض الأطفال إلى الصف الأول");
   expect([60, 90, 120].map((value) => teachingDuration(value, true))).toEqual([
     "ساعة",
-    "ساعة ونص",
+    "ساعة ونصف",
     "ساعتين",
   ]);
 });

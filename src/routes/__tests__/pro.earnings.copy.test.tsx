@@ -67,7 +67,7 @@ const Page = Route.options.component as ComponentType;
 it("shows the page caption and summary note once, with the booking-specific note only on its row", () => {
   render(<Page />);
   expect(screen.getAllByText(i18n.t("pro.earnings.bookingValue", { lng: "ar" }))).toHaveLength(1);
-  expect(screen.getAllByText("المبالغ دي قيمة الحجوزات قبل عمولة فامي")).toHaveLength(1);
+  expect(screen.getAllByText("هذه المبالغ هي قيمة الحجوزات قبل عمولة فامي")).toHaveLength(1);
   const note = screen.getByText(i18n.t("pro.earnings.commissionUnrecorded", { lng: "ar" }));
   expect(note.parentElement?.textContent).toContain("سارة");
 });
@@ -83,5 +83,5 @@ it("does not show an unrecorded commission note for a snapshotted booking", () =
   state.snapshotted = true;
   render(<Page />);
   expect(screen.queryByText(i18n.t("pro.earnings.commissionUnrecorded", { lng: "ar" }))).toBeNull();
-  expect(screen.queryByText("المبالغ دي قيمة الحجوزات قبل عمولة فامي")).toBeNull();
+  expect(screen.queryByText("هذه المبالغ هي قيمة الحجوزات قبل عمولة فامي")).toBeNull();
 });

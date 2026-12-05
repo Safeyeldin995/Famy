@@ -62,11 +62,11 @@ describe("pending home model", () => {
   });
 
   it.each([
-    [0, "خلصت كل خطواتك", "All steps done"],
-    [1, "فاضلك خطوة واحدة", "1 step left"],
-    [2, "فاضلك خطوتين", "2 steps left"],
-    [3, "فاضلك 3 خطوات", "3 steps left"],
-    [4, "فاضلك 4 خطوات", "4 steps left"],
+    [0, "أكملت كل خطواتك", "All steps done"],
+    [1, "تبقت خطوة واحدة", "1 step left"],
+    [2, "تبقت خطوتان", "2 steps left"],
+    [3, "تبقت 3 خطوات", "3 steps left"],
+    [4, "تبقت 4 خطوات", "4 steps left"],
   ])("renders the title for %i remaining tasks", (remaining, ar, en) => {
     const model = pendingHomeModel({
       ...data,

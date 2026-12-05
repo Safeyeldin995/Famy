@@ -30,10 +30,10 @@ afterEach(cleanup);
 
 it("shows the review status and one «كمل ملفك» card ordered by impact", () => {
   render(<ProviderPendingHome preview />);
-  expect(screen.getByRole("heading", { name: "أهلا يا منى" })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "مرحبا منى" })).toBeTruthy();
   expect(screen.getByText("مراجعة فريق فامي").closest("a")).toBeNull();
-  expect(screen.getByText("فاضلك 4 خطوات")).toBeTruthy();
-  expect(screen.getByRole("heading", { name: "كمل ملفك" })).toBeTruthy();
+  expect(screen.getByText("تبقت 4 خطوات")).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "أكمل ملفك" })).toBeTruthy();
   expect(screen.getByRole("img", { name: "ملفك مكتمل 30%" })).toBeTruthy();
   const links = screen.getAllByRole("link");
   // Done items (photo, hours, reference) collapse behind one toggle.
@@ -46,10 +46,10 @@ it("shows the review status and one «كمل ملفك» card ordered by impact",
     "/pro/setup/certificates",
     "/pro/setup/personal",
   ]);
-  // The tags match «فاضلك 4 خطوات»: only the checklist's existing steps carry one.
+  // The tags match «تبقت 4 خطوات»: only the checklist's existing steps carry one.
   expect(screen.getAllByText("مطلوب")).toHaveLength(4);
-  expect(screen.getByRole("button", { name: "اللي خلصته (3)" })).toBeTruthy();
-  expect(screen.getByText("جاري")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "ما أكملته (3)" })).toBeTruthy();
+  expect(screen.getByText("جار")).toBeTruthy();
 });
 
 it("uses the profile first name and signed photo", () => {
@@ -70,18 +70,18 @@ it("uses the profile first name and signed photo", () => {
       }}
     />,
   );
-  expect(screen.getByRole("heading", { name: "أهلا يا Sara" })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "مرحبا Sara" })).toBeTruthy();
   expect(screen.getByAltText("").getAttribute("src")).toBe("/signed-avatar-test.png");
   expect(screen.getByAltText("").getAttribute("aria-hidden")).toBe("true");
   expect(screen.queryByRole("img", { name: "Sara Example" })).toBeNull();
-  expect(screen.getByRole("heading", { name: "طلبك كامل ✓" })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "طلبك مكتمل ✓" })).toBeTruthy();
   // The optional extras still show in «كمل ملفك» without the «مطلوب» tag.
-  expect(screen.getByRole("heading", { name: "كمل ملفك" })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "أكمل ملفك" })).toBeTruthy();
   expect(screen.queryByText("مطلوب")).toBeNull();
   // The old "done/total" ring is gone; the card shows a percentage instead.
   expect(screen.queryByText(/^\d+\/\d+$/)).toBeNull();
   expect(screen.getByRole("img", { name: "ملفك مكتمل 71%" })).toBeTruthy();
   expect(
-    screen.getAllByText("فريق فامي هيراجع طلبك وهيرد عليك خلال 24 ساعة، هيوصلك إشعار أول ما نخلص"),
+    screen.getAllByText("سيراجع فريق فامي طلبك ويرد عليك خلال 24 ساعة، وسيصلك إشعار فور الانتهاء"),
   ).toHaveLength(2);
 });

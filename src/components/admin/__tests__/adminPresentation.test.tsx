@@ -38,7 +38,7 @@ describe("admin presentation", () => {
     expect(adminLabel("customers")).toBe("العملاء");
     expect(adminLabel("providers")).toBe("مقدمو الخدمة");
     expect(adminLabel("all")).toBe("الكل");
-    expect(adminLabel("cash")).toBe("كاش");
+    expect(adminLabel("cash")).toBe("نقدا");
     expect(adminLabel("submit")).toBe("قدم الطلب");
     expect(adminLabel("tutoring")).toBe("دروس خصوصية");
     expect(adminLabel("unrecognized_internal_code")).toBe("unrecognized internal code");
@@ -47,8 +47,8 @@ describe("admin presentation", () => {
     expect(adminActor("Admin User")).toBe("الإدارة");
     expect(adminActor("Admin")).toBe("الإدارة");
     expect(adminActor("منى")).toBe("منى");
-    expect(adminErrorSummary("Push token expired")).toContain("التوكن");
-    expect(adminErrorSummary("Webhook timeout")).toBe("الخدمة اتأخرت في الرد");
+    expect(adminErrorSummary("Push token expired")).toContain("انتهت صلاحية الرمز");
+    expect(adminErrorSummary("Webhook timeout")).toBe("تأخرت الخدمة في الرد");
     expect(adminErrorSummary("sensitive unknown payload")).not.toContain("payload");
   });
   it("uses explicit preview context, not window state", () => {

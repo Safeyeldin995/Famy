@@ -403,7 +403,7 @@ describe("student learning profile (20261126160000)", () => {
       [IDS.customer],
     );
     expect(notes).toHaveLength(2);
-    expect(notes.map((n) => n.body_ar)).toContain("Child بقى في 5 ابتدائي، صح؟");
+    expect(notes.map((n) => n.body_ar)).toContain("Child أصبح في 5 ابتدائي؟");
     expect(notes[0]!.deep_link).toMatch(/^\/account\/students\?confirm=/);
 
     // A second run in the same school year does nothing.

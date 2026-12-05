@@ -71,7 +71,7 @@ describe("admin online session review reason (#568)", () => {
         overlap_minutes: 12,
         required_overlap_minutes: 30,
       }),
-    ).toBe("الطالب والمدرس اتقابلوا 12 دقيقة من 30");
+    ).toBe("التقى الطالب والمدرس 12 دقيقة من أصل 30");
   });
 
   it("maps every outcome to Arabic, also from legacy reasons without metadata.outcome", () => {
@@ -89,6 +89,6 @@ describe("admin online session review reason (#568)", () => {
   });
 
   it("falls back to a generic Arabic label, never the stored text", () => {
-    expect(read("Something unexpected", null)).toBe("الحصة محتاجة مراجعة");
+    expect(read("Something unexpected", null)).toBe("الحصة تحتاج مراجعة");
   });
 });

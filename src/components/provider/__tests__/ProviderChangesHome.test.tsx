@@ -44,7 +44,7 @@ const data = {
 };
 it("shows the reason and all ten links, and resubmits into the normal pending preview", async () => {
   render(<ProviderPendingHome preview changesRequested />);
-  expect(screen.getByRole("heading", { name: "فريق فامي محتاج منك تعديل" })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "يطلب منك فريق فامي تعديلا" })).toBeTruthy();
   const links = screen.getAllByRole("link");
   expect(links).toHaveLength(10);
   expect(links.slice(0, 3).map((link) => link.getAttribute("href"))).toEqual([
@@ -52,8 +52,8 @@ it("shows the reason and all ten links, and resubmits into the normal pending pr
     "/pro/apply?step=2",
     "/pro/apply?step=3",
   ]);
-  fireEvent.click(screen.getByRole("button", { name: "ابعت طلبي تاني" }));
-  await waitFor(() => expect(screen.queryByRole("button", { name: "ابعت طلبي تاني" })).toBeNull());
+  fireEvent.click(screen.getByRole("button", { name: "إعادة إرسال طلبي" }));
+  await waitFor(() => expect(screen.queryByRole("button", { name: "إعادة إرسال طلبي" })).toBeNull());
   expect(screen.getByText("مراجعة فريق فامي")).toBeTruthy();
 });
 it("disables resubmit for missing minimal fields with the apply-step-three hint", () => {
@@ -68,7 +68,7 @@ it("disables resubmit for missing minimal fields with the apply-step-three hint"
       }}
     />,
   );
-  const button = screen.getByRole("button", { name: "ابعت طلبي تاني" }) as HTMLButtonElement;
+  const button = screen.getByRole("button", { name: "إعادة إرسال طلبي" }) as HTMLButtonElement;
   expect(button.disabled).toBe(true);
   expect(screen.getByText(i18n.getFixedT("ar")("providerApply.missingIdentity"))).toBeTruthy();
   fireEvent.click(button);
@@ -87,7 +87,7 @@ it("keeps the page and choices after a rejected resubmit, highlights matching ro
       changes={{ reason: "راجع السعر", completion: { ok: true, complete: true }, onSubmit: submit }}
     />,
   );
-  fireEvent.click(screen.getByRole("button", { name: "ابعت طلبي تاني" }));
+  fireEvent.click(screen.getByRole("button", { name: "إعادة إرسال طلبي" }));
   await waitFor(() =>
     expect(screen.getByRole("alert").textContent).toContain(
       i18n.getFixedT("ar")("providerApply.missingIdentity"),
@@ -99,6 +99,6 @@ it("keeps the page and choices after a rejected resubmit, highlights matching ro
   expect(screen.getByText("راجع السعر")).toBeTruthy();
   expect(screen.getAllByRole("link")).toHaveLength(10);
   expect(
-    (screen.getByRole("button", { name: "ابعت طلبي تاني" }) as HTMLButtonElement).disabled,
+    (screen.getByRole("button", { name: "إعادة إرسال طلبي" }) as HTMLButtonElement).disabled,
   ).toBe(true);
 });

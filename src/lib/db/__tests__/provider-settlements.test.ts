@@ -340,7 +340,7 @@ describe("provider settlements ledger", () => {
       [BARE.user],
     );
     expect(body[0]?.body_ar).toBe(
-      "رصيدك المستحق للمنصة قرب يوصل للحد، حول المبلغ عشان تفضل تستقبل طلبات",
+      "اقترب رصيدك المستحق لفامي من الحد، حول المبلغ لتستمر في استقبال الطلبات",
     );
 
     await asUser(db, IDS.adminUser, () =>

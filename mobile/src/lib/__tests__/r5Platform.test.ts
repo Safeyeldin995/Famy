@@ -136,7 +136,7 @@ describe("error boundaries (#673)", () => {
   });
 
   it("has Egyptian Arabic and English copy, even before i18n starts", () => {
-    expect(appErrorCopy(undefined, { ar: ar.appError, en: en.appError }).retry).toBe("حاول تاني");
+    expect(appErrorCopy(undefined, { ar: ar.appError, en: en.appError }).retry).toBe("حاول مرة أخرى");
     expect(appErrorCopy("en", { ar: ar.appError, en: en.appError }).retry).toBe("Try again");
     for (const value of Object.values(ar.appError)) {
       expect(value).not.toMatch(/[ً-ْ]/);

@@ -38,7 +38,7 @@ describe("online web PO test fixes (20261126120000)", () => {
     const rows = await notificationsFor(db, IDS.customer, bookingId);
     expect(rows.map((r) => r.type)).toContain("booking_requested");
     const sent = rows.find((r) => r.type === "booking_requested")!;
-    expect(sent.title_ar).toBe("طلبك اتبعت");
+    expect(sent.title_ar).toBe("تم إرسال طلبك");
     expect(sent.deep_link).toBe(`/booking/${bookingId}`);
   });
 
@@ -53,12 +53,12 @@ describe("online web PO test fixes (20261126120000)", () => {
 
     const customer = await notificationsFor(db, IDS.customer, bookingId);
     const mine = customer.find((r) => r.type === "booking_cancelled_by_you");
-    expect(mine?.title_ar).toBe("طلبك اتلغى");
-    expect(mine?.body_ar).toContain("مفيش أي رسوم");
+    expect(mine?.title_ar).toBe("تم إلغاء طلبك");
+    expect(mine?.body_ar).toContain("دون أي رسوم");
 
     const provider = await notificationsFor(db, IDS.providerUser, bookingId);
     const theirs = provider.find((r) => r.type === "booking_cancelled");
-    expect(theirs?.title_ar).toBe("الطلب اتلغى");
+    expect(theirs?.title_ar).toBe("تم إلغاء الطلب");
   });
 
   it("lets only booking participants read the provider card", async () => {

@@ -59,15 +59,15 @@ async function translator(lng: "ar" | "en") {
 describe("tutor demand insights", () => {
   it("writes the Arabic and English headline with the right plural", async () => {
     const tAr = await translator("ar");
-    expect(demandHeadline(row(), "ar", tAr)).toBe("12 طالب بيدوروا على فرنساوي IB سنة 3 أونلاين");
+    expect(demandHeadline(row(), "ar", tAr)).toBe("12 طالبا يبحثون عن فرنساوي IB سنة 3 أونلاين");
     expect(demandHeadline(row({ students: 1 }), "ar", tAr)).toBe(
-      "طالب واحد بيدور على فرنساوي IB سنة 3 أونلاين",
+      "طالب واحد يبحث عن فرنساوي IB سنة 3 أونلاين",
     );
     expect(demandHeadline(row({ students: 2 }), "ar", tAr)).toBe(
-      "طالبين بيدوروا على فرنساوي IB سنة 3 أونلاين",
+      "طالبان يبحثان عن فرنساوي IB سنة 3 أونلاين",
     );
     expect(demandHeadline(row({ students: 4 }), "ar", tAr)).toBe(
-      "4 طلبة بيدوروا على فرنساوي IB سنة 3 أونلاين",
+      "4 طلاب يبحثون عن فرنساوي IB سنة 3 أونلاين",
     );
     expect(
       demandHeadline(
@@ -75,7 +75,7 @@ describe("tutor demand insights", () => {
         "ar",
         tAr,
       ),
-    ).toBe("3 طلبة بيدوروا على فرنساوي IB سنة 3 في البيت في الجيزة");
+    ).toBe("3 طلاب يبحثون عن فرنساوي IB سنة 3 في المنزل في الجيزة");
     const tEn = await translator("en");
     expect(demandHeadline(row({ students: 1 }), "en", tEn)).toBe(
       "1 student is looking for French IB Grade 3 online",
@@ -103,8 +103,8 @@ describe("tutor demand insights", () => {
     const tAr = await translator("ar");
     const now = new Date("2026-11-28T12:00:00Z");
     expect(demandAgeDays("2026-11-28T01:00:00Z", now)).toBe(0);
-    expect(demandRecency("2026-11-27T10:00:00Z", tAr, now)).toBe("آخر طلب امبارح");
-    expect(demandRecency("2026-11-23T10:00:00Z", tAr, now)).toBe("آخر طلب من 5 أيام");
+    expect(demandRecency("2026-11-27T10:00:00Z", tAr, now)).toBe("آخر طلب أمس");
+    expect(demandRecency("2026-11-23T10:00:00Z", tAr, now)).toBe("آخر طلب منذ 5 أيام");
     expect(demandAgeDays("2026-12-01T00:00:00Z", now)).toBe(0);
   });
 

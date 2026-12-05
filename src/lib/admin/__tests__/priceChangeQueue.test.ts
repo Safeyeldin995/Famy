@@ -34,6 +34,6 @@ describe("expandAdminPriceChangeQueue", () => {
 
   it("labels online requests in Arabic", () => {
     expect(adminPriceChangeKindLabelAr("online")).toBe("سعر أونلاين");
-    expect(adminPriceChangeKindLabelAr("in_person")).toBe("سعر حضوري");
+    expect(adminPriceChangeKindLabelAr("in_person")).toBe("سعر منزلي");
   });
 });

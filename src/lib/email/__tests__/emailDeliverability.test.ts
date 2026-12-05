@@ -65,8 +65,8 @@ describe("notification email content", () => {
     expect(email.html).toContain("<title>حجزك اتأكد</title>");
     expect(email.html).toContain("display:none;max-height:0");
     expect(email.html).toContain(link);
-    expect(email.html).toContain("وقف الإيميلات");
-    expect(email.text).toContain(`وقف الإيميلات: ${link}`);
+    expect(email.html).toContain("إيقاف رسائل البريد");
+    expect(email.text).toContain(`إيقاف رسائل البريد: ${link}`);
     expect(email.html).not.toMatch(/الإشعارات\.</);
     expect(email.text).not.toMatch(/الإشعارات\.$/m);
   });
@@ -130,7 +130,7 @@ describe("email worker unsubscribe headers", () => {
     expect(message.headers?.["List-Unsubscribe"]).toMatch(
       new RegExp(`^<${ORIGIN}/api/notifications/unsubscribe\\?token=${USER}\\.`),
     );
-    expect(message.html).toContain("وقف الإيميلات");
+    expect(message.html).toContain("إيقاف رسائل البريد");
   });
 
   it("sends no header when no signed link is available", () => {

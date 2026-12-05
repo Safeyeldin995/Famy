@@ -48,8 +48,8 @@ describe("Egyptian display formatting", () => {
 
   it("uses calendar-relative notification dates across month boundaries", () => {
     const now = new Date(2026, 9, 1, 15);
-    expect(formatNotificationDate(new Date(2026, 9, 1, 14), now, "ar")).toBe("النهارده، 2 م");
-    expect(formatNotificationDate(new Date(2026, 8, 30, 14), now, "ar")).toBe("امبارح، 2 م");
+    expect(formatNotificationDate(new Date(2026, 9, 1, 14), now, "ar")).toBe("اليوم، 2 م");
+    expect(formatNotificationDate(new Date(2026, 8, 30, 14), now, "ar")).toBe("أمس، 2 م");
     expect(formatNotificationDate(date, now, "ar")).toBe("الأربعاء 2 سبتمبر، 2 م");
   });
 });

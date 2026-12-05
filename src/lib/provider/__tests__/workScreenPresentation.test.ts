@@ -35,17 +35,17 @@ describe("response countdown labels", () => {
         "ar",
         t,
       ),
-    ).toBe("رد خلال 2 ساعة");
+    ).toBe("الرد خلال 2 ساعة");
   });
   it("uses the earlier start cutoff without changing the expiry rules", () => {
     expect(
       bookingCountdownLabel(created, "2026-09-01T12:30:00Z", undefined, new Date(created), "ar", t),
-    ).toBe("رد خلال 30 دقيقة");
+    ).toBe("الرد خلال 30 دقيقة");
   });
   it("reports overdue at the deadline and avoids invalid date labels", () => {
     expect(
       bookingCountdownLabel(created, start, undefined, new Date("2026-09-01T22:00:00Z"), "ar", t),
-    ).toBe("مهلة الرد انتهت");
+    ).toBe("انتهت مهلة الرد");
     expect(
       bookingCountdownLabel("invalid", "invalid", undefined, new Date(created), "ar", t),
     ).toBeNull();

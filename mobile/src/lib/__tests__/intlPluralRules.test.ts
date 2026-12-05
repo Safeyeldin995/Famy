@@ -23,9 +23,9 @@ it("bootstraps real Arabic and English i18next plurals when Hermes has no Plural
   await import("../intlPluralRules");
   const { default: i18n, initI18n } = await import("../i18n");
   await initI18n();
-  expect(i18n.t("providerPage.reviewCount", { count: 2 })).toBe("تقييمين");
+  expect(i18n.t("providerPage.reviewCount", { count: 2 })).toBe("تقييمان");
   expect(i18n.t("providerPage.reviewCount", { count: 3 })).toBe("3 تقييمات");
-  expect(i18n.t("providerPage.reviewCount", { count: 0 })).toBe("مفيش تقييمات");
+  expect(i18n.t("providerPage.reviewCount", { count: 0 })).toBe("لا توجد تقييمات");
   await i18n.changeLanguage("en");
   expect(i18n.t("providerPage.reviewCount", { count: 1 })).toBe("1 review");
   expect(i18n.t("providerPage.reviewCount", { count: 3 })).toBe("3 reviews");
