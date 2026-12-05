@@ -20,17 +20,23 @@ export function isValidEmail(raw: string): boolean {
 
 /**
  * After any sign-in on the online website: students without a name or a
- * contact phone finish their profile first (bookings need a phone), everyone
- * else continues to where they were going.
+ * verified mobile finish their profile first (bookings need a verified phone),
+ * everyone else continues to where they were going.
  */
 export function resolveOnlinePostAuthTarget(input: {
   profilePhone: string | null | undefined;
   profileFullName: string | null | undefined;
+  /** profiles.phone_verified; false means a contact phone that still needs its SMS code. */
+  profilePhoneVerified?: boolean | null;
   returnTo: string;
 }): string {
   // Someone deleting their account is not asked to finish their profile first (#718).
   if (input.returnTo === ACCOUNT_DELETE_PATH) return input.returnTo;
-  if (!input.profilePhone?.trim() || !input.profileFullName?.trim()) {
+  if (
+    !input.profilePhone?.trim() ||
+    !input.profileFullName?.trim() ||
+    input.profilePhoneVerified === false
+  ) {
     return ONLINE_WEB_ROUTE_IDS.completeProfile;
   }
   return input.returnTo;

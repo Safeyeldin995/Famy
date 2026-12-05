@@ -283,6 +283,7 @@ function BookForm({
     null,
   );
   const [error, setError] = useState("");
+  const [phoneNeedsVerify, setPhoneNeedsVerify] = useState(false);
   const [fieldHint, setFieldHint] = useState<BookingFieldHint | null>(null);
   const [busy, setBusy] = useState(false);
   const [curriculum, setCurriculum] = useState(
@@ -761,6 +762,9 @@ function BookForm({
         return;
       }
       setError(getBookingErrorMessage(e, (k) => t(k)));
+      setPhoneNeedsVerify(
+        e instanceof BookingError && (e.code === "PHONE_UNVERIFIED" || e.code === "PHONE_REQUIRED"),
+      );
       if (e instanceof BookingError && isSlotStaleBookingError(e.code)) {
         setSlot(null);
         setStep(1);
@@ -1606,6 +1610,14 @@ function BookForm({
         </>
       )}
       {error && <Text tone="danger">{error}</Text>}
+      {phoneNeedsVerify ? (
+        <Button
+          label={t("phoneVerify.title")}
+          variant="secondary"
+          onPress={() => router.push("/oauth-setup")}
+          testID="booking-verify-phone"
+        />
+      ) : null}
       {(blocked || !services.length) && !loading ? (
         // Said once, not twice (issue 801).
         <Text>{t("bookFlow.unavailableBody")}</Text>

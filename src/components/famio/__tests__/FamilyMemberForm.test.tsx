@@ -93,20 +93,26 @@ describe("FamilyMemberForm", () => {
     vi.setSystemTime(new Date("2026-11-02T10:00:00Z"));
     render(<FormHarness onSubmit={() => {}} />);
     fireEvent.click(screen.getByRole("button", { name: "familyMembers.relationships.son" }));
-    const years = screen.getByRole("combobox", { name: "memberAge.years" }) as HTMLSelectElement;
-    expect([...years.options].some((o) => o.value === "18")).toBe(false);
-    fireEvent.change(years, { target: { value: "1" } });
-    fireEvent.change(screen.getByRole("combobox", { name: "memberAge.months" }), {
-      target: { value: "8" },
-    });
-    expect(
-      (screen.getByRole("combobox", { name: "memberAge.months" }) as HTMLSelectElement).value,
-    ).toBe("8");
+    // Children pick the age from numbers shown in the form itself (no pop-up picker).
+    const years = screen.getByRole("radiogroup", { name: "memberAge.years" });
+    expect(years.querySelectorAll('[role="radio"]').length).toBe(18);
+    expect(screen.queryByTestId("member-age-18")).toBeNull();
+    fireEvent.click(screen.getByTestId("member-age-1"));
+    fireEvent.click(screen.getByTestId("member-age-month-8"));
+    expect(screen.getByTestId("member-age-month-8").getAttribute("aria-checked")).toBe("true");
+    // Adults type the age.
     fireEvent.click(screen.getByRole("button", { name: "familyMembers.relationships.spouse" }));
-    fireEvent.change(years, { target: { value: "99" } });
-    expect(screen.queryByRole("combobox", { name: "memberAge.months" })).toBeNull();
+    const typed = screen.getByTestId("member-age-years-input") as HTMLInputElement;
+    expect(typed.value).toBe("1");
+    fireEvent.change(typed, { target: { value: toArabicIndic("99") } });
+    expect(typed.value).toBe("99");
+    expect(screen.queryByRole("radiogroup", { name: "memberAge.months" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "familyMembers.relationships.son" }));
-    expect(years.value).toBe("");
+    expect(
+      screen
+        .getByRole("radiogroup", { name: "memberAge.years" })
+        .querySelector('[aria-checked="true"]'),
+    ).toBeNull();
     const saved = familyMemberFormValueToInput({
       ...emptyFamilyMemberFormValue(),
       fullName: "Test",
@@ -143,12 +149,8 @@ describe("FamilyMemberForm", () => {
         submitLabel="Save"
       />,
     );
-    expect(
-      (screen.getByRole("combobox", { name: "memberAge.years" }) as HTMLSelectElement).value,
-    ).toBe("0");
-    expect(
-      (screen.getByRole("combobox", { name: "memberAge.months" }) as HTMLSelectElement).value,
-    ).toBe("0");
+    expect(screen.getByTestId("member-age-0").getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByTestId("member-age-month-0").getAttribute("aria-checked")).toBe("true");
     fireEvent.click(screen.getByTestId("family-member-save"));
     expect(onSubmit).toHaveBeenCalledOnce();
     for (const dateOfBirth of ["2026-01-02", "2020--", "2020-02-", "2025-02-29"]) {
@@ -195,6 +197,22 @@ describe("FamilyMemberForm", () => {
     await user.click(screen.getByTestId("family-member-save"));
     expect(onSubmit).not.toHaveBeenCalled();
     expect(screen.getAllByText("validation.required").length).toBeGreaterThan(0);
+    // A summary sits next to the save button, where the parent is looking.
+    expect(screen.getByRole("alert").textContent).toBe("familyMembers.fixMissing");
+  });
+
+  it("shows a save error next to the save button", () => {
+    render(
+      <FamilyMemberForm
+        value={emptyFamilyMemberFormValue()}
+        onChange={() => {}}
+        onSubmit={() => {}}
+        submitting={false}
+        submitLabel="Save"
+        error="Network down"
+      />,
+    );
+    expect(screen.getByRole("alert").textContent).toBe("Network down");
   });
 
   it("calls onSubmit when minimal valid data uses Arabic-Indic phone digits", async () => {
@@ -205,8 +223,8 @@ describe("FamilyMemberForm", () => {
     await user.type(screen.getByPlaceholderText("Enter the full name"), "Layla Ahmed");
     await user.click(screen.getByRole("button", { name: "familyMembers.relationships.daughter" }));
     expect(document.querySelector('input[type="date"]')).toBeNull();
-    await user.selectOptions(screen.getByRole("combobox", { name: "memberAge.years" }), "3");
-    expect(screen.queryByRole("combobox", { name: "memberAge.months" })).toBeNull();
+    await user.click(screen.getByTestId("member-age-3"));
+    expect(screen.queryByRole("radiogroup", { name: "memberAge.months" })).toBeNull();
     expect(screen.getByRole("button", { name: "familyMembers.genders.male" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "familyMembers.genders.female" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "familyMembers.genders.other" })).toBeNull();

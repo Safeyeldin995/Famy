@@ -1,32 +1,30 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
-import { contactPhoneErrorKey } from "@shared/auth/oauthShared";
-import { egyptMobileE164 } from "@shared/otp/normalizePhone";
 import { supabase } from "@/lib/supabase";
 import { KeyboardFormScreen } from "@/ui/KeyboardFormScreen";
-import { AuthLabeledField, AuthPhoneField, AuthTextField } from "@/ui/auth/AuthFields";
+import { AuthLabeledField, AuthTextField } from "@/ui/auth/AuthFields";
+import { ContactPhoneVerify } from "@/ui/auth/ContactPhoneVerify";
 import { Button } from "@/ui/Button";
 import { Text } from "@/ui/Text";
 import { ErrorBanner } from "@/ui/ErrorBanner";
 import { colors, space } from "@/ui/theme";
 
-/** After Google/Apple sign-in when profile phone or name is missing. */
+/**
+ * After Google/Apple sign-in (or on the next login) when the name is missing or
+ * the mobile number is not confirmed by SMS code yet.
+ */
 export default function OAuthSetupScreen() {
   const { t } = useTranslation();
   const [name, setName] = useState("");
-  const [needsPhone, setNeedsPhone] = useState(false);
-  const [needsName, setNeedsName] = useState(true);
-  const [contactPhone, setContactPhone] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [existingName, setExistingName] = useState("");
+  const [existingPhone, setExistingPhone] = useState("");
+  const [phoneVerified, setPhoneVerified] = useState(false);
   const [booting, setBooting] = useState(true);
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  const contactPhoneE164 = egyptMobileE164(contactPhone);
-  const contactPhoneValid = contactPhoneE164 !== null;
-  const valid = (!needsName || name.trim().length > 1) && (!needsPhone || contactPhoneValid);
 
   useEffect(() => {
     let cancelled = false;
@@ -40,13 +38,15 @@ export default function OAuthSetupScreen() {
       }
       const { data: profile } = await supabase
         .from("profiles")
-        .select("phone, full_name")
+        .select("phone, full_name, phone_verified")
         .eq("id", user.id)
         .maybeSingle();
       if (cancelled) return;
-      if (profile?.full_name) setName(profile.full_name);
-      setNeedsName(!profile?.full_name?.trim());
-      setNeedsPhone(!profile?.phone);
+      const fullName = profile?.full_name?.trim() ?? "";
+      setName(fullName);
+      setExistingName(fullName);
+      setExistingPhone(profile?.phone?.trim() ?? "");
+      setPhoneVerified(!!profile?.phone?.trim() && profile?.phone_verified !== false);
       setBooting(false);
     })();
     return () => {
@@ -54,42 +54,37 @@ export default function OAuthSetupScreen() {
     };
   }, []);
 
-  const submit = async () => {
-    if (!valid || loading) return;
-    setLoading(true);
+  const nameValid = name.trim().length > 1;
+
+  const saveName = useCallback(async (): Promise<boolean> => {
+    if (!nameValid) return false;
+    if (name.trim() === existingName) return true;
+    setSaving(true);
     setError(null);
     const {
       data: { user },
     } = await supabase.auth.getUser();
     if (!user) {
-      setLoading(false);
+      setSaving(false);
       router.replace("/login");
-      return;
+      return false;
     }
-    if (needsPhone) {
-      const { error: phoneError } = await supabase.rpc("set_my_contact_phone", {
-        p_phone: contactPhoneE164,
-      });
-      if (phoneError) {
-        setLoading(false);
-        setError(t(contactPhoneErrorKey(phoneError.message)));
-        return;
-      }
+    const { error: nameError } = await supabase
+      .from("profiles")
+      .update({ full_name: name.trim() })
+      .eq("id", user.id);
+    setSaving(false);
+    if (nameError) {
+      setError(t("common.tryAgain"));
+      return false;
     }
-    if (needsName) {
-      const { error: nameError } = await supabase
-        .from("profiles")
-        .update({ full_name: name.trim() })
-        .eq("id", user.id);
-      if (nameError) {
-        setLoading(false);
-        setError(t("common.tryAgain"));
-        return;
-      }
-    }
-    setLoading(false);
+    setExistingName(name.trim());
+    return true;
+  }, [existingName, name, nameValid, t]);
+
+  const goHome = useCallback(() => {
     router.replace("/home");
-  };
+  }, []);
 
   if (booting) {
     return (
@@ -106,35 +101,44 @@ export default function OAuthSetupScreen() {
     <KeyboardFormScreen
       contentContainerStyle={styles.content}
       footer={
-        <Button label={t("common.continue")} onPress={submit} loading={loading} disabled={!valid} />
+        phoneVerified ? (
+          <Button
+            label={t("common.continue")}
+            onPress={async () => {
+              if (await saveName()) goHome();
+            }}
+            loading={saving}
+            disabled={!nameValid}
+          />
+        ) : existingName ? (
+          <Button label={t("phoneVerify.later")} variant="ghost" onPress={goHome} />
+        ) : undefined
       }
     >
       <Text size="hero" weight="heavy">
-        {t("setup.title")}
+        {phoneVerified ? t("setup.title") : t("phoneVerify.title")}
       </Text>
-      <Text tone="muted">{t("auth.signUpSubtitle")}</Text>
+      <Text tone="muted">{phoneVerified ? t("auth.signUpSubtitle") : t("phoneVerify.lead")}</Text>
 
-      {needsName ? (
-        <AuthLabeledField label={t("setup.name")}>
-          <AuthTextField
-            value={name}
-            onChangeText={setName}
-            autoComplete="name"
-            placeholder={t("setup.namePlaceholder")}
-          />
-        </AuthLabeledField>
-      ) : null}
-
-      {needsPhone ? (
-        <AuthLabeledField label={t("auth.phoneNumber")}>
-          <AuthPhoneField
-            value={contactPhone}
-            onChangeText={setContactPhone}
-            />
-        </AuthLabeledField>
-      ) : null}
+      <AuthLabeledField label={t("setup.name")}>
+        <AuthTextField
+          value={name}
+          onChangeText={setName}
+          autoComplete="name"
+          placeholder={t("setup.namePlaceholder")}
+        />
+      </AuthLabeledField>
 
       {error ? <ErrorBanner>{error}</ErrorBanner> : null}
+
+      {phoneVerified ? null : (
+        <ContactPhoneVerify
+          initialPhone={existingPhone}
+          canStart={nameValid && !saving}
+          beforeSend={saveName}
+          onVerified={goHome}
+        />
+      )}
     </KeyboardFormScreen>
   );
 }

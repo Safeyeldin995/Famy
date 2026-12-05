@@ -14,12 +14,13 @@ export async function onlineWebNextPathForCurrentUser(returnTo: string): Promise
   if (!user) return null;
   const { data: profile } = await supabase
     .from("profiles")
-    .select("phone, full_name")
+    .select("phone, full_name, phone_verified")
     .eq("id", user.id)
     .maybeSingle();
   return resolveOnlinePostAuthTarget({
     profilePhone: profile?.phone,
     profileFullName: profile?.full_name,
+    profilePhoneVerified: profile?.phone_verified,
     returnTo,
   });
 }

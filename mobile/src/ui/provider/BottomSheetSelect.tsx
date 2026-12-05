@@ -104,7 +104,9 @@ export function BottomSheetSelect({
             <ScrollView
               ref={scroll}
               keyboardShouldPersistTaps="handled"
-              style={{ maxHeight: "70%" }}
+              // A percentage max height never resolves inside an auto-height sheet, so the
+              // list could not scroll. Shrink to the sheet's own max height instead.
+              style={{ flexGrow: 0, flexShrink: 1 }}
             >
               {visible.length === 0 && <Text>{t("providerApply.noOptions")}</Text>}
               {visible.map((option) => (
