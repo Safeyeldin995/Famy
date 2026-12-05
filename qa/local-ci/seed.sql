@@ -79,6 +79,10 @@ RESET ROLE;
 SELECT set_config('famy.allow_phone_write', 'on', false);
 UPDATE public.profiles SET phone = :'tutor_phone', phone_verified = true WHERE id = :'tutor_id';
 UPDATE public.profiles SET phone = :'lang_tutor_phone', phone_verified = true WHERE id = :'lang_tutor_id';
+-- The two parents confirmed their number by SMS code (the server's
+-- famy_mark_phone_verified step): bookings need a verified mobile.
+UPDATE public.profiles SET phone_verified = true, phone_verified_at = now()
+ WHERE id IN (:'customer_id', :'parent2_id');
 
 -- ---------------------------------------------------------------------------
 -- 3. Approved tutor: online + in person, one zone, open every day.

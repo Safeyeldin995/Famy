@@ -1,0 +1,61 @@
+appId: com.famy.app
+name: Adding a child keeps what was typed, picks the age in one tap, and saves
+---
+# Reuses the customer session (11). Adds one child to the throwaway ci-local
+# stack only. Covers the PO report of Dec 2026: the age could not be reached or
+# chosen, and closing the form lost everything typed.
+- runFlow: _customer-session.yaml
+- openLink: famy://family-members/new
+- extendedWaitUntil:
+    visible:
+      id: "family-member-name"
+    timeout: 20000
+- tapOn:
+    id: "family-member-name"
+- inputText: "Maestro Kid"
+- hideKeyboard
+# Leaving the form by mistake keeps the draft.
+- back
+- openLink: famy://family-members/new
+- extendedWaitUntil:
+    visible:
+      id: "family-member-name"
+    timeout: 20000
+- assertVisible: "Maestro Kid"
+- assertVisible: ".*رجعنالك اللي كتبته.*"
+- takeScreenshot: add-child-draft-restored
+# Saving without an age keeps the form and what was typed, and says why.
+- scrollUntilVisible:
+    element:
+      id: "family-member-save"
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
+- tapOn:
+    id: "family-member-save"
+- assertVisible:
+    id: "family-member-invalid"
+- assertVisible: "Maestro Kid"
+# The age is right in the form: one tap, no pop-up list.
+- scrollUntilVisible:
+    element:
+      id: "member-age-5"
+    direction: UP
+    centerElement: true
+    timeout: 20000
+- tapOn:
+    id: "member-age-5"
+- takeScreenshot: add-child-age-picked
+- scrollUntilVisible:
+    element:
+      id: "family-member-save"
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
+- tapOn:
+    id: "family-member-save"
+- extendedWaitUntil:
+    notVisible:
+      id: "family-member-save"
+    timeout: 20000
+- takeScreenshot: add-child-saved

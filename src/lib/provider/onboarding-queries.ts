@@ -165,7 +165,14 @@ export function useSubmitOnboarding() {
   return useMutation({
     mutationFn: async () => {
       const { data, error } = await supabase.rpc("provider_submit_onboarding");
-      if (error) throw error;
+      if (error) {
+        if (error.message?.includes("PROVIDER_PHONE_UNVERIFIED")) {
+          throw Object.assign(new Error("submission_incomplete"), {
+            completionErrors: { phone: "phone_unverified" },
+          });
+        }
+        throw error;
+      }
       const result = data as {
         ok: boolean;
         errors?: Record<string, string>;

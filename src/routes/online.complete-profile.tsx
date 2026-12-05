@@ -4,14 +4,11 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import { PrimaryButton } from "@/components/famio/ui";
-import { PhoneNumberField } from "@/components/famio/PhoneNumberField";
+import { ContactPhoneVerify } from "@/components/auth/ContactPhoneVerify";
 import { OnlineAuthCard, OnlineTextField } from "@/components/online/OnlineWebAuthParts";
 import { QueryError } from "@/components/famio/QueryError";
-import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth/useAuth";
-import { contactPhoneErrorKey } from "@/lib/auth/oauth";
 import { useMyProfile, useUpdateProfile } from "@/lib/db/queries";
-import { egyptMobileNationalDigits } from "@/lib/otp/normalizePhone";
 import { safeOnlineWebReturnTo } from "@/lib/web/onlineWebSession";
 import { ONLINE_WEB_ROUTE_IDS } from "@/lib/web/onlineWebSurface";
 
@@ -38,8 +35,9 @@ function OnlineCompleteProfileRoute() {
 }
 
 /**
- * Students who signed up with email or Google add their name and a contact
- * phone before booking (tutors call the student, and bookings require a phone).
+ * Students who signed up with email or Google add their name and confirm a
+ * mobile number by SMS code before booking (tutors call the student, and
+ * bookings need a verified phone).
  */
 function OnlineCompleteProfile({ returnTo }: { returnTo: string }) {
   const { t } = useTranslation();
@@ -47,19 +45,19 @@ function OnlineCompleteProfile({ returnTo }: { returnTo: string }) {
   const profileQ = useMyProfile();
   const updateProfile = useUpdateProfile();
   const [fullName, setFullName] = useState("");
-  const [phone, setPhone] = useState("");
-  const [saving, setSaving] = useState(false);
+  const [savingName, setSavingName] = useState(false);
 
   const existingName = profileQ.data?.full_name?.trim() ?? "";
   const existingPhone = profileQ.data?.phone?.trim() ?? "";
+  const phoneVerified = !!existingPhone && profileQ.data?.phone_verified !== false;
 
   useEffect(() => {
     if (existingName) setFullName((v) => v || existingName);
   }, [existingName]);
 
   useEffect(() => {
-    if (profileQ.data && existingName && existingPhone) nav({ href: returnTo, replace: true });
-  }, [profileQ.data, existingName, existingPhone, returnTo, nav]);
+    if (profileQ.data && existingName && phoneVerified) nav({ href: returnTo, replace: true });
+  }, [profileQ.data, existingName, phoneVerified, returnTo, nav]);
 
   if (profileQ.isLoading) {
     return (
@@ -78,31 +76,26 @@ function OnlineCompleteProfile({ returnTo }: { returnTo: string }) {
     );
   }
 
-  const needsPhone = !existingPhone;
-  const phoneDigits = egyptMobileNationalDigits(phone);
-  const valid = fullName.trim().length > 1 && (!needsPhone || phoneDigits !== null);
+  const nameValid = fullName.trim().length > 1;
 
-  const submit = async () => {
-    if (!valid || saving) return;
-    setSaving(true);
+  const saveName = async (): Promise<boolean> => {
+    if (!nameValid) return false;
+    if (fullName.trim() === existingName) return true;
+    setSavingName(true);
     try {
-      if (needsPhone && phoneDigits) {
-        const { error } = await supabase.rpc("set_my_contact_phone", { p_phone: `0${phoneDigits}` });
-        if (error) {
-          toast.error(t(contactPhoneErrorKey(error.message)), { duration: 8000 });
-          return;
-        }
-      }
-      if (fullName.trim() !== existingName) {
-        await updateProfile.mutateAsync({ full_name: fullName.trim() });
-      }
-      await profileQ.refetch();
-      nav({ href: returnTo, replace: true });
+      await updateProfile.mutateAsync({ full_name: fullName.trim() });
+      return true;
     } catch {
       toast.error(t("common.somethingWentWrong"));
+      return false;
     } finally {
-      setSaving(false);
+      setSavingName(false);
     }
+  };
+
+  const finish = async () => {
+    await profileQ.refetch();
+    nav({ href: returnTo, replace: true });
   };
 
   return (
@@ -113,13 +106,7 @@ function OnlineCompleteProfile({ returnTo }: { returnTo: string }) {
         </h1>
         <p className="mt-2 text-pro-14 text-muted-foreground">{t("onlineWeb.auth.completeLead")}</p>
       </div>
-      <form
-        className="space-y-4"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void submit();
-        }}
-      >
+      <div className="space-y-4">
         <OnlineTextField
           id="online-complete-name"
           label={t("onlineWeb.auth.fullName")}
@@ -128,19 +115,24 @@ function OnlineCompleteProfile({ returnTo }: { returnTo: string }) {
           autoComplete="name"
           placeholder={t("onlineWeb.auth.fullNameHint")}
         />
-        {needsPhone ? (
-          <PhoneNumberField
-            id="online-complete-phone"
-            label={t("oauth.phoneLabel")}
-            value={phone}
-            onChange={setPhone}
-            hint={t("onlineWeb.auth.phoneWhy")}
+        {phoneVerified ? (
+          <PrimaryButton
+            type="button"
+            disabled={!nameValid || savingName}
+            className="h-12 w-full"
+            onClick={() => void saveName().then((ok) => (ok ? finish() : undefined))}
+          >
+            {savingName ? t("common.saving") : t("onlineWeb.auth.completeCta")}
+          </PrimaryButton>
+        ) : (
+          <ContactPhoneVerify
+            initialPhone={existingPhone}
+            canStart={nameValid && !savingName}
+            beforeSend={saveName}
+            onVerified={finish}
           />
-        ) : null}
-        <PrimaryButton type="submit" disabled={!valid || saving} className="h-12 w-full">
-          {saving ? t("common.saving") : t("onlineWeb.auth.completeCta")}
-        </PrimaryButton>
-      </form>
+        )}
+      </div>
     </OnlineAuthCard>
   );
 }

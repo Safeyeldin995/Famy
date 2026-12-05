@@ -212,6 +212,8 @@ import { Route as ApiMobileOtpContextRouteImport } from './routes/api.mobile.otp
 import { Route as ApiMobileOtpResendRouteImport } from './routes/api.mobile.otp.resend'
 import { Route as ApiMobileOtpSendRouteImport } from './routes/api.mobile.otp.send'
 import { Route as ApiMobileOtpVerifyRouteImport } from './routes/api.mobile.otp.verify'
+import { Route as ApiMobilePhoneSendRouteImport } from './routes/api.mobile.phone.send'
+import { Route as ApiMobilePhoneVerifyRouteImport } from './routes/api.mobile.phone.verify'
 import { Route as OnlineLessonsBookingIdIndexRouteImport } from './routes/online.lessons.$bookingId.index'
 import { Route as OnlineLessonsBookingIdRoomRouteImport } from './routes/online.lessons.$bookingId.room'
 import { Route as OnlineTutorsProviderIdIndexRouteImport } from './routes/online.tutors.$providerId.index'
@@ -1259,6 +1261,16 @@ const ApiMobileOtpVerifyRoute = ApiMobileOtpVerifyRouteImport.update({
   path: '/api/mobile/otp/verify',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiMobilePhoneSendRoute = ApiMobilePhoneSendRouteImport.update({
+  id: '/api/mobile/phone/send',
+  path: '/api/mobile/phone/send',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiMobilePhoneVerifyRoute = ApiMobilePhoneVerifyRouteImport.update({
+  id: '/api/mobile/phone/verify',
+  path: '/api/mobile/phone/verify',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OnlineLessonsBookingIdIndexRoute =
   OnlineLessonsBookingIdIndexRouteImport.update({
     id: '/',
@@ -1537,6 +1549,8 @@ export interface FileRoutesByFullPath {
   '/api/mobile/otp/resend': typeof ApiMobileOtpResendRoute
   '/api/mobile/otp/send': typeof ApiMobileOtpSendRoute
   '/api/mobile/otp/verify': typeof ApiMobileOtpVerifyRoute
+  '/api/mobile/phone/send': typeof ApiMobilePhoneSendRoute
+  '/api/mobile/phone/verify': typeof ApiMobilePhoneVerifyRoute
   '/online/lessons/$bookingId/room': typeof OnlineLessonsBookingIdRoomRoute
   '/online/tutors/$providerId/request': typeof OnlineTutorsProviderIdRequestRoute
   '/preview/admin/customer/$id': typeof PreviewAdminCustomerIdRoute
@@ -1740,6 +1754,8 @@ export interface FileRoutesByTo {
   '/api/mobile/otp/resend': typeof ApiMobileOtpResendRoute
   '/api/mobile/otp/send': typeof ApiMobileOtpSendRoute
   '/api/mobile/otp/verify': typeof ApiMobileOtpVerifyRoute
+  '/api/mobile/phone/send': typeof ApiMobilePhoneSendRoute
+  '/api/mobile/phone/verify': typeof ApiMobilePhoneVerifyRoute
   '/online/lessons/$bookingId/room': typeof OnlineLessonsBookingIdRoomRoute
   '/online/tutors/$providerId/request': typeof OnlineTutorsProviderIdRequestRoute
   '/preview/admin/customer/$id': typeof PreviewAdminCustomerIdRoute
@@ -1959,6 +1975,8 @@ export interface FileRoutesById {
   '/api/mobile/otp/resend': typeof ApiMobileOtpResendRoute
   '/api/mobile/otp/send': typeof ApiMobileOtpSendRoute
   '/api/mobile/otp/verify': typeof ApiMobileOtpVerifyRoute
+  '/api/mobile/phone/send': typeof ApiMobilePhoneSendRoute
+  '/api/mobile/phone/verify': typeof ApiMobilePhoneVerifyRoute
   '/online/lessons/$bookingId/room': typeof OnlineLessonsBookingIdRoomRoute
   '/online/tutors/$providerId/request': typeof OnlineTutorsProviderIdRequestRoute
   '/preview/admin/customer/$id': typeof PreviewAdminCustomerIdRoute
@@ -2179,6 +2197,8 @@ export interface FileRouteTypes {
     | '/api/mobile/otp/resend'
     | '/api/mobile/otp/send'
     | '/api/mobile/otp/verify'
+    | '/api/mobile/phone/send'
+    | '/api/mobile/phone/verify'
     | '/online/lessons/$bookingId/room'
     | '/online/tutors/$providerId/request'
     | '/preview/admin/customer/$id'
@@ -2382,6 +2402,8 @@ export interface FileRouteTypes {
     | '/api/mobile/otp/resend'
     | '/api/mobile/otp/send'
     | '/api/mobile/otp/verify'
+    | '/api/mobile/phone/send'
+    | '/api/mobile/phone/verify'
     | '/online/lessons/$bookingId/room'
     | '/online/tutors/$providerId/request'
     | '/preview/admin/customer/$id'
@@ -2600,6 +2622,8 @@ export interface FileRouteTypes {
     | '/api/mobile/otp/resend'
     | '/api/mobile/otp/send'
     | '/api/mobile/otp/verify'
+    | '/api/mobile/phone/send'
+    | '/api/mobile/phone/verify'
     | '/online/lessons/$bookingId/room'
     | '/online/tutors/$providerId/request'
     | '/preview/admin/customer/$id'
@@ -2678,6 +2702,8 @@ export interface RootRouteChildren {
   ApiMobileOtpResendRoute: typeof ApiMobileOtpResendRoute
   ApiMobileOtpSendRoute: typeof ApiMobileOtpSendRoute
   ApiMobileOtpVerifyRoute: typeof ApiMobileOtpVerifyRoute
+  ApiMobilePhoneSendRoute: typeof ApiMobilePhoneSendRoute
+  ApiMobilePhoneVerifyRoute: typeof ApiMobilePhoneVerifyRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -4103,6 +4129,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiMobileOtpVerifyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/mobile/phone/send': {
+      id: '/api/mobile/phone/send'
+      path: '/api/mobile/phone/send'
+      fullPath: '/api/mobile/phone/send'
+      preLoaderRoute: typeof ApiMobilePhoneSendRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/mobile/phone/verify': {
+      id: '/api/mobile/phone/verify'
+      path: '/api/mobile/phone/verify'
+      fullPath: '/api/mobile/phone/verify'
+      preLoaderRoute: typeof ApiMobilePhoneVerifyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/online/lessons/$bookingId/': {
       id: '/online/lessons/$bookingId/'
       path: '/'
@@ -4736,6 +4776,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiMobileOtpResendRoute: ApiMobileOtpResendRoute,
   ApiMobileOtpSendRoute: ApiMobileOtpSendRoute,
   ApiMobileOtpVerifyRoute: ApiMobileOtpVerifyRoute,
+  ApiMobilePhoneSendRoute: ApiMobilePhoneSendRoute,
+  ApiMobilePhoneVerifyRoute: ApiMobilePhoneVerifyRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

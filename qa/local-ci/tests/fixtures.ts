@@ -2,6 +2,7 @@ import { test as base, expect, type Browser, type Page } from "@playwright/test"
 import fs from "fs";
 import path from "path";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import bcrypt from "bcryptjs";
 import { loadLocalCiEnv } from "../env.mjs";
 import { LOCAL_CI_STATE_DIR } from "../fixtures.mjs";
 import { stubExternalNetwork } from "../stub-network";
@@ -50,6 +51,38 @@ export async function walletBalance(customerId: string): Promise<number> {
     (sum, row) => sum + (row.direction === "credit" ? 1 : -1) * Number(row.amount),
     0,
   );
+}
+
+/**
+ * The local stack sends OTPs through the mock provider, which never returns the
+ * code. After the app asked for a code, replace the stored hash with a known code
+ * so the test can type it, the way a person types the SMS they received.
+ */
+export async function setKnownOtp(phoneE164: string, code = "246810", purpose = "LOGIN") {
+  const deadline = Date.now() + 15_000;
+  for (;;) {
+    const { data, error } = await db
+      .from("otp_verifications")
+      .select("id")
+      .in("phone", [phoneE164, phoneE164.replace(/^\+/, "")])
+      .eq("purpose", purpose)
+      .is("used_at", null)
+      .order("created_at", { ascending: false })
+      .limit(1);
+    if (error) throw error;
+    const id = data?.[0]?.id;
+    if (id) {
+      const hash = (await bcrypt.hash(code, 4)).replace(/^\$2[by]\$/, () => "$2a$");
+      const { error: updateError } = await db
+        .from("otp_verifications")
+        .update({ otp_hash: hash, attempts: 0 })
+        .eq("id", id);
+      if (updateError) throw updateError;
+      return code;
+    }
+    if (Date.now() > deadline) throw new Error(`no OTP row for ${phoneE164}`);
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
 }
 
 /** A page signed in as `role`, with external hosts stubbed and errors captured. */

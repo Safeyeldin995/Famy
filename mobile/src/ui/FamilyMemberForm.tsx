@@ -1,7 +1,8 @@
 import { FamilyMemberAgeField } from "./customer/FamilyMemberAgeField";
 import { useSchoolTutoringLive } from "@/lib/useSchoolTutoringLive";
 import { memberToday, memberAgeFromDate, memberMaxYears } from "@shared/familyMemberAge";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { clearFormDraft, isFormDirty, readFormDraft, saveFormDraft } from "@shared/formDraft";
 import { Pressable, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useTeachingCurricula, useTeachingLevels, type FamilyMemberInput } from "@/lib/queries";
@@ -18,26 +19,42 @@ export function FamilyMemberForm({
   onSave,
   busy,
   error,
+  draftKey,
+  onDirtyChange,
 }: {
   initial?: FamilyMemberInput;
   onSave: (value: FamilyMemberInput) => void;
   busy: boolean;
   error: unknown;
+  /** New members only: keep what is typed until it is saved (the caller clears it on success). */
+  draftKey?: string;
+  onDirtyChange?: (dirty: boolean) => void;
 }) {
   const { t, i18n } = useTranslation();
-  const [value, setValue] = useState(initial ?? emptyMember());
+  const [restored] = useState(() =>
+    !initial && draftKey ? readFormDraft<FamilyMemberInput>(draftKey) : null,
+  );
+  const start = initial ?? restored;
+  const [value, setValue] = useState(() => start ?? emptyMember());
   const [consent, setConsent] = useState(false);
   const [touched, setTouched] = useState(false);
   const [showMore, setShowMore] = useState(() =>
     [
-      initial?.phone,
-      initial?.allergies,
-      initial?.medical_notes,
-      initial?.access_notes,
-      initial?.emergency_contact_name,
-      initial?.emergency_contact_phone,
+      start?.phone,
+      start?.allergies,
+      start?.medical_notes,
+      start?.access_notes,
+      start?.emergency_contact_name,
+      start?.emergency_contact_phone,
     ].some((v) => !!v?.trim()),
   );
+  const dirty = isFormDirty(value, initial ?? emptyMember());
+  useEffect(() => {
+    if (draftKey && !initial) saveFormDraft(draftKey, value, emptyMember());
+  }, [draftKey, initial, value]);
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+  }, [dirty, onDirtyChange]);
   const curricula = useTeachingCurricula();
   const levels = useTeachingLevels();
   // School details only while school tutoring is on; a saved system and grade stay as they are.
@@ -68,11 +85,42 @@ export function FamilyMemberForm({
   ] as const;
   return (
     <>
+      {restored && dirty && draftKey ? (
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: space.sm,
+            backgroundColor: colors.surface2,
+            borderRadius: 16,
+            paddingHorizontal: space.lg,
+          }}
+        >
+          <Text size="sm" style={{ flexShrink: 1 }}>
+            {t("familyMembers.draftRestored")}
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("familyMembers.draftDiscard")}
+            onPress={() => {
+              clearFormDraft(draftKey);
+              setValue(emptyMember());
+            }}
+            style={{ minHeight: 44, justifyContent: "center" }}
+          >
+            <Text size="sm" weight="bold" tone="brand">
+              {t("familyMembers.draftDiscard")}
+            </Text>
+          </Pressable>
+        </View>
+      ) : null}
       <Field
         label={t("familyMembers.fullName")}
         placeholder={t("familyMembers.fullNamePlaceholder")}
         value={value.full_name}
         onChangeText={(v) => set("full_name", v)}
+        testID="family-member-name"
       />
       <FamilyChoiceGrid
         label={t("familyMembers.relationship")}
@@ -211,7 +259,7 @@ export function FamilyMemberForm({
         </>
       ) : null}
       {touched && !valid && (
-        <Text tone="danger" accessibilityLiveRegion="polite">
+        <Text tone="danger" accessibilityLiveRegion="polite" testID="family-member-invalid">
           {t("mobile.memberInvalid")}
         </Text>
       )}
@@ -219,6 +267,7 @@ export function FamilyMemberForm({
       <Button
         label={t("common.save")}
         loading={busy}
+        testID="family-member-save"
         onPress={() => {
           setTouched(true);
           if (valid) onSave(memberInput(value));

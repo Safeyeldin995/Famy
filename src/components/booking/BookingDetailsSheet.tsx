@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Drawer } from "vaul";
 import { X } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -11,12 +11,24 @@ import {
   FamilyMemberForm,
   emptyFamilyMemberFormValue,
   familyMemberFormValueToInput,
+  type FamilyMemberFormValue,
 } from "@/components/famio/FamilyMemberForm";
+import {
+  FORM_DRAFT_KEYS,
+  clearFormDraft,
+  isFormDirty,
+  readFormDraft,
+  saveFormDraft,
+} from "@/lib/formDraft";
 import { useCreateAddress } from "@/lib/db/queries";
 import { useCreateFamilyMember } from "@/lib/db/family-members-queries";
 import { familyMemberErrorMessageKey } from "@/lib/db/familyMemberErrors";
 
-/** Keep the booking mounted while using the existing validated add-address/member forms. */
+/**
+ * Keep the booking mounted while using the existing validated add-address/member forms.
+ * Only the handle drags the sheet; once something is typed, a drag or a tap outside
+ * does not close it. The member form keeps a draft until it is saved.
+ */
 export function BookingDetailsSheet({
   kind,
   firstAddress,
@@ -28,11 +40,22 @@ export function BookingDetailsSheet({
 }) {
   const { t, i18n } = useTranslation();
   const [address, setAddress] = useState(emptyAddressFormValue);
-  const [member, setMember] = useState(emptyFamilyMemberFormValue);
+  const draftKey = FORM_DRAFT_KEYS.bookingMember;
+  const [member, setMember] = useState<FamilyMemberFormValue>(
+    () => readFormDraft<FamilyMemberFormValue>(draftKey) ?? emptyFamilyMemberFormValue(),
+  );
   const [error, setError] = useState("");
   const createAddress = useCreateAddress();
   const createMember = useCreateFamilyMember();
   const pending = createAddress.isPending || createMember.isPending;
+  const dirty =
+    kind === "address"
+      ? isFormDirty(address, emptyAddressFormValue())
+      : isFormDirty(member, emptyFamilyMemberFormValue());
+
+  useEffect(() => {
+    if (kind === "member") saveFormDraft(draftKey, member, emptyFamilyMemberFormValue());
+  }, [draftKey, kind, member]);
   const save = async () => {
     setError("");
     try {
@@ -41,7 +64,10 @@ export function BookingDetailsSheet({
           ...addressFormValueToInput(address),
           is_default: firstAddress || address.isDefault,
         });
-      else await createMember.mutateAsync(familyMemberFormValueToInput(member));
+      else {
+        await createMember.mutateAsync(familyMemberFormValueToInput(member));
+        clearFormDraft(draftKey);
+      }
       onClose();
     } catch (error: unknown) {
       setError(
@@ -57,9 +83,10 @@ export function BookingDetailsSheet({
     <Drawer.Root
       open
       onOpenChange={(open) => {
-        if (!open && !pending) onClose();
+        if (!open && !pending && !dirty) onClose();
       }}
-      dismissible={!pending}
+      dismissible={!pending && !dirty}
+      handleOnly
     >
       <Drawer.Portal>
         <Drawer.Overlay className="fixed inset-0 z-50 bg-black/40" />
@@ -68,7 +95,7 @@ export function BookingDetailsSheet({
           dir={i18n.dir()}
           aria-describedby={undefined}
         >
-          <div className="apply-grab" />
+          <Drawer.Handle preventCycle className="apply-grab" />
           <div className="flex items-center justify-between">
             <Drawer.Title className="text-lg font-extrabold">
               {t(kind === "address" ? "addresses.addAddress" : "familyMembers.addMember")}
@@ -83,12 +110,12 @@ export function BookingDetailsSheet({
               <X size={18} />
             </button>
           </div>
-          <div className="max-h-[70dvh] overflow-y-auto pb-6">
-            {error && (
+          <div className="max-h-[70dvh] overflow-y-auto overscroll-contain pb-6" data-vaul-no-drag>
+            {error && kind === "address" ? (
               <p role="alert" className="booking-error">
                 {error}
               </p>
-            )}
+            ) : null}
             {kind === "address" ? (
               <AddressForm
                 value={address}
@@ -99,9 +126,12 @@ export function BookingDetailsSheet({
               />
             ) : (
               <FamilyMemberForm
-                nestedDatePicker
                 value={member}
-                onChange={setMember}
+                error={error}
+                onChange={(next) => {
+                  setMember(next);
+                  if (error) setError("");
+                }}
                 onSubmit={save}
                 submitting={pending}
                 submitLabel={t("common.save")}

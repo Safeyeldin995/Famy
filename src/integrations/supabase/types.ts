@@ -2142,6 +2142,7 @@ export type Database = {
           locale: string
           phone: string | null
           phone_verified: boolean
+          phone_verified_at: string | null
           updated_at: string
         }
         Insert: {
@@ -2156,6 +2157,7 @@ export type Database = {
           locale?: string
           phone?: string | null
           phone_verified?: boolean
+          phone_verified_at?: string | null
           updated_at?: string
         }
         Update: {
@@ -2170,6 +2172,7 @@ export type Database = {
           locale?: string
           phone?: string | null
           phone_verified?: boolean
+          phone_verified_at?: string | null
           updated_at?: string
         }
         Relationships: []
@@ -4711,6 +4714,14 @@ export type Database = {
       }
       set_my_contact_phone: {
         Args: { p_phone: string }
+        Returns: string
+      }
+      my_phone_verification: {
+        Args: never
+        Returns: Json
+      }
+      famy_mark_phone_verified: {
+        Args: { p_phone: string; p_user_id: string }
         Returns: string
       }
       marketplace_provider_bookable_services: {
