@@ -6094,7 +6094,7 @@ Object.assign((ar as any).admin, {
     cancelRateTitle: "نسبة الإلغاء",
     cancelRateHint: "من الحجوزات المنتهية خلال الفترة",
     customersWithBooking: "عملاء لديهم حجوزات",
-    appTitle: "تطبيق الموبايل",
+    appTitle: "تطبيق الهاتف",
     appHint:
       "المستخدمون الذين سجلوا الدخول من التطبيق وفعلوا الإشعارات، وتظهر أرقام التحميل الرسمية بعد نشر التطبيق على المتاجر",
     appCustomers: "عملاء على التطبيق",
