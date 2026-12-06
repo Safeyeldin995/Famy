@@ -25,24 +25,24 @@ name: Babysitting for two children shows the extra-child price and the questions
 - assertVisible: ".*لديها خبرة مع ذوي الاحتياجات الخاصة.*"
 - tapOn: ".*(احجز|Book).*"
 - takeScreenshot: booking-start
-# Walk the steps until the children question shows (service, day and time).
-- repeat:
-    times: 4
-    while:
-      notVisible: ".*أي من أطفالك.*"
-    commands:
-      # Step 2 needs a time: pick the first free one when the step shows times.
-      - runFlow:
-          when:
-            visible: ".*اختر موعدا متاحا.*"
-          commands:
-            - tapOn:
-                text: "\\d{1,2}:00 (ص|م)"
-                index: 0
-                optional: true
-      - tapOn:
-          text: ".*(اختر الموعد|أكد موعد|أكد تفاصيل|أكمل|التالي|متابعة|Continue|Next).*"
-          optional: true
+# Step 1 of 4: service — continue to the schedule step.
+- extendedWaitUntil:
+    visible: ".*الخطوة 1 من.*"
+    timeout: 20000
+- tapOn:
+    id: "booking-step-continue"
+# Step 2 of 4: pick the first available time, then continue to children/address.
+- extendedWaitUntil:
+    visible: ".*الخطوة 2 من.*"
+    timeout: 20000
+- tapOn:
+    text: "\\d{1,2}:\\d{2} (ص|م)"
+    index: 0
+- extendedWaitUntil:
+    visible: ".*من .* إلى .*"
+    timeout: 20000
+- tapOn:
+    id: "booking-step-continue"
 - extendedWaitUntil:
     visible: ".*أي من أطفالك.*"
     timeout: 20000
@@ -87,21 +87,18 @@ name: Babysitting for two children shows the extra-child price and the questions
     centerElement: true
     timeout: 20000
 - tapOn: "كاميرات مراقبة"
-# The quote shows the extra-child line (server price, two children).
-- repeat:
-    times: 3
-    while:
-      notVisible: ".*لكل طفل إضافي.*"
-    commands:
-      - scrollUntilVisible:
-          element:
-            text: ".*لكل طفل إضافي.*"
-          direction: DOWN
-          centerElement: true
-          optional: true
-      - tapOn:
-          text: ".*(اختر الموعد|أكد موعد|أكد تفاصيل|أكمل|التالي|متابعة|Continue|Next).*"
-          optional: true
+# Step 4 of 4: the quote breakdown shows the extra-child line (server price, two children).
+- tapOn:
+    id: "booking-step-continue"
+- extendedWaitUntil:
+    visible: ".*الخطوة 4 من.*"
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: ".*لكل طفل إضافي.*"
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
 - extendedWaitUntil:
     visible: ".*\\+50.*لكل طفل إضافي.*"
     timeout: 20000

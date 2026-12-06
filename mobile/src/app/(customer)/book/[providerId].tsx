@@ -1079,6 +1079,7 @@ function BookForm({
           <View style={{ flexDirection: "row", gap: space.md, alignItems: "center" }}>
             <View style={{ flex: 1 }}>
               <Button
+                testID="booking-step-continue"
                 label={t(
                   isOnlineRequestStep(step, isOnlineBooking)
                     ? "onlineLesson.requestLesson"
