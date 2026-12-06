@@ -267,12 +267,15 @@ SELECT pg_temp.act_as(:'customer_id');
 SET ROLE authenticated;
 INSERT INTO public.family_members (
   customer_id, full_name, relationship, date_of_birth, is_active,
-  elder_mobility, medications
+  elder_mobility, medications, clinical_health_consent_at
 )
 VALUES
-  (:'customer_id', :'child_a_name', :'child_a_rel', :'child_a_dob'::date, true, NULL, NULL),
-  (:'customer_id', :'child_b_name', :'child_b_rel', :'child_b_dob'::date, true, NULL, NULL),
-  (:'customer_id', :'elder_name', :'elder_rel', :'elder_dob'::date, true, 'assisted', 'دواء ضغط صباحا');
+  (:'customer_id', :'child_a_name', :'child_a_rel', :'child_a_dob'::date, true, NULL, NULL, NULL),
+  (:'customer_id', :'child_b_name', :'child_b_rel', :'child_b_dob'::date, true, NULL, NULL, NULL),
+  (
+    :'customer_id', :'elder_name', :'elder_rel', :'elder_dob'::date, true,
+    'assisted', 'دواء ضغط صباحا', NOW()
+  );
 RESET ROLE;
 
 -- Every door's provider must be bookable where the journeys book or list
