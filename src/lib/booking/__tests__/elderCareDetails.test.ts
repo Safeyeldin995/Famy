@@ -1,0 +1,61 @@
+import { describe, expect, it } from "vitest";
+import {
+  buildElderCareDetails,
+  elderCareAnswersReady,
+  elderTasksForService,
+  EMPTY_ELDER_CARE_ANSWERS,
+  toggleElderTask,
+} from "../elderCareDetails";
+import { buildBookingRequest } from "../bookingRequest";
+import { bookingSubmissionFingerprint } from "../idempotency";
+
+describe("elder care booking details", () => {
+  it("maps tasks per service slug", () => {
+    expect(elderTasksForService("elderly-companionship")).toContain("bp");
+    expect(elderTasksForService("elderly-overnight-assistance")).toEqual(["overnight_care"]);
+    expect(elderTasksForService("unknown")).toEqual([]);
+  });
+
+  it("requires tasks, home presence and caregiver gender before continue", () => {
+    expect(elderCareAnswersReady(EMPTY_ELDER_CARE_ANSWERS, "elderly-companionship")).toBe(false);
+    const ready = {
+      ...EMPTY_ELDER_CARE_ANSWERS,
+      tasks: ["bp"],
+      homePresence: "family_present" as const,
+      caregiverGender: "female" as const,
+    };
+    expect(elderCareAnswersReady(ready, "elderly-companionship")).toBe(true);
+  });
+
+  it("builds RPC payload and includes it in booking fingerprint", () => {
+    const answers = {
+      tasks: toggleElderTask([], "sugar"),
+      homePresence: "alone" as const,
+      caregiverGender: "any" as const,
+      addressAccess: { landmark: "Gate 2", floor: "3", hasElevator: true },
+    };
+    const details = buildElderCareDetails(answers, "elderly-companionship");
+    expect(details.tasks).toEqual(["sugar"]);
+    expect(details.caregiver_gender_preference).toBe("any");
+    expect(details.address_access?.landmark).toBe("Gate 2");
+
+    const payload = buildBookingRequest({
+      providerId: "p",
+      serviceId: "s",
+      addressId: "a",
+      forWhom: "member",
+      start: new Date("2026-12-10T08:00:00Z"),
+      end: new Date("2026-12-10T10:00:00Z"),
+      promoStatus: "",
+      appliedPromoId: null,
+      notes: "",
+      eitherRequirements: [],
+      requirementChoices: {},
+      selectedCapability: null,
+      supervisionMode: null,
+      elderCareDetails: details,
+    });
+    expect(payload.elder_care_details).toEqual(details);
+    expect(bookingSubmissionFingerprint(payload)).toContain("sugar");
+  });
+});

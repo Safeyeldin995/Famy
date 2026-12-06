@@ -10,6 +10,8 @@ const data: PendingHomeData = {
   reference: true,
   babysitting: false,
   needsBabysitting: true,
+  elderCare: false,
+  needsElderCare: false,
   subjects: false,
   needsSubjects: true,
 };

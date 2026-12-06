@@ -11,6 +11,8 @@ export type SetupSnapshot = {
     max_children_per_booking?: number | null;
     babysitting_extra_child_price?: number | string | null;
     special_needs_experience?: boolean | null;
+    care_type?: "nurse" | "companion" | string | null;
+    elder_care_skills?: string[] | null;
     /** Highest extra-child price allowed (the hourly babysitting maximum). */
     babysitting_extra_child_price_max?: number | string | null;
   };
@@ -31,6 +33,7 @@ export type SetupSnapshot = {
     verified_by?: string | null;
   }[];
   needsBabysitting?: boolean;
+  needsElderCare?: boolean;
 };
 export function mergeExperiencePayload(
   snapshot: SetupSnapshot,

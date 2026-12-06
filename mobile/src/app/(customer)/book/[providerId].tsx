@@ -46,6 +46,7 @@ import {
   useBookingConfig,
   useSaveStudentEducationProfile,
   useBabysittingTerms,
+  useElderCareTerms,
 } from "@/lib/bookingQueries";
 import { logFamyEvent } from "@/lib/analytics";
 import { supabase } from "@/lib/supabase";
@@ -115,6 +116,7 @@ import { providerRatingSummary } from "@/lib/providerRating";
 import { joinUiParts } from "@shared/format/uiJoin";
 import { SupervisionModeChoices } from "@/ui/customer/SupervisionModeChoices";
 import { BabysittingBookingDetails } from "@/ui/customer/BabysittingBookingDetails";
+import { ElderCareBookingDetails } from "@/ui/customer/ElderCareBookingDetails";
 import {
   EMPTY_BABYSITTING_ANSWERS,
   babysittingAnswersReady,
@@ -123,6 +125,16 @@ import {
   sitterMaxChildren,
   type BabysittingAnswers,
 } from "@shared/booking/babysittingDetails";
+import {
+  buildElderCareDetails,
+  elderCareAnswersReady,
+  EMPTY_ELDER_CARE_ANSWERS,
+  type ElderCareAnswers,
+} from "@shared/booking/elderCareDetails";
+import {
+  canContinueElderRecipient,
+  familyMemberSelectableForElderCare,
+} from "@shared/booking/elderCareRecipient";
 import { CheckoutPromoPicker } from "@/ui/customer/CheckoutPromoPicker";
 import { RebookPrefillNoticeList } from "@/ui/customer/RebookPrefillNotice";
 import type { RebookPrefillNotice } from "@shared/booking/rebookPrefill";
@@ -263,6 +275,7 @@ function BookForm({
     return first && first !== "myself" ? [first] : [];
   });
   const [bsAnswers, setBsAnswers] = useState<BabysittingAnswers>(EMPTY_BABYSITTING_ANSWERS);
+  const [ecAnswers, setEcAnswers] = useState<ElderCareAnswers>(EMPTY_ELDER_CARE_ANSWERS);
   const [guardianPhone, setGuardianPhone] = useState("");
   const [guardianEmail, setGuardianEmail] = useState("");
   const saveGuardian = useSaveParentGuardianContact();
@@ -331,6 +344,7 @@ function BookForm({
   const tutoring = isTutoringCategorySlug(service?.service.category?.slug);
   const isLessonService = isLessonServiceSlug(service?.service.slug);
   const babysitting = service?.service.category?.slug === "babysitting";
+  const elderCare = service?.service.category?.slug === "elderly-care";
   // «مين هيكون موجود مع الطفل؟» is for children only: an adult booking a lesson for themself
   // is not asked (create_booking applies the same rule).
   const supervisionRequired = bookingNeedsSupervision({
@@ -402,9 +416,9 @@ function BookForm({
   }, [methodId, methods.data]);
   useEffect(() => {
     if (guardDefault("forWhom")) return;
-    if (babysitting && recipient === "myself") setRecipient("");
-    if (!babysitting && !recipient) setRecipient("myself");
-  }, [babysitting, recipient, guardDefault]);
+    if ((babysitting || elderCare) && recipient === "myself") setRecipient("");
+    if (!babysitting && !elderCare && !recipient) setRecipient("myself");
+  }, [babysitting, elderCare, recipient, guardDefault]);
   // Babysitting keeps `recipient` on the first chosen child.
   useEffect(() => {
     if (!babysitting) return;
@@ -412,6 +426,7 @@ function BookForm({
   }, [babysitting, childIds]);
   const bsTermsQ = useBabysittingTerms([providerId], babysitting);
   const bsTerms = bsTermsQ.data?.find((row) => row.provider_id === providerId) ?? null;
+  const ecTermsQ = useElderCareTerms([providerId], elderCare);
 
   useEffect(() => {
     if (!capability) return;
@@ -517,12 +532,15 @@ function BookForm({
           childForSitter(m, currentSlot?.start ?? null, bsTerms).ok,
       ) &&
       babysittingAnswersReady(bsAnswers)
-    : canContinueForWhom({
-        isBabysitting: babysitting,
-        forWhom: recipient,
-        members: members.data ?? [],
-        startAt: currentSlot?.start ?? null,
-      });
+    : elderCare
+      ? canContinueElderRecipient(recipient, members.data ?? []) &&
+        elderCareAnswersReady(ecAnswers, service?.service.slug)
+      : canContinueForWhom({
+          isBabysitting: babysitting,
+          forWhom: recipient,
+          members: members.data ?? [],
+          startAt: currentSlot?.start ?? null,
+        });
   const onlineLearnerAgeIssue = isOnlineBooking
     ? onlineBookingLearnerAgeIssue(
         recipient,
@@ -680,6 +698,9 @@ function BookForm({
             : null,
         children: babysitting ? childIds : null,
         babysittingDetails: babysitting ? buildBabysittingDetails(bsAnswers, childIds) : null,
+        elderCareDetails: elderCare
+          ? buildElderCareDetails(ecAnswers, service?.service.slug ?? null)
+          : null,
       });
       idempotency.current = resolveIdempotencyKey(
         idempotency.current,
@@ -790,7 +811,33 @@ function BookForm({
   };
   const recipientUI = (
     <View nativeID="booking-recipient" style={{ gap: 12 }}>
-      {babysitting ? (
+      {elderCare ? (
+        <>
+          <Choices
+            label={t("elderCareBooking.recipientTitle")}
+            value={recipient}
+            onChange={(v) => {
+              touch("forWhom");
+              setRecipient(v);
+            }}
+            options={(members.data ?? [])
+              .filter(
+                (m) =>
+                  familyMemberSelectableForElderCare(m).ok ||
+                  recipient === m.id,
+              )
+              .map((m) => ({
+                value: m.id,
+                label: memberLabel(m),
+              }))}
+          />
+          <ElderCareBookingDetails
+            serviceSlug={service?.service.slug}
+            answers={ecAnswers}
+            onAnswers={setEcAnswers}
+          />
+        </>
+      ) : babysitting ? (
         <BabysittingBookingDetails
           members={(members.data ?? []).filter(
             // Children with no birth date stay visible (disabled, "add their birth date");
@@ -820,13 +867,16 @@ function BookForm({
             setRecipient(v);
           }}
           options={[
-            ...(!babysitting ? [{ value: "myself", label: t("bookFlow.forWhomMyself") }] : []),
+            ...(!babysitting && !elderCare
+              ? [{ value: "myself", label: t("bookFlow.forWhomMyself") }]
+              : []),
             ...(members.data ?? [])
               .filter(
                 (m) =>
                   (!isOnlineBooking || (memberAgeFromDate(m.date_of_birth)?.years ?? 0) >= 12) &&
                   (!babysitting ||
-                    familyMemberSelectableForBabysitting(m, currentSlot?.start ?? null).ok),
+                    familyMemberSelectableForBabysitting(m, currentSlot?.start ?? null).ok) &&
+                  (!elderCare || familyMemberSelectableForElderCare(m).ok),
               )
               .map((m) => ({
                 value: m.id,

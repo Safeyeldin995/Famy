@@ -12,6 +12,7 @@ import {
   memberInput,
   memberInvalidReason,
   relationships,
+  ELDER_MOBILITY,
 } from "@/lib/familyForm";
 import { localized } from "@/lib/presentation";
 import { Field, Choices, QueryState, ActionError, ui } from "./Page";
@@ -52,7 +53,12 @@ export function FamilyMemberForm({
       start?.access_notes,
       start?.emergency_contact_name,
       start?.emergency_contact_phone,
-    ].some((v) => !!v?.trim()),
+      start?.elder_mobility,
+      start?.medications,
+      start?.doctor_name,
+      start?.doctor_phone,
+      start?.elder_conditions_text,
+    ].some((v) => !!String(v ?? "").trim()),
   );
   const dirty = isFormDirty(value, initial ?? emptyMember());
   useEffect(() => {
@@ -256,6 +262,62 @@ export function FamilyMemberForm({
               <Text>{t("familyMembers.healthConsent")}</Text>
             </Pressable>
           )}
+          <View
+            style={{
+              backgroundColor: colors.surface2,
+              borderRadius: 16,
+              padding: space.lg,
+              gap: space.md,
+            }}
+          >
+            <Text size="xs" weight="bold" tone="muted">
+              {t("familyMembers.elderSection")}
+            </Text>
+            <FamilyChoiceGrid
+              label={t("familyMembers.elderMobility")}
+              value={value.elder_mobility ?? ""}
+              columns={2}
+              onChange={(v) =>
+                set(
+                  "elder_mobility",
+                  (v === value.elder_mobility ? null : v) as FamilyMemberInput["elder_mobility"],
+                )
+              }
+              options={[
+                { value: "", label: t("studentEducation.optionalNone") },
+                ...ELDER_MOBILITY.map((code) => ({
+                  value: code,
+                  label: t(`familyMembers.elderMobilityLevels.${code}`),
+                })),
+              ]}
+            />
+            <Field
+              label={t("familyMembers.elderConditions")}
+              placeholder={t("familyMembers.elderConditionsPlaceholder")}
+              value={value.elder_conditions_text ?? ""}
+              multiline
+              onChangeText={(v) => set("elder_conditions_text", v)}
+            />
+            <Field
+              label={t("familyMembers.medications")}
+              placeholder={t("familyMembers.medicationsPlaceholder")}
+              value={value.medications ?? ""}
+              multiline
+              onChangeText={(v) => set("medications", v)}
+            />
+            <Field
+              label={t("familyMembers.doctorName")}
+              value={value.doctor_name ?? ""}
+              onChangeText={(v) => set("doctor_name", v)}
+            />
+            <Field
+              label={t("familyMembers.doctorPhone")}
+              value={value.doctor_phone ?? ""}
+              keyboardType="phone-pad"
+              ltr
+              onChangeText={(v) => set("doctor_phone", v)}
+            />
+          </View>
           <View
             style={{
               backgroundColor: colors.surface2,

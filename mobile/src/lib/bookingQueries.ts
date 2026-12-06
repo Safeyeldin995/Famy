@@ -361,6 +361,7 @@ export type CreateBookingInput = {
   /** Babysitting: every chosen child (the first is family_member_id). */
   children?: string[] | null;
   babysitting_details?: unknown;
+  elder_care_details?: unknown;
 };
 
 export type CreateBookingResult = Tables["bookings"]["Row"] & {
@@ -401,6 +402,7 @@ export function useCreateBooking() {
         // Sent only for babysitting, so other bookings call the same arguments as before.
         ...(input.children?.length ? { p_children: input.children } : {}),
         ...(input.babysitting_details ? { p_babysitting_details: input.babysitting_details } : {}),
+        ...(input.elder_care_details ? { p_elder_care_details: input.elder_care_details } : {}),
       } as never);
       if (error) {
         throw mapBookingRpcError(error);
@@ -892,6 +894,39 @@ export function useBookingCancellationFee(bookingId: string | undefined, enabled
 }
 
 /** A sitter's limit, extra-child price, age groups and special-needs badge. */
+/** Verified nurse badge and declared elder-care skills. */
+export function useElderCareTerms(providerIds: string[], enabled = true) {
+  const ids = [...new Set(providerIds.filter(Boolean))].sort().slice(0, 200);
+  return useQuery({
+    enabled: enabled && ids.length > 0,
+    queryKey: ["elder-care-terms", ids],
+    staleTime: 60_000,
+    queryFn: async (): Promise<import("@shared/booking/elderCareDetails").ElderCareTerms[]> => {
+      const { data, error } = await supabase
+        .from("providers")
+        .select("id, care_type, elder_care_skills")
+        .in("id", ids);
+      if (error) throw error;
+      const rows = await Promise.all(
+        (data ?? []).map(async (row) => {
+          const { data: licensed, error: badgeError } = await supabase.rpc(
+            "provider_elder_care_licensed_badge" as never,
+            { p_provider_id: row.id } as never,
+          );
+          if (badgeError) throw badgeError;
+          return {
+            provider_id: row.id,
+            care_type: (row.care_type as "nurse" | "companion" | null) ?? null,
+            elder_care_skills: (row.elder_care_skills as string[] | null) ?? null,
+            licensed: Boolean(licensed),
+          };
+        }),
+      );
+      return rows;
+    },
+  });
+}
+
 export function useBabysittingTerms(providerIds: string[], enabled = true) {
   const ids = [...new Set(providerIds.filter(Boolean))].sort().slice(0, 200);
   return useQuery({

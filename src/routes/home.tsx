@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { ArrowUpRight, Baby, Bell, ChevronDown, GraduationCap, MapPin } from "lucide-react";
+import { ArrowUpRight, Baby, Bell, ChevronDown, GraduationCap, HeartHandshake, MapPin } from "lucide-react";
+import { CategoryIllustration } from "@/components/home/CategoryIllustration";
 import { AppShell } from "@/components/famio/ui";
 import { QueryError } from "@/components/famio/QueryError";
 import { latinCustomerText } from "@/components/famio/customerProviders";
@@ -110,6 +111,8 @@ function Home() {
                     >
                       {lesson ? (
                         <LessonIllustration serviceSlug={lesson} className="h-11 w-11" />
+                      ) : id === "elderly-care" ? (
+                        <CategoryIllustration slug="elderly-care" className="h-11 w-11" />
                       ) : Icon ? (
                         <Icon className="h-6 w-6" strokeWidth={ICON_STROKE_BOLD} aria-hidden="true" />
                       ) : null}
@@ -209,6 +212,13 @@ const DOORS: Record<
     ink: "text-lavender",
     titleKey: "home.doors.languagesTitle",
     bodyKey: "home.doors.languagesBody",
+  },
+  "elderly-care": {
+    icon: HeartHandshake,
+    surface: "bg-mint/[0.12]",
+    ink: "text-mint",
+    titleKey: "home.doors.elderCareTitle",
+    bodyKey: "home.doors.elderCareBody",
   },
   babysitting: {
     icon: Baby,

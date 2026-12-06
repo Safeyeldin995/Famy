@@ -28,7 +28,7 @@ import { CustomerChips, CustomerEmpty, customerStyle } from "./customer/Primitiv
 import { Button } from "./Button";
 import { Bell, Search, SlidersHorizontal } from "lucide-react-native";
 import { router } from "expo-router";
-import { useBabysittingTerms } from "@/lib/bookingQueries";
+import { useBabysittingTerms, useElderCareTerms } from "@/lib/bookingQueries";
 import { sitterFitsChildren } from "@shared/booking/babysittingDetails";
 import {
   homeCategoryDbSlug,
@@ -88,6 +88,7 @@ import { audienceForLearner, isLanguageServiceSlug } from "@shared/tutoring/less
 function addressHintKey(category: string | null | undefined) {
   if (category === "quran") return "customerHome.addressHintQuran";
   if (category === "babysitting") return "customerHome.addressHintBabysitting";
+  if (category === "elderly-care") return "customerHome.addressHintElderCare";
   if (category) return "customerHome.addressHintTeachers";
   return "customerHome.addressHint";
 }
@@ -376,19 +377,28 @@ export function Discovery({
   const verifiedRanked = verifiedOnly ? matched.filter((p) => p.is_verified) : matched;
   // Babysitting: show only sitters who take every child picked here (age group and count).
   const babysittingDoor = category === "babysitting";
+  const elderCareDoor = category === "elderly-care";
   const bsTerms = useBabysittingTerms(
     babysittingDoor ? verifiedRanked.map((p) => p.id) : [],
     babysittingDoor,
   );
+  const ecTerms = useElderCareTerms(
+    elderCareDoor ? verifiedRanked.map((p) => p.id) : [],
+    elderCareDoor,
+  );
   const bsChildren = (members.data ?? []).filter((m) => bsKids.includes(m.id));
-  const ranked =
-    babysittingDoor && bsChildren.length && bsTerms.data
-      ? verifiedRanked.filter((p) =>
-          sitterFitsChildren(
-            bsTerms.data?.find((row) => row.provider_id === p.id) ?? null,
-            bsChildren,
-          ),
-        )
+  const ranked = babysittingDoor && bsChildren.length && bsTerms.data
+    ? verifiedRanked.filter((p) =>
+        sitterFitsChildren(
+          bsTerms.data?.find((row) => row.provider_id === p.id) ?? null,
+          bsChildren,
+        ),
+      )
+    : elderCareDoor
+      ? verifiedRanked.filter((p) => {
+          const terms = ecTerms.data?.find((row) => row.provider_id === p.id);
+          return terms?.licensed && p.is_verified;
+        })
       : verifiedRanked;
   const currentCurriculum =
     (curricula.data ?? []).find((c) => c.id === studentProfile.educationCurriculumId) ?? null;
@@ -790,6 +800,28 @@ export function Discovery({
                   >
                     {tutoringMatchBadgeLabel(studentProfile.studentFirstName, t)}
                   </Text>
+                ) : null}
+                {elderCareDoor ? (
+                  <View style={{ paddingHorizontal: space.lg, gap: 2 }}>
+                    {ecTerms.data?.find((row) => row.provider_id === p.id)?.licensed ? (
+                      <Text size="xs" weight="bold" tone="brand">
+                        {t("elderCareBooking.licensedBadge")}
+                      </Text>
+                    ) : null}
+                    {(() => {
+                      const skills =
+                        ecTerms.data?.find((row) => row.provider_id === p.id)?.elder_care_skills ??
+                        [];
+                      return skills.length ? (
+                        <Text size="xs" tone="muted">
+                          {joinUiParts(
+                            skills.map((s) => t(`elderCareBooking.skills.${s}`, { defaultValue: s })),
+                            i18n.language,
+                          )}
+                        </Text>
+                      ) : null;
+                    })()}
+                  </View>
                 ) : null}
               </View>
             ))}

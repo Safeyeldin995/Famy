@@ -1,5 +1,12 @@
 /** Closed-beta customer/provider category policy (Issue #78). */
-export const CLOSED_BETA_CATEGORY_SLUGS = ["babysitting", "tutoring", "quran", "music", "languages"] as const;
+export const CLOSED_BETA_CATEGORY_SLUGS = [
+  "babysitting",
+  "tutoring",
+  "quran",
+  "music",
+  "languages",
+  "elderly-care",
+] as const;
 
 export type ClosedBetaCategorySlug = (typeof CLOSED_BETA_CATEGORY_SLUGS)[number];
 
@@ -11,7 +18,8 @@ export function isClosedBetaCategorySlug(
     slug === "tutoring" ||
     slug === "quran" ||
     slug === "music" ||
-    slug === "languages"
+    slug === "languages" ||
+    slug === "elderly-care"
   );
 }
 

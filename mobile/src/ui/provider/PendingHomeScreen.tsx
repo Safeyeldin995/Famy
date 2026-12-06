@@ -146,8 +146,10 @@ export function PendingHomeScreen({
         ),
         reference: (refs.data ?? []).length > 0,
         needsBabysitting: selectedFiltered.some((s) => s.category?.slug === "babysitting"),
+        needsElderCare: selectedFiltered.some((s) => s.category?.slug === "elderly-care"),
         babysitting:
           !!data.provider?.max_children_per_booking && !!(data.age_group_capabilities ?? []).length,
+        elderCare: !!(data.provider as { care_type?: string } | undefined)?.care_type,
         missingSubjects: missingTeachingServices(
           selectedFiltered.filter((s) => isTutoringCategorySlug(s.category?.slug)),
           subjects.data ?? [],

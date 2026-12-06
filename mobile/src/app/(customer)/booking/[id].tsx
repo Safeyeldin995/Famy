@@ -31,6 +31,8 @@ import { OnlineSessionJoinButton } from "@/ui/OnlineSessionJoinButton";
 import { OnlineLessonIssueReport } from "@/ui/OnlineLessonIssueReport";
 import { FirstLessonGuaranteeCard } from "@/ui/FirstLessonGuarantee";
 import { LessonReportCard } from "@/ui/lessons/LessonReportCard";
+import { ElderCareDetailsCard } from "@/ui/provider/ElderCareDetailsCard";
+import { ElderVisitReportCard } from "@/ui/elder/ElderVisitReportCard";
 import { CustomerPreparationNotesSection } from "@/ui/customer/CustomerPreparationNotesSection";
 import { chatPhaseForStatus, useConversationByBooking } from "@/lib/chatQueries";
 import { dateTime, localized, money } from "@/lib/presentation";
@@ -519,11 +521,29 @@ export default function BookingDetail() {
                 router.push({ pathname: "/booking/[id]/session", params: { id: b.id } })
               }
             />
+            <ElderCareDetailsCard
+              details={(b as { elder_care_details?: unknown }).elder_care_details}
+              caregiverGenderPreference={
+                (b as { caregiver_gender_preference?: string }).caregiver_gender_preference
+              }
+              elder={
+                (b as { elder?: Parameters<typeof ElderCareDetailsCard>[0]["elder"][] }).elder?.[0]
+              }
+              status={String(b.status)}
+            />
             <LessonReportCard
               bookingId={b.id}
               bookingStatus={String(b.status)}
               tutorName={b.provider?.profile.full_name}
               showProgressLink
+            />
+            <ElderVisitReportCard
+              bookingId={b.id}
+              bookingStatus={String(b.status)}
+              categorySlug={
+                (b as { service?: { category?: { slug?: string } } }).service?.category?.slug
+              }
+              viewerRole="customer"
             />
             {(b as { service_mode?: string }).service_mode === "online" ? (
               <OnlineLessonIssueReport bookingId={b.id} startAt={b.start_at} endAt={b.end_at} />

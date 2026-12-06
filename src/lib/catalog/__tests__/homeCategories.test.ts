@@ -38,15 +38,16 @@ describe("homeCategories", () => {
 });
 
 describe("home doors", () => {
-  it("shows four doors in order, only for live categories", async () => {
+  it("shows home doors in order, only for live categories", async () => {
     const { visibleHomeDoors } = await import("../homeCategories");
-    expect(visibleHomeDoors(["babysitting", "music", "tutoring", "quran"])).toEqual([
+    expect(
+      visibleHomeDoors(["babysitting", "music", "tutoring", "quran", "languages", "elderly-care"]),
+    ).toEqual(["tutoring", "quran", "music", "languages", "elderly-care", "babysitting"]);
+    expect(visibleHomeDoors(["babysitting", "tutoring", "elderly-care"])).toEqual([
       "tutoring",
-      "quran",
-      "music",
+      "elderly-care",
       "babysitting",
     ]);
-    expect(visibleHomeDoors(["babysitting", "tutoring"])).toEqual(["tutoring", "babysitting"]);
     expect(visibleHomeDoors(["cleaning"])).toEqual([]);
   });
 
@@ -80,19 +81,18 @@ describe("home doors", () => {
 
   it("landing doors never promise school tutoring before the live list loads", async () => {
     const { landingDoorKeys } = await import("../homeCategories");
-    expect(landingDoorKeys(undefined)).toEqual(["quran", "music", "languages", "babysitting"]);
-    expect(landingDoorKeys(["babysitting", "quran", "music", "languages"])).toEqual([
+    expect(landingDoorKeys(undefined)).toEqual([
       "quran",
       "music",
       "languages",
+      "elderly-care",
       "babysitting",
     ]);
-    expect(landingDoorKeys(["babysitting", "quran", "music", "tutoring", "languages"])).toEqual([
-      "tutoring",
-      "quran",
-      "music",
-      "languages",
-      "babysitting",
-    ]);
+    expect(landingDoorKeys(["babysitting", "quran", "music", "languages", "elderly-care"])).toEqual(
+      ["quran", "music", "languages", "elderly-care", "babysitting"],
+    );
+    expect(
+      landingDoorKeys(["babysitting", "quran", "music", "tutoring", "languages", "elderly-care"]),
+    ).toEqual(["tutoring", "quran", "music", "languages", "elderly-care", "babysitting"]);
   });
 });

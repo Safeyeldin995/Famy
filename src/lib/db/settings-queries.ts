@@ -155,7 +155,13 @@ export function useUpdateServiceAreasSettings() {
   });
 }
 
-export type PlatformContentKey = "terms" | "privacy" | "about" | "contact";
+export type PlatformContentKey =
+  | "terms"
+  | "privacy"
+  | "about"
+  | "contact"
+  | "terms_elder_care"
+  | "privacy_elder_care";
 
 export function usePlatformContent(key: PlatformContentKey) {
   return useQuery({
@@ -196,6 +202,39 @@ export function useUpdatePlatformContent() {
         throw new Error("Platform content did not persist.");
     },
     onSuccess: (_d, vars) => qc.invalidateQueries({ queryKey: ["settings", "content", vars.key] }),
+  });
+}
+
+export function useElderCareAllowCompanions() {
+  return useQuery({
+    queryKey: ["settings", "elder_care_allow_companions"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("settings")
+        .select("value")
+        .eq("key", "elder_care_allow_companions")
+        .maybeSingle();
+      if (error) throw error;
+      const raw = data?.value;
+      if (typeof raw === "boolean") return raw;
+      if (raw && typeof raw === "object" && "enabled" in (raw as object)) {
+        return Boolean((raw as { enabled?: boolean }).enabled);
+      }
+      return raw === true || raw === "true";
+    },
+  });
+}
+
+export function useUpdateElderCareAllowCompanions() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (enabled: boolean) => {
+      const { error } = await supabase
+        .from("settings")
+        .upsert({ key: "elder_care_allow_companions", value: enabled as unknown as Json }, { onConflict: "key" });
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["settings", "elder_care_allow_companions"] }),
   });
 }
 

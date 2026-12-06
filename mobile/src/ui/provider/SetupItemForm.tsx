@@ -10,6 +10,7 @@ import {
   setupDateOfBirth,
   type SetupSnapshot,
 } from "@shared/provider/setupHelpers";
+import { ELDER_PROVIDER_SKILLS } from "@shared/booking/elderCareDetails";
 import {
   buildReferencesPayload,
   isReferenceEmpty,
@@ -70,6 +71,7 @@ export function SetupItemForm({
   references,
   rules,
   needsBabysitting,
+  needsElderCare,
   ageGroups,
   providerId,
   profileId,
@@ -80,6 +82,7 @@ export function SetupItemForm({
   references: OnboardingReference[];
   rules: { weekday: number; start_time: string; end_time: string }[];
   needsBabysitting: boolean;
+  needsElderCare: boolean;
   ageGroups: { code: string; name_ar: string; name_en: string }[];
   providerId: string;
   profileId: string;
@@ -100,6 +103,7 @@ export function SetupItemForm({
     String(Number(snapshot.provider?.babysitting_extra_child_price ?? 0)),
   );
   const [specialNeeds, setSpecialNeeds] = useState(!!snapshot.provider?.special_needs_experience);
+  const [elderSkills, setElderSkills] = useState<string[]>([]);
   const [refs, setRefs] = useState([
     references[0] ?? { ...emptyReference },
     references[1] ?? { ...emptyReference },
@@ -187,6 +191,14 @@ export function SetupItemForm({
         await onSave({
           experience: { years_experience: Number(years), [ar ? "bio_ar" : "bio_en"]: bio },
         });
+        return;
+      }
+      if (item === "elder-care") {
+        const { error: termsError } = await supabase.rpc("provider_set_elder_care_terms" as never, {
+          p_care_type: "nurse",
+          p_skills: elderSkills,
+        } as never);
+        if (termsError) throw termsError;
         return;
       }
       if (item === "babysitting") {
@@ -344,6 +356,31 @@ export function SetupItemForm({
                   onPress={() =>
                     setAges((rows) =>
                       selected ? rows.filter((c) => c !== g.code) : [...rows, g.code],
+                    )
+                  }
+                />
+              );
+            })}
+          </View>
+        </>
+      )}
+      {item === "elder-care" && needsElderCare && (
+        <>
+          <Text weight="bold">{t("providerSetup.elderCareSkills")}</Text>
+          <Text size="sm" tone="muted">
+            {t("providerSetup.elderCareSkillsHint")}
+          </Text>
+          <View style={ui.wrap}>
+            {ELDER_PROVIDER_SKILLS.map((skill) => {
+              const selected = elderSkills.includes(skill);
+              return (
+                <Button
+                  key={skill}
+                  variant={selected ? "primary" : "secondary"}
+                  label={t(`elderCareBooking.skills.${skill}`)}
+                  onPress={() =>
+                    setElderSkills((rows) =>
+                      selected ? rows.filter((s) => s !== skill) : [...rows, skill],
                     )
                   }
                 />

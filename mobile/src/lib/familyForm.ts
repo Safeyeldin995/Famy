@@ -15,8 +15,12 @@ export const relationships = [
   "mother",
   "sibling",
   "grandparent",
+  "grandfather",
+  "grandmother",
   "other",
 ] as const;
+
+export const ELDER_MOBILITY = ["independent", "assisted", "wheelchair", "bedridden"] as const;
 export function emptyMember(): FamilyMemberInput {
   return {
     full_name: "",
@@ -32,6 +36,11 @@ export function emptyMember(): FamilyMemberInput {
     emergency_contact_phone: "",
     education_curriculum_id: null,
     education_level_id: null,
+    elder_mobility: null,
+    elder_conditions_text: "",
+    medications: "",
+    doctor_name: "",
+    doctor_phone: "",
   };
 }
 export type MemberInvalidReason =
@@ -105,5 +114,6 @@ export function memberInput(value: FamilyMemberInput): FamilyMemberInput {
     emergency_contact_phone: value.emergency_contact_phone?.trim()
       ? normalizePhoneE164(value.emergency_contact_phone)
       : null,
+    doctor_phone: value.doctor_phone?.trim() ? normalizePhoneE164(value.doctor_phone) : null,
   };
 }

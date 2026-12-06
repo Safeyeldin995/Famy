@@ -804,6 +804,8 @@ export type Database = {
       bookings: {
         Row: {
           babysitting_details: Json | null
+          caregiver_gender_preference: string | null
+          elder_care_details: Json | null
           child_count: number
           extra_child_price_per_hour: number
           address_id: string | null
@@ -876,6 +878,8 @@ export type Database = {
         }
         Insert: {
           babysitting_details?: Json | null
+          caregiver_gender_preference?: string | null
+          elder_care_details?: Json | null
           child_count?: number
           extra_child_price_per_hour?: number
           address_id?: string | null
@@ -947,6 +951,8 @@ export type Database = {
         }
         Update: {
           babysitting_details?: Json | null
+          caregiver_gender_preference?: string | null
+          elder_care_details?: Json | null
           child_count?: number
           extra_child_price_per_hour?: number
           address_id?: string | null
@@ -4553,8 +4559,39 @@ export type Database = {
           p_service_mode?: string
           p_children?: string[]
           p_babysitting_details?: Json
+          p_elder_care_details?: Json
         }
         Returns: Json
+      }
+      provider_set_elder_care_terms: {
+        Args: {
+          p_care_type: "nurse" | "companion"
+          p_skills?: string[]
+        }
+        Returns: Json
+      }
+      provider_elder_care_licensed_badge: {
+        Args: { p_provider_id: string }
+        Returns: boolean
+      }
+      get_elder_visit_report: {
+        Args: { p_booking_id: string }
+        Returns: Json
+      }
+      submit_elder_visit_report: {
+        Args: {
+          p_booking_id: string
+          p_blood_pressure_systolic?: number
+          p_blood_pressure_diastolic?: number
+          p_blood_sugar?: number
+          p_temperature_c?: number
+          p_pulse?: number
+          p_medications_given?: Json
+          p_medications_other?: string
+          p_general_condition?: string
+          p_notes?: string
+        }
+        Returns: string
       }
       babysitting_provider_terms: {
         Args: { p_provider_ids: string[] }

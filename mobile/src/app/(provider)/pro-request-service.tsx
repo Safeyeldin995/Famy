@@ -72,6 +72,7 @@ export default function ProRequestServiceScreen() {
       (link) => link.service_id === String(service?.id ?? ""),
     );
   const babysitting = categorySlug === "babysitting";
+  const elderCare = categorySlug === "elderly-care";
   const reqQ = useRequirementsForService(service?.id as string | undefined);
   const fulfillQ = useQuery({
     enabled: !!providerId,
@@ -183,6 +184,9 @@ export default function ProRequestServiceScreen() {
                 value={price ?? (service.minimum_price as number | null) ?? 0}
                 onChange={setPrice}
               />
+            ) : null}
+            {elderCare ? (
+              <Text tone="muted">{t("pro.serviceRequest.elderCareHint")}</Text>
             ) : null}
             {babysitting ? (
               <View style={{ gap: space.md }}>

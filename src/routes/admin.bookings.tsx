@@ -24,6 +24,7 @@ export const Route = createFileRoute("/admin/bookings")({
     ...(isAdminBookingDay(search.day) ? { day: search.day } : {}),
     ...(isAdminBookingDayField(search.dayField) ? { dayField: search.dayField } : {}),
     ...(search.filter === "lifecycle_attention" ||
+    search.filter === "elder_visit_needs_doctor" ||
     ADMIN_PROBLEM_BOOKING_KINDS.includes(search.filter as AdminProblemBookingKind)
       ? { filter: search.filter as string }
       : {}),
