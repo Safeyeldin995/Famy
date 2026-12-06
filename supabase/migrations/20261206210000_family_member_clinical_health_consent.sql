@@ -32,6 +32,20 @@ AS $$
     );
 $$;
 
+-- Rows saved before this column existed already had guardian consent in the old UI.
+-- Rerun-safe: only backfill when consent is still null.
+UPDATE public.family_members fm
+SET clinical_health_consent_at = COALESCE(fm.updated_at, fm.created_at, now())
+WHERE fm.clinical_health_consent_at IS NULL
+  AND public.family_member_has_clinical_health_data(
+    fm.allergies,
+    fm.medical_notes,
+    fm.medications,
+    fm.elder_conditions,
+    fm.doctor_name,
+    fm.doctor_phone
+  );
+
 CREATE OR REPLACE FUNCTION public.tg_validate_family_member()
 RETURNS TRIGGER
 LANGUAGE plpgsql

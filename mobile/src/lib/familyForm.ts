@@ -7,6 +7,7 @@ import {
 } from "@shared/familyMemberAge";
 import {
   clinicalHealthConsentAtForSave,
+  clinicalHealthConsentSatisfied,
   hasFamilyMemberClinicalHealthData,
 } from "@shared/familyMemberClinicalHealth";
 
@@ -57,6 +58,7 @@ export function memberInvalidReason(
   value: FamilyMemberInput,
   consent: boolean,
   today: string,
+  existingClinicalHealthConsentAt?: string | null,
 ): MemberInvalidReason | null {
   const dob = value.date_of_birth;
   const age = memberAgeFromDate(dob, today);
@@ -81,11 +83,18 @@ export function memberInvalidReason(
     (!!value.emergency_contact_name?.trim() && !value.emergency_contact_phone?.trim())
   )
     return "emergency";
-  if (hasFamilyMemberClinicalHealthData(value) && !consent) return "consent";
+  if (!clinicalHealthConsentSatisfied(value, consent, existingClinicalHealthConsentAt)) {
+    return "consent";
+  }
   return null;
 }
 
-export function validMember(value: FamilyMemberInput, consent: boolean, today: string) {
+export function validMember(
+  value: FamilyMemberInput,
+  consent: boolean,
+  today: string,
+  existingClinicalHealthConsentAt?: string | null,
+) {
   const dob = value.date_of_birth;
   const age = memberAgeFromDate(dob, today);
   const date = new Date(`${dob}T12:00:00Z`);
@@ -106,12 +115,13 @@ export function validMember(value: FamilyMemberInput, consent: boolean, today: s
     phoneValid(value.phone) &&
     phoneValid(value.emergency_contact_phone) &&
     (!value.emergency_contact_name?.trim() || !!value.emergency_contact_phone?.trim()) &&
-    (!hasFamilyMemberClinicalHealthData(value) || consent)
+    clinicalHealthConsentSatisfied(value, consent, existingClinicalHealthConsentAt)
   );
 }
 export function memberInput(
   value: FamilyMemberInput,
   consent: boolean,
+  existingClinicalHealthConsentAt?: string | null,
 ): FamilyMemberInput & { clinical_health_consent_at: string | null } {
   return {
     ...value,
@@ -124,6 +134,10 @@ export function memberInput(
       ? normalizePhoneE164(value.emergency_contact_phone)
       : null,
     doctor_phone: value.doctor_phone?.trim() ? normalizePhoneE164(value.doctor_phone) : null,
-    clinical_health_consent_at: clinicalHealthConsentAtForSave(value, consent),
+    clinical_health_consent_at: clinicalHealthConsentAtForSave(
+      value,
+      consent,
+      existingClinicalHealthConsentAt,
+    ),
   };
 }

@@ -37,10 +37,23 @@ export function hasFamilyMemberClinicalHealthData(v: FamilyMemberClinicalShape):
   );
 }
 
+/** Guardian re-checked the box, or a prior consent timestamp is already on file. */
+export function clinicalHealthConsentSatisfied(
+  v: FamilyMemberClinicalShape,
+  consentGiven: boolean,
+  existingConsentAt?: string | null,
+): boolean {
+  if (!hasFamilyMemberClinicalHealthData(v)) return true;
+  return consentGiven || !!existingConsentAt;
+}
+
 export function clinicalHealthConsentAtForSave(
   v: FamilyMemberClinicalShape,
   consentGiven: boolean,
+  existingConsentAt?: string | null,
 ): string | null {
   if (!hasFamilyMemberClinicalHealthData(v)) return null;
-  return consentGiven ? new Date().toISOString() : null;
+  if (consentGiven) return new Date().toISOString();
+  if (existingConsentAt) return existingConsentAt;
+  return null;
 }

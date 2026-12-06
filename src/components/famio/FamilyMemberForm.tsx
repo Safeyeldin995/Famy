@@ -10,6 +10,7 @@ import { normalizePhoneE164 } from "@/lib/otp/normalizePhone";
 import type { FamilyMemberInput, Relationship } from "@/lib/db/family-members-queries";
 import {
   clinicalHealthConsentAtForSave,
+  clinicalHealthConsentSatisfied,
   hasFamilyMemberClinicalHealthData,
 } from "@/lib/familyMemberClinicalHealth";
 import {
@@ -113,6 +114,7 @@ export function emptyFamilyMemberFormValue(): FamilyMemberFormValue {
 export function familyMemberFormValueToInput(
   v: FamilyMemberFormValue,
   clinicalHealthConsent: boolean,
+  existingClinicalHealthConsentAt?: string | null,
 ): FamilyMemberInput {
   return {
     full_name: v.fullName.trim(),
@@ -130,7 +132,11 @@ export function familyMemberFormValueToInput(
       ? normalizePhoneE164(v.emergencyContactPhone.trim())
       : null,
     ...educationIdsFromValue(v.education),
-    clinical_health_consent_at: clinicalHealthConsentAtForSave(v, clinicalHealthConsent),
+    clinical_health_consent_at: clinicalHealthConsentAtForSave(
+      v,
+      clinicalHealthConsent,
+      existingClinicalHealthConsentAt,
+    ),
   };
 }
 
@@ -159,6 +165,7 @@ export function FamilyMemberForm({
   submitLabel,
   nestedDatePicker = false,
   error,
+  existingClinicalHealthConsentAt = null,
 }: {
   value: FamilyMemberFormValue;
   onChange: (v: FamilyMemberFormValue) => void;
@@ -168,6 +175,8 @@ export function FamilyMemberForm({
   nestedDatePicker?: boolean;
   /** A save error, shown next to the save button so it is seen. */
   error?: string;
+  /** When editing, keep prior guardian consent without forcing the checkbox again. */
+  existingClinicalHealthConsentAt?: string | null;
 }) {
   const { t } = useTranslation();
   // School details only while school tutoring is on; a saved system and grade stay as they are.
@@ -199,7 +208,9 @@ export function FamilyMemberForm({
   } = useMemo(() => validateFamilyMemberFormValue(value, today), [value, today]);
 
   const hasHealthNotes = hasFamilyMemberHealthNotes(value);
-  const consentMissing = hasHealthNotes && !healthConsent;
+  const consentMissing =
+    hasHealthNotes &&
+    !clinicalHealthConsentSatisfied(value, healthConsent, existingClinicalHealthConsentAt);
 
   const root = useRef<HTMLDivElement>(null);
   const submit = () => {
@@ -214,7 +225,7 @@ export function FamilyMemberForm({
       );
       return;
     }
-    onSubmit(familyMemberFormValueToInput(value, healthConsent));
+    onSubmit(familyMemberFormValueToInput(value, healthConsent, existingClinicalHealthConsentAt));
   };
 
   return (
@@ -330,7 +341,7 @@ export function FamilyMemberForm({
           "Anything the provider should know",
         )}
       />
-      {hasHealthNotes && (
+      {hasHealthNotes && !existingClinicalHealthConsentAt && (
         <div>
           <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-2xl border border-border bg-surface p-4">
             <input

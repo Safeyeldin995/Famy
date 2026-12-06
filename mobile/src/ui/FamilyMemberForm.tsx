@@ -43,6 +43,9 @@ export function FamilyMemberForm({
     !initial && draftKey ? readFormDraft<FamilyMemberInput>(draftKey) : null,
   );
   const start = initial ?? restored;
+  const existingClinicalHealthConsentAt = (
+    start as { clinical_health_consent_at?: string | null } | undefined
+  )?.clinical_health_consent_at;
   const [value, setValue] = useState(() => start ?? emptyMember());
   const [consent, setConsent] = useState(false);
   const [touched, setTouched] = useState(false);
@@ -89,8 +92,8 @@ export function FamilyMemberForm({
   const filteredLevels = (levels.data ?? []).filter(
     (l) => curriculum?.code !== "british" || ["g10", "g11", "g12"].includes(l.code),
   );
-  const valid = validMember(value, consent, today);
-  const invalidReason = memberInvalidReason(value, consent, today);
+  const valid = validMember(value, consent, today, existingClinicalHealthConsentAt);
+  const invalidReason = memberInvalidReason(value, consent, today, existingClinicalHealthConsentAt);
   const optionalFields = [
     ["phone", "phone"],
     ["allergies", "allergies"],
@@ -246,7 +249,7 @@ export function FamilyMemberForm({
               multiline={["allergies", "medical_notes", "access_notes"].includes(key)}
             />
           ))}
-          {hasFamilyMemberClinicalHealthData(value) && (
+          {hasFamilyMemberClinicalHealthData(value) && !existingClinicalHealthConsentAt && (
             <Pressable
               accessibilityRole="checkbox"
               accessibilityLabel={t("familyMembers.healthConsent")}
@@ -361,7 +364,7 @@ export function FamilyMemberForm({
         testID="family-member-save"
         onPress={() => {
           setTouched(true);
-          if (valid) onSave(memberInput(value, consent));
+          if (valid) onSave(memberInput(value, consent, existingClinicalHealthConsentAt));
         }}
       />
     </>

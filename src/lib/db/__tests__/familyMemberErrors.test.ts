@@ -82,6 +82,22 @@ describe("familyMemberFormValueToInput", () => {
     expect(input.phone).toBe("+201012345678");
   });
 
+  it("preserves existing clinical consent when editing without re-checking", () => {
+    const existing = "2025-01-01T00:00:00.000Z";
+    const input = familyMemberFormValueToInput(
+      {
+        ...emptyFamilyMemberFormValue(),
+        fullName: "Layla",
+        relationship: "daughter",
+        dateOfBirth: "2020-01-15",
+        allergies: "nuts",
+      },
+      false,
+      existing,
+    );
+    expect(input.clinical_health_consent_at).toBe(existing);
+  });
+
   it("clears relationship_other when relationship is not other", () => {
     const input = familyMemberFormValueToInput(
       {

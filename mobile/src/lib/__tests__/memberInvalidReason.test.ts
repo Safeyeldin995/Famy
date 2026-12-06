@@ -36,4 +36,14 @@ describe("memberInvalidReason", () => {
     expect(memberInvalidReason(value, false, today)).toBe("consent");
     expect(memberInvalidReason(value, true, today)).toBeNull();
   });
+  it("allows editing the name when legacy health data already has consent", () => {
+    const value = {
+      ...emptyMember(),
+      full_name: "New name",
+      relationship: "son",
+      date_of_birth: "2018-01-01",
+      allergies: "nuts",
+    } as never;
+    expect(memberInvalidReason(value, false, today, "2025-01-01T00:00:00.000Z")).toBeNull();
+  });
 });

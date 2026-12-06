@@ -86,6 +86,7 @@ export function EditFamilyMemberContent({ id }: { id: string }) {
           onSubmit={submit}
           submitting={updateMember.isPending}
           submitLabel={t("common.save")}
+          existingClinicalHealthConsentAt={memberQ.data.clinical_health_consent_at}
         />
       </div>
     </PhoneFrame>
