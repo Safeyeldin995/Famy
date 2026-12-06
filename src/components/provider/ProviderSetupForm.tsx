@@ -27,6 +27,11 @@ import {
 
 import type { SetupItem } from "@/lib/provider/setupItems";
 import { ELDER_PROVIDER_SKILLS } from "@/lib/booking/elderCareDetails";
+import {
+  elderCareTermsInputValid,
+  selectableElderCareCareTypes,
+} from "@/lib/provider/elderCareTerms";
+import { useElderCareAllowCompanions } from "@/lib/db/settings-queries";
 import { PhoneNumberField } from "@/components/famio/PhoneNumberField";
 export { setupItems, type SetupItem } from "@/lib/provider/setupItems";
 export type SetupEdits = {
@@ -145,6 +150,12 @@ export function ProviderSetupForm({
     ((snapshot.provider as { elder_care_skills?: string[] | null })?.elder_care_skills ??
       []) as string[],
   );
+  const allowCompanionsQ = useElderCareAllowCompanions();
+  const allowCompanions = allowCompanionsQ.data ?? false;
+  const elderCareTypeOptions = selectableElderCareCareTypes(allowCompanions);
+  useEffect(() => {
+    if (!allowCompanions && careType === "companion") setCareType("");
+  }, [allowCompanions, careType]);
   const extraChildPriceNumber = Number(extraChildPrice || "0");
   const extraChildPriceLimit = extraChildPriceMax(snapshot);
   const extraChildPriceValid =
@@ -181,7 +192,7 @@ export function ProviderSetupForm({
         : item === "babysitting"
           ? ages.length > 0 && maxChildren >= 1 && maxChildren <= 6 && extraChildPriceValid
           : item === "elder-care"
-            ? careType === "nurse" || careType === "companion"
+            ? elderCareTermsInputValid(careType, { allowCompanions })
             : item === "reference"
             ? buildReferencesPayload(refs[0], refs[1]).ok
             : item === "personal"
@@ -358,7 +369,7 @@ export function ProviderSetupForm({
           <>
             <p className="apply-label">{t("providerSetup.elderCareType")}</p>
             <div className="flex flex-wrap gap-2">
-              {(["nurse", "companion"] as const).map((type) => (
+              {elderCareTypeOptions.map((type) => (
                 <CheckChip
                   key={type}
                   selected={careType === type}

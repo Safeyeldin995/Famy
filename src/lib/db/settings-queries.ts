@@ -22,6 +22,7 @@ import {
   parseOnlineAvailability,
   type OnlineAvailabilitySettings,
 } from "@/lib/geo/egyptGovernorates";
+import { elderCareAllowCompanionsFromSetting } from "@/lib/provider/elderCareTerms";
 
 export type BillingSettings = {
   vat_percent: number;
@@ -215,13 +216,7 @@ export function useElderCareAllowCompanions() {
         .eq("key", "elder_care_allow_companions")
         .maybeSingle();
       if (error) throw error;
-      const raw = data?.value as unknown;
-      if (raw === true || raw === "true") return true;
-      if (raw === false || raw === "false") return false;
-      if (raw && typeof raw === "object" && "enabled" in (raw as object)) {
-        return Boolean((raw as { enabled?: boolean }).enabled);
-      }
-      return false;
+      return elderCareAllowCompanionsFromSetting(data?.value);
     },
   });
 }

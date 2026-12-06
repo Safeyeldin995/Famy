@@ -38,7 +38,9 @@ import {
   careTypeFromSnapshot,
   elderCareTermsInputValid,
   saveProviderElderCareTerms,
+  selectableElderCareCareTypes,
 } from "@shared/provider/elderCareTerms";
+import { useElderCareAllowCompanions } from "@/lib/settingsQueries";
 import { useOnboardingSnapshot } from "@/lib/provider/onboardingQueries";
 
 export default function ProRequestServiceScreen() {
@@ -79,6 +81,12 @@ export default function ProRequestServiceScreen() {
     setCareType(careTypeFromSnapshot(snapshotProvider.care_type));
     setElderSkills(snapshotProvider.elder_care_skills ?? []);
   }, [snapshotProvider?.care_type, snapshotProvider?.elder_care_skills]);
+  const allowCompanionsQ = useElderCareAllowCompanions();
+  const allowCompanions = allowCompanionsQ.data ?? false;
+  const elderCareTypeOptions = selectableElderCareCareTypes(allowCompanions);
+  useEffect(() => {
+    if (!allowCompanions && careType === "companion") setCareType("");
+  }, [allowCompanions, careType]);
 
   const service = useMemo(
     () => (servicesQ.data ?? []).find((row) => String(row.id) === serviceId),
@@ -117,7 +125,7 @@ export default function ProRequestServiceScreen() {
   const submitRequest = async () => {
     if (!service || !providerId) return;
     if (elderCare) {
-      if (!elderCareTermsInputValid(careType)) {
+      if (!elderCareTermsInputValid(careType, { allowCompanions })) {
         setError(true);
         return;
       }
@@ -232,7 +240,7 @@ export default function ProRequestServiceScreen() {
                 <Text tone="muted">{t("pro.serviceRequest.elderCareHint")}</Text>
                 <Text weight="bold">{t("providerSetup.elderCareType")}</Text>
                 <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
-                  {(["nurse", "companion"] as const).map((type) => (
+                  {elderCareTypeOptions.map((type) => (
                     <Button
                       key={type}
                       variant={careType === type ? "primary" : "secondary"}

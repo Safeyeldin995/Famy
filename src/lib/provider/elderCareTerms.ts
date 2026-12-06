@@ -7,10 +7,30 @@ export type ElderCareTermsInput = {
   skills: string[];
 };
 
+/** Matches `public.settings` value for `elder_care_allow_companions` and the settings query. */
+export function elderCareAllowCompanionsFromSetting(value: unknown): boolean {
+  if (value === true || value === "true") return true;
+  if (value === false || value === "false") return false;
+  if (value && typeof value === "object" && "enabled" in (value as object)) {
+    return Boolean((value as { enabled?: boolean }).enabled);
+  }
+  return false;
+}
+
+export function selectableElderCareCareTypes(
+  allowCompanions: boolean,
+): readonly ElderCareCareType[] {
+  return allowCompanions ? ["nurse", "companion"] : ["nurse"];
+}
+
 export function elderCareTermsInputValid(
   careType: ElderCareCareType | "" | null | undefined,
+  options?: { allowCompanions?: boolean },
 ): careType is ElderCareCareType {
-  return careType === "nurse" || careType === "companion";
+  const allowCompanions = options?.allowCompanions ?? true;
+  if (careType === "nurse") return true;
+  if (careType === "companion") return allowCompanions;
+  return false;
 }
 
 export async function saveProviderElderCareTerms(

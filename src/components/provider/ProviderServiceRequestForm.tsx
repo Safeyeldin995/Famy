@@ -41,7 +41,9 @@ import {
   careTypeFromSnapshot,
   elderCareTermsInputValid,
   saveProviderElderCareTerms,
+  selectableElderCareCareTypes,
 } from "@/lib/provider/elderCareTerms";
+import { useElderCareAllowCompanions } from "@/lib/db/settings-queries";
 import { supabase } from "@/integrations/supabase/client";
 import { useOnboardingSnapshot } from "@/lib/provider/onboarding-queries";
 import { useEffect, useMemo, useState } from "react";
@@ -115,6 +117,12 @@ export function ProviderServiceRequestForm({
     setCareType(careTypeFromSnapshot(snapshotProvider.care_type));
     setElderSkills(snapshotProvider.elder_care_skills ?? []);
   }, [snapshotProvider?.care_type, snapshotProvider?.elder_care_skills]);
+  const allowCompanionsQ = useElderCareAllowCompanions();
+  const allowCompanions = allowCompanionsQ.data ?? false;
+  const elderCareTypeOptions = selectableElderCareCareTypes(allowCompanions);
+  useEffect(() => {
+    if (!allowCompanions && careType === "companion") setCareType("");
+  }, [allowCompanions, careType]);
 
   const [draftSubject, setDraftSubject] = useState(
     initial?.service === service.id ? (initial.subject ?? "") : "",
@@ -243,7 +251,7 @@ export function ProviderServiceRequestForm({
     if (fulfillmentPayload.length) payload.requirement_fulfillments = fulfillmentPayload;
 
     if (isElderCare) {
-      if (!elderCareTermsInputValid(careType)) {
+      if (!elderCareTermsInputValid(careType, { allowCompanions })) {
         toast.error(t("pro.serviceRequest.missingElderCareType"));
         return;
       }
@@ -430,7 +438,7 @@ export function ProviderServiceRequestForm({
           <p className="text-xs text-muted-foreground">{t("pro.serviceRequest.elderCareHint")}</p>
           <p className="apply-label">{t("providerSetup.elderCareType")}</p>
           <div className="flex flex-wrap gap-2">
-            {(["nurse", "companion"] as const).map((type) => (
+            {elderCareTypeOptions.map((type) => (
               <button
                 key={type}
                 type="button"

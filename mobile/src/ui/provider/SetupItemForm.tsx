@@ -11,7 +11,12 @@ import {
   type SetupSnapshot,
 } from "@shared/provider/setupHelpers";
 import { ELDER_PROVIDER_SKILLS } from "@shared/booking/elderCareDetails";
-import { careTypeFromSnapshot, elderCareTermsInputValid } from "@shared/provider/elderCareTerms";
+import {
+  careTypeFromSnapshot,
+  elderCareTermsInputValid,
+  selectableElderCareCareTypes,
+} from "@shared/provider/elderCareTerms";
+import { useElderCareAllowCompanions } from "@/lib/settingsQueries";
 import {
   buildReferencesPayload,
   isReferenceEmpty,
@@ -113,6 +118,12 @@ export function SetupItemForm({
     setCareType(careTypeFromSnapshot(snapshot.provider?.care_type as string | null | undefined));
     setElderSkills((snapshot.provider?.elder_care_skills as string[] | undefined) ?? []);
   }, [snapshot.provider?.care_type, snapshot.provider?.elder_care_skills]);
+  const allowCompanionsQ = useElderCareAllowCompanions();
+  const allowCompanions = allowCompanionsQ.data ?? false;
+  const elderCareTypeOptions = selectableElderCareCareTypes(allowCompanions);
+  useEffect(() => {
+    if (!allowCompanions && careType === "companion") setCareType("");
+  }, [allowCompanions, careType]);
   const [refs, setRefs] = useState([
     references[0] ?? { ...emptyReference },
     references[1] ?? { ...emptyReference },
@@ -203,7 +214,7 @@ export function SetupItemForm({
         return;
       }
       if (item === "elder-care") {
-        if (!elderCareTermsInputValid(careType)) {
+        if (!elderCareTermsInputValid(careType, { allowCompanions })) {
           setError(t("providerSetup.missing.elderCare"));
           return;
         }
@@ -378,7 +389,7 @@ export function SetupItemForm({
         <>
           <Text weight="bold">{t("providerSetup.elderCareType")}</Text>
           <View style={ui.wrap}>
-            {(["nurse", "companion"] as const).map((type) => (
+            {elderCareTypeOptions.map((type) => (
               <Button
                 key={type}
                 variant={careType === type ? "primary" : "secondary"}
