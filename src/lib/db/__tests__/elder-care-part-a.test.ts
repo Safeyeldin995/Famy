@@ -38,19 +38,31 @@ afterAll(async () => {
   await db?.close();
 });
 
-async function elderServiceIdOrThrow(): Promise<string> {
+async function elderServiceIdBySlug(slug: string): Promise<string> {
   const rows = await queryRows<{ id: string }>(
     db,
-    `SELECT id FROM public.services WHERE slug = 'elderly-companionship' LIMIT 1`,
+    `SELECT id FROM public.services WHERE slug = $1 LIMIT 1`,
+    [slug],
   );
   const id = rows[0]?.id;
-  if (!id) throw new Error("elderly-companionship service missing");
+  if (!id) throw new Error(`${slug} service missing`);
   return id;
 }
 
-async function seedVerifiedNurseProvider(gender: "male" | "female" = "female") {
+const OVERNIGHT_ELDER_DETAILS = {
+  caregiver_gender_preference: "female",
+  tasks: ["overnight_care"],
+  home_presence: "family_present",
+  address_access: { landmark: "بجوار المستشفى", floor: "2", has_elevator: false },
+};
+
+async function seedVerifiedNurseProvider(
+  gender: "male" | "female" = "female",
+  serviceSlug: "elderly-companionship" | "elderly-overnight-assistance" = "elderly-companionship",
+  packagePrice = 250,
+) {
   const seed = await seedDraftProvider(db);
-  elderServiceId = await elderServiceIdOrThrow();
+  elderServiceId = await elderServiceIdBySlug(serviceSlug);
 
   await db.exec(`
     UPDATE public.provider_services SET service_id = '${elderServiceId}', status = 'pending'
@@ -60,8 +72,8 @@ async function seedVerifiedNurseProvider(gender: "male" | "female" = "female") {
     SELECT '${IDS.zone}', '${elderServiceId}'
     ON CONFLICT DO NOTHING;
 
-    UPDATE public.providers SET hourly_rate = 250 WHERE id = '${IDS.provider}';
-    UPDATE public.provider_services SET price_override = 250
+    UPDATE public.providers SET hourly_rate = ${packagePrice} WHERE id = '${IDS.provider}';
+    UPDATE public.provider_services SET price_override = ${packagePrice}
      WHERE provider_id = '${IDS.provider}' AND service_id = '${elderServiceId}';
 
     UPDATE public.provider_onboarding_details
@@ -127,14 +139,14 @@ async function seedVerifiedNurseProvider(gender: "male" | "female" = "female") {
   await approveProviderApplication(db);
 }
 
-function bookElderSql() {
+function bookElderSql(startTime = "10:00", durationHours = 2) {
   return `
     SELECT public.create_booking(
       p_provider_id => $1::uuid,
       p_service_id => $2::uuid,
       p_address_id => $3::uuid,
-      p_start_at => (($4::date + time '10:00') AT TIME ZONE 'Africa/Cairo'),
-      p_end_at => (($4::date + time '10:00') AT TIME ZONE 'Africa/Cairo') + interval '2 hours',
+      p_start_at => (($4::date + time '${startTime}') AT TIME ZONE 'Africa/Cairo'),
+      p_end_at => (($4::date + time '${startTime}') AT TIME ZONE 'Africa/Cairo') + interval '${durationHours} hours',
       p_idempotency_key => $5::uuid,
       p_family_member_id => $6::uuid,
       p_supervision_mode => 'adult_present',
@@ -355,6 +367,53 @@ describe("elder care part A", () => {
       ],
     );
     expect(res.ok, res.error).toBe(true);
+  });
+
+  it("discovers overnight elder care when cross-midnight availability is valid", async () => {
+    await seedVerifiedNurseProvider("female", "elderly-overnight-assistance", 1200);
+    const rows = await queryRows<{ availability_valid: boolean; is_eligible: boolean }>(
+      db,
+      `SELECT availability_valid, is_eligible
+         FROM public.marketplace_eligibility_internal($1, $2, $3, 'in_person')`,
+      [IDS.provider, elderServiceId, IDS.addressInZone],
+    );
+    expect(rows[0]?.availability_valid, JSON.stringify(rows[0])).toBe(true);
+    expect(rows[0]?.is_eligible, JSON.stringify(rows[0])).toBe(true);
+
+    const search = await asUser(db, IDS.customer, async () =>
+      queryRows<{ id: string }>(
+        db,
+        `SELECT id FROM public.search_marketplace_providers($1, $2, 'in_person', 'female')
+          WHERE id = $3`,
+        [elderServiceId, IDS.addressInZone, IDS.provider],
+      ),
+    );
+    expect(search.length).toBe(1);
+  });
+
+  it("books the 12-hour overnight elder package across Cairo midnight", async () => {
+    await seedVerifiedNurseProvider("female", "elderly-overnight-assistance", 1200);
+    const { first } = lifecycleBookingDates();
+    const res = await tryAsUser(db, IDS.customer, bookElderSql("18:00", 12), [
+      IDS.provider,
+      elderServiceId,
+      IDS.addressInZone,
+      first,
+      randomUUID(),
+      ELDER_MEMBER,
+      JSON.stringify(OVERNIGHT_ELDER_DETAILS),
+    ]);
+    expect(res.ok, res.error).toBe(true);
+    const bookingId = (res.rows?.[0] as { result?: { booking_id?: string } } | undefined)?.result
+      ?.booking_id;
+    expect(bookingId).toBeTruthy();
+    const span = await queryRows<{ hours: string }>(
+      db,
+      `SELECT EXTRACT(EPOCH FROM (end_at - start_at)) / 3600.0 AS hours
+         FROM public.bookings WHERE id = $1`,
+      [bookingId],
+    );
+    expect(Number(span[0]?.hours)).toBe(12);
   });
 
   it("can re-apply the elder care migration", async () => {
