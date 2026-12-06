@@ -165,6 +165,36 @@ INSERT INTO public.zone_providers (zone_id, provider_id)
 SELECT efx.zone_id, p FROM efx, unnest(ARRAY[quran_provider, music_provider, sitter_provider, nurse_provider]) AS p
 ON CONFLICT DO NOTHING;
 
+-- Licensed nurse for elder-care: credentials must exist before elder-care approval.
+UPDATE public.provider_onboarding_details d
+   SET gender = 'female'
+  FROM efx
+ WHERE d.provider_id = efx.nurse_provider;
+
+SELECT pg_temp.act_as(:'nurse_id');
+SET ROLE authenticated;
+SELECT public.provider_set_elder_care_terms('nurse'::public.provider_care_type, ARRAY['diabetes', 'injections']);
+SELECT public.provider_prepare_document_upload('nursing_syndicate_card','image/jpeg',2048);
+SELECT public.provider_finalize_document_upload(
+  (SELECT nurse_provider::text FROM efx) || '/nursing_syndicate_card.jpg',
+  'nursing_syndicate_card'
+);
+SELECT public.provider_prepare_document_upload('nursing_qualification','image/jpeg',2048);
+SELECT public.provider_finalize_document_upload(
+  (SELECT nurse_provider::text FROM efx) || '/nursing_qualification.jpg',
+  'nursing_qualification'
+);
+RESET ROLE;
+
+SELECT pg_temp.act_as(:'admin_id', 'aal2');
+SET ROLE authenticated;
+UPDATE public.provider_documents d SET status = 'approved'
+ FROM efx
+WHERE d.provider_id = efx.nurse_provider
+  AND d.type IN ('nursing_syndicate_card', 'nursing_qualification')
+  AND d.status = 'pending';
+RESET ROLE;
+
 -- The admin approves each service (the same UPDATE the admin page sends).
 SELECT pg_temp.act_as(:'admin_id', 'aal2');
 SET ROLE authenticated;
@@ -202,36 +232,6 @@ WHERE NOT EXISTS (
 SELECT pg_temp.act_as(:'sitter_id');
 SET ROLE authenticated;
 SELECT public.provider_set_babysitting_terms(:sitter_extra, true);
-RESET ROLE;
-
--- Licensed nurse for elder-care door: gender, care type, nursing documents.
-UPDATE public.provider_onboarding_details d
-   SET gender = 'female'
-  FROM efx
- WHERE d.provider_id = efx.nurse_provider;
-
-SELECT pg_temp.act_as(:'nurse_id');
-SET ROLE authenticated;
-SELECT public.provider_set_elder_care_terms('nurse'::public.provider_care_type, ARRAY['diabetes', 'injections']);
-SELECT public.provider_prepare_document_upload('nursing_syndicate_card','image/jpeg',2048);
-SELECT public.provider_finalize_document_upload(
-  (SELECT nurse_provider::text FROM efx) || '/nursing_syndicate_card.jpg',
-  'nursing_syndicate_card'
-);
-SELECT public.provider_prepare_document_upload('nursing_qualification','image/jpeg',2048);
-SELECT public.provider_finalize_document_upload(
-  (SELECT nurse_provider::text FROM efx) || '/nursing_qualification.jpg',
-  'nursing_qualification'
-);
-RESET ROLE;
-
-SELECT pg_temp.act_as(:'admin_id', 'aal2');
-SET ROLE authenticated;
-UPDATE public.provider_documents d SET status = 'approved'
- FROM efx
-WHERE d.provider_id = efx.nurse_provider
-  AND d.type IN ('nursing_syndicate_card', 'nursing_qualification')
-  AND d.status = 'pending';
 RESET ROLE;
 
 -- ---------------------------------------------------------------------------
