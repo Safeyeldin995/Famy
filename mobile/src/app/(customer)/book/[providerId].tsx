@@ -134,6 +134,13 @@ import {
   type ElderCareAnswers,
 } from "@shared/booking/elderCareDetails";
 import {
+  defaultElderCareDurationHours,
+  elderCareBookingDurationReady,
+  elderCareHourlyStepperConfig,
+  elderCareShowsHourlyDurationPicker,
+  normalizeElderCareDurationHours,
+} from "@shared/booking/elderCareDuration";
+import {
   canContinueElderRecipient,
   familyMemberSelectableForElderCare,
 } from "@shared/booking/elderCareRecipient";
@@ -380,6 +387,15 @@ function BookForm({
     : fixed
       ? Number(service?.service.duration_min)
       : hours * 60;
+  const elderDurationReady = elderCareBookingDurationReady(hours, service?.service.slug, {
+    fixedPackage: fixed,
+  });
+  useEffect(() => {
+    if (!elderCare || fixed) return;
+    const slug = service?.service.slug;
+    if (!elderCareShowsHourlyDurationPicker(slug)) return;
+    setHours((prev) => normalizeElderCareDurationHours(prev, slug));
+  }, [service?.service.id, elderCare, fixed, service?.service.slug]);
   useEffect(() => {
     if (!isOnlineBooking || !tutoring || capId || !(caps.data?.length ?? 0)) return;
     const pick =
@@ -546,7 +562,8 @@ function BookForm({
       babysittingAnswersReady(bsAnswers)
     : elderCare
       ? canContinueElderRecipient(recipient, members.data ?? []) &&
-        elderCareAnswersReady(ecAnswers, service?.service.slug)
+        elderCareAnswersReady(ecAnswers, service?.service.slug) &&
+        elderDurationReady
       : canContinueForWhom({
           isBabysitting: babysitting,
           forWhom: recipient,
@@ -1224,26 +1241,56 @@ function BookForm({
                 setCapId("");
                 userCap.current = false;
                 setChoices({});
+                const def = defaultElderCareDurationHours(
+                  s.service.category?.slug === "elderly-care" ? s.service.slug : null,
+                );
+                if (def != null) setHours(def);
               }}
             >
               {!isFixedPackage(s.service) && !isTutoringCategorySlug(s.service.category?.slug) ? (
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-                  <Button
-                    variant="secondary"
-                    label={t("mobileBooking.less")}
-                    disabled={hours <= 2}
-                    onPress={() => setHours(Math.max(2, hours - 2))}
-                  />
-                  <Text weight="heavy" style={{ flex: 1, textAlign: "center" }}>
-                    {t("customerBooking.duration", bookingHoursDurationParams(hours, lang))}
-                  </Text>
-                  <Button
-                    variant="secondary"
-                    label={t("mobileBooking.more")}
-                    disabled={hours >= 8}
-                    onPress={() => setHours(Math.min(8, hours + 2))}
-                  />
-                </View>
+                (() => {
+                  const elderStepper =
+                    s.service.category?.slug === "elderly-care"
+                      ? elderCareHourlyStepperConfig(s.service.slug)
+                      : null;
+                  const stepper = elderStepper ?? { min: 2, max: 8, step: 2 };
+                  if (s.service.category?.slug === "elderly-care" && !elderStepper) return null;
+                  const selected = s.service.id === service?.service.id;
+                  if (!selected) return null;
+                  return (
+                    <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+                      <Button
+                        variant="secondary"
+                        label={t("mobileBooking.less")}
+                        disabled={hours <= stepper.min}
+                        onPress={() =>
+                          setHours(
+                            normalizeElderCareDurationHours(
+                              Math.max(stepper.min, hours - stepper.step),
+                              s.service.slug,
+                            ),
+                          )
+                        }
+                      />
+                      <Text weight="heavy" style={{ flex: 1, textAlign: "center" }}>
+                        {t("customerBooking.duration", bookingHoursDurationParams(hours, lang))}
+                      </Text>
+                      <Button
+                        variant="secondary"
+                        label={t("mobileBooking.more")}
+                        disabled={hours >= stepper.max}
+                        onPress={() =>
+                          setHours(
+                            normalizeElderCareDurationHours(
+                              Math.min(stepper.max, hours + stepper.step),
+                              s.service.slug,
+                            ),
+                          )
+                        }
+                      />
+                    </View>
+                  );
+                })()
               ) : null}
             </BookingServiceCard>
           ))}

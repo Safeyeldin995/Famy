@@ -118,6 +118,13 @@ import {
   type ElderCareAnswers,
 } from "@/lib/booking/elderCareDetails";
 import {
+  defaultElderCareDurationHours,
+  elderCareBookingDurationReady,
+  elderCareHourlyStepperConfig,
+  elderCareShowsHourlyDurationPicker,
+  normalizeElderCareDurationHours,
+} from "@/lib/booking/elderCareDuration";
+import {
   canContinueElderRecipient,
   familyMemberSelectableForElderCare,
   isElderCareCategorySlug,
@@ -387,7 +394,21 @@ function BookContentForm({
     ? selectedCapability.durationMin / 60
     : fixedPackage
       ? Number(activeService?.service?.duration_min) / 60
-      : parseInt(duration);
+      : parseInt(duration, 10);
+  const elderServiceSlug = isElderCare ? activeService?.service?.slug : null;
+  const elderDurationReady = elderCareBookingDurationReady(hours, elderServiceSlug, {
+    fixedPackage,
+  });
+  useEffect(() => {
+    if (!isElderCare || fixedPackage) return;
+    const slug = activeService?.service?.slug;
+    if (!elderCareShowsHourlyDurationPicker(slug)) return;
+    setDuration((prev) => {
+      const normalized = normalizeElderCareDurationHours(parseInt(prev, 10) || 0, slug);
+      const next = `${normalized}h`;
+      return next === prev ? prev : next;
+    });
+  }, [activeService?.service?.id, isElderCare, fixedPackage, activeService?.service?.slug]);
   // Must run unconditionally on every render (Rules of Hooks) — this was
   // previously declared after the loading/not-found early returns below,
   // so the hook count changed between the first render (still loading,
@@ -670,7 +691,8 @@ function BookContentForm({
     requirementsQ.isSuccess && eitherRequirements.every((r: any) => !!requirementChoices[r.id]);
   const recipientReady = isElderCare
     ? canContinueElderRecipient(forWhom, familyMembersQ.data ?? []) &&
-      elderCareAnswersReady(ecAnswers, activeService?.service?.slug)
+      elderCareAnswersReady(ecAnswers, activeService?.service?.slug) &&
+      elderDurationReady
     : canContinueForWhom({
         isBabysitting,
         forWhom,
@@ -1166,23 +1188,41 @@ function BookContentForm({
                         touch("education");
                         setServiceId(s.service.id);
                         setCapabilityId(null);
+                        if (isElderCareCategorySlug(s.service.category?.slug)) {
+                          const def = defaultElderCareDurationHours(s.service.slug);
+                          if (def != null) setDuration(`${def}h`);
+                        }
                         clearSlot();
                       }}
                     >
-                      {!teaching && !fixed && (
-                        <NumberStepper
-                          value={parseInt(duration)}
-                          min={2}
-                          max={8}
-                          step={2}
-                          unitLabel={t("customerBooking.hours")}
-                          hint={t("customerBooking.hoursRange", { min: 2, max: 8 })}
-                          onChange={(hours) => {
-                            setDuration(`${hours}h`);
-                            clearSlot();
-                          }}
-                        />
-                      )}
+                      {!teaching && !fixed && active ? (
+                        (() => {
+                          const elderStepper = isElderCareCategorySlug(s.service.category?.slug)
+                            ? elderCareHourlyStepperConfig(s.service.slug)
+                            : null;
+                          const stepper = elderStepper ?? { min: 2, max: 8, step: 2 };
+                          if (isElderCareCategorySlug(s.service.category?.slug) && !elderStepper) {
+                            return null;
+                          }
+                          return (
+                            <NumberStepper
+                              value={parseInt(duration, 10)}
+                              min={stepper.min}
+                              max={stepper.max}
+                              step={stepper.step}
+                              unitLabel={t("customerBooking.hours")}
+                              hint={t("customerBooking.hoursRange", {
+                                min: stepper.min,
+                                max: stepper.max,
+                              })}
+                              onChange={(nextHours) => {
+                                setDuration(`${nextHours}h`);
+                                clearSlot();
+                              }}
+                            />
+                          );
+                        })()
+                      ) : null}
                       {fixed && s.price_override == null && (
                         <b className="text-pro-14">
                           {formatEGP(active ? subtotal : Number(s.price_override ?? p.hourlyRate))}{" "}
