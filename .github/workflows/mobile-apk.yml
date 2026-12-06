@@ -165,6 +165,12 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # postinstall also runs this; documents the foojay Plugin Portal flake on runners.
+      - name: Patch React Native Gradle plugin for CI
+        env:
+          CI: true
+        run: node scripts/patch-react-native-gradle-plugin.mjs
+
       - name: Verify Reanimated worklets (Android)
         run: node qa/check-worklets.cjs
 
