@@ -17,7 +17,7 @@ test("admin nurse verification queue shows pending nursing documents", async ({ 
     await page.goto("/admin/providers");
     const queue = page.getByTestId("admin-nursing-doc-queue");
     await expect(queue).toBeVisible();
-    await expect(queue.getByText(/بطاقة نقابة التمريض|Nursing syndicate card/i)).toBeVisible();
+    await expect(queue.getByText(/كارنيه نقابة التمريض/)).toBeVisible();
     expectNoErrors(errors);
   } finally {
     await db.from("provider_documents").delete().eq("storage_path", path);
