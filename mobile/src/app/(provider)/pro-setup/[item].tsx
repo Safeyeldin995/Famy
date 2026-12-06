@@ -26,6 +26,7 @@ import { CredentialsEditor } from "@/ui/provider/CredentialsEditor";
 import { readDemandPrefill } from "@shared/provider/tutorDemandInsights";
 import { Page, QueryState } from "@/ui/Page";
 import { isTutoringCategorySlug } from "@shared/tutoring/teachingCapabilities";
+import { supabase } from "@/lib/supabase";
 
 const SETUP_ITEMS = [
   "photo",
@@ -128,6 +129,32 @@ export default function ProSetupItemScreen() {
         rules: edits.rules as { weekday: number; start_time: string; end_time: string }[],
       });
     }
+    if (edits.babysittingTerms) {
+      const { error } = await supabase.rpc(
+        "provider_set_babysitting_terms" as never,
+        {
+          p_extra_child_price: (edits.babysittingTerms as { extra_child_price: number })
+            .extra_child_price,
+          p_special_needs_experience: (
+            edits.babysittingTerms as { special_needs_experience: boolean }
+          ).special_needs_experience,
+        } as never,
+      );
+      if (error) throw error;
+      await qc.invalidateQueries({ queryKey: ["provider-onboarding-snapshot"] });
+    }
+    if (edits.elderCareTerms) {
+      const terms = edits.elderCareTerms as { care_type: "nurse" | "companion"; skills: string[] };
+      const { error } = await supabase.rpc(
+        "provider_set_elder_care_terms" as never,
+        {
+          p_care_type: terms.care_type,
+          p_skills: terms.skills,
+        } as never,
+      );
+      if (error) throw error;
+      await qc.invalidateQueries({ queryKey: ["provider-onboarding-snapshot"] });
+    }
     router.back();
   };
 
@@ -150,44 +177,44 @@ export default function ProSetupItemScreen() {
     body = isCredentialItem(item) ? (
       <CredentialsEditor kind={item} providerId={providerId!} />
     ) : item === "subjects" ? (
-        <TeachingGroupsSetup
-          providerId={providerId!}
-          initial={prefill}
-          services={
-            selected.filter((s) => isTutoringCategorySlug(s.category?.slug)) as {
-              id: string;
-              name_ar: string;
-              name_en: string;
-              minimum_price?: number | null;
-              maximum_price?: number | null;
-              allowed_session_durations?: number[] | null;
-            }[]
-          }
-        />
-      ) : (
-        <SetupItemForm
-          item={item}
-          snapshot={{
-            ...(snapshot.data as SetupSnapshot),
-            needsBabysitting,
-            needsElderCare,
-          }}
-          references={normalizedRefs}
-          rules={
-            (availability.data ?? []) as {
-              weekday: number;
-              start_time: string;
-              end_time: string;
-            }[]
-          }
-          needsBabysitting={needsBabysitting}
-          needsElderCare={needsElderCare}
-          ageGroups={(ages.data ?? []) as { code: string; name_ar: string; name_en: string }[]}
-          providerId={providerId!}
-          profileId={profileId!}
-          onSave={persist}
-        />
-      );
+      <TeachingGroupsSetup
+        providerId={providerId!}
+        initial={prefill}
+        services={
+          selected.filter((s) => isTutoringCategorySlug(s.category?.slug)) as {
+            id: string;
+            name_ar: string;
+            name_en: string;
+            minimum_price?: number | null;
+            maximum_price?: number | null;
+            allowed_session_durations?: number[] | null;
+          }[]
+        }
+      />
+    ) : (
+      <SetupItemForm
+        item={item}
+        snapshot={{
+          ...(snapshot.data as SetupSnapshot),
+          needsBabysitting,
+          needsElderCare,
+        }}
+        references={normalizedRefs}
+        rules={
+          (availability.data ?? []) as {
+            weekday: number;
+            start_time: string;
+            end_time: string;
+          }[]
+        }
+        needsBabysitting={needsBabysitting}
+        needsElderCare={needsElderCare}
+        ageGroups={(ages.data ?? []) as { code: string; name_ar: string; name_en: string }[]}
+        providerId={providerId!}
+        profileId={profileId!}
+        onSave={persist}
+      />
+    );
   }
 
   return (

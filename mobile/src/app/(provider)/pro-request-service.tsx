@@ -1,7 +1,7 @@
 import { useLocalSearchParams, router } from "expo-router";
 import { randomUUID } from "expo-crypto";
 import { useTranslation } from "react-i18next";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { View } from "react-native";
 import {
   useAllServices,
@@ -33,6 +33,13 @@ import { DocumentUploadCard } from "@/ui/provider/DocumentUploadCard";
 import { Button } from "@/ui/Button";
 import { Text } from "@/ui/Text";
 import { space } from "@/ui/theme";
+import { ELDER_PROVIDER_SKILLS } from "@shared/booking/elderCareDetails";
+import {
+  careTypeFromSnapshot,
+  elderCareTermsInputValid,
+  saveProviderElderCareTerms,
+} from "@shared/provider/elderCareTerms";
+import { useOnboardingSnapshot } from "@/lib/provider/onboardingQueries";
 
 export default function ProRequestServiceScreen() {
   const params = useLocalSearchParams<{
@@ -57,6 +64,21 @@ export default function ProRequestServiceScreen() {
   const [teachingGroups, setTeachingGroups] = useState<TeachingGroupDraft[]>([]);
   const [idempotencyKey, setIdempotencyKey] = useState(() => randomUUID());
   const [error, setError] = useState(false);
+  const [termsBusy, setTermsBusy] = useState(false);
+  const snapshotQ = useOnboardingSnapshot();
+  const snapshotProvider = snapshotQ.data?.provider as
+    { care_type?: string | null; elder_care_skills?: string[] | null } | undefined;
+  const [careType, setCareType] = useState<"nurse" | "companion" | "">(() =>
+    careTypeFromSnapshot(snapshotProvider?.care_type),
+  );
+  const [elderSkills, setElderSkills] = useState<string[]>(
+    () => snapshotProvider?.elder_care_skills ?? [],
+  );
+  useEffect(() => {
+    if (!snapshotProvider) return;
+    setCareType(careTypeFromSnapshot(snapshotProvider.care_type));
+    setElderSkills(snapshotProvider.elder_care_skills ?? []);
+  }, [snapshotProvider?.care_type, snapshotProvider?.elder_care_skills]);
 
   const service = useMemo(
     () => (servicesQ.data ?? []).find((row) => String(row.id) === serviceId),
@@ -92,8 +114,27 @@ export default function ProRequestServiceScreen() {
     [reqQ.data],
   );
 
-  const submitRequest = () => {
+  const submitRequest = async () => {
     if (!service || !providerId) return;
+    if (elderCare) {
+      if (!elderCareTermsInputValid(careType)) {
+        setError(true);
+        return;
+      }
+      setTermsBusy(true);
+      try {
+        await saveProviderElderCareTerms(supabase, {
+          care_type: careType,
+          skills: elderSkills,
+        });
+        await qc.invalidateQueries({ queryKey: ["provider-onboarding-snapshot"] });
+      } catch {
+        setError(true);
+        setTermsBusy(false);
+        return;
+      }
+      setTermsBusy(false);
+    }
     const payload: Record<string, unknown> = {};
     if (tutoring) {
       const teachingError = validateTeachingGroups(teachingGroups);
@@ -186,7 +227,39 @@ export default function ProRequestServiceScreen() {
               />
             ) : null}
             {elderCare ? (
-              <Text tone="muted">{t("pro.serviceRequest.elderCareHint")}</Text>
+              <View style={{ gap: space.md }}>
+                <Text weight="bold">{t("pro.serviceRequest.elderCareTitle")}</Text>
+                <Text tone="muted">{t("pro.serviceRequest.elderCareHint")}</Text>
+                <Text weight="bold">{t("providerSetup.elderCareType")}</Text>
+                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+                  {(["nurse", "companion"] as const).map((type) => (
+                    <Button
+                      key={type}
+                      variant={careType === type ? "primary" : "secondary"}
+                      label={t(`providerSetup.elderCareTypes.${type}`)}
+                      onPress={() => setCareType(type)}
+                    />
+                  ))}
+                </View>
+                <Text weight="bold">{t("providerSetup.elderCareSkills")}</Text>
+                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+                  {ELDER_PROVIDER_SKILLS.map((skill) => {
+                    const on = elderSkills.includes(skill);
+                    return (
+                      <Button
+                        key={skill}
+                        variant={on ? "primary" : "secondary"}
+                        label={t(`elderCareBooking.skills.${skill}`)}
+                        onPress={() =>
+                          setElderSkills((skills) =>
+                            on ? skills.filter((s) => s !== skill) : [...skills, skill],
+                          )
+                        }
+                      />
+                    );
+                  })}
+                </View>
+              </View>
             ) : null}
             {babysitting ? (
               <View style={{ gap: space.md }}>
@@ -244,8 +317,8 @@ export default function ProRequestServiceScreen() {
             ) : null}
             <Button
               label={t("pro.serviceRequest.submit")}
-              loading={submit.isPending}
-              onPress={submitRequest}
+              loading={submit.isPending || termsBusy}
+              onPress={() => void submitRequest()}
             />
           </>
         )}

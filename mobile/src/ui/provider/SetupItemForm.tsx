@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { router } from "expo-router";
@@ -11,6 +11,7 @@ import {
   type SetupSnapshot,
 } from "@shared/provider/setupHelpers";
 import { ELDER_PROVIDER_SKILLS } from "@shared/booking/elderCareDetails";
+import { careTypeFromSnapshot, elderCareTermsInputValid } from "@shared/provider/elderCareTerms";
 import {
   buildReferencesPayload,
   isReferenceEmpty,
@@ -26,7 +27,6 @@ import { proCard } from "./cards";
 import { space } from "@/ui/theme";
 import { BottomSheetSelect } from "./BottomSheetSelect";
 import { PhoneField } from "@/ui/PhoneField";
-import { supabase } from "@/lib/supabase";
 
 const GOVERNORATE_KEYS = [
   "cairo",
@@ -103,9 +103,16 @@ export function SetupItemForm({
     String(Number(snapshot.provider?.babysitting_extra_child_price ?? 0)),
   );
   const [specialNeeds, setSpecialNeeds] = useState(!!snapshot.provider?.special_needs_experience);
+  const [careType, setCareType] = useState<"nurse" | "companion" | "">(() =>
+    careTypeFromSnapshot(snapshot.provider?.care_type as string | null | undefined),
+  );
   const [elderSkills, setElderSkills] = useState<string[]>(
     () => (snapshot.provider?.elder_care_skills as string[] | undefined) ?? [],
   );
+  useEffect(() => {
+    setCareType(careTypeFromSnapshot(snapshot.provider?.care_type as string | null | undefined));
+    setElderSkills((snapshot.provider?.elder_care_skills as string[] | undefined) ?? []);
+  }, [snapshot.provider?.care_type, snapshot.provider?.elder_care_skills]);
   const [refs, setRefs] = useState([
     references[0] ?? { ...emptyReference },
     references[1] ?? { ...emptyReference },
@@ -196,11 +203,13 @@ export function SetupItemForm({
         return;
       }
       if (item === "elder-care") {
-        const { error: termsError } = await supabase.rpc("provider_set_elder_care_terms" as never, {
-          p_care_type: "nurse",
-          p_skills: elderSkills,
-        } as never);
-        if (termsError) throw termsError;
+        if (!elderCareTermsInputValid(careType)) {
+          setError(t("providerSetup.missing.elderCare"));
+          return;
+        }
+        await onSave({
+          elderCareTerms: { care_type: careType, skills: elderSkills },
+        });
         return;
       }
       if (item === "babysitting") {
@@ -223,12 +232,11 @@ export function SetupItemForm({
               note: null,
             })),
           },
+          babysittingTerms: {
+            extra_child_price: extra,
+            special_needs_experience: specialNeeds,
+          },
         });
-        const { error: termsError } = await supabase.rpc(
-          "provider_set_babysitting_terms" as never,
-          { p_extra_child_price: extra, p_special_needs_experience: specialNeeds } as never,
-        );
-        if (termsError) throw termsError;
         return;
       }
       if (item === "reference") {
@@ -368,6 +376,17 @@ export function SetupItemForm({
       )}
       {item === "elder-care" && needsElderCare && (
         <>
+          <Text weight="bold">{t("providerSetup.elderCareType")}</Text>
+          <View style={ui.wrap}>
+            {(["nurse", "companion"] as const).map((type) => (
+              <Button
+                key={type}
+                variant={careType === type ? "primary" : "secondary"}
+                label={t(`providerSetup.elderCareTypes.${type}`)}
+                onPress={() => setCareType(type)}
+              />
+            ))}
+          </View>
           <Text weight="bold">{t("providerSetup.elderCareSkills")}</Text>
           <Text size="sm" tone="muted">
             {t("providerSetup.elderCareSkillsHint")}

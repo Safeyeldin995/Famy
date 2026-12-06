@@ -163,7 +163,114 @@ afterEach(async () => {
   await db.exec("ROLLBACK");
 });
 
+async function seedApprovedProviderWithoutElderCare() {
+  const seed = await seedDraftProvider(db);
+  await db.exec(`
+    UPDATE public.provider_onboarding_details SET gender = 'female' WHERE provider_id = '${IDS.provider}';
+  `);
+  await fillOnboardingSections(db, IDS.zone, seed.serviceId);
+  await asUser(db, IDS.providerUser, async () => {
+    for (const type of ["id_card_front", "id_card_back"] as const) {
+      await queryRows(db, `SELECT public.provider_prepare_document_upload($1,'image/jpeg',1024)`, [
+        type,
+      ]);
+      await queryRows(db, `SELECT public.provider_finalize_document_upload($1, $2)`, [
+        `${IDS.provider}/${type}.jpg`,
+        type,
+      ]);
+    }
+  });
+  const submitted = await submitOnboarding(db);
+  if (!submitted.ok) {
+    throw new Error(`submit failed: ${JSON.stringify(submitted.errors ?? {})}`);
+  }
+  await approveProviderApplication(db);
+  const elderId = await elderServiceIdBySlug("elderly-companionship");
+  await db.exec(`
+    INSERT INTO public.zone_services (zone_id, service_id)
+    SELECT '${IDS.zone}', '${elderId}'
+    ON CONFLICT DO NOTHING;
+  `);
+  return { seed, elderServiceId: elderId };
+}
+
 describe("elder care part A", () => {
+  it("lets an approved provider add elder care after setting terms and nursing review", async () => {
+    const { elderServiceId: elderId } = await seedApprovedProviderWithoutElderCare();
+    elderServiceId = elderId;
+
+    await asUser(db, IDS.providerUser, async () => {
+      await queryRows(
+        db,
+        `SELECT public.provider_set_elder_care_terms('nurse'::public.provider_care_type, ARRAY['diabetes'])`,
+      );
+      await queryRows(db, `SELECT public.provider_request_service($1::uuid, $2::jsonb, $3::uuid)`, [
+        elderServiceId,
+        JSON.stringify({ price_override: 250 }),
+        randomUUID(),
+      ]);
+      for (const type of ["nursing_syndicate_card", "nursing_qualification"] as const) {
+        await queryRows(
+          db,
+          `SELECT public.provider_prepare_document_upload($1,'image/jpeg',1024)`,
+          [type],
+        );
+        await queryRows(db, `SELECT public.provider_finalize_document_upload($1, $2)`, [
+          `${IDS.provider}/${type}.jpg`,
+          type,
+        ]);
+      }
+    });
+
+    const beforeNursing = await queryRows<{ verified: boolean }>(
+      db,
+      `SELECT public.provider_elder_care_nurse_verified($1::uuid) AS verified`,
+      [IDS.provider],
+    );
+    expect(beforeNursing[0]?.verified).toBe(false);
+
+    await asUser(db, IDS.adminUser, async () => {
+      for (const doc of await queryRows<{ id: string }>(
+        db,
+        `SELECT id FROM public.provider_documents
+          WHERE provider_id = $1 AND type IN ('nursing_syndicate_card', 'nursing_qualification')`,
+        [IDS.provider],
+      )) {
+        await queryRows(
+          db,
+          `SELECT public.admin_review_provider_document($1, 'approved'::public.verification_status, NULL)`,
+          [doc.id],
+        );
+      }
+    });
+
+    const afterNursing = await queryRows<{ verified: boolean }>(
+      db,
+      `SELECT public.provider_elder_care_nurse_verified($1::uuid) AS verified`,
+      [IDS.provider],
+    );
+    expect(afterNursing[0]?.verified).toBe(true);
+
+    const ps = await queryRows<{ id: string }>(
+      db,
+      `SELECT id FROM public.provider_services
+        WHERE provider_id = $1 AND service_id = $2`,
+      [IDS.provider, elderServiceId],
+    );
+    expect(ps[0]?.id).toBeTruthy();
+    await asUser(db, IDS.adminUser, async () => {
+      await queryRows(db, `SELECT public.admin_set_provider_service_status($1, 'approved', NULL)`, [
+        ps[0]!.id,
+      ]);
+    });
+    const status = await queryRows<{ status: string }>(
+      db,
+      `SELECT status FROM public.provider_services WHERE id = $1`,
+      [ps[0]!.id],
+    );
+    expect(status[0]?.status).toBe("approved");
+  });
+
   it("refuses a non-nurse companion while companions are disabled", async () => {
     await seedDraftProvider(db);
     const bad = await tryAsUser(

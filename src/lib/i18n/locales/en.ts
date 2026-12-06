@@ -725,6 +725,7 @@ const en = {
       photo: "Add your photo to continue",
       about: "Add a short bio and choose your experience",
       babysitting: "Choose at least one age group and 1–6 children",
+      elderCare: "Choose how you provide elder care",
       reference: "Complete the name, relationship and phone for each person",
       personal: "Choose a valid adult birthday and complete the address",
       hours: "Choose a day and an end time after the start",
@@ -3766,6 +3767,8 @@ const en = {
       babysittingTitle: "Babysitting details",
       elderCareHint:
         "Upload your nursing syndicate card and qualification from Documents; Famy reviews them before activation",
+      elderCareTitle: "Elder care details",
+      missingElderCareType: "Choose how you provide elder care",
       maxChildren: "Maximum children per booking",
       maxChildrenRequired: "Choose how many children you can care for (1–6).",
       missingEvidence: "Upload required evidence for {{name}}.",
