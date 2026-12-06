@@ -139,7 +139,8 @@ async function seedVerifiedNurseProvider(
   await approveProviderApplication(db);
 }
 
-function bookElderSql(startTime = "10:00", durationHours = 2) {
+function bookElderSql(startTime = "10:00", durationHours = 2, supervision = false) {
+  const supervisionArg = supervision ? `\n      p_supervision_mode => 'adult_present',` : "";
   return `
     SELECT public.create_booking(
       p_provider_id => $1::uuid,
@@ -148,8 +149,7 @@ function bookElderSql(startTime = "10:00", durationHours = 2) {
       p_start_at => (($4::date + time '${startTime}') AT TIME ZONE 'Africa/Cairo'),
       p_end_at => (($4::date + time '${startTime}') AT TIME ZONE 'Africa/Cairo') + interval '${durationHours} hours',
       p_idempotency_key => $5::uuid,
-      p_family_member_id => $6::uuid,
-      p_supervision_mode => 'adult_present',
+      p_family_member_id => $6::uuid,${supervisionArg}
       p_elder_care_details => $7::jsonb
     ) AS result
   `;
@@ -343,11 +343,26 @@ describe("elder care part A", () => {
     expect(res.error).toMatch(/gender does not match/i);
   });
 
+  it("books elder care without supervision_mode", async () => {
+    await seedVerifiedNurseProvider("female");
+    const { first } = lifecycleBookingDates();
+    const res = await tryAsUser(db, IDS.customer, bookElderSql("10:00", 4), [
+      IDS.provider,
+      elderServiceId,
+      IDS.addressInZone,
+      first,
+      randomUUID(),
+      ELDER_MEMBER,
+      JSON.stringify(ELDER_DETAILS),
+    ]);
+    expect(res.ok, res.error).toBe(true);
+  });
+
   it("books elder care and hides health data from provider until confirmed", async () => {
     await seedVerifiedNurseProvider("female");
     const { first } = lifecycleBookingDates();
     const rows = await asUser(db, IDS.customer, async () =>
-      queryRows<{ result: { booking_id: string } }>(db, bookElderSql(), [
+      queryRows<{ result: { booking_id: string } }>(db, bookElderSql("10:00", 4), [
         IDS.provider,
         elderServiceId,
         IDS.addressInZone,

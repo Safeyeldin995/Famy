@@ -579,7 +579,7 @@ const ar: Translation = {
       female: "أنثى",
       any: "لا يهم",
     },
-    homeTitle: "من الموجود في المنزل؟",
+    homeTitle: "من سيكون موجودا مع كبير السن؟",
     accessTitle: "تفاصيل الوصول",
     landmark: "علامة مميزة",
     floor: "الطابق",

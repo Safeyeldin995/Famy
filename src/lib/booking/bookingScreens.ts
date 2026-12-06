@@ -13,7 +13,10 @@ export function bookingScreenMissingStep(
     capability: boolean;
     slot: boolean;
     address: boolean;
+    /** Family member / children chosen for this booking. */
     recipient: boolean;
+    /** Babysitting or elder-care answers beyond the member pick (whereWho only). */
+    recipientDetails?: boolean;
     supervisionRequired?: boolean;
     supervision?: boolean;
     requirements: boolean;
@@ -29,6 +32,7 @@ export function bookingScreenMissingStep(
   if (screen === "when") return null;
   if (!input.address) return "address";
   if (!input.recipient) return "forWhom";
+  if (input.recipientDetails === false) return "forWhom";
   if (input.supervisionRequired && !input.supervision) return "forWhom";
   if (!input.requirements) return "requirements";
   if (screen === "whereWho") return null;

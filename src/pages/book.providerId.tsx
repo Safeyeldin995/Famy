@@ -689,16 +689,18 @@ function BookContentForm({
 
   const requirementsReady =
     requirementsQ.isSuccess && eitherRequirements.every((r: any) => !!requirementChoices[r.id]);
-  const recipientReady = isElderCare
-    ? canContinueElderRecipient(forWhom, familyMembersQ.data ?? []) &&
-      elderCareAnswersReady(ecAnswers, activeService?.service?.slug) &&
-      elderDurationReady
+  const recipientMemberReady = isElderCare
+    ? canContinueElderRecipient(forWhom, familyMembersQ.data ?? [])
     : canContinueForWhom({
         isBabysitting,
         forWhom,
         members: familyMembersQ.data ?? [],
         startAt: selectedSlot?.start ?? null,
       });
+  const recipientDetailsReady = isElderCare
+    ? elderCareAnswersReady(ecAnswers, activeService?.service?.slug) && elderDurationReady
+    : true;
+  const recipientReady = recipientMemberReady && recipientDetailsReady;
   const supervisionReady = !supervisionRequired || !!supervisionMode;
   const addressReady = checkoutAddressReady({
     addressId: slotAddressId,
@@ -718,7 +720,8 @@ function BookContentForm({
     capability: !!selectedCapability,
     slot: !!date && !!time && (!fixedPackage || !!selectedSlot),
     address: addressReady,
-    recipient: recipientReady,
+    recipient: recipientMemberReady,
+    recipientDetails: recipientDetailsReady,
     supervisionRequired,
     supervision: supervisionReady,
     requirements: requirementsReady,
@@ -1488,7 +1491,7 @@ function BookContentForm({
               onAnswers={setEcAnswers}
             />
           )}
-          {stepKey === "whereWho" && supervisionRequired && !isTutoring && (
+          {stepKey === "whereWho" && supervisionRequired && !isTutoring && !isElderCare && (
             <SupervisionModeFields
               value={supervisionMode}
               onChange={(mode) => {

@@ -550,7 +550,7 @@ function BookForm({
   const carriedFees = feeDebts.data?.total ?? 0;
   const amountDue = quote.total + carriedFees;
   const bsChildren = (members.data ?? []).filter((m) => childIds.includes(m.id));
-  const recipientReady = babysitting
+  const recipientMemberReady = babysitting
     ? bsChildren.length > 0 &&
       bsChildren.length === childIds.length &&
       childIds.length <= sitterMaxChildren(bsTerms) &&
@@ -558,18 +558,21 @@ function BookForm({
         (m) =>
           familyMemberSelectableForBabysitting(m, currentSlot?.start ?? null).ok &&
           childForSitter(m, currentSlot?.start ?? null, bsTerms).ok,
-      ) &&
-      babysittingAnswersReady(bsAnswers)
+      )
     : elderCare
-      ? canContinueElderRecipient(recipient, members.data ?? []) &&
-        elderCareAnswersReady(ecAnswers, service?.service.slug) &&
-        elderDurationReady
+      ? canContinueElderRecipient(recipient, members.data ?? [])
       : canContinueForWhom({
           isBabysitting: babysitting,
           forWhom: recipient,
           members: members.data ?? [],
           startAt: currentSlot?.start ?? null,
         });
+  const recipientDetailsReady = babysitting
+    ? babysittingAnswersReady(bsAnswers)
+    : elderCare
+      ? elderCareAnswersReady(ecAnswers, service?.service.slug) && elderDurationReady
+      : true;
+  const recipientReady = recipientMemberReady && recipientDetailsReady;
   const onlineLearnerAgeIssue = isOnlineBooking
     ? onlineBookingLearnerAgeIssue(
         recipient,
@@ -649,7 +652,8 @@ function BookForm({
         capability: !!capability,
         slot: !!currentSlot && !slots.isFetching,
         address: addressReady,
-        recipient: onlineRecipientReady,
+        recipient: recipientMemberReady,
+        recipientDetails: recipientDetailsReady,
         supervisionRequired,
         supervision: supervisionReady,
         requirements: requirements.isSuccess && either.every((r) => !!choices[r.id]),
@@ -946,7 +950,7 @@ function BookForm({
         label={t("customerBooking.addMember")}
         onPress={() => setInlineForm("member")}
       />
-      {supervisionRequired && (
+      {supervisionRequired && !elderCare && (
         <View ref={registerFieldAnchor("booking-supervision")} collapsable={false}>
           <SupervisionModeChoices
             value={supervisionMode}

@@ -582,7 +582,7 @@ const en = {
     tasksTitle: "What is needed during the visit?",
     caregiverGenderTitle: "Caregiver gender",
     caregiverGender: { male: "Male", female: "Female", any: "No preference" },
-    homeTitle: "Who will be home?",
+    homeTitle: "Who will be with the elder?",
     accessTitle: "Access details",
     landmark: "Landmark",
     floor: "Floor",

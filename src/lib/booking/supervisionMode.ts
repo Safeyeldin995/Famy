@@ -1,5 +1,4 @@
 import { isBabysittingCategorySlug } from "./babysittingRecipient";
-import { isElderCareCategorySlug } from "./elderCareRecipient";
 import { isTutoringCategorySlug } from "@/lib/tutoring/teachingCapabilities";
 import { memberAgeFromDate, memberToday } from "../familyMemberAge";
 
@@ -9,7 +8,6 @@ export type SupervisionMode = (typeof SUPERVISION_MODES)[number];
 export function requiresSupervisionMode(categorySlug: string | null | undefined): boolean {
   return (
     isBabysittingCategorySlug(categorySlug) ||
-    isElderCareCategorySlug(categorySlug) ||
     isTutoringCategorySlug(categorySlug)
   );
 }
@@ -28,12 +26,7 @@ export function bookingNeedsSupervision(opts: {
   today?: string;
 }): boolean {
   if (!requiresSupervisionMode(opts.categorySlug)) return false;
-  if (
-    isBabysittingCategorySlug(opts.categorySlug) ||
-    isElderCareCategorySlug(opts.categorySlug)
-  ) {
-    return true;
-  }
+  if (isBabysittingCategorySlug(opts.categorySlug)) return true;
   if (!opts.familyMemberId || opts.familyMemberId === "myself") return false;
   const age = opts.familyMemberBirthDate
     ? memberAgeFromDate(opts.familyMemberBirthDate, opts.today ?? memberToday())
