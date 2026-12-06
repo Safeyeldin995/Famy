@@ -27,6 +27,17 @@ describe("elder care booking details", () => {
     expect(elderCareAnswersReady(ready, "elderly-companionship")).toBe(true);
   });
 
+  it("omits address_access when optional fields are untouched", () => {
+    const answers = {
+      ...EMPTY_ELDER_CARE_ANSWERS,
+      tasks: ["bp"],
+      homePresence: "alone" as const,
+      caregiverGender: "female" as const,
+    };
+    const details = buildElderCareDetails(answers, "elderly-companionship");
+    expect(details).not.toHaveProperty("address_access");
+  });
+
   it("builds RPC payload and includes it in booking fingerprint", () => {
     const answers = {
       tasks: toggleElderTask([], "sugar"),

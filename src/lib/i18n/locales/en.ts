@@ -645,6 +645,7 @@ const en = {
       needs_doctor: "Needs a doctor",
     },
     invalid: {
+      bpPair: "Enter both blood pressure numbers or leave both empty",
       bpSys: "Invalid systolic value",
       bpDia: "Invalid diastolic value",
       pulse: "Invalid pulse",

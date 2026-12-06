@@ -32,6 +32,7 @@ import { OnlineLessonIssueReport } from "@/ui/OnlineLessonIssueReport";
 import { FirstLessonGuaranteeCard } from "@/ui/FirstLessonGuarantee";
 import { LessonReportCard } from "@/ui/lessons/LessonReportCard";
 import { ElderCareDetailsCard } from "@/ui/provider/ElderCareDetailsCard";
+import { parseBookingElderEmbed } from "@shared/booking/elderBookingEmbed";
 import { ElderVisitReportCard } from "@/ui/elder/ElderVisitReportCard";
 import { CustomerPreparationNotesSection } from "@/ui/customer/CustomerPreparationNotesSection";
 import { chatPhaseForStatus, useConversationByBooking } from "@/lib/chatQueries";
@@ -526,9 +527,7 @@ export default function BookingDetail() {
               caregiverGenderPreference={
                 (b as { caregiver_gender_preference?: string }).caregiver_gender_preference
               }
-              elder={
-                (b as { elder?: Parameters<typeof ElderCareDetailsCard>[0]["elder"][] }).elder?.[0]
-              }
+              elder={parseBookingElderEmbed((b as { elder?: unknown }).elder)}
               status={String(b.status)}
             />
             <LessonReportCard

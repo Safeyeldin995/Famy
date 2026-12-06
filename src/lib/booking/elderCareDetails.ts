@@ -90,13 +90,15 @@ export function buildElderCareDetails(answers: ElderCareAnswers, serviceSlug: st
     tasks,
     home_presence: answers.homePresence || null,
     caregiver_gender_preference: answers.caregiverGender || null,
-    address_access: hasAccess
+    ...(hasAccess
       ? {
-          landmark: access.landmark.trim() || null,
-          floor: access.floor.trim() || null,
-          has_elevator: access.hasElevator,
+          address_access: {
+            landmark: access.landmark.trim() || null,
+            floor: access.floor.trim() || null,
+            has_elevator: access.hasElevator,
+          },
         }
-      : null,
+      : {}),
   };
 }
 

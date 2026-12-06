@@ -77,6 +77,9 @@ export function validateElderVisitDraft(draft: ElderVisitReportDraft): string | 
   }
   if (draft.notes.length > 2000) return "elderVisitReport.notesTooLong";
   if (draft.medications_other.length > 1000) return "elderVisitReport.medsOtherTooLong";
+  const bpSysFilled = !!draft.blood_pressure_systolic.trim();
+  const bpDiaFilled = !!draft.blood_pressure_diastolic.trim();
+  if (bpSysFilled !== bpDiaFilled) return "elderVisitReport.invalid.bpPair";
   const fields: { v: string; min: number; max: number; key: string }[] = [
     { v: draft.blood_pressure_systolic, min: 60, max: 260, key: "bpSys" },
     { v: draft.blood_pressure_diastolic, min: 30, max: 160, key: "bpDia" },

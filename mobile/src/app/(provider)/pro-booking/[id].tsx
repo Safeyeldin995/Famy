@@ -50,6 +50,7 @@ import { Button } from "@/ui/Button";
 import { Text } from "@/ui/Text";
 import { colors, space } from "@/ui/theme";
 import { supervisionModeProviderLabel, hasSupervisionNote } from "@shared/booking/supervisionMode";
+import { parseBookingElderEmbed } from "@shared/booking/elderBookingEmbed";
 import { useToast } from "@/ui/Toast";
 import { bookingAmountDue, carriedFees } from "@shared/payments/amountDue";
 import {
@@ -383,9 +384,9 @@ export default function ProBookingDetail() {
                 caregiverGenderPreference={
                   (b as { caregiver_gender_preference?: string }).caregiver_gender_preference
                 }
-                elder={
-                  (b as { elder?: Parameters<typeof ElderCareDetailsCard>[0]["elder"][] }).elder?.[0]
-                }
+                elder={parseBookingElderEmbed(
+                  (b as { elder?: unknown }).elder,
+                )}
                 status={status}
               />
               {!isOnline ? (

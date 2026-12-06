@@ -359,10 +359,9 @@ export function useAdminElderVisitNeedsDoctorBookingIds() {
   return useQuery({
     queryKey: ['admin', 'elder-visit-needs-doctor'],
     queryFn: async () => {
-      const { data, error } = await (supabase as any)
-        .from('elder_visit_reports')
-        .select('booking_id')
-        .eq('general_condition', 'needs_doctor');
+      const { data, error } = await (supabase as any).rpc(
+        "admin_elder_visit_needs_doctor_booking_ids",
+      );
       if (error) throw error;
       return (data ?? []).map((row: { booking_id: string }) => row.booking_id);
     },
