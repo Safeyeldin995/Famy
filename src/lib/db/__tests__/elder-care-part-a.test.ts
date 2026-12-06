@@ -391,6 +391,26 @@ describe("elder care part A", () => {
     expect(search.length).toBe(1);
   });
 
+  it("refuses overnight elder care during a provider vacation", async () => {
+    await seedVerifiedNurseProvider("female", "elderly-overnight-assistance", 1200);
+    const { first } = lifecycleBookingDates();
+    await db.exec(`
+      INSERT INTO public.provider_vacations (provider_id, start_date, end_date)
+      VALUES ('${IDS.provider}', '${first}'::date, '${first}'::date);
+    `);
+    const res = await tryAsUser(db, IDS.customer, bookElderSql("18:00", 12), [
+      IDS.provider,
+      elderServiceId,
+      IDS.addressInZone,
+      first,
+      randomUUID(),
+      ELDER_MEMBER,
+      JSON.stringify(OVERNIGHT_ELDER_DETAILS),
+    ]);
+    expect(res.ok).toBe(false);
+    expect(res.error).toMatch(/unavailable on this date|BOOKING_SLOT_UNAVAILABLE/i);
+  });
+
   it("books the 12-hour overnight elder package across Cairo midnight", async () => {
     await seedVerifiedNurseProvider("female", "elderly-overnight-assistance", 1200);
     const { first } = lifecycleBookingDates();

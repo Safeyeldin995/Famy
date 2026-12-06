@@ -1327,6 +1327,66 @@ DECLARE
     || E'    ) THEN\n'
     || E'      RAISE EXCEPTION ''This time is outside the provider''''s working hours.'' USING ERRCODE = ''23514'';\n'
     || E'    END IF;\n'
+    || E'    -- elderly_overnight_scheduling_guards\n'
+    || E'    v_local_end := time ''24:00'';\n'
+    || E'    IF EXISTS (\n'
+    || E'      SELECT 1 FROM public.provider_vacations pv\n'
+    || E'      WHERE pv.provider_id = p_provider_id\n'
+    || E'        AND (\n'
+    || E'          v_local_date BETWEEN pv.start_date AND pv.end_date\n'
+    || E'          OR (v_local_date + 1) BETWEEN pv.start_date AND pv.end_date\n'
+    || E'        )\n'
+    || E'    ) THEN\n'
+    || E'      RAISE EXCEPTION ''The provider is unavailable on this date.'' USING ERRCODE = ''23514'';\n'
+    || E'    END IF;\n'
+    || E'    IF EXISTS (\n'
+    || E'      SELECT 1 FROM public.availability_exceptions ae\n'
+    || E'      WHERE ae.provider_id = p_provider_id AND ae.is_blocked\n'
+    || E'        AND (\n'
+    || E'          (\n'
+    || E'            v_local_date BETWEEN ae.date AND COALESCE(ae.end_date, ae.date)\n'
+    || E'            AND (\n'
+    || E'              ae.start_time IS NULL OR ae.end_time IS NULL\n'
+    || E'              OR (v_local_start < ae.end_time AND v_local_end > ae.start_time)\n'
+    || E'            )\n'
+    || E'          )\n'
+    || E'          OR (\n'
+    || E'            (v_local_date + 1) BETWEEN ae.date AND COALESCE(ae.end_date, ae.date)\n'
+    || E'            AND (\n'
+    || E'              ae.start_time IS NULL OR ae.end_time IS NULL\n'
+    || E'              OR (\n'
+    || E'                time ''00:00'' < ae.end_time\n'
+    || E'                AND (\n'
+    || E'                  SELECT (\n'
+    || E'                    s.fixed_start_time::interval\n'
+    || E'                    + make_interval(mins => s.duration_min)\n'
+    || E'                    - interval ''24 hours''\n'
+    || E'                  )::time\n'
+    || E'                  FROM public.services s\n'
+    || E'                  WHERE s.id = p_service_id\n'
+    || E'                ) > ae.start_time\n'
+    || E'              )\n'
+    || E'            )\n'
+    || E'          )\n'
+    || E'        )\n'
+    || E'    ) THEN\n'
+    || E'      RAISE EXCEPTION ''The provider is unavailable during this time.'' USING ERRCODE = ''23514'';\n'
+    || E'    END IF;\n'
+    || E'    IF EXISTS (\n'
+    || E'      SELECT 1 FROM public.bookings b\n'
+    || E'      WHERE b.provider_id = p_provider_id\n'
+    || E'        AND b.id IS DISTINCT FROM p_exclude_booking_id\n'
+    || E'        AND b.status IN (\n'
+    || E'          ''pending'',''confirmed'',''on_the_way'',''arrived'',''arrival_confirmed'',''in_progress'',''completion_requested''\n'
+    || E'        )\n'
+    || E'        AND tstzrange(\n'
+    || E'          b.start_at - make_interval(mins => v_provider.buffer_minutes),\n'
+    || E'          b.end_at + make_interval(mins => v_provider.buffer_minutes),\n'
+    || E'          ''[)''\n'
+    || E'        ) && tstzrange(p_start, p_end, ''[)'')\n'
+    || E'    ) THEN\n'
+    || E'      RAISE EXCEPTION ''This time is too close to another booking for this provider.'' USING ERRCODE = ''23514'';\n'
+    || E'    END IF;\n'
     || E'    RETURN;\n'
     || E'  END IF;\n'
     || E'\n  IF p_end > v_cairo_day_end THEN\n';
@@ -1401,5 +1461,130 @@ BEGIN
     RAISE EXCEPTION 'elder care: tg_validate_booking_service check_booking_slot call not found';
   END IF;
   EXECUTE v_def;
+END
+$do$;
+
+-- Upgrade path when overnight logic returned before vacation/exception/buffer checks.
+DO $do$
+DECLARE
+  v_def text;
+  v_proc regprocedure;
+  v_old constant text :=
+    E'      RAISE EXCEPTION ''This time is outside the provider''''s working hours.'' USING ERRCODE = ''23514'';\n'
+    || E'    END IF;\n'
+    || E'    RETURN;\n'
+    || E'  END IF;\n'
+    || E'\n  IF p_end > v_cairo_day_end THEN\n';
+  v_new constant text :=
+    E'      RAISE EXCEPTION ''This time is outside the provider''''s working hours.'' USING ERRCODE = ''23514'';\n'
+    || E'    END IF;\n'
+    || E'    -- elderly_overnight_scheduling_guards\n'
+    || E'    v_local_end := time ''24:00'';\n'
+    || E'    IF EXISTS (\n'
+    || E'      SELECT 1 FROM public.provider_vacations pv\n'
+    || E'      WHERE pv.provider_id = p_provider_id\n'
+    || E'        AND (\n'
+    || E'          v_local_date BETWEEN pv.start_date AND pv.end_date\n'
+    || E'          OR (v_local_date + 1) BETWEEN pv.start_date AND pv.end_date\n'
+    || E'        )\n'
+    || E'    ) THEN\n'
+    || E'      RAISE EXCEPTION ''The provider is unavailable on this date.'' USING ERRCODE = ''23514'';\n'
+    || E'    END IF;\n'
+    || E'    IF EXISTS (\n'
+    || E'      SELECT 1 FROM public.availability_exceptions ae\n'
+    || E'      WHERE ae.provider_id = p_provider_id AND ae.is_blocked\n'
+    || E'        AND (\n'
+    || E'          (\n'
+    || E'            v_local_date BETWEEN ae.date AND COALESCE(ae.end_date, ae.date)\n'
+    || E'            AND (\n'
+    || E'              ae.start_time IS NULL OR ae.end_time IS NULL\n'
+    || E'              OR (v_local_start < ae.end_time AND v_local_end > ae.start_time)\n'
+    || E'            )\n'
+    || E'          )\n'
+    || E'          OR (\n'
+    || E'            (v_local_date + 1) BETWEEN ae.date AND COALESCE(ae.end_date, ae.date)\n'
+    || E'            AND (\n'
+    || E'              ae.start_time IS NULL OR ae.end_time IS NULL\n'
+    || E'              OR (\n'
+    || E'                time ''00:00'' < ae.end_time\n'
+    || E'                AND (\n'
+    || E'                  SELECT (\n'
+    || E'                    s.fixed_start_time::interval\n'
+    || E'                    + make_interval(mins => s.duration_min)\n'
+    || E'                    - interval ''24 hours''\n'
+    || E'                  )::time\n'
+    || E'                  FROM public.services s\n'
+    || E'                  WHERE s.id = p_service_id\n'
+    || E'                ) > ae.start_time\n'
+    || E'              )\n'
+    || E'            )\n'
+    || E'          )\n'
+    || E'        )\n'
+    || E'    ) THEN\n'
+    || E'      RAISE EXCEPTION ''The provider is unavailable during this time.'' USING ERRCODE = ''23514'';\n'
+    || E'    END IF;\n'
+    || E'    IF EXISTS (\n'
+    || E'      SELECT 1 FROM public.bookings b\n'
+    || E'      WHERE b.provider_id = p_provider_id\n'
+    || E'        AND b.id IS DISTINCT FROM p_exclude_booking_id\n'
+    || E'        AND b.status IN (\n'
+    || E'          ''pending'',''confirmed'',''on_the_way'',''arrived'',''arrival_confirmed'',''in_progress'',''completion_requested''\n'
+    || E'        )\n'
+    || E'        AND tstzrange(\n'
+    || E'          b.start_at - make_interval(mins => v_provider.buffer_minutes),\n'
+    || E'          b.end_at + make_interval(mins => v_provider.buffer_minutes),\n'
+    || E'          ''[)''\n'
+    || E'        ) && tstzrange(p_start, p_end, ''[)'')\n'
+    || E'    ) THEN\n'
+    || E'      RAISE EXCEPTION ''This time is too close to another booking for this provider.'' USING ERRCODE = ''23514'';\n'
+    || E'    END IF;\n'
+    || E'    RETURN;\n'
+    || E'  END IF;\n'
+    || E'\n  IF p_end > v_cairo_day_end THEN\n';
+BEGIN
+  v_proc := to_regprocedure('public.check_booking_slot(uuid,timestamp with time zone,timestamp with time zone,uuid,uuid)');
+  IF v_proc IS NULL THEN
+    RETURN;
+  END IF;
+  v_def := pg_get_functiondef(v_proc);
+  IF position('elderly_overnight_scheduling_guards' IN v_def) > 0 THEN
+    RETURN;
+  END IF;
+  IF position(v_old IN v_def) = 0 THEN
+    RETURN;
+  END IF;
+  EXECUTE replace(v_def, v_old, v_new);
+END
+$do$;
+
+-- Reschedule acceptance must pass service id for overnight slot validation.
+DO $do$
+DECLARE
+  v_def text;
+  v_marker constant text := 'check_booking_slot_reschedule_service_id';
+  v_old constant text :=
+    'PERFORM public.check_booking_slot(v_booking.provider_id, v_req.proposed_start_at, v_req.proposed_end_at, v_booking.id);';
+  v_new constant text :=
+    'PERFORM public.check_booking_slot(v_booking.provider_id, v_req.proposed_start_at, v_req.proposed_end_at, v_booking.id, v_booking.service_id); -- check_booking_slot_reschedule_service_id';
+  v_procs text[] := ARRAY[
+    'public.respond_reschedule(uuid,text,text,timestamptz,timestamptz)',
+    'public.admin_resolve_reschedule(uuid,text,text)'
+  ];
+  v_name text;
+BEGIN
+  FOREACH v_name IN ARRAY v_procs LOOP
+    IF to_regprocedure(v_name) IS NULL THEN
+      CONTINUE;
+    END IF;
+    v_def := pg_get_functiondef(v_name::regprocedure);
+    IF position(v_marker IN v_def) > 0 THEN
+      CONTINUE;
+    END IF;
+    IF position(v_old IN v_def) = 0 THEN
+      RAISE EXCEPTION 'elder care: % check_booking_slot call not found', v_name;
+    END IF;
+    v_def := replace(v_def, v_old, v_new);
+    EXECUTE v_def;
+  END LOOP;
 END
 $do$;
