@@ -309,6 +309,11 @@ DECLARE
   v_anchor text;
   v_new text;
 BEGIN
+  IF to_regprocedure(
+    'public.create_booking(uuid,uuid,uuid,timestamp with time zone,timestamp with time zone,uuid,uuid,text,uuid,jsonb,uuid,text,text,text,text,text,uuid[],jsonb,jsonb)'
+  ) IS NOT NULL THEN
+    RETURN; -- elder care extended overload already includes babysitting booking details
+  END IF;
   IF to_regprocedure('public.create_booking(uuid,uuid,uuid,timestamp with time zone,timestamp with time zone,uuid,uuid,text,uuid,jsonb,uuid,text,text,text,text,text,uuid[],jsonb)') IS NOT NULL THEN
     RETURN; -- already applied
   END IF;
@@ -533,8 +538,16 @@ BEGIN
 END
 $do$;
 
-REVOKE ALL ON FUNCTION public.create_booking(uuid,uuid,uuid,timestamp with time zone,timestamp with time zone,uuid,uuid,text,uuid,jsonb,uuid,text,text,text,text,text,uuid[],jsonb) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.create_booking(uuid,uuid,uuid,timestamp with time zone,timestamp with time zone,uuid,uuid,text,uuid,jsonb,uuid,text,text,text,text,text,uuid[],jsonb) TO authenticated, service_role;
+DO $do$
+BEGIN
+  IF to_regprocedure(
+    'public.create_booking(uuid,uuid,uuid,timestamp with time zone,timestamp with time zone,uuid,uuid,text,uuid,jsonb,uuid,text,text,text,text,text,uuid[],jsonb)'
+  ) IS NOT NULL THEN
+    EXECUTE 'REVOKE ALL ON FUNCTION public.create_booking(uuid,uuid,uuid,timestamp with time zone,timestamp with time zone,uuid,uuid,text,uuid,jsonb,uuid,text,text,text,text,text,uuid[],jsonb) FROM PUBLIC, anon';
+    EXECUTE 'GRANT EXECUTE ON FUNCTION public.create_booking(uuid,uuid,uuid,timestamp with time zone,timestamp with time zone,uuid,uuid,text,uuid,jsonb,uuid,text,text,text,text,text,uuid[],jsonb) TO authenticated, service_role';
+  END IF;
+END
+$do$;
 
 -- ---------------------------------------------------------------------------
 -- Pricing: the extra-child price is read from the sitter's row on the server.
