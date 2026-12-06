@@ -570,7 +570,7 @@ const ar: Translation = {
   },
   elderCareBooking: {
     emergencyDisclaimer:
-      "فامي لا تقدم خدمات طوارئ. في الحالات الطارئة اتصل بالإسعاف 123",
+      "فامي لا تقدم خدمات طوارئ، في الحالات الطارئة اتصل بالإسعاف 123",
     recipientTitle: "لمن الحجز؟",
     tasksTitle: "ما المطلوب في الزيارة؟",
     caregiverGenderTitle: "جنس الممرضة",
@@ -583,6 +583,7 @@ const ar: Translation = {
     accessTitle: "تفاصيل الوصول",
     landmark: "علامة مميزة",
     floor: "الطابق",
+    elevatorLabel: "المصعد",
     elevatorYes: "يوجد مصعد",
     elevatorNo: "لا يوجد مصعد",
     licensedBadge: "ممرضة مرخصة",
@@ -634,7 +635,7 @@ const ar: Translation = {
     temp: "درجة الحرارة",
     pulse: "النبض",
     condition: "الحالة العامة",
-    medsOther: "أدوية أخرى أُعطيت",
+    medsOther: "أدوية أخرى أعطيت",
     notes: "ملاحظات",
     conditions: {
       stable: "مستقرة",
@@ -4526,7 +4527,7 @@ const ar: Translation = {
       loadError: "تعذر تحميل البيانات",
       noResults: "لا توجد حجوزات بهذا الفلتر",
       elderVisitNeedsDoctorBanner:
-        "تقارير زيارات رُصدت فيها حاجة لطبيب. افتح الحجز لقراءة ملاحظات الممرضة ومتابعة الأسرة",
+        "تقارير زيارات رصدت فيها حاجة لطبيب، افتح الحجز لقراءة ملاحظات الممرضة ومتابعة الأسرة",
       provider: "مقدم الخدمة",
       customer: "العميل",
       noPayment: "لم يدفع بعد",
@@ -5673,6 +5674,7 @@ const ar: Translation = {
     forWhomSub: "اختر نفسك أو أحد أفراد عائلتك",
     forWhomChildSub: "اختر طفلا واحدا لهذا الحجز",
     forWhomNeedChild: "أضف طفلا من عائلتك لتحجز له جليسة",
+    forWhomNeedElder: "أضف فردا من كبار السن في أفراد الأسرة لحجز رعاية كبار السن",
     noFamilyMembers: "لم تضف أحدا من العائلة بعد",
     requirementsSub: "هناك أمور نحتاج إلى ترتيبها لهذه الخدمة",
     deleteHelp: "تريد حذف حسابك؟ تواصل مع الدعم",

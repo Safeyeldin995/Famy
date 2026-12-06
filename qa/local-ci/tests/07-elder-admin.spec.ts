@@ -10,8 +10,6 @@ test("admin nurse verification queue shows pending nursing documents", async ({ 
     type: "nursing_syndicate_card",
     status: "pending",
     storage_path: path,
-    mime_type: "image/jpeg",
-    size_bytes: 1024,
   });
   expect(insErr).toBeNull();
 

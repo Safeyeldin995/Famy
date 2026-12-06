@@ -26,6 +26,7 @@ function Chip({
   return (
     <Pressable
       accessibilityRole={role}
+      accessibilityLabel={label}
       accessibilityState={{ checked: selected }}
       onPress={onPress}
       style={({ pressed }) => [
