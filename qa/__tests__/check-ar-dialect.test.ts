@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { checkArabicDialect, findDialectWords } from "../ar-dialect.mjs";
+import { checkArabicDialect, findDialectWords, findIdafaaPluralTypos } from "../ar-dialect.mjs";
 
 const REPO_ROOT = process.cwd();
 
@@ -11,6 +11,11 @@ describe("check-ar-dialect", () => {
   it("flags Egyptian dialect words, also behind a leading و", () => {
     expect(findDialectWords("مفيش حجوزات دلوقتي")).toEqual(["مفيش", "دلوقتي"]);
     expect(findDialectWords("ومش هتقدر")).toEqual(["ومش"]);
+  });
+
+  it("flags idafa plurals محفظو/مدرسو before a space", () => {
+    expect(findIdafaaPluralTypos("محفظو قرآن ومدرسو لغات")).toEqual(["محفظو", "مدرسو"]);
+    expect(findIdafaaPluralTypos("محفظون للقرآن ومدرسون للغات")).toEqual([]);
   });
 
   it("accepts clear Modern Standard Arabic", () => {
