@@ -594,6 +594,7 @@ const en = {
     namesAfterConfirm: "Health details appear after the booking is accepted",
     mobilityLine: "Mobility: {{value}}",
     medicationsLine: "Medications: {{value}}",
+    conditionsLine: "Chronic conditions: {{value}}",
     doctorLine: "Doctor: {{value}}",
     tasks: {
       bp: "Blood pressure",

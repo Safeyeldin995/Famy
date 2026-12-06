@@ -5424,6 +5424,8 @@ export type Database = {
         | "id_card_front"
         | "id_card_back"
         | "profile_photo"
+        | "nursing_syndicate_card"
+        | "nursing_qualification"
       incident_severity: "low" | "medium" | "high" | "critical"
       incident_status: "open" | "investigating" | "resolved" | "dismissed"
       notification_channel: "in_app" | "email" | "sms" | "push" | "whatsapp"
@@ -5607,6 +5609,8 @@ export const Constants = {
         "id_card_front",
         "id_card_back",
         "profile_photo",
+        "nursing_syndicate_card",
+        "nursing_qualification",
       ],
       incident_severity: ["low", "medium", "high", "critical"],
       incident_status: ["open", "investigating", "resolved", "dismissed"],

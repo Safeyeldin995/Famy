@@ -5,12 +5,14 @@ import {
   parseStoredElderCareDetails,
   type StoredElderCareDetails,
 } from "@/lib/booking/elderCareDetails";
+import { formatBookingElderConditions } from "@/lib/booking/elderBookingEmbed";
 
 type ElderRow = {
   full_name: string | null;
   relationship: string | null;
   date_of_birth: string | null;
   elder_mobility: string | null;
+  elder_conditions?: string[] | null;
   medications: string | null;
   allergies: string | null;
   medical_notes: string | null;
@@ -65,6 +67,13 @@ export function AdminElderCareDetails({
             <p>
               {t("elderCareBooking.mobilityLine", {
                 value: t(`familyMembers.elderMobility.${elder.elder_mobility}`),
+              })}
+            </p>
+          ) : null}
+          {formatBookingElderConditions(elder.elder_conditions, i18n.language) ? (
+            <p>
+              {t("elderCareBooking.conditionsLine", {
+                value: formatBookingElderConditions(elder.elder_conditions, i18n.language),
               })}
             </p>
           ) : null}

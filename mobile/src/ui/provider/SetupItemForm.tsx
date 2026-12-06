@@ -103,7 +103,9 @@ export function SetupItemForm({
     String(Number(snapshot.provider?.babysitting_extra_child_price ?? 0)),
   );
   const [specialNeeds, setSpecialNeeds] = useState(!!snapshot.provider?.special_needs_experience);
-  const [elderSkills, setElderSkills] = useState<string[]>([]);
+  const [elderSkills, setElderSkills] = useState<string[]>(
+    () => (snapshot.provider?.elder_care_skills as string[] | undefined) ?? [],
+  );
   const [refs, setRefs] = useState([
     references[0] ?? { ...emptyReference },
     references[1] ?? { ...emptyReference },

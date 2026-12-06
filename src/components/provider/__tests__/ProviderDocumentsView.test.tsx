@@ -23,6 +23,8 @@ it("matches the existing prepare/finalize upload status gates", () => {
   for (const status of ["DRAFT", "NEEDS_CHANGES"] as const) {
     expect(canUploadDocument(status, "id_card_front")).toBe(true);
     expect(canUploadDocument(status, "certificate")).toBe(true);
+    expect(canUploadDocument(status, "nursing_syndicate_card")).toBe(true);
+    expect(canUploadDocument(status, "nursing_qualification")).toBe(true);
   }
   for (const status of [
     "SUBMITTED",

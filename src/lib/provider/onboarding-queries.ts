@@ -197,7 +197,14 @@ export function useSecureUploadDocument() {
       type,
       file,
     }: {
-      type: "id_card_front" | "id_card_back" | "profile_photo" | "certificate" | "other";
+      type:
+        | "id_card_front"
+        | "id_card_back"
+        | "profile_photo"
+        | "certificate"
+        | "other"
+        | "nursing_syndicate_card"
+        | "nursing_qualification";
       file: File;
     }) => {
       if (file.size > 10 * 1024 * 1024) throw new Error("file_too_large");

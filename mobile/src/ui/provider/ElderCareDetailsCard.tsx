@@ -11,12 +11,14 @@ import {
   parseStoredElderCareDetails,
   type StoredElderCareDetails,
 } from "@shared/booking/elderCareDetails";
+import { formatBookingElderConditions } from "@shared/booking/elderBookingEmbed";
 
 type ElderRow = {
   full_name: string | null;
   relationship: string | null;
   date_of_birth: string | null;
   elder_mobility: string | null;
+  elder_conditions?: string[] | null;
   medications: string | null;
   allergies: string | null;
   medical_notes: string | null;
@@ -94,6 +96,13 @@ export function ElderCareDetailsCard({
             <Text size="sm">
               {t("elderCareBooking.mobilityLine", {
                 value: t(`familyMembers.elderMobilityLevels.${elder.elder_mobility}`),
+              })}
+            </Text>
+          ) : null}
+          {formatBookingElderConditions(elder.elder_conditions, i18n.language) ? (
+            <Text size="sm">
+              {t("elderCareBooking.conditionsLine", {
+                value: formatBookingElderConditions(elder.elder_conditions, i18n.language),
               })}
             </Text>
           ) : null}

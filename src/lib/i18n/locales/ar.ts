@@ -591,6 +591,7 @@ const ar: Translation = {
     namesAfterConfirm: "تظهر البيانات الصحية بعد قبول الحجز",
     mobilityLine: "الحركة: {{value}}",
     medicationsLine: "الأدوية: {{value}}",
+    conditionsLine: "الأمراض المزمنة: {{value}}",
     doctorLine: "طبيب المعالج: {{value}}",
     tasks: {
       bp: "قياس ضغط الدم",

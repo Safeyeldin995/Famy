@@ -14,6 +14,7 @@ import {
   useAdminResolveReschedule,
 } from "@/lib/db/admin-queries";
 import { AdminElderCareDetails } from "@/components/admin/AdminElderCareDetails";
+import { AdminElderVisitReport } from "@/components/admin/AdminElderVisitReport";
 import { homeCategoryDbSlug, visibleHomeDoors, type HomeCategoryId } from "@/lib/catalog/homeCategories";
 import { currentLang } from "@/lib/i18n";
 import {
@@ -585,6 +586,9 @@ export function AdminBookings({
                         (b as { elder?: Parameters<typeof AdminElderCareDetails>[0]["elder"] }).elder
                       }
                     />
+                    {b.service?.category?.slug === "elderly-care" ? (
+                      <AdminElderVisitReport bookingId={b.id} />
+                    ) : null}
                     <AdminBabysittingDetails
                       details={(b as { babysitting_details?: unknown }).babysitting_details}
                       childCount={(b as { child_count?: number | null }).child_count}
