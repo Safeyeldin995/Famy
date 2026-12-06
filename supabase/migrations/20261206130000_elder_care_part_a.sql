@@ -371,7 +371,7 @@ BEGIN
   caregiver_gender_preference := NULL;
   normalized := NULL;
   IF p_details IS NULL OR jsonb_typeof(p_details) = 'null' THEN
-  RETURN;
+    RAISE EXCEPTION 'BOOKING_INVALID_BOOKING_REQUEST: Elder care details are required.' USING ERRCODE = '23514';
   END IF;
   IF jsonb_typeof(p_details) <> 'object' THEN
     RAISE EXCEPTION 'BOOKING_INVALID_BOOKING_REQUEST: Invalid elder care details.' USING ERRCODE = '23514';
@@ -631,7 +631,7 @@ $do$;
 -- ---------------------------------------------------------------------------
 DO $do$
 DECLARE
-  v_proc_3 regprocedure := 'public.search_marketplace_providers(uuid,uuid,text)'::regprocedure;
+  v_proc_3 regprocedure;
   v_def text;
   v_new text;
   v_marker constant text := 'p_caregiver_gender_preference';
@@ -642,7 +642,8 @@ BEGIN
     EXECUTE 'DROP FUNCTION IF EXISTS public.search_marketplace_providers(uuid, uuid, text)';
     RETURN;
   END IF;
-  IF to_regprocedure(v_proc_3::text) IS NULL THEN
+  v_proc_3 := to_regprocedure('public.search_marketplace_providers(uuid,uuid,text)');
+  IF v_proc_3 IS NULL THEN
     RAISE EXCEPTION 'elder care: search_marketplace_providers(uuid,uuid,text) missing';
   END IF;
   v_def := pg_get_functiondef(v_proc_3);
@@ -773,6 +774,10 @@ BEGIN
     || E'  IF v_category_slug = ''elderly-care'' THEN\n'
     || E'    IF p_family_member_id IS NULL THEN\n'
     || E'      RAISE EXCEPTION ''BOOKING_INVALID_BOOKING_REQUEST: Choose the elder for this booking.''\n'
+    || E'        USING ERRCODE = ''23514'';\n'
+    || E'    END IF;\n'
+    || E'    IF p_elder_care_details IS NULL OR jsonb_typeof(p_elder_care_details) = ''null'' THEN\n'
+    || E'      RAISE EXCEPTION ''BOOKING_INVALID_BOOKING_REQUEST: Elder care details are required.''\n'
     || E'        USING ERRCODE = ''23514'';\n'
     || E'    END IF;\n'
     || E'    SELECT n.caregiver_gender_preference, n.normalized\n'
@@ -1179,25 +1184,222 @@ BEGIN
 END
 $do$;
 
--- Non-elder bookings must not carry elder columns (tg_validate_booking_service).
+-- Non-elder bookings must not carry elder columns; never clear elder terms on elder care.
 DO $do$
 DECLARE
   v_def text;
-  v_marker constant text := 'elder_care_details';
-  v_anchor constant text := E'    NEW.babysitting_details := NULL;\n  END IF;\n';
-  v_new constant text :=
-    E'    NEW.babysitting_details := NULL;\n'
+  v_marker constant text := 'elder_care_tg_validate_scope';
+  v_bad constant text :=
+    E'  ELSE\n'
+    || E'    NEW.child_count := 1;\n'
+    || E'    NEW.extra_child_price_per_hour := 0;\n'
+    || E'    NEW.babysitting_details := NULL;\n'
     || E'    NEW.caregiver_gender_preference := NULL;\n'
     || E'    NEW.elder_care_details := NULL;\n'
+    || E'  END IF;\n';
+  v_good constant text :=
+    E'  ELSIF v_category_slug <> ''elderly-care'' THEN\n'
+    || E'    NEW.child_count := 1;\n'
+    || E'    NEW.extra_child_price_per_hour := 0;\n'
+    || E'    NEW.babysitting_details := NULL;\n'
+    || E'  END IF;\n'
+    || E'\n'
+    || E'  -- elder_care_tg_validate_scope\n'
+    || E'  IF v_category_slug IS DISTINCT FROM ''elderly-care'' THEN\n'
+    || E'    NEW.caregiver_gender_preference := NULL;\n'
+    || E'    NEW.elder_care_details := NULL;\n'
+    || E'  END IF;\n';
+  v_babysitting_else constant text :=
+    E'  ELSE\n'
+    || E'    NEW.child_count := 1;\n'
+    || E'    NEW.extra_child_price_per_hour := 0;\n'
+    || E'    NEW.babysitting_details := NULL;\n'
     || E'  END IF;\n';
 BEGIN
   v_def := pg_get_functiondef('public.tg_validate_booking_service()'::regprocedure);
   IF position(v_marker IN v_def) > 0 THEN
     RETURN;
   END IF;
+  IF position(v_bad IN v_def) > 0 THEN
+    v_def := replace(v_def, v_bad, v_good);
+  ELSIF (length(v_def) - length(replace(v_def, v_babysitting_else, ''))) / length(v_babysitting_else) = 1 THEN
+    v_def := replace(v_def, v_babysitting_else, v_good);
+  ELSE
+    RAISE EXCEPTION 'elder care: tg_validate_booking_service babysitting else anchor not found';
+  END IF;
+  EXECUTE v_def;
+END
+$do$;
+
+-- ---------------------------------------------------------------------------
+-- Overnight elder package: 12h fixed window (18:00 Cairo → next morning).
+-- ---------------------------------------------------------------------------
+DO $do$
+DECLARE
+  v_def text;
+  v_marker constant text := 'elderly-overnight-assistance';
+  v_anchor constant text :=
+    E'            OR (\n'
+    || E'              ar.start_time <= c.service_fixed_start_time\n'
+    || E'              AND ar.end_time::interval >= c.service_fixed_start_time::interval\n'
+    || E'                + make_interval(mins => COALESCE(c.service_duration_min, 0))\n'
+    || E'            )\n'
+    || E'          )\n'
+    || E'      ) AS availability_valid,';
+  v_new constant text :=
+    E'            OR (\n'
+    || E'              ar.start_time <= c.service_fixed_start_time\n'
+    || E'              AND ar.end_time::interval >= c.service_fixed_start_time::interval\n'
+    || E'                + make_interval(mins => COALESCE(c.service_duration_min, 0))\n'
+    || E'            )\n'
+    || E'            OR (\n'
+    || E'              EXISTS (\n'
+    || E'                SELECT 1 FROM public.services s_ov\n'
+    || E'                WHERE s_ov.id = c.service_id\n'
+    || E'                  AND s_ov.slug = ''elderly-overnight-assistance''\n'
+    || E'                  AND c.service_fixed_start_time IS NOT NULL\n'
+    || E'                  AND COALESCE(c.service_duration_min, 0) > 0\n'
+    || E'                  AND c.service_fixed_start_time::interval\n'
+    || E'                    + make_interval(mins => c.service_duration_min) > interval ''24 hours''\n'
+    || E'              )\n'
+    || E'              AND ar.start_time <= c.service_fixed_start_time\n'
+    || E'              AND ar.end_time >= time ''24:00''\n'
+    || E'              AND EXISTS (\n'
+    || E'                SELECT 1 FROM public.availability_rules ar_m\n'
+    || E'                WHERE ar_m.provider_id = c.id\n'
+    || E'                  AND ar_m.end_time > ar_m.start_time\n'
+    || E'                  AND ar_m.start_time <= time ''00:00''\n'
+    || E'                  AND ar_m.end_time >= (\n'
+    || E'                    c.service_fixed_start_time::interval\n'
+    || E'                      + make_interval(mins => c.service_duration_min)\n'
+    || E'                      - interval ''24 hours''\n'
+    || E'                  )::time\n'
+    || E'              )\n'
+    || E'            )\n'
+    || E'          )\n'
+    || E'      ) AS availability_valid,';
+BEGIN
+  v_def := pg_get_functiondef('public.marketplace_eligibility_internal(uuid,uuid,uuid,text)'::regprocedure);
+  IF position(v_marker IN v_def) > 0 THEN
+    RETURN;
+  END IF;
   IF (length(v_def) - length(replace(v_def, v_anchor, ''))) / length(v_anchor) <> 1 THEN
-    RAISE EXCEPTION 'elder care: tg_validate_booking_service anchor not found exactly once';
+    RAISE EXCEPTION 'elder care: marketplace availability anchor not found exactly once';
   END IF;
   EXECUTE replace(v_def, v_anchor, v_new);
+END
+$do$;
+
+DO $do$
+DECLARE
+  v_def text;
+  v_marker constant text := 'elderly-overnight-assistance';
+  v_anchor constant text := E'  IF p_end > v_cairo_day_end THEN\n';
+  v_new constant text :=
+    E'  IF EXISTS (\n'
+    || E'    SELECT 1 FROM public.services s\n'
+    || E'    WHERE s.id = p_service_id AND s.slug = ''elderly-overnight-assistance''\n'
+    || E'      AND s.fixed_start_time IS NOT NULL\n'
+    || E'      AND COALESCE(s.duration_min, 0) > 0\n'
+    || E'      AND (p_end - p_start) = make_interval(mins => s.duration_min)\n'
+    || E'      AND v_local_start = s.fixed_start_time\n'
+    || E'      AND (p_end AT TIME ZONE ''Africa/Cairo'')::date = v_local_date + 1\n'
+    || E'      AND (p_end AT TIME ZONE ''Africa/Cairo'')::time = (\n'
+    || E'        s.fixed_start_time::interval + make_interval(mins => s.duration_min) - interval ''24 hours''\n'
+    || E'      )::time\n'
+    || E'  ) THEN\n'
+    || E'    IF NOT EXISTS (\n'
+    || E'      SELECT 1 FROM public.availability_rules ar\n'
+    || E'      WHERE ar.provider_id = p_provider_id AND ar.weekday = v_weekday\n'
+    || E'        AND ar.end_time > ar.start_time\n'
+    || E'        AND ar.start_time <= v_local_start AND ar.end_time >= time ''24:00''\n'
+    || E'    ) OR NOT EXISTS (\n'
+    || E'      SELECT 1 FROM public.availability_rules ar\n'
+    || E'      WHERE ar.provider_id = p_provider_id\n'
+    || E'        AND ar.weekday = ((v_weekday + 1) % 7)::smallint\n'
+    || E'        AND ar.end_time > ar.start_time\n'
+    || E'        AND ar.start_time <= time ''00:00''\n'
+    || E'        AND ar.end_time >= (\n'
+    || E'          SELECT (s.fixed_start_time::interval + make_interval(mins => s.duration_min) - interval ''24 hours'')::time\n'
+    || E'          FROM public.services s\n'
+    || E'          WHERE s.id = p_service_id AND s.slug = ''elderly-overnight-assistance''\n'
+    || E'        )\n'
+    || E'    ) THEN\n'
+    || E'      RAISE EXCEPTION ''This time is outside the provider''''s working hours.'' USING ERRCODE = ''23514'';\n'
+    || E'    END IF;\n'
+    || E'    RETURN;\n'
+    || E'  END IF;\n'
+    || E'\n  IF p_end > v_cairo_day_end THEN\n';
+  v_proc regprocedure;
+BEGIN
+  v_proc := COALESCE(
+    to_regprocedure('public.check_booking_slot(uuid,timestamp with time zone,timestamp with time zone,uuid,uuid)'),
+    to_regprocedure('public.check_booking_slot(uuid,timestamp with time zone,timestamp with time zone,uuid)')
+  );
+  IF v_proc IS NULL THEN
+    RAISE EXCEPTION 'elder care: check_booking_slot missing';
+  END IF;
+  v_def := pg_get_functiondef(v_proc);
+  IF position(v_marker IN v_def) > 0 THEN
+    RETURN;
+  END IF;
+  IF position('p_service_id uuid DEFAULT NULL' IN v_def) = 0 THEN
+    v_def := replace(
+      v_def,
+      'p_exclude_booking_id uuid DEFAULT NULL',
+      'p_exclude_booking_id uuid DEFAULT NULL, p_service_id uuid DEFAULT NULL'
+    );
+  END IF;
+  IF (length(v_def) - length(replace(v_def, v_anchor, ''))) / length(v_anchor) <> 1 THEN
+    RAISE EXCEPTION 'elder care: check_booking_slot midnight anchor not found exactly once';
+  END IF;
+  v_def := replace(v_def, v_anchor, v_new);
+  EXECUTE format('DROP FUNCTION IF EXISTS %s', v_proc);
+  EXECUTE 'DROP FUNCTION IF EXISTS public.check_booking_slot(uuid, timestamptz, timestamptz, uuid)';
+  EXECUTE v_def;
+END
+$do$;
+
+DO $do$
+BEGIN
+  IF to_regprocedure('public.check_booking_slot(uuid,timestamp with time zone,timestamp with time zone,uuid,uuid)') IS NOT NULL THEN
+    EXECUTE 'REVOKE ALL ON FUNCTION public.check_booking_slot(uuid,timestamp with time zone,timestamp with time zone,uuid,uuid) FROM PUBLIC, anon';
+    EXECUTE 'GRANT EXECUTE ON FUNCTION public.check_booking_slot(uuid,timestamp with time zone,timestamp with time zone,uuid,uuid) TO authenticated, service_role';
+  END IF;
+END
+$do$;
+
+-- Pass service id into slot checks from booking validation paths.
+DO $do$
+DECLARE
+  v_def text;
+  v_marker constant text := 'check_booking_slot_slot_service_id';
+BEGIN
+  v_def := pg_get_functiondef('public.tg_validate_booking_service()'::regprocedure);
+  IF position(v_marker IN v_def) > 0 THEN
+    RETURN;
+  END IF;
+  IF position(E'PERFORM public.check_booking_slot(\n      NEW.provider_id, NEW.start_at, NEW.end_at, NULL\n    );' IN v_def) > 0 THEN
+    v_def := replace(
+      v_def,
+      E'PERFORM public.check_booking_slot(\n      NEW.provider_id, NEW.start_at, NEW.end_at, NULL\n    );',
+      E'PERFORM public.check_booking_slot(\n      NEW.provider_id, NEW.start_at, NEW.end_at, NULL, NEW.service_id\n    ); -- check_booking_slot_slot_service_id'
+    );
+  ELSIF position('check_booking_slot(NEW.provider_id, NEW.start_at, NEW.end_at, NULL)' IN v_def) > 0 THEN
+    v_def := replace(
+      v_def,
+      'check_booking_slot(NEW.provider_id, NEW.start_at, NEW.end_at, NULL)',
+      'check_booking_slot(NEW.provider_id, NEW.start_at, NEW.end_at, NULL, NEW.service_id) -- check_booking_slot_slot_service_id'
+    );
+  ELSIF position('check_booking_slot(NEW.provider_id, NEW.start_at, NEW.end_at)' IN v_def) > 0 THEN
+    v_def := replace(
+      v_def,
+      'check_booking_slot(NEW.provider_id, NEW.start_at, NEW.end_at)',
+      'check_booking_slot(NEW.provider_id, NEW.start_at, NEW.end_at, NULL, NEW.service_id) -- check_booking_slot_slot_service_id'
+    );
+  ELSE
+    RAISE EXCEPTION 'elder care: tg_validate_booking_service check_booking_slot call not found';
+  END IF;
+  EXECUTE v_def;
 END
 $do$;

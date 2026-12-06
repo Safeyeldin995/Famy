@@ -1,6 +1,8 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { PGlite } from "@electric-sql/pglite";
 import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import {
   approveProviderApplication,
   asUser,
@@ -190,6 +192,22 @@ describe("elder care part A", () => {
     expect(res.error).toMatch(/BOOKING_PROVIDER_INELIGIBLE|cannot offer elder care/i);
   });
 
+  it("refuses missing elder care details", async () => {
+    await seedVerifiedNurseProvider("female");
+    const { first } = lifecycleBookingDates();
+    const res = await tryAsUser(db, IDS.customer, bookElderSql(), [
+      IDS.provider,
+      elderServiceId,
+      IDS.addressInZone,
+      first,
+      randomUUID(),
+      ELDER_MEMBER,
+      null,
+    ]);
+    expect(res.ok).toBe(false);
+    expect(res.error).toMatch(/Elder care details are required/i);
+  });
+
   it("refuses caregiver gender mismatch", async () => {
     await seedVerifiedNurseProvider("male");
     const { first } = lifecycleBookingDates();
@@ -222,6 +240,18 @@ describe("elder care part A", () => {
     );
     const bookingId = rows[0]?.result?.booking_id;
     expect(bookingId).toBeTruthy();
+
+    const stored = await queryRows<{
+      caregiver_gender_preference: string;
+      elder_care_details: Record<string, unknown>;
+    }>(
+      db,
+      `SELECT caregiver_gender_preference, elder_care_details
+         FROM public.bookings WHERE id = $1`,
+      [bookingId],
+    );
+    expect(stored[0]?.caregiver_gender_preference).toBe("female");
+    expect(stored[0]?.elder_care_details?.home_presence).toBe("family_present");
 
     const blocked = await tryAsUser(
       db,
@@ -324,6 +354,27 @@ describe("elder care part A", () => {
         `{${IDS.childMember}}`,
       ],
     );
+    expect(res.ok, res.error).toBe(true);
+  });
+
+  it("can re-apply the elder care migration", async () => {
+    const sql = readFileSync(
+      path.resolve(process.cwd(), "supabase/migrations/20261206130000_elder_care_part_a.sql"),
+      "utf8",
+    );
+    await db.exec(sql);
+    await db.exec(sql);
+    await seedVerifiedNurseProvider("female");
+    const { first } = lifecycleBookingDates();
+    const res = await tryAsUser(db, IDS.customer, bookElderSql(), [
+      IDS.provider,
+      elderServiceId,
+      IDS.addressInZone,
+      first,
+      randomUUID(),
+      ELDER_MEMBER,
+      JSON.stringify(ELDER_DETAILS),
+    ]);
     expect(res.ok, res.error).toBe(true);
   });
 });
