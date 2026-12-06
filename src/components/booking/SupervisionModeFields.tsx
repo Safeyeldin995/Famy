@@ -14,7 +14,7 @@ export function SupervisionModeFields({
 }) {
   const { t } = useTranslation();
   return (
-    <section className="space-y-2">
+    <section id="booking-supervision" className="space-y-2" tabIndex={-1}>
       <h3 className="text-pro-16 font-extrabold">{t("bookFlow.supervision.title")}</h3>
       <p className="text-pro-13 text-muted-foreground">{t("bookFlow.supervision.intro")}</p>
       <div className="mt-3 space-y-2">

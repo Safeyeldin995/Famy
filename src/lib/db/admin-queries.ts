@@ -350,9 +350,23 @@ const ADMIN_BOOKING_SELECT = `
   payments(id, status, method, amount, created_at, needs_admin_review, metadata),
   family_member:booking_family_member_snapshots(*),
   children:booking_children(*),
-  service:services(name_ar, name_en),
+  elder:booking_elders(*),
+  service:services(name_ar, name_en, slug, category:categories(slug)),
   cancellation:booking_cancellations(*)
 `;
+
+export function useAdminElderVisitNeedsDoctorBookingIds() {
+  return useQuery({
+    queryKey: ['admin', 'elder-visit-needs-doctor'],
+    queryFn: async () => {
+      const { data, error } = await (supabase as any).rpc(
+        "admin_elder_visit_needs_doctor_booking_ids",
+      );
+      if (error) throw error;
+      return (data ?? []).map((row: { booking_id: string }) => row.booking_id);
+    },
+  });
+}
 
 export function useAdminBookingById(bookingId: string | undefined) {
   return useQuery({

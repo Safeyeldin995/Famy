@@ -31,6 +31,7 @@ const SETUP_ITEMS = [
   "photo",
   "about",
   "babysitting",
+  "elder-care",
   "subjects",
   "reference",
   "personal",
@@ -100,10 +101,11 @@ export default function ProSetupItemScreen() {
         ),
       );
       const needsBabysitting = selected.some((s) => s.category?.slug === "babysitting");
+      const needsElderCare = selected.some((s) => s.category?.slug === "elderly-care");
       await save.mutateAsync({
         section: "experience",
         payload: mergeExperiencePayload(
-          { ...(current.data as SetupSnapshot), needsBabysitting },
+          { ...(current.data as SetupSnapshot), needsBabysitting, needsElderCare },
           edits.experience as Parameters<typeof mergeExperiencePayload>[1],
         ),
       });
@@ -138,6 +140,7 @@ export default function ProSetupItemScreen() {
       ),
     );
     const needsBabysitting = selected.some((s) => s.category?.slug === "babysitting");
+    const needsElderCare = selected.some((s) => s.category?.slug === "elderly-care");
     const normalizedRefs = ((refs.data ?? []) as OnboardingReference[]).map((row) => ({
       full_name: row.full_name,
       relationship: row.relationship,
@@ -167,6 +170,7 @@ export default function ProSetupItemScreen() {
           snapshot={{
             ...(snapshot.data as SetupSnapshot),
             needsBabysitting,
+            needsElderCare,
           }}
           references={normalizedRefs}
           rules={
@@ -177,6 +181,7 @@ export default function ProSetupItemScreen() {
             }[]
           }
           needsBabysitting={needsBabysitting}
+          needsElderCare={needsElderCare}
           ageGroups={(ages.data ?? []) as { code: string; name_ar: string; name_en: string }[]}
           providerId={providerId!}
           profileId={profileId!}

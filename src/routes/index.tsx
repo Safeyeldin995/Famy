@@ -125,6 +125,17 @@ function Landing() {
       online: true,
     },
     {
+      key: "elderly-care",
+      title: t("home.doors.elderCareTitle"),
+      body: t("home.doors.elderCareBody"),
+      art: (
+        <span className={`${iconBox} bg-mint/15 text-mint`}>
+          <HeartHandshake className="h-8 w-8" aria-hidden="true" />
+        </span>
+      ),
+      online: false,
+    },
+    {
       key: "babysitting",
       title: t("home.doors.babysitterTitle"),
       body: t("home.doors.babysitterBody"),

@@ -19,6 +19,7 @@ export const ADMIN_WORK_QUEUE_KEYS = [
   "providers_at_cash_limit",
   "tutors_missing_teaching_data",
   "pending_certificates",
+  "elder_visit_reports_needs_doctor",
 ] as const;
 
 export type AdminWorkQueueKey = (typeof ADMIN_WORK_QUEUE_KEYS)[number];

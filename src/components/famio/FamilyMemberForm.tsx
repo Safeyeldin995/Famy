@@ -9,6 +9,11 @@ import { PrimaryButton } from "@/components/famio/ui";
 import { normalizePhoneE164 } from "@/lib/otp/normalizePhone";
 import type { FamilyMemberInput, Relationship } from "@/lib/db/family-members-queries";
 import {
+  clinicalHealthConsentAtForSave,
+  clinicalHealthConsentSatisfied,
+  hasFamilyMemberClinicalHealthData,
+} from "@/lib/familyMemberClinicalHealth";
+import {
   EducationProfileFields,
   educationIdsFromValue,
   educationValueFromIds,
@@ -106,7 +111,11 @@ export function emptyFamilyMemberFormValue(): FamilyMemberFormValue {
   };
 }
 
-export function familyMemberFormValueToInput(v: FamilyMemberFormValue): FamilyMemberInput {
+export function familyMemberFormValueToInput(
+  v: FamilyMemberFormValue,
+  clinicalHealthConsent: boolean,
+  existingClinicalHealthConsentAt?: string | null,
+): FamilyMemberInput {
   return {
     full_name: v.fullName.trim(),
     relationship: v.relationship as Relationship,
@@ -123,6 +132,11 @@ export function familyMemberFormValueToInput(v: FamilyMemberFormValue): FamilyMe
       ? normalizePhoneE164(v.emergencyContactPhone.trim())
       : null,
     ...educationIdsFromValue(v.education),
+    clinical_health_consent_at: clinicalHealthConsentAtForSave(
+      v,
+      clinicalHealthConsent,
+      existingClinicalHealthConsentAt,
+    ),
   };
 }
 
@@ -151,15 +165,18 @@ export function FamilyMemberForm({
   submitLabel,
   nestedDatePicker = false,
   error,
+  existingClinicalHealthConsentAt = null,
 }: {
   value: FamilyMemberFormValue;
   onChange: (v: FamilyMemberFormValue) => void;
-  onSubmit: () => void;
+  onSubmit: (input: FamilyMemberInput) => void;
   submitting: boolean;
   submitLabel: string;
   nestedDatePicker?: boolean;
   /** A save error, shown next to the save button so it is seen. */
   error?: string;
+  /** When editing, keep prior guardian consent without forcing the checkbox again. */
+  existingClinicalHealthConsentAt?: string | null;
 }) {
   const { t } = useTranslation();
   // School details only while school tutoring is on; a saved system and grade stay as they are.
@@ -191,7 +208,9 @@ export function FamilyMemberForm({
   } = useMemo(() => validateFamilyMemberFormValue(value, today), [value, today]);
 
   const hasHealthNotes = hasFamilyMemberHealthNotes(value);
-  const consentMissing = hasHealthNotes && !healthConsent;
+  const consentMissing =
+    hasHealthNotes &&
+    !clinicalHealthConsentSatisfied(value, healthConsent, existingClinicalHealthConsentAt);
 
   const root = useRef<HTMLDivElement>(null);
   const submit = () => {
@@ -206,7 +225,7 @@ export function FamilyMemberForm({
       );
       return;
     }
-    onSubmit();
+    onSubmit(familyMemberFormValueToInput(value, healthConsent, existingClinicalHealthConsentAt));
   };
 
   return (
@@ -248,7 +267,10 @@ export function FamilyMemberForm({
             <input
               value={value.relationshipOther}
               onChange={(e) => set("relationshipOther", e.target.value)}
-              placeholder={t("familyMembers.relationshipOtherPlaceholder", "Enter the relationship")}
+              placeholder={t(
+                "familyMembers.relationshipOtherPlaceholder",
+                "Enter the relationship",
+              )}
               className="mt-2 h-12 w-full rounded-2xl border border-border bg-surface px-4 text-pro-14 font-medium outline-none focus:border-brand"
             />
             {touched && !relationshipOtherValid && (
@@ -319,7 +341,7 @@ export function FamilyMemberForm({
           "Anything the provider should know",
         )}
       />
-      {hasHealthNotes && (
+      {hasHealthNotes && !existingClinicalHealthConsentAt && (
         <div>
           <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-2xl border border-border bg-surface p-4">
             <input
@@ -342,7 +364,10 @@ export function FamilyMemberForm({
         label={`${t("familyMembers.accessNotes", "Access notes")} (${t("familyMembers.optional", "optional")})`}
         value={value.accessNotes}
         onChange={(v) => set("accessNotes", v)}
-        placeholder={t("familyMembers.accessNotesPlaceholder", "Any special needs we should know about")}
+        placeholder={t(
+          "familyMembers.accessNotesPlaceholder",
+          "Any special needs we should know about",
+        )}
       />
 
       {schoolLive ? (
@@ -409,10 +434,8 @@ export function FamilyMemberForm({
   );
 }
 
-export function hasFamilyMemberHealthNotes(
-  v: Pick<FamilyMemberFormValue, "allergies" | "medicalNotes">,
-) {
-  return v.allergies.trim().length > 0 || v.medicalNotes.trim().length > 0;
+export function hasFamilyMemberHealthNotes(v: FamilyMemberFormValue) {
+  return hasFamilyMemberClinicalHealthData(v);
 }
 
 function ErrorText({ children }: { children: React.ReactNode }) {

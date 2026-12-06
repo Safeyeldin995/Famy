@@ -5,6 +5,13 @@ import {
   memberAgeFromDate,
   memberMaxYears,
 } from "@shared/familyMemberAge";
+import {
+  clinicalHealthConsentAtForSave,
+  clinicalHealthConsentSatisfied,
+  hasFamilyMemberClinicalHealthData,
+} from "@shared/familyMemberClinicalHealth";
+
+export { hasFamilyMemberClinicalHealthData } from "@shared/familyMemberClinicalHealth";
 
 // Source: src/components/famio/FamilyMemberForm.tsx — pure validation/normalization.
 export const relationships = [
@@ -15,8 +22,12 @@ export const relationships = [
   "mother",
   "sibling",
   "grandparent",
+  "grandfather",
+  "grandmother",
   "other",
 ] as const;
+
+export const ELDER_MOBILITY = ["independent", "assisted", "wheelchair", "bedridden"] as const;
 export function emptyMember(): FamilyMemberInput {
   return {
     full_name: "",
@@ -32,6 +43,11 @@ export function emptyMember(): FamilyMemberInput {
     emergency_contact_phone: "",
     education_curriculum_id: null,
     education_level_id: null,
+    elder_mobility: null,
+    elder_conditions_text: "",
+    medications: "",
+    doctor_name: "",
+    doctor_phone: "",
   };
 }
 export type MemberInvalidReason =
@@ -42,6 +58,7 @@ export function memberInvalidReason(
   value: FamilyMemberInput,
   consent: boolean,
   today: string,
+  existingClinicalHealthConsentAt?: string | null,
 ): MemberInvalidReason | null {
   const dob = value.date_of_birth;
   const age = memberAgeFromDate(dob, today);
@@ -66,11 +83,18 @@ export function memberInvalidReason(
     (!!value.emergency_contact_name?.trim() && !value.emergency_contact_phone?.trim())
   )
     return "emergency";
-  if ((value.allergies?.trim() || value.medical_notes?.trim()) && !consent) return "consent";
+  if (!clinicalHealthConsentSatisfied(value, consent, existingClinicalHealthConsentAt)) {
+    return "consent";
+  }
   return null;
 }
 
-export function validMember(value: FamilyMemberInput, consent: boolean, today: string) {
+export function validMember(
+  value: FamilyMemberInput,
+  consent: boolean,
+  today: string,
+  existingClinicalHealthConsentAt?: string | null,
+) {
   const dob = value.date_of_birth;
   const age = memberAgeFromDate(dob, today);
   const date = new Date(`${dob}T12:00:00Z`);
@@ -91,10 +115,14 @@ export function validMember(value: FamilyMemberInput, consent: boolean, today: s
     phoneValid(value.phone) &&
     phoneValid(value.emergency_contact_phone) &&
     (!value.emergency_contact_name?.trim() || !!value.emergency_contact_phone?.trim()) &&
-    (!(value.allergies?.trim() || value.medical_notes?.trim()) || consent)
+    clinicalHealthConsentSatisfied(value, consent, existingClinicalHealthConsentAt)
   );
 }
-export function memberInput(value: FamilyMemberInput): FamilyMemberInput {
+export function memberInput(
+  value: FamilyMemberInput,
+  consent: boolean,
+  existingClinicalHealthConsentAt?: string | null,
+): FamilyMemberInput & { clinical_health_consent_at: string | null } {
   return {
     ...value,
     date_of_birth: estimatedMemberBirthDate(value.date_of_birth),
@@ -105,5 +133,11 @@ export function memberInput(value: FamilyMemberInput): FamilyMemberInput {
     emergency_contact_phone: value.emergency_contact_phone?.trim()
       ? normalizePhoneE164(value.emergency_contact_phone)
       : null,
+    doctor_phone: value.doctor_phone?.trim() ? normalizePhoneE164(value.doctor_phone) : null,
+    clinical_health_consent_at: clinicalHealthConsentAtForSave(
+      value,
+      consent,
+      existingClinicalHealthConsentAt,
+    ),
   };
 }

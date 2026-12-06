@@ -7,6 +7,7 @@ import { supabase } from "./supabase";
 import { useSession } from "./session";
 import { isQaCatalogSlug, isQaFixtureName, isQaCatalogService } from "@shared/catalog/qaCatalog";
 import { isClosedBetaCategorySlug } from "@shared/catalog/closedBetaCategories";
+import { normalizePhoneE164 } from "@shared/otp/normalizePhone";
 import {
   capabilityOnlineAllowed,
   type TeachingCapabilityOption,
@@ -482,7 +483,9 @@ export function useBooking(id: string | undefined, opts?: { live?: boolean }) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("bookings")
-        .select(`*, service:services(*), location:booking_locations(*)`)
+        .select(
+          `*, service:services(*, category:categories(*)), location:booking_locations(*), elder:booking_elders(*)`,
+        )
         .eq("id", id!)
         .maybeSingle();
       if (error) throw error;
@@ -681,7 +684,9 @@ export function useProviderServicePreparationNotes(
         .eq("status", "approved")
         .maybeSingle();
       if (error) throw error;
-      return data?.preparation_notes ? { id: data.id as string, notes: data.preparation_notes } : null;
+      return data?.preparation_notes
+        ? { id: data.id as string, notes: data.preparation_notes }
+        : null;
     },
   });
 }
@@ -811,7 +816,16 @@ export function usePlatformContent(key: PlatformContentKey) {
 }
 // Source: src/lib/db/family-members-queries.ts (removal is soft, never DELETE).
 export type Relationship =
-  "spouse" | "son" | "daughter" | "father" | "mother" | "sibling" | "grandparent" | "other";
+  | "spouse"
+  | "son"
+  | "daughter"
+  | "father"
+  | "mother"
+  | "sibling"
+  | "grandparent"
+  | "grandfather"
+  | "grandmother"
+  | "other";
 
 export type FamilyMemberInput = {
   full_name: string;
@@ -828,6 +842,11 @@ export type FamilyMemberInput = {
   emergency_contact_phone?: string | null;
   education_curriculum_id?: string | null;
   education_level_id?: string | null;
+  elder_mobility?: "independent" | "assisted" | "wheelchair" | "bedridden" | null;
+  elder_conditions_text?: string;
+  medications?: string | null;
+  doctor_name?: string | null;
+  doctor_phone?: string | null;
 };
 
 function toFamilyMemberRow(input: FamilyMemberInput) {
@@ -849,7 +868,22 @@ function toFamilyMemberRow(input: FamilyMemberInput) {
     emergency_contact_phone: input.emergency_contact_phone ?? null,
     education_curriculum_id: input.education_curriculum_id ?? null,
     education_level_id: input.education_level_id ?? null,
+    elder_mobility: input.elder_mobility ?? null,
+    elder_conditions: elderConditionsJson(input.elder_conditions_text),
+    medications: input.medications?.trim() || null,
+    doctor_name: input.doctor_name?.trim() || null,
+    doctor_phone: input.doctor_phone?.trim() ? normalizePhoneE164(input.doctor_phone) : null,
+    clinical_health_consent_at:
+      (input as { clinical_health_consent_at?: string | null }).clinical_health_consent_at ?? null,
   };
+}
+
+function elderConditionsJson(text: string | null | undefined) {
+  const parts = (text ?? "")
+    .split(/[,،\n]/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  return parts.length ? parts : null;
 }
 
 /** All of the current customer's family members, most recent first. */

@@ -3,6 +3,7 @@ import { serviceQuote, type PackageService } from "@/lib/pricing/servicePackages
 import { tutoringSessionQuote } from "@/lib/tutoring/teachingCapabilities";
 import type { BookingSupervisionValue } from "./supervisionMode";
 import { extraChildrenSubtotal, type buildBabysittingDetails } from "./babysittingDetails";
+import { type buildElderCareDetails } from "./elderCareDetails";
 
 type Capability = {
   id: string;
@@ -30,6 +31,7 @@ export function buildBookingRequest(choices: {
   /** Babysitting: every chosen child, the first one becomes family_member_id. */
   children?: string[] | null;
   babysittingDetails?: ReturnType<typeof buildBabysittingDetails> | null;
+  elderCareDetails?: ReturnType<typeof buildElderCareDetails> | null;
 }) {
   const children = (choices.children ?? []).filter(Boolean);
   return {
@@ -53,6 +55,7 @@ export function buildBookingRequest(choices: {
     service_mode: choices.serviceMode ?? "in_person",
     ...(children.length ? { children } : {}),
     ...(choices.babysittingDetails ? { babysitting_details: choices.babysittingDetails } : {}),
+    ...(choices.elderCareDetails ? { elder_care_details: choices.elderCareDetails } : {}),
   };
 }
 

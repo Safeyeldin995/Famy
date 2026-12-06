@@ -26,6 +26,7 @@ import {
 } from "@/lib/provider/setupHelpers";
 
 import type { SetupItem } from "@/lib/provider/setupItems";
+import { ELDER_PROVIDER_SKILLS } from "@/lib/booking/elderCareDetails";
 import { PhoneNumberField } from "@/components/famio/PhoneNumberField";
 export { setupItems, type SetupItem } from "@/lib/provider/setupItems";
 export type SetupEdits = {
@@ -46,6 +47,7 @@ export type SetupEdits = {
   rules?: WorkingRule[];
   /** Babysitting: extra price per additional child per hour, and special-needs experience. */
   babysittingTerms?: { extra_child_price: number; special_needs_experience: boolean };
+  elderCareTerms?: { care_type: "nurse" | "companion"; skills: string[] };
   services?: PackageService[];
   applicationEditable?: boolean;
 };
@@ -132,6 +134,17 @@ export function ProviderSetupForm({
     String(Number(snapshot.provider?.babysitting_extra_child_price ?? 0)),
   );
   const [specialNeeds, setSpecialNeeds] = useState(!!snapshot.provider?.special_needs_experience);
+  const [careType, setCareType] = useState<"nurse" | "companion" | "">(
+    (snapshot.provider as { care_type?: string | null })?.care_type === "companion"
+      ? "companion"
+      : (snapshot.provider as { care_type?: string | null })?.care_type === "nurse"
+        ? "nurse"
+        : "",
+  );
+  const [elderSkills, setElderSkills] = useState<string[]>(
+    ((snapshot.provider as { elder_care_skills?: string[] | null })?.elder_care_skills ??
+      []) as string[],
+  );
   const extraChildPriceNumber = Number(extraChildPrice || "0");
   const extraChildPriceLimit = extraChildPriceMax(snapshot);
   const extraChildPriceValid =
@@ -167,7 +180,9 @@ export function ProviderSetupForm({
           years <= 40
         : item === "babysitting"
           ? ages.length > 0 && maxChildren >= 1 && maxChildren <= 6 && extraChildPriceValid
-          : item === "reference"
+          : item === "elder-care"
+            ? careType === "nurse" || careType === "companion"
+            : item === "reference"
             ? buildReferencesPayload(refs[0], refs[1]).ok
             : item === "personal"
               ? !!dob && !!governorate.trim() && !!area.trim() && !!address.trim()
@@ -212,7 +227,14 @@ export function ProviderSetupForm({
                 special_needs_experience: specialNeeds,
               },
             }
-          : edits,
+          : item === "elder-care"
+            ? {
+                elderCareTerms: {
+                  care_type: careType as "nurse" | "companion",
+                  skills: elderSkills,
+                },
+              }
+            : edits,
       );
     } catch {
       setError(t("providerApply.saveError"));
@@ -327,6 +349,40 @@ export function ProviderSetupForm({
                   }
                 >
                   {t(`providerSetup.bioPhrases.p${index}`)}
+                </CheckChip>
+              ))}
+            </div>
+          </>
+        )}
+        {item === "elder-care" && (
+          <>
+            <p className="apply-label">{t("providerSetup.elderCareType")}</p>
+            <div className="flex flex-wrap gap-2">
+              {(["nurse", "companion"] as const).map((type) => (
+                <CheckChip
+                  key={type}
+                  selected={careType === type}
+                  onClick={() => setCareType(type)}
+                >
+                  {t(`providerSetup.elderCareTypes.${type}`)}
+                </CheckChip>
+              ))}
+            </div>
+            <p className="apply-label">{t("providerSetup.elderCareSkills")}</p>
+            <div className="flex flex-wrap gap-2">
+              {ELDER_PROVIDER_SKILLS.map((skill) => (
+                <CheckChip
+                  key={skill}
+                  selected={elderSkills.includes(skill)}
+                  onClick={() =>
+                    setElderSkills((current) =>
+                      current.includes(skill)
+                        ? current.filter((s) => s !== skill)
+                        : [...current, skill],
+                    )
+                  }
+                >
+                  {t(`elderCareBooking.skills.${skill}`)}
                 </CheckChip>
               ))}
             </div>

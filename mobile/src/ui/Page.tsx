@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useState, type ReactNode, type RefObject } from "react";
 import {
   Pressable,
   RefreshControl,
@@ -6,10 +6,16 @@ import {
   TextInput,
   View,
   useWindowDimensions,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
   type TextInputProps,
 } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
-import { KeyboardAwareScrollView, KeyboardStickyView } from "react-native-keyboard-controller";
+import {
+  KeyboardAwareScrollView,
+  KeyboardStickyView,
+  type KeyboardAwareScrollViewRef,
+} from "react-native-keyboard-controller";
 import {
   KEYBOARD_FOCUS_GAP,
   KEYBOARD_PRIMARY_INLINE_OFFSET,
@@ -39,6 +45,8 @@ export function Page({
   contentStyle,
   scrollHeader = false,
   scroll = true,
+  scrollViewRef,
+  onScrollOffset,
 }: {
   title: string;
   children: ReactNode;
@@ -50,6 +58,8 @@ export function Page({
   scrollHeader?: boolean;
   /** When false, children manage their own scroll (e.g. FlatList). Omit queries or refresh in the list. */
   scroll?: boolean;
+  scrollViewRef?: RefObject<KeyboardAwareScrollViewRef | null>;
+  onScrollOffset?: (y: number) => void;
 }) {
   const [refreshing, setRefreshing] = useState(false);
   const { i18n } = useTranslation();
@@ -66,8 +76,13 @@ export function Page({
       {!scrollHeader && header}
       {scroll ? (
         <KeyboardAwareScrollView
+          ref={scrollViewRef}
           style={{ flex: 1 }}
           keyboardShouldPersistTaps="handled"
+          scrollEventThrottle={16}
+          onScroll={(e: NativeSyntheticEvent<NativeScrollEvent>) =>
+            onScrollOffset?.(e.nativeEvent.contentOffset.y)
+          }
           contentContainerStyle={[
             ui.content,
             tabScrollPad != null

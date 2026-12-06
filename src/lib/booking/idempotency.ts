@@ -20,6 +20,7 @@ export type BookingSubmissionPayload = {
   supervision_mode?: string | null;
   children?: string[] | null;
   babysitting_details?: unknown;
+  elder_care_details?: unknown;
 };
 
 export type IdempotencyKeyState = {
@@ -63,6 +64,7 @@ export function bookingSubmissionFingerprint(payload: BookingSubmissionPayload):
     // Only babysitting sends these; other payloads keep the same fingerprint.
     ...(payload.children?.length ? { children: payload.children } : {}),
     ...(payload.babysitting_details ? { babysitting_details: payload.babysitting_details } : {}),
+    ...(payload.elder_care_details ? { elder_care_details: payload.elder_care_details } : {}),
   };
   return JSON.stringify(normalized);
 }

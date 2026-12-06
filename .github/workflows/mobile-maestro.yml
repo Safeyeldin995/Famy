@@ -188,7 +188,7 @@ jobs:
             dir=mobile/maestro/journeys
             # Order matters: the customer signs in once (11) and 14-19, 21-23 reuse that
             # session; the provider (20) and the new sign-up (12, 13) come last.
-            all="10-first-run 11-sign-in-leading-zero 14-four-doors 15-booking-back-button 16-cancel-shows-fee 17-payment-screen 18-online-room 19-notification-settings 22-babysitting-two-children 23-add-child 21-help-report-problem 20-provider-screens 12-sign-up-phone 13-sign-up-code"
+            all="10-first-run 11-sign-in-leading-zero 14-four-doors 15-booking-back-button 16-cancel-shows-fee 17-payment-screen 18-online-room 19-notification-settings 22-babysitting-two-children 23-add-child 24-elder-care-booking 21-help-report-problem 20-provider-screens 12-sign-up-phone 13-sign-up-code"
           else
             dir=mobile/maestro/flows
             all="01-customer-sign-in 02-in-person-booking-request 06-report-problem"

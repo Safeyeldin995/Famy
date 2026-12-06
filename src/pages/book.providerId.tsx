@@ -111,6 +111,18 @@ import {
   isBabysittingCategorySlug,
   showMyselfOption,
 } from "@/lib/booking/babysittingRecipient";
+import {
+  buildElderCareDetails,
+  elderCareAnswersReady,
+  EMPTY_ELDER_CARE_ANSWERS,
+  type ElderCareAnswers,
+} from "@/lib/booking/elderCareDetails";
+import {
+  canContinueElderRecipient,
+  familyMemberSelectableForElderCare,
+  isElderCareCategorySlug,
+} from "@/lib/booking/elderCareRecipient";
+import { ElderCareBookingDetails } from "@/components/booking/ElderCareBookingDetails";
 import { isClosedBetaCategorySlug } from "@/lib/catalog/closedBetaCategories";
 import { useApprovedTeachingCapabilities } from "@/lib/db/teaching-queries";
 import { isTutoringCategorySlug } from "@/lib/tutoring/teachingCapabilities";
@@ -224,6 +236,7 @@ function BookContentForm({
   const [selectedSlot, setSelectedSlot] = useState<{ start: Date; end: Date } | null>(null);
   const [addressId, setAddressId] = useState<string | null>(rebookInitial?.addressId ?? null);
   const [forWhom, setForWhom] = useState(rebookInitial?.forWhom ?? "myself");
+  const [ecAnswers, setEcAnswers] = useState<ElderCareAnswers>(EMPTY_ELDER_CARE_ANSWERS);
   const [supervisionMode, setSupervisionMode] = useState<SupervisionMode | "">(
     rebookInitial?.supervisionMode ?? "",
   );
@@ -340,6 +353,7 @@ function BookContentForm({
     [services, serviceId],
   );
   const isBabysitting = isBabysittingCategorySlug(activeService?.service?.category?.slug);
+  const isElderCare = isElderCareCategorySlug(activeService?.service?.category?.slug);
   const isTutoring = isTutoringCategorySlug(activeService?.service?.category?.slug);
   // «مين هيكون موجود مع الطفل؟» is for children only: an adult booking a lesson for themself
   // is not asked (create_booking applies the same rule).
@@ -403,12 +417,12 @@ function BookContentForm({
 
   useEffect(() => {
     if (guardDefault("forWhom")) return;
-    if (isBabysitting && forWhom === "myself") {
+    if ((isBabysitting || isElderCare) && forWhom === "myself") {
       setForWhom(defaultForWhom(true));
-    } else if (!isBabysitting && forWhom === "") {
+    } else if (!isBabysitting && !isElderCare && forWhom === "") {
       setForWhom(defaultForWhom(false));
     }
-  }, [isBabysitting, forWhom, guardDefault]);
+  }, [isBabysitting, isElderCare, forWhom, guardDefault]);
 
   useEffect(() => {
     if (guardDefault("supervisionMode")) return;
@@ -654,12 +668,15 @@ function BookContentForm({
 
   const requirementsReady =
     requirementsQ.isSuccess && eitherRequirements.every((r: any) => !!requirementChoices[r.id]);
-  const recipientReady = canContinueForWhom({
-    isBabysitting,
-    forWhom,
-    members: familyMembersQ.data ?? [],
-    startAt: selectedSlot?.start ?? null,
-  });
+  const recipientReady = isElderCare
+    ? canContinueElderRecipient(forWhom, familyMembersQ.data ?? []) &&
+      elderCareAnswersReady(ecAnswers, activeService?.service?.slug)
+    : canContinueForWhom({
+        isBabysitting,
+        forWhom,
+        members: familyMembersQ.data ?? [],
+        startAt: selectedSlot?.start ?? null,
+      });
   const supervisionReady = !supervisionRequired || !!supervisionMode;
   const addressReady = checkoutAddressReady({
     addressId: slotAddressId,
@@ -818,6 +835,9 @@ function BookContentForm({
         selectedCapability,
         supervisionMode:
           supervisionRequired && isSupervisionMode(supervisionMode) ? supervisionMode : null,
+        elderCareDetails: isElderCare
+          ? buildElderCareDetails(ecAnswers, activeService?.service?.slug ?? null)
+          : null,
       });
       const fingerprint = bookingSubmissionFingerprint(submissionPayload);
       idempotencyStateRef.current = resolveIdempotencyKey(idempotencyStateRef.current, fingerprint);
@@ -941,7 +961,11 @@ function BookContentForm({
   };
   const next = () => {
     if (!canNext() && missingStep) {
-      const hint = bookingFieldHintForStep(missingStep, isTutoring);
+      const hint = bookingFieldHintForStep(missingStep, isTutoring, {
+        recipientReady,
+        supervisionRequired,
+        supervisionReady,
+      });
       if (hint && hint.screen === stepKey) {
         setInlineError({ screen: stepKey, message: t(hint.messageKey) });
         focusBookingField(hint.focusId);
@@ -991,7 +1015,7 @@ function BookContentForm({
       title={t(isTutoring ? "bookFlow.forWhomTitle" : "customerBooking.who", { name: firstName })}
     >
       <div className="apply-chips">
-        {showMyselfOption(isBabysitting) && (
+        {!isBabysitting && !isElderCare && (
           <CheckChip
             selected={forWhom === "myself"}
             onClick={() => {
@@ -1010,7 +1034,9 @@ function BookContentForm({
           (familyMembersQ.data ?? []).map((member) => {
             const selectable = isBabysitting
               ? familyMemberSelectableForBabysitting(member, selectedSlot?.start ?? null)
-              : { ok: true };
+              : isElderCare
+                ? familyMemberSelectableForElderCare(member)
+                : { ok: true };
             return (
               <CheckChip
                 key={member.id}
@@ -1038,7 +1064,13 @@ function BookContentForm({
       </div>
       {!familyMembersQ.isLoading && (familyMembersQ.data ?? []).length === 0 && (
         <p className="text-pro-12 text-muted-foreground">
-          {t(isBabysitting ? "customerRound2.forWhomNeedChild" : "customerRound2.noFamilyMembers")}
+          {t(
+            isBabysitting
+              ? "customerRound2.forWhomNeedChild"
+              : isElderCare
+                ? "customerRound2.forWhomNeedElder"
+                : "customerRound2.noFamilyMembers",
+          )}
         </p>
       )}
     </Step>
@@ -1409,6 +1441,13 @@ function BookContentForm({
           )}
 
           {stepKey === "whereWho" && !isTutoring && recipientFields}
+          {stepKey === "whereWho" && isElderCare && (
+            <ElderCareBookingDetails
+              serviceSlug={activeService?.service?.slug}
+              answers={ecAnswers}
+              onAnswers={setEcAnswers}
+            />
+          )}
           {stepKey === "whereWho" && supervisionRequired && !isTutoring && (
             <SupervisionModeFields
               value={supervisionMode}

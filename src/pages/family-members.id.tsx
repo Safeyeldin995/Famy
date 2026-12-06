@@ -10,12 +10,14 @@ import { CustomerPageHeader } from "@/components/famio/CustomerPageHeader";
 import {
   FamilyMemberForm,
   emptyFamilyMemberFormValue,
-  familyMemberFormValueToInput,
   familyMemberRowToFormValue,
   type FamilyMemberFormValue,
 } from "@/components/famio/FamilyMemberForm";
-import { useFamilyMember, useUpdateFamilyMember } from "@/lib/db/family-members-queries";
-
+import {
+  useFamilyMember,
+  useUpdateFamilyMember,
+  type FamilyMemberInput,
+} from "@/lib/db/family-members-queries";
 
 const routeApi = getRouteApi("/family-members/$id");
 export function EditFamilyMember() {
@@ -38,9 +40,9 @@ export function EditFamilyMemberContent({ id }: { id: string }) {
     }
   }, [memberQ.data, loaded]);
 
-  const submit = async () => {
+  const submit = async (input: FamilyMemberInput) => {
     try {
-      await updateMember.mutateAsync({ id, ...familyMemberFormValueToInput(value) });
+      await updateMember.mutateAsync({ id, ...input });
       toast.success(t("familyMembers.saved", "Family member saved"));
       nav({ to: previewPath("/family-members") });
     } catch {
@@ -84,6 +86,7 @@ export function EditFamilyMemberContent({ id }: { id: string }) {
           onSubmit={submit}
           submitting={updateMember.isPending}
           submitLabel={t("common.save")}
+          existingClinicalHealthConsentAt={memberQ.data.clinical_health_consent_at}
         />
       </div>
     </PhoneFrame>

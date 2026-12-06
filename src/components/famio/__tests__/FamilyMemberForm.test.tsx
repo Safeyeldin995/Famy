@@ -113,12 +113,15 @@ describe("FamilyMemberForm", () => {
         .getByRole("radiogroup", { name: "memberAge.years" })
         .querySelector('[aria-checked="true"]'),
     ).toBeNull();
-    const saved = familyMemberFormValueToInput({
-      ...emptyFamilyMemberFormValue(),
-      fullName: "Test",
-      relationship: "son",
-      dateOfBirth: "2025-02-15",
-    });
+    const saved = familyMemberFormValueToInput(
+      {
+        ...emptyFamilyMemberFormValue(),
+        fullName: "Test",
+        relationship: "son",
+        dateOfBirth: "2025-02-15",
+      },
+      false,
+    );
     expect(saved.date_of_birth).toBe("2025-03-01");
     expect(saved.date_of_birth_is_estimated).toBe(true);
   });

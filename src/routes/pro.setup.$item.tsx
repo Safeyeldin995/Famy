@@ -105,6 +105,7 @@ function ProviderSetupRoute() {
       />
     );
   const needsBabysitting = selectedServices.some((s) => s.category?.slug === "babysitting");
+  const needsElderCare = selectedServices.some((s) => s.category?.slug === "elderly-care");
   const normalizedRefs = (rows: NonNullable<typeof refs.data>) =>
     rows.map((row) => ({
       full_name: row.full_name,
@@ -136,7 +137,11 @@ function ProviderSetupRoute() {
       await save.mutateAsync({
         section: "experience",
         payload: mergeExperiencePayload(
-          { ...(current.data as SetupSnapshot), needsBabysitting },
+          {
+            ...(current.data as SetupSnapshot),
+            needsBabysitting,
+            needsElderCare,
+          },
           edits.experience,
         ),
       });
@@ -146,6 +151,14 @@ function ProviderSetupRoute() {
         p_extra_child_price: edits.babysittingTerms.extra_child_price,
         p_special_needs_experience: edits.babysittingTerms.special_needs_experience,
       });
+      if (error) throw error;
+      await qc.invalidateQueries({ queryKey: ["provider-onboarding-snapshot"] });
+    }
+    if (edits.elderCareTerms) {
+      const { error } = await supabase.rpc("provider_set_elder_care_terms", {
+        p_care_type: edits.elderCareTerms.care_type,
+        p_skills: edits.elderCareTerms.skills,
+      } as never);
       if (error) throw error;
       await qc.invalidateQueries({ queryKey: ["provider-onboarding-snapshot"] });
     }
@@ -167,7 +180,11 @@ function ProviderSetupRoute() {
     <ProviderSetupForm
       key={item}
       item={item as Exclude<SetupItem, "subjects">}
-      snapshot={{ ...(snapshot.data as SetupSnapshot), needsBabysitting }}
+      snapshot={{
+        ...(snapshot.data as SetupSnapshot),
+        needsBabysitting,
+        needsElderCare,
+      }}
       references={normalizedRefs(refs.data!)}
       rules={availability.data!}
       services={selectedServices}

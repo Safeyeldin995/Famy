@@ -7,8 +7,9 @@ import {
 } from "../supervisionMode";
 
 describe("supervisionMode helpers", () => {
-  it("requires supervision for babysitting and tutoring only", () => {
+  it("requires supervision for babysitting, elder care and tutoring", () => {
     expect(requiresSupervisionMode("babysitting")).toBe(true);
+    expect(requiresSupervisionMode("elderly-care")).toBe(true);
     expect(requiresSupervisionMode("tutoring")).toBe(true);
     expect(requiresSupervisionMode("home-cleaning")).toBe(false);
     expect(requiresSupervisionMode(null)).toBe(false);
@@ -53,9 +54,12 @@ describe("supervisionMode helpers", () => {
       expect(bookingNeedsSupervision({ ...base, familyMemberBirthDate: "2008-12-01" })).toBe(false);
     });
 
-    it("always asks for babysitting and never outside the lesson doors", () => {
+    it("always asks for babysitting and elder care and never outside those doors", () => {
       expect(
         bookingNeedsSupervision({ categorySlug: "babysitting", familyMemberId: null, today }),
+      ).toBe(true);
+      expect(
+        bookingNeedsSupervision({ categorySlug: "elderly-care", familyMemberId: "e1", today }),
       ).toBe(true);
       expect(
         bookingNeedsSupervision({ categorySlug: "home-cleaning", familyMemberId: "c1", today }),

@@ -65,6 +65,8 @@ it("uses the profile first name and signed photo", () => {
         reference: true,
         babysitting: false,
         needsBabysitting: false,
+        elderCare: false,
+        needsElderCare: false,
         subjects: false,
         needsSubjects: false,
       }}

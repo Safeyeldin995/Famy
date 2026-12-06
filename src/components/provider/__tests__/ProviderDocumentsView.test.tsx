@@ -23,6 +23,8 @@ it("matches the existing prepare/finalize upload status gates", () => {
   for (const status of ["DRAFT", "NEEDS_CHANGES"] as const) {
     expect(canUploadDocument(status, "id_card_front")).toBe(true);
     expect(canUploadDocument(status, "certificate")).toBe(true);
+    expect(canUploadDocument(status, "nursing_syndicate_card")).toBe(true);
+    expect(canUploadDocument(status, "nursing_qualification")).toBe(true);
   }
   for (const status of [
     "SUBMITTED",
@@ -36,17 +38,21 @@ it("matches the existing prepare/finalize upload status gates", () => {
     expect(canUploadDocument(status, "profile_photo")).toBe(
       status === "SUBMITTED" || status === "UNDER_REVIEW",
     );
+    expect(canUploadDocument(status, "nursing_syndicate_card")).toBe(status === "APPROVED");
+    expect(canUploadDocument(status, "nursing_qualification")).toBe(status === "APPROVED");
   }
   expect(canUploadDocument(undefined, "id_card_front")).toBe(false);
 });
-it("shows only public document information with no uploads for approved providers", () => {
+it("shows only public document information; approved providers upload nursing credentials only", () => {
   const { container } = render(
     <ProviderDocumentsView status="APPROVED" documents={[document]} onUpload={vi.fn()} />,
   );
   expect(screen.getByText("Public reason")).toBeTruthy();
   expect(container.textContent).not.toContain("Internal note");
   expect(container.innerHTML).not.toContain("private/evidence");
-  expect(container.querySelector('input[type="file"]')).toBeNull();
+  expect(screen.getByText("providerDocuments.nursing_syndicate_card")).toBeTruthy();
+  expect(screen.getByText("providerDocuments.nursing_qualification")).toBeTruthy();
+  expect(container.querySelectorAll('input[type="file"]')).toHaveLength(2);
 });
 it("passes a replacement file and its type to the secure upload handler", () => {
   const upload = vi.fn();

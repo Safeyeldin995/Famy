@@ -27,6 +27,7 @@ import {
   Bell,
   ChevronDown,
   GraduationCap,
+  HeartHandshake,
   MapPin,
   ShieldCheck,
 } from "lucide-react-native";
@@ -104,6 +105,14 @@ const DOORS: Record<
     titleKey: "home.doors.languagesTitle",
     bodyKey: "home.doors.languagesBody",
     shortKey: "home.doors.languagesShort",
+  },
+  "elderly-care": {
+    icon: HeartHandshake,
+    surface: colors.lavenderTint,
+    ink: colors.lavender,
+    titleKey: "home.doors.elderCareTitle",
+    bodyKey: "home.doors.elderCareBody",
+    shortKey: "home.doors.elderCareShort",
   },
   babysitting: {
     icon: Baby,
