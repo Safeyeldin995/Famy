@@ -529,6 +529,7 @@ export default function BookingDetail() {
               }
               elder={parseBookingElderEmbed((b as { elder?: unknown }).elder)}
               status={String(b.status)}
+              bookingNotes={b.notes}
             />
             <LessonReportCard
               bookingId={b.id}

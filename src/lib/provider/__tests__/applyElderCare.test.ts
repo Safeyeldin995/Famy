@@ -1,8 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  applyIdentityStepReady,
-  selectedIncludesElderCare,
-} from "../applyElderCare";
+import { applyIdentityStepReady, selectedIncludesElderCare } from "../applyElderCare";
 
 describe("applyElderCare", () => {
   const elder = { id: "e1", category: { slug: "elderly-care" } };

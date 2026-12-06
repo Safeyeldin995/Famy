@@ -416,9 +416,11 @@ export function ProviderApplyFlow({
                   title={t(`providerDocuments.${type}`)}
                   statusLabel={t(
                     `providerDocuments.${
-                      (type === "nursing_syndicate_card"
-                        ? draft.nursingSyndicate
-                        : draft.nursingQualification)
+                      (
+                        type === "nursing_syndicate_card"
+                          ? draft.nursingSyndicate
+                          : draft.nursingQualification
+                      )
                         ? "pending"
                         : "missing"
                     }`,

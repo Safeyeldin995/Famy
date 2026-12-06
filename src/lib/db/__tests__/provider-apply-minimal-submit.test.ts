@@ -1,6 +1,10 @@
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it } from "vitest";
 import type { PGlite } from "@electric-sql/pglite";
-import { createMigrationReplayDb, grantAdminOnlyRole, replayAllMigrations } from "./migration-replay.harness";
+import {
+  createMigrationReplayDb,
+  grantAdminOnlyRole,
+  replayAllMigrations,
+} from "./migration-replay.harness";
 const user = "00000000-0000-0000-0000-000000001361";
 const admin = "00000000-0000-0000-0000-000000001362";
 const provider = "00000000-0000-0000-0000-000000001363";

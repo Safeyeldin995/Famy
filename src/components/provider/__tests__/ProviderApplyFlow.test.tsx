@@ -49,11 +49,9 @@ it("requires nursing credentials on step 3 when elder care is selected", () => {
   expect(selectedIncludesElderCare([elderService], ["elder"])).toBe(true);
   expect(applyStepReady(3, elderDraft, [elderService])).toBe(false);
   expect(
-    applyStepReady(
-      3,
-      { ...elderDraft, nursingSyndicate: true, nursingQualification: true },
-      [elderService],
-    ),
+    applyStepReady(3, { ...elderDraft, nursingSyndicate: true, nursingQualification: true }, [
+      elderService,
+    ]),
   ).toBe(true);
 });
 

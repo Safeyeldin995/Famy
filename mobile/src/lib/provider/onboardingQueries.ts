@@ -40,13 +40,11 @@ export function canUploadDocument(
   ) {
     return false;
   }
-  const nursing =
-    type === "nursing_syndicate_card" || type === "nursing_qualification";
+  const nursing = type === "nursing_syndicate_card" || type === "nursing_qualification";
   return (
     onboardingEditable(status) ||
     (type === "profile_photo" && (status === "SUBMITTED" || status === "UNDER_REVIEW")) ||
-    (nursing &&
-      (status === "SUBMITTED" || status === "UNDER_REVIEW" || status === "APPROVED"))
+    (nursing && (status === "SUBMITTED" || status === "UNDER_REVIEW" || status === "APPROVED"))
   );
 }
 

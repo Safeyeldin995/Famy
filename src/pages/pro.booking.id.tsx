@@ -387,6 +387,7 @@ export function ProBookingDetail({ id, preview = false }: { id: string; preview?
             }
             elder={elderEmbedFromBooking(b as { elder?: unknown })}
             status={b.status}
+            bookingNotes={b.notes}
           />
         )}
 

@@ -753,7 +753,7 @@ export function useBooking(id: string | undefined) {
       const { data, error } = await supabase
         .from('bookings')
         .select(
-          `*, service:services(*), location:booking_locations(*), customer:profiles!bookings_customer_id_fkey(full_name, avatar_url)`,
+          `*, service:services(*, category:categories(slug)), location:booking_locations(*), elder:booking_elders(*), customer:profiles!bookings_customer_id_fkey(full_name, avatar_url)`,
         )
         .eq('id', id!)
         .maybeSingle();

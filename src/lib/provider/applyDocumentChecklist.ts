@@ -102,15 +102,14 @@ export function buildApplyDocumentChecklist(input: {
 
   for (const type of APPLY_IDENTITY_TYPES) {
     const doc = docsByType.get(type);
-    const captured =
-      type === "id_card_front" ? input.captured?.front : input.captured?.back;
+    const captured = type === "id_card_front" ? input.captured?.front : input.captured?.back;
     items.push({
       kind: "identity",
       key: type,
       labelKey: identityLabelKey[type],
       status: mapDocumentStatus(doc, !!captured),
       highlight: input.changesRequested === true && doc?.status === "rejected",
-      reason: doc?.status === "rejected" ? doc.rejected_reason ?? null : null,
+      reason: doc?.status === "rejected" ? (doc.rejected_reason ?? null) : null,
     });
   }
 
@@ -130,7 +129,7 @@ export function buildApplyDocumentChecklist(input: {
         labelKey: `providerDocuments.${type}`,
         status: mapDocumentStatus(doc, !!captured),
         highlight: input.changesRequested === true && doc?.status === "rejected",
-        reason: doc?.status === "rejected" ? doc.rejected_reason ?? null : null,
+        reason: doc?.status === "rejected" ? (doc.rejected_reason ?? null) : null,
       });
     }
   }

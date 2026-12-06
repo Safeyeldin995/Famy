@@ -585,6 +585,7 @@ export function AdminBookings({
                       elder={
                         (b as { elder?: Parameters<typeof AdminElderCareDetails>[0]["elder"] }).elder
                       }
+                      bookingNotes={b.notes}
                     />
                     {b.service?.category?.slug === "elderly-care" ? (
                       <AdminElderVisitReport bookingId={b.id} />

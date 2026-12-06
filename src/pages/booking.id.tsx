@@ -71,6 +71,10 @@ import {
   LifeBuoy,
 } from "lucide-react";
 import { CustomerPreparationNotesSection } from "@/components/booking/CustomerPreparationNotesSection";
+import {
+  ElderCareDetailsCard,
+  elderEmbedFromBooking,
+} from "@/components/booking/ElderCareDetailsCard";
 import { BookingChatPanel } from "@/components/famio/BookingChatPanel";
 import { useBookingParty } from "@/lib/db/booking-parties";
 import { useEffect, useState } from "react";
@@ -154,6 +158,9 @@ export function BookingDetailContent({
     real?.provider_id,
     real?.service_id ?? (real?.service as { id?: string } | undefined)?.id,
   );
+  const isElderCareBooking =
+    (real?.service as { category?: { slug?: string } } | null | undefined)?.category?.slug ===
+    "elderly-care";
   const lang = currentLang();
   const locale = formatLocale(lang);
   const expirySettings = useBookingExpirySettings();
@@ -991,6 +998,20 @@ export function BookingDetailContent({
         </div>
 
         <CustomerPreparationNotesSection notes={preparationQ.data?.notes} providerServiceId={preparationQ.data?.id} className="mt-4" />
+
+        {isElderCareBooking ? (
+          <div className="mt-4">
+            <ElderCareDetailsCard
+              details={(real as { elder_care_details?: unknown }).elder_care_details}
+              caregiverGenderPreference={
+                (real as { caregiver_gender_preference?: string | null }).caregiver_gender_preference
+              }
+              elder={elderEmbedFromBooking(real as { elder?: unknown })}
+              status={status ?? "pending"}
+              bookingNotes={real.notes}
+            />
+          </div>
+        ) : null}
 
         <div className="mt-4">
           <PaymentBlock

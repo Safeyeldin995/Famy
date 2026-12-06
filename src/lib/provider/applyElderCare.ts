@@ -34,9 +34,10 @@ export function applyIdentityStepReady(
   return draft.nursingSyndicate && draft.nursingQualification;
 }
 
-export function nursingCapturedFromDocuments(
-  documents: { type: string; status: string }[],
-): { nursingSyndicate: boolean; nursingQualification: boolean } {
+export function nursingCapturedFromDocuments(documents: { type: string; status: string }[]): {
+  nursingSyndicate: boolean;
+  nursingQualification: boolean;
+} {
   const ok = (type: ApplyNursingDocumentType) =>
     documents.some((d) => d.type === type && d.status !== "rejected");
   return {

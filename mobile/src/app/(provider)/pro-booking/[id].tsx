@@ -388,6 +388,7 @@ export default function ProBookingDetail() {
                   (b as { elder?: unknown }).elder,
                 )}
                 status={status}
+                bookingNotes={b.notes}
               />
               {!isOnline ? (
                 <>
