@@ -1,3 +1,9 @@
+import {
+  APPLY_NURSING_DOCUMENT_TYPES,
+  selectedIncludesElderCare,
+  type ApplyServiceCategory,
+} from "./applyElderCare";
+
 export type ProviderDocumentRow = {
   type: string;
   status: string;
@@ -76,10 +82,16 @@ function mapRequirementFulfillmentStatus(
 
 export function buildApplyDocumentChecklist(input: {
   selectedServiceIds: string[];
+  services?: ApplyServiceCategory[];
   requirements: ServiceRequirementRow[];
   documents: ProviderDocumentRow[];
   fulfillments?: RequirementFulfillmentRow[];
-  captured?: { front?: boolean; back?: boolean };
+  captured?: {
+    front?: boolean;
+    back?: boolean;
+    nursingSyndicate?: boolean;
+    nursingQualification?: boolean;
+  };
   changesRequested?: boolean;
 }): ApplyDocumentChecklistItem[] {
   const docsByType = new Map(input.documents.map((d) => [d.type, d]));
@@ -100,6 +112,27 @@ export function buildApplyDocumentChecklist(input: {
       highlight: input.changesRequested === true && doc?.status === "rejected",
       reason: doc?.status === "rejected" ? doc.rejected_reason ?? null : null,
     });
+  }
+
+  if (
+    input.services?.length &&
+    selectedIncludesElderCare(input.services, input.selectedServiceIds)
+  ) {
+    for (const type of APPLY_NURSING_DOCUMENT_TYPES) {
+      const doc = docsByType.get(type);
+      const captured =
+        type === "nursing_syndicate_card"
+          ? input.captured?.nursingSyndicate
+          : input.captured?.nursingQualification;
+      items.push({
+        kind: "identity",
+        key: type,
+        labelKey: `providerDocuments.${type}`,
+        status: mapDocumentStatus(doc, !!captured),
+        highlight: input.changesRequested === true && doc?.status === "rejected",
+        reason: doc?.status === "rejected" ? doc.rejected_reason ?? null : null,
+      });
+    }
   }
 
   const selected = new Set(input.selectedServiceIds);

@@ -71,7 +71,7 @@ export default function ProDocumentsScreen() {
             return (
               <DocumentUploadCard
                 key={type}
-                title={t(`providerDocuments.${type === "certificate" ? type : "otherDocument"}`)}
+                title={t(`providerDocuments.${type}`)}
                 statusLabel={t(`providerDocuments.${doc?.status ?? "missing"}`)}
                 rejectedReason={doc?.rejected_reason}
                 captured={!!doc}

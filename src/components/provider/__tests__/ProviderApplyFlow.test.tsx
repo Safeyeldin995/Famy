@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { ProviderApplyFlow, applyStepReady, type ApplyDraft } from "../ProviderApplyFlow";
+import { selectedIncludesElderCare } from "@/lib/provider/applyElderCare";
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string) => key, i18n: { language: "ar", dir: () => "rtl" } }),
 }));
@@ -25,7 +26,37 @@ const draft: ApplyDraft = {
   front: true,
   back: true,
   agreed: true,
+  nursingSyndicate: true,
+  nursingQualification: true,
 };
+it("requires nursing credentials on step 3 when elder care is selected", () => {
+  const elderService = {
+    id: "elder",
+    name_en: "Elder care",
+    name_ar: "رعاية كبار السن",
+    category: { slug: "elderly-care" },
+    provider_pricing_allowed: true,
+    minimum_price: 100,
+    maximum_price: 500,
+  };
+  const elderDraft: ApplyDraft = {
+    ...draft,
+    services: ["elder"],
+    prices: { elder: 250 },
+    nursingSyndicate: false,
+    nursingQualification: false,
+  };
+  expect(selectedIncludesElderCare([elderService], ["elder"])).toBe(true);
+  expect(applyStepReady(3, elderDraft, [elderService])).toBe(false);
+  expect(
+    applyStepReady(
+      3,
+      { ...elderDraft, nursingSyndicate: true, nursingQualification: true },
+      [elderService],
+    ),
+  ).toBe(true);
+});
+
 it("gates exactly the minimal three screens and keeps tutoring prices deferred", () => {
   expect(applyStepReady(1, { ...draft, name: " " }, services)).toBe(false);
   expect(applyStepReady(1, { ...draft, zones: [] }, services)).toBe(false);

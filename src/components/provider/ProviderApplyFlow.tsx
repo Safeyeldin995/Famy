@@ -28,6 +28,12 @@ import {
   servicesForMode,
   type ApplyWorkMode,
 } from "@/lib/provider/applyWorkMode";
+import {
+  APPLY_NURSING_DOCUMENT_TYPES,
+  applyIdentityStepReady,
+  selectedIncludesElderCare,
+  type ApplyNursingDocumentType,
+} from "@/lib/provider/applyElderCare";
 
 export type ApplyService = {
   id: string;
@@ -55,6 +61,8 @@ export type ApplyDraft = {
   front: boolean;
   back: boolean;
   agreed: boolean;
+  nursingSyndicate: boolean;
+  nursingQualification: boolean;
 };
 export function applyStepReady(step: number, draft: ApplyDraft, services: ApplyService[]) {
   if (step === 1) return applyBasicsReady(draft);
@@ -62,7 +70,7 @@ export function applyStepReady(step: number, draft: ApplyDraft, services: ApplyS
     return (
       draft.services.length > 0 && hasSelectedServicePrices(services, draft.services, draft.prices)
     );
-  return draft.front && draft.back && draft.agreed;
+  return applyIdentityStepReady(draft, services, draft.services);
 }
 export function ProviderApplyFlow({
   initial,
@@ -87,7 +95,10 @@ export function ProviderApplyFlow({
   fulfillments?: RequirementFulfillmentRow[];
   changesRequested?: boolean;
   onSave: (step: number, draft: ApplyDraft) => Promise<void>;
-  onCapture: (type: "id_card_front" | "id_card_back", file: File) => Promise<void>;
+  onCapture: (
+    type: "id_card_front" | "id_card_back" | ApplyNursingDocumentType,
+    file: File,
+  ) => Promise<void>;
 }) {
   const { t, i18n } = useTranslation();
   const [draft, setDraft] = useState(initial);
@@ -110,12 +121,19 @@ export function ProviderApplyFlow({
         return !service || serviceAllowedForMode(service, mode);
       }),
     }));
+  const needsElderCareNursing = selectedIncludesElderCare(services, draft.services);
   const checklist = buildApplyDocumentChecklist({
     selectedServiceIds: draft.services,
+    services,
     requirements,
     documents,
     fulfillments,
-    captured: { front: draft.front, back: draft.back },
+    captured: {
+      front: draft.front,
+      back: draft.back,
+      nursingSyndicate: draft.nursingSyndicate,
+      nursingQualification: draft.nursingQualification,
+    },
     changesRequested,
   });
   const advance = async () => {
@@ -136,13 +154,21 @@ export function ProviderApplyFlow({
       setBusy(false);
     }
   };
-  const capture = async (type: "id_card_front" | "id_card_back", file: File) => {
+  const capture = async (
+    type: "id_card_front" | "id_card_back" | ApplyNursingDocumentType,
+    file: File,
+  ) => {
     setBusy(true);
     setCaptureError(null);
     try {
       await onCapture(type, file);
       setError("");
-      setDraft((d) => ({ ...d, [type === "id_card_front" ? "front" : "back"]: true }));
+      setDraft((d) => {
+        if (type === "id_card_front") return { ...d, front: true };
+        if (type === "id_card_back") return { ...d, back: true };
+        if (type === "nursing_syndicate_card") return { ...d, nursingSyndicate: true };
+        return { ...d, nursingQualification: true };
+      });
     } catch {
       setCaptureError(type);
     } finally {
@@ -379,6 +405,21 @@ export function ProviderApplyFlow({
               disabled={busy}
               onCapture={(file) => void capture("id_card_back", file)}
             />
+            {needsElderCareNursing
+              ? APPLY_NURSING_DOCUMENT_TYPES.map((type) => (
+                  <IdCaptureCard
+                    key={type}
+                    title={t(`providerDocuments.${type}`)}
+                    captured={
+                      type === "nursing_syndicate_card"
+                        ? draft.nursingSyndicate
+                        : draft.nursingQualification
+                    }
+                    disabled={busy}
+                    onCapture={(file) => void capture(type, file)}
+                  />
+                ))
+              : null}
             {(captureError === "id_card_back" || (attempted && !draft.back)) && (
               <p
                 role={captureError === "id_card_back" ? "alert" : undefined}

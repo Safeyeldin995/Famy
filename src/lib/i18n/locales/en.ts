@@ -4334,7 +4334,12 @@ const en = {
       review: "Review provider",
     },
     providers: {
-      nurseVerificationQueue: "{{count}} nursing documents awaiting review",
+      nurseVerificationQueue_zero: "No nursing documents awaiting review",
+      nurseVerificationQueue_one: "{{count}} nursing document awaiting review",
+      nurseVerificationQueue_two: "{{count}} nursing documents awaiting review",
+      nurseVerificationQueue_few: "{{count}} nursing documents awaiting review",
+      nurseVerificationQueue_many: "{{count}} nursing documents awaiting review",
+      nurseVerificationQueue_other: "{{count}} nursing documents awaiting review",
       title: "Provider Management",
       subtitle: "Verify new applications, review documents, and manage active/suspended status.",
       searchPlaceholder: "Search by name, phone or city…",

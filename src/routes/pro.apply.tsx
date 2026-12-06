@@ -34,6 +34,7 @@ import { useReplaceAvailability } from "@/lib/db/provider-queries";
 import { supabase } from "@/integrations/supabase/client";
 import { providerApplyBootstrapLoading } from "@/lib/provider/providerApplyBootstrap";
 import { normalizeApplyWorkMode } from "@/lib/provider/applyWorkMode";
+import { nursingCapturedFromDocuments } from "@/lib/provider/applyElderCare";
 
 export const Route = createFileRoute("/pro/apply")({
   validateSearch: applyStepSearch,
@@ -118,6 +119,7 @@ function ProviderApplyRoute() {
     front: docs.data!.some((d) => d.type === "id_card_front" && d.status !== "rejected"),
     back: docs.data!.some((d) => d.type === "id_card_back" && d.status !== "rejected"),
     agreed: !!snapshotData.details?.accuracy_confirmed_at,
+    ...nursingCapturedFromDocuments(docs.data ?? []),
   };
   const persist = async (step: number, draft: ApplyDraft) => {
     if (step === 1) {

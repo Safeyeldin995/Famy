@@ -25,6 +25,8 @@ function PreviewProviderApply() {
         front: true,
         back: false,
         agreed: true,
+        nursingSyndicate: false,
+        nursingQualification: false,
       }}
       zones={[
         { id: "zayed", name_ar: "الشيخ زايد", name_en: "Sheikh Zayed" },

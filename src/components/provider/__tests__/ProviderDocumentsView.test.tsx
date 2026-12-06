@@ -38,8 +38,12 @@ it("matches the existing prepare/finalize upload status gates", () => {
     expect(canUploadDocument(status, "profile_photo")).toBe(
       status === "SUBMITTED" || status === "UNDER_REVIEW",
     );
-    expect(canUploadDocument(status, "nursing_syndicate_card")).toBe(status === "APPROVED");
-    expect(canUploadDocument(status, "nursing_qualification")).toBe(status === "APPROVED");
+    expect(canUploadDocument(status, "nursing_syndicate_card")).toBe(
+      status === "SUBMITTED" || status === "UNDER_REVIEW" || status === "APPROVED",
+    );
+    expect(canUploadDocument(status, "nursing_qualification")).toBe(
+      status === "SUBMITTED" || status === "UNDER_REVIEW" || status === "APPROVED",
+    );
   }
   expect(canUploadDocument(undefined, "id_card_front")).toBe(false);
 });
