@@ -4,12 +4,8 @@ import { X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import "@/components/famio/providerApply.css";
-import {
-  FamilyMemberForm,
-  emptyFamilyMemberFormValue,
-  familyMemberFormValueToInput,
-} from "@/components/famio/FamilyMemberForm";
-import { useCreateFamilyMember } from "@/lib/db/family-members-queries";
+import { FamilyMemberForm, emptyFamilyMemberFormValue } from "@/components/famio/FamilyMemberForm";
+import { useCreateFamilyMember, type FamilyMemberInput } from "@/lib/db/family-members-queries";
 import { familyMemberErrorMessageKey } from "@/lib/db/familyMemberErrors";
 import {
   FORM_DRAFT_KEYS,
@@ -57,10 +53,10 @@ export function AddChildSheet({
     saveFormDraft(draftKey, value, emptyFamilyMemberFormValue());
   }, [draftKey, value]);
 
-  const save = async () => {
+  const save = async (input: FamilyMemberInput) => {
     setError("");
     try {
-      const row = await create.mutateAsync(familyMemberFormValueToInput(value));
+      const row = await create.mutateAsync(input);
       clearFormDraft(draftKey);
       toast.success(t("familyMembers.saved"));
       onCreated({
@@ -131,7 +127,7 @@ export function AddChildSheet({
                 setValue(next);
                 if (error) setError("");
               }}
-              onSubmit={() => void save()}
+              onSubmit={(input) => void save(input)}
               submitting={pending}
               submitLabel={t("common.save")}
             />

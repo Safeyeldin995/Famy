@@ -8,6 +8,7 @@ import { formatEgyptPhoneInternationalDisplay } from "@shared/otp/normalizePhone
 import { memberAgeTranslation } from "@shared/familyMemberAge";
 import { proCard } from "./cards";
 import {
+  elderCareAddressAccessLines,
   parseStoredElderCareDetails,
   type StoredElderCareDetails,
 } from "@shared/booking/elderCareDetails";
@@ -78,7 +79,14 @@ export function ElderCareDetailsCard({
         </Text>
       </View>
       {elder ? (
-        <View style={{ gap: 4, paddingVertical: space.xs, borderTopWidth: 1, borderTopColor: colors.border }}>
+        <View
+          style={{
+            gap: 4,
+            paddingVertical: space.xs,
+            borderTopWidth: 1,
+            borderTopColor: colors.border,
+          }}
+        >
           <Text weight="bold">
             {joinUiParts(
               [
@@ -107,7 +115,9 @@ export function ElderCareDetailsCard({
             </Text>
           ) : null}
           {elder.medications ? (
-            <Text size="sm">{t("elderCareBooking.medicationsLine", { value: elder.medications })}</Text>
+            <Text size="sm">
+              {t("elderCareBooking.medicationsLine", { value: elder.medications })}
+            </Text>
           ) : null}
           {elder.allergies ? (
             <Text size="sm">{t("babysittingBooking.allergies", { value: elder.allergies })}</Text>
@@ -150,9 +160,13 @@ export function ElderCareDetailsCard({
       {gender ? <Line label={t("elderCareBooking.caregiverGenderTitle")} value={gender} /> : null}
       {tasks ? <Line label={t("elderCareBooking.tasksTitle")} value={tasks} /> : null}
       {home ? <Line label={t("elderCareBooking.homeTitle")} value={home} /> : null}
-      {parsed?.address_access?.landmark ? (
-        <Line label={t("elderCareBooking.landmark")} value={parsed.address_access.landmark} />
-      ) : null}
+      {elderCareAddressAccessLines(parsed?.address_access).map((line) => (
+        <Line
+          key={line.labelKey}
+          label={t(line.labelKey)}
+          value={line.value ?? t(line.valueKey!)}
+        />
+      ))}
     </View>
   );
 }

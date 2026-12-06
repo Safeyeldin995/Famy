@@ -18,7 +18,7 @@ describe("native age-picker saving", () => {
         date_of_birth: memberAgeToDate(age),
       };
       expect(validMember(value, false, "2026-11-02")).toBe(true);
-      const saved = memberInput(value);
+      const saved = memberInput(value, false);
       expect(saved.date_of_birth_is_estimated).toBe(true);
       expect(memberAgeFromDate(saved.date_of_birth)).toEqual(age);
     }
@@ -27,7 +27,7 @@ describe("native age-picker saving", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-11-02T10:00:00Z"));
     const value = { ...emptyMember(), full_name: "Test member", date_of_birth: "2025-02-15" };
-    expect(memberInput(value).date_of_birth).toBe("2025-03-01");
+    expect(memberInput(value, false).date_of_birth).toBe("2025-03-01");
     expect(value.date_of_birth).toBe("2025-02-15");
     const adult = { ...value, date_of_birth: "1990-01-01" };
     expect(validMember(adult, false, "2026-11-02")).toBe(false);

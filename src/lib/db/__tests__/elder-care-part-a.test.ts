@@ -82,10 +82,10 @@ async function seedVerifiedNurseProvider(
 
     INSERT INTO public.family_members (
       id, customer_id, full_name, relationship, date_of_birth, is_active,
-      medications, elder_mobility, allergies, medical_notes
+      medications, elder_mobility, allergies, medical_notes, clinical_health_consent_at
     ) VALUES (
       '${ELDER_MEMBER}', '${IDS.customer}', 'Elder Parent', 'father', DATE '1950-01-01', true,
-      'Metformin 8pm', 'assisted', 'None', 'Hypertension'
+      'Metformin 8pm', 'assisted', 'None', 'Hypertension', NOW()
     ) ON CONFLICT (id) DO NOTHING;
   `);
 

@@ -9,6 +9,10 @@ import { PrimaryButton } from "@/components/famio/ui";
 import { normalizePhoneE164 } from "@/lib/otp/normalizePhone";
 import type { FamilyMemberInput, Relationship } from "@/lib/db/family-members-queries";
 import {
+  clinicalHealthConsentAtForSave,
+  hasFamilyMemberClinicalHealthData,
+} from "@/lib/familyMemberClinicalHealth";
+import {
   EducationProfileFields,
   educationIdsFromValue,
   educationValueFromIds,
@@ -106,7 +110,10 @@ export function emptyFamilyMemberFormValue(): FamilyMemberFormValue {
   };
 }
 
-export function familyMemberFormValueToInput(v: FamilyMemberFormValue): FamilyMemberInput {
+export function familyMemberFormValueToInput(
+  v: FamilyMemberFormValue,
+  clinicalHealthConsent: boolean,
+): FamilyMemberInput {
   return {
     full_name: v.fullName.trim(),
     relationship: v.relationship as Relationship,
@@ -123,6 +130,7 @@ export function familyMemberFormValueToInput(v: FamilyMemberFormValue): FamilyMe
       ? normalizePhoneE164(v.emergencyContactPhone.trim())
       : null,
     ...educationIdsFromValue(v.education),
+    clinical_health_consent_at: clinicalHealthConsentAtForSave(v, clinicalHealthConsent),
   };
 }
 
@@ -154,7 +162,7 @@ export function FamilyMemberForm({
 }: {
   value: FamilyMemberFormValue;
   onChange: (v: FamilyMemberFormValue) => void;
-  onSubmit: () => void;
+  onSubmit: (input: FamilyMemberInput) => void;
   submitting: boolean;
   submitLabel: string;
   nestedDatePicker?: boolean;
@@ -206,7 +214,7 @@ export function FamilyMemberForm({
       );
       return;
     }
-    onSubmit();
+    onSubmit(familyMemberFormValueToInput(value, healthConsent));
   };
 
   return (
@@ -248,7 +256,10 @@ export function FamilyMemberForm({
             <input
               value={value.relationshipOther}
               onChange={(e) => set("relationshipOther", e.target.value)}
-              placeholder={t("familyMembers.relationshipOtherPlaceholder", "Enter the relationship")}
+              placeholder={t(
+                "familyMembers.relationshipOtherPlaceholder",
+                "Enter the relationship",
+              )}
               className="mt-2 h-12 w-full rounded-2xl border border-border bg-surface px-4 text-pro-14 font-medium outline-none focus:border-brand"
             />
             {touched && !relationshipOtherValid && (
@@ -342,7 +353,10 @@ export function FamilyMemberForm({
         label={`${t("familyMembers.accessNotes", "Access notes")} (${t("familyMembers.optional", "optional")})`}
         value={value.accessNotes}
         onChange={(v) => set("accessNotes", v)}
-        placeholder={t("familyMembers.accessNotesPlaceholder", "Any special needs we should know about")}
+        placeholder={t(
+          "familyMembers.accessNotesPlaceholder",
+          "Any special needs we should know about",
+        )}
       />
 
       {schoolLive ? (
@@ -409,10 +423,8 @@ export function FamilyMemberForm({
   );
 }
 
-export function hasFamilyMemberHealthNotes(
-  v: Pick<FamilyMemberFormValue, "allergies" | "medicalNotes">,
-) {
-  return v.allergies.trim().length > 0 || v.medicalNotes.trim().length > 0;
+export function hasFamilyMemberHealthNotes(v: FamilyMemberFormValue) {
+  return hasFamilyMemberClinicalHealthData(v);
 }
 
 function ErrorText({ children }: { children: React.ReactNode }) {

@@ -5,6 +5,12 @@ import {
   memberAgeFromDate,
   memberMaxYears,
 } from "@shared/familyMemberAge";
+import {
+  clinicalHealthConsentAtForSave,
+  hasFamilyMemberClinicalHealthData,
+} from "@shared/familyMemberClinicalHealth";
+
+export { hasFamilyMemberClinicalHealthData } from "@shared/familyMemberClinicalHealth";
 
 // Source: src/components/famio/FamilyMemberForm.tsx — pure validation/normalization.
 export const relationships = [
@@ -75,7 +81,7 @@ export function memberInvalidReason(
     (!!value.emergency_contact_name?.trim() && !value.emergency_contact_phone?.trim())
   )
     return "emergency";
-  if ((value.allergies?.trim() || value.medical_notes?.trim()) && !consent) return "consent";
+  if (hasFamilyMemberClinicalHealthData(value) && !consent) return "consent";
   return null;
 }
 
@@ -100,10 +106,13 @@ export function validMember(value: FamilyMemberInput, consent: boolean, today: s
     phoneValid(value.phone) &&
     phoneValid(value.emergency_contact_phone) &&
     (!value.emergency_contact_name?.trim() || !!value.emergency_contact_phone?.trim()) &&
-    (!(value.allergies?.trim() || value.medical_notes?.trim()) || consent)
+    (!hasFamilyMemberClinicalHealthData(value) || consent)
   );
 }
-export function memberInput(value: FamilyMemberInput): FamilyMemberInput {
+export function memberInput(
+  value: FamilyMemberInput,
+  consent: boolean,
+): FamilyMemberInput & { clinical_health_consent_at: string | null } {
   return {
     ...value,
     date_of_birth: estimatedMemberBirthDate(value.date_of_birth),
@@ -115,5 +124,6 @@ export function memberInput(value: FamilyMemberInput): FamilyMemberInput {
       ? normalizePhoneE164(value.emergency_contact_phone)
       : null,
     doctor_phone: value.doctor_phone?.trim() ? normalizePhoneE164(value.doctor_phone) : null,
+    clinical_health_consent_at: clinicalHealthConsentAtForSave(value, consent),
   };
 }

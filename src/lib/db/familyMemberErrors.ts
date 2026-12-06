@@ -19,6 +19,12 @@ export function familyMemberErrorMessageKey(error: unknown): string {
     if (msg.includes("date of birth cannot be in the future")) {
       return "familyMembers.dobFuture";
     }
+    if (msg.includes("family_member_health_consent_required")) {
+      return "familyMembers.healthConsentRequired";
+    }
+    if (msg.includes("doctor phone number must be")) {
+      return "validation.invalidPhone";
+    }
   }
   return "common.somethingWentWrong";
 }

@@ -5,6 +5,7 @@ import {
   elderTasksForService,
   EMPTY_ELDER_CARE_ANSWERS,
   toggleElderTask,
+  elderCareAddressAccessLines,
 } from "../elderCareDetails";
 import { buildBookingRequest } from "../bookingRequest";
 import { bookingSubmissionFingerprint } from "../idempotency";
@@ -68,5 +69,21 @@ describe("elder care booking details", () => {
     });
     expect(payload.elder_care_details).toEqual(details);
     expect(bookingSubmissionFingerprint(payload)).toContain("sugar");
+  });
+});
+
+describe("elderCareAddressAccessLines", () => {
+  it("returns landmark, floor, and explicit elevator no", () => {
+    const lines = elderCareAddressAccessLines({
+      landmark: "Cairo Tower",
+      floor: "3",
+      has_elevator: false,
+    });
+    expect(lines.map((l) => l.labelKey)).toEqual([
+      "elderCareBooking.landmark",
+      "elderCareBooking.floor",
+      "elderCareBooking.elevatorLabel",
+    ]);
+    expect(lines[2].valueKey).toBe("elderCareBooking.elevatorNo");
   });
 });

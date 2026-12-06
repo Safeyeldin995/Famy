@@ -84,8 +84,7 @@ export function buildElderCareDetails(answers: ElderCareAnswers, serviceSlug: st
   const allowed = elderTasksForService(serviceSlug);
   const tasks = allowed.filter((t) => answers.tasks.includes(t));
   const access = answers.addressAccess;
-  const hasAccess =
-    access.landmark.trim() || access.floor.trim() || access.hasElevator !== null;
+  const hasAccess = access.landmark.trim() || access.floor.trim() || access.hasElevator !== null;
   return {
     tasks,
     home_presence: answers.homePresence || null,
@@ -115,4 +114,33 @@ export type StoredElderCareDetails = {
 export function parseStoredElderCareDetails(value: unknown): StoredElderCareDetails {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   return value as StoredElderCareDetails;
+}
+
+export type ElderAddressAccessLine = {
+  labelKey: string;
+  value?: string;
+  valueKey?: string;
+};
+
+/** Landmark, floor, and elevator for provider/admin elder-care cards. */
+export function elderCareAddressAccessLines(
+  access: NonNullable<StoredElderCareDetails>["address_access"],
+): ElderAddressAccessLine[] {
+  if (!access) return [];
+  const lines: ElderAddressAccessLine[] = [];
+  if (access.landmark?.trim()) {
+    lines.push({ labelKey: "elderCareBooking.landmark", value: access.landmark.trim() });
+  }
+  if (access.floor?.trim()) {
+    lines.push({ labelKey: "elderCareBooking.floor", value: access.floor.trim() });
+  }
+  if (access.has_elevator != null) {
+    lines.push({
+      labelKey: "elderCareBooking.elevatorLabel",
+      valueKey: access.has_elevator
+        ? "elderCareBooking.elevatorYes"
+        : "elderCareBooking.elevatorNo",
+    });
+  }
+  return lines;
 }

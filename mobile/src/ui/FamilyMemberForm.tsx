@@ -10,6 +10,7 @@ import {
   emptyMember,
   validMember,
   memberInput,
+  hasFamilyMemberClinicalHealthData,
   memberInvalidReason,
   relationships,
   ELDER_MOBILITY,
@@ -245,7 +246,7 @@ export function FamilyMemberForm({
               multiline={["allergies", "medical_notes", "access_notes"].includes(key)}
             />
           ))}
-          {(value.allergies?.trim() || value.medical_notes?.trim()) && (
+          {hasFamilyMemberClinicalHealthData(value) && (
             <Pressable
               accessibilityRole="checkbox"
               accessibilityLabel={t("familyMembers.healthConsent")}
@@ -360,7 +361,7 @@ export function FamilyMemberForm({
         testID="family-member-save"
         onPress={() => {
           setTouched(true);
-          if (valid) onSave(memberInput(value));
+          if (valid) onSave(memberInput(value, consent));
         }}
       />
     </>

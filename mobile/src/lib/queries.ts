@@ -684,7 +684,9 @@ export function useProviderServicePreparationNotes(
         .eq("status", "approved")
         .maybeSingle();
       if (error) throw error;
-      return data?.preparation_notes ? { id: data.id as string, notes: data.preparation_notes } : null;
+      return data?.preparation_notes
+        ? { id: data.id as string, notes: data.preparation_notes }
+        : null;
     },
   });
 }
@@ -870,9 +872,9 @@ function toFamilyMemberRow(input: FamilyMemberInput) {
     elder_conditions: elderConditionsJson(input.elder_conditions_text),
     medications: input.medications?.trim() || null,
     doctor_name: input.doctor_name?.trim() || null,
-    doctor_phone: input.doctor_phone?.trim()
-      ? normalizePhoneE164(input.doctor_phone)
-      : null,
+    doctor_phone: input.doctor_phone?.trim() ? normalizePhoneE164(input.doctor_phone) : null,
+    clinical_health_consent_at:
+      (input as { clinical_health_consent_at?: string | null }).clinical_health_consent_at ?? null,
   };
 }
 

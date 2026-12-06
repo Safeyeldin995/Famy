@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { memberAgeTranslation } from "@/lib/familyMemberAge";
 import { joinUiParts } from "@/lib/format/uiJoin";
 import {
+  elderCareAddressAccessLines,
   parseStoredElderCareDetails,
   type StoredElderCareDetails,
 } from "@/lib/booking/elderCareDetails";
@@ -112,7 +113,9 @@ export function AdminElderCareDetails({
       ) : null}
       {gender ? (
         <p>
-          <span className="text-muted-foreground">{t("elderCareBooking.caregiverGenderTitle")}:</span>{" "}
+          <span className="text-muted-foreground">
+            {t("elderCareBooking.caregiverGenderTitle")}:
+          </span>{" "}
           {gender}
         </p>
       ) : null}
@@ -126,12 +129,12 @@ export function AdminElderCareDetails({
           <span className="text-muted-foreground">{t("elderCareBooking.homeTitle")}:</span> {home}
         </p>
       ) : null}
-      {parsed?.address_access?.landmark ? (
-        <p>
-          <span className="text-muted-foreground">{t("elderCareBooking.landmark")}:</span>{" "}
-          {parsed.address_access.landmark}
+      {elderCareAddressAccessLines(parsed?.address_access).map((line) => (
+        <p key={line.labelKey}>
+          <span className="text-muted-foreground">{t(line.labelKey)}:</span>{" "}
+          {line.value ?? t(line.valueKey!)}
         </p>
-      ) : null}
+      ))}
     </div>
   );
 }

@@ -25,4 +25,15 @@ describe("memberInvalidReason", () => {
     } as never;
     expect(memberInvalidReason(value, false, today)).toBeNull();
   });
+  it("requires consent when medications are filled", () => {
+    const value = {
+      ...emptyMember(),
+      full_name: "Parent",
+      relationship: "mother",
+      date_of_birth: "1965-06-01",
+      medications: "insulin",
+    } as never;
+    expect(memberInvalidReason(value, false, today)).toBe("consent");
+    expect(memberInvalidReason(value, true, today)).toBeNull();
+  });
 });

@@ -42,8 +42,10 @@ assert(
 assert(!validMember({ ...value, phone: "123" }, false, "2026-10-20"));
 assert(!validMember({ ...value, emergency_contact_name: "Local fixture" }, false, "2026-10-20"));
 assert(!validMember({ ...value, allergies: "Local fixture" }, false, "2026-10-20"));
+assert(!validMember({ ...value, medications: "Local fixture" }, false, "2026-10-20"));
 assert(validMember({ ...value, medical_notes: "Local fixture" }, true, "2026-10-20"));
-assert.equal(memberInput({ ...value, phone: "01000000000" }).phone, "+201000000000");
+assert(validMember({ ...value, medications: "Local fixture" }, true, "2026-10-20"));
+assert.equal(memberInput({ ...value, phone: "01000000000" }, false).phone, "+201000000000");
 const { recentProviders, sortProvidersForStudentEducation } = load(
   path.join(root, "mobile/src/lib/presentation.ts"),
 );
@@ -75,11 +77,9 @@ const { buildBookingQuote, buildBookingRequest } = load(
   path.join(root, "src/lib/booking/bookingRequest.ts"),
 );
 const { bookingScreenMissingStep } = load(path.join(root, "src/lib/booking/bookingScreens.ts"));
-const {
-  checkoutContinueBlocked,
-  checkoutAddressReady,
-  checkoutAddressOutsideArea,
-} = load(path.join(root, "src/lib/booking/checkoutGates.ts"));
+const { checkoutContinueBlocked, checkoutAddressReady, checkoutAddressOutsideArea } = load(
+  path.join(root, "src/lib/booking/checkoutGates.ts"),
+);
 const { bookingSubmissionFingerprint, resolveIdempotencyKey } = load(
   path.join(root, "src/lib/booking/idempotency.ts"),
 );
@@ -273,7 +273,9 @@ console.log(
   "PASS: 21 Phase 2A pricing, payload, gate, idempotency, package, recovery, chat and locale assertions.",
 );
 
-const { mapNotificationDeepLink } = load(path.join(root, "src/lib/push/mapNotificationDeepLink.ts"));
+const { mapNotificationDeepLink } = load(
+  path.join(root, "src/lib/push/mapNotificationDeepLink.ts"),
+);
 assert.deepEqual(mapNotificationDeepLink("/booking/abc", "customer"), {
   pathname: "/booking/[id]",
   params: { id: "abc" },
@@ -312,7 +314,9 @@ assert.deepEqual(mapNotificationDeepLink("/pro/setup/hours", "provider"), {
   pathname: "/pro-setup/[item]",
   params: { item: "hours" },
 });
-assert.deepEqual(mapNotificationDeepLink("/pro/documents", "provider"), { pathname: "/pro-documents" });
+assert.deepEqual(mapNotificationDeepLink("/pro/documents", "provider"), {
+  pathname: "/pro-documents",
+});
 assert.deepEqual(mapNotificationDeepLink("/home", "customer"), { pathname: "/home" });
 assert.deepEqual(mapNotificationDeepLink("/unknown/path", "provider"), { pathname: "/dashboard" });
 assert.deepEqual(mapNotificationDeepLink("/unknown/path", "customer"), { pathname: "/home" });
@@ -331,16 +335,17 @@ assert.equal(
   }),
   "/setup",
 );
-const {
-  shouldShowMobileLaunchPushModal,
-  shouldShowMobileCustomerExplanationPushModal,
-} = load(path.join(root, "src/lib/push/mobilePromptPolicy.ts"));
+const { shouldShowMobileLaunchPushModal, shouldShowMobileCustomerExplanationPushModal } = load(
+  path.join(root, "src/lib/push/mobilePromptPolicy.ts"),
+);
 assert.equal(shouldShowMobileLaunchPushModal("provider", "undetermined", false), true);
 assert.equal(shouldShowMobileLaunchPushModal("customer", "undetermined", false), true);
 assert.equal(shouldShowMobileLaunchPushModal("customer", "undetermined", true), false);
 assert.equal(shouldShowMobileCustomerExplanationPushModal("undetermined", false), true);
 assert.equal(shouldShowMobileCustomerExplanationPushModal("undetermined", true), false);
-const { pickCurrentBookingPayment } = load(path.join(root, "src/lib/payments/currentBookingPayment.ts"));
+const { pickCurrentBookingPayment } = load(
+  path.join(root, "src/lib/payments/currentBookingPayment.ts"),
+);
 assert.equal(
   pickCurrentBookingPayment([
     { status: "rejected", created_at: "2026-01-02T10:00:00Z" },
@@ -348,7 +353,9 @@ assert.equal(
   ])?.status,
   "captured",
 );
-console.log("PASS: 8 deep-link mapper, mobilePush locale, OAuth, push policy, and payment picker checks.");
+console.log(
+  "PASS: 8 deep-link mapper, mobilePush locale, OAuth, push policy, and payment picker checks.",
+);
 const { OTP_LENGTH, applyOtpDigitInput } = load(
   path.join(root, "mobile/src/lib/auth/otpCodeInputLogic.ts"),
 );
@@ -363,13 +370,24 @@ console.log("PASS: mobile OTP input state machine checks.");
   );
   const now = 1_800_000_000_000;
   const fresh = JSON.stringify({ providerId: "p1", serviceId: "s1", savedAt: now - 1000 });
-  assert.deepEqual(parseGuestIntent(fresh, now), { providerId: "p1", serviceId: "s1", savedAt: now - 1000 });
+  assert.deepEqual(parseGuestIntent(fresh, now), {
+    providerId: "p1",
+    serviceId: "s1",
+    savedAt: now - 1000,
+  });
   assert.equal(
-    parseGuestIntent(JSON.stringify({ providerId: "p1", savedAt: now - GUEST_INTENT_TTL_MS - 1 }), now),
+    parseGuestIntent(
+      JSON.stringify({ providerId: "p1", savedAt: now - GUEST_INTENT_TTL_MS - 1 }),
+      now,
+    ),
     null,
   );
   assert.equal(parseGuestIntent(JSON.stringify({ providerId: "", savedAt: now }), now), null);
   assert.equal(parseGuestIntent("{not json", now), null);
   assert.equal(parseGuestIntent(null, now), null);
-  assert.equal(parseGuestIntent(JSON.stringify({ providerId: "p1", serviceId: "", savedAt: now }), now).serviceId, undefined);
+  assert.equal(
+    parseGuestIntent(JSON.stringify({ providerId: "p1", serviceId: "", savedAt: now }), now)
+      .serviceId,
+    undefined,
+  );
 }

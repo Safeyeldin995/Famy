@@ -54,13 +54,13 @@ beforeEach(async () => {
     ON CONFLICT (id) DO NOTHING;
     INSERT INTO public.family_members
       (id, customer_id, full_name, relationship, date_of_birth, is_active, allergies, medical_notes,
-       emergency_contact_name, emergency_contact_phone)
+       emergency_contact_name, emergency_contact_phone, clinical_health_consent_at)
     VALUES
       ('${SIBLING}', '${IDS.customer}', 'Sibling', 'son', DATE '2022-03-01', true, 'Peanuts', 'Asthma',
-       'Grandma', '+201011112233'),
-      ('${THIRD}', '${IDS.customer}', 'Third', 'son', DATE '2022-09-01', true, NULL, NULL, NULL, NULL),
-      ('${BABY}', '${IDS.customer}', 'Baby', 'daughter', DATE '${babyBirth.toISOString().slice(0, 10)}', true, NULL, NULL, NULL, NULL),
-      ('${STRANGER_CHILD}', '${OTHER_CUSTOMER}', 'Not yours', 'son', DATE '2021-01-01', true, NULL, NULL, NULL, NULL)
+       'Grandma', '+201011112233', NOW()),
+      ('${THIRD}', '${IDS.customer}', 'Third', 'son', DATE '2022-09-01', true, NULL, NULL, NULL, NULL, NULL),
+      ('${BABY}', '${IDS.customer}', 'Baby', 'daughter', DATE '${babyBirth.toISOString().slice(0, 10)}', true, NULL, NULL, NULL, NULL, NULL),
+      ('${STRANGER_CHILD}', '${OTHER_CUSTOMER}', 'Not yours', 'son', DATE '2021-01-01', true, NULL, NULL, NULL, NULL, NULL)
     ON CONFLICT (id) DO NOTHING;
     UPDATE public.providers SET babysitting_extra_child_price = 50 WHERE id = '${IDS.provider}';
   `);

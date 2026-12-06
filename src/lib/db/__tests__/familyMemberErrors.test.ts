@@ -41,40 +41,58 @@ describe("familyMemberErrorMessageKey", () => {
       }),
     ).toBe("familyMembers.dobFuture");
   });
+
+  it("maps clinical health consent trigger errors", () => {
+    expect(
+      familyMemberErrorMessageKey({
+        code: "23514",
+        message: "FAMILY_MEMBER_HEALTH_CONSENT_REQUIRED: Health data requires guardian consent.",
+      }),
+    ).toBe("familyMembers.healthConsentRequired");
+  });
 });
 
 describe("familyMemberFormValueToInput", () => {
   it("normalizes optional local phone to E.164 for persistence", () => {
-    const input = familyMemberFormValueToInput({
-      ...emptyFamilyMemberFormValue(),
-      fullName: "Layla",
-      relationship: "daughter",
-      dateOfBirth: "2020-01-15",
-      phone: "01012345678",
-    });
+    const input = familyMemberFormValueToInput(
+      {
+        ...emptyFamilyMemberFormValue(),
+        fullName: "Layla",
+        relationship: "daughter",
+        dateOfBirth: "2020-01-15",
+        phone: "01012345678",
+      },
+      false,
+    );
     expect(input.phone).toBe("+201012345678");
   });
 
   it("normalizes Arabic-Indic phone digits before persistence", () => {
     const arabic = "٠١٠١٢٣٤٥٦٧٨";
-    const input = familyMemberFormValueToInput({
-      ...emptyFamilyMemberFormValue(),
-      fullName: "Layla",
-      relationship: "daughter",
-      dateOfBirth: "2020-01-15",
-      phone: arabic,
-    });
+    const input = familyMemberFormValueToInput(
+      {
+        ...emptyFamilyMemberFormValue(),
+        fullName: "Layla",
+        relationship: "daughter",
+        dateOfBirth: "2020-01-15",
+        phone: arabic,
+      },
+      false,
+    );
     expect(input.phone).toBe("+201012345678");
   });
 
   it("clears relationship_other when relationship is not other", () => {
-    const input = familyMemberFormValueToInput({
-      ...emptyFamilyMemberFormValue(),
-      fullName: "Layla",
-      relationship: "daughter",
-      dateOfBirth: "2020-01-15",
-      relationshipOther: "should drop",
-    });
+    const input = familyMemberFormValueToInput(
+      {
+        ...emptyFamilyMemberFormValue(),
+        fullName: "Layla",
+        relationship: "daughter",
+        dateOfBirth: "2020-01-15",
+        relationshipOther: "should drop",
+      },
+      false,
+    );
     expect(input.relationship_other).toBeNull();
   });
 });
