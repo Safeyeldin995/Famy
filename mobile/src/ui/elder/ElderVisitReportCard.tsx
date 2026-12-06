@@ -15,7 +15,7 @@ import { Button } from "@/ui/Button";
 import { Field, Choices, ui } from "@/ui/Page";
 import { useToast } from "@/ui/Toast";
 import { customerStyle } from "@/ui/customer/Primitives";
-import { colors, space } from "@/ui/theme";
+import { colors, radius, space } from "@/ui/theme";
 
 const WRITE_STATUSES = new Set(["completed", "completion_requested", "in_progress"]);
 
@@ -188,8 +188,28 @@ export function ElderVisitReportBody({ report }: { report: ElderVisitReport }) {
   }
   if (report.notes) rows.push({ label: t("elderVisitReport.notes"), value: report.notes });
 
+  const urgent = report.general_condition === "needs_doctor";
+
   return (
-    <View style={{ gap: space.sm }}>
+    <View
+      style={{
+        gap: space.sm,
+        ...(urgent
+          ? {
+              padding: space.sm,
+              borderRadius: radius.md,
+              borderWidth: 2,
+              borderColor: colors.destructive,
+              backgroundColor: colors.destructiveTint,
+            }
+          : {}),
+      }}
+    >
+      {urgent ? (
+        <Text weight="heavy" tone="danger">
+          {t("elderVisitReport.conditions.needs_doctor")}
+        </Text>
+      ) : null}
       {rows.map((row) => (
         <View key={row.label} style={ui.priceRow}>
           <Text tone="muted" size="sm" style={{ flex: 1 }}>

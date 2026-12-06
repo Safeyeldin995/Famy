@@ -12,6 +12,7 @@ import {
 import { Search, ChevronRight, ShieldCheck, ChevronLeft } from "lucide-react";
 import { AdminQueryError } from "@/components/admin/AdminQueryError";
 import { AdminPendingCertificates } from "@/components/admin/AdminPendingCertificates";
+import { AdminPendingNursingDocuments } from "@/components/admin/AdminPendingNursingDocuments";
 import { adminLocationLabel } from "@/components/admin/adminLocationLabel";
 import { currentLang } from "@/lib/i18n";
 import { isProviderWorkQueueKey } from "@/lib/db/admin-work-queue";
@@ -96,6 +97,7 @@ function ProviderManagement() {
           </div>
         )}
       </div>
+      <AdminPendingNursingDocuments />
       <AdminPendingCertificates />
 
       <div className="flex flex-wrap items-center gap-3">

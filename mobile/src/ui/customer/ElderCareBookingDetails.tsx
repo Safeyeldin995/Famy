@@ -62,6 +62,20 @@ export function ElderCareBookingDetails({
 
   return (
     <View style={{ gap: space.lg }} nativeID="elder-care-details">
+      <View
+        testID="elder-care-emergency-note"
+        style={{
+          padding: space.sm,
+          borderRadius: radius.md,
+          backgroundColor: colors.surface2,
+          borderWidth: 1,
+          borderColor: colors.border,
+        }}
+      >
+        <Text size="sm" tone="muted">
+          {t("elderCareBooking.emergencyDisclaimer")}
+        </Text>
+      </View>
       <View style={{ gap: space.sm }}>
         <Text weight="bold">{t("elderCareBooking.tasksTitle")}</Text>
         <View style={ui.wrap}>

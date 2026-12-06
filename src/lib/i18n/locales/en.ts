@@ -576,6 +576,8 @@ const en = {
     },
   },
   elderCareBooking: {
+    emergencyDisclaimer:
+      "Famy does not provide emergency services. In an emergency call ambulance 123",
     recipientTitle: "Who is this booking for?",
     tasksTitle: "What is needed during the visit?",
     caregiverGenderTitle: "Caregiver gender",
@@ -4326,6 +4328,7 @@ const en = {
       review: "Review provider",
     },
     providers: {
+      nurseVerificationQueue: "{{count}} nursing documents awaiting review",
       title: "Provider Management",
       subtitle: "Verify new applications, review documents, and manage active/suspended status.",
       searchPlaceholder: "Search by name, phone or city…",

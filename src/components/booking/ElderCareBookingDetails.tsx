@@ -23,6 +23,12 @@ export function ElderCareBookingDetails({
 
   return (
     <div className="space-y-5" id="elder-care-details">
+      <p
+        className="rounded-2xl border border-border bg-surface-2 px-4 py-3 text-sm text-muted-foreground"
+        data-testid="elder-care-emergency-note"
+      >
+        {t("elderCareBooking.emergencyDisclaimer")}
+      </p>
       <section>
         <p className="apply-label">{t("elderCareBooking.tasksTitle")}</p>
         <div className="apply-chips">

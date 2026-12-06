@@ -569,6 +569,8 @@ const ar: Translation = {
     },
   },
   elderCareBooking: {
+    emergencyDisclaimer:
+      "فامي لا تقدم خدمات طوارئ. في الحالات الطارئة اتصل بالإسعاف 123",
     recipientTitle: "لمن الحجز؟",
     tasksTitle: "ما المطلوب في الزيارة؟",
     caregiverGenderTitle: "جنس الممرضة",
@@ -4225,6 +4227,7 @@ const ar: Translation = {
       review: "مراجعة مقدم الخدمة",
     },
     providers: {
+      nurseVerificationQueue: "{{count}} مستندات تمريض بانتظار المراجعة",
       title: "إدارة مقدمي الخدمة",
       subtitle: "مراجعة الطلبات الجديدة والمستندات، وإدارة حالة التفعيل والإيقاف",
       searchPlaceholder: "ابحث بالاسم أو الهاتف أو المدينة…",

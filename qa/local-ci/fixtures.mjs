@@ -104,6 +104,12 @@ export const LOCAL_CI_EMULATOR_USERS = {
     signupRole: "provider",
     phone: "01000000205",
   },
+  nurse: {
+    email: "nurse@famy-local-ci.test",
+    fullName: "سناء الممرضة",
+    signupRole: "provider",
+    phone: "01000000206",
+  },
 };
 
 /** Two young children of the emulator customer, for the babysitting flow. */
@@ -111,6 +117,13 @@ export const LOCAL_CI_EMULATOR_CHILDREN = [
   { fullName: "سلمى التجربة", relationship: "daughter", dateOfBirth: "2022-05-10" },
   { fullName: "آدم التجربة", relationship: "son", dateOfBirth: "2024-08-20" },
 ];
+
+/** Elder family member for the elder-care Maestro journey. */
+export const LOCAL_CI_EMULATOR_ELDER = {
+  fullName: "والد التجربة",
+  relationship: "father",
+  dateOfBirth: "1950-03-15",
+};
 
 export const LOCAL_CI_EMULATOR_AREA = {
   nameEn: "Sheikh Zayed",
@@ -126,4 +139,5 @@ export const LOCAL_CI_EMULATOR_PRICES = {
   sitterHourly: 200,
   sitterExtraChild: 50,
   sitterMaxChildren: 3,
+  nurseHourly: 280,
 };
