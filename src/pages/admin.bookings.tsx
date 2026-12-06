@@ -252,7 +252,7 @@ export function AdminBookings({
     : null;
   const problemQ = useAdminProblemBookingIds(problemKind);
   const elderVisitQ = useAdminElderVisitNeedsDoctorBookingIds();
-  const elderVisitFilter = search.filter === "elder_visit_needs_doctor";
+  const elderVisitFilter = status === "elder_visit_needs_doctor";
   const idsQ = elderVisitFilter
     ? elderVisitQ
     : attention

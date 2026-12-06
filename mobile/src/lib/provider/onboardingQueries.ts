@@ -42,7 +42,9 @@ export function canUploadDocument(
   }
   return (
     onboardingEditable(status) ||
-    (type === "profile_photo" && (status === "SUBMITTED" || status === "UNDER_REVIEW"))
+    (type === "profile_photo" && (status === "SUBMITTED" || status === "UNDER_REVIEW")) ||
+    (status === "APPROVED" &&
+      (type === "nursing_syndicate_card" || type === "nursing_qualification"))
   );
 }
 

@@ -134,6 +134,35 @@ it.each(["SUBMITTED", "UNDER_REVIEW"])(
     ).rejects.toThrow(/read-only/);
   },
 );
+it("lets approved providers upload nursing credentials without changing approval", async () => {
+  await db.exec(
+    `SELECT set_config('app.onboarding_status_transition','1',true); UPDATE public.providers SET onboarding_status='APPROVED',is_verified=true WHERE id='${provider}'; SELECT set_config('app.onboarding_status_transition','',true);`,
+  );
+  const prepared = (
+    await asUser<{ result: { path: string } }>(
+      "SELECT public.provider_prepare_document_upload('nursing_syndicate_card','image/jpeg',100) AS result",
+    )
+  )[0].result;
+  expect(prepared.path).toContain("nursing_syndicate_card");
+  await asUser("SELECT public.provider_finalize_document_upload($1,'nursing_syndicate_card')", [
+    prepared.path,
+  ]);
+  await expect(
+    asUser("SELECT public.provider_prepare_document_upload('certificate','image/jpeg',100)"),
+  ).rejects.toThrow(/not editable/);
+  const providerRow = (
+    await db.query<{ onboarding_status: string }>(
+      `SELECT onboarding_status FROM public.providers WHERE id='${provider}'`,
+    )
+  ).rows[0];
+  expect(providerRow?.onboarding_status).toBe("APPROVED");
+  const nursingDoc = (
+    await db.query<{ status: string }>(
+      `SELECT status FROM public.provider_documents WHERE provider_id='${provider}' AND type='nursing_syndicate_card'`,
+    )
+  ).rows[0];
+  expect(nursingDoc?.status).toBe("pending");
+});
 it("preserves approved-provider locks and rejects other-user access", async () => {
   await db.exec(
     `SELECT set_config('app.onboarding_status_transition','1',true); UPDATE public.providers SET onboarding_status='APPROVED',is_verified=true WHERE id='${provider}'; SELECT set_config('app.onboarding_status_transition','',true);`,
