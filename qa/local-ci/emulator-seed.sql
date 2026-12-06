@@ -166,10 +166,11 @@ SELECT efx.zone_id, p FROM efx, unnest(ARRAY[quran_provider, music_provider, sit
 ON CONFLICT DO NOTHING;
 
 -- Licensed nurse for elder-care: credentials must exist before elder-care approval.
-UPDATE public.provider_onboarding_details d
-   SET gender = 'female'
-  FROM efx
- WHERE d.provider_id = efx.nurse_provider;
+-- Raw INSERT into providers does not create onboarding_details (unlike the app RPC).
+SELECT pg_temp.act_as_system();
+INSERT INTO public.provider_onboarding_details (provider_id, gender)
+SELECT nurse_provider, 'female' FROM efx
+ON CONFLICT (provider_id) DO UPDATE SET gender = EXCLUDED.gender;
 
 SELECT pg_temp.act_as(:'nurse_id');
 SET ROLE authenticated;
@@ -204,6 +205,20 @@ WHERE d.provider_id = efx.nurse_provider
   AND d.type IN ('id_card_front', 'id_card_back', 'nursing_syndicate_card', 'nursing_qualification')
   AND d.status = 'pending';
 RESET ROLE;
+
+SELECT pg_temp.act_as_system();
+UPDATE public.providers p
+SET care_type = COALESCE(p.care_type, 'nurse'::public.provider_care_type),
+    elder_care_skills = CASE
+      WHEN COALESCE(array_length(p.elder_care_skills, 1), 0) = 0 THEN ARRAY['diabetes', 'injections']::text[]
+      ELSE p.elder_care_skills
+    END
+FROM efx WHERE p.id = efx.nurse_provider;
+UPDATE public.provider_documents d
+SET status = 'approved'
+FROM efx
+WHERE d.provider_id = efx.nurse_provider
+  AND d.type IN ('id_card_front', 'id_card_back', 'nursing_syndicate_card', 'nursing_qualification');
 
 -- The admin approves each service (the same UPDATE the admin page sends).
 SELECT pg_temp.act_as(:'admin_id', 'aal2');
