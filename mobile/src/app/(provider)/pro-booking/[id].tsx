@@ -388,7 +388,7 @@ export default function ProBookingDetail() {
                   (b as { elder?: unknown }).elder,
                 )}
                 status={status}
-                bookingNotes={b.notes}
+                bookingNotes={typeof b.notes === "string" ? b.notes : null}
               />
               {!isOnline ? (
                 <>

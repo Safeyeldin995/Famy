@@ -1,14 +1,19 @@
-import type { TFunction } from "i18next";
-import { memberAgeTranslation } from "@/lib/familyMemberAge";
-import { joinUiParts } from "@/lib/format/uiJoin";
+import { memberAgeTranslation } from "../familyMemberAge";
+import { joinUiParts } from "../format/uiJoin";
 import {
   elderCareAddressAccessLines,
   parseStoredElderCareDetails,
-} from "@/lib/booking/elderCareDetails";
+} from "./elderCareDetails";
 import {
   formatBookingElderConditions,
   type BookingElderEmbed,
-} from "@/lib/booking/elderBookingEmbed";
+} from "./elderBookingEmbed";
+
+/** Dependency-free translate hook; web and mobile pass react-i18next `t`. */
+export type ElderCareSnapshotTranslate = (
+  key: string,
+  options?: { count?: number; value?: string; defaultValue?: string },
+) => string;
 
 export type ElderCareSnapshotDisplayRow =
   | { key: string; type: "title"; text: string }
@@ -27,14 +32,14 @@ export type ElderCareSnapshotDisplayInput = {
 };
 
 export type ElderCareSnapshotDisplayContext = {
-  t: TFunction;
+  t: ElderCareSnapshotTranslate;
   language: string;
   formatPhone?: (phone: string) => string;
 };
 
 function translatedTasks(
   taskKeys: string[] | null | undefined,
-  t: TFunction,
+  t: ElderCareSnapshotTranslate,
   language: string,
 ): string {
   if (!taskKeys?.length) return "";
