@@ -39,8 +39,7 @@ const ar: Translation = {
     retry: "حاول مرة أخرى",
     forceTitle: "يتوفر إصدار جديد من فامي",
     forceBody: "يتوفر إصدار جديد من فامي، حدث التطبيق للمتابعة",
-    forceIosStore:
-      "يتوفر إصدار جديد من فامي، افتح App Store على جهاز iPhone وحدث تطبيق فامي للمتابعة",
+    forceIosStore: "يتوفر إصدار جديد من فامي، افتح App Store على جهاز iPhone وحدث تطبيق فامي للمتابعة",
     updateNow: "حدث الآن",
     softBanner: "يتوفر تحديث جديد لفامي",
     softUpdate: "حدث",
@@ -304,7 +303,8 @@ const ar: Translation = {
       emergency: "اكتب رقم هاتف صحيح لجهة الطوارئ",
       consent: "وافق على حفظ البيانات الصحية",
     },
-    memberInvalid: "راجع البيانات المطلوبة ثم احفظ",
+    memberInvalid:
+      "راجع البيانات المطلوبة ثم احفظ",
     price: {
       subtotal: "المجموع الفرعي",
       extras_total: "الإضافات",
@@ -1021,8 +1021,7 @@ const ar: Translation = {
   onboarding: {
     skip: "تخطي",
     slide1Title: "محفظين ومدرسين موثوقين",
-    slide1Body:
-      "تحفيظ القرآن والموسيقى واللغات وجليسات الأطفال، مع مراجعة كل ملف وهوية قبل بدء العمل",
+    slide1Body: "تحفيظ القرآن والموسيقى واللغات وجليسات الأطفال، مع مراجعة كل ملف وهوية قبل بدء العمل",
     slide2Title: "احجز في دقائق",
     slide2Body: "اختر الخدمة واليوم والوقت، في المنزل أو أونلاين",
     slide3Title: "تابع تقدم ابنك",
@@ -1771,8 +1770,7 @@ const ar: Translation = {
     governoratePlaceholder: "اختر المحافظة",
     governorateHint: "لنعرف أين نحتاج أن نصل",
     inPersonSoonTitle: "قريبا في منطقتك",
-    inPersonSoonBody:
-      "هذه الخدمة غير متاحة في المنزل في منطقتك بعد، لكن الحصص الأونلاين متاحة في كل مصر",
+    inPersonSoonBody: "هذه الخدمة غير متاحة في المنزل في منطقتك بعد، لكن الحصص الأونلاين متاحة في كل مصر",
     notifyMe: "أبلغني عند وصولها",
     notifyThanks: "حسنا، سنبلغك فور وصولنا إلى منطقتك",
     pickGovernorateFirst: "اختر محافظتك أولا",
@@ -2205,8 +2203,7 @@ const ar: Translation = {
       "سجل الدخول بالطريقة نفسها التي أنشأت بها حسابك، بالهاتف أو البريد أو جوجل، لتكمل وتؤكد الحذف من هذه الصفحة",
     webSignIn: "سجل الدخول لحذف الحساب",
     webSignInPhonePassword: "أنشأت حسابك من التطبيق برقم الهاتف وكلمة المرور؟ سجل الدخول من هنا",
-    intro:
-      "سيحذف هذا بياناتك الشخصية من فامي نهائيا، ولن تتمكن من تسجيل الدخول بالحساب نفسه مرة أخرى",
+    intro: "سيحذف هذا بياناتك الشخصية من فامي نهائيا، ولن تتمكن من تسجيل الدخول بالحساب نفسه مرة أخرى",
     deletedTitle: "ما سيحذف",
     deletedItems: [
       "اسمك ورقم هاتفك وصورة الملف الشخصي",
@@ -2592,8 +2589,7 @@ const ar: Translation = {
     total: "الإجمالي",
     freeCancel: "إلغاء مجاني قبل بداية الخدمة",
     paymentTitle: "الدفع",
-    paymentSub:
-      "ادفع نقدا عند الوصول، أو حول المبلغ وارفع إيصال التحويل، وتراجع فامي كل عملية يدويا",
+    paymentSub: "ادفع نقدا عند الوصول، أو حول المبلغ وارفع إيصال التحويل، وتراجع فامي كل عملية يدويا",
     paymentLoading: "جار تحميل طرق الدفع…",
     paymentLoadError: "تعذر تحميل طرق الدفع",
     paymentEmpty: "لا توجد طرق دفع متاحة حاليا، تواصل مع الدعم",
@@ -2682,8 +2678,7 @@ const ar: Translation = {
     cancelRequestDone: "تم إلغاء طلبك دون أي رسوم، وأبلغنا مقدم الخدمة",
     cancelDoneFee: "تم إلغاء الحجز، ورسوم الإلغاء {{amount}}",
     cancelDoneFree: "تم إلغاء الحجز دون رسوم إلغاء",
-    cancelNoLongerAvailable:
-      "بدأت الخدمة ولا يمكنك الإلغاء من هنا، تواصل مع الدعم إذا كانت هناك مشكلة",
+    cancelNoLongerAvailable: "بدأت الخدمة ولا يمكنك الإلغاء من هنا، تواصل مع الدعم إذا كانت هناك مشكلة",
     cancelledBy: "من ألغى الحجز",
     cancelledByRole: {
       customer: "أنت",
@@ -3067,8 +3062,7 @@ const ar: Translation = {
       backToJobs: "العودة إلى الحجوزات",
       declineConfirm: "رفض هذا الطلب؟",
       cancelConfirm: "إلغاء هذا الحجز؟",
-      cancelNoLongerAvailable:
-        "بدأ الحجز ولا يمكن إلغاؤه من هنا، تواصل مع الدعم إذا كانت هناك مشكلة",
+      cancelNoLongerAvailable: "بدأ الحجز ولا يمكن إلغاؤه من هنا، تواصل مع الدعم إذا كانت هناك مشكلة",
       cancelledBy: "تم الإلغاء بواسطة",
       cancelledByRole: {
         customer: "العميل",
@@ -3132,8 +3126,7 @@ const ar: Translation = {
       vacationsExample: "مثلا: إجازة من الأحد إلى الخميس تمنع الحجوزات في هذه الفترة",
       holidaysExample: "مثلا: أغلق يوم الجمعة القادم إذا كان لديك ارتباط",
       bufferMinutesExample: "مثلا: 30 دقيقة تترك لك نصف ساعة بين كل حجز والذي يليه",
-      minNoticeHoursExample:
-        "مثلا: إذا اخترت 12 ساعة فلن يتمكن أحد من حجز موعد قبل مرور 12 ساعة من الآن",
+      minNoticeHoursExample: "مثلا: إذا اخترت 12 ساعة فلن يتمكن أحد من حجز موعد قبل مرور 12 ساعة من الآن",
       maxAdvanceDaysExample: "مثلا: 60 يوما تسمح بالحجز خلال الشهرين القادمين فقط",
 
       title: "الجدول",
@@ -3214,8 +3207,7 @@ const ar: Translation = {
       statusPending: "بانتظار التحويل",
       statusSettled: "تمت التسوية",
       statusCancelled: "ملغية",
-      warnBody:
-        "اقتربت من حد الرصيد، حول {{amount}} إلى فامي عبر إنستاباي لتستمر في استقبال الطلبات",
+      warnBody: "اقتربت من حد الرصيد، حول {{amount}} إلى فامي عبر إنستاباي لتستمر في استقبال الطلبات",
     },
     earnings: {
       title: "الأرباح",
@@ -3510,8 +3502,7 @@ const ar: Translation = {
       saveMode: "حفظ طريقة الحصة",
       modeSaved: "تم حفظ طريقة الحصة",
       onlinePriceLabel: "سعر الحصة الأونلاين",
-      onlinePriceHint:
-        "سعر كل حصة أونلاين لهذه المادة، اتركه فارغا إذا أردت سعر الحصة المنزلية نفسه",
+      onlinePriceHint: "سعر كل حصة أونلاين لهذه المادة، اتركه فارغا إذا أردت سعر الحصة المنزلية نفسه",
       onlinePriceSaved: "تم حفظ سعر الأونلاين",
       onlinePricePending: "سعر الأونلاين قيد المراجعة: {{requested}} ج.م (الحالي {{current}} ج.م)",
       requestOnlinePriceChange: "اطلب تغيير سعر الأونلاين",
@@ -3872,7 +3863,8 @@ const ar: Translation = {
       overpayWaive: "إغلاق دون خصم",
       overpayWaiveHint: "سيحتفظ العميل بمبلغ {{amount}} زائد، اكتب السبب",
       overpayBlocksResolve: "اخصم المبلغ أولا أو اختر «إغلاق دون خصم»",
-      resolvePaymobHint: "اكتب ما تم في Paymob، هذا يزيل التنبيه من القائمة فقط ولا يحول أي مبلغ",
+      resolvePaymobHint:
+        "اكتب ما تم في Paymob، هذا يزيل التنبيه من القائمة فقط ولا يحول أي مبلغ",
       refundDue: {
         label: "يلزم رد المبلغ",
         note: "دفع العميل ثم ألغي الحجز، أعد المبلغ إليه وسجل العملية",
@@ -4393,8 +4385,7 @@ const ar: Translation = {
       walletReasonPlaceholder: "لماذا يتم هذا التعديل؟",
       walletAdjustSuccess: "تم تحديث المحفظة",
       walletAdjustError: "تعذر تحديث المحفظة",
-      walletAdjustDuplicate:
-        "سجلت هذه العملية من قبل بمبلغ مختلف، افتح الشاشة من جديد وحاول مرة أخرى",
+      walletAdjustDuplicate: "سجلت هذه العملية من قبل بمبلغ مختلف، افتح الشاشة من جديد وحاول مرة أخرى",
       walletLoadError: "تعذر تحميل البيانات",
       walletAmountInvalid: "أدخل مبلغا صحيحا أكبر من صفر",
       walletReasonRequired: "السبب مطلوب",
@@ -5098,8 +5089,7 @@ const ar: Translation = {
         "روابط التحميل التي تظهر في الموقع وفي شاشة تحديث التطبيق، اتركها فارغة لعرض شارة «قريبا»",
       storeLinksPlay: "رابط Google Play",
       storeLinksApple: "رابط App Store",
-      storeLinksInvalidUrl:
-        "استخدم رابط https صحيحا لمتجر Google Play أو App Store، أو اترك الحقل فارغا",
+      storeLinksInvalidUrl: "استخدم رابط https صحيحا لمتجر Google Play أو App Store، أو اترك الحقل فارغا",
       storeLinksSaved: "تم حفظ روابط المتجر",
       storeLinksSaveError: "تعذر حفظ روابط المتجر",
       storeLinksLoadError: "تعذر تحميل البيانات",
@@ -5852,8 +5842,7 @@ Object.assign(ar, {
       referenceNeeded: "أدخل رقم العملية لتتمكن من الحفظ",
       confirmReceived: "تسجيل استلامك {{amount}} من مقدم الخدمة؟",
       confirmSent: "تسجيل تحويلك {{amount}} إلى مقدم الخدمة؟",
-      confirmBody:
-        "هذا تسجيل فقط لمبلغ تم تحويله فعلا برقم العملية {{reference}}، وسيعدل الرصيد بناء عليه",
+      confirmBody: "هذا تسجيل فقط لمبلغ تم تحويله فعلا برقم العملية {{reference}}، وسيعدل الرصيد بناء عليه",
       cancellationFee: "رسوم إلغاء دفعها العميل لمقدم الخدمة",
       carriedFee: "رسوم إلغاء سابقة حصلها مقدم الخدمة نقدا لصالح مقدم خدمة آخر",
       title: "حساب مقدم الخدمة",
@@ -6000,7 +5989,8 @@ Object.assign(ar, {
     body: "من حجز ألغي متأخرا أو لم تكن موجودا فيه، وستضاف هذه الرسوم إلى حجزك القادم لتدفعها معه، أو يمكنك دفعها الآن",
     payCard: "ادفع بالبطاقة",
     payInstapay: "ادفع عبر إنستاباي",
-    instapaySteps: "حول {{amount}} إلى إنستاباي فامي، ثم ارفع صورة إيصال التحويل وسيؤكده فريق فامي",
+    instapaySteps:
+      "حول {{amount}} إلى إنستاباي فامي، ثم ارفع صورة إيصال التحويل وسيؤكده فريق فامي",
     uploadReceipt: "ارفع صورة الإيصال",
     inReview: "نراجع إيصال التحويل الخاص بك ({{amount}})، وستغلق الرسوم فور تأكيده",
     rejected: "لم يتم تأكيد الإيصال الذي أرسلته: {{reason}}",
@@ -6010,8 +6000,7 @@ Object.assign(ar, {
     or: "أو",
     continueWithGoogle: "المتابعة بحساب Google",
     continueWithApple: "المتابعة بحساب Apple",
-    appleSoon:
-      "سيتاح تسجيل الدخول بحساب Apple قريبا، ويمكنك الآن المتابعة بحساب Google أو برقم الهاتف",
+    appleSoon: "سيتاح تسجيل الدخول بحساب Apple قريبا، ويمكنك الآن المتابعة بحساب Google أو برقم الهاتف",
     appleSoonShort: "قريبا",
     redirectingGoogle: "جار التحويل إلى Google…",
     redirectingApple: "جار التحويل إلى Apple…",
@@ -6174,7 +6163,8 @@ Object.assign(ar, {
       footerInPerson: "خدمات فامي في المنزل",
       footerRights: "كل الحقوق محفوظة لفامي",
       curriculaTitle: "اختر المنهج",
-      curriculaLead: "حدد كل مدرس المنهج والصف اللذين يدرسهما، لتجد بسهولة من يناسب طفلك",
+      curriculaLead:
+        "حدد كل مدرس المنهج والصف اللذين يدرسهما، لتجد بسهولة من يناسب طفلك",
       tracksTitle: "تحفيظ قرآن ولغات",
       trackQuran: "تحفيظ قرآن",
       trackQuranBody: "حفظ وتجويد وتلاوة",
@@ -6730,7 +6720,8 @@ Object.assign(ar, {
       nothing_left: "أعيد المبلغ بالكامل",
       booking_not_found: "الحجز غير موجود",
       refunded_to_card: "أعيد المبلغ إلى البطاقة عبر Paymob",
-      card_refund_unknown: "أعاد Paymob مبلغا إلى البطاقة دون تحديد قيمته، راجعه في Paymob أولا",
+      card_refund_unknown:
+        "أعاد Paymob مبلغا إلى البطاقة دون تحديد قيمته، راجعه في Paymob أولا",
     },
     refundTitle: "إعادة ثمن الحصة إلى المحفظة",
     refundAmount: "المبلغ",
@@ -6954,8 +6945,7 @@ Object.assign(ar, {
     cancel: "لا، تراجع",
     claimedTitle: "أعدنا إليك ثمن الحصة",
     claimedBody: "{{amount}} في محفظتك، ويمكنك استخدامها في أي حجز قادم",
-    waitingBody:
-      "هذه أول حصة مع هذا المدرس، ونراجع الدفع الآن، وبعدها يمكنك استرداد ثمنها إلى محفظتك",
+    waitingBody: "هذه أول حصة مع هذا المدرس، ونراجع الدفع الآن، وبعدها يمكنك استرداد ثمنها إلى محفظتك",
     waitingBodyQuran:
       "هذه أول حصة مع هذا المحفظ، ونراجع الدفع الآن، وبعدها يمكنك استرداد ثمنها إلى محفظتك",
     reviewSent: "وصلنا طلبك، وسنبلغك فور مراجعته",
