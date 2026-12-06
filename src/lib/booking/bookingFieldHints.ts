@@ -8,17 +8,32 @@ export type BookingFieldHint = {
   focusId: string;
 };
 
+export type BookingFieldHintContext = {
+  recipientReady?: boolean;
+  supervisionRequired?: boolean;
+  supervisionReady?: boolean;
+};
+
 export function bookingFieldHintForStep(
   step: CustomerBookingStep,
   tutoring: boolean,
+  ctx?: BookingFieldHintContext,
 ): BookingFieldHint | null {
   const screen = bookingScreenForStep(step, tutoring);
+  if (step === "forWhom") {
+    if (ctx?.recipientReady === false) {
+      return { screen, messageKey: "bookingUx.chooseRecipient", focusId: "booking-recipient" };
+    }
+    if (ctx?.supervisionRequired && ctx?.supervisionReady === false) {
+      return { screen, messageKey: "bookingUx.chooseSupervision", focusId: "booking-supervision" };
+    }
+    return { screen, messageKey: "bookingUx.chooseRecipient", focusId: "booking-recipient" };
+  }
   const map: Partial<Record<CustomerBookingStep, Omit<BookingFieldHint, "screen">>> = {
     service: { messageKey: "bookingUx.chooseService", focusId: "booking-services" },
     duration: { messageKey: "bookingUx.chooseSession", focusId: "booking-services" },
     schedule: { messageKey: "bookingUx.chooseTime", focusId: "booking-schedule" },
     address: { messageKey: "bookingUx.chooseAddress", focusId: "booking-addresses" },
-    forWhom: { messageKey: "bookingUx.chooseRecipient", focusId: "booking-recipient" },
     requirements: { messageKey: "bookingUx.chooseRequirements", focusId: "booking-requirements" },
     payment: { messageKey: "bookingUx.choosePayment", focusId: "booking-payment" },
   };

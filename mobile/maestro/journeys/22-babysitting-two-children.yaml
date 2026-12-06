@@ -79,6 +79,14 @@ name: Babysitting for two children shows the extra-child price and the questions
     centerElement: true
     timeout: 20000
 - takeScreenshot: babysitting-questions
+# Step 3 (where / for whom): supervision is required before «راجع وادفع».
+- scrollUntilVisible:
+    element:
+      text: ".*من سيكون موجودا مع الطفل.*"
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
+- tapOn: "كاميرات مراقبة"
 # The quote shows the extra-child line (server price, two children).
 - repeat:
     times: 3

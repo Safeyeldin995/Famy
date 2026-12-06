@@ -961,7 +961,11 @@ function BookContentForm({
   };
   const next = () => {
     if (!canNext() && missingStep) {
-      const hint = bookingFieldHintForStep(missingStep, isTutoring);
+      const hint = bookingFieldHintForStep(missingStep, isTutoring, {
+        recipientReady,
+        supervisionRequired,
+        supervisionReady,
+      });
       if (hint && hint.screen === stepKey) {
         setInlineError({ screen: stepKey, message: t(hint.messageKey) });
         focusBookingField(hint.focusId);

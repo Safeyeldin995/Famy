@@ -18,8 +18,10 @@ import {
 } from "@shared/tutoring/providerCapabilityCascade";
 import { planPostCreatePayment } from "@/lib/bookingPure";
 import { hapticSuccess } from "@/ui/haptics";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import { Pressable, View } from "react-native";
+import type { KeyboardAwareScrollViewRef } from "react-native-keyboard-controller";
+import { scrollAnchorIntoView } from "@/lib/scrollIntoView";
 import { router, useLocalSearchParams } from "expo-router";
 import { randomUUID } from "expo-crypto";
 import { useTranslation } from "react-i18next";
@@ -298,6 +300,16 @@ function BookForm({
   const [error, setError] = useState("");
   const [phoneNeedsVerify, setPhoneNeedsVerify] = useState(false);
   const [fieldHint, setFieldHint] = useState<BookingFieldHint | null>(null);
+  const scrollRef = useRef<KeyboardAwareScrollViewRef>(null);
+  const scrollY = useRef(0);
+  const fieldAnchors = useRef(new Map<string, ComponentRef<typeof View>>());
+  const registerFieldAnchor = useCallback(
+    (id: string) => (node: ComponentRef<typeof View> | null) => {
+      if (node) fieldAnchors.current.set(id, node);
+      else fieldAnchors.current.delete(id);
+    },
+    [],
+  );
   const [busy, setBusy] = useState(false);
   const [curriculum, setCurriculum] = useState(
     rebookInitial?.education.educationCurriculumId ?? "",
@@ -561,6 +573,24 @@ function BookForm({
   const guardianStatus = useStudentParentLinkStatus({ enabled: minorSelfOnline });
   const needsGuardianContact = minorSelfOnline && guardianStatus.isSuccess && !guardianStatus.data;
   const supervisionReady = !supervisionRequired || !!supervisionMode;
+  const fieldHintContext = useMemo(
+    () => ({
+      recipientReady,
+      supervisionRequired,
+      supervisionReady,
+    }),
+    [recipientReady, supervisionRequired, supervisionReady],
+  );
+  const revealBookingFieldHint = useCallback((hint: BookingFieldHint) => {
+    setFieldHint(hint);
+    const target = BOOKING_SCREENS.indexOf(hint.screen);
+    if (target >= 0) setStep(target);
+  }, []);
+  useEffect(() => {
+    if (!fieldHint) return;
+    const anchor = fieldAnchors.current.get(fieldHint.focusId);
+    if (anchor) scrollAnchorIntoView(scrollRef, anchor, scrollY.current);
+  }, [fieldHint, step]);
   const addressReady = checkoutAddressReady({
     addressId: isOnlineBooking ? null : addressId || null,
     hasPinnedAddress: !!selectedAddress,
@@ -810,7 +840,7 @@ function BookForm({
     );
   };
   const recipientUI = (
-    <View nativeID="booking-recipient" style={{ gap: 12 }}>
+    <View ref={registerFieldAnchor("booking-recipient")} nativeID="booking-recipient" style={{ gap: 12 }}>
       {elderCare ? (
         <>
           <Choices
@@ -900,13 +930,15 @@ function BookForm({
         onPress={() => setInlineForm("member")}
       />
       {supervisionRequired && (
-        <SupervisionModeChoices
-          value={supervisionMode}
-          onChange={(mode) => {
-            touch("supervisionMode");
-            setSupervisionMode(mode);
-          }}
-        />
+        <View ref={registerFieldAnchor("booking-supervision")} collapsable={false}>
+          <SupervisionModeChoices
+            value={supervisionMode}
+            onChange={(mode) => {
+              touch("supervisionMode");
+              setSupervisionMode(mode);
+            }}
+          />
+        </View>
       )}
       {isOnlineBooking && recipient === "myself" && !profile.data?.date_of_birth ? (
         <View style={{ gap: 8 }}>
@@ -1004,6 +1036,10 @@ function BookForm({
       : bookingScreenPrimaryCtaKey(screen, reviewing);
   return (
     <Page
+      scrollViewRef={scrollRef}
+      onScrollOffset={(y) => {
+        scrollY.current = y;
+      }}
       header={
         <CustomerPageHeader
           title={t(stepTitleKey, {
@@ -1060,12 +1096,8 @@ function BookForm({
                   setError("");
                   if (missing || blocked) {
                     if (missing) {
-                      const hint = bookingFieldHintForStep(missing, tutoring);
-                      if (hint) {
-                        setFieldHint(hint);
-                        const target = BOOKING_SCREENS.indexOf(hint.screen);
-                        if (target >= 0) setStep(target);
-                      }
+                      const hint = bookingFieldHintForStep(missing, tutoring, fieldHintContext);
+                      if (hint) revealBookingFieldHint(hint);
                     }
                     return;
                   }
@@ -1111,6 +1143,7 @@ function BookForm({
       {step === 0 && !isOnlineBooking && (
         <>
           <View
+            ref={registerFieldAnchor("booking-services")}
             nativeID="booking-services"
             style={{
               flexDirection: "row",
@@ -1283,7 +1316,7 @@ function BookForm({
           {fieldHint?.focusId === "booking-schedule" ? (
             <Text tone="danger">{t(fieldHint.messageKey)}</Text>
           ) : null}
-          <View nativeID="booking-schedule">
+          <View ref={registerFieldAnchor("booking-schedule")} nativeID="booking-schedule">
             <CustomerBookingWhen
               providerId={providerId}
               serviceId={service?.service.id ?? ""}
@@ -1325,7 +1358,7 @@ function BookForm({
               {fieldHint?.focusId === "booking-addresses" ? (
                 <Text tone="danger">{t(fieldHint.messageKey)}</Text>
               ) : null}
-              <View nativeID="booking-addresses">
+              <View ref={registerFieldAnchor("booking-addresses")} nativeID="booking-addresses">
                 <Choices
                   layout="cards"
                   label={t("bookingUx.chooseAddress")}
@@ -1355,6 +1388,12 @@ function BookForm({
                 emptyKey="bookingUx.outsideArea"
               />
             </>
+          ) : null}
+          {fieldHint?.focusId === "booking-recipient" ? (
+            <Text tone="danger">{t(fieldHint.messageKey)}</Text>
+          ) : null}
+          {fieldHint?.focusId === "booking-supervision" ? (
+            <Text tone="danger">{t(fieldHint.messageKey)}</Text>
           ) : null}
           {!tutoring && recipientUI}
           <QueryState query={requirements} />
