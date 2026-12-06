@@ -6933,6 +6933,7 @@ Object.assign(en, {
       documents_expiring_soon: "Documents expiring soon",
       providers_at_cash_limit: "Providers paused for unpaid balance",
       tutors_missing_teaching_data: "Tutors with missing subjects or grades",
+      elder_visit_reports_needs_doctor: "Elder visits flagged «needs doctor»",
       pending_settlements: "Settlements waiting",
     },
     problems: "Problems",

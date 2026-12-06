@@ -215,12 +215,13 @@ export function useElderCareAllowCompanions() {
         .eq("key", "elder_care_allow_companions")
         .maybeSingle();
       if (error) throw error;
-      const raw = data?.value;
-      if (typeof raw === "boolean") return raw;
+      const raw = data?.value as unknown;
+      if (raw === true || raw === "true") return true;
+      if (raw === false || raw === "false") return false;
       if (raw && typeof raw === "object" && "enabled" in (raw as object)) {
         return Boolean((raw as { enabled?: boolean }).enabled);
       }
-      return raw === true || raw === "true";
+      return false;
     },
   });
 }

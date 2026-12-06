@@ -13,6 +13,8 @@ const deferred = {
   reference: false,
   babysitting: false,
   needsBabysitting: true,
+  elderCare: false,
+  needsElderCare: false,
   subjects: false,
   needsSubjects: true,
 };

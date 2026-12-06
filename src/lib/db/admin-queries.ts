@@ -364,7 +364,7 @@ export function useAdminElderVisitNeedsDoctorBookingIds() {
         .select('booking_id')
         .eq('general_condition', 'needs_doctor');
       if (error) throw error;
-      return (data ?? []).map((row) => row.booking_id as string);
+      return (data ?? []).map((row: { booking_id: string }) => row.booking_id);
     },
   });
 }

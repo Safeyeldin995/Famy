@@ -19,7 +19,19 @@ it("opens every checklist section directly", () => {
 });
 
 it("keeps all pending-home tasks available for dedicated setup screens", () => {
-  const model = pendingHomeModel({ hours: true, photo: true, about: false, personal: false, reference: true, babysitting: false, needsBabysitting: true, subjects: false, needsSubjects: true });
+  const model = pendingHomeModel({
+    hours: true,
+    photo: true,
+    about: false,
+    personal: false,
+    reference: true,
+    babysitting: false,
+    needsBabysitting: true,
+    elderCare: false,
+    needsElderCare: false,
+    subjects: false,
+    needsSubjects: true,
+  });
   expect(model.items.map(({ key }) => `/pro/setup/${key}`)).toEqual([
     "/pro/setup/photo", "/pro/setup/about", "/pro/setup/babysitting", "/pro/setup/subjects", "/pro/setup/reference", "/pro/setup/personal", "/pro/setup/hours",
   ]);

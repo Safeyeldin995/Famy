@@ -6781,6 +6781,7 @@ Object.assign(ar, {
       documents_expiring_soon: "مستندات قاربت على الانتهاء",
       providers_at_cash_limit: "مقدمو خدمة موقوفون بسبب المديونية",
       tutors_missing_teaching_data: "مدرسون بيانات تدريسهم ناقصة",
+      elder_visit_reports_needs_doctor: "تقارير زيارات رعاية كبار السن تحتاج طبيبا",
       pending_settlements: "تسويات معلقة",
     },
     problems: "المشكلات",
