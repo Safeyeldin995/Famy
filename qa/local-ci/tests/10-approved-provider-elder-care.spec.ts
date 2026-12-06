@@ -1,7 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { createClient } from "@supabase/supabase-js";
-import { test, expect, db, seed } from "./fixtures";
-import { LOCAL_CI_PASSWORD, LOCAL_CI_USERS } from "../fixtures.mjs";
+import { test, expect, db, seed, authenticatedClient } from "./fixtures";
 import { saveProviderElderCareTerms } from "../../../src/lib/provider/elderCareTerms";
 
 /**
@@ -59,16 +57,7 @@ test.describe.serial("approved provider elder care", () => {
       expect(error).toBeNull();
     }
 
-    const tutor = createClient(
-      process.env.LOCAL_SUPABASE_URL!,
-      process.env.LOCAL_SUPABASE_PUBLISHABLE_KEY!,
-      { auth: { autoRefreshToken: false, persistSession: false } },
-    );
-    const signIn = await tutor.auth.signInWithPassword({
-      email: LOCAL_CI_USERS.tutor.email,
-      password: LOCAL_CI_PASSWORD,
-    });
-    expect(signIn.error).toBeNull();
+    const tutor = authenticatedClient("tutor");
 
     await saveProviderElderCareTerms(tutor, { care_type: "nurse", skills: ["diabetes"] });
 
@@ -109,16 +98,7 @@ test.describe.serial("approved provider elder care", () => {
       .in("type", [...nurseTypes]);
     expect(pendingNursing?.every((row) => row.status === "pending")).toBe(true);
 
-    const admin = createClient(
-      process.env.LOCAL_SUPABASE_URL!,
-      process.env.LOCAL_SUPABASE_PUBLISHABLE_KEY!,
-      { auth: { autoRefreshToken: false, persistSession: false } },
-    );
-    const adminSignIn = await admin.auth.signInWithPassword({
-      email: LOCAL_CI_USERS.admin.email,
-      password: LOCAL_CI_PASSWORD,
-    });
-    expect(adminSignIn.error).toBeNull();
+    const admin = authenticatedClient("admin");
 
     const { data: nursingDocs } = await db
       .from("provider_documents")
