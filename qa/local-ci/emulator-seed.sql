@@ -174,6 +174,16 @@ UPDATE public.provider_onboarding_details d
 SELECT pg_temp.act_as(:'nurse_id');
 SET ROLE authenticated;
 SELECT public.provider_set_elder_care_terms('nurse'::public.provider_care_type, ARRAY['diabetes', 'injections']);
+SELECT public.provider_prepare_document_upload('id_card_front','image/jpeg',2048);
+SELECT public.provider_finalize_document_upload(
+  (SELECT nurse_provider::text FROM efx) || '/id_card_front.jpg',
+  'id_card_front'
+);
+SELECT public.provider_prepare_document_upload('id_card_back','image/jpeg',2048);
+SELECT public.provider_finalize_document_upload(
+  (SELECT nurse_provider::text FROM efx) || '/id_card_back.jpg',
+  'id_card_back'
+);
 SELECT public.provider_prepare_document_upload('nursing_syndicate_card','image/jpeg',2048);
 SELECT public.provider_finalize_document_upload(
   (SELECT nurse_provider::text FROM efx) || '/nursing_syndicate_card.jpg',
@@ -191,7 +201,7 @@ SET ROLE authenticated;
 UPDATE public.provider_documents d SET status = 'approved'
  FROM efx
 WHERE d.provider_id = efx.nurse_provider
-  AND d.type IN ('nursing_syndicate_card', 'nursing_qualification')
+  AND d.type IN ('id_card_front', 'id_card_back', 'nursing_syndicate_card', 'nursing_qualification')
   AND d.status = 'pending';
 RESET ROLE;
 
