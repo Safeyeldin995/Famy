@@ -86,7 +86,7 @@ name: Babysitting for two children shows the extra-child price and the questions
     direction: DOWN
     centerElement: true
     timeout: 20000
-- tapOn: "كاميرات مراقبة"
+- tapOn: ".*كاميرات مراقبة.*"
 # Step 4 of 4: the quote breakdown shows the extra-child line (server price, two children).
 - tapOn:
     id: "booking-step-continue"

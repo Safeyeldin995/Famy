@@ -711,9 +711,14 @@ export function Discovery({
       {selectedAddress || deliveryMode === "online" ? (
         <QueryState
           query={{
-            isLoading: a.isLoading || b.isLoading || (strictMatching && caps.isLoading),
-            isError: a.isError || b.isError || (strictMatching && caps.isError),
-            refetch: () => Promise.all([a.refetch(), b.refetch(), caps.refetch()]),
+            isLoading:
+              a.isLoading ||
+              b.isLoading ||
+              (strictMatching && caps.isLoading) ||
+              (elderCareDoor && ecTerms.isLoading),
+            isError:
+              a.isError || b.isError || (strictMatching && caps.isError) || (elderCareDoor && ecTerms.isError),
+            refetch: () => Promise.all([a.refetch(), b.refetch(), caps.refetch(), ecTerms.refetch()]),
           }}
         >
           {!ranked.length && matchCriteria ? (

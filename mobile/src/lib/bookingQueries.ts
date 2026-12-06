@@ -902,27 +902,23 @@ export function useElderCareTerms(providerIds: string[], enabled = true) {
     queryKey: ["elder-care-terms", ids],
     staleTime: 60_000,
     queryFn: async (): Promise<import("@shared/booking/elderCareDetails").ElderCareTerms[]> => {
-      const { data, error } = await supabase
-        .from("providers")
-        .select("id, care_type, elder_care_skills")
-        .in("id", ids);
+      const { data, error } = await supabase.rpc("elder_care_provider_terms" as never, {
+        p_provider_ids: ids,
+      } as never);
       if (error) throw error;
-      const rows = await Promise.all(
-        (data ?? []).map(async (row) => {
-          const { data: licensed, error: badgeError } = await supabase.rpc(
-            "provider_elder_care_licensed_badge" as never,
-            { p_provider_id: row.id } as never,
-          );
-          if (badgeError) throw badgeError;
-          return {
-            provider_id: row.id,
-            care_type: (row.care_type as "nurse" | "companion" | null) ?? null,
-            elder_care_skills: (row.elder_care_skills as string[] | null) ?? null,
-            licensed: Boolean(licensed),
-          };
+      return (data ?? []).map(
+        (row: {
+          provider_id: string;
+          care_type: string | null;
+          elder_care_skills: string[] | null;
+          licensed: boolean | null;
+        }) => ({
+          provider_id: row.provider_id,
+          care_type: (row.care_type as "nurse" | "companion" | null) ?? null,
+          elder_care_skills: row.elder_care_skills ?? null,
+          licensed: Boolean(row.licensed),
         }),
       );
-      return rows;
     },
   });
 }

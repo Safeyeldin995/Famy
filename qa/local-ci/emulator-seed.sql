@@ -311,6 +311,33 @@ BEGIN
   END LOOP;
 END $$;
 
+-- Licensed nurse must appear in customer search (Maestro 24-elder-care-booking).
+SELECT pg_temp.act_as(:'customer_id');
+SET ROLE authenticated;
+DO $$
+DECLARE
+  v_nurse uuid;
+  v_service uuid;
+  v_address uuid;
+  v_count int;
+BEGIN
+  SELECT nurse_provider, nurse_service INTO v_nurse, v_service FROM efx;
+  SELECT id INTO v_address
+    FROM public.addresses
+   WHERE user_id = current_setting('efx.customer_id')::uuid AND is_default
+   LIMIT 1;
+  IF NOT public.provider_elder_care_nurse_verified(v_nurse) THEN
+    RAISE EXCEPTION 'emulator seed: nurse is not elder-care verified';
+  END IF;
+  SELECT count(*)::int INTO v_count
+    FROM public.search_marketplace_providers(v_service, v_address, 'in_person')
+   WHERE id = v_nurse;
+  IF v_count <> 1 THEN
+    RAISE EXCEPTION 'emulator seed: nurse missing from elder-care search (count=%)', v_count;
+  END IF;
+END $$;
+RESET ROLE;
+
 -- ---------------------------------------------------------------------------
 -- 5. Bookings, made through create_booking as the customer.
 --    quran_now:      online Quran lesson for the customer, paid, starting in

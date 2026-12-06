@@ -4588,6 +4588,15 @@ export type Database = {
           special_needs_experience: boolean;
         }[];
       };
+      elder_care_provider_terms: {
+        Args: { p_provider_ids: string[] };
+        Returns: {
+          care_type: "nurse" | "companion" | null;
+          elder_care_skills: string[];
+          licensed: boolean;
+          provider_id: string;
+        }[];
+      };
       create_provider_profile: {
         Args: {
           p_bio_ar: string;

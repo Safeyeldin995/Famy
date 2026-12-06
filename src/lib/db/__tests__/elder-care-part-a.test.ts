@@ -391,6 +391,31 @@ describe("elder care part A", () => {
     expect(search.length).toBe(1);
   });
 
+  it("exposes licensed nurse terms to customers and lists verified nurses in search", async () => {
+    await seedVerifiedNurseProvider("female", "elderly-companionship", 250);
+    const terms = await asUser(db, IDS.customer, async () =>
+      queryRows<{ provider_id: string; licensed: boolean; care_type: string }>(
+        db,
+        `SELECT provider_id, licensed, care_type::text
+           FROM public.elder_care_provider_terms(ARRAY[$1::uuid])`,
+        [IDS.provider],
+      ),
+    );
+    expect(terms.length).toBe(1);
+    expect(terms[0]?.licensed).toBe(true);
+    expect(terms[0]?.care_type).toBe("nurse");
+
+    const search = await asUser(db, IDS.customer, async () =>
+      queryRows<{ id: string }>(
+        db,
+        `SELECT id FROM public.search_marketplace_providers($1, $2, 'in_person')
+          WHERE id = $3`,
+        [elderServiceId, IDS.addressInZone, IDS.provider],
+      ),
+    );
+    expect(search.length).toBe(1);
+  });
+
   it("refuses overnight elder care during a provider vacation", async () => {
     await seedVerifiedNurseProvider("female", "elderly-overnight-assistance", 1200);
     const { first } = lifecycleBookingDates();
