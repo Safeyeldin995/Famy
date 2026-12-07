@@ -1,14 +1,18 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import type { LucideIcon } from "lucide-react";
 import {
   Baby,
+  BookOpen,
   CalendarCheck,
   Camera,
   ChevronDown,
   GraduationCap,
   Headphones,
+  Languages,
   MapPin,
   MousePointerClick,
+  Music,
   ShieldCheck,
   Video,
   Wallet,
@@ -17,20 +21,23 @@ import {
 import { SiteLayout, SiteSection } from "@/components/site/SiteLayout";
 import { StoreBadges } from "@/components/site/StoreBadges";
 import { useServiceAreas } from "@/components/site/useServiceAreas";
-import { LandingDownloadVisual, LandingHeroVisual } from "@/components/site/LandingVisuals";
+import { LandingPhoneMock, LandingServiceIcon } from "@/components/site/LandingVisuals";
 import { SiteReveal } from "@/components/site/SiteReveal";
 import {
-  siteCardRadius,
+  siteBentoCellClass,
+  siteBody,
+  siteContainer,
   siteDoorCta,
-  sitePageTitle,
-  siteSectionLead,
+  siteHeroTitle,
+  sitePanel,
   siteSectionTitle,
   siteSectionY,
 } from "@/components/site/siteStyles";
 import { siteHead, siteLanguage, siteStructuredData } from "@/lib/site/seo";
-import { LessonIllustration } from "@/components/lessons/LessonIllustration";
 import { useCategories } from "@/lib/db/queries";
-import { landingDoorKeys } from "@/lib/catalog/homeCategories";
+import { landingDoorKeys, type HomeDoorId } from "@/lib/catalog/homeCategories";
+
+const BENTO_LARGE = new Set<HomeDoorId>(["babysitting", "quran"]);
 
 export const Route = createFileRoute("/")({
   head: ({ matches }) => {
@@ -59,12 +66,13 @@ export const Route = createFileRoute("/")({
   component: Landing,
 });
 
-function serviceGridClass(count: number): string {
-  if (count <= 3) return "lg:grid-cols-3";
-  if (count === 4) return "lg:grid-cols-4";
-  if (count === 5) return "lg:grid-cols-5";
-  return "lg:grid-cols-3";
-}
+type DoorDef = {
+  key: HomeDoorId;
+  title: string;
+  body: string;
+  icon: LucideIcon;
+  online: boolean;
+};
 
 function Landing() {
   const { t } = useTranslation();
@@ -72,164 +80,170 @@ function Landing() {
   const faqs = t("helpC.faqs", { returnObjects: true }) as { q: string; a: string }[];
   const categoriesQ = useCategories();
 
-  const iconInner = "h-8 w-8";
-  const iconBox = "grid h-14 w-14 shrink-0 place-items-center rounded-2xl";
-  const doors = [
+  const doors: DoorDef[] = [
     {
       key: "tutoring",
       title: t("home.doors.tutorTitle"),
       body: t("home.doors.tutorBody"),
-      compactArt: (
-        <span className={`${iconBox} bg-lavender/15 text-lavender`}>
-          <GraduationCap className={iconInner} aria-hidden="true" />
-        </span>
-      ),
-      heroArt: <GraduationCap className="h-7 w-7 text-lavender" aria-hidden="true" />,
+      icon: GraduationCap,
       online: true,
     },
     {
       key: "quran",
       title: t("home.doors.quranTitle"),
       body: t("home.doors.quranBody"),
-      compactArt: (
-        <span className={`${iconBox} overflow-hidden`}>
-          <LessonIllustration serviceSlug="quran-lessons" className="h-14 w-14" />
-        </span>
-      ),
-      heroArt: <LessonIllustration serviceSlug="quran-lessons" className="h-10 w-10" />,
+      icon: BookOpen,
       online: true,
     },
     {
       key: "music",
       title: t("home.doors.musicTitle"),
       body: t("home.doors.musicBody"),
-      compactArt: (
-        <span className={`${iconBox} overflow-hidden`}>
-          <LessonIllustration serviceSlug="music-lessons" className="h-14 w-14" />
-        </span>
-      ),
-      heroArt: <LessonIllustration serviceSlug="music-lessons" className="h-10 w-10" />,
+      icon: Music,
       online: false,
     },
     {
       key: "languages",
       title: t("home.doors.languagesTitle"),
       body: t("home.doors.languagesBody"),
-      compactArt: (
-        <span className={`${iconBox} overflow-hidden`}>
-          <LessonIllustration serviceSlug="language-learning" className="h-14 w-14" />
-        </span>
-      ),
-      heroArt: <LessonIllustration serviceSlug="language-learning" className="h-10 w-10" />,
+      icon: Languages,
       online: true,
     },
     {
       key: "elderly-care",
       title: t("home.doors.elderCareTitle"),
       body: t("home.doors.elderCareBody"),
-      compactArt: (
-        <span className={`${iconBox} bg-mint/15 text-mint`}>
-          <HeartHandshake className={iconInner} aria-hidden="true" />
-        </span>
-      ),
-      heroArt: <HeartHandshake className="h-7 w-7 text-mint" aria-hidden="true" />,
+      icon: HeartHandshake,
       online: false,
     },
     {
       key: "babysitting",
       title: t("home.doors.babysitterTitle"),
       body: t("home.doors.babysitterBody"),
-      compactArt: (
-        <span className={`${iconBox} bg-brand/10 text-brand`}>
-          <Baby className={iconInner} aria-hidden="true" />
-        </span>
-      ),
-      heroArt: <Baby className="h-7 w-7 text-brand" aria-hidden="true" />,
+      icon: Baby,
       online: false,
     },
   ];
+
   const shownKeys = landingDoorKeys(categoriesQ.data?.map((c) => c.slug));
-  const shownDoors = doors.filter((door) => shownKeys.includes(door.key as never));
-  const heroTiles = shownDoors.slice(0, 5).map((d) => ({ label: d.title, icon: d.heroArt }));
+  const bentoOrder: HomeDoorId[] = [
+    "babysitting",
+    "quran",
+    "elderly-care",
+    "languages",
+    "music",
+    "tutoring",
+  ];
+  const shownDoors = doors
+    .filter((door) => shownKeys.includes(door.key))
+    .sort((a, b) => bentoOrder.indexOf(a.key) - bentoOrder.indexOf(b.key));
   const mockLabels = shownDoors.map((d) => d.title);
+  const bentoReady = shownDoors.length === 5 && !shownKeys.includes("tutoring");
+
+  const doorCta = (online: boolean) =>
+    online ? (
+      <Link to="/online" className={siteDoorCta}>
+        {t("site.services.cardOnlineCta")}
+      </Link>
+    ) : (
+      <a href="#download" className={siteDoorCta}>
+        {t("site.services.cardAppCta")}
+      </a>
+    );
 
   return (
     <SiteLayout>
-      <div className="relative overflow-hidden bg-gradient-to-b from-brand/[0.07] via-white to-white">
-        <SiteSection className={`grid items-center gap-8 ${siteSectionY} md:grid-cols-2 md:gap-12`}>
-          <div className="space-y-5">
-            <span className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1 text-pro-12 font-bold text-brand shadow-sm ring-1 ring-brand/15">
-              <HeartHandshake className="h-3.5 w-3.5" aria-hidden="true" />
-              {t("site.hero.eyebrow")}
-            </span>
-            <h1 className={sitePageTitle}>{t("site.hero.title")}</h1>
-            <p className="max-w-xl text-pro-16 leading-relaxed text-muted-foreground">
-              {t("site.hero.body")}
-            </p>
-            <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center">
-              <StoreBadges />
-              <Link
-                to="/online"
-                className="focus-ring text-pro-14 font-bold text-brand underline-offset-4 hover:underline"
-              >
-                {t("site.hero.onlineLessons")}
-              </Link>
-            </div>
-            {areas.length ? (
-              <p className="text-pro-13 text-muted-foreground">
-                <MapPin className="me-1 inline h-3.5 w-3.5 text-brand" aria-hidden="true" />
-                {t("site.hero.areas")}{" "}
-                <span className="font-semibold text-foreground">{areas.join(" · ")}</span>
-              </p>
-            ) : null}
-          </div>
-          <LandingHeroVisual tiles={heroTiles} />
-        </SiteSection>
-      </div>
+      {/* Hero */}
+      <SiteSection className={`${siteSectionY} pt-8 text-center md:pt-12`}>
+        <h1 className={`mx-auto max-w-4xl ${siteHeroTitle}`}>{t("site.hero.title")}</h1>
+        <p className={`mx-auto mt-5 max-w-2xl ${siteBody}`}>{t("site.hero.body")}</p>
+        <div className="mt-8 flex flex-col items-center justify-center gap-4 sm:flex-row sm:flex-wrap">
+          <StoreBadges />
+          <Link
+            to="/online"
+            className="focus-ring text-pro-15 font-bold text-brand underline-offset-4 hover:underline"
+          >
+            {t("site.hero.onlineLessons")}
+          </Link>
+        </div>
+        {areas.length ? (
+          <p className="mt-6 text-pro-13 text-muted-foreground">
+            <MapPin className="me-1 inline h-3.5 w-3.5 text-brand" aria-hidden="true" />
+            {t("site.hero.areas")}{" "}
+            <span className="font-semibold text-foreground">{areas.join(" · ")}</span>
+          </p>
+        ) : null}
 
-      <SiteSection className={siteSectionY}>
+        <div
+          className="mx-auto mt-10 flex w-full max-w-5xl gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] md:mt-14 md:grid md:grid-cols-5 md:gap-3 md:overflow-visible [&::-webkit-scrollbar]:hidden"
+          data-testid="landing-hero-bento-strip"
+        >
+          {shownDoors.slice(0, 5).map((door) => (
+            <a
+              key={door.key}
+              href={`#service-${door.key}`}
+              className={`focus-ring flex min-w-[7.5rem] flex-1 flex-col items-center gap-2 ${siteContainer} ${sitePanel} px-3 py-4 transition-transform hover:-translate-y-0.5 md:min-w-0`}
+            >
+              <LandingServiceIcon icon={door.icon} />
+              <span className="text-pro-12 font-extrabold leading-tight text-foreground md:text-pro-14">
+                {door.title}
+              </span>
+            </a>
+          ))}
+        </div>
+      </SiteSection>
+
+      {/* Services bento */}
+      <SiteSection id="services" className={siteSectionY}>
         <SiteReveal>
-          <SectionHeading title={t("site.services.title")} body={t("site.services.body")} />
-          <div className={`mt-8 grid gap-4 sm:grid-cols-2 ${serviceGridClass(shownDoors.length)}`}>
-            {shownDoors.map((door) => (
-              <article
-                key={door.key}
-                data-testid={`landing-door-${door.key}`}
-                className={`flex h-full flex-col gap-3 border border-border/60 bg-white p-4 shadow-sm ${siteCardRadius} md:p-5`}
-              >
-                <div className="flex gap-3 max-sm:items-start sm:flex-col sm:gap-3">
-                  {door.compactArt}
-                  <div className="min-w-0 flex-1">
-                    <h3 className="text-pro-18 font-extrabold md:text-pro-20">{door.title}</h3>
-                    <p className="mt-1 text-pro-13 leading-relaxed text-muted-foreground md:text-pro-14">
-                      {door.body}
-                    </p>
+          <h2 className={`text-center ${siteSectionTitle}`}>{t("site.services.title")}</h2>
+          <p className={`mx-auto mt-4 max-w-2xl text-center ${siteBody}`}>
+            {t("site.services.body")}
+          </p>
+          <div
+            className={
+              bentoReady
+                ? "mt-10 grid grid-cols-1 gap-4 lg:grid-cols-6 lg:grid-rows-3"
+                : "mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
+            }
+          >
+            {shownDoors.map((door) => {
+              const size = BENTO_LARGE.has(door.key) ? "large" : "small";
+              return (
+                <article
+                  key={door.key}
+                  id={`service-${door.key}`}
+                  data-testid={`landing-door-${door.key}`}
+                  className={`scroll-mt-28 flex flex-col justify-between gap-5 p-6 md:p-8 ${siteContainer} ${sitePanel} ${
+                    bentoReady ? siteBentoCellClass(door.key, size) : "min-h-[11rem]"
+                  }`}
+                >
+                  <div className="space-y-4">
+                    <LandingServiceIcon icon={door.icon} />
+                    <div>
+                      <h3 className="text-pro-20 font-extrabold md:text-pro-24">{door.title}</h3>
+                      <p className={`mt-2 line-clamp-2 ${siteBody}`}>{door.body}</p>
+                    </div>
                   </div>
-                </div>
-                {door.online ? (
-                  <Link to="/online" className={siteDoorCta}>
-                    <Video className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    {t("site.services.cardOnlineCta")}
-                  </Link>
-                ) : (
-                  <a href="#download" className={siteDoorCta}>
-                    {t("site.services.cardAppCta")}
-                  </a>
-                )}
-              </article>
-            ))}
+                  {doorCta(door.online)}
+                </article>
+              );
+            })}
           </div>
         </SiteReveal>
       </SiteSection>
 
-      <div className="border-y border-brand/10 bg-brand/[0.05]">
+      {/* Trust — ink section */}
+      <section className="bg-ink text-ink-foreground">
         <SiteSection className={siteSectionY}>
           <SiteReveal>
-            <h2 className={`${siteSectionTitle} text-center`}>{t("site.supervision.title")}</h2>
-            <p className={`mx-auto mt-3 max-w-2xl text-center ${siteSectionLead}`}>
+            <h2 className={`text-center text-ink-foreground ${siteSectionTitle}`}>
+              {t("site.supervision.title")}
+            </h2>
+            <p className="mx-auto mt-4 max-w-2xl text-center text-[1.0625rem] leading-relaxed text-ink-foreground/75 md:text-[1.125rem]">
               {t("site.trust.lead")}
             </p>
-            <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:items-stretch">
+            <ul className="mt-12 grid gap-5 sm:grid-cols-2 lg:gap-8">
               {[
                 {
                   icon: ShieldCheck,
@@ -244,18 +258,15 @@ function Landing() {
                   body: "site.trust.supportBody",
                 },
               ].map((item) => (
-                <li
-                  key={item.title}
-                  className={`flex h-full gap-3 bg-white/80 p-4 shadow-sm md:gap-4 md:p-5 ${siteCardRadius}`}
-                >
-                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand/10 text-brand md:h-11 md:w-11">
-                    <item.icon className="h-5 w-5" aria-hidden="true" />
+                <li key={item.title} className="flex gap-4 md:gap-5">
+                  <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-brand/20 text-brand">
+                    <item.icon className="h-7 w-7" aria-hidden="true" />
                   </span>
-                  <div className="flex min-w-0 flex-1 flex-col">
-                    <h3 className="text-pro-14 font-extrabold whitespace-nowrap md:text-pro-16">
+                  <div className="min-w-0">
+                    <h3 className="text-pro-16 font-extrabold whitespace-nowrap text-ink-foreground md:text-pro-18">
                       {t(item.title)}
                     </h3>
-                    <p className="mt-1 flex-1 text-pro-13 leading-relaxed text-muted-foreground">
+                    <p className="mt-2 text-pro-14 leading-relaxed text-ink-foreground/72 md:text-pro-15">
                       {t(item.body)}
                     </p>
                   </div>
@@ -264,85 +275,100 @@ function Landing() {
             </ul>
           </SiteReveal>
         </SiteSection>
-      </div>
+      </section>
 
+      {/* How it works */}
       <SiteSection className={siteSectionY}>
         <SiteReveal>
-          <SectionHeading title={t("site.how.title")} />
-          <ol className="relative mt-8 grid gap-6 md:grid-cols-3 md:gap-4">
-            <div
-              className="pointer-events-none absolute top-8 hidden h-0.5 bg-border md:block md:inset-x-[16.666%] md:w-2/3"
-              aria-hidden="true"
-            />
+          <h2 className={`text-center ${siteSectionTitle}`}>{t("site.how.title")}</h2>
+          <ol className="mt-12 grid gap-10 md:grid-cols-3 md:gap-8">
             {[
-              { icon: MousePointerClick, title: "site.how.step1Title", body: "site.how.step1Body" },
-              { icon: CalendarCheck, title: "site.how.step2Title", body: "site.how.step2Body" },
-              { icon: ShieldCheck, title: "site.how.step3Title", body: "site.how.step3Body" },
-            ].map((step, i) => (
-              <li key={step.title} className="relative text-center md:px-2">
-                <div className="mx-auto flex w-fit items-center gap-2">
-                  <span className="grid h-10 w-10 place-items-center rounded-full bg-brand text-pro-14 font-extrabold text-brand-foreground shadow-sm">
-                    {i + 1}
-                  </span>
-                  <step.icon className="h-5 w-5 text-brand" aria-hidden="true" />
-                </div>
-                <h3 className="mt-4 text-pro-16 font-extrabold md:text-pro-18">{t(step.title)}</h3>
-                <p className="mt-2 text-pro-13 leading-relaxed text-muted-foreground md:text-pro-14">
-                  {t(step.body)}
+              {
+                n: "01",
+                icon: MousePointerClick,
+                title: "site.how.step1Title",
+                body: "site.how.step1Body",
+              },
+              {
+                n: "02",
+                icon: CalendarCheck,
+                title: "site.how.step2Title",
+                body: "site.how.step2Body",
+              },
+              {
+                n: "03",
+                icon: ShieldCheck,
+                title: "site.how.step3Title",
+                body: "site.how.step3Body",
+              },
+            ].map((step) => (
+              <li key={step.n}>
+                <p className="text-[3rem] font-extrabold leading-none text-brand/35 md:text-[3.5rem]">
+                  {step.n}
                 </p>
+                <div className="mt-4 flex items-center gap-2">
+                  <step.icon className="h-5 w-5 text-brand" aria-hidden="true" />
+                  <h3 className="text-pro-18 font-extrabold md:text-pro-20">{t(step.title)}</h3>
+                </div>
+                <p className={`mt-3 ${siteBody}`}>{t(step.body)}</p>
               </li>
             ))}
           </ol>
         </SiteReveal>
       </SiteSection>
 
-      <div id="download" className="scroll-mt-16 border-t border-border/50 bg-surface-2/50">
-        <SiteSection className={`grid items-center gap-8 ${siteSectionY} md:grid-cols-2 md:gap-10`}>
-          <SiteReveal className="space-y-4 md:order-1">
+      {/* App download */}
+      <div id="download" className="scroll-mt-24 bg-brand/[0.08]">
+        <SiteSection
+          className={`grid items-center gap-10 ${siteSectionY} md:grid-cols-2 md:gap-14`}
+        >
+          <SiteReveal className="space-y-6 md:order-2">
             <h2 className={siteSectionTitle}>{t("site.download.title")}</h2>
-            <p className="max-w-lg text-pro-16 leading-relaxed text-muted-foreground">
-              {t("site.download.body")}
-            </p>
+            <p className={siteBody}>{t("site.download.body")}</p>
             <StoreBadges />
           </SiteReveal>
-          <SiteReveal className="md:order-2">
-            <LandingDownloadVisual serviceLabels={mockLabels} />
+          <SiteReveal className="md:order-1">
+            <LandingPhoneMock serviceLabels={mockLabels} />
           </SiteReveal>
         </SiteSection>
       </div>
 
-      <SiteSection className={`${siteSectionY} pb-12 md:pb-14`}>
+      {/* FAQ */}
+      <SiteSection className={siteSectionY}>
         <SiteReveal>
-          <SectionHeading title={t("site.faq.title")} />
-          <div
-            className={`mx-auto mt-6 max-w-3xl divide-y divide-border/70 border border-border/70 ${siteCardRadius}`}
-          >
-            {faqs.map((f) => (
-              <details key={f.q} className="group px-4 md:px-5">
-                <summary className="focus-ring flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 py-3 text-pro-14 font-extrabold md:text-pro-16">
-                  {f.q}
-                  <ChevronDown
-                    className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180"
-                    aria-hidden="true"
-                  />
-                </summary>
-                <p className="pb-4 text-pro-13 leading-relaxed text-muted-foreground md:text-pro-14">
-                  {f.a}
-                </p>
-              </details>
-            ))}
+          <div className="md:grid md:grid-cols-2 md:gap-12 lg:gap-16">
+            <div className="md:sticky md:top-28 md:self-start">
+              <h2 className={siteSectionTitle}>{t("site.faq.title")}</h2>
+              <p className={`mt-4 hidden md:block ${siteBody}`}>{t("site.faq.lead")}</p>
+            </div>
+            <div className={`mt-8 divide-y divide-border/60 md:mt-0 ${siteContainer} ${sitePanel}`}>
+              {faqs.map((f) => (
+                <details key={f.q} className="group px-5 md:px-6">
+                  <summary className="focus-ring flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 py-4 text-pro-14 font-extrabold md:text-pro-16">
+                    {f.q}
+                    <ChevronDown
+                      className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180"
+                      aria-hidden="true"
+                    />
+                  </summary>
+                  <p className={`pb-5 ${siteBody}`}>{f.a}</p>
+                </details>
+              ))}
+            </div>
           </div>
         </SiteReveal>
       </SiteSection>
-    </SiteLayout>
-  );
-}
 
-export function SectionHeading({ title, body }: { title: string; body?: string }) {
-  return (
-    <div className="mx-auto max-w-2xl text-center">
-      <h2 className={siteSectionTitle}>{title}</h2>
-      {body ? <p className={siteSectionLead}>{body}</p> : null}
-    </div>
+      {/* Final CTA */}
+      <section className="border-t border-border/40 bg-surface-2/50">
+        <SiteSection className={`${siteSectionY} text-center`}>
+          <h2 className={`mx-auto max-w-3xl ${siteSectionTitle}`}>{t("site.finalCta.title")}</h2>
+          <p className={`mx-auto mt-4 max-w-xl ${siteBody}`}>{t("site.finalCta.body")}</p>
+          <div className="mt-8 flex justify-center">
+            <StoreBadges />
+          </div>
+        </SiteSection>
+      </section>
+    </SiteLayout>
   );
 }

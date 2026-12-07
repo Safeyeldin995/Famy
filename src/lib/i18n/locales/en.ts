@@ -54,6 +54,7 @@ const en = {
       openApp: "Open the app",
       menu: "Menu",
       onlineLessons: "Online lessons",
+      downloadApp: "Get the app",
     },
     meta: {
       homeTitle: "Famy — Babysitters, Quran, in-home music and online languages in Egypt",
@@ -66,7 +67,7 @@ const en = {
     hero: {
       eyebrow: "Trusted help for Egyptian families",
       title: "People you trust, at home or online",
-      body: "Babysitters, Quran and language tutors, and in-home music — our team reviews IDs before providers start.",
+      body: "Sitters, Quran and language tutors, in-home music — IDs reviewed before providers start.",
       primary: "Get started",
       secondary: "Become a provider",
       areas: "Now available in",
@@ -148,7 +149,14 @@ const en = {
       body: "If the app did not open by itself, tap the button below.",
       cta: "Open your booking in Famy",
     },
-    faq: { title: "Frequently asked questions" },
+    faq: {
+      title: "Frequently asked questions",
+      lead: "Quick answers before you book",
+    },
+    finalCta: {
+      title: "Start with Famy today",
+      body: "Get the app and book with confidence",
+    },
     about: {
       title: "About Famy",
       lead: "Famy is an Egyptian platform connecting families with trusted home-service providers, starting with babysitters, Quran and language tutors, and in-home music teachers.",

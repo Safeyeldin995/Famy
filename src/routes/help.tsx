@@ -1,8 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { ChevronDown, MessageCircle, Phone } from "lucide-react";
-import { SiteLayout, SiteSection } from "@/components/site/SiteLayout";
-import { sitePageTitle, siteSectionY } from "@/components/site/siteStyles";
+import { SiteLayout, SitePageHero, SiteSection } from "@/components/site/SiteLayout";
+import { siteBody, siteContainer, sitePanel, siteSectionY } from "@/components/site/siteStyles";
 import { siteHead, siteLanguage } from "@/lib/site/seo";
 import { useSupportContact } from "@/lib/db/queries";
 
@@ -36,41 +36,36 @@ function Help() {
 
   return (
     <SiteLayout>
-      <div className="bg-gradient-to-b from-brand/[0.08] to-white">
-        <SiteSection className={siteSectionY}>
-          <h1 className={sitePageTitle}>{t("helpC.title")}</h1>
-          <p className="mt-4 max-w-3xl text-pro-16 leading-relaxed text-muted-foreground md:text-pro-18">
-            {t("helpC.heroBody")}
-          </p>
-          {whatsapp || phone ? (
-            <div className="mt-8 flex flex-wrap gap-3">
-              {whatsapp ? (
-                <a
-                  href={`https://wa.me/${whatsapp}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="focus-ring inline-flex min-h-12 items-center gap-2 rounded-full bg-brand px-6 text-pro-16 font-extrabold text-brand-foreground"
-                >
-                  <MessageCircle className="h-5 w-5" aria-hidden="true" />
-                  {t("helpC.whatsapp")}
-                </a>
-              ) : null}
-              {phone ? (
-                <a
-                  href={`tel:${phone}`}
-                  className="focus-ring inline-flex min-h-12 items-center gap-2 rounded-full border border-border/80 bg-white px-6 text-pro-16 font-extrabold"
-                >
-                  <Phone className="h-5 w-5" aria-hidden="true" />
-                  <span dir="ltr">{phone}</span>
-                </a>
-              ) : null}
-            </div>
-          ) : null}
-        </SiteSection>
-      </div>
-      <SiteSection className="pb-20">
-        <h2 className="text-pro-24 font-extrabold">{t("helpC.faqsTitle")}</h2>
-        <div className="mt-6 max-w-3xl divide-y divide-border/70 rounded-3xl border border-border/70">
+      <SiteSection className={siteSectionY}>
+        <SitePageHero title={t("helpC.title")} lead={t("helpC.heroBody")} />
+        {whatsapp || phone ? (
+          <div className="mt-8 flex flex-wrap gap-3">
+            {whatsapp ? (
+              <a
+                href={`https://wa.me/${whatsapp}`}
+                target="_blank"
+                rel="noreferrer"
+                className="focus-ring inline-flex min-h-12 items-center gap-2 rounded-full bg-brand px-6 text-pro-16 font-extrabold text-brand-foreground"
+              >
+                <MessageCircle className="h-5 w-5" aria-hidden="true" />
+                {t("helpC.whatsapp")}
+              </a>
+            ) : null}
+            {phone ? (
+              <a
+                href={`tel:${phone}`}
+                className="focus-ring inline-flex min-h-12 items-center gap-2 rounded-full border border-border/80 bg-white px-6 text-pro-16 font-extrabold"
+              >
+                <Phone className="h-5 w-5" aria-hidden="true" />
+                <span dir="ltr">{phone}</span>
+              </a>
+            ) : null}
+          </div>
+        ) : null}
+      </SiteSection>
+      <SiteSection className="pb-16 md:pb-20">
+        <h2 className="text-pro-22 font-extrabold md:text-pro-24">{t("helpC.faqsTitle")}</h2>
+        <div className={`mt-6 max-w-3xl divide-y divide-border/70 ${siteContainer} ${sitePanel}`}>
           {faqs.map((f) => (
             <details key={f.q} className="group px-6">
               <summary className="focus-ring flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 py-4 text-pro-16 font-extrabold">
