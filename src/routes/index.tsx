@@ -154,7 +154,7 @@ function Landing() {
   return (
     <SiteLayout>
       {/* Hero */}
-      <SiteSection className={`${siteSectionY} pt-8 text-center md:pt-12`}>
+      <SiteSection className="pt-8 pb-2 text-center md:pt-12 md:pb-4">
         <h1 className={`mx-auto max-w-4xl ${siteHeroTitle}`}>{t("site.hero.title")}</h1>
         <p className={`mx-auto mt-5 max-w-2xl ${siteBody}`}>{t("site.hero.body")}</p>
         <div className="mt-8 flex flex-col items-center justify-center gap-4 sm:flex-row sm:flex-wrap">
@@ -175,7 +175,7 @@ function Landing() {
         ) : null}
 
         <div
-          className="mx-auto mt-10 flex w-full max-w-5xl gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] md:mt-14 md:grid md:grid-cols-5 md:gap-3 md:overflow-visible [&::-webkit-scrollbar]:hidden"
+          className="mx-auto mt-8 flex w-full max-w-5xl gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] md:mt-10 md:grid md:grid-cols-5 md:gap-3 md:overflow-visible [&::-webkit-scrollbar]:hidden"
           data-testid="landing-hero-bento-strip"
         >
           {shownDoors.slice(0, 5).map((door) => (
@@ -194,7 +194,7 @@ function Landing() {
       </SiteSection>
 
       {/* Services bento */}
-      <SiteSection id="services" className={siteSectionY}>
+      <SiteSection id="services" className="pt-6 pb-14 md:pt-8 md:pb-20">
         <SiteReveal>
           <h2 className={`text-center ${siteSectionTitle}`}>{t("site.services.title")}</h2>
           <p className={`mx-auto mt-4 max-w-2xl text-center ${siteBody}`}>
@@ -209,23 +209,45 @@ function Landing() {
           >
             {shownDoors.map((door) => {
               const size = BENTO_LARGE.has(door.key) ? "large" : "small";
+              const bullets = t(`home.doors.landingBullets.${door.key}`, {
+                returnObjects: true,
+              }) as string[];
+              const Watermark = door.icon;
               return (
                 <article
                   key={door.key}
                   id={`service-${door.key}`}
                   data-testid={`landing-door-${door.key}`}
-                  className={`scroll-mt-28 flex flex-col justify-between gap-5 p-6 md:p-8 ${siteContainer} ${sitePanel} ${
-                    bentoReady ? siteBentoCellClass(door.key, size) : "min-h-[11rem]"
+                  className={`scroll-mt-28 flex flex-col justify-start gap-4 p-5 max-lg:min-h-0 md:justify-between md:gap-5 md:p-7 ${siteContainer} ${sitePanel} ${
+                    bentoReady ? siteBentoCellClass(door.key, size) : ""
                   }`}
                 >
-                  <div className="space-y-4">
+                  <div className="relative space-y-3 md:space-y-4">
+                    <Watermark
+                      className="pointer-events-none absolute -bottom-2 -end-0 h-24 w-24 text-brand/[0.07] md:-bottom-4 md:-end-2 md:h-32 md:w-32"
+                      strokeWidth={1.25}
+                      aria-hidden="true"
+                    />
                     <LandingServiceIcon icon={door.icon} />
-                    <div>
-                      <h3 className="text-pro-20 font-extrabold md:text-pro-24">{door.title}</h3>
-                      <p className={`mt-2 line-clamp-2 ${siteBody}`}>{door.body}</p>
+                    <div className="relative">
+                      <h3 className="text-pro-18 font-extrabold md:text-pro-24">{door.title}</h3>
+                      <p className={`mt-1.5 md:mt-2 ${siteBody}`}>{door.body}</p>
+                      {Array.isArray(bullets) && bullets.length ? (
+                        <ul className="mt-3 space-y-1.5 md:mt-4">
+                          {bullets.map((line) => (
+                            <li
+                              key={line}
+                              className="flex items-start gap-2 text-pro-13 font-semibold text-foreground md:text-pro-14"
+                            >
+                              <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-brand" />
+                              {line}
+                            </li>
+                          ))}
+                        </ul>
+                      ) : null}
                     </div>
                   </div>
-                  {doorCta(door.online)}
+                  <div className="relative">{doorCta(door.online)}</div>
                 </article>
               );
             })}

@@ -67,7 +67,7 @@ const en = {
     hero: {
       eyebrow: "Trusted help for Egyptian families",
       title: "People you trust, at home or online",
-      body: "Sitters, Quran and language tutors, in-home music — IDs reviewed before providers start.",
+      body: "Babysitters, Quran and language tutors, in-home music and nursing visits — we review every provider's ID before they start.",
       primary: "Get started",
       secondary: "Become a provider",
       areas: "Now available in",
@@ -1352,8 +1352,15 @@ const en = {
       musicTitle: "Music",
       musicBody: "Piano, guitar, oud and violin, at home",
       languagesTitle: "Languages",
-      languagesBody:
-        "English, French, German and more by level, for kids and adults, at home or online",
+      languagesBody: "English, French, German and more for kids and adults",
+      landingBullets: {
+        babysitting: ["By the hour or overnight", "At your home", "ID reviewed"],
+        quran: ["Online or at home", "Memorization, tajweed and review", "ID reviewed"],
+        music: ["Piano, guitar, oud and violin", "At your home", "ID reviewed"],
+        languages: ["Online or at home", "For kids and adults", "ID reviewed"],
+        "elderly-care": ["Visit or overnight stay", "Nurse at home", "ID reviewed"],
+        tutoring: ["School subjects and languages", "At home or online", "ID reviewed"],
+      },
       babysitterTitle: "Babysitter",
       babysitterBody: "Care for your kids at home, by the hour, full day or overnight",
       tutorShort: "At home or online",

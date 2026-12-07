@@ -18,7 +18,7 @@ export const siteIconTile =
 /** Bento cell span classes by door id (desktop 6-column grid). */
 export function siteBentoCellClass(key: string, size: "large" | "small"): string {
   if (size === "large") {
-    return "lg:col-span-3 lg:row-span-2 min-h-[12rem] md:min-h-[16rem]";
+    return "lg:col-span-3 lg:row-span-2";
   }
   const colStart: Record<string, string> = {
     "elderly-care": "lg:col-start-1 lg:row-start-3",
@@ -26,5 +26,5 @@ export function siteBentoCellClass(key: string, size: "large" | "small"): string
     music: "lg:col-start-5 lg:row-start-3",
     tutoring: "lg:col-start-1 lg:row-start-3",
   };
-  return `lg:col-span-2 lg:row-span-1 min-h-[9rem] ${colStart[key] ?? "lg:row-start-3"}`;
+  return `lg:col-span-2 lg:row-span-1 ${colStart[key] ?? "lg:row-start-3"}`;
 }
