@@ -753,7 +753,7 @@ export function useBooking(id: string | undefined) {
       const { data, error } = await supabase
         .from('bookings')
         .select(
-          `*, service:services(*), location:booking_locations(*), customer:profiles!bookings_customer_id_fkey(full_name, avatar_url)`,
+          `*, service:services(*, category:categories(slug)), location:booking_locations(*), elder:booking_elders(*), customer:profiles!bookings_customer_id_fkey(full_name, avatar_url)`,
         )
         .eq('id', id!)
         .maybeSingle();
@@ -872,6 +872,7 @@ export type CreateBookingInput = {
   teaching_level_code?: string | null;
   supervision_mode?: string | null;
   service_mode?: "in_person" | "online";
+  elder_care_details?: Tables['bookings']['Insert']['elder_care_details'];
 };
 
 export type CreateBookingResult = Tables['bookings']['Row'] & {
@@ -899,6 +900,9 @@ export function buildCreateBookingRpcArgs(input: CreateBookingInput) {
     p_teaching_level_code: input.teaching_level_code ?? undefined,
     p_supervision_mode: input.supervision_mode ?? undefined,
     p_service_mode: input.service_mode ?? "in_person",
+    ...(input.elder_care_details !== undefined
+      ? { p_elder_care_details: input.elder_care_details as never }
+      : {}),
   };
 }
 

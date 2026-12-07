@@ -22,7 +22,14 @@ export default function EditMember() {
         {q.data && (
           <FamilyMemberForm
             key={id}
-            initial={q.data as FamilyMemberInput}
+            initial={{
+              ...(q.data as FamilyMemberInput),
+              elder_conditions_text: Array.isArray(
+                (q.data as { elder_conditions?: unknown }).elder_conditions,
+              )
+                ? ((q.data as { elder_conditions?: string[] }).elder_conditions ?? []).join("، ")
+                : "",
+            }}
             busy={update.isPending}
             error={update.error}
             onSave={(v) =>

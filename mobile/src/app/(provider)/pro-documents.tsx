@@ -17,7 +17,9 @@ import { Text } from "@/ui/Text";
 import { proCard } from "@/ui/provider/cards";
 
 const REQUIRED: Array<"id_card_front" | "id_card_back"> = ["id_card_front", "id_card_back"];
-const OPTIONAL: Array<"certificate" | "other"> = ["certificate", "other"];
+const OPTIONAL: Array<
+  "certificate" | "other" | "nursing_syndicate_card" | "nursing_qualification"
+> = ["certificate", "other", "nursing_syndicate_card", "nursing_qualification"];
 
 export default function ProDocumentsScreen() {
   const { t } = useTranslation();
@@ -69,7 +71,7 @@ export default function ProDocumentsScreen() {
             return (
               <DocumentUploadCard
                 key={type}
-                title={t(`providerDocuments.${type === "certificate" ? type : "otherDocument"}`)}
+                title={t(`providerDocuments.${type}`)}
                 statusLabel={t(`providerDocuments.${doc?.status ?? "missing"}`)}
                 rejectedReason={doc?.rejected_reason}
                 captured={!!doc}

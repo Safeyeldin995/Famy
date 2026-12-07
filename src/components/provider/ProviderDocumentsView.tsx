@@ -13,18 +13,40 @@ export type PublicDocument = Pick<
   "id" | "type" | "status" | "rejected_reason"
 >;
 type DocumentType = PublicDocument["type"];
-type UploadType = "id_card_front" | "id_card_back" | "profile_photo" | "certificate" | "other";
+type UploadType =
+  | "id_card_front"
+  | "id_card_back"
+  | "profile_photo"
+  | "certificate"
+  | "other"
+  | "nursing_syndicate_card"
+  | "nursing_qualification";
 
 /** Mirrors prepare/finalize_document_upload; the server remains authoritative. */
 export function canUploadDocument(
   status: OnboardingStatus | undefined,
   type: DocumentType,
 ): type is UploadType {
-  if (!["id_card_front", "id_card_back", "profile_photo", "certificate", "other"].includes(type))
+  if (
+    ![
+      "id_card_front",
+      "id_card_back",
+      "profile_photo",
+      "certificate",
+      "other",
+      "nursing_syndicate_card",
+      "nursing_qualification",
+    ].includes(type)
+  ) {
     return false;
+  }
+  const nursing =
+    type === "nursing_syndicate_card" || type === "nursing_qualification";
   return (
     onboardingEditable(status) ||
-    (type === "profile_photo" && (status === "SUBMITTED" || status === "UNDER_REVIEW"))
+    (type === "profile_photo" && (status === "SUBMITTED" || status === "UNDER_REVIEW")) ||
+    (nursing &&
+      (status === "SUBMITTED" || status === "UNDER_REVIEW" || status === "APPROVED"))
   );
 }
 
@@ -48,7 +70,7 @@ export function ProviderDocumentsView({
   const { t } = useTranslation();
   const label = (type: DocumentType) =>
     t(
-      `providerDocuments.${["id_card_front", "id_card_back", "profile_photo", "certificate"].includes(type) ? type : "otherDocument"}`,
+      `providerDocuments.${["id_card_front", "id_card_back", "profile_photo", "certificate", "nursing_syndicate_card", "nursing_qualification"].includes(type) ? type : "otherDocument"}`,
     );
   const statusTag = (doc?: PublicDocument) => (
     <span
@@ -128,7 +150,7 @@ export function ProviderDocumentsView({
                   {rejectedReason(doc)}
                 </section>
               ))}
-              {(["certificate", "other"] as const)
+              {(["certificate", "other", "nursing_syndicate_card", "nursing_qualification"] as const)
                 .filter(
                   (type) =>
                     !otherDocs.some((doc) => doc.type === type) && canUploadDocument(status, type),

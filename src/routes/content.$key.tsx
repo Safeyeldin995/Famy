@@ -51,10 +51,19 @@ const TITLE_KEYS: Record<PlatformContentKey, string> = {
   privacy: "profile.privacy",
   about: "profile.about",
   contact: "profile.contact",
+  terms_elder_care: "profile.termsElderCare",
+  privacy_elder_care: "profile.privacyElderCare",
 };
 
 function isContentKey(v: string): v is PlatformContentKey {
-  return v === "terms" || v === "privacy" || v === "about" || v === "contact";
+  return (
+    v === "terms" ||
+    v === "privacy" ||
+    v === "about" ||
+    v === "contact" ||
+    v === "terms_elder_care" ||
+    v === "privacy_elder_care"
+  );
 }
 
 function ContentPage() {

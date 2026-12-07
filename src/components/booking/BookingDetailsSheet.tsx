@@ -10,9 +10,9 @@ import {
 import {
   FamilyMemberForm,
   emptyFamilyMemberFormValue,
-  familyMemberFormValueToInput,
   type FamilyMemberFormValue,
 } from "@/components/famio/FamilyMemberForm";
+import type { FamilyMemberInput } from "@/lib/db/family-members-queries";
 import {
   FORM_DRAFT_KEYS,
   clearFormDraft,
@@ -56,7 +56,7 @@ export function BookingDetailsSheet({
   useEffect(() => {
     if (kind === "member") saveFormDraft(draftKey, member, emptyFamilyMemberFormValue());
   }, [draftKey, kind, member]);
-  const save = async () => {
+  const save = async (memberInput?: FamilyMemberInput) => {
     setError("");
     try {
       if (kind === "address")
@@ -65,7 +65,7 @@ export function BookingDetailsSheet({
           is_default: firstAddress || address.isDefault,
         });
       else {
-        await createMember.mutateAsync(familyMemberFormValueToInput(member));
+        await createMember.mutateAsync(memberInput!);
         clearFormDraft(draftKey);
       }
       onClose();

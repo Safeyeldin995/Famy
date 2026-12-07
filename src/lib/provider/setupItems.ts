@@ -3,6 +3,7 @@ export const setupItems = [
   "photo",
   "about",
   "babysitting",
+  "elder-care",
   "subjects",
   "reference",
   "personal",

@@ -34,10 +34,7 @@ import { ProviderRescheduleSection } from "@/components/provider/ProviderResched
 import { BookingChatPanel } from "@/components/famio/BookingChatPanel";
 import { useLang } from "@/components/famio/LanguageToggle";
 import { useProviderBooking, useProviderUpdateBookingStatus } from "@/lib/db/provider-queries";
-import {
-  supervisionModeProviderLabel,
-  hasSupervisionNote,
-} from "@/lib/booking/supervisionMode";
+import { supervisionModeProviderLabel, hasSupervisionNote } from "@/lib/booking/supervisionMode";
 import { useCancelBooking, useBookingCancellation } from "@/lib/db/cancellation-queries";
 import {
   useBookingDisputes,
@@ -65,7 +62,10 @@ import {
 import { useEffect, useState } from "react";
 import { proPath } from "@/lib/preview/previewPath";
 import { bookingAmountDue, carriedFees } from "@/lib/payments/amountDue";
-
+import {
+  ElderCareDetailsCard,
+  elderEmbedFromBooking,
+} from "@/components/booking/ElderCareDetailsCard";
 
 const routeApi = getRouteApi("/pro/booking/$id");
 const DISPUTE_ELIGIBLE_STATUSES = [
@@ -95,8 +95,17 @@ export function ProBookingDetail({ id, preview = false }: { id: string; preview?
   const { party } = useBookingParty(id);
   // Online lessons have their own page on the web (/online/lessons/<id>).
   useEffect(() => {
-    if (!preview && q.data && String((q.data as { service_mode?: string }).service_mode) === "online") {
-      void nav({ to: "/online/lessons/$bookingId", params: { bookingId: id }, search: { paymob_return: undefined }, replace: true });
+    if (
+      !preview &&
+      q.data &&
+      String((q.data as { service_mode?: string }).service_mode) === "online"
+    ) {
+      void nav({
+        to: "/online/lessons/$bookingId",
+        params: { bookingId: id },
+        search: { paymob_return: undefined },
+        replace: true,
+      });
     }
   }, [preview, q.data, id, nav]);
   // Re-render on a clock so a time-locked step unlocks by itself.
@@ -368,6 +377,19 @@ export function ProBookingDetail({ id, preview = false }: { id: string; preview?
             />
           )}
         </Card>
+
+        {(b.service as { category?: { slug?: string } } | null)?.category?.slug ===
+          "elderly-care" && (
+          <ElderCareDetailsCard
+            details={(b as { elder_care_details?: unknown }).elder_care_details}
+            caregiverGenderPreference={
+              (b as { caregiver_gender_preference?: string | null }).caregiver_gender_preference
+            }
+            elder={elderEmbedFromBooking(b as { elder?: unknown })}
+            status={b.status}
+            bookingNotes={b.notes}
+          />
+        )}
 
         {b.family_member && (
           <Card className="space-y-3 p-4">

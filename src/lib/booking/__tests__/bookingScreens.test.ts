@@ -44,6 +44,33 @@ describe("four booking screens", () => {
       bookingScreenMissingStep("service", { ...ready, recipient: false, requirements: false }),
     ).toBeNull();
   });
+  it("advances from when with only a slot for elder and babysitting (details on whereWho)", () => {
+    const whenGate = {
+      ...ready,
+      supervisionRequired: true,
+      supervision: false,
+      recipient: false,
+      recipientDetails: false,
+    };
+    expect(bookingScreenMissingStep("when", { ...whenGate, slot: true })).toBeNull();
+    expect(
+      bookingScreenMissingStep("whereWho", {
+        ...whenGate,
+        slot: true,
+        recipient: true,
+        recipientDetails: false,
+      }),
+    ).toBe("forWhom");
+    expect(
+      bookingScreenMissingStep("whereWho", {
+        ...ready,
+        supervisionRequired: true,
+        supervision: false,
+        recipient: true,
+        recipientDetails: true,
+      }),
+    ).toBe("forWhom");
+  });
   it("requires the tutoring recipient before the capability, on screen one", () => {
     expect(
       bookingScreenMissingStep("service", { ...ready, tutoring: true, recipient: false }),

@@ -10,8 +10,10 @@ import {
   emptyMember,
   validMember,
   memberInput,
+  hasFamilyMemberClinicalHealthData,
   memberInvalidReason,
   relationships,
+  ELDER_MOBILITY,
 } from "@/lib/familyForm";
 import { localized } from "@/lib/presentation";
 import { Field, Choices, QueryState, ActionError, ui } from "./Page";
@@ -41,6 +43,9 @@ export function FamilyMemberForm({
     !initial && draftKey ? readFormDraft<FamilyMemberInput>(draftKey) : null,
   );
   const start = initial ?? restored;
+  const existingClinicalHealthConsentAt = (
+    start as { clinical_health_consent_at?: string | null } | undefined
+  )?.clinical_health_consent_at;
   const [value, setValue] = useState(() => start ?? emptyMember());
   const [consent, setConsent] = useState(false);
   const [touched, setTouched] = useState(false);
@@ -52,7 +57,12 @@ export function FamilyMemberForm({
       start?.access_notes,
       start?.emergency_contact_name,
       start?.emergency_contact_phone,
-    ].some((v) => !!v?.trim()),
+      start?.elder_mobility,
+      start?.medications,
+      start?.doctor_name,
+      start?.doctor_phone,
+      start?.elder_conditions_text,
+    ].some((v) => !!String(v ?? "").trim()),
   );
   const dirty = isFormDirty(value, initial ?? emptyMember());
   useEffect(() => {
@@ -82,8 +92,8 @@ export function FamilyMemberForm({
   const filteredLevels = (levels.data ?? []).filter(
     (l) => curriculum?.code !== "british" || ["g10", "g11", "g12"].includes(l.code),
   );
-  const valid = validMember(value, consent, today);
-  const invalidReason = memberInvalidReason(value, consent, today);
+  const valid = validMember(value, consent, today, existingClinicalHealthConsentAt);
+  const invalidReason = memberInvalidReason(value, consent, today, existingClinicalHealthConsentAt);
   const optionalFields = [
     ["phone", "phone"],
     ["allergies", "allergies"],
@@ -239,7 +249,7 @@ export function FamilyMemberForm({
               multiline={["allergies", "medical_notes", "access_notes"].includes(key)}
             />
           ))}
-          {(value.allergies?.trim() || value.medical_notes?.trim()) && (
+          {hasFamilyMemberClinicalHealthData(value) && !existingClinicalHealthConsentAt && (
             <Pressable
               accessibilityRole="checkbox"
               accessibilityLabel={t("familyMembers.healthConsent")}
@@ -256,6 +266,62 @@ export function FamilyMemberForm({
               <Text>{t("familyMembers.healthConsent")}</Text>
             </Pressable>
           )}
+          <View
+            style={{
+              backgroundColor: colors.surface2,
+              borderRadius: 16,
+              padding: space.lg,
+              gap: space.md,
+            }}
+          >
+            <Text size="xs" weight="bold" tone="muted">
+              {t("familyMembers.elderSection")}
+            </Text>
+            <FamilyChoiceGrid
+              label={t("familyMembers.elderMobility")}
+              value={value.elder_mobility ?? ""}
+              columns={2}
+              onChange={(v) =>
+                set(
+                  "elder_mobility",
+                  (v === value.elder_mobility ? null : v) as FamilyMemberInput["elder_mobility"],
+                )
+              }
+              options={[
+                { value: "", label: t("studentEducation.optionalNone") },
+                ...ELDER_MOBILITY.map((code) => ({
+                  value: code,
+                  label: t(`familyMembers.elderMobilityLevels.${code}`),
+                })),
+              ]}
+            />
+            <Field
+              label={t("familyMembers.elderConditions")}
+              placeholder={t("familyMembers.elderConditionsPlaceholder")}
+              value={value.elder_conditions_text ?? ""}
+              multiline
+              onChangeText={(v) => set("elder_conditions_text", v)}
+            />
+            <Field
+              label={t("familyMembers.medications")}
+              placeholder={t("familyMembers.medicationsPlaceholder")}
+              value={value.medications ?? ""}
+              multiline
+              onChangeText={(v) => set("medications", v)}
+            />
+            <Field
+              label={t("familyMembers.doctorName")}
+              value={value.doctor_name ?? ""}
+              onChangeText={(v) => set("doctor_name", v)}
+            />
+            <Field
+              label={t("familyMembers.doctorPhone")}
+              value={value.doctor_phone ?? ""}
+              keyboardType="phone-pad"
+              ltr
+              onChangeText={(v) => set("doctor_phone", v)}
+            />
+          </View>
           <View
             style={{
               backgroundColor: colors.surface2,
@@ -298,7 +364,7 @@ export function FamilyMemberForm({
         testID="family-member-save"
         onPress={() => {
           setTouched(true);
-          if (valid) onSave(memberInput(value));
+          if (valid) onSave(memberInput(value, consent, existingClinicalHealthConsentAt));
         }}
       />
     </>

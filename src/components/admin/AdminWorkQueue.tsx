@@ -16,6 +16,11 @@ export const WORK_QUEUE_ITEMS: ReadonlyArray<{
   { key: "payments_pending_review", route: "/admin/payments", search: { tab: "needs_action" } },
   { key: "open_cases", route: "/admin/cases" },
   {
+    key: "elder_visit_reports_needs_doctor",
+    route: "/admin/bookings",
+    search: { filter: "elder_visit_needs_doctor" },
+  },
+  {
     key: "bookings_needing_action",
     route: "/admin/bookings",
     search: { statuses: "disputed,no_show" },

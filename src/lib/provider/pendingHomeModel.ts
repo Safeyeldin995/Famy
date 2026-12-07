@@ -6,6 +6,8 @@ export type PendingHomeData = {
   reference: boolean;
   babysitting: boolean;
   needsBabysitting: boolean;
+  elderCare: boolean;
+  needsElderCare: boolean;
   subjects: boolean;
   needsSubjects: boolean;
   missingSubjects?: { name_ar: string; name_en: string }[];
@@ -17,6 +19,7 @@ const tasks = [
   { key: "photo" },
   { key: "about" },
   { key: "babysitting" },
+  { key: "elder-care" },
   { key: "subjects" },
   { key: "reference" },
   { key: "personal" },
@@ -27,12 +30,22 @@ export function pendingHomeModel(data: PendingHomeData) {
   const applicable = tasks.filter(
     ({ key }) =>
       (key !== "babysitting" || data.needsBabysitting) &&
+      (key !== "elder-care" || data.needsElderCare) &&
       (key !== "subjects" || data.needsSubjects),
   );
-  const firstMissing = applicable.find(({ key }) => !data[key])?.key;
+  const firstMissing = applicable.find(({ key }) => {
+    if (key === "elder-care") return !data.elderCare;
+    if (key === "babysitting") return !data.babysitting;
+    return !data[key as keyof PendingHomeData];
+  })?.key;
   const items = applicable.map((item) => ({
     ...item,
-    done: data[item.key],
+    done:
+      item.key === "elder-care"
+        ? data.elderCare
+        : item.key === "babysitting"
+          ? data.babysitting
+          : data[item.key as Exclude<keyof PendingHomeData, "needsBabysitting" | "needsElderCare" | "needsSubjects" | "missingSubjects" | "audiencePending">],
     next: item.key === firstMissing,
   }));
   const remaining = items.filter((item) => !item.done).length;

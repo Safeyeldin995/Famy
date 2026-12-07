@@ -28,6 +28,7 @@ import { loadLocalCiEnv } from "./env.mjs";
 import {
   LOCAL_CI_EMULATOR_AREA,
   LOCAL_CI_EMULATOR_CHILDREN,
+  LOCAL_CI_EMULATOR_ELDER,
   LOCAL_CI_EMULATOR_PRICES,
   LOCAL_CI_EMULATOR_USERS,
   LOCAL_CI_PASSWORD,
@@ -59,6 +60,7 @@ const ids = {
   quranTutor: await ensureUser("quranTutor"),
   musicTutor: await ensureUser("musicTutor"),
   sitter: await ensureUser("sitter"),
+  nurse: await ensureUser("nurse"),
 };
 
 const [childA, childB] = LOCAL_CI_EMULATOR_CHILDREN;
@@ -70,9 +72,11 @@ const vars = {
   quran_id: ids.quranTutor,
   music_id: ids.musicTutor,
   sitter_id: ids.sitter,
+  nurse_id: ids.nurse,
   quran_phone: LOCAL_CI_EMULATOR_USERS.quranTutor.phone,
   music_phone: LOCAL_CI_EMULATOR_USERS.musicTutor.phone,
   sitter_phone: LOCAL_CI_EMULATOR_USERS.sitter.phone,
+  nurse_phone: LOCAL_CI_EMULATOR_USERS.nurse.phone,
   tutor_phone: LOCAL_CI_USERS.tutor.phone,
   child_a_name: childA.fullName,
   child_a_rel: childA.relationship,
@@ -90,6 +94,10 @@ const vars = {
   sitter_hourly: prices.sitterHourly,
   sitter_extra: prices.sitterExtraChild,
   sitter_max: prices.sitterMaxChildren,
+  nurse_hourly: prices.nurseHourly,
+  elder_name: LOCAL_CI_EMULATOR_ELDER.fullName,
+  elder_rel: LOCAL_CI_EMULATOR_ELDER.relationship,
+  elder_dob: LOCAL_CI_EMULATOR_ELDER.dateOfBirth,
 };
 
 const args = ["--no-psqlrc", "-X", "-q", process.env.LOCAL_DB_URL, "-f", path.resolve("qa/local-ci/emulator-seed.sql")];

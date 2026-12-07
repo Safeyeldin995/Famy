@@ -38,11 +38,14 @@ UPDATE public.categories SET is_active = true WHERE slug = 'tutoring';
 -- on, Quran and languages online and at home, music at home only. The local
 -- replay starts from the migration defaults, so mirror that here.
 UPDATE public.categories SET is_active = true
-WHERE slug IN ('quran', 'music', 'languages', 'babysitting');
+WHERE slug IN ('quran', 'music', 'languages', 'babysitting', 'elderly-care');
 UPDATE public.categories SET online_allowed = true WHERE slug IN ('quran', 'languages');
 UPDATE public.categories SET online_allowed = false WHERE slug IN ('music', 'babysitting');
 UPDATE public.services SET is_active = true
-WHERE slug IN ('quran-lessons', 'music-lessons', 'hourly-babysitting');
+WHERE slug IN (
+  'quran-lessons', 'music-lessons', 'hourly-babysitting',
+  'elderly-companionship', 'elderly-daily-assistance', 'elderly-overnight-assistance', 'elderly-doctor-escort'
+);
 UPDATE public.services SET online_allowed = true WHERE slug = 'quran-lessons';
 UPDATE public.services SET online_allowed = false WHERE slug IN ('music-lessons', 'hourly-babysitting');
 
@@ -73,6 +76,7 @@ SELECT set_config('famy.allow_phone_write', 'on', false);
 UPDATE public.profiles SET phone = :'quran_phone', phone_verified = true WHERE id = :'quran_id';
 UPDATE public.profiles SET phone = :'music_phone', phone_verified = true WHERE id = :'music_id';
 UPDATE public.profiles SET phone = :'sitter_phone', phone_verified = true WHERE id = :'sitter_id';
+UPDATE public.profiles SET phone = :'nurse_phone', phone_verified = true WHERE id = :'nurse_id';
 
 -- ---------------------------------------------------------------------------
 -- 3. One approved provider per door.
@@ -87,17 +91,21 @@ INSERT INTO public.providers (
   (:'music_id', 'مدرس بيانو في البيت، تجربة محلية.', 'Piano teacher at home (emulator fixture).',
    5, ARRAY['ar', 'en'], 0, 'Giza', true, 'DRAFT', 'in_person', 'giza', 0, 60, 0, NULL),
   (:'sitter_id', 'جليسة أطفال بخبرة، تجربة محلية.', 'Babysitter (emulator fixture).',
-   6, ARRAY['ar'], :sitter_hourly, 'Giza', true, 'DRAFT', 'in_person', 'giza', 0, 60, 0, :sitter_max);
+   6, ARRAY['ar'], :sitter_hourly, 'Giza', true, 'DRAFT', 'in_person', 'giza', 0, 60, 0, :sitter_max),
+  (:'nurse_id', 'ممرضة منزلية مرخصة، تجربة محلية.', 'Licensed home nurse (emulator fixture).',
+   10, ARRAY['ar'], :nurse_hourly, 'Giza', true, 'DRAFT', 'in_person', 'giza', 0, 60, 0, NULL);
 
 CREATE TEMP TABLE efx AS
 SELECT
   (SELECT id FROM public.providers WHERE profile_id = :'quran_id') AS quran_provider,
   (SELECT id FROM public.providers WHERE profile_id = :'music_id') AS music_provider,
   (SELECT id FROM public.providers WHERE profile_id = :'sitter_id') AS sitter_provider,
+  (SELECT id FROM public.providers WHERE profile_id = :'nurse_id') AS nurse_provider,
   (SELECT id FROM public.providers WHERE profile_id = :'tutor_id') AS tutor_provider,
   (SELECT id FROM public.services WHERE slug = 'quran-lessons') AS quran_service,
   (SELECT id FROM public.services WHERE slug = 'music-lessons') AS music_service,
   (SELECT id FROM public.services WHERE slug = 'hourly-babysitting') AS sitter_service,
+  (SELECT id FROM public.services WHERE slug = 'elderly-companionship') AS nurse_service,
   (SELECT id FROM public.teaching_subjects WHERE code = 'quran_memorization') AS quran_subject,
   (SELECT id FROM public.teaching_subjects WHERE code = 'music_piano_keyboard') AS music_subject,
   (SELECT id FROM public.teaching_curricula WHERE code = 'na') AS na_curriculum,
@@ -110,7 +118,9 @@ DECLARE r record;
 BEGIN
   SELECT * INTO r FROM efx;
   IF r.quran_provider IS NULL OR r.music_provider IS NULL OR r.sitter_provider IS NULL
+     OR r.nurse_provider IS NULL
      OR r.quran_service IS NULL OR r.music_service IS NULL OR r.sitter_service IS NULL
+     OR r.nurse_service IS NULL
      OR r.quran_subject IS NULL OR r.music_subject IS NULL OR r.na_curriculum IS NULL
      OR r.beginner_level IS NULL OR r.zone_id IS NULL THEN
     RAISE EXCEPTION 'emulator seed: a catalogue row is missing (%)', row_to_json(r);
@@ -120,7 +130,8 @@ END $$;
 INSERT INTO public.provider_services (provider_id, service_id, status)
 SELECT quran_provider, quran_service, 'pending' FROM efx
 UNION ALL SELECT music_provider, music_service, 'pending' FROM efx
-UNION ALL SELECT sitter_provider, sitter_service, 'pending' FROM efx;
+UNION ALL SELECT sitter_provider, sitter_service, 'pending' FROM efx
+UNION ALL SELECT nurse_provider, nurse_service, 'pending' FROM efx;
 
 -- The sitter's hourly price is providers.hourly_rate (set above); the
 -- catalogue's hourly babysitting service does not take a per-provider override.
@@ -139,7 +150,7 @@ FROM efx;
 
 INSERT INTO public.availability_rules (provider_id, weekday, start_time, end_time)
 SELECT p, d, '08:00'::time, '22:00'::time
-FROM efx, unnest(ARRAY[quran_provider, music_provider, sitter_provider]) AS p, generate_series(0, 6) AS d;
+FROM efx, unnest(ARRAY[quran_provider, music_provider, sitter_provider, nurse_provider]) AS p, generate_series(0, 6) AS d;
 
 -- The sitter takes toddlers, preschool and school-age children (not babies).
 INSERT INTO public.provider_age_group_capabilities (provider_id, age_group_code)
@@ -148,11 +159,66 @@ SELECT sitter_provider, g FROM efx, unnest(ARRAY['toddler', 'preschool', 'school
 -- Zone coverage: the three doors' services and providers. The tutor keeps
 -- only seed.sql's zone (a provider's zones must be an allowed combination).
 INSERT INTO public.zone_services (zone_id, service_id)
-SELECT efx.zone_id, s FROM efx, unnest(ARRAY[quran_service, music_service, sitter_service]) AS s
+SELECT efx.zone_id, s FROM efx, unnest(ARRAY[quran_service, music_service, sitter_service, nurse_service]) AS s
 ON CONFLICT DO NOTHING;
 INSERT INTO public.zone_providers (zone_id, provider_id)
-SELECT efx.zone_id, p FROM efx, unnest(ARRAY[quran_provider, music_provider, sitter_provider]) AS p
+SELECT efx.zone_id, p FROM efx, unnest(ARRAY[quran_provider, music_provider, sitter_provider, nurse_provider]) AS p
 ON CONFLICT DO NOTHING;
+
+-- Licensed nurse for elder-care: credentials must exist before elder-care approval.
+-- Raw INSERT into providers does not create onboarding_details (unlike the app RPC).
+SELECT pg_temp.act_as_system();
+INSERT INTO public.provider_onboarding_details (provider_id, gender)
+SELECT nurse_provider, 'female' FROM efx
+ON CONFLICT (provider_id) DO UPDATE SET gender = EXCLUDED.gender;
+
+SELECT pg_temp.act_as(:'nurse_id');
+SET ROLE authenticated;
+SELECT public.provider_set_elder_care_terms('nurse'::public.provider_care_type, ARRAY['diabetes', 'injections']);
+SELECT public.provider_prepare_document_upload('id_card_front','image/jpeg',2048);
+SELECT public.provider_finalize_document_upload(
+  (SELECT nurse_provider::text FROM efx) || '/id_card_front.jpg',
+  'id_card_front'
+);
+SELECT public.provider_prepare_document_upload('id_card_back','image/jpeg',2048);
+SELECT public.provider_finalize_document_upload(
+  (SELECT nurse_provider::text FROM efx) || '/id_card_back.jpg',
+  'id_card_back'
+);
+SELECT public.provider_prepare_document_upload('nursing_syndicate_card','image/jpeg',2048);
+SELECT public.provider_finalize_document_upload(
+  (SELECT nurse_provider::text FROM efx) || '/nursing_syndicate_card.jpg',
+  'nursing_syndicate_card'
+);
+SELECT public.provider_prepare_document_upload('nursing_qualification','image/jpeg',2048);
+SELECT public.provider_finalize_document_upload(
+  (SELECT nurse_provider::text FROM efx) || '/nursing_qualification.jpg',
+  'nursing_qualification'
+);
+RESET ROLE;
+
+SELECT pg_temp.act_as(:'admin_id', 'aal2');
+SET ROLE authenticated;
+UPDATE public.provider_documents d SET status = 'approved'
+ FROM efx
+WHERE d.provider_id = efx.nurse_provider
+  AND d.type IN ('id_card_front', 'id_card_back', 'nursing_syndicate_card', 'nursing_qualification')
+  AND d.status = 'pending';
+RESET ROLE;
+
+SELECT pg_temp.act_as_system();
+UPDATE public.providers p
+SET care_type = COALESCE(p.care_type, 'nurse'::public.provider_care_type),
+    elder_care_skills = CASE
+      WHEN COALESCE(array_length(p.elder_care_skills, 1), 0) = 0 THEN ARRAY['diabetes', 'injections']::text[]
+      ELSE p.elder_care_skills
+    END
+FROM efx WHERE p.id = efx.nurse_provider;
+UPDATE public.provider_documents d
+SET status = 'approved'
+FROM efx
+WHERE d.provider_id = efx.nurse_provider
+  AND d.type IN ('id_card_front', 'id_card_back', 'nursing_syndicate_card', 'nursing_qualification');
 
 -- The admin approves each service (the same UPDATE the admin page sends).
 SELECT pg_temp.act_as(:'admin_id', 'aal2');
@@ -162,7 +228,8 @@ FROM efx
 WHERE (ps.provider_id, ps.service_id) IN (
   (efx.quran_provider, efx.quran_service),
   (efx.music_provider, efx.music_service),
-  (efx.sitter_provider, efx.sitter_service)
+  (efx.sitter_provider, efx.sitter_service),
+  (efx.nurse_provider, efx.nurse_service)
 );
 RESET ROLE;
 
@@ -170,7 +237,7 @@ SELECT pg_temp.act_as_system();
 SELECT set_config('app.onboarding_status_transition', '1', false);
 UPDATE public.providers p
 SET onboarding_status = 'APPROVED', is_verified = true, is_active = true
-FROM efx WHERE p.id IN (efx.quran_provider, efx.music_provider, efx.sitter_provider);
+FROM efx WHERE p.id IN (efx.quran_provider, efx.music_provider, efx.sitter_provider, efx.nurse_provider);
 
 -- Service requirements (e.g. checks a sitter must pass) are reviewed by the
 -- admin in the app; the fixture records them as waived for these test
@@ -178,7 +245,7 @@ FROM efx WHERE p.id IN (efx.quran_provider, efx.music_provider, efx.sitter_provi
 INSERT INTO public.provider_requirement_fulfillments (provider_id, requirement_id, status, notes)
 SELECT ps.provider_id, sr.id, 'waived', 'emulator fixture'
 FROM public.provider_services ps
-JOIN efx ON ps.provider_id IN (efx.quran_provider, efx.music_provider, efx.sitter_provider)
+JOIN efx ON ps.provider_id IN (efx.quran_provider, efx.music_provider, efx.sitter_provider, efx.nurse_provider)
 JOIN public.service_requirements sr
   ON sr.service_id = ps.service_id AND sr.is_active AND sr.required_for_provider_approval
 WHERE NOT EXISTS (
@@ -198,10 +265,17 @@ SELECT set_config('efx.customer_id', :'customer_id', false);
 -- ---------------------------------------------------------------------------
 SELECT pg_temp.act_as(:'customer_id');
 SET ROLE authenticated;
-INSERT INTO public.family_members (customer_id, full_name, relationship, date_of_birth, is_active)
+INSERT INTO public.family_members (
+  customer_id, full_name, relationship, date_of_birth, is_active,
+  elder_mobility, medications, clinical_health_consent_at
+)
 VALUES
-  (:'customer_id', :'child_a_name', :'child_a_rel', :'child_a_dob'::date, true),
-  (:'customer_id', :'child_b_name', :'child_b_rel', :'child_b_dob'::date, true);
+  (:'customer_id', :'child_a_name', :'child_a_rel', :'child_a_dob'::date, true, NULL, NULL, NULL),
+  (:'customer_id', :'child_b_name', :'child_b_rel', :'child_b_dob'::date, true, NULL, NULL, NULL),
+  (
+    :'customer_id', :'elder_name', :'elder_rel', :'elder_dob'::date, true,
+    'assisted', 'دواء ضغط صباحا', NOW()
+  );
 RESET ROLE;
 
 -- Every door's provider must be bookable where the journeys book or list
@@ -219,7 +293,8 @@ BEGIN
       ('quran online', (SELECT quran_provider FROM efx), (SELECT quran_service FROM efx), 'online'),
       ('quran at home', (SELECT quran_provider FROM efx), (SELECT quran_service FROM efx), 'in_person'),
       ('music at home', (SELECT music_provider FROM efx), (SELECT music_service FROM efx), 'in_person'),
-      ('babysitting at home', (SELECT sitter_provider FROM efx), (SELECT sitter_service FROM efx), 'in_person')
+      ('babysitting at home', (SELECT sitter_provider FROM efx), (SELECT sitter_service FROM efx), 'in_person'),
+      ('elder care at home', (SELECT nurse_provider FROM efx), (SELECT nurse_service FROM efx), 'in_person')
     ) AS t(label, provider_id, service_id, mode)
   LOOP
     IF NOT EXISTS (
@@ -235,6 +310,33 @@ BEGIN
     END IF;
   END LOOP;
 END $$;
+
+-- Licensed nurse must appear in customer search (Maestro 24-elder-care-booking).
+SELECT pg_temp.act_as(:'customer_id');
+SET ROLE authenticated;
+DO $$
+DECLARE
+  v_nurse uuid;
+  v_service uuid;
+  v_address uuid;
+  v_count int;
+BEGIN
+  SELECT nurse_provider, nurse_service INTO v_nurse, v_service FROM efx;
+  SELECT id INTO v_address
+    FROM public.addresses
+   WHERE user_id = current_setting('efx.customer_id')::uuid AND is_default
+   LIMIT 1;
+  IF NOT public.provider_elder_care_nurse_verified(v_nurse) THEN
+    RAISE EXCEPTION 'emulator seed: nurse is not elder-care verified';
+  END IF;
+  SELECT count(*)::int INTO v_count
+    FROM public.search_marketplace_providers(v_service, v_address, 'in_person')
+   WHERE id = v_nurse;
+  IF v_count <> 1 THEN
+    RAISE EXCEPTION 'emulator seed: nurse missing from elder-care search (count=%)', v_count;
+  END IF;
+END $$;
+RESET ROLE;
 
 -- ---------------------------------------------------------------------------
 -- 5. Bookings, made through create_booking as the customer.
@@ -381,7 +483,8 @@ SELECT json_build_object(
   'providers', json_build_object(
     'quran', (SELECT quran_provider FROM efx),
     'music', (SELECT music_provider FROM efx),
-    'sitter', (SELECT sitter_provider FROM efx)
+    'sitter', (SELECT sitter_provider FROM efx),
+    'nurse', (SELECT nurse_provider FROM efx)
   ),
   'bookings', (SELECT json_object_agg(label, booking_id) FROM emu_bookings),
   'children', (SELECT count(*) FROM public.family_members WHERE customer_id = :'customer_id' AND is_active),

@@ -1,5 +1,7 @@
+import type { ReactElement } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { GroupedTeachingSetup } from "../GroupedTeachingSetup";
 import { ProviderSetupForm } from "../ProviderSetupForm";
 import type { ProviderTeachingCapabilityRow } from "@/lib/db/teaching-queries";
@@ -51,6 +53,24 @@ vi.mock("@/components/famio/PriceStepper", () => ({
     <input aria-label="price" value={value ?? ""} disabled={disabled} readOnly />
   ),
 }));
+vi.mock("@/lib/db/settings-queries", async (importOriginal) => {
+  const mod = await importOriginal<typeof import("@/lib/db/settings-queries")>();
+  return {
+    ...mod,
+    useElderCareAllowCompanions: vi.fn(() => ({
+      data: false,
+      isSuccess: true,
+      isLoading: false,
+      isError: false,
+      error: null,
+      refetch: vi.fn(),
+    })),
+  };
+});
+function renderSetupForm(ui: ReactElement) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
+}
 afterEach(() => {
   cleanup();
   language.current = "en";
@@ -150,7 +170,7 @@ it("locks approved group price and duration while adding a grade", async () => {
 });
 it("shares one hours pair across selected days, including midnight, until Save", async () => {
   const onSave = vi.fn().mockResolvedValue(undefined);
-  render(
+  renderSetupForm(
     <ProviderSetupForm
       item="hours"
       snapshot={{}}
@@ -177,7 +197,7 @@ it("shares one hours pair across selected days, including midnight, until Save",
   );
 });
 it("keeps different saved hours in per-day mode", () => {
-  render(
+  renderSetupForm(
     <ProviderSetupForm
       item="hours"
       snapshot={{}}
@@ -198,7 +218,7 @@ it("keeps different saved hours in per-day mode", () => {
 it.each(["ar", "en"])("saves the Arabic relationship label in the %s interface", async (lang) => {
   language.current = lang;
   const onSave = vi.fn().mockResolvedValue(undefined);
-  render(
+  renderSetupForm(
     <ProviderSetupForm
       item="reference"
       snapshot={{}}
@@ -230,7 +250,7 @@ it.each(["ar", "en"])("saves the Arabic relationship label in the %s interface",
 });
 it("keeps a legacy free-text relationship selectable and unchanged", async () => {
   const onSave = vi.fn().mockResolvedValue(undefined);
-  render(
+  renderSetupForm(
     <ProviderSetupForm
       item="reference"
       snapshot={{}}

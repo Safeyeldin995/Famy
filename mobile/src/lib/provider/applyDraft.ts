@@ -7,6 +7,7 @@ import {
   servicesForMode,
   type ApplyWorkMode,
 } from "@shared/provider/applyWorkMode";
+import { applyIdentityStepReady } from "@shared/provider/applyElderCare";
 
 export type ApplyService = {
   id: string;
@@ -32,6 +33,8 @@ export type ApplyDraft = {
   front: boolean;
   back: boolean;
   agreed: boolean;
+  nursingSyndicate: boolean;
+  nursingQualification: boolean;
 };
 
 export function applyStepReady(step: number, draft: ApplyDraft, services: ApplyService[]) {
@@ -41,7 +44,7 @@ export function applyStepReady(step: number, draft: ApplyDraft, services: ApplyS
       draft.services.length > 0 && hasSelectedServicePrices(services, draft.services, draft.prices)
     );
   }
-  return draft.front && draft.back && draft.agreed;
+  return applyIdentityStepReady(draft, services, draft.services);
 }
 
 export function initialStepperPrice(min: number | null, max: number | null) {

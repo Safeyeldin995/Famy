@@ -18,7 +18,7 @@ export function SupervisionModeChoices({
 }) {
   const { t } = useTranslation();
   return (
-    <View style={{ gap: space.md }}>
+    <View nativeID="booking-supervision" style={{ gap: space.md }}>
       <Text tone="muted" size="sm">
         {t("bookFlow.supervision.intro")}
       </Text>

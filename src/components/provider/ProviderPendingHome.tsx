@@ -9,6 +9,7 @@ import { Link } from "@tanstack/react-router";
 import {
   Baby,
   BookOpen,
+  HeartHandshake,
   Check,
   Clock,
   MapPin,
@@ -48,6 +49,7 @@ const icons = {
   photo: User,
   about: MessageSquare,
   babysitting: Baby,
+  "elder-care": HeartHandshake,
   subjects: BookOpen,
   reference: Phone,
   personal: MapPin,
@@ -184,7 +186,12 @@ function LivePendingHome({ providerId, changesRequested, reviewReason }: { provi
   if (queries.some((q) => !q.isSuccess)) return null;
   const data = snapshot.data as {
     profile?: { avatar_url?: string; full_name?: string };
-    provider?: { bio_en?: string; bio_ar?: string; max_children_per_booking?: number };
+    provider?: {
+      bio_en?: string;
+      bio_ar?: string;
+      max_children_per_booking?: number;
+      care_type?: string | null;
+    };
     details?: {
       date_of_birth?: string;
       governorate?: string;
@@ -221,6 +228,9 @@ function LivePendingHome({ providerId, changesRequested, reviewReason }: { provi
         ),
         reference: refs.data!.length > 0,
         needsBabysitting: selected.some((s) => s.category?.slug === "babysitting"),
+        needsElderCare: selected.some((s) => s.category?.slug === "elderly-care"),
+        elderCare:
+          data.provider?.care_type === "nurse" || data.provider?.care_type === "companion",
         babysitting:
           !!data.provider?.max_children_per_booking && !!data.age_group_capabilities?.length,
         missingSubjects: missingTeachingServices(selected.filter(s => isTutoringCategorySlug(s.category?.slug)), subjects.data!),
@@ -257,6 +267,8 @@ export function ProviderPendingHome({
         reference: true,
         babysitting: false,
         needsBabysitting: true,
+        needsElderCare: false,
+        elderCare: false,
         subjects: false,
         needsSubjects: true,
       }}

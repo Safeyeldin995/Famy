@@ -32,6 +32,11 @@ import {
 } from "@shared/provider/applyDocumentChecklist";
 import { onboardingMutationErrorMessage } from "@/lib/provider/onboardingErrors";
 import { groupServicesByDoor, serviceDoor } from "@shared/provider/applyServiceDoors";
+import {
+  APPLY_NURSING_DOCUMENT_TYPES,
+  selectedIncludesElderCare,
+  type ApplyNursingDocumentType,
+} from "@shared/provider/applyElderCare";
 
 export function ProviderApplyFlow({
   initial,
@@ -56,7 +61,10 @@ export function ProviderApplyFlow({
   fulfillments?: RequirementFulfillmentRow[];
   changesRequested?: boolean;
   onSave: (step: number, draft: ApplyDraft) => Promise<void>;
-  onCapture: (type: "id_card_front" | "id_card_back", file: PickedFile) => Promise<void>;
+  onCapture: (
+    type: "id_card_front" | "id_card_back" | ApplyNursingDocumentType,
+    file: PickedFile,
+  ) => Promise<void>;
 }) {
   const { t, i18n } = useTranslation();
   const [draft, setDraft] = useState(initial);
@@ -66,12 +74,19 @@ export function ProviderApplyFlow({
   const [error, setError] = useState("");
   const visibleServices = servicesForMode(services, draft.mode);
   const ready = applyStepReady(step, draft, visibleServices);
+  const needsElderCareNursing = selectedIncludesElderCare(services, draft.services);
   const checklist = buildApplyDocumentChecklist({
     selectedServiceIds: draft.services,
+    services,
     requirements,
     documents,
     fulfillments,
-    captured: { front: draft.front, back: draft.back },
+    captured: {
+      front: draft.front,
+      back: draft.back,
+      nursingSyndicate: draft.nursingSyndicate,
+      nursingQualification: draft.nursingQualification,
+    },
     changesRequested,
   });
 
@@ -394,6 +409,40 @@ export function ProviderApplyFlow({
               setDraft((d) => ({ ...d, back: true }));
             }}
           />
+          {needsElderCareNursing
+            ? APPLY_NURSING_DOCUMENT_TYPES.map((type) => (
+                <DocumentUploadCard
+                  key={type}
+                  title={t(`providerDocuments.${type}`)}
+                  statusLabel={t(
+                    `providerDocuments.${
+                      (
+                        type === "nursing_syndicate_card"
+                          ? draft.nursingSyndicate
+                          : draft.nursingQualification
+                      )
+                        ? "pending"
+                        : "missing"
+                    }`,
+                  )}
+                  captured={
+                    type === "nursing_syndicate_card"
+                      ? draft.nursingSyndicate
+                      : draft.nursingQualification
+                  }
+                  disabled={busy}
+                  onPick={async (file) => {
+                    await onCapture(type, file);
+                    setDraft((d) => ({
+                      ...d,
+                      ...(type === "nursing_syndicate_card"
+                        ? { nursingSyndicate: true }
+                        : { nursingQualification: true }),
+                    }));
+                  }}
+                />
+              ))
+            : null}
           <Text tone="muted" size="sm">
             {t("providerApply.cameraNotice")}
           </Text>

@@ -36,7 +36,17 @@ import { isLanguageSubjectCode } from "@/lib/tutoring/teachingAudience";
 import type { LearnerAudience } from "@/lib/tutoring/lessonServices";
 import { servicePriceUnit } from "@/lib/pricing/servicePackages";
 import { PrimaryButton } from "@/components/famio/ui";
-import { useMemo, useState } from "react";
+import { ELDER_PROVIDER_SKILLS } from "@/lib/booking/elderCareDetails";
+import {
+  careTypeFromSnapshot,
+  elderCareTermsInputValid,
+  saveProviderElderCareTerms,
+  selectableElderCareCareTypes,
+} from "@/lib/provider/elderCareTerms";
+import { useElderCareAllowCompanions } from "@/lib/db/settings-queries";
+import { supabase } from "@/integrations/supabase/client";
+import { useOnboardingSnapshot } from "@/lib/provider/onboarding-queries";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Upload } from "lucide-react";
@@ -87,11 +97,32 @@ export function ProviderServiceRequestForm({
   const naCurriculumId =
     (curriculaQ.data ?? []).find((row) => row.code === TEACHING_CURRICULUM_NA_CODE)?.id ?? "";
   const isBabysitting = service.category?.slug === "babysitting";
+  const isElderCare = service.category?.slug === "elderly-care";
+  const snapshotQ = useOnboardingSnapshot();
 
   const [price, setPrice] = useState<number | null>(null);
   const [maxChildren, setMaxChildren] = useState<number | "">("");
   const [ageChips, setAgeChips] = useState<string[]>([]);
   const [teachingGroups, setTeachingGroups] = useState<TeachingGroupDraft[]>([]);
+  const snapshotProvider = snapshotQ.data?.provider as
+    { care_type?: string | null; elder_care_skills?: string[] | null } | undefined;
+  const [careType, setCareType] = useState<"nurse" | "companion" | "">(() =>
+    careTypeFromSnapshot(snapshotProvider?.care_type),
+  );
+  const [elderSkills, setElderSkills] = useState<string[]>(
+    () => snapshotProvider?.elder_care_skills ?? [],
+  );
+  useEffect(() => {
+    if (!snapshotProvider) return;
+    setCareType(careTypeFromSnapshot(snapshotProvider.care_type));
+    setElderSkills(snapshotProvider.elder_care_skills ?? []);
+  }, [snapshotProvider?.care_type, snapshotProvider?.elder_care_skills]);
+  const allowCompanionsQ = useElderCareAllowCompanions();
+  const allowCompanions = allowCompanionsQ.data ?? false;
+  const elderCareTypeOptions = selectableElderCareCareTypes(allowCompanions);
+  useEffect(() => {
+    if (!allowCompanions && careType === "companion") setCareType("");
+  }, [allowCompanions, careType]);
 
   const [draftSubject, setDraftSubject] = useState(
     initial?.service === service.id ? (initial.subject ?? "") : "",
@@ -102,9 +133,7 @@ export function ProviderServiceRequestForm({
   const [draftLevels, setDraftLevels] = useState<string[]>(
     initial?.service === service.id && initial.level ? [initial.level] : [],
   );
-  const [draftDuration, setDraftDuration] = useState(
-    service.allowed_session_durations?.[0] ?? 60,
-  );
+  const [draftDuration, setDraftDuration] = useState(service.allowed_session_durations?.[0] ?? 60);
   const [draftPrice, setDraftPrice] = useState<number | null>(null);
   // #632: «بتدرس لمين؟» for a language — a required choice, never a silent default.
   const [draftAudience, setDraftAudience] = useState<LearnerAudience | null>(null);
@@ -139,7 +168,9 @@ export function ProviderServiceRequestForm({
       ),
     [service.id, curriculum?.code, levelsQ.data, serviceLevelsQ.data],
   );
-  const selectableCurricula = (curriculaQ.data ?? []).filter((row) => !isTeachingCurriculumNa(row.code));
+  const selectableCurricula = (curriculaQ.data ?? []).filter(
+    (row) => !isTeachingCurriculumNa(row.code),
+  );
 
   const serviceName =
     lang === "ar" ? (service.name_ar ?? service.name_en) : (service.name_en ?? service.name_ar);
@@ -158,9 +189,7 @@ export function ProviderServiceRequestForm({
       toast.error(t("teaching.missing.audience"));
       return;
     }
-    if (
-      !isPriceInRange(draftPrice, service.minimum_price ?? null, service.maximum_price ?? null)
-    ) {
+    if (!isPriceInRange(draftPrice, service.minimum_price ?? null, service.maximum_price ?? null)) {
       toast.error(t("pricePicker.outOfRange"));
       return;
     }
@@ -182,7 +211,7 @@ export function ProviderServiceRequestForm({
     setDraftPrice(null);
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     const payload: Record<string, unknown> = {};
     if (isTutoring) {
       const teachingError = validateTeachingGroups(teachingGroups);
@@ -220,6 +249,25 @@ export function ProviderServiceRequestForm({
       }
     }
     if (fulfillmentPayload.length) payload.requirement_fulfillments = fulfillmentPayload;
+
+    if (isElderCare) {
+      if (!elderCareTermsInputValid(careType, { allowCompanions })) {
+        toast.error(t("pro.serviceRequest.missingElderCareType"));
+        return;
+      }
+      try {
+        await saveProviderElderCareTerms(supabase, {
+          care_type: careType,
+          skills: elderSkills,
+        });
+        await snapshotQ.refetch();
+      } catch (e: unknown) {
+        const message =
+          e && typeof e === "object" && "message" in e ? String(e.message) : undefined;
+        toast.error(message ?? t("common.somethingWentWrong"));
+        return;
+      }
+    }
 
     submit.mutate(
       { serviceId: service.id, payload, idempotencyKey: crypto.randomUUID() },
@@ -340,9 +388,9 @@ export function ProviderServiceRequestForm({
               value={draftPrice}
               onChange={setDraftPrice}
               unitLabel={t(
-              servicePriceUnit(service as Parameters<typeof servicePriceUnit>[0]).key,
-              servicePriceUnit(service as Parameters<typeof servicePriceUnit>[0]).values,
-            )}
+                servicePriceUnit(service as Parameters<typeof servicePriceUnit>[0]).key,
+                servicePriceUnit(service as Parameters<typeof servicePriceUnit>[0]).values,
+              )}
             />
             <button
               type="button"
@@ -384,6 +432,46 @@ export function ProviderServiceRequestForm({
         </section>
       )}
 
+      {isElderCare && (
+        <section className="space-y-3 rounded-2xl border border-border p-4">
+          <h3 className="text-sm font-bold">{t("pro.serviceRequest.elderCareTitle")}</h3>
+          <p className="text-xs text-muted-foreground">{t("pro.serviceRequest.elderCareHint")}</p>
+          <p className="apply-label">{t("providerSetup.elderCareType")}</p>
+          <div className="flex flex-wrap gap-2">
+            {elderCareTypeOptions.map((type) => (
+              <button
+                key={type}
+                type="button"
+                className={`min-h-11 rounded-xl border px-3 text-xs font-bold ${careType === type ? "border-brand bg-brand/10 text-brand" : "border-border"}`}
+                onClick={() => setCareType(type)}
+              >
+                {t(`providerSetup.elderCareTypes.${type}`)}
+              </button>
+            ))}
+          </div>
+          <p className="apply-label">{t("providerSetup.elderCareSkills")}</p>
+          <div className="flex flex-wrap gap-2">
+            {ELDER_PROVIDER_SKILLS.map((skill) => {
+              const on = elderSkills.includes(skill);
+              return (
+                <button
+                  key={skill}
+                  type="button"
+                  className={`min-h-11 rounded-xl border px-3 text-xs font-bold ${on ? "border-brand bg-brand/10 text-brand" : "border-border"}`}
+                  onClick={() =>
+                    setElderSkills((skills) =>
+                      on ? skills.filter((s) => s !== skill) : [...skills, skill],
+                    )
+                  }
+                >
+                  {t(`elderCareBooking.skills.${skill}`)}
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
       {isBabysitting && (
         <section className="space-y-3 rounded-2xl border border-border p-4">
           <h3 className="text-sm font-bold">{t("pro.serviceRequest.babysittingTitle")}</h3>
@@ -395,9 +483,7 @@ export function ProviderServiceRequestForm({
               max={6}
               className="mt-1 min-h-11 w-full rounded-xl border border-border px-3"
               value={maxChildren}
-              onChange={(e) =>
-                setMaxChildren(e.target.value === "" ? "" : Number(e.target.value))
-              }
+              onChange={(e) => setMaxChildren(e.target.value === "" ? "" : Number(e.target.value))}
             />
           </label>
           <div className="flex flex-wrap gap-2">
@@ -409,9 +495,7 @@ export function ProviderServiceRequestForm({
                   type="button"
                   className={`min-h-11 rounded-xl border px-3 text-xs font-bold ${on ? "border-brand bg-brand/10" : "border-border"}`}
                   onClick={() =>
-                    setAgeChips((ids) =>
-                      on ? ids.filter((id) => id !== chip) : [...ids, chip],
-                    )
+                    setAgeChips((ids) => (on ? ids.filter((id) => id !== chip) : [...ids, chip]))
                   }
                 >
                   {t(`pro.onboardingWizard.ageGroupChips.${chip}`)}

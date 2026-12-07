@@ -6,7 +6,10 @@ export const SUPERVISION_MODES = ["cameras", "adult_present"] as const;
 export type SupervisionMode = (typeof SUPERVISION_MODES)[number];
 
 export function requiresSupervisionMode(categorySlug: string | null | undefined): boolean {
-  return isBabysittingCategorySlug(categorySlug) || isTutoringCategorySlug(categorySlug);
+  return (
+    isBabysittingCategorySlug(categorySlug) ||
+    isTutoringCategorySlug(categorySlug)
+  );
 }
 
 /**

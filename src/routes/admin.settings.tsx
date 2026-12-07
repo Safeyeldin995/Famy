@@ -17,6 +17,8 @@ import {
   useUpdateServiceAreasSettings,
   usePlatformContent,
   useUpdatePlatformContent,
+  useElderCareAllowCompanions,
+  useUpdateElderCareAllowCompanions,
   type PlatformContentKey,
   useBookingExpirySettings,
   useUpdateBookingExpirySettings,
@@ -571,6 +573,62 @@ function BookingExpirySection() {
   );
 }
 
+function ElderCareLaunchSettingsSection() {
+  const { t } = useTranslation();
+  const q = useElderCareAllowCompanions();
+  const update = useUpdateElderCareAllowCompanions();
+  const [companions, setCompanions] = useState(false);
+  useEffect(() => {
+    if (q.data !== undefined) setCompanions(q.data);
+  }, [q.data]);
+  const saved = useSavedFlash(update.isPending, update.isSuccess);
+
+  return (
+    <SectionCard
+      title={t("admin.settings.elderCareTitle")}
+      subtitle={t("admin.settings.elderCareSubtitle")}
+    >
+      {q.isLoading ? (
+        <div className="h-12 animate-pulse rounded-xl bg-muted" />
+      ) : q.isError ? (
+        <AdminQueryError
+          compact
+          message={t("admin.settings.elderCareLoadError")}
+          error={q.error}
+          onRetry={() => q.refetch()}
+        />
+      ) : (
+        <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-xl border border-border/60 bg-surface-2 px-3 py-2">
+          <span>
+            <span className="block text-sm font-semibold">
+              {t("admin.settings.elderCareAllowCompanions")}
+            </span>
+            <span className="mt-0.5 block text-xs text-muted-foreground">
+              {t("admin.settings.elderCareAllowCompanionsHint")}
+            </span>
+          </span>
+          <input
+            type="checkbox"
+            checked={companions}
+            onChange={(e) => setCompanions(e.target.checked)}
+            className="h-5 w-5 rounded border-border"
+          />
+        </label>
+      )}
+      <SaveButton
+        pending={update.isPending}
+        saved={saved}
+        onClick={() =>
+          update.mutate(companions, {
+            onSuccess: () => toast.success(t("admin.settings.saved")),
+            onError: () => toast.error(t("admin.settings.elderCareSaveError")),
+          })
+        }
+      />
+    </SectionCard>
+  );
+}
+
 function CategoriesSection() {
   const { t, i18n } = useTranslation();
   const q = useAdminCategories();
@@ -965,6 +1023,8 @@ function ReminderRulesSection() {
 const CONTENT_KEYS: { key: PlatformContentKey; labelKey: string }[] = [
   { key: "terms", labelKey: "admin.settings.contentTerms" },
   { key: "privacy", labelKey: "admin.settings.contentPrivacy" },
+  { key: "terms_elder_care", labelKey: "admin.settings.contentTermsElderCare" },
+  { key: "privacy_elder_care", labelKey: "admin.settings.contentPrivacyElderCare" },
   { key: "about", labelKey: "admin.settings.contentAbout" },
   { key: "contact", labelKey: "admin.settings.contentContact" },
 ];
@@ -1639,6 +1699,7 @@ function AdminSettings() {
           </>
         ) : tab === "booking" ? (
           <>
+            <ElderCareLaunchSettingsSection />
             <CategoriesSection />
             <ServiceAreasSection />
             <BookingExpirySection />

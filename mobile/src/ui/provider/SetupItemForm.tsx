@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { router } from "expo-router";
@@ -10,6 +10,13 @@ import {
   setupDateOfBirth,
   type SetupSnapshot,
 } from "@shared/provider/setupHelpers";
+import { ELDER_PROVIDER_SKILLS } from "@shared/booking/elderCareDetails";
+import {
+  careTypeFromSnapshot,
+  elderCareTermsInputValid,
+  selectableElderCareCareTypes,
+} from "@shared/provider/elderCareTerms";
+import { useElderCareAllowCompanions } from "@/lib/settingsQueries";
 import {
   buildReferencesPayload,
   isReferenceEmpty,
@@ -25,7 +32,6 @@ import { proCard } from "./cards";
 import { space } from "@/ui/theme";
 import { BottomSheetSelect } from "./BottomSheetSelect";
 import { PhoneField } from "@/ui/PhoneField";
-import { supabase } from "@/lib/supabase";
 
 const GOVERNORATE_KEYS = [
   "cairo",
@@ -70,6 +76,7 @@ export function SetupItemForm({
   references,
   rules,
   needsBabysitting,
+  needsElderCare,
   ageGroups,
   providerId,
   profileId,
@@ -80,6 +87,7 @@ export function SetupItemForm({
   references: OnboardingReference[];
   rules: { weekday: number; start_time: string; end_time: string }[];
   needsBabysitting: boolean;
+  needsElderCare: boolean;
   ageGroups: { code: string; name_ar: string; name_en: string }[];
   providerId: string;
   profileId: string;
@@ -100,6 +108,22 @@ export function SetupItemForm({
     String(Number(snapshot.provider?.babysitting_extra_child_price ?? 0)),
   );
   const [specialNeeds, setSpecialNeeds] = useState(!!snapshot.provider?.special_needs_experience);
+  const [careType, setCareType] = useState<"nurse" | "companion" | "">(() =>
+    careTypeFromSnapshot(snapshot.provider?.care_type as string | null | undefined),
+  );
+  const [elderSkills, setElderSkills] = useState<string[]>(
+    () => (snapshot.provider?.elder_care_skills as string[] | undefined) ?? [],
+  );
+  useEffect(() => {
+    setCareType(careTypeFromSnapshot(snapshot.provider?.care_type as string | null | undefined));
+    setElderSkills((snapshot.provider?.elder_care_skills as string[] | undefined) ?? []);
+  }, [snapshot.provider?.care_type, snapshot.provider?.elder_care_skills]);
+  const allowCompanionsQ = useElderCareAllowCompanions();
+  const allowCompanions = allowCompanionsQ.data ?? false;
+  const elderCareTypeOptions = selectableElderCareCareTypes(allowCompanions);
+  useEffect(() => {
+    if (!allowCompanions && careType === "companion") setCareType("");
+  }, [allowCompanions, careType]);
   const [refs, setRefs] = useState([
     references[0] ?? { ...emptyReference },
     references[1] ?? { ...emptyReference },
@@ -189,6 +213,16 @@ export function SetupItemForm({
         });
         return;
       }
+      if (item === "elder-care") {
+        if (!elderCareTermsInputValid(careType, { allowCompanions })) {
+          setError(t("providerSetup.missing.elderCare"));
+          return;
+        }
+        await onSave({
+          elderCareTerms: { care_type: careType, skills: elderSkills },
+        });
+        return;
+      }
       if (item === "babysitting") {
         if (!ages.length || maxChildren < 1 || maxChildren > 6) {
           setError(t("providerSetup.missing.babysitting"));
@@ -209,12 +243,11 @@ export function SetupItemForm({
               note: null,
             })),
           },
+          babysittingTerms: {
+            extra_child_price: extra,
+            special_needs_experience: specialNeeds,
+          },
         });
-        const { error: termsError } = await supabase.rpc(
-          "provider_set_babysitting_terms" as never,
-          { p_extra_child_price: extra, p_special_needs_experience: specialNeeds } as never,
-        );
-        if (termsError) throw termsError;
         return;
       }
       if (item === "reference") {
@@ -344,6 +377,42 @@ export function SetupItemForm({
                   onPress={() =>
                     setAges((rows) =>
                       selected ? rows.filter((c) => c !== g.code) : [...rows, g.code],
+                    )
+                  }
+                />
+              );
+            })}
+          </View>
+        </>
+      )}
+      {item === "elder-care" && needsElderCare && (
+        <>
+          <Text weight="bold">{t("providerSetup.elderCareType")}</Text>
+          <View style={ui.wrap}>
+            {elderCareTypeOptions.map((type) => (
+              <Button
+                key={type}
+                variant={careType === type ? "primary" : "secondary"}
+                label={t(`providerSetup.elderCareTypes.${type}`)}
+                onPress={() => setCareType(type)}
+              />
+            ))}
+          </View>
+          <Text weight="bold">{t("providerSetup.elderCareSkills")}</Text>
+          <Text size="sm" tone="muted">
+            {t("providerSetup.elderCareSkillsHint")}
+          </Text>
+          <View style={ui.wrap}>
+            {ELDER_PROVIDER_SKILLS.map((skill) => {
+              const selected = elderSkills.includes(skill);
+              return (
+                <Button
+                  key={skill}
+                  variant={selected ? "primary" : "secondary"}
+                  label={t(`elderCareBooking.skills.${skill}`)}
+                  onPress={() =>
+                    setElderSkills((rows) =>
+                      selected ? rows.filter((s) => s !== skill) : [...rows, skill],
                     )
                   }
                 />

@@ -33,9 +33,9 @@ describe("«ضيف ابن» on the website", () => {
   });
 
   it("waits for the children list to refetch before the new child is selected", () => {
-    expect(src("src/lib/db/family-members-queries.ts")).toMatch(
-      /return qc\.invalidateQueries\(\{ queryKey: \['family-members'\] \}\)/,
-    );
+    const queries = src("src/lib/db/family-members-queries.ts");
+    expect(queries).toMatch(/queryKey: \["family-members"\]/);
+    expect(queries).toMatch(/onSuccess:.*invalidateFamilyMembers\(qc\)/s);
   });
 
   it("sends «أبنائي» notifications to /online/students on the website", () => {

@@ -98,7 +98,13 @@ export default function FamilyMembers() {
                 </Text>
               </View>
             </View>
-            {m.is_active && (m.relationship === "son" || m.relationship === "daughter") ? (
+            {m.is_active &&
+            (m.relationship === "son" ||
+              m.relationship === "daughter" ||
+              m.relationship === "father" ||
+              m.relationship === "mother" ||
+              m.relationship === "grandfather" ||
+              m.relationship === "grandmother") ? (
               <Button
                 variant="ghost"
                 icon={<LineChart size={16} color={colors.brandText} />}

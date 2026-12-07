@@ -12,6 +12,7 @@ import {
   type ApplyDraft,
   type ApplyService,
 } from "@/lib/provider/applyDraft";
+import { nursingCapturedFromDocuments } from "@shared/provider/applyElderCare";
 import { resumeApplyStep } from "@shared/provider/applyServiceDoors";
 import { ProviderApplyFlow } from "@/ui/provider/ProviderApplyFlow";
 import {
@@ -208,6 +209,7 @@ export default function ProApplyScreen() {
           d.type === "id_card_back" && d.status !== "rejected",
       ),
       agreed: !!snapshotData.details?.accuracy_confirmed_at,
+      ...nursingCapturedFromDocuments(docs.data ?? []),
     };
     // A returning applicant continues where they stopped, unless a link asks for a step.
     const step =

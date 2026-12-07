@@ -6,14 +6,21 @@ import { isLessonServiceSlug, type LessonServiceSlug } from "../tutoring/lessonS
  * «قرآن» (quran), «موسيقى» (music) and «جليسة أطفال» (babysitting).
  * Quran and music keep the teaching rules (subjects, levels, online).
  */
-export type HomeCategoryId = "babysitting" | "tutoring" | "quran" | "music" | "languages";
+export type HomeCategoryId =
+  | "babysitting"
+  | "tutoring"
+  | "quran"
+  | "music"
+  | "languages"
+  | "elderly-care";
 
-/** Door order (PO, 29 Nov 2026): تحفيظ قرآن / موسيقى / لغات / جليسة أطفال; school tutoring first when on. */
+/** Door order: school tutoring first when on; رعاية كبار السن before جليسة أطفال. */
 export const HOME_CATEGORY_IDS: readonly HomeCategoryId[] = [
   "tutoring",
   "quran",
   "music",
   "languages",
+  "elderly-care",
   "babysitting",
 ];
 

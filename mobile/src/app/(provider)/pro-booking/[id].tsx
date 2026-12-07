@@ -42,12 +42,15 @@ import { ProviderCustomerNoShow } from "@/ui/provider/ProviderCustomerNoShow";
 import { ProviderHeader } from "@/ui/provider/ProviderHeader";
 import { BookingStatusCard } from "@/ui/provider/BookingStatusCard";
 import { BabysittingDetailsCard } from "@/ui/provider/BabysittingDetailsCard";
+import { ElderCareDetailsCard } from "@/ui/provider/ElderCareDetailsCard";
+import { ElderVisitReportCard } from "@/ui/elder/ElderVisitReportCard";
 import { proCard } from "@/ui/provider/cards";
 import { Page, QueryState, ActionError, moneyTextStyle } from "@/ui/Page";
 import { Button } from "@/ui/Button";
 import { Text } from "@/ui/Text";
 import { colors, space } from "@/ui/theme";
 import { supervisionModeProviderLabel, hasSupervisionNote } from "@shared/booking/supervisionMode";
+import { parseBookingElderEmbed } from "@shared/booking/elderBookingEmbed";
 import { useToast } from "@/ui/Toast";
 import { bookingAmountDue, carriedFees } from "@shared/payments/amountDue";
 import {
@@ -376,6 +379,17 @@ export default function ProBookingDetail() {
                 }
                 status={status}
               />
+              <ElderCareDetailsCard
+                details={(b as { elder_care_details?: unknown }).elder_care_details}
+                caregiverGenderPreference={
+                  (b as { caregiver_gender_preference?: string }).caregiver_gender_preference
+                }
+                elder={parseBookingElderEmbed(
+                  (b as { elder?: unknown }).elder,
+                )}
+                status={status}
+                bookingNotes={typeof b.notes === "string" ? b.notes : null}
+              />
               {!isOnline ? (
                 <>
                   <View style={proCard.row}>
@@ -527,6 +541,16 @@ export default function ProBookingDetail() {
             ) : null}
             {b && typeof b.id === "string" ? (
               <LessonReportCard bookingId={String(b.id)} bookingStatus={status} />
+            ) : null}
+            {b && typeof b.id === "string" ? (
+              <ElderVisitReportCard
+                bookingId={String(b.id)}
+                bookingStatus={status}
+                categorySlug={
+                  (b as { service?: { category?: { slug?: string } } }).service?.category?.slug
+                }
+                viewerRole="provider"
+              />
             ) : null}
             <ProviderPaymentBlock bookingId={id!} bookingStatus={status} />
             {isBookingOnlineNoTravelStepsError(mut.error) ? (

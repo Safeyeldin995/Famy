@@ -11,7 +11,13 @@ export type OnboardingSection =
   "personal" | "experience" | "services" | "coverage" | "references" | "review";
 
 export type DocumentUploadType =
-  "id_card_front" | "id_card_back" | "profile_photo" | "certificate" | "other";
+  | "id_card_front"
+  | "id_card_back"
+  | "profile_photo"
+  | "certificate"
+  | "other"
+  | "nursing_syndicate_card"
+  | "nursing_qualification";
 
 export function onboardingEditable(status: OnboardingStatus | undefined) {
   return status === "DRAFT" || status === "NEEDS_CHANGES";
@@ -21,12 +27,24 @@ export function canUploadDocument(
   status: OnboardingStatus | undefined,
   type: string,
 ): type is DocumentUploadType {
-  if (!["id_card_front", "id_card_back", "profile_photo", "certificate", "other"].includes(type)) {
+  if (
+    ![
+      "id_card_front",
+      "id_card_back",
+      "profile_photo",
+      "certificate",
+      "other",
+      "nursing_syndicate_card",
+      "nursing_qualification",
+    ].includes(type)
+  ) {
     return false;
   }
+  const nursing = type === "nursing_syndicate_card" || type === "nursing_qualification";
   return (
     onboardingEditable(status) ||
-    (type === "profile_photo" && (status === "SUBMITTED" || status === "UNDER_REVIEW"))
+    (type === "profile_photo" && (status === "SUBMITTED" || status === "UNDER_REVIEW")) ||
+    (nursing && (status === "SUBMITTED" || status === "UNDER_REVIEW" || status === "APPROVED"))
   );
 }
 

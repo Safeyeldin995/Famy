@@ -3,8 +3,9 @@ import fs from "fs";
 import path from "path";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import bcrypt from "bcryptjs";
-import { loadLocalCiEnv } from "../env.mjs";
+import { loadLocalCiEnv, supabaseAuthStorageKey } from "../env.mjs";
 import { LOCAL_CI_STATE_DIR } from "../fixtures.mjs";
+import type { Session } from "@supabase/supabase-js";
 import { stubExternalNetwork } from "../stub-network";
 import { captureErrors } from "../../tests/helpers";
 
@@ -32,6 +33,29 @@ export const seed: SeedReport = JSON.parse(
 
 export function storageStateFor(role: Role) {
   return path.resolve(LOCAL_CI_STATE_DIR, `${role}.json`);
+}
+
+/** Supabase client using a seeded Playwright storage session (admin includes aal2 from global setup). */
+export function authenticatedClient(role: Role): SupabaseClient {
+  const state = JSON.parse(fs.readFileSync(storageStateFor(role), "utf8")) as {
+    origins: { localStorage?: { name: string; value: string }[] }[];
+  };
+  const authKey = supabaseAuthStorageKey(process.env.LOCAL_SUPABASE_URL!);
+  const authItem = state.origins
+    .flatMap((origin) => origin.localStorage ?? [])
+    .find((item) => item.name === authKey);
+  if (!authItem) {
+    throw new Error(`No Supabase session for ${role} (${storageStateFor(role)}).`);
+  }
+  const session = JSON.parse(authItem.value) as Session;
+  return createClient(
+    process.env.LOCAL_SUPABASE_URL!,
+    process.env.LOCAL_SUPABASE_PUBLISHABLE_KEY!,
+    {
+      auth: { autoRefreshToken: false, persistSession: false },
+      global: { headers: { Authorization: `Bearer ${session.access_token}` } },
+    },
+  );
 }
 
 /** Service-role client on the local stack, for setup checks and DB assertions only. */

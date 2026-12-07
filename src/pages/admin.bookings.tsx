@@ -9,8 +9,14 @@ import { paymentStatusLabel } from "@/lib/settlement/moneyText";
 import {
   useAdminBookingById,
   useAdminBookings,
+  useAdminCategories,
+  useAdminElderVisitNeedsDoctorBookingIds,
   useAdminResolveReschedule,
 } from "@/lib/db/admin-queries";
+import { AdminElderCareDetails } from "@/components/admin/AdminElderCareDetails";
+import { AdminElderVisitReport } from "@/components/admin/AdminElderVisitReport";
+import { homeCategoryDbSlug, visibleHomeDoors, type HomeCategoryId } from "@/lib/catalog/homeCategories";
+import { currentLang } from "@/lib/i18n";
 import {
   adminControl,
   adminScreen,
@@ -218,8 +224,15 @@ export function AdminBookings({
 }) {
   const { t, i18n } = useTranslation();
   const [status, setStatus] = useState<string>(
-    search.filter ? search.filter : search.statuses ? "problems" : (search.status ?? ""),
+    search.filter
+      ? search.filter
+      : search.statuses
+        ? "problems"
+        : (search.status ?? ""),
   );
+  const [categorySlug, setCategorySlug] = useState<HomeCategoryId | "">("");
+  const categoriesQ = useAdminCategories();
+  const doorSlugs = visibleHomeDoors((categoriesQ.data ?? []).map((row) => row.slug));
   const [day, setDay] = useState<AdminBookingDay | "">(search.day ?? "");
   const dayField: AdminBookingDayField = search.dayField ?? "start_at";
   const range = useMemo(
@@ -238,7 +251,15 @@ export function AdminBookings({
     ? (status as AdminProblemBookingKind)
     : null;
   const problemQ = useAdminProblemBookingIds(problemKind);
-  const idsQ = attention ? attentionQ : problemKind ? problemQ : null;
+  const elderVisitQ = useAdminElderVisitNeedsDoctorBookingIds();
+  const elderVisitFilter = status === "elder_visit_needs_doctor";
+  const idsQ = elderVisitFilter
+    ? elderVisitQ
+    : attention
+      ? attentionQ
+      : problemKind
+        ? problemQ
+        : null;
   // Work queues are not booking statuses: load those bookings by id.
   const bookingsQ = useAdminBookings(
     idsQ
@@ -262,16 +283,53 @@ export function AdminBookings({
   const rows = useMemo(() => {
     const all = (bookingsQ.data ?? []) as any[];
     const pinned = pinnedQ.data as any;
-    const merged = pinned && !all.some((b) => b.id === pinned.id) ? [pinned, ...all] : all;
+    let merged = pinned && !all.some((b) => b.id === pinned.id) ? [pinned, ...all] : all;
+    if (categorySlug) {
+      merged = merged.filter((b) => b.service?.category?.slug === categorySlug);
+    }
     const needle = query.trim().toLowerCase();
     if (!needle) return merged;
     return merged.filter((b: any) => matchesBooking(b, needle));
-  }, [bookingsQ.data, pinnedQ.data, query]);
+  }, [bookingsQ.data, pinnedQ.data, query, categorySlug]);
+
+  const categoryName = (slug: HomeCategoryId) => {
+    const row = (categoriesQ.data ?? []).find((c) => c.slug === homeCategoryDbSlug(slug));
+    const lang = currentLang();
+    if (!row) return slug;
+    return lang === "ar" ? row.name_ar || row.name_en : row.name_en || row.name_ar;
+  };
 
   return (
     <div className={adminScreen}>
 
       <AdminOnlineSessionReviewQueue />
+
+      {elderVisitFilter ? (
+        <p className="rounded-xl border border-coral/30 bg-coral/5 px-3 py-2 text-sm font-semibold text-coral">
+          {t("admin.bookings.elderVisitNeedsDoctorBanner")}
+        </p>
+      ) : null}
+      {doorSlugs.length > 0 ? (
+        <div className="flex flex-wrap gap-1 rounded-xl border border-border bg-surface p-1">
+          <button
+            type="button"
+            onClick={() => setCategorySlug("")}
+            className={`focus-ring min-h-11 rounded-lg px-3 py-2 text-xs font-bold ${categorySlug === "" ? "bg-brand text-brand-foreground" : "text-muted-foreground"}`}
+          >
+            {t("admin.providers.filterAllDoors")}
+          </button>
+          {doorSlugs.map((slug) => (
+            <button
+              key={slug}
+              type="button"
+              onClick={() => setCategorySlug(slug)}
+              className={`focus-ring min-h-11 rounded-lg px-3 py-2 text-xs font-bold ${categorySlug === slug ? "bg-brand text-brand-foreground" : "text-muted-foreground"}`}
+            >
+              {categoryName(slug)}
+            </button>
+          ))}
+        </div>
+      ) : null}
 
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex h-11 min-w-0 flex-1 basis-60 items-center gap-2 rounded-xl border border-border bg-surface px-3">
@@ -519,6 +577,19 @@ export function AdminBookings({
                         )}
                       </div>
                     )}
+                    <AdminElderCareDetails
+                      details={(b as { elder_care_details?: unknown }).elder_care_details}
+                      caregiverGenderPreference={
+                        (b as { caregiver_gender_preference?: string | null }).caregiver_gender_preference
+                      }
+                      elder={
+                        (b as { elder?: Parameters<typeof AdminElderCareDetails>[0]["elder"] }).elder
+                      }
+                      bookingNotes={b.notes}
+                    />
+                    {b.service?.category?.slug === "elderly-care" ? (
+                      <AdminElderVisitReport bookingId={b.id} />
+                    ) : null}
                     <AdminBabysittingDetails
                       details={(b as { babysitting_details?: unknown }).babysitting_details}
                       childCount={(b as { child_count?: number | null }).child_count}

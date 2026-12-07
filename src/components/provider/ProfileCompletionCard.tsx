@@ -16,6 +16,7 @@ import {
   Phone,
   User,
   Users,
+  HeartHandshake,
 } from "lucide-react";
 import {
   completionSetupItem,
@@ -30,6 +31,7 @@ const icons: Record<CompletionKey, typeof User> = {
   subjects: BookOpen,
   audience: Users,
   babysitting: Baby,
+  "elder-care": HeartHandshake,
   hours: Clock,
   about: MessageSquare,
   experience: BriefcaseBusiness,

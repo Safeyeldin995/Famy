@@ -5,12 +5,8 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { PhoneFrame } from "@/components/famio/ui";
 import { CustomerPageHeader } from "@/components/famio/CustomerPageHeader";
-import {
-  FamilyMemberForm,
-  emptyFamilyMemberFormValue,
-  familyMemberFormValueToInput,
-} from "@/components/famio/FamilyMemberForm";
-import { useCreateFamilyMember } from "@/lib/db/family-members-queries";
+import { FamilyMemberForm, emptyFamilyMemberFormValue } from "@/components/famio/FamilyMemberForm";
+import { useCreateFamilyMember, type FamilyMemberInput } from "@/lib/db/family-members-queries";
 import { familyMemberErrorMessageKey } from "@/lib/db/familyMemberErrors";
 
 export function NewFamilyMember() {
@@ -19,9 +15,9 @@ export function NewFamilyMember() {
   const createMember = useCreateFamilyMember();
   const [value, setValue] = useState(emptyFamilyMemberFormValue());
 
-  const submit = async () => {
+  const submit = async (input: FamilyMemberInput) => {
     try {
-      await createMember.mutateAsync(familyMemberFormValueToInput(value));
+      await createMember.mutateAsync(input);
       toast.success(t("familyMembers.saved", "Family member saved"));
       nav({ to: previewPath("/family-members") });
     } catch (e: unknown) {

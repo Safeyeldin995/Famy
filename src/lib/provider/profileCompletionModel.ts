@@ -11,6 +11,7 @@ export type CompletionKey =
   | "subjects"
   | "audience"
   | "babysitting"
+  | "elder-care"
   | "hours"
   | "about"
   | "experience"
@@ -26,9 +27,11 @@ export type ProfileCompletionData = {
   personal: boolean;
   reference: boolean;
   babysitting: boolean;
+  elderCare: boolean;
   subjects: boolean;
   /** Provider offers a babysitting service. */
   needsBabysitting: boolean;
+  needsElderCare: boolean;
   /** Provider offers tutoring, Quran or music. */
   needsSubjects: boolean;
   educationCount: number;
@@ -48,6 +51,7 @@ const ORDER: CompletionKey[] = [
   "subjects",
   "audience",
   "babysitting",
+  "elder-care",
   "hours",
   "about",
   "experience",
@@ -61,10 +65,11 @@ const ORDER: CompletionKey[] = [
  * The seven steps the pending checklist already asked for (pendingHomeModel), so
  * «فاضلك N خطوات» and the «مطلوب» tags always agree. Nothing new is required.
  */
-const EXISTING_STEPS: ReadonlySet<CompletionKey> = new Set([
+const EXISTING_STEPS = new Set<CompletionKey>([
   "photo",
   "about",
   "babysitting",
+  "elder-care",
   "subjects",
   "reference",
   "personal",
@@ -86,6 +91,7 @@ export function profileCompletionModel(
   const applicable = ORDER.filter((key) => {
     if (only && !only.includes(key)) return false;
     if (key === "babysitting") return data.needsBabysitting;
+    if (key === "elder-care") return data.needsElderCare;
     if (key === "subjects") return data.needsSubjects;
     // Only listed while a language still needs the choice; it isn't a new requirement.
     if (key === "audience") return (data.audiencePending ?? 0) > 0;
@@ -103,6 +109,8 @@ export function profileCompletionModel(
         return data.certificateCount > 0;
       case "audience":
         return (data.audiencePending ?? 0) === 0;
+      case "elder-care":
+        return data.elderCare;
       default:
         return data[key];
     }

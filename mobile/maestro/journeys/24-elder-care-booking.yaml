@@ -1,0 +1,47 @@
+appId: com.famy.app
+name: Elder care booking shows caregiver gender and the emergency note
+---
+# Seeded by qa/local-ci/emulator-seed.mjs: licensed nurse سناء الممرضة and elder والد التجربة.
+# Stops before confirming; never completes a booking.
+- runFlow: _customer-session.yaml
+- scrollUntilVisible:
+    element:
+      id: "home-door-elderly-care"
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
+- tapOn:
+    id: "home-door-elderly-care"
+- extendedWaitUntil:
+    visible:
+      id: "category-discovery"
+    timeout: 20000
+- extendedWaitUntil:
+    visible: ".*سناء.*"
+    timeout: 20000
+- tapOn: ".*سناء.*"
+- tapOn: ".*(احجز|Book).*"
+- repeat:
+    times: 5
+    while:
+      notVisible: ".*جنس الممرضة.*"
+    commands:
+      - runFlow:
+          when:
+            visible: ".*اختر موعدا متاحا.*"
+          commands:
+            - tapOn:
+                text: "\\d{1,2}:00 (ص|م)"
+                index: 0
+                optional: true
+      - tapOn:
+          text: ".*(اختر الموعد|أكد موعد|أكد تفاصيل|أكمل|التالي|متابعة|Continue|Next).*"
+          optional: true
+- extendedWaitUntil:
+    visible: ".*جنس الممرضة.*"
+    timeout: 20000
+- assertVisible:
+    id: "elder-care-emergency-note"
+- assertVisible: ".*فامي لا تقدم خدمات طوارئ.*"
+- assertVisible: ".*123.*"
+- takeScreenshot: elder-care-before-confirm
