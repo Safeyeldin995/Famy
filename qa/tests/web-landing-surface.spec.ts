@@ -5,7 +5,9 @@ test.describe("public web surface", () => {
     await page.goto("/");
     const h1 = page.getByRole("heading", { level: 1 });
     await expect(h1).toBeVisible();
-    await expect(h1).toHaveText(/أشخاص تثق بهم|People you trust/);
+    await expect(h1).toHaveText(
+      /رعاية وتعليم لأسرتك|Care and learning for your family/,
+    );
     await expect(page.locator('img[src*="onboarding"]')).toHaveCount(0);
     await page.goto("/login");
     await expect(page).toHaveURL(/\/$/);

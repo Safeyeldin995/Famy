@@ -70,7 +70,7 @@ function Landing() {
   const faqs = t("helpC.faqs", { returnObjects: true }) as { q: string; a: string }[];
   const categoriesQ = useCategories();
   const shownKeys = landingDoorKeys(categoriesQ.data?.map((c) => c.slug));
-  const doors = LANDING_ORDER.filter((key) => shownKeys.includes(key)).slice(0, 5);
+  const doors = LANDING_ORDER.filter((key) => shownKeys.includes(key));
 
   const shapeColors = doors.map((key) => LANDING_SERVICE_COLORS[key]);
 
