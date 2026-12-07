@@ -30,8 +30,8 @@ export function SiteLayout({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-dvh bg-white text-foreground">
-      <header className="sticky top-0 z-40 border-b border-border/60 bg-white/90 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5">
+      <header className="sticky top-0 z-40 border-b border-border/60 bg-white/85 backdrop-blur-md supports-[backdrop-filter]:bg-white/75">
+        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-5 md:h-16">
           <Link to="/" className="focus-ring shrink-0" aria-label={t("common.appName")}>
             <img
               src={wordmark}
@@ -48,8 +48,8 @@ export function SiteLayout({ children }: { children: ReactNode }) {
                 key={item.to}
                 to={item.to}
                 activeOptions={{ exact: true }}
-                className="focus-ring inline-flex min-h-11 items-center rounded-full px-4 text-pro-14 font-bold text-muted-foreground transition-colors hover:text-foreground"
-                activeProps={{ className: "!text-brand" }}
+                className="focus-ring inline-flex min-h-11 items-center rounded-full px-4 text-pro-14 font-bold text-muted-foreground transition-colors hover:bg-surface-2 hover:text-foreground"
+                activeProps={{ className: "!bg-brand/10 !text-brand" }}
               >
                 {t(item.key)}
               </Link>
@@ -96,8 +96,8 @@ export function SiteLayout({ children }: { children: ReactNode }) {
       <main>{children}</main>
 
       <footer className="border-t border-border/60 bg-surface-2/60">
-        <div className="mx-auto grid max-w-6xl gap-10 px-5 py-12 md:grid-cols-[1.4fr_1fr_1fr]">
-          <div className="space-y-4">
+        <div className="mx-auto grid max-w-6xl grid-cols-2 gap-8 px-5 py-10 md:grid-cols-[1.4fr_1fr_1fr] md:gap-10 md:py-12">
+          <div className="col-span-2 space-y-3 md:col-span-1">
             <img
               src={wordmark}
               alt={t("common.appName")}

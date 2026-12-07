@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { MessageCircle, Phone } from "lucide-react";
 import { SiteLayout, SiteSection } from "@/components/site/SiteLayout";
+import { sitePageTitle, siteSectionY } from "@/components/site/siteStyles";
 import { siteHead, siteLanguage } from "@/lib/site/seo";
 import { useSupportContact } from "@/lib/db/queries";
 
@@ -37,11 +38,9 @@ function Contact() {
   return (
     <SiteLayout>
       <div className="bg-gradient-to-b from-brand/[0.08] to-white">
-        <SiteSection className="py-16 md:py-20">
-          <h1 className="text-[2.25rem] font-extrabold md:text-[3rem]">
-            {t("site.contact.title")}
-          </h1>
-          <p className="mt-5 max-w-3xl text-pro-18 leading-relaxed text-muted-foreground">
+        <SiteSection className={siteSectionY}>
+          <h1 className={sitePageTitle}>{t("site.contact.title")}</h1>
+          <p className="mt-4 max-w-3xl text-pro-16 leading-relaxed text-muted-foreground md:text-pro-18">
             {t("site.contact.lead")}
           </p>
         </SiteSection>

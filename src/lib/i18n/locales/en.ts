@@ -65,10 +65,8 @@ const en = {
     },
     hero: {
       eyebrow: "Trusted help for Egyptian families",
-      title: "People you can trust, at home, on your schedule",
-      body: "Babysitters, Quran and language tutors, and in-home music teachers whose ID and details our team reviews before they start. Choose, book and follow everything in the app.",
-      imageAlt:
-        "A Quran teacher with a child, a girl playing the oud, an online language lesson, and a babysitter playing with a toddler",
+      title: "Trusted help at home and online",
+      body: "Babysitters, Quran and language tutors, and in-home music — our team reviews IDs before providers start.",
       primary: "Get started",
       secondary: "Become a provider",
       areas: "Now available in",
@@ -76,7 +74,7 @@ const en = {
     },
     services: {
       title: "Our services",
-      body: "Pick what you need: Quran memorization, languages, in-home music, or a babysitter.",
+      body: "Five clear services — online or at home, as you choose.",
       babysittingHourly: "Hourly babysitting",
       babysittingHourlyBody: "Trusted sitters at home, by the hour.",
       babysittingFullDay: "Full-day babysitting",
@@ -98,8 +96,8 @@ const en = {
       cta: "Get the app",
     },
     supervision: {
-      title: "Who will be with the child?",
-      body: "For babysitting and lessons at home, either a home camera stays on or a responsible adult must be present for the whole visit — no exceptions.",
+      title: "Safety in every booking",
+      body: "For childcare and in-home lessons, a working camera or a responsible adult must be present for the whole visit.",
     },
     how: {
       title: "How Famy works",
@@ -113,6 +111,8 @@ const en = {
     },
     trust: {
       title: "Why families choose Famy",
+      lead: "We review providers and make visit rules and payment clear from the start.",
+      cameraTitle: "In-home visit rules",
       verifiedTitle: "Reviewed ID",
       verifiedBody:
         "Our team checks the national ID, details and references before approving any provider.",
@@ -130,8 +130,8 @@ const en = {
     },
     download: {
       title: "Get Famy on your phone",
-      body: "Download the Famy app for Android or iPhone to book, pay, and follow every step in one place.",
-      imageAlt: "A woman booking on Famy from her phone",
+      body: "Download the app to book, pay, and follow every step in one place.",
+      mockTitle: "Choose a service",
       downloadOn: "Download on",
       comingSoon: "Coming soon on",
       useWeb: "Use Famy in your browser",

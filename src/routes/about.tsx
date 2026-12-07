@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { Check, MapPin } from "lucide-react";
 import { SiteLayout, SiteSection } from "@/components/site/SiteLayout";
+import { sitePageTitle, siteSectionY } from "@/components/site/siteStyles";
 import { siteHead, siteLanguage } from "@/lib/site/seo";
 import { useServiceAreas } from "@/components/site/useServiceAreas";
 
@@ -32,14 +33,14 @@ function About() {
   return (
     <SiteLayout>
       <div className="bg-gradient-to-b from-brand/[0.08] to-white">
-        <SiteSection className="py-16 md:py-20">
-          <h1 className="text-[2.25rem] font-extrabold md:text-[3rem]">{t("site.about.title")}</h1>
-          <p className="mt-5 max-w-3xl text-pro-18 leading-relaxed text-muted-foreground">
+        <SiteSection className={siteSectionY}>
+          <h1 className={sitePageTitle}>{t("site.about.title")}</h1>
+          <p className="mt-4 max-w-3xl text-pro-16 leading-relaxed text-muted-foreground md:text-pro-18">
             {t("site.about.lead")}
           </p>
         </SiteSection>
       </div>
-      <SiteSection className="grid gap-6 pb-16 md:grid-cols-2 md:pb-20">
+      <SiteSection className="grid gap-5 pb-12 md:grid-cols-2 md:pb-14">
         <Block title={t("site.about.missionTitle")}>{t("site.about.missionBody")}</Block>
         <Block title={t("site.about.howTitle")}>{t("site.about.howBody")}</Block>
         <Block title={t("site.about.valuesTitle")}>
