@@ -1,15 +1,12 @@
 /** Public marketing site design tokens (2025–26 product-site scale). */
-export const sitePageBg = "bg-background";
-export const siteHeroTitle =
-  "font-extrabold leading-[1.1] tracking-tight text-balance text-foreground [font-size:2.5rem] md:[font-size:4.25rem]";
-export const siteSectionTitle =
-  "font-extrabold leading-[1.1] tracking-tight text-balance text-foreground [font-size:2rem] md:[font-size:2.75rem]";
-export const siteSubpageTitle =
-  "font-extrabold leading-[1.1] tracking-tight text-foreground [font-size:2rem] md:[font-size:2.5rem]";
-export const siteBody = "text-[1.0625rem] leading-relaxed text-muted-foreground md:text-[1.125rem]";
-export const siteSectionY = "py-14 md:py-20";
-export const siteContainer = "rounded-[1.75rem] md:rounded-[2rem]";
-export const sitePanel = "bg-white shadow-[0_24px_80px_-40px_rgba(33,16,28,0.18)]";
+export const sitePageBg = "";
+export const siteHeroTitle = "site-h1";
+export const siteSectionTitle = "site-h2";
+export const siteSubpageTitle = "site-h2";
+export const siteBody = "site-body";
+export const siteSectionY = "py-16 md:py-[7.5rem]";
+export const siteContainer = "rounded-[1.75rem]";
+export const sitePanel = "rounded-[1.75rem] border border-[#EADFE4] bg-white";
 export const siteDoorCta =
   "focus-ring inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-brand px-5 text-pro-13 font-extrabold text-brand-foreground shadow-sm transition-colors hover:bg-brand/90 md:text-pro-14";
 export const siteIconTile =

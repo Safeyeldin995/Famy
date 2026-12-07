@@ -9,6 +9,7 @@ const landingVisualsSource = readFileSync(
   resolve("src/components/site/LandingVisuals.tsx"),
   "utf8",
 );
+const layoutSource = readFileSync(resolve("src/components/site/SiteLayout.tsx"), "utf8");
 
 describe("public landing page", () => {
   it("does not import onboarding photo assets", () => {
@@ -18,14 +19,17 @@ describe("public landing page", () => {
   });
 
   it("uses the approved hero headline copy", () => {
-    expect(ar.site.hero.title).toBe("أشخاص تثق بهم، في بيتك أو أونلاين");
-    expect(en.site.hero.title).toBe("People you trust, at home or online");
+    expect(ar.site.hero.title).toBe("رعاية وتعليم لأسرتك، مع أشخاص نراجع هويتهم");
+    expect(en.site.hero.title).toBe(
+      "Care and learning for your family, from people we verify",
+    );
+    expect(landingSource).toContain("site.hero.title");
   });
 
-  it("uses short one-line service card CTAs on the landing grid", () => {
-    expect(ar.site.services.cardOnlineCta).toBe("احجز أونلاين");
-    expect(ar.site.services.cardAppCta).toBe("حمل التطبيق");
-    expect(landingSource).toContain("site.services.cardOnlineCta");
-    expect(landingSource).toContain("site.services.cardAppCta");
+  it("shows store coming-soon copy only in the app band, not store badge widgets", () => {
+    expect(landingSource).toContain("site.download.storesSoon");
+    expect(landingSource).not.toContain("StoreBadges");
+    expect(layoutSource).not.toContain("StoreBadges");
+    expect(landingSource).toMatch(/site\.hero\.startBooking/);
   });
 });

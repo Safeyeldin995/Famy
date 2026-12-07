@@ -5,8 +5,9 @@ import { Menu, X } from "lucide-react";
 import wordmark from "@/assets/famy-wordmark-240.png";
 import i18n from "@/lib/i18n";
 import { LanguageToggle } from "@/components/famio/LanguageToggle";
-import { StoreBadges } from "./StoreBadges";
-import { siteBody, sitePageBg, siteSubpageTitle } from "./siteStyles";
+import { CUSTOMER_BOOKING_PATH } from "@/components/site/landingServiceColors";
+import "./siteMarketing.css";
+import { siteSectionY } from "./siteStyles";
 
 const NAV = [
   { to: "/", key: "site.nav.home" },
@@ -29,16 +30,10 @@ export function SiteLayout({ children }: { children: ReactNode }) {
   }, [router]);
 
   return (
-    <div className={`min-h-dvh ${sitePageBg} text-foreground`}>
-      <header className="pointer-events-none sticky top-0 z-50 px-3 pt-3 md:px-5 md:pt-4">
-        <div className="pointer-events-auto mx-auto flex max-w-4xl items-center gap-1 rounded-full border border-border/40 bg-white/80 px-2 py-1.5 shadow-[0_12px_40px_-12px_rgba(20,12,18,0.2)] backdrop-blur-xl md:gap-2 md:px-3 md:py-2">
-          <a
-            href="#download"
-            className="focus-ring hidden shrink-0 rounded-full bg-brand px-3.5 py-2 text-pro-12 font-extrabold text-brand-foreground sm:inline-flex md:px-4 md:text-pro-13"
-          >
-            {t("site.nav.downloadApp")}
-          </a>
-          <Link to="/" className="focus-ring shrink-0 px-2" aria-label={t("common.appName")}>
+    <div className="site-marketing min-h-dvh">
+      <header className="sticky top-0 z-50 border-b border-[#EADFE4]/80 bg-[#FFF6EE]/95">
+        <div className="site-section flex items-center gap-2 py-3">
+          <Link to="/" className="focus-ring shrink-0" aria-label={t("common.appName")}>
             <img
               src={wordmark}
               alt={t("common.appName")}
@@ -48,7 +43,7 @@ export function SiteLayout({ children }: { children: ReactNode }) {
             />
           </Link>
           <nav
-            className="hidden min-w-0 flex-1 items-center justify-center gap-0.5 md:flex"
+            className="hidden min-w-0 flex-1 items-center justify-center gap-1 md:flex"
             aria-label={t("site.nav.label")}
           >
             {NAV.map((item) => (
@@ -56,14 +51,20 @@ export function SiteLayout({ children }: { children: ReactNode }) {
                 key={item.to}
                 to={item.to}
                 activeOptions={{ exact: true }}
-                className="focus-ring inline-flex min-h-9 items-center rounded-full px-3 text-pro-13 font-bold text-muted-foreground transition-colors hover:text-foreground"
-                activeProps={{ className: "!text-brand" }}
+                className="focus-ring inline-flex min-h-9 items-center rounded-full px-3 text-sm font-bold text-[#5B4E56] transition-colors hover:text-[#1A0F16]"
+                activeProps={{ className: "!text-[#F10E72]" }}
               >
                 {t(item.key)}
               </Link>
             ))}
           </nav>
           <div className="ms-auto flex items-center gap-1">
+            <Link
+              to={CUSTOMER_BOOKING_PATH}
+              className="focus-ring hidden min-h-9 items-center rounded-full bg-[#F10E72] px-4 text-sm font-bold text-white sm:inline-flex"
+            >
+              {t("site.hero.startBooking")}
+            </Link>
             <LanguageToggle variant="inline" />
             <button
               type="button"
@@ -78,7 +79,7 @@ export function SiteLayout({ children }: { children: ReactNode }) {
         </div>
         {open ? (
           <nav
-            className="pointer-events-auto mx-auto mt-2 max-w-4xl rounded-3xl border border-border/50 bg-white/95 p-3 shadow-lg backdrop-blur-xl md:hidden"
+            className="site-section border-t border-[#EADFE4] py-3 md:hidden"
             aria-label={t("site.nav.label")}
           >
             {NAV.map((item) => (
@@ -87,27 +88,27 @@ export function SiteLayout({ children }: { children: ReactNode }) {
                 to={item.to}
                 onClick={() => setOpen(false)}
                 activeOptions={{ exact: true }}
-                className="focus-ring flex min-h-11 items-center rounded-2xl px-3 text-pro-15 font-bold"
-                activeProps={{ className: "text-brand" }}
+                className="focus-ring flex min-h-11 items-center rounded-2xl px-2 text-base font-bold"
+                activeProps={{ className: "text-[#F10E72]" }}
               >
                 {t(item.key)}
               </Link>
             ))}
-            <a
-              href="#download"
+            <Link
+              to={CUSTOMER_BOOKING_PATH}
               onClick={() => setOpen(false)}
-              className="focus-ring mt-2 flex min-h-11 items-center justify-center rounded-full bg-brand px-4 text-pro-14 font-extrabold text-brand-foreground"
+              className="focus-ring mt-2 flex min-h-11 items-center justify-center rounded-full bg-[#F10E72] px-4 text-base font-bold text-white"
             >
-              {t("site.nav.downloadApp")}
-            </a>
+              {t("site.hero.startBooking")}
+            </Link>
           </nav>
         ) : null}
       </header>
 
-      <main>{children}</main>
+      <main className="pb-20 md:pb-0">{children}</main>
 
-      <footer className="border-t border-border/50 bg-surface-2/80">
-        <div className="mx-auto grid max-w-6xl grid-cols-2 gap-8 px-5 py-12 md:grid-cols-[1.4fr_1fr_1fr] md:gap-10">
+      <footer className="bg-[#2A0F22] text-white">
+        <div className="site-section grid grid-cols-2 gap-8 py-12 md:grid-cols-3 md:gap-10">
           <div className="col-span-2 space-y-3 md:col-span-1">
             <img
               src={wordmark}
@@ -116,19 +117,18 @@ export function SiteLayout({ children }: { children: ReactNode }) {
               height={82}
               loading="lazy"
               decoding="async"
-              className="h-9 w-auto max-w-[7rem] object-contain"
+              className="h-9 w-auto max-w-[7rem] object-contain brightness-0 invert"
             />
-            <p className={`max-w-sm ${siteBody}`}>{t("site.footer.tagline")}</p>
-            <StoreBadges />
+            <p className="site-small max-w-sm text-white/75">{t("site.footer.tagline")}</p>
           </div>
           <div>
-            <h2 className="text-pro-14 font-extrabold">{t("site.footer.company")}</h2>
+            <h2 className="text-sm font-bold">{t("site.footer.company")}</h2>
             <ul className="mt-3 space-y-1">
               {NAV.slice(1).map((item) => (
                 <li key={item.to}>
                   <Link
                     to={item.to}
-                    className="focus-ring inline-flex min-h-10 items-center text-pro-14 text-muted-foreground hover:text-foreground"
+                    className="focus-ring inline-flex min-h-10 items-center text-sm text-white/75 hover:text-white"
                   >
                     {t(item.key)}
                   </Link>
@@ -137,13 +137,13 @@ export function SiteLayout({ children }: { children: ReactNode }) {
             </ul>
           </div>
           <div>
-            <h2 className="text-pro-14 font-extrabold">{t("site.footer.legal")}</h2>
+            <h2 className="text-sm font-bold">{t("site.footer.legal")}</h2>
             <ul className="mt-3 space-y-1">
               <li>
                 <Link
                   to="/content/$key"
                   params={{ key: "terms" }}
-                  className="focus-ring inline-flex min-h-10 items-center text-pro-14 text-muted-foreground hover:text-foreground"
+                  className="focus-ring inline-flex min-h-10 items-center text-sm text-white/75 hover:text-white"
                 >
                   {t("profile.terms")}
                 </Link>
@@ -152,7 +152,7 @@ export function SiteLayout({ children }: { children: ReactNode }) {
                 <Link
                   to="/content/$key"
                   params={{ key: "privacy" }}
-                  className="focus-ring inline-flex min-h-10 items-center text-pro-14 text-muted-foreground hover:text-foreground"
+                  className="focus-ring inline-flex min-h-10 items-center text-sm text-white/75 hover:text-white"
                 >
                   {t("profile.privacy")}
                 </Link>
@@ -160,7 +160,7 @@ export function SiteLayout({ children }: { children: ReactNode }) {
               <li>
                 <Link
                   to="/account/delete"
-                  className="focus-ring inline-flex min-h-10 items-center text-pro-14 text-muted-foreground hover:text-foreground"
+                  className="focus-ring inline-flex min-h-10 items-center text-sm text-white/75 hover:text-white"
                 >
                   {t("site.footer.deleteAccount")}
                 </Link>
@@ -168,8 +168,8 @@ export function SiteLayout({ children }: { children: ReactNode }) {
             </ul>
           </div>
         </div>
-        <div className="border-t border-border/50">
-          <p className="mx-auto max-w-6xl px-5 py-5 text-pro-12 text-muted-foreground">
+        <div className="border-t border-white/10">
+          <p className="site-section site-small py-5 text-white/60">
             © <span dir="ltr">{new Date().getFullYear()}</span> {t("site.footer.rights")}
           </p>
         </div>
@@ -189,7 +189,7 @@ export function SiteSection({
   id?: string;
 }) {
   return (
-    <section id={id} className={`mx-auto max-w-6xl px-5 ${className}`}>
+    <section id={id} className={`site-section ${className}`.trim()}>
       {children}
     </section>
   );
@@ -198,8 +198,8 @@ export function SiteSection({
 export function SitePageHero({ title, lead }: { title: string; lead?: string }) {
   return (
     <div className="max-w-3xl">
-      <h1 className={siteSubpageTitle}>{title}</h1>
-      {lead ? <p className={`mt-4 ${siteBody}`}>{lead}</p> : null}
+      <h1 className="site-h1">{title}</h1>
+      {lead ? <p className="site-body mt-4">{lead}</p> : null}
     </div>
   );
 }

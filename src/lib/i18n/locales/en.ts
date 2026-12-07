@@ -66,12 +66,23 @@ const en = {
     },
     hero: {
       eyebrow: "Trusted help for Egyptian families",
-      title: "People you trust, at home or online",
-      body: "Babysitters, Quran and language tutors, in-home music and nursing visits — we review every provider's ID before they start.",
+      title: "Care and learning for your family, from people we verify",
+      body: "Book a babysitter, Quran teacher, language or music tutor, or elder companion — at home or online.",
+      startBooking: "Start booking",
       primary: "Get started",
       secondary: "Become a provider",
       areas: "Now available in",
       onlineLessons: "Book Quran memorization or language lessons online",
+    },
+    landing: {
+      serviceLines: {
+        babysitting: "Care for your children at home, by the hour or for a full day",
+        quran: "Memorization, tajweed and review with a teacher, at home or online",
+        "elderly-care": "Daily companionship and nursing visits at home",
+        languages: "English, French and German for children and adults, at home or online",
+        music: "Piano, guitar, oud and violin in your home",
+        tutoring: "School subjects and languages at home or online",
+      },
     },
     services: {
       title: "Our services",
@@ -132,8 +143,9 @@ const en = {
       cta: "Learn about joining Famy",
     },
     download: {
-      title: "Get Famy on your phone",
-      body: "Download the app to book, pay, and follow every step in one place.",
+      title: "Book in your browser today",
+      body: "Create an account and pick your service and time on famyeg.com",
+      storesSoon: "The app is coming soon to Google Play and the App Store",
       mockTitle: "Choose a service",
       downloadOn: "Download on",
       comingSoon: "Coming soon on",
