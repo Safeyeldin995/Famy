@@ -12,8 +12,6 @@ export const siteContainer = "rounded-[1.75rem] md:rounded-[2rem]";
 export const sitePanel = "bg-white shadow-[0_24px_80px_-40px_rgba(33,16,28,0.18)]";
 export const siteDoorCta =
   "focus-ring inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-brand px-5 text-pro-13 font-extrabold text-brand-foreground shadow-sm transition-colors hover:bg-brand/90 md:text-pro-14";
-export const siteDoorCtaGhost =
-  "focus-ring inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-brand/25 bg-white px-5 text-pro-13 font-extrabold text-brand md:text-pro-14";
 export const siteIconTile =
   "grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-brand/12 text-brand md:h-14 md:w-14";
 
