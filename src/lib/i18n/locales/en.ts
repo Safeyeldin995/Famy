@@ -65,7 +65,7 @@ const en = {
     },
     hero: {
       eyebrow: "Trusted help for Egyptian families",
-      title: "Trusted help at home and online",
+      title: "People you trust, at home or online",
       body: "Babysitters, Quran and language tutors, and in-home music — our team reviews IDs before providers start.",
       primary: "Get started",
       secondary: "Become a provider",
@@ -75,6 +75,8 @@ const en = {
     services: {
       title: "Our services",
       body: "Five clear services — online or at home, as you choose.",
+      cardOnlineCta: "Book online",
+      cardAppCta: "Get the app",
       babysittingHourly: "Hourly babysitting",
       babysittingHourlyBody: "Trusted sitters at home, by the hour.",
       babysittingFullDay: "Full-day babysitting",
@@ -112,15 +114,15 @@ const en = {
     trust: {
       title: "Why families choose Famy",
       lead: "We review providers and make visit rules and payment clear from the start.",
-      cameraTitle: "In-home visit rules",
-      verifiedTitle: "Reviewed ID",
+      cameraTitle: "Camera or adult present",
+      verifiedTitle: "ID reviewed",
       verifiedBody:
         "Our team checks the national ID, details and references before approving any provider.",
       ratingsTitle: "Real ratings",
       ratingsBody: "Ratings come from families who actually booked through Famy.",
-      paymentTitle: "Pay your way",
+      paymentTitle: "Flexible payment",
       paymentBody: "Cash, InstaPay or card, depending on the methods shown when you book.",
-      supportTitle: "Real support",
+      supportTitle: "WhatsApp support",
       supportBody: "Our support team is on WhatsApp whenever you need help.",
     },
     providersBand: {

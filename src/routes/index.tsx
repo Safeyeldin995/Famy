@@ -150,8 +150,8 @@ function Landing() {
   ];
   const shownKeys = landingDoorKeys(categoriesQ.data?.map((c) => c.slug));
   const shownDoors = doors.filter((door) => shownKeys.includes(door.key as never));
-  const heroIcons = shownDoors.slice(0, 5).map((d) => d.heroArt);
-  const mockLabels = shownDoors.map((d) => d.title).slice(0, 4);
+  const heroTiles = shownDoors.slice(0, 5).map((d) => ({ label: d.title, icon: d.heroArt }));
+  const mockLabels = shownDoors.map((d) => d.title);
 
   return (
     <SiteLayout>
@@ -183,7 +183,7 @@ function Landing() {
               </p>
             ) : null}
           </div>
-          <LandingHeroVisual icons={heroIcons} />
+          <LandingHeroVisual tiles={heroTiles} />
         </SiteSection>
       </div>
 
@@ -209,11 +209,11 @@ function Landing() {
                 {door.online ? (
                   <Link to="/online" className={siteDoorCta}>
                     <Video className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    {t(door.key === "quran" ? "home.doors.quranOnlineCta" : "home.doors.onlineCta")}
+                    {t("site.services.cardOnlineCta")}
                   </Link>
                 ) : (
                   <a href="#download" className={siteDoorCta}>
-                    {t("home.doors.appCta")}
+                    {t("site.services.cardAppCta")}
                   </a>
                 )}
               </article>
@@ -229,7 +229,7 @@ function Landing() {
             <p className={`mx-auto mt-3 max-w-2xl text-center ${siteSectionLead}`}>
               {t("site.trust.lead")}
             </p>
-            <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:items-stretch">
               {[
                 {
                   icon: ShieldCheck,
@@ -246,14 +246,16 @@ function Landing() {
               ].map((item) => (
                 <li
                   key={item.title}
-                  className={`flex gap-4 bg-white/80 p-5 shadow-sm ${siteCardRadius}`}
+                  className={`flex h-full gap-3 bg-white/80 p-4 shadow-sm md:gap-4 md:p-5 ${siteCardRadius}`}
                 >
-                  <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-brand/10 text-brand">
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand/10 text-brand md:h-11 md:w-11">
                     <item.icon className="h-5 w-5" aria-hidden="true" />
                   </span>
-                  <div>
-                    <h3 className="text-pro-16 font-extrabold">{t(item.title)}</h3>
-                    <p className="mt-1 text-pro-13 leading-relaxed text-muted-foreground">
+                  <div className="flex min-w-0 flex-1 flex-col">
+                    <h3 className="text-pro-14 font-extrabold whitespace-nowrap md:text-pro-16">
+                      {t(item.title)}
+                    </h3>
+                    <p className="mt-1 flex-1 text-pro-13 leading-relaxed text-muted-foreground">
                       {t(item.body)}
                     </p>
                   </div>

@@ -1,31 +1,35 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
-/** Decorative hero: brand gradient with composed service icons (no photos). */
-export function LandingHeroVisual({ icons }: { icons: ReactNode[] }) {
+export type LandingHeroTile = {
+  label: string;
+  icon: ReactNode;
+};
+
+/** Five equal tiles with icon + service name; compact on mobile (≤220px). */
+export function LandingHeroVisual({ tiles }: { tiles: LandingHeroTile[] }) {
+  const items = tiles.slice(0, 5);
+  if (!items.length) return null;
+
   return (
-    <div className="relative mx-auto aspect-[5/4] w-full max-w-md md:max-w-lg" aria-hidden="true">
-      <div className="absolute inset-0 rounded-[2rem] bg-gradient-to-br from-brand/25 via-brand/10 to-lavender/20 shadow-float" />
-      <div className="absolute -end-6 -top-6 h-32 w-32 rounded-full bg-mint/25 blur-2xl" />
-      <div className="absolute -bottom-8 -start-4 h-40 w-40 rounded-full bg-brand/15 blur-3xl" />
-      <div className="relative flex h-full flex-col items-center justify-center gap-4 p-8 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-700">
-        <div className="grid w-full max-w-[17rem] grid-cols-3 gap-3">
-          {icons.slice(0, 3).map((icon, i) => (
+    <div
+      className="mx-auto w-full max-w-md max-md:max-h-[220px] max-md:overflow-hidden md:max-w-lg"
+      aria-hidden="true"
+      data-testid="landing-hero-visual"
+    >
+      <div className="rounded-2xl border border-border/70 bg-white p-2 shadow-float md:p-4">
+        <div className="grid grid-cols-5 gap-1.5 md:gap-2.5">
+          {items.map((tile) => (
             <div
-              key={i}
-              className="grid aspect-square place-items-center rounded-2xl bg-white/90 shadow-sm backdrop-blur"
+              key={tile.label}
+              className="flex min-h-0 flex-col items-center justify-start gap-1 rounded-xl bg-surface-2/60 px-1 py-2 text-center md:gap-2 md:px-1.5 md:py-3"
             >
-              {icon}
-            </div>
-          ))}
-        </div>
-        <div className="flex w-full max-w-[17rem] justify-center gap-3">
-          {icons.slice(3, 5).map((icon, i) => (
-            <div
-              key={i}
-              className="grid aspect-square w-[calc(50%-0.375rem)] max-w-[8rem] place-items-center rounded-2xl bg-white/90 shadow-sm backdrop-blur"
-            >
-              {icon}
+              <div className="grid h-8 w-8 shrink-0 place-items-center md:h-10 md:w-10">
+                {tile.icon}
+              </div>
+              <span className="line-clamp-2 text-[0.625rem] font-extrabold leading-snug text-foreground md:text-pro-12">
+                {tile.label}
+              </span>
             </div>
           ))}
         </div>
@@ -34,9 +38,11 @@ export function LandingHeroVisual({ icons }: { icons: ReactNode[] }) {
   );
 }
 
-/** Phone frame showing a generic service list (no fake bookings or numbers). */
+/** Phone frame with a scrollable service list (all services visible via scroll). */
 export function LandingDownloadVisual({ serviceLabels }: { serviceLabels: string[] }) {
   const { t } = useTranslation();
+  const scrollable = serviceLabels.length > 4;
+
   return (
     <div
       className="relative mx-auto w-full max-w-[16rem]"
@@ -49,16 +55,27 @@ export function LandingDownloadVisual({ serviceLabels }: { serviceLabels: string
           <p className="text-center text-pro-12 font-extrabold text-foreground">
             {t("site.download.mockTitle")}
           </p>
-          <ul className="space-y-1.5">
-            {serviceLabels.map((label) => (
-              <li
-                key={label}
-                className="rounded-xl border border-border/50 bg-surface-2/40 px-3 py-2 text-pro-12 font-bold text-foreground"
-              >
-                {label}
-              </li>
-            ))}
-          </ul>
+          <div className="relative">
+            <ul
+              className={`space-y-1.5 ${scrollable ? "max-h-[10.5rem] overflow-y-auto pe-0.5" : ""}`}
+              data-testid="landing-download-service-list"
+            >
+              {serviceLabels.map((label) => (
+                <li
+                  key={label}
+                  className="rounded-xl border border-border/50 bg-surface-2/40 px-3 py-2 text-pro-12 font-bold text-foreground"
+                >
+                  {label}
+                </li>
+              ))}
+            </ul>
+            {scrollable ? (
+              <div
+                className="pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-gradient-to-t from-white to-transparent"
+                aria-hidden="true"
+              />
+            ) : null}
+          </div>
         </div>
       </div>
     </div>

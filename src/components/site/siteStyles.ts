@@ -8,4 +8,4 @@ export const siteSectionLead =
 export const siteSectionY = "py-10 md:py-14";
 export const siteCardRadius = "rounded-2xl";
 export const siteDoorCta =
-  "focus-ring mt-auto inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 text-pro-14 font-extrabold text-brand-foreground shadow-sm transition-colors hover:bg-brand/90";
+  "focus-ring mt-auto inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-brand px-3 text-pro-13 font-extrabold text-brand-foreground shadow-sm transition-colors hover:bg-brand/90 md:px-4 md:text-pro-14";

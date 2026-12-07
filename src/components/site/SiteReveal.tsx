@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-/** Fade/slide sections in on scroll; disabled when user prefers reduced motion. */
+/**
+ * Optional scroll-triggered motion. Content is always visible (SSR, crawlers, no-JS).
+ * Animation runs only when IntersectionObserver is available and motion is allowed.
+ */
 export function SiteReveal({
   children,
   className = "",
@@ -9,38 +12,30 @@ export function SiteReveal({
   className?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [visible, setVisible] = useState(false);
+  const [motionClass, setMotionClass] = useState("");
 
   useEffect(() => {
     const el = ref.current;
-    if (!el) return;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduced) {
-      setVisible(true);
-      return;
-    }
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
     const io = new IntersectionObserver(
       ([entry]) => {
         if (entry?.isIntersecting) {
-          setVisible(true);
+          setMotionClass(
+            "motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-3 motion-safe:duration-700",
+          );
           io.disconnect();
         }
       },
-      { rootMargin: "0px 0px -8% 0px", threshold: 0.08 },
+      { rootMargin: "0px 0px -5% 0px", threshold: 0.05 },
     );
     io.observe(el);
     return () => io.disconnect();
   }, []);
 
   return (
-    <div
-      ref={ref}
-      className={`transition-all duration-700 ease-out motion-reduce:transition-none ${
-        visible
-          ? "translate-y-0 opacity-100"
-          : "translate-y-4 opacity-0 motion-reduce:translate-y-0 motion-reduce:opacity-100"
-      } ${className}`}
-    >
+    <div ref={ref} className={`${motionClass} ${className}`.trim()}>
       {children}
     </div>
   );
