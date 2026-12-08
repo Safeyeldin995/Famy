@@ -24,8 +24,8 @@ const fontCss = [
   ],
   [
     "IBMPlexSansArabic",
-    700,
-    "mobile/node_modules/@expo-google-fonts/ibm-plex-sans-arabic/700Bold/IBMPlexSansArabic_700Bold.ttf",
+    600,
+    "mobile/node_modules/@expo-google-fonts/ibm-plex-sans-arabic/600SemiBold/IBMPlexSansArabic_600SemiBold.ttf",
   ],
 ]
   .map(

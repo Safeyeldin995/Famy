@@ -27,14 +27,15 @@
   }
 }
 
+/* Plex 700 draws final ي without dots; SemiBold (600) is the Arabic heading weight. */
 .site-marketing :where(h1, h2, h3) {
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .site-marketing .site-h1 {
   font-size: 2.5rem;
   line-height: 3rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 @media (min-width: 768px) {

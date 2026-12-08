@@ -12,7 +12,7 @@ import { KeyboardProvider } from "react-native-keyboard-controller";
 import { useFonts } from "expo-font";
 import {
   IBMPlexSansArabic_400Regular,
-  IBMPlexSansArabic_700Bold,
+  IBMPlexSansArabic_600SemiBold,
 } from "@expo-google-fonts/ibm-plex-sans-arabic";
 import {
   Manrope_400Regular,
@@ -63,7 +63,7 @@ export default function RootLayout() {
   const [fontsTimedOut, setFontsTimedOut] = useState(false);
   const [fontsLoaded, fontError] = useFonts({
     IBMPlexSansArabic_400Regular,
-    IBMPlexSansArabic_700Bold,
+    IBMPlexSansArabic_600SemiBold,
     Manrope_400Regular,
     Manrope_700Bold,
     Manrope_800ExtraBold,

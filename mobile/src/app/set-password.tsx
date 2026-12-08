@@ -143,6 +143,7 @@ export default function SetPasswordScreen() {
 
       <AuthLabeledField label={t("auth.password")}>
         <AuthPasswordField
+          testID="set-password-input"
           value={pw}
           onChangeText={setPw}
           showPassword={show}
@@ -155,6 +156,7 @@ export default function SetPasswordScreen() {
       </AuthLabeledField>
       <AuthLabeledField label={t("auth.confirmPassword")}>
         <AuthPasswordField
+          testID="set-password-confirm"
           value={confirmPw}
           onChangeText={setConfirmPw}
           showPassword={showConfirm}

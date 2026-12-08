@@ -18,6 +18,27 @@ test.describe("public web surface", () => {
     await expect(page).toHaveURL(/\/$/);
   });
 
+  test("Arabic how-it-works heading uses IBM Plex SemiBold (dotted final ي)", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const howHeading = page.getByRole("heading", {
+      level: 2,
+      name: "كيف تعمل فامي؟",
+    });
+    await howHeading.scrollIntoViewIfNeeded();
+    await expect(howHeading).toBeVisible();
+    const styles = await howHeading.evaluate((el) => {
+      const computed = getComputedStyle(el);
+      return {
+        fontFamily: computed.fontFamily,
+        fontWeight: computed.fontWeight,
+      };
+    });
+    expect(styles.fontFamily).toMatch(/IBM Plex Sans Arabic/i);
+    expect(styles.fontWeight).toBe("600");
+  });
+
   test("staff sign-in page renders", async ({ page }) => {
     await page.goto("/staff");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
