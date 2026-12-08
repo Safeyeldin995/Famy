@@ -57,7 +57,7 @@ export default function Promos() {
           {used.data?.map((p) => (
             <View
               key={p.id}
-              style={[customerStyle.card, { borderRadius: 28, backgroundColor: colors.surface2 }]}
+              style={customerStyle.card}
             >
               <View style={customerStyle.row}>
                 <Text weight="heavy" style={ui.ltr}>

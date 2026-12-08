@@ -147,8 +147,6 @@ export function ProviderCard({
               {
                 flexDirection: "row",
                 gap: space.md,
-                padding: space.lg,
-                borderRadius: radius.xl,
               },
             ],
         pressed && ui.pressed,

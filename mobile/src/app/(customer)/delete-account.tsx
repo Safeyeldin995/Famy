@@ -5,7 +5,7 @@ import { View, TextInput, StyleSheet, Pressable } from "react-native";
 import { Page, ActionError } from "@/ui/Page";
 import { Button } from "@/ui/Button";
 import { Text } from "@/ui/Text";
-import { colors, radius, space } from "@/ui/theme";
+import { colors, radius, shadow, space } from "@/ui/theme";
 import { supabase } from "@/lib/supabase";
 import { revokeActivePushToken } from "@/lib/push";
 import { requestMobileAccountDeletion } from "@/lib/accountDeletion";
@@ -221,18 +221,16 @@ const styles = StyleSheet.create({
   card: {
     gap: space.sm,
     padding: space.lg,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderRadius: radius.card,
     backgroundColor: colors.surface,
+    ...shadow.card,
   },
   warnCard: {
     gap: space.md,
     padding: space.lg,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.warning,
+    borderRadius: radius.card,
     backgroundColor: colors.surface,
+    ...shadow.card,
   },
   input: {
     borderWidth: 1,

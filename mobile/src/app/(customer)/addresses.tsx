@@ -8,7 +8,8 @@ import { useToast } from "@/ui/Toast";
 import { customerAreaLabel } from "../../../../src/components/famio/customerAreaLabel";
 import { useTranslation } from "react-i18next";
 import { useAddresses, useSetDefaultAddress, useDeleteAddress } from "@/lib/queries";
-import { Page, QueryState, Confirm, ActionError, ui } from "@/ui/Page";
+import { Page, QueryState, Confirm, ActionError } from "@/ui/Page";
+import { customerStyle } from "@/ui/customer/Primitives";
 import { Text } from "@/ui/Text";
 import { Button } from "@/ui/Button";
 import { CustomerPageHeader } from "@/ui/CustomerPageHeader";
@@ -32,7 +33,7 @@ export default function Addresses() {
         />
       }
     >
-      <View style={[ui.card, { flexDirection: "row", alignItems: "center", gap: space.md }]}>
+      <View style={[customerStyle.card, customerStyle.row]}>
         <View style={{ flex: 1 }}>
           <Text weight="heavy">
             {t("customerRound2.addressCount", {
@@ -78,7 +79,7 @@ export default function Addresses() {
                   ? Users
                   : MapPin;
           return (
-            <View key={a.id} style={[ui.card, { padding: 0, borderRadius: 28, gap: 0 }]}>
+            <View key={a.id} style={[customerStyle.card, { padding: 0, gap: 0 }]}>
               <View style={{ padding: space.lg, flexDirection: "row", gap: space.md }}>
                 <View
                   style={{

@@ -103,7 +103,7 @@ export default function ChatScreen() {
       {conv.isLoading || msgs.isLoading ? (
         <ChatThreadSkeleton />
       ) : conv.isError || msgs.isError ? (
-        <View style={ui.card}>
+        <View style={[ui.card, { margin: space.lg }]}>
           <Text tone="danger">{t("common.somethingWentWrong")}</Text>
           <Button
             label={t("common.retry")}
@@ -115,7 +115,7 @@ export default function ChatScreen() {
           />
         </View>
       ) : !conv.data ? (
-        <View style={ui.card}>
+        <View style={[ui.card, { margin: space.lg }]}>
           <Text weight="heavy">{t("customerChat.unavailable")}</Text>
           <Text tone="muted">{t("bookingChat.unavailableBody")}</Text>
         </View>
@@ -124,7 +124,7 @@ export default function ChatScreen() {
           <FlatList
             ref={list}
             testID="chat-thread"
-            style={{ backgroundColor: colors.surface2 }}
+            style={{ backgroundColor: colors.background }}
             onContentSizeChange={() => list.current?.scrollToEnd({ animated: true })}
             ListHeaderComponent={
               <View style={styles.notice}>

@@ -13,14 +13,28 @@ export function ProviderGate({ children }: { children: ReactNode }) {
   const { q, provider, status, allowed } = useProviderGate();
   if (q.isError) {
     return (
-      <View style={{ flex: 1, justifyContent: "center", padding: space.xl }}>
+      <View
+        style={{
+          flex: 1,
+          justifyContent: "center",
+          padding: space.xl,
+          backgroundColor: colors.background,
+        }}
+      >
         <QueryState query={q}>{null}</QueryState>
       </View>
     );
   }
   if (q.isLoading || q.isPending) {
     return (
-      <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
+      <View
+        style={{
+          flex: 1,
+          justifyContent: "center",
+          alignItems: "center",
+          backgroundColor: colors.background,
+        }}
+      >
         <ActivityIndicator color={colors.brand} accessibilityLabel={t("common.loading")} />
       </View>
     );

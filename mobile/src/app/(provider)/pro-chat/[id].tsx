@@ -23,7 +23,7 @@ import { MessageBubble } from "@/ui/chat/MessageBubble";
 import { Button } from "@/ui/Button";
 import { ui } from "@/ui/Page";
 import { Text } from "@/ui/Text";
-import { colors, space } from "@/ui/theme";
+import { colors, radius, space } from "@/ui/theme";
 import { ChatThreadSkeleton } from "@/ui/Skeleton";
 import { ChatThreadSafetyMenu } from "@/ui/ugc/ChatThreadSafetyMenu";
 import { UgcReportSheet } from "@/ui/ugc/UgcReportSheet";
@@ -85,7 +85,7 @@ export default function ProviderChatScreen() {
         {conv.isLoading || msgs.isLoading ? (
           <ChatThreadSkeleton />
         ) : conv.isError || msgs.isError ? (
-          <View style={ui.card}>
+          <View style={[ui.card, { margin: space.lg }]}>
             <Text tone="danger">{t("common.somethingWentWrong")}</Text>
             <Button
               label={t("common.retry")}
@@ -105,7 +105,7 @@ export default function ProviderChatScreen() {
                 onPress={() =>
                   router.canGoBack() ? router.back() : router.replace("/pro-messages")
                 }
-                style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}
+                style={styles.back}
               >
                 {i18n.language.startsWith("ar") ? (
                   <ArrowRight size={22} color={colors.foreground} />
@@ -113,11 +113,11 @@ export default function ProviderChatScreen() {
                   <ArrowLeft size={22} color={colors.foreground} />
                 )}
               </Pressable>
-              <Text weight="heavy" style={{ flex: 1 }}>
+              <Text weight="bold" size="h2" style={{ flex: 1 }}>
                 {t("bookingChat.title")}
               </Text>
             </View>
-            <View style={ui.card}>
+            <View style={[ui.card, { margin: space.lg }]}>
               <Text weight="heavy">{t("customerChat.unavailable")}</Text>
               <Text tone="muted">{t("bookingChat.unavailableBodyProvider")}</Text>
               <Button
@@ -134,7 +134,7 @@ export default function ProviderChatScreen() {
                 accessibilityRole="button"
                 accessibilityLabel={t("common.back")}
                 onPress={() => router.back()}
-                style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}
+                style={styles.back}
               >
                 {i18n.language.startsWith("ar") ? (
                   <ArrowRight size={22} color={colors.foreground} />
@@ -219,11 +219,18 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: space.md,
-    paddingHorizontal: space.lg,
+    paddingHorizontal: space.xl,
     paddingVertical: space.md,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.background,
+    minHeight: 56,
+  },
+  back: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surface2,
+    alignItems: "center",
+    justifyContent: "center",
   },
   headerText: { flex: 1, gap: space.xs },
   notice: {

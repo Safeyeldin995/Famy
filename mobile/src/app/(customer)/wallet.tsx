@@ -1,6 +1,7 @@
 import { View } from "react-native";
 import { router } from "expo-router";
 import { space } from "@/ui/theme";
+import { customerStyle } from "@/ui/customer/Primitives";
 import { useTranslation } from "react-i18next";
 import { CustomerPageHeader } from "@/ui/CustomerPageHeader";
 import { Page, QueryState } from "@/ui/Page";
@@ -21,11 +22,11 @@ export default function CustomerWalletScreen() {
     <Page
       title={t("wallet.customer.title")}
       scrollHeader
-      header={<CustomerPageHeader title={t("wallet.customer.title")} />}
+      header={<CustomerPageHeader title={t("wallet.customer.title")} backTo="/profile" />}
     >
       <QueryState query={balances} />
       {balances.data ? (
-        <View style={{ gap: space.sm, marginTop: space.md }}>
+        <View style={[customerStyle.card, { marginTop: space.md }]}>
           <Text weight="bold">
             {t("wallet.customer.availableBalance", {
               amount: customerMoney(balances.data.available_amount, i18n.language),
@@ -48,7 +49,7 @@ export default function CustomerWalletScreen() {
         </CustomerEmpty>
       ) : null}
       {(entries.data ?? []).map((entry) => (
-        <View key={entry.id} style={{ marginTop: space.md, gap: space.sm }}>
+        <View key={entry.id} style={[customerStyle.card, { marginTop: space.md }]}>
           <Text>
             {t(`wallet.customer.reason.${entry.reason}`, { defaultValue: entry.reason })} ·{" "}
             {entry.direction === "credit" ? "+" : "-"}
