@@ -35,6 +35,7 @@ vi.mock("@/ui/theme", () => ({
   fonts: { ar: { bold: "a" }, en: { bold: "e" } },
   radius: {},
   space: {},
+  shadow: {},
 }));
 vi.mock("../a11y", () => ({ bodyTextInputProps: () => ({}) }));
 // Real react-query hooks: the loop came from the mutation result object, so keep it real.

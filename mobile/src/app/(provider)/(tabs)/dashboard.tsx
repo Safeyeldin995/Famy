@@ -169,7 +169,7 @@ export default function ProviderDashboard() {
               width: 10,
               height: 10,
               borderRadius: 5,
-              backgroundColor: acceptingBookings ? "#3DDC84" : colors.mutedLight,
+              backgroundColor: acceptingBookings ? colors.success : colors.mutedLight,
             }}
           />
           <Text weight="heavy" size="sm" tone="inverse" style={{ flex: 1 }}>
