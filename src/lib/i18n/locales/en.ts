@@ -147,8 +147,8 @@ const en = {
       cta: "Learn about joining Famy",
     },
     download: {
-      title: "Book in your browser today",
-      body: "Create an account and pick your service and time on famyeg.com",
+      title: "Book in your browser or in the app",
+      body: "Book online lessons on famyeg.com; in-home services are through the Famy app",
       storesSoon: "The app is coming soon to Google Play and the App Store",
       mockTitle: "Choose a service",
       downloadOn: "Download on",
