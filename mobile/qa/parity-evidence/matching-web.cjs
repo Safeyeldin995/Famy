@@ -18,14 +18,14 @@ const fontCss = [
     "mobile/node_modules/@expo-google-fonts/almarai/800ExtraBold/Almarai_800ExtraBold.ttf",
   ],
   [
-    "IBMPlexSansArabic",
+    "Noto Kufi Arabic",
     400,
-    "mobile/node_modules/@expo-google-fonts/ibm-plex-sans-arabic/400Regular/IBMPlexSansArabic_400Regular.ttf",
+    "mobile/node_modules/@expo-google-fonts/noto-kufi-arabic/400Regular/NotoKufiArabic_400Regular.ttf",
   ],
   [
-    "IBMPlexSansArabic",
+    "Noto Kufi Arabic",
     700,
-    "mobile/node_modules/@expo-google-fonts/ibm-plex-sans-arabic/700Bold/IBMPlexSansArabic_700Bold.ttf",
+    "mobile/node_modules/@expo-google-fonts/noto-kufi-arabic/700Bold/NotoKufiArabic_700Bold.ttf",
   ],
 ]
   .map(

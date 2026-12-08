@@ -127,7 +127,8 @@ export const lineHeights: { [K in keyof typeof fontSize]: number } = {
   heroTitleLine: 36,
 };
 
-export const ARABIC_FONT_FACTOR = 1;
+/** Noto Kufi is wider/taller than Plex; scale Arabic UI type slightly. */
+export const ARABIC_FONT_FACTOR = 0.92;
 
 export function scaledFontSize(px: number, language: string): number {
   if (language === "en") return px;
@@ -151,9 +152,9 @@ export function fontSizeTokenForAvatarInitial(diameter: number): keyof typeof fo
 
 export const fonts = {
   ar: {
-    regular: "IBMPlexSansArabic_400Regular",
-    bold: "IBMPlexSansArabic_700Bold",
-    heavy: "IBMPlexSansArabic_700Bold",
+    regular: "NotoKufiArabic_400Regular",
+    bold: "NotoKufiArabic_700Bold",
+    heavy: "NotoKufiArabic_700Bold",
   },
   en: { regular: "Manrope_400Regular", bold: "Manrope_700Bold", heavy: "Manrope_800ExtraBold" },
 } as const;

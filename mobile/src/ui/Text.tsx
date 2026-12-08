@@ -16,7 +16,7 @@ const toneColor: Record<Tone, string> = {
   link: colors.ink,
 };
 
-/** IBM Plex Sans Arabic (ar) and Manrope (en) using the Dec 2026 mobile type scale. */
+/** Noto Kufi Arabic (ar) and Manrope (en) using the Dec 2026 mobile type scale. */
 export function Text({
   size = "body",
   weight = "regular",
