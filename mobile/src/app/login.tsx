@@ -18,13 +18,17 @@ import type { OAuthProvider } from "@shared/auth/oauthShared";
 import { supabase } from "@/lib/supabase";
 import {
   enabledMobileOAuthProviders,
-  mobileAppleSignInConfigured,
   resolvePostMobileOAuthRoute,
   showAppleSignInOnMobile,
   signInWithAppleNative,
   signInWithMobileOAuthBrowser,
 } from "@/lib/auth/oauth";
-import { showGoogleSignInOnMobile } from "@/lib/auth/mobileAppleSignIn";
+import { mobileEmailAuthEnabled } from "@/lib/auth/emailAuthEnabled";
+import {
+  mobileAppleSignInReadyFromExtra,
+  showMobileOAuthProvider,
+} from "@/lib/auth/mobileOAuthVisibility";
+import Constants from "expo-constants";
 import { logAuthFailure } from "@/lib/auth/authDiagnostics";
 import {
   consumePendingLoginNoticeKey,
@@ -55,18 +59,30 @@ export default function Login() {
   const [oauthLoading, setOauthLoading] = useState<OAuthProvider | null>(null);
   const [error, setError] = useState<string | null>(null);
   const oauthProviders = enabledMobileOAuthProviders();
-  const appleOAuth = oauthProviders.includes("apple");
-  const appleSignInReady = mobileAppleSignInConfigured();
-  const googleOAuth = showGoogleSignInOnMobile({
-    platform: Platform.OS,
-    googleEnabled: oauthProviders.includes("google"),
-    appleShownOnIos: appleOAuth && showAppleSignInOnMobile(),
+  const extra = Constants.expoConfig?.extra as { appleSignInReady?: boolean | string } | undefined;
+  const appleSignInReady = mobileAppleSignInReadyFromExtra(extra ?? {});
+  const googleOAuth = showMobileOAuthProvider({
+    provider: "google",
+    enabledProviders: oauthProviders,
+    appleSignInReady,
   });
-  const anyOAuthButton =
-    googleOAuth ||
-    (appleOAuth && showAppleSignInOnMobile()) ||
-    (appleOAuth && appleSignInReady && Platform.OS === "android");
-  const showOAuth = role === "customer" && step === "phone" && anyOAuthButton;
+  const facebookOAuth = showMobileOAuthProvider({
+    provider: "facebook",
+    enabledProviders: oauthProviders,
+    appleSignInReady,
+  });
+  const appleNativeOAuth =
+    showAppleSignInOnMobile() &&
+    showMobileOAuthProvider({ provider: "apple", enabledProviders: oauthProviders, appleSignInReady });
+  const appleBrowserOAuth =
+    Platform.OS === "android" &&
+    oauthProviders.includes("apple") &&
+    appleSignInReady &&
+    showMobileOAuthProvider({ provider: "apple", enabledProviders: oauthProviders, appleSignInReady });
+  const emailAuthOn = mobileEmailAuthEnabled();
+  const anyOAuthButton = googleOAuth || facebookOAuth || appleNativeOAuth || appleBrowserOAuth;
+  const showOAuth =
+    role === "customer" && step === "phone" && (anyOAuthButton || emailAuthOn);
 
   useEffect(() => {
     const noticeKey = consumePendingLoginNoticeKey();
@@ -333,6 +349,7 @@ export default function Login() {
           </View>
           {googleOAuth ? (
             <Pressable
+              testID="auth-google"
               accessibilityRole="button"
               disabled={loading || oauthLoading !== null}
               onPress={() => runOAuth("google", () => signInWithMobileOAuthBrowser("google"))}
@@ -351,16 +368,39 @@ export default function Login() {
               </Text>
             </Pressable>
           ) : null}
-          {appleOAuth && showAppleSignInOnMobile() ? (
+          {facebookOAuth ? (
+            <Pressable
+              testID="auth-facebook"
+              accessibilityRole="button"
+              disabled={loading || oauthLoading !== null}
+              onPress={() => runOAuth("facebook", () => signInWithMobileOAuthBrowser("facebook"))}
+              style={({ pressed }) => [
+                styles.oauthBtn,
+                styles.oauthGoogle,
+                pressed && styles.oauthPressed,
+                (loading || oauthLoading !== null) && styles.oauthDisabled,
+              ]}
+            >
+              <FacebookMark />
+              <Text weight="heavy">
+                {oauthLoading === "facebook"
+                  ? t("oauth.redirectingFacebook")
+                  : t("oauth.continueWithFacebook")}
+              </Text>
+            </Pressable>
+          ) : null}
+          {appleNativeOAuth ? (
             <AppleAuthentication.AppleAuthenticationButton
+              testID="auth-apple"
               buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
               buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
               cornerRadius={radius.lg}
               style={styles.appleBtn}
               onPress={() => runOAuth("apple", signInWithAppleNative)}
             />
-          ) : appleOAuth && appleSignInReady && Platform.OS === "android" ? (
+          ) : appleBrowserOAuth ? (
             <Pressable
+              testID="auth-apple"
               accessibilityRole="button"
               disabled={loading || oauthLoading !== null}
               onPress={() => runOAuth("apple", () => signInWithMobileOAuthBrowser("apple"))}
@@ -377,6 +417,22 @@ export default function Login() {
                   ? t("oauth.redirectingApple")
                   : t("oauth.continueWithApple")}
               </Text>
+            </Pressable>
+          ) : null}
+          {emailAuthOn ? (
+            <Pressable
+              testID="auth-email"
+              accessibilityRole="button"
+              disabled={loading || oauthLoading !== null}
+              onPress={() => router.push("/email-login")}
+              style={({ pressed }) => [
+                styles.oauthBtn,
+                styles.oauthGoogle,
+                pressed && styles.oauthPressed,
+                (loading || oauthLoading !== null) && styles.oauthDisabled,
+              ]}
+            >
+              <Text weight="heavy">{t("auth.email.continueWithEmail")}</Text>
             </Pressable>
           ) : null}
         </View>
@@ -455,6 +511,17 @@ function GoogleMark() {
       <Path
         fill="#1976D2"
         d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"
+      />
+    </Svg>
+  );
+}
+
+function FacebookMark() {
+  return (
+    <Svg width={20} height={20} viewBox="0 0 24 24" accessibilityRole="image">
+      <Path
+        fill="#1877F2"
+        d="M24 12.07C24 5.41 18.63 0 12 0S0 5.41 0 12.07c0 6.02 4.39 11.01 10.13 11.91v-8.42H7.08v-3.49h3.05V9.41c0-3.02 1.79-4.69 4.53-4.69 1.31 0 2.68.23 2.68.23v2.95h-1.51c-1.49 0-1.95.92-1.95 1.87v2.24h3.32l-.53 3.49h-2.79v8.42C19.61 23.08 24 18.09 24 12.07z"
       />
     </Svg>
   );

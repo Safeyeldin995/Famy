@@ -71,8 +71,12 @@ import { Route as AdminTutorDemandRouteImport } from './routes/admin.tutor-deman
 import { Route as AdminWalletsRouteImport } from './routes/admin.wallets'
 import { Route as AdminZonesRouteImport } from './routes/admin.zones'
 import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
+import { Route as AuthEmailForgotRouteImport } from './routes/auth.email-forgot'
+import { Route as AuthEmailLoginRouteImport } from './routes/auth.email-login'
 import { Route as AuthForgotRouteImport } from './routes/auth.forgot'
+import { Route as AuthResetPasswordRouteImport } from './routes/auth.reset-password'
 import { Route as AuthSetPasswordRouteImport } from './routes/auth.set-password'
+import { Route as AuthSignupRouteImport } from './routes/auth.signup'
 import { Route as BookProviderIdRouteImport } from './routes/book.$providerId'
 import { Route as BookingIdRouteImport } from './routes/booking.$id'
 import { Route as CategoryIdRouteImport } from './routes/category.$id'
@@ -540,14 +544,34 @@ const AuthCallbackRoute = AuthCallbackRouteImport.update({
   path: '/auth/callback',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthEmailForgotRoute = AuthEmailForgotRouteImport.update({
+  id: '/auth/email-forgot',
+  path: '/auth/email-forgot',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthEmailLoginRoute = AuthEmailLoginRouteImport.update({
+  id: '/auth/email-login',
+  path: '/auth/email-login',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthForgotRoute = AuthForgotRouteImport.update({
   id: '/auth/forgot',
   path: '/auth/forgot',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthResetPasswordRoute = AuthResetPasswordRouteImport.update({
+  id: '/auth/reset-password',
+  path: '/auth/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthSetPasswordRoute = AuthSetPasswordRouteImport.update({
   id: '/auth/set-password',
   path: '/auth/set-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthSignupRoute = AuthSignupRouteImport.update({
+  id: '/auth/signup',
+  path: '/auth/signup',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BookProviderIdRoute = BookProviderIdRouteImport.update({
@@ -1406,8 +1430,12 @@ export interface FileRoutesByFullPath {
   '/admin/wallets': typeof AdminWalletsRoute
   '/admin/zones': typeof AdminZonesRoute
   '/auth/callback': typeof AuthCallbackRoute
+  '/auth/email-forgot': typeof AuthEmailForgotRoute
+  '/auth/email-login': typeof AuthEmailLoginRoute
   '/auth/forgot': typeof AuthForgotRoute
+  '/auth/reset-password': typeof AuthResetPasswordRoute
   '/auth/set-password': typeof AuthSetPasswordRoute
+  '/auth/signup': typeof AuthSignupRoute
   '/book/$providerId': typeof BookProviderIdRoute
   '/booking/$id': typeof BookingIdRoute
   '/category/$id': typeof CategoryIdRoute
@@ -1619,8 +1647,12 @@ export interface FileRoutesByTo {
   '/admin/wallets': typeof AdminWalletsRoute
   '/admin/zones': typeof AdminZonesRoute
   '/auth/callback': typeof AuthCallbackRoute
+  '/auth/email-forgot': typeof AuthEmailForgotRoute
+  '/auth/email-login': typeof AuthEmailLoginRoute
   '/auth/forgot': typeof AuthForgotRoute
+  '/auth/reset-password': typeof AuthResetPasswordRoute
   '/auth/set-password': typeof AuthSetPasswordRoute
+  '/auth/signup': typeof AuthSignupRoute
   '/book/$providerId': typeof BookProviderIdRoute
   '/booking/$id': typeof BookingIdRoute
   '/category/$id': typeof CategoryIdRoute
@@ -1832,8 +1864,12 @@ export interface FileRoutesById {
   '/admin/wallets': typeof AdminWalletsRoute
   '/admin/zones': typeof AdminZonesRoute
   '/auth/callback': typeof AuthCallbackRoute
+  '/auth/email-forgot': typeof AuthEmailForgotRoute
+  '/auth/email-login': typeof AuthEmailLoginRoute
   '/auth/forgot': typeof AuthForgotRoute
+  '/auth/reset-password': typeof AuthResetPasswordRoute
   '/auth/set-password': typeof AuthSetPasswordRoute
+  '/auth/signup': typeof AuthSignupRoute
   '/book/$providerId': typeof BookProviderIdRoute
   '/booking/$id': typeof BookingIdRoute
   '/category/$id': typeof CategoryIdRoute
@@ -2054,8 +2090,12 @@ export interface FileRouteTypes {
     | '/admin/wallets'
     | '/admin/zones'
     | '/auth/callback'
+    | '/auth/email-forgot'
+    | '/auth/email-login'
     | '/auth/forgot'
+    | '/auth/reset-password'
     | '/auth/set-password'
+    | '/auth/signup'
     | '/book/$providerId'
     | '/booking/$id'
     | '/category/$id'
@@ -2267,8 +2307,12 @@ export interface FileRouteTypes {
     | '/admin/wallets'
     | '/admin/zones'
     | '/auth/callback'
+    | '/auth/email-forgot'
+    | '/auth/email-login'
     | '/auth/forgot'
+    | '/auth/reset-password'
     | '/auth/set-password'
+    | '/auth/signup'
     | '/book/$providerId'
     | '/booking/$id'
     | '/category/$id'
@@ -2479,8 +2523,12 @@ export interface FileRouteTypes {
     | '/admin/wallets'
     | '/admin/zones'
     | '/auth/callback'
+    | '/auth/email-forgot'
+    | '/auth/email-login'
     | '/auth/forgot'
+    | '/auth/reset-password'
     | '/auth/set-password'
+    | '/auth/signup'
     | '/book/$providerId'
     | '/booking/$id'
     | '/category/$id'
@@ -2670,8 +2718,12 @@ export interface RootRouteChildren {
   AccountDeleteRoute: typeof AccountDeleteRoute
   AccountStudentsRoute: typeof AccountStudentsRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
+  AuthEmailForgotRoute: typeof AuthEmailForgotRoute
+  AuthEmailLoginRoute: typeof AuthEmailLoginRoute
   AuthForgotRoute: typeof AuthForgotRoute
+  AuthResetPasswordRoute: typeof AuthResetPasswordRoute
   AuthSetPasswordRoute: typeof AuthSetPasswordRoute
+  AuthSignupRoute: typeof AuthSignupRoute
   BookProviderIdRoute: typeof BookProviderIdRoute
   BookingIdRoute: typeof BookingIdRoute
   CategoryIdRoute: typeof CategoryIdRoute
@@ -3142,6 +3194,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthCallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/auth/email-forgot': {
+      id: '/auth/email-forgot'
+      path: '/auth/email-forgot'
+      fullPath: '/auth/email-forgot'
+      preLoaderRoute: typeof AuthEmailForgotRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/email-login': {
+      id: '/auth/email-login'
+      path: '/auth/email-login'
+      fullPath: '/auth/email-login'
+      preLoaderRoute: typeof AuthEmailLoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/auth/forgot': {
       id: '/auth/forgot'
       path: '/auth/forgot'
@@ -3149,11 +3215,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthForgotRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/auth/reset-password': {
+      id: '/auth/reset-password'
+      path: '/auth/reset-password'
+      fullPath: '/auth/reset-password'
+      preLoaderRoute: typeof AuthResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/auth/set-password': {
       id: '/auth/set-password'
       path: '/auth/set-password'
       fullPath: '/auth/set-password'
       preLoaderRoute: typeof AuthSetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/signup': {
+      id: '/auth/signup'
+      path: '/auth/signup'
+      fullPath: '/auth/signup'
+      preLoaderRoute: typeof AuthSignupRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/book/$providerId': {
@@ -4744,8 +4824,12 @@ const rootRouteChildren: RootRouteChildren = {
   AccountDeleteRoute: AccountDeleteRoute,
   AccountStudentsRoute: AccountStudentsRoute,
   AuthCallbackRoute: AuthCallbackRoute,
+  AuthEmailForgotRoute: AuthEmailForgotRoute,
+  AuthEmailLoginRoute: AuthEmailLoginRoute,
   AuthForgotRoute: AuthForgotRoute,
+  AuthResetPasswordRoute: AuthResetPasswordRoute,
   AuthSetPasswordRoute: AuthSetPasswordRoute,
+  AuthSignupRoute: AuthSignupRoute,
   BookProviderIdRoute: BookProviderIdRoute,
   BookingIdRoute: BookingIdRoute,
   CategoryIdRoute: CategoryIdRoute,

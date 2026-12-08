@@ -22,6 +22,7 @@ describe("OAuth providers", () => {
     expect(parseOAuthProviders("")).toEqual([]);
     expect(parseOAuthProviders("google, apple")).toEqual(["google", "apple"]);
     expect(parseOAuthProviders("google,unknown,apple,google")).toEqual(["google", "apple"]);
+    expect(parseOAuthProviders("facebook,google,facebook")).toEqual(["facebook", "google"]);
   });
 
   it("returns users to the app's own callback route", async () => {
@@ -38,6 +39,14 @@ describe("OAuth providers", () => {
     expect(signInWithOAuth).toHaveBeenCalledWith({
       provider: "apple",
       options: { redirectTo: `${window.location.origin}/auth/callback` },
+    });
+    await signInWithOAuthProvider("facebook");
+    expect(signInWithOAuth).toHaveBeenLastCalledWith({
+      provider: "facebook",
+      options: {
+        redirectTo: `${window.location.origin}/auth/callback`,
+        queryParams: { scope: "email,public_profile" },
+      },
     });
   });
 

@@ -119,6 +119,7 @@ export function buildLocalCiEnv(status) {
     VITE_SUPABASE_PUBLISHABLE_KEY: status.publishable,
     OTP_PROVIDER: "mock",
     VITE_OTP_PROVIDER: "mock",
+    VITE_EMAIL_AUTH_ENABLED: "1",
   };
   assertLocalCiEnv(env);
   return env;
