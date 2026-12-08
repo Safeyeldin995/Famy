@@ -116,45 +116,11 @@ export function isCaseDescriptionValid(text: string): boolean {
   return text.trim().length >= CASE_MIN_DESCRIPTION;
 }
 
-/**
- * How a card checkout is split: the server (customer_apply_wallet_at_checkout,
- * called by the Paymob checkout route) always spends the available wallet
- * balance first and charges the card only for the rest.
- */
-export function walletCheckoutSplit(
-  total: number | null | undefined,
-  available: number | null | undefined,
-): { walletPart: number; cardPart: number; walletOnly: boolean } {
-  const t = Number.isFinite(Number(total)) ? Math.max(0, Number(total)) : 0;
-  const a = Number.isFinite(Number(available)) ? Math.max(0, Number(available)) : 0;
-  const walletPart = Math.round(Math.min(a, t) * 100) / 100;
-  const cardPart = Math.round(Math.max(0, t - walletPart) * 100) / 100;
-  return { walletPart, cardPart, walletOnly: t > 0 && cardPart <= 0.01 };
-}
-
-export type WalletSplitView =
-  | { kind: "none" }
-  | { kind: "checking" }
-  | { kind: "split"; walletPart: number; cardPart: number; walletOnly: boolean };
-
-/**
- * What the payment card may promise about the wallet. The balance must be fresh:
- * while it is (re)loading or failed to load, show a neutral line and never a split,
- * because the server spends whatever balance is left at checkout time.
- */
-export function walletSplitView(input: {
-  eligible: boolean;
-  total: number | null | undefined;
-  available: number | null | undefined;
-  balanceFetching: boolean;
-  balanceOk: boolean;
-}): WalletSplitView {
-  if (!input.eligible) return { kind: "none" };
-  if (input.balanceFetching || !input.balanceOk) return { kind: "checking" };
-  const split = walletCheckoutSplit(input.total, input.available);
-  if (split.walletPart <= 0) return { kind: "none" };
-  return { kind: "split", ...split };
-}
+export {
+  walletCheckoutSplit,
+  walletSplitView,
+  type WalletSplitView,
+} from "@shared/booking/walletCheckout";
 
 export type CancellationPolicyRow = {
   fee_mode: "fixed" | "percent";

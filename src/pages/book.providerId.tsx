@@ -103,6 +103,15 @@ import {
   type IdempotencyKeyState,
 } from "@/lib/booking/idempotency";
 import { planPostCreatePayment, stashPendingPayment } from "@/lib/booking/post-create-payment";
+import { useCustomerWalletBalances } from "@/lib/db/customer-wallet-queries";
+import {
+  resolveWalletOnlyPaymentMethod,
+  walletSplitView,
+} from "@/lib/booking/walletCheckout";
+import {
+  applyWalletAtCheckout,
+  walletCheckoutCaptured,
+} from "@/lib/booking/applyWalletAtCheckout";
 import { previewPath } from "@/lib/preview/previewPath";
 import {
   canContinueForWhom,
@@ -224,6 +233,7 @@ function BookContentForm({
   const { user: authUser } = useAuth();
   // Earlier unpaid cancellation fees are added to this booking by the server.
   const feeDebtsQ = useMyFeeDebts(authUser?.id);
+  const walletBalancesQ = useCustomerWalletBalances();
   const { t } = useTranslation();
   const nav = useNavigate();
 
@@ -686,6 +696,16 @@ function BookContentForm({
   });
   const carriedFees = feeDebtsQ.data?.total ?? 0;
   const amountDue = total + carriedFees;
+  const checkoutWalletView = walletSplitView({
+    eligible: amountDue > 0,
+    total: amountDue,
+    available: walletBalancesQ.data?.available_amount,
+    balanceFetching: walletBalancesQ.isFetching,
+    balanceOk: walletBalancesQ.isSuccess,
+  });
+  const checkoutWalletSplit =
+    checkoutWalletView.kind === "split" ? checkoutWalletView : null;
+  const walletOnlyCheckout = checkoutWalletSplit?.walletOnly === true;
 
   const requirementsReady =
     requirementsQ.isSuccess && eitherRequirements.every((r: any) => !!requirementChoices[r.id]);
@@ -725,7 +745,7 @@ function BookContentForm({
     supervisionRequired,
     supervision: supervisionReady,
     requirements: requirementsReady,
-    payment: !!paymentMethodId,
+    payment: walletOnlyCheckout || !!paymentMethodId,
   });
   const canNext = () => missingStep === null;
   const paymentCopy = paymentPresentation(
@@ -787,7 +807,9 @@ function BookContentForm({
       toast.error(t("bookFlow.missingSlot", "Please select an available time slot."));
       return;
     }
-    const selectedMethod = (methodsQ.data ?? []).find((m) => m.id === paymentMethodId);
+    const selectedMethod = walletOnlyCheckout
+      ? resolveWalletOnlyPaymentMethod(methodsQ.data)
+      : (methodsQ.data ?? []).find((m) => m.id === paymentMethodId);
     if (!selectedMethod) {
       toast.error(t("bookFlow.paymentFailed", "Could not record payment method"));
       return;
@@ -915,15 +937,19 @@ function BookContentForm({
             paymentMethodId: paymentPlan.paymentMethodId,
             methodType: paymentPlan.methodType,
           });
-          if (paymentPlan.methodType === "online" && payment?.id) {
-            const checkout = await redirectToPaymobCheckout(booking.id, payment.id);
-            if (checkout.ok) {
-              onlineCheckoutStarted = true;
-            } else {
-              toast.error(
-                checkout.message ||
-                  t("payment.paymobStartFailed", "Could not start online payment."),
-              );
+          if (payment?.id) {
+            const walletResult = await applyWalletAtCheckout(supabase, payment.id);
+            const captured = walletCheckoutCaptured(walletResult);
+            if (paymentPlan.methodType === "online" && !captured) {
+              const checkout = await redirectToPaymobCheckout(booking.id, payment.id);
+              if (checkout.ok) {
+                onlineCheckoutStarted = true;
+              } else {
+                toast.error(
+                  checkout.message ||
+                    t("payment.paymobStartFailed", "Could not start online payment."),
+                );
+              }
             }
           }
         } catch (pe: unknown) {
@@ -1656,11 +1682,38 @@ function BookContentForm({
                 {carriedFees > 0 && (
                   <Row label={t("bookFlow.carriedFees")} value={formatEGP(carriedFees)} />
                 )}
+                {checkoutWalletSplit ? (
+                  <>
+                    <Row
+                      label={t("bookFlow.walletFromCheckout")}
+                      value={`-${formatEGP(checkoutWalletSplit.walletPart)}`}
+                    />
+                    {!checkoutWalletSplit.walletOnly ? (
+                      <Row
+                        label={t("bookFlow.walletRemainder")}
+                        value={formatEGP(checkoutWalletSplit.cardPart)}
+                      />
+                    ) : null}
+                  </>
+                ) : null}
                 <div className="booking-total">
                   <span>{t("bookFlow.total")}</span>
                   <span>{formatEGP(amountDue)}</span>
                 </div>
               </div>
+              {(walletBalancesQ.data?.available_amount ?? 0) > 0 ? (
+                <div
+                  data-testid="pay-wallet"
+                  className="flex items-center justify-between rounded-2xl border border-border/60 bg-surface-2 px-4 py-3"
+                >
+                  <span className="text-pro-14 font-extrabold">{t("bookFlow.walletBalanceLabel")}</span>
+                  <span className="text-pro-14 font-bold">
+                    {t("bookFlow.walletAvailable", {
+                      amount: formatEGP(walletBalancesQ.data?.available_amount ?? 0),
+                    })}
+                  </span>
+                </div>
+              ) : null}
               {billingQ.isError && <QueryError onRetry={() => billingQ.refetch()} />}
             </>
           )}
@@ -1696,7 +1749,13 @@ function BookContentForm({
                   }
                 }}
               />
-              {methodsQ.isLoading ? (
+              {walletOnlyCheckout ? (
+                <p className="text-pro-13 font-semibold text-muted-foreground">
+                  {t("payment.walletCoversAll", {
+                    wallet: formatEGP(checkoutWalletSplit?.walletPart ?? amountDue),
+                  })}
+                </p>
+              ) : methodsQ.isLoading ? (
                 <div className="space-y-3">
                   {Array.from({ length: 2 }).map((_, i) => (
                     <div key={i} className="h-[72px] animate-pulse rounded-2xl bg-surface-2" />
@@ -1779,8 +1838,12 @@ function BookContentForm({
             {t(`bookFlow.stepName.${missingStep}`)}
           </button>
         )}
-        {stepKey === "review" && paymentMethodId && !methodsQ.isError && (
-          <p className="px-5 text-pro-12 text-muted-foreground">{t(paymentCopy.next)}</p>
+        {stepKey === "review" &&
+          (walletOnlyCheckout || paymentMethodId) &&
+          !methodsQ.isError && (
+          <p className="px-5 text-pro-12 text-muted-foreground">
+            {walletOnlyCheckout ? t("payment.payWithWallet") : t(paymentCopy.next)}
+          </p>
         )}
         <StickyCta
           onClick={
