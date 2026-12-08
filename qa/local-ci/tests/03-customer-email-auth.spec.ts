@@ -26,7 +26,7 @@ test.describe.serial("customer email account on /auth", () => {
     await page.getByRole("textbox", { name: "كلمة المرور", exact: true }).fill(LOCAL_CI_PASSWORD);
     await page.getByRole("button", { name: "تسجيل الدخول" }).click();
     await expect(page).toHaveURL(/\/auth\/phone$/);
-    await expect(page.getByRole("heading", { name: "أضف رقم هاتفك" })).toBeVisible();
+    await expect(page.getByTestId("auth-phone-setup-title")).toBeVisible();
     await page.getByLabel("رقم هاتفك").fill(customer.phone.slice(1));
     await page.getByTestId("contact-phone-send").click();
     await expect(page.getByTestId("contact-phone-verify-code")).toBeVisible();

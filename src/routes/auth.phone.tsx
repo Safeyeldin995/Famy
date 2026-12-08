@@ -118,7 +118,10 @@ function AuthPhoneSetup() {
       <CustomerPageHeader title={phoneVerified ? t("setup.title") : t("phoneVerify.title")} backTo="/login" />
       <div className="flex-1 space-y-5 px-6 pb-32 pt-2">
         <div>
-          <h1 className="text-pro-24 font-extrabold text-balance">
+          <h1
+            className="text-pro-24 font-extrabold text-balance"
+            data-testid="auth-phone-setup-title"
+          >
             {phoneVerified ? t("setup.title") : t("phoneVerify.title")}
           </h1>
           <p className="mt-2 text-pro-14 text-muted-foreground">

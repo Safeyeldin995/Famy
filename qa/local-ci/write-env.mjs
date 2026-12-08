@@ -12,4 +12,14 @@ const body = Object.entries(env)
   .map(([key, value]) => `${key}=${value}`)
   .join("\n");
 fs.writeFileSync(path.resolve(process.cwd(), LOCAL_CI_ENV_FILE), `${body}\n`, { mode: 0o600 });
+
+/** Vite loads VITE_* from .env.production.local on `vite build` (shell export alone is easy to miss in CI). */
+const viteProdBody = Object.entries(env)
+  .filter(([key]) => key.startsWith("VITE_"))
+  .map(([key, value]) => `${key}=${value}`)
+  .join("\n");
+fs.writeFileSync(path.resolve(process.cwd(), ".env.production.local"), `${viteProdBody}\n`, {
+  mode: 0o600,
+});
+
 console.log(`[local-ci] wrote ${LOCAL_CI_ENV_FILE} for ${env.LOCAL_SUPABASE_URL}`);
