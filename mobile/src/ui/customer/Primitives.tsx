@@ -3,15 +3,16 @@ import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { ChevronLeft, ChevronRight, type LucideIcon } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { Text } from "../Text";
-import { colors, radius, space } from "../theme";
+import { colors, radius, shadow, space } from "../theme";
 
 /** Shared customer layout primitives (design spec Dec 2026). */
 export const customerStyle = StyleSheet.create({
   card: {
-    borderRadius: radius.lg,
+    borderRadius: radius.card,
     backgroundColor: colors.surface,
     padding: space.lg,
     gap: space.md,
+    ...shadow.card,
   },
   row: { flexDirection: "row", alignItems: "center", gap: space.md },
   icon: {

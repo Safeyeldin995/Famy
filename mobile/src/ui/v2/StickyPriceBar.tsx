@@ -3,7 +3,7 @@ import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button } from "../Button";
 import { Text } from "../Text";
-import { colors, shadow, space } from "../theme";
+import { colors, radius, shadow, space } from "../theme";
 
 export function StickyPriceBar({
   priceLabel,
@@ -36,10 +36,12 @@ export function StickyPriceBar({
           paddingTop: space.md,
           paddingBottom: Math.max(insets.bottom, space.md),
           backgroundColor: colors.surface,
-          borderTopWidth: 1,
-          borderTopColor: colors.border,
         },
         shadow.sticky,
+        {
+          borderTopLeftRadius: radius.stickyBar,
+          borderTopRightRadius: radius.stickyBar,
+        },
       ]}
     >
       <View style={{ flex: 1, gap: space.xs }}>
@@ -78,10 +80,12 @@ export function StickyPriceBarSlot({ children }: { children: ReactNode }) {
           paddingTop: space.md,
           paddingBottom: Math.max(insets.bottom, space.md),
           backgroundColor: colors.surface,
-          borderTopWidth: 1,
-          borderTopColor: colors.border,
         },
         shadow.sticky,
+        {
+          borderTopLeftRadius: radius.stickyBar,
+          borderTopRightRadius: radius.stickyBar,
+        },
       ]}
     >
       {children}

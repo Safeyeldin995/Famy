@@ -12,10 +12,7 @@ import { colors, radius, space } from "@/ui/theme";
 import { localized, money } from "@/lib/presentation";
 import { joinUiParts } from "@shared/format/uiJoin";
 import type { BookingParty } from "@/lib/provider/parties";
-import {
-  supervisionModeProviderLabel,
-  hasSupervisionNote,
-} from "@shared/booking/supervisionMode";
+import { supervisionModeProviderLabel, hasSupervisionNote } from "@shared/booking/supervisionMode";
 import {
   providerHomeActiveBookingNeedsAction,
   providerHomeActiveBookingNextStepKey,
@@ -141,7 +138,11 @@ export function ProviderBookingCard({
           {localized(booking.service, language)}
         </Text>
         {area || child || hasSupervisionNote(booking.supervision_mode) ? (
-          <Text tone={plumCard ? undefined : "muted"} size="sm" style={mutedFg ? { color: mutedFg } : undefined}>
+          <Text
+            tone={plumCard ? undefined : "muted"}
+            size="sm"
+            style={mutedFg ? { color: mutedFg } : undefined}
+          >
             {joinUiParts(
               [
                 area,
@@ -152,7 +153,11 @@ export function ProviderBookingCard({
             )}
           </Text>
         ) : null}
-        <Text tone={plumCard ? undefined : "muted"} size="sm" style={mutedFg ? { color: mutedFg } : undefined}>
+        <Text
+          tone={plumCard ? undefined : "muted"}
+          size="sm"
+          style={mutedFg ? { color: mutedFg } : undefined}
+        >
           {bookingTime(booking.start_at, language)}
         </Text>
         {countdown && !plumCard ? (

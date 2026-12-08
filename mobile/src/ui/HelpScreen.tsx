@@ -8,7 +8,7 @@ import { Page, QueryState, ActionError, ui } from "@/ui/Page";
 import { Text } from "@/ui/Text";
 import { Button } from "@/ui/Button";
 import { CustomerPageHeader } from "@/ui/CustomerPageHeader";
-import { CustomerGradientHeader } from "@/ui/v2";
+import { BrandGradientBand } from "@/ui/v2/BrandGradientBand";
 import { colors, radius, shadow, space } from "@/ui/theme";
 
 function leaveTo(backTo: Href) {
@@ -47,14 +47,14 @@ export function HelpScreen({
         title={t("helpC.title")}
         queries={[q]}
         header={
-          <CustomerGradientHeader>
+          <BrandGradientBand testID="help-gradient-header">
             <CustomerPageHeader
               onGradient
               title={t("helpC.title")}
               backTo={backTo}
               onBack={() => leaveTo(backTo)}
             />
-          </CustomerGradientHeader>
+          </BrandGradientBand>
         }
         contentStyle={{ paddingTop: space.lg, gap: space.lg }}
       >
@@ -77,40 +77,40 @@ export function HelpScreen({
                 url: phone ? `tel:${phone}` : null,
               },
             ].map(({ key, Icon, title, url }) => (
-                <Pressable
-                  key={key}
-                  accessibilityRole="button"
-                  accessibilityLabel={t(`helpC.${key}`)}
-                  disabled={!url}
-                  onPress={() => url && void open(url)}
+              <Pressable
+                key={key}
+                accessibilityRole="button"
+                accessibilityLabel={t(`helpC.${key}`)}
+                disabled={!url}
+                onPress={() => url && void open(url)}
+                style={{
+                  flex: 1,
+                  borderRadius: radius.lg,
+                  padding: space.lg,
+                  alignItems: "flex-start",
+                  gap: space.md,
+                  backgroundColor: colors.surface,
+                  opacity: url ? 1 : 0.5,
+                  ...shadow.card,
+                }}
+              >
+                <View
                   style={{
-                    flex: 1,
-                    borderRadius: radius.lg,
-                    padding: space.lg,
-                    alignItems: "flex-start",
-                    gap: space.md,
-                    backgroundColor: colors.surface,
-                    opacity: url ? 1 : 0.5,
-                    ...shadow.card,
+                    width: 44,
+                    height: 44,
+                    borderRadius: 22,
+                    alignItems: "center",
+                    justifyContent: "center",
+                    backgroundColor: colors.brand,
                   }}
                 >
-                  <View
-                    style={{
-                      width: 44,
-                      height: 44,
-                      borderRadius: 22,
-                      alignItems: "center",
-                      justifyContent: "center",
-                      backgroundColor: colors.brand,
-                    }}
-                  >
-                    <Icon size={20} color="white" />
-                  </View>
-                  <Text size="label" weight="bold">
-                    {title}
-                  </Text>
-                </Pressable>
-              ))}
+                  <Icon size={20} color="white" />
+                </View>
+                <Text size="label" weight="bold">
+                  {title}
+                </Text>
+              </Pressable>
+            ))}
           </View>
         </QueryState>
         <ActionError error={error} />

@@ -30,7 +30,7 @@ import { Text } from "@/ui/Text";
 import { colors, radius, shadow, space } from "@/ui/theme";
 import { CustomerProfilePhoto } from "@/ui/customer/CustomerProfilePhoto";
 import { CustomerPageHeader } from "@/ui/CustomerPageHeader";
-import { CustomerGradientHeader } from "@/ui/v2";
+import { BrandGradientBand } from "@/ui/v2/BrandGradientBand";
 import { CustomerMenuSection, CustomerMenuRow } from "@/ui/customer/Primitives";
 import { customerAreaLabel } from "../../../../../src/components/famio/customerAreaLabel";
 
@@ -59,7 +59,7 @@ export default function Profile() {
       title={t("nav.profile")}
       queries={[profile, address, conversations]}
       header={
-        <CustomerGradientHeader>
+        <BrandGradientBand testID="profile-gradient-header">
           <CustomerPageHeader
             onGradient
             title={t("profile.title")}
@@ -78,7 +78,7 @@ export default function Profile() {
               </Pressable>
             }
           />
-        </CustomerGradientHeader>
+        </BrandGradientBand>
       }
       contentStyle={{ gap: 0, paddingTop: space.lg }}
     >

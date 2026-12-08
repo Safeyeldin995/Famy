@@ -43,7 +43,8 @@ import {
   visibleHomeDoors,
   type HomeDoorId,
 } from "@shared/catalog/homeCategories";
-import { colors, radius, serviceColors, serviceOnColor, shadow, space } from "@/ui/theme";
+import { BrandGradientBand } from "@/ui/v2/BrandGradientBand";
+import { colors, radius, serviceColors, serviceAccentForCategory, shadow, space } from "@/ui/theme";
 import { HomeActiveBookingCard } from "@/ui/customer/HomeActiveBookingCard";
 import { RatingPromptCard } from "@/ui/customer/RatingPromptCard";
 import { FeeDebtBanner } from "@/ui/FeeDebtBanner";
@@ -274,20 +275,25 @@ export default function Home() {
       style={[styles.page, { direction: isAr ? "rtl" : "ltr" }]}
       contentContainerStyle={{ paddingBottom: tabScrollPad }}
     >
-      <View style={styles.header}>
+      <BrandGradientBand testID="home-gradient-header">
         <SafeAreaView edges={["top"]}>
-          <View style={styles.topRow}>
+          <View style={[styles.topRow, { paddingHorizontal: space.xl }]}>
             <Pressable
               onPress={() => router.push("/addresses")}
               style={({ pressed }) => [styles.chip, pressed && { opacity: 0.8 }]}
               accessibilityRole="button"
               accessibilityLabel={homeArea || t("customerHome.chooseArea")}
             >
-              <MapPin size={16} color={colors.ink} strokeWidth={2.4} />
-              <Text size="sm" weight="bold" numberOfLines={1} style={{ flexShrink: 1 }}>
+              <MapPin size={18} color={colors.brandForeground} strokeWidth={2.4} />
+              <Text
+                size="label"
+                weight="bold"
+                numberOfLines={1}
+                style={{ flexShrink: 1, color: colors.brandForeground }}
+              >
                 {homeArea || t("customerHome.chooseArea")}
               </Text>
-              <ChevronDown size={16} color={colors.muted} />
+              <ChevronDown size={14} color={colors.brandForeground} />
             </Pressable>
             <Pressable
               onPress={() => router.push("/notifications")}
@@ -295,24 +301,27 @@ export default function Home() {
               accessibilityRole="button"
               accessibilityLabel={t("common.notifications")}
             >
-              <Bell size={20} color={colors.foreground} />
+              <Bell size={22} color={colors.brandForeground} />
               {(unread.data ?? 0) > 0 ? <View testID="home-unread" style={styles.dot} /> : null}
             </Pressable>
           </View>
 
-          <Text
-            weight="bold"
-            tone="muted"
-            size="sm"
-            style={{ marginTop: returning ? space.lg : space.md }}
-          >
-            {t("greetings.withName", { greeting: t("greetings.hello"), name: firstName })}
-          </Text>
-          <Text size={returning ? "xl" : "xxl"} weight="heavy">
-            {t("home.headline")}
-          </Text>
+          <View style={{ paddingHorizontal: space.xl }}>
+            <Text
+              weight="bold"
+              size="caption"
+              style={{ marginTop: space.lg, color: "rgba(255,255,255,0.85)" }}
+            >
+              {firstName
+                ? t("greetings.withName", { greeting: t("greetings.hello"), name: firstName })
+                : t("greetings.hello")}
+            </Text>
+            <Text size="h1" weight="bold" style={{ color: colors.brandForeground }}>
+              {t("home.headline")}
+            </Text>
+          </View>
         </SafeAreaView>
-      </View>
+      </BrandGradientBand>
 
       <FeeDebtBanner />
 
@@ -343,7 +352,11 @@ export default function Home() {
                     {lesson ? (
                       <LessonIllustration serviceSlug={lesson} width={32} height={32} />
                     ) : Icon ? (
-                      <Icon size={22} color={colors.ink} strokeWidth={2.4} />
+                      <Icon
+                        size={28}
+                        color={serviceAccentForCategory(id)}
+                        strokeWidth={2.1}
+                      />
                     ) : null}
                   </View>
                   <View style={{ gap: space.xs }}>
@@ -352,9 +365,8 @@ export default function Home() {
                     </Text>
                     <Text
                       size="caption"
-                      weight="bold"
                       numberOfLines={2}
-                      style={{ color: serviceOnColor[id] ?? colors.muted }}
+                      style={{ color: colors.ink, opacity: 0.7 }}
                     >
                       {t(door.shortKey)}
                     </Text>
@@ -433,13 +445,6 @@ export default function Home() {
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.background },
-  header: {
-    paddingHorizontal: space.xl,
-    paddingBottom: space.lg,
-    backgroundColor: colors.background,
-    borderBottomStartRadius: 32,
-    borderBottomEndRadius: 32,
-  },
   topRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -449,19 +454,19 @@ const styles = StyleSheet.create({
   },
   chip: {
     flexShrink: 1,
-    minHeight: 44,
+    minHeight: 38,
     flexDirection: "row",
     alignItems: "center",
-    gap: space.xs + 2,
+    gap: space.sm,
     paddingHorizontal: space.md + 2,
     borderRadius: radius.pill,
-    backgroundColor: colors.surface,
+    backgroundColor: "rgba(255,255,255,0.2)",
   },
   bell: {
     width: 44,
     height: 44,
     borderRadius: radius.pill,
-    backgroundColor: colors.surface,
+    backgroundColor: "rgba(255,255,255,0.2)",
     alignItems: "center",
     justifyContent: "center",
   },
@@ -484,20 +489,23 @@ const styles = StyleSheet.create({
   door: {
     flexGrow: 1,
     flexBasis: "45%",
-    minHeight: 128,
+    minHeight: 150,
     borderRadius: radius.tile,
     paddingHorizontal: space.lg,
     paddingVertical: space.lg,
     gap: space.sm,
     justifyContent: "space-between",
+    overflow: "hidden",
+    position: "relative",
   },
   tileIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: radius.pill,
-    backgroundColor: "rgba(255,255,255,0.7)",
+    width: 52,
+    height: 52,
+    borderRadius: radius.iconTile,
+    backgroundColor: colors.surface,
     alignItems: "center",
     justifyContent: "center",
+    ...shadow.iconTile,
   },
 });
 

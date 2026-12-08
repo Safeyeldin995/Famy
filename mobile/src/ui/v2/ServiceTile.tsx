@@ -5,8 +5,9 @@ import { Text } from "../Text";
 import {
   colors,
   radius,
+  shadow,
+  serviceAccentForCategory,
   serviceColorForCategory,
-  serviceOnColor,
   space,
 } from "../theme";
 
@@ -30,7 +31,7 @@ export function ServiceTile({
   fullWidth?: boolean;
 }) {
   const fill = serviceColorForCategory(doorId);
-  const subtitleColor = serviceOnColor[doorId] ?? colors.muted;
+  const accent = serviceAccentForCategory(doorId);
   return (
     <Pressable
       testID={testID}
@@ -43,15 +44,15 @@ export function ServiceTile({
         { backgroundColor: fill },
       ]}
     >
-      <View style={styles.iconCircle}>
-        <Icon size={24} color={colors.ink} strokeWidth={2} />
+      <View style={[styles.iconCircle, shadow.iconTile]}>
+        <Icon size={28} color={accent} strokeWidth={2.1} />
       </View>
       <View>
         <Text size="h2" weight="bold" style={{ color: colors.ink }}>
           {title}
         </Text>
         {subtitle ? (
-          <Text size="caption" style={{ color: subtitleColor, marginTop: space.xs }}>
+          <Text size="caption" style={{ color: colors.ink, opacity: 0.7, marginTop: space.xs }}>
             {subtitle}
           </Text>
         ) : null}
@@ -78,10 +79,10 @@ const styles = StyleSheet.create({
     gap: space.md,
   },
   iconCircle: {
-    width: 44,
-    height: 44,
-    borderRadius: radius.pill,
-    backgroundColor: "rgba(255,255,255,0.7)",
+    width: 52,
+    height: 52,
+    borderRadius: radius.iconTile,
+    backgroundColor: colors.surface,
     alignItems: "center",
     justifyContent: "center",
   },

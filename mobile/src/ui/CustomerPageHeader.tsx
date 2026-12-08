@@ -25,7 +25,7 @@ export function CustomerPageHeader({
   onBack?: () => void;
   right?: ReactNode;
   hero?: boolean;
-  /** Header sits on `CustomerGradientHeader`; bar background stays transparent. */
+  /** Header sits on a brand gradient band; bar background stays transparent. */
   onGradient?: boolean;
   bookingProgress?: { step: number; total: number; color: string };
   /** Category list / discovery: coloured band behind the title row. */
@@ -41,11 +41,15 @@ export function CustomerPageHeader({
       onPress={() => (onBack ? onBack() : backTo && router.navigate(backTo))}
       style={[
         styles.back,
-        hero ? styles.backHero : null,
+        hero ? styles.backHero : styles.backSoft,
         serviceColor ? styles.backOnService : null,
+        onGradient ? styles.backOnGradient : null,
       ]}
     >
-      <Icon size={22} color={hero ? colors.brandForeground : colors.foreground} />
+      <Icon
+        size={22}
+        color={hero || onGradient ? colors.brandForeground : colors.foreground}
+      />
     </Pressable>
   );
   if (hero)
@@ -83,11 +87,15 @@ export function CustomerPageHeader({
           />
         ) : (
           <View style={{ flex: 1, gap: space.xs }}>
-            <Text size={serviceColor ? "h1" : "h2"} weight="bold">
+            <Text
+              size={serviceColor ? "h1" : "h2"}
+              weight="bold"
+              tone={onGradient ? "inverse" : "default"}
+            >
               {title}
             </Text>
             {subtitle ? (
-              <Text size="caption" tone="muted">
+              <Text size="caption" tone={onGradient ? "inverse" : "muted"} style={onGradient ? { opacity: 0.9 } : undefined}>
                 {subtitle}
               </Text>
             ) : null}
@@ -122,14 +130,11 @@ const styles = StyleSheet.create({
     height: 44,
     width: 44,
     borderRadius: radius.pill,
-    backgroundColor: colors.surface2,
     alignItems: "center",
     justifyContent: "center",
   },
-  backHero: {
-    backgroundColor: "transparent",
-  },
-  backOnService: {
-    backgroundColor: "rgba(255,255,255,0.75)",
-  },
+  backSoft: { backgroundColor: colors.surface2 },
+  backHero: { backgroundColor: "rgba(255,255,255,0.2)" },
+  backOnService: { backgroundColor: "rgba(255,255,255,0.75)" },
+  backOnGradient: { backgroundColor: "rgba(255,255,255,0.22)" },
 });
