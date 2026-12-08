@@ -33,7 +33,6 @@ export default function Onboarding() {
   // Native layout direction comes from I18nManager; web follows the page `direction` style.
   const rtlLayout = Platform.OS === "web" ? ar : I18nManager.isRTL;
   // Same locale/Latin-digit policy as the web formatter, without its web-only store import.
-  const numbers = new Intl.NumberFormat(ar ? "ar-EG-u-nu-latn" : "en-EG");
   const finish = async () => {
     if (finishing) return;
     setFinishing(true);
@@ -120,19 +119,6 @@ export default function Onboarding() {
               />
             ))}
           </View>
-          <Text
-            size="xs"
-            weight="bold"
-            tone="muted"
-            style={styles.counter}
-            accessibilityLabel={t("onboarding.pageOf", {
-              current: numbers.format(index + 1),
-              total: numbers.format(SLIDE_COUNT),
-            })}
-          >
-            {/* Digits only, so it always reads "1 / 3" left to right. */}
-            {`${numbers.format(index + 1)} / ${numbers.format(SLIDE_COUNT)}`}
-          </Text>
           <Button
             label={t(index === 2 ? "common.getStarted" : "common.continue")}
             disabled={finishing}
@@ -183,5 +169,4 @@ const styles = StyleSheet.create({
   footer: { marginTop: space.xxl, paddingTop: space.sm },
   dots: { flexDirection: "row", justifyContent: "center", gap: space.sm, marginBottom: space.md },
   dot: { height: 8, borderRadius: 999 },
-  counter: { textAlign: "center", marginBottom: space.lg, lineHeight: 16 },
 });

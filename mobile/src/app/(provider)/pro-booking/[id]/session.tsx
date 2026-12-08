@@ -59,8 +59,8 @@ export default function ProviderOnlineSessionScreen() {
       ) : null}
       {state.status === "error" ? (
         <View style={{ gap: space.md, padding: space.lg }}>
-          <Text weight="heavy" size="lg">
-            {t("onlineSession.joinFailed")}
+          <Text size="h2" weight="bold">
+            {t("onlineSession.joinFailedTitle")}
           </Text>
           <Text>{onlineSessionErrorLabel(state.code, t)}</Text>
           <Button label={t("onlineSession.retry")} onPress={() => setAttempt((n) => n + 1)} />

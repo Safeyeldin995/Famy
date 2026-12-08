@@ -35,7 +35,7 @@ import { Avatar } from "@/ui/ProviderCard";
 import { Page, QueryState, ActionError, ui } from "@/ui/Page";
 import { Text } from "@/ui/Text";
 import { Button } from "@/ui/Button";
-import { colors, radius, space } from "@/ui/theme";
+import { colors, radius, serviceColorForCategory, space } from "@/ui/theme";
 import { useToast } from "@/ui/Toast";
 import { customerStyle } from "@/ui/customer/Primitives";
 import { ProviderBookingDecision } from "@/ui/customer/ProviderBookingDecision";
@@ -231,6 +231,7 @@ export default function ProviderProfile() {
               services={available}
               preferredServiceId={fromServiceId}
               hourlyRate={Number(p.hourly_rate ?? 0)}
+              priceOnly
             />
             {cancelHint ? (
               <Text size="xs" tone="muted" style={{ textAlign: "center" }}>
@@ -267,14 +268,37 @@ export default function ProviderProfile() {
       <QueryState query={provider} empty={!p} emptyKey="provider2.notFound" skeleton="detail">
         {p ? (
           <>
-            <View style={{ alignItems: "center", gap: space.sm }}>
-              <Avatar
-                raw={p.profile.avatar_url}
-                name={name}
-                categorySlug={available[0]?.service.category?.slug}
-                size={96}
-                round
-              />
+            <View style={{ marginHorizontal: -space.lg, marginTop: -space.sm }}>
+              <View
+                style={{
+                  height: 160,
+                  backgroundColor: serviceColorForCategory(available[0]?.service.category?.slug),
+                  alignItems: "center",
+                  justifyContent: "flex-end",
+                  paddingBottom: space.xxl,
+                }}
+              >
+                <View
+                  style={{
+                    width: 88,
+                    height: 88,
+                    borderRadius: 44,
+                    backgroundColor: colors.surface,
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  <Avatar
+                    raw={p.profile.avatar_url}
+                    name={name}
+                    categorySlug={available[0]?.service.category?.slug}
+                    size={80}
+                    round
+                  />
+                </View>
+              </View>
+            </View>
+            <View style={{ alignItems: "center", gap: space.sm, marginTop: -space.xxl }}>
               <Text size="xxl" weight="heavy" style={{ textAlign: "center", marginTop: space.xs }}>
                 {name}
               </Text>
@@ -315,6 +339,13 @@ export default function ProviderProfile() {
               providerId={id}
               tutoring={onlyTutoring}
               verifiedFallback={p.is_verified}
+            />
+            <ProviderBookingDecision
+              providerId={id}
+              services={available}
+              preferredServiceId={fromServiceId}
+              hourlyRate={Number(p.hourly_rate ?? 0)}
+              showPrice={false}
             />
             {sitterTerms.data?.[0]?.special_needs_experience ? (
               <Text size="sm" tone="brand" weight="bold" testID="provider-special-needs-badge">

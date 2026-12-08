@@ -1,13 +1,12 @@
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
 import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight } from "lucide-react-native";
 import { router, type Href } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { Text } from "./Text";
-import { colors, space, radius, fontSize } from "./theme";
+import { colors, space, radius } from "./theme";
 
-/** Ports the web CustomerPageHeader and CustomerPageHero, not a new page design. */
+/** Customer chrome header — 56px bar; booking flow may show a service-coloured progress bar. */
 export function CustomerPageHeader({
   title,
   subtitle,
@@ -15,6 +14,8 @@ export function CustomerPageHeader({
   onBack,
   right,
   hero = false,
+  bookingProgress,
+  serviceColor,
 }: {
   title: string;
   subtitle?: string;
@@ -22,6 +23,9 @@ export function CustomerPageHeader({
   onBack?: () => void;
   right?: ReactNode;
   hero?: boolean;
+  bookingProgress?: { step: number; total: number; color: string };
+  /** Category list / discovery: coloured band behind the title row. */
+  serviceColor?: string;
 }) {
   const { t, i18n } = useTranslation();
   const rtl = i18n.language === "ar";
@@ -31,38 +35,68 @@ export function CustomerPageHeader({
       accessibilityRole="button"
       accessibilityLabel={t("common.back")}
       onPress={() => (onBack ? onBack() : backTo && router.navigate(backTo))}
-      style={[styles.back, hero && styles.heroBack]}
+      style={styles.back}
     >
-      <Icon size={20} color={hero ? "white" : colors.foreground} />
+      <Icon size={22} color={hero ? colors.brandForeground : colors.foreground} />
     </Pressable>
   );
   if (hero)
     return (
-      <LinearGradient colors={[colors.brandGradientStart, colors.brand]} style={styles.hero}>
+      <View style={[styles.header, { backgroundColor: colors.plum, borderBottomWidth: 0 }]}>
         <View style={[styles.row, { justifyContent: "space-between" }]}>
           {back}
           {right}
         </View>
-        <Text weight="heavy" tone="inverse" style={styles.heroTitle}>
+        <Text size="h1" weight="bold" tone="inverse" style={{ marginTop: space.md }}>
           {title}
         </Text>
         {subtitle ? (
-          <Text tone="inverse" style={{ marginTop: space.sm, opacity: 0.75 }}>
+          <Text tone="inverse" style={{ marginTop: space.sm, opacity: 0.8 }}>
             {subtitle}
           </Text>
         ) : null}
-      </LinearGradient>
+      </View>
     );
+  const progress = bookingProgress
+    ? Math.min(1, Math.max(0, bookingProgress.step / bookingProgress.total))
+    : 0;
   return (
-    <View style={styles.header}>
+    <View
+      style={[
+        styles.header,
+        serviceColor ? { backgroundColor: serviceColor, paddingBottom: space.lg } : null,
+      ]}
+    >
+      {bookingProgress ? (
+        <View
+          testID="booking-progress-bar"
+          style={[styles.progressTrack, { backgroundColor: colors.border }]}
+          accessibilityRole="progressbar"
+          accessibilityValue={{ min: 0, max: bookingProgress.total, now: bookingProgress.step }}
+        >
+          <View
+            style={[
+              styles.progressFill,
+              {
+                width: `${progress * 100}%`,
+                backgroundColor: bookingProgress.color,
+              },
+            ]}
+          />
+        </View>
+      ) : null}
       <View style={styles.row}>
         {backTo || onBack ? back : null}
         <View style={{ flex: 1 }}>
-          <Text size="xxl" weight="bold">
+          <Text size="h2" weight="bold">
             {title}
           </Text>
-          {subtitle ? (
-            <Text size="sm" tone="muted" style={{ marginTop: space.xs }}>
+          {subtitle && !bookingProgress ? (
+            <Text
+              size="caption"
+              tone="muted"
+              style={{ marginTop: space.xs }}
+            >
               {subtitle}
             </Text>
           ) : null}
@@ -74,33 +108,25 @@ export function CustomerPageHeader({
 }
 const styles = StyleSheet.create({
   header: {
-    backgroundColor: colors.surface,
+    backgroundColor: colors.background,
     paddingHorizontal: space.xl,
-    paddingVertical: space.lg,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    paddingVertical: space.md,
+    minHeight: 56,
+    justifyContent: "center",
+    gap: space.sm,
   },
   row: { flexDirection: "row", alignItems: "center", gap: space.md },
   back: {
     height: 44,
     width: 44,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.border,
     alignItems: "center",
     justifyContent: "center",
   },
-  hero: {
-    paddingHorizontal: space.xl,
-    paddingTop: space.md,
-    paddingBottom: space.xxxl + space.xl,
-    borderBottomStartRadius: radius.xl + space.lg,
-    borderBottomEndRadius: radius.xl + space.lg,
+  progressTrack: {
+    height: 4,
+    borderRadius: radius.pill,
+    overflow: "hidden",
+    marginBottom: space.xs,
   },
-  heroBack: { borderColor: "rgba(255,255,255,0.25)", backgroundColor: "rgba(255,255,255,0.15)" },
-  heroTitle: {
-    fontSize: fontSize.heroTitle,
-    lineHeight: fontSize.heroTitleLine,
-    marginTop: space.lg,
-  },
+  progressFill: { height: 4, borderRadius: radius.pill },
 });

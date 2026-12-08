@@ -41,11 +41,17 @@ export function ProviderBookingDecision({
   services,
   preferredServiceId,
   hourlyRate,
+  showPrice = true,
+  priceOnly = false,
 }: {
   providerId: string;
   services: ServiceRow[];
   preferredServiceId?: string | null;
   hourlyRate: number;
+  /** When false, price line is omitted (shown in sticky footer instead). */
+  showPrice?: boolean;
+  /** Footer strip: render only the price line. */
+  priceOnly?: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
@@ -113,12 +119,23 @@ export function ProviderBookingDecision({
     t,
   });
 
+  if (priceOnly) {
+    return (
+      <Text weight="bold" style={{ textAlign: "center" }}>
+        {price}
+      </Text>
+    );
+  }
   return (
     <View style={[customerStyle.card, { gap: space.sm }]}>
-      <Text size="xs" tone="muted" weight="bold">
-        {t("providerPage.decisionPrice")}
-      </Text>
-      <Text weight="heavy">{price}</Text>
+      {showPrice ? (
+        <>
+          <Text size="caption" tone="muted" weight="bold">
+            {t("providerPage.decisionPrice")}
+          </Text>
+          <Text weight="bold">{price}</Text>
+        </>
+      ) : null}
       {when ? <Text>{when}</Text> : null}
       {qualification ? (
         <Text size="sm" tone="muted">

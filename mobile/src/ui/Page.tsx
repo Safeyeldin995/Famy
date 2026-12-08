@@ -274,9 +274,8 @@ export function Choices({
               layout !== "chips" && ui.optionCard,
               layout === "grid" && { flexBasis: "47%", flexGrow: 1 },
               value === o.value && {
-                backgroundColor: colors.brandTint,
-                borderColor: colors.brand,
-                borderWidth: 1.5,
+                backgroundColor: colors.ink,
+                borderColor: colors.ink,
               },
               pressed && ui.pressed,
             ]}
@@ -294,7 +293,7 @@ export function Choices({
             )}
             <Text
               style={{ flexShrink: 1 }}
-              tone={value === o.value ? "brand" : "default"}
+              tone={value === o.value ? "inverse" : "default"}
               weight="bold"
             >
               {o.label}
@@ -406,24 +405,20 @@ export const ui = StyleSheet.create({
   heroCard: { backgroundColor: colors.brandTint, borderColor: colors.brandTintStrong },
   card: {
     padding: space.lg,
-    borderRadius: radius.xl,
-    ...shadow.card,
+    borderRadius: radius.lg,
     backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
     gap: space.md,
   },
   row: {
-    minHeight: 64,
-    padding: space.lg,
-    borderRadius: radius.xl,
-    ...shadow.card,
+    minHeight: 72,
+    paddingVertical: space.md,
+    paddingHorizontal: space.lg,
     backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
     flexDirection: "row",
     alignItems: "center",
     gap: space.md,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
   },
   input: {
     minHeight: 56,

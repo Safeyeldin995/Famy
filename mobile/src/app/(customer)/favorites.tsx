@@ -7,7 +7,6 @@ import { space } from "@/ui/theme";
 import { CustomerPageHeader } from "@/ui/CustomerPageHeader";
 import { CustomerEmptyState } from "@/ui/CustomerEmptyState";
 import { Button } from "@/ui/Button";
-import { Heart } from "lucide-react-native";
 import { router } from "expo-router";
 export default function Favorites() {
   const { t } = useTranslation();
@@ -28,7 +27,6 @@ export default function Favorites() {
       <QueryState query={q}>
         {!q.data?.length ? (
           <CustomerEmptyState
-            icon={Heart}
             title={t("favs.emptyTitle")}
             body={t("favs.emptyBody")}
             action={

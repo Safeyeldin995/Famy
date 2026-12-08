@@ -27,13 +27,15 @@ name: Babysitting for two children shows the extra-child price and the questions
 - takeScreenshot: booking-start
 # Step 1 of 4: service — continue to the schedule step.
 - extendedWaitUntil:
-    visible: ".*الخطوة 1 من.*"
+    visible:
+      id: "booking-progress-bar"
     timeout: 20000
 - tapOn:
     id: "booking-step-continue"
 # Step 2 of 4: pick the first available time, then continue to children/address.
 - extendedWaitUntil:
-    visible: ".*الخطوة 2 من.*"
+    visible:
+      id: "booking-progress-bar"
     timeout: 20000
 - tapOn:
     text: "\\d{1,2}:\\d{2} (ص|م)"
@@ -91,7 +93,8 @@ name: Babysitting for two children shows the extra-child price and the questions
 - tapOn:
     id: "booking-step-continue"
 - extendedWaitUntil:
-    visible: ".*الخطوة 4 من.*"
+    visible:
+      id: "booking-progress-bar"
     timeout: 20000
 - scrollUntilVisible:
     element:

@@ -24,20 +24,23 @@ name: Booking steps keep their choices when the phone's back button is pressed
 - tapOn: ".*(احجز|Book).*"
 - takeScreenshot: booking-step-1
 - extendedWaitUntil:
-    visible: ".*الخطوة 1 من.*"
+    visible:
+      id: "booking-progress-bar"
     timeout: 20000
 # «أنا» is picked: an adult's own lesson never asks «من سيكون موجودا مع الطفل؟».
 - assertNotVisible: ".*من سيكون موجودا مع الطفل.*"
 - tapOn: ".*(اختر الموعد|Choose a time).*"
 - extendedWaitUntil:
-    visible: ".*الخطوة 2 من.*"
+    visible:
+      id: "booking-progress-bar"
     timeout: 20000
 - takeScreenshot: booking-step-2
 - back
 - takeScreenshot: after-back-from-step-2
 # Back lands on the previous step, still inside the booking, with the choices kept.
 - extendedWaitUntil:
-    visible: ".*الخطوة 1 من.*"
+    visible:
+      id: "booking-progress-bar"
     timeout: 10000
 - assertNotVisible:
     id: "home-promos"

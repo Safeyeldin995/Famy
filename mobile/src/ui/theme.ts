@@ -1,16 +1,16 @@
 import type { HomeDoorId } from "@shared/catalog/homeCategories";
 
 /**
- * Design tokens aligned with the marketing site (`siteMarketing.css`) so both
- * apps look like one product. Keep names stable for shared UI imports.
+ * Design tokens aligned with the marketing site (`siteMarketing.css`) and the
+ * consolidated mobile design spec (Dec 2026). Screens must import colours from here.
  */
 export const colors = {
   brand: "#F10E72",
-  // Site `--site-pink-dark`: 5.04:1 on brandTint and 6.06:1 on white (AA).
   brandText: "#C10B5B",
   brandForeground: "#FFFFFF",
   brandTint: "#FFE3EF",
   brandTintStrong: "#FFD0E4",
+  brandPressed: "#C10B5B",
   ink: "#1A0F16",
   foreground: "#1A0F16",
   muted: "#5B4E56",
@@ -19,6 +19,8 @@ export const colors = {
   surface2: "#F5EBE3",
   border: "#EADFE4",
   plum: "#2A0F22",
+  dangerAction: "#B3261E",
+  disabledFill: "#EADFE4",
   success: "#1F9D63",
   warning: "#D88A0B",
   ratingGold: "#F5B301",
@@ -30,22 +32,28 @@ export const colors = {
   warningTint: "#FFF5DF",
   composerWarningTint: "#FEF3C7",
   brandGradientStart: "#F32B88",
-  /** Online / typing indicator chip above chat threads. */
   chatPresenceNotice: "#D9F5E780",
   brandHighlightOverlay: "#F10E7208",
-  statusCompletedBg: "#1F9D6326",
-  statusPendingBg: "#F10E721A",
-  statusActiveBg: "#1A0F161A",
-  /** Apple Pay / Sign in with Apple marks (brand-mandated). */
+  /** Status chip fills (fixed map in the design spec). */
+  chipPendingBg: "#FFF1CC",
+  chipPendingFg: "#7A5200",
+  chipConfirmedBg: "#D9F2E3",
+  chipConfirmedFg: "#0F5A32",
+  chipCancelledBg: "#F0E6EA",
+  chipCancelledFg: "#5B4E56",
+  chipPaymentDueBg: "#FFE3EF",
+  chipPaymentDueFg: "#C10B5B",
+  /** Legacy status pill tokens (prefer `statusChipStyle`). */
+  statusCompletedBg: "#D9F2E3",
+  statusPendingBg: "#FFF1CC",
+  statusActiveBg: "#D9F2E3",
   paymentMarkBackground: "#000000",
   paymentMarkForeground: "#FFFFFF",
   oauthAppleBackground: "#000000",
-  /** Marketing site service tile fills (same as `landingServiceColors.ts`). */
   mockBar: "#D8D0D4",
   mockMuted: "#E8E0E4",
 } as const;
 
-/** Per-service door fills — same values as the website landing palette. */
 export const serviceColors: Record<HomeDoorId, string> = {
   babysitting: "#FFD9A8",
   quran: "#BFE8D2",
@@ -57,52 +65,84 @@ export const serviceColors: Record<HomeDoorId, string> = {
 
 export function serviceColorForCategory(slug: string | null | undefined): string {
   if (slug && slug in serviceColors) return serviceColors[slug as HomeDoorId];
-  return colors.brandTint;
+  return colors.surface2;
 }
 
-export const radius = { sm: 12, md: 12, lg: 20, xl: 20, pill: 999 } as const;
-
-export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, xxxl: 32 } as const;
-
-/**
- * Mobile type scale (phone density, smaller than the desktop web scale).
- * Arabic (IBM Plex Sans Arabic) uses the same px as Manrope via `Text`.
- */
-export const fontSize = {
-  xs: 11,
+export const radius = {
   sm: 12,
-  /** Default body copy. */
-  md: 14,
-  lg: 15,
-  xl: 16,
-  /** Section titles. */
-  xxl: 18,
-  button: 15,
-  title: 20,
-  hero: 24,
-  /** Customer hero header title on gradient screens. */
-  heroTitle: 22,
-  heroTitleLine: 28,
+  md: 12,
+  lg: 20,
+  xl: 20,
+  sheet: 28,
+  pill: 999,
 } as const;
 
-/** Plex matches Manrope at the same token sizes; no Arabic shrink factor. */
+/** 4, 8, 12, 16, 24, 32 — screen margin 20, section gap 24. */
+export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, xxxl: 32 } as const;
+
+export const sectionGap = space.xxl;
+export const screenMargin = space.xl;
+
+/** Type scale: nothing below 13px. */
+export const fontSize = {
+  display: 28,
+  h1: 22,
+  h2: 18,
+  body: 16,
+  label: 14,
+  caption: 13,
+  nav: 12,
+  /** Legacy aliases mapped to the new scale. */
+  xs: 13,
+  sm: 13,
+  md: 16,
+  lg: 16,
+  xl: 16,
+  xxl: 18,
+  button: 14,
+  title: 22,
+  hero: 28,
+  heroTitle: 22,
+  heroTitleLine: 30,
+} as const;
+
+export const lineHeights: { [K in keyof typeof fontSize]: number } = {
+  display: 36,
+  h1: 30,
+  h2: 26,
+  body: 24,
+  label: 20,
+  caption: 18,
+  nav: 16,
+  xs: 18,
+  sm: 18,
+  md: 24,
+  lg: 24,
+  xl: 24,
+  xxl: 26,
+  button: 20,
+  title: 30,
+  hero: 36,
+  heroTitle: 30,
+  heroTitleLine: 36,
+};
+
 export const ARABIC_FONT_FACTOR = 1;
 
-/** Font size for the active language (Arabic scaled by `ARABIC_FONT_FACTOR`, rounded to 0.5). */
 export function scaledFontSize(px: number, language: string): number {
   if (language === "en") return px;
   return Math.round(px * ARABIC_FONT_FACTOR * 2) / 2;
 }
 
-/** Line height: 1.35× for body sizes, 1.2× for headings (16px and up). */
+/** @deprecated Prefer `lineHeights` from the type scale. */
 export function lineHeightFor(px: number): number {
-  return Math.round(px * (px >= 16 ? 1.2 : 1.35));
+  return Math.round(px * (px >= 16 ? 1.5 : 1.35));
 }
 
 const AVATAR_INITIAL_BY_DIAMETER: { min: number; size: keyof typeof fontSize }[] = [
-  { min: 64, size: "title" },
-  { min: 48, size: "xxl" },
-  { min: 0, size: "lg" },
+  { min: 64, size: "h1" },
+  { min: 48, size: "h2" },
+  { min: 0, size: "body" },
 ];
 
 export function fontSizeTokenForAvatarInitial(diameter: number): keyof typeof fontSize {
@@ -118,7 +158,7 @@ export const fonts = {
   en: { regular: "Manrope_400Regular", bold: "Manrope_700Bold", heavy: "Manrope_800ExtraBold" },
 } as const;
 
-/** Flat surfaces: cards rely on a 1px border only. */
+/** Cards are flat on cream; only sticky chrome and sheets lift. */
 export const shadow = {
   card: {
     shadowColor: "transparent",
@@ -127,19 +167,36 @@ export const shadow = {
     shadowOffset: { width: 0, height: 0 },
     elevation: 0,
   },
-  /** Floating chrome (bottom tab bar, chips on Home). */
-  float: {
+  sticky: {
     shadowColor: colors.ink,
-    shadowOpacity: 0.1,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: -2 },
+    elevation: 4,
+  },
+  sheet: {
+    shadowColor: colors.ink,
+    shadowOpacity: 0.12,
+    shadowRadius: 24,
+    shadowOffset: { width: 0, height: -4 },
     elevation: 4,
   },
 } as const;
 
-/** Selected chips/cards: brand tint fill + accent border. */
-export const selectedOutline = {
-  borderWidth: 1.5,
-  borderColor: colors.brand,
-  backgroundColor: colors.brandTint,
+export const surfaces = {
+  card: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    padding: space.lg,
+    gap: space.md,
+  },
+  divider: {
+    height: 1,
+    backgroundColor: colors.border,
+  },
+} as const;
+
+export const chipSelected = {
+  backgroundColor: colors.ink,
+  borderColor: colors.ink,
 } as const;

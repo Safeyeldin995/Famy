@@ -56,6 +56,9 @@ export default function CustomerOnlineSessionScreen() {
       ) : null}
       {state.status === "error" ? (
         <View style={{ gap: space.md, padding: space.lg }}>
+          <Text size="h2" weight="bold">
+            {t("onlineSession.joinFailedTitle")}
+          </Text>
           <Text>{t(`onlineSession.errors.${state.code}`, { defaultValue: state.code })}</Text>
           <Button label={t("onlineSession.joinFailed")} onPress={() => router.back()} />
         </View>

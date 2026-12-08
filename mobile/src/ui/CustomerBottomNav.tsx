@@ -8,7 +8,6 @@ import { unreadConversationCount, useConversations } from "@/lib/chatQueries";
 import { Text } from "./Text";
 import { colors, space } from "./theme";
 import { hapticLightImpact } from "./haptics";
-import { CUSTOMER_NAV_BOTTOM_OFFSET, CUSTOMER_NAV_TAB_MIN_HEIGHT } from "./a11y";
 
 const tabs = { home: Home, bookings: Calendar, profile: User };
 type BottomTabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>["tabBar"]>>[0];
@@ -55,15 +54,19 @@ export function CustomerBottomNav({ state, emitter, navigateToTab }: BottomTabBa
               }}
               onLongPress={() => emitter.emit({ type: "tabLongPress", target: route.key })}
             >
-              <View style={[styles.icon, active && { backgroundColor: "rgba(241,14,114,.12)" }]}>
+              <View style={styles.iconSlot}>
                 <Icon
-                  size={20}
-                  strokeWidth={active ? 2.5 : 1.75}
-                  color={active ? colors.brand : colors.muted}
+                  size={22}
+                  strokeWidth={active ? 2.4 : 1.75}
+                  color={active ? colors.ink : colors.muted}
+                  fill={active ? colors.ink : "transparent"}
                 />
-                {showUnread ? <View testID="bookings-tab-unread" style={styles.dot} /> : null}
+                {active ? <View style={styles.activeDot} /> : null}
+                {showUnread ? (
+                  <View testID="bookings-tab-unread" style={styles.unreadDot} />
+                ) : null}
               </View>
-              <Text size="xs" weight="heavy" tone={active ? "brand" : "muted"}>
+              <Text size="nav" weight="bold" tone={active ? "default" : "muted"}>
                 {t(`nav.${name}`)}
               </Text>
             </Pressable>
@@ -74,35 +77,33 @@ export function CustomerBottomNav({ state, emitter, navigateToTab }: BottomTabBa
 }
 const styles = StyleSheet.create({
   bar: {
-    position: "absolute",
     direction: "ltr",
-    start: 12,
-    end: 12,
-    bottom: CUSTOMER_NAV_BOTTOM_OFFSET,
-    borderRadius: 28,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.background,
-    shadowColor: colors.ink,
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.12,
-    shadowRadius: 24,
-    elevation: 8,
+    minHeight: 64,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    backgroundColor: colors.surface,
   },
   tab: {
     flex: 1,
-    minHeight: CUSTOMER_NAV_TAB_MIN_HEIGHT,
+    minHeight: 64,
     alignItems: "center",
+    justifyContent: "center",
     gap: space.xs,
-    paddingHorizontal: space.sm,
-    paddingTop: space.md,
-    borderRadius: 24,
+    paddingTop: space.sm,
   },
-  icon: { height: 36, width: 56, borderRadius: 28, alignItems: "center", justifyContent: "center" },
-  dot: {
+  iconSlot: { height: 28, width: 32, alignItems: "center", justifyContent: "center" },
+  activeDot: {
     position: "absolute",
-    top: 4,
-    end: 14,
+    top: 0,
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: colors.brand,
+  },
+  unreadDot: {
+    position: "absolute",
+    top: 0,
+    end: 2,
     width: 8,
     height: 8,
     borderRadius: 4,

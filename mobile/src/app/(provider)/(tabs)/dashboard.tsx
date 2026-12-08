@@ -212,13 +212,11 @@ export default function ProviderDashboard() {
       ) : null}
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={t("pro.dashboard.scheduleCard", {
-          status: t(
-            provider?.vacation_mode
-              ? "pro.dashboard.scheduleStatusVacation"
-              : "pro.dashboard.scheduleStatusAvailable",
-          ),
-        })}
+        accessibilityLabel={
+          provider?.vacation_mode
+            ? t("pro.dashboard.scheduleStatusVacation")
+            : t("pro.dashboard.scheduleCard")
+        }
         onPress={() => router.push("/schedule")}
         style={{
           flexDirection: "row",
@@ -245,13 +243,9 @@ export default function ProviderDashboard() {
           <CalendarRange size={22} color={colors.brand} />
         </View>
         <Text weight="heavy" style={{ flex: 1 }}>
-          {t("pro.dashboard.scheduleCard", {
-            status: t(
-              provider?.vacation_mode
-                ? "pro.dashboard.scheduleStatusVacation"
-                : "pro.dashboard.scheduleStatusAvailable",
-            ),
-          })}
+          {provider?.vacation_mode
+            ? t("pro.dashboard.scheduleStatusVacation")
+            : t("pro.dashboard.scheduleCard")}
         </Text>
       </Pressable>
       {showNextAction && nextAction ? <ProviderNextActionStrip action={nextAction} /> : null}

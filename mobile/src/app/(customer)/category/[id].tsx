@@ -4,7 +4,7 @@ import { View } from "react-native";
 import { isHomeCategoryUnavailable } from "@shared/catalog/homeCategories";
 import { useCategories } from "@/lib/queries";
 import { Discovery } from "@/ui/Discovery";
-import { Compass } from "lucide-react-native";
+import { serviceColorForCategory } from "@/ui/theme";
 import { Button } from "@/ui/Button";
 import { CustomerEmptyState } from "@/ui/CustomerEmptyState";
 
@@ -18,7 +18,7 @@ export default function Category() {
     return (
       <View testID="category-unavailable" style={{ flex: 1, justifyContent: "center" }}>
         <CustomerEmptyState
-          icon={Compass}
+          accentColor={serviceColorForCategory(id)}
           title={t("category.unavailableTitle")}
           body={t("category.unavailableBody")}
           action={

@@ -20,8 +20,6 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { tabScrollContentPadding } from "@/ui/a11y";
 import { useTranslation } from "react-i18next";
 import {
-  ArrowUpLeft,
-  ArrowUpRight,
   Baby,
   Bell,
   ChevronDown,
@@ -229,7 +227,6 @@ export default function Home() {
     }, [cache, legacyFreeze, bookings.refetch, session?.user?.id]),
   );
   const firstName = profile.data?.full_name?.split(" ")[0] || t("greetings.there");
-  const Arrow = isAr ? ArrowUpLeft : ArrowUpRight;
   const recent = recentProviders(bookings.data ?? []);
   const returning = activeIds.length > 0 || recent.length > 0;
   const doors = visibleHomeDoors((categories.data ?? []).map((c) => c.slug));
@@ -282,7 +279,7 @@ export default function Home() {
           <View style={styles.topRow}>
             <Pressable
               onPress={() => router.push("/addresses")}
-              style={({ pressed }) => [styles.chip, shadow.float, pressed && { opacity: 0.8 }]}
+              style={({ pressed }) => [styles.chip, pressed && { opacity: 0.8 }]}
               accessibilityRole="button"
               accessibilityLabel={homeArea || t("customerHome.chooseArea")}
             >
@@ -294,7 +291,7 @@ export default function Home() {
             </Pressable>
             <Pressable
               onPress={() => router.push("/notifications")}
-              style={({ pressed }) => [styles.bell, shadow.float, pressed && { opacity: 0.8 }]}
+              style={({ pressed }) => [styles.bell, pressed && { opacity: 0.8 }]}
               accessibilityRole="button"
               accessibilityLabel={t("common.notifications")}
             >
@@ -342,21 +339,18 @@ export default function Home() {
                     pressed && { opacity: 0.85, transform: [{ scale: 0.98 }] },
                   ]}
                 >
-                  <View style={styles.doorTop}>
-                    <View style={styles.tileIcon}>
-                      {lesson ? (
-                        <LessonIllustration serviceSlug={lesson} width={32} height={32} />
-                      ) : Icon ? (
-                        <Icon size={22} color={colors.ink} strokeWidth={2.4} />
-                      ) : null}
-                    </View>
-                    <Arrow size={18} color={colors.ink} />
+                  <View style={styles.tileIcon}>
+                    {lesson ? (
+                      <LessonIllustration serviceSlug={lesson} width={32} height={32} />
+                    ) : Icon ? (
+                      <Icon size={22} color={colors.ink} strokeWidth={2.4} />
+                    ) : null}
                   </View>
-                  <View style={{ gap: 2 }}>
-                    <Text size="xl" weight="heavy" numberOfLines={2}>
+                  <View style={{ gap: space.xs }}>
+                    <Text size="h2" weight="bold" numberOfLines={2}>
                       {t(door.titleKey)}
                     </Text>
-                    <Text size="xs" weight="bold" tone="muted" numberOfLines={2}>
+                    <Text size="caption" weight="bold" tone="muted" numberOfLines={2}>
                       {t(door.shortKey)}
                     </Text>
                   </View>
@@ -485,14 +479,13 @@ const styles = StyleSheet.create({
   door: {
     flexGrow: 1,
     flexBasis: "45%",
-    minHeight: 104,
+    minHeight: 112,
     borderRadius: radius.xl,
     paddingHorizontal: space.md,
     paddingVertical: space.md,
     gap: space.sm,
     justifyContent: "space-between",
   },
-  doorTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" },
   tileIcon: {
     width: 40,
     height: 40,

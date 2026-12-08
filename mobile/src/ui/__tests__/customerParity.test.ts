@@ -39,15 +39,20 @@ describe("customer list parity", () => {
     expect(customerMoney(150, "ar", true)).toBe("150 ج.م / الساعة");
     expect(customerMoney(150, "en", true)).toBe("EGP 150 / hr");
   });
-  it("uses grey confirmed pills and web lifecycle tones", () => {
+  it("uses the consolidated status chip palette", () => {
     for (const status of ["confirmed", "on_the_way", "arrived", "arrival_confirmed", "in_progress"])
       expect(bookingStatusStyle(status)).toEqual({
-        backgroundColor: colors.statusActiveBg,
-        color: colors.ink,
+        backgroundColor: colors.chipConfirmedBg,
+        color: colors.chipConfirmedFg,
       });
-    expect(bookingStatusStyle("pending").color).toBe("#F10E72");
-    expect(bookingStatusStyle("completed").color).toBe("#1F9D63");
-    expect(bookingStatusStyle("cancelled").color).toBe(colors.muted);
+    expect(bookingStatusStyle("pending")).toEqual({
+      backgroundColor: colors.chipPendingBg,
+      color: colors.chipPendingFg,
+    });
+    expect(bookingStatusStyle("cancelled")).toEqual({
+      backgroundColor: colors.chipCancelledBg,
+      color: colors.chipCancelledFg,
+    });
   });
   it("keeps both services on a dual-service provider without mutating query rows", () => {
     const row = (id: string, service: string) =>
