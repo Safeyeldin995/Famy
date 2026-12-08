@@ -2,7 +2,14 @@ import type { ComponentType } from "react";
 import { Pressable, StyleSheet, View, type ViewStyle } from "react-native";
 import { Text } from "@/ui/Text";
 import { LessonIllustration } from "@/ui/lessons/LessonIllustration";
-import { colors, metrics, radius, serviceTileSubtitleColors, space } from "@/ui/theme";
+import {
+  colors,
+  metrics,
+  radius,
+  serviceAccents,
+  shadow,
+  space,
+} from "@/ui/theme";
 import type { HomeDoorId as DoorId } from "@shared/catalog/homeCategories";
 
 type IconType = ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
@@ -27,11 +34,10 @@ export function ServiceTile({
   lessonSlug?: string | null;
   testID: string;
   onPress: () => void;
-  /** Full-width music row (76px). */
   compact?: boolean;
   style?: ViewStyle;
 }) {
-  const captionColor = serviceTileSubtitleColors[doorId] ?? colors.muted;
+  const accent = serviceAccents[doorId] ?? colors.brand;
   return (
     <Pressable
       testID={testID}
@@ -47,28 +53,29 @@ export function ServiceTile({
         pressed && { opacity: 0.85, transform: [{ scale: 0.98 }] },
       ]}
     >
-      <View style={styles.iconCircle}>
+      <View pointerEvents="none" style={styles.decorCircle} />
+      <View style={[styles.iconSquare, shadow.serviceIcon]}>
         {lessonSlug ? (
-          <LessonIllustration serviceSlug={lessonSlug} width={24} height={24} />
+          <LessonIllustration serviceSlug={lessonSlug} width={28} height={28} />
         ) : Icon ? (
-          <Icon size={24} color={colors.ink} strokeWidth={2.4} />
+          <Icon size={28} color={accent} strokeWidth={2.1} />
         ) : null}
       </View>
       {compact ? (
         <View style={styles.compactText}>
-          <Text size="tileTitle" weight="bold" numberOfLines={1}>
+          <Text size="h2" weight="bold" numberOfLines={1}>
             {title}
           </Text>
-          <Text size="caption" weight="bold" style={{ color: captionColor }} numberOfLines={1}>
+          <Text size="caption" style={{ opacity: 0.7 }} numberOfLines={1}>
             {subtitle}
           </Text>
         </View>
       ) : (
         <View style={styles.stackText}>
-          <Text size="tileTitle" weight="bold" numberOfLines={2}>
+          <Text size="h2" weight="bold" numberOfLines={2}>
             {title}
           </Text>
-          <Text size="caption" weight="bold" style={{ color: captionColor }} numberOfLines={2}>
+          <Text size="caption" style={{ opacity: 0.7 }} numberOfLines={2}>
             {subtitle}
           </Text>
         </View>
@@ -85,6 +92,8 @@ const styles = StyleSheet.create({
     borderRadius: radius.tile,
     padding: space.lg,
     justifyContent: "space-between",
+    overflow: "hidden",
+    position: "relative",
   },
   compact: {
     flexBasis: "100%",
@@ -95,14 +104,24 @@ const styles = StyleSheet.create({
     gap: space.md + 2,
     justifyContent: "flex-start",
   },
-  iconCircle: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: colors.iconWashOnTile,
+  decorCircle: {
+    position: "absolute",
+    start: -26,
+    bottom: -34,
+    width: 110,
+    height: 110,
+    borderRadius: 55,
+    backgroundColor: colors.tileDecorCircle,
+  },
+  iconSquare: {
+    width: 52,
+    height: 52,
+    borderRadius: radius.serviceIcon,
+    backgroundColor: colors.surface,
     alignItems: "center",
     justifyContent: "center",
+    zIndex: 1,
   },
-  stackText: { gap: space.xs, marginTop: space.sm },
-  compactText: { flex: 1, gap: space.xs },
+  stackText: { gap: space.xs, zIndex: 1 },
+  compactText: { flex: 1, gap: space.xs, zIndex: 1 },
 });

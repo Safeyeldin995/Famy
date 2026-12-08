@@ -1,66 +1,73 @@
 import { StyleSheet, View } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
 import { Baby, BookOpen, Globe, HeartHandshake, Music4 } from "lucide-react-native";
-import { colors, serviceColors } from "@/ui/theme";
+import { colors, serviceAccents, serviceColors, shadow, space } from "@/ui/theme";
 
 const SHAPES = [
   {
     Icon: Baby,
-    color: serviceColors.babysitting,
+    fill: serviceColors.babysitting,
+    accent: serviceAccents.babysitting,
     style: {
-      width: 200,
-      height: 200,
-      top: 0,
-      end: 0,
-      borderTopStartRadius: 100,
-      borderTopEndRadius: 100,
-      borderBottomStartRadius: 28,
-      borderBottomEndRadius: 100,
+      width: 150,
+      height: 150,
+      top: 40,
+      end: 20,
+      borderRadius: 44,
+      transform: [{ rotate: "-6deg" }],
     },
     iconSize: 64,
   },
   {
     Icon: BookOpen,
-    color: serviceColors.quran,
-    style: { width: 150, height: 150, top: 30, start: 0, borderRadius: 28 },
-    iconSize: 52,
-  },
-  {
-    Icon: Globe,
-    color: serviceColors.languages,
-    style: { width: 120, height: 120, top: 200, start: 30, borderRadius: 60 },
-    iconSize: 44,
+    fill: serviceColors.quran,
+    accent: serviceAccents.quran,
+    style: { width: 128, height: 128, top: 70, start: 24, borderRadius: 64 },
+    iconSize: 54,
   },
   {
     Icon: HeartHandshake,
-    color: serviceColors["elderly-care"],
+    fill: serviceColors["elderly-care"],
+    accent: serviceAccents["elderly-care"],
+    style: { width: 140, height: 140, top: 210, end: 56, borderRadius: 70 },
+    iconSize: 58,
+  },
+  {
+    Icon: Globe,
+    fill: serviceColors.languages,
+    accent: serviceAccents.languages,
     style: {
-      width: 160,
-      height: 160,
-      top: 220,
-      end: 40,
-      borderTopStartRadius: 28,
-      borderTopEndRadius: 80,
-      borderBottomStartRadius: 80,
-      borderBottomEndRadius: 80,
+      width: 110,
+      height: 110,
+      top: 226,
+      start: 40,
+      borderRadius: 32,
+      transform: [{ rotate: "8deg" }],
     },
-    iconSize: 56,
+    iconSize: 46,
   },
   {
     Icon: Music4,
-    color: serviceColors.music,
-    style: { width: 76, height: 76, top: 150, start: 170, borderRadius: 38 },
+    fill: serviceColors.music,
+    accent: serviceAccents.music,
+    style: { width: 72, height: 72, top: 168, start: 158, borderRadius: 36 },
     iconSize: 32,
   },
 ] as const;
 
-/** App-v2 welcome art: service-colour blobs with icons (slide 0). Later slides reuse the composition. */
 export function OnboardingVisual({ slide: _slide, size }: { slide: number; size: number }) {
   return (
-    <View accessible={false} style={[styles.frame, { width: size, height: Math.min(size, 380) }]}>
+    <View accessible={false} style={[styles.frame, { width: size, height: Math.min(size, 400) }]}>
+      <LinearGradient
+        colors={[colors.brandTint, colors.surface]}
+        style={styles.backdrop}
+        start={{ x: 0.5, y: 0 }}
+        end={{ x: 0.5, y: 1 }}
+      />
       <View style={styles.stage}>
-        {SHAPES.map(({ Icon, color, style, iconSize }, i) => (
-          <View key={i} style={[styles.shape, { backgroundColor: color }, style]}>
-            <Icon size={iconSize} color={colors.ink} strokeWidth={2} />
+        {SHAPES.map(({ Icon, fill, accent, style, iconSize }, i) => (
+          <View key={i} style={[styles.shape, shadow.card, { backgroundColor: fill }, style]}>
+            <Icon size={iconSize} color={accent} strokeWidth={2} />
           </View>
         ))}
       </View>
@@ -73,11 +80,18 @@ const styles = StyleSheet.create({
     alignSelf: "stretch",
     alignItems: "center",
     justifyContent: "center",
+    marginHorizontal: space.xl,
+  },
+  backdrop: {
+    ...StyleSheet.absoluteFill,
+    borderRadius: 200,
+    marginHorizontal: space.sm,
+    top: space.xl,
   },
   stage: {
     width: "100%",
     maxWidth: 350,
-    height: 380,
+    height: 400,
     position: "relative",
   },
   shape: {

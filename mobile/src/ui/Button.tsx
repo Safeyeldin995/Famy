@@ -1,7 +1,7 @@
 import { ActivityIndicator, Pressable, StyleSheet, View, type ViewStyle } from "react-native";
 import type { ReactNode } from "react";
 import { Text } from "./Text";
-import { colors, radius, space } from "./theme";
+import { colors, metrics, radius, shadow, space } from "./theme";
 
 type Variant = "primary" | "secondary" | "ghost" | "danger";
 
@@ -75,13 +75,13 @@ export function Button({
 
 const styles = StyleSheet.create({
   base: {
-    minHeight: 52,
+    minHeight: metrics.buttonHeight,
     borderRadius: radius.pill,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: space.lg,
   },
-  primary: { backgroundColor: colors.brand },
+  primary: { backgroundColor: colors.brand, ...shadow.primaryButton },
   primaryPressed: { backgroundColor: colors.brandPressed },
   secondary: {
     backgroundColor: colors.surface,

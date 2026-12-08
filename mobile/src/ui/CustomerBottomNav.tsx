@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { unreadConversationCount, useConversations } from "@/lib/chatQueries";
 import { Text } from "./Text";
-import { colors, metrics, space } from "./theme";
+import { colors, metrics, radius, shadow, space } from "./theme";
 import { hapticLightImpact } from "./haptics";
 
 const tabs = { home: Home, bookings: Calendar, profile: User };
@@ -55,18 +55,23 @@ export function CustomerBottomNav({ state, emitter, navigateToTab }: BottomTabBa
               onLongPress={() => emitter.emit({ type: "tabLongPress", target: route.key })}
             >
               <View style={styles.iconSlot}>
-                <Icon
-                  size={24}
-                  strokeWidth={active ? 2.4 : 1.75}
-                  color={active ? colors.ink : colors.subtle}
-                  fill={active ? colors.ink : "transparent"}
-                />
-                {active ? <View style={styles.activeDot} /> : null}
+                <View style={active ? styles.activePill : undefined}>
+                  <Icon
+                    size={24}
+                    strokeWidth={active ? 2.4 : 1.75}
+                    color={active ? colors.brand : colors.subtle}
+                    fill="transparent"
+                  />
+                </View>
                 {showUnread ? (
                   <View testID="bookings-tab-unread" style={styles.unreadDot} />
                 ) : null}
               </View>
-              <Text size="nav" weight={active ? "bold" : "regular"} tone={active ? "default" : "subtle"}>
+              <Text
+                size="nav"
+                weight={active ? "bold" : "regular"}
+                tone={active ? "brand" : "subtle"}
+              >
                 {t(`nav.${name}`)}
               </Text>
             </Pressable>
@@ -79,9 +84,11 @@ const styles = StyleSheet.create({
   bar: {
     direction: "ltr",
     minHeight: metrics.bottomNavHeight,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
+    borderTopWidth: 0,
     backgroundColor: colors.surface,
+    ...shadow.sticky,
+    shadowOffset: { width: 0, height: -6 },
+    shadowOpacity: 0.06,
   },
   tab: {
     flex: 1,
@@ -92,13 +99,11 @@ const styles = StyleSheet.create({
     paddingTop: space.sm,
   },
   iconSlot: { height: 28, width: 32, alignItems: "center", justifyContent: "center" },
-  activeDot: {
-    position: "absolute",
-    top: 0,
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: colors.brand,
+  activePill: {
+    backgroundColor: colors.brandTint,
+    borderRadius: radius.pill,
+    paddingHorizontal: space.lg,
+    paddingVertical: 2,
   },
   unreadDot: {
     position: "absolute",

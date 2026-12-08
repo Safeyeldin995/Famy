@@ -1,9 +1,11 @@
 .site-marketing {
-  --site-cream: #fff6ee;
+  --site-cream: #ffffff;
+  --site-soft: #f7f5f8;
+  --site-text-3: #8f838a;
   --site-plum: #2a0f22;
   --site-ink: #1a0f16;
   --site-text-2: #5b4e56;
-  --site-line: #eadfe4;
+  --site-line: #efe9ec;
   --site-pink: #f10e72;
   --site-pink-dark: #c10b5b;
   --site-pink-tint: #ffe3ef;

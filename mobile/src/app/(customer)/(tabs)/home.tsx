@@ -16,7 +16,6 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { tabScrollContentPadding } from "@/ui/a11y";
 import { useTranslation } from "react-i18next";
 import {
@@ -37,6 +36,7 @@ import {
   useFeaturedPromoCodes,
 } from "@/lib/queries";
 import { Text } from "@/ui/Text";
+import { BrandGradientHeader } from "@/ui/app-v2/BrandGradientHeader";
 import { ServiceTile } from "@/ui/app-v2/ServiceTile";
 import {
   homeCategoryLessonSlug,
@@ -276,46 +276,45 @@ export default function Home() {
       style={[styles.page, { direction: isAr ? "rtl" : "ltr" }]}
       contentContainerStyle={{ paddingBottom: tabScrollPad }}
     >
-      <View style={styles.header}>
-        <SafeAreaView edges={["top"]}>
-          <View style={styles.topRow}>
-            <Pressable
-              onPress={() => router.push("/addresses")}
-              style={({ pressed }) => [styles.chip, pressed && { opacity: 0.8 }]}
-              accessibilityRole="button"
-              accessibilityLabel={homeArea || t("customerHome.chooseArea")}
-            >
-              <MapPin size={16} color={colors.ink} strokeWidth={2.4} />
-              <Text size="sm" weight="bold" numberOfLines={1} style={{ flexShrink: 1 }}>
-                {homeArea || t("customerHome.chooseArea")}
-              </Text>
-              <ChevronDown size={16} color={colors.muted} />
-            </Pressable>
-            <Pressable
-              onPress={() => router.push("/notifications")}
-              style={({ pressed }) => [styles.bell, pressed && { opacity: 0.8 }]}
-              accessibilityRole="button"
-              accessibilityLabel={t("common.notifications")}
-            >
-              <Bell size={20} color={colors.foreground} />
-              {(unread.data ?? 0) > 0 ? <View testID="home-unread" style={styles.dot} /> : null}
-            </Pressable>
-          </View>
-
-          <Text size="caption" style={{ marginTop: space.md }}>
+      <BrandGradientHeader>
+        <View style={[styles.topRow, { paddingHorizontal: space.xl }]}>
+          <Pressable
+            onPress={() => router.push("/addresses")}
+            style={({ pressed }) => [styles.locationPill, pressed && { opacity: 0.8 }]}
+            accessibilityRole="button"
+            accessibilityLabel={homeArea || t("customerHome.chooseArea")}
+          >
+            <MapPin size={18} color={colors.brandForeground} strokeWidth={2.4} />
+            <Text size="label" weight="bold" tone="inverse" numberOfLines={1} style={{ flexShrink: 1 }}>
+              {homeArea || t("customerHome.chooseArea")}
+            </Text>
+            <ChevronDown size={14} color={colors.brandForeground} />
+          </Pressable>
+          <Pressable
+            onPress={() => router.push("/notifications")}
+            style={({ pressed }) => [styles.bellGlass, pressed && { opacity: 0.8 }]}
+            accessibilityRole="button"
+            accessibilityLabel={t("common.notifications")}
+          >
+            <Bell size={22} color={colors.brandForeground} />
+            {(unread.data ?? 0) > 0 ? <View testID="home-unread" style={styles.dot} /> : null}
+          </Pressable>
+        </View>
+        <View style={{ paddingHorizontal: space.xl, marginTop: space.sm }}>
+          <Text size="label" tone="inverse" style={{ opacity: 0.9 }}>
             {t("greetings.withName", { greeting: t("greetings.hello"), name: firstName })}
           </Text>
-          <Text size="h1" weight="bold" style={{ marginTop: space.sm }}>
+          <Text size="h1" weight="bold" tone="inverse" style={{ marginTop: space.sm }}>
             {t("home.headline")}
           </Text>
-        </SafeAreaView>
-      </View>
+        </View>
+      </BrandGradientHeader>
 
       <FeeDebtBanner />
 
       {/* The 4 doors come first so a new booking never needs scrolling,
           even with an active booking and a rating prompt below. */}
-      <View style={[styles.sectionCompact, styles.sectionAboveFold]}>
+      <View style={[styles.sectionCompact, styles.sectionAboveFold, { marginTop: -44 }]}>
         <QueryState query={categories} empty={!doors.length} emptyKey="home.doors.empty">
           <View style={styles.doors}>
             {gridDoors.map((id) => {
@@ -419,13 +418,6 @@ export default function Home() {
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.background },
-  header: {
-    paddingHorizontal: space.xl,
-    paddingBottom: space.lg,
-    backgroundColor: colors.background,
-    borderBottomStartRadius: 32,
-    borderBottomEndRadius: 32,
-  },
   topRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -433,21 +425,21 @@ const styles = StyleSheet.create({
     gap: space.md,
     paddingTop: space.lg,
   },
-  chip: {
+  locationPill: {
     flexShrink: 1,
-    minHeight: 44,
+    minHeight: 38,
     flexDirection: "row",
     alignItems: "center",
-    gap: space.xs + 2,
+    gap: space.sm,
     paddingHorizontal: space.md + 2,
     borderRadius: radius.pill,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.headerGlass,
   },
-  bell: {
+  bellGlass: {
     width: 44,
     height: 44,
-    borderRadius: radius.pill,
-    backgroundColor: colors.surface,
+    borderRadius: 22,
+    backgroundColor: colors.headerGlass,
     alignItems: "center",
     justifyContent: "center",
   },

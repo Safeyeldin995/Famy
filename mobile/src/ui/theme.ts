@@ -15,11 +15,15 @@ export const colors = {
   foreground: "#1A0F16",
   muted: "#5B4E56",
   /** Tertiary copy (`text-3` in app-v2 spec). */
-  subtle: "#8A7C84",
-  background: "#FFF6EE",
+  subtle: "#8F838A",
+  background: "#FFFFFF",
   surface: "#FFFFFF",
-  surface2: "#F5EBE3",
-  border: "#EADFE4",
+  surface2: "#F7F5F8",
+  border: "#EFE9EC",
+  brandGradientStart: "#F10E72",
+  brandGradientEnd: "#FF4F98",
+  headerGlass: "rgba(255,255,255,0.2)",
+  tileDecorCircle: "rgba(255,255,255,0.35)",
   plum: "#2A0F22",
   dangerAction: "#B3261E",
   disabledFill: "#EADFE4",
@@ -33,7 +37,7 @@ export const colors = {
   successTint: "#E7F7EF",
   warningTint: "#FFF5DF",
   composerWarningTint: "#FEF3C7",
-  brandGradientStart: "#F32B88",
+  brandPrimaryGlow: "rgba(241,14,114,0.28)",
   chatPresenceNotice: "#D9F5E780",
   brandHighlightOverlay: "#F10E7208",
   /** Status chip fills (fixed map in the design spec). */
@@ -68,12 +72,12 @@ export const serviceColors: Record<HomeDoorId, string> = {
 
 /** Darker accents for progress bars and booking chrome. */
 export const serviceAccents: Record<HomeDoorId, string> = {
-  babysitting: "#4FB3BD",
-  quran: "#6BB88A",
-  "elderly-care": "#7A9FD4",
-  languages: "#9B7AD4",
-  music: "#D98AA8",
-  tutoring: "#9B7AD4",
+  babysitting: "#2E9AA6",
+  quran: "#2E8B5B",
+  "elderly-care": "#3D6FD1",
+  languages: "#7A4FD6",
+  music: "#D2437A",
+  tutoring: "#7A4FD6",
 };
 
 /** Caption colour on service-coloured tiles (app-v2). */
@@ -98,19 +102,21 @@ export function serviceColorForCategory(slug: string | null | undefined): string
 export const radius = {
   sm: 12,
   md: 12,
-  lg: 20,
+  lg: 22,
   tile: 24,
   time: 14,
-  xl: 20,
-  sheet: 28,
+  serviceIcon: 16,
+  xl: 22,
+  sheet: 32,
   pill: 999,
+  stickyTop: 24,
 } as const;
 
 export const metrics = {
-  buttonHeight: 52,
+  buttonHeight: 54,
   chipHeight: 40,
-  serviceTileHeight: 128,
-  musicTileHeight: 76,
+  serviceTileHeight: 150,
+  musicTileHeight: 84,
   providerRowAvatar: 52,
   profileHeroHeight: 200,
   profileAvatar: 104,
@@ -205,17 +211,31 @@ export const fonts = {
 /** Cards are flat on cream; only sticky chrome and sheets lift. */
 export const shadow = {
   card: {
-    shadowColor: "transparent",
-    shadowOpacity: 0,
-    shadowRadius: 0,
-    shadowOffset: { width: 0, height: 0 },
-    elevation: 0,
+    shadowColor: colors.plum,
+    shadowOpacity: 0.08,
+    shadowRadius: 24,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 4,
+  },
+  serviceIcon: {
+    shadowColor: colors.plum,
+    shadowOpacity: 0.06,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 2,
   },
   sticky: {
-    shadowColor: colors.ink,
+    shadowColor: colors.plum,
     shadowOpacity: 0.08,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: -2 },
+    shadowRadius: 24,
+    shadowOffset: { width: 0, height: -6 },
+    elevation: 8,
+  },
+  primaryButton: {
+    shadowColor: colors.brand,
+    shadowOpacity: 0.28,
+    shadowRadius: 20,
+    shadowOffset: { width: 0, height: 8 },
     elevation: 4,
   },
   sheet: {
@@ -233,6 +253,7 @@ export const surfaces = {
     borderRadius: radius.lg,
     padding: space.lg,
     gap: space.md,
+    ...shadow.card,
   },
   divider: {
     height: 1,

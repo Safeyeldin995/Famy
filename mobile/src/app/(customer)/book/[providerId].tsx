@@ -1660,8 +1660,10 @@ function BookForm({
                         {joinUiParts(
                           [
                             provider.data?.profile.full_name,
-                            localized(service?.service, lang),
-                          ],
+                            service?.service
+                              ? localized(service.service, lang)
+                              : undefined,
+                          ].filter((part): part is string => Boolean(part)),
                           lang,
                         )}
                       </Text>

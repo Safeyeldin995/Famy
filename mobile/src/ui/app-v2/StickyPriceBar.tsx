@@ -1,7 +1,7 @@
 import { View, type ViewStyle } from "react-native";
 import { Button } from "@/ui/Button";
 import { Text } from "@/ui/Text";
-import { colors, metrics, shadow, space } from "@/ui/theme";
+import { colors, metrics, radius, shadow, space } from "@/ui/theme";
 
 export function StickyPriceBar({
   lead,
@@ -27,11 +27,11 @@ export function StickyPriceBar({
           flexDirection: "row",
           alignItems: "center",
           gap: space.lg,
-          paddingTop: space.md,
+          paddingTop: space.md + 2,
           paddingBottom: metrics.stickyBarPaddingBottom,
           backgroundColor: colors.surface,
-          borderTopWidth: 1,
-          borderTopColor: colors.border,
+          borderTopStartRadius: radius.stickyTop,
+          borderTopEndRadius: radius.stickyTop,
           ...shadow.sticky,
         },
         style,

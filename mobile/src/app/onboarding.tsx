@@ -99,7 +99,7 @@ export default function Onboarding() {
                   styles.dot,
                   {
                     width: index === n ? 32 : 8,
-                    backgroundColor: index === n ? colors.ink : colors.border,
+                    backgroundColor: index === n ? colors.brand : colors.border,
                   },
                 ]}
               />
