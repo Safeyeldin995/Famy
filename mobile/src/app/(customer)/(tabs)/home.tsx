@@ -43,7 +43,7 @@ import {
   visibleHomeDoors,
   type HomeDoorId,
 } from "@shared/catalog/homeCategories";
-import { colors, radius, serviceColors, shadow, space } from "@/ui/theme";
+import { colors, radius, serviceColors, serviceOnColor, shadow, space } from "@/ui/theme";
 import { HomeActiveBookingCard } from "@/ui/customer/HomeActiveBookingCard";
 import { RatingPromptCard } from "@/ui/customer/RatingPromptCard";
 import { FeeDebtBanner } from "@/ui/FeeDebtBanner";
@@ -350,7 +350,12 @@ export default function Home() {
                     <Text size="h2" weight="bold" numberOfLines={2}>
                       {t(door.titleKey)}
                     </Text>
-                    <Text size="caption" weight="bold" tone="muted" numberOfLines={2}>
+                    <Text
+                      size="caption"
+                      weight="bold"
+                      numberOfLines={2}
+                      style={{ color: serviceOnColor[id] ?? colors.muted }}
+                    >
                       {t(door.shortKey)}
                     </Text>
                   </View>
@@ -479,18 +484,18 @@ const styles = StyleSheet.create({
   door: {
     flexGrow: 1,
     flexBasis: "45%",
-    minHeight: 112,
-    borderRadius: radius.xl,
-    paddingHorizontal: space.md,
-    paddingVertical: space.md,
+    minHeight: 128,
+    borderRadius: radius.tile,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.lg,
     gap: space.sm,
     justifyContent: "space-between",
   },
   tileIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface,
+    width: 44,
+    height: 44,
+    borderRadius: radius.pill,
+    backgroundColor: "rgba(255,255,255,0.7)",
     alignItems: "center",
     justifyContent: "center",
   },

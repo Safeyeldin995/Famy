@@ -5,6 +5,7 @@ import { router, type Href } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { Text } from "./Text";
 import { colors, space, radius } from "./theme";
+import { ProgressSteps } from "./v2/ProgressSteps";
 
 /** Customer chrome header — 56px bar; booking flow may show a service-coloured progress bar. */
 export function CustomerPageHeader({
@@ -57,9 +58,6 @@ export function CustomerPageHeader({
         ) : null}
       </View>
     );
-  const progress = bookingProgress
-    ? Math.min(1, Math.max(0, bookingProgress.step / bookingProgress.total))
-    : 0;
   return (
     <View
       style={[
@@ -67,42 +65,35 @@ export function CustomerPageHeader({
         serviceColor ? { backgroundColor: serviceColor, paddingBottom: space.lg } : null,
       ]}
     >
-      {bookingProgress ? (
-        <View
-          testID="booking-progress-bar"
-          style={[styles.progressTrack, { backgroundColor: colors.border }]}
-          accessibilityRole="progressbar"
-          accessibilityValue={{ min: 0, max: bookingProgress.total, now: bookingProgress.step }}
-        >
-          <View
-            style={[
-              styles.progressFill,
-              {
-                width: `${progress * 100}%`,
-                backgroundColor: bookingProgress.color,
-              },
-            ]}
-          />
-        </View>
-      ) : null}
       <View style={styles.row}>
         {backTo || onBack ? back : null}
-        <View style={{ flex: 1 }}>
-          <Text size="h2" weight="bold">
-            {title}
-          </Text>
-          {subtitle && !bookingProgress ? (
-            <Text
-              size="caption"
-              tone="muted"
-              style={{ marginTop: space.xs }}
-            >
-              {subtitle}
+        {bookingProgress ? (
+          <ProgressSteps
+            step={bookingProgress.step}
+            total={bookingProgress.total}
+            accentColor={bookingProgress.color}
+          />
+        ) : (
+          <View style={{ flex: 1, gap: space.xs }}>
+            <Text size={serviceColor ? "h1" : "h2"} weight="bold">
+              {title}
             </Text>
-          ) : null}
-        </View>
+            {subtitle ? (
+              <Text size="caption" tone="muted">
+                {subtitle}
+              </Text>
+            ) : null}
+          </View>
+        )}
         {right}
       </View>
+      {bookingProgress ? (
+        <View style={{ paddingStart: backTo || onBack ? 44 + space.md : 0 }}>
+          <Text size="h1" weight="bold">
+            {title}
+          </Text>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -122,11 +113,4 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  progressTrack: {
-    height: 4,
-    borderRadius: radius.pill,
-    overflow: "hidden",
-    marginBottom: space.xs,
-  },
-  progressFill: { height: 4, borderRadius: radius.pill },
 });

@@ -5,10 +5,10 @@ import { SiteLayout, SiteSection } from "@/components/site/SiteLayout";
 import { SiteStickyBookBar } from "@/components/site/SiteStickyBookBar";
 import { LandingAppPhoneMock, LandingHeroPhoneMock } from "@/components/site/LandingVisuals";
 import {
-  MockConfirmationCard,
-  MockServiceList,
-  MockTimeSlots,
-} from "@/components/site/LandingUiMocks";
+  LandingV2ServiceTilesFragment,
+  LandingV2TimelineFragment,
+  LandingV2WhenFragment,
+} from "@/components/site/LandingV2Fragments";
 import { SiteReveal } from "@/components/site/SiteReveal";
 import { LANDING_SERVICE_COLORS } from "@/components/site/landingServiceColors";
 import {
@@ -73,7 +73,6 @@ function Landing() {
   const doors = LANDING_ORDER.filter((key) => shownKeys.includes(key));
 
   const shapeColors = doors.map((key) => LANDING_SERVICE_COLORS[key]);
-  const serviceFills = doors.map((key) => LANDING_SERVICE_COLORS[key]);
   const serviceGridClass =
     doors.length === 5
       ? "grid gap-3 md:grid-cols-2 md:gap-6 lg:grid-cols-5"
@@ -210,19 +209,19 @@ function Landing() {
                 n: "01",
                 title: "site.how.step1Title",
                 body: "site.how.step1Body",
-                mock: <MockServiceList fills={serviceFills} />,
+                mock: <LandingV2ServiceTilesFragment />,
               },
               {
                 n: "02",
                 title: "site.how.step2Title",
                 body: "site.how.step2Body",
-                mock: <MockTimeSlots />,
+                mock: <LandingV2WhenFragment />,
               },
               {
                 n: "03",
                 title: "site.how.step3Title",
                 body: "site.how.step3Body",
-                mock: <MockConfirmationCard />,
+                mock: <LandingV2TimelineFragment />,
               },
             ].map((step) => (
               <li key={step.n} className="grid items-center gap-6 md:grid-cols-2 md:gap-10">

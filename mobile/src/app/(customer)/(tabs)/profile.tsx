@@ -60,7 +60,6 @@ export default function Profile() {
       header={
         <CustomerPageHeader
           title={t("profile.title")}
-          subtitle={t("profile.subtitle")}
           right={
             <Pressable
               accessibilityRole="button"

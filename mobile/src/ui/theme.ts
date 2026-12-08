@@ -55,7 +55,7 @@ export const colors = {
 } as const;
 
 export const serviceColors: Record<HomeDoorId, string> = {
-  babysitting: "#FFD9A8",
+  babysitting: "#CDEFF2",
   quran: "#BFE8D2",
   "elderly-care": "#CFE0FF",
   languages: "#E4D4FF",
@@ -63,9 +63,29 @@ export const serviceColors: Record<HomeDoorId, string> = {
   tutoring: "#E4D4FF",
 };
 
+/** Darker accent for progress bars and focused booking chrome (app v2). */
+export const serviceAccentColors: Record<HomeDoorId, string> = {
+  babysitting: "#4FB3BD",
+  quran: "#3D9E6E",
+  "elderly-care": "#6B9AE8",
+  languages: "#9B7AE8",
+  music: "#E88AAB",
+  tutoring: "#9B7AE8",
+};
+
+/** Body copy on service-coloured tiles (app v2). */
+export const serviceOnColor: Partial<Record<HomeDoorId, string>> = {
+  babysitting: "#1F5257",
+};
+
 export function serviceColorForCategory(slug: string | null | undefined): string {
   if (slug && slug in serviceColors) return serviceColors[slug as HomeDoorId];
   return colors.surface2;
+}
+
+export function serviceAccentForCategory(slug: string | null | undefined): string {
+  if (slug && slug in serviceAccentColors) return serviceAccentColors[slug as HomeDoorId];
+  return colors.ink;
 }
 
 export const radius = {
@@ -73,6 +93,8 @@ export const radius = {
   md: 12,
   lg: 20,
   xl: 20,
+  tile: 24,
+  time: 14,
   sheet: 28,
   pill: 999,
 } as const;
@@ -86,9 +108,9 @@ export const screenMargin = space.xl;
 /** Type scale: nothing below 13px. */
 export const fontSize = {
   display: 28,
-  h1: 22,
+  h1: 24,
   h2: 18,
-  body: 16,
+  body: 15,
   label: 14,
   caption: 13,
   nav: 12,
@@ -107,8 +129,8 @@ export const fontSize = {
 } as const;
 
 export const lineHeights: { [K in keyof typeof fontSize]: number } = {
-  display: 36,
-  h1: 30,
+  display: 40,
+  h1: 36,
   h2: 26,
   body: 24,
   label: 20,

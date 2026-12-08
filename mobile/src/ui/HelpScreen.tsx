@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Linking, Pressable, View } from "react-native";
 import { type Href, router } from "expo-router";
-import { MessageCircle, Phone, MessageSquare, ChevronDown } from "lucide-react-native";
+import { Phone, MessageSquare, ChevronDown } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { useSupportContact } from "@/lib/queries";
 import { Page, QueryState, ActionError, ui } from "@/ui/Page";
@@ -47,35 +47,29 @@ export function HelpScreen({
         queries={[q]}
         header={
           <CustomerPageHeader
-            hero
             title={t("helpC.title")}
-            subtitle={t("helpC.heroBody")}
             backTo={backTo}
             onBack={() => leaveTo(backTo)}
           />
         }
-        contentStyle={{ paddingTop: 0, gap: space.lg }}
-        scrollHeader
+        contentStyle={{ paddingTop: space.lg, gap: space.lg }}
       >
-        <View style={[ui.card, { marginTop: -32, borderRadius: radius.xl, padding: space.xl }]}>
-          <Text size="xl" weight="heavy">
-            {t("helpC.heroTitle")}
-          </Text>
-          <QueryState query={q} empty={!phone && !whatsapp} emptyKey="mobile.supportUnavailable">
-            <View style={{ flexDirection: "row", gap: space.sm }}>
-              {[
-                {
-                  key: "chat",
-                  Icon: MessageCircle,
-                  url: whatsapp ? `https://wa.me/${whatsapp}` : null,
-                },
-                { key: "call", Icon: Phone, url: phone ? `tel:${phone}` : null },
-                {
-                  key: "whatsapp",
-                  Icon: MessageSquare,
-                  url: whatsapp ? `https://wa.me/${whatsapp}` : null,
-                },
-              ].map(({ key, Icon, url }) => (
+        <QueryState query={q} empty={!phone && !whatsapp} emptyKey="mobile.supportUnavailable">
+          <View style={{ flexDirection: "row", gap: space.md }}>
+            {[
+              {
+                key: "whatsapp",
+                Icon: MessageSquare,
+                title: t("helpC.whatsappCardTitle"),
+                url: whatsapp ? `https://wa.me/${whatsapp}` : null,
+              },
+              {
+                key: "call",
+                Icon: Phone,
+                title: t("helpC.callCardTitle"),
+                url: phone ? `tel:${phone}` : null,
+              },
+            ].map(({ key, Icon, title, url }) => (
                 <Pressable
                   key={key}
                   accessibilityRole="button"
@@ -85,12 +79,10 @@ export function HelpScreen({
                   style={{
                     flex: 1,
                     borderRadius: radius.lg,
-                    padding: space.md,
-                    alignItems: "center",
-                    gap: space.sm,
-                    backgroundColor: colors.surface2,
-                    borderWidth: 1,
-                    borderColor: colors.border,
+                    padding: space.lg,
+                    alignItems: "flex-start",
+                    gap: space.md,
+                    backgroundColor: colors.surface,
                     opacity: url ? 1 : 0.5,
                   }}
                 >
@@ -106,26 +98,22 @@ export function HelpScreen({
                   >
                     <Icon size={20} color="white" />
                   </View>
-                  <Text size="xs" weight="heavy">
-                    {t(`helpC.${key}`)}
+                  <Text size="label" weight="bold">
+                    {title}
                   </Text>
                 </Pressable>
               ))}
-            </View>
-          </QueryState>
-        </View>
+          </View>
+        </QueryState>
         <ActionError error={error} />
         <Text size="xs" weight="bold" style={{ marginTop: space.sm }}>
           {t("helpC.faqsTitle")}
         </Text>
         <View
           style={{
-            borderWidth: 1,
-            borderColor: colors.border,
-            borderRadius: radius.xl,
+            borderRadius: radius.lg,
             backgroundColor: colors.surface,
             overflow: "hidden",
-            ...shadow.card,
           }}
         >
           {faqs.map((f, i) => (

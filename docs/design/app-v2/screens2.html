@@ -1,0 +1,106 @@
+<!doctype html><html dir="rtl"><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@400;500;700&family=Manrope:wght@500;700;800&display=block">
+<style>
+:root{--cream:#FFF6EE;--ink:#1A0F16;--t2:#5B4E56;--t3:#8A7C84;--line:#EADFE4;--pink:#F10E72;--pinkd:#C10B5B;--tint:#FFE3EF;--plum:#2A0F22;
+--baby:#CDEFF2;--quran:#BFE8D2;--elder:#CFE0FF;--lang:#E4D4FF;--music:#FFC9DC;--ok:#D9F2E3;--okT:#0F5A32;--wait:#FFF1CC;--waitT:#7A5200}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#E9DFD8;font-family:'Noto Kufi Arabic',sans-serif;color:var(--ink);padding:40px;display:grid;grid-template-columns:repeat(3,390px);width:fit-content;gap:40px 32px}
+.n{font-family:Manrope,sans-serif;font-weight:700}
+.cap{font:700 15px Manrope,sans-serif;color:var(--pinkd);direction:ltr;text-align:left;margin-bottom:10px}
+.ph{width:390px;height:844px;background:var(--cream);border-radius:44px;overflow:hidden;position:relative;box-shadow:0 30px 60px rgba(42,15,34,.18)}
+.sb{height:44px;display:flex;justify-content:space-between;align-items:center;padding:0 28px;font:700 14px Manrope;direction:ltr}
+.pad{padding:0 20px}
+.hdr{height:56px;display:flex;align-items:center;gap:12px;padding:0 12px}
+.ib{width:44px;height:44px;display:grid;place-items:center}
+.ib svg{width:24px;height:24px}
+.ttl{font-size:18px;font-weight:700}
+.h1{font-size:24px;font-weight:700;line-height:36px}
+.d{font-size:28px;font-weight:700;line-height:40px}
+.b{font-size:15px;line-height:24px;color:var(--t2)}
+.c{font-size:13px;line-height:20px;color:var(--t2)}.n,.c{white-space:nowrap}.b{white-space:normal}
+.lb{font-size:14px;font-weight:700}
+.card{background:#fff;border-radius:20px}
+.chip{height:40px;padding:0 16px;border-radius:999px;background:#fff;border:1px solid var(--line);display:inline-flex;align-items:center;font-size:14px;font-weight:500;white-space:nowrap}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.st{white-space:nowrap;flex-shrink:0;height:28px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:700;display:inline-flex;align-items:center}
+.btn{height:52px;border-radius:999px;background:var(--pink);color:#fff;font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center}
+.btn2{height:52px;border-radius:999px;border:1.5px solid var(--ink);font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center}
+.av{border-radius:50%;display:grid;place-items:center;font-weight:700}
+.bar{position:absolute;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);padding:12px 20px 30px;display:flex;align-items:center;gap:16px}
+.nav{position:absolute;bottom:0;left:0;right:0;height:84px;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding-top:10px}
+.nav div{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:var(--t3);width:80px;position:relative}
+.nav .on{color:var(--ink);font-weight:700}.nav .on:after{content:"";width:5px;height:5px;border-radius:50%;background:var(--pink);position:absolute;bottom:-8px}
+.nav svg{width:24px;height:24px}
+.row{display:flex;align-items:center;gap:14px}
+.div{height:1px;background:var(--line)}
+svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.home{display:none}
+</style></head><body>
+<svg class="home"><defs>
+<symbol id="back" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+<symbol id="home" viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V20h-5v-5.5H9V20H4z"/></symbol>
+<symbol id="cal" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></symbol>
+<symbol id="user" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c1-3.6 3.8-5.5 7-5.5s6 1.9 7 5.5"/></symbol>
+<symbol id="chk" viewBox="0 0 24 24"><path d="M5 12.5 10 17l9-10"/></symbol>
+<symbol id="shield" viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/></symbol>
+<symbol id="pin" viewBox="0 0 24 24"><path d="M12 21s-6-5.4-6-11a6 6 0 0 1 12 0c0 5.6-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></symbol>
+<symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></symbol>
+<symbol id="bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></symbol>
+<symbol id="baby" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M9 14c.8 1 1.8 1.5 3 1.5s2.2-.5 3-1.5"/><circle cx="9.5" cy="10.5" r=".6" fill="currentColor"/><circle cx="14.5" cy="10.5" r=".6" fill="currentColor"/><path d="M12 4c-1 1.2-.6 2.3.6 2.6"/></symbol>
+<symbol id="book" viewBox="0 0 24 24"><path d="M12 6c-2-1.5-5-2-8-1.5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-13c-3-.5-6 0-8 1.5zM12 6v13"/></symbol>
+<symbol id="heart" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></symbol>
+<symbol id="lang" viewBox="0 0 24 24"><path d="M4 6h16v10H10l-4 3v-3H4z"/><path d="M8 10h8M8 13h5"/></symbol>
+<symbol id="music" viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></symbol>
+<symbol id="star" viewBox="0 0 24 24"><path d="m12 4 2.4 5 5.4.6-4 3.7 1.1 5.3L12 16l-4.9 2.6 1.1-5.3-4-3.7 5.4-.6z"/></symbol>
+<symbol id="cash" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.5"/></symbol>
+<symbol id="card" viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 10h18"/></symbol>
+<symbol id="phone" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/></symbol>
+<symbol id="chat" viewBox="0 0 24 24"><path d="M5 18.5V7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H8z"/></symbol>
+<symbol id="receipt" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></symbol>
+<symbol id="share" viewBox="0 0 24 24"><circle cx="17" cy="6" r="2.5"/><circle cx="7" cy="12" r="2.5"/><circle cx="17" cy="18" r="2.5"/><path d="m9.2 10.8 5.6-3.4M9.2 13.2l5.6 3.4"/></symbol>
+<symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M9.8 9.5a2.3 2.3 0 0 1 4.4.8c0 1.6-2.2 2-2.2 3.3M12 16.5h.01"/></symbol>
+<symbol id="chev" viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></symbol>
+<symbol id="filter" viewBox="0 0 24 24"><path d="M4 7h16M7 12h10M10 17h4"/></symbol>
+</defs></svg>
+<div><div class="cap">9 · Login</div><div class="ph"><div class="sb"><span>9:41</span><span>●●●</span></div>
+<div class="pad row" style="justify-content:space-between;height:48px"><span class="lb" style="color:var(--t2)">English</span></div>
+<div class="pad" style="margin-top:24px"><div style="font:800 34px Manrope;color:var(--pink)">famy</div><div class="d" style="margin-top:20px">مرحبا بك في فامي</div><p class="b" style="margin-top:6px">أدخل رقم هاتفك، وإذا كنت مستخدما جديدا سنرسل لك رمزا في رسالة</p></div>
+<div class="pad" style="margin-top:24px"><div class="lb">رقم الهاتف</div><div class="card row" style="height:56px;padding:0 6px 0 16px;margin-top:8px;border:1.5px solid var(--ink)"><div style="background:var(--cream);border-radius:14px;height:44px;padding:0 12px;display:flex;align-items:center;gap:6px" class="n">🇪🇬 +20</div><span class="n" style="font-size:17px;flex:1;direction:ltr;text-align:right">10 1234 5678</span></div></div>
+<div class="pad row" style="gap:12px;margin:22px 0"><div class="div" style="flex:1"></div><span class="c">أو</span><div class="div" style="flex:1;margin:0 20px 0 0"></div></div>
+<div class="pad"><div class="btn2" style="background:#fff;border-color:var(--line);gap:10px"><span style="font:800 18px Manrope;color:#4285F4">G</span>المتابعة بحساب Google</div><div class="btn2" style="margin-top:10px">تصفح كضيف</div></div>
+<p style="text-align:center;margin-top:22px" class="c">هل تريد العمل معنا؟ <b style="color:var(--ink);text-decoration:underline">سجل كمقدم خدمة</b></p>
+<div class="pad" style="position:absolute;bottom:34px;left:0;right:0"><div class="btn">متابعة</div></div></div></div><div><div class="cap">10 · Code</div><div class="ph"><div class="sb"><span>9:41</span><span>●●●</span></div>
+<div class="hdr"><div class="ib"><svg><use href="#back"/></svg></div></div>
+<div class="pad" style="margin-top:12px"><div class="d">أدخل الرمز</div><p class="b" style="margin-top:6px">أرسلنا رمزا من 6 أرقام إلى <span class="n" style="color:var(--ink);direction:ltr;unicode-bidi:isolate">+20 10 1234 5678</span></p><p class="c" style="text-decoration:underline;font-weight:700;color:var(--ink);margin-top:4px">تغيير الرقم</p></div>
+<div style="display:flex;gap:8px;padding:28px 20px 0;direction:ltr"><div class="card n" style="flex:1;height:60px;display:grid;place-items:center;font-size:24px;">4</div><div class="card n" style="flex:1;height:60px;display:grid;place-items:center;font-size:24px;">8</div><div class="card n" style="flex:1;height:60px;display:grid;place-items:center;font-size:24px;">2</div><div class="card n" style="flex:1;height:60px;display:grid;place-items:center;font-size:24px;">7</div><div class="card n" style="flex:1;height:60px;display:grid;place-items:center;font-size:24px;border:1.5px solid var(--ink)"></div><div class="card n" style="flex:1;height:60px;display:grid;place-items:center;font-size:24px;"></div></div>
+<p class="c" style="text-align:center;margin-top:20px">لم يصلك الرمز؟ يمكنك إعادة الإرسال بعد <span class="n" style="color:var(--ink)">0:42</span></p>
+<div class="pad" style="position:absolute;bottom:34px;left:0;right:0"><div class="btn" style="background:var(--line);color:var(--t2)">تأكيد</div></div></div></div><div><div class="cap">11 · Account</div><div class="ph"><div class="sb"><span>9:41</span><span>●●●</span></div>
+<div class="pad" style="margin-top:12px"><div class="h1">حسابي</div></div>
+<div class="pad" style="margin-top:14px"><div class="card row" style="padding:16px"><div class="av" style="width:56px;height:56px;background:var(--tint);color:var(--pinkd);font-size:22px">م</div><div style="flex:1"><div class="lb" style="font-size:17px">مريم أحمد</div><div class="n c" style="direction:ltr;text-align:right">+20 10 1234 5678</div></div><span class="c" style="font-weight:700;color:var(--ink);text-decoration:underline">تعديل</span></div></div>
+<div class="pad" style="margin-top:18px"><div class="c" style="margin-bottom:6px">حسابي في فامي</div><div class="card" style="padding:0 16px"><div class="row" style="height:60px"><div class="av" style="width:40px;height:40px;background:var(--cream)"><svg style="width:20px;height:20px"><use href="#heart"/></svg></div><div style="flex:1"><div class="b" style="color:var(--ink)">المفضلة</div></div><svg style="width:18px;height:18px;color:var(--t3)"><use href="#chev"/></svg></div><div class="div"></div><div class="row" style="height:60px"><div class="av" style="width:40px;height:40px;background:var(--cream)"><svg style="width:20px;height:20px"><use href="#chat"/></svg></div><div style="flex:1"><div class="b" style="color:var(--ink)">الرسائل</div></div><span class="st" style="background:var(--pink);color:#fff;height:22px;margin-left:6px">2</span><svg style="width:18px;height:18px;color:var(--t3)"><use href="#chev"/></svg></div><div class="div"></div><div class="row" style="height:60px"><div class="av" style="width:40px;height:40px;background:var(--cream)"><svg style="width:20px;height:20px"><use href="#pin"/></svg></div><div style="flex:1"><div class="b" style="color:var(--ink)">العناوين</div><div class=c>الشيخ زايد</div></div><svg style="width:18px;height:18px;color:var(--t3)"><use href="#chev"/></svg></div><div class="div"></div><div class="row" style="height:60px"><div class="av" style="width:40px;height:40px;background:var(--cream)"><svg style="width:20px;height:20px"><use href="#user"/></svg></div><div style="flex:1"><div class="b" style="color:var(--ink)">الأسرة</div><div class=c>أطفالك وأفراد أسرتك</div></div><svg style="width:18px;height:18px;color:var(--t3)"><use href="#chev"/></svg></div></div></div>
+<div class="pad" style="margin-top:18px"><div class="c" style="margin-bottom:6px">الإعدادات</div><div class="card" style="padding:0 16px"><div class="row" style="height:60px"><div class="av" style="width:40px;height:40px;background:var(--cream)"><svg style="width:20px;height:20px"><use href="#bell"/></svg></div><div style="flex:1"><div class="b" style="color:var(--ink)">الإشعارات</div></div><svg style="width:18px;height:18px;color:var(--t3)"><use href="#chev"/></svg></div><div class="div"></div><div class="row" style="height:60px"><div class="av" style="width:40px;height:40px;background:var(--cream)"><svg style="width:20px;height:20px"><use href="#lang"/></svg></div><div style="flex:1"><div class="b" style="color:var(--ink)">اللغة</div><div class=c>العربية</div></div><svg style="width:18px;height:18px;color:var(--t3)"><use href="#chev"/></svg></div><div class="div"></div><div class="row" style="height:60px"><div class="av" style="width:40px;height:40px;background:var(--cream)"><svg style="width:20px;height:20px"><use href="#help"/></svg></div><div style="flex:1"><div class="b" style="color:var(--ink)">المساعدة</div></div><svg style="width:18px;height:18px;color:var(--t3)"><use href="#chev"/></svg></div></div></div>
+<div class="nav"><div class=""><svg><use href="#home"/></svg>الرئيسية</div><div class=""><svg><use href="#cal"/></svg>حجوزاتي</div><div class="on"><svg><use href="#user"/></svg>حسابي</div></div></div></div><div><div class="cap">12 · Help</div><div class="ph"><div class="sb"><span>9:41</span><span>●●●</span></div>
+<div class="hdr"><div class="ib"><svg><use href="#back"/></svg></div><span class="ttl">المساعدة</span></div>
+<div class="pad" style="margin-top:8px"><div class="h1">كيف يمكننا مساعدتك؟</div></div>
+<div class="pad" style="margin-top:14px;display:grid;grid-template-columns:1fr 1fr;gap:10px"><div class="card" style="padding:16px"><div class="av" style="width:44px;height:44px;background:var(--quran)"><svg style="width:22px;height:22px"><use href="#chat"/></svg></div><div class="lb" style="margin-top:10px">واتساب</div><div class="c">نرد خلال ساعات العمل</div></div><div class="card" style="padding:16px"><div class="av" style="width:44px;height:44px;background:var(--elder)"><svg style="width:22px;height:22px"><use href="#phone"/></svg></div><div class="lb" style="margin-top:10px">اتصل بنا</div><div class="c">من 9 ص إلى 9 م</div></div></div>
+<div class="pad" style="margin-top:20px"><div class="lb" style="font-size:16px;margin-bottom:8px">الأسئلة الشائعة</div><div class="card" style="padding:0 16px">
+<div style="padding:14px 0"><div class="row" style="justify-content:space-between"><span class="lb">كيف تتحققون من مقدمي الخدمة؟</span><span style="transform:rotate(90deg)">‹</span></div><p class="c" style="margin-top:6px;white-space:normal">يراجع فريقنا بطاقة الرقم القومي والبيانات والمراجع لكل مقدم خدمة قبل الموافقة عليه</p></div><div class="div"></div>
+<div class="row" style="height:56px;justify-content:space-between"><span class="b" style="color:var(--ink)">هل يمكنني إلغاء الحجز؟</span><span style="transform:rotate(-90deg)">‹</span></div><div class="div"></div>
+<div class="row" style="height:56px;justify-content:space-between"><span class="b" style="color:var(--ink)">هل يمكنني الدفع نقدا؟</span><span style="transform:rotate(-90deg)">‹</span></div></div></div>
+<div class="pad" style="position:absolute;bottom:34px;left:0;right:0"><div class="btn2">الإبلاغ عن مشكلة</div></div></div></div><div><div class="cap">13 · Provider home</div><div class="ph"><div class="sb"><span>9:41</span><span>●●●</span></div>
+<div class="pad row" style="justify-content:space-between;height:52px"><div><div class="c">مرحبا نهى</div><div class="lb" style="font-size:16px">تستقبلين حجوزات الآن</div></div><div style="width:52px;height:30px;border-radius:15px;background:#1F9D63;position:relative"><div style="position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff"></div></div></div>
+<div class="pad" style="margin-top:14px"><div style="background:var(--plum);color:#fff;border-radius:24px;padding:18px"><div class="row" style="justify-content:space-between"><span class="st" style="background:var(--pink);color:#fff">طلب جديد</span><span style="font-size:13px;opacity:.85">باقي <b class="n">11</b> ساعة للرد</span></div>
+<div style="font-weight:700;font-size:18px;margin-top:12px">جليسة أطفال · لطفلين</div><div style="font-size:13px;opacity:.85">السبت 13 ديسمبر · 10:00 ص · الشيخ زايد</div>
+<div class="row" style="justify-content:space-between;margin-top:12px"><span><span class="n" style="font-size:20px">800</span> <span style="font-size:13px;opacity:.85">ج.م</span></span></div>
+<div class="row" style="gap:10px;margin-top:14px"><div class="btn" style="flex:1;height:46px">قبول</div><div style="flex:1;height:46px;border-radius:999px;border:1.5px solid rgba(255,255,255,.5);display:grid;place-items:center;font-weight:700">رفض</div></div></div></div>
+<div class="pad" style="margin-top:20px"><div class="row" style="justify-content:space-between"><span class="lb" style="font-size:16px">زياراتك القادمة</span><span class="c" style="font-weight:700;color:var(--ink)">عرض الكل</span></div>
+<div class="card row" style="padding:14px;margin-top:8px"><div class="av" style="width:48px;height:48px;background:var(--baby);font-size:18px">م</div><div style="flex:1"><div class="lb">مريم · طفل واحد</div><div class="c">الثلاثاء 9 ديسمبر · 10:00 ص</div></div><span class="st" style="background:var(--ok);color:var(--okT)">مؤكد</span></div></div>
+<div class="pad" style="margin-top:20px;display:grid;grid-template-columns:1fr 1fr;gap:10px"><div class="card" style="padding:14px"><div class="c">أرباح هذا الشهر</div><div><span class="n" style="font-size:22px">2,400</span> <span class="c">ج.م</span></div></div><div class="card" style="padding:14px"><div class="c">نسبة القبول</div><div class="n" style="font-size:22px">100%</div></div></div>
+<div class="nav"><div class="on"><svg><use href="#home"/></svg>الرئيسية</div><div class=""><svg><use href="#cal"/></svg>الطلبات</div><div class=""><svg><use href="#cash"/></svg>الأرباح</div><div class=""><svg><use href="#user"/></svg>حسابي</div></div></div></div><div><div class="cap">14 · Provider requests</div><div class="ph"><div class="sb"><span>9:41</span><span>●●●</span></div>
+<div class="pad" style="margin-top:12px"><div class="h1">الطلبات</div></div>
+<div class="pad" style="margin-top:14px"><div style="background:#fff;border-radius:999px;padding:4px;display:flex"><div style="flex:1;height:40px;border-radius:999px;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px"><span style="white-space:nowrap">جديدة <span class="n">1</span></span></div><div style="flex:1;height:40px;display:grid;place-items:center;font-size:14px;color:var(--t2)">القادمة</div><div style="flex:1;height:40px;display:grid;place-items:center;font-size:14px;color:var(--t2)">السابقة</div></div></div>
+<div class="pad" style="margin-top:16px"><div class="card" style="padding:16px"><div class="row"><div class="av" style="width:48px;height:48px;background:var(--baby);font-size:18px">س</div><div style="flex:1"><div class="lb" style="font-size:16px">سارة · لطفلين</div><div class="c">السبت 13 ديسمبر · 10:00 ص</div></div><span class="st" style="background:var(--wait);color:var(--waitT)">بانتظار ردك</span></div>
+<div class="row c" style="gap:8px;margin-top:12px;color:var(--ink)"><svg style="width:18px;height:18px"><use href="#pin"/></svg>الشيخ زايد · الحي الثامن</div>
+<div class="row c" style="gap:8px;margin-top:6px;color:var(--ink)"><svg style="width:18px;height:18px"><use href="#clock"/></svg>باقي 11 ساعة و43 دقيقة للرد</div>
+<div class="div" style="margin:14px 0"></div><div class="row" style="justify-content:space-between"><span><span class="n" style="font-size:18px">800</span> <span class="c">ج.م</span></span><div class="row" style="gap:8px"><div class="btn2" style="height:40px;padding:0 18px;font-size:14px;border-color:var(--line)">رفض</div><div class="btn" style="height:40px;padding:0 22px;font-size:14px">قبول</div></div></div></div></div>
+<div class="nav"><div class=""><svg><use href="#home"/></svg>الرئيسية</div><div class="on"><svg><use href="#cal"/></svg>الطلبات</div><div class=""><svg><use href="#cash"/></svg>الأرباح</div><div class=""><svg><use href="#user"/></svg>حسابي</div></div></div></div></body></html>

@@ -76,18 +76,19 @@ export default function ProviderJobs() {
   return (
     <Page tab title={t("pro.bookings.title")} queries={[p, q]} contentStyle={{ gap: space.lg }}>
       <Segmented
+        inkSelection
         value={tab}
         onChange={(value) => {
           setTabPinned(true);
           setTab(value);
         }}
         options={[
-          { value: "upcoming", label: t("pro.bookings.upcoming") },
           {
             value: "requests",
             label: t("pro.bookings.requests"),
             badgeCount: requestCount > 0 ? requestCount : undefined,
           },
+          { value: "upcoming", label: t("pro.bookings.upcoming") },
           { value: "history", label: t("pro.bookings.history") },
         ]}
       />

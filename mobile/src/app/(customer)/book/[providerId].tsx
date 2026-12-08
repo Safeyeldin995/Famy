@@ -10,7 +10,13 @@ import { BookingVisitRequirements } from "@/ui/customer/BookingVisitRequirements
 import { BookingServiceCard } from "@/ui/customer/BookingServiceCard";
 import { BookOpen, Clock, UserRound, Star } from "lucide-react-native";
 import { Avatar } from "@/ui/ProviderCard";
-import { colors, radius, serviceColorForCategory, space } from "@/ui/theme";
+import {
+  colors,
+  radius,
+  serviceAccentForCategory,
+  serviceColorForCategory,
+  space,
+} from "@/ui/theme";
 import { TutoringCapabilityCascade } from "@/ui/customer/TutoringCapabilityCascade";
 import {
   capabilityPickFromCapability,
@@ -1070,7 +1076,7 @@ function BookForm({
           bookingProgress={{
             step: step + 1,
             total: isOnlineBooking ? ONLINE_LESSON_BOOK_STEPS : 4,
-            color: serviceColorForCategory(service?.service.category?.slug),
+            color: serviceAccentForCategory(service?.service.category?.slug),
           }}
           onBack={goBackStep}
         />

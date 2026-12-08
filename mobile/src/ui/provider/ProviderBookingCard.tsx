@@ -6,6 +6,7 @@ import { Avatar } from "../ProviderCard";
 import { useTranslation } from "react-i18next";
 import { BookingRequestActions } from "./BookingRequestActions";
 import { Text } from "@/ui/Text";
+import { StatusChip } from "@/ui/StatusChip";
 import { moneyTextStyle } from "@/ui/Page";
 import { colors, radius, space } from "@/ui/theme";
 import { localized, money } from "@/lib/presentation";
@@ -87,16 +88,38 @@ export function ProviderBookingCard({
   const countdown = isOpenRequest
     ? requestCountdown(String(booking.created_at), booking.start_at, expiryQ.data, new Date(nowMs))
     : null;
+  const plumCard = emphasize && request && isOpenRequest;
+  const fg = plumCard ? colors.brandForeground : colors.ink;
+  const mutedFg = plumCard ? "rgba(255,255,255,0.85)" : undefined;
   return (
     <View
       style={{
-        borderWidth: 1,
+        borderWidth: plumCard ? 0 : 1,
         borderColor: colors.border,
-        borderRadius: radius.xl,
-        backgroundColor: colors.surface,
+        borderRadius: radius.tile,
+        backgroundColor: plumCard ? colors.plum : colors.surface,
         overflow: "hidden",
       }}
     >
+      {plumCard ? (
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "space-between",
+            paddingHorizontal: space.lg,
+            paddingTop: space.lg,
+            gap: space.md,
+          }}
+        >
+          <StatusChip label={t("pro.dashboard.newRequestChip")} status="payment_due" />
+          {countdown ? (
+            <Text size="caption" style={{ color: mutedFg, flex: 1, textAlign: "auto" }}>
+              {requestCountdownLabel(countdown, t)}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${name}, ${localized(booking.service, language)}`}
@@ -105,16 +128,20 @@ export function ProviderBookingCard({
       >
         <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
           <Avatar raw={booking.customer?.avatar_url} size={48} name={name} />
-          <Text weight="heavy" size="lg" style={{ flex: 1 }} numberOfLines={1}>
+          <Text weight="heavy" size="lg" style={{ flex: 1, color: fg }} numberOfLines={1}>
             {name}
           </Text>
-          <Text weight="heavy" size="lg" tone="brand" style={moneyTextStyle(language)}>
-            {money(bookingAmountDue(booking), language)}
-          </Text>
+          {!plumCard ? (
+            <Text weight="heavy" size="lg" tone="brand" style={moneyTextStyle(language)}>
+              {money(bookingAmountDue(booking), language)}
+            </Text>
+          ) : null}
         </View>
-        <Text weight="bold">{localized(booking.service, language)}</Text>
+        <Text weight="bold" style={{ color: fg }}>
+          {localized(booking.service, language)}
+        </Text>
         {area || child || hasSupervisionNote(booking.supervision_mode) ? (
-          <Text tone="muted" size="sm">
+          <Text tone={plumCard ? undefined : "muted"} size="sm" style={mutedFg ? { color: mutedFg } : undefined}>
             {joinUiParts(
               [
                 area,
@@ -125,10 +152,10 @@ export function ProviderBookingCard({
             )}
           </Text>
         ) : null}
-        <Text tone="muted" size="sm">
+        <Text tone={plumCard ? undefined : "muted"} size="sm" style={mutedFg ? { color: mutedFg } : undefined}>
           {bookingTime(booking.start_at, language)}
         </Text>
-        {countdown ? (
+        {countdown && !plumCard ? (
           <Text
             size="body"
             weight="bold"
@@ -136,6 +163,11 @@ export function ProviderBookingCard({
             accessibilityLiveRegion="polite"
           >
             {requestCountdownLabel(countdown, t)}
+          </Text>
+        ) : null}
+        {plumCard ? (
+          <Text weight="bold" tone="inverse" style={moneyTextStyle(language)}>
+            {money(bookingAmountDue(booking), language)}
           </Text>
         ) : null}
         {showEmphasis ? (

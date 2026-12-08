@@ -38,6 +38,8 @@ import { Button } from "@/ui/Button";
 import { Text } from "@/ui/Text";
 import { KeyboardFormScreen } from "@/ui/KeyboardFormScreen";
 import { ErrorBanner } from "@/ui/ErrorBanner";
+import { applyDirection, saveLanguage } from "@/lib/i18n";
+import { reloadAppAsync } from "expo";
 import { colors, radius, space } from "@/ui/theme";
 
 type Role = "customer" | "provider";
@@ -45,7 +47,8 @@ type Step = "phone" | "password";
 
 export default function Login() {
   const params = useLocalSearchParams<{ mode?: string; phone?: string }>();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const ar = i18n.language === "ar";
   const [role, setRole] = useState<Role>(params.mode === "signup" ? "provider" : "customer");
   const [step, setStep] = useState<Step>("phone");
   const [phone, setPhone] = useState("");
@@ -235,8 +238,27 @@ export default function Login() {
 
   const providerMode = role === "provider";
 
+  const switchLanguage = async () => {
+    const next = ar ? "en" : "ar";
+    await saveLanguage(next);
+    await i18n.changeLanguage(next);
+    if (applyDirection(next)) await reloadAppAsync();
+  };
+
   return (
     <KeyboardFormScreen contentContainerStyle={styles.content} footer={primaryFooter}>
+      {!providerMode && step === "phone" ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t(ar ? "common.switchToEnglish" : "common.switchToArabic")}
+          onPress={() => void switchLanguage()}
+          style={styles.langTop}
+        >
+          <Text size="label" weight="bold" tone="muted">
+            {t(ar ? "common.langShortEn" : "common.langShortAr")}
+          </Text>
+        </Pressable>
+      ) : null}
       <Image
         source={wordmark}
         style={styles.wordmark}
@@ -392,8 +414,11 @@ export default function Login() {
           }}
           style={styles.providerLink}
         >
-          <Text size="sm" weight="heavy" tone="brand" style={{ textAlign: "center" }}>
-            {t("auth.providerSignupLink")}
+          <Text size="caption" tone="muted" style={{ textAlign: "center" }}>
+            {t("auth.providerSignupPrompt")}{" "}
+            <Text size="caption" weight="bold" style={{ textDecorationLine: "underline" }}>
+              {t("auth.providerSignupLink")}
+            </Text>
           </Text>
         </Pressable>
       ) : null}
@@ -474,6 +499,7 @@ function AppleMark({ color = colors.foreground }: { color?: string }) {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   content: { padding: space.xxl, gap: space.xxl, paddingBottom: space.xxxl + space.lg },
+  langTop: { minHeight: 48, justifyContent: "center", alignSelf: "flex-start" },
   wordmark: { width: 120, height: 38, alignSelf: "flex-start" },
   dividerRow: { flexDirection: "row", alignItems: "center", gap: space.sm },
   dividerLine: { flex: 1, height: 1, backgroundColor: colors.border },
