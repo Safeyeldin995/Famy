@@ -36,7 +36,7 @@ export function CustomerPageHeader({
       accessibilityRole="button"
       accessibilityLabel={t("common.back")}
       onPress={() => (onBack ? onBack() : backTo && router.navigate(backTo))}
-      style={styles.back}
+      style={[styles.back, hero ? styles.backHero : styles.backSoft]}
     >
       <Icon size={22} color={hero ? colors.brandForeground : colors.foreground} />
     </Pressable>
@@ -112,5 +112,8 @@ const styles = StyleSheet.create({
     width: 44,
     alignItems: "center",
     justifyContent: "center",
+    borderRadius: radius.pill,
   },
+  backSoft: { backgroundColor: colors.surface2 },
+  backHero: { backgroundColor: "rgba(255,255,255,0.2)" },
 });

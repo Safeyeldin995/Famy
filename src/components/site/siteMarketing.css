@@ -1,9 +1,13 @@
 .site-marketing {
-  --site-cream: #fff6ee;
+  --site-cream: #ffffff;
+  --site-soft: #f7f5f8;
   --site-plum: #2a0f22;
   --site-ink: #1a0f16;
   --site-text-2: #5b4e56;
-  --site-line: #eadfe4;
+  --site-text-3: #8f838a;
+  --site-line: #efe9ec;
+  --site-card-shadow: 0 8px 24px rgba(42, 15, 34, 0.08);
+  --site-brand-gradient: linear-gradient(135deg, #f10e72 0%, #ff4f98 100%);
   --site-pink: #f10e72;
   --site-pink-dark: #c10b5b;
   --site-pink-tint: #ffe3ef;
@@ -16,7 +20,7 @@
   --site-radius-card: 1.75rem;
   --site-radius-inner: 1rem;
   --site-mock-shadow: 0 12px 32px rgba(26, 15, 22, 0.08);
-  background-color: var(--site-cream);
+  background-color: #ffffff;
   color: var(--site-ink);
   font-family: "Noto Kufi Arabic", var(--font-sans), ui-sans-serif, system-ui, sans-serif;
 }

@@ -1,8 +1,8 @@
 import type { HomeDoorId } from "@shared/catalog/homeCategories";
 
 /**
- * Design tokens aligned with the marketing site (`siteMarketing.css`) and the
- * consolidated mobile design spec (Dec 2026). Screens must import colours from here.
+ * App v4 design tokens (issue #847). Aligned with `siteMarketing.css` and
+ * `docs/design/app-v2/screens4.html`. Page background is always white.
  */
 export const colors = {
   brand: "#F10E72",
@@ -11,16 +11,19 @@ export const colors = {
   brandTint: "#FFE3EF",
   brandTintStrong: "#FFD0E4",
   brandPressed: "#C10B5B",
+  brandGradientEnd: "#FF4F98",
   ink: "#1A0F16",
   foreground: "#1A0F16",
   muted: "#5B4E56",
-  background: "#FFF6EE",
+  mutedLight: "#8F838A",
+  background: "#FFFFFF",
   surface: "#FFFFFF",
-  surface2: "#F5EBE3",
-  border: "#EADFE4",
+  /** Soft fills (chips, icon circles, fields). */
+  surface2: "#F7F5F8",
+  border: "#EFE9EC",
   plum: "#2A0F22",
   dangerAction: "#B3261E",
-  disabledFill: "#EADFE4",
+  disabledFill: "#EFE9EC",
   success: "#1F9D63",
   warning: "#D88A0B",
   ratingGold: "#F5B301",
@@ -63,19 +66,14 @@ export const serviceColors: Record<HomeDoorId, string> = {
   tutoring: "#E4D4FF",
 };
 
-/** Darker accent for progress bars and focused booking chrome (app v2). */
+/** Service accent (icons, progress) — app v4. */
 export const serviceAccentColors: Record<HomeDoorId, string> = {
-  babysitting: "#4FB3BD",
-  quran: "#3D9E6E",
-  "elderly-care": "#6B9AE8",
-  languages: "#9B7AE8",
-  music: "#E88AAB",
-  tutoring: "#9B7AE8",
-};
-
-/** Body copy on service-coloured tiles (app v2). */
-export const serviceOnColor: Partial<Record<HomeDoorId, string>> = {
-  babysitting: "#1F5257",
+  babysitting: "#2E9AA6",
+  quran: "#2E8B5B",
+  "elderly-care": "#3D6FD1",
+  languages: "#7A4FD6",
+  music: "#D2437A",
+  tutoring: "#7A4FD6",
 };
 
 export function serviceColorForCategory(slug: string | null | undefined): string {
@@ -91,11 +89,15 @@ export function serviceAccentForCategory(slug: string | null | undefined): strin
 export const radius = {
   sm: 12,
   md: 12,
-  lg: 20,
-  xl: 20,
+  lg: 22,
+  xl: 22,
+  card: 22,
   tile: 24,
+  iconTile: 16,
   time: 14,
   sheet: 28,
+  headerCurve: 32,
+  stickyBar: 24,
   pill: 999,
 } as const;
 
@@ -131,7 +133,7 @@ export const fontSize = {
 export const lineHeights: { [K in keyof typeof fontSize]: number } = {
   display: 40,
   h1: 36,
-  h2: 26,
+  h2: 28,
   body: 24,
   label: 20,
   caption: 18,
@@ -181,20 +183,34 @@ export const fonts = {
   en: { regular: "Manrope_400Regular", bold: "Manrope_700Bold", heavy: "Manrope_800ExtraBold" },
 } as const;
 
-/** Cards are flat on cream; only sticky chrome and sheets lift. */
+/** App v4: white cards lift with shared shadow; sticky bars cast upward. */
 export const shadow = {
   card: {
-    shadowColor: "transparent",
-    shadowOpacity: 0,
-    shadowRadius: 0,
-    shadowOffset: { width: 0, height: 0 },
-    elevation: 0,
+    shadowColor: colors.plum,
+    shadowOpacity: 0.08,
+    shadowRadius: 24,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 3,
+  },
+  iconTile: {
+    shadowColor: colors.plum,
+    shadowOpacity: 0.06,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 2,
+  },
+  primaryButton: {
+    shadowColor: colors.brand,
+    shadowOpacity: 0.28,
+    shadowRadius: 20,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 4,
   },
   sticky: {
-    shadowColor: colors.ink,
+    shadowColor: colors.plum,
     shadowOpacity: 0.08,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: -2 },
+    shadowRadius: 24,
+    shadowOffset: { width: 0, height: -6 },
     elevation: 4,
   },
   sheet: {

@@ -31,7 +31,11 @@ export function LandingV2HomePhone({ className = "" }: { className?: string }) {
     { id: "music", title: "مدرس موسيقى", wide: true },
   ];
   return (
-    <div className={`${PHONE_SHELL} ${className}`} data-testid="landing-v2-hero-phone" aria-hidden="true">
+    <div
+      className={`${PHONE_SHELL} ${className}`}
+      data-testid="landing-v2-hero-phone"
+      aria-hidden="true"
+    >
       <StatusBar />
       <div className="px-5 pb-6">
         <div className="flex items-center justify-between gap-3 py-2">
@@ -42,7 +46,9 @@ export function LandingV2HomePhone({ className = "" }: { className?: string }) {
           <div className="grid h-11 w-11 place-items-center rounded-full bg-white" />
         </div>
         <p className="mt-2 text-sm text-[var(--site-text-2)]">مرحبا</p>
-        <h2 className="mt-1 text-2xl font-bold leading-9 text-[var(--site-ink)]">ماذا تحتاج اليوم؟</h2>
+        <h2 className="mt-1 text-2xl font-bold leading-9 text-[var(--site-ink)]">
+          ماذا تحتاج اليوم؟
+        </h2>
         <div className="mt-5 flex flex-wrap gap-3">
           {tiles.map((tile) => (
             <div
@@ -50,12 +56,12 @@ export function LandingV2HomePhone({ className = "" }: { className?: string }) {
               className={`flex flex-col justify-between rounded-3xl p-4 ${tile.wide ? "h-[4.75rem] w-full flex-row items-center" : "h-32 min-w-[calc(50%-0.375rem)] flex-1"}`}
               style={{ background: LANDING_SERVICE_COLORS[tile.id] }}
             >
-              <div className="grid h-11 w-11 place-items-center rounded-full bg-white/70 text-lg">◦</div>
+              <div className="grid h-11 w-11 place-items-center rounded-full bg-white/70 text-lg">
+                ◦
+              </div>
               <div>
                 <p className="text-base font-bold text-[var(--site-ink)]">{tile.title}</p>
-                {tile.sub ? (
-                  <p className="text-xs text-[#1f5257]">{tile.sub}</p>
-                ) : null}
+                {tile.sub ? <p className="text-xs text-[#1f5257]">{tile.sub}</p> : null}
               </div>
             </div>
           ))}
@@ -109,7 +115,9 @@ export function LandingV2WhenFragment({ className = "" }: { className?: string }
             className={`flex h-[4.75rem] min-w-16 flex-col items-center justify-center rounded-[1.25rem] text-sm ${i === 1 ? "bg-[var(--site-ink)] text-white" : "bg-white text-[var(--site-text-2)]"}`}
           >
             <span>{d}</span>
-            <span className="font-[family-name:var(--font-manrope)] text-xl font-bold">{(8 + i).toString()}</span>
+            <span className="font-[family-name:var(--font-manrope)] text-xl font-bold">
+              {(8 + i).toString()}
+            </span>
           </div>
         ))}
       </div>
@@ -155,7 +163,9 @@ export function LandingV2TimelineFragment({ className = "" }: { className?: stri
                 <div className="my-1 w-px flex-1 bg-[var(--site-line)]" />
               ) : null}
             </div>
-            <p className={`pt-0.5 text-sm ${step.done ? "font-bold text-[var(--site-ink)]" : "text-[var(--site-text-2)]"}`}>
+            <p
+              className={`pt-0.5 text-sm ${step.done ? "font-bold text-[var(--site-ink)]" : "text-[var(--site-text-2)]"}`}
+            >
               {step.title}
             </p>
           </li>
@@ -168,7 +178,11 @@ export function LandingV2TimelineFragment({ className = "" }: { className?: stri
 export function LandingV2ProviderListFragment({ className = "" }: { className?: string }) {
   const fill = LANDING_SERVICE_COLORS.babysitting;
   return (
-    <div className={`${PHONE_SHELL} ${className}`} data-testid="landing-v2-app-band" aria-hidden="true">
+    <div
+      className={`${PHONE_SHELL} ${className}`}
+      data-testid="landing-v2-app-band"
+      aria-hidden="true"
+    >
       <div style={{ background: fill }} className="pb-4">
         <StatusBar />
         <div className="px-5 pb-2">

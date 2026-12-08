@@ -70,39 +70,39 @@ export function HelpScreen({
                 url: phone ? `tel:${phone}` : null,
               },
             ].map(({ key, Icon, title, url }) => (
-                <Pressable
-                  key={key}
-                  accessibilityRole="button"
-                  accessibilityLabel={t(`helpC.${key}`)}
-                  disabled={!url}
-                  onPress={() => url && void open(url)}
+              <Pressable
+                key={key}
+                accessibilityRole="button"
+                accessibilityLabel={t(`helpC.${key}`)}
+                disabled={!url}
+                onPress={() => url && void open(url)}
+                style={{
+                  flex: 1,
+                  borderRadius: radius.lg,
+                  padding: space.lg,
+                  alignItems: "flex-start",
+                  gap: space.md,
+                  backgroundColor: colors.surface,
+                  opacity: url ? 1 : 0.5,
+                }}
+              >
+                <View
                   style={{
-                    flex: 1,
-                    borderRadius: radius.lg,
-                    padding: space.lg,
-                    alignItems: "flex-start",
-                    gap: space.md,
-                    backgroundColor: colors.surface,
-                    opacity: url ? 1 : 0.5,
+                    width: 44,
+                    height: 44,
+                    borderRadius: 22,
+                    alignItems: "center",
+                    justifyContent: "center",
+                    backgroundColor: colors.brand,
                   }}
                 >
-                  <View
-                    style={{
-                      width: 44,
-                      height: 44,
-                      borderRadius: 22,
-                      alignItems: "center",
-                      justifyContent: "center",
-                      backgroundColor: colors.brand,
-                    }}
-                  >
-                    <Icon size={20} color="white" />
-                  </View>
-                  <Text size="label" weight="bold">
-                    {title}
-                  </Text>
-                </Pressable>
-              ))}
+                  <Icon size={20} color="white" />
+                </View>
+                <Text size="label" weight="bold">
+                  {title}
+                </Text>
+              </Pressable>
+            ))}
           </View>
         </QueryState>
         <ActionError error={error} />
