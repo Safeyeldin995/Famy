@@ -6,8 +6,8 @@ import type { HomeDoorId } from "@shared/catalog/homeCategories";
  */
 export const colors = {
   brand: "#F10E72",
-  // 4.53:1 against brandTint and 5.22:1 against white for normal-size text.
-  brandText: "#D40C60",
+  // Site `--site-pink-dark`: 5.04:1 on brandTint and 6.06:1 on white (AA).
+  brandText: "#C10B5B",
   brandForeground: "#FFFFFF",
   brandTint: "#FFE3EF",
   brandTintStrong: "#FFD0E4",
