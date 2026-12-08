@@ -65,7 +65,9 @@ function Help() {
       </SiteSection>
       <SiteSection className="pb-16 md:pb-20">
         <h2 className="text-pro-22 font-extrabold md:text-pro-24">{t("helpC.faqsTitle")}</h2>
-        <div className={`mt-6 max-w-3xl divide-y divide-border/70 ${siteContainer} ${sitePanel}`}>
+        <div
+          className={`mt-6 max-w-3xl divide-y divide-[var(--site-line)] ${sitePanel} overflow-hidden`}
+        >
           {faqs.map((f) => (
             <details key={f.q} className="group px-6">
               <summary className="focus-ring flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 py-4 text-pro-16 font-extrabold">

@@ -5,8 +5,10 @@ export const siteSectionTitle = "site-h2";
 export const siteSubpageTitle = "site-h2";
 export const siteBody = "site-body";
 export const siteSectionY = "py-16 md:py-[7.5rem]";
-export const siteContainer = "rounded-[1.75rem]";
-export const sitePanel = "rounded-[1.75rem] border border-[var(--site-line)] bg-white";
+export const siteContainer = "";
+/** v5 card: white, 22px radius, soft shadow — no border. */
+export const siteCard = "site-card";
+export const sitePanel = "site-card";
 export const siteDoorCta =
   "focus-ring inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-brand px-5 text-pro-13 font-extrabold text-brand-foreground shadow-sm transition-colors hover:bg-brand/90 md:text-pro-14";
 export const siteIconTile =

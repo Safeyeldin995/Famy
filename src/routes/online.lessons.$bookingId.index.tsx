@@ -14,7 +14,11 @@ import { ONLINE_WEB_ROUTE_IDS, onlineWebStudentProgressPath } from "@/lib/web/on
 import { assertWebOnlineBookingRow } from "@/lib/web/webOnlineDataBoundary";
 import { openInAppUrl } from "@/lib/web/openInApp";
 import { bookingAmountDue } from "@/lib/payments/amountDue";
-import { authorizeSessionJoin, paymentCapturedForJoin, sessionJoinWindow } from "@/lib/livekit/sessionAccess";
+import {
+  authorizeSessionJoin,
+  paymentCapturedForJoin,
+  sessionJoinWindow,
+} from "@/lib/livekit/sessionAccess";
 import { formatDate, formatTime, formatLocale, formatEGP, formatNumber } from "@/lib/format";
 import { ONLINE_WEB_TIME_ZONE } from "@/lib/online/onlineWebCairoTime";
 import { onlineLessonDetailGuidance } from "@/lib/online/onlineLessonDetailUx";
@@ -28,6 +32,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { usePaymobReturnPaymentPoll } from "@/hooks/usePaymobReturnPaymentPoll";
 import { useNowTick } from "@/hooks/useNowTick";
+import { v5Selection } from "@/lib/web/v5Classes";
 import { OnlineProviderBookingSummary } from "@/components/online/OnlineProviderBookingSummary";
 import type { OnlineProviderBookingSummaryRow } from "@/components/online/OnlineProviderBookingSummary";
 import { OnlineWebLessonIssueReport } from "@/components/online/OnlineWebLessonIssueReport";
@@ -114,7 +119,9 @@ function OnlineLessonDetail() {
   if (!boundary.ok) {
     // At-home bookings live in the app (#717): links from emails land here.
     const appTarget =
-      userId === String(booking.customer_id) ? `/booking/${booking.id}` : `/pro/booking/${booking.id}`;
+      userId === String(booking.customer_id)
+        ? `/booking/${booking.id}`
+        : `/pro/booking/${booking.id}`;
     return (
       <div className="rounded-3xl bg-white p-8 text-center shadow-sm">
         <h1 className="text-pro-18 font-extrabold">{t("site.openInApp.title")}</h1>
@@ -212,7 +219,10 @@ function OnlineLessonDetail() {
     locale,
   });
   const paymobFailed =
-    paymob_return === "1" && !paymentQ.isLoading && !captured && String(booking.status) === "confirmed";
+    paymob_return === "1" &&
+    !paymentQ.isLoading &&
+    !captured &&
+    String(booking.status) === "confirmed";
 
   return (
     <div className="space-y-6">
@@ -249,7 +259,9 @@ function OnlineLessonDetail() {
           bookingId={bookingId}
           bookingStatus={String(booking.status)}
           tutorName={provider?.name}
-          progressHref={(learnerId, isChild) => onlineWebStudentProgressPath(isChild ? learnerId : null)}
+          progressHref={(learnerId, isChild) =>
+            onlineWebStudentProgressPath(isChild ? learnerId : null)
+          }
         />
       ) : null}
 
@@ -269,13 +281,19 @@ function OnlineLessonDetail() {
       ) : null}
 
       {paymobFailed ? (
-        <p className="text-pro-14 font-bold text-coral">{t("onlineWeb.lessonDetail.paymobFailed")}</p>
+        <p className="text-pro-14 font-bold text-coral">
+          {t("onlineWeb.lessonDetail.paymobFailed")}
+        </p>
       ) : null}
 
       {paymentQ.isError ? (
         <div className="space-y-2">
           <p className="text-pro-14 text-coral">{t("onlineWeb.lessonDetail.paymentLoadError")}</p>
-          <button type="button" className="text-pro-13 font-bold text-brand underline" onClick={() => void paymentQ.refetch()}>
+          <button
+            type="button"
+            className="text-pro-13 font-bold text-brand underline"
+            onClick={() => void paymentQ.refetch()}
+          >
             {t("common.tryAgain")}
           </button>
         </div>
@@ -290,8 +308,14 @@ function OnlineLessonDetail() {
       ) : null}
 
       {joinAuth.ok && joinWindow.open ? (
-        <Link to="/online/lessons/$bookingId/room" params={{ bookingId }} search={{ paymob_return: undefined }}>
-          <PrimaryButton className="h-12 w-full">{t("onlineWeb.walkthrough.joinNow")}</PrimaryButton>
+        <Link
+          to="/online/lessons/$bookingId/room"
+          params={{ bookingId }}
+          search={{ paymob_return: undefined }}
+        >
+          <PrimaryButton className="h-12 w-full">
+            {t("onlineWeb.walkthrough.joinNow")}
+          </PrimaryButton>
         </Link>
       ) : guidance?.showJoinDisabled ? (
         <PrimaryButton className="h-12 w-full" disabled>
@@ -321,7 +345,9 @@ function OnlineLessonDetail() {
           className="text-pro-13 font-bold text-coral underline-offset-2 hover:underline"
           onClick={() => setCancelOpen(true)}
         >
-          {isPendingRequest ? t("onlineWeb.cancel.requestAction") : t("onlineWeb.cancel.lessonAction")}
+          {isPendingRequest
+            ? t("onlineWeb.cancel.requestAction")
+            : t("onlineWeb.cancel.lessonAction")}
         </button>
       ) : null}
 
@@ -412,11 +438,18 @@ function LessonCard({
           className="h-12 w-12 rounded-full text-pro-16"
         />
         <div className="min-w-0 flex-1">
-          <StatusPill tone="brand">{t(`status.${String(booking.status)}` as "status.pending")}</StatusPill>
+          <StatusPill tone="brand">
+            {t(`status.${String(booking.status)}` as "status.pending")}
+          </StatusPill>
           <p className="mt-1 text-pro-16 font-bold">{displayName}</p>
           <p className="mt-1 flex items-center gap-1.5 text-pro-13 text-muted-foreground">
             <Calendar className="h-4 w-4" strokeWidth={ICON_STROKE} aria-hidden />
-            {formatDate(startAt, { weekday: "short", day: "numeric", month: "short" }, locale, ONLINE_WEB_TIME_ZONE)}
+            {formatDate(
+              startAt,
+              { weekday: "short", day: "numeric", month: "short" },
+              locale,
+              ONLINE_WEB_TIME_ZONE,
+            )}
             <span aria-hidden>·</span>
             {formatTime(startAt, locale, ONLINE_WEB_TIME_ZONE)}
             <span aria-hidden>–</span>
@@ -453,7 +486,11 @@ function CancelledBanner({
   formatAmount,
   t,
 }: {
-  cancellation: { cancelled_by_role?: string | null; previous_status?: string | null; cancellation_fee?: number | string | null } | null;
+  cancellation: {
+    cancelled_by_role?: string | null;
+    previous_status?: string | null;
+    cancellation_fee?: number | string | null;
+  } | null;
   isProviderView: boolean;
   formatAmount: (n: number) => string;
   t: ReturnType<typeof useTranslation>["t"];
@@ -489,7 +526,13 @@ function CancelledBanner({
 
 const LESSON_STEP_KEYS = ["requested", "accepted", "paid", "lesson"] as const;
 
-function LessonSteps({ current, t }: { current: number; t: ReturnType<typeof useTranslation>["t"] }) {
+function LessonSteps({
+  current,
+  t,
+}: {
+  current: number;
+  t: ReturnType<typeof useTranslation>["t"];
+}) {
   // Journey 0 requested, 1 accepted (pay now), 2-3 paid, 4-5 in or after the lesson.
   const active = current <= 0 ? 0 : current === 1 ? 1 : current <= 3 ? 2 : 3;
   return (
@@ -501,12 +544,12 @@ function LessonSteps({ current, t }: { current: number; t: ReturnType<typeof use
           <li
             key={key}
             aria-current={now ? "step" : undefined}
-            className={`min-w-0 rounded-2xl border p-3 text-center text-pro-12 font-bold ${
+            className={`min-w-0 rounded-[0.875rem] p-3 text-center text-pro-12 ${
               now
-                ? "border-brand bg-brand/10 text-brand"
+                ? v5Selection(true)
                 : done
-                  ? "border-border bg-white text-foreground"
-                  : "border-border/60 bg-white text-muted-foreground"
+                  ? "border border-[var(--site-line)] bg-white font-bold text-[var(--site-ink)]"
+                  : v5Selection(false)
             }`}
           >
             <span className="block tabular-nums">{i + 1}</span>

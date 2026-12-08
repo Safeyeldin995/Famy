@@ -5,6 +5,7 @@ import { PrimaryButton } from "@/components/famio/ui";
 import { supabase } from "@/integrations/supabase/client";
 import { onlineLessonReportWindow } from "@/lib/livekit/sessionAccess";
 import { toast } from "sonner";
+import { v5Card, v5Selection } from "@/lib/web/v5Classes";
 
 type Props = { bookingId: string; startAt: string; endAt: string };
 
@@ -19,14 +20,15 @@ export function OnlineWebLessonIssueReport({ bookingId, startAt, endAt }: Props)
 
   const submit = useMutation({
     mutationFn: async () => {
-      const { data, error } = await (supabase as never as { rpc: (name: string, args: object) => ReturnType<typeof supabase.rpc> }).rpc(
-        "report_online_lesson_issue",
-        {
-          p_booking_id: bookingId,
-          p_category: category,
-          p_description: detail.trim(),
-        },
-      );
+      const { data, error } = await (
+        supabase as never as {
+          rpc: (name: string, args: object) => ReturnType<typeof supabase.rpc>;
+        }
+      ).rpc("report_online_lesson_issue", {
+        p_booking_id: bookingId,
+        p_category: category,
+        p_description: detail.trim(),
+      });
       if (error) throw error;
       return data as string;
     },
@@ -42,14 +44,18 @@ export function OnlineWebLessonIssueReport({ bookingId, startAt, endAt }: Props)
   if (done) {
     return (
       <ReportCard title={t("onlineSession.lessonReportSubmitted")}>
-        <p className="text-pro-14 text-muted-foreground">{t("onlineSession.lessonReportReviewEta")}</p>
+        <p className="text-pro-14 text-muted-foreground">
+          {t("onlineSession.lessonReportReviewEta")}
+        </p>
       </ReportCard>
     );
   }
 
   return (
     <ReportCard title={t("onlineSession.lessonReportTitle")}>
-      <p className="text-pro-13 font-bold text-muted-foreground">{t("onlineSession.lessonReportCategory")}</p>
+      <p className="text-pro-13 font-bold text-muted-foreground">
+        {t("onlineSession.lessonReportCategory")}
+      </p>
       <div className="flex flex-wrap gap-2">
         {CATEGORIES.map((value) => {
           const active = category === value;
@@ -57,9 +63,7 @@ export function OnlineWebLessonIssueReport({ bookingId, startAt, endAt }: Props)
             <button
               key={value}
               type="button"
-              className={`rounded-2xl border px-3 py-2 text-pro-13 font-bold ${
-                active ? "border-brand bg-brand/10 text-brand" : "border-border bg-white"
-              }`}
+              className={`rounded-[0.875rem] px-3 py-2 text-pro-13 ${v5Selection(active)}`}
               onClick={() => setCategory(value)}
             >
               {t(`onlineSession.lessonReportCategories.${value}`)}
@@ -89,7 +93,7 @@ export function OnlineWebLessonIssueReport({ bookingId, startAt, endAt }: Props)
 
 function ReportCard({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="space-y-3 rounded-2xl border border-border/60 bg-white p-4 shadow-sm">
+    <section className={`space-y-3 p-4 ${v5Card}`}>
       <h2 className="text-pro-16 font-bold">{title}</h2>
       {children}
     </section>

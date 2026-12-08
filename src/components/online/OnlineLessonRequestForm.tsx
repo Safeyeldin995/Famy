@@ -19,6 +19,7 @@ import { useBillingSettings } from "@/lib/db/settings-queries";
 import { onlineLessonRequestTotal } from "@/lib/online/onlineLessonRequestQuote";
 import { bookingFamilyMemberId } from "@/lib/booking/babysittingRecipient";
 import { onlineWebLessonPath } from "@/lib/web/onlineWebSurface";
+import { v5Selection } from "@/lib/web/v5Classes";
 import { OnlineWebCustomerDobGate } from "@/components/online/OnlineWebCustomerDobGate";
 import {
   OnlineWebParentContactFields,
@@ -458,9 +459,7 @@ export function OnlineLessonRequestForm({
                 key={d.toISOString()}
                 type="button"
                 disabled={!selectedCapability}
-                className={`shrink-0 rounded-2xl border px-3 py-2 text-pro-13 font-bold ${
-                  active ? "border-brand bg-brand/10 text-brand" : "border-border bg-white"
-                }`}
+                className={`shrink-0 rounded-[0.875rem] px-3 py-2 text-pro-13 ${v5Selection(active)}`}
                 onClick={() => setDay(d)}
               >
                 {formatDate(
@@ -495,9 +494,7 @@ export function OnlineLessonRequestForm({
                 <button
                   key={s.start.toISOString()}
                   type="button"
-                  className={`rounded-2xl border px-3 py-2 text-pro-13 font-bold ${
-                    active ? "border-brand bg-brand/10 text-brand" : "border-border bg-white"
-                  }`}
+                  className={`rounded-[0.875rem] px-3 py-2 text-pro-13 ${v5Selection(active)}`}
                   onClick={() => setSlotStart(s.start)}
                 >
                   {s.label}
@@ -545,9 +542,7 @@ export function OnlineLessonRequestForm({
                 })}`
               : null}
           </p>
-          <p className="mt-2 text-pro-12 text-muted-foreground">
-            {cancelPolicy.summary}
-          </p>
+          <p className="mt-2 text-pro-12 text-muted-foreground">{cancelPolicy.summary}</p>
         </div>
       ) : null}
 

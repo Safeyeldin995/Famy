@@ -6,8 +6,10 @@ import { enabledWebOAuthProviders, signInWithOAuthProvider } from "@/lib/auth/oa
 import { onlineAuthCallbackUrl } from "@/lib/auth/onlineWebAuth";
 import { stashOnlineWebReturnTo } from "@/lib/web/onlineWebReturnTo";
 
+import { v5Card } from "@/lib/web/v5Classes";
+
 export function OnlineAuthCard({ children }: { children: ReactNode }) {
-  return <div className="mx-auto max-w-md space-y-6 rounded-3xl bg-white p-6 shadow-sm sm:p-8">{children}</div>;
+  return <div className={`mx-auto max-w-md space-y-6 p-6 sm:p-8 ${v5Card}`}>{children}</div>;
 }
 
 export function OnlineAuthDivider({ label }: { label?: string }) {
@@ -40,7 +42,7 @@ function useAdoptTypedBeforeHydration(
 }
 
 const FIELD_CLASS =
-  "flex h-14 items-center rounded-2xl border border-border/80 bg-surface transition-colors focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/15";
+  "flex h-14 items-center rounded-2xl border border-[var(--site-line)] bg-[var(--site-soft)] transition-colors focus-within:border-[var(--site-pink)] focus-within:ring-2 focus-within:ring-[color-mix(in_srgb,var(--site-pink)_15%,transparent)]";
 
 export function OnlineTextField({
   id,
@@ -129,7 +131,11 @@ export function OnlinePasswordField({
           aria-label={show ? t("auth.hidePassword") : t("auth.showPassword")}
           className="focus-ring grid h-11 w-11 shrink-0 place-items-center rounded-xl text-muted-foreground"
         >
-          {show ? <EyeOff className="h-5 w-5" aria-hidden /> : <Eye className="h-5 w-5" aria-hidden />}
+          {show ? (
+            <EyeOff className="h-5 w-5" aria-hidden />
+          ) : (
+            <Eye className="h-5 w-5" aria-hidden />
+          )}
         </button>
       </div>
       {hint ? <p className="text-pro-12 text-muted-foreground">{hint}</p> : null}

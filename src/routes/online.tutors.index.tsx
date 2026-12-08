@@ -36,6 +36,7 @@ import {
   type DirectorySort,
   type DirectoryTrack,
 } from "@/lib/online/onlineTutorDirectory";
+import { v5Card, v5Selection } from "@/lib/web/v5Classes";
 
 type TutorsSearch = { curriculum?: string; track?: DirectoryTrack };
 
@@ -147,11 +148,7 @@ function OnlineTutorsIndex() {
     ? (curriculaQ.data ?? []).filter((c) => c.code !== NO_CURRICULUM_CODE)
     : [];
   const chip = (active: boolean) =>
-    `focus-ring shrink-0 whitespace-nowrap rounded-full border px-4 py-2 text-pro-13 font-bold transition-colors ${
-      active
-        ? "border-navy bg-navy text-navy-foreground"
-        : "border-border bg-white text-muted-foreground hover:text-foreground"
-    }`;
+    `focus-ring shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-pro-13 transition-colors ${v5Selection(active)}`;
   const setFilter = (next: TutorsSearch) => void navigate({ search: next, replace: true });
 
   return (
@@ -162,11 +159,7 @@ function OnlineTutorsIndex() {
       </header>
 
       {schoolLinkUnavailable ? (
-        <div
-          className="space-y-2 rounded-3xl border border-border/60 bg-surface p-4"
-          data-testid="tutoring-unavailable"
-          role="status"
-        >
+        <div className={`space-y-2 p-4 ${v5Card}`} data-testid="tutoring-unavailable" role="status">
           <p className="text-pro-16 font-extrabold">{t("category.unavailableTitle")}</p>
           <p className="text-pro-14 text-muted-foreground">{t("category.unavailableBody")}</p>
           <button

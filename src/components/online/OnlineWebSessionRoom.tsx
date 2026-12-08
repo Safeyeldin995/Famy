@@ -12,9 +12,15 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { PrimaryButton } from "@/components/famio/ui";
 import { fetchOnlineSessionToken } from "@/lib/online/onlineSessionApi";
-import { onlineSessionTokenErrorKey, isMediaDeviceErrorMessage } from "@/lib/online/onlineWebSessionMessage";
+import {
+  onlineSessionTokenErrorKey,
+  isMediaDeviceErrorMessage,
+} from "@/lib/online/onlineWebSessionMessage";
 import { sessionJoinWindow } from "@/lib/livekit/sessionAccess";
-import { OnlineWebSessionPreJoin, type PreJoinChoice } from "@/components/online/OnlineWebSessionPreJoin";
+import {
+  OnlineWebSessionPreJoin,
+  type PreJoinChoice,
+} from "@/components/online/OnlineWebSessionPreJoin";
 
 type Props = {
   bookingId: string;
@@ -57,7 +63,11 @@ export function detachTrackElements(
   }
 }
 
-function attachRemoteTrack(track: RemoteTrack, remoteVideoHost: HTMLDivElement, audioHost: HTMLDivElement) {
+function attachRemoteTrack(
+  track: RemoteTrack,
+  remoteVideoHost: HTMLDivElement,
+  audioHost: HTMLDivElement,
+) {
   const element = track.attach();
   if (track.kind === Track.Kind.Video) {
     element.className = "h-full w-full object-cover";
@@ -257,7 +267,7 @@ export function OnlineWebSessionRoom({ bookingId, displayName, startAt, endAt, o
   }
 
   return (
-    <div className="flex min-h-[60vh] flex-col rounded-3xl bg-navy text-white">
+    <div className="flex min-h-[60vh] flex-col rounded-[1.375rem] bg-[var(--site-plum)] text-white shadow-[var(--site-card-shadow)]">
       {connState === ConnectionState.Reconnecting ? (
         <div className="bg-coral/90 px-4 py-2 text-center text-pro-13 font-bold">
           {t("onlineWeb.session.reconnecting")}
@@ -282,15 +292,26 @@ export function OnlineWebSessionRoom({ bookingId, displayName, startAt, endAt, o
       <div className="grid flex-1 gap-3 p-4 md:grid-cols-2">
         <div className="relative aspect-video overflow-hidden rounded-2xl bg-black/40">
           {!audioOnly ? (
-            <video ref={localVideoRef} playsInline autoPlay muted className="h-full w-full object-cover" />
+            <video
+              ref={localVideoRef}
+              playsInline
+              autoPlay
+              muted
+              className="h-full w-full object-cover"
+            />
           ) : (
             <div className="flex h-full items-center justify-center px-4 text-center text-pro-13 text-white/80">
               {t("onlineSession.audioOnlyBanner")}
             </div>
           )}
-          <p className="absolute bottom-2 start-2 rounded bg-black/50 px-2 py-1 text-pro-12">{t("onlineSession.preJoinCamera")}</p>
+          <p className="absolute bottom-2 start-2 rounded bg-black/50 px-2 py-1 text-pro-12">
+            {t("onlineSession.preJoinCamera")}
+          </p>
         </div>
-        <div ref={remoteVideoRef} className="relative min-h-[12rem] space-y-2 overflow-hidden rounded-2xl bg-black/40 p-2">
+        <div
+          ref={remoteVideoRef}
+          className="relative min-h-[12rem] space-y-2 overflow-hidden rounded-2xl bg-black/40 p-2"
+        >
           {phase === "live" && remoteCount === 0 ? (
             <p className="flex min-h-[10rem] items-center justify-center text-pro-13 text-white/70">
               {t("onlineSession.waitingForOther")}
