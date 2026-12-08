@@ -37,7 +37,7 @@ import {
   useFeaturedPromoCodes,
 } from "@/lib/queries";
 import { Text } from "@/ui/Text";
-import { LessonIllustration } from "@/ui/lessons/LessonIllustration";
+import { ServiceTile } from "@/ui/app-v2/ServiceTile";
 import {
   homeCategoryLessonSlug,
   visibleHomeDoors,
@@ -230,6 +230,8 @@ export default function Home() {
   const recent = recentProviders(bookings.data ?? []);
   const returning = activeIds.length > 0 || recent.length > 0;
   const doors = visibleHomeDoors((categories.data ?? []).map((c) => c.slug));
+  const gridDoors = doors.filter((id) => id !== "music");
+  const musicDoor = doors.includes("music") ? ("music" as const) : null;
 
   const bookAgainSection =
     returning && recent.length ? (
@@ -301,14 +303,12 @@ export default function Home() {
           </View>
 
           <Text
-            weight="bold"
-            tone="muted"
-            size="sm"
-            style={{ marginTop: returning ? space.lg : space.md }}
+            size="caption"
+            style={{ marginTop: space.md }}
           >
             {t("greetings.withName", { greeting: t("greetings.hello"), name: firstName })}
           </Text>
-          <Text size={returning ? "xl" : "xxl"} weight="heavy">
+          <Text size="h1" weight="bold" style={{ marginTop: space.sm }}>
             {t("home.headline")}
           </Text>
         </SafeAreaView>
@@ -321,42 +321,38 @@ export default function Home() {
       <View style={[styles.sectionCompact, styles.sectionAboveFold]}>
         <QueryState query={categories} empty={!doors.length} emptyKey="home.doors.empty">
           <View style={styles.doors}>
-            {doors.map((id) => {
+            {gridDoors.map((id) => {
               const door = DOORS[id];
-              const Icon = door.icon;
-              const lesson = homeCategoryLessonSlug(id);
               return (
-                <Pressable
+                <ServiceTile
                   key={id}
+                  doorId={id}
                   testID={`home-door-${id}`}
+                  title={t(door.titleKey)}
+                  subtitle={t(door.shortKey)}
+                  surfaceColor={door.surface}
+                  icon={door.icon}
+                  lessonSlug={homeCategoryLessonSlug(id)}
                   onPress={() => router.push({ pathname: "/category/[id]", params: { id } })}
-                  accessibilityRole="button"
-                  accessibilityLabel={t(door.titleKey)}
-                  accessibilityHint={t(door.bodyKey)}
-                  style={({ pressed }) => [
-                    styles.door,
-                    { backgroundColor: door.surface },
-                    pressed && { opacity: 0.85, transform: [{ scale: 0.98 }] },
-                  ]}
-                >
-                  <View style={styles.tileIcon}>
-                    {lesson ? (
-                      <LessonIllustration serviceSlug={lesson} width={32} height={32} />
-                    ) : Icon ? (
-                      <Icon size={22} color={colors.ink} strokeWidth={2.4} />
-                    ) : null}
-                  </View>
-                  <View style={{ gap: space.xs }}>
-                    <Text size="h2" weight="bold" numberOfLines={2}>
-                      {t(door.titleKey)}
-                    </Text>
-                    <Text size="caption" weight="bold" tone="muted" numberOfLines={2}>
-                      {t(door.shortKey)}
-                    </Text>
-                  </View>
-                </Pressable>
+                />
               );
             })}
+            {musicDoor ? (
+              <ServiceTile
+                doorId="music"
+                testID="home-door-music"
+                title={t(DOORS.music.titleKey)}
+                subtitle={t(DOORS.music.shortKey)}
+                surfaceColor={DOORS.music.surface}
+                icon={DOORS.music.icon}
+                lessonSlug={homeCategoryLessonSlug("music")}
+                compact
+                style={{ flexBasis: "100%" }}
+                onPress={() =>
+                  router.push({ pathname: "/category/[id]", params: { id: "music" } })
+                }
+              />
+            ) : null}
           </View>
         </QueryState>
       </View>
@@ -475,25 +471,6 @@ const styles = StyleSheet.create({
   sectionCompact: { paddingHorizontal: space.xl, paddingTop: space.lg, gap: space.md },
   sectionAboveFold: { paddingTop: space.md },
   doors: { flexDirection: "row", flexWrap: "wrap", gap: space.md },
-  // Compact 2×2 grid: four doors fit under the header on a 360×740 phone.
-  door: {
-    flexGrow: 1,
-    flexBasis: "45%",
-    minHeight: 112,
-    borderRadius: radius.xl,
-    paddingHorizontal: space.md,
-    paddingVertical: space.md,
-    gap: space.sm,
-    justifyContent: "space-between",
-  },
-  tileIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface,
-    alignItems: "center",
-    justifyContent: "center",
-  },
 });
 
 // A crash on this screen shows a retry screen instead of closing the app (issue 673).

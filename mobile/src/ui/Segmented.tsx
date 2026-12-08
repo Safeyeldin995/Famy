@@ -11,15 +11,23 @@ export function Segmented<T extends string>({
   onChange,
   options,
   brandSelection = false,
+  inkSelection = false,
 }: {
   value: T;
   onChange: (value: T) => void;
   options: { value: T; label: string; icon?: IconType; badgeCount?: number }[];
   brandSelection?: boolean;
+  /** Bookings tabs: white track, ink fill on the active segment. */
+  inkSelection?: boolean;
 }) {
+  const pill = brandSelection || inkSelection;
   return (
     <View
-      style={[styles.track, brandSelection && { borderRadius: 999, padding: space.sm, gap: space.sm }]}
+      style={[
+        styles.track,
+        pill && { borderRadius: radius.pill, padding: space.xs, gap: space.xs },
+        inkSelection && { backgroundColor: colors.surface },
+      ]}
       accessibilityRole="tablist"
     >
       {options.map((option) => {
@@ -34,18 +42,25 @@ export function Segmented<T extends string>({
             onPress={() => onChange(option.value)}
             style={({ pressed }) => [
               styles.item,
-              brandSelection && { borderRadius: 999 },
-              active && styles.active,
+              pill && { borderRadius: radius.pill, minHeight: 40 },
+              inkSelection && !active && { backgroundColor: "transparent" },
+              active && (inkSelection ? styles.inkActive : styles.active),
               pressed && { opacity: 0.75 },
             ]}
           >
             {Icon ? (
-              <Icon size={16} strokeWidth={2.4} color={active ? colors.brand : colors.muted} />
+              <Icon
+                size={16}
+                strokeWidth={2.4}
+                color={active ? (inkSelection ? colors.brandForeground : colors.brand) : colors.muted}
+              />
             ) : null}
             <Text
-              size={brandSelection ? "sm" : "md"}
+              size={pill ? "label" : "md"}
               weight="heavy"
-              tone={active ? "default" : "muted"}
+              tone={
+                active && inkSelection ? "inverse" : active && !brandSelection ? "default" : "muted"
+              }
               style={active && brandSelection ? { color: colors.brand } : undefined}
             >
               {option.label}
@@ -92,4 +107,5 @@ const styles = StyleSheet.create({
     gap: space.sm,
   },
   active: { backgroundColor: colors.surface, ...shadow.card, shadowOpacity: 0.06 },
+  inkActive: { backgroundColor: colors.ink },
 });

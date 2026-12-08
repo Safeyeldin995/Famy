@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { unreadConversationCount, useConversations } from "@/lib/chatQueries";
 import { Text } from "./Text";
-import { colors, space } from "./theme";
+import { colors, metrics, space } from "./theme";
 import { hapticLightImpact } from "./haptics";
 
 const tabs = { home: Home, bookings: Calendar, profile: User };
@@ -56,9 +56,9 @@ export function CustomerBottomNav({ state, emitter, navigateToTab }: BottomTabBa
             >
               <View style={styles.iconSlot}>
                 <Icon
-                  size={22}
+                  size={24}
                   strokeWidth={active ? 2.4 : 1.75}
-                  color={active ? colors.ink : colors.muted}
+                  color={active ? colors.ink : colors.subtle}
                   fill={active ? colors.ink : "transparent"}
                 />
                 {active ? <View style={styles.activeDot} /> : null}
@@ -66,7 +66,7 @@ export function CustomerBottomNav({ state, emitter, navigateToTab }: BottomTabBa
                   <View testID="bookings-tab-unread" style={styles.unreadDot} />
                 ) : null}
               </View>
-              <Text size="nav" weight="bold" tone={active ? "default" : "muted"}>
+              <Text size="nav" weight={active ? "bold" : "regular"} tone={active ? "default" : "subtle"}>
                 {t(`nav.${name}`)}
               </Text>
             </Pressable>
@@ -78,14 +78,14 @@ export function CustomerBottomNav({ state, emitter, navigateToTab }: BottomTabBa
 const styles = StyleSheet.create({
   bar: {
     direction: "ltr",
-    minHeight: 64,
+    minHeight: metrics.bottomNavHeight,
     borderTopWidth: 1,
     borderTopColor: colors.border,
     backgroundColor: colors.surface,
   },
   tab: {
     flex: 1,
-    minHeight: 64,
+    minHeight: metrics.bottomNavHeight - 10,
     alignItems: "center",
     justifyContent: "center",
     gap: space.xs,

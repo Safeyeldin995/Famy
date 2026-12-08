@@ -359,7 +359,7 @@ const ar: Translation = {
     addressHint: "أضف عنوانك لترى جليسات الأطفال والمدرسين المتاحين في منطقتك",
     nearby: "متاحون في منطقتك",
     empty: "لا يوجد مقدمو خدمة متاحون لهذا العنوان حاليا، جرب عنوانا آخر محفوظا",
-    activeBookingTitle: "حجزك النشط",
+    activeBookingTitle: "حجزك القادم",
     openBooking: "تفاصيل الحجز",
     viewAllBookings: "عرض كل الحجوزات",
     activeStatus: {

@@ -1,21 +1,20 @@
 import { cairoDateLabel, cairoTimeLabel } from "@shared/format/cairoTime";
 import { Pressable, View } from "react-native";
 import { router } from "expo-router";
-import { CalendarDays, Clock } from "lucide-react-native";
+import { CalendarDays } from "lucide-react-native";
 import { Text } from "@/ui/Text";
-import { colors, radius, space } from "@/ui/theme";
+import { colors, space } from "@/ui/theme";
 import { StatusChip } from "@/ui/StatusChip";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useMyBookings, useBookingParties } from "@/lib/queries";
 import { unreadConversationsByBookingId, useConversations } from "@/lib/chatQueries";
 import { activeStatuses, localized } from "@/lib/presentation";
-import { customerMoney, customerNumber } from "@/lib/customerFormat";
-import { uiListSeparator } from "@shared/format/uiJoin";
+import { customerMoney } from "@/lib/customerFormat";
+import { joinUiParts } from "@shared/format/uiJoin";
 import { rowChevronIcon } from "@/ui/rtlNavigation";
 import { Page, QueryState, ui } from "@/ui/Page";
 import { Segmented } from "@/ui/Segmented";
-import { CustomerPageHeader } from "@/ui/CustomerPageHeader";
 import { CustomerEmpty, customerStyle } from "@/ui/customer/Primitives";
 import { Avatar } from "@/ui/ProviderCard";
 import { Button } from "@/ui/Button";
@@ -55,34 +54,16 @@ export default function Bookings() {
       tab
       title={t("bookings.title")}
       queries={[q, parties, conversations]}
-      contentStyle={{ paddingTop: space.lg, gap: space.sm + 2 }}
-      header={
-        <CustomerPageHeader
-          title={t("bookings.title")}
-          subtitle={t(
-            tab === "upcoming"
-              ? "bookings.subtitleUpcoming"
-              : tab === "completed"
-                ? "bookings.subtitleHistory"
-                : "bookings.subtitleCancelled",
-          )}
-        />
-      }
+      contentStyle={{ paddingTop: space.lg, gap: space.lg }}
     >
-      <View testID="bookings-list-screen" style={[customerStyle.card, { marginBottom: space.sm }]}>
-        <View style={[ui.priceRow, { paddingVertical: 0 }]}>
-          <Text weight="heavy">{t(`bookings.${tab}`)}</Text>
-          {!q.isLoading && !q.isError ? (
-            <View style={[ui.badge, { backgroundColor: colors.surface2 }]}>
-              <Text size="xs" weight="bold" tone="muted">
-                {customerNumber(rows.length, i18n.language)}
-              </Text>
-            </View>
-          ) : null}
-        </View>
+      <View testID="bookings-list-screen" style={{ gap: space.md + 2 }}>
+        <Text size="h1" weight="bold">
+          {t("bookings.title")}
+        </Text>
         <Segmented
           value={tab}
           onChange={setTab}
+          inkSelection
           options={[
             { value: "upcoming", label: t("bookings.upcoming"), badgeCount: upcomingCount },
             { value: "completed", label: t("bookings.completed") },
@@ -103,35 +84,38 @@ export default function Bookings() {
         ) : null}
         {rows.map((b) => {
           const party = parties.data?.get(b.id);
+          const providerName =
+            party?.other_name || b.provider?.profile.full_name || t("provider2.unnamed");
+          const categorySlug = (b.service as { category?: { slug?: string } } | undefined)
+            ?.category?.slug;
           const start = new Date(b.start_at);
           const expired = isProviderNoResponseCancellation(b);
           const past = tab !== "upcoming";
           const hours = Math.max(1, Math.round((+new Date(b.end_at) - +start) / 36e5));
           const hasUnread = unreadByBooking.get(b.id) === true;
           const actionKey = !past ? customerBookingListActionKey(b) : null;
+          const scheduleLine = joinUiParts(
+            [cairoDateLabel(start, locale), cairoTimeLabel(start, locale)],
+            i18n.language,
+          );
           return (
             <View
               key={b.id}
-              style={{
-                borderRadius: radius.lg,
-                backgroundColor: colors.surface,
-                overflow: "hidden",
-              }}
+              style={[customerStyle.card, { overflow: "hidden", gap: space.md }]}
             >
               <Pressable
                 testID={`booking-row-${b.id}`}
                 accessibilityRole="button"
-                accessibilityLabel={`${parties.data?.get(b.id)?.other_name || b.provider?.profile.full_name || t("provider2.unnamed")}, ${t(`status.${b.status}`)}`}
+                accessibilityLabel={`${providerName}, ${t(`status.${b.status}`)}`}
                 onPress={() => router.push({ pathname: "/booking/[id]", params: { id: b.id } })}
-                style={({ pressed }) => [{ padding: space.lg, gap: space.md }, pressed && ui.pressed]}
+                style={({ pressed }) => [pressed && ui.pressed, { gap: space.md }]}
               >
                 <View style={[customerStyle.row, { alignItems: "flex-start" }]}>
                   <View>
                     <Avatar
-                      name={
-                        party?.other_name || b.provider?.profile.full_name || t("provider2.unnamed")
-                      }
+                      name={providerName}
                       raw={party?.other_avatar_url || b.provider?.profile.avatar_url}
+                      categorySlug={categorySlug}
                       size={48}
                       round
                     />
@@ -146,52 +130,28 @@ export default function Bookings() {
                           height: 12,
                           borderRadius: 6,
                           borderWidth: 2,
-                          borderColor: past ? colors.surface2 : colors.surface,
+                          borderColor: colors.surface,
                           backgroundColor: colors.brand,
                         }}
                       />
                     ) : null}
                   </View>
-                  <View style={{ flex: 1, gap: space.sm }}>
+                  <View style={{ flex: 1, gap: space.xs }}>
                     <View style={[customerStyle.row, { alignItems: "flex-start", gap: space.sm }]}>
-                      <View style={{ flex: 1 }}>
-                        <Text weight="bold">
-                          {party?.other_name ||
-                            b.provider?.profile.full_name ||
-                            t("provider2.unnamed")}
+                      <View style={{ flex: 1, gap: space.xs }}>
+                        <Text size="md" weight="bold">
+                          {joinUiParts([localized(b.service, i18n.language), providerName], i18n.language)}
                         </Text>
                         <Text size="caption" tone="muted">
-                          {localized(b.service, i18n.language)}
+                          {scheduleLine}
                         </Text>
+                        {!past ? (
+                          <Text size="caption" tone="muted">
+                            {t("bookings.hoursShort", { hours: String(hours) })}
+                          </Text>
+                        ) : null}
                       </View>
                       <StatusChip label={t(`status.${b.status}`)} status={b.status} />
-                    </View>
-                    {actionKey ? (
-                      <View style={{ flexDirection: "row", justifyContent: "flex-end" }}>
-                        <Button
-                          label={t(actionKey)}
-                          onPress={() =>
-                            router.push({ pathname: "/booking/[id]", params: { id: b.id } })
-                          }
-                          style={{ minHeight: 36, paddingHorizontal: space.lg }}
-                        />
-                      </View>
-                    ) : null}
-                    <View style={[customerStyle.row, { flexWrap: "wrap", gap: space.sm }]}>
-                      <View style={[customerStyle.row, { gap: space.xs }]}>
-                        <CalendarDays size={12} color={colors.muted} />
-                        <Text size="caption" tone="muted">
-                          {cairoDateLabel(start, locale)}
-                        </Text>
-                      </View>
-                      <View style={[customerStyle.row, { gap: space.xs }]}>
-                        <Clock size={12} color={colors.muted} />
-                        <Text size="caption" tone="muted">
-                          {cairoTimeLabel(start, locale)}
-                          {uiListSeparator(i18n.language)}
-                          {t("bookings.hoursShort", { hours: String(hours) })}
-                        </Text>
-                      </View>
                     </View>
                     {expired ? (
                       <Text size="caption" tone="muted">
@@ -199,21 +159,47 @@ export default function Bookings() {
                       </Text>
                     ) : null}
                   </View>
-                </View>
-                <View
-                  style={[
-                    ui.priceRow,
-                    { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: space.md },
-                  ]}
-                >
-                  <Text weight="bold">
-                    {customerMoney(bookingAmountDue(b), i18n.language)}
-                  </Text>
-                  <Text size="caption" tone="muted" style={ui.ltr}>
-                    #{b.id.slice(0, 8).toUpperCase()}
-                  </Text>
                   {!past ? <Arrow size={16} color={colors.muted} /> : null}
                 </View>
+                {actionKey ? (
+                  <View
+                    style={[
+                      ui.priceRow,
+                      {
+                        borderTopWidth: 1,
+                        borderTopColor: colors.border,
+                        paddingTop: space.md,
+                      },
+                    ]}
+                  >
+                    <Text weight="bold">{customerMoney(bookingAmountDue(b), i18n.language)}</Text>
+                    <Button
+                      label={t(actionKey)}
+                      onPress={() =>
+                        router.push({ pathname: "/booking/[id]", params: { id: b.id } })
+                      }
+                      style={{ minHeight: 40, paddingHorizontal: space.xl }}
+                    />
+                  </View>
+                ) : (
+                  <View
+                    style={[
+                      ui.priceRow,
+                      past
+                        ? {
+                            borderTopWidth: 1,
+                            borderTopColor: colors.border,
+                            paddingTop: space.md,
+                          }
+                        : null,
+                    ]}
+                  >
+                    <Text weight="bold">{customerMoney(bookingAmountDue(b), i18n.language)}</Text>
+                    <Text size="caption" tone="muted" style={ui.ltr}>
+                      #{b.id.slice(0, 8).toUpperCase()}
+                    </Text>
+                  </View>
+                )}
               </Pressable>
               {past ? (
                 <View

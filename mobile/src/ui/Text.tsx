@@ -4,11 +4,12 @@ import { maxFontSizeMultiplierForText } from "./a11y";
 import { colors, fonts, fontSize, lineHeights, scaledFontSize } from "./theme";
 
 type Weight = "regular" | "bold" | "heavy";
-type Tone = "default" | "muted" | "brand" | "inverse" | "danger" | "success" | "link";
+type Tone = "default" | "muted" | "subtle" | "brand" | "inverse" | "danger" | "success" | "link";
 
 const toneColor: Record<Tone, string> = {
   default: colors.foreground,
   muted: colors.muted,
+  subtle: colors.subtle,
   brand: colors.brandText,
   inverse: colors.brandForeground,
   danger: colors.dangerAction,

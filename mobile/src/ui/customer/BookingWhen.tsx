@@ -30,6 +30,8 @@ type Props = {
   onRetry: () => unknown;
   onDateChange: (date: Date) => void;
   onTimeChange: (slot: Slot) => void;
+  /** Service accent for booking chrome (reserved for app-v2; selection uses ink). */
+  serviceAccent?: string;
 };
 function Day({ day, index, ...props }: Props & { day: Date; index: number }) {
   const slots = useAvailableSlots(props.providerId, day, props.durationMinutes, {
@@ -56,20 +58,24 @@ function Day({ day, index, ...props }: Props & { day: Date; index: number }) {
       disabled={disabled}
       onPress={() => props.onDateChange(day)}
       style={{
-        width: 58,
-        height: 72,
-        borderRadius: 16,
-        backgroundColor: selected ? colors.brand : colors.surface2,
+        width: 64,
+        height: 76,
+        borderRadius: radius.lg,
+        backgroundColor: selected ? colors.ink : colors.surface,
         justifyContent: "center",
         alignItems: "center",
         gap: space.xs,
         opacity: disabled ? 0.4 : 1,
       }}
     >
-      <Text size="xs" weight="bold" tone={selected ? "inverse" : "muted"}>
+      <Text
+        size="caption"
+        weight={selected ? "bold" : "regular"}
+        tone={selected ? "inverse" : "muted"}
+      >
         {day.toLocaleDateString(props.locale, { weekday: "short" })}
       </Text>
-      <Text size="xxl" weight="heavy" tone={selected ? "inverse" : "default"}>
+      <Text size="h2" weight="heavy" tone={selected ? "inverse" : "default"}>
         {day.toLocaleDateString(props.locale, { day: "numeric" })}
       </Text>
     </Pressable>
@@ -98,28 +104,28 @@ export function CustomerBookingWhen(props: Props) {
     ? filterFixedStartSlots(candidates.data ?? [], props.service)
     : props.slots;
   return (
-    <View style={{ gap: space.md }}>
-      <Text size="sm" weight="bold">
-        {props.date.toLocaleDateString(props.locale, { month: "long" })}
-      </Text>
+    <View style={{ gap: space.xxl }}>
       <ScrollView
         horizontal
+        showsHorizontalScrollIndicator={false}
         style={{ flexGrow: 0, height: 76 }}
-        contentContainerStyle={{ gap: space.sm }}
+        contentContainerStyle={{ gap: space.sm, paddingHorizontal: space.xl - space.md }}
         accessibilityLabel={t("bookFlow.datesLabel")}
       >
         {days.map((day, index) => (
           <Day key={day.toDateString()} {...props} day={day} index={index} />
         ))}
       </ScrollView>
-      <Text size="sm" weight="bold">
-        {t("bookFlow.timesLabel")}
-      </Text>
-      {props.cairoTime && deviceTimeDiffersFromCairo() ? (
-        <Text size="sm" tone="muted">
-          {t("bookFlow.cairoTimeNote")}
+      <View style={{ gap: space.xs }}>
+        <Text size="body" weight="bold">
+          {t("bookFlow.timesLabel")}
         </Text>
-      ) : null}
+        {props.cairoTime && deviceTimeDiffersFromCairo() ? (
+          <Text size="caption" tone="muted">
+            {t("bookFlow.cairoTimeNote")}
+          </Text>
+        ) : null}
+      </View>
       <QueryState
         query={{ isLoading: props.loading, isError: props.error, refetch: props.onRetry }}
       >
@@ -138,13 +144,13 @@ export function CustomerBookingWhen(props: Props) {
                 onPress={() => available && props.onTimeChange(available)}
                 style={{
                   width: "31.5%",
-                  height: 48,
-                  borderRadius: radius.sm,
+                  minHeight: 48,
+                  borderRadius: radius.time,
                   alignItems: "center",
                   justifyContent: "center",
                   backgroundColor: selected ? colors.ink : colors.surface,
-                  borderWidth: 1,
-                  borderColor: selected ? colors.ink : colors.border,
+                  borderWidth: selected ? 0 : 1,
+                  borderColor: colors.border,
                 }}
               >
                 <Text
@@ -167,12 +173,12 @@ export function CustomerBookingWhen(props: Props) {
             alignItems: "center",
             paddingHorizontal: space.lg,
             paddingVertical: space.md,
-            borderRadius: 14,
-            backgroundColor: colors.brandTint,
+            borderRadius: radius.lg,
+            backgroundColor: colors.surface,
           }}
         >
-          <Clock size={18} color={colors.brand} />
-          <Text weight="bold" tone="brand" style={{ flex: 1 }}>
+          <Clock size={18} color={colors.ink} />
+          <Text weight="bold" style={{ flex: 1 }}>
             {t(
               "customerBooking.whenSummary",
               bookingWhenValues(props.date, props.selected, props.locale, props.cairoTime),

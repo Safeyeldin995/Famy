@@ -3,16 +3,15 @@ import { PaymentBlock } from "@/ui/PaymentBlock";
 import { bookingDurationUnitKey } from "@/lib/bookingDuration";
 import { BookingActions } from "@/ui/BookingActions";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Linking, Pressable, Share, View } from "react-native";
+import { Linking, Pressable, View } from "react-native";
 import {
   Calendar,
   Clock,
   Download,
   HelpCircle,
-  LifeBuoy,
   MapPin,
+  MessageCircle,
   Phone,
-  Share2,
 } from "lucide-react-native";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -45,14 +44,14 @@ import { RescheduleSection } from "@/ui/RescheduleSection";
 import {
   receiptText,
   calendarText,
-  bookingShareMessage,
   type BookingFileInfo,
 } from "@/lib/bookingFiles";
 import { shareBookingFile } from "@/lib/shareBookingFile";
-import { colors, radius, space } from "@/ui/theme";
+import { colors, radius, space, surfaces } from "@/ui/theme";
 import { customerStyle } from "@/ui/customer/Primitives";
-import { BookingDetailIconRow } from "@/ui/customer/BookingDetailIconRow";
-import { BookingJourneyStepper } from "@/ui/BookingJourneyStepper";
+import { BookingTimeline } from "@/ui/app-v2/BookingTimeline";
+import { ActionIconRow } from "@/ui/app-v2/ActionIconRow";
+import { BookingStatusIcon } from "@/ui/app-v2/BookingStatusIcon";
 import { OnlineLessonTimeline } from "@/ui/online/OnlineLessonTimeline";
 import { OnlineLessonPaymentPanel } from "@/ui/online/OnlineLessonPaymentPanel";
 import { useBookingStatusHistory } from "@/lib/bookingJourneyQueries";
@@ -168,21 +167,17 @@ export default function BookingDetail() {
       setFileError(true);
     }
   };
-  const shareSummary = async () => {
-    if (!info) return;
-    setFileError(false);
-    try {
-      await Share.share({ message: bookingShareMessage(info) });
-    } catch {
-      setFileError(true);
-    }
-  };
   const headline =
     b?.status === "pending"
       ? "customerDetail.pending"
       : b?.status === "confirmed"
         ? "bookingDetail.allSet"
         : `status.${b?.status}`;
+  const paymentMethodLabel =
+    payment.data &&
+    (i18n.language === "ar"
+      ? payment.data.payment_method_name_ar
+      : payment.data.payment_method_name_en);
   const fields = [
     "subtotal",
     "extras_total",
@@ -227,11 +222,22 @@ export default function BookingDetail() {
               </View>
             )}
             <View style={{ gap: space.md }}>
-              <Text testID="booking-status" size="display" weight="bold">
+              <BookingStatusIcon status={b.status} />
+              <Text testID="booking-status" size="h1" weight="bold">
                 {t(headline)}
               </Text>
-              <Text size="caption" tone="muted">
-                {t("customerDetail.code", { id: info.id })}
+              <Text size="body" tone="muted">
+                {b.status === "pending"
+                  ? joinUiParts(
+                      [cairoDateLabel(b.start_at, locale), cairoTimeLabel(b.start_at, locale)],
+                      i18n.language,
+                    )
+                  : ["confirmed", "on_the_way", "arrived", "in_progress"].includes(b.status)
+                    ? t("bookingDetail.nextArriveTitle", { name: info.provider })
+                    : joinUiParts(
+                        [cairoDateLabel(b.start_at, locale), cairoTimeLabel(b.start_at, locale)],
+                        i18n.language,
+                      )}
               </Text>
               {(b as { service_mode?: string }).service_mode === "online" ? (
                 <OnlineLessonTimeline
@@ -247,7 +253,7 @@ export default function BookingDetail() {
                   amountDue={bookingAmountDue(b)}
                 />
               ) : (
-                <BookingJourneyStepper
+                <BookingTimeline
                   status={b.status}
                   booking={{
                     status: b.status,
@@ -277,8 +283,15 @@ export default function BookingDetail() {
                 }
               />
             </View>
-            <BookingDetailIconRow
+            <ActionIconRow
               items={[
+                {
+                  key: "message",
+                  Icon: MessageCircle,
+                  label: t("provider.message"),
+                  onPress: () => void openBookingChat(),
+                  testID: "booking-detail-message",
+                },
                 {
                   key: "receipt",
                   Icon: Download,
@@ -287,28 +300,40 @@ export default function BookingDetail() {
                   testID: "booking-detail-receipt",
                 },
                 {
-                  key: "support",
-                  Icon: LifeBuoy,
-                  label: t("bookingDetail.support"),
-                  onPress: () => router.push("/help"),
-                  testID: "booking-detail-support",
-                },
-                {
-                  key: "share",
-                  Icon: Share2,
-                  label: t("bookingDetail.shareBooking"),
-                  onPress: () => void shareSummary(),
-                  testID: "booking-detail-share",
-                },
-                {
                   key: "calendar",
                   Icon: Calendar,
                   label: t("bookingDetail.addCalendar"),
                   onPress: () => void share(true),
                   testID: "booking-detail-calendar",
                 },
+                {
+                  key: "help",
+                  Icon: HelpCircle,
+                  label: t("bookingDetail.support"),
+                  onPress: () => router.push("/help"),
+                  testID: "booking-detail-support",
+                },
               ]}
             />
+            <View style={[surfaces.card, { paddingVertical: 0, paddingHorizontal: space.lg, gap: 0 }]}>
+              <View style={[ui.priceRow, { minHeight: 56 }]}>
+                <Text size="body" tone="muted">
+                  {t("customerDetail.total")}
+                </Text>
+                <Text size="body" weight="bold" style={moneyTextStyle(i18n.language)}>
+                  {info.total}
+                </Text>
+              </View>
+              <View style={surfaces.divider} />
+              <View style={[ui.priceRow, { minHeight: 56 }]}>
+                <Text size="body" tone="muted">
+                  {t("payment.title")}
+                </Text>
+                <Text size="body" weight="bold">
+                  {paymentMethodLabel || t("bookingDetail.payCashAfter")}
+                </Text>
+              </View>
+            </View>
             {party.isError && <QueryState query={party} />}
             <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
               <Avatar
@@ -425,24 +450,6 @@ export default function BookingDetail() {
                       </View>
                     ),
                 )}
-              <View
-                style={[
-                  ui.priceRow,
-                  {
-                    borderTopWidth: 1,
-                    borderColor: colors.border,
-                    paddingTop: space.md,
-                    marginTop: space.xs,
-                  },
-                ]}
-              >
-                <Text size="h1" weight="bold">
-                  {t("customerDetail.total")}
-                </Text>
-                <Text size="h1" weight="bold" style={moneyTextStyle(i18n.language)}>
-                  {info.total}
-                </Text>
-              </View>
             </View>
             {activeBooking ? (
               <CustomerPreparationNotesSection
@@ -451,7 +458,6 @@ export default function BookingDetail() {
               />
             ) : null}
             <RescheduleSection booking={b} viewer="customer" />
-            <View style={[customerStyle.card, { gap: space.md }]}>
             {(b as { service_mode?: string }).service_mode === "online" &&
             b.status === "confirmed" ? (
               <OnlineLessonPaymentPanel
@@ -476,7 +482,6 @@ export default function BookingDetail() {
               layout="plain"
               cancelAsText
             />
-            </View>
             <ElderCareDetailsCard
               details={(b as { elder_care_details?: unknown }).elder_care_details}
               caregiverGenderPreference={

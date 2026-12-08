@@ -16,11 +16,13 @@ import {
   useTeachingLevels,
 } from "@/lib/queries";
 import { localized, uniqueProviders } from "@/lib/presentation";
+import { customerNumber } from "@/lib/customerFormat";
+import { customerAreaLabel } from "../../../src/components/famio/customerAreaLabel";
 import { joinUiParts } from "@shared/format/uiJoin";
 import { Page, QueryState, Choices, Field, Row, ui } from "./Page";
-import { ProviderCard } from "./ProviderCard";
+import { ProviderRow } from "./app-v2/ProviderRow";
 import { Text } from "./Text";
-import { radius, serviceColorForCategory, space } from "./theme";
+import { radius, serviceColorForCategory, serviceTileSubtitleColors, space } from "./theme";
 import { CustomerSearchView } from "./customer/CustomerSearchView";
 import { CustomerPageHeader } from "./CustomerPageHeader";
 import { CustomerChips, CustomerEmpty, customerStyle } from "./customer/Primitives";
@@ -81,7 +83,6 @@ import {
   gradeLabelFor,
 } from "./customer/StudentMatchControls";
 import { audienceForLearner, isLanguageServiceSlug } from "@shared/tutoring/lessonServices";
-
 
 /** The "add your address" hint names who this door shows (issue 798). */
 function addressHintKey(category: string | null | undefined) {
@@ -289,14 +290,13 @@ export function Discovery({
       const categoryMatches =
         filter === "all" ||
         (filter === "top" && Number(p.ratings.rating_avg) >= 4.85) ||
-        [...(a.data ?? []), ...(b.data ?? [])].some(
-          (r) => {
-            const slug = r.services[0]?.service?.category?.slug;
-            return (
-              r.id === p.id && (filter === "tutoring" ? isTutoringCategorySlug(slug) : slug === filter)
-            );
-          },
-        );
+        [...(a.data ?? []), ...(b.data ?? [])].some((r) => {
+          const slug = r.services[0]?.service?.category?.slug;
+          return (
+            r.id === p.id &&
+            (filter === "tutoring" ? isTutoringCategorySlug(slug) : slug === filter)
+          );
+        });
       return (
         categoryMatches &&
         (!term.trim() ||
@@ -368,9 +368,7 @@ export function Discovery({
           levelId: studentProfile.educationLevelId,
         }
     : null;
-  const matched = matchCriteria
-    ? filterProvidersByMatch(items, visibleCaps, matchCriteria)
-    : items;
+  const matched = matchCriteria ? filterProvidersByMatch(items, visibleCaps, matchCriteria) : items;
   // «تصفية» on a door narrows this same list and keeps service, child and subject (issue 797).
   const verifiedRanked = verifiedOnly ? matched.filter((p) => p.is_verified) : matched;
   // Babysitting: show only sitters who take every child picked here (age group and count).
@@ -385,19 +383,20 @@ export function Discovery({
     elderCareDoor,
   );
   const bsChildren = (members.data ?? []).filter((m) => bsKids.includes(m.id));
-  const ranked = babysittingDoor && bsChildren.length && bsTerms.data
-    ? verifiedRanked.filter((p) =>
-        sitterFitsChildren(
-          bsTerms.data?.find((row) => row.provider_id === p.id) ?? null,
-          bsChildren,
-        ),
-      )
-    : elderCareDoor
-      ? verifiedRanked.filter((p) => {
-          const terms = ecTerms.data?.find((row) => row.provider_id === p.id);
-          return terms?.licensed && p.is_verified;
-        })
-      : verifiedRanked;
+  const ranked =
+    babysittingDoor && bsChildren.length && bsTerms.data
+      ? verifiedRanked.filter((p) =>
+          sitterFitsChildren(
+            bsTerms.data?.find((row) => row.provider_id === p.id) ?? null,
+            bsChildren,
+          ),
+        )
+      : elderCareDoor
+        ? verifiedRanked.filter((p) => {
+            const terms = ecTerms.data?.find((row) => row.provider_id === p.id);
+            return terms?.licensed && p.is_verified;
+          })
+        : verifiedRanked;
   const currentCurriculum =
     (curricula.data ?? []).find((c) => c.id === studentProfile.educationCurriculumId) ?? null;
   const currentLevel =
@@ -466,6 +465,42 @@ export function Discovery({
           i18n.language,
         ) || t("home.chooseService")
       : t("search.title");
+  const categoryDescription = (() => {
+    if (lessonGroup) {
+      const tagKey = discoveryLessonGroupTagKey(lessonGroup);
+      return tagKey ? t(tagKey) : "";
+    }
+    const row = categories.data?.find((c) => c.slug === category);
+    return (
+      (i18n.language === "ar" ? row?.description_ar : row?.description_en) ||
+      row?.description_en ||
+      ""
+    );
+  })();
+  const selectedAddrRow = addresses.data?.find((a) => a.id === selectedAddress);
+  const discoveryAreaLabel =
+    deliveryMode === "online"
+      ? t("search.deliveryOnline")
+      : selectedAddrRow?.area
+        ? customerAreaLabel(selectedAddrRow.area, t)
+        : "";
+  const discoverySubtitle =
+    ranked.length > 0
+      ? joinUiParts(
+          [
+            t("category.available", {
+              count: customerNumber(ranked.length, i18n.language),
+            }),
+            discoveryAreaLabel,
+          ].filter(Boolean),
+          i18n.language,
+        )
+      : categoryDescription;
+  const discoverySubtitleColor =
+    (homeGroup && serviceTileSubtitleColors[homeGroup]) ||
+    (category && category in serviceTileSubtitleColors
+      ? serviceTileSubtitleColors[category as keyof typeof serviceTileSubtitleColors]
+      : undefined);
   const searchResults = useMemo(() => {
     let list = items;
     if (verifiedOnly) list = list.filter((p) => p.is_verified);
@@ -504,23 +539,14 @@ export function Discovery({
   return (
     <Page
       title={title}
+      scrollHeader
       queries={[addresses, categories, services, a, b, members, education, caps]}
       header={
         <CustomerPageHeader
           title={title}
           serviceColor={serviceColorForCategory(category)}
-          subtitle={(() => {
-            if (lessonGroup) {
-              const tagKey = discoveryLessonGroupTagKey(lessonGroup);
-              return tagKey ? t(tagKey) : "";
-            }
-            const row = categories.data?.find((c) => c.slug === category);
-            return (
-              (i18n.language === "ar" ? row?.description_ar : row?.description_en) ||
-              row?.description_en ||
-              ""
-            );
-          })()}
+          subtitle={discoverySubtitle}
+          subtitleColor={discoverySubtitleColor}
           backTo="/home"
         />
       }
@@ -694,8 +720,12 @@ export function Discovery({
               (strictMatching && caps.isLoading) ||
               (elderCareDoor && ecTerms.isLoading),
             isError:
-              a.isError || b.isError || (strictMatching && caps.isError) || (elderCareDoor && ecTerms.isError),
-            refetch: () => Promise.all([a.refetch(), b.refetch(), caps.refetch(), ecTerms.refetch()]),
+              a.isError ||
+              b.isError ||
+              (strictMatching && caps.isError) ||
+              (elderCareDoor && ecTerms.isError),
+            refetch: () =>
+              Promise.all([a.refetch(), b.refetch(), caps.refetch(), ecTerms.refetch()]),
           }}
         >
           {!ranked.length && matchCriteria ? (
@@ -750,12 +780,13 @@ export function Discovery({
               borderRadius: radius.lg,
               backgroundColor: colors.surface,
               overflow: "hidden",
+              paddingHorizontal: space.lg,
+              paddingVertical: space.xs,
             }}
           >
             {ranked.map((p, index) => (
               <View key={p.id}>
-                <ProviderCard
-                  variant="list"
+                <ProviderRow
                   last={index === ranked.length - 1}
                   provider={p}
                   onPress={() => {
@@ -805,7 +836,9 @@ export function Discovery({
                       return skills.length ? (
                         <Text size="xs" tone="muted">
                           {joinUiParts(
-                            skills.map((s) => t(`elderCareBooking.skills.${s}`, { defaultValue: s })),
+                            skills.map((s) =>
+                              t(`elderCareBooking.skills.${s}`, { defaultValue: s }),
+                            ),
                             i18n.language,
                           )}
                         </Text>

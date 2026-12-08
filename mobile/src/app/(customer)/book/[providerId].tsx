@@ -3,14 +3,14 @@ import { CustomerPageHeader } from "@/ui/CustomerPageHeader";
 import { memberAgeTranslation } from "@shared/familyMemberAge";
 import { CustomerBookingWhen } from "@/ui/customer/BookingWhen";
 import { useBookingBackGuard } from "@/ui/customer/useBookingBackGuard";
-import { bookingSummaryDateTime } from "@shared/booking/bookingLabels";
+import { bookingSummaryDateTime, bookingWhenValues } from "@shared/booking/bookingLabels";
 import { bookingScreenPrimaryCtaKey } from "@shared/booking/bookingStepCta";
 import { bookingFieldHintForStep, type BookingFieldHint } from "@shared/booking/bookingFieldHints";
 import { BookingVisitRequirements } from "@/ui/customer/BookingVisitRequirements";
 import { BookingServiceCard } from "@/ui/customer/BookingServiceCard";
-import { BookOpen, Clock, UserRound, Star } from "lucide-react-native";
+import { BookOpen, Calendar, Clock, MapPin, UserRound, Star } from "lucide-react-native";
 import { Avatar } from "@/ui/ProviderCard";
-import { colors, radius, serviceColorForCategory, space } from "@/ui/theme";
+import { colors, radius, serviceAccentForCategory, serviceColorForCategory, space } from "@/ui/theme";
 import { TutoringCapabilityCascade } from "@/ui/customer/TutoringCapabilityCascade";
 import {
   capabilityPickFromCapability,
@@ -18,7 +18,15 @@ import {
 } from "@shared/tutoring/providerCapabilityCascade";
 import { planPostCreatePayment } from "@/lib/bookingPure";
 import { hapticSuccess } from "@/ui/haptics";
-import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentRef,
+  type ReactNode,
+} from "react";
 import { Pressable, View } from "react-native";
 import type { KeyboardAwareScrollViewRef } from "react-native-keyboard-controller";
 import { scrollAnchorIntoView } from "@/lib/scrollIntoView";
@@ -1070,7 +1078,7 @@ function BookForm({
           bookingProgress={{
             step: step + 1,
             total: isOnlineBooking ? ONLINE_LESSON_BOOK_STEPS : 4,
-            color: serviceColorForCategory(service?.service.category?.slug),
+            color: serviceAccentForCategory(service?.service.category?.slug),
           }}
           onBack={goBackStep}
         />
@@ -1080,27 +1088,27 @@ function BookForm({
       })}
       footer={
         <>
-          <View style={ui.priceRow}>
-            <Text tone="muted" weight="bold">
-              {t("mobile.price.total")}
-            </Text>
-            <Text size="xxl" weight="heavy" tone="brand" style={moneyTextStyle(lang)}>
-              {loading
-                ? t("common.loading")
-                : tutoring && !capability
-                  ? t("customerBooking.tutoringPrice")
-                  : Number.isFinite(amountDue)
-                    ? money(amountDue, lang)
-                    : t("bookFlow.dash")}
-            </Text>
-          </View>
           {reason && !busy ? (
             <Text size="sm" tone="muted" style={{ textAlign: "center" }}>
               {t(reason)}
             </Text>
           ) : null}
-          <View style={{ flexDirection: "row", gap: space.md, alignItems: "center" }}>
+          <View style={{ flexDirection: "row", gap: space.lg, alignItems: "center" }}>
             <View style={{ flex: 1 }}>
+              <Text size="caption" tone="muted">
+                {t("mobile.price.total")}
+              </Text>
+              <Text size="h2" weight="heavy" style={moneyTextStyle(lang)}>
+                {loading
+                  ? t("common.loading")
+                  : tutoring && !capability
+                    ? t("customerBooking.tutoringPrice")
+                    : Number.isFinite(amountDue)
+                      ? money(amountDue, lang)
+                      : t("bookFlow.dash")}
+              </Text>
+            </View>
+            <View style={{ width: 190, flexShrink: 0 }}>
               <Button
                 testID="booking-step-continue"
                 label={t(
@@ -1386,6 +1394,7 @@ function BookForm({
               loading={slots.isLoading || slots.isFetching}
               error={slots.isError}
               onRetry={() => slots.refetch()}
+              serviceAccent={serviceAccentForCategory(service?.service.category?.slug)}
               onDateChange={(day) => {
                 userDate.current = true;
                 setDate(day);
@@ -1517,8 +1526,8 @@ function BookForm({
               />
             </View>
           ) : null}
-          <View>
-            {[
+          {(() => {
+            const reviewRows = [
               {
                 label: t("bookFlow.stepName.service"),
                 value: joinUiParts(
@@ -1571,40 +1580,157 @@ function BookForm({
                   ]
                 : []),
               ...(notes ? [{ label: t("bookFlow.rowNotes"), value: notes, step: 2 }] : []),
-            ].map((row, index, rows) => (
+            ];
+            const scheduleLine =
+              currentSlot != null
+                ? joinUiParts(
+                    [
+                      t(
+                        "customerBooking.whenSummary",
+                        bookingWhenValues(date, currentSlot, locale, true),
+                      ),
+                      t("customerBooking.duration", bookingHoursDurationParams(hours, lang)),
+                    ],
+                    lang,
+                  )
+                : t("bookFlow.dash");
+            const serviceColor = serviceColorForCategory(service?.service.category?.slug);
+            const metaEdit = (row: (typeof reviewRows)[number]) => (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`${t("common.edit")} ${row.label}`}
+                onPress={() => {
+                  setEditing(true);
+                  setStep(row.step);
+                }}
+                style={{ minWidth: 44, minHeight: 44, justifyContent: "center" }}
+              >
+                <Text size="caption" weight="bold" style={{ textDecorationLine: "underline" }}>
+                  {t("common.edit")}
+                </Text>
+              </Pressable>
+            );
+            const metaRow = (icon: ReactNode, text: string, topGap = 0) => (
               <View
-                key={row.label}
                 style={{
                   flexDirection: "row",
                   alignItems: "center",
-                  gap: 12,
-                  paddingVertical: 10,
-                  borderBottomWidth: index === rows.length - 1 ? 0 : 1,
-                  borderBottomColor: colors.border,
+                  gap: 10,
+                  marginTop: topGap,
                 }}
               >
-                <View style={{ flex: 1 }}>
-                  <Text size="xs" tone="muted">
-                    {row.label}
-                  </Text>
-                  <Text weight="bold">{row.value}</Text>
-                </View>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`${t("common.edit")} ${row.label}`}
-                  onPress={() => {
-                    setEditing(true);
-                    setStep(row.step);
-                  }}
-                  style={{ minWidth: 44, minHeight: 44, justifyContent: "center" }}
-                >
-                  <Text size="sm" tone="brand" weight="bold">
-                    {t("common.edit")}
-                  </Text>
-                </Pressable>
+                {icon}
+                <Text size="caption" style={{ flex: 1 }}>
+                  {text}
+                </Text>
               </View>
-            ))}
-          </View>
+            );
+            const dateRow = reviewRows[1];
+            const addressRow = reviewRows.find((r) => r.label === t("bookFlow.rowAddress"));
+            const recipientRow = reviewRows.find((r) => r.label === t("customerBooking.recipient"));
+            const tailRows = reviewRows.filter(
+              (r) =>
+                r.label !== t("bookFlow.stepName.service") &&
+                r.label !== t("bookFlow.rowDate") &&
+                r.label !== t("bookFlow.rowAddress") &&
+                r.label !== t("customerBooking.recipient"),
+            );
+            return (
+              <View style={{ gap: space.md }}>
+                <View
+                  style={{
+                    backgroundColor: colors.surface,
+                    borderRadius: radius.lg,
+                    padding: space.lg,
+                    gap: space.md,
+                  }}
+                >
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
+                    <View
+                      style={{
+                        borderRadius: radius.pill,
+                        backgroundColor: serviceColor,
+                        overflow: "hidden",
+                      }}
+                    >
+                      <Avatar raw={provider.data?.profile.avatar_url} size={48} round />
+                    </View>
+                    <View style={{ flex: 1, gap: space.xs }}>
+                      <Text weight="bold">
+                        {joinUiParts(
+                          [
+                            provider.data?.profile.full_name,
+                            localized(service?.service, lang),
+                          ],
+                          lang,
+                        )}
+                      </Text>
+                      {recipientRow?.value ? (
+                        <Text size="caption" tone="muted">
+                          {recipientRow.value}
+                        </Text>
+                      ) : null}
+                      <Text size="caption" tone="muted">
+                        {reviewRows[0]?.value}
+                      </Text>
+                    </View>
+                    {metaEdit(reviewRows[0]!)}
+                  </View>
+                  <View style={{ height: 1, backgroundColor: colors.border }} />
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`${t("common.edit")} ${dateRow.label}`}
+                    onPress={() => {
+                      setEditing(true);
+                      setStep(dateRow.step);
+                    }}
+                  >
+                    {metaRow(<Calendar size={18} color={colors.ink} />, dateRow.value)}
+                    {metaRow(
+                      <Clock size={18} color={colors.ink} />,
+                      scheduleLine,
+                      space.sm,
+                    )}
+                  </Pressable>
+                  {addressRow ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`${t("common.edit")} ${addressRow.label}`}
+                      onPress={() => {
+                        setEditing(true);
+                        setStep(addressRow.step);
+                      }}
+                    >
+                      {metaRow(
+                        <MapPin size={18} color={colors.ink} />,
+                        addressRow.value,
+                        space.sm,
+                      )}
+                    </Pressable>
+                  ) : null}
+                </View>
+                {tailRows.map((row) => (
+                  <View
+                    key={row.label}
+                    style={{
+                      flexDirection: "row",
+                      alignItems: "center",
+                      gap: space.md,
+                      paddingVertical: space.sm,
+                    }}
+                  >
+                    <View style={{ flex: 1 }}>
+                      <Text size="caption" tone="muted">
+                        {row.label}
+                      </Text>
+                      <Text weight="bold">{row.value}</Text>
+                    </View>
+                    {metaEdit(row)}
+                  </View>
+                ))}
+              </View>
+            );
+          })()}
           <CustomerPreparationNotesSection
             notes={service?.preparation_notes}
             providerServiceId={service?.id}
@@ -1676,7 +1802,7 @@ function BookForm({
                           )}
                   </Text>
                   <Text
-                    size={key === "total" ? "h1" : "body"}
+                    size="body"
                     weight={key === "total" ? "bold" : "regular"}
                     tone="default"
                     style={moneyTextStyle(lang)}

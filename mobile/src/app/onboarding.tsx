@@ -1,17 +1,8 @@
 import { useState } from "react";
-import {
-  I18nManager,
-  Image,
-  Platform,
-  Pressable,
-  StyleSheet,
-  View,
-  useWindowDimensions,
-} from "react-native";
+import { I18nManager, Platform, Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { reloadAppAsync } from "expo";
-import { Languages } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { applyDirection, saveLanguage } from "@/lib/i18n";
 import { completeOnboarding } from "@/lib/onboarding";
@@ -19,7 +10,6 @@ import { Text } from "@/ui/Text";
 import { Button } from "@/ui/Button";
 import { OnboardingVisual } from "@/ui/OnboardingVisual";
 import { colors, space } from "@/ui/theme";
-import wordmark from "../../assets/images/famy-wordmark.png";
 
 const SLIDE_COUNT = 3;
 
@@ -52,45 +42,34 @@ export default function Onboarding() {
     >
       <View style={[styles.content, { paddingTop: Math.max(insets.top, space.sm) }]}>
         <View style={styles.header}>
-          <View style={styles.side}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t("onboarding.skip")}
-              testID="onboarding-skip"
-              onPress={finish}
-              style={styles.skip}
-            >
-              <Text weight="heavy" tone="brand">
-                {t("onboarding.skip")}
-              </Text>
-            </Pressable>
-          </View>
-          <Image
-            source={wordmark}
-            accessibilityLabel={t("common.appName")}
-            style={styles.wordmark}
-            resizeMode="contain"
-          />
-          <View style={[styles.side, { alignItems: "flex-end" }]}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t(ar ? "common.switchToEnglish" : "common.switchToArabic")}
-              onPress={switchLanguage}
-              testID="onboarding-language"
-              style={styles.language}
-            >
-              <Languages size={14} color={colors.foreground} />
-              <Text size="xs" weight="heavy">
-                {t(ar ? "common.langShortEn" : "common.langShortAr")}
-              </Text>
-            </Pressable>
-          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t(ar ? "common.switchToEnglish" : "common.switchToArabic")}
+            onPress={switchLanguage}
+            testID="onboarding-language"
+            style={styles.langPlain}
+          >
+            <Text size="label" weight="bold" tone="muted">
+              {t(ar ? "common.langShortEn" : "common.langShortAr")}
+            </Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("onboarding.skip")}
+            testID="onboarding-skip"
+            onPress={finish}
+            style={styles.langPlain}
+          >
+            <Text size="label" weight="bold" tone="muted">
+              {t("onboarding.skip")}
+            </Text>
+          </Pressable>
         </View>
         <View style={styles.illustration}>
           <OnboardingVisual slide={index} size={Math.min(height * 0.42, 320)} />
         </View>
         <View style={styles.copy} accessibilityLiveRegion="polite">
-          <Text size="title" weight="heavy" style={styles.title}>
+          <Text size="display" weight="bold" style={styles.title}>
             {t(`onboarding.slide${index + 1}Title`)}
           </Text>
           <Text weight="bold" tone="muted" style={styles.body}>
@@ -113,7 +92,7 @@ export default function Onboarding() {
                   styles.dot,
                   {
                     width: index === n ? 32 : 8,
-                    backgroundColor: index === n ? colors.brand : colors.border,
+                    backgroundColor: index === n ? colors.ink : colors.border,
                   },
                 ]}
               />
@@ -135,26 +114,18 @@ export default function Onboarding() {
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.background },
   content: { flex: 1, paddingHorizontal: space.xl, paddingBottom: space.lg },
-  header: { flexDirection: "row", alignItems: "center", gap: space.sm, paddingVertical: space.md },
-  side: { flex: 1 },
-  skip: {
-    minHeight: 44,
-    minWidth: 44,
-    paddingHorizontal: space.sm,
-    justifyContent: "center",
-    alignSelf: "flex-start",
-  },
-  wordmark: { height: 40, width: 120 },
-  language: {
-    minHeight: 44,
-    paddingHorizontal: space.md,
-    borderRadius: 999,
+  header: {
     flexDirection: "row",
     alignItems: "center",
-    gap: space.sm,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
+    justifyContent: "space-between",
+    minHeight: 48,
+    paddingVertical: space.sm,
+  },
+  langPlain: {
+    minHeight: 44,
+    minWidth: 44,
+    justifyContent: "center",
+    paddingHorizontal: space.xs,
   },
   illustration: {
     flex: 1,
@@ -164,7 +135,7 @@ const styles = StyleSheet.create({
     paddingVertical: space.sm,
   },
   copy: { alignItems: "center" },
-  title: { textAlign: "center", lineHeight: 30 },
+  title: { textAlign: "center" },
   body: { marginTop: space.md, maxWidth: 320, textAlign: "center", lineHeight: 23 },
   footer: { marginTop: space.xxl, paddingTop: space.sm },
   dots: { flexDirection: "row", justifyContent: "center", gap: space.sm, marginBottom: space.md },

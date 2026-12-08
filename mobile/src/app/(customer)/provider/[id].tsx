@@ -5,7 +5,7 @@ import { logFamyEvent } from "@/lib/analytics";
 import { Pressable, Share, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, ArrowRight, Heart, Share2, Star } from "lucide-react-native";
+import { ArrowLeft, ArrowRight, Heart, Share2 } from "lucide-react-native";
 import { CustomerPreparationNotesSection } from "@/ui/customer/CustomerPreparationNotesSection";
 import { TranslatedText } from "@/ui/translation/TranslatedText";
 import { appTextLang, translationKey, useTextTranslations } from "@/lib/textTranslations";
@@ -23,6 +23,11 @@ import { appConfig } from "@/lib/supabase";
 import { providerRatingSummary } from "@/lib/providerRating";
 import { joinUiParts, uiListSeparator } from "@shared/format/uiJoin";
 import { localized, money } from "@/lib/presentation";
+import { customerAreaLabel } from "../../../../../src/components/famio/customerAreaLabel";
+import {
+  providerProfileHighlightService,
+  providerProfilePriceLine,
+} from "@shared/booking/providerProfileDecision";
 import { isFixedPackage, packageLabel } from "@shared/pricing/servicePackages";
 import { workingHoursSummary } from "@shared/provider/workingHoursSummary";
 import { hapticLightImpact } from "@/ui/haptics";
@@ -34,8 +39,8 @@ import { ProviderCredentialsSection } from "@/ui/provider/ProviderCredentialsSec
 import { Avatar } from "@/ui/ProviderCard";
 import { Page, QueryState, ActionError, ui } from "@/ui/Page";
 import { Text } from "@/ui/Text";
-import { Button } from "@/ui/Button";
-import { colors, radius, serviceColorForCategory, space } from "@/ui/theme";
+import { StickyPriceBar } from "@/ui/app-v2/StickyPriceBar";
+import { colors, metrics, radius, serviceColorForCategory, space } from "@/ui/theme";
 import { useToast } from "@/ui/Toast";
 import { customerStyle } from "@/ui/customer/Primitives";
 import { ProviderBookingDecision } from "@/ui/customer/ProviderBookingDecision";
@@ -58,6 +63,30 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
         {title}
       </Text>
       {children}
+    </View>
+  );
+}
+
+function ProfileStatCard({ value, label }: { value: string; label?: string }) {
+  return (
+    <View
+      style={{
+        flex: 1,
+        borderRadius: radius.lg,
+        backgroundColor: colors.surface,
+        padding: space.md,
+        alignItems: "center",
+        gap: space.xs,
+      }}
+    >
+      <Text size="h2" weight="bold" style={{ textAlign: "center" }}>
+        {value}
+      </Text>
+      {label ? (
+        <Text size="caption" tone="muted" style={{ textAlign: "center" }}>
+          {label}
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -144,122 +173,164 @@ export default function ProviderProfile() {
   const bio = (ar ? p?.bio_ar : p?.bio_en) || p?.bio_en || p?.bio_ar;
   const hours = workingHoursSummary(availability.data ?? [], t);
   const Back = ar ? ArrowRight : ArrowLeft;
-  const iconStyle = {
+  const heroColor = serviceColorForCategory(available[0]?.service.category?.slug);
+  const heroIconStyle = {
     width: 44,
     height: 44,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
     alignItems: "center" as const,
     justifyContent: "center" as const,
   };
+  const highlightRow =
+    p && available.length ? providerProfileHighlightService(available, fromServiceId) : null;
+  const stickyCapability =
+    highlightRow && isTutoringCategorySlug(highlightRow.service.category?.slug)
+      ? (capRows.find((cap) => cap.serviceId === highlightRow.service.id) ?? null)
+      : null;
+  const stickyPriceLine =
+    highlightRow && p
+      ? providerProfilePriceLine(highlightRow, i18n.language, t, {
+          hourlyRate: Number(p.hourly_rate ?? 0),
+          bookableRate: bookable.data?.get(highlightRow.service.id) ?? null,
+          capability: stickyCapability,
+        })
+      : "";
+  const roleTitles = [
+    ...new Set(
+      available.map(
+        (row) =>
+          teacherRoleKey(row.service.category?.slug) ??
+          (row.service.category?.slug === "babysitting" ? "roles.babysitter" : null),
+      ),
+    ),
+  ]
+    .filter((key): key is string => !!key)
+    .map((key) => t(key));
+  const areaLabel = address.data?.area
+    ? customerAreaLabel(address.data.area, t)
+    : p?.city
+      ? String(p.city)
+      : "";
+  const roleLine = joinUiParts(
+    [roleTitles.join(uiListSeparator(i18n.language)), areaLabel].filter(Boolean),
+    i18n.language,
+  );
+  const primaryLanguage = p?.languages?.[0];
+  const languageLabel =
+    primaryLanguage === "ar"
+      ? t("common.arabic")
+      : primaryLanguage === "en"
+        ? t("common.english")
+        : primaryLanguage;
+  const startBooking = () =>
+    router.push({
+      pathname: "/book/[providerId]",
+      params:
+        fromServiceId && available.some((row) => row.service.id === fromServiceId)
+          ? {
+              providerId: id,
+              serviceId: fromServiceId,
+              ...(serviceMode === "online" ? { serviceMode: "online" } : {}),
+              ...(forWhom ? { forWhom } : {}),
+              ...(capabilityId ? { capabilityId } : {}),
+            }
+          : {
+              providerId: id,
+              ...(serviceMode === "online" ? { serviceMode: "online" } : {}),
+              ...(forWhom ? { forWhom } : {}),
+            },
+    });
   return (
     <Page
       title={name}
+      scrollHeader
       queries={[provider, services, bookable, caps, availability, favoriteIds]}
-      contentStyle={{ paddingTop: space.sm, gap: space.lg }}
+      contentStyle={{ paddingTop: 0, gap: space.lg }}
       header={
         <View
-          style={[
-            customerStyle.row,
-            { justifyContent: "space-between", paddingHorizontal: space.lg, paddingTop: space.md },
-          ]}
+          style={{
+            backgroundColor: heroColor,
+            minHeight: metrics.profileHeroHeight,
+            justifyContent: "flex-end",
+            paddingBottom: metrics.profileAvatar / 2 + space.sm,
+          }}
         >
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t("common.back")}
-            style={iconStyle}
-            // Back to the list the parent came from, with its filters (issue 795); home only when
-            // the profile was opened from a link or a notification.
-            onPress={() => (router.canGoBack() ? router.back() : router.navigate("/home"))}
-          >
-            <Back size={20} color={colors.foreground} />
-          </Pressable>
-          <View style={[customerStyle.row, { gap: space.sm }]}>
+          <View style={[customerStyle.row, { justifyContent: "space-between" }]}>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={t("common.share")}
-              style={iconStyle}
-              onPress={() => {
-                setShareError(false);
-                void Share.share({
-                  title: name,
-                  message: `${appConfig.webOrigin}/provider/${encodeURIComponent(id)}`,
-                  url: `${appConfig.webOrigin}/provider/${encodeURIComponent(id)}`,
-                }).catch(() => setShareError(true));
-              }}
+              accessibilityLabel={t("common.back")}
+              style={heroIconStyle}
+              onPress={() => (router.canGoBack() ? router.back() : router.navigate("/home"))}
             >
-              <Share2 size={20} color={colors.foreground} />
+              <Back size={22} color={colors.ink} />
             </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t(liked ? "mobile.unfavorite" : "mobile.favorite")}
-              accessibilityState={{
-                selected: liked,
-                disabled: favorite.isPending || favoriteIds.isLoading || favoriteIds.isError,
-              }}
-              disabled={favorite.isPending || favoriteIds.isLoading || favoriteIds.isError}
-              style={iconStyle}
-              onPress={() => {
-                hapticLightImpact();
-                favorite.mutate(
-                  { providerId: id, on: !liked },
-                  {
-                    onSuccess: () =>
-                      toast.show(
-                        t(liked ? "mobile.removedFavorite" : "bookingDetail.savedFavorite"),
-                      ),
-                  },
-                );
-              }}
-            >
-              <Heart
-                size={20}
-                color={liked ? colors.brand : colors.foreground}
-                fill={liked ? colors.brand : "transparent"}
-              />
-            </Pressable>
+            <View style={[customerStyle.row, { gap: 0 }]}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t("common.share")}
+                style={heroIconStyle}
+                onPress={() => {
+                  setShareError(false);
+                  void Share.share({
+                    title: name,
+                    message: `${appConfig.webOrigin}/provider/${encodeURIComponent(id)}`,
+                    url: `${appConfig.webOrigin}/provider/${encodeURIComponent(id)}`,
+                  }).catch(() => setShareError(true));
+                }}
+              >
+                <Share2 size={22} color={colors.ink} />
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t(liked ? "mobile.unfavorite" : "mobile.favorite")}
+                accessibilityState={{
+                  selected: liked,
+                  disabled: favorite.isPending || favoriteIds.isLoading || favoriteIds.isError,
+                }}
+                disabled={favorite.isPending || favoriteIds.isLoading || favoriteIds.isError}
+                style={heroIconStyle}
+                onPress={() => {
+                  hapticLightImpact();
+                  favorite.mutate(
+                    { providerId: id, on: !liked },
+                    {
+                      onSuccess: () =>
+                        toast.show(
+                          t(liked ? "mobile.removedFavorite" : "bookingDetail.savedFavorite"),
+                        ),
+                    },
+                  );
+                }}
+              >
+                <Heart
+                  size={22}
+                  color={liked ? colors.brand : colors.ink}
+                  fill={liked ? colors.brand : "transparent"}
+                />
+              </Pressable>
+            </View>
           </View>
         </View>
       }
       footer={
-        p && available.length ? (
-          <View style={{ gap: space.sm }}>
-            <ProviderBookingDecision
-              providerId={id}
-              services={available}
-              preferredServiceId={fromServiceId}
-              hourlyRate={Number(p.hourly_rate ?? 0)}
-              priceOnly
+        p && available.length && stickyPriceLine ? (
+          <View
+            style={{ marginHorizontal: -space.lg, marginBottom: -space.md, marginTop: -space.sm }}
+          >
+            <StickyPriceBar
+              lead={t("common.from")}
+              price={stickyPriceLine}
+              buttonLabel={t("providerProfile.bookWith", { name: firstName })}
+              onPress={startBooking}
             />
             {cancelHint ? (
-              <Text size="xs" tone="muted" style={{ textAlign: "center" }}>
+              <Text
+                size="xs"
+                tone="muted"
+                style={{ textAlign: "center", paddingHorizontal: space.lg }}
+              >
                 {t(cancelHint.key, cancelHint.params)}
               </Text>
             ) : null}
-            <Button
-              label={t("providerProfile.bookWith", { name: firstName })}
-              onPress={() =>
-                router.push({
-                  pathname: "/book/[providerId]",
-                  params:
-                    fromServiceId && available.some((row) => row.service.id === fromServiceId)
-                      ? {
-                          providerId: id,
-                          serviceId: fromServiceId,
-                          ...(serviceMode === "online" ? { serviceMode: "online" } : {}),
-                          ...(forWhom ? { forWhom } : {}),
-                          ...(capabilityId ? { capabilityId } : {}),
-                        }
-                      : {
-                          providerId: id,
-                          ...(serviceMode === "online" ? { serviceMode: "online" } : {}),
-                          ...(forWhom ? { forWhom } : {}),
-                        },
-                })
-              }
-            />
           </View>
         ) : undefined
       }
@@ -268,72 +339,65 @@ export default function ProviderProfile() {
       <QueryState query={provider} empty={!p} emptyKey="provider2.notFound" skeleton="detail">
         {p ? (
           <>
-            <View style={{ marginHorizontal: -space.lg, marginTop: -space.sm }}>
+            <View style={{ marginTop: -metrics.profileAvatar / 2, gap: space.md }}>
               <View
                 style={{
-                  height: 160,
-                  backgroundColor: serviceColorForCategory(available[0]?.service.category?.slug),
+                  width: metrics.profileAvatar,
+                  height: metrics.profileAvatar,
+                  borderRadius: metrics.profileAvatar / 2,
+                  borderWidth: 4,
+                  borderColor: colors.background,
+                  backgroundColor: colors.surface,
                   alignItems: "center",
-                  justifyContent: "flex-end",
-                  paddingBottom: space.xxl,
+                  justifyContent: "center",
                 }}
               >
-                <View
-                  style={{
-                    width: 88,
-                    height: 88,
-                    borderRadius: 44,
-                    backgroundColor: colors.surface,
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
-                >
-                  <Avatar
-                    raw={p.profile.avatar_url}
-                    name={name}
-                    categorySlug={available[0]?.service.category?.slug}
-                    size={80}
-                    round
-                  />
-                </View>
+                <Avatar
+                  raw={p.profile.avatar_url}
+                  name={name}
+                  categorySlug={available[0]?.service.category?.slug}
+                  size={metrics.profileAvatar - 8}
+                  round
+                />
+              </View>
+              <View style={{ gap: space.sm }}>
+                <Text size="h1" weight="bold">
+                  {name}
+                </Text>
+                {roleLine ? <Text tone="muted">{roleLine}</Text> : null}
               </View>
             </View>
-            <View style={{ alignItems: "center", gap: space.sm, marginTop: -space.xxl }}>
-              <Text size="xxl" weight="heavy" style={{ textAlign: "center", marginTop: space.xs }}>
-                {name}
-              </Text>
-              <Text tone="muted">
-                {[
-                  ...new Set(
-                    available.map(
-                      (row) =>
-                        teacherRoleKey(row.service.category?.slug) ??
-                        (row.service.category?.slug === "babysitting" ? "roles.babysitter" : null),
-                    ),
-                  ),
-                ]
-                  .filter((key): key is string => !!key)
-                  .map((key) => t(key))
-                  .join(uiListSeparator(i18n.language))}
-              </Text>
-              <View style={[customerStyle.row, { justifyContent: "center", flexWrap: "wrap" }]}>
-                {Number(p.ratings.rating_count) > 0 ? (
-                  <View style={[customerStyle.row, { gap: space.xs }]}>
-                    <Star size={16} color={colors.warning} fill={colors.warning} />
-                    <Text size="sm">
-                      {providerRatingSummary(
+            <View style={{ flexDirection: "row", gap: space.sm }}>
+              <ProfileStatCard
+                value={
+                  Number(p.ratings.rating_count) > 0
+                    ? providerRatingSummary(
                         Number(p.ratings.rating_avg),
-                        t("providerPage.reviewCount", { count: Number(p.ratings.rating_count) }),
+                        t("providerPage.reviewCount", {
+                          count: Number(p.ratings.rating_count),
+                        }),
                         i18n.language,
-                      )}
-                    </Text>
-                  </View>
-                ) : (
-                  <Text size="sm" tone="muted">
-                    {t("providerPage.newOnFamy")}
-                  </Text>
-                )}
-              </View>
+                      )
+                    : t("providerPage.newOnFamy")
+                }
+                label={
+                  Number(p.ratings.rating_count) > 0 ? t("providerPage.reviewsStat") : undefined
+                }
+              />
+              {Number(p.years_experience) > 0 ? (
+                <ProfileStatCard
+                  value={t("providerPage.years", {
+                    count: Number(p.years_experience),
+                  })}
+                  label={t("providerPage.experience")}
+                />
+              ) : null}
+              {languageLabel ? (
+                <ProfileStatCard
+                  value={String(languageLabel)}
+                  label={t("providerProfile.languages")}
+                />
+              ) : null}
             </View>
             <ProviderTrustBadges
               providerId={id}
@@ -384,57 +448,70 @@ export default function ProviderProfile() {
                 >
                   {care.length ? (
                     <Section title={t("providerPage.services")}>
-                      {care.map((row) => {
-                        const s = row.service;
-                        const fixed = isFixedPackage(s);
-                        const effective = bookable.data?.get(s.id);
-                        const rate = fixed
-                          ? (row.price_override ?? effective)
-                          : (effective ?? row.price_override ?? p.hourly_rate);
-                        const pack = fixed ? packageLabel(s) : null;
-                        return (
-                          <View
-                            key={s.id}
-                            style={{
-                              paddingVertical: space.md,
-                              borderBottomWidth: 1,
-                              borderBottomColor: colors.border,
-                              gap: space.sm,
-                            }}
-                          >
-                            <View style={[customerStyle.row, { justifyContent: "space-between" }]}>
-                              <View style={{ flex: 1 }}>
-                                <Text weight="bold">{localized(s, i18n.language)}</Text>
-                                <Text size="xs" tone="muted">
-                                  {pack
-                                    ? t(
-                                        pack.key === "packages.fullDay"
-                                          ? "providerPage.fullDayHint"
-                                          : pack.key === "packages.overnight"
-                                            ? "providerPage.overnightHint"
-                                            : pack.key,
-                                        pack.values,
-                                      )
-                                    : t("providerPage.hourlyHint")}
+                      <View
+                        style={{
+                          borderRadius: radius.lg,
+                          backgroundColor: colors.surface,
+                          paddingHorizontal: space.lg,
+                        }}
+                      >
+                        {care.map((row, index) => {
+                          const s = row.service;
+                          const fixed = isFixedPackage(s);
+                          const effective = bookable.data?.get(s.id);
+                          const rate = fixed
+                            ? (row.price_override ?? effective)
+                            : (effective ?? row.price_override ?? p.hourly_rate);
+                          const pack = fixed ? packageLabel(s) : null;
+                          return (
+                            <View key={s.id}>
+                              <View
+                                style={[
+                                  customerStyle.row,
+                                  {
+                                    justifyContent: "space-between",
+                                    minHeight: 60,
+                                    gap: space.md,
+                                  },
+                                ]}
+                              >
+                                <Text weight="bold" style={{ flex: 1 }}>
+                                  {localized(s, i18n.language)}
                                 </Text>
+                                {rate == null ? null : (
+                                  <View
+                                    style={{
+                                      flexDirection: "row",
+                                      alignItems: "baseline",
+                                      gap: space.xs,
+                                    }}
+                                  >
+                                    <Text weight="bold">{money(rate, i18n.language)}</Text>
+                                    {!fixed ? (
+                                      <Text size="caption" tone="muted">
+                                        {t("common.perHourShort")}
+                                      </Text>
+                                    ) : pack ? (
+                                      <Text size="caption" tone="muted">
+                                        {t(pack.key, pack.values)}
+                                      </Text>
+                                    ) : null}
+                                  </View>
+                                )}
                               </View>
-                              {rate == null ? null : (
-                                <Text weight="bold" tone="brand">
-                                  {fixed
-                                    ? money(rate, i18n.language)
-                                    : t("providerPage.perHour", {
-                                        price: money(rate, i18n.language),
-                                      })}
-                                </Text>
-                              )}
+                              {row.preparation_notes ? (
+                                <CustomerPreparationNotesSection
+                                  notes={row.preparation_notes}
+                                  providerServiceId={row.id}
+                                />
+                              ) : null}
+                              {index < care.length - 1 ? (
+                                <View style={{ height: 1, backgroundColor: colors.border }} />
+                              ) : null}
                             </View>
-                            <CustomerPreparationNotesSection
-                              notes={row.preparation_notes}
-                              providerServiceId={row.id}
-                            />
-                          </View>
-                        );
-                      })}
+                          );
+                        })}
+                      </View>
                     </Section>
                   ) : null}
                   {groups.length ? (

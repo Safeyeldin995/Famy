@@ -14,6 +14,8 @@ export const colors = {
   ink: "#1A0F16",
   foreground: "#1A0F16",
   muted: "#5B4E56",
+  /** Tertiary copy (`text-3` in app-v2 spec). */
+  subtle: "#8A7C84",
   background: "#FFF6EE",
   surface: "#FFFFFF",
   surface2: "#F5EBE3",
@@ -52,16 +54,41 @@ export const colors = {
   oauthAppleBackground: "#000000",
   mockBar: "#D8D0D4",
   mockMuted: "#E8E0E4",
+  iconWashOnTile: "rgba(255,255,255,0.7)",
 } as const;
 
 export const serviceColors: Record<HomeDoorId, string> = {
-  babysitting: "#FFD9A8",
+  babysitting: "#CDEFF2",
   quran: "#BFE8D2",
   "elderly-care": "#CFE0FF",
   languages: "#E4D4FF",
   music: "#FFC9DC",
   tutoring: "#E4D4FF",
 };
+
+/** Darker accents for progress bars and booking chrome. */
+export const serviceAccents: Record<HomeDoorId, string> = {
+  babysitting: "#4FB3BD",
+  quran: "#6BB88A",
+  "elderly-care": "#7A9FD4",
+  languages: "#9B7AD4",
+  music: "#D98AA8",
+  tutoring: "#9B7AD4",
+};
+
+/** Caption colour on service-coloured tiles (app-v2). */
+export const serviceTileSubtitleColors: Partial<Record<HomeDoorId, string>> = {
+  babysitting: "#1F5257",
+  quran: "#2F4F3F",
+  "elderly-care": "#334766",
+  languages: "#43356A",
+  music: "#6A3346",
+};
+
+export function serviceAccentForCategory(slug: string | null | undefined): string {
+  if (slug && slug in serviceAccents) return serviceAccents[slug as HomeDoorId];
+  return colors.brand;
+}
 
 export function serviceColorForCategory(slug: string | null | undefined): string {
   if (slug && slug in serviceColors) return serviceColors[slug as HomeDoorId];
@@ -72,9 +99,23 @@ export const radius = {
   sm: 12,
   md: 12,
   lg: 20,
+  tile: 24,
+  time: 14,
   xl: 20,
   sheet: 28,
   pill: 999,
+} as const;
+
+export const metrics = {
+  buttonHeight: 52,
+  chipHeight: 40,
+  serviceTileHeight: 128,
+  musicTileHeight: 76,
+  providerRowAvatar: 52,
+  profileHeroHeight: 200,
+  profileAvatar: 104,
+  stickyBarPaddingBottom: 30,
+  bottomNavHeight: 84,
 } as const;
 
 /** 4, 8, 12, 16, 24, 32 — screen margin 20, section gap 24. */
@@ -86,9 +127,10 @@ export const screenMargin = space.xl;
 /** Type scale: nothing below 13px. */
 export const fontSize = {
   display: 28,
-  h1: 22,
+  h1: 24,
   h2: 18,
-  body: 16,
+  body: 15,
+  tileTitle: 17,
   label: 14,
   caption: 13,
   nav: 12,
@@ -107,10 +149,11 @@ export const fontSize = {
 } as const;
 
 export const lineHeights: { [K in keyof typeof fontSize]: number } = {
-  display: 36,
-  h1: 30,
+  display: 40,
+  h1: 36,
   h2: 26,
   body: 24,
+  tileTitle: 24,
   label: 20,
   caption: 18,
   nav: 16,

@@ -362,7 +362,7 @@ const en = {
     addressHint: "Add your address to see babysitters and teachers who serve your area.",
     nearby: "Available near you",
     empty: "No providers are available for this address yet. Try another saved address.",
-    activeBookingTitle: "Your active booking",
+    activeBookingTitle: "Your upcoming booking",
     openBooking: "Booking details",
     viewAllBookings: "View all bookings",
     activeStatus: {
