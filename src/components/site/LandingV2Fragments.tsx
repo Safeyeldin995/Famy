@@ -1,18 +1,20 @@
-/** App v2 UI fragments for the marketing landing (no fake names, prices, or ratings). */
+/** App v4 UI fragments for the marketing landing (no fake names, prices, ratings, or counts). */
 
-import { LANDING_SERVICE_COLORS } from "@/components/site/landingServiceColors";
+import {
+  LANDING_SERVICE_ACCENTS,
+  LANDING_SERVICE_COLORS,
+} from "@/components/site/landingServiceColors";
 import type { HomeDoorId } from "@/lib/catalog/homeCategories";
 
-const cream = "var(--site-cream)";
 const ink = "var(--site-ink)";
-const line = "var(--site-line)";
+const soft = "var(--site-soft)";
 const PHONE_SHELL =
-  "mx-auto w-[18rem] max-w-full overflow-hidden rounded-[2.75rem] bg-[var(--site-cream)] shadow-[var(--site-mock-shadow)] md:w-[20rem]";
+  "mx-auto w-[18rem] max-w-full overflow-hidden rounded-[2.75rem] bg-white shadow-[var(--site-mock-shadow)] md:w-[20rem]";
 
-function StatusBar() {
+function StatusBar({ light = false }: { light?: boolean }) {
   return (
     <div
-      className="flex h-11 items-center justify-between px-7 font-[family-name:var(--font-manrope)] text-sm font-bold"
+      className={`flex h-11 items-center justify-between px-7 font-[family-name:var(--font-manrope)] text-sm font-bold ${light ? "text-white" : "text-[var(--site-ink)]"}`}
       dir="ltr"
       aria-hidden="true"
     >
@@ -22,12 +24,62 @@ function StatusBar() {
   );
 }
 
+function ServiceTileDecor() {
+  return (
+    <div
+      className="pointer-events-none absolute -bottom-[2.125rem] -left-[1.625rem] h-[6.875rem] w-[6.875rem] rounded-full bg-white/35"
+      aria-hidden="true"
+    />
+  );
+}
+
+function ServiceIconTile({ accent }: { accent: string }) {
+  return (
+    <div
+      className="relative z-[1] grid h-[3.25rem] w-[3.25rem] place-items-center rounded-2xl bg-white shadow-[0_4px_12px_rgba(42,15,34,0.06)]"
+      aria-hidden="true"
+    >
+      <span className="h-7 w-7 rounded-lg opacity-90" style={{ background: accent }} />
+    </div>
+  );
+}
+
+function HomeServiceTile({
+  id,
+  title,
+  sub,
+  wide,
+}: {
+  id: HomeDoorId;
+  title: string;
+  sub?: string;
+  wide?: boolean;
+}) {
+  const fill = LANDING_SERVICE_COLORS[id];
+  const accent = LANDING_SERVICE_ACCENTS[id];
+  return (
+    <div
+      className={`relative overflow-hidden rounded-3xl p-4 shadow-[var(--site-card-shadow)] ${wide ? "col-span-2 flex h-[5.25rem] items-center gap-3.5" : "flex h-[9.375rem] flex-col justify-between"}`}
+      style={{ background: fill }}
+    >
+      <ServiceTileDecor />
+      <ServiceIconTile accent={accent} />
+      <div className={wide ? "relative min-w-0 flex-1" : "relative"}>
+        <p className="text-lg font-bold leading-7 text-[var(--site-ink)]">{title}</p>
+        {sub ? (
+          <p className="text-[0.8125rem] leading-5 text-[var(--site-ink)] opacity-70">{sub}</p>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
 export function LandingV2HomePhone({ className = "" }: { className?: string }) {
   const tiles: { id: HomeDoorId; title: string; sub?: string; wide?: boolean }[] = [
     { id: "babysitting", title: "جليسة أطفال", sub: "بالساعة أو يوم كامل" },
-    { id: "quran", title: "حصة تحفيظ" },
-    { id: "elderly-care", title: "رعاية كبار السن" },
-    { id: "languages", title: "مدرس لغات" },
+    { id: "quran", title: "حصة تحفيظ", sub: "في المنزل أو أونلاين" },
+    { id: "elderly-care", title: "رعاية كبار السن", sub: "مرافقة وتمريض" },
+    { id: "languages", title: "مدرس لغات", sub: "للصغار والكبار" },
     { id: "music", title: "مدرس موسيقى", wide: true },
   ];
   return (
@@ -36,34 +88,28 @@ export function LandingV2HomePhone({ className = "" }: { className?: string }) {
       data-testid="landing-v2-hero-phone"
       aria-hidden="true"
     >
-      <StatusBar />
-      <div className="px-5 pb-6">
-        <div className="flex items-center justify-between gap-3 py-2">
-          <div className="inline-flex max-w-[70%] items-center gap-1.5 rounded-full bg-white px-3 py-2 text-sm font-bold text-[var(--site-ink)]">
-            <span className="opacity-70">📍</span>
-            <span className="truncate">الشيخ زايد</span>
+      <div
+        className="rounded-b-[2rem] pb-10"
+        style={{ background: "var(--site-brand-gradient)" }}
+      >
+        <StatusBar light />
+        <div className="flex items-center justify-end px-5 pt-1">
+          <div
+            className="grid h-11 w-11 place-items-center rounded-full bg-white/20 text-white"
+            aria-hidden="true"
+          >
+            ◦
           </div>
-          <div className="grid h-11 w-11 place-items-center rounded-full bg-white" />
         </div>
-        <p className="mt-2 text-sm text-[var(--site-text-2)]">مرحبا</p>
-        <h2 className="mt-1 text-2xl font-bold leading-9 text-[var(--site-ink)]">
-          ماذا تحتاج اليوم؟
-        </h2>
-        <div className="mt-5 flex flex-wrap gap-3">
+        <div className="px-5 pt-2 text-white">
+          <p className="text-sm opacity-90">مرحبا</p>
+          <h2 className="mt-1 text-2xl font-bold leading-9">ماذا تحتاج اليوم؟</h2>
+        </div>
+      </div>
+      <div className="-mt-11 px-5 pb-6">
+        <div className="grid grid-cols-2 gap-3">
           {tiles.map((tile) => (
-            <div
-              key={tile.id}
-              className={`flex flex-col justify-between rounded-3xl p-4 ${tile.wide ? "h-[4.75rem] w-full flex-row items-center" : "h-32 min-w-[calc(50%-0.375rem)] flex-1"}`}
-              style={{ background: LANDING_SERVICE_COLORS[tile.id] }}
-            >
-              <div className="grid h-11 w-11 place-items-center rounded-full bg-white/70 text-lg">
-                ◦
-              </div>
-              <div>
-                <p className="text-base font-bold text-[var(--site-ink)]">{tile.title}</p>
-                {tile.sub ? <p className="text-xs text-[#1f5257]">{tile.sub}</p> : null}
-              </div>
-            </div>
+            <HomeServiceTile key={tile.id} {...tile} />
           ))}
         </div>
       </div>
@@ -72,29 +118,41 @@ export function LandingV2HomePhone({ className = "" }: { className?: string }) {
 }
 
 export function LandingV2ServiceTilesFragment({ className = "" }: { className?: string }) {
-  const ids: HomeDoorId[] = ["babysitting", "quran", "elderly-care", "languages"];
-  const titles = ["جليسة أطفال", "حصة تحفيظ", "رعاية كبار السن", "مدرس لغات"];
+  const items: { id: HomeDoorId; title: string }[] = [
+    { id: "babysitting", title: "جليسة أطفال" },
+    { id: "quran", title: "حصة تحفيظ" },
+    { id: "elderly-care", title: "رعاية كبار السن" },
+    { id: "languages", title: "مدرس لغات" },
+  ];
   return (
     <div
-      className={`rounded-[1.25rem] bg-[${cream}] p-5 ${className}`}
-      style={{ background: cream }}
+      className={`rounded-[1.375rem] p-5 ${className}`}
+      style={{ background: soft }}
       data-testid="landing-v2-service-tiles"
       aria-hidden="true"
     >
       <div className="grid grid-cols-2 gap-3">
-        {ids.map((id, i) => (
-          <div
-            key={id}
-            className="flex h-32 flex-col justify-between rounded-3xl p-4"
-            style={{ background: LANDING_SERVICE_COLORS[id] }}
-          >
-            <div className="h-11 w-11 rounded-full bg-white/70" />
-            <p className="text-base font-bold" style={{ color: ink }}>
-              {titles[i]}
-            </p>
-          </div>
+        {items.map(({ id, title }) => (
+          <ServiceTileMini key={id} id={id} title={title} />
         ))}
       </div>
+    </div>
+  );
+}
+
+function ServiceTileMini({ id, title }: { id: HomeDoorId; title: string }) {
+  const fill = LANDING_SERVICE_COLORS[id];
+  const accent = LANDING_SERVICE_ACCENTS[id];
+  return (
+    <div
+      className="relative flex h-[9.375rem] flex-col justify-between overflow-hidden rounded-3xl p-4 shadow-[var(--site-card-shadow)]"
+      style={{ background: fill }}
+    >
+      <ServiceTileDecor />
+      <ServiceIconTile accent={accent} />
+      <p className="relative text-base font-bold" style={{ color: ink }}>
+        {title}
+      </p>
     </div>
   );
 }
@@ -104,7 +162,7 @@ export function LandingV2WhenFragment({ className = "" }: { className?: string }
   const times = ["8:00", "9:00", "10:00", "11:00", "12:00", "1:00"];
   return (
     <div
-      className={`rounded-[1.25rem] bg-white p-5 ${className}`}
+      className={`rounded-[1.375rem] bg-white p-5 shadow-[var(--site-card-shadow)] ${className}`}
       data-testid="landing-v2-when"
       aria-hidden="true"
     >
@@ -112,7 +170,7 @@ export function LandingV2WhenFragment({ className = "" }: { className?: string }
         {days.map((d, i) => (
           <div
             key={d}
-            className={`flex h-[4.75rem] min-w-16 flex-col items-center justify-center rounded-[1.25rem] text-sm ${i === 1 ? "bg-[var(--site-ink)] text-white" : "bg-white text-[var(--site-text-2)]"}`}
+            className={`flex h-20 min-w-[3.875rem] flex-col items-center justify-center gap-0.5 rounded-[1.25rem] text-xs ${i === 1 ? "bg-[var(--site-ink)] font-bold text-white shadow-[0_8px_18px_rgba(26,15,22,0.25)]" : "bg-[var(--site-soft)] text-[var(--site-text-2)]"}`}
           >
             <span>{d}</span>
             <span className="font-[family-name:var(--font-manrope)] text-xl font-bold">
@@ -121,13 +179,12 @@ export function LandingV2WhenFragment({ className = "" }: { className?: string }
           </div>
         ))}
       </div>
-      <p className="mt-6 text-sm font-bold text-[var(--site-ink)]">وقت البداية</p>
-      <div className="mt-2 grid grid-cols-3 gap-2">
+      <p className="mt-6 text-lg font-bold text-[var(--site-ink)]">وقت البداية</p>
+      <div className="mt-2.5 grid grid-cols-3 gap-2">
         {times.map((time, i) => (
           <div
             key={time}
-            className={`grid h-12 place-items-center rounded-[0.875rem] text-sm font-[family-name:var(--font-manrope)] ${i === 2 ? "bg-[var(--site-ink)] text-white" : "bg-white"}`}
-            style={i === 2 ? undefined : { border: `1px solid ${line}` }}
+            className={`grid h-12 place-items-center rounded-[0.875rem] text-sm font-[family-name:var(--font-manrope)] font-medium ${i === 2 ? "bg-[var(--site-ink)] font-bold text-white" : "bg-[var(--site-soft)] text-[var(--site-ink)]"}`}
           >
             {time}
           </div>
@@ -146,7 +203,7 @@ export function LandingV2TimelineFragment({ className = "" }: { className?: stri
   ];
   return (
     <div
-      className={`rounded-[1.25rem] bg-white p-5 ${className}`}
+      className={`rounded-[1.375rem] bg-white p-5 shadow-[var(--site-card-shadow)] ${className}`}
       data-testid="landing-v2-timeline"
       aria-hidden="true"
     >
@@ -177,39 +234,58 @@ export function LandingV2TimelineFragment({ className = "" }: { className?: stri
 
 export function LandingV2ProviderListFragment({ className = "" }: { className?: string }) {
   const fill = LANDING_SERVICE_COLORS.babysitting;
+  const accent = LANDING_SERVICE_ACCENTS.babysitting;
   return (
     <div
       className={`${PHONE_SHELL} ${className}`}
       data-testid="landing-v2-app-band"
       aria-hidden="true"
     >
-      <div style={{ background: fill }} className="pb-4">
+      <div className="relative overflow-hidden rounded-b-[2rem] pb-5" style={{ background: fill }}>
+        <ServiceHeaderDecor />
         <StatusBar />
-        <div className="px-5 pb-2">
-          <div className="h-11 w-11" />
-          <h2 className="mt-2 text-2xl font-bold text-[var(--site-ink)]">جليسة أطفال</h2>
-          <p className="text-sm text-[var(--site-text-2)]">مقدمون بالقرب منك</p>
+        <div className="relative px-5 pb-1 pt-1">
+          <div className="grid h-11 w-11 place-items-center rounded-full bg-white/70" aria-hidden="true">
+            ◦
+          </div>
+          <h2 className="mt-3 text-2xl font-bold text-[var(--site-ink)]">جليسة أطفال</h2>
+          <p className="text-sm text-[var(--site-text-2)]">اختر مقدم الخدمة المناسب</p>
         </div>
       </div>
-      <div className="mx-5 -mt-2 rounded-[1.25rem] bg-white p-4">
+      <div className="mx-5 -mt-2 flex flex-col gap-3 pb-5 pt-2">
         {[0, 1, 2].map((row) => (
           <div
             key={row}
-            className={`flex items-center gap-3 py-4 ${row < 2 ? "border-b border-[var(--site-line)]" : ""}`}
+            className="rounded-[1.375rem] bg-white p-3.5 shadow-[var(--site-card-shadow)]"
           >
-            <div
-              className="grid h-[3.25rem] w-[3.25rem] place-items-center rounded-full text-lg font-bold"
-              style={{ background: fill, color: ink }}
-            >
-              ؟
-            </div>
-            <div className="min-w-0 flex-1 space-y-2">
-              <div className="h-2.5 w-24 rounded-full bg-[color-mix(in_srgb,var(--site-ink)_12%,transparent)]" />
-              <div className="h-2 w-40 max-w-full rounded-full bg-[color-mix(in_srgb,var(--site-ink)_8%,transparent)]" />
+            <div className="flex items-center gap-3">
+              <div
+                className="grid h-16 w-16 shrink-0 place-items-center rounded-full"
+                style={{ background: fill }}
+                aria-hidden="true"
+              >
+                <span
+                  className="h-8 w-8 rounded-full opacity-55"
+                  style={{ background: accent }}
+                />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-lg font-bold text-[var(--site-ink)]">مقدم الخدمة</p>
+                <p className="mt-1 text-[0.8125rem] text-[var(--site-text-2)]">جليسة أطفال</p>
+              </div>
             </div>
           </div>
         ))}
       </div>
     </div>
+  );
+}
+
+function ServiceHeaderDecor() {
+  return (
+    <div
+      className="pointer-events-none absolute -left-10 top-5 h-[11.25rem] w-[11.25rem] rounded-full bg-white/35"
+      aria-hidden="true"
+    />
   );
 }
