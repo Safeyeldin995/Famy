@@ -10,13 +10,7 @@ import { BookingVisitRequirements } from "@/ui/customer/BookingVisitRequirements
 import { BookingServiceCard } from "@/ui/customer/BookingServiceCard";
 import { BookOpen, Clock, UserRound, Star } from "lucide-react-native";
 import { Avatar } from "@/ui/ProviderCard";
-import {
-  colors,
-  radius,
-  serviceAccentForCategory,
-  serviceColorForCategory,
-  space,
-} from "@/ui/theme";
+import { colors, radius, serviceColorForCategory, space } from "@/ui/theme";
 import { TutoringCapabilityCascade } from "@/ui/customer/TutoringCapabilityCascade";
 import {
   capabilityPickFromCapability,
@@ -115,7 +109,6 @@ import {
   resolvePaymobOnlinePaymentMethod,
 } from "@/lib/paymobWalletMethods";
 import { FeeDebtBanner } from "@/ui/FeeDebtBanner";
-import { StickyPriceBar } from "@/ui/v2";
 import { useMyFeeDebts } from "@/lib/debtQueries";
 import { useSession } from "@/lib/session";
 import { BookingInlineForm } from "@/ui/customer/BookingInlineForm";
@@ -154,7 +147,6 @@ import {
 import { CheckoutPromoPicker } from "@/ui/customer/CheckoutPromoPicker";
 import {
   applePayPaymentLeading,
-  buildCheckoutWalletPaymentRow,
   cardPaymentLeading,
   cashPaymentLeading,
   CheckoutPaymentMethodCard,
@@ -163,6 +155,9 @@ import {
   type CheckoutPaymentRow,
 } from "@/ui/customer/CheckoutPaymentMethodCard";
 import { useWalletBalances } from "@/lib/walletQueries";
+import { walletSplitView } from "@/lib/customerCasesPure";
+import { resolveWalletOnlyPaymentMethod } from "@shared/booking/walletCheckout";
+import { walletCheckoutCaptured } from "@shared/booking/applyWalletAtCheckout";
 import { RebookPrefillNoticeList } from "@/ui/customer/RebookPrefillNotice";
 import type { RebookPrefillNotice } from "@shared/booking/rebookPrefill";
 import { savedAddressMobileUiParts } from "@shared/booking/savedAddressReviewLine";
@@ -272,7 +267,6 @@ function BookForm({
   const addresses = useAddresses();
   const members = useActiveFamilyMembers();
   const methods = useActivePaymentMethods();
-  const walletBalances = useWalletBalances();
   const paymobCaps = usePaymobWalletCapabilities();
   const billing = useBookingConfig<{ platform_fee: number; vat_percent: number }>("billing");
   const create = useCreateBooking();
@@ -568,6 +562,17 @@ function BookForm({
   // Earlier unpaid cancellation fees are added to this booking by the server.
   const carriedFees = feeDebts.data?.total ?? 0;
   const amountDue = quote.total + carriedFees;
+  const walletBalances = useWalletBalances();
+  const checkoutWalletView = walletSplitView({
+    eligible: !isOnlineBooking && amountDue > 0,
+    total: amountDue,
+    available: walletBalances.data?.available_amount,
+    balanceFetching: walletBalances.isFetching,
+    balanceOk: walletBalances.isSuccess,
+  });
+  const checkoutWalletSplit =
+    checkoutWalletView.kind === "split" ? checkoutWalletView : null;
+  const walletOnlyCheckout = checkoutWalletSplit?.walletOnly === true;
   const bsChildren = (members.data ?? []).filter((m) => childIds.includes(m.id));
   const recipientMemberReady = babysitting
     ? bsChildren.length > 0 &&
@@ -654,12 +659,6 @@ function BookForm({
   const showGooglePay = !!paymobOnline && showGooglePayPaymentOption(!!paymobCaps.data?.googlePay);
   const checkoutPaymentRows = useMemo((): CheckoutPaymentRow[] => {
     const rows: CheckoutPaymentRow[] = [];
-    const walletRow = buildCheckoutWalletPaymentRow(
-      lang,
-      walletBalances.data?.available_amount ?? 0,
-      t,
-    );
-    if (walletRow) rows.push(walletRow);
     for (const m of checkoutMethods) {
       rows.push({
         id: m.id,
@@ -695,12 +694,13 @@ function BookForm({
       });
     }
     return rows;
-  }, [checkoutMethods, lang, showApplePay, showGooglePay, t, walletBalances.data?.available_amount]);
+  }, [checkoutMethods, lang, showApplePay, showGooglePay, t]);
   const paymentMethodReady =
-    !!methodId &&
-    (isPaymobWalletUiMethodId(methodId)
-      ? !!paymobOnline
-      : !!methods.data?.some((m) => m.id === methodId));
+    walletOnlyCheckout ||
+    (!!methodId &&
+      (isPaymobWalletUiMethodId(methodId)
+        ? !!paymobOnline
+        : !!methods.data?.some((m) => m.id === methodId)));
   const missing = isOnlineBooking
     ? onlineLessonBookMissing({
         service: !!service,
@@ -824,7 +824,9 @@ function BookForm({
       // Resolve the payment method before creating the booking: it can disappear after a refetch.
       const checkoutMethod = isOnlineBooking
         ? null
-        : resolveCheckoutPaymentMethod(methodId, methods.data, paymobOnline);
+        : walletOnlyCheckout
+          ? resolveWalletOnlyPaymentMethod(checkoutMethods)
+          : resolveCheckoutPaymentMethod(methodId, methods.data, paymobOnline);
       if (!isOnlineBooking && !checkoutMethod) {
         setError(t("bookFlow.paymentMethodUnavailable"));
         return;
@@ -884,7 +886,15 @@ function BookForm({
               methodType: method.method_type,
             });
             await clearPayment(booking.id);
-            if (method.method_type === "online") {
+            const { data: walletApply, error: walletApplyError } = await supabase.rpc(
+              "customer_apply_wallet_at_checkout",
+              { p_payment_id: payment.id },
+            );
+            if (walletApplyError) throw walletApplyError;
+            const captured = walletCheckoutCaptured(
+              walletApply as { paid_via_wallet_only?: boolean; card_amount?: number },
+            );
+            if (method.method_type === "online" && !captured) {
               await startPaymob(booking.id, payment.id, paymobChannel);
             }
           } catch {
@@ -1132,7 +1142,7 @@ function BookForm({
           bookingProgress={{
             step: step + 1,
             total: isOnlineBooking ? ONLINE_LESSON_BOOK_STEPS : 4,
-            color: serviceAccentForCategory(service?.service.category?.slug),
+            color: serviceColorForCategory(service?.service.category?.slug),
           }}
           onBack={goBackStep}
         />
@@ -1141,56 +1151,64 @@ function BookForm({
         name: provider.data?.profile.full_name?.split(" ")[0] || "",
       })}
       footer={
-        <View style={{ gap: space.sm }}>
-          {reason && !busy ? (
-            <Text size="sm" tone="muted" style={{ textAlign: "center", paddingHorizontal: space.xl }}>
-              {t(reason)}
+        <>
+          <View style={ui.priceRow}>
+            <Text tone="muted" weight="bold">
+              {t("mobile.price.total")}
             </Text>
-          ) : null}
-          <StickyPriceBar
-            priceLabel={t("mobile.price.total")}
-            priceValue={
-              loading
+            <Text size="xxl" weight="heavy" tone="brand" style={moneyTextStyle(lang)}>
+              {loading
                 ? t("common.loading")
                 : tutoring && !capability
                   ? t("customerBooking.tutoringPrice")
                   : Number.isFinite(amountDue)
                     ? money(amountDue, lang)
-                    : t("bookFlow.dash")
-            }
-            ctaLabel={t(
-              isOnlineRequestStep(step, isOnlineBooking)
-                ? "onlineLesson.requestLesson"
-                : step === 3
-                  ? "mobileBooking.confirmBooking"
-                  : lessonCtaKey(BOOKING_SCREENS[step], editing),
-            )}
-            ctaTestID="booking-step-continue"
-            ctaLoading={busy}
-            ctaDisabled={
-              busy ||
-              loading ||
-              (tutoring && step === 0 && (!hasApprovedCapabilities || caps.isLoading))
-            }
-            onCta={() => {
-              setError("");
-              if (missing || blocked) {
-                if (missing) {
-                  const hint = bookingFieldHintForStep(missing, tutoring, fieldHintContext);
-                  if (hint) revealBookingFieldHint(hint);
+                    : t("bookFlow.dash")}
+            </Text>
+          </View>
+          {reason && !busy ? (
+            <Text size="sm" tone="muted" style={{ textAlign: "center" }}>
+              {t(reason)}
+            </Text>
+          ) : null}
+          <View style={{ flexDirection: "row", gap: space.md, alignItems: "center" }}>
+            <View style={{ flex: 1 }}>
+              <Button
+                testID="booking-step-continue"
+                label={t(
+                  isOnlineRequestStep(step, isOnlineBooking)
+                    ? "onlineLesson.requestLesson"
+                    : step === 3
+                      ? "mobileBooking.confirmBooking"
+                      : lessonCtaKey(BOOKING_SCREENS[step], editing),
+                )}
+                loading={busy}
+                disabled={
+                  busy ||
+                  loading ||
+                  (tutoring && step === 0 && (!hasApprovedCapabilities || caps.isLoading))
                 }
-                return;
-              }
-              if (isOnlineRequestStep(step, isOnlineBooking) || step === 3) void submit();
-              else {
-                setFieldHint(null);
-                const last = isOnlineBooking ? ONLINE_LESSON_BOOK_STEPS - 1 : 3;
-                setStep(editing ? last : Math.min(step + 1, last));
-                setEditing(false);
-              }
-            }}
-          />
-        </View>
+                onPress={() => {
+                  setError("");
+                  if (missing || blocked) {
+                    if (missing) {
+                      const hint = bookingFieldHintForStep(missing, tutoring, fieldHintContext);
+                      if (hint) revealBookingFieldHint(hint);
+                    }
+                    return;
+                  }
+                  if (isOnlineRequestStep(step, isOnlineBooking) || step === 3) void submit();
+                  else {
+                    setFieldHint(null);
+                    const last = isOnlineBooking ? ONLINE_LESSON_BOOK_STEPS - 1 : 3;
+                    setStep(editing ? last : Math.min(step + 1, last));
+                    setEditing(false);
+                  }
+                }}
+              />
+            </View>
+          </View>
+        </>
       }
       queries={[
         provider,
@@ -1663,28 +1681,6 @@ function BookForm({
             notes={service?.preparation_notes}
             providerServiceId={service?.id}
           />
-          {!isOnlineBooking ? <QueryState query={methods} empty={!methods.data?.length} /> : null}
-          {!isOnlineBooking && checkoutPaymentRows.length ? (
-            <View style={{ gap: space.sm }}>
-              <Text weight="bold" size="h2">
-                {t("payment.title")}
-              </Text>
-              <CheckoutPaymentMethodCard
-                value={methodId}
-                onChange={setMethodId}
-                rows={checkoutPaymentRows}
-              />
-            </View>
-          ) : null}
-          {service ? (
-            <CheckoutPromoPicker
-              serviceId={service.service.id}
-              serviceMode={serviceMode}
-              subtotal={quote.subtotal}
-              applied={applied}
-              onApplied={setApplied}
-            />
-          ) : null}
           <View style={{ gap: space.sm, paddingVertical: space.md }}>
             {Object.entries({
               subtotal: quote.baseSubtotal,
@@ -1762,7 +1758,74 @@ function BookForm({
                   </Text>
                 </View>
               ))}
+            {checkoutWalletSplit ? (
+              <>
+                <View
+                  style={{
+                    flexDirection: "row",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: 12,
+                  }}
+                >
+                  <Text style={{ flex: 1 }} tone="muted">
+                    {t("bookFlow.walletFromCheckout")}
+                  </Text>
+                  <Text tone="default" style={moneyTextStyle(lang)}>
+                    −{money(checkoutWalletSplit.walletPart, lang)}
+                  </Text>
+                </View>
+                {!checkoutWalletSplit.walletOnly ? (
+                  <View
+                    style={{
+                      flexDirection: "row",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: 12,
+                    }}
+                  >
+                    <Text style={{ flex: 1 }} weight="heavy">
+                      {t("bookFlow.walletRemainder")}
+                    </Text>
+                    <Text weight="heavy" style={moneyTextStyle(lang)}>
+                      {money(checkoutWalletSplit.cardPart, lang)}
+                    </Text>
+                  </View>
+                ) : null}
+              </>
+            ) : null}
           </View>
+          {(walletBalances.data?.available_amount ?? 0) > 0 ? (
+            <View
+              testID="pay-wallet"
+              style={[
+                ui.card,
+                {
+                  flexDirection: "row",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 12,
+                  padding: space.lg,
+                },
+              ]}
+            >
+              <Text weight="heavy">{t("bookFlow.walletBalanceLabel")}</Text>
+              <Text weight="bold" style={moneyTextStyle(lang)}>
+                {t("bookFlow.walletAvailable", {
+                  amount: money(walletBalances.data?.available_amount ?? 0, lang),
+                })}
+              </Text>
+            </View>
+          ) : null}
+          {service ? (
+            <CheckoutPromoPicker
+              serviceId={service.service.id}
+              serviceMode={serviceMode}
+              subtotal={quote.subtotal}
+              applied={applied}
+              onApplied={setApplied}
+            />
+          ) : null}
           {isOnlineBooking ? (
             <>
               <Text size="sm" tone="muted">
@@ -1782,6 +1845,21 @@ function BookForm({
             <Text size="sm" weight="bold" accessibilityRole="text">
               {t(policyLine.key, policyLine.params)}
             </Text>
+          ) : null}
+          {!isOnlineBooking && !walletOnlyCheckout ? (
+            <QueryState query={methods} empty={!methods.data?.length} />
+          ) : null}
+          {!isOnlineBooking && !walletOnlyCheckout && checkoutPaymentRows.length ? (
+            <View style={{ gap: space.sm }}>
+              <Text weight="bold" size="h2">
+                {t("payment.title")}
+              </Text>
+              <CheckoutPaymentMethodCard
+                value={methodId}
+                onChange={setMethodId}
+                rows={checkoutPaymentRows}
+              />
+            </View>
           ) : null}
         </>
       )}

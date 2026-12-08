@@ -39,8 +39,8 @@ export function StickyPriceBar({
         },
         shadow.sticky,
         {
-          borderTopLeftRadius: radius.stickyBar,
-          borderTopRightRadius: radius.stickyBar,
+          borderTopStartRadius: radius.stickyBar,
+          borderTopEndRadius: radius.stickyBar,
         },
       ]}
     >
@@ -83,8 +83,8 @@ export function StickyPriceBarSlot({ children }: { children: ReactNode }) {
         },
         shadow.sticky,
         {
-          borderTopLeftRadius: radius.stickyBar,
-          borderTopRightRadius: radius.stickyBar,
+          borderTopStartRadius: radius.stickyBar,
+          borderTopEndRadius: radius.stickyBar,
         },
       ]}
     >

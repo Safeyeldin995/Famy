@@ -6,12 +6,15 @@ import { latinCustomerText } from "@/components/famio/customerProviders";
 import { TextField } from "@/components/famio/TextField";
 import { ICON_STROKE } from "@/lib/icons/constants";
 import {
-  useFeaturedPromoCodes,
-  promoFitsMode,
   validatePromoCode,
   type FeaturedPromoCode,
   type PromoBookingMode,
 } from "@/lib/db/promo-codes-queries";
+import {
+  useCheckoutPromoCodes,
+  useCheckoutPromoHistory,
+} from "@/lib/promo/checkoutPromoQueries";
+import { cairoDateLabel, famyDateLocale } from "@/lib/format/cairoTime";
 import { promoDescription, promoDiscountLabel } from "@/lib/promo/display";
 import { formatEGP } from "@/lib/format";
 import "@/components/famio/providerApply.css";
@@ -37,11 +40,10 @@ export function CheckoutPromoPicker({
   onClearBookingError?: () => void;
 }) {
   const { t, i18n } = useTranslation();
-  const promos = useFeaturedPromoCodes();
-  const offers = (promos.data ?? []).filter((offer) =>
-    promoFitsMode(offer.applicable_mode, serviceMode),
-  );
   const [open, setOpen] = useState(false);
+  const promos = useCheckoutPromoCodes(serviceId, serviceMode, subtotal);
+  const history = useCheckoutPromoHistory(open);
+  const offers = promos.data ?? [];
   const [manual, setManual] = useState("");
   const [checking, setChecking] = useState(false);
   const [sheetError, setSheetError] = useState("");
@@ -107,6 +109,7 @@ export function CheckoutPromoPicker({
     ) : (
       <button
         type="button"
+        data-testid="promo-open"
         onClick={() => {
           setManual("");
           setSheetError("");
@@ -163,6 +166,37 @@ export function CheckoutPromoPicker({
                 />
               ))
             )}
+            <p className="pt-2 text-pro-12 font-extrabold uppercase tracking-widest text-muted-foreground">
+              {t("bookFlow.promoPreviousTitle")}
+            </p>
+            {history.isLoading ? (
+              <div className="h-12 animate-pulse rounded-2xl bg-surface-2" />
+            ) : history.isError ? (
+              <p className="text-pro-13 text-muted-foreground">{t("common.tryAgain")}</p>
+            ) : !history.data?.length ? (
+              <p className="text-pro-13 text-muted-foreground">{t("promoCodes.historyEmptyBody")}</p>
+            ) : (
+              <div className="space-y-2 opacity-70">
+                {history.data.map((row) => (
+                  <div key={`${row.kind}-${row.promo_code_id}-${row.event_at}`}>
+                    <p className="font-mono text-pro-14 font-extrabold" dir="ltr">
+                      {row.code}
+                    </p>
+                    <p className="text-pro-12 text-muted-foreground">
+                      {cairoDateLabel(row.event_at, famyDateLocale(i18n.language), {
+                        day: "numeric",
+                        month: "short",
+                        year: "numeric",
+                      })}
+                      {" · "}
+                      {row.kind === "used"
+                        ? t("promoCodes.used")
+                        : t("bookFlow.promoError.expired")}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
           <div className="space-y-2 pt-2">
             <TextField
@@ -179,6 +213,7 @@ export function CheckoutPromoPicker({
             ) : null}
             <button
               type="button"
+              data-testid="promo-apply"
               disabled={!manual.trim() || checking}
               onClick={() => void applyCode(manual)}
               className="focus-ring flex h-12 w-full items-center justify-center rounded-full bg-brand text-pro-14 font-extrabold text-brand-foreground disabled:opacity-50"

@@ -26,8 +26,8 @@ export function BrandGradientBand({
 
 const styles = StyleSheet.create({
   band: {
-    borderBottomLeftRadius: radius.headerCurve,
-    borderBottomRightRadius: radius.headerCurve,
+    borderBottomStartRadius: radius.headerCurve,
+    borderBottomEndRadius: radius.headerCurve,
     paddingBottom: 24,
   },
 });

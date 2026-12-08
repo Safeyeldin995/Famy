@@ -41,6 +41,7 @@ export type PromoCodeRow = {
   applicable_mode: ApplicableMode;
   is_active: boolean;
   is_featured: boolean;
+  archived_at?: string | null;
   created_at: string;
   updated_at: string;
 };

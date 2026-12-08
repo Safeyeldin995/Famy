@@ -318,8 +318,8 @@ export default function ProviderDashboard() {
 
 const plumHeader = {
   backgroundColor: colors.plum,
-  borderBottomLeftRadius: radius.headerCurve,
-  borderBottomRightRadius: radius.headerCurve,
+  borderBottomStartRadius: radius.headerCurve,
+  borderBottomEndRadius: radius.headerCurve,
   paddingHorizontal: space.xl,
   paddingTop: space.sm,
   paddingBottom: space.lg,
