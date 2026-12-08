@@ -14,7 +14,6 @@ export default defineConfig({
   vite: {
     define: {
       "import.meta.env.VITE_APP_RELEASE": JSON.stringify(appRelease),
-      "import.meta.env.VITE_EMAIL_AUTH_ENABLED": JSON.stringify(process.env.VITE_EMAIL_AUTH_ENABLED ?? ""),
     },
   },
   tanstackStart: {

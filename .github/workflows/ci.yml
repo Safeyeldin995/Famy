@@ -155,8 +155,13 @@ jobs:
           node qa/local-ci/seed.mjs
 
       - name: Build against the local stack
+        env:
+          VITE_EMAIL_AUTH_ENABLED: "1"
         run: |
-          set -a; . ./.env.local-ci; set +a
+          set -a
+          . ./qa/local-ci/ci-local-vite.env
+          . ./.env.local-ci
+          set +a
           npm run build
 
       - name: Install Playwright browser

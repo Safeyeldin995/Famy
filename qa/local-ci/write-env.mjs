@@ -5,9 +5,19 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { buildLocalCiEnv, LOCAL_CI_ENV_FILE, readSupabaseStatus } from "./env.mjs";
+import {
+  buildLocalCiEnv,
+  LOCAL_CI_CI_VITE_ENV_FILE,
+  LOCAL_CI_ENV_FILE,
+  parseEnvText,
+  readSupabaseStatus,
+} from "./env.mjs";
 
-const env = buildLocalCiEnv(readSupabaseStatus());
+const env = { ...buildLocalCiEnv(readSupabaseStatus()) };
+const ciViteFile = path.resolve(process.cwd(), LOCAL_CI_CI_VITE_ENV_FILE);
+if (fs.existsSync(ciViteFile)) {
+  Object.assign(env, parseEnvText(fs.readFileSync(ciViteFile, "utf8")));
+}
 const body = Object.entries(env)
   .map(([key, value]) => `${key}=${value}`)
   .join("\n");

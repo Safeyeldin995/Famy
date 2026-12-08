@@ -12,6 +12,8 @@ import { execFileSync } from "node:child_process";
 import { KNOWN_PRODUCTION_PROJECT_REF, KNOWN_QA_PROJECT_REF } from "../qa-identity.mjs";
 
 export const LOCAL_CI_ENV_FILE = ".env.local-ci";
+/** Committed Vite-only flags for the local-ci production build (e.g. customer email auth). */
+export const LOCAL_CI_CI_VITE_ENV_FILE = "qa/local-ci/ci-local-vite.env";
 export const LOCAL_CI_FAMY_ENV = "local-ci";
 export const LOCAL_CI_APP_PORT = 8099;
 
@@ -73,7 +75,7 @@ export function assertLocalCiEnv(env) {
 }
 
 /** @param {string} raw */
-function parseEnvText(raw) {
+export function parseEnvText(raw) {
   /** @type {Record<string, string>} */
   const out = {};
   for (const line of raw.split("\n")) {
