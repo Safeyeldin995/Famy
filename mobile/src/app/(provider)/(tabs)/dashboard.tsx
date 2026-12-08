@@ -207,18 +207,28 @@ export default function ProviderDashboard() {
       contentStyle={{ paddingTop: space.sm, gap: space.lg }}
     >
       <TutorTeachingDataBanner />
+      {sectionTitle(
+        t("pro.dashboard.newRequests"),
+        pending.length ? () => router.push("/jobs") : undefined,
+      )}
+      <QueryState query={bookingsQ} empty={!pending.length} emptyKey="pro.dashboard.noRequestsBody">
+        {pending[0] ? (
+          <ProviderBookingCard key={pending[0].id} booking={pending[0]} request emphasize />
+        ) : null}
+        {pending.slice(1, 3).map((booking) => (
+          <ProviderBookingCard key={booking.id} booking={booking} request />
+        ))}
+      </QueryState>
       {!bookingsQ.isError && bookingsQ.data ? (
         <HomeProviderActiveBookingCard bookings={all} pendingCount={pending.length} />
       ) : null}
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={t("pro.dashboard.scheduleCard", {
-          status: t(
-            provider?.vacation_mode
-              ? "pro.dashboard.scheduleStatusVacation"
-              : "pro.dashboard.scheduleStatusAvailable",
-          ),
-        })}
+        accessibilityLabel={
+          provider?.vacation_mode
+            ? t("pro.dashboard.scheduleStatusVacation")
+            : t("pro.dashboard.scheduleCard")
+        }
         onPress={() => router.push("/schedule")}
         style={{
           flexDirection: "row",
@@ -245,17 +255,12 @@ export default function ProviderDashboard() {
           <CalendarRange size={22} color={colors.brand} />
         </View>
         <Text weight="heavy" style={{ flex: 1 }}>
-          {t("pro.dashboard.scheduleCard", {
-            status: t(
-              provider?.vacation_mode
-                ? "pro.dashboard.scheduleStatusVacation"
-                : "pro.dashboard.scheduleStatusAvailable",
-            ),
-          })}
+          {provider?.vacation_mode
+            ? t("pro.dashboard.scheduleStatusVacation")
+            : t("pro.dashboard.scheduleCard")}
         </Text>
       </Pressable>
       {showNextAction && nextAction ? <ProviderNextActionStrip action={nextAction} /> : null}
-      <ApprovedProfileCompletion providerId={providerId} />
       {statsQ.data && provider?.is_verified ? (
         <ProviderPerformanceCard stats={statsQ.data} />
       ) : null}
@@ -322,15 +327,6 @@ export default function ProviderDashboard() {
           )}
         </Text>
       ) : null}
-      {sectionTitle(
-        t("pro.dashboard.newRequests"),
-        pending.length ? () => router.push("/jobs") : undefined,
-      )}
-      <QueryState query={bookingsQ} empty={!pending.length} emptyKey="pro.dashboard.noRequestsBody">
-        {pending.slice(0, 3).map((booking) => (
-          <ProviderBookingCard key={booking.id} booking={booking} request />
-        ))}
-      </QueryState>
       {sectionTitle(t("pro.dashboard.upcoming"), () => router.push("/jobs"))}
       {upcoming.length ? (
         upcoming.map((booking) => <ProviderBookingCard key={booking.id} booking={booking} />)
@@ -347,6 +343,7 @@ export default function ProviderDashboard() {
           />
         </ProviderEmptyState>
       )}
+      <ApprovedProfileCompletion providerId={providerId} />
       <TutorDemandCard limit={3} />
     </Page>
   );

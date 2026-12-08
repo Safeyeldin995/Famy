@@ -501,9 +501,7 @@ async function run() {
   await expect(page.getByText("مقدمة", { exact: false }).first()).toBeVisible({ timeout: 20000 });
   await expect(
     page.getByRole("button", {
-      name: ar.pro.dashboard.scheduleCard
-        .replace("{{status}}", ar.pro.dashboard.scheduleStatusAvailable)
-        .trim(),
+      name: ar.pro.dashboard.scheduleCard.trim(),
       exact: true,
     }),
   ).toBeVisible();

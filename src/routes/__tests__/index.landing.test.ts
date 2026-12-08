@@ -41,4 +41,16 @@ describe("public landing page", () => {
     expect(marketingCss).not.toContain("fonts.googleapis.com");
     expect(marketingCss).not.toMatch(/^@import/m);
   });
+
+  it("uses self-hosted Noto Kufi Arabic on the marketing site", () => {
+    const marketingCss = readFileSync(
+      resolve("src/components/site/siteMarketing.css"),
+      "utf8",
+    );
+    expect(marketingCss).toContain('"Noto Kufi Arabic"');
+    const stylesCss = readFileSync(resolve("src/styles.css"), "utf8");
+    expect(stylesCss).toContain("noto-kufi-arabic-400-arabic.woff2");
+    expect(stylesCss).toContain("noto-kufi-arabic-700-arabic.woff2");
+    expect(stylesCss).not.toContain("ibm-plex-sans-arabic");
+  });
 });

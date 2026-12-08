@@ -1,21 +1,21 @@
 import type { ReactNode } from "react";
-import type { LucideIcon } from "lucide-react-native";
 import { CustomerEmpty } from "./customer/Primitives";
+import { colors } from "./theme";
 
-/** Matches the web EmptyState rather than the native generic query placeholder. */
+/** Matches the web EmptyState — geometric accent block, no illustration assets. */
 export function CustomerEmptyState({
-  icon: Icon,
+  accentColor = colors.surface2,
   title,
   body,
   action,
 }: {
-  icon: LucideIcon;
+  accentColor?: string;
   title: string;
   body?: string;
   action?: ReactNode;
 }) {
   return (
-    <CustomerEmpty Icon={Icon} title={title} body={body}>
+    <CustomerEmpty accentColor={accentColor} title={title} body={body}>
       {action}
     </CustomerEmpty>
   );

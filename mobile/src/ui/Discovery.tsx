@@ -20,13 +20,12 @@ import { joinUiParts } from "@shared/format/uiJoin";
 import { Page, QueryState, Choices, Field, Row, ui } from "./Page";
 import { ProviderCard } from "./ProviderCard";
 import { Text } from "./Text";
-import { radius, space } from "./theme";
+import { radius, serviceColorForCategory, space } from "./theme";
 import { CustomerSearchView } from "./customer/CustomerSearchView";
 import { CustomerPageHeader } from "./CustomerPageHeader";
-import { BottomSheetSelect } from "./provider/BottomSheetSelect";
 import { CustomerChips, CustomerEmpty, customerStyle } from "./customer/Primitives";
 import { Button } from "./Button";
-import { Bell, Search, SlidersHorizontal } from "lucide-react-native";
+import { Bell, Search } from "lucide-react-native";
 import { router } from "expo-router";
 import { useBabysittingTerms, useElderCareTerms } from "@/lib/bookingQueries";
 import { sitterFitsChildren } from "@shared/booking/babysittingDetails";
@@ -118,7 +117,6 @@ export function Discovery({
   const [searchSort, setSearchSort] = useState<"default" | "price">("default");
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [bsKids, setBsKids] = useState<string[]>([]);
-  const [showFilters, setShowFilters] = useState(false);
   const onlineCaps = useOnlineSessionsAvailable();
   const addresses = useAddresses();
   const categories = useCategories();
@@ -510,6 +508,7 @@ export function Discovery({
       header={
         <CustomerPageHeader
           title={title}
+          serviceColor={serviceColorForCategory(category)}
           subtitle={(() => {
             if (lessonGroup) {
               const tagKey = discoveryLessonGroupTagKey(lessonGroup);
@@ -523,45 +522,15 @@ export function Discovery({
             );
           })()}
           backTo="/home"
-          right={
-            <Button
-              variant="secondary"
-              label={t("category.filters")}
-              icon={<SlidersHorizontal size={14} color={colors.brand} />}
-              style={{ minHeight: 44, borderRadius: radius.pill, paddingHorizontal: space.md + 2 }}
-              onPress={() => setShowFilters((v) => !v)}
-            />
-          }
         />
       }
     >
-      {showFilters ? (
-        <View style={[customerStyle.card, { gap: space.sm }]}>
-          <Text size="sm" weight="bold">
-            {t("customerSearch.verifiedLabel")}
-          </Text>
-          <CustomerChips
-            value={verifiedOnly ? "verified" : "all"}
-            onChange={(v) => setVerifiedOnly(v === "verified")}
-            options={[
-              { value: "all", label: t("customerSearch.all") },
-              { value: "verified", label: t("customerSearch.verifiedOnly") },
-            ]}
-          />
-        </View>
-      ) : null}
-      <View style={customerStyle.card}>
-        {ranked.length ? (
-          <Text weight="heavy">
-            {t("customerRound2.results", { countLabel: String(ranked.length) })}
-          </Text>
-        ) : null}
-        <QueryState query={services} empty={!services.data?.length}>
-          <BottomSheetSelect
-            label={t("search2.service")}
-            value={serviceId}
-            onChange={setServiceId}
-            options={(services.data ?? []).map((s) => ({
+      <QueryState query={services} empty={!services.data?.length}>
+        <CustomerChips
+          value={serviceId || (services.data?.[0]?.id ?? "")}
+          onChange={setServiceId}
+          options={[
+            ...(services.data ?? []).map((s) => ({
               value: s.id,
               label: isFixedPackage(s)
                 ? joinUiParts(
@@ -572,10 +541,18 @@ export function Discovery({
                     i18n.language,
                   )
                 : localized(s, i18n.language),
-            }))}
-          />
-        </QueryState>
-      </View>
+            })),
+          ]}
+        />
+      </QueryState>
+      <CustomerChips
+        value={verifiedOnly ? "verified" : "all"}
+        onChange={(v) => setVerifiedOnly(v === "verified")}
+        options={[
+          { value: "all", label: t("customerSearch.all") },
+          { value: "verified", label: t("customerSearch.verifiedOnly") },
+        ]}
+      />
       {category === "babysitting" && (members.data ?? []).length ? (
         <View style={customerStyle.card}>
           <Text weight="bold">{t("babysittingBooking.childrenTitle")}</Text>
@@ -688,6 +665,15 @@ export function Discovery({
           <QueryState query={caps} />
         </QueryState>
       ) : null}
+      <CustomerChips
+        value={sort}
+        onChange={setSort}
+        options={[
+          { value: "top", label: t("category.sortTop") },
+          { value: "price", label: t("category.sortPrice") },
+          { value: "experience", label: t("category.sortExperience") },
+        ]}
+      />
       {onlineChoosable ? (
         <CustomerChips
           value={deliveryMode}
@@ -698,15 +684,6 @@ export function Discovery({
           ]}
         />
       ) : null}
-      <CustomerChips
-        value={sort}
-        onChange={setSort}
-        options={[
-          { value: "top", label: t("category.sortTop") },
-          { value: "price", label: t("category.sortPrice") },
-          { value: "experience", label: t("category.sortExperience") },
-        ]}
-      />
       {categories.isError ? <QueryState query={categories} /> : null}
       {selectedAddress || deliveryMode === "online" ? (
         <QueryState
@@ -768,10 +745,18 @@ export function Discovery({
               onShowOnline={onlineChoosable ? () => chooseMode("online") : undefined}
             />
           ) : null}
-          <View style={{ gap: space.md }}>
-            {ranked.map((p) => (
-              <View key={p.id} style={{ gap: space.xs }}>
+          <View
+            style={{
+              borderRadius: radius.lg,
+              backgroundColor: colors.surface,
+              overflow: "hidden",
+            }}
+          >
+            {ranked.map((p, index) => (
+              <View key={p.id}>
                 <ProviderCard
+                  variant="list"
+                  last={index === ranked.length - 1}
                   provider={p}
                   onPress={() => {
                     const cap = matchCriteria

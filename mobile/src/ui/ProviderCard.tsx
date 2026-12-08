@@ -14,7 +14,13 @@ import { isFixedPackage, packageLabel } from "@shared/pricing/servicePackages";
 import { bioSnippet, cardCompletedCount, trustBadgeText } from "@shared/provider/trustBadges";
 import { useProviderTrustStats } from "@/lib/trustQueries";
 import { Text } from "./Text";
-import { colors, fontSizeTokenForAvatarInitial, radius, space } from "./theme";
+import {
+  colors,
+  fontSizeTokenForAvatarInitial,
+  radius,
+  serviceColorForCategory,
+  space,
+} from "./theme";
 import { ui } from "./Page";
 import { isTutoringCategorySlug, teacherRoleKey } from "@shared/tutoring/teachingCapabilities";
 
@@ -23,20 +29,24 @@ export function Avatar({
   size = 64,
   round = false,
   name,
+  categorySlug,
 }: {
   raw?: string | null;
   size?: number;
   round?: boolean;
   name?: string;
+  /** Fills the placeholder circle when there is no photo (service colour, not brand pink). */
+  categorySlug?: string | null;
 }) {
   const image = useAvatarUrl(raw);
+  const placeholderFill = serviceColorForCategory(categorySlug);
   return (
     <View
       style={{
         width: size,
         height: size,
         borderRadius: round ? size / 2 : radius.lg,
-        backgroundColor: colors.brandTint,
+        backgroundColor: placeholderFill,
         alignItems: "center",
         justifyContent: "center",
         overflow: "hidden",
@@ -50,11 +60,11 @@ export function Avatar({
           accessibilityLabel={name?.trim() ? name : undefined}
         />
       ) : name ? (
-        <Text size={fontSizeTokenForAvatarInitial(size)} weight="bold" tone="brand">
+        <Text size={fontSizeTokenForAvatarInitial(size)} weight="bold">
           {name.trim().slice(0, 1)}
         </Text>
       ) : (
-        <UserRound size={size / 2} color={colors.brand} />
+        <UserRound size={size / 2} color={colors.ink} />
       )}
     </View>
   );
@@ -63,11 +73,16 @@ export function ProviderCard({
   provider: p,
   subtitle,
   onPress,
+  variant = "card",
+  last = false,
 }: {
   provider: Provider;
   subtitle?: string;
   /** Overrides the default navigation (guest browsing opens the guest profile). */
   onPress?: () => void;
+  /** `list` = flat 72px row with divider (category discovery). */
+  variant?: "card" | "list";
+  last?: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const service = p.services[0]?.service;
@@ -85,6 +100,24 @@ export function ProviderCard({
     textLang,
   );
   const bio = bioSnippet(bioDisplay.text);
+  const list = variant === "list";
+  const subtitleLine =
+    subtitle ??
+    ([
+      ...new Set(
+        p.services.map((item) => {
+          const slug = item.service?.category?.slug;
+          const teacherKey = teacherRoleKey(slug);
+          return slug === "babysitting"
+            ? t("roles.babysitter")
+            : teacherKey
+              ? t(teacherKey)
+              : "";
+        }),
+      ),
+    ]
+      .filter(Boolean)
+      .join(uiListSeparator(i18n.language)) || localized(service, i18n.language));
   return (
     <Pressable
       accessibilityRole="button"
@@ -98,25 +131,39 @@ export function ProviderCard({
           }))
       }
       style={({ pressed }) => [
-        ui.card,
-        {
-          flexDirection: "row",
-          gap: space.md,
-          padding: space.lg,
-          borderRadius: radius.xl,
-        },
+        list
+          ? {
+              flexDirection: "row",
+              alignItems: "center",
+              gap: space.lg,
+              minHeight: 72,
+              paddingHorizontal: space.xl,
+              paddingVertical: space.md,
+              borderBottomWidth: last ? 0 : 1,
+              borderBottomColor: colors.border,
+            }
+          : [
+              ui.card,
+              {
+                flexDirection: "row",
+                gap: space.md,
+                padding: space.lg,
+                borderRadius: radius.xl,
+              },
+            ],
         pressed && ui.pressed,
       ]}
     >
       <Avatar
         raw={p.profile.avatar_url}
         name={p.profile.full_name || t("provider2.unnamed")}
-        size={48}
+        categorySlug={service?.category?.slug}
+        size={list ? 40 : 48}
         round
       />
-      <View style={{ flex: 1, minWidth: 0, gap: space.xs }}>
+      <View style={{ flex: 1, minWidth: 0, gap: list ? space.xs : space.xs }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
-          <Text size="lg" weight="bold" style={{ flexShrink: 1 }}>
+          <Text size={list ? "body" : "lg"} weight="bold" style={{ flexShrink: 1 }}>
             {p.profile.full_name || t("provider2.unnamed")}
           </Text>
           {p.is_verified && (
@@ -127,28 +174,55 @@ export function ProviderCard({
             />
           )}
         </View>
-        <Text size="sm" tone="muted">
-          {[
-            ...new Set(
-              p.services.map((item) => {
-                const slug = item.service?.category?.slug;
-                const teacherKey = teacherRoleKey(slug);
-                return slug === "babysitting"
-                  ? t("roles.babysitter")
-                  : teacherKey
-                    ? t(teacherKey)
-                    : "";
-              }),
-            ),
-          ]
-            .filter(Boolean)
-            .join(uiListSeparator(i18n.language)) || localized(service, i18n.language)}
+        <Text size="caption" tone="muted" numberOfLines={list ? 1 : undefined}>
+          {subtitleLine}
         </Text>
-        <View style={[ui.wrap, { gap: space.xs, marginTop: space.xs }]}>
-          {Number(p.ratings.rating_count) > 0 ? (
-            <Star size={14} color={colors.warning} fill={colors.warning} />
-          ) : null}
-          <Text size="xs" tone="muted">
+        {!list ? (
+          <>
+            <View style={[ui.wrap, { gap: space.xs, marginTop: space.xs }]}>
+              {Number(p.ratings.rating_count) > 0 ? (
+                <Star size={14} color={colors.warning} fill={colors.warning} />
+              ) : null}
+              <Text size="caption" tone="muted">
+                {Number(p.ratings.rating_count) > 0
+                  ? providerRatingSummary(
+                      Number(p.ratings.rating_avg),
+                      t("providerPage.reviewCount", { count: Number(p.ratings.rating_count) }),
+                      i18n.language,
+                    )
+                  : t("providerPage.newOnFamy")}
+              </Text>
+            </View>
+            {completed ? (
+              <Text size="caption" weight="bold" tone="success">
+                {trustBadgeText(t, completed)}
+              </Text>
+            ) : null}
+            {bio ? (
+              <Text size="caption" tone="muted" numberOfLines={2}>
+                {bio}
+              </Text>
+            ) : null}
+            {subtitle ? null : p.hourly_rate != null ? (
+              <Text weight="bold" style={{ marginTop: space.xs }}>
+                {packageInfo
+                  ? joinUiParts(
+                      [
+                        customerMoney(p.hourly_rate, i18n.language),
+                        t(packageInfo.key, packageInfo.values),
+                      ],
+                      i18n.language,
+                    )
+                  : isTutoringCategorySlug(service?.category?.slug)
+                    ? t("providerPage.perSession", {
+                        price: customerMoney(p.hourly_rate, i18n.language),
+                      })
+                    : customerMoney(p.hourly_rate, i18n.language, true)}
+              </Text>
+            ) : null}
+          </>
+        ) : (
+          <Text size="caption" tone="muted" numberOfLines={1}>
             {Number(p.ratings.rating_count) > 0
               ? providerRatingSummary(
                   Number(p.ratings.rating_avg),
@@ -157,39 +231,6 @@ export function ProviderCard({
                 )
               : t("providerPage.newOnFamy")}
           </Text>
-        </View>
-        {completed ? (
-          <Text size="xs" weight="bold" tone="success">
-            {trustBadgeText(t, completed)}
-          </Text>
-        ) : null}
-        {bio ? (
-          <Text size="sm" tone="muted" numberOfLines={2}>
-            {bio}
-          </Text>
-        ) : null}
-        {subtitle ? (
-          <Text weight="bold" style={{ marginTop: space.xs }}>
-            {subtitle}
-          </Text>
-        ) : (
-          p.hourly_rate != null && (
-            <Text weight="bold" style={{ marginTop: space.xs }}>
-              {packageInfo
-                ? joinUiParts(
-                    [
-                      customerMoney(p.hourly_rate, i18n.language),
-                      t(packageInfo.key, packageInfo.values),
-                    ],
-                    i18n.language,
-                  )
-                : isTutoringCategorySlug(service?.category?.slug)
-                  ? t("providerPage.perSession", {
-                      price: customerMoney(p.hourly_rate, i18n.language),
-                    })
-                  : customerMoney(p.hourly_rate, i18n.language, true)}
-            </Text>
-          )
         )}
       </View>
     </Pressable>

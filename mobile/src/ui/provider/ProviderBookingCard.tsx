@@ -130,9 +130,9 @@ export function ProviderBookingCard({
         </Text>
         {countdown ? (
           <Text
-            size="sm"
+            size="body"
             weight="bold"
-            tone={countdown.kind === "overdue" || countdown.urgent ? "danger" : "brand"}
+            tone={countdown.kind === "overdue" || countdown.urgent ? "danger" : "default"}
             accessibilityLiveRegion="polite"
           >
             {requestCountdownLabel(countdown, t)}

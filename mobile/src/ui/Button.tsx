@@ -1,9 +1,9 @@
 import { ActivityIndicator, Pressable, StyleSheet, View, type ViewStyle } from "react-native";
 import type { ReactNode } from "react";
 import { Text } from "./Text";
-import { colors, radius, shadow, space } from "./theme";
+import { colors, radius, space } from "./theme";
 
-type Variant = "primary" | "secondary" | "ghost";
+type Variant = "primary" | "secondary" | "ghost" | "danger";
 
 export function Button({
   label,
@@ -27,6 +27,15 @@ export function Button({
   testID?: string;
 }) {
   const inactive = disabled || loading;
+  const labelTone = inactive
+    ? "muted"
+    : variant === "primary"
+      ? "inverse"
+      : variant === "danger"
+        ? "danger"
+        : variant === "ghost"
+          ? "link"
+          : "default";
   return (
     <Pressable
       testID={testID}
@@ -40,51 +49,57 @@ export function Button({
         styles.base,
         variant === "primary" && styles.primary,
         variant === "secondary" && styles.secondary,
-        inactive && styles.disabled,
-        pressed && !inactive && styles.pressed,
+        variant === "danger" && styles.danger,
+        inactive && variant === "primary" && styles.disabled,
+        inactive && variant === "secondary" && styles.secondaryDisabled,
+        pressed && !inactive && variant === "primary" && styles.primaryPressed,
+        pressed && !inactive && variant !== "primary" && styles.pressed,
         style,
       ]}
     >
-      {loading ? (
-        <ActivityIndicator color={variant === "primary" ? colors.brandForeground : colors.brand} />
-      ) : (
-        <View style={styles.row}>
-          {icon}
-          <Text
-            size={variant === "primary" ? "button" : "md"}
-            weight="heavy"
-            tone={variant === "primary" ? "inverse" : variant === "ghost" ? "brand" : "default"}
-          >
-            {label}
-          </Text>
-        </View>
-      )}
+      <View style={styles.row}>
+        {loading ? (
+          <ActivityIndicator
+            color={variant === "primary" ? colors.brandForeground : colors.ink}
+            style={{ marginEnd: space.sm }}
+          />
+        ) : null}
+        {icon}
+        <Text size="label" weight="bold" tone={labelTone}>
+          {label}
+        </Text>
+      </View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   base: {
-    minHeight: 48,
-    borderRadius: radius.md,
+    minHeight: 52,
+    borderRadius: radius.pill,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: space.lg,
   },
-  primary: {
-    backgroundColor: colors.brand,
-    ...shadow.card,
-    shadowColor: colors.brand,
-    shadowOpacity: 0.16,
+  primary: { backgroundColor: colors.brand },
+  primaryPressed: { backgroundColor: colors.brandPressed },
+  secondary: {
+    backgroundColor: colors.surface,
+    borderWidth: 1.5,
+    borderColor: colors.ink,
   },
-  secondary: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
-  disabled: { opacity: 0.5 },
+  danger: { backgroundColor: "transparent" },
+  disabled: { backgroundColor: colors.disabledFill, borderWidth: 0 },
+  secondaryDisabled: {
+    backgroundColor: colors.disabledFill,
+    borderColor: colors.disabledFill,
+  },
   pressed: { transform: [{ scale: 0.98 }], opacity: 0.92 },
   row: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: space.sm + 2,
+    gap: space.sm,
     flexShrink: 1,
   },
 });

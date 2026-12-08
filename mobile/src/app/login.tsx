@@ -276,7 +276,7 @@ export default function Login() {
         </View>
       ) : (
         <View style={{ gap: space.sm }}>
-          <Text size="hero" weight="heavy">
+          <Text size="display" weight="bold">
             {t("auth.welcomeTitle")}
           </Text>
           <Text tone="muted">{t("auth.welcomeBody")}</Text>
@@ -399,16 +399,12 @@ export default function Login() {
       ) : null}
 
       {!providerMode && step === "phone" ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t("guest.browse")}
+        <Button
+          variant="secondary"
+          label={t("guest.browse")}
           onPress={() => router.push("/guest")}
-          style={styles.providerLink}
-        >
-          <Text size="sm" weight="heavy" tone="muted" style={{ textAlign: "center" }}>
-            {t("guest.browse")}
-          </Text>
-        </Pressable>
+          style={{ marginTop: space.md }}
+        />
       ) : null}
 
       {providerMode && step === "phone" ? (

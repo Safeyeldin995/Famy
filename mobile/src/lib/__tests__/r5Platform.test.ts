@@ -136,7 +136,9 @@ describe("error boundaries (#673)", () => {
   });
 
   it("has Egyptian Arabic and English copy, even before i18n starts", () => {
-    expect(appErrorCopy(undefined, { ar: ar.appError, en: en.appError }).retry).toBe("حاول مرة أخرى");
+    expect(appErrorCopy(undefined, { ar: ar.appError, en: en.appError }).retry).toBe(
+      "حاول مرة أخرى",
+    );
     expect(appErrorCopy("en", { ar: ar.appError, en: en.appError }).retry).toBe("Try again");
     for (const value of Object.values(ar.appError)) {
       expect(value).not.toMatch(/[ً-ْ]/);
@@ -181,11 +183,10 @@ describe("store and size (#676, #677)", () => {
     expect(config).toContain('"com.google.android.gms.permission.AD_ID"');
   });
 
-  it("onboarding uses the light webp slides", () => {
+  it("onboarding uses code-drawn visuals instead of AI slide images", () => {
     const onboarding = read("src/app/onboarding.tsx");
-    expect(onboarding).toContain("slide-1-trusted.webp");
-    expect(onboarding).toContain("slide-2-booking.webp");
-    expect(onboarding).toContain("slide-3-peace.webp");
-    expect(onboarding).not.toMatch(/assets\/onboarding\/slide-\d-[a-z]+\.png/);
+    expect(onboarding).toContain("OnboardingVisual");
+    expect(onboarding).not.toContain("slide-1-trusted.webp");
+    expect(onboarding).not.toMatch(/assets\/onboarding\/slide-\d/);
   });
 });

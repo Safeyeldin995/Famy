@@ -11,10 +11,9 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { useFonts } from "expo-font";
 import {
-  Almarai_400Regular,
-  Almarai_700Bold,
-  Almarai_800ExtraBold,
-} from "@expo-google-fonts/almarai";
+  NotoKufiArabic_400Regular,
+  NotoKufiArabic_700Bold,
+} from "@expo-google-fonts/noto-kufi-arabic";
 import {
   Manrope_400Regular,
   Manrope_700Bold,
@@ -63,9 +62,8 @@ export default function RootLayout() {
   const [i18nReady, setI18nReady] = useState(false);
   const [fontsTimedOut, setFontsTimedOut] = useState(false);
   const [fontsLoaded, fontError] = useFonts({
-    Almarai_400Regular,
-    Almarai_700Bold,
-    Almarai_800ExtraBold,
+    NotoKufiArabic_400Regular,
+    NotoKufiArabic_700Bold,
     Manrope_400Regular,
     Manrope_700Bold,
     Manrope_800ExtraBold,

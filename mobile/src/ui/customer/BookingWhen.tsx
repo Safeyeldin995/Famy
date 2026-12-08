@@ -10,7 +10,7 @@ import {
   deviceTimeDiffersFromCairo,
 } from "@shared/booking/bookingLabels";
 import { Text } from "../Text";
-import { colors, space } from "../theme";
+import { colors, radius, space } from "../theme";
 import { QueryState } from "../Page";
 type Slot = { start: Date; end: Date; label: string };
 type Props = {
@@ -138,21 +138,19 @@ export function CustomerBookingWhen(props: Props) {
                 onPress={() => available && props.onTimeChange(available)}
                 style={{
                   width: "31.5%",
-                  height: 44,
-                  borderRadius: 14,
+                  height: 48,
+                  borderRadius: radius.sm,
                   alignItems: "center",
                   justifyContent: "center",
-                  backgroundColor: selected ? colors.brandTint : colors.surface2,
-                  borderWidth: selected ? 1.5 : 0,
-                  borderColor: colors.brand,
+                  backgroundColor: selected ? colors.ink : colors.surface,
+                  borderWidth: 1,
+                  borderColor: selected ? colors.ink : colors.border,
                 }}
               >
                 <Text
                   weight="bold"
-                  style={{
-                    color: selected ? colors.brand : available ? colors.foreground : colors.muted,
-                    textDecorationLine: available ? "none" : "line-through",
-                  }}
+                  tone={selected ? "inverse" : available ? "default" : "muted"}
+                  style={{ textDecorationLine: available ? "none" : "line-through" }}
                 >
                   {bookingTimeLabel(slot.start, props.locale, props.cairoTime)}
                 </Text>

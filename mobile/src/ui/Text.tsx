@@ -1,23 +1,24 @@
 import { Text as RNText, type TextProps, type TextStyle } from "react-native";
 import { useTranslation } from "react-i18next";
 import { maxFontSizeMultiplierForText } from "./a11y";
-import { colors, fonts, fontSize, lineHeightFor, scaledFontSize } from "./theme";
+import { colors, fonts, fontSize, lineHeights, scaledFontSize } from "./theme";
 
 type Weight = "regular" | "bold" | "heavy";
-type Tone = "default" | "muted" | "brand" | "inverse" | "danger" | "success";
+type Tone = "default" | "muted" | "brand" | "inverse" | "danger" | "success" | "link";
 
 const toneColor: Record<Tone, string> = {
   default: colors.foreground,
   muted: colors.muted,
   brand: colors.brandText,
   inverse: colors.brandForeground,
-  danger: colors.destructive,
+  danger: colors.dangerAction,
   success: colors.success,
+  link: colors.ink,
 };
 
-/** App text: picks Almarai for Arabic and Manrope for English, like the web. */
+/** Noto Kufi Arabic (ar) and Manrope (en) using the Dec 2026 mobile type scale. */
 export function Text({
-  size = "md",
+  size = "body",
   weight = "regular",
   tone = "default",
   style,
@@ -29,9 +30,10 @@ export function Text({
   const base: TextStyle = {
     fontFamily: family,
     fontSize: px,
-    lineHeight: lineHeightFor(px),
+    lineHeight: lineHeights[size],
     color: toneColor[tone],
     textAlign: "auto",
+    textDecorationLine: tone === "link" ? "underline" : undefined,
   };
   return (
     <RNText

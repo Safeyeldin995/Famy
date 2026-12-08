@@ -3,7 +3,8 @@ import { Pressable, View } from "react-native";
 import { router } from "expo-router";
 import { CalendarDays, Clock } from "lucide-react-native";
 import { Text } from "@/ui/Text";
-import { colors, radius, space, shadow } from "@/ui/theme";
+import { colors, radius, space } from "@/ui/theme";
+import { StatusChip } from "@/ui/StatusChip";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useMyBookings, useBookingParties } from "@/lib/queries";
@@ -14,7 +15,6 @@ import { uiListSeparator } from "@shared/format/uiJoin";
 import { rowChevronIcon } from "@/ui/rtlNavigation";
 import { Page, QueryState, ui } from "@/ui/Page";
 import { Segmented } from "@/ui/Segmented";
-import { bookingStatusStyle } from "@/ui/customer/bookingStatusStyle";
 import { CustomerPageHeader } from "@/ui/CustomerPageHeader";
 import { CustomerEmpty, customerStyle } from "@/ui/customer/Primitives";
 import { Avatar } from "@/ui/ProviderCard";
@@ -23,7 +23,6 @@ import { isProviderNoResponseCancellation } from "@shared/booking/pending-expiry
 import { bookingAmountDue } from "@shared/payments/amountDue";
 import {
   customerBookingListActionKey,
-  customerBookingListNeedsHighlight,
   sortUpcomingCustomerBookings,
 } from "@/lib/customerBookingsList";
 
@@ -70,13 +69,7 @@ export default function Bookings() {
         />
       }
     >
-      <View
-        testID="bookings-list-screen"
-        style={[
-          customerStyle.card,
-          { borderRadius: radius.xl + space.xs, marginBottom: space.sm + 2, ...shadow.card },
-        ]}
-      >
+      <View testID="bookings-list-screen" style={[customerStyle.card, { marginBottom: space.sm }]}>
         <View style={[ui.priceRow, { paddingVertical: 0 }]}>
           <Text weight="heavy">{t(`bookings.${tab}`)}</Text>
           {!q.isLoading && !q.isError ? (
@@ -88,7 +81,6 @@ export default function Bookings() {
           ) : null}
         </View>
         <Segmented
-          brandSelection
           value={tab}
           onChange={setTab}
           options={[
@@ -114,26 +106,17 @@ export default function Bookings() {
           const start = new Date(b.start_at);
           const expired = isProviderNoResponseCancellation(b);
           const past = tab !== "upcoming";
-          const statusStyle = bookingStatusStyle(b.status);
           const hours = Math.max(1, Math.round((+new Date(b.end_at) - +start) / 36e5));
           const hasUnread = unreadByBooking.get(b.id) === true;
           const actionKey = !past ? customerBookingListActionKey(b) : null;
-          const needsHighlight = !past && customerBookingListNeedsHighlight(b);
           return (
             <View
               key={b.id}
-              style={[
-                customerStyle.card,
-                {
-                  borderRadius: radius.xl + space.xs,
-                  padding: 0,
-                  overflow: "hidden",
-                  backgroundColor: past ? colors.surface2 : colors.surface,
-                  borderWidth: needsHighlight ? 2 : 0,
-                  borderColor: needsHighlight ? colors.brand : "transparent",
-                  ...shadow.card,
-                },
-              ]}
+              style={{
+                borderRadius: radius.lg,
+                backgroundColor: colors.surface,
+                overflow: "hidden",
+              }}
             >
               <Pressable
                 testID={`booking-row-${b.id}`}
@@ -177,49 +160,33 @@ export default function Bookings() {
                             b.provider?.profile.full_name ||
                             t("provider2.unnamed")}
                         </Text>
-                        <Text size="xs" tone="muted">
+                        <Text size="caption" tone="muted">
                           {localized(b.service, i18n.language)}
                         </Text>
                       </View>
-                      <View style={{ alignItems: "flex-end", gap: space.xs }}>
-                        <View
-                          style={{
-                            borderRadius: 999,
-                            paddingHorizontal: space.md,
-                            paddingVertical: space.sm,
-                            backgroundColor: statusStyle.backgroundColor,
-                          }}
-                        >
-                          <Text size="xs" weight="heavy" style={{ color: statusStyle.color }}>
-                            {t(`status.${b.status}`)}
-                          </Text>
-                        </View>
-                        {actionKey ? (
-                          <View
-                            style={{
-                              borderRadius: 999,
-                              paddingHorizontal: space.md,
-                              paddingVertical: space.sm,
-                              backgroundColor: colors.brandTint,
-                            }}
-                          >
-                            <Text size="xs" weight="heavy" tone="brand">
-                              {t(actionKey)}
-                            </Text>
-                          </View>
-                        ) : null}
-                      </View>
+                      <StatusChip label={t(`status.${b.status}`)} status={b.status} />
                     </View>
+                    {actionKey ? (
+                      <View style={{ flexDirection: "row", justifyContent: "flex-end" }}>
+                        <Button
+                          label={t(actionKey)}
+                          onPress={() =>
+                            router.push({ pathname: "/booking/[id]", params: { id: b.id } })
+                          }
+                          style={{ minHeight: 36, paddingHorizontal: space.lg }}
+                        />
+                      </View>
+                    ) : null}
                     <View style={[customerStyle.row, { flexWrap: "wrap", gap: space.sm }]}>
                       <View style={[customerStyle.row, { gap: space.xs }]}>
                         <CalendarDays size={12} color={colors.muted} />
-                        <Text size="xs" tone="muted">
+                        <Text size="caption" tone="muted">
                           {cairoDateLabel(start, locale)}
                         </Text>
                       </View>
                       <View style={[customerStyle.row, { gap: space.xs }]}>
                         <Clock size={12} color={colors.muted} />
-                        <Text size="xs" tone="muted">
+                        <Text size="caption" tone="muted">
                           {cairoTimeLabel(start, locale)}
                           {uiListSeparator(i18n.language)}
                           {t("bookings.hoursShort", { hours: String(hours) })}
@@ -227,7 +194,7 @@ export default function Bookings() {
                       </View>
                     </View>
                     {expired ? (
-                      <Text size="xs" tone="muted">
+                      <Text size="caption" tone="muted">
                         {t("bookings.expiredReason")}
                       </Text>
                     ) : null}
@@ -239,10 +206,10 @@ export default function Bookings() {
                     { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: space.md },
                   ]}
                 >
-                  <Text weight="heavy" tone={past ? "default" : "brand"}>
+                  <Text weight="bold">
                     {customerMoney(bookingAmountDue(b), i18n.language)}
                   </Text>
-                  <Text size="xs" tone="muted" style={ui.ltr}>
+                  <Text size="caption" tone="muted" style={ui.ltr}>
                     #{b.id.slice(0, 8).toUpperCase()}
                   </Text>
                   {!past ? <Arrow size={16} color={colors.muted} /> : null}

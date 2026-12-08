@@ -18,7 +18,7 @@
   --site-mock-shadow: 0 12px 32px rgba(26, 15, 22, 0.08);
   background-color: var(--site-cream);
   color: var(--site-ink);
-  font-family: "IBM Plex Sans Arabic", var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  font-family: "Noto Kufi Arabic", var(--font-sans), ui-sans-serif, system-ui, sans-serif;
 }
 
 @media (min-width: 768px) {
@@ -33,14 +33,14 @@
 
 .site-marketing .site-h1 {
   font-size: 2.5rem;
-  line-height: 3rem;
+  line-height: 1.18;
   font-weight: 700;
 }
 
 @media (min-width: 768px) {
   .site-marketing .site-h1 {
     font-size: 4.5rem;
-    line-height: 5rem;
+    line-height: 1.12;
   }
 }
 

@@ -4,6 +4,7 @@ import { Check } from "lucide-react-native";
 import { Text } from "../Text";
 import { Field, ui } from "../Page";
 import { colors, radius, space } from "../theme";
+import { CustomerQuestionBlock } from "./Primitives";
 import {
   BABYSITTING_PETS,
   BABYSITTING_TASKS,
@@ -49,13 +50,15 @@ function Chip({
           gap: space.xs,
           opacity: disabled ? 0.5 : 1,
         },
-        selected && { backgroundColor: colors.brandTint, borderColor: colors.brand },
+        selected && { backgroundColor: colors.ink, borderColor: colors.ink },
         pressed && ui.pressed,
       ]}
     >
-      {selected ? <Check size={16} color={colors.brand} /> : null}
+      {selected ? <Check size={16} color={colors.surface} /> : null}
       <View style={{ flexShrink: 1 }}>
-        <Text weight="bold">{label}</Text>
+        <Text weight="bold" tone={selected ? "inverse" : "default"}>
+          {label}
+        </Text>
         {hint ? (
           <Text size="sm" tone="muted">
             {hint}
@@ -95,9 +98,8 @@ export function BabysittingBookingDetails({
 
   return (
     <View style={{ gap: space.lg }} nativeID="babysitting-details">
-      <View style={{ gap: space.sm }}>
-        <Text weight="bold">{t("babysittingBooking.childrenTitle")}</Text>
-        <Text size="sm" tone="muted">
+      <CustomerQuestionBlock title={t("babysittingBooking.childrenTitle")}>
+        <Text size="caption" tone="muted">
           {t("babysittingBooking.childrenHint", { count: max })}
         </Text>
         <View style={ui.wrap}>
@@ -124,12 +126,11 @@ export function BabysittingBookingDetails({
             );
           })}
         </View>
-      </View>
+      </CustomerQuestionBlock>
 
       {childIds.length > 0 ? (
         <>
-          <View style={{ gap: space.sm }}>
-            <Text weight="bold">{t("babysittingBooking.tasksTitle")}</Text>
+          <CustomerQuestionBlock title={t("babysittingBooking.tasksTitle")}>
             <View style={ui.wrap}>
               {BABYSITTING_TASKS.map((task) => (
                 <Chip
@@ -141,10 +142,9 @@ export function BabysittingBookingDetails({
                 />
               ))}
             </View>
-          </View>
+          </CustomerQuestionBlock>
 
-          <View style={{ gap: space.sm }}>
-            <Text weight="bold">{t("babysittingBooking.homeTitle")}</Text>
+          <CustomerQuestionBlock title={t("babysittingBooking.homeTitle")}>
             <View style={ui.wrap}>
               {HOME_PRESENCE.map((presence) => (
                 <Chip
@@ -156,10 +156,9 @@ export function BabysittingBookingDetails({
                 />
               ))}
             </View>
-          </View>
+          </CustomerQuestionBlock>
 
-          <View style={{ gap: space.sm }}>
-            <Text weight="bold">{t("babysittingBooking.petsTitle")}</Text>
+          <CustomerQuestionBlock title={t("babysittingBooking.petsTitle")}>
             <View style={ui.wrap}>
               {BABYSITTING_PETS.map((pet) => (
                 <Chip
@@ -171,10 +170,9 @@ export function BabysittingBookingDetails({
                 />
               ))}
             </View>
-          </View>
+          </CustomerQuestionBlock>
 
-          <View style={{ gap: space.sm }}>
-            <Text weight="bold">{t("babysittingBooking.specialTitle")}</Text>
+          <CustomerQuestionBlock title={t("babysittingBooking.specialTitle")}>
             {terms?.special_needs_experience ? (
               <Text size="sm" tone="brand" weight="bold">
                 {t("babysittingBooking.specialExperienceBadge")}
@@ -223,7 +221,7 @@ export function BabysittingBookingDetails({
                   </View>
                 );
               })}
-          </View>
+          </CustomerQuestionBlock>
         </>
       ) : null}
     </View>

@@ -3,36 +3,47 @@ import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { ChevronLeft, ChevronRight, type LucideIcon } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { Text } from "../Text";
-import { colors, radius, space, shadow } from "../theme";
+import { colors, radius, space } from "../theme";
 
-/** Layout tokens and controls copied from the web customer screens. */
+/** Shared customer layout primitives (design spec Dec 2026). */
 export const customerStyle = StyleSheet.create({
   card: {
-    borderWidth: 1,
-    borderColor: colors.border,
     borderRadius: radius.lg,
     backgroundColor: colors.surface,
     padding: space.lg,
     gap: space.md,
-    ...shadow.card,
   },
   row: { flexDirection: "row", alignItems: "center", gap: space.md },
   icon: {
-    width: 48,
-    height: 48,
-    borderRadius: radius.xl,
-    backgroundColor: colors.brandTint,
+    width: 40,
+    height: 40,
+    borderRadius: radius.pill,
     alignItems: "center",
     justifyContent: "center",
   },
 });
+
+/** White block with a 16/700 question title (booking step 3). */
+export function CustomerQuestionBlock({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <View style={[customerStyle.card, { gap: space.md }]}>
+      <Text size="body" weight="bold">
+        {title}
+      </Text>
+      {children}
+    </View>
+  );
+}
+
 export function CustomerEmpty({
+  accentColor = colors.surface2,
   Icon,
   title,
   body,
   children,
 }: {
-  Icon: LucideIcon;
+  accentColor?: string;
+  Icon?: LucideIcon;
   title: string;
   body?: string;
   children?: ReactNode;
@@ -40,15 +51,22 @@ export function CustomerEmpty({
   return (
     <View style={{ alignItems: "center", paddingVertical: space.xxxl + space.sm, gap: space.md }}>
       <View
-        style={[customerStyle.icon, { width: 80, height: 80, borderRadius: radius.xl + space.xs }]}
+        style={{
+          width: 96,
+          height: 96,
+          borderRadius: radius.lg,
+          backgroundColor: accentColor,
+          alignItems: "center",
+          justifyContent: "center",
+        }}
       >
-        <Icon size={32} color={colors.brand} />
+        {Icon ? <Icon size={36} color={colors.ink} /> : null}
       </View>
-      <Text size="xl" weight="heavy" style={{ textAlign: "center" }}>
+      <Text size="h2" weight="bold" style={{ textAlign: "center" }}>
         {title}
       </Text>
       {body ? (
-        <Text tone="muted" style={{ textAlign: "center", lineHeight: 24 }}>
+        <Text tone="muted" style={{ textAlign: "center" }}>
           {body}
         </Text>
       ) : null}
@@ -56,6 +74,7 @@ export function CustomerEmpty({
     </View>
   );
 }
+
 export function CustomerChips({
   options,
   value,
@@ -72,31 +91,35 @@ export function CustomerChips({
       showsHorizontalScrollIndicator={false}
       contentContainerStyle={{ gap: space.sm }}
     >
-      {options.map((option) => (
-        <Pressable
-          key={option.value}
-          accessibilityRole="button"
-          accessibilityLabel={option.label}
-          accessibilityState={{ selected: value === option.value }}
-          onPress={() => onChange(option.value)}
-          style={{
-            minHeight: 44,
-            borderRadius: 24,
-            borderWidth: 0,
-            borderColor: value === option.value ? colors.brand : colors.border,
-            backgroundColor: value === option.value ? colors.brand : colors.surface2,
-            paddingHorizontal: space.lg,
-            justifyContent: "center",
-          }}
-        >
-          <Text size="sm" weight="bold" tone={value === option.value ? "inverse" : "default"}>
-            {option.label}
-          </Text>
-        </Pressable>
-      ))}
+      {options.map((option) => {
+        const selected = value === option.value;
+        return (
+          <Pressable
+            key={option.value}
+            accessibilityRole="button"
+            accessibilityLabel={option.label}
+            accessibilityState={{ selected }}
+            onPress={() => onChange(option.value)}
+            style={{
+              minHeight: 44,
+              borderRadius: radius.sm,
+              borderWidth: 1,
+              borderColor: selected ? colors.ink : colors.border,
+              backgroundColor: selected ? colors.ink : colors.surface,
+              paddingHorizontal: space.lg,
+              justifyContent: "center",
+            }}
+          >
+            <Text size="label" weight="bold" tone={selected ? "inverse" : "default"}>
+              {option.label}
+            </Text>
+          </Pressable>
+        );
+      })}
     </ScrollView>
   );
 }
+
 export function CustomerMenuRow({
   Icon,
   label,
@@ -105,6 +128,8 @@ export function CustomerMenuRow({
   onPress,
   last = false,
   testID,
+  iconColor = colors.ink,
+  iconFill = colors.surface2,
 }: {
   Icon: LucideIcon;
   label: string;
@@ -113,6 +138,8 @@ export function CustomerMenuRow({
   onPress: () => void;
   last?: boolean;
   testID?: string;
+  iconColor?: string;
+  iconFill?: string;
 }) {
   const { i18n } = useTranslation();
   const Arrow = i18n.language === "ar" ? ChevronLeft : ChevronRight;
@@ -125,23 +152,24 @@ export function CustomerMenuRow({
       style={[
         customerStyle.row,
         {
+          minHeight: 72,
           paddingHorizontal: space.xl,
-          paddingVertical: space.lg,
+          paddingVertical: space.md,
           gap: space.lg,
           borderBottomWidth: last ? 0 : 1,
           borderBottomColor: colors.border,
         },
       ]}
     >
-      <View style={customerStyle.icon}>
-        <Icon size={20} color={colors.brand} />
+      <View style={[customerStyle.icon, { backgroundColor: iconFill }]}>
+        <Icon size={20} color={iconColor} />
       </View>
       <View style={{ flex: 1, gap: space.xs }}>
-        <Text size="lg" weight="heavy">
+        <Text size="body" weight="bold">
           {label}
         </Text>
         {detail ? (
-          <Text size="xs" weight="bold" tone="muted">
+          <Text size="caption" weight="bold" tone="muted">
             {detail}
           </Text>
         ) : null}
@@ -159,7 +187,7 @@ export function CustomerMenuRow({
             backgroundColor: colors.brand,
           }}
         >
-          <Text size="xs" weight="heavy" style={{ color: colors.brandForeground }}>
+          <Text size="caption" weight="bold" tone="inverse">
             {badge > 9 ? "9+" : String(badge)}
           </Text>
         </View>
@@ -168,20 +196,18 @@ export function CustomerMenuRow({
     </Pressable>
   );
 }
+
 export function CustomerMenuSection({ title, children }: { title: string; children: ReactNode }) {
   return (
     <View style={{ gap: space.md, marginTop: space.xxxl }}>
-      <Text size="xs" weight="heavy" tone="muted">
+      <Text size="caption" weight="bold" tone="muted">
         {title}
       </Text>
       <View
         style={{
-          borderRadius: 28,
+          borderRadius: radius.lg,
           overflow: "hidden",
-          borderWidth: 1,
-          borderColor: colors.border,
           backgroundColor: colors.surface,
-          boxShadow: "0px 1px 2px rgba(0,0,0,0.05)",
         }}
       >
         {children}

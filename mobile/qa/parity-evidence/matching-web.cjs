@@ -17,6 +17,16 @@ const fontCss = [
     800,
     "mobile/node_modules/@expo-google-fonts/almarai/800ExtraBold/Almarai_800ExtraBold.ttf",
   ],
+  [
+    "Noto Kufi Arabic",
+    400,
+    "mobile/node_modules/@expo-google-fonts/noto-kufi-arabic/400Regular/NotoKufiArabic_400Regular.ttf",
+  ],
+  [
+    "Noto Kufi Arabic",
+    700,
+    "mobile/node_modules/@expo-google-fonts/noto-kufi-arabic/700Bold/NotoKufiArabic_700Bold.ttf",
+  ],
 ]
   .map(
     ([family, weight, file]) =>

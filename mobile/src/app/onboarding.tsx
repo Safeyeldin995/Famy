@@ -17,13 +17,11 @@ import { applyDirection, saveLanguage } from "@/lib/i18n";
 import { completeOnboarding } from "@/lib/onboarding";
 import { Text } from "@/ui/Text";
 import { Button } from "@/ui/Button";
+import { OnboardingVisual } from "@/ui/OnboardingVisual";
 import { colors, space } from "@/ui/theme";
-import slideOne from "../../assets/onboarding/slide-1-trusted.webp";
-import slideTwo from "../../assets/onboarding/slide-2-booking.webp";
-import slideThree from "../../assets/onboarding/slide-3-peace.webp";
 import wordmark from "../../assets/images/famy-wordmark.png";
 
-const slides = [slideOne, slideTwo, slideThree];
+const SLIDE_COUNT = 3;
 
 export default function Onboarding() {
   const { t, i18n } = useTranslation();
@@ -35,7 +33,6 @@ export default function Onboarding() {
   // Native layout direction comes from I18nManager; web follows the page `direction` style.
   const rtlLayout = Platform.OS === "web" ? ar : I18nManager.isRTL;
   // Same locale/Latin-digit policy as the web formatter, without its web-only store import.
-  const numbers = new Intl.NumberFormat(ar ? "ar-EG-u-nu-latn" : "en-EG");
   const finish = async () => {
     if (finishing) return;
     setFinishing(true);
@@ -90,18 +87,7 @@ export default function Onboarding() {
           </View>
         </View>
         <View style={styles.illustration}>
-          <Image
-            source={slides[index]}
-            accessible={false}
-            resizeMode="cover"
-            style={{
-              // Square painted scenes: keep the box square so the rounded corners clip the art.
-              width: Math.min(height * 0.42, 320),
-              height: Math.min(height * 0.42, 320),
-              maxHeight: "100%",
-              borderRadius: 28,
-            }}
-          />
+          <OnboardingVisual slide={index} size={Math.min(height * 0.42, 320)} />
         </View>
         <View style={styles.copy} accessibilityLiveRegion="polite">
           <Text size="title" weight="heavy" style={styles.title}>
@@ -119,7 +105,7 @@ export default function Onboarding() {
             style={[styles.dots, { flexDirection: rtlLayout ? "row-reverse" : "row" }]}
             accessible={false}
           >
-            {slides.map((_, n) => (
+            {Array.from({ length: SLIDE_COUNT }, (_, n) => (
               <View
                 key={n}
                 testID={`onboarding-dot-${n}`}
@@ -133,19 +119,6 @@ export default function Onboarding() {
               />
             ))}
           </View>
-          <Text
-            size="xs"
-            weight="bold"
-            tone="muted"
-            style={styles.counter}
-            accessibilityLabel={t("onboarding.pageOf", {
-              current: numbers.format(index + 1),
-              total: numbers.format(slides.length),
-            })}
-          >
-            {/* Digits only, so it always reads "1 / 3" left to right. */}
-            {`${numbers.format(index + 1)} / ${numbers.format(slides.length)}`}
-          </Text>
           <Button
             label={t(index === 2 ? "common.getStarted" : "common.continue")}
             disabled={finishing}
@@ -160,7 +133,7 @@ export default function Onboarding() {
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: "white" },
+  page: { flex: 1, backgroundColor: colors.background },
   content: { flex: 1, paddingHorizontal: space.xl, paddingBottom: space.lg },
   header: { flexDirection: "row", alignItems: "center", gap: space.sm, paddingVertical: space.md },
   side: { flex: 1 },
@@ -179,11 +152,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: space.sm,
-    backgroundColor: "white",
-    shadowColor: colors.ink,
-    shadowOpacity: 0.06,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 },
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   illustration: {
     flex: 1,
@@ -198,5 +169,4 @@ const styles = StyleSheet.create({
   footer: { marginTop: space.xxl, paddingTop: space.sm },
   dots: { flexDirection: "row", justifyContent: "center", gap: space.sm, marginBottom: space.md },
   dot: { height: 8, borderRadius: 999 },
-  counter: { textAlign: "center", marginBottom: space.lg, lineHeight: 16 },
 });

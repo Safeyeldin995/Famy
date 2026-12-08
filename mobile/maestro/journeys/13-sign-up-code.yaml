@@ -14,14 +14,12 @@ name: New customer sign-up, part 2 (code from the local server log, then a passw
     visible: "(اختر كلمة مرور|Choose a password|Set a password).*"
     timeout: 30000
 - takeScreenshot: set-password
-# The two password fields have no testIDs in this APK; tap them by position
-# (pixel_6 profile) and replace whatever is in them.
 - tapOn:
-    point: "50%,22%"
+    id: "set-password-input"
 - eraseText: 40
 - inputText: ${CI_PASSWORD}
 - tapOn:
-    point: "50%,31%"
+    id: "set-password-confirm"
 - eraseText: 40
 - inputText: ${CI_PASSWORD}
 - hideKeyboard
