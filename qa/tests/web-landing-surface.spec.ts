@@ -3,7 +3,12 @@ import { test, expect } from "@playwright/test";
 test.describe("public web surface", () => {
   test("landing renders and legacy login redirects home", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    const h1 = page.getByRole("heading", { level: 1 });
+    await expect(h1).toBeVisible();
+    await expect(h1).toHaveText(
+      /رعاية وتعليم لأسرتك|Care and learning for your family/,
+    );
+    await expect(page.locator('img[src*="onboarding"]')).toHaveCount(0);
     await page.goto("/login");
     await expect(page).toHaveURL(/\/$/);
   });

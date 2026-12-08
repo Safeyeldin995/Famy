@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { Check, MapPin } from "lucide-react";
-import { SiteLayout, SiteSection } from "@/components/site/SiteLayout";
+import { SiteLayout, SitePageHero, SiteSection } from "@/components/site/SiteLayout";
+import { siteBody, siteContainer, sitePanel, siteSectionY } from "@/components/site/siteStyles";
 import { siteHead, siteLanguage } from "@/lib/site/seo";
 import { useServiceAreas } from "@/components/site/useServiceAreas";
 
@@ -31,15 +32,10 @@ function About() {
   const areas = useServiceAreas();
   return (
     <SiteLayout>
-      <div className="bg-gradient-to-b from-brand/[0.08] to-white">
-        <SiteSection className="py-16 md:py-20">
-          <h1 className="text-[2.25rem] font-extrabold md:text-[3rem]">{t("site.about.title")}</h1>
-          <p className="mt-5 max-w-3xl text-pro-18 leading-relaxed text-muted-foreground">
-            {t("site.about.lead")}
-          </p>
-        </SiteSection>
-      </div>
-      <SiteSection className="grid gap-6 pb-16 md:grid-cols-2 md:pb-20">
+      <SiteSection className={siteSectionY}>
+        <SitePageHero title={t("site.about.title")} lead={t("site.about.lead")} />
+      </SiteSection>
+      <SiteSection className="grid gap-5 pb-12 md:grid-cols-2 md:pb-14">
         <Block title={t("site.about.missionTitle")}>{t("site.about.missionBody")}</Block>
         <Block title={t("site.about.howTitle")}>{t("site.about.howBody")}</Block>
         <Block title={t("site.about.valuesTitle")}>
@@ -77,9 +73,9 @@ function About() {
 
 function Block({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-3xl border border-border/70 p-7">
-      <h2 className="text-pro-22 font-extrabold">{title}</h2>
-      <div className="mt-3 text-pro-16 leading-relaxed text-muted-foreground">{children}</div>
+    <div className={`p-7 md:p-8 ${siteContainer} ${sitePanel}`}>
+      <h2 className="text-pro-20 font-extrabold md:text-pro-22">{title}</h2>
+      <div className={`mt-3 ${siteBody}`}>{children}</div>
     </div>
   );
 }

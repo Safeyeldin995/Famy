@@ -2,11 +2,12 @@ import { Link, useRouter } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Menu, X } from "lucide-react";
-// 240px export: the header/footer show it at ~100px wide (2x for sharp screens).
 import wordmark from "@/assets/famy-wordmark-240.png";
 import i18n from "@/lib/i18n";
 import { LanguageToggle } from "@/components/famio/LanguageToggle";
-import { StoreBadges } from "./StoreBadges";
+import { CUSTOMER_BOOKING_PATH } from "@/components/site/landingServiceColors";
+import "./siteMarketing.css";
+import { siteSectionY } from "./siteStyles";
 
 const NAV = [
   { to: "/", key: "site.nav.home" },
@@ -29,75 +30,86 @@ export function SiteLayout({ children }: { children: ReactNode }) {
   }, [router]);
 
   return (
-    <div className="min-h-dvh bg-white text-foreground">
-      <header className="sticky top-0 z-40 border-b border-border/60 bg-white/90 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5">
+    <div className="site-marketing min-h-dvh">
+      <header className="sticky top-0 z-50 border-b border-[color-mix(in_srgb,var(--site-line)_80%,transparent)] bg-[color-mix(in_srgb,var(--site-cream)_95%,transparent)]">
+        <div className="site-section flex items-center gap-2 py-3">
           <Link to="/" className="focus-ring shrink-0" aria-label={t("common.appName")}>
             <img
               src={wordmark}
               alt={t("common.appName")}
               width={240}
               height={82}
-              className="h-8 w-auto max-w-[6.5rem] object-contain"
+              className="h-7 w-auto max-w-[5.5rem] object-contain md:h-8 md:max-w-[6.5rem]"
             />
           </Link>
-
-          <nav className="hidden items-center gap-1 md:flex" aria-label={t("site.nav.label")}>
+          <nav
+            className="hidden min-w-0 flex-1 items-center justify-center gap-1 md:flex"
+            aria-label={t("site.nav.label")}
+          >
             {NAV.map((item) => (
               <Link
                 key={item.to}
                 to={item.to}
                 activeOptions={{ exact: true }}
-                className="focus-ring inline-flex min-h-11 items-center rounded-full px-4 text-pro-14 font-bold text-muted-foreground transition-colors hover:text-foreground"
-                activeProps={{ className: "!text-brand" }}
+                className="focus-ring inline-flex min-h-9 items-center rounded-full px-3 text-sm font-bold text-[var(--site-text-2)] transition-colors hover:text-[var(--site-ink)]"
+                activeProps={{ className: "!text-[var(--site-pink)]" }}
               >
                 {t(item.key)}
               </Link>
             ))}
           </nav>
-
-          <div className="flex items-center gap-2">
+          <div className="ms-auto flex items-center gap-1">
+            <Link
+              to={CUSTOMER_BOOKING_PATH}
+              className="focus-ring hidden min-h-9 items-center rounded-full bg-[var(--site-pink)] px-4 text-sm font-bold text-white sm:inline-flex"
+            >
+              {t("site.hero.startBooking")}
+            </Link>
             <LanguageToggle variant="inline" />
             <button
               type="button"
               onClick={() => setOpen((v) => !v)}
               aria-expanded={open}
               aria-label={t("site.nav.menu")}
-              className="focus-ring grid h-11 w-11 place-items-center rounded-full border border-border/70 md:hidden"
+              className="focus-ring grid h-9 w-9 place-items-center rounded-full md:hidden"
             >
               {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
           </div>
         </div>
-
         {open ? (
           <nav
-            className="border-t border-border/60 px-5 py-3 md:hidden"
+            className="site-section border-t border-[var(--site-line)] py-3 md:hidden"
             aria-label={t("site.nav.label")}
           >
-            <div className="mx-auto flex max-w-6xl flex-col">
-              {NAV.map((item) => (
-                <Link
-                  key={item.to}
-                  to={item.to}
-                  onClick={() => setOpen(false)}
-                  activeOptions={{ exact: true }}
-                  className="focus-ring flex min-h-12 items-center text-pro-16 font-bold"
-                  activeProps={{ className: "text-brand" }}
-                >
-                  {t(item.key)}
-                </Link>
-              ))}
-            </div>
+            {NAV.map((item) => (
+              <Link
+                key={item.to}
+                to={item.to}
+                onClick={() => setOpen(false)}
+                activeOptions={{ exact: true }}
+                className="focus-ring flex min-h-11 items-center rounded-2xl px-2 text-base font-bold"
+                activeProps={{ className: "text-[var(--site-pink)]" }}
+              >
+                {t(item.key)}
+              </Link>
+            ))}
+            <Link
+              to={CUSTOMER_BOOKING_PATH}
+              onClick={() => setOpen(false)}
+              className="focus-ring mt-2 flex min-h-11 items-center justify-center rounded-full bg-[var(--site-pink)] px-4 text-base font-bold text-white"
+            >
+              {t("site.hero.startBooking")}
+            </Link>
           </nav>
         ) : null}
       </header>
 
-      <main>{children}</main>
+      <main className="pb-20 md:pb-0">{children}</main>
 
-      <footer className="border-t border-border/60 bg-surface-2/60">
-        <div className="mx-auto grid max-w-6xl gap-10 px-5 py-12 md:grid-cols-[1.4fr_1fr_1fr]">
-          <div className="space-y-4">
+      <footer className="bg-[var(--site-plum)] text-white">
+        <div className="site-section grid grid-cols-2 gap-8 py-12 md:grid-cols-3 md:gap-10">
+          <div className="col-span-2 space-y-3 md:col-span-1">
             <img
               src={wordmark}
               alt={t("common.appName")}
@@ -105,21 +117,18 @@ export function SiteLayout({ children }: { children: ReactNode }) {
               height={82}
               loading="lazy"
               decoding="async"
-              className="h-9 w-auto max-w-[7rem] object-contain"
+              className="h-9 w-auto max-w-[7rem] object-contain brightness-0 invert"
             />
-            <p className="max-w-sm text-pro-14 leading-relaxed text-muted-foreground">
-              {t("site.footer.tagline")}
-            </p>
-            <StoreBadges />
+            <p className="site-small max-w-sm text-white/75">{t("site.footer.tagline")}</p>
           </div>
           <div>
-            <h2 className="text-pro-14 font-extrabold">{t("site.footer.company")}</h2>
+            <h2 className="text-sm font-bold">{t("site.footer.company")}</h2>
             <ul className="mt-3 space-y-1">
               {NAV.slice(1).map((item) => (
                 <li key={item.to}>
                   <Link
                     to={item.to}
-                    className="focus-ring inline-flex min-h-11 items-center text-pro-14 text-muted-foreground hover:text-foreground"
+                    className="focus-ring inline-flex min-h-10 items-center text-sm text-white/75 hover:text-white"
                   >
                     {t(item.key)}
                   </Link>
@@ -128,13 +137,13 @@ export function SiteLayout({ children }: { children: ReactNode }) {
             </ul>
           </div>
           <div>
-            <h2 className="text-pro-14 font-extrabold">{t("site.footer.legal")}</h2>
+            <h2 className="text-sm font-bold">{t("site.footer.legal")}</h2>
             <ul className="mt-3 space-y-1">
               <li>
                 <Link
                   to="/content/$key"
                   params={{ key: "terms" }}
-                  className="focus-ring inline-flex min-h-11 items-center text-pro-14 text-muted-foreground hover:text-foreground"
+                  className="focus-ring inline-flex min-h-10 items-center text-sm text-white/75 hover:text-white"
                 >
                   {t("profile.terms")}
                 </Link>
@@ -143,7 +152,7 @@ export function SiteLayout({ children }: { children: ReactNode }) {
                 <Link
                   to="/content/$key"
                   params={{ key: "privacy" }}
-                  className="focus-ring inline-flex min-h-11 items-center text-pro-14 text-muted-foreground hover:text-foreground"
+                  className="focus-ring inline-flex min-h-10 items-center text-sm text-white/75 hover:text-white"
                 >
                   {t("profile.privacy")}
                 </Link>
@@ -151,7 +160,7 @@ export function SiteLayout({ children }: { children: ReactNode }) {
               <li>
                 <Link
                   to="/account/delete"
-                  className="focus-ring inline-flex min-h-11 items-center text-pro-14 text-muted-foreground hover:text-foreground"
+                  className="focus-ring inline-flex min-h-10 items-center text-sm text-white/75 hover:text-white"
                 >
                   {t("site.footer.deleteAccount")}
                 </Link>
@@ -159,8 +168,8 @@ export function SiteLayout({ children }: { children: ReactNode }) {
             </ul>
           </div>
         </div>
-        <div className="border-t border-border/60">
-          <p className="mx-auto max-w-6xl px-5 py-5 text-pro-12 text-muted-foreground">
+        <div className="border-t border-white/10">
+          <p className="site-section site-small py-5 text-white/60">
             © <span dir="ltr">{new Date().getFullYear()}</span> {t("site.footer.rights")}
           </p>
         </div>
@@ -180,8 +189,17 @@ export function SiteSection({
   id?: string;
 }) {
   return (
-    <section id={id} className={`mx-auto max-w-6xl px-5 ${className}`}>
+    <section id={id} className={`site-section ${className}`.trim()}>
       {children}
     </section>
+  );
+}
+
+export function SitePageHero({ title, lead }: { title: string; lead?: string }) {
+  return (
+    <div className="max-w-3xl">
+      <h1 className="site-h1">{title}</h1>
+      {lead ? <p className="site-body mt-4">{lead}</p> : null}
+    </div>
   );
 }

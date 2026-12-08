@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { MessageCircle, Phone } from "lucide-react";
-import { SiteLayout, SiteSection } from "@/components/site/SiteLayout";
+import { SiteLayout, SitePageHero, SiteSection } from "@/components/site/SiteLayout";
+import { siteContainer, sitePanel, siteSectionY } from "@/components/site/siteStyles";
 import { siteHead, siteLanguage } from "@/lib/site/seo";
 import { useSupportContact } from "@/lib/db/queries";
 
@@ -36,16 +37,9 @@ function Contact() {
 
   return (
     <SiteLayout>
-      <div className="bg-gradient-to-b from-brand/[0.08] to-white">
-        <SiteSection className="py-16 md:py-20">
-          <h1 className="text-[2.25rem] font-extrabold md:text-[3rem]">
-            {t("site.contact.title")}
-          </h1>
-          <p className="mt-5 max-w-3xl text-pro-18 leading-relaxed text-muted-foreground">
-            {t("site.contact.lead")}
-          </p>
-        </SiteSection>
-      </div>
+      <SiteSection className={siteSectionY}>
+        <SitePageHero title={t("site.contact.title")} lead={t("site.contact.lead")} />
+      </SiteSection>
       <SiteSection className="pb-20">
         {contact.isLoading ? (
           <div className="grid gap-5 md:grid-cols-2">
