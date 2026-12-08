@@ -141,6 +141,18 @@ describe("checkout promo lifecycle (#852)", () => {
     expect((invalid.rows[0]?.r as { ok: boolean }).ok).toBe(false);
   });
 
+  it("lists checkout-available promos for a service", async () => {
+    await db.query(
+      `INSERT INTO public.promo_codes (code, is_featured, is_active, applicable_mode, applicable_scope)
+       VALUES ('CHECKOUT1', true, true, 'online', 'all')`,
+    );
+    const rows = await db.query(
+      `SELECT code FROM public.get_checkout_promo_codes($1::uuid, 'online', 300)`,
+      [IDS.service],
+    );
+    expect(rows.rows.map((r) => (r as { code: string }).code)).toContain("CHECKOUT1");
+  });
+
   it("lists checkout history for used and recently expired codes", async () => {
     const used = await db.query<{ id: string }>(
       `INSERT INTO public.promo_codes (code, is_featured, is_active)

@@ -215,6 +215,14 @@ vi.mock("@/lib/db/promo-codes-queries", () => ({
   validatePromoCode: vi.fn(),
   useFeaturedPromoCodes: () => query([]),
 }));
+vi.mock("@/lib/promo/checkoutPromoQueries", () => ({
+  useCheckoutPromoCodes: () => query([]),
+  useCheckoutPromoHistory: () => query([]),
+}));
+vi.mock("@/lib/db/customer-wallet-queries", () => ({
+  useCustomerWalletBalances: () =>
+    query({ ledger_balance: 0, held_amount: 0, available_amount: 0 }),
+}));
 vi.mock("@/lib/paymob/paymobRedirect", () => ({ redirectToPaymobCheckout: vi.fn() }));
 vi.mock("@/lib/push-prompt", () => ({ markCustomerPushPromptPending: vi.fn() }));
 vi.mock("@/integrations/supabase/client", () => ({
@@ -227,6 +235,9 @@ vi.mock("@/integrations/supabase/client", () => ({
             : [],
           error: null,
         };
+      }
+      if (name === "customer_apply_wallet_at_checkout") {
+        return { data: { paid_via_wallet_only: false, card_amount: 100 }, error: null };
       }
       return { data: null, error: null };
     },

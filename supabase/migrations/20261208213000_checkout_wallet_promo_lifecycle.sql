@@ -163,6 +163,7 @@ LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public
 AS $$
+#variable_conflict use_column
 DECLARE
   v_customer uuid := auth.uid();
   v_mode text := CASE
@@ -320,6 +321,7 @@ LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public
 AS $$
+#variable_conflict use_column
 DECLARE
   v_customer uuid := auth.uid();
 BEGIN
