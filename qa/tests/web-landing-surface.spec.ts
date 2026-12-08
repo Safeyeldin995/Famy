@@ -9,6 +9,11 @@ test.describe("public web surface", () => {
       /رعاية وتعليم لأسرتك|Care and learning for your family/,
     );
     await expect(page.locator('img[src*="onboarding"]')).toHaveCount(0);
+    await page
+      .getByRole("link", { name: /احجز حصة أونلاين|Book an online lesson/ })
+      .first()
+      .click();
+    await expect(page).toHaveURL(/\/online$/);
     await page.goto("/login");
     await expect(page).toHaveURL(/\/$/);
   });
