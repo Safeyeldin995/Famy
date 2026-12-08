@@ -1,5 +1,3 @@
-@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;700&display=swap");
-
 .site-marketing {
   --site-cream: #fff6ee;
   --site-plum: #2a0f22;
@@ -9,6 +7,9 @@
   --site-pink: #f10e72;
   --site-pink-dark: #c10b5b;
   --site-pink-tint: #ffe3ef;
+  --site-trust-body: #f5eaf0;
+  --site-mock-bar: #d8d0d4;
+  --site-mock-muted: #e8e0e4;
   --site-max: 75rem;
   --site-gutter: 1.5rem;
   --site-section-y: 4rem;
@@ -117,6 +118,15 @@
 
 .site-marketing .site-mock-shadow {
   box-shadow: var(--site-mock-shadow);
+}
+
+.site-marketing .site-mock-panel {
+  border: 1px solid var(--site-line);
+  background: #fff;
+}
+
+.site-marketing .site-divider-y {
+  border-color: var(--site-line);
 }
 
 @media (prefers-reduced-motion: no-preference) {

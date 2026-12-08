@@ -10,4 +10,4 @@ export const LANDING_SERVICE_COLORS: Record<HomeDoorId, string> = {
   tutoring: "#E4D4FF",
 };
 
-export const CUSTOMER_BOOKING_PATH = "/login";
+export { CUSTOMER_BOOKING_PATH } from "@/components/site/landingServiceDestinations";

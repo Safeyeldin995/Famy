@@ -31,7 +31,7 @@ export function SiteLayout({ children }: { children: ReactNode }) {
 
   return (
     <div className="site-marketing min-h-dvh">
-      <header className="sticky top-0 z-50 border-b border-[#EADFE4]/80 bg-[#FFF6EE]/95">
+      <header className="sticky top-0 z-50 border-b border-[color-mix(in_srgb,var(--site-line)_80%,transparent)] bg-[color-mix(in_srgb,var(--site-cream)_95%,transparent)]">
         <div className="site-section flex items-center gap-2 py-3">
           <Link to="/" className="focus-ring shrink-0" aria-label={t("common.appName")}>
             <img
@@ -51,8 +51,8 @@ export function SiteLayout({ children }: { children: ReactNode }) {
                 key={item.to}
                 to={item.to}
                 activeOptions={{ exact: true }}
-                className="focus-ring inline-flex min-h-9 items-center rounded-full px-3 text-sm font-bold text-[#5B4E56] transition-colors hover:text-[#1A0F16]"
-                activeProps={{ className: "!text-[#F10E72]" }}
+                className="focus-ring inline-flex min-h-9 items-center rounded-full px-3 text-sm font-bold text-[var(--site-text-2)] transition-colors hover:text-[var(--site-ink)]"
+                activeProps={{ className: "!text-[var(--site-pink)]" }}
               >
                 {t(item.key)}
               </Link>
@@ -61,7 +61,7 @@ export function SiteLayout({ children }: { children: ReactNode }) {
           <div className="ms-auto flex items-center gap-1">
             <Link
               to={CUSTOMER_BOOKING_PATH}
-              className="focus-ring hidden min-h-9 items-center rounded-full bg-[#F10E72] px-4 text-sm font-bold text-white sm:inline-flex"
+              className="focus-ring hidden min-h-9 items-center rounded-full bg-[var(--site-pink)] px-4 text-sm font-bold text-white sm:inline-flex"
             >
               {t("site.hero.startBooking")}
             </Link>
@@ -79,7 +79,7 @@ export function SiteLayout({ children }: { children: ReactNode }) {
         </div>
         {open ? (
           <nav
-            className="site-section border-t border-[#EADFE4] py-3 md:hidden"
+            className="site-section border-t border-[var(--site-line)] py-3 md:hidden"
             aria-label={t("site.nav.label")}
           >
             {NAV.map((item) => (
@@ -89,7 +89,7 @@ export function SiteLayout({ children }: { children: ReactNode }) {
                 onClick={() => setOpen(false)}
                 activeOptions={{ exact: true }}
                 className="focus-ring flex min-h-11 items-center rounded-2xl px-2 text-base font-bold"
-                activeProps={{ className: "text-[#F10E72]" }}
+                activeProps={{ className: "text-[var(--site-pink)]" }}
               >
                 {t(item.key)}
               </Link>
@@ -97,7 +97,7 @@ export function SiteLayout({ children }: { children: ReactNode }) {
             <Link
               to={CUSTOMER_BOOKING_PATH}
               onClick={() => setOpen(false)}
-              className="focus-ring mt-2 flex min-h-11 items-center justify-center rounded-full bg-[#F10E72] px-4 text-base font-bold text-white"
+              className="focus-ring mt-2 flex min-h-11 items-center justify-center rounded-full bg-[var(--site-pink)] px-4 text-base font-bold text-white"
             >
               {t("site.hero.startBooking")}
             </Link>
@@ -107,7 +107,7 @@ export function SiteLayout({ children }: { children: ReactNode }) {
 
       <main className="pb-20 md:pb-0">{children}</main>
 
-      <footer className="bg-[#2A0F22] text-white">
+      <footer className="bg-[var(--site-plum)] text-white">
         <div className="site-section grid grid-cols-2 gap-8 py-12 md:grid-cols-3 md:gap-10">
           <div className="col-span-2 space-y-3 md:col-span-1">
             <img

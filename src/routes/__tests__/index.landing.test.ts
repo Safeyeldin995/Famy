@@ -32,4 +32,13 @@ describe("public landing page", () => {
     expect(layoutSource).not.toContain("StoreBadges");
     expect(landingSource).toMatch(/site\.hero\.startBooking/);
   });
+
+  it("does not load marketing fonts from Google Fonts", () => {
+    const marketingCss = readFileSync(
+      resolve("src/components/site/siteMarketing.css"),
+      "utf8",
+    );
+    expect(marketingCss).not.toContain("fonts.googleapis.com");
+    expect(marketingCss).not.toMatch(/^@import/m);
+  });
 });

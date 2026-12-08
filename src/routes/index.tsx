@@ -10,10 +10,11 @@ import {
   MockTimeSlots,
 } from "@/components/site/LandingUiMocks";
 import { SiteReveal } from "@/components/site/SiteReveal";
+import { LANDING_SERVICE_COLORS } from "@/components/site/landingServiceColors";
 import {
   CUSTOMER_BOOKING_PATH,
-  LANDING_SERVICE_COLORS,
-} from "@/components/site/landingServiceColors";
+  landingDoorPath,
+} from "@/components/site/landingServiceDestinations";
 import { siteSectionY } from "@/components/site/siteStyles";
 import { siteHead, siteLanguage, siteStructuredData } from "@/lib/site/seo";
 import { useCategories } from "@/lib/db/queries";
@@ -110,7 +111,7 @@ function Landing() {
             <a
               key={key}
               href={`#service-${key}`}
-              className="focus-ring shrink-0 rounded-full px-4 py-2.5 text-sm font-bold text-[#1A0F16] md:text-base"
+              className="focus-ring shrink-0 rounded-full px-4 py-2.5 text-sm font-bold text-[var(--site-ink)] md:text-base"
               style={{ background: LANDING_SERVICE_COLORS[key] }}
             >
               {t(DOOR_TITLE_KEY[key])}
@@ -126,17 +127,17 @@ function Landing() {
             {doors.map((key) => (
               <Link
                 key={key}
-                to={CUSTOMER_BOOKING_PATH}
+                to={landingDoorPath(key)}
                 id={`service-${key}`}
                 data-testid={`landing-door-${key}`}
-                className="focus-ring flex h-28 scroll-mt-24 flex-row items-center justify-between gap-3 rounded-[1.75rem] px-4 py-3 md:h-80 md:flex-col md:items-stretch md:justify-between md:p-5"
+                className="focus-ring flex min-h-28 scroll-mt-24 flex-row items-center justify-between gap-3 rounded-[1.75rem] px-4 py-3 md:h-80 md:min-h-0 md:flex-col md:items-stretch md:justify-between md:p-5"
                 style={{ background: LANDING_SERVICE_COLORS[key] }}
               >
                 <div className="min-w-0 flex-1">
                   <h2 className="text-base font-bold leading-tight md:text-2xl">
                     {t(DOOR_TITLE_KEY[key])}
                   </h2>
-                  <p className="mt-1 line-clamp-2 text-sm leading-snug text-[#1A0F16]/85 md:mt-2 md:line-clamp-none md:text-base md:leading-relaxed">
+                  <p className="mt-1 text-sm leading-snug text-[color-mix(in_srgb,var(--site-ink)_85%,transparent)] md:mt-2 md:text-base md:leading-relaxed">
                     {t(`site.landing.serviceLines.${key}`)}
                   </p>
                 </div>
@@ -153,7 +154,7 @@ function Landing() {
       </SiteSection>
 
       {/* Trust */}
-      <section className="bg-[#2A0F22] text-white">
+      <section className="bg-[var(--site-plum)] text-white">
         <SiteSection className={`${siteSectionY} grid gap-10 md:grid-cols-2 md:gap-16`}>
           <SiteReveal>
             <h2 className="site-h2 text-white">{t("site.supervision.title")}</h2>
@@ -183,12 +184,12 @@ function Landing() {
                 },
               ].map((item) => (
                 <li key={item.n} className="flex gap-5">
-                  <span className="text-4xl font-bold leading-none text-[#F10E72] md:text-5xl">
+                  <span className="text-4xl font-bold leading-none text-[var(--site-pink)] md:text-5xl">
                     {item.n}
                   </span>
                   <div className="min-w-0 pt-0.5">
                     <p className="text-base font-bold text-white md:text-lg">{t(item.title)}</p>
-                    <p className="mt-1 text-[1.125rem] leading-[1.75rem] text-[#F5EAF0]">
+                    <p className="mt-1 text-[1.125rem] leading-[1.75rem] text-[var(--site-trust-body)]">
                       {t(item.body)}
                     </p>
                   </div>
@@ -226,11 +227,11 @@ function Landing() {
             ].map((step) => (
               <li key={step.n} className="grid items-center gap-6 md:grid-cols-2 md:gap-10">
                 <div>
-                  <p className="text-3xl font-bold text-[#F10E72] md:text-4xl">{step.n}</p>
+                  <p className="text-3xl font-bold text-[var(--site-pink)] md:text-4xl">{step.n}</p>
                   <h3 className="site-h3 mt-3">{t(step.title)}</h3>
                   <p className="site-body mt-3">{t(step.body)}</p>
                 </div>
-                <div className="md:justify-self-end">{step.mock}</div>
+                <div className="hidden md:block md:justify-self-end">{step.mock}</div>
               </li>
             ))}
           </ol>
@@ -238,7 +239,7 @@ function Landing() {
       </SiteSection>
 
       {/* App */}
-      <section id="download" className="scroll-mt-24 bg-[#F10E72] text-white">
+      <section id="download" className="scroll-mt-24 bg-[var(--site-pink)] text-white">
         <SiteSection
           className={`${siteSectionY} grid items-center gap-10 md:grid-cols-2 md:gap-14`}
         >
@@ -252,13 +253,15 @@ function Landing() {
             </p>
             <Link
               to={CUSTOMER_BOOKING_PATH}
-              className="focus-ring inline-flex min-h-12 items-center justify-center rounded-full bg-white px-7 text-base font-bold text-[#F10E72]"
+              className="focus-ring inline-flex min-h-12 items-center justify-center rounded-full bg-white px-7 text-base font-bold text-[var(--site-pink)]"
             >
               {t("site.hero.startBooking")}
             </Link>
           </SiteReveal>
           <SiteReveal className="md:order-1">
-            <LandingAppPhoneMock />
+            <div className="max-h-[16.25rem] overflow-hidden md:max-h-none">
+              <LandingAppPhoneMock />
+            </div>
           </SiteReveal>
         </SiteSection>
       </section>
@@ -268,7 +271,7 @@ function Landing() {
         <SiteReveal>
           <div className="mx-auto max-w-[47.5rem]">
             <h2 className="site-h2 mb-8">{t("site.faq.title")}</h2>
-            <div className="divide-y divide-[#EADFE4] border-y border-[#EADFE4]">
+            <div className="site-divider-y divide-y border-y">
               {faqs.map((f) => (
                 <details key={f.q} className="group">
                   <summary className="focus-ring flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 py-4 text-base font-bold md:text-lg">

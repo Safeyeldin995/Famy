@@ -17,7 +17,7 @@ export function SiteStickyBookBar() {
 
   return (
     <div
-      className={`fixed inset-x-0 bottom-0 z-[100] border-t border-[#EADFE4] bg-[#FFF6EE] transition-transform duration-200 md:hidden ${
+      className={`fixed inset-x-0 bottom-0 z-[100] border-t border-[var(--site-line)] bg-[var(--site-cream)] transition-transform duration-200 md:hidden ${
         show ? "translate-y-0" : "pointer-events-none translate-y-full"
       }`}
       data-testid="landing-sticky-book-bar"

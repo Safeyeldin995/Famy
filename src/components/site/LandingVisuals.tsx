@@ -23,7 +23,7 @@ export function LandingHeroPhoneMock({ accentColors }: { accentColors: string[] 
         style={{ background: c }}
         aria-hidden="true"
       />
-      <div className="site-mock-shadow relative w-[20rem] max-w-full bg-white">
+      <div className="relative w-[20rem] max-w-full">
         <MockHeroBookingScreen />
       </div>
     </div>
