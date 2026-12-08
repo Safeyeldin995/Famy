@@ -27,8 +27,9 @@ export function Button({
   testID?: string;
 }) {
   const inactive = disabled || loading;
-  const labelTone =
-    variant === "primary"
+  const labelTone = inactive
+    ? "muted"
+    : variant === "primary"
       ? "inverse"
       : variant === "danger"
         ? "danger"
@@ -49,7 +50,8 @@ export function Button({
         variant === "primary" && styles.primary,
         variant === "secondary" && styles.secondary,
         variant === "danger" && styles.danger,
-        inactive && styles.disabled,
+        inactive && variant === "primary" && styles.disabled,
+        inactive && variant === "secondary" && styles.secondaryDisabled,
         pressed && !inactive && variant === "primary" && styles.primaryPressed,
         pressed && !inactive && variant !== "primary" && styles.pressed,
         style,
@@ -63,7 +65,7 @@ export function Button({
           />
         ) : null}
         {icon}
-        <Text size="label" weight="bold" tone={inactive && variant === "primary" ? "muted" : labelTone}>
+        <Text size="label" weight="bold" tone={labelTone}>
           {label}
         </Text>
       </View>
@@ -87,7 +89,11 @@ const styles = StyleSheet.create({
     borderColor: colors.ink,
   },
   danger: { backgroundColor: "transparent" },
-  disabled: { backgroundColor: colors.disabledFill },
+  disabled: { backgroundColor: colors.disabledFill, borderWidth: 0 },
+  secondaryDisabled: {
+    backgroundColor: colors.disabledFill,
+    borderColor: colors.disabledFill,
+  },
   pressed: { transform: [{ scale: 0.98 }], opacity: 0.92 },
   row: {
     flexDirection: "row",

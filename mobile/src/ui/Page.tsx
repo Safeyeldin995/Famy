@@ -285,7 +285,7 @@ export function Choices({
                 accessible={false}
                 style={[
                   ui.radio,
-                  value === o.value && { backgroundColor: colors.brand, borderColor: colors.brand },
+                  value === o.value && { backgroundColor: colors.ink, borderColor: colors.ink },
                 ]}
               >
                 {value === o.value && <Check size={14} color={colors.surface} />}

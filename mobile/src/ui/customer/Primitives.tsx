@@ -23,6 +23,18 @@ export const customerStyle = StyleSheet.create({
   },
 });
 
+/** White block with a 16/700 question title (booking step 3). */
+export function CustomerQuestionBlock({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <View style={[customerStyle.card, { gap: space.md }]}>
+      <Text size="body" weight="bold">
+        {title}
+      </Text>
+      {children}
+    </View>
+  );
+}
+
 export function CustomerEmpty({
   accentColor = colors.surface2,
   Icon,

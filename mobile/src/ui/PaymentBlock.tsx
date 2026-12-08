@@ -1,7 +1,7 @@
 import * as DocumentPicker from "expo-document-picker";
 import { runPaymobReturnPolling } from "@shared/paymob/paymobReturnPolling";
 import { useEffect, useState, useCallback, useRef } from "react";
-import { AppState, Linking, View } from "react-native";
+import { AppState, Linking, Pressable, View } from "react-native";
 import { instapayConfig } from "@shared/payout/payoutMethods";
 import { refundOwed } from "@shared/payments/refundOwed";
 import * as Clipboard from "expo-clipboard";
@@ -50,6 +50,7 @@ export function PaymentBlock({
   total,
   refetchBooking,
   serviceMode,
+  surface = "card",
 }: {
   bookingId: string;
   status: string;
@@ -57,6 +58,7 @@ export function PaymentBlock({
   refetchBooking: () => Promise<unknown>;
   /** When online, cash is never offered (server rejects prepaid-only). */
   serviceMode?: string | null;
+  surface?: "card" | "plain";
 }) {
   const { t, i18n } = useTranslation();
   const toast = useToast();
@@ -317,8 +319,8 @@ export function PaymentBlock({
     </>
   );
   return (
-    <View style={ui.card}>
-      <Text size="xl" weight="heavy">
+    <View style={surface === "card" ? ui.card : { gap: space.md }}>
+      <Text size="h2" weight="bold">
         {t("payment.title")}
       </Text>
       <QueryState query={q} />
@@ -482,13 +484,23 @@ export function PaymentBlock({
         <View style={{ gap: space.sm }}>
           <Text weight="bold">{t("payment.title")}</Text>
           {repayMethods.map((m) => (
-            <Button
+            <Pressable
               key={m.id}
-              variant="secondary"
-              label={(i18n.language === "ar" ? m.name_ar : m.name_en) || m.code}
-              loading={busy}
+              accessibilityRole="radio"
+              accessibilityLabel={(i18n.language === "ar" ? m.name_ar : m.name_en) || m.code}
+              disabled={busy}
               onPress={() => onPickMethod(m)}
-            />
+              style={({ pressed }) => [
+                ui.optionCard,
+                ui.choice,
+                pressed && ui.pressed,
+                busy && { opacity: 0.6 },
+              ]}
+            >
+              <Text weight="bold">
+                {(i18n.language === "ar" ? m.name_ar : m.name_en) || m.code}
+              </Text>
+            </Pressable>
           ))}
         </View>
       )}

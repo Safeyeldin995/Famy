@@ -118,6 +118,7 @@ import { providerRatingSummary } from "@/lib/providerRating";
 import { joinUiParts } from "@shared/format/uiJoin";
 import { SupervisionModeChoices } from "@/ui/customer/SupervisionModeChoices";
 import { BabysittingBookingDetails } from "@/ui/customer/BabysittingBookingDetails";
+import { CustomerQuestionBlock } from "@/ui/customer/Primitives";
 import { ElderCareBookingDetails } from "@/ui/customer/ElderCareBookingDetails";
 import {
   EMPTY_BABYSITTING_ANSWERS,
@@ -1451,8 +1452,10 @@ function BookForm({
           {!tutoring && recipientUI}
           <QueryState query={requirements} />
           {required.map((r) => (
-            <View key={r.id} style={ui.card}>
-              <Text>{lang === "ar" ? r.name_ar : r.name_en}</Text>
+            <CustomerQuestionBlock
+              key={r.id}
+              title={lang === "ar" ? r.name_ar : r.name_en}
+            >
               {r.fulfillment_mode === "either" ? (
                 <Choices
                   layout="cards"
@@ -1481,7 +1484,7 @@ function BookForm({
                   )}
                 </Text>
               )}
-            </View>
+            </CustomerQuestionBlock>
           ))}
           <Field label={t("setup.notes")} value={notes} onChangeText={setNotes} multiline />
         </>
@@ -1606,15 +1609,7 @@ function BookForm({
             notes={service?.preparation_notes}
             providerServiceId={service?.id}
           />
-          <View
-            style={{
-              borderRadius: 16,
-              backgroundColor: colors.surface2,
-              paddingHorizontal: 14,
-              paddingVertical: 12,
-              gap: 6,
-            }}
-          >
+          <View style={{ gap: space.sm, paddingVertical: space.md }}>
             {Object.entries({
               subtotal: quote.baseSubtotal,
               extra_children: quote.extraChildrenTotal,
@@ -1681,8 +1676,8 @@ function BookForm({
                           )}
                   </Text>
                   <Text
-                    size={key === "total" ? "lg" : "md"}
-                    weight={key === "total" ? "heavy" : "regular"}
+                    size={key === "total" ? "h1" : "body"}
+                    weight={key === "total" ? "bold" : "regular"}
                     tone="default"
                     style={moneyTextStyle(lang)}
                   >

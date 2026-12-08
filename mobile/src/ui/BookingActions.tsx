@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { useSession } from "@/lib/session";
@@ -19,6 +19,7 @@ import { dateTime, money } from "@/lib/presentation";
 import { Button } from "./Button";
 import { Text } from "./Text";
 import { Choices, Field, QueryState, ui } from "./Page";
+import { space } from "./theme";
 import { StarRatingInput } from "./StarRatingInput";
 import { BookingProblem } from "./BookingProblem";
 import { useToast } from "./Toast";
@@ -29,6 +30,8 @@ export function BookingActions({
   booking,
   suppressRebook = false,
   initialRating = 0,
+  layout = "card",
+  cancelAsText = false,
 }: {
   booking: {
     id: string;
@@ -41,6 +44,9 @@ export function BookingActions({
   };
   suppressRebook?: boolean;
   initialRating?: number;
+  layout?: "card" | "plain";
+  /** Show cancel as red text (booking detail footer). */
+  cancelAsText?: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const toast = useToast();
@@ -95,8 +101,9 @@ export function BookingActions({
   // After the provider set off, cancelling is still possible but has a fee.
   const lateStage = booking.status === "on_the_way" || booking.status === "arrived";
   const cancellable = booking.status === "pending" || booking.status === "confirmed" || lateStage;
+  const shell = layout === "card" ? ui.card : { gap: space.md } as const;
   return (
-    <View style={ui.card}>
+    <View style={shell}>
       {error && <Text tone="danger">{error}</Text>}
       {booking.status === "arrived" && (
         <>
@@ -187,7 +194,7 @@ export function BookingActions({
           )}
         </>
       )}
-      {cancellable && (
+      {cancellable && !cancelAsText ? (
         <Button
           variant="secondary"
           label={t(
@@ -199,7 +206,30 @@ export function BookingActions({
           )}
           onPress={() => setOpen(true)}
         />
-      )}
+      ) : null}
+      {cancellable && cancelAsText && !open ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t(
+            booking.status === "pending"
+              ? "bookingDetail.cancelRequest"
+              : lateStage
+                ? "bookingDetail.cancelWithFee"
+                : "bookingDetail.cancel",
+          )}
+          onPress={() => setOpen(true)}
+        >
+          <Text tone="danger" weight="bold" style={{ textAlign: "center", paddingVertical: space.md }}>
+            {t(
+              booking.status === "pending"
+                ? "bookingDetail.cancelRequest"
+                : lateStage
+                  ? "bookingDetail.cancelWithFee"
+                  : "bookingDetail.cancel",
+            )}
+          </Text>
+        </Pressable>
+      ) : null}
       {open && cancellable && (
         <>
           {feeState === "loading" ? (
