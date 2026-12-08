@@ -57,9 +57,9 @@ export function HomeActiveBookingCard({
           marginHorizontal: space.xl,
           marginTop: space.lg,
           borderRadius: radius.xl,
-          borderWidth: needsAction ? 2 : 1,
+          borderWidth: needsAction ? 1.5 : 1,
           borderColor: needsAction ? colors.brand : colors.border,
-          backgroundColor: needsAction ? colors.brandTint : colors.surface,
+          backgroundColor: colors.surface,
           // Compact: sits below the 4 doors on Home.
           gap: space.sm,
         },

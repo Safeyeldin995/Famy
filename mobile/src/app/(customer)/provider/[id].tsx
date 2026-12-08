@@ -268,7 +268,13 @@ export default function ProviderProfile() {
         {p ? (
           <>
             <View style={{ alignItems: "center", gap: space.sm }}>
-              <Avatar raw={p.profile.avatar_url} size={96} round />
+              <Avatar
+                raw={p.profile.avatar_url}
+                name={name}
+                categorySlug={available[0]?.service.category?.slug}
+                size={96}
+                round
+              />
               <Text size="xxl" weight="heavy" style={{ textAlign: "center", marginTop: space.xs }}>
                 {name}
               </Text>

@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { ChevronLeft, ChevronRight, type LucideIcon } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { Text } from "../Text";
-import { colors, radius, space, shadow } from "../theme";
+import { colors, radius, space } from "../theme";
 
 /** Layout tokens and controls copied from the web customer screens. */
 export const customerStyle = StyleSheet.create({
@@ -14,7 +14,6 @@ export const customerStyle = StyleSheet.create({
     backgroundColor: colors.surface,
     padding: space.lg,
     gap: space.md,
-    ...shadow.card,
   },
   row: { flexDirection: "row", alignItems: "center", gap: space.md },
   icon: {

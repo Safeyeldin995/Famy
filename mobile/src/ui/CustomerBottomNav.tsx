@@ -61,9 +61,7 @@ export function CustomerBottomNav({ state, emitter, navigateToTab }: BottomTabBa
                   strokeWidth={active ? 2.5 : 1.75}
                   color={active ? colors.brand : colors.muted}
                 />
-                {showUnread ? (
-                  <View testID="bookings-tab-unread" style={styles.dot} />
-                ) : null}
+                {showUnread ? <View testID="bookings-tab-unread" style={styles.dot} /> : null}
               </View>
               <Text size="xs" weight="heavy" tone={active ? "brand" : "muted"}>
                 {t(`nav.${name}`)}
@@ -83,8 +81,8 @@ const styles = StyleSheet.create({
     bottom: CUSTOMER_NAV_BOTTOM_OFFSET,
     borderRadius: 28,
     borderWidth: 1,
-    borderColor: "rgba(230,224,228,.5)",
-    backgroundColor: "rgba(255,255,255,.95)",
+    borderColor: colors.border,
+    backgroundColor: colors.background,
     shadowColor: colors.ink,
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.12,

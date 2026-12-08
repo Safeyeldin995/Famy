@@ -273,7 +273,11 @@ export function Choices({
               ui.choice,
               layout !== "chips" && ui.optionCard,
               layout === "grid" && { flexBasis: "47%", flexGrow: 1 },
-              value === o.value && { backgroundColor: colors.brandTint, borderColor: colors.brand },
+              value === o.value && {
+                backgroundColor: colors.brandTint,
+                borderColor: colors.brand,
+                borderWidth: 1.5,
+              },
               pressed && ui.pressed,
             ]}
           >

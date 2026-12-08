@@ -17,6 +17,16 @@ const fontCss = [
     800,
     "mobile/node_modules/@expo-google-fonts/almarai/800ExtraBold/Almarai_800ExtraBold.ttf",
   ],
+  [
+    "IBMPlexSansArabic",
+    400,
+    "mobile/node_modules/@expo-google-fonts/ibm-plex-sans-arabic/400Regular/IBMPlexSansArabic_400Regular.ttf",
+  ],
+  [
+    "IBMPlexSansArabic",
+    700,
+    "mobile/node_modules/@expo-google-fonts/ibm-plex-sans-arabic/700Bold/IBMPlexSansArabic_700Bold.ttf",
+  ],
 ]
   .map(
     ([family, weight, file]) =>

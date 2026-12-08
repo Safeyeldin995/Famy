@@ -47,7 +47,7 @@ describe("customer list parity", () => {
       });
     expect(bookingStatusStyle("pending").color).toBe("#F10E72");
     expect(bookingStatusStyle("completed").color).toBe("#1F9D63");
-    expect(bookingStatusStyle("cancelled").color).toBe("#6F6168");
+    expect(bookingStatusStyle("cancelled").color).toBe(colors.muted);
   });
   it("keeps both services on a dual-service provider without mutating query rows", () => {
     const row = (id: string, service: string) =>

@@ -1,21 +1,24 @@
+import type { HomeDoorId } from "@shared/catalog/homeCategories";
+
 /**
- * Design tokens mirrored from the web app (`src/styles.css`) so both apps look
- * like one product. Keep names aligned with the web Tailwind tokens.
+ * Design tokens aligned with the marketing site (`siteMarketing.css`) so both
+ * apps look like one product. Keep names stable for shared UI imports.
  */
 export const colors = {
   brand: "#F10E72",
   // 4.53:1 against brandTint and 5.22:1 against white for normal-size text.
   brandText: "#D40C60",
   brandForeground: "#FFFFFF",
-  brandTint: "#FDEAF2",
-  brandTintStrong: "#FBD3E5",
-  ink: "#2A1E25",
-  foreground: "#1F1419",
-  muted: "#6F6168",
-  background: "#FFFCFD",
+  brandTint: "#FFE3EF",
+  brandTintStrong: "#FFD0E4",
+  ink: "#1A0F16",
+  foreground: "#1A0F16",
+  muted: "#5B4E56",
+  background: "#FFF6EE",
   surface: "#FFFFFF",
-  surface2: "#F3EEF0",
-  border: "#E7DEE2",
+  surface2: "#F5EBE3",
+  border: "#EADFE4",
+  plum: "#2A0F22",
   success: "#1F9D63",
   warning: "#D88A0B",
   ratingGold: "#F5B301",
@@ -32,21 +35,38 @@ export const colors = {
   brandHighlightOverlay: "#F10E7208",
   statusCompletedBg: "#1F9D6326",
   statusPendingBg: "#F10E721A",
-  statusActiveBg: "#2A1E251A",
+  statusActiveBg: "#1A0F161A",
   /** Apple Pay / Sign in with Apple marks (brand-mandated). */
   paymentMarkBackground: "#000000",
   paymentMarkForeground: "#FFFFFF",
   oauthAppleBackground: "#000000",
+  /** Marketing site service tile fills (same as `landingServiceColors.ts`). */
+  mockBar: "#D8D0D4",
+  mockMuted: "#E8E0E4",
 } as const;
 
-export const radius = { sm: 10, md: 14, lg: 18, xl: 24, pill: 999 } as const;
+/** Per-service door fills — same values as the website landing palette. */
+export const serviceColors: Record<HomeDoorId, string> = {
+  babysitting: "#FFD9A8",
+  quran: "#BFE8D2",
+  "elderly-care": "#CFE0FF",
+  languages: "#E4D4FF",
+  music: "#FFC9DC",
+  tutoring: "#E4D4FF",
+};
+
+export function serviceColorForCategory(slug: string | null | undefined): string {
+  if (slug && slug in serviceColors) return serviceColors[slug as HomeDoorId];
+  return colors.brandTint;
+}
+
+export const radius = { sm: 12, md: 12, lg: 20, xl: 20, pill: 999 } as const;
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, xxxl: 32 } as const;
 
 /**
  * Mobile type scale (phone density, smaller than the desktop web scale).
- * Arabic (Almarai) renders larger than Manrope at the same px, so `Text`
- * applies `ARABIC_FONT_FACTOR` on top of these values.
+ * Arabic (IBM Plex Sans Arabic) uses the same px as Manrope via `Text`.
  */
 export const fontSize = {
   xs: 11,
@@ -65,8 +85,8 @@ export const fontSize = {
   heroTitleLine: 28,
 } as const;
 
-/** Almarai is drawn visually larger than Manrope; shrink Arabic text to match. */
-export const ARABIC_FONT_FACTOR = 0.94;
+/** Plex matches Manrope at the same token sizes; no Arabic shrink factor. */
+export const ARABIC_FONT_FACTOR = 1;
 
 /** Font size for the active language (Arabic scaled by `ARABIC_FONT_FACTOR`, rounded to 0.5). */
 export function scaledFontSize(px: number, language: string): number {
@@ -90,16 +110,36 @@ export function fontSizeTokenForAvatarInitial(diameter: number): keyof typeof fo
 }
 
 export const fonts = {
-  ar: { regular: "Almarai_400Regular", bold: "Almarai_700Bold", heavy: "Almarai_800ExtraBold" },
+  ar: {
+    regular: "IBMPlexSansArabic_400Regular",
+    bold: "IBMPlexSansArabic_700Bold",
+    heavy: "IBMPlexSansArabic_700Bold",
+  },
   en: { regular: "Manrope_400Regular", bold: "Manrope_700Bold", heavy: "Manrope_800ExtraBold" },
 } as const;
 
+/** Flat surfaces: cards rely on a 1px border only. */
 export const shadow = {
   card: {
-    shadowColor: "#2A1E25",
-    shadowOpacity: 0.08,
+    shadowColor: "transparent",
+    shadowOpacity: 0,
+    shadowRadius: 0,
+    shadowOffset: { width: 0, height: 0 },
+    elevation: 0,
+  },
+  /** Floating chrome (bottom tab bar, chips on Home). */
+  float: {
+    shadowColor: colors.ink,
+    shadowOpacity: 0.1,
     shadowRadius: 16,
     shadowOffset: { width: 0, height: 6 },
-    elevation: 3,
+    elevation: 4,
   },
+} as const;
+
+/** Selected chips/cards: brand tint fill + accent border. */
+export const selectedOutline = {
+  borderWidth: 1.5,
+  borderColor: colors.brand,
+  backgroundColor: colors.brandTint,
 } as const;

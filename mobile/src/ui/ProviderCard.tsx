@@ -14,7 +14,13 @@ import { isFixedPackage, packageLabel } from "@shared/pricing/servicePackages";
 import { bioSnippet, cardCompletedCount, trustBadgeText } from "@shared/provider/trustBadges";
 import { useProviderTrustStats } from "@/lib/trustQueries";
 import { Text } from "./Text";
-import { colors, fontSizeTokenForAvatarInitial, radius, space } from "./theme";
+import {
+  colors,
+  fontSizeTokenForAvatarInitial,
+  radius,
+  serviceColorForCategory,
+  space,
+} from "./theme";
 import { ui } from "./Page";
 import { isTutoringCategorySlug, teacherRoleKey } from "@shared/tutoring/teachingCapabilities";
 
@@ -23,20 +29,24 @@ export function Avatar({
   size = 64,
   round = false,
   name,
+  categorySlug,
 }: {
   raw?: string | null;
   size?: number;
   round?: boolean;
   name?: string;
+  /** Fills the placeholder circle when there is no photo (service colour, not brand pink). */
+  categorySlug?: string | null;
 }) {
   const image = useAvatarUrl(raw);
+  const placeholderFill = serviceColorForCategory(categorySlug);
   return (
     <View
       style={{
         width: size,
         height: size,
         borderRadius: round ? size / 2 : radius.lg,
-        backgroundColor: colors.brandTint,
+        backgroundColor: placeholderFill,
         alignItems: "center",
         justifyContent: "center",
         overflow: "hidden",
@@ -50,11 +60,11 @@ export function Avatar({
           accessibilityLabel={name?.trim() ? name : undefined}
         />
       ) : name ? (
-        <Text size={fontSizeTokenForAvatarInitial(size)} weight="bold" tone="brand">
+        <Text size={fontSizeTokenForAvatarInitial(size)} weight="bold">
           {name.trim().slice(0, 1)}
         </Text>
       ) : (
-        <UserRound size={size / 2} color={colors.brand} />
+        <UserRound size={size / 2} color={colors.ink} />
       )}
     </View>
   );
@@ -111,6 +121,7 @@ export function ProviderCard({
       <Avatar
         raw={p.profile.avatar_url}
         name={p.profile.full_name || t("provider2.unnamed")}
+        categorySlug={service?.category?.slug}
         size={48}
         round
       />

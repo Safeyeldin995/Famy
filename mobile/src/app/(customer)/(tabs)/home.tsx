@@ -16,7 +16,6 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { tabScrollContentPadding } from "@/ui/a11y";
 import { useTranslation } from "react-i18next";
@@ -46,7 +45,7 @@ import {
   visibleHomeDoors,
   type HomeDoorId,
 } from "@shared/catalog/homeCategories";
-import { colors, radius, shadow, space } from "@/ui/theme";
+import { colors, radius, serviceColors, shadow, space } from "@/ui/theme";
 import { HomeActiveBookingCard } from "@/ui/customer/HomeActiveBookingCard";
 import { RatingPromptCard } from "@/ui/customer/RatingPromptCard";
 import { FeeDebtBanner } from "@/ui/FeeDebtBanner";
@@ -69,7 +68,6 @@ const DOORS: Record<
   HomeDoorId,
   {
     surface: string;
-    ink: string;
     titleKey: string;
     bodyKey: string;
     /** One short line that fits the compact 2×2 tile (the full body stays the a11y hint). */
@@ -79,45 +77,39 @@ const DOORS: Record<
 > = {
   tutoring: {
     icon: GraduationCap,
-    surface: colors.lavenderTint,
-    ink: colors.lavender,
+    surface: serviceColors.tutoring,
     titleKey: "home.doors.tutorTitle",
     bodyKey: "home.doors.tutorBody",
     shortKey: "home.doors.tutorShort",
   },
   quran: {
-    surface: colors.brandTint,
-    ink: colors.brand,
+    surface: serviceColors.quran,
     titleKey: "home.doors.quranTitle",
     bodyKey: "home.doors.quranBody",
     shortKey: "home.doors.quranShort",
   },
   music: {
-    surface: colors.lavenderTint,
-    ink: colors.lavender,
+    surface: serviceColors.music,
     titleKey: "home.doors.musicTitle",
     bodyKey: "home.doors.musicBody",
     shortKey: "home.doors.musicShort",
   },
   languages: {
-    surface: colors.brandTint,
-    ink: colors.brand,
+    surface: serviceColors.languages,
     titleKey: "home.doors.languagesTitle",
     bodyKey: "home.doors.languagesBody",
     shortKey: "home.doors.languagesShort",
   },
   "elderly-care": {
     icon: HeartHandshake,
-    surface: colors.lavenderTint,
-    ink: colors.lavender,
+    surface: serviceColors["elderly-care"],
     titleKey: "home.doors.elderCareTitle",
     bodyKey: "home.doors.elderCareBody",
     shortKey: "home.doors.elderCareShort",
   },
   babysitting: {
     icon: Baby,
-    surface: colors.brandTint,
-    ink: colors.brand,
+    surface: serviceColors.babysitting,
     titleKey: "home.doors.babysitterTitle",
     bodyKey: "home.doors.babysitterBody",
     shortKey: "home.doors.babysitterShort",
@@ -285,19 +277,16 @@ export default function Home() {
       style={[styles.page, { direction: isAr ? "rtl" : "ltr" }]}
       contentContainerStyle={{ paddingBottom: tabScrollPad }}
     >
-      <LinearGradient
-        colors={[colors.brandTintStrong, colors.brandTint, colors.background]}
-        style={styles.header}
-      >
+      <View style={styles.header}>
         <SafeAreaView edges={["top"]}>
           <View style={styles.topRow}>
             <Pressable
               onPress={() => router.push("/addresses")}
-              style={({ pressed }) => [styles.chip, shadow.card, pressed && { opacity: 0.8 }]}
+              style={({ pressed }) => [styles.chip, shadow.float, pressed && { opacity: 0.8 }]}
               accessibilityRole="button"
               accessibilityLabel={homeArea || t("customerHome.chooseArea")}
             >
-              <MapPin size={16} color={colors.brand} strokeWidth={2.4} />
+              <MapPin size={16} color={colors.ink} strokeWidth={2.4} />
               <Text size="sm" weight="bold" numberOfLines={1} style={{ flexShrink: 1 }}>
                 {homeArea || t("customerHome.chooseArea")}
               </Text>
@@ -305,7 +294,7 @@ export default function Home() {
             </Pressable>
             <Pressable
               onPress={() => router.push("/notifications")}
-              style={({ pressed }) => [styles.bell, shadow.card, pressed && { opacity: 0.8 }]}
+              style={({ pressed }) => [styles.bell, shadow.float, pressed && { opacity: 0.8 }]}
               accessibilityRole="button"
               accessibilityLabel={t("common.notifications")}
             >
@@ -326,7 +315,7 @@ export default function Home() {
             {t("home.headline")}
           </Text>
         </SafeAreaView>
-      </LinearGradient>
+      </View>
 
       <FeeDebtBanner />
 
@@ -358,10 +347,10 @@ export default function Home() {
                       {lesson ? (
                         <LessonIllustration serviceSlug={lesson} width={32} height={32} />
                       ) : Icon ? (
-                        <Icon size={22} color={door.ink} strokeWidth={2.4} />
+                        <Icon size={22} color={colors.ink} strokeWidth={2.4} />
                       ) : null}
                     </View>
-                    <Arrow size={18} color={door.ink} />
+                    <Arrow size={18} color={colors.ink} />
                   </View>
                   <View style={{ gap: 2 }}>
                     <Text size="xl" weight="heavy" numberOfLines={2}>
@@ -448,6 +437,7 @@ const styles = StyleSheet.create({
   header: {
     paddingHorizontal: space.xl,
     paddingBottom: space.lg,
+    backgroundColor: colors.background,
     borderBottomStartRadius: 32,
     borderBottomEndRadius: 32,
   },

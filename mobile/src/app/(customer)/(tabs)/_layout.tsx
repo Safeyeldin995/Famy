@@ -31,7 +31,7 @@ export default function CustomerTabs() {
           borderRadius: 28,
           borderWidth: 1,
           borderColor: colors.border,
-          backgroundColor: colors.surface,
+          backgroundColor: colors.background,
           height: scaledTabBarHeight(fontScale, 22, insets.bottom),
           paddingTop: space.sm,
           paddingBottom: Math.max(insets.bottom, space.sm),

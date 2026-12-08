@@ -15,7 +15,7 @@ const toneColor: Record<Tone, string> = {
   success: colors.success,
 };
 
-/** App text: picks Almarai for Arabic and Manrope for English, like the web. */
+/** App text: IBM Plex Sans Arabic for Arabic and Manrope for English. */
 export function Text({
   size = "md",
   weight = "regular",

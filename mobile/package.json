@@ -4,7 +4,7 @@
   "main": "index.js",
   "dependencies": {
     "@config-plugins/react-native-webrtc": "^15.0.2",
-    "@expo-google-fonts/almarai": "^0.4.1",
+    "@expo-google-fonts/ibm-plex-sans-arabic": "^0.4.2",
     "@expo-google-fonts/manrope": "^0.4.2",
     "@formatjs/intl-pluralrules": "7.0.2",
     "@livekit/react-native": "^3.2.0",
@@ -64,6 +64,7 @@
     "react-native-worklets": "0.13.0"
   },
   "devDependencies": {
+    "@expo-google-fonts/almarai": "^0.4.1",
     "@types/react": "~19.3.0",
     "react-test-renderer": "19.3.0",
     "typescript": "~6.0.3"
