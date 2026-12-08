@@ -126,6 +126,10 @@ const ar: Translation = {
     trust: {
       title: "لماذا تختار العائلات فامي؟",
       lead: "نراجع مقدمي الخدمة ونوضح قواعد الزيارة والدفع منذ البداية",
+      landingVerifiedTitle: "هوية مراجعة",
+      landingCameraTitle: "كاميرا أو بالغ حاضر",
+      landingPaymentTitle: "دفع مرن",
+      landingRatingsTitle: "تقييمات حقيقية",
       cameraTitle: "كاميرا أو بالغ حاضر",
       verifiedTitle: "مراجعة الهوية",
       verifiedBody:

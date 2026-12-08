@@ -126,6 +126,10 @@ const en = {
     trust: {
       title: "Why families choose Famy",
       lead: "We review providers and make visit rules and payment clear from the start.",
+      landingVerifiedTitle: "ID reviewed",
+      landingCameraTitle: "Camera or adult present",
+      landingPaymentTitle: "Flexible payment",
+      landingRatingsTitle: "Real ratings",
       cameraTitle: "Camera or adult present",
       verifiedTitle: "ID reviewed",
       verifiedBody:

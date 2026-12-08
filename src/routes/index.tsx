@@ -5,9 +5,8 @@ import { SiteLayout, SiteSection } from "@/components/site/SiteLayout";
 import { SiteStickyBookBar } from "@/components/site/SiteStickyBookBar";
 import { LandingAppPhoneMock, LandingHeroPhoneMock } from "@/components/site/LandingVisuals";
 import {
-  MockBookingSummary,
-  MockProviderCard,
-  MockStatusTracker,
+  MockConfirmationCard,
+  MockServiceList,
   MockTimeSlots,
 } from "@/components/site/LandingUiMocks";
 import { SiteReveal } from "@/components/site/SiteReveal";
@@ -73,29 +72,38 @@ function Landing() {
   const doors = LANDING_ORDER.filter((key) => shownKeys.includes(key));
 
   const shapeColors = doors.map((key) => LANDING_SERVICE_COLORS[key]);
+  const serviceFills = doors.map((key) => LANDING_SERVICE_COLORS[key]);
+  const serviceGridClass =
+    doors.length === 5
+      ? "grid gap-3 md:grid-cols-2 md:gap-6 lg:grid-cols-5"
+      : doors.length === 6
+        ? "grid gap-3 md:grid-cols-2 md:gap-6 lg:grid-cols-3"
+        : "grid gap-3 md:grid-cols-2 md:gap-6";
 
   return (
     <SiteLayout>
       <SiteStickyBookBar />
 
       {/* Hero */}
-      <SiteSection className={`${siteSectionY} pt-6 md:pt-10`}>
-        <div className="grid items-center gap-10 md:grid-cols-2 md:gap-12">
-          <div className="order-1 max-w-xl md:order-1">
-            <h1 className="site-h1 text-balance">{t("site.hero.title")}</h1>
-            <p className="site-body mt-5 max-w-lg">{t("site.hero.body")}</p>
+      <SiteSection className="pt-6 pb-10 md:pt-10 md:pb-12">
+        <div className="grid items-center gap-8 md:grid-cols-12 md:gap-10">
+          <div className="order-1 md:col-span-7">
+            <h1 className="site-h1 max-w-none text-balance">{t("site.hero.title")}</h1>
+            <p className="site-body mt-5 max-w-xl">{t("site.hero.body")}</p>
             <div className="mt-8">
               <Link to={CUSTOMER_BOOKING_PATH} className="focus-ring site-btn-primary">
                 {t("site.hero.startBooking")}
               </Link>
             </div>
           </div>
-          <div className="order-2 max-h-[26.25rem] overflow-hidden md:order-2 md:max-h-none">
-            <LandingHeroPhoneMock accentColors={shapeColors} />
+          <div className="order-2 max-h-[18.75rem] overflow-hidden md:col-span-5 md:max-h-none">
+            <div className="origin-top scale-[0.92] md:scale-100">
+              <LandingHeroPhoneMock accentColors={shapeColors} />
+            </div>
           </div>
         </div>
         <div
-          className="mt-10 flex gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] md:mt-12 md:flex-wrap md:justify-center md:overflow-visible [&::-webkit-scrollbar]:hidden"
+          className="mt-8 flex flex-wrap justify-center gap-2 md:mt-10"
           data-testid="landing-service-chips"
         >
           {doors.map((key) => (
@@ -112,27 +120,30 @@ function Landing() {
       </SiteSection>
 
       {/* Services */}
-      <SiteSection id="services" className={siteSectionY}>
+      <SiteSection id="services" className="pb-16 md:pb-[7.5rem]">
         <SiteReveal>
-          <div className="flex gap-4 overflow-x-auto pb-2 [-ms-overflow-style:none] [scrollbar-width:none] md:grid md:grid-cols-2 md:gap-6 md:overflow-visible lg:grid-cols-3 [&::-webkit-scrollbar]:hidden">
+          <div className={serviceGridClass}>
             {doors.map((key) => (
               <Link
                 key={key}
                 to={CUSTOMER_BOOKING_PATH}
                 id={`service-${key}`}
                 data-testid={`landing-door-${key}`}
-                className="focus-ring flex h-28 min-w-[min(100%,calc(100vw-2rem))] shrink-0 scroll-mt-24 flex-col justify-between rounded-[1.75rem] p-5 md:h-80 md:min-w-0"
+                className="focus-ring flex h-28 scroll-mt-24 flex-row items-center justify-between gap-3 rounded-[1.75rem] px-4 py-3 md:h-80 md:flex-col md:items-stretch md:justify-between md:p-5"
                 style={{ background: LANDING_SERVICE_COLORS[key] }}
               >
-                <div>
-                  <h2 className="text-lg font-bold leading-tight md:text-2xl">
+                <div className="min-w-0 flex-1">
+                  <h2 className="text-base font-bold leading-tight md:text-2xl">
                     {t(DOOR_TITLE_KEY[key])}
                   </h2>
-                  <p className="mt-2 text-sm leading-snug text-[#1A0F16]/85 md:text-base md:leading-relaxed">
+                  <p className="mt-1 line-clamp-2 text-sm leading-snug text-[#1A0F16]/85 md:mt-2 md:line-clamp-none md:text-base md:leading-relaxed">
                     {t(`site.landing.serviceLines.${key}`)}
                   </p>
                 </div>
-                <span className="text-2xl font-bold leading-none opacity-70" aria-hidden="true">
+                <span
+                  className="shrink-0 text-2xl font-bold leading-none opacity-70 md:self-end"
+                  aria-hidden="true"
+                >
                   ←
                 </span>
               </Link>
@@ -150,18 +161,37 @@ function Landing() {
           <SiteReveal>
             <ul className="space-y-8">
               {[
-                { n: "01", body: "site.trust.verifiedBody" },
-                { n: "02", body: "site.supervision.body" },
-                { n: "03", body: "site.trust.paymentBody" },
-                { n: "04", body: "site.trust.ratingsBody" },
+                {
+                  n: "01",
+                  title: "site.trust.landingVerifiedTitle",
+                  body: "site.trust.verifiedBody",
+                },
+                {
+                  n: "02",
+                  title: "site.trust.landingCameraTitle",
+                  body: "site.supervision.body",
+                },
+                {
+                  n: "03",
+                  title: "site.trust.landingPaymentTitle",
+                  body: "site.trust.paymentBody",
+                },
+                {
+                  n: "04",
+                  title: "site.trust.landingRatingsTitle",
+                  body: "site.trust.ratingsBody",
+                },
               ].map((item) => (
                 <li key={item.n} className="flex gap-5">
                   <span className="text-4xl font-bold leading-none text-[#F10E72] md:text-5xl">
                     {item.n}
                   </span>
-                  <p className="site-body pt-1 text-[1.125rem] leading-[1.75rem] text-white/90">
-                    {t(item.body)}
-                  </p>
+                  <div className="min-w-0 pt-0.5">
+                    <p className="text-base font-bold text-white md:text-lg">{t(item.title)}</p>
+                    <p className="mt-1 text-[1.125rem] leading-[1.75rem] text-[#F5EAF0]">
+                      {t(item.body)}
+                    </p>
+                  </div>
                 </li>
               ))}
             </ul>
@@ -179,24 +209,19 @@ function Landing() {
                 n: "01",
                 title: "site.how.step1Title",
                 body: "site.how.step1Body",
-                mock: <MockProviderCard className="max-w-sm" />,
+                mock: <MockServiceList fills={serviceFills} />,
               },
               {
                 n: "02",
                 title: "site.how.step2Title",
                 body: "site.how.step2Body",
-                mock: <MockTimeSlots className="max-w-sm" />,
+                mock: <MockTimeSlots />,
               },
               {
                 n: "03",
                 title: "site.how.step3Title",
                 body: "site.how.step3Body",
-                mock: (
-                  <div className="max-w-sm space-y-3">
-                    <MockBookingSummary />
-                    <MockStatusTracker />
-                  </div>
-                ),
+                mock: <MockConfirmationCard />,
               },
             ].map((step) => (
               <li key={step.n} className="grid items-center gap-6 md:grid-cols-2 md:gap-10">
