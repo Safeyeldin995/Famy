@@ -1,18 +1,21 @@
 import { StyleSheet, View } from "react-native";
-import {
-  Baby,
-  BookOpen,
-  Globe,
-  HeartHandshake,
-  Music4,
-} from "lucide-react-native";
+import { Baby, BookOpen, Globe, HeartHandshake, Music4 } from "lucide-react-native";
 import { colors, serviceColors } from "@/ui/theme";
 
 const SHAPES = [
   {
     Icon: Baby,
     color: serviceColors.babysitting,
-    style: { width: 200, height: 200, top: 0, end: 0, borderTopStartRadius: 100, borderTopEndRadius: 100, borderBottomStartRadius: 28, borderBottomEndRadius: 100 },
+    style: {
+      width: 200,
+      height: 200,
+      top: 0,
+      end: 0,
+      borderTopStartRadius: 100,
+      borderTopEndRadius: 100,
+      borderBottomStartRadius: 28,
+      borderBottomEndRadius: 100,
+    },
     iconSize: 64,
   },
   {
@@ -30,7 +33,16 @@ const SHAPES = [
   {
     Icon: HeartHandshake,
     color: serviceColors["elderly-care"],
-    style: { width: 160, height: 160, top: 220, end: 40, borderTopStartRadius: 28, borderTopEndRadius: 80, borderBottomStartRadius: 80, borderBottomEndRadius: 80 },
+    style: {
+      width: 160,
+      height: 160,
+      top: 220,
+      end: 40,
+      borderTopStartRadius: 28,
+      borderTopEndRadius: 80,
+      borderBottomStartRadius: 80,
+      borderBottomEndRadius: 80,
+    },
     iconSize: 56,
   },
   {

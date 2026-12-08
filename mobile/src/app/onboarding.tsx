@@ -1,5 +1,12 @@
 import { useState } from "react";
-import { I18nManager, Platform, Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
+import {
+  I18nManager,
+  Platform,
+  Pressable,
+  StyleSheet,
+  View,
+  useWindowDimensions,
+} from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { reloadAppAsync } from "expo";

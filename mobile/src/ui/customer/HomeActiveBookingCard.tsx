@@ -16,7 +16,11 @@ type HomeBookingRow = {
   id: string;
   status: string;
   start_at: string;
-  service?: { name_ar?: string | null; name_en?: string | null; category?: { slug?: string | null } | null };
+  service?: {
+    name_ar?: string | null;
+    name_en?: string | null;
+    category?: { slug?: string | null } | null;
+  };
   provider?: { profile?: { full_name?: string | null } | null };
 };
 
@@ -33,9 +37,7 @@ export function HomeActiveBookingCard({
   const statusKey = homeActiveBookingStatusKey(focus.status);
   const statusLabel = statusKey ? t(statusKey) : t(`status.${focus.status}`);
   const providerName =
-    parties?.get(focus.id)?.other_name ||
-    focus.provider?.profile?.full_name ||
-  "";
+    parties?.get(focus.id)?.other_name || focus.provider?.profile?.full_name || "";
   const serviceName =
     (i18n.language === "ar" ? focus.service?.name_ar : focus.service?.name_en) ||
     focus.service?.name_ar ||
@@ -49,10 +51,7 @@ export function HomeActiveBookingCard({
   const start = focus.start_at ? new Date(focus.start_at) : null;
   const when =
     start && !Number.isNaN(+start)
-      ? joinUiParts(
-          [cairoDateLabel(start, locale), cairoTimeLabel(start, locale)],
-          i18n.language,
-        )
+      ? joinUiParts([cairoDateLabel(start, locale), cairoTimeLabel(start, locale)], i18n.language)
       : "";
   const slug = focus.service?.category?.slug;
 
@@ -79,12 +78,7 @@ export function HomeActiveBookingCard({
         onPress={() => router.push({ pathname: "/booking/[id]", params: { id: focus.id } })}
         style={({ pressed }) => [styles.card, pressed && { opacity: 0.9 }]}
       >
-        <Avatar
-          name={providerName || serviceName}
-          size={48}
-          round
-          categorySlug={slug}
-        />
+        <Avatar name={providerName || serviceName} size={48} round categorySlug={slug} />
         <View style={{ flex: 1, gap: space.xs }}>
           <Text size="label" weight="bold" numberOfLines={2}>
             {title}

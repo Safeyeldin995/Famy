@@ -302,10 +302,7 @@ export default function Home() {
             </Pressable>
           </View>
 
-          <Text
-            size="caption"
-            style={{ marginTop: space.md }}
-          >
+          <Text size="caption" style={{ marginTop: space.md }}>
             {t("greetings.withName", { greeting: t("greetings.hello"), name: firstName })}
           </Text>
           <Text size="h1" weight="bold" style={{ marginTop: space.sm }}>
@@ -348,9 +345,7 @@ export default function Home() {
                 lessonSlug={homeCategoryLessonSlug("music")}
                 compact
                 style={{ flexBasis: "100%" }}
-                onPress={() =>
-                  router.push({ pathname: "/category/[id]", params: { id: "music" } })
-                }
+                onPress={() => router.push({ pathname: "/category/[id]", params: { id: "music" } })}
               />
             ) : null}
           </View>
