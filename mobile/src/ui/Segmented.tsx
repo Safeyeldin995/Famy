@@ -11,20 +11,16 @@ export function Segmented<T extends string>({
   onChange,
   options,
   brandSelection = false,
-  inkSelection = false,
 }: {
   value: T;
   onChange: (value: T) => void;
   options: { value: T; label: string; icon?: IconType; badgeCount?: number }[];
   brandSelection?: boolean;
-  /** App v2: selected segment uses ink fill instead of lifted white card. */
-  inkSelection?: boolean;
 }) {
   return (
     <View
       style={[
         styles.track,
-        inkSelection && styles.trackInk,
         brandSelection && { borderRadius: 999, padding: space.sm, gap: space.sm },
       ]}
       accessibilityRole="tablist"
@@ -42,8 +38,7 @@ export function Segmented<T extends string>({
             style={({ pressed }) => [
               styles.item,
               brandSelection && { borderRadius: 999 },
-              inkSelection && styles.itemInk,
-              active && (inkSelection ? styles.activeInk : styles.active),
+              active && styles.active,
               pressed && { opacity: 0.75 },
             ]}
           >
@@ -51,13 +46,13 @@ export function Segmented<T extends string>({
               <Icon
                 size={16}
                 strokeWidth={2.4}
-                color={active ? (inkSelection ? colors.surface : colors.brand) : colors.muted}
+                color={active ? colors.brand : colors.muted}
               />
             ) : null}
             <Text
               size={brandSelection ? "sm" : "md"}
               weight="heavy"
-              tone={active ? (inkSelection ? "inverse" : "default") : "muted"}
+              tone={active ? "default" : "muted"}
               style={active && brandSelection ? { color: colors.brand } : undefined}
             >
               {option.label}
@@ -94,11 +89,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     backgroundColor: colors.surface2,
   },
-  trackInk: {
-    backgroundColor: colors.surface,
-    padding: space.xs,
-    borderRadius: radius.pill,
-  },
   item: {
     flex: 1,
     minHeight: 48,
@@ -108,10 +98,5 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: space.sm,
   },
-  itemInk: {
-    minHeight: 40,
-    borderRadius: radius.pill,
-  },
   active: { backgroundColor: colors.surface, ...shadow.card, shadowOpacity: 0.06 },
-  activeInk: { backgroundColor: colors.ink },
 });

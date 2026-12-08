@@ -68,12 +68,12 @@ export function BookingServiceCard({
             borderRadius: 8,
             borderWidth: 2,
             borderColor: selected ? colors.brand : colors.border,
-            backgroundColor: selected ? colors.brand : "transparent",
+            backgroundColor: selected ? colors.brandTint : "transparent",
             alignItems: "center",
             justifyContent: "center",
           }}
         >
-          {selected && <Check size={14} color={colors.surface} />}
+          {selected && <Check size={14} color={colors.brand} />}
         </View>
       </Pressable>
       {selected && children}

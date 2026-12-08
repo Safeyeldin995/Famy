@@ -84,7 +84,6 @@ export default function Bookings() {
           ) : null}
         </View>
         <Segmented
-          inkSelection
           value={tab}
           onChange={setTab}
           options={[

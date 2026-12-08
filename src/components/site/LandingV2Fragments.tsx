@@ -112,7 +112,7 @@ export function LandingV2WhenFragment({ className = "" }: { className?: string }
         {days.map((d, i) => (
           <div
             key={d}
-            className={`flex h-[4.75rem] min-w-16 flex-col items-center justify-center rounded-[1.25rem] text-sm ${i === 1 ? "bg-[var(--site-ink)] text-white" : "bg-white text-[var(--site-text-2)]"}`}
+            className={`flex h-[4.75rem] min-w-16 flex-col items-center justify-center rounded-[1.25rem] text-sm font-bold ${i === 1 ? "border-2 border-[var(--site-pink)] bg-[var(--site-pink-tint)] text-[var(--site-pink-dark)]" : "bg-[var(--site-soft)] text-[var(--site-text-2)]"}`}
           >
             <span>{d}</span>
             <span className="font-[family-name:var(--font-manrope)] text-xl font-bold">
@@ -126,8 +126,7 @@ export function LandingV2WhenFragment({ className = "" }: { className?: string }
         {times.map((time, i) => (
           <div
             key={time}
-            className={`grid h-12 place-items-center rounded-[0.875rem] text-sm font-[family-name:var(--font-manrope)] ${i === 2 ? "bg-[var(--site-ink)] text-white" : "bg-white"}`}
-            style={i === 2 ? undefined : { border: `1px solid ${line}` }}
+            className={`grid h-12 place-items-center rounded-[0.875rem] text-sm font-bold font-[family-name:var(--font-manrope)] ${i === 2 ? "border-2 border-[var(--site-pink)] bg-[var(--site-pink-tint)] text-[var(--site-pink-dark)]" : "bg-[var(--site-soft)] text-[var(--site-ink)]"}`}
           >
             {time}
           </div>

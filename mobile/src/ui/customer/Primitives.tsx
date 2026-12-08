@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { ChevronLeft, ChevronRight, type LucideIcon } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { Text } from "../Text";
-import { colors, radius, shadow, space } from "../theme";
+import { colors, radius, selectionControl, shadow, space } from "../theme";
 
 /** Shared customer layout primitives (design spec Dec 2026). */
 export const customerStyle = StyleSheet.create({
@@ -104,14 +104,12 @@ export function CustomerChips({
             style={{
               minHeight: 44,
               borderRadius: radius.sm,
-              borderWidth: 1,
-              borderColor: selected ? colors.ink : colors.border,
-              backgroundColor: selected ? colors.ink : colors.surface,
               paddingHorizontal: space.lg,
               justifyContent: "center",
+              ...(selected ? selectionControl.selected : selectionControl.unselected),
             }}
           >
-            <Text size="label" weight="bold" tone={selected ? "inverse" : "default"}>
+            <Text size="label" weight="bold" tone={selected ? "brand" : "default"}>
               {option.label}
             </Text>
           </Pressable>
