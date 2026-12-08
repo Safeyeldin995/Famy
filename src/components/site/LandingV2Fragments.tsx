@@ -170,7 +170,7 @@ export function LandingV2WhenFragment({ className = "" }: { className?: string }
         {days.map((d, i) => (
           <div
             key={d}
-            className={`flex h-20 min-w-[3.875rem] flex-col items-center justify-center gap-0.5 rounded-[1.25rem] text-xs ${i === 1 ? "bg-[var(--site-ink)] font-bold text-white shadow-[0_8px_18px_rgba(26,15,22,0.25)]" : "bg-[var(--site-soft)] text-[var(--site-text-2)]"}`}
+            className={`flex h-20 min-w-[3.875rem] flex-col items-center justify-center gap-0.5 rounded-[1.25rem] text-xs font-bold ${i === 1 ? "border-2 border-[var(--site-pink)] bg-[var(--site-pink-tint)] text-[var(--site-pink-dark)]" : "bg-[var(--site-soft)] text-[var(--site-text-2)]"}`}
           >
             <span>{d}</span>
             <span className="font-[family-name:var(--font-manrope)] text-xl font-bold">
@@ -184,7 +184,7 @@ export function LandingV2WhenFragment({ className = "" }: { className?: string }
         {times.map((time, i) => (
           <div
             key={time}
-            className={`grid h-12 place-items-center rounded-[0.875rem] text-sm font-[family-name:var(--font-manrope)] font-medium ${i === 2 ? "bg-[var(--site-ink)] font-bold text-white" : "bg-[var(--site-soft)] text-[var(--site-ink)]"}`}
+            className={`grid h-12 place-items-center rounded-[0.875rem] text-sm font-bold font-[family-name:var(--font-manrope)] ${i === 2 ? "border-2 border-[var(--site-pink)] bg-[var(--site-pink-tint)] text-[var(--site-pink-dark)]" : "bg-[var(--site-soft)] text-[var(--site-ink)]"}`}
           >
             {time}
           </div>

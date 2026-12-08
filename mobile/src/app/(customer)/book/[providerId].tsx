@@ -101,10 +101,9 @@ import {
 import { isLessonServiceSlug } from "@shared/tutoring/lessonServices";
 import { bookingHoursDurationParams } from "@shared/i18n/arabicHours";
 import { localized } from "@/lib/presentation";
-import { Page, QueryState, Field, Choices, moneyTextStyle, ui } from "@/ui/Page";
+import { Page, QueryState, Field, moneyTextStyle, ui } from "@/ui/Page";
 import { Text } from "@/ui/Text";
 import { Button } from "@/ui/Button";
-import { ApplePayMark, GooglePayMark, PaymentMethodLogos } from "@/ui/PaymentLogos";
 import { showApplePayPaymentOption, showGooglePayPaymentOption } from "@/lib/paymobDevice";
 import { usePaymobWalletCapabilities } from "@/lib/usePaymobWalletCapabilities";
 import {
@@ -153,6 +152,17 @@ import {
   familyMemberSelectableForElderCare,
 } from "@shared/booking/elderCareRecipient";
 import { CheckoutPromoPicker } from "@/ui/customer/CheckoutPromoPicker";
+import {
+  applePayPaymentLeading,
+  buildCheckoutWalletPaymentRow,
+  cardPaymentLeading,
+  cashPaymentLeading,
+  CheckoutPaymentMethodCard,
+  googlePayPaymentLeading,
+  instapayPaymentLeading,
+  type CheckoutPaymentRow,
+} from "@/ui/customer/CheckoutPaymentMethodCard";
+import { useWalletBalances } from "@/lib/walletQueries";
 import { RebookPrefillNoticeList } from "@/ui/customer/RebookPrefillNotice";
 import type { RebookPrefillNotice } from "@shared/booking/rebookPrefill";
 import { savedAddressMobileUiParts } from "@shared/booking/savedAddressReviewLine";
@@ -262,6 +272,7 @@ function BookForm({
   const addresses = useAddresses();
   const members = useActiveFamilyMembers();
   const methods = useActivePaymentMethods();
+  const walletBalances = useWalletBalances();
   const paymobCaps = usePaymobWalletCapabilities();
   const billing = useBookingConfig<{ platform_fee: number; vat_percent: number }>("billing");
   const create = useCreateBooking();
@@ -641,6 +652,50 @@ function BookForm({
   const paymobOnline = resolvePaymobOnlinePaymentMethod(checkoutMethods);
   const showApplePay = !!paymobOnline && showApplePayPaymentOption(!!paymobCaps.data?.applePay);
   const showGooglePay = !!paymobOnline && showGooglePayPaymentOption(!!paymobCaps.data?.googlePay);
+  const checkoutPaymentRows = useMemo((): CheckoutPaymentRow[] => {
+    const rows: CheckoutPaymentRow[] = [];
+    const walletRow = buildCheckoutWalletPaymentRow(
+      lang,
+      walletBalances.data?.available_amount ?? 0,
+      t,
+    );
+    if (walletRow) rows.push(walletRow);
+    for (const m of checkoutMethods) {
+      rows.push({
+        id: m.id,
+        title: localized(m, lang),
+        subtitle:
+          m.method_type === "online"
+            ? t("payment.cardBrandsSubtitle")
+            : m.code === "instapay"
+              ? undefined
+              : m.method_type === "cash"
+                ? t("payment.cashVisitSubtitle")
+                : undefined,
+        leading:
+          m.method_type === "online"
+            ? cardPaymentLeading()
+            : m.code === "instapay"
+              ? instapayPaymentLeading()
+              : cashPaymentLeading(),
+      });
+    }
+    if (showApplePay) {
+      rows.push({
+        id: PAYMOB_WALLET_APPLE_PAY_METHOD_ID,
+        title: t("payment.applePayLabel"),
+        leading: applePayPaymentLeading(),
+      });
+    }
+    if (showGooglePay) {
+      rows.push({
+        id: PAYMOB_WALLET_GOOGLE_PAY_METHOD_ID,
+        title: t("payment.googlePayLabel"),
+        leading: googlePayPaymentLeading(),
+      });
+    }
+    return rows;
+  }, [checkoutMethods, lang, showApplePay, showGooglePay, t, walletBalances.data?.available_amount]);
   const paymentMethodReady =
     !!methodId &&
     (isPaymobWalletUiMethodId(methodId)
@@ -1608,6 +1663,28 @@ function BookForm({
             notes={service?.preparation_notes}
             providerServiceId={service?.id}
           />
+          {!isOnlineBooking ? <QueryState query={methods} empty={!methods.data?.length} /> : null}
+          {!isOnlineBooking && checkoutPaymentRows.length ? (
+            <View style={{ gap: space.sm }}>
+              <Text weight="bold" size="h2">
+                {t("payment.title")}
+              </Text>
+              <CheckoutPaymentMethodCard
+                value={methodId}
+                onChange={setMethodId}
+                rows={checkoutPaymentRows}
+              />
+            </View>
+          ) : null}
+          {service ? (
+            <CheckoutPromoPicker
+              serviceId={service.service.id}
+              serviceMode={serviceMode}
+              subtotal={quote.subtotal}
+              applied={applied}
+              onApplied={setApplied}
+            />
+          ) : null}
           <View style={{ gap: space.sm, paddingVertical: space.md }}>
             {Object.entries({
               subtotal: quote.baseSubtotal,
@@ -1686,15 +1763,6 @@ function BookForm({
                 </View>
               ))}
           </View>
-          {service ? (
-            <CheckoutPromoPicker
-              serviceId={service.service.id}
-              serviceMode={serviceMode}
-              subtotal={quote.subtotal}
-              applied={applied}
-              onApplied={setApplied}
-            />
-          ) : null}
           {isOnlineBooking ? (
             <>
               <Text size="sm" tone="muted">
@@ -1714,40 +1782,6 @@ function BookForm({
             <Text size="sm" weight="bold" accessibilityRole="text">
               {t(policyLine.key, policyLine.params)}
             </Text>
-          ) : null}
-          {!isOnlineBooking ? <QueryState query={methods} empty={!methods.data?.length} /> : null}
-          {!isOnlineBooking ? (
-            <Choices
-              layout="cards"
-              label={t("payment.title")}
-              value={methodId}
-              onChange={setMethodId}
-              options={[
-                ...checkoutMethods.map((m) => ({
-                  value: m.id,
-                  label: localized(m, lang),
-                  adornment: <PaymentMethodLogos code={m.code} type={m.method_type} />,
-                })),
-                ...(showApplePay
-                  ? [
-                      {
-                        value: PAYMOB_WALLET_APPLE_PAY_METHOD_ID,
-                        label: t("payment.applePayLabel"),
-                        adornment: <ApplePayMark height={16} />,
-                      },
-                    ]
-                  : []),
-                ...(showGooglePay
-                  ? [
-                      {
-                        value: PAYMOB_WALLET_GOOGLE_PAY_METHOD_ID,
-                        label: t("payment.googlePayLabel"),
-                        adornment: <GooglePayMark height={16} />,
-                      },
-                    ]
-                  : []),
-              ]}
-            />
           ) : null}
         </>
       )}

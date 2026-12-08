@@ -9,6 +9,7 @@ import { ICON_STROKE } from "@/lib/icons/constants";
 import { useOnlineCancellationPolicySummary } from "@/lib/online/useOnlineCancellationPolicy";
 import { NO_CURRICULUM_CODE, ONLINE_CURRICULA_FALLBACK } from "@/lib/online/onlineTutorDirectory";
 import { ONLINE_WEB_ROUTE_IDS } from "@/lib/web/onlineWebSurface";
+import { v5Card } from "@/lib/web/v5Classes";
 
 /** Curricula grid (live taxonomy) plus the Quran and music tracks, linking into the tutors list. */
 export function OnlineCurriculaGrid({ signedIn }: { signedIn: boolean }) {
@@ -37,7 +38,9 @@ export function OnlineCurriculaGrid({ signedIn }: { signedIn: boolean }) {
           {schoolLive ? t("onlineWeb.hub.curriculaTitle") : t("onlineWeb.hub.tracksTitle")}
         </h2>
         {schoolLive ? (
-          <p className="max-w-2xl text-pro-15 text-muted-foreground">{t("onlineWeb.hub.curriculaLead")}</p>
+          <p className="max-w-2xl text-pro-15 text-muted-foreground">
+            {t("onlineWeb.hub.curriculaLead")}
+          </p>
         ) : null}
       </div>
       {schoolLive && signedIn && curriculaQ.isLoading ? (
@@ -55,7 +58,7 @@ export function OnlineCurriculaGrid({ signedIn }: { signedIn: boolean }) {
                 <Link
                   to={link.to}
                   search={link.search as never}
-                  className="focus-ring group flex h-full items-center gap-3 rounded-2xl border border-border/60 bg-surface p-4 shadow-sm transition-colors hover:border-brand/40"
+                  className={`focus-ring group flex h-full items-center gap-3 p-4 transition-opacity hover:opacity-95 ${v5Card}`}
                 >
                   <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand">
                     <GraduationCap className="h-5 w-5" strokeWidth={ICON_STROKE} aria-hidden />
@@ -73,7 +76,12 @@ export function OnlineCurriculaGrid({ signedIn }: { signedIn: boolean }) {
         {(
           [
             { track: "quran", Icon: BookOpen, title: "trackQuran", body: "trackQuranBody" },
-            { track: "languages", Icon: Languages, title: "trackLanguages", body: "trackLanguagesBody" },
+            {
+              track: "languages",
+              Icon: Languages,
+              title: "trackLanguages",
+              body: "trackLanguagesBody",
+            },
           ] as const
         ).map(({ track, Icon, title, body }) => {
           const link = target({ track });
@@ -82,24 +90,32 @@ export function OnlineCurriculaGrid({ signedIn }: { signedIn: boolean }) {
               key={track}
               to={link.to}
               search={link.search as never}
-              className="focus-ring flex items-center gap-4 rounded-3xl bg-surface p-5 shadow-sm transition-colors hover:bg-white"
+              className={`focus-ring flex items-center gap-4 p-5 transition-opacity hover:opacity-95 ${v5Card}`}
             >
               <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-brand text-brand-foreground">
                 <Icon className="h-6 w-6" strokeWidth={ICON_STROKE} aria-hidden />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-pro-16 font-extrabold text-foreground">{t(`onlineWeb.hub.${title}`)}</span>
-                <span className="mt-0.5 block text-pro-13 text-muted-foreground">{t(`onlineWeb.hub.${body}`)}</span>
+                <span className="block text-pro-16 font-extrabold text-foreground">
+                  {t(`onlineWeb.hub.${title}`)}
+                </span>
+                <span className="mt-0.5 block text-pro-13 text-muted-foreground">
+                  {t(`onlineWeb.hub.${body}`)}
+                </span>
               </span>
-              <span className="text-pro-13 font-bold text-brand">{t("onlineWeb.hub.seeTutors")}</span>
+              <span className="text-pro-13 font-bold text-brand">
+                {t("onlineWeb.hub.seeTutors")}
+              </span>
             </Link>
           );
         })}
       </div>
-      <p className="flex items-center gap-2 rounded-2xl bg-surface px-4 py-3 text-pro-14 text-muted-foreground">
+      <p className="flex items-center gap-2 rounded-2xl bg-[var(--site-soft)] px-4 py-3 text-pro-14 text-muted-foreground">
         <MapPin className="h-4 w-4 shrink-0 text-brand" strokeWidth={ICON_STROKE} aria-hidden />
         <span>
-          <strong className="font-bold text-foreground">{t("onlineWeb.hub.everywhereTitle")}</strong>
+          <strong className="font-bold text-foreground">
+            {t("onlineWeb.hub.everywhereTitle")}
+          </strong>
           {" · "}
           {t("onlineWeb.hub.everywhereBody")}
         </span>
@@ -127,7 +143,7 @@ export function OnlineLandingFaq() {
       </h2>
       <div className="grid gap-3 lg:grid-cols-2">
         {items.map((item) => (
-          <details key={item.q} className="group rounded-2xl bg-surface p-5 shadow-sm">
+          <details key={item.q} className={`group p-5 ${v5Card}`}>
             <summary className="focus-ring flex cursor-pointer list-none items-center justify-between gap-3 text-pro-15 font-bold text-foreground">
               {item.q}
               <ChevronDown
@@ -147,14 +163,18 @@ export function OnlineLandingFaq() {
 export function OnlineTutorRecruit() {
   const { t } = useTranslation();
   return (
-    <section className="rounded-3xl border border-brand/20 bg-brand/5 p-6 sm:p-10">
+    <section
+      className={`p-6 sm:p-10 ${v5Card} bg-[color-mix(in_srgb,var(--site-pink-tint)_55%,white)]`}
+    >
       <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
         <div className="min-w-0 space-y-2">
           <p className="flex items-center gap-2 text-pro-22 font-extrabold text-foreground">
             <Sparkles className="h-6 w-6 text-brand" strokeWidth={ICON_STROKE} aria-hidden />
             {t("onlineWeb.hub.recruitTitle")}
           </p>
-          <p className="max-w-2xl text-pro-15 leading-relaxed text-muted-foreground">{t("onlineWeb.hub.recruitBody")}</p>
+          <p className="max-w-2xl text-pro-15 leading-relaxed text-muted-foreground">
+            {t("onlineWeb.hub.recruitBody")}
+          </p>
         </div>
         {/* Tutors apply in the app; the website has no /pro area. */}
         <a href="/#download" className="shrink-0">

@@ -235,7 +235,19 @@ export const surfaces = {
   },
 } as const;
 
-export const chipSelected = {
-  backgroundColor: colors.ink,
-  borderColor: colors.ink,
+/** PO override (v4): selected chips/cells use light pink, not ink. */
+export const selectionControl = {
+  selected: {
+    backgroundColor: colors.brandTint,
+    borderColor: colors.brand,
+    borderWidth: 2,
+  },
+  unselected: {
+    backgroundColor: colors.surface2,
+    borderColor: colors.border,
+    borderWidth: 1,
+  },
 } as const;
+
+/** @deprecated Use `selectionControl.selected` */
+export const chipSelected = selectionControl.selected;

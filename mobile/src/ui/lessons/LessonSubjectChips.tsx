@@ -2,7 +2,7 @@ import { Pressable, View } from "react-native";
 import { isLessonServiceSlug } from "@shared/tutoring/lessonServices";
 import { LessonIllustration } from "@/ui/lessons/LessonIllustration";
 import { Text } from "@/ui/Text";
-import { colors, radius, space } from "@/ui/theme";
+import { colors, radius, selectionControl, space } from "@/ui/theme";
 
 type SubjectRow = { id: string; code: string; name_ar: string; name_en: string };
 
@@ -37,11 +37,9 @@ export function LessonSubjectChips({
               width: 108,
               padding: space.sm,
               borderRadius: radius.lg,
-              borderWidth: selected ? 2 : 1,
-              borderColor: selected ? colors.brand : colors.border,
-              backgroundColor: selected ? colors.brandTint : colors.surface,
               alignItems: "center",
               gap: space.xs,
+              ...(selected ? selectionControl.selected : selectionControl.unselected),
             }}
           >
             <LessonIllustration
@@ -50,7 +48,12 @@ export function LessonSubjectChips({
               width={40}
               height={40}
             />
-            <Text size="xs" weight="bold" style={{ textAlign: "center" }}>
+            <Text
+              size="xs"
+              weight="bold"
+              tone={selected ? "brand" : "default"}
+              style={{ textAlign: "center" }}
+            >
               {name}
             </Text>
           </Pressable>

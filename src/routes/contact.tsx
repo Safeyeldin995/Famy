@@ -2,7 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { MessageCircle, Phone } from "lucide-react";
 import { SiteLayout, SitePageHero, SiteSection } from "@/components/site/SiteLayout";
-import { siteContainer, sitePanel, siteSectionY } from "@/components/site/siteStyles";
+import { siteSectionY } from "@/components/site/siteStyles";
+import { v5Card } from "@/lib/web/v5Classes";
 import { siteHead, siteLanguage } from "@/lib/site/seo";
 import { useSupportContact } from "@/lib/db/queries";
 
@@ -91,7 +92,7 @@ function ContactCard({
       href={href}
       target={href.startsWith("http") ? "_blank" : undefined}
       rel="noreferrer"
-      className="focus-ring flex items-center gap-5 rounded-3xl border border-border/70 p-6 transition-colors hover:border-brand/40"
+      className={`focus-ring flex items-center gap-5 p-6 transition-opacity hover:opacity-95 ${v5Card}`}
     >
       <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-brand/10 text-brand">
         {icon}

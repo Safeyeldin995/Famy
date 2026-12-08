@@ -1,23 +1,47 @@
-import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, StyleSheet, View } from "react-native";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
+import { Shield } from "lucide-react-native";
+import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
 import { KeyboardFormScreen } from "@/ui/KeyboardFormScreen";
-import { AuthLabeledField, AuthTextField } from "@/ui/auth/AuthFields";
+import { AuthLabeledField, AuthPhoneField, AuthTextField } from "@/ui/auth/AuthFields";
 import { ContactPhoneVerify } from "@/ui/auth/ContactPhoneVerify";
+import { AppleMark, EmailMark, FacebookMark, GoogleMark } from "@/ui/auth/OAuthBrandMarks";
 import { Button } from "@/ui/Button";
 import { Text } from "@/ui/Text";
 import { ErrorBanner } from "@/ui/ErrorBanner";
+import { ProgressSteps } from "@/ui/v2/ProgressSteps";
 import { colors, space } from "@/ui/theme";
 
+function oauthProviderLabel(user: User | null, t: (k: string) => string): string | null {
+  if (!user) return null;
+  const provider = (user.app_metadata?.provider as string | undefined)?.toLowerCase();
+  if (provider === "google") return t("oauth.signedInWithGoogle");
+  if (provider === "apple") return t("oauth.signedInWithApple");
+  if (provider === "facebook") return t("oauth.signedInWithFacebook");
+  if (provider === "email") return t("oauth.signedInWithEmail");
+  return null;
+}
+
+function OAuthProviderMark({ provider }: { provider?: string }) {
+  const p = provider?.toLowerCase();
+  if (p === "google") return <GoogleMark size={18} />;
+  if (p === "facebook") return <FacebookMark size={18} />;
+  if (p === "apple") return <AppleMark size={16} />;
+  if (p === "email") return <EmailMark size={16} />;
+  return <GoogleMark size={18} />;
+}
+
 /**
- * After Google/Apple sign-in (or on the next login) when the name is missing or
+ * After Google/Apple/Facebook/email sign-in when the name is missing or
  * the mobile number is not confirmed by SMS code yet.
  */
 export default function OAuthSetupScreen() {
   const { t } = useTranslation();
+  const [user, setUser] = useState<User | null>(null);
   const [name, setName] = useState("");
   const [existingName, setExistingName] = useState("");
   const [existingPhone, setExistingPhone] = useState("");
@@ -30,18 +54,19 @@ export default function OAuthSetupScreen() {
     let cancelled = false;
     (async () => {
       const {
-        data: { user },
+        data: { user: u },
       } = await supabase.auth.getUser();
-      if (!user) {
+      if (!u) {
         router.replace("/login");
         return;
       }
       const { data: profile } = await supabase
         .from("profiles")
         .select("phone, full_name, phone_verified")
-        .eq("id", user.id)
+        .eq("id", u.id)
         .maybeSingle();
       if (cancelled) return;
+      setUser(u);
       const fullName = profile?.full_name?.trim() ?? "";
       setName(fullName);
       setExistingName(fullName);
@@ -55,6 +80,12 @@ export default function OAuthSetupScreen() {
   }, []);
 
   const nameValid = name.trim().length > 1;
+  const providerLine = useMemo(() => oauthProviderLabel(user, t), [user, t]);
+  const accountHint = useMemo(() => {
+    const email = user?.email?.trim();
+    if (providerLine && email) return `${providerLine} · ${email}`;
+    return providerLine ?? email ?? "";
+  }, [providerLine, user?.email]);
 
   const saveName = useCallback(async (): Promise<boolean> => {
     if (!nameValid) return false;
@@ -62,9 +93,9 @@ export default function OAuthSetupScreen() {
     setSaving(true);
     setError(null);
     const {
-      data: { user },
+      data: { user: u },
     } = await supabase.auth.getUser();
-    if (!user) {
+    if (!u) {
       setSaving(false);
       router.replace("/login");
       return false;
@@ -72,7 +103,7 @@ export default function OAuthSetupScreen() {
     const { error: nameError } = await supabase
       .from("profiles")
       .update({ full_name: name.trim() })
-      .eq("id", user.id);
+      .eq("id", u.id);
     setSaving(false);
     if (nameError) {
       setError(t("common.tryAgain"));
@@ -97,6 +128,8 @@ export default function OAuthSetupScreen() {
     );
   }
 
+  const phoneStep = !phoneVerified;
+
   return (
     <KeyboardFormScreen
       contentContainerStyle={styles.content}
@@ -110,34 +143,79 @@ export default function OAuthSetupScreen() {
             loading={saving}
             disabled={!nameValid}
           />
-        ) : existingName ? (
-          <Button label={t("phoneVerify.later")} variant="ghost" onPress={goHome} />
         ) : undefined
       }
     >
-      <Text size="hero" weight="heavy">
-        {phoneVerified ? t("setup.title") : t("phoneVerify.title")}
-      </Text>
-      <Text tone="muted">{phoneVerified ? t("auth.signUpSubtitle") : t("phoneVerify.lead")}</Text>
+      <View style={styles.headerRow}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t("common.back")}
+          onPress={() => router.back()}
+          style={styles.backBtn}
+        >
+          <Text weight="heavy">←</Text>
+        </Pressable>
+        <ProgressSteps step={phoneStep ? 1 : 2} total={2} accentColor={colors.brand} />
+      </View>
 
-      <AuthLabeledField label={t("setup.name")}>
-        <AuthTextField
-          value={name}
-          onChangeText={setName}
-          autoComplete="name"
-          placeholder={t("setup.namePlaceholder")}
-        />
-      </AuthLabeledField>
+      {accountHint ? (
+        <View style={styles.accountChip}>
+          <OAuthProviderMark provider={user?.app_metadata?.provider as string | undefined} />
+          <Text size="caption" style={{ flex: 1 }}>
+            {accountHint}
+          </Text>
+        </View>
+      ) : null}
 
-      {error ? <ErrorBanner>{error}</ErrorBanner> : null}
-
-      {phoneVerified ? null : (
-        <ContactPhoneVerify
-          initialPhone={existingPhone}
-          canStart={nameValid && !saving}
-          beforeSend={saveName}
-          onVerified={goHome}
-        />
+      {phoneStep ? (
+        <>
+          <Text size="display" weight="bold">
+            {t("auth.addPhoneTitle")}
+          </Text>
+          <Text tone="muted">{t("auth.addPhoneBody")}</Text>
+          {!existingName ? (
+            <AuthLabeledField label={t("setup.name")}>
+              <AuthTextField
+                value={name}
+                onChangeText={setName}
+                autoComplete="name"
+                placeholder={t("setup.namePlaceholder")}
+              />
+            </AuthLabeledField>
+          ) : null}
+          {error ? <ErrorBanner>{error}</ErrorBanner> : null}
+          <ContactPhoneVerify
+            initialPhone={existingPhone}
+            canStart={nameValid && !saving}
+            beforeSend={saveName}
+            onVerified={goHome}
+          />
+          <View style={styles.privacyRow}>
+            <Shield size={18} color={colors.success} />
+            <Text size="caption" tone="muted" style={{ flex: 1 }}>
+              {t("auth.addPhonePrivacy")}
+            </Text>
+          </View>
+        </>
+      ) : (
+        <>
+          <Text size="hero" weight="heavy">
+            {t("setup.title")}
+          </Text>
+          <Text tone="muted">{t("auth.signUpSubtitle")}</Text>
+          <AuthLabeledField label={t("setup.name")}>
+            <AuthTextField
+              value={name}
+              onChangeText={setName}
+              autoComplete="name"
+              placeholder={t("setup.namePlaceholder")}
+            />
+          </AuthLabeledField>
+          <AuthLabeledField label={t("auth.phoneNumber")}>
+            <AuthPhoneField value={existingPhone} onChangeText={() => {}} editable={false} />
+          </AuthLabeledField>
+          {error ? <ErrorBanner>{error}</ErrorBanner> : null}
+        </>
       )}
     </KeyboardFormScreen>
   );
@@ -147,4 +225,29 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   content: { padding: space.xxl, gap: space.lg },
   center: { flex: 1, alignItems: "center", justifyContent: "center", gap: space.md },
+  headerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.md,
+    minHeight: 56,
+  },
+  backBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: colors.surface2,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  accountChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.sm,
+    alignSelf: "flex-start",
+    backgroundColor: colors.surface2,
+    borderRadius: 16,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
+  },
+  privacyRow: { flexDirection: "row", gap: space.sm, alignItems: "flex-start" },
 });

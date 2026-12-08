@@ -4,7 +4,7 @@ import { buildPriceOptions, isPriceInRange } from "@shared/provider/priceOptions
 import { money } from "@/lib/presentation";
 import { useTranslation } from "react-i18next";
 import { Text } from "@/ui/Text";
-import { colors, space } from "@/ui/theme";
+import { colors, selectionControl, space } from "@/ui/theme";
 
 function stepperPrice(value: number, direction: -1 | 1, min: number | null, max: number | null) {
   const options = buildPriceOptions(min, max);
@@ -46,10 +46,10 @@ export function ProviderPriceStepper({
             width: 44,
             height: 44,
             borderRadius: 12,
-            borderWidth: 1,
-            borderColor: colors.border,
             alignItems: "center",
             justifyContent: "center",
+            ...selectionControl.unselected,
+            borderWidth: 0,
           }}
         >
           <Minus size={20} color={colors.foreground} />
@@ -66,13 +66,12 @@ export function ProviderPriceStepper({
             width: 44,
             height: 44,
             borderRadius: 12,
-            borderWidth: 1,
-            borderColor: colors.border,
             alignItems: "center",
             justifyContent: "center",
+            ...selectionControl.selected,
           }}
         >
-          <Plus size={20} color={colors.foreground} />
+          <Plus size={20} color={colors.brandText} />
         </Pressable>
       </View>
       {!inRange ? (

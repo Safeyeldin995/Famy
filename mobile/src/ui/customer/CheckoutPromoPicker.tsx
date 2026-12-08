@@ -4,18 +4,26 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
+  TextInput,
   View,
 } from "react-native";
-import { ChevronLeft, Tag, X } from "lucide-react-native";
+import { X } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { promoFitsMode, useFeaturedPromoCodes, type FeaturedPromoCode } from "@/lib/queries";
+import {
+  promoFitsMode,
+  useFeaturedPromoCodes,
+  useMyPromoRedemptions,
+  type FeaturedPromoCode,
+} from "@/lib/queries";
 import { validatePromoCode } from "@/lib/bookingQueries";
 import { money } from "@/lib/presentation";
-import { colors, radius, space } from "@/ui/theme";
+import { colors, radius, shadow, space } from "@/ui/theme";
 import { Text } from "@/ui/Text";
 import { Button } from "@/ui/Button";
-import { Field, QueryState, ui } from "@/ui/Page";
+import { QueryState } from "@/ui/Page";
+import { bodyTextInputProps } from "@/ui/a11y";
+import { useInputFont } from "@/ui/auth/useInputFont";
 
 export type AppliedCheckoutPromo = { id: string; discount: number; code: string };
 
@@ -29,7 +37,6 @@ export function CheckoutPromoPicker({
   onClearBookingError,
 }: {
   serviceId: string;
-  /** Booking mode: codes limited to the other mode are hidden and refused. */
   serviceMode: "online" | "in_person";
   subtotal: number;
   applied: AppliedCheckoutPromo | null;
@@ -39,7 +46,9 @@ export function CheckoutPromoPicker({
 }) {
   const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
+  const inputFont = useInputFont("regular");
   const promos = useFeaturedPromoCodes();
+  const history = useMyPromoRedemptions();
   const offers = (promos.data ?? []).filter((offer) =>
     promoFitsMode(offer.applicable_mode, serviceMode),
   );
@@ -49,10 +58,6 @@ export function CheckoutPromoPicker({
   const [sheetError, setSheetError] = useState("");
   const [applyingId, setApplyingId] = useState<string | null>(null);
   const ar = i18n.language.startsWith("ar");
-  const direction = {
-    direction: "ltr" as const,
-    flexDirection: ar ? ("row-reverse" as const) : ("row" as const),
-  };
 
   const applyCode = useCallback(
     async (code: string) => {
@@ -94,13 +99,15 @@ export function CheckoutPromoPicker({
   return (
     <View style={{ gap: space.sm }}>
       {applied ? (
-        <View style={[styles.chip, direction]}>
-          <Tag size={16} color={colors.brand} />
-          <View style={{ flex: 1, gap: space.xs }}>
-            <Text weight="heavy" style={ui.ltr}>
+        <View style={styles.appliedRow}>
+          <View style={styles.codeBadge}>
+            <Text weight="heavy" tone="brand" style={uiLtr}>
               {applied.code}
             </Text>
-            <Text size="xs" tone="muted">
+          </View>
+          <View style={{ flex: 1, gap: space.xs }}>
+            <Text weight="bold">{t("bookFlow.promoApplied2")}</Text>
+            <Text size="caption" tone="muted">
               {t("bookFlow.promoApplied", { amount: money(applied.discount, i18n.language) })}
             </Text>
           </View>
@@ -116,20 +123,30 @@ export function CheckoutPromoPicker({
       ) : (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={t("customerBooking.promo")}
+          accessibilityLabel={t("bookFlow.promoShowCodes")}
           onPress={() => {
             setManual("");
             setSheetError("");
             setOpen(true);
           }}
-          style={[styles.trigger, direction]}
+          style={[styles.triggerCard, shadow.card]}
         >
-          <Text weight="heavy">{t("customerBooking.promo")}</Text>
-          <ChevronLeft
-            size={18}
-            color={colors.muted}
-            style={{ transform: [{ scaleX: ar ? 1 : -1 }] }}
-          />
+          <View style={styles.percentTile}>
+            <Text weight="heavy" tone="brand">
+              %
+            </Text>
+          </View>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text weight="bold" style={{ fontSize: 14 }}>
+              {t("bookFlow.promoCardTitle")}
+            </Text>
+            <Text size="caption" tone="muted">
+              {t("bookFlow.promoCardHint", { count: offers.length })}
+            </Text>
+          </View>
+          <Text size="caption" weight="bold" style={{ color: colors.brandText }}>
+            {t("bookFlow.promoShowCodes")}
+          </Text>
         </Pressable>
       )}
       {bookingError ? (
@@ -150,9 +167,9 @@ export function CheckoutPromoPicker({
             style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, space.xl) }]}
           >
             <View style={styles.grab} />
-            <View style={[styles.heading, direction]}>
-              <Text weight="heavy" size="lg">
-                {t("customerBooking.promo")}
+            <View style={styles.heading}>
+              <Text weight="bold" size="h2">
+                {t("bookFlow.promoSheetTitle")}
               </Text>
               <Pressable
                 accessibilityRole="button"
@@ -163,51 +180,109 @@ export function CheckoutPromoPicker({
                 <X size={18} color={colors.foreground} />
               </Pressable>
             </View>
-            <Text weight="bold" tone="muted" size="sm">
+
+            <View style={[styles.manualRow, ar && { flexDirection: "row-reverse" }]}>
+              <TextInput
+                {...bodyTextInputProps}
+                value={manual}
+                onChangeText={setManual}
+                editable={!checking}
+                placeholder={t("bookFlow.promoPlaceholder")}
+                placeholderTextColor={colors.mutedLight}
+                style={[
+                  styles.manualInput,
+                  inputFont,
+                  ar ? { textAlign: "right", writingDirection: "rtl" } : uiLtr,
+                ]}
+                autoCapitalize="characters"
+                autoCorrect={false}
+              />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t("bookFlow.promoApply")}
+                disabled={!manual.trim() || checking}
+                onPress={() => void applyCode(manual)}
+                style={({ pressed }) => [
+                  styles.applyBtn,
+                  pressed && { opacity: 0.9 },
+                  (!manual.trim() || checking) && { opacity: 0.5 },
+                ]}
+              >
+                <Text weight="bold" style={{ fontSize: 14 }}>
+                  {t("bookFlow.promoApply")}
+                </Text>
+              </Pressable>
+            </View>
+            {sheetError ? (
+              <Text tone="danger" size="sm" accessibilityLiveRegion="polite">
+                {sheetError}
+              </Text>
+            ) : null}
+
+            <Text size="caption" tone="muted" style={{ marginTop: space.sm }}>
               {t("bookFlow.promoAvailableTitle")}
             </Text>
-            <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: 280 }}>
+            <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: 260 }}>
               <QueryState query={promos} empty={!offers.length}>
                 {!offers.length ? (
                   <Text tone="muted" size="sm">
                     {t("promoCodes.availableEmptyBody")}
                   </Text>
                 ) : (
-                  <View style={{ gap: space.md, paddingBottom: space.sm }}>
-                    {offers.map((offer) => (
-                      <CheckoutPromoOfferCard
+                  <View>
+                    {offers.map((offer, index) => (
+                      <CheckoutPromoOfferRow
                         key={offer.id}
                         offer={offer}
                         busy={applyingId === offer.id}
+                        dimmed={false}
                         onUse={() => {
                           setApplyingId(offer.id);
                           void applyCode(offer.code);
                         }}
+                        divider={index < offers.length - 1}
                       />
                     ))}
                   </View>
                 )}
               </QueryState>
             </ScrollView>
-            <View style={{ gap: space.sm, marginTop: space.xs }}>
-              <Field
-                label={t("bookFlow.promoPlaceholder")}
-                value={manual}
-                onChangeText={setManual}
-                editable={!checking}
-              />
-              {sheetError ? (
-                <Text tone="danger" size="sm" accessibilityLiveRegion="polite">
-                  {sheetError}
-                </Text>
-              ) : null}
-              <Button
-                label={t("bookFlow.promoApply")}
-                loading={checking && !applyingId}
-                disabled={!manual.trim()}
-                onPress={() => void applyCode(manual)}
-              />
-            </View>
+
+            <Text size="caption" tone="muted" style={{ marginTop: space.md }}>
+              {t("bookFlow.promoHistoryTitle")}
+            </Text>
+            <ScrollView style={{ maxHeight: 160 }}>
+              <QueryState query={history} empty={!(history.data?.length)}>
+                {!history.data?.length ? (
+                  <Text tone="muted" size="sm">
+                    {t("promoCodes.historyEmptyBody")}
+                  </Text>
+                ) : (
+                  <View>
+                    {history.data.map((row, index) => (
+                      <CheckoutPromoHistoryRow
+                        key={row.id}
+                        code={row.bookings?.promo_code ?? "—"}
+                        title={
+                          (ar
+                            ? row.bookings?.promo_description_ar
+                            : row.bookings?.promo_description_en) ??
+                          row.bookings?.promo_description_en ??
+                          ""
+                        }
+                        meta={t("promoCodes.used")}
+                        statusLabel={t("bookFlow.promoStatusUsed")}
+                        divider={index < (history.data?.length ?? 0) - 1}
+                      />
+                    ))}
+                  </View>
+                )}
+              </QueryState>
+            </ScrollView>
+
+            <Text size="caption" tone="muted" style={{ marginTop: space.sm }}>
+              {t("bookFlow.promoOnePerBooking")}
+            </Text>
           </View>
         </View>
       </Modal>
@@ -215,14 +290,18 @@ export function CheckoutPromoPicker({
   );
 }
 
-function CheckoutPromoOfferCard({
+function CheckoutPromoOfferRow({
   offer,
   onUse,
   busy,
+  dimmed,
+  divider,
 }: {
   offer: FeaturedPromoCode;
   onUse: () => void;
   busy: boolean;
+  dimmed: boolean;
+  divider: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const description =
@@ -231,52 +310,116 @@ function CheckoutPromoOfferCard({
     offer.discount_type === "percentage"
       ? t("promoCodes.discountPercent", { value: offer.discount_value })
       : t("promoCodes.discountFixed", { amount: money(offer.discount_value, i18n.language) });
+  const expires = offer.expires_at
+    ? t("promoCodes.expires", {
+        date: new Date(offer.expires_at).toLocaleDateString(i18n.language, {
+          day: "numeric",
+          month: "long",
+        }),
+      })
+    : null;
   return (
-    <View style={[ui.card, { padding: space.lg, gap: space.sm, backgroundColor: colors.surface2 }]}>
-      <View style={{ gap: space.xs }}>
-        <Text weight="heavy" style={ui.ltr}>
-          {offer.code}
-        </Text>
-        <Text weight="bold" tone="brand">
-          {discount}
-        </Text>
-        {description ? (
-          <Text size="sm" tone="muted">
-            {description}
+    <>
+      <View style={[styles.listRow, dimmed && { opacity: 0.55 }]}>
+        <View style={styles.codeBadge}>
+          <Text weight="heavy" tone="brand" style={[uiLtr, { fontSize: 14 }]}>
+            {offer.code}
           </Text>
-        ) : null}
+        </View>
+        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+          <Text weight="bold" style={{ fontSize: 14 }}>
+            {discount}
+            {description ? ` · ${description}` : ""}
+          </Text>
+          {expires ? (
+            <Text size="caption" tone="muted">
+              {expires}
+            </Text>
+          ) : null}
+        </View>
+        <Button
+          label={busy ? "" : t("bookFlow.promoUse")}
+          loading={busy}
+          onPress={onUse}
+          style={styles.useBtn}
+        />
       </View>
-      <Button
-        variant="secondary"
-        label={busy ? "" : t("bookFlow.promoUse")}
-        loading={busy}
-        onPress={onUse}
-        style={{ alignSelf: "flex-start", minHeight: 40, paddingHorizontal: space.lg }}
-      />
-    </View>
+      {divider ? <View style={styles.divider} /> : null}
+    </>
   );
 }
 
+function CheckoutPromoHistoryRow({
+  code,
+  title,
+  meta,
+  statusLabel,
+  divider,
+}: {
+  code: string;
+  title: string;
+  meta: string;
+  statusLabel: string;
+  divider: boolean;
+}) {
+  return (
+    <>
+      <View style={[styles.listRow, { opacity: 0.55 }]}>
+        <View style={[styles.codeBadge, styles.codeBadgeMuted]}>
+          <Text weight="heavy" tone="muted" style={[uiLtr, { fontSize: 14 }]}>
+            {code}
+          </Text>
+        </View>
+        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+          <Text weight="bold" style={{ fontSize: 14 }}>
+            {title}
+          </Text>
+          <Text size="caption" tone="muted">
+            {meta}
+          </Text>
+        </View>
+        <View style={styles.statusPill}>
+          <Text size="caption" tone="muted" weight="bold">
+            {statusLabel}
+          </Text>
+        </View>
+      </View>
+      {divider ? <View style={styles.divider} /> : null}
+    </>
+  );
+}
+
+const uiLtr = { writingDirection: "ltr" as const, direction: "ltr" as const };
+
 const styles = StyleSheet.create({
-  trigger: {
-    minHeight: 52,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface2,
-    paddingHorizontal: space.lg,
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  chip: {
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.brand,
-    backgroundColor: colors.brandTint,
-    paddingHorizontal: space.lg,
-    paddingVertical: space.md,
+  triggerCard: {
+    flexDirection: "row",
     alignItems: "center",
     gap: space.md,
+    backgroundColor: colors.surface,
+    borderRadius: 22,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.md,
+    minHeight: 56,
+  },
+  percentTile: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: colors.brandTint,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  appliedRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.md,
+    backgroundColor: colors.brandTint,
+    borderRadius: 22,
+    borderWidth: 2,
+    borderColor: colors.brand,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.md,
   },
   chipRemove: {
     minHeight: 44,
@@ -284,23 +427,77 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  modal: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(15,13,16,.42)" },
+  modal: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(26,15,22,.45)" },
   sheet: {
-    maxHeight: "88%",
+    maxHeight: "92%",
     backgroundColor: colors.surface,
-    borderTopStartRadius: radius.xl + 4,
-    borderTopEndRadius: radius.xl + 4,
-    padding: space.xl,
-    gap: space.md,
+    borderTopStartRadius: 28,
+    borderTopEndRadius: 28,
+    paddingHorizontal: space.xl,
+    paddingTop: space.md,
+    gap: space.sm,
   },
-  grab: { height: 4, width: 40, borderRadius: 2, backgroundColor: colors.border, alignSelf: "center" },
-  heading: { alignItems: "center", justifyContent: "space-between" },
+  grab: { height: 5, width: 40, borderRadius: 3, backgroundColor: colors.border, alignSelf: "center" },
+  heading: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   close: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: colors.surface2,
   },
+  manualRow: { flexDirection: "row", gap: space.sm, marginTop: space.sm },
+  manualInput: {
+    flex: 1,
+    minHeight: 50,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    borderRadius: 14,
+    paddingHorizontal: space.lg,
+    fontSize: 14,
+    color: colors.ink,
+  },
+  applyBtn: {
+    minHeight: 50,
+    paddingHorizontal: space.lg,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    borderColor: colors.ink,
+    backgroundColor: colors.surface,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  listRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.md,
+    paddingVertical: space.lg,
+  },
+  codeBadge: {
+    borderWidth: 2,
+    borderStyle: "dashed",
+    borderColor: colors.brand,
+    borderRadius: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    backgroundColor: colors.brandTint,
+  },
+  codeBadgeMuted: {
+    borderColor: "#D9D0D5",
+    backgroundColor: colors.surface2,
+  },
+  useBtn: {
+    minHeight: 38,
+    paddingHorizontal: space.lg,
+    shadowOpacity: 0,
+    elevation: 0,
+  },
+  statusPill: {
+    backgroundColor: colors.surface2,
+    borderRadius: 999,
+    paddingHorizontal: space.md,
+    paddingVertical: space.xs,
+  },
+  divider: { height: 1, backgroundColor: colors.border },
 });

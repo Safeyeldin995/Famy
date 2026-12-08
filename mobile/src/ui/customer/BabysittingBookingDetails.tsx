@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Check } from "lucide-react-native";
 import { Text } from "../Text";
 import { Field, ui } from "../Page";
-import { colors, radius, space } from "../theme";
+import { colors, radius, selectionControl, space } from "../theme";
 import { CustomerQuestionBlock } from "./Primitives";
 import {
   BABYSITTING_PETS,
@@ -50,13 +50,14 @@ function Chip({
           gap: space.xs,
           opacity: disabled ? 0.5 : 1,
         },
-        selected && { backgroundColor: colors.ink, borderColor: colors.ink },
+        selected && selectionControl.selected,
+        !selected && { backgroundColor: colors.surface2 },
         pressed && ui.pressed,
       ]}
     >
-      {selected ? <Check size={16} color={colors.surface} /> : null}
+      {selected ? <Check size={16} color={colors.brand} /> : null}
       <View style={{ flexShrink: 1 }}>
-        <Text weight="bold" tone={selected ? "inverse" : "default"}>
+        <Text weight="bold" tone={selected ? "brand" : "default"}>
           {label}
         </Text>
         {hint ? (

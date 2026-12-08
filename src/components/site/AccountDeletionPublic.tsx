@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { SiteLayout, SiteSection } from "@/components/site/SiteLayout";
 import { ACCOUNT_DELETE_INTENT, ACCOUNT_DELETE_PATH } from "@/lib/web/webSurface";
+import { siteCard } from "@/components/site/siteStyles";
 
 /** Signed-out view for `/account/delete` (Google Play web deletion URL). */
 export function AccountDeletionPublic() {
@@ -11,7 +12,9 @@ export function AccountDeletionPublic() {
   return (
     <SiteLayout>
       <SiteSection className="py-14 md:py-20">
-        <h1 className="text-[2rem] font-extrabold md:text-[2.75rem]">{t("accountDeletion.title")}</h1>
+        <h1 className="text-[2rem] font-extrabold md:text-[2.75rem]">
+          {t("accountDeletion.title")}
+        </h1>
         <p className="mt-5 max-w-3xl text-pro-16 leading-relaxed text-muted-foreground">
           {t("accountDeletion.intro")}
         </p>
@@ -19,7 +22,7 @@ export function AccountDeletionPublic() {
           {t("accountDeletion.webPublicLead")}
         </p>
 
-        <section className="mt-8 max-w-3xl rounded-3xl border border-border/70 p-6">
+        <section className={`mt-8 max-w-3xl p-6 ${siteCard}`}>
           <h2 className="text-pro-18 font-extrabold">{t("accountDeletion.deletedTitle")}</h2>
           <ul className="mt-3 list-disc space-y-1 ps-5 text-pro-14 leading-relaxed text-muted-foreground">
             {deletedItems.map((item) => (
@@ -28,7 +31,7 @@ export function AccountDeletionPublic() {
           </ul>
         </section>
 
-        <section className="mt-5 max-w-3xl rounded-3xl border border-border/70 p-6">
+        <section className={`mt-5 max-w-3xl p-6 ${siteCard}`}>
           <h2 className="text-pro-18 font-extrabold">{t("accountDeletion.keptTitle")}</h2>
           <p className="mt-3 text-pro-14 leading-relaxed text-muted-foreground">
             {t("accountDeletion.keptBody")}

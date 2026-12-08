@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Check } from "lucide-react-native";
 import { Text } from "../Text";
 import { Field, ui } from "../Page";
-import { colors, radius, space } from "../theme";
+import { colors, radius, selectionControl, space } from "../theme";
 import {
   CAREGIVER_GENDER_PREFERENCE,
   HOME_PRESENCE,
@@ -37,12 +37,12 @@ function Chip({
           alignItems: "center",
           gap: space.xs,
         },
-        selected && { backgroundColor: colors.brandTint, borderColor: colors.brand },
+        selected && selectionControl.selected,
         pressed && ui.pressed,
       ]}
     >
       {selected ? <Check size={16} color={colors.brand} /> : null}
-      <Text weight="bold" style={{ flexShrink: 1 }}>
+      <Text weight="bold" tone={selected ? "brand" : "default"} style={{ flexShrink: 1 }}>
         {label}
       </Text>
     </Pressable>

@@ -90,7 +90,6 @@ export default function ProviderJobs() {
       contentStyle={{ gap: sectionGap, paddingTop: space.sm }}
     >
       <Segmented
-        inkSelection
         value={tab}
         onChange={(value) => {
           setTabPinned(true);

@@ -11,6 +11,8 @@ import { useOnlineWebSessionGate } from "@/lib/web/useOnlineWebSessionGate";
 import { OnlineWebAccountMenu } from "@/components/online/OnlineWebAccountMenu";
 import { OnlineWebNotificationsBell } from "@/components/online/OnlineWebNotificationsBell";
 import { OnlineWebFooter } from "@/components/online/OnlineWebFooter";
+import { v5SegmentedTab, v5SegmentedTrack } from "@/lib/web/v5Classes";
+import "@/components/site/siteMarketing.css";
 
 function isTabActive(path: string, to: string): boolean {
   if (to === ONLINE_WEB_ROUTE_IDS.home) return path === to || path === `${to}/`;
@@ -40,15 +42,11 @@ export function OnlineWebLayout() {
   }, [path]);
 
   const tabLinkClass = (active: boolean) =>
-    `focus-ring shrink-0 snap-start whitespace-nowrap rounded-full px-4 py-2 text-pro-13 font-bold transition-colors ${
-      active
-        ? "bg-navy text-navy-foreground"
-        : "bg-white text-muted-foreground hover:text-foreground"
-    }`;
+    `focus-ring shrink-0 snap-start whitespace-nowrap transition-colors ${v5SegmentedTab(active)}`;
 
   return (
-    <div className="flex min-h-dvh flex-col bg-surface-2 text-foreground">
-      <header className="relative sticky top-0 z-40 border-b border-border/60 bg-white/95 backdrop-blur">
+    <div className="site-marketing pro-surface flex min-h-dvh flex-col bg-white text-[var(--site-ink)]">
+      <header className="relative sticky top-0 z-40 border-b border-[var(--site-line)] bg-white/95 shadow-[0_4px_16px_rgba(42,15,34,0.04)] backdrop-blur">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-5">
           <Link
             to={ONLINE_WEB_ROUTE_IDS.home}
@@ -62,7 +60,7 @@ export function OnlineWebLayout() {
               height={82}
               className="h-7 w-auto max-w-[5.5rem] object-contain"
             />
-            <span className="hidden items-center gap-1.5 rounded-full bg-brand/10 px-2.5 py-1 text-pro-12 font-bold text-brand sm:inline-flex">
+            <span className="hidden items-center gap-1.5 rounded-full bg-[var(--site-pink-tint)] px-2.5 py-1 text-pro-12 font-bold text-[var(--site-pink-dark)] sm:inline-flex">
               <Video className="h-3.5 w-3.5" aria-hidden />
               {t("onlineWeb.badge")}
             </span>
@@ -84,18 +82,22 @@ export function OnlineWebLayout() {
           <div className="mx-auto flex max-w-6xl items-center justify-end gap-2 px-4 pb-3 sm:px-5">
             <button
               type="button"
-              className="focus-ring inline-flex min-h-11 items-center gap-2 rounded-full border border-border bg-white px-4 py-2 text-pro-13 font-bold"
+              className="focus-ring inline-flex min-h-11 items-center gap-2 rounded-full border border-[var(--site-line)] bg-white px-4 py-2 text-pro-13 font-bold"
               aria-expanded={menuOpen}
               aria-controls="online-web-nav-menu"
               onClick={() => setMenuOpen((o) => !o)}
             >
-              {menuOpen ? <X className="h-4 w-4" aria-hidden /> : <Menu className="h-4 w-4" aria-hidden />}
+              {menuOpen ? (
+                <X className="h-4 w-4" aria-hidden />
+              ) : (
+                <Menu className="h-4 w-4" aria-hidden />
+              )}
               {t("onlineWeb.nav.menu")}
             </button>
             {menuOpen ? (
               <nav
                 id="online-web-nav-menu"
-                className="absolute inset-x-0 top-[4.25rem] z-50 border-b border-border bg-white px-4 py-3 shadow-md sm:px-5"
+                className="absolute inset-x-0 top-[4.25rem] z-50 border-b border-[var(--site-line)] bg-white px-4 py-3 shadow-[var(--site-card-shadow)] sm:px-5"
                 aria-label={t("onlineWeb.nav.label")}
               >
                 <ul className="flex flex-col gap-1">
@@ -103,7 +105,10 @@ export function OnlineWebLayout() {
                     const active = isTabActive(path, tab.to);
                     return (
                       <li key={tab.to}>
-                        <Link to={tab.to} className={`${tabLinkClass(active)} block w-full text-center`}>
+                        <Link
+                          to={tab.to}
+                          className={`${tabLinkClass(active)} block w-full text-center`}
+                        >
                           {t(tab.key)}
                         </Link>
                       </li>
@@ -115,7 +120,7 @@ export function OnlineWebLayout() {
           </div>
         ) : (
           <nav
-            className="online-web-nav-scroll mx-auto flex max-w-6xl gap-2 overflow-x-auto overscroll-x-contain px-4 pb-3 pe-6 sm:px-5"
+            className={`online-web-nav-scroll mx-auto flex max-w-6xl overflow-x-auto overscroll-x-contain px-4 pb-3 pe-6 sm:px-5 ${v5SegmentedTrack}`}
             aria-label={t("onlineWeb.nav.label")}
           >
             {tabs.map((tab) => {

@@ -344,14 +344,14 @@ export function ProviderApplyFlow({
                           width: 24,
                           height: 24,
                           borderRadius: 8,
-                          borderWidth: selected ? 0 : 2,
-                          borderColor: colors.border,
-                          backgroundColor: selected ? colors.brand : colors.surface,
+                          borderWidth: 2,
+                          borderColor: selected ? colors.brand : colors.border,
+                          backgroundColor: selected ? colors.brandTint : colors.surface,
                           alignItems: "center",
                           justifyContent: "center",
                         }}
                       >
-                        {selected ? <Check size={14} color={colors.brandForeground} /> : null}
+                        {selected ? <Check size={14} color={colors.brand} /> : null}
                       </View>
                     </Pressable>
                     {selected && teaching ? (

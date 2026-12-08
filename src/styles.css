@@ -13,7 +13,14 @@
   font-weight: 400;
   font-display: swap;
   src: url("./assets/fonts/almarai-400-arabic.woff2") format("woff2");
-  unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1;
+  unicode-range:
+    U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011,
+    U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E,
+    U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22,
+    U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49,
+    U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F,
+    U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E,
+    U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1;
 }
 @font-face {
   font-family: "Almarai";
@@ -21,7 +28,9 @@
   font-weight: 400;
   font-display: swap;
   src: url("./assets/fonts/almarai-400-latin.woff2") format("woff2");
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
   font-family: "Almarai";
@@ -29,7 +38,14 @@
   font-weight: 700;
   font-display: swap;
   src: url("./assets/fonts/almarai-700-arabic.woff2") format("woff2");
-  unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1;
+  unicode-range:
+    U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011,
+    U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E,
+    U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22,
+    U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49,
+    U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F,
+    U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E,
+    U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1;
 }
 @font-face {
   font-family: "Almarai";
@@ -37,7 +53,9 @@
   font-weight: 700;
   font-display: swap;
   src: url("./assets/fonts/almarai-700-latin.woff2") format("woff2");
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
   font-family: "Almarai";
@@ -45,7 +63,14 @@
   font-weight: 800;
   font-display: swap;
   src: url("./assets/fonts/almarai-800-arabic.woff2") format("woff2");
-  unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1;
+  unicode-range:
+    U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011,
+    U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E,
+    U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22,
+    U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49,
+    U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F,
+    U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E,
+    U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1;
 }
 @font-face {
   font-family: "Almarai";
@@ -53,7 +78,9 @@
   font-weight: 800;
   font-display: swap;
   src: url("./assets/fonts/almarai-800-latin.woff2") format("woff2");
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
   font-family: "Manrope";
@@ -61,7 +88,10 @@
   font-weight: 400 800;
   font-display: swap;
   src: url("./assets/fonts/manrope-latin-ext.woff2") format("woff2");
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
 }
 @font-face {
   font-family: "Manrope";
@@ -69,7 +99,9 @@
   font-weight: 400 800;
   font-display: swap;
   src: url("./assets/fonts/manrope-latin.woff2") format("woff2");
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
   font-family: "Noto Kufi Arabic";
@@ -77,7 +109,14 @@
   font-weight: 400;
   font-display: swap;
   src: url("./assets/fonts/noto-kufi-arabic-400-arabic.woff2") format("woff2");
-  unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1;
+  unicode-range:
+    U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011,
+    U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E,
+    U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22,
+    U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49,
+    U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F,
+    U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E,
+    U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1;
 }
 @font-face {
   font-family: "Noto Kufi Arabic";
@@ -85,7 +124,14 @@
   font-weight: 700;
   font-display: swap;
   src: url("./assets/fonts/noto-kufi-arabic-700-arabic.woff2") format("woff2");
-  unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1;
+  unicode-range:
+    U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011,
+    U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E,
+    U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22,
+    U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49,
+    U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F,
+    U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E,
+    U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1;
 }
 
 @custom-variant dark (&:is(.dark *));
@@ -103,7 +149,7 @@
   --font-weight-pro-bold: 700;
   --font-weight-pro-heavy: 800;
   --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
-  --font-arabic: "Almarai", ui-sans-serif, system-ui, sans-serif;
+  --font-arabic: "Noto Kufi Arabic", "Almarai", ui-sans-serif, system-ui, sans-serif;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -170,46 +216,54 @@
 }
 
 :root {
-  --radius: 1rem;
-  /* Famy brand accent — approved logo pink #F10E72 */
-  --brand: #F10E72;
+  --radius: 1.375rem;
+  /* App v5 tokens — shared with marketing (`siteMarketing.css`) */
+  --site-cream: #ffffff;
+  --site-soft: #f7f5f8;
+  --site-plum: #2a0f22;
+  --site-ink: #1a0f16;
+  --site-text-2: #5b4e56;
+  --site-text-3: #8f838a;
+  --site-line: #efe9ec;
+  --site-card-shadow: 0 8px 24px rgba(42, 15, 34, 0.08);
+  --site-brand-gradient: linear-gradient(135deg, #f10e72 0%, #ff4f98 100%);
+  --site-pink: #f10e72;
+  --site-pink-dark: #c10b5b;
+  --site-pink-tint: #ffe3ef;
+  --brand: #f10e72;
   --brand-foreground: #ffffff;
-  /* Deep ink — headings and secondary text, not primary buttons */
-  --ink: oklch(0.2 0.03 340);
-  --ink-foreground: oklch(0.99 0.002 350);
-  /* Legacy aliases */
-  --navy: var(--ink);
-  --navy-foreground: var(--ink-foreground);
+  --ink: #1a0f16;
+  --ink-foreground: #ffffff;
+  --navy: var(--site-plum);
+  --navy-foreground: #ffffff;
   --coral: var(--brand);
   --coral-foreground: var(--brand-foreground);
-  /* Supporting accents — richer chroma, not pastel */
   --sky: oklch(0.72 0.14 235);
   --mint: oklch(0.75 0.15 168);
   --lavender: oklch(0.68 0.14 295);
-  /* Clean white canvas with the faintest pink cast */
-  --background: oklch(0.995 0.002 350);
-  --foreground: oklch(0.16 0.02 340);
-  --surface: oklch(1 0 0);
-  --surface-2: oklch(0.958 0.006 350);
-  --surface-elevated: oklch(1 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.16 0.02 340);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.16 0.02 340);
+  --background: #ffffff;
+  --foreground: #1a0f16;
+  --surface: #ffffff;
+  --surface-2: #f7f5f8;
+  --surface-elevated: #ffffff;
+  --card: #ffffff;
+  --card-foreground: #1a0f16;
+  --popover: #ffffff;
+  --popover-foreground: #1a0f16;
   --primary: var(--brand);
   --primary-foreground: var(--brand-foreground);
-  --secondary: oklch(0.948 0.006 350);
-  --secondary-foreground: oklch(0.16 0.02 340);
-  --muted: oklch(0.948 0.006 350);
-  --muted-foreground: oklch(0.49 0.015 340);
+  --secondary: #f7f5f8;
+  --secondary-foreground: #1a0f16;
+  --muted: #f7f5f8;
+  --muted-foreground: #8f838a;
   --accent: var(--brand);
   --accent-foreground: var(--brand-foreground);
   --destructive: oklch(0.55 0.22 27);
   --destructive-foreground: oklch(0.99 0.005 250);
   --success: oklch(0.6 0.15 155);
   --warning: oklch(0.72 0.16 75);
-  --border: oklch(0.9 0.008 350);
-  --input: oklch(0.93 0.007 350);
+  --border: #efe9ec;
+  --input: #f7f5f8;
   --ring: var(--brand);
 }
 
@@ -239,7 +293,9 @@
   * {
     border-color: var(--color-border);
   }
-  html, body, #root {
+  html,
+  body,
+  #root {
     height: 100%;
   }
   body {
@@ -303,8 +359,8 @@
 }
 @utility surface-card {
   background: var(--surface);
-  border-radius: var(--radius-3xl);
-  box-shadow: 0 4px 24px -10px oklch(0 0 0 / 0.08);
+  border-radius: 1.375rem;
+  box-shadow: var(--site-card-shadow);
 }
 @utility surface-elevated {
   background: var(--card);
@@ -338,17 +394,45 @@
 }
 /* Pink status hero — "your expert is on the way" moment */
 @utility brand-hero {
-  background: #F10E72;
+  background: #f10e72;
   color: var(--brand-foreground);
 }
-@utility category-tint-sky { background: oklch(0.95 0.03 235); color: oklch(0.5 0.15 235); border: 1px solid color-mix(in oklch, oklch(0.5 0.15 235) 15%, transparent); }
-@utility category-tint-pink { background: oklch(0.95 0.03 350); color: oklch(0.55 0.2 350); border: 1px solid color-mix(in oklch, oklch(0.55 0.2 350) 15%, transparent); }
-@utility category-tint-mint { background: oklch(0.95 0.03 168); color: oklch(0.5 0.15 168); border: 1px solid color-mix(in oklch, oklch(0.5 0.15 168) 15%, transparent); }
-@utility category-tint-orange { background: oklch(0.95 0.04 55); color: oklch(0.55 0.18 55); border: 1px solid color-mix(in oklch, oklch(0.55 0.18 55) 15%, transparent); }
-@utility category-tint-lavender { background: oklch(0.95 0.03 295); color: oklch(0.5 0.15 295); border: 1px solid color-mix(in oklch, oklch(0.5 0.15 295) 15%, transparent); }
-@utility category-tint-peach { background: oklch(0.95 0.04 35); color: oklch(0.55 0.18 35); border: 1px solid color-mix(in oklch, oklch(0.55 0.18 35) 15%, transparent); }
+@utility category-tint-sky {
+  background: oklch(0.95 0.03 235);
+  color: oklch(0.5 0.15 235);
+  border: 1px solid color-mix(in oklch, oklch(0.5 0.15 235) 15%, transparent);
+}
+@utility category-tint-pink {
+  background: oklch(0.95 0.03 350);
+  color: oklch(0.55 0.2 350);
+  border: 1px solid color-mix(in oklch, oklch(0.55 0.2 350) 15%, transparent);
+}
+@utility category-tint-mint {
+  background: oklch(0.95 0.03 168);
+  color: oklch(0.5 0.15 168);
+  border: 1px solid color-mix(in oklch, oklch(0.5 0.15 168) 15%, transparent);
+}
+@utility category-tint-orange {
+  background: oklch(0.95 0.04 55);
+  color: oklch(0.55 0.18 55);
+  border: 1px solid color-mix(in oklch, oklch(0.55 0.18 55) 15%, transparent);
+}
+@utility category-tint-lavender {
+  background: oklch(0.95 0.03 295);
+  color: oklch(0.5 0.15 295);
+  border: 1px solid color-mix(in oklch, oklch(0.5 0.15 295) 15%, transparent);
+}
+@utility category-tint-peach {
+  background: oklch(0.95 0.04 35);
+  color: oklch(0.55 0.18 35);
+  border: 1px solid color-mix(in oklch, oklch(0.55 0.18 35) 15%, transparent);
+}
 @utility tap-scale {
-  transition: transform 180ms ease, background-color 180ms ease, color 180ms ease, box-shadow 180ms ease;
+  transition:
+    transform 180ms ease,
+    background-color 180ms ease,
+    color 180ms ease,
+    box-shadow 180ms ease;
   &:active {
     transform: scale(0.97);
   }
@@ -363,39 +447,67 @@
 
 @utility no-scrollbar {
   scrollbar-width: none;
-  &::-webkit-scrollbar { display: none; }
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 @keyframes famio-pop {
-  0% { transform: scale(0.6); opacity: 0; }
-  60% { transform: scale(1.05); opacity: 1; }
-  100% { transform: scale(1); }
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.05);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
 }
 @utility animate-pop {
-  animation: famio-pop 420ms cubic-bezier(.2,.9,.3,1.2) both;
+  animation: famio-pop 420ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
 }
 
 @keyframes famio-rise {
-  0% { transform: translateY(8px); opacity: 0; }
-  100% { transform: translateY(0); opacity: 1; }
+  0% {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
 }
 @utility animate-rise {
   animation: famio-rise 380ms ease-out both;
 }
 
 @keyframes famio-heart-pop {
-  0% { transform: scale(1); }
-  30% { transform: scale(1.35); }
-  60% { transform: scale(0.92); }
-  100% { transform: scale(1); }
+  0% {
+    transform: scale(1);
+  }
+  30% {
+    transform: scale(1.35);
+  }
+  60% {
+    transform: scale(0.92);
+  }
+  100% {
+    transform: scale(1);
+  }
 }
 @utility animate-heart-pop {
-  animation: famio-heart-pop 360ms cubic-bezier(.2,.9,.3,1.2) both;
+  animation: famio-heart-pop 360ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
 }
 
 @keyframes famio-shimmer {
-  0% { background-position: -400px 0; }
-  100% { background-position: 400px 0; }
+  0% {
+    background-position: -400px 0;
+  }
+  100% {
+    background-position: 400px 0;
+  }
 }
 @utility skeleton {
   background: linear-gradient(
@@ -417,19 +529,39 @@
 }
 
 @utility stagger-children {
-  & > * { animation: famio-rise 420ms ease-out both; }
-  & > *:nth-child(1) { animation-delay: 0ms; }
-  & > *:nth-child(2) { animation-delay: 50ms; }
-  & > *:nth-child(3) { animation-delay: 100ms; }
-  & > *:nth-child(4) { animation-delay: 150ms; }
-  & > *:nth-child(5) { animation-delay: 200ms; }
-  & > *:nth-child(6) { animation-delay: 240ms; }
-  & > *:nth-child(7) { animation-delay: 280ms; }
-  & > *:nth-child(8) { animation-delay: 320ms; }
+  & > * {
+    animation: famio-rise 420ms ease-out both;
+  }
+  & > *:nth-child(1) {
+    animation-delay: 0ms;
+  }
+  & > *:nth-child(2) {
+    animation-delay: 50ms;
+  }
+  & > *:nth-child(3) {
+    animation-delay: 100ms;
+  }
+  & > *:nth-child(4) {
+    animation-delay: 150ms;
+  }
+  & > *:nth-child(5) {
+    animation-delay: 200ms;
+  }
+  & > *:nth-child(6) {
+    animation-delay: 240ms;
+  }
+  & > *:nth-child(7) {
+    animation-delay: 280ms;
+  }
+  & > *:nth-child(8) {
+    animation-delay: 320ms;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
@@ -472,8 +604,12 @@ html[dir="rtl"] [aria-label="رجوع"] svg {
 }
 
 /* Bidirectional text utilities */
-.text-start { text-align: start; }
-.text-end { text-align: end; }
+.text-start {
+  text-align: start;
+}
+.text-end {
+  text-align: end;
+}
 
 .online-web-nav-scroll {
   scrollbar-width: none;

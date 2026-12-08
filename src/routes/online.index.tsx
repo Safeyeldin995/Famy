@@ -20,6 +20,7 @@ import {
   OnlineLandingFaq,
   OnlineTutorRecruit,
 } from "@/components/online/OnlineLandingSections";
+import { v5BrandGradientHeader, v5Card } from "@/lib/web/v5Classes";
 
 export const Route = createFileRoute("/online/")({
   head: ({ matches }) =>
@@ -55,7 +56,6 @@ const WHY = [
   { key: "whyRefund", Icon: Wallet },
 ] as const;
 
-
 function OnlineHome() {
   const { t } = useTranslation();
   const cancelPolicyValues = useOnlineCancellationPolicyValues();
@@ -67,14 +67,34 @@ function OnlineHome() {
   // requests (tutor). Visitors browse tutors without an account and sign in only
   // when they ask for a lesson (#719).
   const primary = !isAuthenticated
-    ? { to: ONLINE_WEB_ROUTE_IDS.tutors, search: undefined, label: t("onlineWeb.home.browseTutors") }
+    ? {
+        to: ONLINE_WEB_ROUTE_IDS.tutors,
+        search: undefined,
+        label: t("onlineWeb.home.browseTutors"),
+      }
     : isTutor
-      ? { to: ONLINE_WEB_ROUTE_IDS.providerRequests, search: undefined, label: t("onlineWeb.home.tutorRequests") }
-      : { to: ONLINE_WEB_ROUTE_IDS.tutors, search: undefined, label: t("onlineWeb.home.browseTutors") };
+      ? {
+          to: ONLINE_WEB_ROUTE_IDS.providerRequests,
+          search: undefined,
+          label: t("onlineWeb.home.tutorRequests"),
+        }
+      : {
+          to: ONLINE_WEB_ROUTE_IDS.tutors,
+          search: undefined,
+          label: t("onlineWeb.home.browseTutors"),
+        };
   const secondary = !isAuthenticated
-    ? { to: ONLINE_WEB_ROUTE_IDS.login, search: { returnTo: undefined }, label: t("onlineWeb.home.signIn") }
+    ? {
+        to: ONLINE_WEB_ROUTE_IDS.login,
+        search: { returnTo: undefined },
+        label: t("onlineWeb.home.signIn"),
+      }
     : isTutor
-      ? { to: ONLINE_WEB_ROUTE_IDS.providerLessons, search: undefined, label: t("onlineWeb.home.tutorLessons") }
+      ? {
+          to: ONLINE_WEB_ROUTE_IDS.providerLessons,
+          search: undefined,
+          label: t("onlineWeb.home.tutorLessons"),
+        }
       : { to: ONLINE_WEB_ROUTE_IDS.lessons, search: undefined, label: t("onlineWeb.nav.lessons") };
   const sessionSettled = !loading && (!isAuthenticated || !myProviderQ.isLoading);
 
@@ -122,7 +142,7 @@ function OnlineHome() {
 
   return (
     <div className="space-y-12 lg:space-y-16">
-      <section className="overflow-hidden rounded-3xl bg-surface p-6 shadow-sm sm:p-10">
+      <section className={`overflow-hidden p-6 sm:p-10 ${v5Card}`}>
         <div className="grid items-center gap-8 lg:grid-cols-2 lg:gap-10">
           <div className="min-w-0 space-y-5">
             <span className="inline-flex items-center gap-2 rounded-full bg-brand/10 px-3 py-1 text-pro-13 font-bold text-brand">
@@ -144,32 +164,42 @@ function OnlineHome() {
       </section>
 
       <section className="space-y-6">
-        <h2 className="text-pro-22 font-extrabold text-foreground">{t("onlineWeb.home.howTitle")}</h2>
+        <h2 className="text-pro-22 font-extrabold text-foreground">
+          {t("onlineWeb.home.howTitle")}
+        </h2>
         <ol className="grid gap-4 sm:grid-cols-3">
           {STEPS.map(({ key, Art }, i) => (
-            <li key={key} className="flex min-w-0 flex-col items-start gap-3 rounded-3xl bg-surface p-6 shadow-sm">
+            <li key={key} className={`flex min-w-0 flex-col items-start gap-3 p-6 ${v5Card}`}>
               <div className="flex w-full justify-center rounded-2xl bg-surface-2 py-3">
                 <Art />
               </div>
               <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-brand text-pro-13 font-bold text-brand-foreground">
                 {i + 1}
               </span>
-              <h3 className="text-pro-16 font-bold text-foreground">{t(`onlineWeb.home.${key}Title`)}</h3>
-              <p className="text-pro-14 leading-relaxed text-muted-foreground">{t(`onlineWeb.home.${key}Body`)}</p>
+              <h3 className="text-pro-16 font-bold text-foreground">
+                {t(`onlineWeb.home.${key}Title`)}
+              </h3>
+              <p className="text-pro-14 leading-relaxed text-muted-foreground">
+                {t(`onlineWeb.home.${key}Body`)}
+              </p>
             </li>
           ))}
         </ol>
       </section>
 
       <section className="space-y-6">
-        <h2 className="text-pro-22 font-extrabold text-foreground">{t("onlineWeb.home.whyTitle")}</h2>
+        <h2 className="text-pro-22 font-extrabold text-foreground">
+          {t("onlineWeb.home.whyTitle")}
+        </h2>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {WHY.map(({ key, Icon }) => (
-            <div key={key} className="min-w-0 space-y-3 rounded-3xl bg-surface p-6 shadow-sm">
+            <div key={key} className={`min-w-0 space-y-3 p-6 ${v5Card}`}>
               <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-brand/10 text-brand">
                 <Icon className="h-5 w-5" strokeWidth={ICON_STROKE} aria-hidden="true" />
               </span>
-              <h3 className="text-pro-16 font-bold text-foreground">{t(`onlineWeb.home.${key}Title`)}</h3>
+              <h3 className="text-pro-16 font-bold text-foreground">
+                {t(`onlineWeb.home.${key}Title`)}
+              </h3>
               <p className="text-pro-14 leading-relaxed text-muted-foreground">
                 {t(`onlineWeb.home.${key}Body`, cancelPolicyValues)}
               </p>
@@ -184,7 +214,7 @@ function OnlineHome() {
 
       <OnlineTutorRecruit />
 
-      <section className="rounded-3xl bg-ink p-6 text-ink-foreground sm:p-10">
+      <section className={`p-6 text-white sm:p-10 ${v5BrandGradientHeader}`}>
         <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0 space-y-2">
             <h2 className="text-pro-22 font-extrabold">{t("onlineWeb.home.ctaTitle")}</h2>
