@@ -89,15 +89,9 @@ export function serviceAccentForCategory(slug: string | null | undefined): strin
 export const radius = {
   sm: 12,
   md: 12,
-<<<<<<< HEAD
-  lg: 20,
-  card: 22,
-  xl: 20,
-=======
   lg: 22,
   xl: 22,
   card: 22,
->>>>>>> 72ed3abf96c830f7dfb2d8478a942ea48cf7e89f
   tile: 24,
   iconTile: 16,
   time: 14,
