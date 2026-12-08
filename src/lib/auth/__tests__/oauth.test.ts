@@ -21,7 +21,11 @@ describe("OAuth providers", () => {
   it("parses a comma-separated provider list", () => {
     expect(parseOAuthProviders("")).toEqual([]);
     expect(parseOAuthProviders("google, apple")).toEqual(["google", "apple"]);
-    expect(parseOAuthProviders("google,unknown,apple,google")).toEqual(["google", "apple"]);
+    expect(parseOAuthProviders("google,unknown,apple,google,facebook")).toEqual([
+      "google",
+      "apple",
+      "facebook",
+    ]);
   });
 
   it("returns users to the app's own callback route", async () => {
