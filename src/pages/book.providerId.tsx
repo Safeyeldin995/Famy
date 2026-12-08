@@ -233,6 +233,7 @@ function BookContentForm({
   const { user: authUser } = useAuth();
   // Earlier unpaid cancellation fees are added to this booking by the server.
   const feeDebtsQ = useMyFeeDebts(authUser?.id);
+  const walletBalancesQ = useCustomerWalletBalances();
   const { t } = useTranslation();
   const nav = useNavigate();
 
@@ -695,7 +696,6 @@ function BookContentForm({
   });
   const carriedFees = feeDebtsQ.data?.total ?? 0;
   const amountDue = total + carriedFees;
-  const walletBalancesQ = useCustomerWalletBalances();
   const checkoutWalletView = walletSplitView({
     eligible: amountDue > 0,
     total: amountDue,
