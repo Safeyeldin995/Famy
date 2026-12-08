@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useCancelBooking, useCancellationReasons } from "@/lib/provider/cancellation";
 import { Button } from "@/ui/Button";
 import { Text } from "@/ui/Text";
-import { colors, fonts, radius, space } from "@/ui/theme";
+import { colors, fonts, radius, shadow, space } from "@/ui/theme";
 import { bodyTextInputProps } from "../a11y";
 
 function cancelErrorMessage(error: unknown, t: (key: string) => string) {
@@ -144,10 +144,11 @@ const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.35)" },
   sheet: {
     backgroundColor: colors.surface,
-    borderTopStartRadius: radius.xl,
-    borderTopEndRadius: radius.xl,
+    borderTopStartRadius: radius.sheet,
+    borderTopEndRadius: radius.sheet,
     padding: space.lg,
     gap: space.md,
+    ...shadow.sheet,
   },
   reason: {
     minHeight: 44,

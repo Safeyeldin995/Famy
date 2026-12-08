@@ -1,14 +1,13 @@
 import { StyleSheet } from "react-native";
-import { colors, radius, space } from "@/ui/theme";
+import { colors, radius, shadow, space } from "@/ui/theme";
 
 export const proCard = StyleSheet.create({
   card: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.lg,
+    borderRadius: radius.card,
     backgroundColor: colors.surface,
-    padding: space.md,
-    gap: space.sm,
+    padding: space.lg,
+    gap: space.md,
+    ...shadow.card,
   },
   row: {
     flexDirection: "row",
@@ -18,10 +17,9 @@ export const proCard = StyleSheet.create({
     paddingVertical: space.xs,
   },
   dock: {
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
     backgroundColor: colors.surface,
-    padding: space.md,
+    padding: space.lg,
     gap: space.sm,
+    ...shadow.sticky,
   },
 });

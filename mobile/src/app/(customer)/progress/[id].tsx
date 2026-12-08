@@ -104,9 +104,8 @@ export default function LearnerProgressScreen() {
                         style={{
                           flexBasis: "47%",
                           flexGrow: 1,
-                          borderWidth: 1,
-                          borderColor: colors.border,
                           borderRadius: radius.md,
+                          backgroundColor: colors.surface2,
                           padding: space.sm,
                         }}
                       >

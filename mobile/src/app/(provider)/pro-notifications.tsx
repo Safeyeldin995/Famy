@@ -10,6 +10,7 @@ import { Page, QueryState, ActionError } from "@/ui/Page";
 import { Button } from "@/ui/Button";
 import { Text } from "@/ui/Text";
 import { ProviderEmptyState } from "@/ui/ProviderEmptyState";
+import { customerStyle } from "@/ui/customer/Primitives";
 import { useToast } from "@/ui/Toast";
 import { colors, radius, space } from "@/ui/theme";
 
@@ -69,7 +70,7 @@ export default function ProNotifications() {
       action={
         items.some((item) => !item.read_at) ? (
           <Button
-            variant="ghost"
+            variant="secondary"
             label={t("notifs.markAllRead")}
             loading={all.isPending}
             onPress={() =>
@@ -77,7 +78,7 @@ export default function ProNotifications() {
                 onSuccess: () => toast.show(t("mobile.allMarkedRead")),
               })
             }
-            style={{ minHeight: 44, paddingHorizontal: space.sm }}
+            style={{ minHeight: 44, borderRadius: radius.pill, paddingHorizontal: space.md + 2 }}
           />
         ) : undefined
       }
@@ -96,83 +97,71 @@ export default function ProNotifications() {
           <ProviderEmptyState icon={Bell} title={t("notifs.empty")} body={t("notifs.emptyBody")} />
         ) : null}
         {[...groups.entries()].map(([key, group]) => (
-          <View key={key} style={{ gap: space.sm, marginBottom: space.lg }}>
-            <Text weight="heavy">{label(key)}</Text>
-            <View
-              style={{
-                backgroundColor: colors.surface,
-                borderRadius: radius.xl,
-                overflow: "hidden",
-              }}
-            >
-              {group.map((item) => {
-                const content = notificationText(item, i18n.language);
-                return (
-                  <Pressable
-                    key={item.id}
-                    accessibilityRole="button"
-                    accessibilityLabel={`${content.title}. ${t(item.read_at ? "mobile.read" : "mobile.unread")}`}
-                    disabled={mark.isPending}
-                    onPress={async () => {
-                      try {
-                        if (!item.read_at) await mark.mutateAsync(item.id);
-                      } catch {
-                        return;
-                      }
-                      if (item.deep_link) openNotificationDeepLink(item.deep_link, "provider");
-                    }}
-                    style={{
-                      minHeight: 72,
-                      flexDirection: "row",
-                      gap: space.md,
-                      padding: space.lg,
-                      borderBottomWidth: 1,
-                      borderBottomColor: colors.border,
-                      opacity: item.read_at ? 0.7 : 1,
-                    }}
+          <View key={key} style={{ gap: space.md, marginBottom: space.md }}>
+            <Text size="lg" weight="bold">
+              {label(key)}
+            </Text>
+            {group.map((item) => {
+              const content = notificationText(item, i18n.language);
+              return (
+                <Pressable
+                  key={item.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${content.title}. ${t(item.read_at ? "mobile.read" : "mobile.unread")}`}
+                  disabled={mark.isPending}
+                  onPress={async () => {
+                    try {
+                      if (!item.read_at) await mark.mutateAsync(item.id);
+                    } catch {
+                      return;
+                    }
+                    if (item.deep_link) openNotificationDeepLink(item.deep_link, "provider");
+                  }}
+                  style={[
+                    customerStyle.card,
+                    customerStyle.row,
+                    {
+                      alignItems: "flex-start",
+                      gap: space.md + 2,
+                      backgroundColor: item.read_at ? colors.surface2 : colors.surface,
+                    },
+                  ]}
+                >
+                  <View
+                    style={[
+                      customerStyle.icon,
+                      { width: 44, height: 44, backgroundColor: colors.brandTint },
+                    ]}
                   >
-                    <View
-                      style={{
-                        width: 40,
-                        height: 40,
-                        borderRadius: radius.sm,
-                        alignItems: "center",
-                        justifyContent: "center",
-                        backgroundColor: colors.brandTint,
-                      }}
-                    >
-                      <Bell size={20} color={colors.brand} />
-                    </View>
-                    <View style={{ flex: 1, gap: space.xs }}>
-                      <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
-                        <Text weight="bold" style={{ flexShrink: 1 }}>
-                          {content.title}
-                        </Text>
-                        {!item.read_at ? (
-                          <View
-                            style={{
-                              width: 8,
-                              height: 8,
-                              borderRadius: 4,
-                              backgroundColor: colors.brand,
-                            }}
-                          />
-                        ) : null}
-                      </View>
-                      <Text tone="muted" size="sm" numberOfLines={2}>
-                        {content.body}
+                    <Bell size={20} color={colors.brand} />
+                  </View>
+                  <View style={{ flex: 1, gap: space.xs }}>
+                    <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
+                      <Text size="lg" weight="heavy" style={{ flexShrink: 1 }}>
+                        {content.title}
                       </Text>
-                      <Text tone="muted" size="xs">
-                        {new Intl.DateTimeFormat(
-                          i18n.language.startsWith("ar") ? "ar-EG-u-nu-latn" : "en-GB",
-                          { timeZone: "Africa/Cairo", hour: "numeric", minute: "2-digit" },
-                        ).format(new Date(item.created_at))}
-                      </Text>
+                      {!item.read_at ? (
+                        <View
+                          style={{
+                            width: 8,
+                            height: 8,
+                            borderRadius: 4,
+                            backgroundColor: colors.brand,
+                          }}
+                        />
+                      ) : null}
                     </View>
-                  </Pressable>
-                );
-              })}
-            </View>
+                    {content.body ? <Text tone="muted">{content.body}</Text> : null}
+                    <Text tone="muted" size="xs">
+                      {new Intl.DateTimeFormat(
+                        i18n.language.startsWith("ar") ? "ar-EG-u-nu-latn" : "en-GB",
+                        { timeZone: "Africa/Cairo", hour: "numeric", minute: "2-digit" },
+                      ).format(new Date(item.created_at))}
+                    </Text>
+                  </View>
+                </Pressable>
+              );
+            })}
           </View>
         ))}
       </QueryState>

@@ -129,6 +129,12 @@
   background: #fff;
 }
 
+.site-marketing .site-card {
+  border-radius: 1.375rem;
+  background: #fff;
+  box-shadow: var(--site-card-shadow);
+}
+
 .site-marketing .site-divider-y {
   border-color: var(--site-line);
 }

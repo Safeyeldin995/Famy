@@ -332,9 +332,7 @@ export const ui = StyleSheet.create({
     paddingVertical: space.md,
     gap: space.sm,
     backgroundColor: colors.surface,
-    borderTopWidth: 1,
-    borderColor: colors.border,
-    ...shadow.card,
+    ...shadow.sticky,
   },
   state: { alignItems: "center", justifyContent: "center", minHeight: 160, padding: space.xxl },
   stateIcon: {
@@ -399,9 +397,10 @@ export const ui = StyleSheet.create({
   heroCard: { backgroundColor: colors.brandTint, borderColor: colors.brandTintStrong },
   card: {
     padding: space.lg,
-    borderRadius: radius.lg,
+    borderRadius: radius.card,
     backgroundColor: colors.surface,
     gap: space.md,
+    ...shadow.card,
   },
   row: {
     minHeight: 72,
