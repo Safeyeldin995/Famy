@@ -110,8 +110,6 @@ export default function OAuthSetupScreen() {
             loading={saving}
             disabled={!nameValid}
           />
-        ) : existingName ? (
-          <Button label={t("phoneVerify.later")} variant="ghost" onPress={goHome} />
         ) : undefined
       }
     >

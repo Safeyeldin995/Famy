@@ -35,9 +35,15 @@ export function resolveSplashNavigationTarget(input: {
   onboarded: boolean;
   landing: Landing | null;
   profileFullName?: string | null;
-}): "/onboarding" | "/login" | "/setup" | Landing {
+  profilePhone?: string | null;
+  profilePhoneVerified?: boolean | null;
+}): "/onboarding" | "/login" | "/setup" | "/auth/phone" | Landing {
   if (!input.onboarded) return "/onboarding";
   if (!input.landing) return "/login";
+  const phoneOk = !!input.profilePhone?.trim() && input.profilePhoneVerified !== false;
+  if (input.landing === "/home" && (!input.profileFullName?.trim() || !phoneOk)) {
+    return "/auth/phone";
+  }
   if (!input.profileFullName) return "/setup";
   return input.landing;
 }

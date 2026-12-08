@@ -57,14 +57,23 @@ describe("OAuth providers", () => {
         profileFullName: "Sam",
         landingPath: "/home",
       }),
-    ).toBe("/setup");
+    ).toBe("/auth/phone");
     expect(
       resolvePostOAuthNavigationTarget({
         profilePhone: "+201012345678",
         profileFullName: "Sam",
+        profilePhoneVerified: true,
         landingPath: "/home",
       }),
     ).toBe("/home");
+    expect(
+      resolvePostOAuthNavigationTarget({
+        profilePhone: "+201012345678",
+        profileFullName: "Sam",
+        profilePhoneVerified: false,
+        landingPath: "/home",
+      }),
+    ).toBe("/auth/phone");
   });
 
   it("defaults web providers to none when unset", () => {

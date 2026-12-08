@@ -74,6 +74,7 @@ import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
 import { Route as AuthEmailForgotRouteImport } from './routes/auth.email-forgot'
 import { Route as AuthEmailLoginRouteImport } from './routes/auth.email-login'
 import { Route as AuthForgotRouteImport } from './routes/auth.forgot'
+import { Route as AuthPhoneRouteImport } from './routes/auth.phone'
 import { Route as AuthResetPasswordRouteImport } from './routes/auth.reset-password'
 import { Route as AuthSetPasswordRouteImport } from './routes/auth.set-password'
 import { Route as AuthSignupRouteImport } from './routes/auth.signup'
@@ -557,6 +558,11 @@ const AuthEmailLoginRoute = AuthEmailLoginRouteImport.update({
 const AuthForgotRoute = AuthForgotRouteImport.update({
   id: '/auth/forgot',
   path: '/auth/forgot',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthPhoneRoute = AuthPhoneRouteImport.update({
+  id: '/auth/phone',
+  path: '/auth/phone',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthResetPasswordRoute = AuthResetPasswordRouteImport.update({
@@ -1433,6 +1439,7 @@ export interface FileRoutesByFullPath {
   '/auth/email-forgot': typeof AuthEmailForgotRoute
   '/auth/email-login': typeof AuthEmailLoginRoute
   '/auth/forgot': typeof AuthForgotRoute
+  '/auth/phone': typeof AuthPhoneRoute
   '/auth/reset-password': typeof AuthResetPasswordRoute
   '/auth/set-password': typeof AuthSetPasswordRoute
   '/auth/signup': typeof AuthSignupRoute
@@ -1650,6 +1657,7 @@ export interface FileRoutesByTo {
   '/auth/email-forgot': typeof AuthEmailForgotRoute
   '/auth/email-login': typeof AuthEmailLoginRoute
   '/auth/forgot': typeof AuthForgotRoute
+  '/auth/phone': typeof AuthPhoneRoute
   '/auth/reset-password': typeof AuthResetPasswordRoute
   '/auth/set-password': typeof AuthSetPasswordRoute
   '/auth/signup': typeof AuthSignupRoute
@@ -1867,6 +1875,7 @@ export interface FileRoutesById {
   '/auth/email-forgot': typeof AuthEmailForgotRoute
   '/auth/email-login': typeof AuthEmailLoginRoute
   '/auth/forgot': typeof AuthForgotRoute
+  '/auth/phone': typeof AuthPhoneRoute
   '/auth/reset-password': typeof AuthResetPasswordRoute
   '/auth/set-password': typeof AuthSetPasswordRoute
   '/auth/signup': typeof AuthSignupRoute
@@ -2093,6 +2102,7 @@ export interface FileRouteTypes {
     | '/auth/email-forgot'
     | '/auth/email-login'
     | '/auth/forgot'
+    | '/auth/phone'
     | '/auth/reset-password'
     | '/auth/set-password'
     | '/auth/signup'
@@ -2310,6 +2320,7 @@ export interface FileRouteTypes {
     | '/auth/email-forgot'
     | '/auth/email-login'
     | '/auth/forgot'
+    | '/auth/phone'
     | '/auth/reset-password'
     | '/auth/set-password'
     | '/auth/signup'
@@ -2526,6 +2537,7 @@ export interface FileRouteTypes {
     | '/auth/email-forgot'
     | '/auth/email-login'
     | '/auth/forgot'
+    | '/auth/phone'
     | '/auth/reset-password'
     | '/auth/set-password'
     | '/auth/signup'
@@ -2721,6 +2733,7 @@ export interface RootRouteChildren {
   AuthEmailForgotRoute: typeof AuthEmailForgotRoute
   AuthEmailLoginRoute: typeof AuthEmailLoginRoute
   AuthForgotRoute: typeof AuthForgotRoute
+  AuthPhoneRoute: typeof AuthPhoneRoute
   AuthResetPasswordRoute: typeof AuthResetPasswordRoute
   AuthSetPasswordRoute: typeof AuthSetPasswordRoute
   AuthSignupRoute: typeof AuthSignupRoute
@@ -3213,6 +3226,13 @@ declare module '@tanstack/react-router' {
       path: '/auth/forgot'
       fullPath: '/auth/forgot'
       preLoaderRoute: typeof AuthForgotRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/phone': {
+      id: '/auth/phone'
+      path: '/auth/phone'
+      fullPath: '/auth/phone'
+      preLoaderRoute: typeof AuthPhoneRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth/reset-password': {
@@ -4827,6 +4847,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthEmailForgotRoute: AuthEmailForgotRoute,
   AuthEmailLoginRoute: AuthEmailLoginRoute,
   AuthForgotRoute: AuthForgotRoute,
+  AuthPhoneRoute: AuthPhoneRoute,
   AuthResetPasswordRoute: AuthResetPasswordRoute,
   AuthSetPasswordRoute: AuthSetPasswordRoute,
   AuthSignupRoute: AuthSignupRoute,

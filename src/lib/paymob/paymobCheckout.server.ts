@@ -30,6 +30,7 @@ type PaymentRow = {
 type ProfileRow = {
   full_name: string | null;
   phone: string | null;
+  phone_verified?: boolean | null;
 };
 
 type PostgrestResult = Promise<{ data: unknown; error: { message: string; code?: string } | null }>;
@@ -111,6 +112,17 @@ export async function createPaymobCheckoutForPayment(input: {
   }
   if (!isPaymentEligibleBookingStatus(bookingRow.status)) {
     throw new Error("This booking is closed.");
+  }
+
+  const { data: profileRow, error: profileErr } = await input.supabaseAdmin
+    .from("profiles")
+    .select("full_name, phone, phone_verified")
+    .eq("id", input.userId)
+    .maybeSingle();
+  if (profileErr) throw new Error("Could not load checkout data.");
+  const profile = profileRow as ProfileRow | null;
+  if (!profile?.phone?.trim() || profile.phone_verified === false) {
+    throw new Error("Verify your mobile number before paying.");
   }
 
   const paymentSelect =
@@ -231,13 +243,7 @@ export async function createPaymobCheckoutForPayment(input: {
     };
   }
 
-  const { data: profile } = await input.supabaseAdmin
-    .from("profiles")
-    .select("full_name, phone")
-    .eq("id", input.userId)
-    .maybeSingle();
-
-  const billing = defaultBillingFromProfile(profile as ProfileRow | null);
+  const billing = defaultBillingFromProfile(profile);
   const serviceName = bookingRow.service?.name_en || bookingRow.service?.name_ar || "Famy booking";
   const amountCents = bookingAmountCents(paymentAmount);
   const currency = (payment.currency || bookingRow.currency || "EGP").toUpperCase();

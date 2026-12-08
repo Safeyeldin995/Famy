@@ -1346,7 +1346,7 @@ const en = {
     ruleLenStrong: "At least 8 characters",
   },
   phoneVerify: {
-    title: "Confirm your mobile number",
+    title: "Add your phone number",
     lead: "We'll text you a 6-digit code",
     why: "We'll send a code to this number. Your tutor or sitter will call you on it",
     sendCode: "Send me the code",
@@ -1358,13 +1358,14 @@ const en = {
     resend: "Send the code again",
     resendIn: "You can ask for a new code in {{time}}",
     changeNumber: "Change number",
+    signInWithThisNumber: "Sign in with this number",
     later: "Not now",
     done: "Your number is confirmed",
     neededForBooking: "Confirm your mobile number before booking",
     neededForApply: "Confirm your mobile number before sending your application",
     errors: {
       invalidPhone: "Enter a valid mobile number, like 10 1234 5678",
-      phoneTaken: "This number belongs to another account. Sign in with it or use another number",
+      phoneTaken: "This number belongs to another account. Sign in with it",
       alreadyVerified: "Your number is already confirmed",
       invalidCode: "The code is wrong or expired. Try again or ask for a new code",
       sessionLost: "The code expired. Ask for a new one",
@@ -6360,7 +6361,7 @@ Object.assign(en, {
     phoneLabel: "Your mobile number",
     phoneHint: "Your provider will call you on this number once the booking is confirmed.",
     phoneInvalid: "Enter a valid Egyptian mobile number, e.g. 01012345678.",
-    phoneTaken: "This number belongs to another account. Sign in with that number and password.",
+    phoneTaken: "This number belongs to another account. Sign in with it",
     phoneSaveFailed: "We couldn't save the number. Please try again.",
   },
 });

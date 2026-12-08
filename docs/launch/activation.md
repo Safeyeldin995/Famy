@@ -40,7 +40,21 @@ Short steps for the Product Owner. **Never paste secrets into git** — use Supa
 | Permissions | `email`, `public_profile` only (already requested in app code) |
 | App review | Request `email` permission for production |
 | Flags | Add `facebook` to `VITE_OAUTH_PROVIDERS` and `extra.oauthProviders` |
-| Verify | Facebook button works; if Meta returns no email, user is sent to **profile setup** to add email or phone |
+| Verify | Facebook button works; if Meta returns no email, user still completes **phone OTP** before the account is usable |
+
+---
+
+## Verified phone (every sign-up method) | تأكيد الهاتف
+
+Apple, Google, Facebook, and email sign-up **do not** make the account usable until the user adds an Egyptian mobile on **«أضف رقم هاتفك»** and confirms it with the **SMS code**. Phone + OTP sign-up is already verified.
+
+| Behaviour | Detail |
+|-----------|--------|
+| After OAuth or email sign-up | App → `/oauth-setup` or web → `/auth/phone`; online lessons → `/online/complete-profile` |
+| Quit halfway | Next open returns to the same phone step until OTP succeeds |
+| Number on another account | Message **«هذا الرقم مسجل بحساب آخر، سجل الدخول به»** with a sign-in action (no merge) |
+| Server enforcement | Bookings, provider application submit, and customer payments are rejected without a verified phone |
+| Verify | Sign up with a test OAuth/email account, finish OTP, then book or pay |
 
 ---
 

@@ -113,7 +113,11 @@ function createMockSupabase(initialPayment: PaymentRecord) {
         currency: payment.currency,
         service: { name_en: "Test service", name_ar: null },
       });
-      const buildProfileRow = () => ({ full_name: "Test User", phone: "+201012345678" });
+      const buildProfileRow = () => ({
+        full_name: "Test User",
+        phone: "+201012345678",
+        phone_verified: true,
+      });
 
       const chain = {
         eq: () => chain,
@@ -423,5 +427,48 @@ describe("createPaymobCheckoutForPayment booking lookup", () => {
         bookingId: "b1",
       } as never),
     ).rejects.toThrow("Could not load checkout data.");
+  });
+});
+
+describe("createPaymobCheckoutForPayment verified phone", () => {
+  it("rejects checkout when the customer phone is not verified", async () => {
+    const mock = createMockSupabase({
+      id: "pay-1",
+      booking_id: "book-1",
+      customer_id: "user-1",
+      amount: 250,
+      currency: "EGP",
+      status: "pending",
+      payment_method_code: "paymob",
+      payment_method_type: "online",
+      provider_ref: null,
+      metadata: {},
+    });
+    const admin = {
+      ...mock,
+      from(table: string) {
+        if (table === "profiles") {
+          return {
+            select: () => ({
+              eq: () => ({
+                maybeSingle: async () => ({
+                  data: { full_name: "Test User", phone: "+201012345678", phone_verified: false },
+                  error: null,
+                }),
+              }),
+            }),
+          };
+        }
+        return mock.from(table);
+      },
+    } as unknown as SupabaseAdminClient;
+
+    await expect(
+      createPaymobCheckoutForPayment({
+        supabaseAdmin: admin,
+        userId: "user-1",
+        bookingId: "book-1",
+      }),
+    ).rejects.toThrow("Verify your mobile number before paying.");
   });
 });

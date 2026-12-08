@@ -91,13 +91,16 @@ export function useAdminOnlyMobileBlock(): { ready: boolean; blocked: boolean } 
 export type { Workspace } from "./workspace";
 export { resolveWorkspace } from "./workspace";
 
-/** Mirrors the web splash/login rule: a customer without a name finishes setup first. */
-export async function customerLandingPath(userId: string): Promise<"/home" | "/setup"> {
+/** Customer entry: OTP-verified phone and name before home; address setup is optional until booking. */
+export async function customerLandingPath(
+  userId: string,
+): Promise<"/home" | "/setup" | "/oauth-setup"> {
   const { data } = await supabase
     .from("profiles")
-    .select("full_name, phone")
+    .select("full_name, phone, phone_verified")
     .eq("id", userId)
     .maybeSingle();
-  // Google/Apple accounts must add a phone before using the app (setup collects it).
-  return data?.full_name?.trim() && data?.phone?.trim() ? "/home" : "/setup";
+  const phoneOk = !!data?.phone?.trim() && data?.phone_verified !== false;
+  if (!data?.full_name?.trim() || !phoneOk) return "/oauth-setup";
+  return "/home";
 }

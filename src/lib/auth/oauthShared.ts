@@ -53,7 +53,7 @@ export function resolvePostOAuthNavigationTarget(input: {
       contactEmail: input.contactEmail,
     })
   ) {
-    return "/setup";
+    return "/auth/phone";
   }
   return input.landingPath ?? "/home";
 }
