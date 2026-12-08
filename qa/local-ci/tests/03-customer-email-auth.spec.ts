@@ -11,7 +11,7 @@ const customer = {
 test.describe.serial("customer email account on /auth", () => {
   test("signs up with email and completes phone on /auth/phone", async ({ page, errors }) => {
     await page.goto("/auth/signup");
-    await expect(page.getByRole("heading", { name: "إنشاء حساب بالبريد" })).toBeVisible();
+    await expect(page.getByTestId("auth-email-signup-title")).toBeVisible();
     await page.getByLabel("الاسم").fill(customer.name);
     await page.getByLabel("البريد الإلكتروني").fill(customer.email);
     await page.getByRole("textbox", { name: "كلمة المرور", exact: true }).fill(LOCAL_CI_PASSWORD);
