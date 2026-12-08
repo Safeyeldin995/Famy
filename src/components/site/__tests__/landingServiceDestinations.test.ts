@@ -1,7 +1,11 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { landingDoorPath } from "@/components/site/landingServiceDestinations";
+import {
+  CUSTOMER_BOOKING_PATH,
+  landingDoorPath,
+} from "@/components/site/landingServiceDestinations";
+import { isWebSurfacePathAllowed } from "@/lib/web/webSurface";
 
 const landingSource = readFileSync(resolve("src/routes/index.tsx"), "utf8");
 
@@ -20,6 +24,20 @@ describe("landing service destinations", () => {
 
   it("wires service cards through landingDoorPath on the landing page", () => {
     expect(landingSource).toContain("to={landingDoorPath(key)}");
-    expect(landingSource).toContain('id={`service-${key}`}');
+    expect(landingSource).toContain("id={`service-${key}`}");
+  });
+
+  it("keeps primary site booking CTAs on allowed public web paths", () => {
+    const productionFlags = { previewRoutesEnabled: false };
+    const siteNavPaths = ["/", "/online", "/about", "/help", "/contact"] as const;
+    const siteLegalPaths = ["/content/terms", "/content/privacy", "/account/delete"] as const;
+
+    expect(CUSTOMER_BOOKING_PATH).toBe("/online");
+    for (const path of [CUSTOMER_BOOKING_PATH, ...siteNavPaths, ...siteLegalPaths]) {
+      expect(isWebSurfacePathAllowed(path, {}, productionFlags), path).toBe(true);
+    }
+    for (const door of ["quran", "languages", "tutoring"] as const) {
+      expect(isWebSurfacePathAllowed(landingDoorPath(door), {}, productionFlags)).toBe(true);
+    }
   });
 });

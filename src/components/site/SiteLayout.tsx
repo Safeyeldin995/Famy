@@ -18,7 +18,14 @@ const NAV = [
 ] as const;
 
 /** Public website shell (header, footer). The app itself lives under /app. */
-export function SiteLayout({ children }: { children: ReactNode }) {
+export function SiteLayout({
+  children,
+  reserveMobileBookBarSpace = false,
+}: {
+  children: ReactNode;
+  /** Room for {@link SiteStickyBookBar} on small screens so footer links stay tappable. */
+  reserveMobileBookBarSpace?: boolean;
+}) {
   const { t } = useTranslation();
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -107,7 +114,11 @@ export function SiteLayout({ children }: { children: ReactNode }) {
 
       <main className="pb-20 md:pb-0">{children}</main>
 
-      <footer className="bg-[var(--site-plum)] text-white">
+      <footer
+        className={`bg-[var(--site-plum)] text-white ${
+          reserveMobileBookBarSpace ? "pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:pb-0" : ""
+        }`}
+      >
         <div className="site-section grid grid-cols-2 gap-8 py-12 md:grid-cols-3 md:gap-10">
           <div className="col-span-2 space-y-3 md:col-span-1">
             <img

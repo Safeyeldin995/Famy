@@ -1,6 +1,6 @@
 import type { HomeDoorId } from "@/lib/catalog/homeCategories";
 
-export const CUSTOMER_BOOKING_PATH = "/login";
+export const CUSTOMER_BOOKING_PATH = "/online";
 
 const ONLINE_LANDING_DOORS = new Set<HomeDoorId>(["quran", "languages", "tutoring"]);
 const IN_HOME_CATEGORY_DOORS = new Set<HomeDoorId>(["babysitting", "elderly-care", "music"]);

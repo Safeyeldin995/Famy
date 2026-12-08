@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CUSTOMER_BOOKING_PATH } from "@/components/site/landingServiceColors";
 
-/** Mobile sticky «ابدأ الحجز» after first scroll (56px + safe area). */
+/** Mobile sticky booking CTA after first scroll (56px + safe area). */
 export function SiteStickyBookBar() {
   const { t } = useTranslation();
   const [show, setShow] = useState(false);

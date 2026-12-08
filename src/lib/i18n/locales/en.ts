@@ -68,7 +68,7 @@ const en = {
       eyebrow: "Trusted help for Egyptian families",
       title: "Care and learning for your family, from people we verify",
       body: "Book a babysitter, Quran teacher, language or music tutor, or elder companion — at home or online.",
-      startBooking: "Start booking",
+      startBooking: "Book an online lesson",
       primary: "Get started",
       secondary: "Become a provider",
       areas: "Now available in",
@@ -221,7 +221,7 @@ const en = {
     },
     footer: {
       tagline:
-        "Trusted babysitters, Quran and language tutors, and in-home music teachers for Egyptian families.",
+        "Care and learning for your family: babysitters, Quran teachers, tutors, and elder companions.",
       company: "Famy",
       legal: "Legal",
       help: "Help",

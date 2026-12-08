@@ -82,7 +82,7 @@ function Landing() {
         : "grid gap-3 md:grid-cols-2 md:gap-6";
 
   return (
-    <SiteLayout>
+    <SiteLayout reserveMobileBookBarSpace>
       <SiteStickyBookBar />
 
       {/* Hero */}
