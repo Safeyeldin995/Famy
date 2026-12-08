@@ -191,7 +191,7 @@ export function CheckoutPromoPicker({
                 placeholderTextColor={colors.mutedLight}
                 style={[
                   styles.manualInput,
-                  inputFont,
+                  { fontFamily: inputFont },
                   ar ? { textAlign: "right", writingDirection: "rtl" } : uiLtr,
                 ]}
                 autoCapitalize="characters"

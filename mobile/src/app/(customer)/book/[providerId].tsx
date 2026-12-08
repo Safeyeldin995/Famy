@@ -101,7 +101,7 @@ import {
 import { isLessonServiceSlug } from "@shared/tutoring/lessonServices";
 import { bookingHoursDurationParams } from "@shared/i18n/arabicHours";
 import { localized } from "@/lib/presentation";
-import { Page, QueryState, Field, moneyTextStyle, ui } from "@/ui/Page";
+import { Page, QueryState, Field, Choices, moneyTextStyle, ui } from "@/ui/Page";
 import { Text } from "@/ui/Text";
 import { Button } from "@/ui/Button";
 import { showApplePayPaymentOption, showGooglePayPaymentOption } from "@/lib/paymobDevice";
