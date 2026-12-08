@@ -332,8 +332,7 @@ const en = {
       emergency: "Enter a valid emergency contact phone",
       consent: "Agree to saving the health details",
     },
-    memberInvalid:
-      "Check the required details, then save",
+    memberInvalid: "Check the required details, then save",
     price: {
       subtotal: "Subtotal",
       extras_total: "Extras",
@@ -1620,7 +1619,8 @@ const en = {
     summary: "{{count}} saved",
     addAddress: "Add address",
     editAddress: "Edit address",
-    geoDenied: "Allow Famy to use your location in your phone settings, or pick your place on the map",
+    geoDenied:
+      "Allow Famy to use your location in your phone settings, or pick your place on the map",
     geoFailed: "We couldn't find your location, move the map and pick your home",
     empty: "No saved addresses yet",
     emptyBody: "Add an address to book services faster.",
@@ -1942,7 +1942,8 @@ const en = {
     deliveryOnline: "Online",
   },
   onlineNationwide: {
-    inPersonSoonBodyNoOnline: "This service hasn't reached your area yet, choose your governorate and we'll tell you when it does",
+    inPersonSoonBodyNoOnline:
+      "This service hasn't reached your area yet, choose your governorate and we'll tell you when it does",
     governorate: "Your governorate",
     governoratePlaceholder: "Choose a governorate",
     governorateHint: "So we know where to go next",
@@ -2168,7 +2169,8 @@ const en = {
     saveAndLeave: "Save and leave",
     leaveWithoutSaving: "Leave without saving",
     vacationConfirmTitle: "Turn on vacation mode?",
-    vacationConfirmBody: "Customers won't see you and you won't get new bookings until you turn it off",
+    vacationConfirmBody:
+      "Customers won't see you and you won't get new bookings until you turn it off",
     vacationConfirmYes: "Turn on vacation",
     back: "Back",
     vacationOnBanner: "Vacation mode is on, customers can't see you right now",
@@ -2609,6 +2611,9 @@ const en = {
     promoShowCodes: "Show codes",
     promoCardTitle: "Promo code",
     promoCardHint_one: "You have 1 code available",
+    promoCardHint_two: "You have 2 codes available",
+    promoCardHint_few: "You have {{count}} codes available",
+    promoCardHint_many: "You have {{count}} codes available",
     promoCardHint_other: "You have {{count}} codes available",
     promoOnePerBooking: "Only one code per booking",
     promoStatusUsed: "Used",
@@ -3619,7 +3624,8 @@ const en = {
         SUSPENDED: "Your provider account is temporarily suspended.",
       },
       errors: {
-        phone_unverified: "Confirm your mobile number with the SMS code before sending your application.",
+        phone_unverified:
+          "Confirm your mobile number with the SMS code before sending your application.",
         legal_name_required: "Legal name is required.",
         personal_details_incomplete: "Complete all personal details.",
         profile_photo_required: "Profile photo is required.",
@@ -4059,7 +4065,8 @@ const en = {
       theCustomer: "the customer",
       overpayConfirmTitle: "Take {{amount}} from {{name}}’s wallet?",
       overpayConfirmBody: "Balance now {{balance}}, after this {{after}}",
-      overpayConfirmNoBalance: "Couldn’t load the balance; only what is in the wallet will be taken",
+      overpayConfirmNoBalance:
+        "Couldn’t load the balance; only what is in the wallet will be taken",
       overpayConfirmButton: "Take it",
       reviewAfterLesson: {
         label: "Waiting for the lesson",
@@ -5897,7 +5904,8 @@ const en = {
 };
 Object.assign(en, {
   adminOps: {
-    rejectHint: "The receipt will be rejected; the customer gets the reason and can upload another one",
+    rejectHint:
+      "The receipt will be rejected; the customer gets the reason and can upload another one",
     confirmTransferAmount: "Did {{amount}} from {{name}} reach Famy?",
     search: "Search name or booking code",
     all: "All",
@@ -6008,7 +6016,8 @@ Object.assign(en, {
     billingConfirm: "The new values apply to new bookings only. Existing bookings are not changed.",
     billingReadonly:
       "Current financial values, read-only. Pricing and commission cannot be changed here.",
-    ownerDecision: "This rate is fixed and is not changed here, changing it is the owner's decision",
+    ownerDecision:
+      "This rate is fixed and is not changed here, changing it is the owner's decision",
     settingsImpact: "This setting takes effect after saving. Check the value before confirming.",
     auditNoteLabel: "Note (optional)",
     auditNotePlaceholder: "Why are you making this change? It shows in the audit log",
@@ -6169,7 +6178,8 @@ Object.assign(en, {
       referenceNeeded: "Add the transfer reference to save",
       confirmReceived: "Record that you received {{amount}} from the provider?",
       confirmSent: "Record that you sent {{amount}} to the provider?",
-      confirmBody: "This only records money that already moved (reference {{reference}}); the balance changes by it",
+      confirmBody:
+        "This only records money that already moved (reference {{reference}}); the balance changes by it",
       cancellationFee: "Cancellation fee the customer paid the provider",
       carriedFee: "Earlier cancellation fee the provider collected in cash for another provider",
       title: "Provider account",

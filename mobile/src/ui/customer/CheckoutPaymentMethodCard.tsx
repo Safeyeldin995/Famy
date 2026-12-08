@@ -22,7 +22,7 @@ function PaymentRadio({ selected }: { selected: boolean }) {
         styles.radio,
         selected
           ? { borderColor: colors.brand, borderWidth: 7 }
-          : { borderColor: "#D9D0D5", borderWidth: 2 },
+          : { borderColor: colors.selectionRadioOff, borderWidth: 2 },
       ]}
     />
   );
@@ -46,7 +46,7 @@ export function CheckoutPaymentMethodCard({
           <>
             {row.leading}
             <View style={{ flex: 1, gap: 2, minWidth: 0 }}>
-              <Text weight={selected ? "bold" : "regular"} style={{ fontSize: 15 }}>
+              <Text size="body" weight={selected ? "bold" : "regular"}>
                 {row.title}
               </Text>
               {row.subtitle ? (
@@ -90,7 +90,11 @@ export function CheckoutPaymentMethodCard({
 }
 
 /** Wallet info row for review & pay (balance is applied server-side at checkout). */
-export function buildCheckoutWalletPaymentRow(lang: string, available: number, t: TFunction): CheckoutPaymentRow | null {
+export function buildCheckoutWalletPaymentRow(
+  lang: string,
+  available: number,
+  t: TFunction,
+): CheckoutPaymentRow | null {
   if (available <= 0.005) return null;
   return {
     id: "__wallet_info__",
@@ -101,7 +105,7 @@ export function buildCheckoutWalletPaymentRow(lang: string, available: number, t
     }),
     leading: (
       <View style={styles.leadingTint}>
-        <Text weight="heavy" tone="brand" style={{ fontSize: 16 }}>
+        <Text size="md" weight="heavy" tone="brand">
           %
         </Text>
       </View>

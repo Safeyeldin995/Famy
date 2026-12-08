@@ -25,13 +25,13 @@ export function GoogleMark({ size = 22 }: { size?: number }) {
   );
 }
 
-/** White «f» on Facebook blue (#1877F2). */
+/** White «f» on official Facebook blue (brand asset). */
 export function FacebookMark({ size = 22 }: { size?: number }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" accessibilityRole="image">
-      <Circle cx={12} cy={12} r={12} fill="#1877F2" />
+      <Circle cx={12} cy={12} r={12} fill={colors.oauthFacebookBlue} />
       <Path
-        fill="#FFFFFF"
+        fill={colors.brandForeground}
         d="M15.1 12.6l.4-2.7h-2.6V8.2c0-.8.4-1.5 1.6-1.5h1.2V4.4s-1.1-.2-2.2-.2c-2.2 0-3.7 1.3-3.7 3.8v1.9H7.4v2.7h2.4V19h3.1v-6.4z"
       />
     </Svg>
@@ -39,7 +39,13 @@ export function FacebookMark({ size = 22 }: { size?: number }) {
 }
 
 /** Apple logo (Sign in with Apple). */
-export function AppleMark({ size = 20, color = colors.foreground }: { size?: number; color?: string }) {
+export function AppleMark({
+  size = 20,
+  color = colors.foreground,
+}: {
+  size?: number;
+  color?: string;
+}) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" accessibilityRole="image">
       <Path

@@ -6,7 +6,7 @@ import { KeyboardFormScreen } from "@/ui/KeyboardFormScreen";
 import { Text } from "@/ui/Text";
 import { space } from "@/ui/theme";
 
-/** Email sign-in UI shell (checkout logic lands in #850). */
+/** Email sign-in UI shell (checkout logic lands in issue 850). */
 export default function LoginEmail() {
   const { t } = useTranslation();
   return (

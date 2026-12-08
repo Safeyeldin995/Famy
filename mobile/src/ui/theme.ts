@@ -53,6 +53,9 @@ export const colors = {
   paymentMarkBackground: "#000000",
   paymentMarkForeground: "#FFFFFF",
   oauthAppleBackground: "#000000",
+  oauthFacebookBlue: "#1877F2",
+  /** Unselected payment-radio ring and muted promo dashes (v5). */
+  selectionRadioOff: "#D9D0D5",
   mockBar: "#D8D0D4",
   mockMuted: "#E8E0E4",
 } as const;

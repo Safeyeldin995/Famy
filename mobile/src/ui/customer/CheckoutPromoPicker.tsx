@@ -1,12 +1,5 @@
 import { useCallback, useState } from "react";
-import {
-  Modal,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  TextInput,
-  View,
-} from "react-native";
+import { Modal, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { X } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -18,7 +11,8 @@ import {
 } from "@/lib/queries";
 import { validatePromoCode } from "@/lib/bookingQueries";
 import { money } from "@/lib/presentation";
-import { colors, radius, shadow, space } from "@/ui/theme";
+import { cairoDateLabel, famyDateLocale } from "@shared/format/cairoTime";
+import { colors, fontSize, radius, shadow, space } from "@/ui/theme";
 import { Text } from "@/ui/Text";
 import { Button } from "@/ui/Button";
 import { QueryState } from "@/ui/Page";
@@ -137,7 +131,7 @@ export function CheckoutPromoPicker({
             </Text>
           </View>
           <View style={{ flex: 1, gap: 2 }}>
-            <Text weight="bold" style={{ fontSize: 14 }}>
+            <Text weight="bold" size="label">
               {t("bookFlow.promoCardTitle")}
             </Text>
             <Text size="caption" tone="muted">
@@ -208,7 +202,7 @@ export function CheckoutPromoPicker({
                   (!manual.trim() || checking) && { opacity: 0.5 },
                 ]}
               >
-                <Text weight="bold" style={{ fontSize: 14 }}>
+                <Text weight="bold" size="label">
                   {t("bookFlow.promoApply")}
                 </Text>
               </Pressable>
@@ -252,7 +246,7 @@ export function CheckoutPromoPicker({
               {t("bookFlow.promoHistoryTitle")}
             </Text>
             <ScrollView style={{ maxHeight: 160 }}>
-              <QueryState query={history} empty={!(history.data?.length)}>
+              <QueryState query={history} empty={!history.data?.length}>
                 {!history.data?.length ? (
                   <Text tone="muted" size="sm">
                     {t("promoCodes.historyEmptyBody")}
@@ -312,7 +306,7 @@ function CheckoutPromoOfferRow({
       : t("promoCodes.discountFixed", { amount: money(offer.discount_value, i18n.language) });
   const expires = offer.expires_at
     ? t("promoCodes.expires", {
-        date: new Date(offer.expires_at).toLocaleDateString(i18n.language, {
+        date: cairoDateLabel(offer.expires_at, famyDateLocale(i18n.language), {
           day: "numeric",
           month: "long",
         }),
@@ -322,12 +316,12 @@ function CheckoutPromoOfferRow({
     <>
       <View style={[styles.listRow, dimmed && { opacity: 0.55 }]}>
         <View style={styles.codeBadge}>
-          <Text weight="heavy" tone="brand" style={[uiLtr, { fontSize: 14 }]}>
+          <Text weight="heavy" tone="brand" size="label" style={uiLtr}>
             {offer.code}
           </Text>
         </View>
         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-          <Text weight="bold" style={{ fontSize: 14 }}>
+          <Text weight="bold" size="label">
             {discount}
             {description ? ` · ${description}` : ""}
           </Text>
@@ -366,12 +360,12 @@ function CheckoutPromoHistoryRow({
     <>
       <View style={[styles.listRow, { opacity: 0.55 }]}>
         <View style={[styles.codeBadge, styles.codeBadgeMuted]}>
-          <Text weight="heavy" tone="muted" style={[uiLtr, { fontSize: 14 }]}>
+          <Text weight="heavy" tone="muted" size="label" style={uiLtr}>
             {code}
           </Text>
         </View>
         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-          <Text weight="bold" style={{ fontSize: 14 }}>
+          <Text weight="bold" size="label">
             {title}
           </Text>
           <Text size="caption" tone="muted">
@@ -437,7 +431,13 @@ const styles = StyleSheet.create({
     paddingTop: space.md,
     gap: space.sm,
   },
-  grab: { height: 5, width: 40, borderRadius: 3, backgroundColor: colors.border, alignSelf: "center" },
+  grab: {
+    height: 5,
+    width: 40,
+    borderRadius: 3,
+    backgroundColor: colors.border,
+    alignSelf: "center",
+  },
   heading: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   close: {
     width: 36,
@@ -455,7 +455,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     borderRadius: 14,
     paddingHorizontal: space.lg,
-    fontSize: 14,
+    fontSize: fontSize.label,
     color: colors.ink,
   },
   applyBtn: {
@@ -484,7 +484,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.brandTint,
   },
   codeBadgeMuted: {
-    borderColor: "#D9D0D5",
+    borderColor: colors.selectionRadioOff,
     backgroundColor: colors.surface2,
   },
   useBtn: {
