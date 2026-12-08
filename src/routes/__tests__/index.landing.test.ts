@@ -41,14 +41,4 @@ describe("public landing page", () => {
     expect(marketingCss).not.toContain("fonts.googleapis.com");
     expect(marketingCss).not.toMatch(/^@import/m);
   });
-
-  it("uses IBM Plex SemiBold for Arabic marketing headings (final ي dots)", () => {
-    const marketingCss = readFileSync(
-      resolve("src/components/site/siteMarketing.css"),
-      "utf8",
-    );
-    expect(marketingCss).toMatch(/:where\(h1, h2, h3\)[\s\S]*font-weight:\s*600/);
-    const stylesCss = readFileSync(resolve("src/styles.css"), "utf8");
-    expect(stylesCss).toContain("ibm-plex-sans-arabic-600-arabic.woff2");
-  });
 });

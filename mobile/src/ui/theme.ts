@@ -149,12 +149,11 @@ export function fontSizeTokenForAvatarInitial(diameter: number): keyof typeof fo
   return AVATAR_INITIAL_BY_DIAMETER.find((row) => diameter >= row.min)!.size;
 }
 
-/** Plex 700 draws final ي without dots; SemiBold (600) keeps dots and matches web headings. */
 export const fonts = {
   ar: {
     regular: "IBMPlexSansArabic_400Regular",
-    bold: "IBMPlexSansArabic_600SemiBold",
-    heavy: "IBMPlexSansArabic_600SemiBold",
+    bold: "IBMPlexSansArabic_700Bold",
+    heavy: "IBMPlexSansArabic_700Bold",
   },
   en: { regular: "Manrope_400Regular", bold: "Manrope_700Bold", heavy: "Manrope_800ExtraBold" },
 } as const;
