@@ -466,6 +466,7 @@ export function PaymentBlock({
               )}
               {paymentEligible && p.status === "pending" && (
                 <Button
+                  testID="pay-wallet"
                   label={t(split.walletOnly ? "payment.payWithWallet" : "mobileBooking.payOnline")}
                   loading={busy}
                   onPress={() => void checkout()}

@@ -9,7 +9,9 @@ import {
 import { ChevronLeft, Tag, X } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { promoFitsMode, useFeaturedPromoCodes, type FeaturedPromoCode } from "@/lib/queries";
+import type { FeaturedPromoCode } from "@/lib/queries";
+import { useCheckoutPromoCodes, useCheckoutPromoHistory } from "@/lib/checkoutPromoQueries";
+import { cairoDateLabel, famyDateLocale } from "@shared/format/cairoTime";
 import { validatePromoCode } from "@/lib/bookingQueries";
 import { money } from "@/lib/presentation";
 import { colors, radius, space } from "@/ui/theme";
@@ -39,11 +41,10 @@ export function CheckoutPromoPicker({
 }) {
   const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
-  const promos = useFeaturedPromoCodes();
-  const offers = (promos.data ?? []).filter((offer) =>
-    promoFitsMode(offer.applicable_mode, serviceMode),
-  );
   const [open, setOpen] = useState(false);
+  const promos = useCheckoutPromoCodes(serviceId, serviceMode, subtotal);
+  const history = useCheckoutPromoHistory(open);
+  const offers = promos.data ?? [];
   const [manual, setManual] = useState("");
   const [checking, setChecking] = useState(false);
   const [sheetError, setSheetError] = useState("");
@@ -115,6 +116,7 @@ export function CheckoutPromoPicker({
         </View>
       ) : (
         <Pressable
+          testID="promo-open"
           accessibilityRole="button"
           accessibilityLabel={t("customerBooking.promo")}
           onPress={() => {
@@ -166,7 +168,7 @@ export function CheckoutPromoPicker({
             <Text weight="bold" tone="muted" size="sm">
               {t("bookFlow.promoAvailableTitle")}
             </Text>
-            <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: 280 }}>
+            <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: 320 }}>
               <QueryState query={promos} empty={!offers.length}>
                 {!offers.length ? (
                   <Text tone="muted" size="sm">
@@ -188,6 +190,37 @@ export function CheckoutPromoPicker({
                   </View>
                 )}
               </QueryState>
+              <Text weight="bold" tone="muted" size="sm" style={{ marginTop: space.md }}>
+                {t("bookFlow.promoPreviousTitle")}
+              </Text>
+              <QueryState query={history} empty={!history.data?.length}>
+                {!history.data?.length ? (
+                  <Text tone="muted" size="sm">
+                    {t("promoCodes.historyEmptyBody")}
+                  </Text>
+                ) : (
+                  <View style={{ gap: space.sm, paddingBottom: space.sm, opacity: 0.72 }}>
+                    {history.data.map((row) => (
+                      <View key={`${row.kind}-${row.promo_code_id}-${row.event_at}`} style={{ gap: space.xs }}>
+                        <Text weight="heavy" style={ui.ltr}>
+                          {row.code}
+                        </Text>
+                        <Text size="xs" tone="muted">
+                          {cairoDateLabel(row.event_at, famyDateLocale(i18n.language), {
+                            day: "numeric",
+                            month: "short",
+                            year: "numeric",
+                          })}
+                          {" · "}
+                          {row.kind === "used"
+                            ? t("promoCodes.used")
+                            : t("bookFlow.promoError.expired")}
+                        </Text>
+                      </View>
+                    ))}
+                  </View>
+                )}
+              </QueryState>
             </ScrollView>
             <View style={{ gap: space.sm, marginTop: space.xs }}>
               <Field
@@ -202,6 +235,7 @@ export function CheckoutPromoPicker({
                 </Text>
               ) : null}
               <Button
+                testID="promo-apply"
                 label={t("bookFlow.promoApply")}
                 loading={checking && !applyingId}
                 disabled={!manual.trim()}
