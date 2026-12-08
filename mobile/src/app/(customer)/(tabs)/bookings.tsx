@@ -3,7 +3,7 @@ import { Pressable, View } from "react-native";
 import { router } from "expo-router";
 import { CalendarDays, Clock } from "lucide-react-native";
 import { Text } from "@/ui/Text";
-import { colors, radius, space } from "@/ui/theme";
+import { colors, radius, shadow, space } from "@/ui/theme";
 import { StatusChip } from "@/ui/StatusChip";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -69,7 +69,10 @@ export default function Bookings() {
         />
       }
     >
-      <View testID="bookings-list-screen" style={[customerStyle.card, { marginBottom: space.sm }]}>
+      <View
+        testID="bookings-list-screen"
+        style={[customerStyle.card, { marginBottom: space.sm, ...shadow.card }]}
+      >
         <View style={[ui.priceRow, { paddingVertical: 0 }]}>
           <Text weight="heavy">{t(`bookings.${tab}`)}</Text>
           {!q.isLoading && !q.isError ? (
@@ -117,6 +120,7 @@ export default function Bookings() {
                 borderRadius: radius.lg,
                 backgroundColor: colors.surface,
                 overflow: "hidden",
+                ...shadow.card,
               }}
             >
               <Pressable

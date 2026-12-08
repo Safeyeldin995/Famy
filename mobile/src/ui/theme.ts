@@ -92,6 +92,7 @@ export const radius = {
   sm: 12,
   md: 12,
   lg: 20,
+  card: 22,
   xl: 20,
   tile: 24,
   time: 14,
@@ -181,14 +182,14 @@ export const fonts = {
   en: { regular: "Manrope_400Regular", bold: "Manrope_700Bold", heavy: "Manrope_800ExtraBold" },
 } as const;
 
-/** Cards are flat on cream; only sticky chrome and sheets lift. */
+/** Card lift on white surfaces; sticky chrome and sheets use stronger shadows. */
 export const shadow = {
   card: {
-    shadowColor: "transparent",
-    shadowOpacity: 0,
-    shadowRadius: 0,
-    shadowOffset: { width: 0, height: 0 },
-    elevation: 0,
+    shadowColor: colors.ink,
+    shadowOpacity: 0.08,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 3,
   },
   sticky: {
     shadowColor: colors.ink,
@@ -209,7 +210,7 @@ export const shadow = {
 export const surfaces = {
   card: {
     backgroundColor: colors.surface,
-    borderRadius: radius.lg,
+    borderRadius: radius.card,
     padding: space.lg,
     gap: space.md,
   },

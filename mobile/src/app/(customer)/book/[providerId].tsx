@@ -116,6 +116,7 @@ import {
   resolvePaymobOnlinePaymentMethod,
 } from "@/lib/paymobWalletMethods";
 import { FeeDebtBanner } from "@/ui/FeeDebtBanner";
+import { StickyPriceBar } from "@/ui/v2";
 import { useMyFeeDebts } from "@/lib/debtQueries";
 import { useSession } from "@/lib/session";
 import { BookingInlineForm } from "@/ui/customer/BookingInlineForm";
@@ -1085,64 +1086,56 @@ function BookForm({
         name: provider.data?.profile.full_name?.split(" ")[0] || "",
       })}
       footer={
-        <>
-          <View style={ui.priceRow}>
-            <Text tone="muted" weight="bold">
-              {t("mobile.price.total")}
+        <View style={{ gap: space.sm }}>
+          {reason && !busy ? (
+            <Text size="sm" tone="muted" style={{ textAlign: "center", paddingHorizontal: space.xl }}>
+              {t(reason)}
             </Text>
-            <Text size="xxl" weight="heavy" tone="brand" style={moneyTextStyle(lang)}>
-              {loading
+          ) : null}
+          <StickyPriceBar
+            priceLabel={t("mobile.price.total")}
+            priceValue={
+              loading
                 ? t("common.loading")
                 : tutoring && !capability
                   ? t("customerBooking.tutoringPrice")
                   : Number.isFinite(amountDue)
                     ? money(amountDue, lang)
-                    : t("bookFlow.dash")}
-            </Text>
-          </View>
-          {reason && !busy ? (
-            <Text size="sm" tone="muted" style={{ textAlign: "center" }}>
-              {t(reason)}
-            </Text>
-          ) : null}
-          <View style={{ flexDirection: "row", gap: space.md, alignItems: "center" }}>
-            <View style={{ flex: 1 }}>
-              <Button
-                testID="booking-step-continue"
-                label={t(
-                  isOnlineRequestStep(step, isOnlineBooking)
-                    ? "onlineLesson.requestLesson"
-                    : step === 3
-                      ? "mobileBooking.confirmBooking"
-                      : lessonCtaKey(BOOKING_SCREENS[step], editing),
-                )}
-                loading={busy}
-                disabled={
-                  busy ||
-                  loading ||
-                  (tutoring && step === 0 && (!hasApprovedCapabilities || caps.isLoading))
+                    : t("bookFlow.dash")
+            }
+            ctaLabel={t(
+              isOnlineRequestStep(step, isOnlineBooking)
+                ? "onlineLesson.requestLesson"
+                : step === 3
+                  ? "mobileBooking.confirmBooking"
+                  : lessonCtaKey(BOOKING_SCREENS[step], editing),
+            )}
+            ctaTestID="booking-step-continue"
+            ctaLoading={busy}
+            ctaDisabled={
+              busy ||
+              loading ||
+              (tutoring && step === 0 && (!hasApprovedCapabilities || caps.isLoading))
+            }
+            onCta={() => {
+              setError("");
+              if (missing || blocked) {
+                if (missing) {
+                  const hint = bookingFieldHintForStep(missing, tutoring, fieldHintContext);
+                  if (hint) revealBookingFieldHint(hint);
                 }
-                onPress={() => {
-                  setError("");
-                  if (missing || blocked) {
-                    if (missing) {
-                      const hint = bookingFieldHintForStep(missing, tutoring, fieldHintContext);
-                      if (hint) revealBookingFieldHint(hint);
-                    }
-                    return;
-                  }
-                  if (isOnlineRequestStep(step, isOnlineBooking) || step === 3) void submit();
-                  else {
-                    setFieldHint(null);
-                    const last = isOnlineBooking ? ONLINE_LESSON_BOOK_STEPS - 1 : 3;
-                    setStep(editing ? last : Math.min(step + 1, last));
-                    setEditing(false);
-                  }
-                }}
-              />
-            </View>
-          </View>
-        </>
+                return;
+              }
+              if (isOnlineRequestStep(step, isOnlineBooking) || step === 3) void submit();
+              else {
+                setFieldHint(null);
+                const last = isOnlineBooking ? ONLINE_LESSON_BOOK_STEPS - 1 : 3;
+                setStep(editing ? last : Math.min(step + 1, last));
+                setEditing(false);
+              }
+            }}
+          />
+        </View>
       }
       queries={[
         provider,

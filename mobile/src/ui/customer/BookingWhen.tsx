@@ -58,8 +58,10 @@ function Day({ day, index, ...props }: Props & { day: Date; index: number }) {
       style={{
         width: 58,
         height: 72,
-        borderRadius: 16,
-        backgroundColor: selected ? colors.brand : colors.surface2,
+        borderRadius: radius.lg,
+        backgroundColor: selected ? colors.ink : colors.surface,
+        borderWidth: selected ? 0 : 1,
+        borderColor: colors.border,
         justifyContent: "center",
         alignItems: "center",
         gap: space.xs,
@@ -139,7 +141,7 @@ export function CustomerBookingWhen(props: Props) {
                 style={{
                   width: "31.5%",
                   height: 48,
-                  borderRadius: radius.sm,
+                  borderRadius: radius.time,
                   alignItems: "center",
                   justifyContent: "center",
                   backgroundColor: selected ? colors.ink : colors.surface,

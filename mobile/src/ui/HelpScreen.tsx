@@ -8,6 +8,7 @@ import { Page, QueryState, ActionError, ui } from "@/ui/Page";
 import { Text } from "@/ui/Text";
 import { Button } from "@/ui/Button";
 import { CustomerPageHeader } from "@/ui/CustomerPageHeader";
+import { CustomerGradientHeader } from "@/ui/v2";
 import { colors, radius, shadow, space } from "@/ui/theme";
 
 function leaveTo(backTo: Href) {
@@ -46,14 +47,20 @@ export function HelpScreen({
         title={t("helpC.title")}
         queries={[q]}
         header={
-          <CustomerPageHeader
-            title={t("helpC.title")}
-            backTo={backTo}
-            onBack={() => leaveTo(backTo)}
-          />
+          <CustomerGradientHeader>
+            <CustomerPageHeader
+              onGradient
+              title={t("helpC.title")}
+              backTo={backTo}
+              onBack={() => leaveTo(backTo)}
+            />
+          </CustomerGradientHeader>
         }
         contentStyle={{ paddingTop: space.lg, gap: space.lg }}
       >
+        <Text size="h1" weight="bold">
+          {t("helpC.heroTitle")}
+        </Text>
         <QueryState query={q} empty={!phone && !whatsapp} emptyKey="mobile.supportUnavailable">
           <View style={{ flexDirection: "row", gap: space.md }}>
             {[
@@ -84,6 +91,7 @@ export function HelpScreen({
                     gap: space.md,
                     backgroundColor: colors.surface,
                     opacity: url ? 1 : 0.5,
+                    ...shadow.card,
                   }}
                 >
                   <View
@@ -114,6 +122,7 @@ export function HelpScreen({
             borderRadius: radius.lg,
             backgroundColor: colors.surface,
             overflow: "hidden",
+            ...shadow.card,
           }}
         >
           {faqs.map((f, i) => (

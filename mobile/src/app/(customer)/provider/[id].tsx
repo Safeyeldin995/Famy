@@ -36,6 +36,7 @@ import { Page, QueryState, ActionError, ui } from "@/ui/Page";
 import { Text } from "@/ui/Text";
 import { Button } from "@/ui/Button";
 import { colors, radius, serviceColorForCategory, space } from "@/ui/theme";
+import { StickyPriceBarSlot } from "@/ui/v2";
 import { useToast } from "@/ui/Toast";
 import { customerStyle } from "@/ui/customer/Primitives";
 import { ProviderBookingDecision } from "@/ui/customer/ProviderBookingDecision";
@@ -148,9 +149,7 @@ export default function ProviderProfile() {
     width: 44,
     height: 44,
     borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.surface2,
     alignItems: "center" as const,
     justifyContent: "center" as const,
   };
@@ -225,42 +224,52 @@ export default function ProviderProfile() {
       }
       footer={
         p && available.length ? (
-          <View style={{ gap: space.sm }}>
-            <ProviderBookingDecision
-              providerId={id}
-              services={available}
-              preferredServiceId={fromServiceId}
-              hourlyRate={Number(p.hourly_rate ?? 0)}
-              priceOnly
-            />
-            {cancelHint ? (
-              <Text size="xs" tone="muted" style={{ textAlign: "center" }}>
-                {t(cancelHint.key, cancelHint.params)}
-              </Text>
-            ) : null}
-            <Button
-              label={t("providerProfile.bookWith", { name: firstName })}
-              onPress={() =>
-                router.push({
-                  pathname: "/book/[providerId]",
-                  params:
-                    fromServiceId && available.some((row) => row.service.id === fromServiceId)
-                      ? {
-                          providerId: id,
-                          serviceId: fromServiceId,
-                          ...(serviceMode === "online" ? { serviceMode: "online" } : {}),
-                          ...(forWhom ? { forWhom } : {}),
-                          ...(capabilityId ? { capabilityId } : {}),
-                        }
-                      : {
-                          providerId: id,
-                          ...(serviceMode === "online" ? { serviceMode: "online" } : {}),
-                          ...(forWhom ? { forWhom } : {}),
-                        },
-                })
-              }
-            />
-          </View>
+          <StickyPriceBarSlot>
+            <View style={{ gap: space.sm }}>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: space.lg }}>
+                <View style={{ flex: 1, gap: space.xs }}>
+                  <Text size="caption" tone="muted">
+                    {t("providerPage.decisionPrice")}
+                  </Text>
+                  <ProviderBookingDecision
+                    providerId={id}
+                    services={available}
+                    preferredServiceId={fromServiceId}
+                    hourlyRate={Number(p.hourly_rate ?? 0)}
+                    priceOnly
+                  />
+                </View>
+                <Button
+                  label={t("providerProfile.bookWith", { name: firstName })}
+                  onPress={() =>
+                    router.push({
+                      pathname: "/book/[providerId]",
+                      params:
+                        fromServiceId && available.some((row) => row.service.id === fromServiceId)
+                          ? {
+                              providerId: id,
+                              serviceId: fromServiceId,
+                              ...(serviceMode === "online" ? { serviceMode: "online" } : {}),
+                              ...(forWhom ? { forWhom } : {}),
+                              ...(capabilityId ? { capabilityId } : {}),
+                            }
+                          : {
+                              providerId: id,
+                              ...(serviceMode === "online" ? { serviceMode: "online" } : {}),
+                              ...(forWhom ? { forWhom } : {}),
+                            },
+                    })
+                  }
+                  style={{ minWidth: 168 }}
+                />
+              </View>
+              {cancelHint ? (
+                <Text size="xs" tone="muted" style={{ textAlign: "center" }}>
+                  {t(cancelHint.key, cancelHint.params)}
+                </Text>
+              ) : null}
+            </View>
+          </StickyPriceBarSlot>
         ) : undefined
       }
     >
@@ -271,34 +280,34 @@ export default function ProviderProfile() {
             <View style={{ marginHorizontal: -space.lg, marginTop: -space.sm }}>
               <View
                 style={{
-                  height: 160,
+                  height: 200,
                   backgroundColor: serviceColorForCategory(available[0]?.service.category?.slug),
+                }}
+              />
+            </View>
+            <View style={{ alignItems: "flex-start", gap: space.sm, marginTop: -56, paddingHorizontal: space.xl }}>
+              <View
+                style={{
+                  width: 104,
+                  height: 104,
+                  borderRadius: 52,
+                  backgroundColor: colors.surface,
+                  borderWidth: 4,
+                  borderColor: colors.background,
                   alignItems: "center",
-                  justifyContent: "flex-end",
-                  paddingBottom: space.xxl,
+                  justifyContent: "center",
                 }}
               >
-                <View
-                  style={{
-                    width: 88,
-                    height: 88,
-                    borderRadius: 44,
-                    backgroundColor: colors.surface,
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
-                >
-                  <Avatar
-                    raw={p.profile.avatar_url}
-                    name={name}
-                    categorySlug={available[0]?.service.category?.slug}
-                    size={80}
-                    round
-                  />
-                </View>
+                <Avatar
+                  raw={p.profile.avatar_url}
+                  name={name}
+                  categorySlug={available[0]?.service.category?.slug}
+                  size={96}
+                  round
+                />
               </View>
             </View>
-            <View style={{ alignItems: "center", gap: space.sm, marginTop: -space.xxl }}>
+            <View style={{ alignItems: "center", gap: space.sm, marginTop: space.sm }}>
               <Text size="xxl" weight="heavy" style={{ textAlign: "center", marginTop: space.xs }}>
                 {name}
               </Text>

@@ -15,6 +15,7 @@ export function CustomerPageHeader({
   onBack,
   right,
   hero = false,
+  onGradient = false,
   bookingProgress,
   serviceColor,
 }: {
@@ -24,6 +25,8 @@ export function CustomerPageHeader({
   onBack?: () => void;
   right?: ReactNode;
   hero?: boolean;
+  /** Header sits on `CustomerGradientHeader`; bar background stays transparent. */
+  onGradient?: boolean;
   bookingProgress?: { step: number; total: number; color: string };
   /** Category list / discovery: coloured band behind the title row. */
   serviceColor?: string;
@@ -36,7 +39,11 @@ export function CustomerPageHeader({
       accessibilityRole="button"
       accessibilityLabel={t("common.back")}
       onPress={() => (onBack ? onBack() : backTo && router.navigate(backTo))}
-      style={styles.back}
+      style={[
+        styles.back,
+        hero ? styles.backHero : null,
+        serviceColor ? styles.backOnService : null,
+      ]}
     >
       <Icon size={22} color={hero ? colors.brandForeground : colors.foreground} />
     </Pressable>
@@ -62,6 +69,7 @@ export function CustomerPageHeader({
     <View
       style={[
         styles.header,
+        onGradient && !serviceColor ? styles.headerGradient : null,
         serviceColor ? { backgroundColor: serviceColor, paddingBottom: space.lg } : null,
       ]}
     >
@@ -106,11 +114,22 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: space.sm,
   },
+  headerGradient: {
+    backgroundColor: "transparent",
+  },
   row: { flexDirection: "row", alignItems: "center", gap: space.md },
   back: {
     height: 44,
     width: 44,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surface2,
     alignItems: "center",
     justifyContent: "center",
+  },
+  backHero: {
+    backgroundColor: "transparent",
+  },
+  backOnService: {
+    backgroundColor: "rgba(255,255,255,0.75)",
   },
 });

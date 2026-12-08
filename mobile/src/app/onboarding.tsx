@@ -113,7 +113,7 @@ export default function Onboarding() {
                   styles.dot,
                   {
                     width: index === n ? 32 : 8,
-                    backgroundColor: index === n ? colors.brand : colors.border,
+                    backgroundColor: index === n ? colors.ink : colors.border,
                   },
                 ]}
               />
@@ -133,7 +133,7 @@ export default function Onboarding() {
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: colors.background },
+  page: { flex: 1, backgroundColor: colors.surface },
   content: { flex: 1, paddingHorizontal: space.xl, paddingBottom: space.lg },
   header: { flexDirection: "row", alignItems: "center", gap: space.sm, paddingVertical: space.md },
   side: { flex: 1 },

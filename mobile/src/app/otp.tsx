@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
-import { Clock } from "lucide-react-native";
+import { ArrowLeft, ArrowRight, Clock } from "lucide-react-native";
 import { shouldAbandonOtpOnExpiry } from "@/lib/cacheInvalidation";
 import { formatOtpExpiryClock, formatOtpSecondsDuration } from "@/lib/auth/otpCountdown";
 import { fetchMobileOtpContext } from "@/lib/auth/mobileOtpApi";
@@ -40,6 +40,10 @@ type OtpContext = {
   resendAvailableIn: number;
   delivery: "firebase" | "server";
 };
+
+function leaveOtp(contextPurpose: OtpContext["purpose"] | undefined) {
+  router.replace(contextPurpose === "reset" ? "/forgot-password" : "/login");
+}
 
 export default function OtpScreen() {
   const params = useLocalSearchParams<{ purpose?: string; phone?: string }>();
@@ -319,8 +323,12 @@ export default function OtpScreen() {
     context.purpose === "reset" ? t("auth.resetVerifyTitle") : t("auth.signupVerifyTitle");
   const body = context.purpose === "reset" ? t("auth.resetVerifyBody") : t("auth.signupVerifyBody");
 
+  const rtl = i18n.language === "ar";
+  const BackIcon = rtl ? ArrowRight : ArrowLeft;
+
   return (
     <KeyboardFormScreen
+      style={styles.safe}
       contentContainerStyle={styles.content}
       footer={
         <Button
@@ -332,7 +340,15 @@ export default function OtpScreen() {
         />
       }
     >
-      <Text size="hero" weight="heavy">
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t("common.back")}
+        onPress={() => leaveOtp(context.purpose)}
+        style={styles.back}
+      >
+        <BackIcon size={22} color={colors.foreground} />
+      </Pressable>
+      <Text size="display" weight="bold">
         {title}
       </Text>
       <Text tone="muted">{body}</Text>
@@ -406,8 +422,17 @@ export default function OtpScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.background },
-  content: { padding: space.xxl, gap: space.lg, alignItems: "stretch" },
+  safe: { flex: 1, backgroundColor: colors.surface },
+  content: { padding: space.xl, gap: space.lg, alignItems: "stretch" },
+  back: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surface2,
+    alignItems: "center",
+    justifyContent: "center",
+    alignSelf: "flex-start",
+  },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
   ltr: { direction: "ltr", alignSelf: "center" },
   timerRow: { flexDirection: "row", alignItems: "center", gap: space.xs, justifyContent: "center" },

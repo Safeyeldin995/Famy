@@ -1,4 +1,11 @@
 import { StyleSheet, View } from "react-native";
+import {
+  Baby,
+  BookOpen,
+  HeartHandshake,
+  Languages,
+  Music,
+} from "lucide-react-native";
 import { colors, radius, serviceColors } from "@/ui/theme";
 
 function Bar({ width, style }: { width: number | `${number}%`; style?: object }) {
@@ -21,22 +28,6 @@ function MockProviderRow() {
       <View style={styles.mockCol}>
         <Bar width="70%" />
         <Bar width="45%" style={{ opacity: 0.7 }} />
-      </View>
-    </View>
-  );
-}
-
-function MockHeroPhone() {
-  return (
-    <View style={styles.phone}>
-      <Bar width={64} style={{ alignSelf: "center", marginBottom: 12 }} />
-      <View style={styles.phoneInner}>
-        <MockProviderRow />
-        <View style={styles.slotGrid}>
-          {[0, 1, 2, 3, 4, 5].map((i) => (
-            <View key={i} style={[styles.slot, i === 1 ? styles.slotSelected : null]} />
-          ))}
-        </View>
       </View>
     </View>
   );
@@ -78,28 +69,102 @@ function MockConfirmation() {
   );
 }
 
-const visuals = [MockHeroPhone, MockServiceStack, MockConfirmation] as const;
+/** Welcome slide — decorative service tiles with icons (design spec screen 1). */
+function WelcomeServiceShapes() {
+  return (
+    <View style={styles.welcomeFrame}>
+      <View
+        style={[
+          styles.welcomeShape,
+          {
+            width: 200,
+            height: 200,
+            borderTopEndRadius: 28,
+            borderTopStartRadius: 100,
+            borderBottomEndRadius: 100,
+            borderBottomStartRadius: 100,
+            end: 0,
+            top: 0,
+            backgroundColor: serviceColors.babysitting,
+          },
+        ]}
+      >
+        <Baby size={64} color={colors.ink} strokeWidth={2} />
+      </View>
+      <View
+        style={[
+          styles.welcomeShape,
+          {
+            width: 150,
+            height: 150,
+            borderRadius: radius.lg,
+            start: 0,
+            top: 30,
+            backgroundColor: serviceColors.quran,
+          },
+        ]}
+      >
+        <BookOpen size={52} color={colors.ink} strokeWidth={2} />
+      </View>
+      <View
+        style={[
+          styles.welcomeShape,
+          {
+            width: 120,
+            height: 120,
+            borderRadius: 60,
+            start: 30,
+            top: 200,
+            backgroundColor: serviceColors.languages,
+          },
+        ]}
+      >
+        <Languages size={44} color={colors.ink} strokeWidth={2} />
+      </View>
+      <View
+        style={[
+          styles.welcomeShape,
+          {
+            width: 160,
+            height: 160,
+            borderRadius: 28,
+            borderTopEndRadius: 80,
+            borderBottomEndRadius: 80,
+            borderBottomStartRadius: 80,
+            end: 40,
+            top: 220,
+            backgroundColor: serviceColors["elderly-care"],
+          },
+        ]}
+      >
+        <HeartHandshake size={56} color={colors.ink} strokeWidth={2} />
+      </View>
+      <View
+        style={[
+          styles.welcomeShape,
+          {
+            width: 76,
+            height: 76,
+            borderRadius: 38,
+            start: 170,
+            top: 150,
+            backgroundColor: serviceColors.music,
+          },
+        ]}
+      >
+        <Music size={32} color={colors.ink} strokeWidth={2} />
+      </View>
+    </View>
+  );
+}
+
+const visuals = [WelcomeServiceShapes, MockServiceStack, MockConfirmation] as const;
 
 export function OnboardingVisual({ slide, size }: { slide: number; size: number }) {
   const Visual = visuals[slide] ?? visuals[0];
   return (
     <View accessible={false} style={[styles.frame, { width: size, height: size }]}>
       <Visual />
-      {slide === 0 ? (
-        <View pointerEvents="none" style={styles.shapes}>
-          <View
-            style={[styles.shape, styles.shapeA, { backgroundColor: serviceColors.babysitting }]}
-          />
-          <View style={[styles.shape, styles.shapeB, { backgroundColor: serviceColors.music }]} />
-          <View
-            style={[
-              styles.shape,
-              styles.shapeC,
-              { backgroundColor: serviceColors["elderly-care"] },
-            ]}
-          />
-        </View>
-      ) : null}
     </View>
   );
 }
@@ -108,22 +173,18 @@ const styles = StyleSheet.create({
   frame: {
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 28,
-    backgroundColor: colors.background,
     overflow: "hidden",
   },
-  shapes: {
-    ...StyleSheet.absoluteFill,
-    zIndex: -1,
+  welcomeFrame: {
+    width: "100%",
+    height: "100%",
+    position: "relative",
   },
-  shape: {
+  welcomeShape: {
     position: "absolute",
-    borderRadius: radius.lg,
-    opacity: 0.9,
+    alignItems: "center",
+    justifyContent: "center",
   },
-  shapeA: { width: 72, height: 72, top: 12, start: 8 },
-  shapeB: { width: 56, height: 56, bottom: 20, end: 12 },
-  shapeC: { width: 48, height: 48, top: "38%", end: 24 },
   bar: {
     height: 8,
     borderRadius: radius.pill,
