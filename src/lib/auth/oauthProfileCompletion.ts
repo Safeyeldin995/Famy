@@ -6,6 +6,20 @@ export function isVerifiedContactPhone(input: {
   return !!input.profilePhone?.trim() && input.profilePhoneVerified !== false;
 }
 
+/**
+ * Customer must finish OTP phone verification. Skips the gate when phone fields
+ * were not passed into splash routing (provider/admin tests); applies when loaded
+ * from the profile (null phone = OAuth/email still needs the step).
+ */
+export function needsCustomerPhoneVerification(input: {
+  profilePhone?: string | null;
+  profilePhoneVerified?: boolean | null;
+}): boolean {
+  if (input.profilePhoneVerified === false) return true;
+  if (input.profilePhone === undefined && input.profilePhoneVerified === undefined) return false;
+  return !input.profilePhone?.trim();
+}
+
 /** Whether an OAuth or email sign-in still needs a name and a verified phone. */
 export function needsOAuthProfileCompletion(input: {
   profilePhone: string | null | undefined;

@@ -123,7 +123,9 @@ function CustomerEmailSignup() {
   return (
     <PhoneFrame bg="bg-white">
       <div className="flex flex-1 flex-col px-6 py-8">
-        <h1 className="text-pro-24 font-extrabold">{t("auth.email.signUpTitle")}</h1>
+        <h1 className="text-pro-24 font-extrabold" data-testid="auth-email-signup-title">
+          {t("auth.email.signUpTitle")}
+        </h1>
         <p className="mt-2 text-pro-14 text-muted-foreground">{t("auth.email.signUpLead")}</p>
         <form
           className="mt-6 space-y-4"

@@ -1,5 +1,26 @@
 import { describe, expect, it } from "vitest";
-import { needsOAuthProfileCompletion } from "../oauthProfileCompletion";
+import { needsCustomerPhoneVerification, needsOAuthProfileCompletion } from "../oauthProfileCompletion";
+
+describe("needsCustomerPhoneVerification", () => {
+  it("skips the gate when phone fields were not supplied (splash role tests)", () => {
+    expect(needsCustomerPhoneVerification({})).toBe(false);
+  });
+
+  it("requires verification when the profile has no phone", () => {
+    expect(needsCustomerPhoneVerification({ profilePhone: null, profilePhoneVerified: true })).toBe(
+      true,
+    );
+  });
+
+  it("does not require verification for a verified phone-signup profile", () => {
+    expect(
+      needsCustomerPhoneVerification({
+        profilePhone: "201055512345",
+        profilePhoneVerified: true,
+      }),
+    ).toBe(false);
+  });
+});
 
 describe("needsOAuthProfileCompletion", () => {
   it("requires setup when Facebook omits email and phone", () => {

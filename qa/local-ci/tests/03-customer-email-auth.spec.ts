@@ -1,4 +1,4 @@
-import { test, expect, db, expectNoErrors } from "./fixtures";
+import { test, expect, db, expectNoErrors, setKnownOtp } from "./fixtures";
 import { LOCAL_CI_PASSWORD } from "../fixtures.mjs";
 
 const runId = Date.now().toString(36);
@@ -9,7 +9,7 @@ const customer = {
 };
 
 test.describe.serial("customer email account on /auth", () => {
-  test("signs up with email and completes phone on /setup", async ({ page, errors }) => {
+  test("signs up with email and completes phone on /auth/phone", async ({ page, errors }) => {
     await page.goto("/auth/signup");
     await expect(page.getByRole("heading", { name: "إنشاء حساب بالبريد" })).toBeVisible();
     await page.getByLabel("الاسم").fill(customer.name);
@@ -25,9 +25,24 @@ test.describe.serial("customer email account on /auth", () => {
     await page.getByLabel("البريد الإلكتروني").fill(customer.email);
     await page.getByRole("textbox", { name: "كلمة المرور", exact: true }).fill(LOCAL_CI_PASSWORD);
     await page.getByRole("button", { name: "تسجيل الدخول" }).click();
-    await expect(page).toHaveURL(/\/setup$/);
+    await expect(page).toHaveURL(/\/auth\/phone$/);
+    await expect(page.getByRole("heading", { name: "أضف رقم هاتفك" })).toBeVisible();
     await page.getByLabel("رقم هاتفك").fill(customer.phone.slice(1));
-    await page.getByRole("button", { name: "متابعة" }).click();
+    await page.getByTestId("contact-phone-send").click();
+    await expect(page.getByTestId("contact-phone-verify-code")).toBeVisible();
+    const code = await setKnownOtp(`+2${customer.phone}`);
+    await page.getByTestId("otp-input").fill(code);
+    await expect(page).toHaveURL(/\/home$/);
+
+    const { data: profile } = await db
+      .from("profiles")
+      .select("full_name, phone, phone_verified, phone_verified_at")
+      .eq("id", user!.id)
+      .single();
+    expect(profile?.full_name).toBe(customer.name);
+    expect(profile?.phone).toBe(`2${customer.phone}`);
+    expect(profile?.phone_verified).toBe(true);
+    expect(profile?.phone_verified_at).toBeTruthy();
     expectNoErrors(errors);
   });
 

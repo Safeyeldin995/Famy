@@ -5,6 +5,7 @@ import { handleUserBannedSession, isUserBannedAuthError } from "@/lib/auth/banne
 import { clearMobileAuthCookies } from "@/lib/auth/mobileAuthCookies";
 import { resolveWorkspace, type Workspace } from "./workspace";
 import { logFamyEvent } from "@/lib/analytics";
+import { needsCustomerPhoneVerification } from "@shared/auth/oauthProfileCompletion";
 import { supabase } from "./supabase";
 
 type SessionState = { session: Session | null; ready: boolean };
@@ -100,7 +101,14 @@ export async function customerLandingPath(
     .select("full_name, phone, phone_verified")
     .eq("id", userId)
     .maybeSingle();
-  const phoneOk = !!data?.phone?.trim() && data?.phone_verified !== false;
-  if (!data?.full_name?.trim() || !phoneOk) return "/oauth-setup";
+  if (
+    !data?.full_name?.trim() ||
+    needsCustomerPhoneVerification({
+      profilePhone: data?.phone,
+      profilePhoneVerified: data?.phone_verified,
+    })
+  ) {
+    return "/oauth-setup";
+  }
   return "/home";
 }

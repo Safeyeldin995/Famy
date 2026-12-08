@@ -50,6 +50,12 @@ export const colors = {
   paymentMarkBackground: "#000000",
   paymentMarkForeground: "#FFFFFF",
   oauthAppleBackground: "#000000",
+  /** Official OAuth brand marks (login buttons only). */
+  brandFacebook: "#1877F2",
+  brandGoogleYellow: "#FFC107",
+  brandGoogleRed: "#FF3D00",
+  brandGoogleGreen: "#4CAF50",
+  brandGoogleBlue: "#1976D2",
   mockBar: "#D8D0D4",
   mockMuted: "#E8E0E4",
 } as const;

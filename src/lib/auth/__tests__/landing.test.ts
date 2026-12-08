@@ -104,6 +104,30 @@ describe("resolveSplashNavigationTarget", () => {
       }),
     ).toBe(landing);
   });
+
+  it("sends a phone-signup customer with a verified mobile to home", () => {
+    expect(
+      resolveSplashNavigationTarget({
+        onboarded: true,
+        landing: "/home",
+        profileFullName: "منى",
+        profilePhone: "201055512345",
+        profilePhoneVerified: true,
+      }),
+    ).toBe("/home");
+  });
+
+  it("sends an OAuth customer without a phone to the phone step", () => {
+    expect(
+      resolveSplashNavigationTarget({
+        onboarded: true,
+        landing: "/home",
+        profileFullName: "منى",
+        profilePhone: null,
+        profilePhoneVerified: true,
+      }),
+    ).toBe("/auth/phone");
+  });
 });
 
 describe("resolvePostPasswordLoginTarget", () => {
