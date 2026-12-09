@@ -301,10 +301,10 @@ export function Chip({
     <button
       onClick={onClick}
       aria-pressed={active}
-      className={`focus-ring shrink-0 rounded-full px-5 py-2.5 text-[13px] font-extrabold transition-all min-h-11 tap-scale ${
+      className={`focus-ring shrink-0 rounded-full px-5 py-2.5 text-[13px] font-extrabold transition-all min-h-10 tap-scale ${
         active
-          ? "bg-brand text-brand-foreground shadow-[0_8px_20px_-10px_var(--brand)]"
-          : "border border-transparent bg-surface-2 text-muted-foreground hover:bg-muted hover:text-foreground"
+          ? "border-2 border-[var(--site-pink)] bg-[var(--site-pink-tint)] text-[var(--site-pink-dark)]"
+          : "border border-[var(--site-line)] bg-[var(--site-soft)] text-[var(--site-text-2)] hover:text-foreground"
       }`}
     >
       {children}

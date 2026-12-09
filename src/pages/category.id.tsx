@@ -28,6 +28,7 @@ import {
   tutoringServiceKind,
 } from "@/lib/tutoring/tutoringProviderMatch";
 import { toUICategory, toUIProvider, providerPriceLabel } from "@/lib/db/adapters";
+import { v5Card } from "@/lib/web/v5Classes";
 import { formatNumber } from "@/lib/format";
 import { SlidersHorizontal } from "lucide-react";
 import { ICON_STROKE_BOLD } from "@/lib/icons/constants";
@@ -163,7 +164,7 @@ export function CategoryPageContent({ categoryId }: { categoryId: string }) {
       />
 
       <div className="px-5">
-        <div className="mt-4 rounded-2xl border border-border/60 bg-white p-4">
+        <div className={`mt-4 p-4 ${v5Card}`}>
           <div className="flex items-center justify-between gap-3">
             <p className="text-pro-14 font-extrabold tracking-tight text-foreground">
               {t("customerRound2.results", { countLabel: formatNumber(sorted.length) })}
@@ -282,17 +283,17 @@ export function CategoryPageContent({ categoryId }: { categoryId: string }) {
             }
           />
         ) : (
-          <div className="space-y-2.5">
+          <div className={`overflow-hidden divide-y divide-[var(--site-line)] ${v5Card}`}>
             {sorted.map((p) => (
               <div key={p.id}>
-                <ProviderCard p={p} subtitle={providerPriceLabel(p, t)} />
+                <ProviderCard grouped p={p} subtitle={providerPriceLabel(p, t)} />
                 {matchBadge &&
                   schoolMatching &&
                   providerMatchesStudentEducation(p.id, capsQ.data ?? [], {
                     serviceId: serviceId || null,
                     curriculumId: studentEducation.educationCurriculumId,
                     levelId: studentEducation.educationLevelId,
-                  }) && <p className="mt-1 px-4 text-pro-12 font-bold text-brand">{matchBadge}</p>}
+                  }) && <p className="mt-1 px-4 pb-2 text-pro-12 font-bold text-brand">{matchBadge}</p>}
               </div>
             ))}
           </div>
