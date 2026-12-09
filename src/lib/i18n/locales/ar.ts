@@ -2604,6 +2604,8 @@ const ar: Translation = {
     promoHistoryTitle: "السابقة",
     promoShowCodes: "عرض الأكواد",
     promoCardTitle: "كود الخصم",
+    promoCardHint_zero: "ليس لديك أكواد متاحة",
+    promoCardHintNone: "أدخل كود الخصم إن كان لديك",
     promoCardHint_one: "لديك كود واحد متاح",
     promoCardHint_two: "لديك كودان متاحان",
     promoCardHint_few: "لديك {{count}} أكواد متاحة",

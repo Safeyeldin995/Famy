@@ -128,7 +128,9 @@ export function CheckoutPromoPicker({
               {t("bookFlow.promoCardTitle")}
             </Text>
             <Text size="caption" tone="muted">
-              {t("bookFlow.promoCardHint", { count: offers.length })}
+              {offers.length === 0
+                ? t("bookFlow.promoCardHintNone")
+                : t("bookFlow.promoCardHint", { count: offers.length })}
             </Text>
           </View>
           <Text size="caption" weight="bold" tone="brand">
