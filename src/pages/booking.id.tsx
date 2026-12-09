@@ -89,6 +89,7 @@ import {
   hasSupervisionNote,
 } from "@/lib/booking/supervisionMode";
 import { bookingAmountDue, carriedFees } from "@/lib/payments/amountDue";
+import { v5BackCircle, v5Card } from "@/lib/web/v5Classes";
 
 
 const routeApi = getRouteApi("/booking/$id");
@@ -349,7 +350,7 @@ export function BookingDetailContent({
             type="button"
             onClick={() => setDialog("support")}
             aria-label={t("bookingDetail.support")}
-            className="focus-ring grid h-11 w-11 shrink-0 place-items-center rounded-full border border-border/60"
+            className={v5BackCircle}
           >
             <LifeBuoy className="h-5 w-5" />
           </button>
@@ -381,7 +382,7 @@ export function BookingDetailContent({
             </button>
           </div>
         )}
-        <section className="rounded-2xl border border-border/60 bg-surface-2 p-4">
+        <section className={`p-4 ${v5Card}`}>
           <p className="text-pro-12 font-bold text-muted-foreground">
             {t(`status.${status}`, { defaultValue: t("customerDetail.unknownStatus") })}
           </p>
@@ -404,7 +405,7 @@ export function BookingDetailContent({
             <a
               href={`tel:${party.other_phone}`}
               aria-label={t("providerProfile.call")}
-              className="focus-ring grid h-11 w-11 shrink-0 place-items-center rounded-full border border-border/60"
+              className={v5BackCircle}
             >
               <Phone className="h-5 w-5" />
             </a>
@@ -416,7 +417,7 @@ export function BookingDetailContent({
             {t("provider.message")}
           </a>
         </div>
-        <section className="rounded-2xl border border-border/60 p-4">
+        <section className={`p-4 ${v5Card}`}>
           <h2 className="mb-3 text-pro-16 font-bold">{t("customerDetail.summary")}</h2>
           <div className="space-y-3 text-pro-14">
             <Line icon={<Calendar className="h-4 w-4" />} label={booking.date} />
@@ -1181,7 +1182,7 @@ function Action({
   return (
     <button
       onClick={onClick}
-      className="focus-ring rounded-[1.25rem] border border-border/50 bg-surface-elevated p-3 text-center shadow-xs active:scale-95"
+      className={`focus-ring p-3 text-center active:scale-95 ${v5Card}`}
     >
       <div className="mx-auto grid h-10 w-10 place-items-center rounded-full bg-brand/8 text-brand">
         {icon}
