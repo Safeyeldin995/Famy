@@ -24,6 +24,7 @@ import { ICON_STROKE_BOLD } from "@/lib/icons/constants";
 import { formatNumber } from "@/lib/format";
 import { LessonServiceTileRow } from "@/components/lessons/LessonServiceTileRow";
 import { isLessonServiceSlug } from "@/lib/tutoring/lessonServices";
+import { v5Card } from "@/lib/web/v5Classes";
 
 export function searchServiceFilter(search: Record<string, unknown>): { serviceId?: string } {
   return typeof search.serviceId === "string" ? { serviceId: search.serviceId } : {};
@@ -156,7 +157,7 @@ function SearchPage() {
       <CustomerPageHero title={t("search.title")} subtitle={t("home.headline")} backTo="/home" />
 
       <div className="px-5">
-        <div className="mt-4 rounded-2xl border border-border/60 p-3 focus-within:border-brand">
+        <div className={`mt-4 p-3 focus-within:ring-2 focus-within:ring-brand/30 ${v5Card}`}>
           <div className="flex items-center gap-3">
             <span className="grid h-12 w-12 shrink-0 place-items-center rounded-[1.125rem] bg-brand text-brand-foreground">
               <SearchIcon className="h-5 w-5" strokeWidth={ICON_STROKE_BOLD} aria-hidden="true" />
@@ -210,7 +211,7 @@ function SearchPage() {
           </div>
         ) : null}
 
-        <div className="mt-5 grid grid-cols-2 gap-3 rounded-2xl border border-border/50 bg-white p-4 shadow-sm">
+        <div className={`mt-5 grid grid-cols-2 gap-3 p-4 ${v5Card}`}>
           <CustomerFilterPicker
             label={t("search2.service")}
             value={serviceId}
@@ -251,7 +252,7 @@ function SearchPage() {
           </p>
         ) : null}
 
-        <div className="mt-4 space-y-2.5">
+        <div className="mt-4">
           {!addressesQ.isLoading && !selectedAddressId ? (
             <EmptyState
               icon="search"
@@ -296,22 +297,24 @@ function SearchPage() {
               action={recoveryActions}
             />
           ) : (
-            results.map((p) => {
-              const cap = (capabilityRows.data ?? []).find((row) => row.providerId === p.id);
-              const subtitle =
-                p.categorySlugs.some((slug) => isTutoringCategorySlug(slug)) &&
-                filter === "tutoring" &&
-                cap
-                  ? formatTeachingCapabilityLine({
-                      subject: lang === "ar" ? cap.subjectNameAr : cap.subjectNameEn,
-                      curriculum: lang === "ar" ? cap.curriculumNameAr : cap.curriculumNameEn,
-                      level: lang === "ar" ? cap.levelNameAr : cap.levelNameEn,
-                      durationMin: cap.durationMin,
-                      price: cap.price,
-                    })
-                  : providerPriceLabel(p, t);
-              return <ProviderCard key={p.id} p={p} subtitle={subtitle} />;
-            })
+            <div className={`overflow-hidden divide-y divide-[var(--site-line)] ${v5Card}`}>
+              {results.map((p) => {
+                const cap = (capabilityRows.data ?? []).find((row) => row.providerId === p.id);
+                const subtitle =
+                  p.categorySlugs.some((slug) => isTutoringCategorySlug(slug)) &&
+                  filter === "tutoring" &&
+                  cap
+                    ? formatTeachingCapabilityLine({
+                        subject: lang === "ar" ? cap.subjectNameAr : cap.subjectNameEn,
+                        curriculum: lang === "ar" ? cap.curriculumNameAr : cap.curriculumNameEn,
+                        level: lang === "ar" ? cap.levelNameAr : cap.levelNameEn,
+                        durationMin: cap.durationMin,
+                        price: cap.price,
+                      })
+                    : providerPriceLabel(p, t);
+                return <ProviderCard key={p.id} p={p} subtitle={subtitle} grouped />;
+              })}
+            </div>
           )}
         </div>
       </div>

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { PrimaryButton } from "@/components/famio/ui";
+import { v5Card } from "@/lib/web/v5Classes";
 
 export type PreJoinChoice = { audioOnly: boolean };
 
@@ -75,9 +76,11 @@ export function OnlineWebSessionPreJoin({ onReady, onCancel }: Props) {
   const canJoin = micOk === true;
 
   return (
-    <div className="mx-auto flex w-full max-w-lg flex-col gap-4 rounded-3xl bg-navy p-6 text-white">
-      <h2 className="text-pro-18 font-extrabold">{t("onlineSession.preJoinTitle")}</h2>
-      <p className="text-pro-14 text-white/80">{t("onlineSession.preJoinHint")}</p>
+    <div className={`mx-auto flex w-full max-w-lg flex-col gap-4 p-6 ${v5Card}`}>
+      <h2 className="text-pro-18 font-extrabold text-[var(--site-ink)]">
+        {t("onlineSession.preJoinTitle")}
+      </h2>
+      <p className="text-pro-14 text-[var(--site-text-2)]">{t("onlineSession.preJoinHint")}</p>
       <div className="relative aspect-video overflow-hidden rounded-2xl bg-black/50">
         <video ref={videoRef} playsInline muted className="h-full w-full object-cover" />
         {camOk === false ? (
@@ -86,35 +89,55 @@ export function OnlineWebSessionPreJoin({ onReady, onCancel }: Props) {
           </p>
         ) : null}
       </div>
-      <ul className="space-y-1 text-pro-13">
+      <ul className="space-y-1 text-pro-13 text-[var(--site-text-2)]">
         <li>
           {t("onlineSession.preJoinMic")}:{" "}
-          {checking ? t("onlineSession.preJoinChecking") : micOk ? "✓" : t("onlineSession.preJoinDenied")}
+          {checking
+            ? t("onlineSession.preJoinChecking")
+            : micOk
+              ? "✓"
+              : t("onlineSession.preJoinDenied")}
         </li>
         <li>
           {t("onlineSession.preJoinCamera")}:{" "}
-          {checking ? t("onlineSession.preJoinChecking") : camOk ? "✓" : t("onlineSession.preJoinDenied")}
+          {checking
+            ? t("onlineSession.preJoinChecking")
+            : camOk
+              ? "✓"
+              : t("onlineSession.preJoinDenied")}
         </li>
       </ul>
       <div className="flex flex-wrap gap-2">
-        <PrimaryButton className="h-11 min-w-[8rem]" disabled={!canJoin || checking} onClick={() => onReady({ audioOnly: camOk === false })}>
+        <PrimaryButton
+          className="h-11 min-w-[8rem]"
+          disabled={!canJoin || checking}
+          onClick={() => onReady({ audioOnly: camOk === false })}
+        >
           {t("onlineSession.preJoinContinue")}
         </PrimaryButton>
         {micOk && camOk === false ? (
           <button
             type="button"
-            className="rounded-full border border-white/30 px-4 py-2 text-pro-13 font-bold"
+            className="site-btn-secondary min-h-11 px-4 py-2 text-pro-13"
             onClick={() => onReady({ audioOnly: true })}
           >
             {t("onlineWeb.session.continueAudioOnly")}
           </button>
         ) : null}
         {micOk === false ? (
-          <button type="button" className="rounded-full bg-white/10 px-4 py-2 text-pro-13 font-bold" onClick={() => void probe()}>
+          <button
+            type="button"
+            className="rounded-full bg-[var(--site-soft)] px-4 py-2 text-pro-13 font-bold text-[var(--site-ink)]"
+            onClick={() => void probe()}
+          >
             {t("onlineSession.retry")}
           </button>
         ) : null}
-        <button type="button" className="ms-auto text-pro-13 font-bold text-white/70 underline-offset-2 hover:underline" onClick={onCancel}>
+        <button
+          type="button"
+          className="ms-auto text-pro-13 font-bold text-[var(--site-text-3)] underline-offset-2 hover:underline"
+          onClick={onCancel}
+        >
           {t("onlineSession.preJoinBack")}
         </button>
       </div>

@@ -24,6 +24,7 @@ import { ICON_STROKE } from "@/lib/icons/constants";
 import { isProviderNoResponseCancellation } from "@/lib/booking/pending-expiry";
 import { useProviderOnlyCustomerRedirect } from "@/lib/auth/providerOnlyCustomerGuard";
 import { bookingAmountDue } from "@/lib/payments/amountDue";
+import { v5Card } from "@/lib/web/v5Classes";
 
 export const Route = createFileRoute("/bookings")({ component: Bookings });
 
@@ -81,7 +82,7 @@ function Bookings() {
     <AppShell>
       <CustomerPageHeader title={t("bookings.title")} subtitle={t(TAB_SUBTITLE[tab])} />
       <div className="px-5">
-        <div className="mt-4 rounded-2xl border border-border/60 bg-white p-4">
+        <div className={`mt-4 p-4 ${v5Card}`}>
           <div className="mb-3 flex items-center justify-between gap-3 px-1">
             <p className="text-pro-14 font-extrabold text-foreground">{tabLabel}</p>
             {!q.isLoading && !q.isError ? (
@@ -128,9 +129,7 @@ function Bookings() {
             return (
               <article
                 key={b.id}
-                className={`overflow-hidden rounded-[1.75rem] border shadow-sm ${
-                  isPast ? "border-border/40 bg-surface-2" : "border-border/50 bg-surface-elevated"
-                }`}
+                className={`overflow-hidden ${v5Card} ${isPast ? "opacity-90" : ""}`}
               >
                 <Link
                   to={isPreviewRoute() ? "/preview/bookings" : "/booking/$id"}
@@ -178,7 +177,7 @@ function Bookings() {
                         </p>
                       ) : null}
                     </div>
-                    <div className="flex w-full items-center justify-between gap-3 border-t border-border/50 pt-3 text-end">
+                    <div className="flex w-full items-center justify-between gap-3 border-t border-[var(--site-line)] pt-3 text-end">
                       <p
                         className={`text-pro-14 font-extrabold ${isPast ? "text-foreground" : "text-brand"}`}
                       >
@@ -198,7 +197,7 @@ function Bookings() {
                   </div>
                 </Link>
                 {isPast ? (
-                  <div className="flex gap-2 border-t border-border/70 px-4 pb-4 pt-3">
+                  <div className="flex gap-2 border-t border-[var(--site-line)] px-4 pb-4 pt-3">
                     <SecondaryButton
                       className="flex-1 !rounded-[1.25rem]"
                       onClick={() => {

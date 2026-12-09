@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { ArrowLeft } from "lucide-react";
 import type { ReactNode } from "react";
 import { useCustomerPreviewPath } from "@/components/famio/useCustomerPreviewPath";
+import { v5BackCircle } from "@/lib/web/v5Classes";
 
 export function CustomerPageHeader({
   title,
@@ -27,7 +28,7 @@ export function CustomerPageHeader({
             type="button"
             onClick={onBack}
             aria-label={t("common.back")}
-            className="focus-ring grid h-11 w-11 shrink-0 place-items-center rounded-full border border-border/60"
+            className={v5BackCircle}
           >
             <ArrowLeft className="h-5 w-5 rtl-flip" />
           </button>
@@ -35,7 +36,7 @@ export function CustomerPageHeader({
           <Link
             to={previewPath(backTo)}
             aria-label={t("common.back")}
-            className="focus-ring grid h-11 w-11 shrink-0 place-items-center rounded-full border border-border/60"
+            className={v5BackCircle}
           >
             <ArrowLeft className="h-5 w-5 rtl-flip" />
           </Link>

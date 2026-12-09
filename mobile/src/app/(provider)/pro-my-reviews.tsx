@@ -6,7 +6,7 @@ import { useProviderMyReviews } from "@/lib/provider/journeyQueries";
 import { Page, QueryState } from "@/ui/Page";
 import { ProviderHeader } from "@/ui/provider/ProviderHeader";
 import { Text } from "@/ui/Text";
-import { colors, radius, space } from "@/ui/theme";
+import { colors, radius, shadow, space } from "@/ui/theme";
 import { customerNumber } from "@/lib/customerFormat";
 
 function ratingBreakdown(reviews: { rating: number }[]) {
@@ -69,10 +69,10 @@ export default function ProviderMyReviews() {
             <View
               key={row.id}
               style={{
-                borderRadius: radius.lg,
-                borderWidth: 1,
-                borderColor: colors.border,
-                padding: space.md,
+                borderRadius: radius.card,
+                backgroundColor: colors.surface,
+                ...shadow.card,
+                padding: space.lg,
                 gap: space.xs,
               }}
             >

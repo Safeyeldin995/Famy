@@ -10,7 +10,7 @@ import { BookingVisitRequirements } from "@/ui/customer/BookingVisitRequirements
 import { BookingServiceCard } from "@/ui/customer/BookingServiceCard";
 import { BookOpen, Clock, UserRound, Star } from "lucide-react-native";
 import { Avatar } from "@/ui/ProviderCard";
-import { colors, radius, serviceColorForCategory, space } from "@/ui/theme";
+import { colors, radius, selectionControl, serviceColorForCategory, shadow, space } from "@/ui/theme";
 import { TutoringCapabilityCascade } from "@/ui/customer/TutoringCapabilityCascade";
 import {
   capabilityPickFromCapability,
@@ -98,7 +98,6 @@ import { localized } from "@/lib/presentation";
 import { Page, QueryState, Field, Choices, moneyTextStyle, ui } from "@/ui/Page";
 import { Text } from "@/ui/Text";
 import { Button } from "@/ui/Button";
-import { ApplePayMark, GooglePayMark, PaymentMethodLogos } from "@/ui/PaymentLogos";
 import { showApplePayPaymentOption, showGooglePayPaymentOption } from "@/lib/paymobDevice";
 import { usePaymobWalletCapabilities } from "@/lib/usePaymobWalletCapabilities";
 import {
@@ -146,6 +145,15 @@ import {
   familyMemberSelectableForElderCare,
 } from "@shared/booking/elderCareRecipient";
 import { CheckoutPromoPicker } from "@/ui/customer/CheckoutPromoPicker";
+import {
+  applePayPaymentLeading,
+  cardPaymentLeading,
+  cashPaymentLeading,
+  CheckoutPaymentMethodCard,
+  googlePayPaymentLeading,
+  instapayPaymentLeading,
+  type CheckoutPaymentRow,
+} from "@/ui/customer/CheckoutPaymentMethodCard";
 import { useWalletBalances } from "@/lib/walletQueries";
 import { walletSplitView } from "@/lib/customerCasesPure";
 import { resolveWalletOnlyPaymentMethod } from "@shared/booking/walletCheckout";
@@ -649,6 +657,44 @@ function BookForm({
   const paymobOnline = resolvePaymobOnlinePaymentMethod(checkoutMethods);
   const showApplePay = !!paymobOnline && showApplePayPaymentOption(!!paymobCaps.data?.applePay);
   const showGooglePay = !!paymobOnline && showGooglePayPaymentOption(!!paymobCaps.data?.googlePay);
+  const checkoutPaymentRows = useMemo((): CheckoutPaymentRow[] => {
+    const rows: CheckoutPaymentRow[] = [];
+    for (const m of checkoutMethods) {
+      rows.push({
+        id: m.id,
+        title: localized(m, lang),
+        subtitle:
+          m.method_type === "online"
+            ? t("payment.cardBrandsSubtitle")
+            : m.code === "instapay"
+              ? undefined
+              : m.method_type === "cash"
+                ? t("payment.cashVisitSubtitle")
+                : undefined,
+        leading:
+          m.method_type === "online"
+            ? cardPaymentLeading()
+            : m.code === "instapay"
+              ? instapayPaymentLeading()
+              : cashPaymentLeading(),
+      });
+    }
+    if (showApplePay) {
+      rows.push({
+        id: PAYMOB_WALLET_APPLE_PAY_METHOD_ID,
+        title: t("payment.applePayLabel"),
+        leading: applePayPaymentLeading(),
+      });
+    }
+    if (showGooglePay) {
+      rows.push({
+        id: PAYMOB_WALLET_GOOGLE_PAY_METHOD_ID,
+        title: t("payment.googlePayLabel"),
+        leading: googlePayPaymentLeading(),
+      });
+    }
+    return rows;
+  }, [checkoutMethods, lang, showApplePay, showGooglePay, t]);
   const paymentMethodReady =
     walletOnlyCheckout ||
     (!!methodId &&
@@ -1024,10 +1070,8 @@ function BookForm({
             gap: space.sm,
             padding: space.md,
             minHeight: 44,
-            borderRadius: radius.md,
-            borderWidth: 1,
-            borderColor: parentSupervised ? colors.brand : colors.border,
-            backgroundColor: colors.surface,
+            borderRadius: radius.lg,
+            ...(parentSupervised ? selectionControl.selected : { backgroundColor: colors.surface2 }),
           }}
         >
           <Text size="xxl">{parentSupervised ? "☑" : "☐"}</Text>
@@ -1200,10 +1244,9 @@ function BookForm({
               alignItems: "center",
               gap: 12,
               padding: 12,
-              borderRadius: 20,
+              borderRadius: radius.card,
               backgroundColor: colors.surface,
-              borderWidth: 1,
-              borderColor: colors.border,
+              ...shadow.card,
             }}
           >
             <Avatar raw={provider.data?.profile.avatar_url} size={48} round />
@@ -1803,38 +1846,17 @@ function BookForm({
           {!isOnlineBooking && !walletOnlyCheckout ? (
             <QueryState query={methods} empty={!methods.data?.length} />
           ) : null}
-          {!isOnlineBooking && !walletOnlyCheckout ? (
-            <Choices
-              layout="cards"
-              label={t("payment.title")}
-              value={methodId}
-              onChange={setMethodId}
-              options={[
-                ...checkoutMethods.map((m) => ({
-                  value: m.id,
-                  label: localized(m, lang),
-                  adornment: <PaymentMethodLogos code={m.code} type={m.method_type} />,
-                })),
-                ...(showApplePay
-                  ? [
-                      {
-                        value: PAYMOB_WALLET_APPLE_PAY_METHOD_ID,
-                        label: t("payment.applePayLabel"),
-                        adornment: <ApplePayMark height={16} />,
-                      },
-                    ]
-                  : []),
-                ...(showGooglePay
-                  ? [
-                      {
-                        value: PAYMOB_WALLET_GOOGLE_PAY_METHOD_ID,
-                        label: t("payment.googlePayLabel"),
-                        adornment: <GooglePayMark height={16} />,
-                      },
-                    ]
-                  : []),
-              ]}
-            />
+          {!isOnlineBooking && !walletOnlyCheckout && checkoutPaymentRows.length ? (
+            <View style={{ gap: space.sm }}>
+              <Text weight="bold" size="h2">
+                {t("payment.title")}
+              </Text>
+              <CheckoutPaymentMethodCard
+                value={methodId}
+                onChange={setMethodId}
+                rows={checkoutPaymentRows}
+              />
+            </View>
           ) : null}
         </>
       )}

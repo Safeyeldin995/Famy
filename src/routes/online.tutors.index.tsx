@@ -36,6 +36,7 @@ import {
   type DirectorySort,
   type DirectoryTrack,
 } from "@/lib/online/onlineTutorDirectory";
+import { v5Card, v5Selection } from "@/lib/web/v5Classes";
 
 type TutorsSearch = { curriculum?: string; track?: DirectoryTrack };
 
@@ -147,11 +148,7 @@ function OnlineTutorsIndex() {
     ? (curriculaQ.data ?? []).filter((c) => c.code !== NO_CURRICULUM_CODE)
     : [];
   const chip = (active: boolean) =>
-    `focus-ring shrink-0 whitespace-nowrap rounded-full border px-4 py-2 text-pro-13 font-bold transition-colors ${
-      active
-        ? "border-navy bg-navy text-navy-foreground"
-        : "border-border bg-white text-muted-foreground hover:text-foreground"
-    }`;
+    `focus-ring shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-pro-13 transition-colors ${v5Selection(active)}`;
   const setFilter = (next: TutorsSearch) => void navigate({ search: next, replace: true });
 
   return (
@@ -162,11 +159,7 @@ function OnlineTutorsIndex() {
       </header>
 
       {schoolLinkUnavailable ? (
-        <div
-          className="space-y-2 rounded-3xl border border-border/60 bg-surface p-4"
-          data-testid="tutoring-unavailable"
-          role="status"
-        >
+        <div className={`space-y-2 p-4 ${v5Card}`} data-testid="tutoring-unavailable" role="status">
           <p className="text-pro-16 font-extrabold">{t("category.unavailableTitle")}</p>
           <p className="text-pro-14 text-muted-foreground">{t("category.unavailableBody")}</p>
           <button
@@ -181,9 +174,11 @@ function OnlineTutorsIndex() {
 
       {match.panel}
 
-      <div className="space-y-3 rounded-3xl bg-surface p-4 shadow-sm sm:p-5">
+      <div className={`space-y-3 p-4 sm:p-5 ${v5Card}`}>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <label className="flex min-w-0 flex-1 items-center gap-2 rounded-2xl border border-border/70 bg-white px-4 py-2.5">
+          <label
+            className={`flex min-w-0 flex-1 items-center gap-2 px-4 py-2.5 focus-within:ring-2 focus-within:ring-brand/30 ${v5Card}`}
+          >
             <Search
               className="h-5 w-5 text-muted-foreground"
               strokeWidth={ICON_STROKE_BOLD}
@@ -203,7 +198,7 @@ function OnlineTutorsIndex() {
             <select
               value={sort}
               onChange={(e) => setSort(e.target.value as DirectorySort)}
-              className="focus-ring min-h-11 rounded-2xl border border-border/70 bg-white px-3 text-pro-14 font-bold text-foreground"
+              className={`focus-ring min-h-11 px-3 text-pro-14 font-bold text-foreground ${v5Card}`}
             >
               {SORTS.map((s) => (
                 <option key={s} value={s}>
@@ -332,7 +327,7 @@ function OnlineTutorsIndex() {
                   }
                   params={{ providerId: p.id }}
                   search={match.active ? match.requestSearch(p.id) : undefined}
-                  className="focus-ring flex h-full flex-col gap-4 rounded-3xl border border-border/60 bg-white p-5 shadow-sm transition-shadow hover:shadow-md"
+                  className={`focus-ring flex h-full flex-col gap-4 p-5 transition-shadow hover:opacity-[0.98] ${v5Card}`}
                 >
                   <div className="flex items-start gap-3">
                     <ProfileAvatar
@@ -397,7 +392,7 @@ function OnlineTutorsIndex() {
                         </li>
                       ))}
                       {p.summary.subjects.length > 4 ? (
-                        <li className="rounded-full bg-surface-2 px-2.5 py-1 text-pro-12 font-bold text-muted-foreground">
+                        <li className="rounded-full bg-[var(--site-soft)] px-2.5 py-1 text-pro-12 font-bold text-muted-foreground">
                           +{p.summary.subjects.length - 4}
                         </li>
                       ) : null}
@@ -410,7 +405,7 @@ function OnlineTutorsIndex() {
                         .join(" · ")}
                     </p>
                   ) : null}
-                  <div className="mt-auto flex items-center justify-between gap-2 border-t border-border/50 pt-3">
+                  <div className="mt-auto flex items-center justify-between gap-2 border-t border-[var(--site-line)] pt-3">
                     <span className="text-pro-15 font-extrabold text-foreground">
                       {match.active && p.minPrice !== null
                         ? t("providerPage.perSession", { price: formatEGP(p.minPrice) })

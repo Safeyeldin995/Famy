@@ -7,6 +7,7 @@ import { toUIProvider } from "@/lib/db/adapters";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { formatEGP } from "@/lib/utils";
+import { v5Card } from "@/lib/web/v5Classes";
 
 export const Route = createFileRoute("/favorites")({ component: Favorites });
 
@@ -47,22 +48,25 @@ function Favorites() {
             }
           />
         ) : (
-          saved.map((p) => (
-            <ProviderListRow
-              key={p.id}
-              to="/provider/$id"
-              params={{ id: p.id }}
-              avatar={p.avatar}
-              name={p.name}
-              subtitle={formatEGP(p.hourlyRate, { perHour: true })}
-              meta={<ProviderRatingMeta rating={p.rating} reviews={p.reviews} />}
-              trailing={
-                <span className="shrink-0 rounded-full bg-brand px-3.5 py-2 text-pro-12 font-extrabold text-brand-foreground">
-                  {t("provider.bookNow")}
-                </span>
-              }
-            />
-          ))
+          <div className={`overflow-hidden divide-y divide-[var(--site-line)] ${v5Card}`}>
+            {saved.map((p) => (
+              <ProviderListRow
+                key={p.id}
+                grouped
+                to="/provider/$id"
+                params={{ id: p.id }}
+                avatar={p.avatar}
+                name={p.name}
+                subtitle={formatEGP(p.hourlyRate, { perHour: true })}
+                meta={<ProviderRatingMeta rating={p.rating} reviews={p.reviews} />}
+                trailing={
+                  <span className="shrink-0 rounded-full bg-brand px-3.5 py-2 text-pro-12 font-extrabold text-brand-foreground">
+                    {t("provider.bookNow")}
+                  </span>
+                }
+              />
+            ))}
+          </div>
         )}
       </div>
     </PhoneFrame>

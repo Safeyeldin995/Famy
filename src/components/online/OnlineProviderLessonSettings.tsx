@@ -11,6 +11,7 @@ import {
   type OnlineSettingsServiceRow,
 } from "@/lib/db/online-lesson-settings-queries";
 import { formatMoneyNumber } from "@/lib/format";
+import { v5Selection } from "@/lib/web/v5Classes";
 import { currentLang } from "@/lib/i18n";
 import {
   isOfferingModeOptionDisabled,
@@ -128,11 +129,7 @@ export function OnlineProviderLessonSettings({
                 aria-checked={active}
                 disabled={disabled}
                 onClick={() => setMode(option.value)}
-                className={`focus-ring min-h-11 rounded-full border px-4 py-2 text-pro-13 font-bold disabled:opacity-40 ${
-                  active
-                    ? "border-navy bg-navy text-navy-foreground"
-                    : "border-border bg-white text-foreground"
-                }`}
+                className={`focus-ring min-h-11 rounded-full px-4 py-2 text-pro-13 disabled:opacity-40 ${v5Selection(active)}`}
               >
                 {t(option.key)}
               </button>

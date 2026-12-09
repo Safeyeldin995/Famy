@@ -6,7 +6,7 @@ import { router } from "expo-router";
 import { useBlockChatConversation } from "@/lib/ugcQueries";
 import { UgcReportSheet } from "./UgcReportSheet";
 import { Text } from "@/ui/Text";
-import { colors, space } from "@/ui/theme";
+import { colors, radius, space } from "@/ui/theme";
 
 export function ChatThreadSafetyMenu({
   conversationId,
@@ -63,8 +63,8 @@ export function ChatThreadSafetyMenu({
               backgroundColor: colors.surface,
               padding: space.lg,
               gap: space.xs,
-              borderTopStartRadius: 16,
-              borderTopEndRadius: 16,
+              borderTopStartRadius: radius.sheet,
+              borderTopEndRadius: radius.sheet,
             }}
           >
             <Pressable

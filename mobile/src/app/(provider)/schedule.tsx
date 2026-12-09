@@ -27,7 +27,7 @@ import { Page, QueryState, ActionError } from "@/ui/Page";
 import { ProviderHeader } from "@/ui/provider/ProviderHeader";
 import { Button } from "@/ui/Button";
 import { Text } from "@/ui/Text";
-import { colors, radius, space } from "@/ui/theme";
+import { colors, radius, selectionControl, space } from "@/ui/theme";
 import { useToast } from "@/ui/Toast";
 
 const NOTICE_HOURS = [0, 1, 2, 3, 6, 12, 24] as const;
@@ -71,9 +71,7 @@ function RuleChipRow({
               borderRadius: radius.pill,
               alignItems: "center",
               justifyContent: "center",
-              borderWidth: 1,
-              borderColor: active ? colors.brand : colors.border,
-              backgroundColor: active ? colors.brandTint : colors.surface2,
+              ...(active ? selectionControl.selected : { backgroundColor: colors.surface2, borderWidth: 2, borderColor: "transparent" }),
               opacity: disabled ? 0.5 : 1,
             }}
           >

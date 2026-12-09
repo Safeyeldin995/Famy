@@ -49,7 +49,7 @@ import {
   type BookingFileInfo,
 } from "@/lib/bookingFiles";
 import { shareBookingFile } from "@/lib/shareBookingFile";
-import { colors, radius, space } from "@/ui/theme";
+import { colors, radius, shadow, space } from "@/ui/theme";
 import { customerStyle } from "@/ui/customer/Primitives";
 import { BookingDetailIconRow } from "@/ui/customer/BookingDetailIconRow";
 import { BookingJourneyStepper } from "@/ui/BookingJourneyStepper";
@@ -233,6 +233,7 @@ export default function BookingDetail() {
               <Text size="caption" tone="muted">
                 {t("customerDetail.code", { id: info.id })}
               </Text>
+              <View style={[customerStyle.card, { ...shadow.card }]}>
               {(b as { service_mode?: string }).service_mode === "online" ? (
                 <OnlineLessonTimeline
                   status={b.status}
@@ -260,6 +261,7 @@ export default function BookingDetail() {
                   labelNamespace="bookingJourney"
                 />
               )}
+              </View>
               <OnlineSessionJoinButton
                 booking={b}
                 providerProfileId={
@@ -364,7 +366,7 @@ export default function BookingDetail() {
                 )}
               </Text>
             )}
-            <View style={[customerStyle.card, { gap: space.md }]}>
+            <View style={[customerStyle.card, { gap: space.md, ...shadow.card }]}>
               <Text size="h2" weight="bold">
                 {t("customerDetail.summary")}
               </Text>
@@ -425,21 +427,11 @@ export default function BookingDetail() {
                       </View>
                     ),
                 )}
-              <View
-                style={[
-                  ui.priceRow,
-                  {
-                    borderTopWidth: 1,
-                    borderColor: colors.border,
-                    paddingTop: space.md,
-                    marginTop: space.xs,
-                  },
-                ]}
-              >
-                <Text size="h1" weight="bold">
-                  {t("customerDetail.total")}
-                </Text>
-                <Text size="h1" weight="bold" style={moneyTextStyle(i18n.language)}>
+            </View>
+            <View style={[customerStyle.card, { gap: space.md, ...shadow.card, paddingVertical: space.md }]}>
+              <View style={ui.priceRow}>
+                <Text weight="bold">{t("customerDetail.total")}</Text>
+                <Text size="h2" weight="bold" style={moneyTextStyle(i18n.language)}>
                   {info.total}
                 </Text>
               </View>
@@ -451,7 +443,7 @@ export default function BookingDetail() {
               />
             ) : null}
             <RescheduleSection booking={b} viewer="customer" />
-            <View style={[customerStyle.card, { gap: space.md }]}>
+            <View style={[customerStyle.card, { gap: space.md, ...shadow.card }]}>
             {(b as { service_mode?: string }).service_mode === "online" &&
             b.status === "confirmed" ? (
               <OnlineLessonPaymentPanel

@@ -85,10 +85,8 @@ export default function Notifications() {
                     customerStyle.row,
                     {
                       alignItems: "flex-start",
-                      borderRadius: radius.xl,
                       gap: space.md + 2,
                       backgroundColor: n.read_at ? colors.surface2 : colors.surface,
-                      borderColor: n.read_at ? "transparent" : colors.brandTintStrong,
                     },
                   ]}
                   onPress={() => {

@@ -21,7 +21,7 @@ import { proCard } from "./cards";
 import { Choices, Field, ui } from "@/ui/Page";
 import { Button } from "@/ui/Button";
 import { Text } from "@/ui/Text";
-import { colors, space } from "@/ui/theme";
+import { colors, selectionControl, space } from "@/ui/theme";
 import type { PickedFile } from "@/lib/provider/documentUpload";
 import { ApplyDocumentChecklist } from "./ApplyDocumentChecklist";
 import {
@@ -307,7 +307,7 @@ export function ProviderApplyFlow({
                     key={service.id}
                     style={[
                       proCard.card,
-                      selected && { borderWidth: 2, borderColor: colors.brand },
+                      selected && selectionControl.selected,
                     ]}
                   >
                     <Pressable
@@ -344,14 +344,14 @@ export function ProviderApplyFlow({
                           width: 24,
                           height: 24,
                           borderRadius: 8,
-                          borderWidth: selected ? 0 : 2,
-                          borderColor: colors.border,
-                          backgroundColor: selected ? colors.brand : colors.surface,
+                          borderWidth: 2,
+                          borderColor: selected ? colors.brand : colors.border,
+                          backgroundColor: selected ? colors.brandTint : colors.surface,
                           alignItems: "center",
                           justifyContent: "center",
                         }}
                       >
-                        {selected ? <Check size={14} color={colors.brandForeground} /> : null}
+                        {selected ? <Check size={14} color={colors.brand} /> : null}
                       </View>
                     </Pressable>
                     {selected && teaching ? (

@@ -1,7 +1,6 @@
 import { needsOAuthProfileCompletion } from "./oauthProfileCompletion";
 
 export type OAuthProvider = "google" | "apple" | "facebook";
-
 const OAUTH_PROVIDER_SET = new Set<OAuthProvider>(["google", "apple", "facebook"]);
 
 /** Parses a comma-separated provider list (empty = none enabled). */
@@ -15,6 +14,12 @@ export function parseOAuthProviders(raw: string | undefined): OAuthProvider[] {
     }
   }
   return out;
+}
+
+/** Email sign-in button on mobile login (same comma list as OAuth; logic in #850). */
+export function parseEmailLoginEnabled(raw: string | undefined): boolean {
+  if (!raw?.trim()) return false;
+  return raw.split(",").some((part) => part.trim().toLowerCase() === "email");
 }
 
 export function isOAuthProvider(value: string): value is OAuthProvider {

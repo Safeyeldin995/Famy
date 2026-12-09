@@ -6,6 +6,7 @@ import Constants from "expo-constants";
 import { Platform } from "react-native";
 import {
   mobileOAuthRedirectUrl,
+  parseEmailLoginEnabled,
   parseOAuthProviders,
   resolvePostOAuthNavigationTarget,
   type OAuthProvider,
@@ -31,6 +32,11 @@ function appScheme() {
 export function enabledMobileOAuthProviders(): OAuthProvider[] {
   const extra = Constants.expoConfig?.extra as Extra | undefined;
   return parseOAuthProviders(extra?.oauthProviders);
+}
+
+export function mobileEmailLoginEnabled(): boolean {
+  const extra = Constants.expoConfig?.extra as Extra | undefined;
+  return parseEmailLoginEnabled(extra?.oauthProviders);
 }
 
 export function mobileAppleSignInConfigured(): boolean {

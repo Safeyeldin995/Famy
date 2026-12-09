@@ -203,7 +203,10 @@ export function OnlineWebSignIn({
   return (
     <OnlineAuthCard>
       <div>
-        <Link to={ONLINE_WEB_ROUTE_IDS.home} className="focus-ring text-pro-14 font-bold text-brand">
+        <Link
+          to={ONLINE_WEB_ROUTE_IDS.home}
+          className="focus-ring text-pro-14 font-bold text-brand"
+        >
           {t("common.back")}
         </Link>
         <span className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-brand/10 px-3 py-1 text-pro-12 font-bold text-brand">
@@ -226,13 +229,16 @@ export function OnlineWebSignIn({
         <div
           role="tablist"
           aria-label={t("onlineWeb.auth.methodLabel")}
-          className="grid grid-cols-2 gap-1 rounded-2xl bg-surface-2 p-1"
+          className="grid grid-cols-2 gap-1 rounded-full bg-[var(--site-soft)] p-1"
         >
           {(["phone", "email"] as const).map((m) => {
-            const tabClass = `focus-ring flex min-h-11 items-center justify-center rounded-xl text-pro-13 font-bold transition-colors ${
-              method === m ? "bg-white text-foreground shadow-sm" : "text-muted-foreground"
+            const tabClass = `focus-ring flex min-h-11 items-center justify-center text-pro-13 font-bold transition-colors ${
+              method === m
+                ? "rounded-xl bg-white text-[var(--site-pink)] shadow-sm"
+                : "rounded-xl text-[var(--site-text-2)]"
             }`;
-            const label = m === "phone" ? t("onlineWeb.auth.methodPhone") : t("onlineWeb.auth.methodEmail");
+            const label =
+              m === "phone" ? t("onlineWeb.auth.methodPhone") : t("onlineWeb.auth.methodEmail");
             return methodHref ? (
               <a
                 key={m}
@@ -327,7 +333,10 @@ export function OnlineWebSignIn({
                   >
                     {t("auth.changePhone")}
                   </button>
-                  <Link to="/auth/forgot" className="focus-ring inline-flex min-h-11 items-center text-pro-13 font-bold text-brand">
+                  <Link
+                    to="/auth/forgot"
+                    className="focus-ring inline-flex min-h-11 items-center text-pro-13 font-bold text-brand"
+                  >
                     {t("auth.forgot")}
                   </Link>
                 </div>
@@ -387,7 +396,7 @@ export function OnlineWebSignIn({
       <Link
         to={ONLINE_WEB_ROUTE_IDS.login}
         search={isTutor ? { returnTo } : { returnTo, as: "tutor" }}
-        className="focus-ring flex min-h-14 items-center justify-between gap-3 rounded-2xl border border-border bg-surface-2 px-4 py-3 text-pro-14 font-bold text-foreground"
+        className="focus-ring flex min-h-14 items-center justify-between gap-3 rounded-2xl bg-[var(--site-soft)] px-4 py-3 text-pro-14 font-bold text-[var(--site-ink)]"
       >
         <span>{isTutor ? t("onlineWeb.auth.areYouStudent") : t("onlineWeb.auth.areYouTutor")}</span>
         <span className="text-brand">{t("onlineWeb.auth.signInHere")}</span>

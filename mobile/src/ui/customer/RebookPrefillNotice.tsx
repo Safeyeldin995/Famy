@@ -10,10 +10,8 @@ export function RebookPrefillNoticeList({ notices }: { notices: RebookPrefillNot
   return (
     <View
       style={{
-        borderWidth: 1,
-        borderColor: colors.warning,
-        backgroundColor: colors.surface2,
-        borderRadius: 16,
+        backgroundColor: colors.warningTint,
+        borderRadius: 22,
         padding: space.md,
         gap: space.xs,
         marginBottom: space.md,

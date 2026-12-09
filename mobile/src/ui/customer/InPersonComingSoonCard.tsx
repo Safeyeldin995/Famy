@@ -47,8 +47,6 @@ export function InPersonComingSoonCard({
         padding: space.lg,
         borderRadius: radius.lg,
         backgroundColor: colors.brandTint,
-        borderWidth: 1,
-        borderColor: colors.border,
       }}
     >
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>

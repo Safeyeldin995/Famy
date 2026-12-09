@@ -24,8 +24,7 @@ export function PromoCard({ offer }: { offer: FeaturedPromoCode }) {
         {
           padding: space.lg,
           borderRadius: radius.xl + space.xs,
-          backgroundColor: colors.ink,
-          borderColor: colors.ink,
+          backgroundColor: colors.plum,
         },
       ]}
     >

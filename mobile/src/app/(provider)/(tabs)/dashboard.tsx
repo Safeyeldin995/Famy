@@ -3,7 +3,7 @@ import { Pressable, View } from "react-native";
 import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { Avatar } from "@/ui/ProviderCard";
-import { Bell, CalendarDays, CalendarRange, MessageCircle, Star } from "lucide-react-native";
+import { Bell, CalendarDays, MessageCircle, Star } from "lucide-react-native";
 import { unreadConversationCount, useConversations } from "@/lib/chatQueries";
 import { dashboardUpcomingBookings } from "@shared/provider/providerWorkHelpers";
 import { earningsHeadlineKind } from "@shared/earnings/aggregateProviderEarnings";
@@ -19,6 +19,7 @@ import {
 import { useProviderDocuments } from "@/lib/provider/profileQueries";
 import { useProviderPerformanceStats } from "@/lib/provider/journeyQueries";
 import { money } from "@/lib/presentation";
+import { customerNumber } from "@/lib/customerFormat";
 import { joinUiParts } from "@shared/format/uiJoin";
 import { ProviderBookingCard, type ProviderCardBooking } from "@/ui/provider/ProviderBookingCard";
 import { HomeProviderActiveBookingCard } from "@/ui/provider/HomeProviderActiveBookingCard";
@@ -31,7 +32,7 @@ import { Button } from "@/ui/Button";
 import { ProviderEmptyState } from "@/ui/ProviderEmptyState";
 import { ProviderPerformanceCard } from "@/ui/provider/ProviderPerformanceCard";
 import { ProviderNextActionStrip } from "@/ui/provider/ProviderNextActionStrip";
-import { colors, radius, space } from "@/ui/theme";
+import { colors, radius, sectionGap, shadow, space } from "@/ui/theme";
 
 export default function ProviderDashboard() {
   const { t, i18n } = useTranslation();
@@ -90,88 +91,114 @@ export default function ProviderDashboard() {
   const ratings = provider?.ratings as
     { rating_avg?: number }[] | { rating_avg?: number } | undefined;
   const rating = (Array.isArray(ratings) ? ratings[0]?.rating_avg : ratings?.rating_avg) ?? null;
+  const acceptingBookings = !provider?.vacation_mode;
   const header = (
-    <View
-      style={{
-        minHeight: 56,
-        paddingHorizontal: space.xl,
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-between",
-        backgroundColor: colors.surface,
-      }}
-    >
-      <Text weight="heavy" size="title" style={{ flex: 1 }} numberOfLines={1}>
-        {t("proWork.hello", {
-          name: firstName || t("pro.common.greetingFallback"),
-        })}
-      </Text>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
-        <Avatar
-          raw={profile?.avatar_url}
-          size={44}
-          round
-          name={firstName || t("pro.common.greetingFallback")}
-        />
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t("nav.messages")}
-          onPress={() => router.push("/pro-messages")}
+    <View style={plumHeader}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
+        <View
           style={{
-            width: 44,
-            height: 44,
-            borderRadius: radius.sm,
-            borderWidth: 1,
-            borderColor: colors.border,
-            alignItems: "center",
-            justifyContent: "center",
+            borderWidth: 2,
+            borderColor: "rgba(255,255,255,0.4)",
+            borderRadius: radius.pill,
           }}
         >
-          <MessageCircle size={20} color={colors.brand} />
-          {messageUnread > 0 ? (
-            <View
-              style={{
-                position: "absolute",
-                top: 8,
-                end: 8,
-                width: 8,
-                height: 8,
-                borderRadius: 4,
-                backgroundColor: colors.brand,
-              }}
-            />
-          ) : null}
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t("notifs.title")}
-          onPress={() => router.push("/pro-notifications")}
-          style={{
-            width: 44,
-            height: 44,
-            borderRadius: radius.sm,
-            borderWidth: 1,
-            borderColor: colors.border,
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          <Bell size={20} color={colors.brand} />
-          {(unreadQ.data ?? 0) > 0 ? (
-            <View
-              style={{
-                position: "absolute",
-                top: 8,
-                end: 8,
-                width: 8,
-                height: 8,
-                borderRadius: 4,
-                backgroundColor: colors.brand,
-              }}
-            />
-          ) : null}
-        </Pressable>
+          <Avatar
+            raw={profile?.avatar_url}
+            size={44}
+            round
+            name={firstName || t("pro.common.greetingFallback")}
+          />
+        </View>
+        <View style={{ flex: 1, gap: space.xs }}>
+          <Text size="caption" tone="inverse" style={{ opacity: 0.8 }}>
+            {i18n.language.startsWith("ar") ? "مرحبا" : "Hi"}
+          </Text>
+          <Text weight="heavy" tone="inverse" numberOfLines={1}>
+            {firstName || t("pro.common.greetingFallback")}
+          </Text>
+        </View>
+        <View style={{ flexDirection: "row", gap: space.sm }}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("nav.messages")}
+            onPress={() => router.push("/pro-messages")}
+            style={plumHeaderIcon}
+          >
+            <MessageCircle size={20} color={colors.brandForeground} />
+            {messageUnread > 0 ? <View style={plumHeaderBadge} /> : null}
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("notifs.title")}
+            onPress={() => router.push("/pro-notifications")}
+            style={plumHeaderIcon}
+          >
+            <Bell size={20} color={colors.brandForeground} />
+            {(unreadQ.data ?? 0) > 0 ? <View style={plumHeaderBadge} /> : null}
+          </Pressable>
+        </View>
       </View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t(
+          mtdKind === "bookingValue" ? "proWork.monthValue" : "proWork.monthNet",
+        )}
+        onPress={() => router.push("/earnings")}
+        style={{ gap: space.xs }}
+      >
+        <Text size="caption" tone="inverse" style={{ opacity: 0.8 }}>
+          {t(mtdKind === "bookingValue" ? "proWork.monthValue" : "proWork.monthNet")}
+        </Text>
+        <Text weight="heavy" size="display" tone="inverse" style={moneyTextStyle(i18n.language)}>
+          {money(mtdKind === "bookingValue" ? mtdBookingValue : mtdNet, i18n.language)}
+        </Text>
+      </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={
+          acceptingBookings
+            ? t("pro.dashboard.scheduleCard")
+            : t("pro.dashboard.scheduleStatusVacation")
+        }
+        onPress={() => router.push("/schedule")}
+        style={availabilityRow}
+      >
+        <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm, flex: 1 }}>
+          <View
+            style={{
+              width: 10,
+              height: 10,
+              borderRadius: 5,
+              backgroundColor: acceptingBookings ? colors.success : colors.mutedLight,
+            }}
+          />
+          <Text weight="heavy" size="sm" tone="inverse" style={{ flex: 1 }}>
+            {acceptingBookings
+              ? t("pro.dashboard.scheduleCard")
+              : t("pro.dashboard.scheduleStatusVacation")}
+          </Text>
+        </View>
+        <View
+          style={{
+            width: 48,
+            height: 28,
+            borderRadius: 14,
+            backgroundColor: acceptingBookings ? colors.success : colors.surface2,
+            padding: 3,
+            justifyContent: "center",
+            alignItems: acceptingBookings ? "flex-start" : "flex-end",
+          }}
+        >
+          <View
+            style={{
+              width: 22,
+              height: 22,
+              borderRadius: 11,
+              backgroundColor: colors.surface,
+            }}
+          />
+        </View>
+      </Pressable>
     </View>
   );
   const sectionTitle = (title: string, onPress?: () => void) => (
@@ -202,9 +229,10 @@ export default function ProviderDashboard() {
     <Page
       tab
       title={t("pro.nav.dashboard")}
+      scrollHeader
       header={header}
       queries={[p, bookingsQ, earningsQ, statsQ]}
-      contentStyle={{ paddingTop: space.sm, gap: space.lg }}
+      contentStyle={{ paddingTop: space.md, gap: sectionGap }}
     >
       <TutorTeachingDataBanner />
       {sectionTitle(
@@ -222,101 +250,40 @@ export default function ProviderDashboard() {
       {!bookingsQ.isError && bookingsQ.data ? (
         <HomeProviderActiveBookingCard bookings={all} pendingCount={pending.length} />
       ) : null}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={
-          provider?.vacation_mode
-            ? t("pro.dashboard.scheduleStatusVacation")
-            : t("pro.dashboard.scheduleCard")
-        }
-        onPress={() => router.push("/schedule")}
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          gap: space.md,
-          minHeight: 56,
-          borderRadius: radius.xl,
-          padding: space.md,
-          borderWidth: 1,
-          borderColor: colors.border,
-          backgroundColor: colors.surface,
-        }}
-      >
-        <View
-          style={{
-            width: 44,
-            height: 44,
-            borderRadius: radius.sm,
-            alignItems: "center",
-            justifyContent: "center",
-            backgroundColor: colors.brandTint,
-          }}
-        >
-          <CalendarRange size={22} color={colors.brand} />
-        </View>
-        <Text weight="heavy" style={{ flex: 1 }}>
-          {provider?.vacation_mode
-            ? t("pro.dashboard.scheduleStatusVacation")
-            : t("pro.dashboard.scheduleCard")}
-        </Text>
-      </Pressable>
       {showNextAction && nextAction ? <ProviderNextActionStrip action={nextAction} /> : null}
-      {statsQ.data && provider?.is_verified ? (
-        <ProviderPerformanceCard stats={statsQ.data} />
-      ) : null}
       <View style={{ flexDirection: "row", gap: space.md }}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t(
-            mtdKind === "bookingValue" ? "proWork.monthValue" : "proWork.monthNet",
-          )}
-          onPress={() => router.push("/earnings")}
-          style={{
-            flex: 1,
-            minHeight: 90,
-            borderRadius: radius.xl,
-            padding: space.md,
-            backgroundColor: colors.brand,
-            justifyContent: "space-between",
-          }}
-        >
-          <Text weight="bold" size="xs" style={{ color: colors.brandForeground }}>
-            {t(mtdKind === "bookingValue" ? "proWork.monthValue" : "proWork.monthNet")}
-          </Text>
-          <Text
-            weight="heavy"
-            size="xxl"
-            style={{ color: colors.brandForeground, ...moneyTextStyle(i18n.language) }}
-          >
-            {money(mtdKind === "bookingValue" ? mtdBookingValue : mtdNet, i18n.language)}
-          </Text>
-        </Pressable>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t("proReviews.title")}
           onPress={() => router.push("/pro-my-reviews")}
-          style={{
-            flex: 1,
-            minHeight: 90,
-            borderRadius: radius.xl,
-            padding: space.md,
-            backgroundColor: colors.surface,
-            borderWidth: 1,
-            borderColor: colors.border,
-            justifyContent: "space-between",
-          }}
+          style={[v4StatCard, { flex: 1 }]}
         >
-          <Text weight="bold" size="xs" tone="muted">
+          <Text weight="bold" size="caption" tone="muted">
             {t("proWork.rating")}
           </Text>
           <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
             <Star size={16} color={colors.warning} fill={colors.warning} />
-            <Text weight="heavy" size="xxl" style={{ writingDirection: "ltr" }}>
+            <Text weight="heavy" size="title" style={{ writingDirection: "ltr" }}>
               {rating ? Number(rating).toFixed(2) : "—"}
             </Text>
           </View>
         </Pressable>
+        {statsQ.data && provider?.is_verified ? (
+          <View style={[v4StatCard, { flex: 1, justifyContent: "center" }]}>
+            <Text weight="bold" size="caption" tone="muted">
+              {t("proPerformance.acceptance")}
+            </Text>
+            <Text weight="heavy" size="title" style={{ writingDirection: "ltr" }}>
+              {statsQ.data.acceptance_rate != null && Number.isFinite(statsQ.data.acceptance_rate)
+                ? `${customerNumber(Math.round(Number(statsQ.data.acceptance_rate) * 10) / 10, i18n.language)}%`
+                : "—"}
+            </Text>
+          </View>
+        ) : null}
       </View>
+      {statsQ.data && provider?.is_verified ? (
+        <ProviderPerformanceCard stats={statsQ.data} />
+      ) : null}
       {provider?.vacation_mode ? (
         <Text
           style={{ backgroundColor: colors.brandTint, borderRadius: radius.lg, padding: space.md }}
@@ -348,6 +315,55 @@ export default function ProviderDashboard() {
     </Page>
   );
 }
+
+const plumHeader = {
+  backgroundColor: colors.plum,
+  borderBottomStartRadius: radius.headerCurve,
+  borderBottomEndRadius: radius.headerCurve,
+  paddingHorizontal: space.xl,
+  paddingTop: space.sm,
+  paddingBottom: space.lg,
+  gap: space.md,
+};
+
+const plumHeaderIcon = {
+  width: 44,
+  height: 44,
+  borderRadius: radius.pill,
+  backgroundColor: "rgba(255,255,255,0.12)",
+  alignItems: "center" as const,
+  justifyContent: "center" as const,
+};
+
+const plumHeaderBadge = {
+  position: "absolute" as const,
+  top: 10,
+  end: 10,
+  width: 8,
+  height: 8,
+  borderRadius: 4,
+  backgroundColor: colors.brand,
+};
+
+const availabilityRow = {
+  flexDirection: "row" as const,
+  alignItems: "center" as const,
+  gap: space.md,
+  backgroundColor: "rgba(255,255,255,0.1)",
+  borderRadius: radius.lg,
+  paddingHorizontal: space.md,
+  paddingVertical: space.md,
+};
+
+const v4StatCard = {
+  minHeight: 90,
+  borderRadius: radius.card,
+  padding: space.md,
+  backgroundColor: colors.surface,
+  justifyContent: "space-between" as const,
+  gap: space.sm,
+  ...shadow.card,
+};
 
 // A crash on this screen shows a retry screen instead of closing the app (issue 673).
 export { ProviderErrorBoundary as ErrorBoundary } from "@/ui/AppErrorBoundary";

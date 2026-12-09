@@ -4,6 +4,7 @@ import { Headphones, ShieldCheck, Sparkles } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { TrustChip } from "@/components/famio/ui";
 import { ICON_STROKE, ICON_STROKE_BOLD } from "@/lib/icons/constants";
+import { v5Card } from "@/lib/web/v5Classes";
 
 export function HomeHeroPanel({
   greeting,
@@ -34,7 +35,7 @@ export function HomeHeroPanel({
           </h1>
           <Link
             to="/addresses"
-            className="focus-ring tap-scale mt-3 inline-flex max-w-full items-center gap-1.5 rounded-full border border-border/70 bg-surface px-3.5 py-2 text-sm font-semibold text-foreground shadow-xs"
+            className="focus-ring tap-scale mt-3 inline-flex max-w-full items-center gap-1.5 rounded-full border border-[var(--site-line)] bg-white px-3.5 py-2 text-sm font-semibold text-foreground shadow-[var(--site-card-shadow)]"
           >
             <span className="truncate">{location}</span>
             <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" strokeWidth={ICON_STROKE} aria-hidden="true" />
@@ -55,7 +56,7 @@ export function HomeHeroPanel({
       <Link
         to="/search"
         aria-label={t("common.search")}
-        className="focus-ring tap-scale mt-5 flex min-h-[3.5rem] items-center gap-3 rounded-[1.125rem] border border-border/70 bg-surface px-4 shadow-sm"
+        className={`focus-ring tap-scale mt-5 flex min-h-[3.5rem] items-center gap-3 px-4 ${v5Card}`}
       >
         <Search className="h-5 w-5 shrink-0 text-muted-foreground" strokeWidth={ICON_STROKE_BOLD} aria-hidden="true" />
         <span className="flex-1 text-base font-medium text-muted-foreground">{searchHint}</span>

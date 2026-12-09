@@ -5,7 +5,7 @@ import { ClipboardList, LayoutDashboard, User, Wallet } from "lucide-react-nativ
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { Text } from "./Text";
-import { colors, space } from "./theme";
+import { colors, radius, shadow, space } from "./theme";
 import { hapticLightImpact } from "./haptics";
 
 const tabs = {
@@ -63,16 +63,18 @@ export function ProviderBottomNav({ state, emitter, navigateToTab }: BottomTabBa
               }}
               onLongPress={() => emitter.emit({ type: "tabLongPress", target: route.key })}
             >
-              <View style={styles.iconSlot}>
+              <View style={[styles.iconSlot, active ? styles.activePill : null]}>
                 <Icon
-                  size={22}
+                  size={24}
                   strokeWidth={active ? 2.4 : 1.75}
-                  color={active ? colors.ink : colors.muted}
-                  fill={active ? colors.ink : "transparent"}
+                  color={active ? colors.brand : colors.mutedLight}
                 />
-                {active ? <View style={styles.activeDot} /> : null}
               </View>
-              <Text size="nav" weight="bold" tone={active ? "default" : "muted"}>
+              <Text
+                size="nav"
+                weight="bold"
+                style={{ color: active ? colors.brand : colors.mutedLight }}
+              >
                 {t(`pro.nav.${tabKey === "profile" ? "profile" : tabKey}`)}
               </Text>
             </Pressable>
@@ -85,9 +87,8 @@ const styles = StyleSheet.create({
   bar: {
     direction: "ltr",
     minHeight: 64,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
     backgroundColor: colors.surface,
+    ...shadow.sticky,
   },
   tab: {
     flex: 1,
@@ -97,13 +98,17 @@ const styles = StyleSheet.create({
     gap: space.xs,
     paddingTop: space.sm,
   },
-  iconSlot: { height: 28, width: 32, alignItems: "center", justifyContent: "center" },
-  activeDot: {
-    position: "absolute",
-    top: 0,
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: colors.brand,
+  iconSlot: {
+    height: 28,
+    width: 32,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  activePill: {
+    backgroundColor: colors.brandTint,
+    borderRadius: radius.pill,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.xs,
+    minWidth: 56,
   },
 });

@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Pressable, View } from "react-native";
 import { Check } from "lucide-react-native";
 import { Text } from "../Text";
-import { colors, space } from "../theme";
+import { colors, radius, selectionControl, shadow, space } from "../theme";
 export function BookingServiceCard({
   selected,
   title,
@@ -23,12 +23,10 @@ export function BookingServiceCard({
   return (
     <View
       style={{
-        borderRadius: 18,
+        borderRadius: radius.card,
         padding: space.lg,
         gap: space.lg,
-        backgroundColor: colors.surface,
-        borderWidth: selected ? 2 : 1,
-        borderColor: selected ? colors.brand : colors.border,
+        ...(selected ? selectionControl.selected : { backgroundColor: colors.surface, borderWidth: 2, borderColor: "transparent", ...shadow.card }),
       }}
     >
       <Pressable
@@ -68,12 +66,12 @@ export function BookingServiceCard({
             borderRadius: 8,
             borderWidth: 2,
             borderColor: selected ? colors.brand : colors.border,
-            backgroundColor: selected ? colors.brand : "transparent",
+            backgroundColor: selected ? colors.brandTint : "transparent",
             alignItems: "center",
             justifyContent: "center",
           }}
         >
-          {selected && <Check size={14} color={colors.surface} />}
+          {selected && <Check size={14} color={colors.brand} />}
         </View>
       </Pressable>
       {selected && children}

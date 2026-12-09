@@ -20,6 +20,7 @@ import { LocationPicker, isValidLatLng } from "@/components/famio/LocationPicker
 import { Card } from "@/components/famio/ui";
 import { AlertTriangle, MapPin, Loader2 } from "lucide-react";
 import { isVerifiedContactPhone } from "@/lib/auth/oauthProfileCompletion";
+import { v5Card, v5Selection } from "@/lib/web/v5Classes";
 
 export const Route = createFileRoute("/setup")({ component: SetupRoute });
 
@@ -198,11 +199,7 @@ function Setup() {
                   key={a}
                   type="button"
                   onClick={() => update("area", a)}
-                  className={`focus-ring tap-scale h-14 rounded-[1.25rem] border text-sm font-extrabold transition-all ${
-                    form.area === a
-                      ? "border-brand bg-brand/5 text-brand"
-                      : "border-border bg-surface text-muted-foreground"
-                  }`}
+                  className={`focus-ring tap-scale h-14 rounded-[1.25rem] text-sm font-extrabold transition-all ${v5Selection(form.area === a)}`}
                 >
                   {customerAreaLabel(a, t)}
                 </button>
@@ -215,7 +212,7 @@ function Setup() {
           <label className="block text-xs font-bold uppercase tracking-wide text-muted-foreground">
             {t("setup.address")}
           </label>
-          <div className="mt-2 flex items-start gap-3 rounded-2xl border border-border bg-surface px-4 py-3">
+          <div className={`mt-2 flex items-start gap-3 px-4 py-3 focus-within:ring-2 focus-within:ring-brand/30 ${v5Card}`}>
             <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-brand" />
             <textarea
               rows={2}
@@ -293,7 +290,7 @@ function Field({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="mt-2 h-14 w-full rounded-[1.25rem] border border-border bg-surface px-4 text-pro-14 font-semibold outline-none focus:border-brand"
+        className="mt-2 h-14 w-full rounded-[1.25rem] border border-[var(--site-line)] bg-white px-4 text-pro-14 font-semibold outline-none focus:border-brand focus:ring-2 focus:ring-brand/30"
       />
     </div>
   );

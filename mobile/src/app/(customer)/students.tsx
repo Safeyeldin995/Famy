@@ -129,7 +129,6 @@ export default function Students() {
       queries={queries}
       header={
         <CustomerPageHeader
-          hero
           title={t("studentMatch.page.title")}
           subtitle={t("studentMatch.page.lead")}
           backTo="/profile"

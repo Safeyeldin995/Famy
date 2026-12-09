@@ -90,9 +90,7 @@ const styles = StyleSheet.create({
     borderBottomEndRadius: radius.sm,
   },
   theirs: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
+    backgroundColor: colors.surface2,
     borderBottomStartRadius: radius.sm,
   },
   body: { writingDirection: "auto" },

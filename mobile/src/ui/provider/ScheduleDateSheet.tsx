@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { BottomSheetSelect } from "./BottomSheetSelect";
 import { Button } from "@/ui/Button";
 import { Text } from "@/ui/Text";
-import { colors, fonts, space } from "@/ui/theme";
+import { colors, fonts, radius, space } from "@/ui/theme";
 import { bodyTextInputProps } from "../a11y";
 
 type Parts = { year: string; month: string; day: string };
@@ -104,8 +104,8 @@ export function ScheduleDateSheet({
         <View
           style={{
             backgroundColor: colors.surface,
-            borderTopStartRadius: 28,
-            borderTopEndRadius: 28,
+            borderTopStartRadius: radius.sheet,
+            borderTopEndRadius: radius.sheet,
             padding: space.xl,
             paddingBottom: Math.max(insets.bottom, space.xl),
             gap: space.lg,

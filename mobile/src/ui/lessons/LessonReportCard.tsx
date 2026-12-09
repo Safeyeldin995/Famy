@@ -440,9 +440,8 @@ function LessonReportForm({
                   key={i}
                   style={{
                     gap: space.md,
-                    borderWidth: 1,
-                    borderColor: colors.border,
-                    borderRadius: radius.md,
+                    backgroundColor: colors.surface2,
+                    borderRadius: radius.lg,
                     padding: space.md,
                   }}
                 >

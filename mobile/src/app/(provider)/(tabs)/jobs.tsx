@@ -7,7 +7,7 @@ import { ProviderBookingCard, type ProviderCardBooking } from "@/ui/provider/Pro
 import { Page, QueryState } from "@/ui/Page";
 import { Segmented } from "@/ui/Segmented";
 import { Text } from "@/ui/Text";
-import { space } from "@/ui/theme";
+import { sectionGap, space } from "@/ui/theme";
 import {
   defaultProviderJobsTab,
   groupProviderUpcomingBookings,
@@ -74,7 +74,21 @@ export default function ProviderJobs() {
   const requestCount = lists.requests.length;
 
   return (
-    <Page tab title={t("pro.bookings.title")} queries={[p, q]} contentStyle={{ gap: space.lg }}>
+    <Page
+      tab
+      title={t("pro.bookings.title")}
+      header={
+        <Text
+          size="h1"
+          weight="heavy"
+          style={{ paddingHorizontal: space.xl, paddingTop: space.md }}
+        >
+          {t("pro.bookings.title")}
+        </Text>
+      }
+      queries={[p, q]}
+      contentStyle={{ gap: sectionGap, paddingTop: space.sm }}
+    >
       <Segmented
         value={tab}
         onChange={(value) => {
@@ -82,12 +96,12 @@ export default function ProviderJobs() {
           setTab(value);
         }}
         options={[
-          { value: "upcoming", label: t("pro.bookings.upcoming") },
           {
             value: "requests",
             label: t("pro.bookings.requests"),
             badgeCount: requestCount > 0 ? requestCount : undefined,
           },
+          { value: "upcoming", label: t("pro.bookings.upcoming") },
           { value: "history", label: t("pro.bookings.history") },
         ]}
       />
@@ -95,7 +109,10 @@ export default function ProviderJobs() {
         <View style={{ gap: space.md }}>
           {tab === "upcoming"
             ? upcomingSections.map((section, index) => (
-                <View key={`${section.kind}-${section.kind === "day" ? section.dayKey : section.kind}`} style={{ gap: space.md }}>
+                <View
+                  key={`${section.kind}-${section.kind === "day" ? section.dayKey : section.kind}`}
+                  style={{ gap: space.md }}
+                >
                   {section.kind === "now" ? (
                     <JobsSectionHeader title={t("pro.bookings.sectionNow")} />
                   ) : null}

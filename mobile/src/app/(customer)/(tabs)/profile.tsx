@@ -30,6 +30,7 @@ import { Text } from "@/ui/Text";
 import { colors, radius, shadow, space } from "@/ui/theme";
 import { CustomerProfilePhoto } from "@/ui/customer/CustomerProfilePhoto";
 import { CustomerPageHeader } from "@/ui/CustomerPageHeader";
+import { BrandGradientBand } from "@/ui/v2/BrandGradientBand";
 import { CustomerMenuSection, CustomerMenuRow } from "@/ui/customer/Primitives";
 import { customerAreaLabel } from "../../../../../src/components/famio/customerAreaLabel";
 
@@ -58,24 +59,26 @@ export default function Profile() {
       title={t("nav.profile")}
       queries={[profile, address, conversations]}
       header={
-        <CustomerPageHeader
-          title={t("profile.title")}
-          subtitle={t("profile.subtitle")}
-          right={
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t(
-                i18n.language === "ar" ? "common.switchToEnglish" : "common.switchToArabic",
-              )}
-              style={styles.language}
-              onPress={() => void switchLanguage().catch(() => setActionError(true))}
-            >
-              <Text size="xs" weight="heavy">
-                {t(i18n.language === "ar" ? "common.langShortEn" : "common.langShortAr")}
-              </Text>
-            </Pressable>
-          }
-        />
+        <BrandGradientBand testID="profile-gradient-header">
+          <CustomerPageHeader
+            onGradient
+            title={t("profile.title")}
+            right={
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t(
+                  i18n.language === "ar" ? "common.switchToEnglish" : "common.switchToArabic",
+                )}
+                style={styles.language}
+                onPress={() => void switchLanguage().catch(() => setActionError(true))}
+              >
+                <Text size="xs" weight="heavy">
+                  {t(i18n.language === "ar" ? "common.langShortEn" : "common.langShortAr")}
+                </Text>
+              </Pressable>
+            }
+          />
+        </BrandGradientBand>
       }
       contentStyle={{ gap: 0, paddingTop: space.lg }}
     >
@@ -230,10 +233,8 @@ const styles = StyleSheet.create({
   },
   card: {
     padding: space.lg,
-    borderRadius: radius.xl,
+    borderRadius: radius.card,
     backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
     ...shadow.card,
   },
 });

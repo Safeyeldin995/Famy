@@ -23,7 +23,7 @@ export function BookingActionDock({ children }: { children: ReactNode }) {
       <div
         ref={ref}
         data-testid="booking-action-dock"
-        className="fixed inset-x-0 z-30 mx-auto max-w-md border-t border-border bg-surface px-5 py-3"
+        className="fixed inset-x-0 z-30 mx-auto max-w-md border-t border-[var(--site-line)] bg-white px-5 py-3 shadow-[0_-8px_24px_rgba(42,15,34,0.08)]"
         style={{ bottom: size.nav }}
       >
         {children}

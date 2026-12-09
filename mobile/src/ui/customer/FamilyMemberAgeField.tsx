@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { memberAgeFromDate, memberAgeToDate, memberMaxYears } from "@shared/familyMemberAge";
 import { Field } from "../Page";
 import { Text } from "../Text";
-import { colors, space } from "../theme";
+import { colors, selectionControl, space } from "../theme";
 
 const ARABIC_DIGITS = "٠١٢٣٤٥٦٧٨٩";
 
@@ -113,9 +113,7 @@ function NumberGrid({
                 flexGrow: 1,
                 minHeight: 44,
                 borderRadius: 12,
-                borderWidth: 1,
-                borderColor: on ? colors.brand : colors.border,
-                backgroundColor: on ? colors.brandTint : colors.surface,
+                ...(on ? selectionControl.selected : { backgroundColor: colors.surface2, borderWidth: 2, borderColor: "transparent" }),
                 alignItems: "center",
                 justifyContent: "center",
               }}

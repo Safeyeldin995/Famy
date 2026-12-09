@@ -78,8 +78,6 @@ export function HomeProviderActiveBookingCard({
           paddingVertical: space.xs,
           borderRadius: radius.pill,
           backgroundColor: colors.brandTint,
-          borderWidth: 1,
-          borderColor: colors.brand,
         }}
       >
         <Text size="sm" weight="bold" tone="brand">
@@ -163,8 +161,6 @@ export function HomeProviderActiveBookingCard({
             marginHorizontal: space.xl,
             marginTop: pendingCount > 0 ? 0 : space.lg,
             borderRadius: radius.xl,
-            borderWidth: needsAction ? 2 : 1,
-            borderColor: needsAction ? colors.brand : colors.border,
             backgroundColor: needsAction ? colors.brandTint : colors.surface,
           },
         ]}

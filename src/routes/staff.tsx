@@ -76,7 +76,7 @@ function StaffSignIn() {
   };
 
   const fieldClass =
-    "flex h-14 items-center rounded-2xl border border-border/80 bg-white transition-colors focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/15";
+    "flex h-14 items-center rounded-2xl border border-[var(--site-line)] bg-white transition-colors focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/15";
 
   return (
     <PhoneFrame bg="bg-white">

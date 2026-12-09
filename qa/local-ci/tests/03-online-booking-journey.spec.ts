@@ -44,8 +44,8 @@ test.describe.serial("online lesson: book for a child, accept, pay from wallet, 
     const times = page.getByText("اختر الموعد").locator("xpath=..").getByRole("button");
     await times.first().click();
 
-    // Promo code (online only), applied in the checkout sheet.
-    await page.getByRole("button", { name: "هل لديك كود خصم؟" }).click();
+    // Promo code (online only), applied in the v5 checkout sheet.
+    await page.getByTestId("promo-open").click();
     await page.getByRole("textbox", { name: "كود الخصم" }).fill(LOCAL_CI_PROMO.code);
     await page.getByRole("button", { name: "تطبيق" }).click();
     await expect(page.getByText(/تم تطبيق الكود/)).toBeVisible();

@@ -50,7 +50,7 @@ export default function LearnerProgressScreen() {
     <Page
       title={title}
       queries={[q]}
-      header={<CustomerPageHeader hero title={title} backTo="/family-members" />}
+      header={<CustomerPageHeader title={title} backTo="/family-members" />}
     >
       <QueryState query={q}>
         {data?.quran.has_data ? (
@@ -104,9 +104,8 @@ export default function LearnerProgressScreen() {
                         style={{
                           flexBasis: "47%",
                           flexGrow: 1,
-                          borderWidth: 1,
-                          borderColor: colors.border,
                           borderRadius: radius.md,
+                          backgroundColor: colors.surface2,
                           padding: space.sm,
                         }}
                       >

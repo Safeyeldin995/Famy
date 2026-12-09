@@ -23,6 +23,7 @@ import {
 import { formatEGP, BOOKING_ACTIVE_STATUSES } from "@/lib/utils";
 import { earningsHeadlineKind } from "@/lib/earnings/aggregateProviderEarnings";
 import type { ReactNode } from "react";
+import { v5Card, v5EmptyDashed } from "@/lib/web/v5Classes";
 import { Bell, Star, Plane, AlertCircle } from "lucide-react";
 import { ICON_STROKE_BOLD } from "@/lib/icons/constants";
 import { useProPath } from "@/lib/provider/useProPath";
@@ -94,7 +95,7 @@ function ProDashboard() {
             <Link
               to={proPath("/pro/notifications") as "/pro/notifications"}
               aria-label={t("notifs.title")}
-              className="focus-ring relative grid h-11 w-11 place-items-center rounded-xl border border-border bg-surface-2 text-brand"
+              className="focus-ring relative grid h-11 w-11 place-items-center rounded-full bg-[var(--site-soft)] text-brand"
             >
               <Bell className="h-5 w-5" strokeWidth={ICON_STROKE_BOLD} aria-hidden="true" />
               {unread > 0 ? (
@@ -149,7 +150,7 @@ function ProDashboard() {
               </p>
             )}
           </Link>
-          <div className="min-w-0 rounded-2xl border border-border/50 bg-surface p-3">
+          <div className={`min-w-0 p-3 ${v5Card}`}>
             <div className="whitespace-nowrap text-pro-12 font-bold text-muted-foreground">
               {t("proWork.rating")}
             </div>
@@ -247,9 +248,7 @@ function ProDashboard() {
               body={t("common.tryAgain", "Please try again.")}
             />
           ) : pending.length === 0 ? (
-            <p className="rounded-[1.25rem] border border-dashed border-border/60 p-6 text-center text-sm font-semibold text-muted-foreground">
-              {t("pro.dashboard.noRequestsBody")}
-            </p>
+            <p className={v5EmptyDashed}>{t("pro.dashboard.noRequestsBody")}</p>
           ) : (
             <div className="space-y-2.5">
               {pending.slice(0, 3).map((b: any) => (
@@ -272,9 +271,7 @@ function ProDashboard() {
             }
           />
           {upcoming.length === 0 ? (
-            <p className="rounded-[1.25rem] border border-dashed border-border/60 p-6 text-center text-sm font-semibold text-muted-foreground">
-              {t("pro.dashboard.noUpcoming")}
-            </p>
+            <p className={v5EmptyDashed}>{t("pro.dashboard.noUpcoming")}</p>
           ) : (
             <div className="space-y-2.5">
               {upcoming.map((b: any) => (
@@ -308,7 +305,7 @@ function AlertBanner({
       ? "border-destructive/25 bg-destructive/[0.06]"
       : tone === "warning"
         ? "border-warning/30 bg-warning/10"
-        : "border-border/50 bg-surface-elevated";
+        : "border-[var(--site-line)] bg-[var(--site-soft)]";
 
   return (
     <div className={`flex items-start gap-3 rounded-[1.25rem] border p-4 ${toneClass}`}>
@@ -349,7 +346,7 @@ function BookingRow({
       : (b.service?.name_en ?? b.service?.name_ar);
 
   return (
-    <article className="overflow-hidden rounded-2xl border border-border/50 bg-surface">
+    <article className={`overflow-hidden ${v5Card}`}>
       <Link
         to={proPath("/pro/booking/$id") as "/pro/booking/$id"}
         params={{ id: b.id }}

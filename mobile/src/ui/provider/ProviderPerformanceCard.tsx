@@ -1,7 +1,7 @@
 import { View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { Text } from "@/ui/Text";
-import { colors, radius, space } from "@/ui/theme";
+import { colors, radius, shadow, space } from "@/ui/theme";
 import { providerPerformanceTipKey, type ProviderPerformanceStats } from "@shared/provider/performanceStats";
 import { customerNumber } from "@/lib/customerFormat";
 
@@ -17,9 +17,8 @@ export function ProviderPerformanceCard({ stats }: { stats: ProviderPerformanceS
     <View
       style={{
         borderRadius: radius.xl,
-        borderWidth: 1,
-        borderColor: colors.border,
         backgroundColor: colors.surface,
+        ...shadow.card,
         padding: space.md,
         gap: space.md,
       }}

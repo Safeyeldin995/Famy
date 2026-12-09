@@ -43,6 +43,7 @@ import { FirstLessonGuaranteePromise } from "@/components/booking/FirstLessonGua
 import { upcomingPolicyLine } from "@/lib/booking/upcomingNextSteps";
 import { useCancellationPolicyForMode } from "@/lib/db/useCancellationPolicyForMode";
 import { ProviderBookingDecision } from "@/components/booking/ProviderBookingDecision";
+import { v5BackCircle, v5Card } from "@/lib/web/v5Classes";
 
 
 const routeApi = getRouteApi("/provider/$id");
@@ -61,8 +62,7 @@ type ServiceRow = {
   };
 };
 
-const iconButton =
-  "focus-ring grid h-11 w-11 shrink-0 place-items-center rounded-full border border-border/60 bg-white text-foreground";
+const iconButton = v5BackCircle;
 
 /** Subject + curriculum + duration + price groups, with grade ranges. */
 export function ProviderProfileContent({ providerId }: { providerId: string }) {
@@ -268,7 +268,9 @@ export function ProviderProfileContent({ providerId }: { providerId: string }) {
           />
         </div>
 
-        <dl className="mt-5 grid grid-cols-3 divide-x divide-border/60 rounded-2xl border border-border/60 bg-white py-3 text-center rtl:divide-x-reverse">
+        <dl
+          className={`mt-5 grid grid-cols-3 divide-x divide-[var(--site-line)] py-3 text-center rtl:divide-x-reverse ${v5Card}`}
+        >
           <div>
             <dt className="text-pro-12 text-muted-foreground">{t("providerPage.reviewsStat")}</dt>
             <dd className="mt-0.5 text-pro-16 font-bold text-foreground">{formatNumber(p.reviews)}</dd>

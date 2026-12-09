@@ -33,9 +33,7 @@ export function BrandLogo({ brand, height = 18 }: { brand: Brand; height?: numbe
         height: height + 10,
         paddingHorizontal: space.sm,
         borderRadius: 8,
-        borderWidth: 1,
-        borderColor: colors.border,
-        backgroundColor: colors.surface,
+        backgroundColor: colors.surface2,
         alignItems: "center",
         justifyContent: "center",
       }}

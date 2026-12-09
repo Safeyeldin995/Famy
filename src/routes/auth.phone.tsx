@@ -9,6 +9,7 @@ import { AuthGate } from "@/components/famio/AuthGate";
 import { supabase } from "@/integrations/supabase/client";
 import { isVerifiedContactPhone } from "@/lib/auth/oauthProfileCompletion";
 import { toast } from "sonner";
+import { v5Card } from "@/lib/web/v5Classes";
 
 export const Route = createFileRoute("/auth/phone")({
   component: AuthPhoneRoute,
@@ -115,20 +116,23 @@ function AuthPhoneSetup() {
 
   return (
     <PhoneFrame bg="bg-background">
-      <CustomerPageHeader title={phoneVerified ? t("setup.title") : t("phoneVerify.title")} backTo="/login" />
+      <CustomerPageHeader
+        title={phoneVerified ? t("setup.title") : t("auth.addPhoneTitle")}
+        backTo="/login"
+      />
       <div className="flex-1 space-y-5 px-6 pb-32 pt-2">
         <div>
           <h1
             className="text-pro-24 font-extrabold text-balance"
             data-testid="auth-phone-setup-title"
           >
-            {phoneVerified ? t("setup.title") : t("phoneVerify.title")}
+            {phoneVerified ? t("setup.title") : t("auth.addPhoneTitle")}
           </h1>
           <p className="mt-2 text-pro-14 text-muted-foreground">
-            {phoneVerified ? t("auth.signUpSubtitle") : t("phoneVerify.lead")}
+            {phoneVerified ? t("auth.signUpSubtitle") : t("auth.addPhoneBody")}
           </p>
         </div>
-        <div>
+        <div className={`p-4 ${v5Card}`}>
           <label className="block text-xs font-bold uppercase tracking-wide text-muted-foreground">
             {t("setup.name")}
           </label>
@@ -137,14 +141,14 @@ function AuthPhoneSetup() {
             onChange={(e) => setName(e.target.value)}
             autoComplete="name"
             placeholder={t("setup.namePlaceholder")}
-            className="mt-2 h-14 w-full rounded-[1.25rem] border border-border bg-surface px-4 text-pro-14 font-semibold outline-none focus:border-brand"
+            className="mt-2 h-14 w-full rounded-[1.25rem] border border-[var(--site-line)] bg-white px-4 text-pro-14 font-semibold outline-none focus:border-brand"
           />
         </div>
         {phoneVerified ? (
           <PrimaryButton
             type="button"
             disabled={!nameValid || saving}
-            className="h-12 w-full"
+            className="h-[54px] w-full"
             onClick={() => void saveName().then((ok) => (ok ? goHome() : undefined))}
           >
             {saving ? t("common.saving") : t("common.continue")}

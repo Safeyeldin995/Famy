@@ -1,0 +1,223 @@
+<!doctype html><html dir="rtl"><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@400;500;700&family=Manrope:wght@500;700;800&display=block">
+<style>
+:root{--cream:#FFF6EE;--ink:#1A0F16;--t2:#5B4E56;--t3:#8A7C84;--line:#EADFE4;--pink:#F10E72;--pinkd:#C10B5B;--tint:#FFE3EF;--plum:#2A0F22;
+--baby:#CDEFF2;--quran:#BFE8D2;--elder:#CFE0FF;--lang:#E4D4FF;--music:#FFC9DC;--ok:#D9F2E3;--okT:#0F5A32;--wait:#FFF1CC;--waitT:#7A5200}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#E9DFD8;font-family:'Noto Kufi Arabic',sans-serif;color:var(--ink);padding:40px;display:grid;grid-template-columns:repeat(4,390px);gap:40px 32px}
+.n{font-family:Manrope,sans-serif;font-weight:700}
+.cap{font:700 15px Manrope,sans-serif;color:var(--pinkd);direction:ltr;text-align:left;margin-bottom:10px}
+.ph{width:390px;height:844px;background:var(--cream);border-radius:44px;overflow:hidden;position:relative;box-shadow:0 30px 60px rgba(42,15,34,.18)}
+.sb{height:44px;display:flex;justify-content:space-between;align-items:center;padding:0 28px;font:700 14px Manrope;direction:ltr}
+.pad{padding:0 20px}
+.hdr{height:56px;display:flex;align-items:center;gap:12px;padding:0 12px}
+.ib{width:44px;height:44px;display:grid;place-items:center}
+.ib svg{width:24px;height:24px}
+.ttl{font-size:18px;font-weight:700}
+.h1{font-size:24px;font-weight:700;line-height:36px}
+.d{font-size:28px;font-weight:700;line-height:40px}
+.b{font-size:15px;line-height:24px;color:var(--t2)}
+.c{font-size:13px;line-height:20px;color:var(--t2)}.n,.c{white-space:nowrap}.b{white-space:normal}
+.lb{font-size:14px;font-weight:700}
+.card{background:#fff;border-radius:20px}
+.chip{height:40px;padding:0 16px;border-radius:999px;background:#fff;border:1px solid var(--line);display:inline-flex;align-items:center;font-size:14px;font-weight:500;white-space:nowrap}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.st{white-space:nowrap;flex-shrink:0;height:28px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:700;display:inline-flex;align-items:center}
+.btn{height:52px;border-radius:999px;background:var(--pink);color:#fff;font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center}
+.btn2{height:52px;border-radius:999px;border:1.5px solid var(--ink);font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center}
+.av{border-radius:50%;display:grid;place-items:center;font-weight:700}
+.bar{position:absolute;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);padding:12px 20px 30px;display:flex;align-items:center;gap:16px}
+.nav{position:absolute;bottom:0;left:0;right:0;height:84px;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding-top:10px}
+.nav div{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:var(--t3);width:80px;position:relative}
+.nav .on{color:var(--ink);font-weight:700}.nav .on:after{content:"";width:5px;height:5px;border-radius:50%;background:var(--pink);position:absolute;bottom:-8px}
+.nav svg{width:24px;height:24px}
+.row{display:flex;align-items:center;gap:14px}
+.div{height:1px;background:var(--line)}
+svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.home{display:none}
+</style></head><body>
+<svg class="home"><defs>
+<symbol id="back" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+<symbol id="home" viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V20h-5v-5.5H9V20H4z"/></symbol>
+<symbol id="cal" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></symbol>
+<symbol id="user" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c1-3.6 3.8-5.5 7-5.5s6 1.9 7 5.5"/></symbol>
+<symbol id="chk" viewBox="0 0 24 24"><path d="M5 12.5 10 17l9-10"/></symbol>
+<symbol id="shield" viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/></symbol>
+<symbol id="pin" viewBox="0 0 24 24"><path d="M12 21s-6-5.4-6-11a6 6 0 0 1 12 0c0 5.6-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></symbol>
+<symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></symbol>
+<symbol id="bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></symbol>
+<symbol id="baby" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M9 14c.8 1 1.8 1.5 3 1.5s2.2-.5 3-1.5"/><circle cx="9.5" cy="10.5" r=".6" fill="currentColor"/><circle cx="14.5" cy="10.5" r=".6" fill="currentColor"/><path d="M12 4c-1 1.2-.6 2.3.6 2.6"/></symbol>
+<symbol id="book" viewBox="0 0 24 24"><path d="M12 6c-2-1.5-5-2-8-1.5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-13c-3-.5-6 0-8 1.5zM12 6v13"/></symbol>
+<symbol id="heart" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></symbol>
+<symbol id="lang" viewBox="0 0 24 24"><path d="M4 6h16v10H10l-4 3v-3H4z"/><path d="M8 10h8M8 13h5"/></symbol>
+<symbol id="music" viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></symbol>
+<symbol id="star" viewBox="0 0 24 24"><path d="m12 4 2.4 5 5.4.6-4 3.7 1.1 5.3L12 16l-4.9 2.6 1.1-5.3-4-3.7 5.4-.6z"/></symbol>
+<symbol id="cash" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.5"/></symbol>
+<symbol id="card" viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 10h18"/></symbol>
+<symbol id="phone" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/></symbol>
+<symbol id="chat" viewBox="0 0 24 24"><path d="M5 18.5V7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H8z"/></symbol>
+<symbol id="receipt" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></symbol>
+<symbol id="share" viewBox="0 0 24 24"><circle cx="17" cy="6" r="2.5"/><circle cx="7" cy="12" r="2.5"/><circle cx="17" cy="18" r="2.5"/><path d="m9.2 10.8 5.6-3.4M9.2 13.2l5.6 3.4"/></symbol>
+<symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M9.8 9.5a2.3 2.3 0 0 1 4.4.8c0 1.6-2.2 2-2.2 3.3M12 16.5h.01"/></symbol>
+<symbol id="chev" viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></symbol>
+<symbol id="filter" viewBox="0 0 24 24"><path d="M4 7h16M7 12h10M10 17h4"/></symbol>
+</defs></svg>
+<!-- 1 Welcome -->
+<div><div class="cap">1 · Welcome</div><div class="ph">
+<div class="sb"><span>9:41</span><span>●●●</span></div>
+<div class="pad" style="display:flex;justify-content:space-between;align-items:center;height:48px"><span class="lb" style="color:var(--t2)">English</span><span class="lb" style="color:var(--t2)">تخطي</span></div>
+<div style="position:relative;height:380px;margin:8px 20px 0">
+ <div style="position:absolute;right:0;top:0;width:200px;height:200px;border-radius:100px 100px 28px 100px;background:var(--baby);display:grid;place-items:center"><svg style="width:64px;height:64px"><use href="#baby"/></svg></div>
+ <div style="position:absolute;left:0;top:30px;width:150px;height:150px;border-radius:28px;background:var(--quran);display:grid;place-items:center"><svg style="width:52px;height:52px"><use href="#book"/></svg></div>
+ <div style="position:absolute;left:30px;top:200px;width:120px;height:120px;border-radius:60px;background:var(--lang);display:grid;place-items:center"><svg style="width:44px;height:44px"><use href="#lang"/></svg></div>
+ <div style="position:absolute;right:40px;top:220px;width:160px;height:160px;border-radius:28px 80px 80px 80px;background:var(--elder);display:grid;place-items:center"><svg style="width:56px;height:56px"><use href="#heart"/></svg></div>
+ <div style="position:absolute;left:170px;top:150px;width:76px;height:76px;border-radius:38px;background:var(--music);display:grid;place-items:center"><svg style="width:32px;height:32px"><use href="#music"/></svg></div>
+</div>
+<div class="pad" style="margin-top:28px"><div class="d">أشخاص تثق بهم<br>لرعاية أسرتك</div><p class="b" style="margin-top:10px">جليسات أطفال ومحفظون ومدرسون ومرافقون لكبار السن، نراجع هوية كل واحد منهم قبل أن يبدأ</p>
+<div style="display:flex;gap:6px;margin-top:20px"><span style="width:24px;height:6px;border-radius:3px;background:var(--ink)"></span><span style="width:6px;height:6px;border-radius:3px;background:var(--line)"></span><span style="width:6px;height:6px;border-radius:3px;background:var(--line)"></span></div></div>
+<div class="pad" style="position:absolute;bottom:34px;left:0;right:0"><div class="btn">متابعة</div></div>
+</div></div>
+
+<!-- 2 Home -->
+<div><div class="cap">2 · Home</div><div class="ph">
+<div class="sb"><span>9:41</span><span>●●●</span></div>
+<div class="pad row" style="justify-content:space-between;height:52px"><div class="row" style="gap:8px;background:#fff;border-radius:999px;height:40px;padding:0 14px"><svg style="width:18px;height:18px"><use href="#pin"/></svg><span class="lb">الشيخ زايد</span></div><div class="ib" style="background:#fff;border-radius:50%"><svg><use href="#bell"/></svg></div></div>
+<div class="pad" style="margin-top:12px"><div class="c">مرحبا مريم</div><div class="h1">ماذا تحتاج اليوم؟</div></div>
+<div class="pad" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px">
+ <div style="background:var(--baby);border-radius:24px;height:128px;padding:16px;display:flex;flex-direction:column;justify-content:space-between"><div class="av" style="width:44px;height:44px;background:rgba(255,255,255,.7)"><svg style="width:24px;height:24px"><use href="#baby"/></svg></div><div><div style="font-weight:700;font-size:17px">جليسة أطفال</div><div class="c" style="color:#1f5257">بالساعة أو يوم كامل</div></div></div>
+ <div style="background:var(--quran);border-radius:24px;height:128px;padding:16px;display:flex;flex-direction:column;justify-content:space-between"><div class="av" style="width:44px;height:44px;background:rgba(255,255,255,.7)"><svg style="width:24px;height:24px"><use href="#book"/></svg></div><div><div style="font-weight:700;font-size:17px">تحفيظ قرآن</div><div class="c" style="color:#2f4f3f">في المنزل أو أونلاين</div></div></div>
+ <div style="background:var(--elder);border-radius:24px;height:128px;padding:16px;display:flex;flex-direction:column;justify-content:space-between"><div class="av" style="width:44px;height:44px;background:rgba(255,255,255,.7)"><svg style="width:24px;height:24px"><use href="#heart"/></svg></div><div><div style="font-weight:700;font-size:17px">رعاية كبار السن</div><div class="c" style="color:#334766">مرافقة وتمريض منزلي</div></div></div>
+ <div style="background:var(--lang);border-radius:24px;height:128px;padding:16px;display:flex;flex-direction:column;justify-content:space-between"><div class="av" style="width:44px;height:44px;background:rgba(255,255,255,.7)"><svg style="width:24px;height:24px"><use href="#lang"/></svg></div><div><div style="font-weight:700;font-size:17px">لغات</div><div class="c" style="color:#43356a">للصغار والكبار</div></div></div>
+ <div style="grid-column:span 2;background:var(--music);border-radius:24px;height:76px;padding:0 16px;display:flex;align-items:center;gap:14px"><div class="av" style="width:44px;height:44px;background:rgba(255,255,255,.7)"><svg style="width:24px;height:24px"><use href="#music"/></svg></div><div style="flex:1"><div style="font-weight:700;font-size:17px">موسيقى</div><div class="c" style="color:#6a3346">بيانو وجيتار وعود وكمان</div></div></div>
+</div>
+<div class="pad" style="margin-top:24px"><div class="row" style="justify-content:space-between"><span class="lb" style="font-size:16px">حجزك القادم</span><span class="c" style="font-weight:700;color:var(--ink)">عرض الكل</span></div>
+<div class="card row" style="padding:14px;margin-top:10px"><div class="av" style="width:48px;height:48px;background:var(--quran)"><svg style="width:22px;height:22px"><use href="#book"/></svg></div><div style="flex:1"><div class="lb">تحفيظ قرآن · أمل</div><div class="c">الخميس 11 ديسمبر · <span class="n">5:00</span> م</div></div><span class="st" style="background:var(--ok);color:var(--okT)">مؤكد</span></div></div>
+<div class="nav"><div class="on"><svg><use href="#home"/></svg>الرئيسية</div><div><svg><use href="#cal"/></svg>حجوزاتي</div><div><svg><use href="#user"/></svg>حسابي</div></div>
+</div></div>
+
+<!-- 3 Category list -->
+<div><div class="cap">3 · Service list</div><div class="ph">
+<div style="background:var(--baby);padding-bottom:20px"><div class="sb"><span>9:41</span><span>●●●</span></div>
+<div class="hdr"><div class="ib"><svg><use href="#back"/></svg></div></div>
+<div class="pad"><div class="h1">جليسة أطفال</div><div class="c" style="color:#1f5257">3 جليسات متاحات في الشيخ زايد</div></div></div>
+<div style="display:flex;gap:8px;padding:16px 20px;overflow:hidden"><span class="chip on">بالساعة</span><span class="chip">يوم كامل</span><span class="chip">الأعلى تقييما</span><span class="chip">الأقرب</span></div>
+<div class="pad">
+ <div class="card" style="padding:4px 16px">
+ <div class="row" style="height:88px"><div class="av" style="width:52px;height:52px;background:var(--baby);font-size:20px">ن</div><div style="flex:1"><div class="row" style="gap:6px"><span class="lb" style="font-size:16px">نهى</span><svg style="width:16px;height:16px;color:#0F5A32"><use href="#shield"/></svg></div><div class="c">خبرة مع الأطفال ذوي الاحتياجات</div><div class="c" style="color:var(--t3)">جديدة على فامي</div></div><div style="text-align:left"><div class="n" style="font-size:16px">200</div><div class="c">ج.م / ساعة</div></div></div>
+ <div class="div"></div>
+ <div class="row" style="height:88px"><div class="av" style="width:52px;height:52px;background:var(--baby);font-size:20px">س</div><div style="flex:1"><div class="row" style="gap:6px"><span class="lb" style="font-size:16px">سلمى</span><svg style="width:16px;height:16px;color:#0F5A32"><use href="#shield"/></svg></div><div class="c">رعاية الرضع وتحضير الوجبات</div><div class="row c" style="gap:4px;color:var(--ink)"><svg style="width:14px;height:14px;fill:#F5B301;stroke:#F5B301"><use href="#star"/></svg><span class="n">4.9</span><span style="color:var(--t3)">(12 تقييما)</span></div></div><div style="text-align:left"><div class="n" style="font-size:16px">180</div><div class="c">ج.م / ساعة</div></div></div>
+ <div class="div"></div>
+ <div class="row" style="height:88px"><div class="av" style="width:52px;height:52px;background:var(--baby);font-size:20px">ه</div><div style="flex:1"><div class="row" style="gap:6px"><span class="lb" style="font-size:16px">هالة</span><svg style="width:16px;height:16px;color:#0F5A32"><use href="#shield"/></svg></div><div class="c">مساعدة في الواجبات المدرسية</div><div class="row c" style="gap:4px;color:var(--ink)"><svg style="width:14px;height:14px;fill:#F5B301;stroke:#F5B301"><use href="#star"/></svg><span class="n">4.7</span><span style="color:var(--t3)">(5 تقييمات)</span></div></div><div style="text-align:left"><div class="n" style="font-size:16px">220</div><div class="c">ج.م / ساعة</div></div></div>
+ </div>
+ <p class="c" style="text-align:center;margin-top:16px">كل الجليسات راجع فريق فامي هويتهن قبل بدء العمل</p>
+</div>
+<div class="nav"><div class="on"><svg><use href="#home"/></svg>الرئيسية</div><div><svg><use href="#cal"/></svg>حجوزاتي</div><div><svg><use href="#user"/></svg>حسابي</div></div>
+</div></div>
+
+<!-- 4 Provider profile -->
+<div><div class="cap">4 · Provider profile</div><div class="ph">
+<div style="background:var(--baby);height:200px"><div class="sb"><span>9:41</span><span>●●●</span></div><div class="hdr" style="justify-content:space-between"><div class="ib"><svg><use href="#back"/></svg></div><div class="row" style="gap:0"><div class="ib"><svg><use href="#share"/></svg></div><div class="ib"><svg><use href="#heart"/></svg></div></div></div></div>
+<div class="pad" style="margin-top:-56px"><div class="av" style="width:104px;height:104px;background:#fff;border:4px solid var(--cream);font-size:40px">ن</div>
+<div class="h1" style="margin-top:10px">نهى</div><div class="b">جليسة أطفال · الشيخ زايد</div>
+<div class="row" style="gap:8px;margin-top:12px"><span class="st" style="background:var(--ok);color:var(--okT);height:30px;gap:4px"><svg style="width:14px;height:14px"><use href="#shield"/></svg>تم التحقق من الهوية</span><span class="st" style="background:#fff;color:var(--ink);height:30px">في المنزل</span></div></div>
+<div class="pad" style="margin-top:20px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
+ <div class="card" style="padding:12px;text-align:center"><div class="n" style="font-size:18px">جديدة</div><div class="c">على فامي</div></div>
+ <div class="card" style="padding:12px;text-align:center"><div class="n" style="font-size:18px">5 <span style="font-family:'Noto Kufi Arabic';font-size:13px">سنوات</span></div><div class="c">خبرة</div></div>
+ <div class="card" style="padding:12px;text-align:center"><div style="font-weight:700;font-size:16px">العربية</div><div class="c">اللغة</div></div>
+</div>
+<div class="pad" style="margin-top:20px"><div class="lb" style="font-size:16px">عن نهى</div><p class="b" style="margin-top:6px">جليسة أطفال بخبرة في رعاية الأطفال ذوي الاحتياجات الخاصة، أحب الأنشطة التعليمية والقراءة مع الأطفال</p></div>
+<div class="pad" style="margin-top:18px"><div class="lb" style="font-size:16px">الخدمات</div>
+<div class="card" style="padding:0 16px;margin-top:8px"><div class="row" style="height:60px;justify-content:space-between"><span class="b" style="color:var(--ink)">جليسة أطفال بالساعة</span><span><span class="n">200</span> <span class="c">ج.م</span></span></div><div class="div"></div><div class="row" style="height:60px;justify-content:space-between"><span class="b" style="color:var(--ink)">يوم كامل</span><span><span class="n">1,400</span> <span class="c">ج.م</span></span></div></div></div>
+<div class="bar"><div style="flex:1"><div class="c">يبدأ من</div><div><span class="n" style="font-size:20px">200</span> <span class="c">ج.م / ساعة</span></div></div><div class="btn" style="width:190px">احجز مع نهى</div></div>
+</div></div>
+<!-- 5 Booking: when -->
+<div><div class="cap">5 · Booking step 2 (when)</div><div class="ph">
+<div class="sb"><span>9:41</span><span>●●●</span></div>
+<div class="hdr"><div class="ib"><svg><use href="#back"/></svg></div><div style="flex:1;display:flex;gap:6px;padding-left:12px"><span style="flex:1;height:4px;border-radius:2px;background:#4FB3BD"></span><span style="flex:1;height:4px;border-radius:2px;background:#4FB3BD"></span><span style="flex:1;height:4px;border-radius:2px;background:var(--line)"></span><span style="flex:1;height:4px;border-radius:2px;background:var(--line)"></span></div></div>
+<div class="pad" style="margin-top:8px"><div class="c">الخطوة 2 من 4</div><div class="h1">متى تحتاج نهى؟</div></div>
+<div style="display:flex;gap:8px;padding:16px 20px 0;overflow:hidden">
+ <div class="card" style="min-width:64px;height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:.4"><span class="c">الاثنين</span><span class="n" style="font-size:20px">8</span></div>
+ <div style="min-width:64px;height:76px;border-radius:20px;background:var(--ink);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center"><span style="font-size:13px">الثلاثاء</span><span class="n" style="font-size:20px">9</span></div>
+ <div class="card" style="min-width:64px;height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center"><span class="c">الأربعاء</span><span class="n" style="font-size:20px">10</span></div>
+ <div class="card" style="min-width:64px;height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center"><span class="c">الخميس</span><span class="n" style="font-size:20px">11</span></div>
+ <div class="card" style="min-width:64px;height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center"><span class="c">الجمعة</span><span class="n" style="font-size:20px">12</span></div>
+</div>
+<div class="pad" style="margin-top:24px"><div class="lb" style="font-size:16px">وقت البداية</div><div class="c">بتوقيت القاهرة</div>
+<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px">
+ <div class="card n" style="height:48px;display:grid;place-items:center;font-size:15px">8:00 <span></span></div>
+ <div class="card n" style="height:48px;display:grid;place-items:center;font-size:15px">9:00</div>
+ <div class="n" style="height:48px;display:grid;place-items:center;font-size:15px;background:var(--ink);color:#fff;border-radius:14px">10:00</div>
+ <div class="card n" style="height:48px;display:grid;place-items:center;font-size:15px">11:00</div>
+ <div class="card n" style="height:48px;display:grid;place-items:center;font-size:15px;color:var(--t3);text-decoration:line-through">12:00</div>
+ <div class="card n" style="height:48px;display:grid;place-items:center;font-size:15px">1:00</div>
+</div>
+<div class="row" style="gap:16px;margin-top:8px"><span class="c"><span class="n" style="color:var(--ink)">ص</span> = صباحا</span><span class="c">الوقت المشطوب محجوز</span></div></div>
+<div class="pad" style="margin-top:24px"><div class="card row" style="padding:14px 16px;justify-content:space-between"><div><div class="lb" style="font-size:16px">المدة</div><div class="c">من 10:00 ص إلى 2:00 م</div></div><div class="row" style="gap:12px"><div class="av" style="width:40px;height:40px;border:1.5px solid var(--ink);font-size:20px">+</div><span class="n" style="font-size:18px">4 <span style="font-family:'Noto Kufi Arabic';font-size:14px">ساعات</span></span><div class="av" style="width:40px;height:40px;border:1.5px solid var(--line);color:var(--t3);font-size:20px">−</div></div></div></div>
+<div class="bar"><div style="flex:1"><div class="c">الإجمالي</div><div><span class="n" style="font-size:20px">800</span> <span class="c">ج.م</span></div></div><div class="btn" style="width:190px">متابعة</div></div>
+</div></div>
+
+<!-- 6 Review & pay -->
+<div><div class="cap">6 · Review &amp; pay</div><div class="ph">
+<div class="sb"><span>9:41</span><span>●●●</span></div>
+<div class="hdr"><div class="ib"><svg><use href="#back"/></svg></div><div style="flex:1;display:flex;gap:6px;padding-left:12px"><span style="flex:1;height:4px;border-radius:2px;background:#4FB3BD"></span><span style="flex:1;height:4px;border-radius:2px;background:#4FB3BD"></span><span style="flex:1;height:4px;border-radius:2px;background:#4FB3BD"></span><span style="flex:1;height:4px;border-radius:2px;background:#4FB3BD"></span></div></div>
+<div class="pad" style="margin-top:8px"><div class="c">الخطوة 4 من 4</div><div class="h1">راجع حجزك</div></div>
+<div class="pad" style="margin-top:14px"><div class="card" style="padding:16px">
+ <div class="row"><div class="av" style="width:48px;height:48px;background:var(--baby);font-size:18px">ن</div><div style="flex:1"><div class="lb" style="font-size:16px">نهى · جليسة أطفال</div><div class="c">لطفلين: آدم وسلمى</div></div><span class="c" style="font-weight:700;color:var(--ink);text-decoration:underline">تعديل</span></div>
+ <div class="div" style="margin:14px 0"></div>
+ <div class="row c" style="gap:10px;color:var(--ink)"><svg style="width:18px;height:18px"><use href="#cal"/></svg>الثلاثاء 9 ديسمبر</div>
+ <div class="row c" style="gap:10px;color:var(--ink);margin-top:8px"><svg style="width:18px;height:18px"><use href="#clock"/></svg>10:00 ص إلى 2:00 م · 4 ساعات</div>
+ <div class="row c" style="gap:10px;color:var(--ink);margin-top:8px"><svg style="width:18px;height:18px"><use href="#pin"/></svg>المنزل · الشيخ زايد</div>
+</div></div>
+<div class="pad" style="margin-top:20px"><div class="lb" style="font-size:16px">طريقة الدفع</div>
+<div class="card" style="margin-top:8px;padding:0 16px">
+ <div class="row" style="height:64px"><svg style="width:24px;height:24px"><use href="#cash"/></svg><div style="flex:1"><div class="b" style="color:var(--ink)">نقدا</div><div class="c">تدفع لمقدمة الخدمة عند الزيارة</div></div><div style="width:22px;height:22px;border-radius:50%;border:6px solid var(--ink)"></div></div>
+ <div class="div"></div>
+ <div class="row" style="height:64px"><svg style="width:24px;height:24px"><use href="#phone"/></svg><div style="flex:1" class="b"><span style="color:var(--ink)">InstaPay</span></div><div style="width:22px;height:22px;border-radius:50%;border:1.5px solid var(--line)"></div></div>
+ <div class="div"></div>
+ <div class="row" style="height:64px"><svg style="width:24px;height:24px"><use href="#card"/></svg><div style="flex:1" class="b"><span style="color:var(--ink)">بطاقة بنكية</span></div><div style="width:22px;height:22px;border-radius:50%;border:1.5px solid var(--line)"></div></div>
+</div></div>
+<div class="pad" style="margin-top:20px">
+ <div class="row" style="justify-content:space-between"><span class="b">4 ساعات × 200 ج.م</span><span class="n">800</span></div>
+ <div class="row" style="justify-content:space-between;margin-top:6px"><span class="b">طفل إضافي</span><span class="n">100</span></div>
+</div>
+<div class="bar"><div style="flex:1"><div class="c">الإجمالي</div><div><span class="n" style="font-size:22px">900</span> <span class="c">ج.م</span></div></div><div class="btn" style="width:190px">تأكيد الحجز</div></div>
+</div></div>
+
+<!-- 7 Booking detail -->
+<div><div class="cap">7 · Booking detail</div><div class="ph">
+<div class="sb"><span>9:41</span><span>●●●</span></div>
+<div class="hdr"><div class="ib"><svg><use href="#back"/></svg></div><span class="ttl">تفاصيل الحجز</span></div>
+<div class="pad" style="margin-top:8px"><div class="av" style="width:56px;height:56px;background:var(--ok);color:var(--okT)"><svg style="width:28px;height:28px"><use href="#chk"/></svg></div>
+<div class="h1" style="margin-top:12px">تم تأكيد حجزك</div><p class="b">ستصل نهى يوم الثلاثاء 9 ديسمبر الساعة 10:00 ص</p></div>
+<div class="pad" style="margin-top:18px"><div class="card" style="padding:16px 16px 6px">
+ <div class="row" style="gap:12px;align-items:flex-start"><div style="display:flex;flex-direction:column;align-items:center"><div class="av" style="width:22px;height:22px;background:var(--ink);color:#fff"><svg style="width:14px;height:14px"><use href="#chk"/></svg></div><div style="width:2px;height:26px;background:var(--ink)"></div></div><div class="b" style="color:var(--ink)">تم إرسال الطلب</div></div>
+ <div class="row" style="gap:12px;align-items:flex-start"><div style="display:flex;flex-direction:column;align-items:center"><div class="av" style="width:22px;height:22px;background:var(--ink);color:#fff"><svg style="width:14px;height:14px"><use href="#chk"/></svg></div><div style="width:2px;height:26px;background:var(--line)"></div></div><div class="b" style="color:var(--ink);font-weight:700">قبلت نهى الحجز</div></div>
+ <div class="row" style="gap:12px;align-items:flex-start"><div style="display:flex;flex-direction:column;align-items:center"><div style="width:22px;height:22px;border-radius:50%;border:2px solid var(--line)"></div><div style="width:2px;height:26px;background:var(--line)"></div></div><div class="b">بدأت الزيارة</div></div>
+ <div class="row" style="gap:12px;align-items:flex-start"><div style="width:22px;height:22px;border-radius:50%;border:2px solid var(--line)"></div><div class="b">انتهت الزيارة</div></div>
+</div></div>
+<div class="pad" style="margin-top:16px;display:grid;grid-template-columns:repeat(4,1fr);gap:8px">
+ <div style="text-align:center"><div class="av card" style="width:52px;height:52px;margin:0 auto"><svg style="width:22px;height:22px"><use href="#chat"/></svg></div><div class="c" style="margin-top:4px">مراسلة</div></div>
+ <div style="text-align:center"><div class="av card" style="width:52px;height:52px;margin:0 auto"><svg style="width:22px;height:22px"><use href="#receipt"/></svg></div><div class="c" style="margin-top:4px">الإيصال</div></div>
+ <div style="text-align:center"><div class="av card" style="width:52px;height:52px;margin:0 auto"><svg style="width:22px;height:22px"><use href="#cal"/></svg></div><div class="c" style="margin-top:4px">التقويم</div></div>
+ <div style="text-align:center"><div class="av card" style="width:52px;height:52px;margin:0 auto"><svg style="width:22px;height:22px"><use href="#help"/></svg></div><div class="c" style="margin-top:4px">المساعدة</div></div>
+</div>
+<div class="pad" style="margin-top:18px"><div class="card" style="padding:0 16px">
+ <div class="row" style="height:56px;justify-content:space-between"><span class="b">الإجمالي</span><span><span class="n">900</span> <span class="c">ج.م</span></span></div><div class="div"></div>
+ <div class="row" style="height:56px;justify-content:space-between"><span class="b">طريقة الدفع</span><span class="b" style="color:var(--ink)">نقدا عند الزيارة</span></div></div>
+ <p style="text-align:center;margin-top:20px;color:#B3261E;font-weight:700;font-size:15px">إلغاء الحجز</p><p class="c" style="text-align:center">مجاني حتى 24 ساعة قبل الموعد</p></div>
+</div></div>
+
+<!-- 8 Bookings list -->
+<div><div class="cap">8 · My bookings</div><div class="ph">
+<div class="sb"><span>9:41</span><span>●●●</span></div>
+<div class="pad" style="margin-top:12px"><div class="h1">حجوزاتي</div></div>
+<div class="pad" style="margin-top:14px"><div style="background:#fff;border-radius:999px;padding:4px;display:flex"><div style="flex:1;height:40px;border-radius:999px;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px">القادمة</div><div style="flex:1;height:40px;display:grid;place-items:center;font-size:14px;color:var(--t2)">السابقة</div><div style="flex:1;height:40px;display:grid;place-items:center;font-size:14px;color:var(--t2)">الملغاة</div></div></div>
+<div class="pad" style="margin-top:16px;display:flex;flex-direction:column;gap:12px">
+ <div class="card" style="padding:16px"><div class="row"><div class="av" style="width:48px;height:48px;background:var(--baby);font-size:18px">ن</div><div style="flex:1"><div class="lb" style="font-size:16px">جليسة أطفال · نهى</div><div class="c">الثلاثاء 9 ديسمبر · 10:00 ص</div></div><span class="st" style="background:var(--ok);color:var(--okT)">مؤكد</span></div></div>
+ <div class="card" style="padding:16px"><div class="row"><div class="av" style="width:48px;height:48px;background:var(--quran);font-size:18px">أ</div><div style="flex:1"><div class="lb" style="font-size:16px">تحفيظ قرآن · أمل</div><div class="c">الخميس 11 ديسمبر · 5:00 م</div></div><span class="st" style="background:var(--tint);color:var(--pinkd)">بانتظار الدفع</span></div>
+ <div class="row" style="justify-content:space-between;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)"><span><span class="n">310</span> <span class="c">ج.م</span></span><div class="btn" style="height:40px;padding:0 20px;font-size:14px">ادفع الآن</div></div></div>
+ <div class="card" style="padding:16px"><div class="row"><div class="av" style="width:48px;height:48px;background:var(--elder);font-size:18px">م</div><div style="flex:1"><div class="lb" style="font-size:16px">كبار السن · مروة</div><div class="c">السبت 13 ديسمبر · 9:00 ص</div></div><span class="st" style="background:var(--wait);color:var(--waitT)">بانتظار القبول</span></div></div>
+</div>
+<div class="nav"><div><svg><use href="#home"/></svg>الرئيسية</div><div class="on"><svg><use href="#cal"/></svg>حجوزاتي</div><div><svg><use href="#user"/></svg>حسابي</div></div>
+</div></div>
+</body></html>

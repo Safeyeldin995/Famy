@@ -14,7 +14,7 @@ import { ConnectionQuality, Track } from "livekit-client";
 import { useTranslation } from "react-i18next";
 import { Text } from "./Text";
 import { Button } from "./Button";
-import { colors, space } from "./theme";
+import { colors, radius, space } from "./theme";
 import { reportOnlineSessionAndLeave } from "@/lib/onlineSessionApi";
 import {
   cameraButtonLabelKey,
@@ -359,20 +359,18 @@ const styles = StyleSheet.create({
     gap: 4,
     paddingHorizontal: space.sm,
     paddingVertical: space.sm,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderRadius: radius.time,
+    backgroundColor: colors.surface2,
   },
-  controlOff: { backgroundColor: colors.surface2, borderColor: colors.destructive },
+  controlOff: { backgroundColor: colors.destructiveTint },
   leaveBtn: {
     minHeight: 48,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: space.sm,
-    borderRadius: 14,
-    borderWidth: 1.5,
-    borderColor: colors.destructive,
+    borderRadius: radius.pill,
+    backgroundColor: colors.destructiveTint,
   },
   reportLink: { minHeight: 44, alignItems: "center", justifyContent: "center" },
 });

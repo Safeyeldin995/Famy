@@ -165,8 +165,8 @@ const styles = StyleSheet.create({
   sheet: {
     maxHeight: "80%",
     backgroundColor: colors.surface,
-    borderTopStartRadius: radius.xl + 4,
-    borderTopEndRadius: radius.xl + 4,
+    borderTopStartRadius: radius.sheet,
+    borderTopEndRadius: radius.sheet,
     padding: space.xl,
     gap: space.md,
   },

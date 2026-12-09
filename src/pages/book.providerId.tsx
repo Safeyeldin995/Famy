@@ -1704,7 +1704,7 @@ function BookContentForm({
               {(walletBalancesQ.data?.available_amount ?? 0) > 0 ? (
                 <div
                   data-testid="pay-wallet"
-                  className="flex items-center justify-between rounded-2xl border border-border/60 bg-surface-2 px-4 py-3"
+                  className="flex items-center justify-between rounded-[1.375rem] bg-[var(--site-soft)] px-4 py-3 shadow-[var(--site-card-shadow)]"
                 >
                   <span className="text-pro-14 font-extrabold">{t("bookFlow.walletBalanceLabel")}</span>
                   <span className="text-pro-14 font-bold">

@@ -5,7 +5,7 @@ import {
   type ApplyDocumentChecklistItem,
 } from "@shared/provider/applyDocumentChecklist";
 import { Text } from "@/ui/Text";
-import { colors, space } from "@/ui/theme";
+import { colors, radius, shadow, space } from "@/ui/theme";
 
 export function ApplyDocumentChecklist({ items }: { items: ApplyDocumentChecklistItem[] }) {
   const { t } = useTranslation();
@@ -20,12 +20,11 @@ export function ApplyDocumentChecklist({ items }: { items: ApplyDocumentChecklis
           <View
             key={item.key}
             style={{
-              borderWidth: 1,
-              borderColor: item.highlight ? colors.destructive : colors.border,
-              borderRadius: 12,
+              borderRadius: radius.card,
               padding: space.md,
               gap: space.xs,
-              backgroundColor: item.highlight ? colors.surface2 : colors.surface,
+              backgroundColor: item.highlight ? colors.destructiveTint : colors.surface,
+              ...shadow.card,
             }}
           >
             <View style={{ flexDirection: "row", justifyContent: "space-between", gap: space.sm }}>

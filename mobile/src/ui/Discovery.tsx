@@ -20,7 +20,7 @@ import { joinUiParts } from "@shared/format/uiJoin";
 import { Page, QueryState, Choices, Field, Row, ui } from "./Page";
 import { ProviderCard } from "./ProviderCard";
 import { Text } from "./Text";
-import { radius, serviceColorForCategory, space } from "./theme";
+import { radius, serviceColorForCategory, shadow, space } from "./theme";
 import { CustomerSearchView } from "./customer/CustomerSearchView";
 import { CustomerPageHeader } from "./CustomerPageHeader";
 import { CustomerChips, CustomerEmpty, customerStyle } from "./customer/Primitives";
@@ -750,6 +750,7 @@ export function Discovery({
               borderRadius: radius.lg,
               backgroundColor: colors.surface,
               overflow: "hidden",
+              ...shadow.card,
             }}
           >
             {ranked.map((p, index) => (

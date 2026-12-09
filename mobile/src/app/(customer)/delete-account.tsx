@@ -5,7 +5,7 @@ import { View, TextInput, StyleSheet, Pressable } from "react-native";
 import { Page, ActionError } from "@/ui/Page";
 import { Button } from "@/ui/Button";
 import { Text } from "@/ui/Text";
-import { colors, radius, space } from "@/ui/theme";
+import { colors, radius, selectionControl, shadow, space } from "@/ui/theme";
 import { supabase } from "@/lib/supabase";
 import { revokeActivePushToken } from "@/lib/push";
 import { requestMobileAccountDeletion } from "@/lib/accountDeletion";
@@ -150,9 +150,8 @@ export default function DeleteAccountScreen({ backTo = "/profile" as Href }: { b
               gap: space.sm,
               minHeight: 44,
               padding: space.md,
-              borderRadius: radius.md,
-              borderWidth: 1,
-              borderColor: walletForfeitConfirmed ? colors.brand : colors.border,
+              borderRadius: radius.lg,
+              ...(walletForfeitConfirmed ? selectionControl.selected : { backgroundColor: colors.surface2 }),
             }}
           >
             <View
@@ -221,18 +220,16 @@ const styles = StyleSheet.create({
   card: {
     gap: space.sm,
     padding: space.lg,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderRadius: radius.card,
     backgroundColor: colors.surface,
+    ...shadow.card,
   },
   warnCard: {
     gap: space.md,
     padding: space.lg,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.warning,
+    borderRadius: radius.card,
     backgroundColor: colors.surface,
+    ...shadow.card,
   },
   input: {
     borderWidth: 1,

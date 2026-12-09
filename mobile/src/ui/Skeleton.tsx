@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { Animated, StyleSheet, View, type ViewStyle } from "react-native";
-import { colors, radius, space } from "./theme";
+import { colors, radius, shadow, space } from "./theme";
 
 function usePulse() {
   const opacity = useRef(new Animated.Value(0.45)).current;
@@ -128,20 +128,18 @@ const styles = StyleSheet.create({
   listCard: {
     gap: space.md,
     padding: space.lg,
-    borderRadius: radius.xl,
+    borderRadius: radius.card,
     backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
+    ...shadow.card,
   },
   listRow: { flexDirection: "row", alignItems: "center", gap: space.md },
   detailHost: { gap: space.lg, width: "100%" },
   detailCard: {
     gap: space.md,
     padding: space.lg,
-    borderRadius: radius.xl,
+    borderRadius: radius.card,
     backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
+    ...shadow.card,
   },
   chatHost: { flex: 1, paddingHorizontal: space.xl, paddingTop: space.md, gap: space.lg },
   chatBubbleOther: { alignItems: "flex-start" },

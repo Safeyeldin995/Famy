@@ -22,8 +22,6 @@ export function AreaComingSoonCard({ pin }: { pin: { lat: number; lng: number } 
         padding: space.lg,
         borderRadius: radius.lg,
         backgroundColor: colors.brandTint,
-        borderWidth: 1,
-        borderColor: colors.border,
       }}
     >
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>

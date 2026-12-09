@@ -21,6 +21,7 @@ import { currentLang } from "@/lib/i18n";
 import { useProPath } from "@/lib/provider/useProPath";
 import { useProviderUpdateBookingStatus } from "@/lib/db/provider-queries";
 import { ICON_STROKE } from "@/lib/icons/constants";
+import { v5Card } from "@/lib/web/v5Classes";
 import type { BookingParty } from "@/lib/db/booking-parties";
 
 type HomeBookingRow = {
@@ -103,7 +104,7 @@ export function HomeProviderActiveBookingCard({
     <div className="space-y-2">
       {pendingChip}
       <section
-        className={`mx-5 rounded-3xl p-4 ${needsAction ? "mt-2 border-2 border-brand bg-brand/8" : pendingCount > 0 ? "mt-0 border border-border bg-white" : "mt-4 border border-border bg-white"}`}
+        className={`mx-5 p-4 ${needsAction ? "mt-2 rounded-[1.375rem] border-2 border-[var(--site-pink)] bg-[var(--site-pink-tint)]" : pendingCount > 0 ? `mt-0 ${v5Card}` : `mt-4 ${v5Card}`}`}
         data-testid="provider-home-active-booking"
       >
         <p className="text-pro-12 font-bold text-muted-foreground">

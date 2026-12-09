@@ -11,13 +11,20 @@ import { useProviderPerformanceStats, useProviderWarnings } from "@/lib/provider
 import { ProviderPerformanceCard } from "@/ui/provider/ProviderPerformanceCard";
 import { signOutWithPushRevoke } from "@/lib/push";
 import { localized } from "@/lib/presentation";
-import { proCard } from "@/ui/provider/cards";
 import { Page, QueryState, Row, ActionError } from "@/ui/Page";
 import { Button } from "@/ui/Button";
 import { Text } from "@/ui/Text";
 import { customerNumber } from "@/lib/customerFormat";
-import { colors, radius, space } from "@/ui/theme";
+import { colors, radius, sectionGap, shadow, space } from "@/ui/theme";
 import { TutorTeachingDataBanner } from "@/ui/provider/TutorTeachingDataBanner";
+
+const v4Card = {
+  borderRadius: radius.card,
+  backgroundColor: colors.surface,
+  padding: space.md,
+  gap: space.sm,
+  ...shadow.card,
+};
 
 export default function ProviderProfile() {
   const { t, i18n } = useTranslation();
@@ -42,14 +49,13 @@ export default function ProviderProfile() {
       tab
       title={t("pro.nav.profile")}
       queries={[p, servicesQ, statsQ, warningsQ]}
-      contentStyle={{ gap: space.lg }}
+      contentStyle={{ gap: sectionGap }}
     >
       <QueryState query={p}>
         <View
           style={[
-            proCard.card,
+            v4Card,
             {
-              borderRadius: radius.xl,
               padding: space.xl,
               flexDirection: "row",
               alignItems: "center",
@@ -134,13 +140,7 @@ export default function ProviderProfile() {
         </View>
       </QueryState>
       {warningsQ.data?.length ? (
-        <View
-          nativeID="warnings"
-          style={[
-            proCard.card,
-            { borderColor: colors.destructive, backgroundColor: colors.destructiveTint },
-          ]}
-        >
+        <View nativeID="warnings" style={[v4Card, { backgroundColor: colors.destructiveTint }]}>
           <Text weight="heavy" style={{ color: colors.destructive }}>
             {t("proWarnings.title")}
           </Text>
@@ -163,14 +163,14 @@ export default function ProviderProfile() {
       <Text weight="bold" tone="muted" size="sm">
         {t("pro.profile.about")}
       </Text>
-      <View style={proCard.card}>
+      <View style={v4Card}>
         <Text weight="bold" size="sm">
           {t("pro.profile.bioAr")}
         </Text>
         <Text
           style={{
             backgroundColor: colors.surface2,
-            borderRadius: radius.lg,
+            borderRadius: radius.card,
             padding: space.lg,
             minHeight: 72,
           }}
@@ -211,7 +211,7 @@ export default function ProviderProfile() {
         {servicesQ.data?.map((row) => {
           const service = row.service as { name_ar?: string; name_en?: string } | null;
           return (
-            <View key={row.service_id} style={proCard.card}>
+            <View key={row.service_id} style={v4Card}>
               <Text weight="bold">{localized(service, i18n.language)}</Text>
             </View>
           );

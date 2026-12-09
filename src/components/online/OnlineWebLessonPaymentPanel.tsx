@@ -10,6 +10,8 @@ import { PaymentBlock } from "@/components/famio/PaymentBlock";
 import { onlineWebPayMode } from "@/lib/web/onlineWebPayMode";
 import { redirectToPaymobCheckout } from "@/lib/paymob/paymobRedirect";
 import { formatEGP } from "@/lib/format";
+import { CardBrands } from "@/components/famio/PaymentLogos";
+import { v5Card } from "@/lib/web/v5Classes";
 
 type Props = {
   bookingId: string;
@@ -109,7 +111,7 @@ export function OnlineWebLessonPaymentPanel({ bookingId, total, onPaid }: Props)
   };
 
   return (
-    <div className="space-y-3 rounded-2xl border border-border/60 bg-white p-4 shadow-sm">
+    <div className={`space-y-3 p-4 ${v5Card}`}>
       <h2 className="text-pro-18 font-extrabold">{t("onlineLesson.payTitle")}</h2>
       {walletBalance > 0 ? (
         <p className="text-pro-13 text-muted-foreground">
@@ -139,8 +141,16 @@ export function OnlineWebLessonPaymentPanel({ bookingId, total, onPaid }: Props)
           </button>
         </div>
       ) : null}
+      {!walletOnly ? (
+        <div className="flex flex-col gap-2">
+          <p className="text-pro-12 font-semibold text-muted-foreground">
+            {t("customerRound2.encrypted")}
+          </p>
+          <CardBrands />
+        </div>
+      ) : null}
       <PrimaryButton
-        className="h-12 w-full"
+        className="h-[54px] w-full"
         disabled={busy || balanceQ.isLoading || balanceQ.isError}
         onClick={() => void payOnce()}
       >

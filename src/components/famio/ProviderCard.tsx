@@ -13,12 +13,15 @@ export function ProviderCard({
   subtitle,
   categoryLabel,
   linkTo,
+  grouped = false,
 }: {
   p: Provider & { categorySlugs?: string[] };
   subtitle?: string;
   categoryLabel?: string;
   /** Override destination (e.g. online web tutor profile). */
   linkTo?: { to: string; params: Record<string, string> };
+  /** Row inside a single v5 list card (no outer border). */
+  grouped?: boolean;
 }) {
   const preview = useCustomerPreviewMode();
   const { t } = useTranslation();
@@ -30,7 +33,7 @@ export function ProviderCard({
     <Link
       to={destination.to}
       params={destination.params}
-      className="focus-ring block min-h-11 rounded-2xl border border-border/60 bg-white p-4"
+      className={`focus-ring block min-h-11 p-4 ${grouped ? "bg-white" : "rounded-[1.375rem] border border-[var(--site-line)] bg-white shadow-[var(--site-card-shadow)]"}`}
     >
       <div className="flex items-start gap-3">
         <ProfileAvatar

@@ -21,7 +21,7 @@ import { QueryState } from "@/ui/Page";
 import { Button } from "@/ui/Button";
 import { Text } from "@/ui/Text";
 import { TranslatableReviewText } from "@/ui/translation/TranslatedText";
-import { colors, radius, space } from "@/ui/theme";
+import { colors, radius, shadow, space } from "@/ui/theme";
 
 function BadgeIcon({ badgeKey }: { badgeKey: TrustBadge["key"] }) {
   const Icon =
@@ -144,8 +144,7 @@ export function PublicProviderReviews({
                   padding: space.md,
                   borderRadius: radius.lg,
                   backgroundColor: colors.surface,
-                  borderWidth: 1,
-                  borderColor: colors.border,
+                  ...shadow.card,
                 }}
               >
                 <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>

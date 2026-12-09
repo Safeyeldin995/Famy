@@ -23,7 +23,7 @@ import { MessageBubble } from "@/ui/chat/MessageBubble";
 import { Button } from "@/ui/Button";
 import { ui } from "@/ui/Page";
 import { Text } from "@/ui/Text";
-import { colors, space } from "@/ui/theme";
+import { colors, shadow, space } from "@/ui/theme";
 import { ChatThreadSkeleton } from "@/ui/Skeleton";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ChatThreadSafetyMenu } from "@/ui/ugc/ChatThreadSafetyMenu";
@@ -103,7 +103,7 @@ export default function ChatScreen() {
       {conv.isLoading || msgs.isLoading ? (
         <ChatThreadSkeleton />
       ) : conv.isError || msgs.isError ? (
-        <View style={ui.card}>
+        <View style={[ui.card, { margin: space.lg }]}>
           <Text tone="danger">{t("common.somethingWentWrong")}</Text>
           <Button
             label={t("common.retry")}
@@ -115,7 +115,7 @@ export default function ChatScreen() {
           />
         </View>
       ) : !conv.data ? (
-        <View style={ui.card}>
+        <View style={[ui.card, { margin: space.lg }]}>
           <Text weight="heavy">{t("customerChat.unavailable")}</Text>
           <Text tone="muted">{t("bookingChat.unavailableBody")}</Text>
         </View>
@@ -124,7 +124,7 @@ export default function ChatScreen() {
           <FlatList
             ref={list}
             testID="chat-thread"
-            style={{ backgroundColor: colors.surface2 }}
+            style={{ backgroundColor: colors.background }}
             onContentSizeChange={() => list.current?.scrollToEnd({ animated: true })}
             ListHeaderComponent={
               <View style={styles.notice}>
@@ -192,9 +192,8 @@ const styles = StyleSheet.create({
     gap: space.md,
     paddingHorizontal: space.lg,
     paddingVertical: space.md,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
     backgroundColor: colors.surface,
+    ...shadow.card,
   },
   headerText: { flex: 1, gap: space.xs },
   notice: {

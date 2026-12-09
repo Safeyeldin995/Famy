@@ -11,7 +11,7 @@ export function HomeTrustLine() {
   ] as const;
 
   return (
-    <div className="mt-8 border-t border-border/70 px-5 py-6">
+    <div className="mt-8 border-t border-[var(--site-line)] px-5 py-6">
       <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
         {items.map(({ icon: Icon, label }) => (
           <span key={label} className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">

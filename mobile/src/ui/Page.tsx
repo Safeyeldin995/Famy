@@ -29,7 +29,7 @@ import { Text } from "./Text";
 import { Button } from "./Button";
 import { bodyTextInputProps } from "./a11y";
 import { tabScrollContentPadding } from "./a11y";
-import { colors, fontSize, fonts, radius, space, shadow } from "./theme";
+import { colors, fontSize, fonts, radius, selectionControl, space, shadow } from "./theme";
 import { DetailSkeleton, ListSkeleton } from "./Skeleton";
 
 type Refreshable = { refetch: () => Promise<unknown> };
@@ -273,27 +273,21 @@ export function Choices({
               ui.choice,
               layout !== "chips" && ui.optionCard,
               layout === "grid" && { flexBasis: "47%", flexGrow: 1 },
-              value === o.value && {
-                backgroundColor: colors.ink,
-                borderColor: colors.ink,
-              },
+              value === o.value && selectionControl.selected,
               pressed && ui.pressed,
             ]}
           >
             {layout === "cards" && (
               <View
                 accessible={false}
-                style={[
-                  ui.radio,
-                  value === o.value && { backgroundColor: colors.ink, borderColor: colors.ink },
-                ]}
+                style={[ui.radio, value === o.value && selectionControl.selected]}
               >
-                {value === o.value && <Check size={14} color={colors.surface} />}
+                {value === o.value && <Check size={14} color={colors.brand} />}
               </View>
             )}
             <Text
               style={{ flexShrink: 1 }}
-              tone={value === o.value ? "inverse" : "default"}
+              tone={value === o.value ? "brand" : "default"}
               weight="bold"
             >
               {o.label}
@@ -338,9 +332,7 @@ export const ui = StyleSheet.create({
     paddingVertical: space.md,
     gap: space.sm,
     backgroundColor: colors.surface,
-    borderTopWidth: 1,
-    borderColor: colors.border,
-    ...shadow.card,
+    ...shadow.sticky,
   },
   state: { alignItems: "center", justifyContent: "center", minHeight: 160, padding: space.xxl },
   stateIcon: {
@@ -402,12 +394,13 @@ export const ui = StyleSheet.create({
     borderRadius: radius.pill,
     backgroundColor: colors.brandTint,
   },
-  heroCard: { backgroundColor: colors.brandTint, borderColor: colors.brandTintStrong },
+  heroCard: { backgroundColor: colors.brandTint },
   card: {
     padding: space.lg,
-    borderRadius: radius.lg,
+    borderRadius: radius.card,
     backgroundColor: colors.surface,
     gap: space.md,
+    ...shadow.card,
   },
   row: {
     minHeight: 72,
@@ -437,8 +430,7 @@ export const ui = StyleSheet.create({
     paddingHorizontal: space.md,
     paddingVertical: space.md,
     borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: colors.border,
+    backgroundColor: colors.surface2,
     justifyContent: "center",
   },
   ltr: { writingDirection: "ltr" },

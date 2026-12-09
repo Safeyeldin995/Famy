@@ -16,6 +16,7 @@ import { currentLang } from "@/lib/i18n";
 import { ICON_STROKE } from "@/lib/icons/constants";
 import { OnlineProviderBookingSummary } from "@/components/online/OnlineProviderBookingSummary";
 import { LaunchCommissionBanner } from "@/components/provider/LaunchCommissionBanner";
+import { v5Card } from "@/lib/web/v5Classes";
 
 export const Route = createFileRoute("/online/provider/lessons")({
   beforeLoad: async ({ location }) => {
@@ -96,7 +97,7 @@ function OnlineProviderLessons() {
       ) : bookingsQ.isLoading ? (
         <p className="text-pro-14 text-muted-foreground">{t("common.loading")}</p>
       ) : list.length === 0 ? (
-        <p className="rounded-2xl border border-border/60 bg-white p-6 text-pro-14 text-muted-foreground">
+        <p className={`p-6 text-pro-14 text-muted-foreground ${v5Card}`}>
           {t("onlineWeb.lessons.empty")}
         </p>
       ) : (
@@ -111,7 +112,7 @@ function OnlineProviderLessons() {
                   to="/online/lessons/$bookingId"
                   params={{ bookingId: String(booking.id) }}
                   search={{ paymob_return: undefined }}
-                  className="block rounded-2xl border border-border/60 bg-white p-4 shadow-sm"
+                  className={`block p-4 ${v5Card}`}
                 >
                   <div className="flex items-start gap-3">
                     <ProfileAvatar

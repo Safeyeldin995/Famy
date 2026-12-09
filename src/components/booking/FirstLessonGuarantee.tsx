@@ -15,6 +15,7 @@ import {
   useFirstLessonGuaranteeSettings,
   useFirstLessonGuaranteeStatus,
 } from "@/lib/db/launch-offers-queries";
+import { v5Card } from "@/lib/web/v5Classes";
 
 /**
  * One line under a tutor's profile or a booking summary:
@@ -81,7 +82,7 @@ export function FirstLessonGuaranteeCard({
 
   if (state === "review" || state === "rejected") {
     return (
-      <section className="mt-4 rounded-2xl border border-border/60 bg-surface-2 p-4">
+      <section className={`mt-4 p-4 ${v5Card}`}>
         <p className="flex items-center gap-2 text-sm font-extrabold">
           <ShieldCheck className="h-4 w-4" aria-hidden />
           {t("firstLessonGuarantee.offerTitle")}
@@ -97,7 +98,7 @@ export function FirstLessonGuaranteeCard({
 
   if (state === "waiting") {
     return (
-      <section className="mt-4 rounded-2xl border border-border/60 bg-surface-2 p-4">
+      <section className={`mt-4 p-4 ${v5Card}`}>
         <p className="flex items-center gap-2 text-sm font-extrabold">
           <ShieldCheck className="h-4 w-4" aria-hidden />
           {t("firstLessonGuarantee.offerTitle")}

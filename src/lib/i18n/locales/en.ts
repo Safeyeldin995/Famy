@@ -332,8 +332,7 @@ const en = {
       emergency: "Enter a valid emergency contact phone",
       consent: "Agree to saving the health details",
     },
-    memberInvalid:
-      "Check the required details, then save",
+    memberInvalid: "Check the required details, then save",
     price: {
       subtotal: "Subtotal",
       extras_total: "Extras",
@@ -1202,10 +1201,15 @@ const en = {
     signUpTitle: "Create your Famy account",
     signUpSubtitle: "Enter your mobile number and we'll text you a verification code.",
     welcomeTitle: "Welcome to Famy",
-    welcomeBody: "Enter your phone number to continue. We'll send you a verification code.",
+    welcomeBody: "Sign in or create an account with your phone number.",
+    addPhoneTitle: "Add your phone number",
+    addPhoneBody:
+      "We need your number to confirm bookings and so your provider can reach you. We'll send you a verification code.",
+    addPhonePrivacy: "Your number stays private until a booking is confirmed",
     continue: "Continue",
     providerSignupTitle: "Sign up as a provider",
-    providerSignupLink: "Want to work with us? Sign up as a provider",
+    providerSignupPrompt: "Want to work with us?",
+    providerSignupLink: "Sign up as a provider",
     backToCustomerLogin: "Back to customer sign-in",
     phoneNumber: "Phone number",
     phonePlaceholder: "Enter your mobile number",
@@ -1652,7 +1656,8 @@ const en = {
     summary: "{{count}} saved",
     addAddress: "Add address",
     editAddress: "Edit address",
-    geoDenied: "Allow Famy to use your location in your phone settings, or pick your place on the map",
+    geoDenied:
+      "Allow Famy to use your location in your phone settings, or pick your place on the map",
     geoFailed: "We couldn't find your location, move the map and pick your home",
     empty: "No saved addresses yet",
     emptyBody: "Add an address to book services faster.",
@@ -1974,7 +1979,8 @@ const en = {
     deliveryOnline: "Online",
   },
   onlineNationwide: {
-    inPersonSoonBodyNoOnline: "This service hasn't reached your area yet, choose your governorate and we'll tell you when it does",
+    inPersonSoonBodyNoOnline:
+      "This service hasn't reached your area yet, choose your governorate and we'll tell you when it does",
     governorate: "Your governorate",
     governoratePlaceholder: "Choose a governorate",
     governorateHint: "So we know where to go next",
@@ -2200,7 +2206,8 @@ const en = {
     saveAndLeave: "Save and leave",
     leaveWithoutSaving: "Leave without saving",
     vacationConfirmTitle: "Turn on vacation mode?",
-    vacationConfirmBody: "Customers won't see you and you won't get new bookings until you turn it off",
+    vacationConfirmBody:
+      "Customers won't see you and you won't get new bookings until you turn it off",
     vacationConfirmYes: "Turn on vacation",
     back: "Back",
     vacationOnBanner: "Vacation mode is on, customers can't see you right now",
@@ -2484,6 +2491,8 @@ const en = {
     chat: "Chat",
     call: "Call",
     whatsapp: "WhatsApp",
+    whatsappCardTitle: "WhatsApp",
+    callCardTitle: "Call us",
     faqsTitle: "FAQs",
     moreHelp: "Did not find your answer?",
     reportIssue: "Report a serious issue",
@@ -2634,7 +2643,19 @@ const en = {
     paymentDeferred: "Your booking was created. Payment details will load on the booking page.",
     promoPlaceholder: "Promo code",
     promoAvailableTitle: "Available for you",
+    promoSheetTitle: "Promo codes",
     promoPreviousTitle: "Previous",
+    promoHistoryTitle: "Used before",
+    promoShowCodes: "Show codes",
+    promoCardTitle: "Promo code",
+    promoCardHint_one: "You have 1 code available",
+    promoCardHint_two: "You have 2 codes available",
+    promoCardHint_few: "You have {{count}} codes available",
+    promoCardHint_many: "You have {{count}} codes available",
+    promoCardHint_other: "You have {{count}} codes available",
+    promoOnePerBooking: "Only one code per booking",
+    promoStatusUsed: "Used",
+    promoStatusExpired: "Expired",
     walletBalanceLabel: "Wallet balance",
     walletAvailable: "{{amount}} available",
     walletFromCheckout: "From wallet",
@@ -3196,6 +3217,7 @@ const en = {
       trustScore: "Trust Score",
       reviews: "{{count}} reviews",
       newRequests: "New requests",
+      newRequestChip: "New request",
       noRequests: "No new requests",
       noRequestsBody: "You'll see incoming booking requests here.",
       upcoming: "Upcoming",
@@ -3644,7 +3666,8 @@ const en = {
         SUSPENDED: "Your provider account is temporarily suspended.",
       },
       errors: {
-        phone_unverified: "Confirm your mobile number with the SMS code before sending your application.",
+        phone_unverified:
+          "Confirm your mobile number with the SMS code before sending your application.",
         legal_name_required: "Legal name is required.",
         personal_details_incomplete: "Complete all personal details.",
         profile_photo_required: "Profile photo is required.",
@@ -3921,7 +3944,10 @@ const en = {
     walletWillCover: "Your balance ({{wallet}}) is used first, the remaining {{card}} by card",
     walletChecking: "Checking your wallet balance",
     walletCoversAll: "Your balance ({{wallet}}) covers the full amount",
-    payWithWallet: "Pay from your balance",
+    walletCheckoutAvailable: "{{amount}} available, applied first",
+    cardBrandsSubtitle: "Visa · Mastercard · Meeza",
+    cashVisitSubtitle: "On visit",
+    payWithWallet: "Famy wallet balance",
     refundOnTheWay:
       "The booking was cancelled after you paid. Famy will send the money back the same way you paid, minus the cancellation fee if you cancelled late",
     openInstapay: "Open InstaPay to pay",
@@ -4081,7 +4107,8 @@ const en = {
       theCustomer: "the customer",
       overpayConfirmTitle: "Take {{amount}} from {{name}}’s wallet?",
       overpayConfirmBody: "Balance now {{balance}}, after this {{after}}",
-      overpayConfirmNoBalance: "Couldn’t load the balance; only what is in the wallet will be taken",
+      overpayConfirmNoBalance:
+        "Couldn’t load the balance; only what is in the wallet will be taken",
       overpayConfirmButton: "Take it",
       reviewAfterLesson: {
         label: "Waiting for the lesson",
@@ -5919,7 +5946,8 @@ const en = {
 };
 Object.assign(en, {
   adminOps: {
-    rejectHint: "The receipt will be rejected; the customer gets the reason and can upload another one",
+    rejectHint:
+      "The receipt will be rejected; the customer gets the reason and can upload another one",
     confirmTransferAmount: "Did {{amount}} from {{name}} reach Famy?",
     search: "Search name or booking code",
     all: "All",
@@ -6030,7 +6058,8 @@ Object.assign(en, {
     billingConfirm: "The new values apply to new bookings only. Existing bookings are not changed.",
     billingReadonly:
       "Current financial values, read-only. Pricing and commission cannot be changed here.",
-    ownerDecision: "This rate is fixed and is not changed here, changing it is the owner's decision",
+    ownerDecision:
+      "This rate is fixed and is not changed here, changing it is the owner's decision",
     settingsImpact: "This setting takes effect after saving. Check the value before confirming.",
     auditNoteLabel: "Note (optional)",
     auditNotePlaceholder: "Why are you making this change? It shows in the audit log",
@@ -6191,7 +6220,8 @@ Object.assign(en, {
       referenceNeeded: "Add the transfer reference to save",
       confirmReceived: "Record that you received {{amount}} from the provider?",
       confirmSent: "Record that you sent {{amount}} to the provider?",
-      confirmBody: "This only records money that already moved (reference {{reference}}); the balance changes by it",
+      confirmBody:
+        "This only records money that already moved (reference {{reference}}); the balance changes by it",
       cancellationFee: "Cancellation fee the customer paid the provider",
       carriedFee: "Earlier cancellation fee the provider collected in cash for another provider",
       title: "Provider account",
@@ -6351,9 +6381,15 @@ Object.assign(en, {
   },
   oauth: {
     or: "or",
+    orContinueWith: "Or continue with",
     continueWithGoogle: "Continue with Google",
     continueWithApple: "Continue with Apple",
     continueWithFacebook: "Continue with Facebook",
+    continueWithEmail: "Continue with email",
+    signedInWithGoogle: "Signed in with Google",
+    signedInWithApple: "Signed in with Apple",
+    signedInWithFacebook: "Signed in with Facebook",
+    signedInWithEmail: "Signed in with email",
     redirectingFacebook: "Taking you to Facebook…",
     appleSoon: "Sign in with Apple is coming soon. Use Google or your phone number for now.",
     appleSoonShort: "Soon",
@@ -6635,7 +6671,6 @@ Object.assign(en, {
     badge: "Online",
     walletTerms: "Your balance stays on Famy and you can use it on any future booking.",
     home: {
-      badge: "Live video lessons",
       title: "Quran memorization and language lessons, live online",
       lead: "Pick a verified Quran or language tutor, book and pay per lesson, and join from your phone or computer with no extra apps.",
       browseTutors: "Browse tutors",
@@ -6665,6 +6700,12 @@ Object.assign(en, {
       subjectMusic: "In-home music",
       ctaTitle: "Ready for your first lesson",
       ctaBody: "Choose your tutor now and start from home.",
+      mockRequest: "Request lesson",
+      mockPickTime: "Pick a time",
+      mockSent: "Request sent",
+      mockAccepted: "Tutor accepted",
+      mockPaid: "Paid",
+      mockJoin: "Join the lesson",
     },
     auth: {
       studentBadge: "Students and parents",

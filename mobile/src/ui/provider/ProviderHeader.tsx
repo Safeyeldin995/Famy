@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
-import { Pressable, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, ArrowRight } from "lucide-react-native";
 import { Text } from "@/ui/Text";
-import { colors, space } from "@/ui/theme";
+import { colors, radius, space } from "@/ui/theme";
 
 export function ProviderHeader({
   title,
@@ -21,32 +21,44 @@ export function ProviderHeader({
   const { t, i18n } = useTranslation();
   const Arrow = i18n.language.startsWith("ar") ? ArrowRight : ArrowLeft;
   return (
-    <View
-      style={{
-        minHeight: 72,
-        paddingHorizontal: space.xl,
-        backgroundColor: colors.surface,
-        flexDirection: "row",
-        alignItems: "center",
-        gap: space.md,
-      }}
-    >
+    <View style={styles.header}>
       {hideBack ? (
-        <View style={{ width: 44, height: 44 }} />
+        <View style={styles.backSlot} />
       ) : (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t("common.back")}
           onPress={onBack ?? (() => router.back())}
-          style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}
+          style={styles.back}
         >
           <Arrow size={22} color={colors.foreground} />
         </Pressable>
       )}
-      <Text weight="heavy" size="title" style={{ flex: 1 }} numberOfLines={1}>
+      <Text weight="bold" size="h2" style={{ flex: 1 }} numberOfLines={1}>
         {title}
       </Text>
       {action}
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  header: {
+    minHeight: 56,
+    paddingHorizontal: space.xl,
+    paddingVertical: space.md,
+    backgroundColor: colors.background,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.md,
+  },
+  backSlot: { width: 44, height: 44 },
+  back: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surface2,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+});

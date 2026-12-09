@@ -21,7 +21,7 @@ import {
   providerMoneyBreakdown,
 } from "@shared/provider/providerWorkHelpers";
 import { Text } from "@/ui/Text";
-import { colors, radius, space } from "@/ui/theme";
+import { colors, radius, sectionGap, shadow, space } from "@/ui/theme";
 
 function SplitAmounts({
   bucket,
@@ -88,24 +88,23 @@ export default function ProviderEarnings() {
     completed.some((booking) => !isCommissionSnapshotted(booking))
   );
   const card = {
-    borderRadius: radius.xl,
+    borderRadius: radius.card,
     backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
     padding: space.md,
     gap: space.sm,
+    ...shadow.card,
   } as const;
   return (
     <Page
       tab
       title={t("pro.earnings.title")}
       queries={[p, e, bookingsQ, balanceQ, walletQ]}
-      contentStyle={{ gap: space.md }}
+      contentStyle={{ gap: sectionGap }}
     >
       <LaunchCommissionBanner enabled={!!provider?.id} />
       <ProviderWalletPanel providerId={provider?.id} />
       <ProviderPayoutMethods providerId={provider?.id} />
-      <View style={{ ...card, borderColor: colors.brand, backgroundColor: colors.brandTint }}>
+      <View style={{ ...card, backgroundColor: colors.brandTint }}>
         <Text weight="bold" size="sm">
           {t("proWork.last7")}
         </Text>
@@ -122,7 +121,7 @@ export default function ProviderEarnings() {
       ) : null}
       <View
         style={{
-          borderRadius: radius.xl,
+          borderRadius: radius.card,
           padding: space.xl,
           backgroundColor: colors.brand,
           gap: space.sm,
@@ -202,8 +201,9 @@ export default function ProviderEarnings() {
                 alignItems: "center",
                 gap: space.md,
                 backgroundColor: colors.surface,
-                borderRadius: radius.xl,
+                borderRadius: radius.card,
                 padding: space.md,
+                ...shadow.card,
               }}
             >
               <View

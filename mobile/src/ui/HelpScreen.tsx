@@ -1,13 +1,14 @@
 import { useState } from "react";
 import { Linking, Pressable, View } from "react-native";
 import { type Href, router } from "expo-router";
-import { MessageCircle, Phone, MessageSquare, ChevronDown } from "lucide-react-native";
+import { Phone, MessageSquare, ChevronDown } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { useSupportContact } from "@/lib/queries";
 import { Page, QueryState, ActionError, ui } from "@/ui/Page";
 import { Text } from "@/ui/Text";
 import { Button } from "@/ui/Button";
 import { CustomerPageHeader } from "@/ui/CustomerPageHeader";
+import { BrandGradientBand } from "@/ui/v2/BrandGradientBand";
 import { colors, radius, shadow, space } from "@/ui/theme";
 
 function leaveTo(backTo: Href) {
@@ -46,83 +47,79 @@ export function HelpScreen({
         title={t("helpC.title")}
         queries={[q]}
         header={
-          <CustomerPageHeader
-            hero
-            title={t("helpC.title")}
-            subtitle={t("helpC.heroBody")}
-            backTo={backTo}
-            onBack={() => leaveTo(backTo)}
-          />
+          <BrandGradientBand testID="help-gradient-header">
+            <CustomerPageHeader
+              onGradient
+              title={t("helpC.title")}
+              backTo={backTo}
+              onBack={() => leaveTo(backTo)}
+            />
+          </BrandGradientBand>
         }
-        contentStyle={{ paddingTop: 0, gap: space.lg }}
-        scrollHeader
+        contentStyle={{ paddingTop: space.lg, gap: space.lg }}
       >
-        <View style={[ui.card, { marginTop: -32, borderRadius: radius.xl, padding: space.xl }]}>
-          <Text size="xl" weight="heavy">
-            {t("helpC.heroTitle")}
-          </Text>
-          <QueryState query={q} empty={!phone && !whatsapp} emptyKey="mobile.supportUnavailable">
-            <View style={{ flexDirection: "row", gap: space.sm }}>
-              {[
-                {
-                  key: "chat",
-                  Icon: MessageCircle,
-                  url: whatsapp ? `https://wa.me/${whatsapp}` : null,
-                },
-                { key: "call", Icon: Phone, url: phone ? `tel:${phone}` : null },
-                {
-                  key: "whatsapp",
-                  Icon: MessageSquare,
-                  url: whatsapp ? `https://wa.me/${whatsapp}` : null,
-                },
-              ].map(({ key, Icon, url }) => (
-                <Pressable
-                  key={key}
-                  accessibilityRole="button"
-                  accessibilityLabel={t(`helpC.${key}`)}
-                  disabled={!url}
-                  onPress={() => url && void open(url)}
+        <Text size="h1" weight="bold">
+          {t("helpC.heroTitle")}
+        </Text>
+        <QueryState query={q} empty={!phone && !whatsapp} emptyKey="mobile.supportUnavailable">
+          <View style={{ flexDirection: "row", gap: space.md }}>
+            {[
+              {
+                key: "whatsapp",
+                Icon: MessageSquare,
+                title: t("helpC.whatsappCardTitle"),
+                url: whatsapp ? `https://wa.me/${whatsapp}` : null,
+              },
+              {
+                key: "call",
+                Icon: Phone,
+                title: t("helpC.callCardTitle"),
+                url: phone ? `tel:${phone}` : null,
+              },
+            ].map(({ key, Icon, title, url }) => (
+              <Pressable
+                key={key}
+                accessibilityRole="button"
+                accessibilityLabel={t(`helpC.${key}`)}
+                disabled={!url}
+                onPress={() => url && void open(url)}
+                style={{
+                  flex: 1,
+                  borderRadius: radius.lg,
+                  padding: space.lg,
+                  alignItems: "flex-start",
+                  gap: space.md,
+                  backgroundColor: colors.surface,
+                  opacity: url ? 1 : 0.5,
+                  ...shadow.card,
+                }}
+              >
+                <View
                   style={{
-                    flex: 1,
-                    borderRadius: radius.lg,
-                    padding: space.md,
+                    width: 44,
+                    height: 44,
+                    borderRadius: 22,
                     alignItems: "center",
-                    gap: space.sm,
-                    backgroundColor: colors.surface2,
-                    borderWidth: 1,
-                    borderColor: colors.border,
-                    opacity: url ? 1 : 0.5,
+                    justifyContent: "center",
+                    backgroundColor: colors.brand,
                   }}
                 >
-                  <View
-                    style={{
-                      width: 44,
-                      height: 44,
-                      borderRadius: 22,
-                      alignItems: "center",
-                      justifyContent: "center",
-                      backgroundColor: colors.brand,
-                    }}
-                  >
-                    <Icon size={20} color="white" />
-                  </View>
-                  <Text size="xs" weight="heavy">
-                    {t(`helpC.${key}`)}
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
-          </QueryState>
-        </View>
+                  <Icon size={20} color="white" />
+                </View>
+                <Text size="label" weight="bold">
+                  {title}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        </QueryState>
         <ActionError error={error} />
         <Text size="xs" weight="bold" style={{ marginTop: space.sm }}>
           {t("helpC.faqsTitle")}
         </Text>
         <View
           style={{
-            borderWidth: 1,
-            borderColor: colors.border,
-            borderRadius: radius.xl,
+            borderRadius: radius.lg,
             backgroundColor: colors.surface,
             overflow: "hidden",
             ...shadow.card,

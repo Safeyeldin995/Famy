@@ -19,6 +19,7 @@ import { currentLang } from "@/lib/i18n";
 import { ICON_STROKE } from "@/lib/icons/constants";
 import { useOnlineCancellationPolicySummary } from "@/lib/online/useOnlineCancellationPolicy";
 import { siteHeadPrivate, siteLanguage } from "@/lib/site/seo";
+import { v5Card } from "@/lib/web/v5Classes";
 
 export const Route = createFileRoute("/online/lessons/")({
   head: ({ matches }) =>
@@ -100,7 +101,7 @@ function OnlineLessonsIndex() {
           ))}
         </ul>
       ) : list.length === 0 ? (
-        <div className="rounded-3xl bg-white p-8 text-center shadow-sm">
+        <div className={`p-8 text-center ${v5Card}`}>
           <p className="text-pro-15 text-muted-foreground">{t("onlineWeb.lessons.empty")}</p>
           <Link to={ONLINE_WEB_ROUTE_IDS.tutors} className="mt-6 inline-block">
             <PrimaryButton className="h-12 px-6">{t("onlineWeb.lessons.browse")}</PrimaryButton>
@@ -119,7 +120,7 @@ function OnlineLessonsIndex() {
                   to="/online/lessons/$bookingId"
                   params={{ bookingId: String(booking.id) }}
                   search={{ paymob_return: undefined }}
-                  className="block rounded-2xl border border-border/60 bg-white p-4 shadow-sm"
+                  className={`block p-4 ${v5Card}`}
                 >
                   <div className="flex items-start gap-3">
                     <ProfileAvatar

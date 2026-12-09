@@ -1,7 +1,7 @@
 import type { LucideIcon } from "lucide-react-native";
 import { Pressable, View } from "react-native";
 import { Text } from "../Text";
-import { colors, space } from "../theme";
+import { colors, radius, shadow, space } from "../theme";
 
 export function BookingDetailIconRow({
   items,
@@ -32,7 +32,19 @@ export function BookingDetailIconRow({
             gap: space.xs,
           }}
         >
-          <Icon size={22} color={colors.ink} />
+          <View
+            style={{
+              width: 52,
+              height: 52,
+              borderRadius: radius.pill,
+              backgroundColor: colors.surface,
+              alignItems: "center",
+              justifyContent: "center",
+              ...shadow.card,
+            }}
+          >
+            <Icon size={22} color={colors.ink} />
+          </View>
           <Text size="caption" weight="bold" style={{ textAlign: "center" }}>
             {label}
           </Text>

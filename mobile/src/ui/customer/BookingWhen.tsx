@@ -10,7 +10,7 @@ import {
   deviceTimeDiffersFromCairo,
 } from "@shared/booking/bookingLabels";
 import { Text } from "../Text";
-import { colors, radius, space } from "../theme";
+import { colors, radius, selectionControl, space } from "../theme";
 import { QueryState } from "../Page";
 type Slot = { start: Date; end: Date; label: string };
 type Props = {
@@ -58,18 +58,18 @@ function Day({ day, index, ...props }: Props & { day: Date; index: number }) {
       style={{
         width: 58,
         height: 72,
-        borderRadius: 16,
-        backgroundColor: selected ? colors.brand : colors.surface2,
+        borderRadius: radius.lg,
         justifyContent: "center",
         alignItems: "center",
         gap: space.xs,
         opacity: disabled ? 0.4 : 1,
+        ...(selected ? selectionControl.selected : { ...selectionControl.unselected, borderWidth: 0 }),
       }}
     >
-      <Text size="xs" weight="bold" tone={selected ? "inverse" : "muted"}>
+      <Text size="xs" weight="bold" tone={selected ? "brand" : "muted"}>
         {day.toLocaleDateString(props.locale, { weekday: "short" })}
       </Text>
-      <Text size="xxl" weight="heavy" tone={selected ? "inverse" : "default"}>
+      <Text size="xxl" weight="heavy" tone={selected ? "brand" : "default"}>
         {day.toLocaleDateString(props.locale, { day: "numeric" })}
       </Text>
     </Pressable>
@@ -139,17 +139,17 @@ export function CustomerBookingWhen(props: Props) {
                 style={{
                   width: "31.5%",
                   height: 48,
-                  borderRadius: radius.sm,
+                  borderRadius: radius.time,
                   alignItems: "center",
                   justifyContent: "center",
-                  backgroundColor: selected ? colors.ink : colors.surface,
-                  borderWidth: 1,
-                  borderColor: selected ? colors.ink : colors.border,
+                  ...(selected
+                    ? selectionControl.selected
+                    : { ...selectionControl.unselected, borderWidth: 0 }),
                 }}
               >
                 <Text
                   weight="bold"
-                  tone={selected ? "inverse" : available ? "default" : "muted"}
+                  tone={selected ? "brand" : available ? "default" : "muted"}
                   style={{ textDecorationLine: available ? "none" : "line-through" }}
                 >
                   {bookingTimeLabel(slot.start, props.locale, props.cairoTime)}

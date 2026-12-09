@@ -11,6 +11,7 @@ import { currentLang } from "@/lib/i18n";
 import { formatEGP, formatDate, formatTime, formatLocale } from "@/lib/format";
 import { ONLINE_WEB_TIME_ZONE } from "@/lib/online/onlineWebCairoTime";
 import { PrimaryButton } from "@/components/famio/ui";
+import { v5Card } from "@/lib/web/v5Classes";
 
 export const Route = createFileRoute("/online/wallet")({
   beforeLoad: async ({ location }) => {
@@ -91,7 +92,7 @@ function OnlineWallet() {
       />
       <p className="text-pro-13 leading-relaxed text-muted-foreground">{terms}</p>
       {entriesQ.isError ? (
-        <div className="space-y-2 rounded-2xl border border-border/60 bg-white p-4">
+        <div className={`space-y-2 p-4 ${v5Card}`}>
           <p className="text-pro-14 text-coral">{t("onlineWeb.wallet.entriesError")}</p>
           <button
             type="button"
@@ -102,7 +103,7 @@ function OnlineWallet() {
           </button>
         </div>
       ) : null}
-      <ul className="divide-y divide-border/60 rounded-2xl border border-border/60 bg-white">
+      <ul className={`divide-y divide-[var(--site-line)] overflow-hidden ${v5Card}`}>
         {(entriesQ.data ?? []).map((e) => {
           const at = new Date(e.created_at);
           return (

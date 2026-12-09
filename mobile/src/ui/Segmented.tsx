@@ -19,7 +19,10 @@ export function Segmented<T extends string>({
 }) {
   return (
     <View
-      style={[styles.track, brandSelection && { borderRadius: 999, padding: space.sm, gap: space.sm }]}
+      style={[
+        styles.track,
+        brandSelection && { borderRadius: 999, padding: space.sm, gap: space.sm },
+      ]}
       accessibilityRole="tablist"
     >
       {options.map((option) => {
@@ -40,7 +43,11 @@ export function Segmented<T extends string>({
             ]}
           >
             {Icon ? (
-              <Icon size={16} strokeWidth={2.4} color={active ? colors.brand : colors.muted} />
+              <Icon
+                size={16}
+                strokeWidth={2.4}
+                color={active ? colors.brand : colors.muted}
+              />
             ) : null}
             <Text
               size={brandSelection ? "sm" : "md"}

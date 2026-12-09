@@ -7,7 +7,7 @@ import { useFamyInstapay } from "@/lib/provider/payoutQueries";
 import { useTranslation } from "react-i18next";
 import { Text } from "@/ui/Text";
 import { ErrorBanner } from "@/ui/ErrorBanner";
-import { colors, radius, space } from "@/ui/theme";
+import { colors, radius, shadow, space } from "@/ui/theme";
 import { money, dateTime } from "@/lib/presentation";
 import { moneyTextStyle } from "@/ui/Page";
 import {
@@ -64,11 +64,10 @@ export function ProviderWalletPanel({ providerId }: { providerId: string | undef
 
   const card = {
     borderRadius: radius.xl,
-    borderWidth: 1,
-    borderColor: colors.border,
     backgroundColor: colors.surface,
     padding: space.md,
     gap: space.sm,
+    ...shadow.card,
   } as const;
   const row = {
     borderTopWidth: 1,
@@ -114,10 +113,9 @@ export function ProviderWalletPanel({ providerId }: { providerId: string | undef
               <View
                 style={{
                   gap: 8,
-                  borderRadius: radius.md,
-                  borderWidth: 1,
-                  borderColor: colors.border,
-                  padding: space.sm,
+                  borderRadius: radius.lg,
+                  backgroundColor: colors.surface2,
+                  padding: space.md,
                 }}
               >
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>

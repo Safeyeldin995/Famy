@@ -1,8 +1,8 @@
 import type { HomeDoorId } from "@shared/catalog/homeCategories";
 
 /**
- * Design tokens aligned with the marketing site (`siteMarketing.css`) and the
- * consolidated mobile design spec (Dec 2026). Screens must import colours from here.
+ * App v4 design tokens (issue #847). Aligned with `siteMarketing.css` and
+ * `docs/design/app-v2/screens4.html`. Page background is always white.
  */
 export const colors = {
   brand: "#F10E72",
@@ -11,16 +11,19 @@ export const colors = {
   brandTint: "#FFE3EF",
   brandTintStrong: "#FFD0E4",
   brandPressed: "#C10B5B",
+  brandGradientEnd: "#FF4F98",
   ink: "#1A0F16",
   foreground: "#1A0F16",
   muted: "#5B4E56",
-  background: "#FFF6EE",
+  mutedLight: "#8F838A",
+  background: "#FFFFFF",
   surface: "#FFFFFF",
-  surface2: "#F5EBE3",
-  border: "#EADFE4",
+  /** Soft fills (chips, icon circles, fields). */
+  surface2: "#F7F5F8",
+  border: "#EFE9EC",
   plum: "#2A0F22",
   dangerAction: "#B3261E",
-  disabledFill: "#EADFE4",
+  disabledFill: "#EFE9EC",
   success: "#1F9D63",
   warning: "#D88A0B",
   ratingGold: "#F5B301",
@@ -50,6 +53,9 @@ export const colors = {
   paymentMarkBackground: "#000000",
   paymentMarkForeground: "#FFFFFF",
   oauthAppleBackground: "#000000",
+  oauthFacebookBlue: "#1877F2",
+  /** Unselected payment-radio ring and muted promo dashes (v5). */
+  selectionRadioOff: "#D9D0D5",
   /** Official OAuth brand marks (login buttons only). */
   brandFacebook: "#1877F2",
   brandGoogleYellow: "#FFC107",
@@ -61,7 +67,7 @@ export const colors = {
 } as const;
 
 export const serviceColors: Record<HomeDoorId, string> = {
-  babysitting: "#FFD9A8",
+  babysitting: "#CDEFF2",
   quran: "#BFE8D2",
   "elderly-care": "#CFE0FF",
   languages: "#E4D4FF",
@@ -69,17 +75,38 @@ export const serviceColors: Record<HomeDoorId, string> = {
   tutoring: "#E4D4FF",
 };
 
+/** Service accent (icons, progress) — app v4. */
+export const serviceAccentColors: Record<HomeDoorId, string> = {
+  babysitting: "#2E9AA6",
+  quran: "#2E8B5B",
+  "elderly-care": "#3D6FD1",
+  languages: "#7A4FD6",
+  music: "#D2437A",
+  tutoring: "#7A4FD6",
+};
+
 export function serviceColorForCategory(slug: string | null | undefined): string {
   if (slug && slug in serviceColors) return serviceColors[slug as HomeDoorId];
   return colors.surface2;
 }
 
+export function serviceAccentForCategory(slug: string | null | undefined): string {
+  if (slug && slug in serviceAccentColors) return serviceAccentColors[slug as HomeDoorId];
+  return colors.ink;
+}
+
 export const radius = {
   sm: 12,
   md: 12,
-  lg: 20,
-  xl: 20,
+  lg: 22,
+  xl: 22,
+  card: 22,
+  tile: 24,
+  iconTile: 16,
+  time: 14,
   sheet: 28,
+  headerCurve: 32,
+  stickyBar: 24,
   pill: 999,
 } as const;
 
@@ -92,9 +119,9 @@ export const screenMargin = space.xl;
 /** Type scale: nothing below 13px. */
 export const fontSize = {
   display: 28,
-  h1: 22,
+  h1: 24,
   h2: 18,
-  body: 16,
+  body: 15,
   label: 14,
   caption: 13,
   nav: 12,
@@ -113,9 +140,9 @@ export const fontSize = {
 } as const;
 
 export const lineHeights: { [K in keyof typeof fontSize]: number } = {
-  display: 36,
-  h1: 30,
-  h2: 26,
+  display: 40,
+  h1: 36,
+  h2: 28,
   body: 24,
   label: 20,
   caption: 18,
@@ -165,20 +192,34 @@ export const fonts = {
   en: { regular: "Manrope_400Regular", bold: "Manrope_700Bold", heavy: "Manrope_800ExtraBold" },
 } as const;
 
-/** Cards are flat on cream; only sticky chrome and sheets lift. */
+/** App v4: white cards lift with shared shadow; sticky bars cast upward. */
 export const shadow = {
   card: {
-    shadowColor: "transparent",
-    shadowOpacity: 0,
-    shadowRadius: 0,
-    shadowOffset: { width: 0, height: 0 },
-    elevation: 0,
+    shadowColor: colors.plum,
+    shadowOpacity: 0.08,
+    shadowRadius: 24,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 3,
+  },
+  iconTile: {
+    shadowColor: colors.plum,
+    shadowOpacity: 0.06,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 2,
+  },
+  primaryButton: {
+    shadowColor: colors.brand,
+    shadowOpacity: 0.28,
+    shadowRadius: 20,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 4,
   },
   sticky: {
-    shadowColor: colors.ink,
+    shadowColor: colors.plum,
     shadowOpacity: 0.08,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: -2 },
+    shadowRadius: 24,
+    shadowOffset: { width: 0, height: -6 },
     elevation: 4,
   },
   sheet: {
@@ -193,7 +234,7 @@ export const shadow = {
 export const surfaces = {
   card: {
     backgroundColor: colors.surface,
-    borderRadius: radius.lg,
+    borderRadius: radius.card,
     padding: space.lg,
     gap: space.md,
   },
@@ -203,7 +244,19 @@ export const surfaces = {
   },
 } as const;
 
-export const chipSelected = {
-  backgroundColor: colors.ink,
-  borderColor: colors.ink,
+/** PO override (v4): selected chips/cells use light pink, not ink. */
+export const selectionControl = {
+  selected: {
+    backgroundColor: colors.brandTint,
+    borderColor: colors.brand,
+    borderWidth: 2,
+  },
+  unselected: {
+    backgroundColor: colors.surface2,
+    borderColor: "transparent",
+    borderWidth: 2,
+  },
 } as const;
+
+/** @deprecated Use `selectionControl.selected` */
+export const chipSelected = selectionControl.selected;

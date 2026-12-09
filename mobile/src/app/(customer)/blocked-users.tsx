@@ -1,9 +1,11 @@
 import { Alert, Pressable, StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { Page, QueryState } from "@/ui/Page";
+import { CustomerPageHeader } from "@/ui/CustomerPageHeader";
+import { customerStyle } from "@/ui/customer/Primitives";
 import { Text } from "@/ui/Text";
 import { Button } from "@/ui/Button";
-import { colors, radius, space } from "@/ui/theme";
+import { space } from "@/ui/theme";
 import { useMyChatBlocks, useUnblockChatConversation } from "@/lib/ugcQueries";
 
 export default function BlockedUsersScreen() {
@@ -30,12 +32,18 @@ export default function BlockedUsersScreen() {
   };
 
   return (
-    <Page title={t("ugc.blockedUsersTitle")} queries={[blocks]}>
+    <Page
+      title={t("ugc.blockedUsersTitle")}
+      queries={[blocks]}
+      header={
+        <CustomerPageHeader title={t("ugc.blockedUsersTitle")} backTo="/profile" />
+      }
+    >
       <Text tone="muted">{t("ugc.blockedUsersSubtitle")}</Text>
       <QueryState query={blocks} empty={!blocks.data?.length} emptyKey="ugc.blockedUsersEmpty">
         <View style={styles.list}>
           {blocks.data?.map((row) => (
-            <View key={row.id} style={styles.row}>
+            <View key={row.id} style={[customerStyle.card, customerStyle.row]}>
               <View style={{ flex: 1, gap: space.xs }}>
                 <Text weight="heavy">{row.other_full_name || t("ugc.blockedUnknownUser")}</Text>
               </View>
@@ -71,15 +79,5 @@ export default function BlockedUsersScreen() {
 
 const styles = StyleSheet.create({
   list: { gap: space.md, marginTop: space.lg },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.md,
-    padding: space.lg,
-    borderRadius: radius.xl,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
   unblock: { minHeight: 44, justifyContent: "center", paddingHorizontal: space.sm },
 });
