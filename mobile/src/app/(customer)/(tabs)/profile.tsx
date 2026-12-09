@@ -233,10 +233,8 @@ const styles = StyleSheet.create({
   },
   card: {
     padding: space.lg,
-    borderRadius: radius.xl,
+    borderRadius: radius.card,
     backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
     ...shadow.card,
   },
 });

@@ -601,7 +601,7 @@ function ProProfile() {
                     type="button"
                     onClick={() => setEligibilityExpanded((v) => !v)}
                     aria-expanded={eligibilityExpanded}
-                    className="flex w-full items-center justify-between rounded-xl border border-border/60 px-2 py-2 text-pro-12 font-bold text-brand"
+                    className="flex w-full items-center justify-between rounded-xl border border-[var(--site-line)] px-2 py-2 text-pro-12 font-bold text-brand"
                   >
                     {t("pro.profile.eligibilityByService")}
                     <ChevronDown
@@ -614,7 +614,7 @@ function ProProfile() {
                     {eligibilityRows.map((row) => (
                       <div
                         key={row.service_id}
-                        className="rounded-xl border border-border/60 p-2 text-xs"
+                        className="rounded-xl border border-[var(--site-line)] p-2 text-xs"
                       >
                         <div className="break-words font-bold">
                           {lang === "ar" ? row.service_name_ar : row.service_name_en}
@@ -945,7 +945,7 @@ function ProProfile() {
                               }
                               aria-expanded={expandedReqService === s.id}
                               aria-controls={`requirements-${s.id}`}
-                              className="mt-2 flex min-h-11 w-full items-center justify-between gap-3 border-t border-border py-3 text-start text-pro-13 font-bold text-brand"
+                              className="mt-2 flex min-h-11 w-full items-center justify-between gap-3 border-t border-[var(--site-line)] py-3 text-start text-pro-13 font-bold text-brand"
                             >
                               {t("providerProfilePolish.requirements")}
                               <ChevronDown
@@ -979,7 +979,7 @@ function ProProfile() {
                   <section className="mt-2">
                     <button
                       type="button"
-                      className="flex w-full items-center justify-between rounded-xl border border-border/60 px-3 py-2 text-pro-12 font-bold"
+                      className="flex w-full items-center justify-between rounded-xl border border-[var(--site-line)] px-3 py-2 text-pro-12 font-bold"
                       onClick={() => setRejectedSectionOpen((v) => !v)}
                     >
                       {t("pro.serviceLifecycle.rejectedSection")}
@@ -990,7 +990,7 @@ function ProProfile() {
                           const sname =
                             lang === "ar" ? (s.name_ar ?? s.name_en) : (s.name_en ?? s.name_ar);
                           return (
-                            <div key={s.id} className="mt-2 rounded-2xl border border-border p-3">
+                            <div key={s.id} className="mt-2 rounded-2xl border border-[var(--site-line)] p-3">
                               <div className="text-sm font-bold">{sname}</div>
                               <span className="apply-tag apply-danger mt-1 inline-block">
                                 {t("pro.serviceLifecycle.statusRejected")}
@@ -1037,7 +1037,7 @@ function ProProfile() {
                           ? (s.category?.name_ar ?? s.category?.name_en)
                           : (s.category?.name_en ?? s.category?.name_ar)) ?? t("category.paused");
                       return (
-                        <div key={s.id} className="rounded-2xl border border-border bg-surface p-4">
+                        <div key={s.id} className="rounded-2xl border border-[var(--site-line)] bg-surface p-4">
                           <ServiceCard
                             selected={false}
                             title={sname}
@@ -1172,7 +1172,7 @@ function RequirementsChecklist({
         const mine = mineByReq.get(r.id);
         const status = mine?.status ?? "pending";
         return (
-          <li key={r.id} className="rounded-xl border border-border/60 p-2">
+          <li key={r.id} className="rounded-xl border border-[var(--site-line)] p-2">
             <div className="flex items-center justify-between gap-2">
               <div className="min-w-0 text-xs">
                 <span className="font-semibold">{r.name_en}</span>
@@ -1191,7 +1191,7 @@ function RequirementsChecklist({
                 value={notesDraft[r.id] ?? mine?.notes ?? ""}
                 onChange={(e) => setNotesDraft((d) => ({ ...d, [r.id]: e.target.value }))}
                 placeholder={t("pro.profile.reqNotesPlaceholder", "Notes (optional)")}
-                className="min-h-11 min-w-0 flex-1 rounded-lg border border-border bg-surface px-2 text-pro-12"
+                className="min-h-11 min-w-0 flex-1 rounded-lg border border-[var(--site-line)] bg-surface px-2 text-pro-12"
               />
               <button
                 onClick={() =>
@@ -1203,7 +1203,7 @@ function RequirementsChecklist({
                 {t("common.save")}
               </button>
               {r.evidence_required && (
-                <label className="inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-lg border border-border px-2 py-1.5 text-pro-12 font-semibold">
+                <label className="inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-lg border border-[var(--site-line)] px-2 py-1.5 text-pro-12 font-semibold">
                   <Upload className="h-3 w-3" />{" "}
                   {mine?.evidence_storage_path
                     ? t("pro.profile.reevidence", "Re-upload")

@@ -4,6 +4,7 @@ import { PhoneFrame } from "@/components/famio/ui";
 import { ArrowRight, Sparkles } from "lucide-react";
 import { ICON_STROKE_BOLD } from "@/lib/icons/constants";
 import { PREVIEW_FEATURED, PREVIEW_SCREEN_GROUPS, type PreviewScreen } from "@/lib/preview/previewScreens";
+import { v5Card } from "@/lib/web/v5Classes";
 
 export const Route = createFileRoute("/preview/")({
   component: PreviewHub,
@@ -33,10 +34,10 @@ function PreviewScreenLink({
   return (
     <Link
       to={screen.to as "/preview/home"}
-      className={`focus-ring tap-scale flex items-center justify-between gap-3 rounded-[1.5rem] border px-4 py-4 shadow-sm ${
+      className={`focus-ring tap-scale flex items-center justify-between gap-3 px-4 py-4 ${
         featured
-          ? "border-brand/30 bg-brand/[0.06]"
-          : "border-border/50 bg-surface-elevated"
+          ? "rounded-[1.375rem] border-2 border-[var(--site-pink)] bg-[var(--site-pink-tint)]"
+          : v5Card
       }`}
     >
       <div className="min-w-0 text-start">
