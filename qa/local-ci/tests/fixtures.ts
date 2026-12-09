@@ -82,6 +82,27 @@ export async function walletBalance(customerId: string): Promise<number> {
  * code. After the app asked for a code, replace the stored hash with a known code
  * so the test can type it, the way a person types the SMS they received.
  */
+/** Wait for an auth user created by signup, then confirm email when the local stack requires it. */
+export async function ensureLocalCiEmailConfirmed(email: string) {
+  const normalized = email.trim().toLowerCase();
+  const deadline = Date.now() + 15_000;
+  for (;;) {
+    const { data, error } = await db.auth.admin.listUsers({ perPage: 200 });
+    if (error) throw error;
+    const user = data.users.find((u) => u.email === normalized);
+    if (user) {
+      if (user.email_confirmed_at) return user;
+      const { error: confirmError } = await db.auth.admin.updateUserById(user.id, {
+        email_confirm: true,
+      });
+      if (confirmError) throw confirmError;
+      return user;
+    }
+    if (Date.now() > deadline) throw new Error(`no auth user for ${normalized}`);
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+}
+
 export async function setKnownOtp(phoneE164: string, code = "246810", purpose = "LOGIN") {
   const deadline = Date.now() + 15_000;
   for (;;) {

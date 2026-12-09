@@ -1,4 +1,4 @@
-import { test, expect, db, expectNoErrors, setKnownOtp } from "./fixtures";
+import { test, expect, db, expectNoErrors, ensureLocalCiEmailConfirmed, setKnownOtp } from "./fixtures";
 import { LOCAL_CI_PASSWORD } from "../fixtures.mjs";
 
 const runId = Date.now().toString(36);
@@ -16,10 +16,9 @@ test.describe.serial("customer email account on /auth", () => {
     await page.getByLabel("البريد الإلكتروني").fill(customer.email);
     await page.getByRole("textbox", { name: "كلمة المرور", exact: true }).fill(LOCAL_CI_PASSWORD);
     await page.getByRole("button", { name: "إنشاء حساب" }).click();
+    await expect(page.getByRole("heading", { name: "تحقق من بريدك" })).toBeVisible();
 
-    const { data: users } = await db.auth.admin.listUsers({ perPage: 200 });
-    const user = users.users.find((u) => u.email === customer.email);
-    expect(user?.email_confirmed_at, "local stack auto-confirms email").toBeTruthy();
+    const user = await ensureLocalCiEmailConfirmed(customer.email);
 
     await page.goto("/auth/email-login");
     await page.getByLabel("البريد الإلكتروني").fill(customer.email);
