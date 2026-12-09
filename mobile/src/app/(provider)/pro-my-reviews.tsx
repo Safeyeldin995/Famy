@@ -60,7 +60,7 @@ export default function ProviderMyReviews() {
             </Text>
           </View>
           <Text weight="heavy">{t("proReviews.breakdown")}</Text>
-          {([5, 4, 3, 2, 1] as const).map((star) => (
+          {([5, 4, 3, 2, 1] as const).filter((star) => breakdown[star] > 0).map((star) => (
             <View
               key={star}
               accessible

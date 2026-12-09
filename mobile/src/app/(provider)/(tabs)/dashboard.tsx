@@ -28,9 +28,10 @@ import { ApprovedProfileCompletion } from "@/ui/provider/ApprovedProfileCompleti
 import { TutorDemandCard } from "@/ui/provider/TutorDemandCard";
 import { Page, QueryState, moneyTextStyle } from "@/ui/Page";
 import { Text } from "@/ui/Text";
+import { SwitchTrack } from "@/ui/Switch";
 import { Button } from "@/ui/Button";
 import { ProviderEmptyState } from "@/ui/ProviderEmptyState";
-import { ProviderPerformanceCard } from "@/ui/provider/ProviderPerformanceCard";
+import { ProviderPerformanceCard, PERFORMANCE_MIN_REQUESTS } from "@/ui/provider/ProviderPerformanceCard";
 import { ProviderNextActionStrip } from "@/ui/provider/ProviderNextActionStrip";
 import { colors, radius, sectionGap, shadow, space } from "@/ui/theme";
 
@@ -178,26 +179,7 @@ export default function ProviderDashboard() {
               : t("pro.dashboard.scheduleStatusVacation")}
           </Text>
         </View>
-        <View
-          style={{
-            width: 48,
-            height: 28,
-            borderRadius: 14,
-            backgroundColor: acceptingBookings ? colors.success : colors.mutedLight,
-            padding: 3,
-            justifyContent: "center",
-            alignItems: acceptingBookings ? "flex-start" : "flex-end",
-          }}
-        >
-          <View
-            style={{
-              width: 22,
-              height: 22,
-              borderRadius: 11,
-              backgroundColor: colors.surface,
-            }}
-          />
-        </View>
+        <SwitchTrack on={acceptingBookings} />
       </Pressable>
     </View>
   );
@@ -274,7 +256,7 @@ export default function ProviderDashboard() {
               {t("proPerformance.acceptance")}
             </Text>
             <Text weight="heavy" size="title" style={{ writingDirection: "ltr" }}>
-              {(statsQ.data.request_count ?? 0) > 0 && statsQ.data.acceptance_rate != null && Number.isFinite(statsQ.data.acceptance_rate)
+              {(statsQ.data.request_count ?? 0) >= PERFORMANCE_MIN_REQUESTS && statsQ.data.acceptance_rate != null && Number.isFinite(statsQ.data.acceptance_rate)
                 ? `${customerNumber(Math.round(Number(statsQ.data.acceptance_rate) * 10) / 10, i18n.language)}%`
                 : "—"}
             </Text>

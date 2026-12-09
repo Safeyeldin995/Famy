@@ -52,7 +52,7 @@ import { colors, space } from "@/ui/theme";
 import { supervisionModeProviderLabel, hasSupervisionNote } from "@shared/booking/supervisionMode";
 import { parseBookingElderEmbed } from "@shared/booking/elderBookingEmbed";
 import { useToast } from "@/ui/Toast";
-import { bookingAmountDue, carriedFees } from "@shared/payments/amountDue";
+import { providerBookingValue } from "@shared/earnings/aggregateProviderEarnings";
 import {
   directionsUrl,
   providerMoneyBreakdown,
@@ -452,9 +452,9 @@ export default function ProBookingDetail() {
               ) : null}
             </View>
             <View style={[proCard.card, { flexDirection: "row", justifyContent: "space-between" }]}>
-              <Text weight="bold">{t("pro.booking.total")}</Text>
+              <Text weight="bold">{t("pro.earnings.bookingValue")}</Text>
               <Text weight="heavy" tone="brand" size="lg" style={moneyTextStyle(i18n.language)}>
-                {money(bookingAmountDue(b), i18n.language)}
+                {money(providerBookingValue(b), i18n.language)}
               </Text>
             </View>
             {breakdown ? (
@@ -485,11 +485,6 @@ export default function ProBookingDetail() {
                 </View>
               </View>
             ) : null}
-            {carriedFees(b) > 0 ? (
-              <Text size="sm" tone="muted">
-                {t("pro.booking.carriedFeesNote", { amount: money(carriedFees(b), i18n.language) })}
-              </Text>
-            ) : null}
             {isOnline ? (
               <OnlineLessonTimeline
                 status={status}
@@ -497,7 +492,7 @@ export default function ProBookingDetail() {
                 endAt={String(b.end_at)}
                 paymentCaptured={paymentCaptured}
                 statusChangedAt={(b.status_changed_at as string | null) ?? null}
-                amountDue={bookingAmountDue(b)}
+                amountDue={providerBookingValue(b)}
               />
             ) : null}
             {typeof b.customer_id === "string" ? (

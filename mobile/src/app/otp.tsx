@@ -348,10 +348,12 @@ export default function OtpScreen() {
       >
         <BackIcon size={22} color={colors.foreground} />
       </Pressable>
-      <Text size="display" weight="bold">
+      <Text size="display" weight="bold" style={{ textAlign: "center" }}>
         {title}
       </Text>
-      <Text tone="muted">{body}</Text>
+      <Text tone="muted" style={{ textAlign: "center" }}>
+        {body}
+      </Text>
       <Text weight="heavy" style={styles.ltr}>
         {context.maskedPhone}
       </Text>

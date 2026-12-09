@@ -79,7 +79,8 @@ export function OnlineLessonTimeline({
         style={{ gap: space.sm, borderStartWidth: 2, borderColor: colors.border, paddingStart: space.md }}
       >
         {ONLINE_LESSON_JOURNEY_STEPS.map((step, position) => {
-          const done = index >= 0 && position <= index;
+          const lastStep = position === ONLINE_LESSON_JOURNEY_STEPS.length - 1;
+          const done = index >= 0 && (position < index || (position === index && (lastStep || step === "requested" || step === "confirmed" || step === "paid")));
           const active = index === position;
           return (
             <View key={step} style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>

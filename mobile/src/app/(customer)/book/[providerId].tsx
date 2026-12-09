@@ -956,6 +956,11 @@ function BookForm({
                 label: memberLabel(m),
               }))}
           />
+          <Button
+            variant="secondary"
+            label={t("customerBooking.addMember")}
+            onPress={() => setInlineForm("member")}
+          />
           <ElderCareBookingDetails
             serviceSlug={service?.service.slug}
             answers={ecAnswers}
@@ -1019,11 +1024,13 @@ function BookForm({
         />
       )}
       <QueryState query={members} empty={babysitting && !members.data?.length} />
-      <Button
-        variant="secondary"
-        label={t("customerBooking.addMember")}
-        onPress={() => setInlineForm("member")}
-      />
+      {!elderCare ? (
+        <Button
+          variant="secondary"
+          label={t("customerBooking.addMember")}
+          onPress={() => setInlineForm("member")}
+        />
+      ) : null}
       {supervisionRequired && !elderCare && (
         <View ref={registerFieldAnchor("booking-supervision")} collapsable={false}>
           <SupervisionModeChoices
@@ -1116,8 +1123,13 @@ function BookForm({
     );
   }
   // Lessons only ask "where" on step 3; babysitting asks where and for whom (issue 799).
+  const providerFirstName = provider.data?.profile.full_name?.split(" ")[0] || "";
+  // Until the provider (and so the name) has loaded, never render «من ؟» or a half-empty card.
+  const providerPending = !provider.data;
   const stepTitleKey =
-    BOOKING_SCREENS[step] === "whereWho" && tutoring
+    BOOKING_SCREENS[step] === "service" && !providerFirstName
+      ? "customerBooking.titles.serviceNoName"
+      : BOOKING_SCREENS[step] === "whereWho" && tutoring
       ? "customerBooking.titles.where"
       : BOOKING_SCREENS[step] === "whereWho" && babysitting
         ? "customerBooking.titles.whereChildren"
@@ -1195,6 +1207,7 @@ function BookForm({
                 disabled={
                   busy ||
                   loading ||
+                  providerPending ||
                   (tutoring && step === 0 && (!hasApprovedCapabilities || caps.isLoading))
                 }
                 onPress={() => {

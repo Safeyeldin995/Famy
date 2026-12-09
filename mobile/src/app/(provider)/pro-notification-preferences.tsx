@@ -7,6 +7,7 @@ import {
 } from "@/lib/provider/profileQueries";
 import { Page, QueryState } from "@/ui/Page";
 import { Text } from "@/ui/Text";
+import { SwitchTrack } from "@/ui/Switch";
 import { colors, space } from "@/ui/theme";
 import { proCard } from "@/ui/provider/cards";
 import { ProviderHeader } from "@/ui/provider/ProviderHeader";
@@ -59,26 +60,7 @@ function ToggleRow({
       <Text tone={on ? "brand" : "muted"} size="sm" weight="bold">
         {t(on ? "providerNotificationPolish.on" : "providerNotificationPolish.off")}
       </Text>
-      <View
-        style={{
-          width: 48,
-          height: 28,
-          borderRadius: 14,
-          backgroundColor: on ? colors.brand : colors.border,
-          justifyContent: "center",
-          paddingHorizontal: space.xs,
-        }}
-      >
-        <View
-          style={{
-            width: 24,
-            height: 24,
-            borderRadius: 12,
-            backgroundColor: colors.surface,
-            alignSelf: on ? "flex-end" : "flex-start",
-          }}
-        />
-      </View>
+      <SwitchTrack on={on} disabled={disabled} />
     </Pressable>
   );
 }

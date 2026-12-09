@@ -69,7 +69,12 @@ export function Button({
           />
         ) : null}
         {icon}
-        <Text size="label" weight="bold" tone={labelTone}>
+        <Text
+          size="label"
+          weight="bold"
+          tone={labelTone}
+          style={variant === "ghost" ? undefined : { textDecorationLine: "none" }}
+        >
           {label}
         </Text>
       </View>

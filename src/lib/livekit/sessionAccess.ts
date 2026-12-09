@@ -26,7 +26,9 @@ export function paymentCapturedForJoin(
 
 const JOINABLE_STATUSES = new Set(["confirmed", "on_the_way", "arrived", "arrival_confirmed", "in_progress"]);
 
-const PREJOIN_MS = 10 * 60 * 1000;
+/** How long before the start the room opens (server token rule and the app share it). */
+export const JOIN_PREJOIN_MINUTES = 10;
+const PREJOIN_MS = JOIN_PREJOIN_MINUTES * 60 * 1000;
 const POSTSESSION_MS = 15 * 60 * 1000;
 const LESSON_REPORT_POSTSESSION_MS = 24 * 60 * 60 * 1000;
 

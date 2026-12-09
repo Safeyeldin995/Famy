@@ -8,6 +8,11 @@ DO $$
 DECLARE
   v_id uuid;
 BEGIN
+  -- Run as the service role, exactly like in-app deletion (accountDeletion.server.ts uses the
+  -- service-role client); booking triggers skip customer checks for service_role.
+  PERFORM set_config('request.jwt.claims', '{"role":"service_role"}', true);
+  PERFORM set_config('request.jwt.claim.role', 'service_role', true);
+
   FOREACH v_id IN ARRAY ARRAY[
     '7063b8b8-648e-4893-8ed2-7815996d27ef'::uuid,
     'e862e1c7-7190-4fd2-9ca4-22517da43627'::uuid

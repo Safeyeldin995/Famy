@@ -18,7 +18,7 @@ import {
   providerHomeActiveBookingNextStepKey,
   providerHomeActiveBookingStatusKey,
 } from "@shared/home/activeHomeBookings";
-import { bookingAmountDue } from "@shared/payments/amountDue";
+import { providerBookingValue } from "@shared/earnings/aggregateProviderEarnings";
 import { requestCountdown, requestCountdownLabel } from "@shared/provider/providerWorkHelpers";
 import { useBookingExpirySettings } from "@/lib/bookingQueries";
 
@@ -30,8 +30,9 @@ export type ProviderCardBooking = {
   session_started_at?: string | null;
   arrival_confirmed_at?: string | null;
   status?: string;
-  price_total?: number | null;
-  carried_fees_amount?: number | null;
+  price_subtotal?: number | null;
+  price_extras_total?: number | null;
+  price_travel_fee?: number | null;
   supervision_mode?: string | null;
   customer?: { full_name?: string | null; avatar_url?: string | null } | null;
   service?: { name_ar?: string | null; name_en?: string | null } | null;
@@ -127,9 +128,14 @@ export function ProviderBookingCard({
           <Text weight="heavy" size="lg" style={{ flex: 1, color: fg }} numberOfLines={1}>
             {name}
           </Text>
-          <Text weight="heavy" size="lg" tone="brand" style={moneyTextStyle(language)}>
-            {money(bookingAmountDue(booking), language)}
-          </Text>
+          <View style={{ alignItems: "flex-end" }}>
+            <Text weight="heavy" size="lg" tone="brand" style={moneyTextStyle(language)}>
+              {money(providerBookingValue(booking), language)}
+            </Text>
+            <Text size="caption" tone="muted">
+              {t("pro.earnings.bookingValue")}
+            </Text>
+          </View>
         </View>
         <Text weight="bold" style={{ color: fg }}>
           {localized(booking.service, language)}
