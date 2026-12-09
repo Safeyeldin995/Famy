@@ -388,6 +388,9 @@ export default function ProBookingDetail() {
                   (b as { elder?: unknown }).elder,
                 )}
                 status={status}
+                categorySlug={
+                  (b as { service?: { category?: { slug?: string } } }).service?.category?.slug
+                }
                 bookingNotes={typeof b.notes === "string" ? b.notes : null}
               />
               {!isOnline ? (

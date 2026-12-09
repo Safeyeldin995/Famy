@@ -184,11 +184,18 @@ export default function BookingDetail() {
       setFileError(true);
     }
   };
+  const paidSignal = moneyHeld({
+    paymentStatus: payment.data?.status,
+    methodType: payment.data?.payment_method_type,
+    proofPath: payment.data?.proof_path,
+  });
   const headline =
     b?.status === "pending"
       ? "customerDetail.pending"
       : b?.status === "confirmed"
-        ? "bookingDetail.allSet"
+        ? paidSignal
+          ? "bookingDetail.allSetPaid"
+          : "bookingDetail.allSet"
         : `status.${b?.status}`;
   const statusKey = String(b?.status ?? "");
   const negative = ["cancelled", "no_show", "disputed"].includes(statusKey);
@@ -287,6 +294,8 @@ export default function BookingDetail() {
             >
               <Avatar
                 raw={party.party?.other_avatar_url || b.provider?.profile.avatar_url}
+                name={info.provider}
+                categorySlug={categorySlug}
                 size={56}
                 round
               />
@@ -531,6 +540,7 @@ export default function BookingDetail() {
               }
               elder={parseBookingElderEmbed((b as { elder?: unknown }).elder)}
               status={String(b.status)}
+              categorySlug={categorySlug}
               bookingNotes={typeof b.notes === "string" ? b.notes : null}
             />
             <LessonReportCard
