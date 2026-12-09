@@ -1,0 +1,91 @@
+# Launch activation guide | دليل تفعيل طرق الدخول والدفع
+
+Short steps for the Product Owner. **Never paste secrets into git** — use Supabase, Vercel, EAS, and Paymob dashboards only.
+
+---
+
+## Google sign-in | تسجيل الدخول بـ Google
+
+| Step | Where |
+|------|--------|
+| Create OAuth client (Web + iOS + Android) | [Google Cloud Console](https://console.cloud.google.com/) |
+| Client ID & secret | **Supabase → Authentication → Providers → Google** |
+| Authorized redirect | Supabase callback URL (copy from Supabase Google provider page) |
+| Web flag | Vercel → `VITE_OAUTH_PROVIDERS` includes `google` |
+| App flag | EAS secret / `app.config` → `extra.oauthProviders` includes `google` |
+| Verify | Web `/login` and app login show **Continue with Google**; complete sign-in lands on home or profile setup |
+
+---
+
+## Sign in with Apple | Apple
+
+| Step | Where |
+|------|--------|
+| Services ID, Sign in with Apple key, bundle ID | [Apple Developer](https://developer.apple.com/account/) |
+| Apple provider | **Supabase → Authentication → Providers → Apple** (Services ID, secret key, key ID, team ID) |
+| iOS capability | Xcode / EAS: Sign in with Apple enabled on the app ID |
+| Web flag | `VITE_OAUTH_PROVIDERS` includes `apple` |
+| App flags | `extra.oauthProviders` includes `apple` **and** `extra.appleSignInReady` = true (or `EXPO_PUBLIC_APPLE_SIGNIN_READY=1`) |
+| Verify | iOS native Apple button; web/Android Apple redirect; first sign-in saves name when Apple shares it |
+
+---
+
+## Facebook | فيسبوك
+
+| Step | Where |
+|------|--------|
+| Meta app (Facebook Login) | [Meta for Developers](https://developers.facebook.com/) |
+| App ID & secret | **Supabase → Authentication → Providers → Facebook** |
+| Valid OAuth redirect | Supabase callback URL |
+| Permissions | `email`, `public_profile` only (already requested in app code) |
+| App review | Request `email` permission for production |
+| Flags | Add `facebook` to `VITE_OAUTH_PROVIDERS` and `extra.oauthProviders` |
+| Verify | Facebook button works; if Meta returns no email, user still completes **phone OTP** before the account is usable |
+
+---
+
+## Verified phone (every sign-up method) | تأكيد الهاتف
+
+Apple, Google, Facebook, and email sign-up **do not** make the account usable until the user adds an Egyptian mobile on **«أضف رقم هاتفك»** and confirms it with the **SMS code**. Phone + OTP sign-up is already verified.
+
+| Behaviour | Detail |
+|-----------|--------|
+| After OAuth or email sign-up | App → `/oauth-setup` or web → `/auth/phone`; online lessons → `/online/complete-profile` |
+| Quit halfway | Next open returns to the same phone step until OTP succeeds |
+| Number on another account | Message **«هذا الرقم مسجل بحساب آخر، سجل الدخول به»** with a sign-in action (no merge) |
+| Server enforcement | Bookings, provider application submit, and customer payments are rejected without a verified phone |
+| Verify | Sign up with a test OAuth/email account, finish OTP, then book or pay |
+
+---
+
+## Email & password | البريد وكلمة المرور
+
+| Step | Where |
+|------|--------|
+| SMTP / Resend | **Supabase → Authentication → Email** (Resend API key in Supabase secrets) |
+| Templates | Supabase email templates: Arabic + English, RTL for Arabic |
+| Redirect URLs | Add `https://famyeg.com/auth/callback` and `https://famyeg.com/auth/reset-password` (and staging hosts) to **Supabase → URL configuration** |
+| App links | Email links should open the app via universal links (`/auth/callback`) |
+| Web flag | `VITE_EMAIL_AUTH_ENABLED=1` |
+| App flag | `extra.emailAuthEnabled=true` or `EXPO_PUBLIC_EMAIL_AUTH_ENABLED=1` |
+| Verify | Sign up → confirmation email → sign in → forgot password → reset link → new password |
+
+---
+
+## Apple Pay & Google Pay (Paymob) | Apple Pay وGoogle Pay
+
+| Step | Where |
+|------|--------|
+| Paymob wallet integrations | **Paymob dashboard** — Apple Pay & Google Pay integration IDs |
+| Apple Pay domain / merchant | Apple Merchant ID; domain verification file on `famyeg.com`; certificate via Paymob |
+| Server env | Vercel: `PAYMOB_APPLE_PAY_INTEGRATION_ID`, `PAYMOB_GOOGLE_PAY_INTEGRATION_ID` (and existing Paymob keys) |
+| App | `APPLE_PAY_MERCHANT_ID` / EAS env; Paymob native plugin in `app.config.js` |
+| App flag | No extra UI flag — `/api/mobile/paymob-capabilities` returns true only when IDs are set |
+| Verify | On a booking, wallet methods appear only when capabilities are true; failed wallet → user can pick card, InstaPay, or cash |
+
+---
+
+## Production defaults (today)
+
+- **On:** Google (web + app) as today.
+- **Off until credentials exist:** Apple, Facebook, email auth, wallet pay — leave flags empty/false so buttons stay hidden.

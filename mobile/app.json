@@ -110,8 +110,9 @@
     "extra": {
       "supportsRTL": true,
       "scheme": "famy",
-      "oauthProviders": "google,apple",
+      "oauthProviders": "google",
       "appleSignInReady": false,
+      "emailAuthEnabled": false,
       "supabaseUrl": "https://mjhkaiabfnzewprcnojp.supabase.co",
       "supabasePublishableKey": "sb_publishable_D64qG4N5jldifQODMKizXQ_F5_095-H",
       "webOrigin": "https://famyeg.com",

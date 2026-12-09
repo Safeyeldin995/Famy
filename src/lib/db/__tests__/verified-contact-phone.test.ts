@@ -152,6 +152,28 @@ describe("verified contact phone", () => {
     ).rejects.toThrow(/INVALID_PHONE/);
   });
 
+  it("refuses a customer payment when the phone is not verified", async () => {
+    await setContactPhone(IDS.customer, CUSTOMER_PHONE, true);
+    const { bookingId } = await seedLifecycleBooking(db);
+    const methods = await queryRows<{ id: string }>(
+      db,
+      `SELECT id FROM public.payment_methods WHERE code = 'cash_on_delivery' LIMIT 1`,
+    );
+    const methodId = methods[0]?.id;
+    expect(methodId).toBeTruthy();
+
+    await setContactPhone(IDS.customer, CUSTOMER_PHONE, false);
+    await expect(
+      asUser(db, IDS.customer, () =>
+        db.query(
+          `INSERT INTO public.payments (booking_id, customer_id, amount, status, payment_method_id)
+           VALUES ($1::uuid, $2::uuid, 100, 'pending', $3::uuid)`,
+          [bookingId, IDS.customer, methodId],
+        ),
+      ),
+    ).rejects.toThrow(/PAYMENT_PHONE_UNVERIFIED/);
+  });
+
   it("holds the applicant's own submit until the phone is verified", async () => {
     // As the applicant (auth.uid() = the provider's profile), bypassing RLS to reach the trigger.
     const submitAsApplicant = async () => {

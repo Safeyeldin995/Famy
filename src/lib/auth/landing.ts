@@ -3,6 +3,7 @@
  * splash or sign-in. Admin and provider portals take precedence over the customer app.
  */
 import { supabase } from "@/integrations/supabase/client";
+import { needsCustomerPhoneVerification } from "@/lib/auth/oauthProfileCompletion";
 
 export type Landing = "/pro" | "/home" | "/admin";
 
@@ -35,10 +36,21 @@ export function resolveSplashNavigationTarget(input: {
   onboarded: boolean;
   landing: Landing | null;
   profileFullName?: string | null;
-}): "/onboarding" | "/login" | "/setup" | Landing {
+  profilePhone?: string | null;
+  profilePhoneVerified?: boolean | null;
+}): "/onboarding" | "/login" | "/setup" | "/auth/phone" | Landing {
   if (!input.onboarded) return "/onboarding";
   if (!input.landing) return "/login";
-  if (!input.profileFullName) return "/setup";
+  if (!input.profileFullName?.trim()) return "/setup";
+  if (
+    input.landing === "/home" &&
+    needsCustomerPhoneVerification({
+      profilePhone: input.profilePhone,
+      profilePhoneVerified: input.profilePhoneVerified,
+    })
+  ) {
+    return "/auth/phone";
+  }
   return input.landing;
 }
 

@@ -9,7 +9,7 @@ import { isOnboarded } from "@/lib/onboarding";
 export default function Index() {
   const { session, ready } = useSession();
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
-  const [customerPath, setCustomerPath] = useState<"/home" | "/setup" | null>(null);
+  const [customerPath, setCustomerPath] = useState<"/home" | "/setup" | "/oauth-setup" | null>(null);
   const [onboarded, setOnboarded] = useState<boolean | null>(null);
 
   useEffect(() => {

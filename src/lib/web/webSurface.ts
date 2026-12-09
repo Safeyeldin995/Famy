@@ -8,7 +8,26 @@ export const ACCOUNT_DELETE_PATH = "/account/delete";
 
 export type WebSurfaceOptions = {
   previewRoutesEnabled: boolean;
+  /** When true, customer email/OAuth web auth routes and their post-login destinations are served. */
+  customerEmailAuthEnabled?: boolean;
 };
+
+/** Customer app paths exposed on the public website when `VITE_EMAIL_AUTH_ENABLED` is on. */
+export const CUSTOMER_EMAIL_AUTH_WEB_PATHS = [
+  "/auth/signup",
+  "/auth/email-login",
+  "/auth/email-forgot",
+  "/auth/reset-password",
+  "/auth/phone",
+  "/login",
+  "/setup",
+  "/home",
+] as const;
+
+export function isCustomerEmailAuthWebPath(pathname: string): boolean {
+  const path = normalizeWebPathname(pathname);
+  return (CUSTOMER_EMAIL_AUTH_WEB_PATHS as readonly string[]).includes(path);
+}
 
 export function normalizeWebPathname(pathname: string): string {
   if (!pathname || pathname === "/") return "/";
@@ -89,6 +108,10 @@ export function isWebSurfacePathAllowed(
   }
 
   if (isAccountDeletionAuthPath(path) && hasAccountDeleteIntent(params)) {
+    return true;
+  }
+
+  if (options.customerEmailAuthEnabled && isCustomerEmailAuthWebPath(path)) {
     return true;
   }
 

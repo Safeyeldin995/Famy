@@ -46,6 +46,10 @@ export function rewriteIncomingAppLinkPath(rawPath: string): string {
 
   const segments = pathname.split("/").filter(Boolean);
 
+  if (segments[0] === "auth" && segments[1] === "callback") {
+    return `/auth/callback${search}`;
+  }
+
   if (segments[0] === "p" && segments[1]) {
     return `/provider/${segments[1]}${search}`;
   }

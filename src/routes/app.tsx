@@ -44,9 +44,17 @@ function Splash() {
       onboarded,
       landing,
       profileFullName: profileQ.data?.full_name,
+      profilePhone: profileQ.data?.phone,
+      profilePhoneVerified: profileQ.data?.phone_verified,
     });
     navigate({ to: target, replace: true });
-  }, [navigate, onboarded, profileQ.data?.full_name]);
+  }, [
+    navigate,
+    onboarded,
+    profileQ.data?.full_name,
+    profileQ.data?.phone,
+    profileQ.data?.phone_verified,
+  ]);
 
   useEffect(() => {
     if (!animationComplete || !appReady) return;

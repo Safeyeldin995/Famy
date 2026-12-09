@@ -34,6 +34,12 @@ module.exports = ({ config }) => ({
   ],
   extra: {
     ...config.extra,
+    oauthProviders:
+      process.env.EXPO_PUBLIC_OAUTH_PROVIDERS?.trim() || config.extra?.oauthProviders || "google",
+    appleSignInReady:
+      process.env.EXPO_PUBLIC_APPLE_SIGNIN_READY === "1" || config.extra?.appleSignInReady === true,
+    emailAuthEnabled:
+      process.env.EXPO_PUBLIC_EMAIL_AUTH_ENABLED === "1" || config.extra?.emailAuthEnabled === true,
     // Expo strips android/ios.config at runtime, so expose only whether a key exists.
     googleMapsConfigured: { android: !!androidMapsKey, ios: !!iosMapsKey },
     applePayMerchantId,

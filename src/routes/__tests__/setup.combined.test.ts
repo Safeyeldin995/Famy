@@ -18,6 +18,8 @@ describe("combined /setup after AuthGate + coordinate merge", () => {
     expect(setupSource).toContain(
       'import { LocationPicker, isValidLatLng } from "@/components/famio/LocationPicker"',
     );
+    expect(setupSource).toContain('to: "/auth/phone"');
+    expect(setupSource).toContain("isVerifiedContactPhone");
     expect(setupSource).toMatch(
       /function SetupRoute\(\) \{\s*return \(\s*<AuthGate>\s*<Setup \/>\s*<\/AuthGate>/,
     );
@@ -48,7 +50,7 @@ describe("combined /setup after AuthGate + coordinate merge", () => {
 
   it("requires a map pin and keeps the no-coordinates guidance", () => {
     const validMatch = setupSource.match(
-      /const valid =\s*form\.name\.trim\(\)\.length > 1 &&\s*form\.address\.trim\(\)\.length > 2 &&\s*form\.area\.trim\(\)\.length > 0 &&\s*isValidLatLng\(coords\) &&\s*\(!needsPhone \|\| contactPhoneValid\);/,
+      /const valid =\s*form\.name\.trim\(\)\.length > 1 &&\s*form\.address\.trim\(\)\.length > 2 &&\s*form\.area\.trim\(\)\.length > 0 &&\s*isValidLatLng\(coords\);/,
     );
     expect(validMatch?.[0]).toBeTruthy();
     expect(validMatch?.[0]).toContain("isValidLatLng(coords)");

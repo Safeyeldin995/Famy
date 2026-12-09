@@ -11,10 +11,15 @@ import {
   type OAuthProvider,
 } from "@shared/auth/oauthShared";
 import { formatAppleFullName } from "@shared/auth/appleFullName";
+import { oauthProviderQueryParams } from "@shared/auth/oauthProviderOptions";
 import { mobileAppleSignInConfiguredFromEnv } from "./mobileAppleSignIn";
 import { supabase } from "@/lib/supabase";
 
-type Extra = { oauthProviders?: string; scheme?: string; appleSignInReady?: boolean | string };
+type Extra = {
+  oauthProviders?: string;
+  scheme?: string;
+  appleSignInReady?: boolean | string;
+};
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -52,9 +57,14 @@ async function finishOAuthSessionFromRedirectUrl(redirectUrl: string) {
 /** Google (and Apple on Android) via system browser + deep link back into the app. */
 export async function signInWithMobileOAuthBrowser(provider: OAuthProvider) {
   const redirectTo = mobileOAuthRedirectUrl(String(appScheme()));
+  const queryParams = oauthProviderQueryParams(provider);
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider,
-    options: { redirectTo, skipBrowserRedirect: true },
+    options: {
+      redirectTo,
+      skipBrowserRedirect: true,
+      ...(queryParams ? { queryParams } : {}),
+    },
   });
   if (error) throw error;
   if (!data.url) throw new Error("OAUTH_NO_URL");
@@ -126,9 +136,12 @@ export async function resolvePostMobileOAuthRoute(): Promise<PostMobileOAuthRout
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("phone, full_name, phone_verified")
+    .select("phone, full_name, phone_verified, email")
     .eq("id", userId)
     .maybeSingle();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
 
   const { data: rolesRows } = await supabase
     .from("user_roles")
@@ -147,6 +160,7 @@ export async function resolvePostMobileOAuthRoute(): Promise<PostMobileOAuthRout
     profilePhone: profile?.phone,
     profileFullName: profile?.full_name,
     profilePhoneVerified: profile?.phone_verified,
+    contactEmail: profile?.email ?? user?.email,
     landingPath,
   });
   if (target === "/setup") return { kind: "setup" };

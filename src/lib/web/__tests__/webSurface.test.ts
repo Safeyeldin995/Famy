@@ -5,8 +5,9 @@ import {
   normalizeWebPathname,
 } from "../webSurface";
 
-const off = { previewRoutesEnabled: false };
-const previewOn = { previewRoutesEnabled: true };
+const off = { previewRoutesEnabled: false, customerEmailAuthEnabled: false };
+const previewOn = { previewRoutesEnabled: true, customerEmailAuthEnabled: false };
+const emailAuthOn = { previewRoutesEnabled: false, customerEmailAuthEnabled: true };
 
 describe("normalizeWebPathname", () => {
   it("strips trailing slashes", () => {
@@ -67,5 +68,14 @@ describe("isWebSurfacePathAllowed", () => {
   it("allows preview tree only when preview routes are enabled", () => {
     expect(isWebSurfacePathAllowed("/preview/login", {}, off)).toBe(false);
     expect(isWebSurfacePathAllowed("/preview/login", {}, previewOn)).toBe(true);
+  });
+
+  it("allows customer email auth web paths only when the flag is on", () => {
+    expect(isWebSurfacePathAllowed("/auth/signup", {}, off)).toBe(false);
+    expect(isWebSurfacePathAllowed("/auth/signup", {}, emailAuthOn)).toBe(true);
+    expect(isWebSurfacePathAllowed("/auth/email-login", {}, emailAuthOn)).toBe(true);
+    expect(isWebSurfacePathAllowed("/auth/phone", {}, emailAuthOn)).toBe(true);
+    expect(isWebSurfacePathAllowed("/home", {}, emailAuthOn)).toBe(true);
+    expect(isWebSurfacePathAllowed("/home", {}, off)).toBe(false);
   });
 });

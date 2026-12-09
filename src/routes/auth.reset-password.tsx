@@ -1,0 +1,121 @@
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
+import { Loader2 } from "lucide-react";
+import { PhoneFrame, PrimaryButton } from "@/components/famio/ui";
+import { OnlinePasswordField } from "@/components/online/OnlineWebAuthParts";
+import { supabase } from "@/integrations/supabase/client";
+import {
+  customerEmailAuthErrorKey,
+  EMAIL_PASSWORD_MIN_LENGTH,
+} from "@/lib/auth/customerEmailAuth";
+import { emailAuthErrorCode } from "@/lib/auth/emailAuthCore";
+import { webEmailAuthEnabledFromEnv } from "@/lib/auth/emailAuthFlags";
+
+export const Route = createFileRoute("/auth/reset-password")({
+  component: CustomerResetPasswordRoute,
+});
+
+function CustomerResetPasswordRoute() {
+  const enabled = webEmailAuthEnabledFromEnv();
+  const nav = useNavigate();
+  useEffect(() => {
+    if (!enabled) nav({ to: "/login", replace: true });
+  }, [enabled, nav]);
+  if (!enabled) return null;
+  return <CustomerResetPassword />;
+}
+
+function CustomerResetPassword() {
+  const { t } = useTranslation();
+  const nav = useNavigate();
+  const [state, setState] = useState<"checking" | "ready" | "invalid">("checking");
+  const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    void supabase.auth.getSession().then(({ data }) => {
+      if (!cancelled) setState(data.session ? "ready" : "invalid");
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const valid = password.length >= EMAIL_PASSWORD_MIN_LENGTH && confirm === password;
+
+  const submit = async () => {
+    if (!valid || saving) return;
+    setSaving(true);
+    const { error } = await supabase.auth.updateUser({ password });
+    setSaving(false);
+    if (error) {
+      toast.error(t(customerEmailAuthErrorKey(emailAuthErrorCode(error))));
+      return;
+    }
+    toast.success(t("auth.email.passwordUpdated"));
+    nav({ to: "/home", replace: true });
+  };
+
+  if (state === "checking") {
+    return (
+      <PhoneFrame bg="bg-white">
+        <div className="grid flex-1 place-items-center">
+          <Loader2 className="h-7 w-7 animate-spin text-brand" aria-hidden />
+        </div>
+      </PhoneFrame>
+    );
+  }
+
+  if (state === "invalid") {
+    return (
+      <PhoneFrame bg="bg-white">
+        <div className="flex flex-1 flex-col gap-4 px-6 py-8">
+          <h1 className="text-pro-24 font-extrabold">{t("auth.email.resetInvalidTitle")}</h1>
+          <p className="text-pro-14 text-muted-foreground">{t("auth.email.resetInvalidBody")}</p>
+          <Link to="/auth/email-forgot" className="text-pro-14 font-extrabold text-brand">
+            {t("auth.email.sendResetLink")}
+          </Link>
+        </div>
+      </PhoneFrame>
+    );
+  }
+
+  return (
+    <PhoneFrame bg="bg-white">
+      <div className="flex flex-1 flex-col px-6 py-8">
+        <h1 className="text-pro-24 font-extrabold">{t("auth.email.resetTitle")}</h1>
+        <p className="mt-2 text-pro-14 text-muted-foreground">{t("auth.email.resetLead")}</p>
+        <form
+          className="mt-6 space-y-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void submit();
+          }}
+        >
+          <OnlinePasswordField
+            id="customer-reset-password"
+            label={t("auth.email.newPassword")}
+            value={password}
+            onChange={setPassword}
+            autoComplete="new-password"
+            hint={t("auth.email.passwordRule", { min: EMAIL_PASSWORD_MIN_LENGTH })}
+          />
+          <OnlinePasswordField
+            id="customer-reset-password-confirm"
+            label={t("auth.email.confirmPassword")}
+            value={confirm}
+            onChange={setConfirm}
+            autoComplete="new-password"
+          />
+          <PrimaryButton type="submit" disabled={!valid || saving} className="h-14 w-full">
+            {saving ? t("common.saving") : t("auth.email.savePassword")}
+          </PrimaryButton>
+        </form>
+      </div>
+    </PhoneFrame>
+  );
+}

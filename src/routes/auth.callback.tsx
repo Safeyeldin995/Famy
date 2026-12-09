@@ -37,7 +37,7 @@ function OAuthCallback() {
       }
       const { data: profile } = await supabase
         .from("profiles")
-        .select("phone, full_name, phone_verified")
+        .select("phone, full_name, phone_verified, email")
         .eq("id", data.session.user.id)
         .maybeSingle();
       if (cancelled) return;
@@ -46,6 +46,7 @@ function OAuthCallback() {
         profilePhone: profile?.phone,
         profileFullName: profile?.full_name,
         profilePhoneVerified: profile?.phone_verified,
+        contactEmail: profile?.email ?? data.session.user.email,
         landingPath: landing?.landing ?? "/home",
       });
       if (!cancelled) nav({ to: target, replace: true });

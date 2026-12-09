@@ -1,7 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
+import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { egyptMobileE164, formatEgyptPhoneInternationalDisplay } from "@shared/otp/normalizePhone";
+import {
+  egyptMobileE164,
+  egyptMobileNationalDigits,
+  formatEgyptPhoneInternationalDisplay,
+} from "@shared/otp/normalizePhone";
 import { formatOtpSecondsDuration } from "@/lib/auth/otpCountdown";
 import { subscribeNativeFirebasePhoneAutoVerify } from "@/lib/auth/firebasePhone";
 import {
@@ -41,6 +46,7 @@ export function ContactPhoneVerify({ initialPhone = "", canStart = true, beforeS
   const [error, setError] = useState<string | null>(null);
   const [resendIn, setResendIn] = useState(0);
   const [triedSend, setTriedSend] = useState(false);
+  const [phoneTakenNational, setPhoneTakenNational] = useState<string | null>(null);
   const verifying = useRef(false);
 
   useEffect(() => {
@@ -79,9 +85,15 @@ export function ContactPhoneVerify({ initialPhone = "", canStart = true, beforeS
       if (beforeSend && !(await beforeSend())) return;
       const res = await startContactPhoneVerification(phoneE164);
       if (!res.ok) {
+        if (res.error === "phone_taken") {
+          setPhoneTakenNational(egyptMobileNationalDigits(phone) ?? phone);
+        } else {
+          setPhoneTakenNational(null);
+        }
         setError(contactPhoneErrorMessage(t, res.error, res.retryAfter));
         return;
       }
+      setPhoneTakenNational(null);
       setDelivery(res.delivery);
       setSentTo(phoneE164);
       setCode(emptyCode());
@@ -126,6 +138,14 @@ export function ContactPhoneVerify({ initialPhone = "", canStart = true, beforeS
           {t("phoneVerify.why")}
         </Text>
         {error ? <ErrorBanner>{error}</ErrorBanner> : null}
+        {phoneTakenNational ? (
+          <Button
+            label={t("phoneVerify.signInWithThisNumber")}
+            variant="secondary"
+            onPress={() => router.push({ pathname: "/login", params: { phone: phoneTakenNational } })}
+            testID="contact-phone-sign-in"
+          />
+        ) : null}
         <Button
           label={busy ? t("phoneVerify.sending") : t("phoneVerify.sendCode")}
           onPress={send}
