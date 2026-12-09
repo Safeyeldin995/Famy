@@ -21,8 +21,8 @@ Based on Expo config (`app.json`, `app.config.js`) and code review (SDK 58).
 | --- | --- | --- |
 | `NSLocationWhenInUseUsageDescription` | **Yes** | Foreground map pin only — `app.json` + `mobile/locales/en.json` / `ar.json` |
 | `NSPhotoLibraryUsageDescription` | **Yes** | Library picks for profile, receipts, provider ID docs |
-| `NSCameraUsageDescription` | **Yes** | Live online lessons only — `app.json` + `mobile/locales/en.json` / `ar.json` |
-| `NSMicrophoneUsageDescription` | **Yes** | Live online lessons only — `app.json` + `mobile/locales/en.json` / `ar.json` |
+| `NSCameraUsageDescription` | **Yes** | Live online lessons and ID-document photos — `app.json` + `mobile/locales/en.json` / `ar.json` |
+| `NSMicrophoneUsageDescription` | **Yes** | Live online lessons and ID-document photos — `app.json` + `mobile/locales/en.json` / `ar.json` |
 
 ## Libraries that do not add extra store permissions
 
