@@ -20,6 +20,7 @@ import { BOOKING_TIMELINE_STEPS } from "@/lib/utils";
 import { EMPTY_STATE_ICONS, type EmptyStateIconName } from "@/lib/icons/emptyStateIcons";
 import { ICON_STROKE, ICON_STROKE_BOLD } from "@/lib/icons/constants";
 import { isPreviewRoute } from "@/lib/preview/constants";
+import { v5SegmentedTab, v5SegmentedTrack } from "@/lib/web/v5Classes";
 
 /**
  * Single shared avatar renderer for the whole app (Issue #4 fix). Resolves
@@ -346,9 +347,9 @@ export function SegmentedControl<T extends string>({
   className?: string;
 }) {
   return (
-    <div className={`rounded-full bg-surface-2 p-1.5 ${className}`}>
+    <div className={`${v5SegmentedTrack} ${className}`}>
       <div
-        className="grid gap-1.5"
+        className="grid gap-1"
         style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
       >
         {options.map((option) => (
@@ -357,11 +358,7 @@ export function SegmentedControl<T extends string>({
             type="button"
             onClick={() => onChange(option.value)}
             aria-pressed={value === option.value}
-            className={`focus-ring tap-scale flex min-h-12 items-center justify-center gap-2 rounded-full px-3 text-[13px] font-black uppercase tracking-wider transition-all sm:text-sm ${
-              value === option.value
-                ? "bg-surface-elevated text-brand shadow-sm"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
+            className={`focus-ring tap-scale flex min-h-10 items-center justify-center gap-2 px-3 transition-all ${v5SegmentedTab(value === option.value)}`}
           >
             <span>{option.label}</span>
             {option.badgeCount != null && option.badgeCount > 0 ? (

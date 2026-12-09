@@ -24,6 +24,7 @@ import { ICON_STROKE } from "@/lib/icons/constants";
 import { isProviderNoResponseCancellation } from "@/lib/booking/pending-expiry";
 import { useProviderOnlyCustomerRedirect } from "@/lib/auth/providerOnlyCustomerGuard";
 import { bookingAmountDue } from "@/lib/payments/amountDue";
+import { v5Card } from "@/lib/web/v5Classes";
 
 export const Route = createFileRoute("/bookings")({ component: Bookings });
 
@@ -81,7 +82,7 @@ function Bookings() {
     <AppShell>
       <CustomerPageHeader title={t("bookings.title")} subtitle={t(TAB_SUBTITLE[tab])} />
       <div className="px-5">
-        <div className="mt-4 rounded-2xl border border-border/60 bg-white p-4">
+        <div className={`mt-4 p-4 ${v5Card}`}>
           <div className="mb-3 flex items-center justify-between gap-3 px-1">
             <p className="text-pro-14 font-extrabold text-foreground">{tabLabel}</p>
             {!q.isLoading && !q.isError ? (
@@ -128,9 +129,7 @@ function Bookings() {
             return (
               <article
                 key={b.id}
-                className={`overflow-hidden rounded-[1.75rem] border shadow-sm ${
-                  isPast ? "border-border/40 bg-surface-2" : "border-border/50 bg-surface-elevated"
-                }`}
+                className={`overflow-hidden ${v5Card} ${isPast ? "opacity-90" : ""}`}
               >
                 <Link
                   to={isPreviewRoute() ? "/preview/bookings" : "/booking/$id"}

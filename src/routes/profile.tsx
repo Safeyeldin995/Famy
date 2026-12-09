@@ -27,6 +27,7 @@ import {
   GraduationCap,
 } from "lucide-react";
 import { ICON_STROKE } from "@/lib/icons/constants";
+import { v5Card } from "@/lib/web/v5Classes";
 
 export const Route = createFileRoute("/profile")({ component: ProfileRoute });
 
@@ -63,7 +64,7 @@ function Profile() {
         right={<LanguageToggle variant="pill" />}
       />
       <div className="px-5">
-        <div className="mt-4 rounded-2xl border border-border/60 bg-white p-4">
+        <div className={`mt-4 p-4 ${v5Card}`}>
           <div className="flex items-center gap-5">
             <CustomerProfilePhoto
               src={profileQ.data?.avatar_url}
@@ -204,7 +205,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
       <h2 className="mb-3 px-1 text-pro-12 font-black uppercase tracking-widest text-muted-foreground">
         {title}
       </h2>
-      <div className="overflow-hidden rounded-[1.75rem] border border-border/50 bg-surface-elevated shadow-sm divide-y divide-border/50">
+      <div className={`overflow-hidden divide-y divide-[var(--site-line)] ${v5Card}`}>
         {children}
       </div>
     </div>
