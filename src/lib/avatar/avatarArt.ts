@@ -1,7 +1,7 @@
 import type { AvatarArtKind } from "./avatarStyle";
 
 /**
- * Flat illustrated avatars (man, woman with a head covering, neutral silhouette),
+ * Flat illustrated avatars (man, woman with dark shoulder-length hair, neutral silhouette),
  * drawn on a 64x64 canvas in the style of `src/components/site/LandingSampleAvatars.tsx`.
  * One geometry for the website (`src/components/avatar/AvatarArt.tsx`) and the app
  * (`mobile/src/ui/AvatarArt.tsx`); each platform maps the colour names to its tokens.
@@ -23,9 +23,8 @@ export type AvatarArtColor =
   | "femaleSkin"
   | "femaleBlush"
   | "femaleClothes"
-  | "femaleHijab"
-  | "femaleHijabShade"
-  | "femaleHijabFold";
+  | "femaleSkinShade"
+  | "femaleHair";
 
 /** Website colours. The app keeps the same values as tokens in `mobile/src/ui/theme.ts`. */
 export const AVATAR_ART_PALETTE: Record<AvatarArtColor, string> = {
@@ -43,9 +42,8 @@ export const AVATAR_ART_PALETTE: Record<AvatarArtColor, string> = {
   femaleSkin: "#F2C4A0",
   femaleBlush: "#E98A8A",
   femaleClothes: "#F4A9C0",
-  femaleHijab: "#EE8DB1",
-  femaleHijabShade: "#E2729C",
-  femaleHijabFold: "#CF5C87",
+  femaleSkinShade: "#DDA77F",
+  femaleHair: "#2A1D1F",
 };
 
 export type AvatarArtLayer = {
@@ -106,21 +104,19 @@ const MALE: AvatarArtSpec = {
 const FEMALE: AvatarArtSpec = {
   background: "femaleBg",
   layers: [
+    // Back hair, shoulder length, behind the body so the ends rest on the shoulders.
+    {
+      d: "M32 8C20 8 15 17 15 28C15 38 14 44 12 50C16 54 22 53 24 50L40 50C42 53 48 54 52 50C50 44 49 38 49 28C49 17 44 8 32 8Z",
+      fill: "femaleHair",
+    },
     { d: SHOULDERS, fill: "femaleClothes" },
-    {
-      d: "M32 8C21 8 15 16 15 27C15 34 16.5 39 14 45C11.5 51 11 57 11 64L53 64C53 57 52.5 51 50 45C47.5 39 49 34 49 27C49 16 43 8 32 8Z",
-      fill: "femaleHijab",
-    },
+    { d: "M27 38L27 48C29 51 35 51 37 48L37 38Z", fill: "femaleSkinShade" },
     faceSkin("femaleSkin"),
+    // Fringe with a side part.
     {
-      d: "M20.5 28C20.5 17 25 12.5 32 12.5C39 12.5 43.5 17 43.5 28C41.5 22.5 38 19.5 32 19.5C26 19.5 22.5 22.5 20.5 28Z",
-      fill: "femaleHijab",
+      d: "M20.5 29C19.5 17 25 11.5 33 11.5C41 11.5 45.5 17 43.5 29C42.5 24 40 20.5 36 18.5C32 22 25 23.5 20.5 29Z",
+      fill: "femaleHair",
     },
-    {
-      d: "M21.3 29C21.5 38 26 42.4 32 42.4C38 42.4 42.5 38 42.7 29C46.5 37 50 48 51 64L13 64C14 48 17.5 37 21.3 29Z",
-      fill: "femaleHijabShade",
-    },
-    { d: "M25 47C29 50 35 50 39 47", stroke: "femaleHijabFold", strokeWidth: 1 },
     ...faceFeatures("femaleBlush"),
   ],
 };

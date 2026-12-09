@@ -2,7 +2,7 @@ import { AVATAR_ART, AVATAR_ART_PALETTE, AVATAR_ART_VIEWBOX } from "@/lib/avatar
 import type { AvatarArtKind } from "@/lib/avatar/avatarStyle";
 
 /**
- * Illustrated avatar (man, woman with a head covering, or the neutral silhouette).
+ * Illustrated avatar (man, woman with dark hair, or the neutral silhouette).
  * Fills its box; the parent decides the shape (rounded-full for a circle).
  * Decorative by default: the label belongs to the parent avatar.
  */

@@ -83,9 +83,8 @@ export const colors = {
   avatarFemaleSkin: "#F2C4A0",
   avatarFemaleBlush: "#E98A8A",
   avatarFemaleClothes: "#F4A9C0",
-  avatarFemaleHijab: "#EE8DB1",
-  avatarFemaleHijabShade: "#E2729C",
-  avatarFemaleHijabFold: "#CF5C87",
+  avatarFemaleSkinShade: "#DDA77F",
+  avatarFemaleHair: "#2A1D1F",
 } as const;
 
 /** Colour names of the shared avatar art (`@shared/avatar/avatarArt`) mapped to tokens. */
@@ -104,9 +103,8 @@ export const avatarArtColors: Record<AvatarArtColor, string> = {
   femaleSkin: colors.avatarFemaleSkin,
   femaleBlush: colors.avatarFemaleBlush,
   femaleClothes: colors.avatarFemaleClothes,
-  femaleHijab: colors.avatarFemaleHijab,
-  femaleHijabShade: colors.avatarFemaleHijabShade,
-  femaleHijabFold: colors.avatarFemaleHijabFold,
+  femaleSkinShade: colors.avatarFemaleSkinShade,
+  femaleHair: colors.avatarFemaleHair,
 };
 
 export const serviceColors: Record<HomeDoorId, string> = {

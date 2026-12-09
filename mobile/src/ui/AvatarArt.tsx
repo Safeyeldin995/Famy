@@ -4,7 +4,7 @@ import type { AvatarArtKind } from "@shared/avatar/avatarStyle";
 import { avatarArtColors } from "./theme";
 
 /**
- * Illustrated avatar (man, woman with a head covering, or the neutral silhouette)
+ * Illustrated avatar (man, woman with dark hair, or the neutral silhouette)
  * from the shared art in `@shared/avatar/avatarArt`. Fills a square of `size`;
  * the parent clips it (round avatars become a circle). Decorative: the parent
  * avatar carries the accessibility label.

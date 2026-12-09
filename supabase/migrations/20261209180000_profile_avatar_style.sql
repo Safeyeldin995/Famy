@@ -1,5 +1,5 @@
 -- Profile avatar style: the illustrated picture shown when a user has no photo.
---   male / female  an illustrated man or woman (woman with a head covering)
+--   male / female  an illustrated man or woman (woman with shoulder-length hair)
 --   initial        the first letter of the name (the old look)
 --   NULL           not chosen: a gender-neutral silhouette. Gender is never guessed.
 -- A photo always wins over the style.
