@@ -1174,7 +1174,7 @@ function BookForm({
               <Button
                 testID="booking-step-continue"
                 label={t(
-                  isOnlineRequestStep(step, isOnlineBooking)
+                  isOnlineBooking && isOnlineRequestStep(step, isOnlineBooking)
                     ? "onlineLesson.requestLesson"
                     : step === 3
                       ? "mobileBooking.confirmBooking"

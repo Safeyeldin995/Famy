@@ -2648,6 +2648,8 @@ const en = {
     promoHistoryTitle: "Used before",
     promoShowCodes: "Show codes",
     promoCardTitle: "Promo code",
+    promoCardHint_zero: "You have no codes available",
+    promoCardHintNone: "Enter a promo code if you have one",
     promoCardHint_one: "You have 1 code available",
     promoCardHint_two: "You have 2 codes available",
     promoCardHint_few: "You have {{count}} codes available",

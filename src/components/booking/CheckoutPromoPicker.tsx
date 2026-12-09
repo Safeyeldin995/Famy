@@ -126,7 +126,9 @@ export function CheckoutPromoPicker({
           <span className="min-w-0 flex-1">
             <span className="block text-pro-14 font-extrabold">{t("bookFlow.promoCardTitle")}</span>
             <span className="block text-pro-12 text-muted-foreground">
-              {t("bookFlow.promoCardHint", { count: offers.length })}
+              {offers.length === 0
+                ? t("bookFlow.promoCardHintNone")
+                : t("bookFlow.promoCardHint", { count: offers.length })}
             </span>
           </span>
           <span className="shrink-0 text-pro-12 font-extrabold text-brand">
