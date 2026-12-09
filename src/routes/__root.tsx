@@ -11,6 +11,7 @@ import {
   redirect,
   rootRouteId,
 } from "@tanstack/react-router";
+import { webEmailAuthEnabledFromEnv } from "@/lib/auth/emailAuthFlags";
 import { isWebSurfacePathAllowed, normalizeWebPathname } from "@/lib/web/webSurface";
 import { webPathForAppLink } from "@/lib/web/openInApp";
 
@@ -95,8 +96,12 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   beforeLoad: ({ location, matches }) => {
     const previewRoutesEnabled = previewRoutesEnabledForWebSurface();
+    const customerEmailAuthEnabled = webEmailAuthEnabledFromEnv();
     if (
-      !isWebSurfacePathAllowed(location.pathname, location.search, { previewRoutesEnabled })
+      !isWebSurfacePathAllowed(location.pathname, location.search, {
+        previewRoutesEnabled,
+        customerEmailAuthEnabled,
+      })
     ) {
       // Links from emails and notifications (#717): bookings open the lesson page,
       // the wallet opens /online/wallet and app-only screens open the app page.
