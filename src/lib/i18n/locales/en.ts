@@ -1552,6 +1552,7 @@ const en = {
     upcoming: "upcoming",
     pending: "Pending",
     confirmed: "Confirmed",
+    awaiting_payment: "Awaiting payment",
     on_the_way: "On the way",
     arrived: "Arrived",
     arrival_confirmed: "Arrival confirmed",
@@ -2055,6 +2056,7 @@ const en = {
         confirmed: "Confirmed",
         paid: "Paid",
         startingSoon: "Starting soon",
+        ready: "The lesson is ready, join now",
         inLesson: "In lesson",
         done: "Done",
       },
@@ -2660,6 +2662,9 @@ const en = {
     policyFree: "Cancelling is free",
     policyFreeUntil: "Free cancellation up to {{hours}} hours before the start, then a {{fee}} fee",
     policyFeeAlways: "Cancelling has a {{fee}} fee",
+    policyModeInPerson: "At home",
+    policyModeOnline: "Online",
+    policyModeLine: "{{mode}}: {{line}}",
     notFound: "Provider not found",
     unavailable: "Booking unavailable",
     unavailableBody:
@@ -2782,6 +2787,7 @@ const en = {
     ctaPickWhen: "Choose a time",
     ctaConfirmVisit: "Confirm visit details",
     ctaReviewPay: "Review and pay",
+    ctaReviewConfirm: "Review and confirm",
     visitRequirementsTitle: "Before you book",
     visitRequirementSupervision: "You will choose how your child is supervised",
     stepName: {

@@ -560,7 +560,10 @@ async function run() {
         data = data.filter((m) => m.is_active);
       if (table === "addresses" && url.searchParams.get("order")?.startsWith("is_default"))
         data = [...data].sort((a, b) => Number(b.is_default) - Number(a.is_default));
-      if (table === "booking_status_history" && url.searchParams.get("booking_id")?.startsWith("eq.")) {
+      if (
+        table === "booking_status_history" &&
+        url.searchParams.get("booking_id")?.startsWith("eq.")
+      ) {
         const bookingId = url.searchParams.get("booking_id").slice(3);
         data = data.filter((row) => row.booking_id === bookingId);
       }
@@ -735,10 +738,10 @@ async function run() {
     if (kind !== "tutoring") await pickSupervision();
     await page.getByRole("radio", { name: new RegExp(ar.mobileBooking.providerProvides) }).click();
     await expect(
-      page.getByRole("button", { name: ar.bookFlow.ctaReviewPay, exact: true }),
+      page.getByRole("button", { name: ar.bookFlow.ctaReviewConfirm, exact: true }),
     ).toBeEnabled();
     await shot(`${kind}-3-address-recipient`);
-    await button(ar.bookFlow.ctaReviewPay);
+    await button(ar.bookFlow.ctaReviewConfirm);
     await exerciseCheckoutPromo();
     const method = kind === "hourly" ? "cash" : kind === "package" ? "manual_transfer" : "online";
     const methodName = methodRows.find((m) => m.method_type === method).name_ar;

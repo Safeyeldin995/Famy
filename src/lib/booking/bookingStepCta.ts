@@ -4,13 +4,15 @@ import type { BookingScreen } from "./bookingScreens";
 export function bookingScreenPrimaryCtaKey(
   screen: BookingScreen,
   reviewing: boolean,
+  /** Online lessons are paid up front: only then does the step before review say "pay". */
+  prepaid = false,
 ): string {
   if (screen === "review") return "customerBooking.confirm";
   if (reviewing) return "customerBooking.next";
   const keys: Record<Exclude<BookingScreen, "review">, string> = {
     service: "bookFlow.ctaPickWhen",
     when: "bookFlow.ctaConfirmVisit",
-    whereWho: "bookFlow.ctaReviewPay",
+    whereWho: prepaid ? "bookFlow.ctaReviewPay" : "bookFlow.ctaReviewConfirm",
   };
   return keys[screen];
 }

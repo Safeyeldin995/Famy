@@ -4,6 +4,7 @@ import {
   customerProblemOptions,
   isCaseDescriptionValid,
   normalizeCancellationPolicy,
+  policyModesToShow,
   providerCustomerNoShowOption,
   walletCheckoutSplit,
   hasActiveTicket,
@@ -13,10 +14,14 @@ import {
 describe("customerProblemOptions", () => {
   it("offers no-show only while the provider is on the way or arrived", () => {
     for (const s of ["on_the_way", "arrived"]) {
-      expect(customerProblemOptions({ bookingStatus: s, serviceMode: "in_person" }).noShow).toBe(true);
+      expect(customerProblemOptions({ bookingStatus: s, serviceMode: "in_person" }).noShow).toBe(
+        true,
+      );
     }
     for (const s of ["pending", "confirmed", "in_progress", "completed", "cancelled"]) {
-      expect(customerProblemOptions({ bookingStatus: s, serviceMode: "in_person" }).noShow).toBe(false);
+      expect(customerProblemOptions({ bookingStatus: s, serviceMode: "in_person" }).noShow).toBe(
+        false,
+      );
     }
   });
   it("hides no-show and dispute when a case is already active", () => {
@@ -50,35 +55,63 @@ describe("customerProblemOptions", () => {
 
 describe("walletCheckoutSplit", () => {
   it("spends the wallet first and charges the card for the rest", () => {
-    expect(walletCheckoutSplit(300, 120)).toEqual({ walletPart: 120, cardPart: 180, walletOnly: false });
+    expect(walletCheckoutSplit(300, 120)).toEqual({
+      walletPart: 120,
+      cardPart: 180,
+      walletOnly: false,
+    });
   });
   it("covers the whole total when the wallet is enough", () => {
-    expect(walletCheckoutSplit(150, 400)).toEqual({ walletPart: 150, cardPart: 0, walletOnly: true });
+    expect(walletCheckoutSplit(150, 400)).toEqual({
+      walletPart: 150,
+      cardPart: 0,
+      walletOnly: true,
+    });
   });
   it("is card only without balance and safe on bad input", () => {
-    expect(walletCheckoutSplit(200, 0)).toEqual({ walletPart: 0, cardPart: 200, walletOnly: false });
-    expect(walletCheckoutSplit(null, -5)).toEqual({ walletPart: 0, cardPart: 0, walletOnly: false });
+    expect(walletCheckoutSplit(200, 0)).toEqual({
+      walletPart: 0,
+      cardPart: 200,
+      walletOnly: false,
+    });
+    expect(walletCheckoutSplit(null, -5)).toEqual({
+      walletPart: 0,
+      cardPart: 0,
+      walletOnly: false,
+    });
   });
 });
 
 describe("cancellation policy line", () => {
   const fmt = (n: number) => `${n} ج.م`;
   it("formats a fixed fee with free hours", () => {
-    const p = normalizeCancellationPolicy({ fee_mode: "fixed", fee_value: 50, free_cancel_hours: 1 });
+    const p = normalizeCancellationPolicy({
+      fee_mode: "fixed",
+      fee_value: 50,
+      free_cancel_hours: 1,
+    });
     expect(cancellationPolicyLine(p, fmt)).toEqual({
       key: "bookFlow.policyFreeUntil",
       params: { hours: 1, hoursBefore: "ساعة", fee: "50 ج.م" },
     });
   });
   it("formats a percent fee and caps it at 100", () => {
-    const p = normalizeCancellationPolicy({ fee_mode: "percent", fee_value: 150, free_cancel_hours: 4 });
+    const p = normalizeCancellationPolicy({
+      fee_mode: "percent",
+      fee_value: 150,
+      free_cancel_hours: 4,
+    });
     expect(cancellationPolicyLine(p, fmt)?.params.fee).toBe("100%");
   });
   it("says free when there is no fee and handles no free window", () => {
     expect(cancellationPolicyLine(normalizeCancellationPolicy({ fee_value: 0 }), fmt)?.key).toBe(
       "bookFlow.policyFree",
     );
-    const always = normalizeCancellationPolicy({ fee_mode: "fixed", fee_value: 20, free_cancel_hours: 0 });
+    const always = normalizeCancellationPolicy({
+      fee_mode: "fixed",
+      fee_value: 20,
+      free_cancel_hours: 0,
+    });
     expect(cancellationPolicyLine(always, fmt)?.key).toBe("bookFlow.policyFeeAlways");
     expect(cancellationPolicyLine(null, fmt)).toBeNull();
   });
@@ -93,8 +126,10 @@ describe("support ticket gating", () => {
         .support,
     ).toBe(false);
     expect(
-      customerProblemOptions({ ...base, tickets: [{ status: "pending", category: "booking_issue" }] })
-        .support,
+      customerProblemOptions({
+        ...base,
+        tickets: [{ status: "pending", category: "booking_issue" }],
+      }).support,
     ).toBe(false);
     // A resolved ticket or another category does not block a new booking_issue ticket.
     expect(
@@ -133,7 +168,9 @@ describe("walletSplitView", () => {
       walletOnly: false,
     });
     expect(walletSplitView({ ...ready, available: 0 })).toEqual({ kind: "none" });
-    expect(walletSplitView({ ...ready, eligible: false, available: 100 })).toEqual({ kind: "none" });
+    expect(walletSplitView({ ...ready, eligible: false, available: 100 })).toEqual({
+      kind: "none",
+    });
   });
 });
 
@@ -144,13 +181,19 @@ describe("providerCustomerNoShowOption (#680)", () => {
   const base = { serviceMode: "in_person", startAt: start, now: after };
 
   it("offers the report on the way or arrived, from the start time", () => {
-    expect(providerCustomerNoShowOption({ ...base, bookingStatus: "on_the_way" }).canReport).toBe(true);
-    expect(providerCustomerNoShowOption({ ...base, bookingStatus: "arrived" }).canReport).toBe(true);
+    expect(providerCustomerNoShowOption({ ...base, bookingStatus: "on_the_way" }).canReport).toBe(
+      true,
+    );
+    expect(providerCustomerNoShowOption({ ...base, bookingStatus: "arrived" }).canReport).toBe(
+      true,
+    );
     expect(
       providerCustomerNoShowOption({ ...base, bookingStatus: "arrived", now: before }).canReport,
     ).toBe(false);
     for (const status of ["confirmed", "in_progress", "completion_requested", "no_show"]) {
-      expect(providerCustomerNoShowOption({ ...base, bookingStatus: status }).canReport).toBe(false);
+      expect(providerCustomerNoShowOption({ ...base, bookingStatus: status }).canReport).toBe(
+        false,
+      );
     }
   });
 
@@ -184,5 +227,23 @@ describe("providerCustomerNoShowOption (#680)", () => {
         noShowReports: [{ status: "rejected" }],
       }).canReport,
     ).toBe(true);
+  });
+});
+
+describe("policyModesToShow", () => {
+  it("shows only the chosen mode", () => {
+    expect(policyModesToShow("online", true)).toEqual(["online"]);
+    expect(policyModesToShow("in_person", true)).toEqual(["in_person"]);
+  });
+  it("shows every offered mode when none is chosen", () => {
+    expect(policyModesToShow(null, true)).toEqual(["in_person", "online"]);
+    expect(policyModesToShow(undefined, false)).toEqual(["in_person"]);
+  });
+  it("a fee above zero always carries the free window", () => {
+    const line = cancellationPolicyLine(
+      { fee_mode: "fixed", fee_value: 50, free_cancel_hours: 2 },
+      (n) => `${n}`,
+    );
+    expect(line?.key).toBe("bookFlow.policyFreeUntil");
   });
 });

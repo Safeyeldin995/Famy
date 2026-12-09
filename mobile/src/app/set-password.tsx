@@ -80,7 +80,11 @@ export default function SetPasswordScreen() {
         router.replace("/login");
         return;
       }
-      setError(t(`auth.setPassword.errors.${res.error}`, { defaultValue: t("auth.setPassword.errors.generic") }));
+      setError(
+        t(`auth.setPassword.errors.${res.error}`, {
+          defaultValue: t("auth.setPassword.errors.generic"),
+        }),
+      );
       if (res.error === "authorization_missing") router.replace("/login");
       return;
     }
@@ -131,10 +135,12 @@ export default function SetPasswordScreen() {
         <Button label={t("common.save")} onPress={submit} loading={loading} disabled={!valid} />
       }
     >
-      <Text size="hero" weight="heavy">
+      <Text size="hero" weight="heavy" style={styles.centered}>
         {title}
       </Text>
-      <Text tone="muted">{t("auth.setPasswordBody")}</Text>
+      <Text tone="muted" style={styles.centered}>
+        {t("auth.setPasswordBody")}
+      </Text>
       <Text weight="heavy" style={styles.ltr}>
         {`\u2066${context.maskedPhone}\u2069`}
       </Text>
@@ -187,5 +193,6 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   content: { padding: space.xxl, gap: space.lg },
   center: { flex: 1, alignItems: "center", justifyContent: "center", gap: space.md },
+  centered: { textAlign: "center" },
   ltr: { direction: "ltr", alignSelf: "center" },
 });

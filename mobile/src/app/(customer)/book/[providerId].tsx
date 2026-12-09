@@ -260,8 +260,8 @@ function BookForm({
   const isOnlineBooking = serviceMode === "online";
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
-  // Show the in-person cancellation rule (from the database) before the customer commits.
-  const cancellationPolicy = useCancellationPolicy("in_person");
+  // Show the cancellation rule of this booking's mode (from the database) before the customer commits.
+  const cancellationPolicy = useCancellationPolicy(isOnlineBooking ? "online" : "in_person");
   const policyLine = cancellationPolicyLine(
     normalizeCancellationPolicy(cancellationPolicy.data),
     (amount) => money(amount, lang),
@@ -1148,7 +1148,7 @@ function BookForm({
       ? quranLesson
         ? "bookFlow.ctaConfirmQuranLesson"
         : "bookFlow.ctaConfirmLesson"
-      : bookingScreenPrimaryCtaKey(screen, reviewing);
+      : bookingScreenPrimaryCtaKey(screen, reviewing, isOnlineBooking);
   return (
     <Page
       scrollViewRef={scrollRef}
@@ -1873,7 +1873,7 @@ function BookForm({
               </Text>
             </>
           ) : null}
-          {!isOnlineBooking && policyLine ? (
+          {policyLine ? (
             <Text size="sm" weight="bold" accessibilityRole="text">
               {t(policyLine.key, policyLine.params)}
             </Text>

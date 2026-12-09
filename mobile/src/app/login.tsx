@@ -77,16 +77,23 @@ export default function Login() {
   });
   const appleNativeOAuth =
     showAppleSignInOnMobile() &&
-    showMobileOAuthProvider({ provider: "apple", enabledProviders: oauthProviders, appleSignInReady });
+    showMobileOAuthProvider({
+      provider: "apple",
+      enabledProviders: oauthProviders,
+      appleSignInReady,
+    });
   const appleBrowserOAuth =
     Platform.OS === "android" &&
     oauthProviders.includes("apple") &&
     appleSignInReady &&
-    showMobileOAuthProvider({ provider: "apple", enabledProviders: oauthProviders, appleSignInReady });
+    showMobileOAuthProvider({
+      provider: "apple",
+      enabledProviders: oauthProviders,
+      appleSignInReady,
+    });
   const emailAuthOn = mobileEmailAuthEnabled();
   const anyOAuthButton = googleOAuth || facebookOAuth || appleNativeOAuth || appleBrowserOAuth;
-  const showOAuth =
-    role === "customer" && step === "phone" && (anyOAuthButton || emailAuthOn);
+  const showOAuth = role === "customer" && step === "phone" && (anyOAuthButton || emailAuthOn);
 
   useEffect(() => {
     const noticeKey = consumePendingLoginNoticeKey();
@@ -479,7 +486,7 @@ export default function Login() {
             onPress={() => router.push("/guest")}
             style={styles.footerLinkHit}
           >
-            <Text size="label" weight="bold" style={{ textDecorationLine: "underline" }}>
+            <Text size="label" weight="bold" tone="link">
               {t("guest.browse")}
             </Text>
           </Pressable>
@@ -493,7 +500,7 @@ export default function Login() {
             }}
             style={styles.footerLinkHit}
           >
-            <Text size="label" weight="bold" style={{ color: colors.brandText }}>
+            <Text size="label" weight="bold" tone="link">
               {t("auth.providerSignupLink")}
             </Text>
           </Pressable>

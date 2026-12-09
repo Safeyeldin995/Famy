@@ -10,6 +10,7 @@ import { onlineLessonPaymentDeadlineMs } from "@shared/online/onlineLessonPaymen
 import { Text } from "@/ui/Text";
 import { colors, radius, space } from "@/ui/theme";
 import { money } from "@/lib/presentation";
+import { isJoinWindowOpen } from "@/lib/onlineSessionUi";
 
 type Props = {
   status: string;
@@ -56,9 +57,13 @@ export function OnlineLessonTimeline({
       ? onlineLessonPaymentDeadlineMs(statusChangedAt, startAt)
       : null;
 
+  // "Get ready" only until the room opens; once joining is open the screen says so.
+  const joinOpen = index === 3 && isJoinWindowOpen(startAt, endAt, new Date(now));
   const nextKey =
     index >= 0
-      ? (`onlineLesson.journey.next.${ONLINE_LESSON_JOURNEY_STEPS[index]}` as const)
+      ? joinOpen
+        ? ("onlineLesson.journey.next.ready" as const)
+        : (`onlineLesson.journey.next.${ONLINE_LESSON_JOURNEY_STEPS[index]}` as const)
       : null;
 
   return (
