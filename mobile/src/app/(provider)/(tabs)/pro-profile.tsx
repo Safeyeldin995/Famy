@@ -17,6 +17,7 @@ import { Text } from "@/ui/Text";
 import { customerNumber } from "@/lib/customerFormat";
 import { colors, radius, sectionGap, shadow, space } from "@/ui/theme";
 import { TutorTeachingDataBanner } from "@/ui/provider/TutorTeachingDataBanner";
+import { AvatarStyleSetting } from "@/ui/AvatarStyleSetting";
 
 const v4Card = {
   borderRadius: radius.card,
@@ -34,7 +35,8 @@ export default function ProviderProfile() {
   const statsQ = useProviderPerformanceStats();
   const warningsQ = useProviderWarnings(provider?.id as string | undefined);
   const profile = provider?.profile as
-    { full_name?: string; phone?: string; avatar_url?: string } | undefined;
+    | { full_name?: string; phone?: string; avatar_url?: string; avatar_style?: string | null }
+    | undefined;
   const [actionError, setActionError] = useState(false);
 
   const switchLanguage = async () => {
@@ -78,6 +80,7 @@ export default function ProviderProfile() {
           >
             <Avatar
               raw={profile?.avatar_url}
+              avatarStyle={profile?.avatar_style}
               size={64}
               round
               name={profile?.full_name || t("greetings.there")}
@@ -139,6 +142,13 @@ export default function ProviderProfile() {
           </View>
         </View>
       </QueryState>
+      {provider ? (
+        <AvatarStyleSetting
+          value={profile?.avatar_style}
+          name={profile?.full_name || t("greetings.there")}
+          hasPhoto={!!profile?.avatar_url}
+        />
+      ) : null}
       {warningsQ.data?.length ? (
         <View nativeID="warnings" style={[v4Card, { backgroundColor: colors.destructiveTint }]}>
           <Text weight="heavy" style={{ color: colors.destructive }}>

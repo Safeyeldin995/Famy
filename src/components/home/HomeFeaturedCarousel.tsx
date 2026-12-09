@@ -20,6 +20,7 @@ export function HomeFeaturedCarousel({ providers }: { providers: Provider[] }) {
             to="/provider/$id"
             params={{ id: provider.id }}
             avatar={provider.avatar}
+            avatarStyle={provider.avatarStyle}
             name={provider.name}
             subtitle={formatEGP(provider.hourlyRate, { perHour: true })}
             meta={<ProviderRatingMeta rating={provider.rating} reviews={provider.reviews} />}

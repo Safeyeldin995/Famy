@@ -153,7 +153,7 @@ function OnlineTutorProfile() {
         <div className="min-w-0 space-y-6">
           <section className="rounded-3xl bg-white p-6 shadow-sm">
             <div className="flex items-start gap-4">
-              <ProfileAvatar src={ui.avatar} name={ui.name} className="h-20 w-20 rounded-2xl text-pro-24" />
+              <ProfileAvatar src={ui.avatar} avatarStyle={ui.avatarStyle} name={ui.name} className="h-20 w-20 rounded-2xl text-pro-24" />
               <div className="min-w-0 flex-1">
                 <h1 className="flex items-center gap-2 text-pro-24 font-extrabold">
                   <span className="truncate">{ui.name || t("provider2.unnamed")}</span>

@@ -3,9 +3,10 @@ import { resolveDisplayText } from "@shared/translation/textLanguage";
 import { appTextLang, useProviderTranslations } from "@/lib/textTranslations";
 import { Image } from "expo-image";
 import { router } from "expo-router";
-import { UserRound, ShieldCheck, Star } from "lucide-react-native";
+import { ShieldCheck, Star } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { useAvatarUrl, type Provider } from "@/lib/queries";
+import { avatarFallback } from "@shared/avatar/avatarStyle";
 import { localized } from "@/lib/presentation";
 import { customerMoney } from "@/lib/customerFormat";
 import { providerRatingSummary } from "@/lib/providerRating";
@@ -14,6 +15,7 @@ import { isFixedPackage, packageLabel } from "@shared/pricing/servicePackages";
 import { bioSnippet, cardCompletedCount, trustBadgeText } from "@shared/provider/trustBadges";
 import { useProviderTrustStats } from "@/lib/trustQueries";
 import { Text } from "./Text";
+import { AvatarArt } from "./AvatarArt";
 import {
   colors,
   fontSizeTokenForAvatarInitial,
@@ -24,22 +26,31 @@ import {
 import { ui } from "./Page";
 import { isTutoringCategorySlug, teacherRoleKey } from "@shared/tutoring/teachingCapabilities";
 
+/**
+ * Photo first; without one, the person's chosen picture (`profiles.avatar_style`):
+ * an illustrated man or woman, the first letter, or (not chosen) a neutral silhouette.
+ */
 export function Avatar({
   raw,
   size = 64,
   round = false,
   name,
   categorySlug,
+  avatarStyle,
 }: {
   raw?: string | null;
   size?: number;
   round?: boolean;
   name?: string;
-  /** Fills the placeholder circle when there is no photo (service colour, not brand pink). */
+  /** Fills the first-letter circle when there is no photo (service colour, not brand pink). */
   categorySlug?: string | null;
+  /** `profiles.avatar_style` of the person shown (male, female, initial or null). */
+  avatarStyle?: string | null;
 }) {
   const image = useAvatarUrl(raw);
   const placeholderFill = serviceColorForCategory(categorySlug);
+  const fallback = avatarFallback(avatarStyle, name);
+  const label = name?.trim() ? name : undefined;
   return (
     <View
       style={{
@@ -57,14 +68,20 @@ export function Avatar({
           source={{ uri: image.data }}
           style={{ width: size, height: size }}
           contentFit="cover"
-          accessibilityLabel={name?.trim() ? name : undefined}
+          accessibilityLabel={label}
         />
-      ) : name ? (
+      ) : fallback.kind === "initial" ? (
         <Text size={fontSizeTokenForAvatarInitial(size)} weight="bold">
-          {name.trim().slice(0, 1)}
+          {fallback.letter}
         </Text>
       ) : (
-        <UserRound size={size / 2} color={colors.ink} />
+        <View
+          accessible={!!label}
+          accessibilityRole={label ? "image" : undefined}
+          accessibilityLabel={label}
+        >
+          <AvatarArt kind={fallback.art} size={size} />
+        </View>
       )}
     </View>
   );
@@ -154,6 +171,7 @@ export function ProviderCard({
     >
       <Avatar
         raw={p.profile.avatar_url}
+        avatarStyle={p.profile.avatar_style}
         name={p.profile.full_name || t("provider2.unnamed")}
         categorySlug={service?.category?.slug}
         size={list ? 64 : 48}

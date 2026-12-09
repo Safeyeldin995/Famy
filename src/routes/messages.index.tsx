@@ -57,6 +57,7 @@ function Messages() {
                 >
                   <ProfileAvatar
                     src={c.other_avatar}
+                    avatarStyle={c.other_avatar_style}
                     name={c.other_name || t("profile.famioUser")}
                     className="h-14 w-14 rounded-full text-lg"
                   />

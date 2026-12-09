@@ -1,3 +1,4 @@
+import type { AvatarArtColor } from "@shared/avatar/avatarArt";
 import type { HomeDoorId } from "@shared/catalog/homeCategories";
 
 /**
@@ -67,7 +68,46 @@ export const colors = {
   overlayWhite35: "#FFFFFF59",
   mockBar: "#D8D0D4",
   mockMuted: "#E8E0E4",
+  /** Illustrated avatars (no photo). Same values as `AVATAR_ART_PALETTE` on the website. */
+  avatarInk: "#2B2330",
+  avatarNeutralBg: "#ECE6EA",
+  avatarNeutralFigure: "#BBAEB6",
+  avatarMaleBg: "#DCE8FF",
+  avatarMaleSkin: "#E8B48A",
+  avatarMaleSkinShade: "#D49A70",
+  avatarMaleHair: "#2A1D1F",
+  avatarMaleShirt: "#3D6FD1",
+  avatarMaleCollar: "#FFFFFF",
+  avatarMaleBlush: "#E08A73",
+  avatarFemaleBg: "#FFE3EF",
+  avatarFemaleSkin: "#F2C4A0",
+  avatarFemaleBlush: "#E98A8A",
+  avatarFemaleClothes: "#F4A9C0",
+  avatarFemaleHijab: "#EE8DB1",
+  avatarFemaleHijabShade: "#E2729C",
+  avatarFemaleHijabFold: "#CF5C87",
 } as const;
+
+/** Colour names of the shared avatar art (`@shared/avatar/avatarArt`) mapped to tokens. */
+export const avatarArtColors: Record<AvatarArtColor, string> = {
+  ink: colors.avatarInk,
+  neutralBg: colors.avatarNeutralBg,
+  neutralFigure: colors.avatarNeutralFigure,
+  maleBg: colors.avatarMaleBg,
+  maleSkin: colors.avatarMaleSkin,
+  maleSkinShade: colors.avatarMaleSkinShade,
+  maleHair: colors.avatarMaleHair,
+  maleShirt: colors.avatarMaleShirt,
+  maleCollar: colors.avatarMaleCollar,
+  maleBlush: colors.avatarMaleBlush,
+  femaleBg: colors.avatarFemaleBg,
+  femaleSkin: colors.avatarFemaleSkin,
+  femaleBlush: colors.avatarFemaleBlush,
+  femaleClothes: colors.avatarFemaleClothes,
+  femaleHijab: colors.avatarFemaleHijab,
+  femaleHijabShade: colors.avatarFemaleHijabShade,
+  femaleHijabFold: colors.avatarFemaleHijabFold,
+};
 
 export const serviceColors: Record<HomeDoorId, string> = {
   babysitting: "#CDEFF2",

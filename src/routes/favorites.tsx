@@ -56,6 +56,7 @@ function Favorites() {
                 to="/provider/$id"
                 params={{ id: p.id }}
                 avatar={p.avatar}
+                avatarStyle={p.avatarStyle}
                 name={p.name}
                 subtitle={formatEGP(p.hourlyRate, { perHour: true })}
                 meta={<ProviderRatingMeta rating={p.rating} reviews={p.reviews} />}

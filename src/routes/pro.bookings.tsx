@@ -72,6 +72,7 @@ function UpcomingBookingCard({
       <div className="flex items-center gap-3">
         <ProfileAvatar
           src={booking.customer?.avatar_url}
+          avatarStyle={booking.customer?.avatar_style}
           name={name}
           className="h-11 w-11 rounded-full"
         />

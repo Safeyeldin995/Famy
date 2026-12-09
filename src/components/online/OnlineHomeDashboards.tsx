@@ -120,7 +120,7 @@ function NextLessonCard({ lesson, now }: { lesson: Row | null; now: number }) {
         </StatusPill>
       </div>
       <div className="flex items-center gap-3">
-        <ProfileAvatar src={ui?.avatar} name={ui?.name ?? ""} className="h-14 w-14 rounded-full text-pro-18" />
+        <ProfileAvatar src={ui?.avatar} avatarStyle={ui?.avatarStyle} name={ui?.name ?? ""} className="h-14 w-14 rounded-full text-pro-18" />
         <div className="min-w-0">
           <p className="truncate text-pro-18 font-extrabold">{ui?.name || t("provider2.unnamed")}</p>
           <p className="mt-1 text-pro-14 text-muted-foreground">{lessonWhen(lesson.start_at)}</p>

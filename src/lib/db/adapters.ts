@@ -14,6 +14,8 @@ export interface UIProvider {
   categorySlug: string;
   role: "Professional" | "Angel";
   avatar: string;
+  /** `profiles.avatar_style` (picture shown without a photo). */
+  avatarStyle: string | null;
   rating: number;
   reviews: number;
   yearsExp: number;
@@ -61,6 +63,7 @@ export function toUIProvider(row: any): UIProvider {
     categorySlug,
     role: isKids ? "Angel" : "Professional",
     avatar: avatarFor(profile, row.id),
+    avatarStyle: profile.avatar_style ?? null,
     rating: Number(ratings?.rating_avg ?? 0),
     reviews: Number(ratings?.rating_count ?? 0),
     yearsExp: row.years_experience ?? 0,

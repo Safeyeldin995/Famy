@@ -2135,6 +2135,7 @@ export type Database = {
       profiles: {
         Row: {
           avatar_url: string | null;
+          avatar_style: string | null;
           created_at: string;
           deleted_at: string | null;
           email: string | null;
@@ -2150,6 +2151,7 @@ export type Database = {
         };
         Insert: {
           avatar_url?: string | null;
+          avatar_style?: string | null;
           created_at?: string;
           deleted_at?: string | null;
           email?: string | null;
@@ -2165,6 +2167,7 @@ export type Database = {
         };
         Update: {
           avatar_url?: string | null;
+          avatar_style?: string | null;
           created_at?: string;
           deleted_at?: string | null;
           email?: string | null;
@@ -4734,6 +4737,7 @@ export type Database = {
           member_age_years: number | null;
           member_age_months: number | null;
           member_first_name: string | null;
+          other_avatar_style: string | null;
           other_avatar_url: string | null;
           other_name: string | null;
           other_phone: string | null;
@@ -4778,6 +4782,7 @@ export type Database = {
       marketplace_provider_details: {
         Args: { p_address_id?: string; p_provider_id: string };
         Returns: {
+          avatar_style: string | null;
           avatar_url: string;
           bio_ar: string;
           bio_en: string;
@@ -5343,6 +5348,7 @@ export type Database = {
       search_marketplace_providers: {
         Args: { p_address_id?: string; p_service_id?: string; p_service_mode?: string };
         Returns: {
+          avatar_style: string | null;
           avatar_url: string;
           bio_ar: string;
           bio_en: string;

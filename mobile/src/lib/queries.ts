@@ -1,4 +1,5 @@
 // Queries ported from src/lib/db/queries.ts; table/RPC filters and ordering are preserved.
+import type { AvatarStyle } from "@shared/avatar/avatarStyle";
 import { useEffect, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { bookingPollInterval } from "./bookingPolling";
@@ -120,6 +121,51 @@ export function useUpdateCustomerName() {
   });
 }
 
+/** Query keys that hold the signed-in user's own `profiles` row. */
+const OWN_PROFILE_KEYS = [["my-profile"], ["my-provider"]] as const;
+
+// Ported from src/lib/db/avatar-style-queries.ts
+/**
+ * Saves the picture shown without a photo (`profiles.avatar_style`) through the
+ * profiles_self_update RLS policy. Optimistic: the own-profile caches change at
+ * once and roll back if the write fails.
+ */
+export function useUpdateAvatarStyle() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (style: AvatarStyle) => {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      if (!session?.user) throw new Error("auth required");
+      const { error } = await supabase
+        .from("profiles")
+        .update({ avatar_style: style })
+        .eq("id", session.user.id);
+      if (error) throw error;
+    },
+    onMutate: async (style: AvatarStyle) => {
+      await Promise.all(OWN_PROFILE_KEYS.map((queryKey) => qc.cancelQueries({ queryKey })));
+      const previous = OWN_PROFILE_KEYS.map((queryKey) => qc.getQueryData(queryKey));
+      qc.setQueryData(["my-profile"], (old: Record<string, unknown> | null | undefined) =>
+        old ? { ...old, avatar_style: style } : old,
+      );
+      qc.setQueryData(
+        ["my-provider"],
+        (old: { profile?: Record<string, unknown> | null } | null | undefined) =>
+          old?.profile ? { ...old, profile: { ...old.profile, avatar_style: style } } : old,
+      );
+      return { previous };
+    },
+    onError: (_error, _style, context) => {
+      context?.previous.forEach((data, index) => qc.setQueryData(OWN_PROFILE_KEYS[index], data));
+    },
+    onSettled: () => {
+      for (const queryKey of OWN_PROFILE_KEYS) void qc.invalidateQueries({ queryKey });
+    },
+  });
+}
+
 export function useAddresses() {
   const { user } = useAuth();
   return useQuery({
@@ -213,7 +259,11 @@ function marketplaceRow(
     is_top_pro: row.is_top_pro,
     is_verified: row.is_verified,
     response_time_min: row.response_time_min,
-    profile: { full_name: row.full_name, avatar_url: row.avatar_url },
+    profile: {
+      full_name: row.full_name,
+      avatar_url: row.avatar_url,
+      avatar_style: row.avatar_style ?? null,
+    },
     ratings: { rating_avg: row.rating_avg, rating_count: row.rating_count },
     trust: { score: row.trust_score },
     services: [
@@ -1189,6 +1239,8 @@ export type BookingParty = {
   other_user_id: string;
   other_name: string | null;
   other_avatar_url: string | null;
+  /** `profiles.avatar_style` of the other party (picture shown without a photo). */
+  other_avatar_style?: string | null;
   /** Only returned while the booking is active (confirmed .. completion_requested). */
   other_phone: string | null;
   area: string | null;
@@ -1262,6 +1314,7 @@ type MarketplaceRpcRow = {
   response_time_min: number | null;
   full_name: string | null;
   avatar_url: string | null;
+  avatar_style?: string | null;
   rating_avg: number | null;
   rating_count: number;
   trust_score: number | null;

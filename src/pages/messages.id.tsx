@@ -58,6 +58,7 @@ export function ChatContent({ conversationId }: { conversationId: string }) {
   const other = (conv.data as any)?.other;
   const otherName = other?.full_name || t("profile.famioUser");
   const otherAvatar = other?.avatar_url;
+  const otherAvatarStyle: string | null = other?.avatar_style ?? null;
   const sendFailedMsg = t("messages.sendFailed");
   const phase = chatPhaseForStatus((conv.data as { booking_status?: string | null })?.booking_status ?? undefined);
   const showComposer = phase === "writable";
@@ -131,6 +132,7 @@ export function ChatContent({ conversationId }: { conversationId: string }) {
         right={
           <ProfileAvatar
             src={otherAvatar}
+            avatarStyle={otherAvatarStyle}
             name={otherName}
             className="h-11 w-11 rounded-full border-2 border-white/30 text-pro-14"
           />
@@ -154,6 +156,7 @@ export function ChatContent({ conversationId }: { conversationId: string }) {
               {!mine && (
                 <ProfileAvatar
                   src={otherAvatar}
+                  avatarStyle={otherAvatarStyle}
                   name={otherName}
                   className="h-7 w-7 rounded-full text-pro-12"
                 />

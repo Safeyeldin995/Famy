@@ -1260,7 +1260,13 @@ function BookForm({
               ...shadow.card,
             }}
           >
-            <Avatar raw={provider.data?.profile.avatar_url} size={48} round />
+            <Avatar
+              raw={provider.data?.profile.avatar_url}
+              avatarStyle={provider.data?.profile.avatar_style}
+              name={provider.data?.profile.full_name ?? undefined}
+              size={48}
+              round
+            />
             <View style={{ flex: 1, gap: 4 }}>
               <Text weight="heavy">{provider.data?.profile.full_name}</Text>
               <Text size="xs" tone="muted">

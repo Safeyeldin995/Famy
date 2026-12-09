@@ -33,7 +33,11 @@ export type ProviderCardBooking = {
   price_total?: number | null;
   carried_fees_amount?: number | null;
   supervision_mode?: string | null;
-  customer?: { full_name?: string | null; avatar_url?: string | null } | null;
+  customer?: {
+    full_name?: string | null;
+    avatar_url?: string | null;
+    avatar_style?: string | null;
+  } | null;
   service?: { name_ar?: string | null; name_en?: string | null } | null;
   party?: BookingParty;
 };
@@ -123,7 +127,12 @@ export function ProviderBookingCard({
         style={{ padding: space.md, gap: space.sm }}
       >
         <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
-          <Avatar raw={booking.customer?.avatar_url} size={48} name={name} />
+          <Avatar
+            raw={booking.customer?.avatar_url}
+            avatarStyle={booking.customer?.avatar_style}
+            size={48}
+            name={name}
+          />
           <Text weight="heavy" size="lg" style={{ flex: 1, color: fg }} numberOfLines={1}>
             {name}
           </Text>

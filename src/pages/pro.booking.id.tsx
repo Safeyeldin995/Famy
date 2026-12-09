@@ -184,6 +184,7 @@ export function ProBookingDetail({ id, preview = false }: { id: string; preview?
   const hours = Math.max(1, Math.round((+end - +start) / 36e5));
   const name = party?.other_name || b.customer?.full_name || t("pro.common.customer");
   const avatar = party?.other_avatar_url ?? b.customer?.avatar_url;
+  const avatarStyle = party?.other_avatar_style ?? b.customer?.avatar_style ?? null;
   const phone = party?.other_phone ?? b.customer?.phone ?? null;
   const addr = b.location;
   const zoneName = (lang === "ar" ? party?.zone_name_ar : party?.zone_name_en) || party?.area;
@@ -253,7 +254,12 @@ export function ProBookingDetail({ id, preview = false }: { id: string; preview?
       <div className="space-y-3 px-5 pb-3 pt-2">
         <Card className="rounded-[1.25rem] p-4">
           <div className="flex items-start gap-3">
-            <ProfileAvatar src={avatar} name={name} className="h-11 w-11 rounded-full" />
+            <ProfileAvatar
+              src={avatar}
+              avatarStyle={avatarStyle}
+              name={name}
+              className="h-11 w-11 rounded-full"
+            />
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
                 <div className="truncate text-base font-extrabold">{name}</div>

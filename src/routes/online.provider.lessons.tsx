@@ -103,7 +103,11 @@ function OnlineProviderLessons() {
       ) : (
         <ul className="space-y-3">
           {list.map((booking) => {
-            const customer = (booking as { customer?: { full_name?: string; avatar_url?: string } }).customer;
+            const customer = (
+              booking as {
+                customer?: { full_name?: string; avatar_url?: string; avatar_style?: string | null };
+              }
+            ).customer;
             const name = customer?.full_name ?? "";
             const startAt = new Date(String(booking.start_at));
             return (
@@ -117,6 +121,7 @@ function OnlineProviderLessons() {
                   <div className="flex items-start gap-3">
                     <ProfileAvatar
                       src={customer?.avatar_url}
+                      avatarStyle={customer?.avatar_style}
                       name={name}
                       className="h-12 w-12 rounded-full text-pro-16"
                     />

@@ -233,6 +233,7 @@ export function ProviderProfileContent({ providerId }: { providerId: string }) {
         <section className="mt-2 flex flex-col items-center text-center">
           <ProfileAvatar
             src={p.avatar}
+            avatarStyle={p.avatarStyle}
             name={name}
             className="h-24 w-24 rounded-full text-3xl ring-4 ring-brand/10"
           />

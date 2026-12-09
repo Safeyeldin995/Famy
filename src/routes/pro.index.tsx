@@ -89,6 +89,7 @@ function ProDashboard() {
           <div className="flex items-center gap-2">
             <ProfileAvatar
               src={provider?.profile?.avatar_url}
+              avatarStyle={provider?.profile?.avatar_style}
               name={provider?.profile?.full_name || provider?.name || ""}
               className="h-11 w-11 rounded-full"
             />
@@ -355,6 +356,7 @@ function BookingRow({
         <div className="flex items-center gap-3">
           <ProfileAvatar
             src={b.customer?.avatar_url}
+            avatarStyle={b.customer?.avatar_style}
             name={name}
             className="h-12 w-12 shrink-0 rounded-xl"
           />

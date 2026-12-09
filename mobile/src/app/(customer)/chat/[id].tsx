@@ -52,6 +52,7 @@ export default function ChatScreen() {
 
   const otherName = conv.data?.other?.full_name || t("profile.famioUser");
   const otherAvatar = conv.data?.other?.avatar_url ?? null;
+  const otherAvatarStyle = conv.data?.other?.avatar_style ?? null;
   const phase = chatPhaseForStatus(conv.data?.booking_status ?? undefined);
   const showComposer = chatComposerVisible(phase);
 
@@ -96,7 +97,13 @@ export default function ChatScreen() {
             {conv.data ? (
               <ChatThreadSafetyMenu conversationId={conv.data.id} afterBlockTo="/messages" />
             ) : null}
-            <Avatar raw={otherAvatar} size={44} round />
+            <Avatar
+              raw={otherAvatar}
+              avatarStyle={otherAvatarStyle}
+              name={otherName}
+              size={44}
+              round
+            />
           </View>
         }
       />
@@ -140,6 +147,7 @@ export default function ChatScreen() {
                 message={item}
                 mine={!!meId && item.sender_id === meId}
                 otherAvatar={otherAvatar}
+                otherAvatarStyle={otherAvatarStyle}
                 otherName={otherName}
                 customer
                 onReport={

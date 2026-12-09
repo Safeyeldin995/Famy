@@ -166,6 +166,7 @@ function EarningsPage() {
                   <div key={b.id} className="flex items-center gap-3 py-3">
                     <ProfileAvatar
                       src={b.customer?.avatar_url}
+                      avatarStyle={b.customer?.avatar_style}
                       name={name}
                       className="h-11 w-11 rounded-full"
                     />

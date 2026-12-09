@@ -10,6 +10,7 @@ export function MessageBubble({
   message,
   mine,
   otherAvatar,
+  otherAvatarStyle,
   otherName,
   customer = false,
   onReport,
@@ -17,6 +18,7 @@ export function MessageBubble({
   message: BookingMessage;
   mine: boolean;
   otherAvatar: string | null;
+  otherAvatarStyle?: string | null;
   otherName: string;
   customer?: boolean;
   onReport?: () => void;
@@ -58,7 +60,15 @@ export function MessageBubble({
 
   return (
     <View style={[styles.row, mine ? styles.rowEnd : styles.rowStart]}>
-      {!mine ? <Avatar raw={otherAvatar} size={28} round={customer} /> : null}
+      {!mine ? (
+        <Avatar
+          raw={otherAvatar}
+          avatarStyle={otherAvatarStyle}
+          name={otherName}
+          size={28}
+          round={customer}
+        />
+      ) : null}
       {onReport && !mine ? (
         <Pressable
           accessibilityRole="button"

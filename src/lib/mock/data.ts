@@ -6,6 +6,8 @@ export interface Provider {
   category: Category;
   role: "Professional" | "Angel";
   avatar: string;
+  /** `profiles.avatar_style` (picture shown without a photo). */
+  avatarStyle?: string | null;
   rating: number;
   reviews: number;
   yearsExp: number;

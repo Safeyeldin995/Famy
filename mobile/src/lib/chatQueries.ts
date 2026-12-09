@@ -25,6 +25,7 @@ export type ConversationListItem = {
   updated_at: string;
   other_name: string;
   other_avatar: string | null;
+  other_avatar_style: string | null;
   last_message: string | null;
   last_time: string | null;
   last_system_key?: string | null;
@@ -108,6 +109,7 @@ export function useConversations() {
           ...c,
           other_name: party?.other_name || "",
           other_avatar: party?.other_avatar_url ?? null,
+          other_avatar_style: party?.other_avatar_style ?? null,
           last_message: last?.body ?? null,
           last_system_key: last?.system_key ?? null,
           last_time: last?.created_at ?? null,
@@ -157,6 +159,7 @@ export function useConversation(id: string | undefined) {
             id: party.other_user_id,
             full_name: party.other_name,
             avatar_url: party.other_avatar_url,
+            avatar_style: party.other_avatar_style ?? null,
           }
         : null;
       const { data: booking, error: bookingError } = await supabase

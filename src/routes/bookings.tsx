@@ -140,6 +140,7 @@ function Bookings() {
                   <div className="flex flex-wrap items-start gap-3">
                     <ProfileAvatar
                       src={party?.other_avatar_url || profile.avatar_url}
+                      avatarStyle={party?.other_avatar_style ?? profile.avatar_style}
                       name={name}
                       className={`h-14 w-14 shrink-0 rounded-full ring-2 ${
                         isPast ? "ring-border/40 opacity-90" : "ring-border/60"

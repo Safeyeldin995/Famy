@@ -125,6 +125,7 @@ function OnlineLessonsIndex() {
                   <div className="flex items-start gap-3">
                     <ProfileAvatar
                       src={ui?.avatar}
+                      avatarStyle={ui?.avatarStyle}
                       name={providerName}
                       className="h-12 w-12 rounded-full text-pro-16"
                     />
