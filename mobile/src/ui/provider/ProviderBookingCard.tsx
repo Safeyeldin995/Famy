@@ -86,13 +86,12 @@ export function ProviderBookingCard({
     ? requestCountdown(String(booking.created_at), booking.start_at, expiryQ.data, new Date(nowMs))
     : null;
   const plumCard = emphasize && request && isOpenRequest;
-  const fg = plumCard ? colors.brandForeground : colors.ink;
-  const mutedFg = plumCard ? "rgba(255,255,255,0.85)" : undefined;
+  const fg = colors.ink;
   return (
     <View
       style={{
         borderRadius: radius.tile,
-        backgroundColor: plumCard ? colors.plum : colors.surface,
+        backgroundColor: colors.surface,
         ...shadow.card,
       }}
     >
@@ -110,7 +109,7 @@ export function ProviderBookingCard({
         >
           <StatusChip label={t("pro.dashboard.newRequestChip")} status="payment_due" />
           {countdown ? (
-            <Text size="caption" style={{ color: mutedFg, flex: 1, textAlign: "auto" }}>
+            <Text size="caption" tone="muted" style={{ flex: 1, textAlign: "auto" }}>
               {requestCountdownLabel(countdown, t)}
             </Text>
           ) : null}
@@ -127,20 +126,17 @@ export function ProviderBookingCard({
           <Text weight="heavy" size="lg" style={{ flex: 1, color: fg }} numberOfLines={1}>
             {name}
           </Text>
-          {!plumCard ? (
-            <Text weight="heavy" size="lg" tone="brand" style={moneyTextStyle(language)}>
-              {money(bookingAmountDue(booking), language)}
-            </Text>
-          ) : null}
+          <Text weight="heavy" size="lg" tone="brand" style={moneyTextStyle(language)}>
+            {money(bookingAmountDue(booking), language)}
+          </Text>
         </View>
         <Text weight="bold" style={{ color: fg }}>
           {localized(booking.service, language)}
         </Text>
         {area || child || hasSupervisionNote(booking.supervision_mode) ? (
           <Text
-            tone={plumCard ? undefined : "muted"}
+            tone="muted"
             size="sm"
-            style={mutedFg ? { color: mutedFg } : undefined}
           >
             {joinUiParts(
               [
@@ -153,9 +149,8 @@ export function ProviderBookingCard({
           </Text>
         ) : null}
         <Text
-          tone={plumCard ? undefined : "muted"}
+          tone="muted"
           size="sm"
-          style={mutedFg ? { color: mutedFg } : undefined}
         >
           {bookingTime(booking.start_at, language)}
         </Text>
@@ -167,11 +162,6 @@ export function ProviderBookingCard({
             accessibilityLiveRegion="polite"
           >
             {requestCountdownLabel(countdown, t)}
-          </Text>
-        ) : null}
-        {plumCard ? (
-          <Text weight="bold" tone="inverse" style={moneyTextStyle(language)}>
-            {money(bookingAmountDue(booking), language)}
           </Text>
         ) : null}
         {showEmphasis ? (

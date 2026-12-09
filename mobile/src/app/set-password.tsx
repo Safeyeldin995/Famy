@@ -134,11 +134,9 @@ export default function SetPasswordScreen() {
       <Text size="hero" weight="heavy">
         {title}
       </Text>
-      <Text tone="muted">
-        {t("auth.setPasswordBody")}{" "}
-        <Text weight="heavy" style={styles.ltr}>
-          {context.maskedPhone}
-        </Text>
+      <Text tone="muted">{t("auth.setPasswordBody")}</Text>
+      <Text weight="heavy" style={styles.ltr}>
+        {`\u2066${context.maskedPhone}\u2069`}
       </Text>
 
       <AuthLabeledField label={t("auth.password")}>
@@ -189,5 +187,5 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   content: { padding: space.xxl, gap: space.lg },
   center: { flex: 1, alignItems: "center", justifyContent: "center", gap: space.md },
-  ltr: { direction: "ltr" },
+  ltr: { direction: "ltr", alignSelf: "center" },
 });

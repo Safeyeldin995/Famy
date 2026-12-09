@@ -22,7 +22,7 @@ export function bookingDurationParts(startIso: string, endIso: string) {
   return { hours, minutes, totalMinutes };
 }
 
-/** Egyptian Arabic count + unit: «ساعة», «ساعتين», «3 ساعات», «11 ساعة». */
+/** Arabic count + unit: «ساعة واحدة», «ساعتان», «3 ساعات», «11 ساعة». */
 function arabicCount(n: number, one: string, two: string, few: string, many: string) {
   if (n === 1) return one;
   if (n === 2) return two;
@@ -44,8 +44,8 @@ export function formatBookingDurationLabel(
       ar
         ? arabicCount(
             hours,
-            t("bookingDuration.hour"),
-            "ساعتين",
+            `${t("bookingDuration.hour")} واحدة`,
+            "ساعتان",
             t("bookingDuration.hours"),
             t("bookingDuration.hour"),
           )
@@ -57,8 +57,8 @@ export function formatBookingDurationLabel(
       ar
         ? arabicCount(
             minutes,
-            t("bookingDuration.minute"),
-            "دقيقتين",
+            `${t("bookingDuration.minute")} واحدة`,
+            "دقيقتان",
             t("bookingDuration.minutes"),
             t("bookingDuration.minute"),
           )

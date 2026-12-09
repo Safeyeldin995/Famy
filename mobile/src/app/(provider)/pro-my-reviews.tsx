@@ -25,6 +25,9 @@ export default function ProviderMyReviews() {
   const reviewsQ = useProviderMyReviews(provider?.id);
   const reviews = reviewsQ.data ?? [];
   const breakdown = ratingBreakdown(reviews);
+  const average = reviews.length
+    ? reviews.reduce((sum, row) => sum + Number(row.rating), 0) / reviews.length
+    : 0;
 
   return (
     <Page
@@ -32,37 +35,68 @@ export default function ProviderMyReviews() {
       header={<ProviderHeader title={t("proReviews.title")} />}
       queries={[p, reviewsQ]}
     >
-      <View style={{ gap: space.md }}>
-        <Text weight="heavy">{t("proReviews.breakdown")}</Text>
-        {([5, 4, 3, 2, 1] as const).map((star) => (
-          <View key={star} style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
-            <Star size={16} color={colors.warning} fill={colors.warning} />
-            <Text weight="bold" style={{ width: 28, writingDirection: "ltr" }}>
-              {customerNumber(star, i18n.language)}
+      {reviews.length ? (
+        <View
+          style={{
+            borderRadius: radius.card,
+            backgroundColor: colors.surface,
+            ...shadow.card,
+            padding: space.lg,
+            gap: space.md,
+          }}
+        >
+          <View style={{ alignItems: "center", gap: space.xs }}>
+            <Text tone="muted" size="sm">
+              {t("proReviews.average")}
             </Text>
-            <View
-              style={{
-                flex: 1,
-                height: 8,
-                borderRadius: radius.pill,
-                backgroundColor: colors.surface2,
-                overflow: "hidden",
-              }}
-            >
-              <View
-                style={{
-                  width: reviews.length ? `${(breakdown[star] / reviews.length) * 100}%` : "0%",
-                  height: "100%",
-                  backgroundColor: colors.brand,
-                }}
-              />
+            <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
+              <Star size={24} color={colors.warning} fill={colors.warning} />
+              <Text weight="heavy" size="display" style={{ writingDirection: "ltr" }}>
+                {customerNumber(Math.round(average * 10) / 10, i18n.language)}
+              </Text>
             </View>
-            <Text tone="muted" size="sm" style={{ width: 32, textAlign: "end", writingDirection: "ltr" }}>
-              {customerNumber(breakdown[star], i18n.language)}
+            <Text tone="muted" size="sm">
+              {t("proReviews.basedOn", { count: reviews.length })}
             </Text>
           </View>
-        ))}
-      </View>
+          <Text weight="heavy">{t("proReviews.breakdown")}</Text>
+          {([5, 4, 3, 2, 1] as const).map((star) => (
+            <View
+              key={star}
+              accessible
+              accessibilityLabel={t("proReviews.starRowCount", {
+                stars: customerNumber(star, i18n.language),
+                count: breakdown[star],
+              })}
+              style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}
+            >
+              <Text weight="bold" style={{ width: 36, writingDirection: "ltr" }}>
+                {`${customerNumber(star, i18n.language)} ★`}
+              </Text>
+              <View
+                style={{
+                  flex: 1,
+                  height: 8,
+                  borderRadius: radius.pill,
+                  backgroundColor: colors.surface2,
+                  overflow: "hidden",
+                }}
+              >
+                <View
+                  style={{
+                    width: `${(breakdown[star] / reviews.length) * 100}%`,
+                    height: "100%",
+                    backgroundColor: colors.brand,
+                  }}
+                />
+              </View>
+              <Text tone="muted" size="sm" style={{ minWidth: 72, textAlign: "end" }}>
+                {t("proReviews.customers", { count: breakdown[star] })}
+              </Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
       <QueryState query={reviewsQ} empty={!reviews.length} emptyKey="proReviews.empty">
         <View style={{ gap: space.md, marginTop: space.lg }}>
           {reviews.map((row) => (

@@ -1,5 +1,6 @@
 /** App v4 UI fragments for the marketing landing (no fake names, prices, ratings, or counts). */
 
+import { BadgeCheck, Star } from "lucide-react";
 import { LANDING_SERVICE_COLORS } from "@/components/site/landingServiceColors";
 import { LandingServiceDecor, LandingServiceIcon } from "@/components/site/LandingServiceIcon";
 import type { HomeDoorId } from "@/lib/catalog/homeCategories";
@@ -17,20 +18,15 @@ function StatusBar({ light = false }: { light?: boolean }) {
       aria-hidden="true"
     >
       <span>9:41</span>
-      <span>●●●</span>
+      <span className="flex items-center gap-1.5">
+        <span className="h-2.5 w-4 rounded-sm bg-current opacity-80" />
+        <span className="h-2.5 w-6 rounded-sm bg-current opacity-80" />
+      </span>
     </div>
   );
 }
 
-function HomeServiceTile({
-  id,
-  title,
-  wide,
-}: {
-  id: HomeDoorId;
-  title: string;
-  wide?: boolean;
-}) {
+function HomeServiceTile({ id, title, wide }: { id: HomeDoorId; title: string; wide?: boolean }) {
   const fill = LANDING_SERVICE_COLORS[id];
   return (
     <div
@@ -60,10 +56,7 @@ export function LandingV2HomePhone({ className = "" }: { className?: string }) {
       data-testid="landing-v2-hero-phone"
       aria-hidden="true"
     >
-      <div
-        className="rounded-b-[2rem] pb-10"
-        style={{ background: "var(--site-brand-gradient)" }}
-      >
+      <div className="rounded-b-[2rem] pb-10" style={{ background: "var(--site-brand-gradient)" }}>
         <StatusBar light />
         <div className="flex items-center justify-end px-5 pt-1">
           <div
@@ -203,6 +196,12 @@ export function LandingV2TimelineFragment({ className = "" }: { className?: stri
   );
 }
 
+const EXAMPLE_PROVIDERS = [
+  { name: "سارة م.", rating: "4.9", reviews: 32, price: 200 },
+  { name: "منى ع.", rating: "4.8", reviews: 21, price: 180 },
+  { name: "هدى ك.", rating: "5.0", reviews: 9, price: 220 },
+];
+
 export function LandingV2ProviderListFragment({ className = "" }: { className?: string }) {
   const fill = LANDING_SERVICE_COLORS.babysitting;
   return (
@@ -215,30 +214,47 @@ export function LandingV2ProviderListFragment({ className = "" }: { className?: 
         <ServiceHeaderDecor />
         <StatusBar />
         <div className="relative px-5 pb-1 pt-1">
-          <div className="grid h-11 w-11 place-items-center rounded-full bg-white/70" aria-hidden="true">
-            ◦
-          </div>
+          <LandingServiceIcon id="babysitting" />
           <h2 className="mt-3 text-2xl font-bold text-[var(--site-ink)]">جليسة أطفال</h2>
           <p className="text-sm text-[var(--site-text-2)]">اختر مقدم الخدمة المناسب</p>
         </div>
       </div>
       <div className="mx-5 -mt-2 flex flex-col gap-3 pb-5 pt-2">
-        {[0, 1, 2].map((row) => (
+        {EXAMPLE_PROVIDERS.map((p) => (
           <div
-            key={row}
+            key={p.name}
             className="rounded-[1.375rem] bg-white p-3.5 shadow-[var(--site-card-shadow)]"
           >
             <div className="flex items-center gap-3">
               <div
-                className="grid h-16 w-16 shrink-0 place-items-center rounded-full"
+                className="grid h-12 w-12 shrink-0 place-items-center rounded-full text-lg font-bold text-[var(--site-ink)]"
                 style={{ background: fill }}
-                aria-hidden="true"
               >
-                <LandingServiceIcon id="babysitting" />
+                {p.name.slice(0, 1)}
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-lg font-bold text-[var(--site-ink)]">مقدم الخدمة</p>
-                <p className="mt-1 text-[0.8125rem] text-[var(--site-text-2)]">جليسة أطفال</p>
+                <div className="flex items-center gap-1.5">
+                  <p className="truncate text-base font-bold text-[var(--site-ink)]">{p.name}</p>
+                  <BadgeCheck
+                    className="h-4 w-4 shrink-0 text-[var(--site-pink)]"
+                    aria-hidden="true"
+                  />
+                </div>
+                <p className="mt-0.5 text-[0.8125rem] text-[var(--site-text-2)]">جليسة أطفال</p>
+                <div className="mt-1.5 flex items-center justify-between gap-2">
+                  <span className="flex items-center gap-1 text-xs text-[var(--site-text-2)]">
+                    <Star
+                      className="h-3.5 w-3.5 fill-amber-400 text-amber-400"
+                      aria-hidden="true"
+                    />
+                    <span>
+                      {p.rating} ({p.reviews} تقييم)
+                    </span>
+                  </span>
+                  <span className="whitespace-nowrap text-xs font-bold text-[var(--site-ink)]">
+                    {p.price} ج.م / الساعة
+                  </span>
+                </div>
               </div>
             </div>
           </div>

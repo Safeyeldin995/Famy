@@ -161,13 +161,14 @@ export function ProviderCard({
       />
       <View style={{ flex: 1, minWidth: 0, gap: list ? space.xs : space.xs }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
-          <Text size={list ? "h2" : "lg"} weight="bold" style={{ flexShrink: 1 }}>
+          <Text size={list ? "h2" : "lg"} weight="bold" numberOfLines={1} style={{ flexShrink: 1 }}>
             {p.profile.full_name || t("provider2.unnamed")}
           </Text>
           {p.is_verified && (
             <ShieldCheck
               size={16}
               color={colors.success}
+              style={{ flexShrink: 0 }}
               accessibilityLabel={t("common.verified")}
             />
           )}

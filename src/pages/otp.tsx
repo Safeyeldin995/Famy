@@ -244,18 +244,16 @@ export function OtpScreen({
 
         <div className="mt-6 flex items-center justify-center gap-1.5 text-pro-13 font-semibold text-muted-foreground">
           <Clock className="h-4 w-4" aria-hidden="true" />
-          {t("auth.codeExpiresIn", "Code expires in")}{" "}
-          <span dir="ltr" className="font-extrabold text-foreground">
-            {formatOtpExpiryClock(otpExpiresIn)}
+          <span className="font-extrabold text-foreground">
+            {t("auth.codeExpiresIn", { time: `\u2066${formatOtpExpiryClock(otpExpiresIn)}\u2069` })}
           </span>
         </div>
 
         <div className="mt-2 text-center text-pro-13 font-semibold text-muted-foreground">
           {resendAvailableIn > 0 ? (
             <p className="py-3">
-              {t("auth.resendIn")}{" "}
               <span className="font-extrabold text-foreground">
-                {formatOtpSecondsDuration(resendAvailableIn, t)}
+                {t("auth.resendIn", { time: formatOtpSecondsDuration(resendAvailableIn, t) })}
               </span>
             </p>
           ) : (

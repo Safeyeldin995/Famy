@@ -129,15 +129,10 @@ export default function FamilyMembers() {
                   }
                 />
                 <Button
-                  variant="ghost"
+                  variant="danger"
                   label={t("common.delete")}
-                  style={{
-                    flex: 1,
-                    minHeight: 44,
-                    borderRadius: 999,
-                    backgroundColor: colors.brandTint,
-                  }}
-                  icon={<Trash2 size={12} color={colors.brand} />}
+                  style={{ flex: 1, minHeight: 44, borderRadius: 999 }}
+                  icon={<Trash2 size={12} color={colors.dangerAction} />}
                   disabled={remove.isPending}
                   onPress={() => setSelected(m.id)}
                 />

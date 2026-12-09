@@ -144,10 +144,13 @@ export function FamilyMemberForm({
         columns={4}
         value={value.relationship}
         onChange={(v) => set("relationship", v as FamilyMemberInput["relationship"])}
-        options={relationships.map((v) => ({
-          value: v,
-          label: t(`familyMembers.relationships.${v}`),
-        }))}
+        options={relationships
+          // The combined "grandparent" choice is kept only for members saved with it earlier.
+          .filter((v) => v !== "grandparent" || value.relationship === "grandparent")
+          .map((v) => ({
+            value: v,
+            label: t(`familyMembers.relationships.${v}`),
+          }))}
       />
       {value.relationship === "other" && (
         <Field
@@ -410,7 +413,7 @@ function FamilyChoiceGrid({
             }}
           >
             <Text
-              size={columns === 4 ? "xs" : "md"}
+              size="xs"
               weight="bold"
               tone={value === option.value ? "brand" : "muted"}
             >

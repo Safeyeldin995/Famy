@@ -489,7 +489,7 @@ const styles = StyleSheet.create({
   door: {
     flexGrow: 1,
     flexBasis: "45%",
-    minHeight: 150,
+    minHeight: 184,
     borderRadius: radius.tile,
     paddingHorizontal: space.lg,
     paddingVertical: space.lg,

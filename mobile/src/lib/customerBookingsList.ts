@@ -1,7 +1,4 @@
-import {
-  customerHomeActiveBookingNeedsAction,
-  customerHomeActiveBookings,
-} from "@shared/home/activeHomeBookings";
+import { customerHomeActiveBookingNeedsAction } from "@shared/home/activeHomeBookings";
 import { isPaymentEligibleBookingStatus } from "@/lib/bookingPure";
 import { moneyHeld } from "@shared/payments/refundOwed";
 import {
@@ -62,17 +59,14 @@ export function customerBookingListNeedsHighlight(booking: CustomerBookingListRo
   );
 }
 
+/** Upcoming bookings in date order: the soonest first. Needs-action rows keep their button, not a pinned slot. */
 export function sortUpcomingCustomerBookings<T extends CustomerBookingListRow>(rows: T[]): T[] {
-  const activeIds = new Set(customerHomeActiveBookings(rows).map((b) => b.id));
-  const rank = (b: T) => {
-    if (!activeIds.has(b.id)) return 2;
-    return customerBookingListNeedsHighlight(b) ? 0 : 1;
-  };
-  return [...rows].sort((a, b) => {
-    const byRank = rank(a) - rank(b);
-    if (byRank !== 0) return byRank;
-    return +new Date(a.start_at) - +new Date(b.start_at);
-  });
+  return [...rows].sort((a, b) => +new Date(a.start_at) - +new Date(b.start_at));
+}
+
+/** History and cancelled bookings: the most recent first. */
+export function sortPastCustomerBookings<T extends CustomerBookingListRow>(rows: T[]): T[] {
+  return [...rows].sort((a, b) => +new Date(b.start_at) - +new Date(a.start_at));
 }
 
 /** How long after a booking ends Home keeps asking for a rating. */

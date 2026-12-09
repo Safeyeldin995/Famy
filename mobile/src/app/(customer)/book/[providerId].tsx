@@ -751,7 +751,8 @@ function BookForm({
     hasSlots: available.length > 0,
     hasAddress: isOnlineBooking || !!addressId,
     addressOutside,
-    hasRecipient: recipientReady,
+    hasRecipient: recipientMemberReady,
+    hasRecipientDetails: recipientDetailsReady,
     hasSupervision: supervisionReady,
     supervisionRequired,
     lessonService: isLessonService,
@@ -1150,6 +1151,7 @@ function BookForm({
       })}
       footer={
         <>
+          {step !== 3 && !isOnlineRequestStep(step, isOnlineBooking) ? (
           <View style={ui.priceRow}>
             <Text tone="muted" weight="bold">
               {t("mobile.price.total")}
@@ -1164,6 +1166,7 @@ function BookForm({
                     : t("bookFlow.dash")}
             </Text>
           </View>
+          ) : null}
           {reason && !busy ? (
             <Text size="sm" tone="muted" style={{ textAlign: "center" }}>
               {t(reason)}
@@ -1181,6 +1184,7 @@ function BookForm({
                       : lessonCtaKey(BOOKING_SCREENS[step], editing),
                 )}
                 loading={busy}
+                appearDisabled={!!missing || !!blocked}
                 disabled={
                   busy ||
                   loading ||
@@ -1745,9 +1749,9 @@ function BookForm({
                           )}
                   </Text>
                   <Text
-                    size={key === "total" ? "h1" : "body"}
-                    weight={key === "total" ? "bold" : "regular"}
-                    tone="default"
+                    size={key === "total" ? "xxl" : "body"}
+                    weight={key === "total" ? "heavy" : "regular"}
+                    tone={key === "total" ? "brand" : "default"}
                     style={moneyTextStyle(lang)}
                   >
                     {key === "discount" ? "-" : ""}

@@ -1,4 +1,8 @@
-import { resolveStudentEducationProfile } from "@shared/tutoring/studentEducationProfile";
+import {
+  resolveStudentEducationProfile,
+  studentFirstNameFromProfile,
+} from "@shared/tutoring/studentEducationProfile";
+import { familyMemberSelectableForBabysitting } from "@shared/booking/babysittingRecipient";
 import { useEffect, useMemo, useState } from "react";
 import { Alert, View } from "react-native";
 import { useTranslation } from "react-i18next";
@@ -519,6 +523,7 @@ export function Discovery({
                   : undefined
           }
           serviceIconColor={serviceAccentForCategory(category)}
+          serviceLessonSlug={lessonGroup}
           subtitle={(() => {
             if (lessonGroup) {
               const tagKey = discoveryLessonGroupTagKey(lessonGroup);
@@ -536,6 +541,7 @@ export function Discovery({
       }
     >
       <QueryState query={services} empty={!services.data?.length}>
+        {(services.data ?? []).length > 1 ? (
         <CustomerChips
           value={serviceId || (services.data?.[0]?.id ?? "")}
           onChange={setServiceId}
@@ -554,6 +560,7 @@ export function Discovery({
             })),
           ]}
         />
+        ) : null}
       </QueryState>
       <CustomerChips
         value={verifiedOnly ? "verified" : "all"}
@@ -567,13 +574,20 @@ export function Discovery({
         <View style={customerStyle.card}>
           <Text weight="bold">{t("babysittingBooking.childrenTitle")}</Text>
           <View style={ui.wrap}>
-            {(members.data ?? []).map((m) => {
+            {(members.data ?? [])
+              .filter(
+                (m) =>
+                  !m.date_of_birth ||
+                  familyMemberSelectableForBabysitting(m, null).ok ||
+                  bsKids.includes(m.id),
+              )
+              .map((m) => {
               const on = bsKids.includes(m.id);
               return (
                 <Button
                   key={m.id}
                   variant={on ? "primary" : "secondary"}
-                  label={m.full_name ?? ""}
+                  label={studentFirstNameFromProfile(m.full_name) ?? ""}
                   onPress={() =>
                     setBsKids((ids) => (on ? ids.filter((id) => id !== m.id) : [...ids, m.id]))
                   }

@@ -43,6 +43,7 @@ import { KeyboardFormScreen } from "@/ui/KeyboardFormScreen";
 import { ErrorBanner } from "@/ui/ErrorBanner";
 import { applyDirection, saveLanguage } from "@/lib/i18n";
 import { reloadAppAsync } from "expo";
+import { Languages } from "lucide-react-native";
 import { AppleMark, EmailMark, FacebookMark, GoogleMark } from "@/ui/auth/OAuthBrandMarks";
 import { colors, radius, space } from "@/ui/theme";
 
@@ -263,24 +264,31 @@ export default function Login() {
 
   return (
     <KeyboardFormScreen contentContainerStyle={styles.content} footer={primaryFooter}>
-      {!providerMode && step === "phone" ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t(ar ? "common.switchToEnglish" : "common.switchToArabic")}
-          onPress={() => void switchLanguage()}
-          style={styles.langTop}
-        >
-          <Text size="label" weight="bold" tone="muted">
-            {t(ar ? "common.langShortEn" : "common.langShortAr")}
-          </Text>
-        </Pressable>
-      ) : null}
-      <Image
-        source={wordmark}
-        style={styles.wordmark}
-        contentFit="contain"
-        accessibilityLabel={t("common.appName")}
-      />
+      <View style={styles.header}>
+        <View style={styles.side} />
+        <Image
+          source={wordmark}
+          style={styles.wordmark}
+          contentFit="contain"
+          accessibilityLabel={t("common.appName")}
+        />
+        <View style={[styles.side, { alignItems: "flex-end" }]}>
+          {!providerMode && step === "phone" ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t(ar ? "common.switchToEnglish" : "common.switchToArabic")}
+              onPress={() => void switchLanguage()}
+              testID="login-language"
+              style={styles.language}
+            >
+              <Languages size={14} color={colors.foreground} />
+              <Text size="xs" weight="heavy">
+                {t(ar ? "common.langShortEn" : "common.langShortAr")}
+              </Text>
+            </Pressable>
+          ) : null}
+        </View>
+      </View>
 
       {providerMode ? (
         <View style={{ gap: space.sm }}>
@@ -525,8 +533,20 @@ export default function Login() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   content: { padding: space.xxl, gap: space.xxl, paddingBottom: space.xxxl + space.lg },
-  langTop: { minHeight: 48, justifyContent: "center", alignSelf: "flex-start" },
-  wordmark: { width: 120, height: 38, alignSelf: "flex-start" },
+  header: { flexDirection: "row", alignItems: "center", gap: space.sm },
+  side: { flex: 1 },
+  language: {
+    minHeight: 44,
+    paddingHorizontal: space.md,
+    borderRadius: 999,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.sm,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  wordmark: { width: 120, height: 40 },
   dividerRow: { flexDirection: "row", alignItems: "center", gap: space.sm },
   dividerLine: { flex: 1, height: 1, backgroundColor: colors.border },
   oauthBtn: {

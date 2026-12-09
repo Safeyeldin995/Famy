@@ -8,8 +8,10 @@ import { customerNumber } from "@/lib/customerFormat";
 export function ProviderPerformanceCard({ stats }: { stats: ProviderPerformanceStats }) {
   const { t, i18n } = useTranslation();
   const tip = providerPerformanceTipKey(stats);
+  // No requests in the window means no data: never show 100% or 0 as if measured.
+  const hasData = (stats.request_count ?? 0) > 0;
   const pct = (value: number | null | undefined) =>
-    value == null || !Number.isFinite(value)
+    !hasData || value == null || !Number.isFinite(value)
       ? "—"
       : `${customerNumber(Math.round(value * 10) / 10, i18n.language)}%`;
 
@@ -48,7 +50,7 @@ export function ProviderPerformanceCard({ stats }: { stats: ProviderPerformanceS
             </Text>
             <Text weight="heavy" style={{ writingDirection: "ltr" }}>
               {key === "proPerformance.response"
-                ? value == null || !Number.isFinite(Number(value))
+                ? !hasData || value == null || !Number.isFinite(Number(value)) || Number(value) < 1
                   ? "—"
                   : t("proPerformance.minutes", {
                       count: Math.round(Number(value)),
@@ -58,7 +60,12 @@ export function ProviderPerformanceCard({ stats }: { stats: ProviderPerformanceS
           </View>
         ))}
       </View>
-      {tip ? (
+      {!hasData ? (
+        <Text size="sm" tone="muted">
+          {t("proPerformance.noData")}
+        </Text>
+      ) : null}
+      {tip && hasData ? (
         <Text size="sm" tone="muted">
           {t(tip.key, tip.params)}
         </Text>

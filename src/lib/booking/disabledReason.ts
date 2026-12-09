@@ -13,6 +13,8 @@ export function bookingDisabledReason(input: {
   supervisionRequired?: boolean;
   hasSupervision?: boolean;
   hasRecipient?: boolean;
+  /** Recipient is chosen but the follow-up questions (tasks, who is home...) are not answered. */
+  hasRecipientDetails?: boolean;
   /** Quran/music lessons have no curriculum or school grade. */
   lessonService?: boolean;
 }): string | null {
@@ -40,7 +42,8 @@ export function bookingDisabledReason(input: {
     case "forWhom":
       if (input.hasRecipient === false) return "bookingUx.chooseRecipient";
       if (input.supervisionRequired && !input.hasSupervision) return "bookingUx.chooseSupervision";
-      return "bookingUx.chooseRecipient";
+      if (input.hasRecipientDetails === false) return "bookingUx.chooseRecipientDetails";
+      return input.hasRecipient === true ? "bookingUx.reviewChoices" : "bookingUx.chooseRecipient";
     case "requirements":
       return "bookingUx.chooseRequirements";
     case "payment":
