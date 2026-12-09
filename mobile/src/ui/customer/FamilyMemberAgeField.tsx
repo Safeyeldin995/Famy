@@ -113,7 +113,7 @@ function NumberGrid({
                 flexGrow: 1,
                 minHeight: 44,
                 borderRadius: 12,
-                ...(on ? selectionControl.selected : { backgroundColor: colors.surface2 }),
+                ...(on ? selectionControl.selected : { backgroundColor: colors.surface2, borderWidth: 2, borderColor: "transparent" }),
                 alignItems: "center",
                 justifyContent: "center",
               }}

@@ -172,7 +172,7 @@ export function WeeklyHoursEditor({
                 minWidth: 44,
                 paddingHorizontal: space.sm,
                 borderRadius: radius.pill,
-                ...(on ? selectionControl.selected : { backgroundColor: colors.surface2 }),
+                ...(on ? selectionControl.selected : { backgroundColor: colors.surface2, borderWidth: 2, borderColor: "transparent" }),
                 alignItems: "center",
                 justifyContent: "center",
               }}

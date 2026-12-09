@@ -36,7 +36,7 @@ export function LandingServiceIcon({
 export function LandingServiceDecor() {
   return (
     <div
-      className="pointer-events-none absolute -bottom-[2.125rem] -left-[1.625rem] h-[6.875rem] w-[6.875rem] rounded-full bg-white/35"
+      className="pointer-events-none absolute -bottom-[2.125rem] -start-[1.625rem] h-[6.875rem] w-[6.875rem] rounded-full bg-white/35"
       aria-hidden="true"
     />
   );

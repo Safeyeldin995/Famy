@@ -32,7 +32,7 @@ export function TutorRowFragment() {
           <span className={`${bar} w-3/4`} />
           <span className={`${bar} w-1/2`} />
         </span>
-        <span className="shrink-0 rounded-full bg-[var(--site-pink)] px-3 py-1.5 text-pro-12 font-bold text-white">
+        <span className="shrink-0 rounded-full bg-[var(--site-pink)] px-3 py-1.5 text-pro-13 font-bold text-white">
           {t("onlineWeb.home.mockRequest")}
         </span>
       </div>
@@ -115,7 +115,7 @@ export function JoinFragment() {
           <span className={`${bar} w-2/3`} />
           <span className={`${bar} w-1/3`} />
         </span>
-        <span className="shrink-0 rounded-full bg-[var(--site-pink)] px-3 py-1.5 text-pro-12 font-bold text-white">
+        <span className="shrink-0 rounded-full bg-[var(--site-pink)] px-3 py-1.5 text-pro-13 font-bold text-white">
           {t("onlineWeb.home.mockJoin")}
         </span>
       </div>

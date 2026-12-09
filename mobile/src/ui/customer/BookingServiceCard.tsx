@@ -26,7 +26,7 @@ export function BookingServiceCard({
         borderRadius: radius.card,
         padding: space.lg,
         gap: space.lg,
-        ...(selected ? selectionControl.selected : { backgroundColor: colors.surface, ...shadow.card }),
+        ...(selected ? selectionControl.selected : { backgroundColor: colors.surface, borderWidth: 2, borderColor: "transparent", ...shadow.card }),
       }}
     >
       <Pressable

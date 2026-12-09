@@ -253,8 +253,8 @@ export const selectionControl = {
   },
   unselected: {
     backgroundColor: colors.surface2,
-    borderColor: colors.border,
-    borderWidth: 1,
+    borderColor: "transparent",
+    borderWidth: 2,
   },
 } as const;
 

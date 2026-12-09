@@ -71,7 +71,7 @@ function RuleChipRow({
               borderRadius: radius.pill,
               alignItems: "center",
               justifyContent: "center",
-              ...(active ? selectionControl.selected : { backgroundColor: colors.surface2 }),
+              ...(active ? selectionControl.selected : { backgroundColor: colors.surface2, borderWidth: 2, borderColor: "transparent" }),
               opacity: disabled ? 0.5 : 1,
             }}
           >

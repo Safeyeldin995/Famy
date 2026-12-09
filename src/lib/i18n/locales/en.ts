@@ -6671,7 +6671,6 @@ Object.assign(en, {
     badge: "Online",
     walletTerms: "Your balance stays on Famy and you can use it on any future booking.",
     home: {
-      badge: "Live video lessons",
       title: "Quran memorization and language lessons, live online",
       lead: "Pick a verified Quran or language tutor, book and pay per lesson, and join from your phone or computer with no extra apps.",
       browseTutors: "Browse tutors",

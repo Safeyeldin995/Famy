@@ -224,7 +224,16 @@ function OnlineHome() {
               >
                 {primary.label}
               </Link>
-            ) : null}
+            ) : (
+              <button
+                type="button"
+                disabled
+                aria-busy="true"
+                className="site-btn-secondary border-white opacity-50"
+              >
+                {primary.label}
+              </button>
+            )}
           </div>
         </div>
       </section>
