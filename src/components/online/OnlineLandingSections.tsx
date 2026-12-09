@@ -1,7 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { BookOpen, ChevronDown, GraduationCap, Languages, MapPin, Sparkles } from "lucide-react";
-import { PrimaryButton } from "@/components/famio/ui";
 import { useTeachingCurricula } from "@/lib/db/teaching-queries";
 import { useSchoolTutoringLive } from "@/lib/catalog/useSchoolTutoringLive";
 import { currentLang } from "@/lib/i18n";
@@ -9,6 +8,7 @@ import { ICON_STROKE } from "@/lib/icons/constants";
 import { useOnlineCancellationPolicySummary } from "@/lib/online/useOnlineCancellationPolicy";
 import { NO_CURRICULUM_CODE, ONLINE_CURRICULA_FALLBACK } from "@/lib/online/onlineTutorDirectory";
 import { ONLINE_WEB_ROUTE_IDS } from "@/lib/web/onlineWebSurface";
+import { LANDING_SERVICE_ACCENTS, LANDING_SERVICE_COLORS } from "@/components/site/landingServiceColors";
 import { v5Card } from "@/lib/web/v5Classes";
 
 /** Curricula grid (live taxonomy) plus the Quran and music tracks, linking into the tutors list. */
@@ -60,7 +60,7 @@ export function OnlineCurriculaGrid({ signedIn }: { signedIn: boolean }) {
                   search={link.search as never}
                   className={`focus-ring group flex h-full items-center gap-3 p-4 transition-opacity hover:opacity-95 ${v5Card}`}
                 >
-                  <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand">
+                  <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--site-pink-tint)] text-[var(--site-pink)]">
                     <GraduationCap className="h-5 w-5" strokeWidth={ICON_STROKE} aria-hidden />
                   </span>
                   <span className="min-w-0 text-pro-14 font-bold text-foreground">
@@ -92,7 +92,13 @@ export function OnlineCurriculaGrid({ signedIn }: { signedIn: boolean }) {
               search={link.search as never}
               className={`focus-ring flex items-center gap-4 p-5 transition-opacity hover:opacity-95 ${v5Card}`}
             >
-              <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-brand text-brand-foreground">
+              <span
+                className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl"
+                style={{
+                  background: LANDING_SERVICE_COLORS[track],
+                  color: LANDING_SERVICE_ACCENTS[track],
+                }}
+              >
                 <Icon className="h-6 w-6" strokeWidth={ICON_STROKE} aria-hidden />
               </span>
               <span className="min-w-0 flex-1">
@@ -103,7 +109,7 @@ export function OnlineCurriculaGrid({ signedIn }: { signedIn: boolean }) {
                   {t(`onlineWeb.hub.${body}`)}
                 </span>
               </span>
-              <span className="text-pro-13 font-bold text-brand">
+              <span className="text-pro-13 font-bold text-[var(--site-pink)]">
                 {t("onlineWeb.hub.seeTutors")}
               </span>
             </Link>
@@ -111,7 +117,7 @@ export function OnlineCurriculaGrid({ signedIn }: { signedIn: boolean }) {
         })}
       </div>
       <p className="flex items-center gap-2 rounded-2xl bg-[var(--site-soft)] px-4 py-3 text-pro-14 text-muted-foreground">
-        <MapPin className="h-4 w-4 shrink-0 text-brand" strokeWidth={ICON_STROKE} aria-hidden />
+        <MapPin className="h-4 w-4 shrink-0 text-[var(--site-pink)]" strokeWidth={ICON_STROKE} aria-hidden />
         <span>
           <strong className="font-bold text-foreground">
             {t("onlineWeb.hub.everywhereTitle")}
@@ -141,17 +147,17 @@ export function OnlineLandingFaq() {
       <h2 id="online-faq-title" className="text-pro-22 font-extrabold text-foreground">
         {t("onlineWeb.hub.faqTitle")}
       </h2>
-      <div className="grid gap-3 lg:grid-cols-2">
+      <div className="divide-y divide-[var(--site-line)] border-y border-[var(--site-line)]">
         {items.map((item) => (
-          <details key={item.q} className={`group p-5 ${v5Card}`}>
-            <summary className="focus-ring flex cursor-pointer list-none items-center justify-between gap-3 text-pro-15 font-bold text-foreground">
+          <details key={item.q} className="group py-4">
+            <summary className="focus-ring flex cursor-pointer list-none items-center justify-between gap-3 text-pro-15 font-bold text-[var(--site-ink)]">
               {item.q}
               <ChevronDown
-                className="h-5 w-5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180"
+                className="h-5 w-5 shrink-0 text-[var(--site-text-3)] transition-transform group-open:rotate-180"
                 aria-hidden
               />
             </summary>
-            <p className="mt-3 text-pro-14 leading-relaxed text-muted-foreground">{item.a}</p>
+            <p className="mt-3 text-pro-14 leading-relaxed text-[var(--site-text-2)]">{item.a}</p>
           </details>
         ))}
       </div>
@@ -164,12 +170,12 @@ export function OnlineTutorRecruit() {
   const { t } = useTranslation();
   return (
     <section
-      className={`p-6 sm:p-10 ${v5Card} bg-[color-mix(in_srgb,var(--site-pink-tint)_55%,white)]`}
+      className={`p-6 sm:p-10 ${v5Card} bg-[var(--site-pink-tint)]`}
     >
       <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
         <div className="min-w-0 space-y-2">
           <p className="flex items-center gap-2 text-pro-22 font-extrabold text-foreground">
-            <Sparkles className="h-6 w-6 text-brand" strokeWidth={ICON_STROKE} aria-hidden />
+            <Sparkles className="h-6 w-6 text-[var(--site-pink)]" strokeWidth={ICON_STROKE} aria-hidden />
             {t("onlineWeb.hub.recruitTitle")}
           </p>
           <p className="max-w-2xl text-pro-15 leading-relaxed text-muted-foreground">
@@ -178,9 +184,7 @@ export function OnlineTutorRecruit() {
         </div>
         {/* Tutors apply in the app; the website has no /pro area. */}
         <a href="/#download" className="shrink-0">
-          <PrimaryButton variant="outline" className="h-12 px-7">
-            {t("onlineWeb.hub.recruitCta")}
-          </PrimaryButton>
+          <span className="site-btn-secondary">{t("onlineWeb.hub.recruitCta")}</span>
         </a>
       </div>
     </section>

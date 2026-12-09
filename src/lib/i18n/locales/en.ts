@@ -6701,6 +6701,12 @@ Object.assign(en, {
       subjectMusic: "In-home music",
       ctaTitle: "Ready for your first lesson",
       ctaBody: "Choose your tutor now and start from home.",
+      mockRequest: "Request lesson",
+      mockPickTime: "Pick a time",
+      mockSent: "Request sent",
+      mockAccepted: "Tutor accepted",
+      mockPaid: "Paid",
+      mockJoin: "Join the lesson",
     },
     auth: {
       studentBadge: "Students and parents",

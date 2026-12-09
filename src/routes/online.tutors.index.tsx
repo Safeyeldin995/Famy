@@ -392,7 +392,7 @@ function OnlineTutorsIndex() {
                         </li>
                       ))}
                       {p.summary.subjects.length > 4 ? (
-                        <li className="rounded-full bg-surface-2 px-2.5 py-1 text-pro-12 font-bold text-muted-foreground">
+                        <li className="rounded-full bg-[var(--site-soft)] px-2.5 py-1 text-pro-12 font-bold text-muted-foreground">
                           +{p.summary.subjects.length - 4}
                         </li>
                       ) : null}

@@ -6557,6 +6557,12 @@ Object.assign(ar, {
       subjectMusic: "موسيقى في المنزل",
       ctaTitle: "جاهز لأول حصة",
       ctaBody: "اختر مدرسك الآن وابدأ من المنزل",
+      mockRequest: "طلب حصة",
+      mockPickTime: "اختر الموعد",
+      mockSent: "تم إرسال الطلب",
+      mockAccepted: "وافق المدرس",
+      mockPaid: "تم الدفع",
+      mockJoin: "ادخل إلى الحصة",
     },
     auth: {
       studentBadge: "للطلاب وأولياء الأمور",

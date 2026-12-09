@@ -396,7 +396,7 @@ export function OnlineWebSignIn({
       <Link
         to={ONLINE_WEB_ROUTE_IDS.login}
         search={isTutor ? { returnTo } : { returnTo, as: "tutor" }}
-        className="focus-ring flex min-h-14 items-center justify-between gap-3 rounded-2xl border border-border bg-surface-2 px-4 py-3 text-pro-14 font-bold text-foreground"
+        className="focus-ring flex min-h-14 items-center justify-between gap-3 rounded-2xl bg-[var(--site-soft)] px-4 py-3 text-pro-14 font-bold text-[var(--site-ink)]"
       >
         <span>{isTutor ? t("onlineWeb.auth.areYouStudent") : t("onlineWeb.auth.areYouTutor")}</span>
         <span className="text-brand">{t("onlineWeb.auth.signInHere")}</span>

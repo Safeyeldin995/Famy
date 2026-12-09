@@ -2,14 +2,13 @@ import { useOnlineCancellationPolicyValues } from "@/lib/online/useOnlineCancell
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { siteHead, siteLanguage } from "@/lib/site/seo";
 import { useTranslation } from "react-i18next";
-import { BadgeCheck, CalendarClock, CreditCard, Wallet, Video } from "lucide-react";
-import { PrimaryButton } from "@/components/famio/ui";
+import { BadgeCheck, CalendarClock, CreditCard, Wallet } from "lucide-react";
 import {
-  OnlineHeroIllustration,
-  StepChooseTutor,
-  StepConfirmPay,
-  StepJoinLesson,
-} from "@/components/online/OnlineLandingIllustrations";
+  ConfirmationTimelineFragment,
+  DateTimeGridFragment,
+  JoinFragment,
+  TutorRowFragment,
+} from "@/components/online/OnlineLandingV5";
 import { ONLINE_WEB_ROUTE_IDS } from "@/lib/web/onlineWebSurface";
 import { ICON_STROKE } from "@/lib/icons/constants";
 import { useAuth } from "@/lib/auth/useAuth";
@@ -20,7 +19,8 @@ import {
   OnlineLandingFaq,
   OnlineTutorRecruit,
 } from "@/components/online/OnlineLandingSections";
-import { v5BrandGradientHeader, v5Card } from "@/lib/web/v5Classes";
+import { LANDING_SERVICE_ACCENTS, LANDING_SERVICE_COLORS } from "@/components/site/landingServiceColors";
+import { v5Card } from "@/lib/web/v5Classes";
 
 export const Route = createFileRoute("/online/")({
   head: ({ matches }) =>
@@ -44,16 +44,16 @@ export const Route = createFileRoute("/online/")({
 });
 
 const STEPS = [
-  { key: "step1", Art: StepChooseTutor },
-  { key: "step2", Art: StepConfirmPay },
-  { key: "step3", Art: StepJoinLesson },
+  { key: "step1", Arts: [TutorRowFragment, DateTimeGridFragment] },
+  { key: "step2", Arts: [ConfirmationTimelineFragment] },
+  { key: "step3", Arts: [JoinFragment] },
 ] as const;
 
 const WHY = [
-  { key: "whyVerified", Icon: BadgeCheck },
-  { key: "whyPayment", Icon: CreditCard },
-  { key: "whyCancel", Icon: CalendarClock },
-  { key: "whyRefund", Icon: Wallet },
+  { key: "whyVerified", Icon: BadgeCheck, service: "quran" },
+  { key: "whyPayment", Icon: CreditCard, service: "languages" },
+  { key: "whyCancel", Icon: CalendarClock, service: "babysitting" },
+  { key: "whyRefund", Icon: Wallet, service: "elderly-care" },
 ] as const;
 
 function OnlineHome() {
@@ -99,23 +99,21 @@ function OnlineHome() {
   const sessionSettled = !loading && (!isAuthenticated || !myProviderQ.isLoading);
 
   const primaryCta = sessionSettled ? (
-    <Link to={primary.to} search={primary.search as never}>
-      <PrimaryButton className="h-12 px-7">{primary.label}</PrimaryButton>
+    <Link to={primary.to} search={primary.search as never} className="site-btn-primary">
+      {primary.label}
     </Link>
   ) : (
-    <PrimaryButton className="h-12 px-7" disabled aria-busy="true">
+    <button type="button" className="site-btn-primary opacity-50" disabled aria-busy="true">
       {t("common.loading")}
-    </PrimaryButton>
+    </button>
   );
 
   const ctas = (
     <div className="flex flex-wrap gap-3">
       {primaryCta}
       {sessionSettled ? (
-        <Link to={secondary.to} search={secondary.search as never}>
-          <PrimaryButton variant="outline" className="h-12 px-7">
-            {secondary.label}
-          </PrimaryButton>
+        <Link to={secondary.to} search={secondary.search as never} className="site-btn-secondary">
+          {secondary.label}
         </Link>
       ) : null}
     </div>
@@ -141,45 +139,36 @@ function OnlineHome() {
   }
 
   return (
-    <div className="space-y-12 lg:space-y-16">
-      <section className={`overflow-hidden p-6 sm:p-10 ${v5Card}`}>
-        <div className="grid items-center gap-8 lg:grid-cols-2 lg:gap-10">
-          <div className="min-w-0 space-y-5">
-            <span className="inline-flex items-center gap-2 rounded-full bg-brand/10 px-3 py-1 text-pro-13 font-bold text-brand">
-              <Video className="h-4 w-4" strokeWidth={ICON_STROKE} aria-hidden="true" />
-              {t("onlineWeb.home.badge")}
-            </span>
-            <h1 className="text-balance text-pro-24 font-extrabold leading-tight text-foreground lg:text-pro-32">
-              {t("onlineWeb.home.title")}
-            </h1>
-            <p className="max-w-xl text-pro-16 leading-relaxed text-muted-foreground">
-              {t("onlineWeb.home.lead")}
-            </p>
-            {ctas}
-          </div>
-          <div className="mx-auto w-full max-w-md lg:max-w-none">
-            <OnlineHeroIllustration />
-          </div>
-        </div>
+    <div className="space-y-14 lg:space-y-20">
+      <section className="space-y-6 py-4 text-center sm:py-8">
+        <h1 className="site-h1 mx-auto max-w-3xl text-balance text-[var(--site-ink)]">
+          {t("onlineWeb.home.title")}
+        </h1>
+        <p className="site-body mx-auto max-w-xl text-[var(--site-text-2)]">
+          {t("onlineWeb.home.lead")}
+        </p>
+        <div className="flex justify-center">{ctas}</div>
       </section>
 
       <section className="space-y-6">
-        <h2 className="text-pro-22 font-extrabold text-foreground">
+        <h2 className="text-pro-22 font-extrabold text-[var(--site-ink)]">
           {t("onlineWeb.home.howTitle")}
         </h2>
         <ol className="grid gap-4 sm:grid-cols-3">
-          {STEPS.map(({ key, Art }, i) => (
-            <li key={key} className={`flex min-w-0 flex-col items-start gap-3 p-6 ${v5Card}`}>
-              <div className="flex w-full justify-center rounded-2xl bg-surface-2 py-3">
-                <Art />
+          {STEPS.map(({ key, Arts }, i) => (
+            <li key={key} className={`flex min-w-0 flex-col items-start gap-3 p-5 ${v5Card}`}>
+              <div className="w-full space-y-2">
+                {Arts.map((Art, n) => (
+                  <Art key={n} />
+                ))}
               </div>
-              <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-brand text-pro-13 font-bold text-brand-foreground">
+              <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[var(--site-pink)] text-pro-13 font-bold text-white">
                 {i + 1}
               </span>
-              <h3 className="text-pro-16 font-bold text-foreground">
+              <h3 className="text-pro-16 font-bold text-[var(--site-ink)]">
                 {t(`onlineWeb.home.${key}Title`)}
               </h3>
-              <p className="text-pro-14 leading-relaxed text-muted-foreground">
+              <p className="text-pro-14 leading-relaxed text-[var(--site-text-2)]">
                 {t(`onlineWeb.home.${key}Body`)}
               </p>
             </li>
@@ -188,19 +177,25 @@ function OnlineHome() {
       </section>
 
       <section className="space-y-6">
-        <h2 className="text-pro-22 font-extrabold text-foreground">
+        <h2 className="text-pro-22 font-extrabold text-[var(--site-ink)]">
           {t("onlineWeb.home.whyTitle")}
         </h2>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {WHY.map(({ key, Icon }) => (
+          {WHY.map(({ key, Icon, service }) => (
             <div key={key} className={`min-w-0 space-y-3 p-6 ${v5Card}`}>
-              <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-brand/10 text-brand">
+              <span
+                className="inline-flex h-11 w-11 items-center justify-center rounded-2xl"
+                style={{
+                  background: LANDING_SERVICE_COLORS[service],
+                  color: LANDING_SERVICE_ACCENTS[service],
+                }}
+              >
                 <Icon className="h-5 w-5" strokeWidth={ICON_STROKE} aria-hidden="true" />
               </span>
-              <h3 className="text-pro-16 font-bold text-foreground">
+              <h3 className="text-pro-16 font-bold text-[var(--site-ink)]">
                 {t(`onlineWeb.home.${key}Title`)}
               </h3>
-              <p className="text-pro-14 leading-relaxed text-muted-foreground">
+              <p className="text-pro-14 leading-relaxed text-[var(--site-text-2)]">
                 {t(`onlineWeb.home.${key}Body`, cancelPolicyValues)}
               </p>
             </div>
@@ -214,13 +209,23 @@ function OnlineHome() {
 
       <OnlineTutorRecruit />
 
-      <section className={`p-6 text-white sm:p-10 ${v5BrandGradientHeader}`}>
+      <section className="rounded-[1.375rem] bg-[image:var(--site-brand-gradient)] p-6 text-white sm:p-10">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0 space-y-2">
             <h2 className="text-pro-22 font-extrabold">{t("onlineWeb.home.ctaTitle")}</h2>
-            <p className="text-pro-16 opacity-80">{t("onlineWeb.home.ctaBody")}</p>
+            <p className="text-pro-16 opacity-90">{t("onlineWeb.home.ctaBody")}</p>
           </div>
-          <div className="shrink-0">{primaryCta}</div>
+          <div className="shrink-0">
+            {sessionSettled ? (
+              <Link
+                to={primary.to}
+                search={primary.search as never}
+                className="site-btn-secondary border-white"
+              >
+                {primary.label}
+              </Link>
+            ) : null}
+          </div>
         </div>
       </section>
     </div>

@@ -222,7 +222,7 @@ function OnlineTutorProfile() {
             ) : (
               <ul className="grid gap-3 sm:grid-cols-2">
                 {groups.map((g) => (
-                  <li key={g.key} className="min-w-0 space-y-1.5 rounded-2xl bg-surface-2 p-4">
+                  <li key={g.key} className="min-w-0 space-y-1.5 rounded-2xl bg-[var(--site-soft)] p-4">
                     <p className="text-pro-15 font-extrabold text-foreground">
                       {g.curriculum ? `${g.subject} · ${g.curriculum}` : g.subject}
                     </p>
