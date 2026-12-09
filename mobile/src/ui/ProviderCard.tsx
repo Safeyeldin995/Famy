@@ -161,7 +161,7 @@ export function ProviderCard({
       />
       <View style={{ flex: 1, minWidth: 0, gap: list ? space.xs : space.xs }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
-          <Text size={list ? "h2" : "lg"} weight="bold" numberOfLines={1} style={{ flexShrink: 1 }}>
+          <Text size={list ? "h2" : "lg"} weight="bold" numberOfLines={2} style={{ flexShrink: 1 }}>
             {p.profile.full_name || t("provider2.unnamed")}
           </Text>
           {p.is_verified && (

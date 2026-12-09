@@ -49,7 +49,7 @@ import { FirstLessonGuaranteePromise } from "@/ui/FirstLessonGuarantee";
 import {
   isTutoringCategorySlug,
   onlineTeachingCapabilities,
-  teacherRoleKey,
+  neutralTeacherRoleKey,
 } from "@shared/tutoring/teachingCapabilities";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -341,7 +341,7 @@ export default function ProviderProfile() {
                   ...new Set(
                     available.map(
                       (row) =>
-                        teacherRoleKey(row.service.category?.slug) ??
+                        neutralTeacherRoleKey(row.service.category?.slug) ??
                         (row.service.category?.slug === "babysitting" ? "roles.babysitter" : null),
                     ),
                   ),

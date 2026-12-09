@@ -505,6 +505,14 @@ export function Discovery({
         }}
       />
     );
+  // Nothing offered here yet: the "coming soon" card says it all, so no refine chips above it.
+  const nothingHere =
+    !!selectedAddress &&
+    deliveryMode === "in_person" &&
+    !a.isLoading &&
+    !b.isLoading &&
+    !matched.length &&
+    !areaServed;
   return (
     <Page
       title={title}
@@ -530,10 +538,16 @@ export function Discovery({
               return tagKey ? t(tagKey) : "";
             }
             const row = categories.data?.find((c) => c.slug === category);
+            const doorBody =
+              category === "babysitting"
+                ? t("home.doors.babysitterBody")
+                : category === "elderly-care"
+                  ? t("home.doors.elderCareBody")
+                  : "";
             return (
               (i18n.language === "ar" ? row?.description_ar : row?.description_en) ||
               row?.description_en ||
-              ""
+              doorBody
             );
           })()}
           backTo="/home"
@@ -541,7 +555,7 @@ export function Discovery({
       }
     >
       <QueryState query={services} empty={!services.data?.length}>
-        {(services.data ?? []).length > 1 ? (
+        {(services.data ?? []).length > 1 && !nothingHere ? (
         <CustomerChips
           value={serviceId || (services.data?.[0]?.id ?? "")}
           onChange={setServiceId}
@@ -689,6 +703,7 @@ export function Discovery({
           <QueryState query={caps} />
         </QueryState>
       ) : null}
+      {ranked.length ? (
       <CustomerChips
         value={sort}
         onChange={setSort}
@@ -698,6 +713,7 @@ export function Discovery({
           { value: "experience", label: t("category.sortExperience") },
         ]}
       />
+      ) : null}
       {onlineChoosable ? (
         <CustomerChips
           value={deliveryMode}
