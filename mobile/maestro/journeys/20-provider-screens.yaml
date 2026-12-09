@@ -24,13 +24,13 @@ name: Provider home, reviews, booking detail and payout methods
 - takeScreenshot: provider-profile
 - scrollUntilVisible:
     element:
-      text: ".*(تقييماتي|My reviews).*"
+      text: ".*(تقييماتي|تقييماتك|My reviews).*"
     direction: DOWN
     centerElement: true
     optional: true
 - tapOn:
-    text: ".*(تقييماتي|My reviews).*"
-# «تقييماتي» must not show the generic error (#794) and must list the
+    text: ".*(تقييماتي|تقييماتك|My reviews).*"
+# «تقييماتي|تقييماتك» must not show the generic error (#794) and must list the
 # seeded review (qa/local-ci/emulator-seed.sql).
 - extendedWaitUntil:
     visible: ".*شرح ممتاز.*"

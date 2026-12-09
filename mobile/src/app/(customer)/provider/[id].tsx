@@ -162,7 +162,7 @@ export default function ProviderProfile() {
       header={
         <View
           style={{
-            height: 210,
+            height: 150,
             backgroundColor: serviceColorForCategory(available[0]?.service.category?.slug),
             overflow: "hidden",
           }}

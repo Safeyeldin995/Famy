@@ -3,6 +3,11 @@
 import { BadgeCheck, Star } from "lucide-react";
 import { LANDING_SERVICE_COLORS } from "@/components/site/landingServiceColors";
 import { LandingServiceDecor, LandingServiceIcon } from "@/components/site/LandingServiceIcon";
+import {
+  SampleAvatarDarkHair,
+  SampleAvatarPinkHijab,
+  SampleAvatarTealHijabGlasses,
+} from "@/components/site/LandingSampleAvatars";
 import type { HomeDoorId } from "@/lib/catalog/homeCategories";
 
 const ink = "var(--site-ink)";
@@ -197,9 +202,9 @@ export function LandingV2TimelineFragment({ className = "" }: { className?: stri
 }
 
 const EXAMPLE_PROVIDERS = [
-  { name: "سارة م.", rating: "4.9", reviews: 32, price: 200 },
-  { name: "منى ع.", rating: "4.8", reviews: 21, price: 180 },
-  { name: "هدى ك.", rating: "5.0", reviews: 9, price: 220 },
+  { name: "سارة م.", Avatar: SampleAvatarPinkHijab, rating: "4.9", reviews: 32, price: 200 },
+  { name: "منى ع.", Avatar: SampleAvatarDarkHair, rating: "4.8", reviews: 21, price: 180 },
+  { name: "هدى ك.", Avatar: SampleAvatarTealHijabGlasses, rating: "5.0", reviews: 9, price: 220 },
 ];
 
 export function LandingV2ProviderListFragment({ className = "" }: { className?: string }) {
@@ -226,12 +231,10 @@ export function LandingV2ProviderListFragment({ className = "" }: { className?: 
             className="rounded-[1.375rem] bg-white p-3.5 shadow-[var(--site-card-shadow)]"
           >
             <div className="flex items-center gap-3">
-              <div
-                className="grid h-12 w-12 shrink-0 place-items-center rounded-full text-lg font-bold text-[var(--site-ink)]"
-                style={{ background: fill }}
-              >
-                {p.name.slice(0, 1)}
-              </div>
+              <p.Avatar
+                background={fill}
+                className="h-12 w-12 shrink-0 rounded-full"
+              />
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5">
                   <p className="truncate text-base font-bold text-[var(--site-ink)]">{p.name}</p>

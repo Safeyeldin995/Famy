@@ -18,6 +18,8 @@ type Props = {
   paymentCaptured: boolean;
   statusChangedAt?: string | null;
   amountDue?: number | null;
+  /** Text already shown above (the screen headline): do not repeat it as the next step. */
+  headline?: string;
 };
 
 function formatCountdown(ms: number, lang: string): string {
@@ -40,6 +42,7 @@ export function OnlineLessonTimeline({
   paymentCaptured,
   statusChangedAt,
   amountDue,
+  headline,
 }: Props) {
   const { t, i18n } = useTranslation();
   const [now, setNow] = useState(() => Date.now());
@@ -60,7 +63,7 @@ export function OnlineLessonTimeline({
 
   return (
     <View style={{ gap: space.sm, paddingVertical: space.sm }}>
-      {nextKey ? (
+      {nextKey && t(nextKey) !== headline ? (
         <Text size="sm" weight="bold">
           {t(nextKey)}
         </Text>
