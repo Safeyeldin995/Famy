@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   cameraButtonLabelKey,
   canOfferScreenShare,
+  isBeforeJoinWindow,
   isJoinWindowOpen,
+  JOIN_OPENS_BEFORE_MINUTES,
   JOIN_WINDOW_TICK_MS,
   micButtonLabelKey,
   readJsonBody,
@@ -46,6 +48,20 @@ describe("readJsonBody", () => {
     await expect(
       readJsonBody({ json: () => Promise.reject(new SyntaxError("Unexpected token <")) }),
     ).resolves.toBeNull();
-    await expect(readJsonBody({ json: () => Promise.resolve({ ok: true }) })).resolves.toEqual({ ok: true });
+    await expect(readJsonBody({ json: () => Promise.resolve({ ok: true }) })).resolves.toEqual({
+      ok: true,
+    });
+  });
+});
+
+describe("isBeforeJoinWindow", () => {
+  const start = "2026-12-01T10:00:00.000Z";
+  const end = "2026-12-01T11:00:00.000Z";
+  it("is true only before the room opens", () => {
+    expect(isBeforeJoinWindow(start, end, new Date("2026-12-01T09:00:00.000Z"))).toBe(true);
+    expect(isBeforeJoinWindow(start, end, new Date("2026-12-01T09:55:00.000Z"))).toBe(false);
+    expect(isBeforeJoinWindow(start, end, new Date("2026-12-01T12:00:00.000Z"))).toBe(false);
+    expect(isBeforeJoinWindow("nope", end, new Date())).toBe(false);
+    expect(JOIN_OPENS_BEFORE_MINUTES).toBe(10);
   });
 });

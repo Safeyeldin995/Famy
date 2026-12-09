@@ -71,7 +71,11 @@ vi.mock("@/lib/db/debt-queries", () => ({
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: i18n.t.bind(i18n), i18n }) }));
 vi.mock("@/lib/i18n", () => ({ currentLang: () => state.lang }));
 vi.mock("@tanstack/react-router", () => ({
-  getRouteApi: () => ({ useParams: () => ({}), useSearch: () => ({}), useRouteContext: () => ({}) }),
+  getRouteApi: () => ({
+    useParams: () => ({}),
+    useSearch: () => ({}),
+    useRouteContext: () => ({}),
+  }),
   createFileRoute: () => (options: unknown) => ({ options }),
   useNavigate: () => state.navigate,
   Link: ({
@@ -261,6 +265,7 @@ const ctaButton = () => {
     i18n.t("bookFlow.ctaPickWhen"),
     i18n.t("bookFlow.ctaConfirmVisit"),
     i18n.t("bookFlow.ctaReviewPay"),
+    i18n.t("bookFlow.ctaReviewConfirm"),
     i18n.t("customerBooking.next", { total: "" }).split(" · ")[0],
   ];
   const button = labels
@@ -452,7 +457,9 @@ describe("four-screen booking journey", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Child fixture ·/ }));
     pickSupervision();
     expect(screen.getByRole("button", { name: i18n.t("teaching.subject") })).toBeTruthy();
-    expect(screen.getByRole("button", { name: i18n.t("studentEducation.curriculum") })).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: i18n.t("studentEducation.curriculum") }),
+    ).toBeTruthy();
     expect(screen.getByRole("button", { name: i18n.t("studentEducation.grade") })).toBeTruthy();
     // Same subject/curriculum/level with two durations: cascade preselects taxonomy, user picks duration.
     const durationChip90 = i18n.t("customerBooking.durationPriceChip", {

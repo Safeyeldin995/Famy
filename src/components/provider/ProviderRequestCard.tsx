@@ -8,18 +8,16 @@ import { useProPath } from "@/lib/provider/useProPath";
 import { BookingRequestActions } from "./BookingRequestActions";
 import { BookingCountdown } from "./BookingCountdown";
 import { ProfileAvatar } from "./ProfileAvatar";
-import {
-  supervisionModeProviderLabel,
-  hasSupervisionNote,
-} from "@/lib/booking/supervisionMode";
-import { bookingAmountDue } from "@/lib/payments/amountDue";
+import { supervisionModeProviderLabel, hasSupervisionNote } from "@/lib/booking/supervisionMode";
+import { providerBookingValue } from "@/lib/earnings/aggregateProviderEarnings";
 
 type RequestBooking = {
   id: string;
   start_at: string;
   created_at?: string;
-  price_total?: number | null;
-  carried_fees_amount?: number | null;
+  price_subtotal?: number | null;
+  price_extras_total?: number | null;
+  price_travel_fee?: number | null;
   supervision_mode?: string | null;
   customer?: { full_name?: string | null; avatar_url?: string | null } | null;
   service?: { name_ar?: string | null; name_en?: string | null } | null;
@@ -51,9 +49,12 @@ export function ProviderRequestCard({ booking: b }: { booking: RequestBooking })
             className="h-12 w-12 shrink-0 rounded-xl"
           />
           <h3 className="min-w-0 flex-1 break-words text-pro-16 font-extrabold">{name}</h3>
-          <span className="shrink-0 whitespace-nowrap text-pro-16 font-extrabold text-brand">
-            {formatEGP(bookingAmountDue(b), undefined, lang)}
-          </span>
+          <div className="shrink-0 text-end">
+            <p className="whitespace-nowrap text-pro-16 font-extrabold text-brand">
+              {formatEGP(providerBookingValue(b), undefined, lang)}
+            </p>
+            <p className="text-pro-12 text-muted-foreground">{t("pro.earnings.bookingValue")}</p>
+          </div>
         </div>
         <p className="text-pro-14 font-bold">{ar ? b.service?.name_ar : b.service?.name_en}</p>
         {(area || child || hasSupervisionNote(b.supervision_mode)) && (

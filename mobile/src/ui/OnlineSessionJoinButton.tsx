@@ -9,7 +9,12 @@ import {
 import { Button } from "./Button";
 import { Text } from "./Text";
 import { space } from "./theme";
-import { isJoinWindowOpen, JOIN_WINDOW_TICK_MS } from "@/lib/onlineSessionUi";
+import {
+  isBeforeJoinWindow,
+  isJoinWindowOpen,
+  JOIN_OPENS_BEFORE_MINUTES,
+  JOIN_WINDOW_TICK_MS,
+} from "@/lib/onlineSessionUi";
 
 type BookingLike = {
   id: string;
@@ -62,12 +67,12 @@ export function OnlineSessionJoinButton({
     };
   }, [booking, paymentCaptured, providerProfileId, viewerUserId]);
 
+  const [now, setNow] = useState(() => new Date());
   const authz = useMemo(() => {
     if (!snapshot || !viewerUserId) return null;
-    return authorizeSessionJoin(snapshot, viewerUserId);
-  }, [snapshot, viewerUserId]);
+    return authorizeSessionJoin(snapshot, viewerUserId, now);
+  }, [snapshot, viewerUserId, now]);
 
-  const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     if (booking.service_mode !== "online") return;
     const id = setInterval(() => setNow(new Date()), JOIN_WINDOW_TICK_MS);
@@ -79,7 +84,26 @@ export function OnlineSessionJoinButton({
     [booking.end_at, booking.start_at, now],
   );
 
-  if (booking.service_mode !== "online" || !windowOpen) return null;
+  if (booking.service_mode !== "online") return null;
+
+  const beforeWindow = isBeforeJoinWindow(booking.start_at, booking.end_at, now);
+  if (!windowOpen && beforeWindow && authz && !authz.ok && authz.code === "outside_join_window") {
+    return (
+      <View style={{ gap: space.xs }}>
+        <Button
+          label={
+            party === "customer" ? t("onlineSession.joinCustomer") : t("onlineSession.joinProvider")
+          }
+          disabled
+          onPress={() => undefined}
+        />
+        <Text size="sm" tone="muted" style={{ textAlign: "center" }}>
+          {t("onlineSession.joinOpensBefore", { count: JOIN_OPENS_BEFORE_MINUTES })}
+        </Text>
+      </View>
+    );
+  }
+  if (!windowOpen) return null;
 
   if (!authz?.ok) {
     if (party === "provider" && authz?.code === "payment_required") {

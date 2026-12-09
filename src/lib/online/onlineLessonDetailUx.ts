@@ -80,7 +80,11 @@ export function onlineLessonDetailGuidance(input: {
     return { messageKey: "onlineLesson.journey.next.paid" };
   }
   if (journey === 3) {
-    return { messageKey: "onlineLesson.journey.next.startingSoon" };
+    return {
+      messageKey: join.open
+        ? "onlineLesson.journey.next.ready"
+        : "onlineLesson.journey.next.startingSoon",
+    };
   }
   if (journey === 4) {
     return { messageKey: "onlineLesson.journey.next.inLesson" };

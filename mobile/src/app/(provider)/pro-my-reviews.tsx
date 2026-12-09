@@ -60,41 +60,43 @@ export default function ProviderMyReviews() {
             </Text>
           </View>
           <Text weight="heavy">{t("proReviews.breakdown")}</Text>
-          {([5, 4, 3, 2, 1] as const).map((star) => (
-            <View
-              key={star}
-              accessible
-              accessibilityLabel={t("proReviews.starRowCount", {
-                stars: t("proReviews.starRow", { count: star }),
-                customers: t("proReviews.customers", { count: breakdown[star] }),
-              })}
-              style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}
-            >
-              <Text weight="bold" style={{ width: 36, writingDirection: "ltr" }}>
-                {`${customerNumber(star, i18n.language)} ★`}
-              </Text>
+          {([5, 4, 3, 2, 1] as const)
+            .filter((star) => breakdown[star] > 0)
+            .map((star) => (
               <View
-                style={{
-                  flex: 1,
-                  height: 8,
-                  borderRadius: radius.pill,
-                  backgroundColor: colors.surface2,
-                  overflow: "hidden",
-                }}
+                key={star}
+                accessible
+                accessibilityLabel={t("proReviews.starRowCount", {
+                  stars: t("proReviews.starRow", { count: star }),
+                  customers: t("proReviews.customers", { count: breakdown[star] }),
+                })}
+                style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}
               >
+                <Text weight="bold" style={{ width: 36, writingDirection: "ltr" }}>
+                  {`${customerNumber(star, i18n.language)} ★`}
+                </Text>
                 <View
                   style={{
-                    width: `${(breakdown[star] / reviews.length) * 100}%`,
-                    height: "100%",
-                    backgroundColor: colors.brand,
+                    flex: 1,
+                    height: 8,
+                    borderRadius: radius.pill,
+                    backgroundColor: colors.surface2,
+                    overflow: "hidden",
                   }}
-                />
+                >
+                  <View
+                    style={{
+                      width: `${(breakdown[star] / reviews.length) * 100}%`,
+                      height: "100%",
+                      backgroundColor: colors.brand,
+                    }}
+                  />
+                </View>
+                <Text tone="muted" size="sm" style={{ minWidth: 32, textAlign: "end" }}>
+                  {customerNumber(breakdown[star], i18n.language)}
+                </Text>
               </View>
-              <Text tone="muted" size="sm" style={{ minWidth: 32, textAlign: "end" }}>
-                {customerNumber(breakdown[star], i18n.language)}
-              </Text>
-            </View>
-          ))}
+            ))}
         </View>
       ) : null}
       <QueryState query={reviewsQ} empty={!reviews.length} emptyKey="proReviews.empty">

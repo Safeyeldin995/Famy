@@ -25,12 +25,7 @@ export type TicketRow = CaseRow & {
 };
 
 export type TicketCategory =
-  | "payment"
-  | "service_quality"
-  | "provider_behavior"
-  | "booking_issue"
-  | "app_issue"
-  | "other";
+  "payment" | "service_quality" | "provider_behavior" | "booking_issue" | "app_issue" | "other";
 
 function invalidate(qc: ReturnType<typeof useQueryClient>, bookingId: string) {
   void qc.invalidateQueries({ queryKey: ["booking", bookingId] });
@@ -135,7 +130,8 @@ export function useReportNoShow() {
 export function useCancellationPolicy(serviceMode: "in_person" | "online" = "in_person") {
   return useQuery({
     queryKey: ["cancellation-policy", serviceMode],
-    staleTime: 10 * 60_000,
+    // Short, so an admin policy change is never contradicted by a stale line here.
+    staleTime: 60_000,
     queryFn: async () => {
       const { data, error } = await supabase.rpc("cancellation_policy_for", {
         p_service_mode: serviceMode,

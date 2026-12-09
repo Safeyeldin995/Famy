@@ -18,7 +18,7 @@ import {
   providerHomeActiveBookingNextStepKey,
   providerHomeActiveBookingStatusKey,
 } from "@shared/home/activeHomeBookings";
-import { bookingAmountDue } from "@shared/payments/amountDue";
+import { providerBookingValue } from "@shared/earnings/aggregateProviderEarnings";
 import { requestCountdown, requestCountdownLabel } from "@shared/provider/providerWorkHelpers";
 import { useBookingExpirySettings } from "@/lib/bookingQueries";
 
@@ -30,8 +30,9 @@ export type ProviderCardBooking = {
   session_started_at?: string | null;
   arrival_confirmed_at?: string | null;
   status?: string;
-  price_total?: number | null;
-  carried_fees_amount?: number | null;
+  price_subtotal?: number | null;
+  price_extras_total?: number | null;
+  price_travel_fee?: number | null;
   supervision_mode?: string | null;
   customer?: { full_name?: string | null; avatar_url?: string | null } | null;
   service?: { name_ar?: string | null; name_en?: string | null } | null;
@@ -95,117 +96,116 @@ export function ProviderBookingCard({
         ...shadow.card,
       }}
     >
-    <View style={{ borderRadius: radius.tile, overflow: "hidden" }}>
-      {plumCard ? (
-        <View
-          style={{
-            flexDirection: "row",
-            alignItems: "center",
-            justifyContent: "space-between",
-            paddingHorizontal: space.lg,
-            paddingTop: space.lg,
-            gap: space.md,
-          }}
-        >
-          <StatusChip label={t("pro.dashboard.newRequestChip")} status="payment_due" />
-          {countdown ? (
-            <Text size="caption" tone="muted" style={{ flex: 1, textAlign: "auto" }}>
-              {requestCountdownLabel(countdown, t)}
-            </Text>
-          ) : null}
-        </View>
-      ) : null}
-      <Pressable
-        accessibilityRole="button"
-        testID={`provider-booking-row-${booking.id}`}
-        accessibilityLabel={`${name}, ${localized(booking.service, language)}`}
-        onPress={() => router.push({ pathname: "/pro-booking/[id]", params: { id: booking.id } })}
-        style={{ padding: space.md, gap: space.sm }}
-      >
-        <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
-          <Avatar raw={booking.customer?.avatar_url} size={48} name={name} />
-          <Text weight="heavy" size="lg" style={{ flex: 1, color: fg }} numberOfLines={1}>
-            {name}
-          </Text>
-          <Text weight="heavy" size="lg" tone="brand" style={moneyTextStyle(language)}>
-            {money(bookingAmountDue(booking), language)}
-          </Text>
-        </View>
-        <Text weight="bold" style={{ color: fg }}>
-          {localized(booking.service, language)}
-        </Text>
-        {area || child || hasSupervisionNote(booking.supervision_mode) ? (
-          <Text
-            tone="muted"
-            size="sm"
+      <View style={{ borderRadius: radius.tile, overflow: "hidden" }}>
+        {plumCard ? (
+          <View
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "space-between",
+              paddingHorizontal: space.lg,
+              paddingTop: space.lg,
+              gap: space.md,
+            }}
           >
-            {joinUiParts(
-              [
-                area,
-                child ? joinUiParts([child, t(age.key, { count: age.count })], language) : "",
-                supervisionModeProviderLabel(booking.supervision_mode, t) ?? "",
-              ].filter((part): part is string => Boolean(part)),
-              language,
-            )}
-          </Text>
-        ) : null}
-        <Text
-          tone="muted"
-          size="sm"
-        >
-          {bookingTime(booking.start_at, language)}
-        </Text>
-        {countdown && !plumCard ? (
-          <Text
-            size="body"
-            weight="bold"
-            tone={countdown.kind === "overdue" || countdown.urgent ? "danger" : "default"}
-            accessibilityLiveRegion="polite"
-          >
-            {requestCountdownLabel(countdown, t)}
-          </Text>
-        ) : null}
-        {showEmphasis ? (
-          <View style={{ gap: space.xs, marginTop: space.xs }}>
-            {statusKey ? (
-              <Text
-                size="xs"
-                weight="bold"
-                tone="brand"
-                style={{
-                  alignSelf: "flex-start",
-                  backgroundColor: providerHomeActiveBookingNeedsAction(status)
-                    ? colors.brandTint
-                    : colors.surface2,
-                  borderRadius: 999,
-                  paddingHorizontal: space.md,
-                  paddingVertical: space.sm,
-                }}
-              >
-                {t(statusKey)}
-              </Text>
-            ) : null}
-            {nextStepKey ? (
-              <Text size="sm" weight="bold" tone="brand">
-                {t(nextStepKey)}
+            <StatusChip label={t("pro.dashboard.newRequestChip")} status="payment_due" />
+            {countdown ? (
+              <Text size="caption" tone="muted" style={{ flex: 1, textAlign: "auto" }}>
+                {requestCountdownLabel(countdown, t)}
               </Text>
             ) : null}
           </View>
         ) : null}
-      </Pressable>
-      {request ? (
-        <View
-          style={{
-            borderTopWidth: 1,
-            borderTopColor: colors.border,
-            paddingHorizontal: space.md,
-            paddingBottom: space.md,
-          }}
+        <Pressable
+          accessibilityRole="button"
+          testID={`provider-booking-row-${booking.id}`}
+          accessibilityLabel={`${name}, ${localized(booking.service, language)}`}
+          onPress={() => router.push({ pathname: "/pro-booking/[id]", params: { id: booking.id } })}
+          style={{ padding: space.md, gap: space.sm }}
         >
-          <BookingRequestActions id={booking.id} />
-        </View>
-      ) : null}
-    </View>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
+            <Avatar raw={booking.customer?.avatar_url} size={48} name={name} />
+            <Text weight="heavy" size="lg" style={{ flex: 1, color: fg }} numberOfLines={1}>
+              {name}
+            </Text>
+            <View style={{ alignItems: "flex-end" }}>
+              <Text weight="heavy" size="lg" tone="brand" style={moneyTextStyle(language)}>
+                {money(providerBookingValue(booking), language)}
+              </Text>
+              <Text size="caption" tone="muted">
+                {t("pro.earnings.bookingValue")}
+              </Text>
+            </View>
+          </View>
+          <Text weight="bold" style={{ color: fg }}>
+            {localized(booking.service, language)}
+          </Text>
+          {area || child || hasSupervisionNote(booking.supervision_mode) ? (
+            <Text tone="muted" size="sm">
+              {joinUiParts(
+                [
+                  area,
+                  child ? joinUiParts([child, t(age.key, { count: age.count })], language) : "",
+                  supervisionModeProviderLabel(booking.supervision_mode, t) ?? "",
+                ].filter((part): part is string => Boolean(part)),
+                language,
+              )}
+            </Text>
+          ) : null}
+          <Text tone="muted" size="sm">
+            {bookingTime(booking.start_at, language)}
+          </Text>
+          {countdown && !plumCard ? (
+            <Text
+              size="body"
+              weight="bold"
+              tone={countdown.kind === "overdue" || countdown.urgent ? "danger" : "default"}
+              accessibilityLiveRegion="polite"
+            >
+              {requestCountdownLabel(countdown, t)}
+            </Text>
+          ) : null}
+          {showEmphasis ? (
+            <View style={{ gap: space.xs, marginTop: space.xs }}>
+              {statusKey ? (
+                <Text
+                  size="xs"
+                  weight="bold"
+                  tone="brand"
+                  style={{
+                    alignSelf: "flex-start",
+                    backgroundColor: providerHomeActiveBookingNeedsAction(status)
+                      ? colors.brandTint
+                      : colors.surface2,
+                    borderRadius: 999,
+                    paddingHorizontal: space.md,
+                    paddingVertical: space.sm,
+                  }}
+                >
+                  {t(statusKey)}
+                </Text>
+              ) : null}
+              {nextStepKey ? (
+                <Text size="sm" weight="bold" tone="brand">
+                  {t(nextStepKey)}
+                </Text>
+              ) : null}
+            </View>
+          ) : null}
+        </Pressable>
+        {request ? (
+          <View
+            style={{
+              borderTopWidth: 1,
+              borderTopColor: colors.border,
+              paddingHorizontal: space.md,
+              paddingBottom: space.md,
+            }}
+          >
+            <BookingRequestActions id={booking.id} />
+          </View>
+        ) : null}
+      </View>
     </View>
   );
 }

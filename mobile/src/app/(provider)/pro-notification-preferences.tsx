@@ -7,6 +7,7 @@ import {
 } from "@/lib/provider/profileQueries";
 import { Page, QueryState } from "@/ui/Page";
 import { Text } from "@/ui/Text";
+import { SwitchTrack } from "@/ui/Switch";
 import { colors, space } from "@/ui/theme";
 import { proCard } from "@/ui/provider/cards";
 import { ProviderHeader } from "@/ui/provider/ProviderHeader";
@@ -59,26 +60,7 @@ function ToggleRow({
       <Text tone={on ? "brand" : "muted"} size="sm" weight="bold">
         {t(on ? "providerNotificationPolish.on" : "providerNotificationPolish.off")}
       </Text>
-      <View
-        style={{
-          width: 48,
-          height: 28,
-          borderRadius: 14,
-          backgroundColor: on ? colors.brand : colors.border,
-          justifyContent: "center",
-          paddingHorizontal: space.xs,
-        }}
-      >
-        <View
-          style={{
-            width: 24,
-            height: 24,
-            borderRadius: 12,
-            backgroundColor: colors.surface,
-            alignSelf: on ? "flex-end" : "flex-start",
-          }}
-        />
-      </View>
+      <SwitchTrack on={on} disabled={disabled} />
     </Pressable>
   );
 }
@@ -109,9 +91,21 @@ export default function ProNotificationPreferencesScreen() {
     { key: "campaign_push", label: t("notifPrefs.marketing"), sub: t("notifPrefs.marketingSub") },
   ];
   const emailCategories: { key: ToggleKey; label: string; sub: string }[] = [
-    { key: "booking_email", label: t("notifPrefs.emailBooking"), sub: t("notifPrefs.emailBookingSub") },
-    { key: "reminder_email", label: t("notifPrefs.emailReminders"), sub: t("notifPrefs.emailRemindersSub") },
-    { key: "provider_email", label: t("notifPrefs.emailAccount"), sub: t("notifPrefs.emailAccountSub") },
+    {
+      key: "booking_email",
+      label: t("notifPrefs.emailBooking"),
+      sub: t("notifPrefs.emailBookingSub"),
+    },
+    {
+      key: "reminder_email",
+      label: t("notifPrefs.emailReminders"),
+      sub: t("notifPrefs.emailRemindersSub"),
+    },
+    {
+      key: "provider_email",
+      label: t("notifPrefs.emailAccount"),
+      sub: t("notifPrefs.emailAccountSub"),
+    },
   ];
 
   return (

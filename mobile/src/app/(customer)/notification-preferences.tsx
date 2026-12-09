@@ -9,6 +9,7 @@ import { Page, QueryState, ActionError } from "@/ui/Page";
 import { CustomerPageHeader } from "@/ui/CustomerPageHeader";
 import { customerStyle } from "@/ui/customer/Primitives";
 import { Text } from "@/ui/Text";
+import { SwitchTrack } from "@/ui/Switch";
 import { colors, space } from "@/ui/theme";
 import { PushDeviceStatus } from "@/ui/PushDeviceStatus";
 import { useToast } from "@/ui/Toast";
@@ -94,25 +95,7 @@ export default function CustomerNotificationPreferences() {
                       : "providerNotificationPolish.off",
                   )}
                 </Text>
-                <View
-                  style={{
-                    width: 48,
-                    height: 28,
-                    borderRadius: 14,
-                    padding: space.xs,
-                    backgroundColor: prefs.data?.[key] ? colors.brand : colors.surface2,
-                  }}
-                >
-                  <View
-                    style={{
-                      width: 24,
-                      height: 24,
-                      borderRadius: 12,
-                      backgroundColor: colors.surface,
-                      alignSelf: prefs.data?.[key] ? "flex-end" : "flex-start",
-                    }}
-                  />
-                </View>
+                <SwitchTrack on={!!prefs.data?.[key]} />
               </Pressable>
             </View>
           ))}
@@ -165,25 +148,7 @@ export default function CustomerNotificationPreferences() {
                       : "providerNotificationPolish.off",
                   )}
                 </Text>
-                <View
-                  style={{
-                    width: 48,
-                    height: 28,
-                    borderRadius: 14,
-                    padding: space.xs,
-                    backgroundColor: prefs.data?.[key] ? colors.brand : colors.surface2,
-                  }}
-                >
-                  <View
-                    style={{
-                      width: 24,
-                      height: 24,
-                      borderRadius: 12,
-                      backgroundColor: colors.surface,
-                      alignSelf: prefs.data?.[key] ? "flex-end" : "flex-start",
-                    }}
-                  />
-                </View>
+                <SwitchTrack on={!!prefs.data?.[key]} />
               </Pressable>
             </View>
           ))}
