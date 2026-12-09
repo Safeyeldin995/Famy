@@ -9,6 +9,7 @@ import {
   LandingV2TimelineFragment,
   LandingV2WhenFragment,
 } from "@/components/site/LandingV2Fragments";
+import { LandingServiceDecor, LandingServiceIcon } from "@/components/site/LandingServiceIcon";
 import { SiteReveal } from "@/components/site/SiteReveal";
 import { LANDING_SERVICE_COLORS } from "@/components/site/landingServiceColors";
 import {
@@ -75,7 +76,7 @@ function Landing() {
   const shapeColors = doors.map((key) => LANDING_SERVICE_COLORS[key]);
   const serviceGridClass =
     doors.length === 5
-      ? "grid gap-3 md:grid-cols-2 md:gap-6 lg:grid-cols-5"
+      ? "grid gap-3 md:grid-cols-2 md:gap-4 lg:grid-cols-5"
       : doors.length === 6
         ? "grid gap-3 md:grid-cols-2 md:gap-6 lg:grid-cols-3"
         : "grid gap-3 md:grid-cols-2 md:gap-6";
@@ -96,8 +97,8 @@ function Landing() {
               </Link>
             </div>
           </div>
-          <div className="order-2 max-h-[18.75rem] overflow-hidden md:col-span-5 md:max-h-none">
-            <div className="origin-top scale-[0.92] md:scale-100">
+          <div className="order-2 max-h-[22rem] overflow-hidden md:col-span-5 md:max-h-none">
+            <div>
               <LandingHeroPhoneMock accentColors={shapeColors} />
             </div>
           </div>
@@ -129,19 +130,21 @@ function Landing() {
                 to={landingDoorPath(key)}
                 id={`service-${key}`}
                 data-testid={`landing-door-${key}`}
-                className="focus-ring flex min-h-28 scroll-mt-24 flex-row items-center justify-between gap-3 rounded-[1.75rem] px-4 py-3 md:h-80 md:min-h-0 md:flex-col md:items-stretch md:justify-between md:p-5"
+                className="focus-ring relative flex min-h-[5.5rem] scroll-mt-24 flex-row items-center gap-4 overflow-hidden rounded-[1.375rem] p-4 shadow-[var(--site-card-shadow)] md:flex-col md:items-stretch md:gap-5 md:p-5"
                 style={{ background: LANDING_SERVICE_COLORS[key] }}
               >
-                <div className="min-w-0 flex-1">
-                  <h2 className="text-base font-bold leading-tight md:text-2xl">
+                <LandingServiceDecor />
+                <LandingServiceIcon id={key} />
+                <div className="relative min-w-0 flex-1">
+                  <h2 className="text-lg font-bold leading-7 md:text-xl md:leading-8">
                     {t(DOOR_TITLE_KEY[key])}
                   </h2>
-                  <p className="mt-1 text-sm leading-snug text-[color-mix(in_srgb,var(--site-ink)_85%,transparent)] md:mt-2 md:text-base md:leading-relaxed">
+                  <p className="mt-0.5 text-sm leading-6 text-[var(--site-text-2)]">
                     {t(`site.landing.serviceLines.${key}`)}
                   </p>
                 </div>
                 <span
-                  className="shrink-0 text-2xl font-bold leading-none opacity-70 md:self-end"
+                  className="relative shrink-0 text-2xl font-bold leading-none opacity-70 md:self-end"
                   aria-hidden="true"
                 >
                   ←

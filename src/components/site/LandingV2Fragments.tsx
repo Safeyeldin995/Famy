@@ -1,15 +1,13 @@
 /** App v4 UI fragments for the marketing landing (no fake names, prices, ratings, or counts). */
 
-import {
-  LANDING_SERVICE_ACCENTS,
-  LANDING_SERVICE_COLORS,
-} from "@/components/site/landingServiceColors";
+import { LANDING_SERVICE_COLORS } from "@/components/site/landingServiceColors";
+import { LandingServiceDecor, LandingServiceIcon } from "@/components/site/LandingServiceIcon";
 import type { HomeDoorId } from "@/lib/catalog/homeCategories";
 
 const ink = "var(--site-ink)";
 const soft = "var(--site-soft)";
 const PHONE_SHELL =
-  "mx-auto w-[18rem] max-w-full overflow-hidden rounded-[2.75rem] bg-white shadow-[var(--site-mock-shadow)] md:w-[20rem]";
+  "mx-auto w-[20rem] max-w-full overflow-hidden rounded-[2.75rem] bg-white shadow-[var(--site-mock-shadow)] md:w-[22rem]";
 
 function StatusBar({ light = false }: { light?: boolean }) {
   return (
@@ -24,62 +22,36 @@ function StatusBar({ light = false }: { light?: boolean }) {
   );
 }
 
-function ServiceTileDecor() {
-  return (
-    <div
-      className="pointer-events-none absolute -bottom-[2.125rem] -left-[1.625rem] h-[6.875rem] w-[6.875rem] rounded-full bg-white/35"
-      aria-hidden="true"
-    />
-  );
-}
-
-function ServiceIconTile({ accent }: { accent: string }) {
-  return (
-    <div
-      className="relative z-[1] grid h-[3.25rem] w-[3.25rem] place-items-center rounded-2xl bg-white shadow-[0_4px_12px_rgba(42,15,34,0.06)]"
-      aria-hidden="true"
-    >
-      <span className="h-7 w-7 rounded-lg opacity-90" style={{ background: accent }} />
-    </div>
-  );
-}
-
 function HomeServiceTile({
   id,
   title,
-  sub,
   wide,
 }: {
   id: HomeDoorId;
   title: string;
-  sub?: string;
   wide?: boolean;
 }) {
   const fill = LANDING_SERVICE_COLORS[id];
-  const accent = LANDING_SERVICE_ACCENTS[id];
   return (
     <div
-      className={`relative overflow-hidden rounded-3xl p-4 shadow-[var(--site-card-shadow)] ${wide ? "col-span-2 flex h-[5.25rem] items-center gap-3.5" : "flex h-[9.375rem] flex-col justify-between"}`}
+      className={`relative overflow-hidden rounded-3xl p-4 shadow-[var(--site-card-shadow)] ${wide ? "col-span-2 flex h-[5.25rem] items-center gap-3.5" : "flex h-[7.75rem] flex-col justify-between"}`}
       style={{ background: fill }}
     >
-      <ServiceTileDecor />
-      <ServiceIconTile accent={accent} />
-      <div className={wide ? "relative min-w-0 flex-1" : "relative"}>
-        <p className="text-lg font-bold leading-7 text-[var(--site-ink)]">{title}</p>
-        {sub ? (
-          <p className="text-[0.8125rem] leading-5 text-[var(--site-ink)] opacity-70">{sub}</p>
-        ) : null}
-      </div>
+      <LandingServiceDecor />
+      <LandingServiceIcon id={id} />
+      <p className="relative whitespace-nowrap text-base font-bold leading-6 text-[var(--site-ink)]">
+        {title}
+      </p>
     </div>
   );
 }
 
 export function LandingV2HomePhone({ className = "" }: { className?: string }) {
-  const tiles: { id: HomeDoorId; title: string; sub?: string; wide?: boolean }[] = [
-    { id: "babysitting", title: "جليسة أطفال", sub: "بالساعة أو يوم كامل" },
-    { id: "quran", title: "حصة تحفيظ", sub: "في المنزل أو أونلاين" },
-    { id: "elderly-care", title: "رعاية كبار السن", sub: "مرافقة وتمريض" },
-    { id: "languages", title: "مدرس لغات", sub: "للصغار والكبار" },
+  const tiles: { id: HomeDoorId; title: string; wide?: boolean }[] = [
+    { id: "babysitting", title: "جليسة أطفال" },
+    { id: "quran", title: "حصة تحفيظ" },
+    { id: "elderly-care", title: "رعاية كبار السن" },
+    { id: "languages", title: "مدرس لغات" },
     { id: "music", title: "مدرس موسيقى", wide: true },
   ];
   return (
@@ -142,15 +114,14 @@ export function LandingV2ServiceTilesFragment({ className = "" }: { className?: 
 
 function ServiceTileMini({ id, title }: { id: HomeDoorId; title: string }) {
   const fill = LANDING_SERVICE_COLORS[id];
-  const accent = LANDING_SERVICE_ACCENTS[id];
   return (
     <div
       className="relative flex h-[9.375rem] flex-col justify-between overflow-hidden rounded-3xl p-4 shadow-[var(--site-card-shadow)]"
       style={{ background: fill }}
     >
-      <ServiceTileDecor />
-      <ServiceIconTile accent={accent} />
-      <p className="relative text-base font-bold" style={{ color: ink }}>
+      <LandingServiceDecor />
+      <LandingServiceIcon id={id} />
+      <p className="relative whitespace-nowrap text-base font-bold" style={{ color: ink }}>
         {title}
       </p>
     </div>
@@ -234,7 +205,6 @@ export function LandingV2TimelineFragment({ className = "" }: { className?: stri
 
 export function LandingV2ProviderListFragment({ className = "" }: { className?: string }) {
   const fill = LANDING_SERVICE_COLORS.babysitting;
-  const accent = LANDING_SERVICE_ACCENTS.babysitting;
   return (
     <div
       className={`${PHONE_SHELL} ${className}`}
@@ -264,10 +234,7 @@ export function LandingV2ProviderListFragment({ className = "" }: { className?: 
                 style={{ background: fill }}
                 aria-hidden="true"
               >
-                <span
-                  className="h-8 w-8 rounded-full opacity-55"
-                  style={{ background: accent }}
-                />
+                <LandingServiceIcon id="babysitting" />
               </div>
               <div className="min-w-0 flex-1">
                 <p className="text-lg font-bold text-[var(--site-ink)]">مقدم الخدمة</p>
