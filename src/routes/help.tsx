@@ -54,7 +54,7 @@ function Help() {
             {phone ? (
               <a
                 href={`tel:${phone}`}
-                className="focus-ring inline-flex min-h-12 items-center gap-2 rounded-full border border-border/80 bg-white px-6 text-pro-16 font-extrabold"
+                className="focus-ring inline-flex min-h-12 items-center gap-2 rounded-full border border-[var(--site-line)] bg-white px-6 text-pro-16 font-extrabold"
               >
                 <Phone className="h-5 w-5" aria-hidden="true" />
                 <span dir="ltr">{phone}</span>

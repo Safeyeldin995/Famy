@@ -6,6 +6,7 @@ import { CustomerPageHeader as CustomerPageHero } from "@/components/famio/Custo
 import { useTranslation } from "react-i18next";
 import { useConversations } from "@/lib/db/messaging";
 import { ProfileAvatar } from "@/components/provider/ProfileAvatar";
+import { v5Card } from "@/lib/web/v5Classes";
 
 export const Route = createFileRoute("/messages/")({ component: Messages });
 
@@ -52,7 +53,7 @@ function Messages() {
                 <Link
                   to={isPreviewRoute() ? "/preview/chat/$id" : "/messages/$id"}
                   params={{ id: c.id }}
-                  className="focus-ring tap-scale flex items-center gap-3.5 rounded-2xl border border-border/50 bg-white p-3.5 shadow-sm"
+                  className={`focus-ring tap-scale flex items-center gap-3.5 p-3.5 ${v5Card}`}
                 >
                   <ProfileAvatar
                     src={c.other_avatar}
