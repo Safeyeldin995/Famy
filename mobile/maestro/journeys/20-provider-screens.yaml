@@ -13,7 +13,7 @@ name: Provider home, reviews, booking detail and payout methods
     optional: true
 - takeScreenshot: provider-bookings
 - tapOn:
-    id: "booking-row-.*"
+    id: "provider-booking-row-.*"
     index: 0
     optional: true
 - takeScreenshot: provider-booking-detail
@@ -41,6 +41,8 @@ name: Provider home, reviews, booking detail and payout methods
 # Payout methods live on the «الأرباح» tab.
 - tapOn:
     id: "pro-tab-earnings"
+- waitForAnimationToEnd
+- takeScreenshot: provider-earnings
 - scrollUntilVisible:
     element:
       text: ".*(فودافون كاش|Vodafone).*"

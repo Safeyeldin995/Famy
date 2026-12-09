@@ -117,6 +117,7 @@ export function ProviderBookingCard({
       ) : null}
       <Pressable
         accessibilityRole="button"
+        testID={`provider-booking-row-${booking.id}`}
         accessibilityLabel={`${name}, ${localized(booking.service, language)}`}
         onPress={() => router.push({ pathname: "/pro-booking/[id]", params: { id: booking.id } })}
         style={{ padding: space.md, gap: space.sm }}
