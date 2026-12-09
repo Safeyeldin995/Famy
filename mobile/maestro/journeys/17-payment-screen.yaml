@@ -12,8 +12,11 @@ name: Payment on an unpaid online lesson (card pay card shows before the lesson)
     visible:
       id: "bookings-list-screen"
     timeout: 20000
+# Tap the booking row, not the name: the drawn avatar also carries the name.
 - tapOn:
-    text: ".*أمل.*"
+    id: "booking-row-.*"
+    containsDescendants:
+      - text: ".*أمل.*"
     index: 0
 - extendedWaitUntil:
     visible:
@@ -32,7 +35,9 @@ name: Payment on an unpaid online lesson (card pay card shows before the lesson)
     commands:
       - back
       - tapOn:
-          text: ".*أمل.*"
+          id: "booking-row-.*"
+          containsDescendants:
+            - text: ".*أمل.*"
           index: 1
       - extendedWaitUntil:
           visible:
