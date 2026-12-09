@@ -38,6 +38,8 @@ export function HelpScreen({
   };
   const phone = q.data?.phone?.replace(/[^\d+]/g, "");
   const whatsapp = q.data?.whatsapp?.replace(/\D/g, "");
+  // Only true once the query has settled with no contact saved (not while loading or errored before data).
+  const noContactSaved = !whatsapp && !phone && !q.isLoading && !q.isError;
   const faqs = t(audience === "provider" ? "helpC.providerFaqs" : "helpC.faqs", {
     returnObjects: true,
   }) as { q: string; a: string }[];
@@ -161,6 +163,7 @@ export function HelpScreen({
           testID="help-report-issue"
           variant="secondary"
           label={t("helpC.reportIssue")}
+          disabled={q.isLoading}
           onPress={() => {
             if (whatsapp) {
               setNoContact(false);
@@ -170,7 +173,7 @@ export function HelpScreen({
             } else setNoContact(true);
           }}
         />
-        {noContact ? (
+        {noContact && noContactSaved ? (
           <View style={{ gap: space.md }} accessibilityLiveRegion="polite">
             <Text tone="muted" testID="help-report-no-contact">
               {t(

@@ -65,8 +65,8 @@ export default function ProviderMyReviews() {
               key={star}
               accessible
               accessibilityLabel={t("proReviews.starRowCount", {
-                stars: customerNumber(star, i18n.language),
-                count: breakdown[star],
+                stars: t("proReviews.starRow", { count: star }),
+                customers: t("proReviews.customers", { count: breakdown[star] }),
               })}
               style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}
             >

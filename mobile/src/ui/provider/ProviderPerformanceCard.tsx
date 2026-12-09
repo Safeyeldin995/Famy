@@ -50,11 +50,13 @@ export function ProviderPerformanceCard({ stats }: { stats: ProviderPerformanceS
             </Text>
             <Text weight="heavy" style={{ writingDirection: "ltr" }}>
               {key === "proPerformance.response"
-                ? !hasData || value == null || !Number.isFinite(Number(value)) || Number(value) < 1
+                ? !hasData || value == null || !Number.isFinite(Number(value))
                   ? "—"
-                  : t("proPerformance.minutes", {
-                      count: Math.round(Number(value)),
-                    })
+                  : Number(value) < 1
+                    ? t("proPerformance.underMinute")
+                    : t("proPerformance.minutes", {
+                        count: Math.round(Number(value)),
+                      })
                 : pct(value as number | null)}
             </Text>
           </View>

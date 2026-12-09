@@ -47,7 +47,7 @@ export function Button({
       aria-disabled={!!inactive}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
-      accessibilityState={{ disabled: !!dim, busy: !!loading }}
+      accessibilityState={{ disabled: !!inactive, busy: !!loading }}
       onPress={inactive ? undefined : onPress}
       style={({ pressed }) => [
         styles.base,

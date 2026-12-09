@@ -1,6 +1,7 @@
 -- Remove two leftover test accounts from Production, approved by the Product Owner on 2026-12-09.
 -- Uses the same path as in-app account deletion: anonymize_account() keeps booking and payment
 -- history, then the auth user is detached (email/phone released, password rotated, banned).
+-- Wallet test balances are forfeited (pre-launch test money, PO approved).
 -- Idempotent: anonymize_account returns early for already-deleted profiles.
 
 DO $$
@@ -13,7 +14,7 @@ BEGIN
   ]
   LOOP
     IF EXISTS (SELECT 1 FROM public.profiles WHERE id = v_id) THEN
-      PERFORM public.anonymize_account(v_id);
+      PERFORM public.anonymize_account(v_id, true);
     END IF;
 
     UPDATE auth.users
