@@ -23,6 +23,7 @@ import { currentLang } from "@/lib/i18n";
 import { ICON_STROKE, ICON_STROKE_BOLD } from "@/lib/icons/constants";
 import { bioSnippet, cardCompletedCount, trustBadgeText } from "@/lib/provider/trustBadges";
 import { resolveDisplayText } from "@/lib/translation/textLanguage";
+import { v5Card } from "@/lib/web/v5Classes";
 import { translationKey, useTextTranslations } from "@/lib/translation/useTextTranslations";
 import { useProviderTrustStats } from "@/lib/db/trust-queries";
 import {
@@ -325,7 +326,7 @@ function OnlineTutorsIndex() {
                   }
                   params={{ providerId: p.id }}
                   search={match.active ? match.requestSearch(p.id) : undefined}
-                  className="focus-ring flex h-full flex-col gap-4 rounded-3xl border border-border/60 bg-white p-5 shadow-sm transition-shadow hover:shadow-md"
+                  className={`focus-ring flex h-full flex-col gap-4 p-5 transition-shadow hover:opacity-[0.98] ${v5Card}`}
                 >
                   <div className="flex items-start gap-3">
                     <ProfileAvatar

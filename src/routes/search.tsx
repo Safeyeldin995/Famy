@@ -157,7 +157,7 @@ function SearchPage() {
       <CustomerPageHero title={t("search.title")} subtitle={t("home.headline")} backTo="/home" />
 
       <div className="px-5">
-        <div className="mt-4 rounded-2xl border border-border/60 p-3 focus-within:border-brand">
+        <div className={`mt-4 p-3 focus-within:ring-2 focus-within:ring-brand/30 ${v5Card}`}>
           <div className="flex items-center gap-3">
             <span className="grid h-12 w-12 shrink-0 place-items-center rounded-[1.125rem] bg-brand text-brand-foreground">
               <SearchIcon className="h-5 w-5" strokeWidth={ICON_STROKE_BOLD} aria-hidden="true" />
