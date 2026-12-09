@@ -71,7 +71,7 @@ export function ProviderPaymentBlock({
         </Text>
       </View>
       <Text tone="muted" size="sm">
-        {t(`payment.status.${String(p.status)}`, String(p.status))}
+        {t(`payment.status.${String(p.status)}`, { defaultValue: "" })}
       </Text>
       {p.proof_path && p.status === "pending_review" ? (
         <Pressable

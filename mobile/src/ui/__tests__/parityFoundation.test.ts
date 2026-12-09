@@ -7,6 +7,18 @@ import {
   FAMY_SPLASH_ASSEMBLED,
 } from "@shared/splash/famySplashState";
 import { receiptText, calendarText, type BookingFileInfo } from "@/lib/bookingFiles";
+import ar from "@shared/i18n/locales/ar";
+import en from "@shared/i18n/locales/en";
+
+/** Minimal i18n lookup with {{name}} interpolation, enough for the file payloads. */
+function translator(locale: unknown) {
+  return (key: string, options: Record<string, string> = {}) => {
+    const value = key
+      .split(".")
+      .reduce<unknown>((node, part) => (node as Record<string, unknown>)?.[part], locale);
+    return String(value).replace(/\{\{(\w+)\}\}/g, (_, name: string) => options[name] ?? "");
+  };
+}
 
 describe("web/native splash and booking file contracts", () => {
   it("uses the identical source PNG bytes", () => {
@@ -42,11 +54,20 @@ describe("web/native splash and booking file contracts", () => {
     end: "2027-01-01T08:00:00Z",
   };
   it("exports the displayed receipt without recalculating totals", () => {
-    expect(receiptText(booking)).toContain("Total:      150 EGP");
-    expect(receiptText(booking)).toContain("Booking ID: #ABCD1234");
+    const text = receiptText(booking, translator(en));
+    expect(text).toContain("Total: 150 EGP");
+    expect(text).toContain("Booking ID: #ABCD1234");
+  });
+  it("writes the receipt and calendar event in Arabic for Arabic users", () => {
+    const tAr = translator(ar);
+    const text = receiptText({ ...booking, language: "ar" }, tAr);
+    expect(text).toContain("الإجمالي: 150 EGP");
+    expect(text).toContain("رقم الحجز: #ABCD1234");
+    expect(text).not.toMatch(/Booking ID|Total:/);
+    expect(calendarText(booking, tAr)).toContain("SUMMARY:فامي – Tutoring");
   });
   it("exports UTC event times and escapes injected ICS fields", () => {
-    const text = calendarText(booking);
+    const text = calendarText(booking, translator(en));
     expect(text).toContain("DTSTART:20270101T070000Z\r\nDTEND:20270101T080000Z");
     expect(text).toContain("LOCATION:Fixture\\, address\\; only\\nNOT:A_FIELD");
     expect(text).not.toContain("\nNOT:A_FIELD");

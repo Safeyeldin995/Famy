@@ -73,7 +73,9 @@ export function PaymentBlock({
   const [uploading, setUploading] = useState<"image" | "pdf" | null>(null);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
-  const paymentEligible = isPaymentEligibleBookingStatus(status);
+  // An online lesson is paid only after the teacher accepts it.
+  const awaitingTeacher = serviceMode === "online" && status === "pending";
+  const paymentEligible = isPaymentEligibleBookingStatus(status) && !awaitingTeacher;
   useEffect(() => {
     let live = true;
     peekPayment(bookingId)
@@ -185,7 +187,7 @@ export function PaymentBlock({
     paymobChannel?: PendingPaymentSelection["paymobChannel"];
   }) {
     if (
-      !isPaymentEligibleBookingStatus(status) ||
+      !paymentEligible ||
       total == null ||
       !Number.isFinite(Number(total)) ||
       Number(total) <= 0
@@ -243,7 +245,7 @@ export function PaymentBlock({
       : (methods.data ?? []);
 
   const canChoosePaymentMethod =
-    isPaymentEligibleBookingStatus(status) &&
+    paymentEligible &&
     total != null &&
     Number.isFinite(Number(total)) &&
     Number(total) > 0 &&
@@ -255,7 +257,7 @@ export function PaymentBlock({
       !q.isLoading &&
       !q.isError &&
       !recoveryStarted.current &&
-      isPaymentEligibleBookingStatus(status) &&
+      paymentEligible &&
       total != null &&
       Number.isFinite(Number(total)) &&
       Number(total) > 0
@@ -318,6 +320,22 @@ export function PaymentBlock({
       {message ? <Text tone="brand">{message}</Text> : null}
     </>
   );
+  if (awaitingTeacher) {
+    return (
+      <View
+        testID="payment-awaiting-teacher"
+        style={surface === "card" ? ui.card : { gap: space.md }}
+      >
+        <Text size="h2" weight="bold">
+          {t("payment.title")}
+        </Text>
+        <Text weight="bold">{t("onlineLesson.awaitingTeacher")}</Text>
+        <Text size="sm" tone="muted">
+          {t("onlineLesson.awaitingTeacherHint")}
+        </Text>
+      </View>
+    );
+  }
   return (
     <View style={surface === "card" ? ui.card : { gap: space.md }}>
       <Text size="h2" weight="bold">
@@ -329,7 +347,7 @@ export function PaymentBlock({
         <>
           <Text>{t(selection ? "bookFlow.paymentDeferred" : "payment.noneRecorded")}</Text>
           {selection &&
-            isPaymentEligibleBookingStatus(status) &&
+            paymentEligible &&
             total != null &&
             Number.isFinite(Number(total)) &&
             Number(total) > 0 && (
@@ -340,9 +358,9 @@ export function PaymentBlock({
       {p && (
         <>
           <Text>
-            {(i18n.language === "ar" ? p.payment_method_name_ar : p.payment_method_name_en) ||
-              legacy?.name_en ||
-              t("payment.title")}
+            {(i18n.language === "ar"
+              ? p.payment_method_name_ar || legacy?.name_ar
+              : p.payment_method_name_en || legacy?.name_en) || t("payment.title")}
           </Text>
           <Text>{t(`payment.status.${p.status}`)}</Text>
           {!paymentEligible && (p.status === "pending" || p.status === "pending_review") && (

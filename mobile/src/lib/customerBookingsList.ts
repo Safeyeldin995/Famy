@@ -16,6 +16,7 @@ export type CustomerBookingListRow = {
   completed_at?: string | null;
   hasReview?: boolean;
   price_total?: number | null;
+  service_mode?: string | null;
   payments?: PaymentRow[] | PaymentRow | null;
 };
 
@@ -25,6 +26,8 @@ function latestPayment(booking: CustomerBookingListRow): PaymentRow | null {
 
 export function customerBookingListNeedsPayNow(booking: CustomerBookingListRow): boolean {
   if (!isPaymentEligibleBookingStatus(booking.status)) return false;
+  // An online lesson is paid only after the teacher accepts it.
+  if (booking.service_mode === "online" && booking.status === "pending") return false;
   const due = Number(booking.price_total ?? 0);
   if (due <= 0) return false;
   const payment = latestPayment(booking);
@@ -40,9 +43,7 @@ export function customerBookingListNeedsPayNow(booking: CustomerBookingListRow):
 }
 
 export type CustomerBookingActionKey =
-  | "bookingDetail.confirmArrival"
-  | "bookingDetail.confirmCompletion"
-  | "bookings.payNow";
+  "bookingDetail.confirmArrival" | "bookingDetail.confirmCompletion" | "bookings.payNow";
 
 export function customerBookingListActionKey(
   booking: CustomerBookingListRow,

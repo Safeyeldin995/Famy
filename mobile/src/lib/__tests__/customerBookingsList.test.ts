@@ -7,6 +7,22 @@ import {
 } from "../customerBookingsList";
 
 describe("customerBookingsList", () => {
+  it("asks to pay for an online lesson only after the teacher accepts", () => {
+    const lesson = {
+      id: "b-online",
+      status: "pending",
+      service_mode: "online",
+      start_at: "2026-12-01T10:00:00Z",
+      price_total: 300,
+      payments: [],
+    };
+    expect(customerBookingListNeedsPayNow(lesson)).toBe(false);
+    expect(customerBookingListActionKey(lesson)).toBe(null);
+    expect(customerBookingListActionKey({ ...lesson, status: "confirmed" })).toBe(
+      "bookings.payNow",
+    );
+  });
+
   it("does not pin pay now when an older pending attempt was superseded by capture", () => {
     const booking = {
       id: "b2",
@@ -55,7 +71,9 @@ describe("customerBookingsList", () => {
         status: "confirmed",
         start_at: "2026-12-01T10:00:00Z",
         price_total: 500,
-        payments: [{ status: "pending", payment_method_type: "cash", created_at: "2026-01-01T09:00:00Z" }],
+        payments: [
+          { status: "pending", payment_method_type: "cash", created_at: "2026-01-01T09:00:00Z" },
+        ],
       }),
     ).toBe(false);
   });
@@ -92,8 +110,18 @@ describe("customerBookingsList", () => {
 
   it("asks for a rating only within 14 days and skips dismissed bookings", () => {
     const now = new Date("2026-12-20T10:00:00Z");
-    const recent = { id: "r", status: "completed", start_at: "2026-12-15T08:00:00Z", end_at: "2026-12-15T10:00:00Z" };
-    const old = { id: "o", status: "completed", start_at: "2026-11-01T08:00:00Z", end_at: "2026-11-01T10:00:00Z" };
+    const recent = {
+      id: "r",
+      status: "completed",
+      start_at: "2026-12-15T08:00:00Z",
+      end_at: "2026-12-15T10:00:00Z",
+    };
+    const old = {
+      id: "o",
+      status: "completed",
+      start_at: "2026-11-01T08:00:00Z",
+      end_at: "2026-11-01T10:00:00Z",
+    };
     expect(latestCompletedBookingWithoutReview([old, recent], { now })?.id).toBe("r");
     expect(latestCompletedBookingWithoutReview([old], { now })).toBeNull();
     expect(

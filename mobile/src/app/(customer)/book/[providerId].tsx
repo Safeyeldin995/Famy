@@ -106,6 +106,7 @@ import { Page, QueryState, Field, Choices, moneyTextStyle, ui } from "@/ui/Page"
 import { Text } from "@/ui/Text";
 import { Button } from "@/ui/Button";
 import { showApplePayPaymentOption, showGooglePayPaymentOption } from "@/lib/paymobDevice";
+import { captureMobileSentryException } from "@/lib/sentry";
 import { usePaymobWalletCapabilities } from "@/lib/usePaymobWalletCapabilities";
 import {
   PAYMOB_WALLET_APPLE_PAY_METHOD_ID,
@@ -570,8 +571,20 @@ function BookForm({
   const carriedFees = feeDebts.data?.total ?? 0;
   const amountDue = quote.total + carriedFees;
   const walletBalances = useWalletBalances();
+  // The wallet is applied only to a payment that is still "pending" (cash or card).
+  // An InstaPay transfer starts as "pending_review", so the server refuses the wallet there.
+  const walletCapableMethods = useMemo(
+    () => (methods.data ?? []).filter((m) => m.method_type !== "manual_transfer"),
+    [methods.data],
+  );
+  const selectedManualTransfer =
+    !!methodId && methods.data?.find((m) => m.id === methodId)?.method_type === "manual_transfer";
   const checkoutWalletView = walletSplitView({
-    eligible: !isOnlineBooking && amountDue > 0,
+    eligible:
+      !isOnlineBooking &&
+      amountDue > 0 &&
+      !selectedManualTransfer &&
+      walletCapableMethods.length > 0,
     total: amountDue,
     available: walletBalances.data?.available_amount,
     balanceFetching: walletBalances.isFetching,
@@ -832,7 +845,7 @@ function BookForm({
       const checkoutMethod = isOnlineBooking
         ? null
         : walletOnlyCheckout
-          ? resolveWalletOnlyPaymentMethod(checkoutMethods)
+          ? resolveWalletOnlyPaymentMethod(walletCapableMethods)
           : resolveCheckoutPaymentMethod(methodId, methods.data, paymobOnline);
       if (!isOnlineBooking && !checkoutMethod) {
         setError(t("bookFlow.paymentMethodUnavailable"));
@@ -880,6 +893,7 @@ function BookForm({
           educationWarning = true;
         }
       }
+      let paymentWarning = false;
       if (checkoutMethod) {
         const walletChannel = paymobChannelForUiMethodId(methodId);
         const method = checkoutMethod;
@@ -893,26 +907,42 @@ function BookForm({
               methodType: method.method_type,
             });
             await clearPayment(booking.id);
-            const { data: walletApply, error: walletApplyError } = await supabase.rpc(
-              "customer_apply_wallet_at_checkout",
-              { p_payment_id: payment.id },
-            );
-            if (walletApplyError) throw walletApplyError;
-            const captured = walletCheckoutCaptured(
-              walletApply as { paid_via_wallet_only?: boolean; card_amount?: number },
-            );
+            let captured = false;
+            // InstaPay waits for a receipt review, so the wallet never applies to it.
+            if (method.method_type !== "manual_transfer") {
+              const { data: walletApply, error: walletApplyError } = await supabase.rpc(
+                "customer_apply_wallet_at_checkout",
+                { p_payment_id: payment.id },
+              );
+              if (walletApplyError) throw walletApplyError;
+              captured = walletCheckoutCaptured(
+                walletApply as { paid_via_wallet_only?: boolean; card_amount?: number },
+              );
+            }
             if (method.method_type === "online" && !captured) {
               await startPaymob(booking.id, payment.id, paymobChannel);
             }
-          } catch {
-            /* Booking is already created; detail recovers payment or offers checkout retry. */
+          } catch (paymentError) {
+            // The booking exists; its page lets the customer finish or retry the payment.
+            // Closing the card sheet is the customer's choice, not a failure.
+            const cancelled =
+              paymentError instanceof Error && paymentError.message === "checkout_cancelled";
+            if (!cancelled) {
+              captureMobileSentryException(paymentError, { stage: "booking_checkout_payment" });
+              paymentWarning = true;
+            }
           }
         }
       }
       hapticSuccess();
       router.replace({
         pathname: "/booking/[id]",
-        params: { id: booking.id, created: "1", educationWarning: educationWarning ? "1" : "0" },
+        params: {
+          id: booking.id,
+          created: "1",
+          educationWarning: educationWarning ? "1" : "0",
+          paymentWarning: paymentWarning ? "1" : "0",
+        },
       });
     } catch (e) {
       if (createdId.current) {
@@ -1906,7 +1936,10 @@ function BookForm({
         <Button
           label={t("phoneVerify.title")}
           variant="secondary"
-          onPress={() => router.push("/oauth-setup")}
+          onPress={() =>
+            // Back to this booking after the phone is confirmed, not to Home.
+            router.push({ pathname: "/oauth-setup", params: { returnTo: "back" } })
+          }
           testID="booking-verify-phone"
         />
       ) : null}

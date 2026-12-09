@@ -2050,6 +2050,8 @@ const en = {
     payCountdown: "Pay within {{time}}",
     payFailedNext: "Payment did not go through. Try again or pick another time.",
     payNoMethod: "Online payment is not available right now. Try again later.",
+    awaitingTeacher: "Waiting for the teacher to accept",
+    awaitingTeacherHint: "You pay after the teacher accepts the lesson",
     journey: {
       steps: {
         requested: "Requested",
@@ -2554,7 +2556,7 @@ const en = {
       },
       {
         q: "Can I cancel a booking?",
-        a: "Yes. You can cancel from the app before the service starts, free of charge.",
+        a: "Yes, from the booking page. Cancelling is free until a set time before the start; after that a cancellation fee applies. You see the exact terms before you confirm.",
       },
       {
         q: "What if I'm not happy with the service?",
@@ -2732,6 +2734,7 @@ const en = {
     missingSlot: "Please select an available time slot.",
     slotTaken: "That time slot was just taken. Please pick another.",
     created: "Booking created",
+    paymentNotStarted: "Your booking is saved, but the payment did not start. Finish it below",
     rebookPrefillTitle: "Some details from your last booking were not carried over",
     rebookSourceUnavailable: "We couldn't load your previous booking. Continue with a new booking.",
     rebookDropped: {
@@ -2917,6 +2920,19 @@ const en = {
     arrived: "Arrived",
     started: "Started",
     completed: "Finished",
+  },
+  bookingFiles: {
+    receiptTitle: "Famy — Booking receipt",
+    bookingId: "Booking ID: #{{id}}",
+    service: "Service: {{value}}",
+    provider: "Provider: {{value}}",
+    date: "Date: {{value}}",
+    time: "Time: {{time}} ({{duration}})",
+    address: "Address: {{value}}",
+    total: "Total: {{value}}",
+    thanks: "Thank you for booking with Famy.",
+    calendarTitle: "Famy – {{service}}",
+    calendarProvider: "Provider: {{value}}",
   },
   bookingDetail: {
     cancelFeeLoading: "Working out the cancellation fee",
@@ -4013,7 +4029,8 @@ const en = {
     awaitingReview: "Receipt uploaded — awaiting Famy review",
     viewReceipt: "View receipt",
     rejectedTitle: "Payment rejected",
-    rejectedRetry: "Please re-transfer and contact support to upload a new receipt.",
+    rejectedRetry:
+      "Choose a payment method below, or choose InstaPay again and upload a new receipt.",
     markReceived: "Mark as received",
     famyReviewingTransfer: "Famy is reviewing the transfer receipt.",
     waitingForCompletion: "Payment can be captured once the booking is completed.",
@@ -4036,6 +4053,10 @@ const en = {
       pending_review: "Pending",
       captured: "Approved",
       rejected: "Rejected",
+      authorized: "Amount on hold",
+      failed: "Payment failed",
+      refunded: "Refunded",
+      partially_refunded: "Partly refunded",
     },
   },
   admin: {

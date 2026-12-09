@@ -19,7 +19,10 @@ import {
   Manrope_700Bold,
   Manrope_800ExtraBold,
 } from "@expo-google-fonts/manrope";
+import i18n from "i18next";
 import { initI18n } from "@/lib/i18n";
+import { startProfileLocaleSync } from "@shared/i18n/syncProfileLocale";
+import { supabase } from "@/lib/supabase";
 import { shouldReloadForBootDirection } from "@/lib/bootDirection";
 import {
   FONT_LOAD_TIMEOUT_MS,
@@ -92,6 +95,13 @@ export default function RootLayout() {
       cancelled = true;
     };
   }, []);
+
+  // Push and email are written server-side in profiles.locale, so the signed-in
+  // profile follows the app language (set on sign-in and on every change).
+  useEffect(() => {
+    if (!i18nReady) return;
+    return startProfileLocaleSync(supabase, i18n);
+  }, [i18nReady]);
 
   // Fonts that fail or hang fall back to the system font (issue 672).
   useEffect(() => {

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { Shield } from "lucide-react-native";
@@ -17,6 +17,7 @@ import { Text } from "@/ui/Text";
 import { ErrorBanner } from "@/ui/ErrorBanner";
 import { ProgressSteps } from "@/ui/v2/ProgressSteps";
 import { colors, space } from "@/ui/theme";
+import { headerBackIcon } from "@/ui/rtlNavigation";
 
 function oauthProviderLabel(user: User | null, t: (k: string) => string): string | null {
   if (!user) return null;
@@ -42,7 +43,10 @@ function OAuthProviderMark({ provider }: { provider?: string }) {
  * the mobile number is not confirmed by SMS code yet.
  */
 export default function OAuthSetupScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  // Opened from a booking: return there when done instead of going Home.
+  const { returnTo } = useLocalSearchParams<{ returnTo?: string }>();
+  const BackIcon = headerBackIcon(i18n.language);
   const [user, setUser] = useState<User | null>(null);
   const [name, setName] = useState("");
   const [existingName, setExistingName] = useState("");
@@ -123,8 +127,9 @@ export default function OAuthSetupScreen() {
   }, [existingName, formValid, gender, name, needsGender, t]);
 
   const goHome = useCallback(() => {
-    router.replace("/home");
-  }, []);
+    if (returnTo === "back" && router.canGoBack()) router.back();
+    else router.replace("/home");
+  }, [returnTo]);
 
   if (booting) {
     return (
@@ -162,7 +167,7 @@ export default function OAuthSetupScreen() {
           onPress={() => router.back()}
           style={styles.backBtn}
         >
-          <Text weight="heavy">←</Text>
+          <BackIcon size={20} color={colors.ink} />
         </Pressable>
         <ProgressSteps step={phoneStep ? 1 : 2} total={2} accentColor={colors.brand} />
       </View>

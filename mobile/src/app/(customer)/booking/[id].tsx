@@ -64,13 +64,15 @@ import { bookingAmountDue, carriedFees } from "@shared/payments/amountDue";
 import { moneyHeld } from "@shared/payments/refundOwed";
 
 export default function BookingDetail() {
-  const { id, created, educationWarning, review, presetRating } = useLocalSearchParams<{
-    id: string;
-    created?: string;
-    educationWarning?: string;
-    review?: string;
-    presetRating?: string;
-  }>();
+  const { id, created, educationWarning, paymentWarning, review, presetRating } =
+    useLocalSearchParams<{
+      id: string;
+      created?: string;
+      educationWarning?: string;
+      paymentWarning?: string;
+      review?: string;
+      presetRating?: string;
+    }>();
   const { t, i18n } = useTranslation();
   const { session } = useSession();
   // Poll the status only while this screen is the one being looked at.
@@ -134,10 +136,10 @@ export default function BookingDetail() {
         address: isOnline
           ? t("bookingDetail.addressOnline")
           : location
-          ? [location.street, location.building, location.compound, location.city]
-              .filter(Boolean)
-              .join(", ")
-          : t("bookingDetail.addressMissing"),
+            ? [location.street, location.building, location.compound, location.city]
+                .filter(Boolean)
+                .join(", ")
+            : t("bookingDetail.addressMissing"),
         total: money(bookingAmountDue(b), i18n.language),
         start: b.start_at,
         end: b.end_at,
@@ -168,7 +170,7 @@ export default function BookingDetail() {
     try {
       await shareBookingFile(
         `famy-${calendar ? "booking" : "receipt"}-${info.id}.${calendar ? "ics" : "txt"}`,
-        calendar ? calendarText(info) : receiptText(info),
+        calendar ? calendarText(info, t) : receiptText(info, t),
         calendar ? "text/calendar" : "text/plain",
       );
     } catch {
@@ -189,6 +191,8 @@ export default function BookingDetail() {
     methodType: payment.data?.payment_method_type,
     proofPath: payment.data?.proof_path,
   });
+  // Cash taken at the visit counts too, not only card and InstaPay.
+  const receiptAvailable = paidSignal || payment.data?.status === "captured";
   const headline =
     b?.status === "pending"
       ? "customerDetail.pending"
@@ -216,11 +220,14 @@ export default function BookingDetail() {
     <Page
       title={t("customerDetail.title")}
       queries={[q, payment, party]}
-      header={
-        <CustomerPageHeader title={t("customerDetail.title")} backTo="/bookings" />
-      }
+      header={<CustomerPageHeader title={t("customerDetail.title")} backTo="/bookings" />}
     >
       {educationWarning === "1" && <Text tone="danger">{t("studentEducation.saveFailed")}</Text>}
+      {paymentWarning === "1" && (
+        <Text tone="danger" accessibilityLiveRegion="polite">
+          {t("bookFlow.paymentNotStarted")}
+        </Text>
+      )}
       <QueryState query={q} empty={!b} skeleton="detail">
         {b && info && (
           <>
@@ -273,12 +280,7 @@ export default function BookingDetail() {
               >
                 <StatusIcon size={30} color={colors.brandForeground} strokeWidth={2.5} />
               </View>
-              <Text
-                testID="booking-status"
-                size="h1"
-                weight="bold"
-                style={{ textAlign: "center" }}
-              >
+              <Text testID="booking-status" size="h1" weight="bold" style={{ textAlign: "center" }}>
                 {t(headline)}
               </Text>
               <Text size="caption" tone="muted">
@@ -352,34 +354,34 @@ export default function BookingDetail() {
             )}
             <View style={{ gap: space.md }}>
               <View style={[customerStyle.card, { ...shadow.card }]}>
-              {(b as { service_mode?: string }).service_mode === "online" ? (
-                <OnlineLessonTimeline
-                  status={b.status}
-                  startAt={b.start_at}
-                  endAt={b.end_at}
-                  paymentCaptured={moneyHeld({
-                    paymentStatus: payment.data?.status,
-                    methodType: payment.data?.payment_method_type,
-                    proofPath: payment.data?.proof_path,
-                  })}
-                  statusChangedAt={b.status_changed_at ?? null}
-                  amountDue={bookingAmountDue(b)}
-                  headline={t(headline)}
-                />
-              ) : (
-                <BookingJourneyStepper
-                  status={b.status}
-                  booking={{
-                    status: b.status,
-                    session_started_at: b.session_started_at ?? null,
-                    arrival_confirmed_at: b.arrival_confirmed_at ?? null,
-                    completion_requested_at: b.completion_requested_at ?? null,
-                    completed_at: b.completed_at ?? null,
-                  }}
-                  history={journeyHistory.data ?? []}
-                  labelNamespace="bookingJourney"
-                />
-              )}
+                {(b as { service_mode?: string }).service_mode === "online" ? (
+                  <OnlineLessonTimeline
+                    status={b.status}
+                    startAt={b.start_at}
+                    endAt={b.end_at}
+                    paymentCaptured={moneyHeld({
+                      paymentStatus: payment.data?.status,
+                      methodType: payment.data?.payment_method_type,
+                      proofPath: payment.data?.proof_path,
+                    })}
+                    statusChangedAt={b.status_changed_at ?? null}
+                    amountDue={bookingAmountDue(b)}
+                    headline={t(headline)}
+                  />
+                ) : (
+                  <BookingJourneyStepper
+                    status={b.status}
+                    booking={{
+                      status: b.status,
+                      session_started_at: b.session_started_at ?? null,
+                      arrival_confirmed_at: b.arrival_confirmed_at ?? null,
+                      completion_requested_at: b.completion_requested_at ?? null,
+                      completed_at: b.completed_at ?? null,
+                    }}
+                    history={journeyHistory.data ?? []}
+                    labelNamespace="bookingJourney"
+                  />
+                )}
               </View>
               <OnlineSessionJoinButton
                 booking={b}
@@ -400,13 +402,18 @@ export default function BookingDetail() {
             </View>
             <BookingDetailIconRow
               items={[
-                {
-                  key: "receipt",
-                  Icon: Download,
-                  label: t("bookingDetail.receipt"),
-                  onPress: () => void share(false),
-                  testID: "booking-detail-receipt",
-                },
+                // A receipt only once money is held or taken.
+                ...(receiptAvailable
+                  ? [
+                      {
+                        key: "receipt",
+                        Icon: Download,
+                        label: t("bookingDetail.receipt"),
+                        onPress: () => void share(false),
+                        testID: "booking-detail-receipt",
+                      },
+                    ]
+                  : []),
                 {
                   key: "support",
                   Icon: LifeBuoy,
@@ -421,13 +428,17 @@ export default function BookingDetail() {
                   onPress: () => void shareSummary(),
                   testID: "booking-detail-share",
                 },
-                {
-                  key: "calendar",
-                  Icon: Calendar,
-                  label: t("bookingDetail.addCalendar"),
-                  onPress: () => void share(true),
-                  testID: "booking-detail-calendar",
-                },
+                ...(b.status !== "cancelled"
+                  ? [
+                      {
+                        key: "calendar",
+                        Icon: Calendar,
+                        label: t("bookingDetail.addCalendar"),
+                        onPress: () => void share(true),
+                        testID: "booking-detail-calendar",
+                      },
+                    ]
+                  : []),
               ]}
             />
             <View style={[customerStyle.card, { gap: space.md, ...shadow.card }]}>
@@ -492,7 +503,12 @@ export default function BookingDetail() {
                     ),
                 )}
             </View>
-            <View style={[customerStyle.card, { gap: space.md, ...shadow.card, paddingVertical: space.md }]}>
+            <View
+              style={[
+                customerStyle.card,
+                { gap: space.md, ...shadow.card, paddingVertical: space.md },
+              ]}
+            >
               <View style={ui.priceRow}>
                 <Text weight="bold">{t("customerDetail.total")}</Text>
                 <Text size="h2" weight="bold" style={moneyTextStyle(i18n.language)}>
@@ -508,31 +524,31 @@ export default function BookingDetail() {
             ) : null}
             <RescheduleSection booking={b} viewer="customer" />
             <View style={[customerStyle.card, { gap: space.md, ...shadow.card }]}>
-            {(b as { service_mode?: string }).service_mode === "online" &&
-            b.status === "confirmed" ? (
-              <OnlineLessonPaymentPanel
-                bookingId={id}
-                total={bookingAmountDue(b)}
-                visit={careVisit}
-                onPaid={() => void q.refetch()}
+              {(b as { service_mode?: string }).service_mode === "online" &&
+              b.status === "confirmed" ? (
+                <OnlineLessonPaymentPanel
+                  bookingId={id}
+                  total={bookingAmountDue(b)}
+                  visit={careVisit}
+                  onPaid={() => void q.refetch()}
+                />
+              ) : (
+                <PaymentBlock
+                  bookingId={id}
+                  status={b.status}
+                  total={bookingAmountDue(b)}
+                  refetchBooking={q.refetch}
+                  serviceMode={(b as { service_mode?: string }).service_mode}
+                  surface="plain"
+                />
+              )}
+              <BookingActions
+                booking={b}
+                suppressRebook={created === "1"}
+                initialRating={review === "1" ? initialRating : 0}
+                layout="plain"
+                cancelAsText
               />
-            ) : (
-              <PaymentBlock
-                bookingId={id}
-                status={b.status}
-                total={bookingAmountDue(b)}
-                refetchBooking={q.refetch}
-                serviceMode={(b as { service_mode?: string }).service_mode}
-                surface="plain"
-              />
-            )}
-            <BookingActions
-              booking={b}
-              suppressRebook={created === "1"}
-              initialRating={review === "1" ? initialRating : 0}
-              layout="plain"
-              cancelAsText
-            />
             </View>
             <ElderCareDetailsCard
               details={(b as { elder_care_details?: unknown }).elder_care_details}

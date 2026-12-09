@@ -11,6 +11,7 @@ import { CustomerEmpty } from "@/ui/customer/Primitives";
 import { Wallet } from "lucide-react-native";
 import { customerMoney } from "@/lib/customerFormat";
 import { useWalletBalances, useWalletEntries } from "@/lib/walletQueries";
+import { cairoDateLabel, famyDateLocale } from "@shared/format/cairoTime";
 
 export default function CustomerWalletScreen() {
   const { t, i18n } = useTranslation();
@@ -55,6 +56,15 @@ export default function CustomerWalletScreen() {
             {entry.direction === "credit" ? "+" : "-"}
             {customerMoney(entry.amount, i18n.language)}
           </Text>
+          {entry.created_at ? (
+            <Text tone="muted" size="sm">
+              {cairoDateLabel(entry.created_at, famyDateLocale(i18n.language), {
+                day: "numeric",
+                month: "short",
+                year: "numeric",
+              })}
+            </Text>
+          ) : null}
         </View>
       ))}
     </Page>
