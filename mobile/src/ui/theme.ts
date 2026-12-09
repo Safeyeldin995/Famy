@@ -214,16 +214,6 @@ export function lineHeightFor(px: number): number {
   return Math.round(px * (px >= 16 ? 1.5 : 1.35));
 }
 
-const AVATAR_INITIAL_BY_DIAMETER: { min: number; size: keyof typeof fontSize }[] = [
-  { min: 64, size: "h1" },
-  { min: 48, size: "h2" },
-  { min: 0, size: "body" },
-];
-
-export function fontSizeTokenForAvatarInitial(diameter: number): keyof typeof fontSize {
-  return AVATAR_INITIAL_BY_DIAMETER.find((row) => diameter >= row.min)!.size;
-}
-
 export const fonts = {
   ar: {
     regular: "NotoKufiArabic_400Regular",

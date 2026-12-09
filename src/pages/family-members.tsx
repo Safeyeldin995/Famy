@@ -65,9 +65,9 @@ export function FamilyMembers() {
               <Card key={m.id} className={`p-4 ${!m.is_active ? "opacity-60" : ""}`}>
                 <div className="flex items-start gap-3">
                   <ProfileAvatar
-                    avatarStyle="initial"
+                    avatarStyle={m.gender}
                     name={m.full_name}
-                    className="h-12 w-12 rounded-full text-pro-18"
+                    className="h-12 w-12 rounded-full"
                   />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">

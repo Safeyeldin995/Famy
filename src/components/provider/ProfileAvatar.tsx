@@ -32,7 +32,7 @@ export function ProfileAvatar({
   const imageLoaded = hasImage && loadedUrl === url;
   const art = avatarArtKind(avatarStyle);
   return (
-    <span aria-hidden={decorative || undefined} className={className ? `relative inline-grid shrink-0 place-items-center overflow-hidden bg-brand/10 font-extrabold text-brand ${className}` : "relative apply-avatar apply-profile-avatar"}>
+    <span aria-hidden={decorative || undefined} className={className ? `relative inline-grid shrink-0 place-items-center overflow-hidden bg-brand/10 ${className}` : "relative apply-avatar apply-profile-avatar"}>
       {!imageLoaded && (
         <AvatarArt kind={art} className="absolute inset-0 h-full w-full" title={hasImage ? undefined : name} />
       )}
