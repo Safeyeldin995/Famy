@@ -36,10 +36,19 @@ export type SetPasswordContextData = Extract<
 export function SetPasswordScreen({
   setPasswordContext,
   customerSuccessPath,
+  providerSuccessPath = "/pro/onboarding",
+  loginPath = "/login",
+  forgotPath = "/auth/forgot",
 }: {
   setPasswordContext: SetPasswordContextData;
   /** When set, customers navigate here after password setup (online web). */
   customerSuccessPath?: string;
+  /** Providers continue here after password setup (online web uses `/online`). */
+  providerSuccessPath?: string;
+  /** Sign-in page when the session is missing (online web uses `/online/login`). */
+  loginPath?: string;
+  /** Password-reset restarts here (online web uses `/online/forgot-phone`). */
+  forgotPath?: string;
 }) {
   const [pw, setPw] = useState("");
   const [confirmPw, setConfirmPw] = useState("");
@@ -60,7 +69,7 @@ export function SetPasswordScreen({
       if (cancelled || resolved) return;
       resolved = true;
       if (hasSession) setSessionReady(true);
-      else nav({ to: "/login", replace: true });
+      else nav({ to: loginPath, replace: true });
     };
     void supabase.auth.getSession().then(({ data }) => {
       if (data.session) finish(true);
@@ -74,7 +83,7 @@ export function SetPasswordScreen({
       sub.subscription.unsubscribe();
       window.clearTimeout(timer);
     };
-  }, [nav]);
+  }, [loginPath, nav]);
 
   if (sessionReady === null) {
     return (
@@ -105,7 +114,7 @@ export function SetPasswordScreen({
       const msg = t("auth.sessionExpired", "Your session expired. Please verify your phone again.");
       setErr(msg);
       toast.error(msg);
-      nav({ to: "/login", replace: true });
+      nav({ to: loginPath, replace: true });
       return;
     }
 
@@ -122,7 +131,7 @@ export function SetPasswordScreen({
         setErr(null);
         toast.error(t("auth.passwordRestartRequired", res.message));
         nav({
-          to: res.nextStep === "reset" ? "/auth/forgot" : "/login",
+          to: res.nextStep === "reset" ? forgotPath : loginPath,
           replace: true,
         });
         return;
@@ -131,7 +140,7 @@ export function SetPasswordScreen({
         clearPasswordFields(setPw, setConfirmPw, setShow, setShowConfirm);
         setErr(null);
         toast.success(t("auth.passwordSavedSignIn", msg));
-        nav({ to: "/login", replace: true });
+        nav({ to: loginPath, replace: true });
         return;
       }
       const shown = t("auth.couldNotSetPassword", msg);
@@ -139,7 +148,7 @@ export function SetPasswordScreen({
       toast.error(shown);
       if (res.error === "authorization_missing") {
         clearPasswordFields(setPw, setConfirmPw, setShow, setShowConfirm);
-        nav({ to: "/login", replace: true });
+        nav({ to: loginPath, replace: true });
       }
       return;
     }
@@ -162,14 +171,14 @@ export function SetPasswordScreen({
       clearPasswordFields(setPw, setConfirmPw, setShow, setShowConfirm);
       setErr(null);
       toast.success(msg);
-      nav({ to: "/login", replace: true });
+      nav({ to: loginPath, replace: true });
       return;
     }
 
     toast.success(t("auth.passwordSet", "Password saved."));
     const role = res.role ?? setPasswordContext.role;
     if (role === "provider") {
-      nav({ to: "/pro/onboarding", replace: true });
+      nav({ to: providerSuccessPath, replace: true });
       return;
     }
 

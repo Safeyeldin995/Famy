@@ -21,16 +21,17 @@ export const Route = createFileRoute("/online/login")({
     ),
   validateSearch: (
     search: Record<string, unknown> = {},
-  ): { returnTo?: string; as?: "tutor"; method?: "email" } => ({
+  ): { returnTo?: string; as?: "tutor"; method?: "email"; phone?: string } => ({
     returnTo: typeof search.returnTo === "string" ? search.returnTo : undefined,
     as: search.as === "tutor" ? "tutor" : undefined,
     method: search.method === "email" ? "email" : undefined,
+    phone: typeof search.phone === "string" ? search.phone : undefined,
   }),
   component: OnlineWebSignInRoute,
 });
 
 function OnlineWebSignInRoute() {
-  const { returnTo, as, method } = Route.useSearch();
+  const { returnTo, as, method, phone } = Route.useSearch();
   const searchStr = useRouterState({ select: (s) => s.location.searchStr });
   return (
     <OnlineWebSignIn
@@ -38,6 +39,7 @@ function OnlineWebSignInRoute() {
       returnTo={returnTo ?? "/online"}
       audience={as === "tutor" ? "tutor" : "student"}
       initialMethod={method === "email" ? "email" : "phone"}
+      initialPhone={phone}
       methodHref={(m) => onlineLoginMethodHref(searchStr, m)}
       onMethodChange={(m) => {
         // Only mirror the choice in the address bar (refresh keeps it). Every

@@ -96,6 +96,9 @@ export function isWebSurfacePathAllowed(
   if (path === "/parent-guardian/flag") return true;
   if (path === "/open-in-app") return true;
   if (path.startsWith("/provider/")) return true;
+  // Paymob returns here after unpaid-fee checkout (debtCheckout.server.ts); the page
+  // hops to famy://home so the app's in-app browser closes (mobilePayments.ts).
+  if (path === "/pay/fees-return") return true;
 
   if (isOnlineWebSurfacePath(path)) return true;
 

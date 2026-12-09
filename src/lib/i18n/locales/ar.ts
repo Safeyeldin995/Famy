@@ -79,7 +79,7 @@ const ar: Translation = {
     },
     landing: {
       serviceLines: {
-        babysitting: "رعاية لأطفالك في منزلك، بالساعة أو ليوم كامل",
+        babysitting: "رعاية لأطفالك في منزلك بالساعة",
         quran: "حفظ وتجويد ومراجعة مع محفظ، في المنزل أو أونلاين",
         "elderly-care": "مرافقة يومية وزيارات تمريض في المنزل",
         languages: "إنجليزي وفرنسي وألماني للصغار والكبار، في المنزل أو أونلاين",
@@ -213,6 +213,12 @@ const ar: Translation = {
       body: "تفتح هذه الشاشة من تطبيق فامي",
       open: "فتح التطبيق",
       download: "حمل التطبيق",
+      soonTitle: "تطبيق فامي قريبا",
+      soonBody:
+        "هذه الخدمة متاحة من تطبيق فامي، والتطبيق قريبا على <store>Google Play</store> و <store>App Store</store>",
+      soonBookOnline: "احجز حصة أونلاين الآن",
+      soonHome: "العودة إلى الصفحة الرئيسية",
+      soonHaveApp: "لديك التطبيق؟ افتحه",
     },
     contact: {
       title: "تواصل معنا",
@@ -6468,8 +6474,6 @@ Object.assign(ar, {
   onlineWeb: {
     hub: {
       navHome: "الرئيسية",
-      navEarnings: "أرباحي",
-      navAccount: "حسابي",
       footerTagline: "حصص تحفيظ قرآن ولغات أونلاين مع محفظين ومدرسين موثقين في كل مصر",
       footerTerms: "شروط الخدمة",
       footerPrivacy: "سياسة الخصوصية",
@@ -6538,10 +6542,9 @@ Object.assign(ar, {
       noTodayLessons: "لا توجد حصص اليوم",
       tutorUpcoming: "{{count}} حصة قادمة",
       openLessons: "كل حصصي",
-      earnings: "أرباحي",
+      earningsInApp: "تتوفر الأرباح والملف الشخصي في تطبيق فامي",
       profileIncompleteTitle: "أكمل بيانات التدريس",
-      profileIncompleteBody: "حدد المواد والمستويات التي تدرسها ليجدك الطلاب",
-      completeProfile: "أكمل بياناتك",
+      profileIncompleteBody: "حدد من تطبيق فامي المواد والمستويات التي تدرسها ليجدك الطلاب",
       filterAll: "الكل",
       sortLabel: "ترتيب",
       sortRecommended: "المقترح",
@@ -6785,6 +6788,7 @@ Object.assign(ar, {
       loadError: "تعذر تحميل تفاصيل الحصة، حاول مرة أخرى",
       paymentLoadError: "تعذر تحميل تفاصيل الدفع، حاول مرة أخرى",
       paymobFailed: "لم يكتمل الدفع بالبطاقة، ويمكنك المحاولة مرة أخرى",
+      paymobChecking: "نتحقق من الدفع، انتظر لحظات",
       cancelFailed: "تعذر إلغاء الحصة، حاول مرة أخرى",
       payBy: "ادفع قبل {{time}} (بتوقيت القاهرة) لتبقى الحصة محجوزة",
       joinFrom: "يمكنك الدخول من {{time}} (بتوقيت القاهرة)",

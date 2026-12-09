@@ -89,6 +89,7 @@ import { Route as MessagesIdRouteImport } from './routes/messages.$id'
 import { Route as OnlineIndexRouteImport } from './routes/online.index'
 import { Route as OnlineCompleteProfileRouteImport } from './routes/online.complete-profile'
 import { Route as OnlineForgotPasswordRouteImport } from './routes/online.forgot-password'
+import { Route as OnlineForgotPhoneRouteImport } from './routes/online.forgot-phone'
 import { Route as OnlineLessonsRouteImport } from './routes/online.lessons'
 import { Route as OnlineLoginRouteImport } from './routes/online.login'
 import { Route as OnlineOtpRouteImport } from './routes/online.otp'
@@ -633,6 +634,11 @@ const OnlineCompleteProfileRoute = OnlineCompleteProfileRouteImport.update({
 const OnlineForgotPasswordRoute = OnlineForgotPasswordRouteImport.update({
   id: '/forgot-password',
   path: '/forgot-password',
+  getParentRoute: () => OnlineRoute,
+} as any)
+const OnlineForgotPhoneRoute = OnlineForgotPhoneRouteImport.update({
+  id: '/forgot-phone',
+  path: '/forgot-phone',
   getParentRoute: () => OnlineRoute,
 } as any)
 const OnlineLessonsRoute = OnlineLessonsRouteImport.update({
@@ -1452,6 +1458,7 @@ export interface FileRoutesByFullPath {
   '/messages/$id': typeof MessagesIdRoute
   '/online/complete-profile': typeof OnlineCompleteProfileRoute
   '/online/forgot-password': typeof OnlineForgotPasswordRoute
+  '/online/forgot-phone': typeof OnlineForgotPhoneRoute
   '/online/lessons': typeof OnlineLessonsRouteWithChildren
   '/online/login': typeof OnlineLoginRoute
   '/online/otp': typeof OnlineOtpRoute
@@ -1670,6 +1677,7 @@ export interface FileRoutesByTo {
   '/messages/$id': typeof MessagesIdRoute
   '/online/complete-profile': typeof OnlineCompleteProfileRoute
   '/online/forgot-password': typeof OnlineForgotPasswordRoute
+  '/online/forgot-phone': typeof OnlineForgotPhoneRoute
   '/online/login': typeof OnlineLoginRoute
   '/online/otp': typeof OnlineOtpRoute
   '/online/reset-password': typeof OnlineResetPasswordRoute
@@ -1888,6 +1896,7 @@ export interface FileRoutesById {
   '/messages/$id': typeof MessagesIdRoute
   '/online/complete-profile': typeof OnlineCompleteProfileRoute
   '/online/forgot-password': typeof OnlineForgotPasswordRoute
+  '/online/forgot-phone': typeof OnlineForgotPhoneRoute
   '/online/lessons': typeof OnlineLessonsRouteWithChildren
   '/online/login': typeof OnlineLoginRoute
   '/online/otp': typeof OnlineOtpRoute
@@ -2115,6 +2124,7 @@ export interface FileRouteTypes {
     | '/messages/$id'
     | '/online/complete-profile'
     | '/online/forgot-password'
+    | '/online/forgot-phone'
     | '/online/lessons'
     | '/online/login'
     | '/online/otp'
@@ -2333,6 +2343,7 @@ export interface FileRouteTypes {
     | '/messages/$id'
     | '/online/complete-profile'
     | '/online/forgot-password'
+    | '/online/forgot-phone'
     | '/online/login'
     | '/online/otp'
     | '/online/reset-password'
@@ -2550,6 +2561,7 @@ export interface FileRouteTypes {
     | '/messages/$id'
     | '/online/complete-profile'
     | '/online/forgot-password'
+    | '/online/forgot-phone'
     | '/online/lessons'
     | '/online/login'
     | '/online/otp'
@@ -3331,6 +3343,13 @@ declare module '@tanstack/react-router' {
       path: '/forgot-password'
       fullPath: '/online/forgot-password'
       preLoaderRoute: typeof OnlineForgotPasswordRouteImport
+      parentRoute: typeof OnlineRoute
+    }
+    '/online/forgot-phone': {
+      id: '/online/forgot-phone'
+      path: '/forgot-phone'
+      fullPath: '/online/forgot-phone'
+      preLoaderRoute: typeof OnlineForgotPhoneRouteImport
       parentRoute: typeof OnlineRoute
     }
     '/online/lessons': {
@@ -4534,6 +4553,7 @@ const OnlineTutorsRouteWithChildren = OnlineTutorsRoute._addFileChildren(
 interface OnlineRouteChildren {
   OnlineCompleteProfileRoute: typeof OnlineCompleteProfileRoute
   OnlineForgotPasswordRoute: typeof OnlineForgotPasswordRoute
+  OnlineForgotPhoneRoute: typeof OnlineForgotPhoneRoute
   OnlineLessonsRoute: typeof OnlineLessonsRouteWithChildren
   OnlineLoginRoute: typeof OnlineLoginRoute
   OnlineOtpRoute: typeof OnlineOtpRoute
@@ -4554,6 +4574,7 @@ interface OnlineRouteChildren {
 const OnlineRouteChildren: OnlineRouteChildren = {
   OnlineCompleteProfileRoute: OnlineCompleteProfileRoute,
   OnlineForgotPasswordRoute: OnlineForgotPasswordRoute,
+  OnlineForgotPhoneRoute: OnlineForgotPhoneRoute,
   OnlineLessonsRoute: OnlineLessonsRouteWithChildren,
   OnlineLoginRoute: OnlineLoginRoute,
   OnlineOtpRoute: OnlineOtpRoute,

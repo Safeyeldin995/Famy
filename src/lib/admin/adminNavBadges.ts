@@ -30,9 +30,11 @@ export const ADMIN_NAV_BADGE_ROUTES: Record<string, readonly AdminNavBadgeKey[]>
   "/admin/reports-ugc": ["ugc_reports"],
 };
 
+/**
+ * Counts that are not in `admin_work_queue_counts()`. The finance badge
+ * (pending settlements, providers at the cash limit) comes from the work queue.
+ */
 export type AdminNavBadgeExtras = {
-  pendingSettlements: number;
-  providersAtCashLimit: number;
   studentParentFlags: number;
 };
 

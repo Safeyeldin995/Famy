@@ -76,7 +76,7 @@ const en = {
     },
     landing: {
       serviceLines: {
-        babysitting: "Care for your children at home, by the hour or for a full day",
+        babysitting: "Hourly care for your children at home",
         quran: "Memorization, tajweed and review with a teacher, at home or online",
         "elderly-care": "Daily companionship and nursing visits at home",
         languages: "English, French and German for children and adults, at home or online",
@@ -213,6 +213,12 @@ const en = {
       body: "This screen opens in the Famy app",
       open: "Open the app",
       download: "Get the app",
+      soonTitle: "The Famy app is coming soon",
+      soonBody:
+        "This service is in the Famy app, coming soon to <store>Google Play</store> and the <store>App Store</store>",
+      soonBookOnline: "Book an online lesson now",
+      soonHome: "Back to the home page",
+      soonHaveApp: "Have the app? Open it",
     },
     contact: {
       title: "Contact us",
@@ -6610,8 +6616,6 @@ Object.assign(en, {
   onlineWeb: {
     hub: {
       navHome: "Home",
-      navEarnings: "Earnings",
-      navAccount: "Account",
       footerTagline: "Live online Quran and language lessons with verified tutors across Egypt",
       footerTerms: "Terms of service",
       footerPrivacy: "Privacy policy",
@@ -6683,10 +6687,10 @@ Object.assign(en, {
       noTodayLessons: "No lessons today",
       tutorUpcoming: "{{count}} upcoming lessons",
       openLessons: "All my lessons",
-      earnings: "Earnings",
+      earningsInApp: "Earnings and your profile are in the Famy app",
       profileIncompleteTitle: "Complete your teaching details",
-      profileIncompleteBody: "Add the subjects and levels you teach so students can find you",
-      completeProfile: "Complete details",
+      profileIncompleteBody:
+        "Add the subjects and levels you teach in the Famy app so students can find you",
       filterAll: "All",
       sortLabel: "Sort",
       sortRecommended: "Recommended",
@@ -6939,6 +6943,7 @@ Object.assign(en, {
       loadError: "We couldn't load this lesson. Try again.",
       paymentLoadError: "We couldn't load payment details. Try again.",
       paymobFailed: "Card payment did not complete. You can try paying again.",
+      paymobChecking: "Checking your payment. This takes a few moments.",
       cancelFailed: "We couldn't cancel this lesson. Try again.",
       payBy: "Pay by {{time}} (Cairo time) to keep this lesson.",
       joinFrom: "You can join from {{time}} (Cairo time).",

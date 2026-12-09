@@ -489,6 +489,11 @@ export function parseStoreLinksSettings(
   return { play_url: play, app_store_url: apple };
 }
 
+/** True when at least one store link (Google Play or App Store) is published. */
+export function hasStoreLinks(links: StoreLinksSettings | null | undefined): boolean {
+  return Boolean(links?.play_url || links?.app_store_url);
+}
+
 export function useStoreLinksSettings() {
   return useQuery({
     queryKey: ["settings", "store_links"],

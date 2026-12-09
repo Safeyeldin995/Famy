@@ -5,12 +5,27 @@ import { toast } from "sonner";
 import { PhoneFrame, PrimaryButton, TopBar } from "@/components/famio/ui";
 import { useApp } from "@/lib/store";
 import { otpService, normalizePhone } from "@/lib/otp/OtpService";
-import { isValidEgyptMobile } from "@/lib/otp/normalizePhone";
+import { egyptPhoneInputDigits, isValidEgyptMobile } from "@/lib/otp/normalizePhone";
 import { PhoneNumberField } from "@/components/famio/PhoneNumberField";
 import { startPhoneOtpFlow, phoneOtpFlowErrorMessage } from "@/lib/otp/phoneOtpFlow";
 
-export function Forgot({ previewMode = false }: { previewMode?: boolean } = {}) {
-  const [phone, setPhone] = useState("");
+export function Forgot({
+  previewMode = false,
+  backPath = "/login",
+  otpPath = "/otp",
+  signupPath = "/login",
+  initialPhone = "",
+}: {
+  previewMode?: boolean;
+  /** Back arrow target (online web uses `/online/login`). */
+  backPath?: string;
+  /** Where the code is entered (online web uses `/online/otp`). */
+  otpPath?: string;
+  /** «إنشاء حساب» when the number has no account (online web signs up from `/online/login`). */
+  signupPath?: string;
+  initialPhone?: string;
+} = {}) {
+  const [phone, setPhone] = useState(() => egyptPhoneInputDigits(initialPhone));
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [flowMismatchSignup, setFlowMismatchSignup] = useState(false);
@@ -47,12 +62,12 @@ export function Forgot({ previewMode = false }: { previewMode?: boolean } = {}) 
     }
     setProfile({ phone: e164 });
     setLoading(false);
-    nav({ to: "/otp" });
+    nav({ to: otpPath });
   };
 
   return (
     <PhoneFrame bg="bg-background">
-      <TopBar back={{ to: "/login" }} transparent />
+      <TopBar back={{ to: backPath }} transparent />
       <div className="px-6 pt-2">
         <h1 className="text-[26px] font-black leading-tight tracking-tight text-foreground">
           {t("auth.forgotTitle", "Reset password")}
@@ -82,8 +97,10 @@ export function Forgot({ previewMode = false }: { previewMode?: boolean } = {}) 
                 type="button"
                 onClick={() =>
                   nav({
-                    to: "/login",
-                    search: { mode: "signup", phone: normalizePhone(phone) },
+                    href: `${signupPath}?${new URLSearchParams({
+                      mode: "signup",
+                      phone: normalizePhone(phone),
+                    }).toString()}`,
                   })
                 }
                 className="focus-ring text-sm font-extrabold text-brand"

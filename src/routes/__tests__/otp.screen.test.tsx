@@ -167,6 +167,29 @@ describe("OtpScreen Firebase resend failures", () => {
     expect(mockToast.success).not.toHaveBeenCalled();
   });
 
+  it("restarts an online-web reset at the /online forgot page", async () => {
+    await i18n.changeLanguage("en");
+    mockResendPhoneOtpFlow.mockResolvedValue({
+      ok: false,
+      error: "firebase_send_failed",
+      flowAbandoned: true,
+    });
+
+    const user = userEvent.setup();
+    render(
+      <OtpScreen
+        otpContext={{ ...firebaseContext, purpose: "reset" }}
+        loginPath="/online/login"
+        forgotPath="/online/forgot-phone"
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: /Resend code/i }));
+
+    await waitFor(() => {
+      expect(mockNav).toHaveBeenCalledWith({ to: "/online/forgot-phone", replace: true });
+    });
+  });
+
   it("shows code sent only after successful resend", async () => {
     await i18n.changeLanguage("en");
     mockResendPhoneOtpFlow.mockResolvedValue({ ok: true, retryAfter: 30 });

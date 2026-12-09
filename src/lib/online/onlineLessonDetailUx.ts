@@ -1,5 +1,8 @@
 import { onlineLessonJourneyIndex } from "./onlineLessonJourney";
-import { onlineLessonPaymentDeadline } from "./onlineLessonPaymentDeadline";
+import {
+  onlineLessonPaymentDeadline,
+  type OnlinePaymentDeadlineSettings,
+} from "./onlineLessonPaymentDeadline";
 import { sessionJoinWindow } from "@/lib/livekit/sessionAccess";
 
 export type OnlineLessonDetailGuidance = {
@@ -13,7 +16,10 @@ export function onlineLessonDetailGuidance(input: {
   status: string;
   paymentCaptured: boolean;
   paidHeld: boolean;
+  /** When the tutor accepted: `bookings.status_changed_at` while status is confirmed. */
   confirmedAt: string | null | undefined;
+  /** From `booking_expiry_settings()`; defaults when not loaded yet. */
+  deadlineSettings?: OnlinePaymentDeadlineSettings;
   startAt: Date;
   endAt: Date;
   now?: number;
@@ -33,7 +39,11 @@ export function onlineLessonDetailGuidance(input: {
   }
 
   if (journey === 1 && input.confirmedAt) {
-    const deadline = onlineLessonPaymentDeadline(input.confirmedAt, input.startAt.toISOString());
+    const deadline = onlineLessonPaymentDeadline(
+      input.confirmedAt,
+      input.startAt.toISOString(),
+      input.deadlineSettings,
+    );
     const time = new Intl.DateTimeFormat(input.locale, {
       timeZone: "Africa/Cairo",
       hour: "numeric",
@@ -94,4 +104,26 @@ export function onlineLessonDetailGuidance(input: {
   }
 
   return null;
+}
+
+export type OnlineLessonPaymobReturnState = "none" | "checking" | "failed";
+
+/**
+ * After a Paymob card redirect the webhook can land a few seconds later.
+ * «checking» while the page still polls for the capture (pay panel hidden);
+ * «failed» only when Paymob said `success=false` or polling ended without capture.
+ */
+export function onlineLessonPaymobReturnState(input: {
+  paymobReturn: boolean;
+  /** Paymob's `success` query param on the return URL, when present. */
+  paymobSuccess: boolean | undefined;
+  status: string;
+  paymentCaptured: boolean;
+  paymentLoading: boolean;
+  polling: boolean;
+}): OnlineLessonPaymobReturnState {
+  if (!input.paymobReturn || input.paymentCaptured || input.status !== "confirmed") return "none";
+  if (input.paymentLoading) return "checking";
+  if (input.paymobSuccess === false) return "failed";
+  return input.polling ? "checking" : "failed";
 }

@@ -19,6 +19,8 @@ import {
 import { siteSectionY } from "@/components/site/siteStyles";
 import { siteHead, siteLanguage, siteStructuredData } from "@/lib/site/seo";
 import { useCategories } from "@/lib/db/queries";
+import { hasStoreLinks, useStoreLinksSettings } from "@/lib/db/settings-queries";
+import { StoreBadges } from "@/components/site/StoreBadges";
 import { landingDoorKeys, type HomeDoorId } from "@/lib/catalog/homeCategories";
 
 const LANDING_ORDER: HomeDoorId[] = [
@@ -48,12 +50,12 @@ export const Route = createFileRoute("/")({
           title:
             "فامي | جليسات أطفال ومحفظون للقرآن ومدرسون للموسيقى في المنزل وللغات أونلاين في مصر",
           description:
-            "تربط فامي العائلات بجليسات أطفال ومحفظي قرآن ومدرسي لغات أونلاين ودروس موسيقى في المنزل، نزل التطبيق واحجز بأمان",
+            "تربط فامي العائلات في مصر بجليسات أطفال ومحفظي قرآن ومدرسي لغات أونلاين ودروس موسيقى في المنزل، واحجز الحصص الأونلاين من الموقع مباشرة",
         },
         en: {
           title: "Famy | Babysitters, Quran, in-home music and online languages in Egypt",
           description:
-            "Famy connects families with trusted babysitters, Quran and language tutors online, and in-home music teachers in Egypt. Get the app to book safely.",
+            "Famy connects families in Egypt with trusted babysitters, Quran and language tutors online, and in-home music teachers. Book online lessons right on the website.",
         },
       },
       siteLanguage(matches),
@@ -72,6 +74,9 @@ function Landing() {
   const categoriesQ = useCategories();
   const shownKeys = landingDoorKeys(categoriesQ.data?.map((c) => c.slug));
   const doors = LANDING_ORDER.filter((key) => shownKeys.includes(key));
+  // Store badges only once a store link is published (admin → store_links); until then «قريبا».
+  const storeLinksQ = useStoreLinksSettings();
+  const appAvailable = hasStoreLinks(storeLinksQ.data);
 
   const shapeColors = doors.map((key) => LANDING_SERVICE_COLORS[key]);
   const serviceGridClass =
@@ -253,9 +258,16 @@ function Landing() {
             <p className="text-base leading-7 text-white/90 md:text-lg md:leading-8">
               {t("site.download.body")}
             </p>
-            <p className="site-small text-white/75" data-testid="landing-stores-soon">
-              <Trans i18nKey="site.download.storesSoon" components={{ store: <bdi dir="ltr" /> }} />
-            </p>
+            {appAvailable ? (
+              <StoreBadges availableOnly />
+            ) : (
+              <p className="site-small text-white/75" data-testid="landing-stores-soon">
+                <Trans
+                  i18nKey="site.download.storesSoon"
+                  components={{ store: <bdi dir="ltr" /> }}
+                />
+              </p>
+            )}
             <Link
               to={CUSTOMER_BOOKING_PATH}
               className="focus-ring inline-flex min-h-12 items-center justify-center rounded-full bg-white px-7 text-base font-bold text-[var(--site-pink)]"

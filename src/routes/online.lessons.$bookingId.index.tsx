@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { Calendar } from "lucide-react";
+import { Calendar, Loader2 } from "lucide-react";
 import { PrimaryButton, StatusPill, CancelBookingDialog } from "@/components/famio/ui";
 import { ProfileAvatar } from "@/components/provider/ProfileAvatar";
 import { OnlineWebLessonPaymentPanel } from "@/components/online/OnlineWebLessonPaymentPanel";
@@ -21,7 +21,11 @@ import {
 } from "@/lib/livekit/sessionAccess";
 import { formatDate, formatTime, formatLocale, formatEGP, formatNumber } from "@/lib/format";
 import { ONLINE_WEB_TIME_ZONE } from "@/lib/online/onlineWebCairoTime";
-import { onlineLessonDetailGuidance } from "@/lib/online/onlineLessonDetailUx";
+import {
+  onlineLessonDetailGuidance,
+  onlineLessonPaymobReturnState,
+} from "@/lib/online/onlineLessonDetailUx";
+import { useOnlinePaymentDeadlineSettings } from "@/lib/online/useOnlinePaymentDeadlineSettings";
 import { currentLang } from "@/lib/i18n";
 import { ICON_STROKE } from "@/lib/icons/constants";
 import { supabase } from "@/integrations/supabase/client";
@@ -49,7 +53,7 @@ export const Route = createFileRoute("/online/lessons/$bookingId/")({
 
 function OnlineLessonDetail() {
   const { bookingId } = Route.useParams();
-  const { paymob_return } = Route.useSearch();
+  const { paymob_return, paymob_failed } = Route.useSearch();
   const { t } = useTranslation();
   const bookingQ = useBooking(bookingId);
   const userQ = useQuery({
@@ -76,7 +80,12 @@ function OnlineLessonDetail() {
   const lang = currentLang();
   const locale = formatLocale(lang);
 
-  usePaymobReturnPaymentPoll(paymob_return, paymentQ.refetch);
+  const deadlineSettings = useOnlinePaymentDeadlineSettings();
+  const { polling: paymobPolling } = usePaymobReturnPaymentPoll(
+    paymob_return,
+    paymentQ.refetch,
+    paymentCapturedForJoin(paymentQ.data) || paymob_failed === "1",
+  );
   // Join eligibility is computed from the clock at render; tick so the Join button appears when the window opens.
   useNowTick(30_000);
   // Keep both sides current without a reload: the student waits for the tutor to
@@ -212,21 +221,31 @@ function OnlineLessonDetail() {
       ? serviceRow?.name_ar || serviceRow?.name_en || ""
       : serviceRow?.name_en || serviceRow?.name_ar || "";
   const durationMin = Math.round((endAt.getTime() - startAt.getTime()) / 60_000);
-  const confirmedAt = (booking as { confirmed_at?: string | null }).confirmed_at ?? null;
+  // bookings has no confirmed_at: the tutor's accept stamps status_changed_at, and
+  // expire_unpaid_confirmed_bookings() counts from it (falling back to created_at).
+  const confirmedAt =
+    String(booking.status) === "confirmed"
+      ? ((booking as { status_changed_at?: string | null }).status_changed_at ??
+        String(booking.created_at))
+      : null;
   const guidance = onlineLessonDetailGuidance({
     status: String(booking.status),
     paymentCaptured: captured,
     paidHeld: paid,
     confirmedAt,
+    deadlineSettings,
     startAt,
     endAt,
     locale,
   });
-  const paymobFailed =
-    paymob_return === "1" &&
-    !paymentQ.isLoading &&
-    !captured &&
-    String(booking.status) === "confirmed";
+  const paymobState = onlineLessonPaymobReturnState({
+    paymobReturn: paymob_return === "1",
+    paymobSuccess: paymob_failed === "1" ? false : undefined,
+    status: String(booking.status),
+    paymentCaptured: captured,
+    paymentLoading: paymentQ.isLoading,
+    polling: paymobPolling,
+  });
 
   return (
     <div className="space-y-6">
@@ -284,7 +303,16 @@ function OnlineLessonDetail() {
         </div>
       ) : null}
 
-      {paymobFailed ? (
+      {paymobState === "checking" ? (
+        <p
+          role="status"
+          className="flex items-center gap-2 rounded-2xl bg-muted/60 p-4 text-pro-14 font-bold text-foreground"
+          data-testid="online-lesson-paymob-checking"
+        >
+          <Loader2 className="h-4 w-4 animate-spin text-brand" aria-hidden />
+          {t("onlineWeb.lessonDetail.paymobChecking")}
+        </p>
+      ) : paymobState === "failed" ? (
         <p className="text-pro-14 font-bold text-coral">
           {t("onlineWeb.lessonDetail.paymobFailed")}
         </p>
@@ -303,7 +331,10 @@ function OnlineLessonDetail() {
         </div>
       ) : null}
 
-      {isCustomer && String(booking.status) === "confirmed" && !paid ? (
+      {isCustomer &&
+      String(booking.status) === "confirmed" &&
+      !paid &&
+      paymobState !== "checking" ? (
         <OnlineWebLessonPaymentPanel
           bookingId={bookingId}
           total={totalDue}

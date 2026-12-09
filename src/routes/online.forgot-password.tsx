@@ -64,7 +64,7 @@ function OnlineForgotPassword() {
       ) : null}
       <p className="text-pro-13 text-muted-foreground">
         {t("onlineWeb.auth.phoneAccountReset")}{" "}
-        <Link to="/auth/forgot" className="focus-ring font-extrabold text-brand">
+        <Link to={ONLINE_WEB_ROUTE_IDS.forgotPhone} className="focus-ring font-extrabold text-brand">
           {t("onlineWeb.auth.phoneAccountResetLink")}
         </Link>
       </p>

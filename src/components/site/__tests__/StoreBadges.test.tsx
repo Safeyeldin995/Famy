@@ -40,4 +40,14 @@ describe("StoreBadges", () => {
     expect(screen.getByLabelText("Google Play — site.download.comingSoon")).toBeTruthy();
     expect(screen.getByLabelText("App Store — site.download.comingSoon")).toBeTruthy();
   });
+
+  it("availableOnly hides stores without a published link", () => {
+    useStoreLinksSettings.mockReturnValue({
+      data: { play_url: "https://play.google.com/store/apps/details?id=com.famy.app", app_store_url: "" },
+    });
+    render(<StoreBadges availableOnly />);
+    expect(screen.getAllByRole("link")).toHaveLength(1);
+    expect(screen.getByLabelText("Google Play — Download on")).toBeTruthy();
+    expect(screen.queryByLabelText("App Store — site.download.comingSoon")).toBeNull();
+  });
 });
