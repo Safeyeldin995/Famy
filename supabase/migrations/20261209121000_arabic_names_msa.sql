@@ -19,3 +19,7 @@ SET name_ar = 'الدفع نقدا عند الزيارة',
     instructions_ar = 'ادفع لمقدم الخدمة نقدا مباشرة بعد انتهاء الزيارة',
     updated_at = now()
 WHERE code = 'cash_on_delivery';
+
+UPDATE public.payment_methods
+SET name_ar = 'الدفع بالبطاقة', updated_at = now()
+WHERE code = 'paymob' AND name_ar = 'الدفع بالكارت';
