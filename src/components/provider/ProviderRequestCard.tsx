@@ -19,7 +19,11 @@ type RequestBooking = {
   price_extras_total?: number | null;
   price_travel_fee?: number | null;
   supervision_mode?: string | null;
-  customer?: { full_name?: string | null; avatar_url?: string | null } | null;
+  customer?: {
+    full_name?: string | null;
+    avatar_url?: string | null;
+    avatar_style?: string | null;
+  } | null;
   service?: { name_ar?: string | null; name_en?: string | null } | null;
   party?: BookingParty;
 };
@@ -45,6 +49,7 @@ export function ProviderRequestCard({ booking: b }: { booking: RequestBooking })
         <div className="flex items-center gap-3">
           <ProfileAvatar
             src={b.customer?.avatar_url}
+            avatarStyle={b.customer?.avatar_style}
             name={name}
             className="h-12 w-12 shrink-0 rounded-xl"
           />

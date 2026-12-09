@@ -12,38 +12,20 @@ name: Payment on an unpaid online lesson (card pay card shows before the lesson)
     visible:
       id: "bookings-list-screen"
     timeout: 20000
+# Open the unpaid lesson by its row label («name, status»): the drawn avatar
+# also carries the name, so a bare name match can hit either lesson.
 - tapOn:
-    text: ".*أمل.*"
-    index: 0
+    text: ".*أمل.*بانتظار الدفع.*"
 - extendedWaitUntil:
     visible:
       id: "booking-status"
     timeout: 20000
-# Two lessons with أمل: if this one is the paid one, open the other.
 - scrollUntilVisible:
     element:
       text: ".*ادفع ثمن الحصة.*"
     direction: DOWN
     centerElement: true
-    optional: true
-- runFlow:
-    when:
-      notVisible: ".*ادفع ثمن الحصة.*"
-    commands:
-      - back
-      - tapOn:
-          text: ".*أمل.*"
-          index: 1
-      - extendedWaitUntil:
-          visible:
-            id: "booking-status"
-          timeout: 20000
-      - scrollUntilVisible:
-          element:
-            text: ".*ادفع ثمن الحصة.*"
-          direction: DOWN
-          centerElement: true
-          timeout: 20000
+    timeout: 20000
 - takeScreenshot: payment-section
 - assertVisible: ".*ادفع.*"
 - back

@@ -321,6 +321,7 @@ export function BookingDetailContent({
   provider.id = real.provider_id;
   provider.name = party?.other_name || provider.name || t("provider2.unnamed");
   provider.avatar = party?.other_avatar_url || provider.avatar;
+  provider.avatarStyle = party?.other_avatar_style ?? provider.avatarStyle;
   const startAt = new Date(real.start_at);
   const endAt = new Date(real.end_at);
   const durationH = Math.round((+endAt - +startAt) / 36e5);
@@ -394,6 +395,7 @@ export function BookingDetailContent({
         <div className="flex items-center gap-3">
           <ProfileAvatar
             src={provider.avatar}
+            avatarStyle={provider.avatarStyle}
             name={provider.name}
             className="h-14 w-14 rounded-full text-pro-18"
           />

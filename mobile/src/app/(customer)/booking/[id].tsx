@@ -294,6 +294,7 @@ export default function BookingDetail() {
             >
               <Avatar
                 raw={party.party?.other_avatar_url || b.provider?.profile.avatar_url}
+                avatarStyle={party.party?.other_avatar_style ?? b.provider?.profile.avatar_style}
                 name={info.provider}
                 categorySlug={categorySlug}
                 size={56}

@@ -7,6 +7,7 @@ export type BookingParty = {
   other_user_id: string;
   other_name: string | null;
   other_avatar_url: string | null;
+  other_avatar_style?: string | null;
   other_phone: string | null;
   area: string | null;
   zone_name_en: string | null;
@@ -46,6 +47,7 @@ async function withCustomerParties<T extends { id: string; customer?: unknown }>
     const current = (row.customer ?? {}) as {
       full_name?: string | null;
       avatar_url?: string | null;
+      avatar_style?: string | null;
       phone?: string | null;
     };
     return {
@@ -55,6 +57,7 @@ async function withCustomerParties<T extends { id: string; customer?: unknown }>
         ...current,
         full_name: party.other_name ?? current.full_name ?? null,
         avatar_url: party.other_avatar_url ?? current.avatar_url ?? null,
+        avatar_style: party.other_avatar_style ?? current.avatar_style ?? null,
         phone: party.other_phone ?? null,
       },
     };

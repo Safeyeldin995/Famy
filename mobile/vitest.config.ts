@@ -49,6 +49,7 @@ export default defineConfig({
       "src/lib/auth/__tests__/oauthMobile.test.ts",
       "src/ui/__tests__/homeFocusEvidence.test.ts",
       "src/ui/__tests__/themeTypeScale.test.ts",
+      "src/ui/__tests__/avatarArtTokens.test.ts",
       "src/ui/__tests__/mobileUiConsistency.test.ts",
       "src/ui/__tests__/textFontScaleCap.test.ts",
       "src/lib/__tests__/homeFreezeDiagnostics.test.ts",

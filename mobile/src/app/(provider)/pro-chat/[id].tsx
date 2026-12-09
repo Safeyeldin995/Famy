@@ -50,6 +50,7 @@ export default function ProviderChatScreen() {
 
   const otherName = conv.data?.other?.full_name || t("profile.famioUser");
   const otherAvatar = conv.data?.other?.avatar_url ?? null;
+  const otherAvatarStyle = conv.data?.other?.avatar_style ?? null;
   const phase = chatPhaseForStatus(conv.data?.booking_status ?? undefined);
   const showComposer = chatComposerVisible(phase);
 
@@ -142,7 +143,7 @@ export default function ProviderChatScreen() {
                   <ArrowLeft size={22} color={colors.foreground} />
                 )}
               </Pressable>
-              <Avatar raw={otherAvatar} size={44} />
+              <Avatar raw={otherAvatar} avatarStyle={otherAvatarStyle} name={otherName} size={44} />
               <View style={styles.headerText}>
                 <Text weight="heavy" size="lg">
                   {otherName}
@@ -170,6 +171,7 @@ export default function ProviderChatScreen() {
                   message={item}
                   mine={!!meId && item.sender_id === meId}
                   otherAvatar={otherAvatar}
+                  otherAvatarStyle={otherAvatarStyle}
                   otherName={otherName}
                   onReport={
                     item.message_type === "text" && item.sender_id !== meId

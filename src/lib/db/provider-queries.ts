@@ -245,6 +245,7 @@ async function withCustomerParties<T extends { id: string; customer?: unknown }>
     const current = (row.customer ?? {}) as {
       full_name?: string | null;
       avatar_url?: string | null;
+      avatar_style?: string | null;
       phone?: string | null;
     };
     return {
@@ -254,6 +255,7 @@ async function withCustomerParties<T extends { id: string; customer?: unknown }>
         ...current,
         full_name: party.other_name ?? current.full_name ?? null,
         avatar_url: party.other_avatar_url ?? current.avatar_url ?? null,
+        avatar_style: party.other_avatar_style ?? current.avatar_style ?? null,
         phone: party.other_phone ?? null,
       },
     };

@@ -1149,7 +1149,7 @@ function BookContentForm({
           {stepKey === "service" && (
             <>
               <div id="booking-services" className="booking-provider" tabIndex={-1}>
-                <ProfileAvatar src={p.avatar} name={p.name} />
+                <ProfileAvatar src={p.avatar} avatarStyle={p.avatarStyle} name={p.name} />
                 <span className="booking-provider-text">
                   <b>{p.name}</b>
                   <small>

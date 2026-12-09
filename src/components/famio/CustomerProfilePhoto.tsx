@@ -7,7 +7,15 @@ import { ProfileAvatar } from "@/components/provider/ProfileAvatar";
 import { supabase } from "@/integrations/supabase/client";
 import { isPreviewRoute } from "@/lib/preview/constants";
 
-export function CustomerProfilePhoto({ src, name }: { src?: string | null; name: string }) {
+export function CustomerProfilePhoto({
+  src,
+  name,
+  avatarStyle,
+}: {
+  src?: string | null;
+  name: string;
+  avatarStyle?: string | null;
+}) {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const input = useRef<HTMLInputElement>(null);
@@ -37,7 +45,12 @@ export function CustomerProfilePhoto({ src, name }: { src?: string | null; name:
   };
   return (
     <div className="relative pb-2 pe-2">
-      <ProfileAvatar src={src} name={name} className="h-20 w-20 rounded-full text-pro-24" />
+      <ProfileAvatar
+        src={src}
+        avatarStyle={avatarStyle}
+        name={name}
+        className="h-20 w-20 rounded-full text-pro-24"
+      />
       <button
         type="button"
         disabled={uploading}

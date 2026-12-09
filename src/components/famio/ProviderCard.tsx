@@ -38,6 +38,7 @@ export function ProviderCard({
       <div className="flex items-start gap-3">
         <ProfileAvatar
           src={p.avatar}
+          avatarStyle={p.avatarStyle}
           name={p.name}
           className="h-14 w-14 rounded-full text-pro-18"
         />

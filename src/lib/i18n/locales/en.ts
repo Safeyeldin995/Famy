@@ -7637,4 +7637,14 @@ Object.assign(en, {
     tutor: "Tutor: {{name}}",
     tutorQuran: "Hafiz: {{name}}",
   },
+  avatarStyle: {
+    title: "Account picture",
+    hint: "Choose the picture shown when you have no photo",
+    male: "Man",
+    female: "Woman",
+    initial: "First letter",
+    photoFirst: "Your photo is shown first while you have one",
+    saved: "Account picture saved",
+    saveFailed: "Could not save your choice. Please try again",
+  },
 });

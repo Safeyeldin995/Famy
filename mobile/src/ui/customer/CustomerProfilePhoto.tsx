@@ -10,7 +10,15 @@ import { Avatar } from "../ProviderCard";
 import { Text } from "../Text";
 import { colors, space } from "../theme";
 
-export function CustomerProfilePhoto({ src, name }: { src?: string | null; name: string }) {
+export function CustomerProfilePhoto({
+  src,
+  name,
+  avatarStyle,
+}: {
+  src?: string | null;
+  name: string;
+  avatarStyle?: string | null;
+}) {
   const { t, i18n } = useTranslation();
   const { session } = useSession();
   const qc = useQueryClient();
@@ -46,7 +54,7 @@ export function CustomerProfilePhoto({ src, name }: { src?: string | null; name:
           direction: "ltr",
         }}
       >
-        <Avatar raw={src} name={name} size={80} round />
+        <Avatar raw={src} name={name} avatarStyle={avatarStyle} size={80} round />
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t("setup.photoHint")}

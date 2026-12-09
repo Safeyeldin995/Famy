@@ -310,7 +310,7 @@ function marketplaceRow(row: any, packageService?: { pricing_model: string; dura
     is_top_pro: row.is_top_pro,
     is_verified: row.is_verified,
     response_time_min: row.response_time_min,
-    profile: { full_name: row.full_name, avatar_url: row.avatar_url },
+    profile: { full_name: row.full_name, avatar_url: row.avatar_url, avatar_style: row.avatar_style ?? null },
     ratings: { rating_avg: row.rating_avg, rating_count: row.rating_count },
     trust: { score: row.trust_score },
     services: [{
@@ -363,13 +363,14 @@ export async function bookingProviderForPage(
     provider_id: string;
     full_name: string | null;
     avatar_url: string | null;
+    avatar_style?: string | null;
     rating_avg: number | string | null;
     rating_count: number | string | null;
   }> | null)?.[0];
   if (!row) return null;
   return {
     id: row.provider_id,
-    profile: { full_name: row.full_name, avatar_url: row.avatar_url },
+    profile: { full_name: row.full_name, avatar_url: row.avatar_url, avatar_style: row.avatar_style ?? null },
     ratings: { rating_avg: Number(row.rating_avg ?? 0), rating_count: Number(row.rating_count ?? 0) },
     services: [],
   };

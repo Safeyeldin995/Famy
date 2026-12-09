@@ -14,6 +14,8 @@ import type { ReactNode } from "react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAvatarUrl } from "@/lib/db/queries";
+import { AvatarArt } from "@/components/avatar/AvatarArt";
+import { avatarFallback } from "@/lib/avatar/avatarStyle";
 import { useCancellationReasons, type CancellationReasonRow } from "@/lib/db/cancellation-queries";
 import { currentLang } from "@/lib/i18n";
 import { BOOKING_TIMELINE_STEPS } from "@/lib/utils";
@@ -33,19 +35,36 @@ export function Avatar({
   src,
   alt = "",
   className = "",
+  avatarStyle,
 }: {
   src: string | null | undefined;
   alt?: string;
   className?: string;
+  /** `profiles.avatar_style` of the person shown; without a photo, picks the picture. */
+  avatarStyle?: string | null;
 }) {
   const q = useAvatarUrl(src);
   if (q.isLoading) return <div className={`animate-pulse bg-surface-2 ${className}`} />;
-  if (!q.data)
-    return (
-      <div className={`grid place-items-center bg-surface-2 text-muted-foreground ${className}`}>
-        <User className="h-1/2 w-1/2" />
+  if (!q.data) {
+    const fallback = avatarFallback(avatarStyle, alt);
+    return fallback.kind === "initial" ? (
+      <div
+        role={alt ? "img" : undefined}
+        aria-label={alt || undefined}
+        className={`grid place-items-center bg-brand/10 font-extrabold text-brand ${className}`}
+      >
+        {fallback.letter}
+      </div>
+    ) : (
+      <div className={`relative overflow-hidden bg-surface-2 ${className}`}>
+        <AvatarArt
+          kind={fallback.art}
+          className="absolute inset-0 h-full w-full"
+          title={alt || undefined}
+        />
       </div>
     );
+  }
   return <img src={q.data} alt={alt} className={`object-cover ${className}`} />;
 }
 

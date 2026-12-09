@@ -8,6 +8,8 @@ export type BookingParty = {
   other_user_id: string;
   other_name: string | null;
   other_avatar_url: string | null;
+  /** `profiles.avatar_style` of the other party (picture shown without a photo). */
+  other_avatar_style?: string | null;
   /** Only returned while the booking is active (confirmed .. completion_requested). */
   other_phone: string | null;
   area: string | null;

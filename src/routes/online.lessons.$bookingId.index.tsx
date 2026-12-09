@@ -184,7 +184,11 @@ function OnlineLessonDetail() {
 
   const joinWindow = sessionJoinWindow(startAt, endAt);
   const backTo = isProvider ? ONLINE_WEB_ROUTE_IDS.providerLessons : ONLINE_WEB_ROUTE_IDS.lessons;
-  const customer = (booking as { customer?: { full_name?: string; avatar_url?: string } }).customer;
+  const customer = (
+    booking as {
+      customer?: { full_name?: string; avatar_url?: string; avatar_style?: string | null };
+    }
+  ).customer;
   const cancelPolicyBody = cancelPolicyQ.summary;
   const cancelFee = cancelFeeQ.data;
   const isPendingRequest = String(booking.status) === "pending";
@@ -409,7 +413,7 @@ function LessonCard({
   t,
 }: {
   provider: ReturnType<typeof toUIProvider> | null;
-  customer?: { full_name?: string; avatar_url?: string } | null;
+  customer?: { full_name?: string; avatar_url?: string; avatar_style?: string | null } | null;
   isProviderView: boolean;
   booking: Record<string, unknown>;
   locale: string;
@@ -425,6 +429,7 @@ function LessonCard({
     ? customer?.full_name || t("pro.common.customer")
     : provider?.name || t("provider2.unnamed");
   const displayAvatar = isProviderView ? customer?.avatar_url : provider?.avatar;
+  const displayAvatarStyle = isProviderView ? customer?.avatar_style : provider?.avatarStyle;
   const teachingLine = bookingTeachingSummary(
     booking as Parameters<typeof bookingTeachingSummary>[0],
     lang,
@@ -434,6 +439,7 @@ function LessonCard({
       <div className="flex items-start gap-3">
         <ProfileAvatar
           src={displayAvatar}
+          avatarStyle={displayAvatarStyle}
           name={displayName}
           className="h-12 w-12 rounded-full text-pro-16"
         />

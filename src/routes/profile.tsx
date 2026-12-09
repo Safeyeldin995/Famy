@@ -1,5 +1,6 @@
 import { customerAreaLabel } from "@/components/famio/customerAreaLabel";
 import { CustomerProfilePhoto } from "@/components/famio/CustomerProfilePhoto";
+import { AvatarStyleSetting } from "@/components/famio/AvatarStyleSetting";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { AppShell, SecondaryButton } from "@/components/famio/ui";
@@ -68,6 +69,7 @@ function Profile() {
           <div className="flex items-center gap-5">
             <CustomerProfilePhoto
               src={profileQ.data?.avatar_url}
+              avatarStyle={profileQ.data?.avatar_style}
               name={profileQ.data?.full_name || t("profile.famioUser")}
             />
             <div className="min-w-0 flex-1">
@@ -89,6 +91,14 @@ function Profile() {
             </div>
           </div>
         </div>
+        {profileQ.data ? (
+          <AvatarStyleSetting
+            className="mt-4"
+            value={profileQ.data.avatar_style}
+            name={profileQ.data.full_name || t("profile.famioUser")}
+            hasPhoto={!!profileQ.data.avatar_url}
+          />
+        ) : null}
       </div>
 
       <div className="px-5 pb-6 pt-4">

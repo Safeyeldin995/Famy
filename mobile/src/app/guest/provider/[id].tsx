@@ -85,7 +85,13 @@ export default function GuestProvider() {
         {p ? (
           <>
             <View style={{ alignItems: "center", gap: space.sm }}>
-              <Avatar raw={p.profile.avatar_url} size={96} round name={name} />
+              <Avatar
+                raw={p.profile.avatar_url}
+                avatarStyle={p.profile.avatar_style}
+                size={96}
+                round
+                name={name}
+              />
               <Text size="xxl" weight="heavy" style={{ textAlign: "center" }}>
                 {name}
               </Text>

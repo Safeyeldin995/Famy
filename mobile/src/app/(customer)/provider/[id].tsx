@@ -341,6 +341,7 @@ export default function ProviderProfile() {
               >
                 <Avatar
                   raw={p.profile.avatar_url}
+                  avatarStyle={p.profile.avatar_style}
                   name={name}
                   categorySlug={available[0]?.service.category?.slug}
                   size={94}

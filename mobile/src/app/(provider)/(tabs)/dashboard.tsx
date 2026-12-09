@@ -51,7 +51,9 @@ export default function ProviderDashboard() {
   const unreadQ = useProUnreadNotificationCount();
   const conversationsQ = useConversations();
   const messageUnread = unreadConversationCount(conversationsQ.data);
-  const profile = provider?.profile as { full_name?: string; avatar_url?: string } | undefined;
+  const profile = provider?.profile as
+    | { full_name?: string; avatar_url?: string; avatar_style?: string | null }
+    | undefined;
   const firstName = (profile?.full_name?.trim().split(/\s+/)[0] || "").trim();
   const all = (bookingsQ.data ?? []) as ProviderCardBooking[];
   const pending = all.filter((booking) => booking.status === "pending");
@@ -108,6 +110,7 @@ export default function ProviderDashboard() {
         >
           <Avatar
             raw={profile?.avatar_url}
+            avatarStyle={profile?.avatar_style}
             size={44}
             round
             name={firstName || t("pro.common.greetingFallback")}

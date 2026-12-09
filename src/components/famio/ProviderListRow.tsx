@@ -12,6 +12,7 @@ export function ProviderListRow({
   to,
   params,
   avatar,
+  avatarStyle,
   name,
   subtitle,
   meta,
@@ -23,6 +24,8 @@ export function ProviderListRow({
   to: string;
   params?: Record<string, string>;
   avatar: string | null | undefined;
+  /** `profiles.avatar_style` of the provider. */
+  avatarStyle?: string | null;
   name: string;
   subtitle?: string;
   meta?: ReactNode;
@@ -45,7 +48,12 @@ export function ProviderListRow({
           : "rounded-[1.375rem] border border-[var(--site-line)] bg-white shadow-[var(--site-card-shadow)] transition-shadow hover:shadow-md"
       } ${className}`}
     >
-      <ProfileAvatar src={avatar} name={name} className="h-14 w-14 rounded-full text-pro-18" />
+      <ProfileAvatar
+        src={avatar}
+        avatarStyle={avatarStyle}
+        name={name}
+        className="h-14 w-14 rounded-full text-pro-18"
+      />
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
           <p className="truncate text-pro-16 font-extrabold text-foreground">{name}</p>
