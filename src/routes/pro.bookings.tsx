@@ -23,6 +23,7 @@ import {
 import { Loader2 } from "lucide-react";
 import { useProPath } from "@/lib/provider/useProPath";
 import { bookingAmountDue } from "@/lib/payments/amountDue";
+import { v5Card } from "@/lib/web/v5Classes";
 
 export const Route = createFileRoute("/pro/bookings")({ component: ProBookings });
 
@@ -66,7 +67,7 @@ function UpcomingBookingCard({
     <Link
       to={proPath("/pro/booking/$id") as "/pro/booking/$id"}
       params={{ id: booking.id }}
-      className="focus-ring tap-scale block rounded-[1.25rem] border border-border/50 bg-surface p-4 shadow-xs"
+      className={`focus-ring tap-scale block p-4 ${v5Card}`}
     >
       <div className="flex items-center gap-3">
         <ProfileAvatar

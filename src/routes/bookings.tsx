@@ -177,7 +177,7 @@ function Bookings() {
                         </p>
                       ) : null}
                     </div>
-                    <div className="flex w-full items-center justify-between gap-3 border-t border-border/50 pt-3 text-end">
+                    <div className="flex w-full items-center justify-between gap-3 border-t border-[var(--site-line)] pt-3 text-end">
                       <p
                         className={`text-pro-14 font-extrabold ${isPast ? "text-foreground" : "text-brand"}`}
                       >
@@ -197,7 +197,7 @@ function Bookings() {
                   </div>
                 </Link>
                 {isPast ? (
-                  <div className="flex gap-2 border-t border-border/70 px-4 pb-4 pt-3">
+                  <div className="flex gap-2 border-t border-[var(--site-line)] px-4 pb-4 pt-3">
                     <SecondaryButton
                       className="flex-1 !rounded-[1.25rem]"
                       onClick={() => {
