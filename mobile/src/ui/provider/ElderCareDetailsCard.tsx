@@ -5,6 +5,7 @@ import { Text } from "@/ui/Text";
 import { colors, space } from "@/ui/theme";
 import { formatEgyptPhoneInternationalDisplay } from "@shared/otp/normalizePhone";
 import { proCard } from "./cards";
+import { hasElderCareDetailsToShow } from "@/lib/elderCareDetailsGuard";
 import { parseStoredElderCareDetails } from "@shared/booking/elderCareDetails";
 import type { BookingElderEmbed } from "@shared/booking/elderBookingEmbed";
 import {
@@ -43,17 +44,27 @@ export function ElderCareDetailsCard({
   caregiverGenderPreference,
   elder,
   status,
+  categorySlug,
   bookingNotes,
 }: {
   details: unknown;
   caregiverGenderPreference?: string | null;
   elder: BookingElderEmbed | null | undefined;
   status: string;
+  categorySlug?: string | null;
   bookingNotes?: string | null;
 }) {
   const { t, i18n } = useTranslation();
   const parsed = parseStoredElderCareDetails(details);
-  if (!parsed && !elder && !caregiverGenderPreference && !bookingNotes?.trim()) return null;
+  if (
+    !hasElderCareDetailsToShow({
+      categorySlug,
+      hasParsedDetails: Boolean(parsed),
+      hasElder: Boolean(elder),
+      caregiverGenderPreference,
+    })
+  )
+    return null;
 
   const rows = buildElderCareSnapshotDisplayRows(
     {

@@ -138,6 +138,8 @@ export function AuthPasswordField({
         onPress={onToggleShow}
         accessibilityRole="button"
         accessibilityLabel={showPassword ? hidePasswordLabel : showPasswordLabel}
+        // No Android focus highlight (grey square) behind the icon; it stays reachable by screen readers.
+        focusable={false}
         style={styles.eye}
       >
         {showPassword ? (
@@ -215,7 +217,13 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface2,
   },
   input: { flex: 1, minHeight: 44, fontSize: fontSize.lg, color: colors.foreground },
-  eye: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  eye: {
+    width: 44,
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "transparent",
+  },
   borderedInput: {
     minHeight: 48,
     borderWidth: 1,

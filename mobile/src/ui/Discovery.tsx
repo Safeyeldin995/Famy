@@ -1,4 +1,8 @@
-import { resolveStudentEducationProfile } from "@shared/tutoring/studentEducationProfile";
+import {
+  resolveStudentEducationProfile,
+  studentFirstNameFromProfile,
+} from "@shared/tutoring/studentEducationProfile";
+import { familyMemberSelectableForBabysitting } from "@shared/booking/babysittingRecipient";
 import { useEffect, useMemo, useState } from "react";
 import { Alert, View } from "react-native";
 import { useTranslation } from "react-i18next";
@@ -501,6 +505,14 @@ export function Discovery({
         }}
       />
     );
+  // Nothing offered here yet: the "coming soon" card says it all, so no refine chips above it.
+  const nothingHere =
+    !!selectedAddress &&
+    deliveryMode === "in_person" &&
+    !a.isLoading &&
+    !b.isLoading &&
+    !matched.length &&
+    !areaServed;
   return (
     <Page
       title={title}
@@ -519,16 +531,23 @@ export function Discovery({
                   : undefined
           }
           serviceIconColor={serviceAccentForCategory(category)}
+          serviceLessonSlug={lessonGroup}
           subtitle={(() => {
             if (lessonGroup) {
               const tagKey = discoveryLessonGroupTagKey(lessonGroup);
               return tagKey ? t(tagKey) : "";
             }
             const row = categories.data?.find((c) => c.slug === category);
+            const doorBody =
+              category === "babysitting"
+                ? t("home.doors.babysitterBody")
+                : category === "elderly-care"
+                  ? t("home.doors.elderCareBody")
+                  : "";
             return (
               (i18n.language === "ar" ? row?.description_ar : row?.description_en) ||
               row?.description_en ||
-              ""
+              doorBody
             );
           })()}
           backTo="/home"
@@ -536,6 +555,7 @@ export function Discovery({
       }
     >
       <QueryState query={services} empty={!services.data?.length}>
+        {(services.data ?? []).length > 1 && !nothingHere ? (
         <CustomerChips
           value={serviceId || (services.data?.[0]?.id ?? "")}
           onChange={setServiceId}
@@ -554,6 +574,7 @@ export function Discovery({
             })),
           ]}
         />
+        ) : null}
       </QueryState>
       <CustomerChips
         value={verifiedOnly ? "verified" : "all"}
@@ -567,13 +588,20 @@ export function Discovery({
         <View style={customerStyle.card}>
           <Text weight="bold">{t("babysittingBooking.childrenTitle")}</Text>
           <View style={ui.wrap}>
-            {(members.data ?? []).map((m) => {
+            {(members.data ?? [])
+              .filter(
+                (m) =>
+                  !m.date_of_birth ||
+                  familyMemberSelectableForBabysitting(m, null).ok ||
+                  bsKids.includes(m.id),
+              )
+              .map((m) => {
               const on = bsKids.includes(m.id);
               return (
                 <Button
                   key={m.id}
                   variant={on ? "primary" : "secondary"}
-                  label={m.full_name ?? ""}
+                  label={studentFirstNameFromProfile(m.full_name) ?? ""}
                   onPress={() =>
                     setBsKids((ids) => (on ? ids.filter((id) => id !== m.id) : [...ids, m.id]))
                   }
@@ -675,6 +703,7 @@ export function Discovery({
           <QueryState query={caps} />
         </QueryState>
       ) : null}
+      {ranked.length ? (
       <CustomerChips
         value={sort}
         onChange={setSort}
@@ -684,6 +713,7 @@ export function Discovery({
           { value: "experience", label: t("category.sortExperience") },
         ]}
       />
+      ) : null}
       {onlineChoosable ? (
         <CustomerChips
           value={deliveryMode}

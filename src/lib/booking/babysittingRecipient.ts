@@ -27,8 +27,8 @@ export function familyMemberSelectableForBabysitting(
   startAt: string | Date | null,
 ): { ok: boolean; reason?: "missing_dob" | "out_of_range" } {
   if (!member.date_of_birth) return { ok: false, reason: "missing_dob" };
-  if (!startAt) return { ok: true };
-  const months = ageInWholeMonthsAtCairoDate(member.date_of_birth, startAt);
+  // No slot yet: judge the child's age today, so adults are never offered.
+  const months = ageInWholeMonthsAtCairoDate(member.date_of_birth, startAt ?? new Date());
   if (!childAgeMonthsInSupportedRange(months)) return { ok: false, reason: "out_of_range" };
   return { ok: true };
 }

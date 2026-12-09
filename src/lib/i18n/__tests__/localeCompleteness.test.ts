@@ -123,3 +123,28 @@ describe("i18n locale completeness", () => {
     }
   });
 });
+
+describe("i18n placeholder parity", () => {
+  // Arabic duration copy reads pre-formatted labels (hoursLabel/hoursBefore, *Ar) while English reads
+  // numeric params (hours, *En); both are passed by callers. Arabic dual/singular plural forms
+  // (_zero/_one/_two/two) legitimately omit {{count}}/{{remaining}}.
+  const alias: Record<string, string> = { hoursLabel: "hours", hoursBefore: "hours" };
+  const norm = (n: string) => alias[n] ?? n.replace(/(Ar|En)$/, "");
+  const placeholders = (v: unknown) =>
+    typeof v === "string"
+      ? [...new Set([...v.matchAll(/\{\{\s*(\w+)\s*\}\}/g)].map((m) => norm(m[1])))].sort()
+      : [];
+  const isDualOrSingleForm = (key: string) => /(_zero|_one|_two|\.two)$/.test(key);
+  it("uses the same {{placeholders}} in ar and en for every shared key", () => {
+    const enFlat = flattenTranslationKeys(en);
+    const arFlat = flattenTranslationKeys(ar);
+    const bad: string[] = [];
+    for (const [key, enVal] of enFlat) {
+      if (!arFlat.has(key) || isDualOrSingleForm(key)) continue;
+      const a = placeholders(arFlat.get(key));
+      const e = placeholders(enVal);
+      if (a.join() !== e.join()) bad.push(`${key}: ar[${a}] en[${e}]`);
+    }
+    expect(bad).toEqual([]);
+  });
+});

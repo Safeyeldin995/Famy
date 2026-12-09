@@ -8,7 +8,6 @@ import { Page, QueryState, ActionError, ui } from "@/ui/Page";
 import { Text } from "@/ui/Text";
 import { Button } from "@/ui/Button";
 import { CustomerPageHeader } from "@/ui/CustomerPageHeader";
-import { BrandGradientBand } from "@/ui/v2/BrandGradientBand";
 import { colors, radius, shadow, space } from "@/ui/theme";
 
 function leaveTo(backTo: Href) {
@@ -27,6 +26,7 @@ export function HelpScreen({
   const { t } = useTranslation();
   const q = useSupportContact();
   const [error, setError] = useState(false);
+  const [noContact, setNoContact] = useState(false);
   const [expanded, setExpanded] = useState<number | null>(0);
   const open = async (url: string) => {
     try {
@@ -38,6 +38,8 @@ export function HelpScreen({
   };
   const phone = q.data?.phone?.replace(/[^\d+]/g, "");
   const whatsapp = q.data?.whatsapp?.replace(/\D/g, "");
+  // Only true once the query has settled with no contact saved (not while loading or errored before data).
+  const noContactSaved = !whatsapp && !phone && !q.isLoading && !q.isError;
   const faqs = t(audience === "provider" ? "helpC.providerFaqs" : "helpC.faqs", {
     returnObjects: true,
   }) as { q: string; a: string }[];
@@ -47,21 +49,22 @@ export function HelpScreen({
         title={t("helpC.title")}
         queries={[q]}
         header={
-          <BrandGradientBand testID="help-gradient-header">
+          <View testID="help-gradient-header">
             <CustomerPageHeader
-              onGradient
               title={t("helpC.title")}
               backTo={backTo}
               onBack={() => leaveTo(backTo)}
             />
-          </BrandGradientBand>
+          </View>
         }
         contentStyle={{ paddingTop: space.lg, gap: space.lg }}
       >
         <Text size="h1" weight="bold">
           {t("helpC.heroTitle")}
         </Text>
-        <QueryState query={q} empty={!phone && !whatsapp} emptyKey="mobile.supportUnavailable">
+        {/* No contact details saved: hide the contact cards. Reporting a problem never needs them. */}
+        {q.isError || q.isLoading ? <QueryState query={q} skeleton="inline" /> : null}
+        {phone || whatsapp ? (
           <View style={{ flexDirection: "row", gap: space.md }}>
             {[
               {
@@ -112,7 +115,7 @@ export function HelpScreen({
               </Pressable>
             ))}
           </View>
-        </QueryState>
+        ) : null}
         <ActionError error={error} />
         <Text size="xs" weight="bold" style={{ marginTop: space.sm }}>
           {t("helpC.faqsTitle")}
@@ -160,13 +163,32 @@ export function HelpScreen({
           testID="help-report-issue"
           variant="secondary"
           label={t("helpC.reportIssue")}
-          disabled={!whatsapp || q.isError || q.isLoading}
-          onPress={() =>
-            void open(
-              `https://wa.me/${whatsapp}?text=${encodeURIComponent(t("helpC.urgentPrefill"))}`,
-            )
-          }
+          disabled={q.isLoading}
+          onPress={() => {
+            if (whatsapp) {
+              setNoContact(false);
+              void open(
+                `https://wa.me/${whatsapp}?text=${encodeURIComponent(t("helpC.urgentPrefill"))}`,
+              );
+            } else setNoContact(true);
+          }}
         />
+        {noContact && noContactSaved ? (
+          <View style={{ gap: space.md }} accessibilityLiveRegion="polite">
+            <Text tone="muted" testID="help-report-no-contact">
+              {t(
+                audience === "provider" ? "helpC.reportNoContactProvider" : "helpC.reportNoContact",
+              )}
+            </Text>
+            {audience === "customer" ? (
+              <Button
+                variant="secondary"
+                label={t("helpC.openBookings")}
+                onPress={() => router.push("/bookings")}
+              />
+            ) : null}
+          </View>
+        ) : null}
       </Page>
     </View>
   );

@@ -255,7 +255,7 @@ export default function ProBookingDetail() {
                   {name}
                 </Text>
                 <Text tone="muted" size="xs" style={{ writingDirection: "ltr" }}>
-                  {t("proWork.bookingLabel")} #{shortBookingCode(String(b.id))}
+                  {t("customerDetail.code", { id: `\u2066#${shortBookingCode(String(b.id))}\u2069` })}
                 </Text>
               </View>
               <Pressable
@@ -388,6 +388,9 @@ export default function ProBookingDetail() {
                   (b as { elder?: unknown }).elder,
                 )}
                 status={status}
+                categorySlug={
+                  (b as { service?: { category?: { slug?: string } } }).service?.category?.slug
+                }
                 bookingNotes={typeof b.notes === "string" ? b.notes : null}
               />
               {!isOnline ? (

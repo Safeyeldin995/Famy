@@ -30,7 +30,6 @@ import { Text } from "@/ui/Text";
 import { colors, radius, shadow, space } from "@/ui/theme";
 import { CustomerProfilePhoto } from "@/ui/customer/CustomerProfilePhoto";
 import { CustomerPageHeader } from "@/ui/CustomerPageHeader";
-import { BrandGradientBand } from "@/ui/v2/BrandGradientBand";
 import { CustomerMenuSection, CustomerMenuRow } from "@/ui/customer/Primitives";
 import { customerAreaLabel } from "../../../../../src/components/famio/customerAreaLabel";
 
@@ -59,9 +58,8 @@ export default function Profile() {
       title={t("nav.profile")}
       queries={[profile, address, conversations]}
       header={
-        <BrandGradientBand testID="profile-gradient-header">
+        <View testID="profile-gradient-header">
           <CustomerPageHeader
-            onGradient
             title={t("profile.title")}
             right={
               <Pressable
@@ -78,7 +76,7 @@ export default function Profile() {
               </Pressable>
             }
           />
-        </BrandGradientBand>
+        </View>
       }
       contentStyle={{ gap: 0, paddingTop: space.lg }}
     >
@@ -228,8 +226,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: radius.lg,
-    backgroundColor: colors.surface,
-    ...shadow.card,
+    backgroundColor: colors.surface2,
   },
   card: {
     padding: space.lg,

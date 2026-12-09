@@ -1,6 +1,6 @@
 import { cairoDateLabel, cairoTimeLabel } from "@shared/format/cairoTime";
 import { PaymentBlock } from "@/ui/PaymentBlock";
-import { bookingDurationUnitKey } from "@/lib/bookingDuration";
+import { formatBookingDurationLabel } from "@/lib/bookingDuration";
 import { BookingActions } from "@/ui/BookingActions";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Linking, Pressable, Share, View } from "react-native";
@@ -118,8 +118,10 @@ export default function BookingDetail() {
   };
   const locale = i18n.language === "ar" ? "ar-EG-u-nu-latn" : "en-EG";
   const location = Array.isArray(b?.location) ? b.location[0] : b?.location;
-  const durationHours = b ? Math.round((+new Date(b.end_at) - +new Date(b.start_at)) / 3600000) : 0;
-  const durationUnit = t(bookingDurationUnitKey(durationHours, i18n.language));
+  const isOnline = (b as { service_mode?: string } | undefined)?.service_mode === "online";
+  const categorySlug = (b as { service?: { category?: { slug?: string } } } | undefined)?.service
+    ?.category?.slug;
+  const careVisit = categorySlug === "elderly-care" || categorySlug === "babysitting";
   const info: BookingFileInfo | null = b
     ? {
         id: b.id.slice(0, 8).toUpperCase(),
@@ -128,8 +130,10 @@ export default function BookingDetail() {
         service: localized(b.service, i18n.language),
         date: cairoDateLabel(b.start_at, locale),
         time: cairoTimeLabel(b.start_at, locale),
-        duration: `${new Intl.NumberFormat(locale).format(durationHours)} ${durationUnit}`,
-        address: location
+        duration: formatBookingDurationLabel(b.start_at, b.end_at, i18n.language, t),
+        address: isOnline
+          ? t("bookingDetail.addressOnline")
+          : location
           ? [location.street, location.building, location.compound, location.city]
               .filter(Boolean)
               .join(", ")
@@ -180,11 +184,18 @@ export default function BookingDetail() {
       setFileError(true);
     }
   };
+  const paidSignal = moneyHeld({
+    paymentStatus: payment.data?.status,
+    methodType: payment.data?.payment_method_type,
+    proofPath: payment.data?.proof_path,
+  });
   const headline =
     b?.status === "pending"
       ? "customerDetail.pending"
       : b?.status === "confirmed"
-        ? "bookingDetail.allSet"
+        ? paidSignal
+          ? "bookingDetail.allSetPaid"
+          : "bookingDetail.allSet"
         : `status.${b?.status}`;
   const statusKey = String(b?.status ?? "");
   const negative = ["cancelled", "no_show", "disputed"].includes(statusKey);
@@ -271,7 +282,7 @@ export default function BookingDetail() {
                 {t(headline)}
               </Text>
               <Text size="caption" tone="muted">
-                {t("customerDetail.code", { id: info.id })}
+                {t("customerDetail.code", { id: `\u2066#${info.id}\u2069` })}
               </Text>
             </LinearGradient>
             {party.isError && <QueryState query={party} />}
@@ -283,6 +294,8 @@ export default function BookingDetail() {
             >
               <Avatar
                 raw={party.party?.other_avatar_url || b.provider?.profile.avatar_url}
+                name={info.provider}
+                categorySlug={categorySlug}
                 size={56}
                 round
               />
@@ -350,6 +363,7 @@ export default function BookingDetail() {
                   })}
                   statusChangedAt={b.status_changed_at ?? null}
                   amountDue={bookingAmountDue(b)}
+                  headline={t(headline)}
                 />
               ) : (
                 <BookingJourneyStepper
@@ -417,7 +431,7 @@ export default function BookingDetail() {
             />
             <View style={[customerStyle.card, { gap: space.md, ...shadow.card }]}>
               <Text size="h2" weight="bold">
-                {t("customerDetail.summary")}
+                {t(isOnline ? "customerDetail.summaryOnline" : "customerDetail.summary")}
               </Text>
               {[
                 { Icon: Calendar, label: info.date },
@@ -498,6 +512,7 @@ export default function BookingDetail() {
               <OnlineLessonPaymentPanel
                 bookingId={id}
                 total={bookingAmountDue(b)}
+                visit={careVisit}
                 onPaid={() => void q.refetch()}
               />
             ) : (
@@ -525,6 +540,7 @@ export default function BookingDetail() {
               }
               elder={parseBookingElderEmbed((b as { elder?: unknown }).elder)}
               status={String(b.status)}
+              categorySlug={categorySlug}
               bookingNotes={typeof b.notes === "string" ? b.notes : null}
             />
             <LessonReportCard

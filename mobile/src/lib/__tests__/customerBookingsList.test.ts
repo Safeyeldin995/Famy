@@ -72,7 +72,7 @@ describe("customerBookingsList", () => {
     expect(customerBookingListActionKey(booking)).toBe("bookings.payNow");
   });
 
-  it("pins action-needed bookings ahead of other upcoming rows", () => {
+  it("orders upcoming bookings by start time, soonest first", () => {
     const rows = sortUpcomingCustomerBookings([
       {
         id: "late",
@@ -87,7 +87,7 @@ describe("customerBookingsList", () => {
         price_total: 0,
       },
     ]);
-    expect(rows[0].id).toBe("arrived");
+    expect(rows.map((r) => r.id)).toEqual(["late", "arrived"]);
   });
 
   it("asks for a rating only within 14 days and skips dismissed bookings", () => {

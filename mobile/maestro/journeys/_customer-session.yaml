@@ -28,3 +28,10 @@ appId: com.famy.app
           id: "tab-home"
 - assertVisible:
     id: "tab-profile"
+# This session is always the customer, so the shot is the customer home.
+- extendedWaitUntil:
+    visible:
+      id: "home-door-quran"
+    timeout: 10000
+    optional: true
+- takeScreenshot: signed-in-home

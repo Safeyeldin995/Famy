@@ -45,10 +45,8 @@ type HomeBookingRow = {
 
 export function HomeProviderActiveBookingCard({
   bookings,
-  pendingCount,
 }: {
   bookings: HomeBookingRow[];
-  pendingCount: number;
 }) {
   const { t, i18n } = useTranslation();
   const mut = useProviderUpdateBookingStatus();
@@ -63,30 +61,7 @@ export function HomeProviderActiveBookingCard({
   const focus = pickSoonestProviderHomeActiveBooking<HomeBookingRow & { status: string }>(
     normalized,
   );
-  const pendingChip =
-    pendingCount > 0 ? (
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t("providerHome.pendingRequestsChip", { count: pendingCount })}
-        onPress={() => router.push("/jobs")}
-        style={{
-          alignSelf: "flex-start",
-          marginHorizontal: space.xl,
-          marginTop: space.lg,
-          minHeight: 36,
-          paddingHorizontal: space.md,
-          paddingVertical: space.xs,
-          borderRadius: radius.pill,
-          backgroundColor: colors.brandTint,
-        }}
-      >
-        <Text size="sm" weight="bold" tone="brand">
-          {t("providerHome.pendingRequestsChip", { count: pendingCount })}
-        </Text>
-      </Pressable>
-    ) : null;
-
-  if (!focus) return pendingChip;
+  if (!focus) return null;
 
   const activeCount = providerHomeActiveBookings(normalized).length;
   const status = String(focus.status ?? "");
@@ -151,15 +126,12 @@ export function HomeProviderActiveBookingCard({
 
   return (
     <View style={{ gap: space.sm }}>
-      {pendingChip}
       <View
         testID={testID}
         accessibilityRole="summary"
         style={[
           customerStyle.card,
           {
-            marginHorizontal: space.xl,
-            marginTop: pendingCount > 0 ? 0 : space.lg,
             borderRadius: radius.xl,
             backgroundColor: needsAction ? colors.brandTint : colors.surface,
           },

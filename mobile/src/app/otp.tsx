@@ -392,8 +392,14 @@ export default function OtpScreen() {
         onPress={resend}
         disabled={resendAvailableIn > 0 || resending || recoveringSession}
         hitSlop={12}
+        style={{ alignSelf: "center" }}
       >
-        <Text size="sm" weight="heavy" tone={resendAvailableIn > 0 ? "muted" : "brand"}>
+        <Text
+          size="sm"
+          weight="heavy"
+          tone={resendAvailableIn > 0 ? "muted" : "brand"}
+          style={{ textAlign: "center" }}
+        >
           {resendAvailableIn > 0
             ? t("auth.resendIn", { time: formatOtpSecondsDuration(resendAvailableIn, t) })
             : t("auth.resend")}

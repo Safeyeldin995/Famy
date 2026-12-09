@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { Text } from "./Text";
 import { colors, space, radius, shadow } from "./theme";
 import { ProgressSteps } from "./v2/ProgressSteps";
+import { LessonIllustration } from "./lessons/LessonIllustration";
 
 /** Customer chrome header — 56px bar; booking flow may show a service-coloured progress bar. */
 export function CustomerPageHeader({
@@ -21,6 +22,7 @@ export function CustomerPageHeader({
   serviceColor,
   serviceIcon: ServiceIcon,
   serviceIconColor,
+  serviceLessonSlug,
 }: {
   title: string;
   subtitle?: string;
@@ -36,6 +38,8 @@ export function CustomerPageHeader({
   /** Icon tile beside the title on a service band (v5 service list). */
   serviceIcon?: LucideIcon;
   serviceIconColor?: string;
+  /** Lesson group (quran, music, languages): same illustration as the home tile. */
+  serviceLessonSlug?: string | null;
 }) {
   const { t, i18n } = useTranslation();
   const rtl = i18n.language === "ar";
@@ -116,7 +120,11 @@ export function CustomerPageHeader({
             ) : null}
           </View>
         )}
-        {serviceColor && ServiceIcon ? (
+        {serviceColor && serviceLessonSlug ? (
+          <View style={[styles.iconTile, shadow.iconTile]}>
+            <LessonIllustration serviceSlug={serviceLessonSlug} width={32} height={32} />
+          </View>
+        ) : serviceColor && ServiceIcon ? (
           <View style={[styles.iconTile, shadow.iconTile]}>
             <ServiceIcon size={28} color={serviceIconColor ?? colors.ink} strokeWidth={2.1} />
           </View>

@@ -12,6 +12,7 @@ export function Button({
   variant = "primary",
   disabled,
   loading,
+  appearDisabled,
   icon,
   style,
   testID,
@@ -22,12 +23,15 @@ export function Button({
   variant?: Variant;
   disabled?: boolean;
   loading?: boolean;
+  /** Looks disabled but stays tappable (e.g. to point at the missing field). */
+  appearDisabled?: boolean;
   icon?: ReactNode;
   style?: ViewStyle;
   testID?: string;
 }) {
   const inactive = disabled || loading;
-  const labelTone = inactive
+  const dim = inactive || appearDisabled;
+  const labelTone = dim
     ? "muted"
     : variant === "primary"
       ? "inverse"
@@ -50,8 +54,8 @@ export function Button({
         variant === "primary" && styles.primary,
         variant === "secondary" && styles.secondary,
         variant === "danger" && styles.danger,
-        inactive && variant === "primary" && styles.disabled,
-        inactive && variant === "secondary" && styles.secondaryDisabled,
+        dim && variant === "primary" && styles.disabled,
+        dim && variant === "secondary" && styles.secondaryDisabled,
         pressed && !inactive && variant === "primary" && styles.primaryPressed,
         pressed && !inactive && variant !== "primary" && styles.pressed,
         style,

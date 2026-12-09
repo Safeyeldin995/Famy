@@ -8,8 +8,10 @@ import { customerNumber } from "@/lib/customerFormat";
 export function ProviderPerformanceCard({ stats }: { stats: ProviderPerformanceStats }) {
   const { t, i18n } = useTranslation();
   const tip = providerPerformanceTipKey(stats);
+  // No requests in the window means no data: never show 100% or 0 as if measured.
+  const hasData = (stats.request_count ?? 0) >= 3;
   const pct = (value: number | null | undefined) =>
-    value == null || !Number.isFinite(value)
+    !hasData || value == null || !Number.isFinite(value)
       ? "—"
       : `${customerNumber(Math.round(value * 10) / 10, i18n.language)}%`;
 
@@ -24,6 +26,11 @@ export function ProviderPerformanceCard({ stats }: { stats: ProviderPerformanceS
       }}
     >
       <Text weight="heavy">{t("proPerformance.title")}</Text>
+      {!hasData ? (
+        <Text size="sm" tone="muted">
+          {t("proPerformance.insufficient")}
+        </Text>
+      ) : (
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
         {(
           [
@@ -48,17 +55,20 @@ export function ProviderPerformanceCard({ stats }: { stats: ProviderPerformanceS
             </Text>
             <Text weight="heavy" style={{ writingDirection: "ltr" }}>
               {key === "proPerformance.response"
-                ? value == null || !Number.isFinite(Number(value))
+                ? !hasData || value == null || !Number.isFinite(Number(value))
                   ? "—"
-                  : t("proPerformance.minutes", {
-                      count: Math.round(Number(value)),
-                    })
+                  : Number(value) < 1
+                    ? t("proPerformance.underMinute")
+                    : t("proPerformance.minutes", {
+                        count: Math.round(Number(value)),
+                      })
                 : pct(value as number | null)}
             </Text>
           </View>
         ))}
       </View>
-      {tip ? (
+      )}
+      {tip && hasData ? (
         <Text size="sm" tone="muted">
           {t(tip.key, tip.params)}
         </Text>

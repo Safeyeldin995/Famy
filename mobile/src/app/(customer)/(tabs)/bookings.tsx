@@ -19,10 +19,12 @@ import { CustomerPageHeader } from "@/ui/CustomerPageHeader";
 import { CustomerEmpty, customerStyle } from "@/ui/customer/Primitives";
 import { Avatar } from "@/ui/ProviderCard";
 import { Button } from "@/ui/Button";
+import { formatBookingDurationLabel } from "@/lib/bookingDuration";
 import { isProviderNoResponseCancellation } from "@shared/booking/pending-expiry";
 import { bookingAmountDue } from "@shared/payments/amountDue";
 import {
   customerBookingListActionKey,
+  sortPastCustomerBookings,
   sortUpcomingCustomerBookings,
 } from "@/lib/customerBookingsList";
 
@@ -46,7 +48,7 @@ export default function Bookings() {
           ? b.status === "completed"
           : ["cancelled", "no_show"].includes(b.status),
     );
-    return tab === "upcoming" ? sortUpcomingCustomerBookings(filtered) : filtered;
+    return tab === "upcoming" ? sortUpcomingCustomerBookings(filtered) : sortPastCustomerBookings(filtered);
   }, [allBookings, tab]);
   const locale = i18n.language === "ar" ? "ar-EG-u-nu-latn" : "en-EG";
   const Arrow = rowChevronIcon(i18n.language);
@@ -73,16 +75,6 @@ export default function Bookings() {
         testID="bookings-list-screen"
         style={[customerStyle.card, { marginBottom: space.sm, ...shadow.card }]}
       >
-        <View style={[ui.priceRow, { paddingVertical: 0 }]}>
-          <Text weight="heavy">{t(`bookings.${tab}`)}</Text>
-          {!q.isLoading && !q.isError ? (
-            <View style={[ui.badge, { backgroundColor: colors.surface2 }]}>
-              <Text size="xs" weight="bold" tone="muted">
-                {customerNumber(rows.length, i18n.language)}
-              </Text>
-            </View>
-          ) : null}
-        </View>
         <Segmented
           value={tab}
           onChange={setTab}
@@ -109,7 +101,7 @@ export default function Bookings() {
           const start = new Date(b.start_at);
           const expired = isProviderNoResponseCancellation(b);
           const past = tab !== "upcoming";
-          const hours = Math.max(1, Math.round((+new Date(b.end_at) - +start) / 36e5));
+          const durationLabel = formatBookingDurationLabel(b.start_at, b.end_at, i18n.language, t);
           const hasUnread = unreadByBooking.get(b.id) === true;
           const actionKey = !past ? customerBookingListActionKey(b) : null;
           return (
@@ -170,17 +162,6 @@ export default function Bookings() {
                       </View>
                       <StatusChip label={t(`status.${b.status}`)} status={b.status} />
                     </View>
-                    {actionKey ? (
-                      <View style={{ flexDirection: "row", justifyContent: "flex-end" }}>
-                        <Button
-                          label={t(actionKey)}
-                          onPress={() =>
-                            router.push({ pathname: "/booking/[id]", params: { id: b.id } })
-                          }
-                          style={{ minHeight: 36, paddingHorizontal: space.lg }}
-                        />
-                      </View>
-                    ) : null}
                     <View style={[customerStyle.row, { flexWrap: "wrap", gap: space.sm }]}>
                       <View style={[customerStyle.row, { gap: space.xs }]}>
                         <CalendarDays size={12} color={colors.muted} />
@@ -193,7 +174,7 @@ export default function Bookings() {
                         <Text size="caption" tone="muted">
                           {cairoTimeLabel(start, locale)}
                           {uiListSeparator(i18n.language)}
-                          {t("bookings.hoursShort", { hours: String(hours) })}
+                          {durationLabel}
                         </Text>
                       </View>
                     </View>
@@ -216,7 +197,17 @@ export default function Bookings() {
                   <Text size="caption" tone="muted" style={ui.ltr}>
                     #{b.id.slice(0, 8).toUpperCase()}
                   </Text>
-                  {!past ? <Arrow size={16} color={colors.muted} /> : null}
+                  {actionKey ? (
+                    <Button
+                      label={t(actionKey)}
+                      onPress={() =>
+                        router.push({ pathname: "/booking/[id]", params: { id: b.id } })
+                      }
+                      style={{ minHeight: 36, paddingHorizontal: space.lg }}
+                    />
+                  ) : !past ? (
+                    <Arrow size={16} color={colors.muted} />
+                  ) : null}
                 </View>
               </Pressable>
               {past ? (

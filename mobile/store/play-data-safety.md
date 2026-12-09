@@ -14,6 +14,7 @@ Complete the [Data safety form](https://support.google.com/googleplay/android-de
 | Data type | Collected? | Shared? | Purpose | Optional? |
 | --- | --- | --- | --- | --- |
 | **Name** | Yes | With matched provider/customer for bookings | Account, bookings, chat | Required for account |
+| **Password** | Yes (hashed by Supabase Auth; never readable by staff) | No | Sign-in | Required |
 | **Phone number** | Yes | With counterparty for active bookings | Auth (OTP), contact | Required |
 | **Email** | If OAuth / profile; parent or guardian email for students aged 12–17 when required | As needed for auth and guardian contact | Sign-in, guardian link | Optional (phone auth available) |
 | **Date of birth** | Yes for online-lesson eligibility (including students 12–17) | No (internal) | Age verification | Required for online lessons |
@@ -49,7 +50,12 @@ Complete the [Data safety form](https://support.google.com/googleplay/android-de
 - **User-identifying params:** Event payloads must not include names, phone numbers, or account identifiers (current implementation follows this).
 - **Play form:** Declare **App activity → App interactions** as collected, shared with Google for analytics, not used for advertising.
 
-### Family / children
+### Family / children and target audience
+
+- Target audience in Play Console: **adults, 18 and over** (parents and guardians). Do **not** opt in to the Families program and do not select a child age group; the app is not directed at children.
+- Even so, the app stores **children's data entered by a parent** (name, date of birth or age, allergy and medical notes). Declare it under Personal info, Health info and App activity as described above, and make sure the privacy policy says it plainly.
+- Not collected: contacts, advertising ID, background location, SMS or call logs. Camera is used for live lessons and for photographing ID documents (provider onboarding).
+- Social sign-in: only Google is on by default; Apple, Facebook and email are behind flags (`docs/launch/activation.md`). If any is enabled before release, add Email and user-account data for it.
 
 - Customers may enter **family member name, date of birth/age, relationship**, and optional health/access notes for childcare/tutoring bookings.  
 - Declared in privacy policy; not used for third-party advertising in the reviewed app.

@@ -18,6 +18,7 @@ import {
   providerProfilePriceLine,
   providerProfileQualificationLine,
 } from "@shared/booking/providerProfileDecision";
+import { formatEGP } from "@shared/format/egp";
 import { Text } from "@/ui/Text";
 import { colors, space } from "@/ui/theme";
 import { customerStyle } from "@/ui/customer/Primitives";
@@ -79,7 +80,8 @@ export function ProviderBookingDecision({
   const slots = useAvailableSlots(providerId, settings.isSuccess ? scanDate : null, duration, {
     serviceId: row?.service.id,
     addressId: address.data?.id ?? null,
-    cairoTime: fixed,
+    // Same Cairo wall-time grid and lead-time filter as the booking slot picker.
+    cairoTime: true,
     fixedStartTime: fixed ? row?.service.fixed_start_time : null,
   });
   const available = useMemo(
@@ -115,11 +117,24 @@ export function ProviderBookingDecision({
     settingsErrored: settings.isError,
     slotsErrored: slots.isError,
     language: lang,
-    cairoTime: fixed,
+    cairoTime: true,
     t,
   });
 
   if (priceOnly) {
+    // A lesson price and its length go on two lines so the footer never wraps mid-phrase.
+    if (tutoring && capability) {
+      return (
+        <View style={{ alignItems: "center" }}>
+          <Text weight="bold" style={{ textAlign: "center" }}>
+            {t("providerPage.sessionPrice", { price: formatEGP(capability.price, undefined, lang) })}
+          </Text>
+          <Text size="caption" tone="muted" style={{ textAlign: "center" }}>
+            {t("providerPage.sessionMinutes", { minutes: String(capability.durationMin) })}
+          </Text>
+        </View>
+      );
+    }
     return (
       <Text weight="bold" style={{ textAlign: "center" }}>
         {price}

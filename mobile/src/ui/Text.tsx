@@ -33,7 +33,7 @@ export function Text({
     lineHeight: lineHeights[size],
     color: toneColor[tone],
     textAlign: "auto",
-    textDecorationLine: tone === "link" ? "underline" : undefined,
+    textDecorationLine: tone === "link" ? "underline" : "none",
   };
   return (
     <RNText

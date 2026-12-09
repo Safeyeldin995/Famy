@@ -32,4 +32,5 @@ appId: com.famy.app
 - extendedWaitUntil:
     visible: "(حسابي|Account|My account)"
     timeout: 30000
-- takeScreenshot: signed-in-home
+# The screenshot of the signed-in home is taken by the flows that know the role
+# (_customer-session.yaml), because this file also signs in the provider.

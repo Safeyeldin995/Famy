@@ -24,7 +24,7 @@ name: Elder care booking shows caregiver gender and the emergency note
 - repeat:
     times: 5
     while:
-      notVisible: ".*جنس الممرضة.*"
+      notVisible: ".*(جنس مقدم الرعاية|جنس الممرضة).*"
     commands:
       - runFlow:
           when:
@@ -38,7 +38,7 @@ name: Elder care booking shows caregiver gender and the emergency note
           text: ".*(اختر الموعد|أكد موعد|أكد تفاصيل|أكمل|التالي|متابعة|Continue|Next).*"
           optional: true
 - extendedWaitUntil:
-    visible: ".*جنس الممرضة.*"
+    visible: ".*(جنس مقدم الرعاية|جنس الممرضة).*"
     timeout: 20000
 - assertVisible:
     id: "elder-care-emergency-note"

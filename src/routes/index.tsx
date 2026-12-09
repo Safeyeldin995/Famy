@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ChevronDown } from "lucide-react";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import { SiteLayout, SiteSection } from "@/components/site/SiteLayout";
 import { SiteStickyBookBar } from "@/components/site/SiteStickyBookBar";
 import { LandingAppPhoneMock, LandingHeroPhoneMock } from "@/components/site/LandingVisuals";
@@ -241,17 +241,20 @@ function Landing() {
       </SiteSection>
 
       {/* App */}
-      <section id="download" className="scroll-mt-24 bg-[var(--site-pink)] text-white">
+      <section
+        id="download"
+        className="scroll-mt-24 overflow-x-clip bg-[var(--site-pink)] text-white"
+      >
         <SiteSection
           className={`${siteSectionY} grid items-center gap-10 md:grid-cols-2 md:gap-14`}
         >
-          <SiteReveal className="space-y-6 md:order-2">
+          <SiteReveal className="min-w-0 space-y-6 md:order-2">
             <h2 className="site-h2 text-white">{t("site.download.title")}</h2>
             <p className="text-base leading-7 text-white/90 md:text-lg md:leading-8">
               {t("site.download.body")}
             </p>
             <p className="site-small text-white/75" data-testid="landing-stores-soon">
-              {t("site.download.storesSoon")}
+              <Trans i18nKey="site.download.storesSoon" components={{ store: <bdi dir="ltr" /> }} />
             </p>
             <Link
               to={CUSTOMER_BOOKING_PATH}
@@ -260,10 +263,13 @@ function Landing() {
               {t("site.hero.startBooking")}
             </Link>
           </SiteReveal>
-          <SiteReveal className="md:order-1">
-            <div className="max-h-[16.25rem] overflow-hidden md:max-h-none">
+          <SiteReveal className="min-w-0 md:order-1">
+            <div className="max-h-[16.25rem] overflow-hidden md:max-h-none md:overflow-visible">
               <LandingAppPhoneMock />
             </div>
+            <p className="site-small mt-4 text-center text-white/70">
+              {t("site.download.mockCaption")}
+            </p>
           </SiteReveal>
         </SiteSection>
       </section>

@@ -98,7 +98,7 @@ export default function ProviderDashboard() {
         <View
           style={{
             borderWidth: 2,
-            borderColor: "rgba(255,255,255,0.4)",
+            borderColor: colors.border,
             borderRadius: radius.pill,
           }}
         >
@@ -110,10 +110,10 @@ export default function ProviderDashboard() {
           />
         </View>
         <View style={{ flex: 1, gap: space.xs }}>
-          <Text size="caption" tone="inverse" style={{ opacity: 0.8 }}>
+          <Text size="caption" tone="muted">
             {i18n.language.startsWith("ar") ? "مرحبا" : "Hi"}
           </Text>
-          <Text weight="heavy" tone="inverse" numberOfLines={1}>
+          <Text weight="heavy"  numberOfLines={1}>
             {firstName || t("pro.common.greetingFallback")}
           </Text>
         </View>
@@ -124,7 +124,7 @@ export default function ProviderDashboard() {
             onPress={() => router.push("/pro-messages")}
             style={plumHeaderIcon}
           >
-            <MessageCircle size={20} color={colors.brandForeground} />
+            <MessageCircle size={20} color={colors.foreground} />
             {messageUnread > 0 ? <View style={plumHeaderBadge} /> : null}
           </Pressable>
           <Pressable
@@ -133,7 +133,7 @@ export default function ProviderDashboard() {
             onPress={() => router.push("/pro-notifications")}
             style={plumHeaderIcon}
           >
-            <Bell size={20} color={colors.brandForeground} />
+            <Bell size={20} color={colors.foreground} />
             {(unreadQ.data ?? 0) > 0 ? <View style={plumHeaderBadge} /> : null}
           </Pressable>
         </View>
@@ -146,10 +146,10 @@ export default function ProviderDashboard() {
         onPress={() => router.push("/earnings")}
         style={{ gap: space.xs }}
       >
-        <Text size="caption" tone="inverse" style={{ opacity: 0.8 }}>
+        <Text size="caption" tone="muted">
           {t(mtdKind === "bookingValue" ? "proWork.monthValue" : "proWork.monthNet")}
         </Text>
-        <Text weight="heavy" size="display" tone="inverse" style={moneyTextStyle(i18n.language)}>
+        <Text weight="heavy" size="display"  style={moneyTextStyle(i18n.language)}>
           {money(mtdKind === "bookingValue" ? mtdBookingValue : mtdNet, i18n.language)}
         </Text>
       </Pressable>
@@ -172,7 +172,7 @@ export default function ProviderDashboard() {
               backgroundColor: acceptingBookings ? colors.success : colors.mutedLight,
             }}
           />
-          <Text weight="heavy" size="sm" tone="inverse" style={{ flex: 1 }}>
+          <Text weight="heavy" size="sm"  style={{ flex: 1 }}>
             {acceptingBookings
               ? t("pro.dashboard.scheduleCard")
               : t("pro.dashboard.scheduleStatusVacation")}
@@ -183,7 +183,7 @@ export default function ProviderDashboard() {
             width: 48,
             height: 28,
             borderRadius: 14,
-            backgroundColor: acceptingBookings ? colors.success : colors.surface2,
+            backgroundColor: acceptingBookings ? colors.success : colors.mutedLight,
             padding: 3,
             justifyContent: "center",
             alignItems: acceptingBookings ? "flex-start" : "flex-end",
@@ -248,7 +248,7 @@ export default function ProviderDashboard() {
         ))}
       </QueryState>
       {!bookingsQ.isError && bookingsQ.data ? (
-        <HomeProviderActiveBookingCard bookings={all} pendingCount={pending.length} />
+        <HomeProviderActiveBookingCard bookings={all} />
       ) : null}
       {showNextAction && nextAction ? <ProviderNextActionStrip action={nextAction} /> : null}
       <View style={{ flexDirection: "row", gap: space.md }}>
@@ -274,7 +274,7 @@ export default function ProviderDashboard() {
               {t("proPerformance.acceptance")}
             </Text>
             <Text weight="heavy" size="title" style={{ writingDirection: "ltr" }}>
-              {statsQ.data.acceptance_rate != null && Number.isFinite(statsQ.data.acceptance_rate)
+              {(statsQ.data.request_count ?? 0) > 0 && statsQ.data.acceptance_rate != null && Number.isFinite(statsQ.data.acceptance_rate)
                 ? `${customerNumber(Math.round(Number(statsQ.data.acceptance_rate) * 10) / 10, i18n.language)}%`
                 : "—"}
             </Text>
@@ -317,9 +317,7 @@ export default function ProviderDashboard() {
 }
 
 const plumHeader = {
-  backgroundColor: colors.plum,
-  borderBottomStartRadius: radius.headerCurve,
-  borderBottomEndRadius: radius.headerCurve,
+  backgroundColor: colors.background,
   paddingHorizontal: space.xl,
   paddingTop: space.sm,
   paddingBottom: space.lg,
@@ -330,7 +328,7 @@ const plumHeaderIcon = {
   width: 44,
   height: 44,
   borderRadius: radius.pill,
-  backgroundColor: "rgba(255,255,255,0.12)",
+  backgroundColor: colors.surface2,
   alignItems: "center" as const,
   justifyContent: "center" as const,
 };
@@ -349,7 +347,7 @@ const availabilityRow = {
   flexDirection: "row" as const,
   alignItems: "center" as const,
   gap: space.md,
-  backgroundColor: "rgba(255,255,255,0.1)",
+  backgroundColor: colors.surface2,
   borderRadius: radius.lg,
   paddingHorizontal: space.md,
   paddingVertical: space.md,

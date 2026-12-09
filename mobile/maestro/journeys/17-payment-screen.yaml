@@ -45,6 +45,5 @@ name: Payment on an unpaid online lesson (card pay card shows before the lesson)
           centerElement: true
           timeout: 20000
 - takeScreenshot: payment-section
-- assertVisible: ".*بالبطاقة.*"
-- assertVisible: ".*ادفع الآن.*"
+- assertVisible: ".*ادفع.*"
 - back

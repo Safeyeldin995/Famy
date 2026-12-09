@@ -273,6 +273,7 @@ export function Choices({
               ui.choice,
               layout !== "chips" && ui.optionCard,
               layout === "grid" && { flexBasis: "47%", flexGrow: 1 },
+              value !== o.value && layout !== "cards" && selectionControl.unselected,
               value === o.value && selectionControl.selected,
               pressed && ui.pressed,
             ]}

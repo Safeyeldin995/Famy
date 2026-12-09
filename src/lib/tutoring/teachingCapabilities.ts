@@ -28,6 +28,15 @@ export function teacherRoleKey(slug: string | null | undefined): string | null {
   return null;
 }
 
+/** Gender-neutral role line for a provider profile (provider gender is not exposed to customers). */
+export function neutralTeacherRoleKey(slug: string | null | undefined): string | null {
+  if (slug === "quran") return "roles.quranTeaching";
+  if (slug === "music") return "roles.musicTeaching";
+  if (slug === "languages") return "roles.languageTeaching";
+  if (slug === "tutoring") return "roles.tutoringTeaching";
+  return null;
+}
+
 export function isTutoringServiceSlug(slug: string | null | undefined): boolean {
   return (
     slug === "homework-support" ||

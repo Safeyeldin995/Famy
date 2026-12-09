@@ -5,6 +5,7 @@ import {
   HeartHandshake,
   Languages,
   Music,
+  TrendingUp,
 } from "lucide-react-native";
 import { colors, radius, serviceColors } from "@/ui/theme";
 
@@ -57,7 +58,7 @@ function MockConfirmation() {
   return (
     <View style={styles.confirm}>
       <View style={[styles.checkCircle, { backgroundColor: serviceColors.quran }]}>
-        <View style={styles.checkMark} />
+        <TrendingUp size={32} color={colors.ink} strokeWidth={2.5} />
       </View>
       <View style={styles.confirmCard}>
         <Bar width="80%" />
@@ -70,9 +71,14 @@ function MockConfirmation() {
 }
 
 /** Welcome slide — decorative service tiles with icons (design spec screen 1). */
-function WelcomeServiceShapes() {
+const WELCOME_W = 360;
+const WELCOME_H = 390;
+
+function WelcomeServiceShapes({ size }: { size: number }) {
+  // Shapes are laid out on a fixed canvas; scale it down to fit so none are clipped.
+  const scale = Math.min(1, size / WELCOME_H);
   return (
-    <View style={styles.welcomeFrame}>
+    <View style={[styles.welcomeFrame, { transform: [{ scale }] }]}>
       <View
         style={[
           styles.welcomeShape,
@@ -159,12 +165,13 @@ function WelcomeServiceShapes() {
 }
 
 const visuals = [WelcomeServiceShapes, MockServiceStack, MockConfirmation] as const;
+type VisualComponent = (props: { size: number }) => React.JSX.Element;
 
 export function OnboardingVisual({ slide, size }: { slide: number; size: number }) {
-  const Visual = visuals[slide] ?? visuals[0];
+  const Visual = (visuals[slide] ?? visuals[0]) as VisualComponent;
   return (
     <View accessible={false} style={[styles.frame, { width: size, height: size }]}>
-      <Visual />
+      <Visual size={size} />
     </View>
   );
 }
@@ -176,8 +183,8 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   welcomeFrame: {
-    width: "100%",
-    height: "100%",
+    width: WELCOME_W,
+    height: WELCOME_H,
     position: "relative",
   },
   welcomeShape: {
@@ -245,14 +252,6 @@ const styles = StyleSheet.create({
     borderRadius: 32,
     alignItems: "center",
     justifyContent: "center",
-  },
-  checkMark: {
-    width: 14,
-    height: 22,
-    borderEndWidth: 3,
-    borderBottomWidth: 3,
-    borderColor: colors.ink,
-    transform: [{ rotate: "45deg" }, { translateY: -2 }],
   },
   confirmCard: {
     width: "100%",

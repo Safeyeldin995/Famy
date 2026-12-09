@@ -20,9 +20,11 @@ type Props = {
   bookingId: string;
   total: number;
   onPaid: () => void;
+  /** In-person care and home services: «visit» wording instead of «lesson». */
+  visit?: boolean;
 };
 
-export function OnlineLessonPaymentPanel({ bookingId, total, onPaid }: Props) {
+export function OnlineLessonPaymentPanel({ bookingId, total, onPaid, visit }: Props) {
   const { t, i18n } = useTranslation();
   const paymentQ = useBookingPayment(bookingId);
   const methods = useActivePaymentMethods();
@@ -137,21 +139,25 @@ export function OnlineLessonPaymentPanel({ bookingId, total, onPaid }: Props) {
   return (
     <View style={[ui.card, { gap: space.md }]}>
       <Text size="xl" weight="heavy">
-        {t("onlineLesson.payTitle")}
+        {t(visit ? "onlineLesson.payTitleVisit" : "onlineLesson.payTitle")}
       </Text>
       {available > 0 ? (
         <Text size="sm" tone="muted">
           {t("onlineLesson.walletApplied", { amount: money(available, i18n.language) })}
         </Text>
       ) : null}
-      <Text style={moneyTextStyle(i18n.language)} size="lg" weight="bold">
-        {walletOnly
-          ? t("onlineLesson.walletCoversTotal")
-          : t("onlineLesson.cardDue", { amount: money(cardDue, i18n.language) })}
-      </Text>
+      {walletOnly ? (
+        <Text style={moneyTextStyle(i18n.language)} size="lg" weight="bold">
+          {t(visit ? "onlineLesson.walletCoversTotalVisit" : "onlineLesson.walletCoversTotal")}
+        </Text>
+      ) : null}
       {error ? <Text tone="danger">{error}</Text> : null}
       <Button
-        label={walletOnly ? t("onlineLesson.confirmWalletPay") : t("onlineLesson.payNowOneTap")}
+        label={
+          walletOnly
+            ? t("onlineLesson.confirmWalletPay")
+            : t("onlineLesson.payAmount", { amount: money(cardDue, i18n.language) })
+        }
         loading={busy}
         onPress={() => void payOnce()}
       />
