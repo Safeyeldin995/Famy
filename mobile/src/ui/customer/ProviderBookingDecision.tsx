@@ -80,7 +80,8 @@ export function ProviderBookingDecision({
   const slots = useAvailableSlots(providerId, settings.isSuccess ? scanDate : null, duration, {
     serviceId: row?.service.id,
     addressId: address.data?.id ?? null,
-    cairoTime: fixed,
+    // Same Cairo wall-time grid and lead-time filter as the booking slot picker.
+    cairoTime: true,
     fixedStartTime: fixed ? row?.service.fixed_start_time : null,
   });
   const available = useMemo(
@@ -116,7 +117,7 @@ export function ProviderBookingDecision({
     settingsErrored: settings.isError,
     slotsErrored: slots.isError,
     language: lang,
-    cairoTime: fixed,
+    cairoTime: true,
     t,
   });
 

@@ -112,7 +112,7 @@ export function ProviderPayoutMethods({ providerId }: { providerId: string | und
     <View style={card}>
       <Text weight="heavy">{t("payout.pro.title")}</Text>
       <Text tone="muted" size="sm">
-        {t("payout.pro.subtitle")}
+        {rows.length > 0 ? t("payout.pro.subtitleHas") : t("payout.pro.subtitle")}
       </Text>
 
       {list.isLoading ? (

@@ -162,17 +162,6 @@ export default function Bookings() {
                       </View>
                       <StatusChip label={t(`status.${b.status}`)} status={b.status} />
                     </View>
-                    {actionKey ? (
-                      <View style={{ flexDirection: "row", justifyContent: "flex-end" }}>
-                        <Button
-                          label={t(actionKey)}
-                          onPress={() =>
-                            router.push({ pathname: "/booking/[id]", params: { id: b.id } })
-                          }
-                          style={{ minHeight: 36, paddingHorizontal: space.lg }}
-                        />
-                      </View>
-                    ) : null}
                     <View style={[customerStyle.row, { flexWrap: "wrap", gap: space.sm }]}>
                       <View style={[customerStyle.row, { gap: space.xs }]}>
                         <CalendarDays size={12} color={colors.muted} />
@@ -208,7 +197,17 @@ export default function Bookings() {
                   <Text size="caption" tone="muted" style={ui.ltr}>
                     #{b.id.slice(0, 8).toUpperCase()}
                   </Text>
-                  {!past ? <Arrow size={16} color={colors.muted} /> : null}
+                  {actionKey ? (
+                    <Button
+                      label={t(actionKey)}
+                      onPress={() =>
+                        router.push({ pathname: "/booking/[id]", params: { id: b.id } })
+                      }
+                      style={{ minHeight: 36, paddingHorizontal: space.lg }}
+                    />
+                  ) : !past ? (
+                    <Arrow size={16} color={colors.muted} />
+                  ) : null}
                 </View>
               </Pressable>
               {past ? (

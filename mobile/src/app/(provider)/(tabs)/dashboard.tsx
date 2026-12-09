@@ -248,7 +248,7 @@ export default function ProviderDashboard() {
         ))}
       </QueryState>
       {!bookingsQ.isError && bookingsQ.data ? (
-        <HomeProviderActiveBookingCard bookings={all} pendingCount={pending.length} />
+        <HomeProviderActiveBookingCard bookings={all} />
       ) : null}
       {showNextAction && nextAction ? <ProviderNextActionStrip action={nextAction} /> : null}
       <View style={{ flexDirection: "row", gap: space.md }}>

@@ -90,8 +90,8 @@ export default function ProviderMyReviews() {
                   }}
                 />
               </View>
-              <Text tone="muted" size="sm" style={{ minWidth: 72, textAlign: "end" }}>
-                {t("proReviews.customers", { count: breakdown[star] })}
+              <Text tone="muted" size="sm" style={{ minWidth: 32, textAlign: "end" }}>
+                {customerNumber(breakdown[star], i18n.language)}
               </Text>
             </View>
           ))}
@@ -110,14 +110,22 @@ export default function ProviderMyReviews() {
                 gap: space.xs,
               }}
             >
-              <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
-                <Star size={14} color={colors.warning} fill={colors.warning} />
-                <Text weight="bold" style={{ writingDirection: "ltr" }}>
-                  {customerNumber(row.rating, i18n.language)}
-                </Text>
-                <Text tone="muted" size="sm" style={{ flex: 1 }} numberOfLines={1}>
-                  {t("pro.common.customer")}
-                </Text>
+              <Text weight="bold" numberOfLines={1}>
+                {t("pro.common.customer")}
+              </Text>
+              <View
+                accessible
+                accessibilityLabel={t("proReviews.starRow", { count: Math.round(row.rating) })}
+                style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}
+              >
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <Star
+                    key={n}
+                    size={14}
+                    color={n <= Math.round(row.rating) ? colors.warning : colors.border}
+                    fill={n <= Math.round(row.rating) ? colors.warning : "transparent"}
+                  />
+                ))}
               </View>
               {row.comment ? <Text size="sm">{row.comment}</Text> : null}
             </View>

@@ -257,7 +257,7 @@ export function BookingActions({
                     : t("bookingDetail.cancelNoFeeNow")}
             </Text>
           )}
-          {feeState === "known" ? (
+          {feeState === "known" && (booking.status === "pending" || (cancelFee.data ?? 0) <= 0) ? (
             <Text size="sm" tone="muted">
               {t("bookingDetail.cancelIrreversible")}
             </Text>

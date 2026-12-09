@@ -146,14 +146,18 @@ export function OnlineLessonPaymentPanel({ bookingId, total, onPaid, visit }: Pr
           {t("onlineLesson.walletApplied", { amount: money(available, i18n.language) })}
         </Text>
       ) : null}
-      <Text style={moneyTextStyle(i18n.language)} size="lg" weight="bold">
-        {walletOnly
-          ? t(visit ? "onlineLesson.walletCoversTotalVisit" : "onlineLesson.walletCoversTotal")
-          : t("onlineLesson.cardDue", { amount: money(cardDue, i18n.language) })}
-      </Text>
+      {walletOnly ? (
+        <Text style={moneyTextStyle(i18n.language)} size="lg" weight="bold">
+          {t(visit ? "onlineLesson.walletCoversTotalVisit" : "onlineLesson.walletCoversTotal")}
+        </Text>
+      ) : null}
       {error ? <Text tone="danger">{error}</Text> : null}
       <Button
-        label={walletOnly ? t("onlineLesson.confirmWalletPay") : t("onlineLesson.payNowOneTap")}
+        label={
+          walletOnly
+            ? t("onlineLesson.confirmWalletPay")
+            : t("onlineLesson.payAmount", { amount: money(cardDue, i18n.language) })
+        }
         loading={busy}
         onPress={() => void payOnce()}
       />

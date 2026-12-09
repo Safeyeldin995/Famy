@@ -22,11 +22,11 @@ name: Booking steps keep their choices when the phone's back button is pressed
 - tapOn: ".*أمل.*"
 - takeScreenshot: tutor-profile
 - tapOn: ".*(احجز|Book).*"
-- takeScreenshot: booking-step-1
 - extendedWaitUntil:
     visible:
       id: "booking-progress-bar"
     timeout: 20000
+- takeScreenshot: booking-step-1
 # «أنا» is picked: an adult's own lesson never asks «من سيكون موجودا مع الطفل؟».
 - assertNotVisible: ".*من سيكون موجودا مع الطفل.*"
 - tapOn: ".*(اختر الموعد|Choose a time).*"

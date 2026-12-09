@@ -5,8 +5,9 @@ name: New customer sign-up, part 2 (code from the local server log, then a passw
 - tapOn:
     id: "otp-code-0"
 - inputText: ${MAESTRO_OTP}
-- takeScreenshot: otp-typed
-# The code screen verifies by itself once 6 digits are in; the button is a fallback.
+# The code screen verifies by itself once 6 digits are in, so the screen is
+# already moving on here; the code-screen shot is 12-sign-up-phone's otp-screen.
+# The button is a fallback.
 - tapOn:
     id: "auth-verify"
     optional: true

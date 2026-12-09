@@ -9,7 +9,7 @@ export function ProviderPerformanceCard({ stats }: { stats: ProviderPerformanceS
   const { t, i18n } = useTranslation();
   const tip = providerPerformanceTipKey(stats);
   // No requests in the window means no data: never show 100% or 0 as if measured.
-  const hasData = (stats.request_count ?? 0) > 0;
+  const hasData = (stats.request_count ?? 0) >= 3;
   const pct = (value: number | null | undefined) =>
     !hasData || value == null || !Number.isFinite(value)
       ? "—"
@@ -26,6 +26,11 @@ export function ProviderPerformanceCard({ stats }: { stats: ProviderPerformanceS
       }}
     >
       <Text weight="heavy">{t("proPerformance.title")}</Text>
+      {!hasData ? (
+        <Text size="sm" tone="muted">
+          {t("proPerformance.insufficient")}
+        </Text>
+      ) : (
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
         {(
           [
@@ -62,11 +67,7 @@ export function ProviderPerformanceCard({ stats }: { stats: ProviderPerformanceS
           </View>
         ))}
       </View>
-      {!hasData ? (
-        <Text size="sm" tone="muted">
-          {t("proPerformance.noData")}
-        </Text>
-      ) : null}
+      )}
       {tip && hasData ? (
         <Text size="sm" tone="muted">
           {t(tip.key, tip.params)}
