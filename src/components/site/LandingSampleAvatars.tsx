@@ -78,11 +78,11 @@ export function SampleAvatarPinkHijab({ background, className }: AvatarProps) {
           />
           {/* chin wrap */}
           <path
-            d="M18.500 36 C20 46 44 46 45.500 36 C47.500 44 50 52 51 64 L13 64 C14 52 16.500 44 18.500 36 Z"
+            d="M21.300 29 C21.500 38 26 42.400 32 42.400 C38 42.400 42.500 38 42.700 29 C46.500 37 50 48 51 64 L13 64 C14 48 17.500 37 21.300 29 Z"
             fill="#f19ab5"
           />
           <path
-            d="M24 44.500 C28 48 36 48 40 44.500"
+            d="M25 47 C29 50 35 50 39 47"
             fill="none"
             stroke="#e7849f"
             strokeWidth="1"
@@ -150,11 +150,11 @@ export function SampleAvatarTealHijabGlasses({ background, className }: AvatarPr
           />
           {/* chin wrap */}
           <path
-            d="M18.500 36 C20 46 44 46 45.500 36 C47.500 44 50 52 51 64 L13 64 C14 52 16.500 44 18.500 36 Z"
+            d="M21.300 29 C21.500 38 26 42.400 32 42.400 C38 42.400 42.500 38 42.700 29 C46.500 37 50 48 51 64 L13 64 C14 48 17.500 37 21.300 29 Z"
             fill="#0f857f"
           />
           <path
-            d="M24 44.500 C28 48 36 48 40 44.500"
+            d="M25 47 C29 50 35 50 39 47"
             fill="none"
             stroke="#0b6f6a"
             strokeWidth="1"

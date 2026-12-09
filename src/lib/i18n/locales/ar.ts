@@ -565,7 +565,7 @@ const ar: Translation = {
     homeTitle: "من الموجود في المنزل؟",
     home: {
       alone: "الجليسة وحدها مع الأطفال",
-      family_present: "يوجد أحد من الأسرة",
+      family_present: "يوجد أحد من العائلة",
     },
     petsTitle: "هل توجد حيوانات أليفة؟",
     pets: {
@@ -1589,7 +1589,7 @@ const ar: Translation = {
     addAddress: "أضف عنوانا",
     payment: "وسائل الدفع",
     paymentSub: "البطاقات والمحافظ",
-    family: "أطفالي وأفراد الأسرة",
+    family: "أطفالي وأفراد العائلة",
     familySub: "أضف أطفالك لتحجز لهم بسرعة وتتابع تقدمهم",
     preferences: "التفضيلات",
     language: "اللغة",
@@ -2096,7 +2096,7 @@ const ar: Translation = {
       not_online_booking: "هذا الحجز ليس حصة أونلاين",
       booking_not_active: "الحجز غير جاهز للحصة المباشرة بعد",
       not_participant: "يمكن للعميل ومقدم الخدمة فقط الدخول",
-      livekit_unavailable: "الحصص الأونلاين غير متاحة الآن",
+      livekit_unavailable: "تعذر فتح الحصة الآن، حاول مرة أخرى بعد قليل أو تواصل مع الدعم",
       server_error: "حدث خطأ، حاول مرة أخرى",
       invalid_request: "تعذر بدء الحصة بهذا الطلب",
       not_found: "لم نجد حصة هذا الحجز",
@@ -2240,6 +2240,8 @@ const ar: Translation = {
     teaches: "ماذا يدرس",
     levelRange: "من {{from}} إلى {{to}}",
     session: "{{price}} للحصة، {{minutes}} دقيقة",
+    sessionPrice: "{{price}} للحصة",
+    sessionMinutes: "{{minutes}} دقيقة",
     about: "عن {{name}}",
     languages: "يتحدث",
     hours: "مواعيد العمل",
@@ -2461,6 +2463,9 @@ const ar: Translation = {
     moreHelp: "لم تجد إجابة سؤالك؟",
     reportIssue: "الإبلاغ عن مشكلة جدية",
     urgentPrefill: "عاجل: أحتاج مساعدة بخصوص مشكلة جدية",
+    reportNoContact: "افتح الحجز المعني واضغط «هل هناك مشكلة؟» ليصل بلاغك إلى فريق فامي",
+    reportNoContactProvider: "افتح الحجز المعني من حجوزاتك وأبلغ فريق فامي بالمشكلة من هناك",
+    openBookings: "فتح حجوزاتي",
     providerFaqs: [
       {
         q: "متى تحول أرباحي؟",
@@ -2768,7 +2773,7 @@ const ar: Translation = {
       },
       adult_present: {
         title: "فرد بالغ موجود",
-        body: "سيكون فرد بالغ من الأسرة موجودا في المنزل طوال وقت الخدمة",
+        body: "سيكون فرد بالغ من العائلة موجودا في المنزل طوال وقت الخدمة",
       },
       providerLine: {
         cameras: "المتابعة: كاميرات مراقبة",
@@ -4651,7 +4656,7 @@ const ar: Translation = {
       loadError: "تعذر تحميل البيانات",
       noResults: "لا توجد حجوزات بهذا الفلتر",
       elderVisitNeedsDoctorBanner:
-        "تقارير زيارات رصدت فيها حاجة لطبيب، افتح الحجز لقراءة ملاحظات الممرضة ومتابعة الأسرة",
+        "تقارير زيارات رصدت فيها حاجة لطبيب، افتح الحجز لقراءة ملاحظات الممرضة ومتابعة العائلة",
       provider: "مقدم الخدمة",
       customer: "العميل",
       noPayment: "لم يدفع بعد",
@@ -5819,7 +5824,7 @@ const ar: Translation = {
     forWhomSub: "اختر نفسك أو أحد أفراد عائلتك",
     forWhomChildSub: "اختر طفلا واحدا لهذا الحجز",
     forWhomNeedChild: "أضف طفلا من عائلتك لتحجز له جليسة",
-    forWhomNeedElder: "أضف فردا من كبار السن في أفراد الأسرة لحجز رعاية كبار السن",
+    forWhomNeedElder: "أضف فردا من كبار السن في أفراد العائلة لحجز رعاية كبار السن",
     noFamilyMembers: "لم تضف أحدا من العائلة بعد",
     requirementsSub: "هناك أمور نحتاج إلى ترتيبها لهذه الخدمة",
     deleteHelp: "تريد حذف حسابك؟ تواصل مع الدعم",

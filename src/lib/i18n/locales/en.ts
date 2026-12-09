@@ -2125,7 +2125,7 @@ const en = {
       not_online_booking: "This booking is not an online session.",
       booking_not_active: "This booking is not ready for a live session yet.",
       not_participant: "Only the customer and provider can join.",
-      livekit_unavailable: "Online sessions are not available right now.",
+      livekit_unavailable: "We could not open the lesson right now. Try again shortly or contact support.",
       server_error: "Something went wrong. Try again.",
       invalid_request: "We could not start the session with this request.",
       not_found: "This booking session was not found.",
@@ -2271,6 +2271,8 @@ const en = {
     teaches: "Teaches",
     levelRange: "{{from}} to {{to}}",
     session: "{{price}} per session · {{minutes}} min",
+    sessionPrice: "{{price}} per session",
+    sessionMinutes: "{{minutes}} min",
     about: "About {{name}}",
     languages: "Speaks",
     hours: "Working hours",
@@ -2501,6 +2503,9 @@ const en = {
     moreHelp: "Did not find your answer?",
     reportIssue: "Report a serious issue",
     urgentPrefill: "URGENT: I need help with a serious issue.",
+    reportNoContact: "Open the booking and tap \"Having a problem?\" to send your report to the Famy team.",
+    reportNoContactProvider: "Open the booking from your bookings and report the problem to the Famy team from there.",
+    openBookings: "Open my bookings",
     providerFaqs: [
       {
         q: "When do I get paid?",
