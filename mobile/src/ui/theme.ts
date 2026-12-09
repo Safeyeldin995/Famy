@@ -62,6 +62,9 @@ export const colors = {
   brandGoogleRed: "#FF3D00",
   brandGoogleGreen: "#4CAF50",
   brandGoogleBlue: "#1976D2",
+  /** Frosted white over service-colour bands (v5 profile/detail). */
+  overlayWhite70: "#FFFFFFB3",
+  overlayWhite35: "#FFFFFF59",
   mockBar: "#D8D0D4",
   mockMuted: "#E8E0E4",
 } as const;

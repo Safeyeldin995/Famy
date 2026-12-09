@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
+import type { LucideIcon } from "lucide-react-native";
 import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight } from "lucide-react-native";
 import { router, type Href } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { Text } from "./Text";
-import { colors, space, radius } from "./theme";
+import { colors, space, radius, shadow } from "./theme";
 import { ProgressSteps } from "./v2/ProgressSteps";
 
 /** Customer chrome header — 56px bar; booking flow may show a service-coloured progress bar. */
@@ -18,6 +19,8 @@ export function CustomerPageHeader({
   onGradient = false,
   bookingProgress,
   serviceColor,
+  serviceIcon: ServiceIcon,
+  serviceIconColor,
 }: {
   title: string;
   subtitle?: string;
@@ -30,6 +33,9 @@ export function CustomerPageHeader({
   bookingProgress?: { step: number; total: number; color: string };
   /** Category list / discovery: coloured band behind the title row. */
   serviceColor?: string;
+  /** Icon tile beside the title on a service band (v5 service list). */
+  serviceIcon?: LucideIcon;
+  serviceIconColor?: string;
 }) {
   const { t, i18n } = useTranslation();
   const rtl = i18n.language === "ar";
@@ -74,9 +80,18 @@ export function CustomerPageHeader({
       style={[
         styles.header,
         onGradient && !serviceColor ? styles.headerGradient : null,
-        serviceColor ? { backgroundColor: serviceColor, paddingBottom: space.lg } : null,
+        serviceColor
+          ? {
+              backgroundColor: serviceColor,
+              paddingBottom: space.xl,
+              borderBottomStartRadius: radius.headerCurve,
+              borderBottomEndRadius: radius.headerCurve,
+              overflow: "hidden",
+            }
+          : null,
       ]}
     >
+      {serviceColor ? <View pointerEvents="none" style={styles.bandCircle} /> : null}
       <View style={styles.row}>
         {backTo || onBack ? back : null}
         {bookingProgress ? (
@@ -101,6 +116,11 @@ export function CustomerPageHeader({
             ) : null}
           </View>
         )}
+        {serviceColor && ServiceIcon ? (
+          <View style={[styles.iconTile, shadow.iconTile]}>
+            <ServiceIcon size={28} color={serviceIconColor ?? colors.ink} strokeWidth={2.1} />
+          </View>
+        ) : null}
         {right}
       </View>
       {bookingProgress ? (
@@ -133,8 +153,25 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  bandCircle: {
+    position: "absolute",
+    start: -40,
+    top: 20,
+    width: 180,
+    height: 180,
+    borderRadius: radius.pill,
+    backgroundColor: colors.overlayWhite35,
+  },
+  iconTile: {
+    width: 56,
+    height: 56,
+    borderRadius: radius.iconTile,
+    backgroundColor: colors.surface,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   backSoft: { backgroundColor: colors.surface2 },
   backHero: { backgroundColor: "rgba(255,255,255,0.2)" },
-  backOnService: { backgroundColor: "rgba(255,255,255,0.75)" },
+  backOnService: { backgroundColor: colors.overlayWhite70 },
   backOnGradient: { backgroundColor: "rgba(255,255,255,0.22)" },
 });
