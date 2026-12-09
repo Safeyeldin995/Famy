@@ -8,6 +8,8 @@ import {
   signUpCustomerWithEmailMobile,
 } from "@/lib/auth/customerEmailAuth";
 import { AuthLabeledField, AuthPasswordField, AuthTextField } from "@/ui/auth/AuthFields";
+import { SignupGenderChoice } from "@/ui/auth/SignupGenderChoice";
+import type { AvatarStyle } from "@shared/avatar/avatarStyle";
 import { Button } from "@/ui/Button";
 import { Text } from "@/ui/Text";
 import { KeyboardFormScreen } from "@/ui/KeyboardFormScreen";
@@ -18,6 +20,7 @@ export default function EmailSignupScreen() {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [gender, setGender] = useState<AvatarStyle | null>(null);
   const [showPw, setShowPw] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -25,14 +28,20 @@ export default function EmailSignupScreen() {
 
   const valid =
     fullName.trim().length > 1 &&
+    gender !== null &&
     isValidEmail(email) &&
     password.length >= EMAIL_PASSWORD_MIN_LENGTH;
 
   const submit = async () => {
-    if (!valid || loading) return;
+    if (!valid || loading || !gender) return;
     setLoading(true);
     setError(null);
-    const res = await signUpCustomerWithEmailMobile({ email, password, fullName });
+    const res = await signUpCustomerWithEmailMobile({
+      email,
+      password,
+      fullName,
+      avatarStyle: gender,
+    });
     setLoading(false);
     if (!res.ok) {
       setError(t(customerEmailAuthErrorKey(res.error)));
@@ -66,6 +75,7 @@ export default function EmailSignupScreen() {
       <AuthLabeledField label={t("setup.name")}>
         <AuthTextField value={fullName} onChangeText={setFullName} autoComplete="name" />
       </AuthLabeledField>
+      <SignupGenderChoice value={gender} onChange={setGender} disabled={loading} />
       <AuthLabeledField label={t("auth.email.fieldLabel")}>
         <AuthTextField
           value={email}

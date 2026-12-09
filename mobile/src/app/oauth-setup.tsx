@@ -9,6 +9,8 @@ import { supabase } from "@/lib/supabase";
 import { KeyboardFormScreen } from "@/ui/KeyboardFormScreen";
 import { AuthLabeledField, AuthPhoneField, AuthTextField } from "@/ui/auth/AuthFields";
 import { ContactPhoneVerify } from "@/ui/auth/ContactPhoneVerify";
+import { SignupGenderChoice } from "@/ui/auth/SignupGenderChoice";
+import { normalizeAvatarStyle, type AvatarStyle } from "@shared/avatar/avatarStyle";
 import { AppleMark, EmailMark, FacebookMark, GoogleMark } from "@/ui/auth/OAuthBrandMarks";
 import { Button } from "@/ui/Button";
 import { Text } from "@/ui/Text";
@@ -45,6 +47,9 @@ export default function OAuthSetupScreen() {
   const [name, setName] = useState("");
   const [existingName, setExistingName] = useState("");
   const [existingPhone, setExistingPhone] = useState("");
+  // «النوع» is asked once, while the account has none (sign-up by Google, Apple or Facebook).
+  const [savedGender, setSavedGender] = useState<AvatarStyle | null>(null);
+  const [gender, setGender] = useState<AvatarStyle | null>(null);
   const [phoneVerified, setPhoneVerified] = useState(false);
   const [booting, setBooting] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -62,11 +67,12 @@ export default function OAuthSetupScreen() {
       }
       const { data: profile } = await supabase
         .from("profiles")
-        .select("phone, full_name, phone_verified")
+        .select("phone, full_name, phone_verified, avatar_style")
         .eq("id", u.id)
         .maybeSingle();
       if (cancelled) return;
       setUser(u);
+      setSavedGender(normalizeAvatarStyle(profile?.avatar_style));
       const fullName = profile?.full_name?.trim() ?? "";
       setName(fullName);
       setExistingName(fullName);
@@ -80,6 +86,8 @@ export default function OAuthSetupScreen() {
   }, []);
 
   const nameValid = name.trim().length > 1;
+  const needsGender = savedGender === null;
+  const formValid = nameValid && (!needsGender || gender !== null);
   const providerLine = useMemo(() => oauthProviderLabel(user, t), [user, t]);
   const accountHint = useMemo(() => {
     const email = user?.email?.trim();
@@ -88,8 +96,11 @@ export default function OAuthSetupScreen() {
   }, [providerLine, user?.email]);
 
   const saveName = useCallback(async (): Promise<boolean> => {
-    if (!nameValid) return false;
-    if (name.trim() === existingName) return true;
+    if (!formValid) return false;
+    const update: { full_name?: string; avatar_style?: AvatarStyle } = {};
+    if (name.trim() !== existingName) update.full_name = name.trim();
+    if (needsGender && gender) update.avatar_style = gender;
+    if (Object.keys(update).length === 0) return true;
     setSaving(true);
     setError(null);
     const {
@@ -100,18 +111,16 @@ export default function OAuthSetupScreen() {
       router.replace("/login");
       return false;
     }
-    const { error: nameError } = await supabase
-      .from("profiles")
-      .update({ full_name: name.trim() })
-      .eq("id", u.id);
+    const { error: nameError } = await supabase.from("profiles").update(update).eq("id", u.id);
     setSaving(false);
     if (nameError) {
       setError(t("common.tryAgain"));
       return false;
     }
     setExistingName(name.trim());
+    if (update.avatar_style) setSavedGender(update.avatar_style);
     return true;
-  }, [existingName, name, nameValid, t]);
+  }, [existingName, formValid, gender, name, needsGender, t]);
 
   const goHome = useCallback(() => {
     router.replace("/home");
@@ -141,7 +150,7 @@ export default function OAuthSetupScreen() {
               if (await saveName()) goHome();
             }}
             loading={saving}
-            disabled={!nameValid}
+            disabled={!formValid}
           />
         ) : undefined
       }
@@ -183,10 +192,13 @@ export default function OAuthSetupScreen() {
               />
             </AuthLabeledField>
           ) : null}
+          {needsGender ? (
+            <SignupGenderChoice value={gender} onChange={setGender} disabled={saving} />
+          ) : null}
           {error ? <ErrorBanner>{error}</ErrorBanner> : null}
           <ContactPhoneVerify
             initialPhone={existingPhone}
-            canStart={nameValid && !saving}
+            canStart={formValid && !saving}
             beforeSend={saveName}
             onVerified={goHome}
           />
@@ -211,6 +223,9 @@ export default function OAuthSetupScreen() {
               placeholder={t("setup.namePlaceholder")}
             />
           </AuthLabeledField>
+          {needsGender ? (
+            <SignupGenderChoice value={gender} onChange={setGender} disabled={saving} />
+          ) : null}
           <AuthLabeledField label={t("auth.phoneNumber")}>
             <AuthPhoneField value={existingPhone} onChangeText={() => {}} editable={false} />
           </AuthLabeledField>

@@ -1,3 +1,4 @@
+import type { AvatarStyle } from "@/lib/avatar/avatarStyle";
 import { cairoWallTime, packageRuleStart } from "@/lib/pricing/servicePackages";
 import { slotLookupCalendar } from "@/components/famio/customerDates";
 /**
@@ -53,13 +54,18 @@ export function useMyProfile() {
 export function useUpdateProfile() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (input: { full_name: string }) => {
+    /** `avatar_style`: «النوع» when an account finishing sign-up has none yet. */
+    mutationFn: async (input: { full_name: string; avatar_style?: AvatarStyle }) => {
       const { data: { session } } = await supabase.auth.getSession();
       const user = session?.user;
       if (!user) throw new Error('auth required');
       const { data, error } = await supabase
         .from('profiles')
-        .update({ full_name: input.full_name })
+        .update(
+          input.avatar_style
+            ? { full_name: input.full_name, avatar_style: input.avatar_style }
+            : { full_name: input.full_name },
+        )
         .eq('id', user.id)
         .select()
         .single();

@@ -3,6 +3,7 @@
  */
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { AVATAR_STYLES } from "@/lib/avatar/avatarStyle";
 
 const SendSchema = z.object({
   phone: z.string().min(1),
@@ -17,6 +18,8 @@ const VerifyFirebaseSchema = z.object({
 });
 const PasswordSchema = z.object({
   password: z.string().min(8),
+  /** «النوع» chosen at sign-up; optional so older app builds keep working. */
+  avatarStyle: z.enum(AVATAR_STYLES).optional(),
 });
 
 export const getOtpScreenContextFn = createServerFn({ method: "GET" }).handler(async () => {

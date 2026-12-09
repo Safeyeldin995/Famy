@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { fontSize, fontSizeTokenForAvatarInitial } from "../theme";
+import { fontSize } from "../theme";
 
 const srcRoot = join(import.meta.dirname, "../..");
 
@@ -14,12 +14,6 @@ function walk(dir: string): string[] {
 }
 
 describe("mobile type scale tokens", () => {
-  it("maps avatar initials to named fontSize tokens", () => {
-    expect(fontSizeTokenForAvatarInitial(64)).toBe("h1");
-    expect(fontSizeTokenForAvatarInitial(56)).toBe("h2");
-    expect(fontSizeTokenForAvatarInitial(32)).toBe("body");
-  });
-
   it("has no numeric fontSize literals in mobile/src", () => {
     const offenders: string[] = [];
     for (const file of walk(srcRoot)) {

@@ -1,10 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
+import { AVATAR_STYLES } from "@/lib/avatar/avatarStyle";
 import { mobileJson, runWithMobileAuthCookies } from "@/lib/mobile/mobileJson.server";
 import { completePasswordSetupHandler } from "@/lib/otp/otpHandlers.server";
 
 const BodySchema = z.object({
   password: z.string().min(8),
+  /** «النوع» chosen at sign-up; optional so older app builds keep working. */
+  avatarStyle: z.enum(AVATAR_STYLES).optional(),
 });
 
 export const Route = createFileRoute("/api/mobile/auth/complete-password")({

@@ -6,6 +6,8 @@ import { Eye, EyeOff, Check } from "lucide-react";
 import { PhoneFrame, PrimaryButton, TopBar } from "@/components/famio/ui";
 import { otpService } from "@/lib/otp/OtpService";
 import { supabase } from "@/integrations/supabase/client";
+import { SignupGenderChoice } from "@/components/auth/SignupGenderChoice";
+import type { AvatarStyle } from "@/lib/avatar/avatarStyle";
 
 
 const routeApi = getRouteApi("/auth/set-password");
@@ -41,6 +43,7 @@ export function SetPasswordScreen({
 }) {
   const [pw, setPw] = useState("");
   const [confirmPw, setConfirmPw] = useState("");
+  const [gender, setGender] = useState<AvatarStyle | null>(null);
   const [show, setShow] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -85,7 +88,9 @@ export function SetPasswordScreen({
 
   const longEnough = pw.length >= 8;
   const matches = pw.length > 0 && pw === confirmPw;
-  const valid = longEnough && matches;
+  // Sign-up asks «النوع» (required); it picks the picture shown without a photo.
+  const isSignup = setPasswordContext.purpose === "signup";
+  const valid = longEnough && matches && (!isSignup || gender !== null);
 
   const submit = async () => {
     if (!valid || loading || submitLock.current) return;
@@ -104,7 +109,10 @@ export function SetPasswordScreen({
       return;
     }
 
-    const res = await otpService.completePasswordSetup(pw);
+    const res = await otpService.completePasswordSetup(
+      pw,
+      isSignup ? (gender ?? undefined) : undefined,
+    );
     setLoading(false);
     if (!res.ok) {
       submitLock.current = false;
@@ -207,6 +215,15 @@ export function SetPasswordScreen({
             {setPasswordContext.maskedPhone}
           </span>
         </p>
+
+        {isSignup && (
+          <SignupGenderChoice
+            className="mt-8"
+            value={gender}
+            onChange={setGender}
+            disabled={loading}
+          />
+        )}
 
         <label className="mt-8 block text-xs font-bold uppercase tracking-wide text-muted-foreground">
           {t("auth.password", "Password")}

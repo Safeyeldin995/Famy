@@ -1,3 +1,4 @@
+import type { AvatarStyle } from "@/lib/avatar/avatarStyle";
 import { supabase } from "@/integrations/supabase/client";
 import {
   EMAIL_PASSWORD_MIN_LENGTH,
@@ -56,14 +57,20 @@ export async function signUpOnlineStudentWithEmail(input: {
   email: string;
   password: string;
   fullName: string;
+  /** «النوع» chosen at sign-up. */
+  avatarStyle: AvatarStyle;
 }) {
   const { data, error } = await supabase.auth.signUp({
     email: input.email.trim().toLowerCase(),
     password: input.password,
     options: {
       emailRedirectTo: onlineAuthCallbackUrl(window.location.origin),
-      // handle_new_user() reads these: customer role, profile name.
-      data: { full_name: input.fullName.trim(), signup_role: "customer" },
+      // handle_new_user() reads these: customer role, profile name, avatar style.
+      data: {
+        full_name: input.fullName.trim(),
+        signup_role: "customer",
+        avatar_style: input.avatarStyle,
+      },
     },
   });
   if (error) return { ok: false as const, error: emailAuthErrorCode(error) };

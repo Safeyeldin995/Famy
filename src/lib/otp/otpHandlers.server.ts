@@ -3,6 +3,7 @@
  */
 import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
+import { AVATAR_STYLES, type AvatarStyle } from "@/lib/avatar/avatarStyle";
 import {
   clearOtpPendingIntent,
   clearSetPasswordIntent,
@@ -42,6 +43,8 @@ const VerifyFirebaseSchema = z.object({
 });
 const PasswordSchema = z.object({
   password: z.string().min(8),
+  /** «النوع» chosen at sign-up; optional so older app builds keep working. */
+  avatarStyle: z.enum(AVATAR_STYLES).optional(),
 });
 
 function parseCanonicalPhone(raw: string): string {
@@ -668,6 +671,10 @@ export async function completePasswordSetupHandler(data: z.infer<typeof Password
     updated: true,
   });
 
+  if (purpose === "signup" && data.avatarStyle) {
+    await saveSignupAvatarStyle(supabaseAdmin, requestUserId, data.avatarStyle);
+  }
+
   const authEmail = authEmailForPhone(row.phone);
   const signInVerified = await verifyPasswordSignIn(requestUserId, authEmail, data.password);
   if (!signInVerified) {
@@ -686,6 +693,31 @@ export async function completePasswordSetupHandler(data: z.infer<typeof Password
     purpose: fromDbOtpPurpose(row.purpose),
     role: row.signup_role ?? undefined,
   };
+}
+
+type AdminClient = typeof import("@/integrations/supabase/client.server").supabaseAdmin;
+
+/**
+ * Stores the gender chosen at sign-up as `profiles.avatar_style` (the picture
+ * shown without a photo). The password is already saved, so a failure here is
+ * logged and does not undo the sign-up; the avatar stays the neutral silhouette.
+ */
+export async function saveSignupAvatarStyle(
+  client: AdminClient,
+  userId: string,
+  avatarStyle: AvatarStyle,
+): Promise<boolean> {
+  try {
+    const { error } = await client
+      .from("profiles")
+      .update({ avatar_style: avatarStyle })
+      .eq("id", userId);
+    if (!error) return true;
+  } catch {
+    // fall through to the log below
+  }
+  console.error("[otp] could not save the sign-up gender");
+  return false;
 }
 
 export async function abandonOtpFlowHandler() {

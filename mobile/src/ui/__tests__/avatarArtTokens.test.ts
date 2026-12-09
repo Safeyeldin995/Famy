@@ -47,12 +47,15 @@ describe("illustrated avatars", () => {
     }
   });
 
-  it("offer the three choices with stable test ids on both profile screens", () => {
-    const setting = readFileSync(join(uiRoot, "AvatarStyleSetting.tsx"), "utf8");
-    expect(setting).toContain("testID={`avatar-style-${style}`}");
-    expect(setting).toContain("selectionControl.selected");
+  it("come from «النوع» at sign-up, not a picker on the profile", () => {
+    const choice = readFileSync(join(uiRoot, "auth/SignupGenderChoice.tsx"), "utf8");
+    expect(choice).toContain("testID={`signup-gender-${option}`}");
+    expect(choice).toContain("selectionControl.selected");
+    for (const screen of ["set-password.tsx", "email-signup.tsx", "oauth-setup.tsx"]) {
+      expect(readFileSync(join(appRoot, screen), "utf8")).toContain("<SignupGenderChoice");
+    }
     for (const screen of ["(customer)/(tabs)/profile.tsx", "(provider)/(tabs)/pro-profile.tsx"]) {
-      expect(readFileSync(join(appRoot, screen), "utf8")).toContain("<AvatarStyleSetting");
+      expect(readFileSync(join(appRoot, screen), "utf8")).not.toContain("AvatarStyleSetting");
     }
   });
 });

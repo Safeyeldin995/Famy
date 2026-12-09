@@ -15,6 +15,9 @@ name: New customer sign-up, part 2 (code from the local server log, then a passw
     visible: "(اختر كلمة مرور|Choose a password|Set a password).*"
     timeout: 30000
 - takeScreenshot: set-password
+# «النوع» is required at sign-up.
+- tapOn:
+    id: "signup-gender-female"
 - tapOn:
     id: "set-password-input"
 - eraseText: 40

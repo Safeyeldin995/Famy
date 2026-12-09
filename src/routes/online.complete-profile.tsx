@@ -5,6 +5,8 @@ import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import { PrimaryButton } from "@/components/famio/ui";
 import { ContactPhoneVerify } from "@/components/auth/ContactPhoneVerify";
+import { SignupGenderChoice } from "@/components/auth/SignupGenderChoice";
+import { normalizeAvatarStyle, type AvatarStyle } from "@/lib/avatar/avatarStyle";
 import { OnlineAuthCard, OnlineTextField } from "@/components/online/OnlineWebAuthParts";
 import { QueryError } from "@/components/famio/QueryError";
 import { useAuth } from "@/lib/auth/useAuth";
@@ -46,10 +48,13 @@ function OnlineCompleteProfile({ returnTo }: { returnTo: string }) {
   const updateProfile = useUpdateProfile();
   const [fullName, setFullName] = useState("");
   const [savingName, setSavingName] = useState(false);
+  const [gender, setGender] = useState<AvatarStyle | null>(null);
 
   const existingName = profileQ.data?.full_name?.trim() ?? "";
   const existingPhone = profileQ.data?.phone?.trim() ?? "";
   const phoneVerified = !!existingPhone && profileQ.data?.phone_verified !== false;
+  // «النوع» is asked once, while the account has none (sign-up with Google).
+  const needsGender = normalizeAvatarStyle(profileQ.data?.avatar_style) === null;
 
   useEffect(() => {
     if (existingName) setFullName((v) => v || existingName);
@@ -77,13 +82,15 @@ function OnlineCompleteProfile({ returnTo }: { returnTo: string }) {
   }
 
   const nameValid = fullName.trim().length > 1;
+  const formValid = nameValid && (!needsGender || gender !== null);
 
   const saveName = async (): Promise<boolean> => {
-    if (!nameValid) return false;
-    if (fullName.trim() === existingName) return true;
+    if (!formValid) return false;
+    const newGender = needsGender && gender ? gender : undefined;
+    if (fullName.trim() === existingName && !newGender) return true;
     setSavingName(true);
     try {
-      await updateProfile.mutateAsync({ full_name: fullName.trim() });
+      await updateProfile.mutateAsync({ full_name: fullName.trim(), avatar_style: newGender });
       return true;
     } catch {
       toast.error(t("common.somethingWentWrong"));
@@ -115,10 +122,13 @@ function OnlineCompleteProfile({ returnTo }: { returnTo: string }) {
           autoComplete="name"
           placeholder={t("onlineWeb.auth.fullNameHint")}
         />
+        {needsGender && (
+          <SignupGenderChoice value={gender} onChange={setGender} disabled={savingName} />
+        )}
         {phoneVerified ? (
           <PrimaryButton
             type="button"
-            disabled={!nameValid || savingName}
+            disabled={!formValid || savingName}
             className="h-12 w-full"
             onClick={() => void saveName().then((ok) => (ok ? finish() : undefined))}
           >
@@ -127,7 +137,7 @@ function OnlineCompleteProfile({ returnTo }: { returnTo: string }) {
         ) : (
           <ContactPhoneVerify
             initialPhone={existingPhone}
-            canStart={nameValid && !savingName}
+            canStart={formValid && !savingName}
             beforeSend={saveName}
             onVerified={finish}
           />
