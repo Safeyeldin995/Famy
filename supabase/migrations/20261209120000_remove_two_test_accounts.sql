@@ -17,10 +17,13 @@ BEGIN
       PERFORM public.anonymize_account(v_id, true);
     END IF;
 
+    -- Only touch auth when the account exists (it does not in CI/test databases,
+    -- where auth.sessions or pgcrypto may be missing; PL/pgSQL plans lazily).
+    IF EXISTS (SELECT 1 FROM auth.users WHERE id = v_id) THEN
     UPDATE auth.users
     SET email = 'deleted-' || v_id::text || '@famio.local',
         phone = NULL,
-        encrypted_password = extensions.crypt(encode(extensions.gen_random_bytes(32), 'base64'), extensions.gen_salt('bf')),
+        encrypted_password = extensions.crypt(gen_random_uuid()::text || gen_random_uuid()::text, extensions.gen_salt('bf')),
         banned_until = now() + interval '100 years',
         email_confirmed_at = COALESCE(email_confirmed_at, now()),
         updated_at = now()
@@ -28,6 +31,7 @@ BEGIN
 
     DELETE FROM auth.sessions WHERE user_id = v_id;
     DELETE FROM auth.refresh_tokens WHERE user_id = v_id::text;
+    END IF;
   END LOOP;
 END
 $$;

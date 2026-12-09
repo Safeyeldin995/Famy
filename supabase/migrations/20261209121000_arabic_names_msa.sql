@@ -16,6 +16,6 @@ WHERE s.code = v.code;
 
 UPDATE public.payment_methods
 SET name_ar = 'الدفع نقدا عند الزيارة',
-    instructions_ar = 'ادفع لمقدم الخدمة نقدا مباشرة بعد انتهاء الزيارة.',
+    instructions_ar = 'ادفع لمقدم الخدمة نقدا مباشرة بعد انتهاء الزيارة',
     updated_at = now()
 WHERE code = 'cash_on_delivery';
