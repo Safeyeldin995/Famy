@@ -53,8 +53,10 @@ test.describe.serial("customer email account on /auth", () => {
   test("requests password reset email", async ({ page, errors }) => {
     await page.goto("/auth/email-forgot");
     await page.getByLabel("البريد الإلكتروني").fill(customer.email);
-    await page.getByRole("button", { name: "إرسال رابط التغيير" }).click();
-    await expect(page.getByText("إذا كان هذا البريد مسجلا")).toBeVisible();
+    const sendReset = page.getByRole("button", { name: "إرسال رابط التغيير" });
+    await expect(sendReset).toBeEnabled();
+    await sendReset.click();
+    await expect(page.getByTestId("auth-email-forgot-sent")).toBeVisible();
     expectNoErrors(errors);
   });
 });

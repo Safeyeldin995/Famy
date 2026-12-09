@@ -49,7 +49,10 @@ function CustomerEmailForgot() {
     <PhoneFrame bg="bg-white">
       <div className="flex flex-1 flex-col px-6 py-8">
         <h1 className="text-pro-24 font-extrabold">{t("auth.email.forgotTitle")}</h1>
-        <p className="mt-2 text-pro-14 text-muted-foreground">
+        <p
+          className="mt-2 text-pro-14 text-muted-foreground"
+          data-testid={sent ? "auth-email-forgot-sent" : undefined}
+        >
           {sent ? t("auth.email.forgotSent") : t("auth.email.forgotLead")}
         </p>
         {!sent ? (
