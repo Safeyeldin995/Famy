@@ -8,10 +8,7 @@ import { useProPath } from "@/lib/provider/useProPath";
 import { BookingRequestActions } from "./BookingRequestActions";
 import { BookingCountdown } from "./BookingCountdown";
 import { ProfileAvatar } from "./ProfileAvatar";
-import {
-  supervisionModeProviderLabel,
-  hasSupervisionNote,
-} from "@/lib/booking/supervisionMode";
+import { supervisionModeProviderLabel, hasSupervisionNote } from "@/lib/booking/supervisionMode";
 import { providerBookingValue } from "@/lib/earnings/aggregateProviderEarnings";
 
 type RequestBooking = {

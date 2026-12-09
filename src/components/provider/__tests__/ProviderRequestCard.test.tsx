@@ -25,7 +25,7 @@ it("shows party-safe customer, area, child age, service, time, price and reply c
             id: "request",
             start_at: "2026-09-02T14:00:00Z",
             created_at: "2026-09-01T09:30:00Z",
-            price_total: 540,
+            price_subtotal: 540,
             customer: { full_name: "سارة" },
             service: { name_ar: "جليسة أطفال" },
             party: {

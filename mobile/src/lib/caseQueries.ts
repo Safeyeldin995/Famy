@@ -25,12 +25,7 @@ export type TicketRow = CaseRow & {
 };
 
 export type TicketCategory =
-  | "payment"
-  | "service_quality"
-  | "provider_behavior"
-  | "booking_issue"
-  | "app_issue"
-  | "other";
+  "payment" | "service_quality" | "provider_behavior" | "booking_issue" | "app_issue" | "other";
 
 function invalidate(qc: ReturnType<typeof useQueryClient>, bookingId: string) {
   void qc.invalidateQueries({ queryKey: ["booking", bookingId] });

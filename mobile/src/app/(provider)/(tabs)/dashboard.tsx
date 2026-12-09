@@ -31,7 +31,10 @@ import { Text } from "@/ui/Text";
 import { SwitchTrack } from "@/ui/Switch";
 import { Button } from "@/ui/Button";
 import { ProviderEmptyState } from "@/ui/ProviderEmptyState";
-import { ProviderPerformanceCard, PERFORMANCE_MIN_REQUESTS } from "@/ui/provider/ProviderPerformanceCard";
+import {
+  ProviderPerformanceCard,
+  PERFORMANCE_MIN_REQUESTS,
+} from "@/ui/provider/ProviderPerformanceCard";
 import { ProviderNextActionStrip } from "@/ui/provider/ProviderNextActionStrip";
 import { colors, radius, sectionGap, shadow, space } from "@/ui/theme";
 
@@ -114,7 +117,7 @@ export default function ProviderDashboard() {
           <Text size="caption" tone="muted">
             {i18n.language.startsWith("ar") ? "مرحبا" : "Hi"}
           </Text>
-          <Text weight="heavy"  numberOfLines={1}>
+          <Text weight="heavy" numberOfLines={1}>
             {firstName || t("pro.common.greetingFallback")}
           </Text>
         </View>
@@ -150,7 +153,7 @@ export default function ProviderDashboard() {
         <Text size="caption" tone="muted">
           {t(mtdKind === "bookingValue" ? "proWork.monthValue" : "proWork.monthNet")}
         </Text>
-        <Text weight="heavy" size="display"  style={moneyTextStyle(i18n.language)}>
+        <Text weight="heavy" size="display" style={moneyTextStyle(i18n.language)}>
           {money(mtdKind === "bookingValue" ? mtdBookingValue : mtdNet, i18n.language)}
         </Text>
       </Pressable>
@@ -173,7 +176,7 @@ export default function ProviderDashboard() {
               backgroundColor: acceptingBookings ? colors.success : colors.mutedLight,
             }}
           />
-          <Text weight="heavy" size="sm"  style={{ flex: 1 }}>
+          <Text weight="heavy" size="sm" style={{ flex: 1 }}>
             {acceptingBookings
               ? t("pro.dashboard.scheduleCard")
               : t("pro.dashboard.scheduleStatusVacation")}
@@ -256,7 +259,9 @@ export default function ProviderDashboard() {
               {t("proPerformance.acceptance")}
             </Text>
             <Text weight="heavy" size="title" style={{ writingDirection: "ltr" }}>
-              {(statsQ.data.request_count ?? 0) >= PERFORMANCE_MIN_REQUESTS && statsQ.data.acceptance_rate != null && Number.isFinite(statsQ.data.acceptance_rate)
+              {(statsQ.data.request_count ?? 0) >= PERFORMANCE_MIN_REQUESTS &&
+              statsQ.data.acceptance_rate != null &&
+              Number.isFinite(statsQ.data.acceptance_rate)
                 ? `${customerNumber(Math.round(Number(statsQ.data.acceptance_rate) * 10) / 10, i18n.language)}%`
                 : "—"}
             </Text>

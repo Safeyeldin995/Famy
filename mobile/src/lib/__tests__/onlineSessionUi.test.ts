@@ -48,7 +48,9 @@ describe("readJsonBody", () => {
     await expect(
       readJsonBody({ json: () => Promise.reject(new SyntaxError("Unexpected token <")) }),
     ).resolves.toBeNull();
-    await expect(readJsonBody({ json: () => Promise.resolve({ ok: true }) })).resolves.toEqual({ ok: true });
+    await expect(readJsonBody({ json: () => Promise.resolve({ ok: true }) })).resolves.toEqual({
+      ok: true,
+    });
   });
 });
 

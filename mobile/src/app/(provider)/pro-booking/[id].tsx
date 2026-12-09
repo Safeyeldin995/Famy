@@ -255,7 +255,9 @@ export default function ProBookingDetail() {
                   {name}
                 </Text>
                 <Text tone="muted" size="xs" style={{ writingDirection: "ltr" }}>
-                  {t("customerDetail.code", { id: `\u2066#${shortBookingCode(String(b.id))}\u2069` })}
+                  {t("customerDetail.code", {
+                    id: `\u2066#${shortBookingCode(String(b.id))}\u2069`,
+                  })}
                 </Text>
               </View>
               <Pressable
@@ -384,9 +386,7 @@ export default function ProBookingDetail() {
                 caregiverGenderPreference={
                   (b as { caregiver_gender_preference?: string }).caregiver_gender_preference
                 }
-                elder={parseBookingElderEmbed(
-                  (b as { elder?: unknown }).elder,
-                )}
+                elder={parseBookingElderEmbed((b as { elder?: unknown }).elder)}
                 status={status}
                 categorySlug={
                   (b as { service?: { category?: { slug?: string } } }).service?.category?.slug
@@ -492,7 +492,6 @@ export default function ProBookingDetail() {
                 endAt={String(b.end_at)}
                 paymentCaptured={paymentCaptured}
                 statusChangedAt={(b.status_changed_at as string | null) ?? null}
-                amountDue={providerBookingValue(b)}
               />
             ) : null}
             {typeof b.customer_id === "string" ? (

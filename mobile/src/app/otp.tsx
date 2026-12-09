@@ -259,9 +259,7 @@ export default function OtpScreen() {
     if (!res.ok) {
       logAuthFailure("otp_resend", res.error);
       if (res.error === "flow_mismatch") {
-        setError(
-          res.nextStep === "signup" ? t("auth.noAccount") : t("auth.alreadyRegistered"),
-        );
+        setError(res.nextStep === "signup" ? t("auth.noAccount") : t("auth.alreadyRegistered"));
         router.replace(res.nextStep === "signup" ? "/forgot-password" : "/login");
         return;
       }

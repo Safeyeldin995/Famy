@@ -91,9 +91,21 @@ export default function ProNotificationPreferencesScreen() {
     { key: "campaign_push", label: t("notifPrefs.marketing"), sub: t("notifPrefs.marketingSub") },
   ];
   const emailCategories: { key: ToggleKey; label: string; sub: string }[] = [
-    { key: "booking_email", label: t("notifPrefs.emailBooking"), sub: t("notifPrefs.emailBookingSub") },
-    { key: "reminder_email", label: t("notifPrefs.emailReminders"), sub: t("notifPrefs.emailRemindersSub") },
-    { key: "provider_email", label: t("notifPrefs.emailAccount"), sub: t("notifPrefs.emailAccountSub") },
+    {
+      key: "booking_email",
+      label: t("notifPrefs.emailBooking"),
+      sub: t("notifPrefs.emailBookingSub"),
+    },
+    {
+      key: "reminder_email",
+      label: t("notifPrefs.emailReminders"),
+      sub: t("notifPrefs.emailRemindersSub"),
+    },
+    {
+      key: "provider_email",
+      label: t("notifPrefs.emailAccount"),
+      sub: t("notifPrefs.emailAccountSub"),
+    },
   ];
 
   return (

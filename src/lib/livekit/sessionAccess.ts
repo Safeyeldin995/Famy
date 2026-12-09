@@ -24,7 +24,13 @@ export function paymentCapturedForJoin(
   return p.payment_method_type === "online" || p.payment_method_type === "manual_transfer";
 }
 
-const JOINABLE_STATUSES = new Set(["confirmed", "on_the_way", "arrived", "arrival_confirmed", "in_progress"]);
+const JOINABLE_STATUSES = new Set([
+  "confirmed",
+  "on_the_way",
+  "arrived",
+  "arrival_confirmed",
+  "in_progress",
+]);
 
 /** How long before the start the room opens (server token rule and the app share it). */
 export const JOIN_PREJOIN_MINUTES = 10;
@@ -53,8 +59,7 @@ export function sessionParticipantForUser(
 }
 
 export type SessionAuthorizeResult =
-  | { ok: true; party: SessionJoinParty }
-  | { ok: false; code: string };
+  { ok: true; party: SessionJoinParty } | { ok: false; code: string };
 
 export type SessionJoinCredentialInput =
   | { kind: "authenticated"; userId: string }
@@ -122,10 +127,7 @@ export function assertOnlineBookingPrepaid(methodType: string | null | undefined
 
 /** Participant may report after the lesson ends; RPC enforces the time window. */
 export function authorizeSessionReport(
-  booking: Pick<
-    SessionBookingSnapshot,
-    "service_mode" | "customer_id" | "provider_profile_id"
-  >,
+  booking: Pick<SessionBookingSnapshot, "service_mode" | "customer_id" | "provider_profile_id">,
   userId: string,
 ): SessionAuthorizeResult {
   if (booking.service_mode !== "online") {

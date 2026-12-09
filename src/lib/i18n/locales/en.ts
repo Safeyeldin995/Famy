@@ -149,7 +149,8 @@ const en = {
     download: {
       title: "Book in your browser or in the app",
       body: "Book online lessons on famyeg.com; in-home services are through the Famy app",
-      storesSoon: "The app is coming soon to <store>Google Play</store> and the <store>App Store</store>",
+      storesSoon:
+        "The app is coming soon to <store>Google Play</store> and the <store>App Store</store>",
       mockCaption: "Illustrative example",
       mockTitle: "Choose a service",
       downloadOn: "Download on",
@@ -2138,7 +2139,8 @@ const en = {
       not_online_booking: "This booking is not an online session.",
       booking_not_active: "This booking is not ready for a live session yet.",
       not_participant: "Only the customer and provider can join.",
-      livekit_unavailable: "We could not open the lesson right now. Try again shortly or contact support.",
+      livekit_unavailable:
+        "We could not open the lesson right now. Try again shortly or contact support.",
       server_error: "Something went wrong. Try again.",
       invalid_request: "We could not start the session with this request.",
       not_found: "This booking session was not found.",
@@ -2516,8 +2518,10 @@ const en = {
     moreHelp: "Did not find your answer?",
     reportIssue: "Report a serious issue",
     urgentPrefill: "URGENT: I need help with a serious issue.",
-    reportNoContact: "Open the booking and tap \"Having a problem?\" to send your report to the Famy team.",
-    reportNoContactProvider: "Open the booking from your bookings and report the problem to the Famy team from there.",
+    reportNoContact:
+      'Open the booking and tap "Having a problem?" to send your report to the Famy team.',
+    reportNoContactProvider:
+      "Open the booking from your bookings and report the problem to the Famy team from there.",
     openBookings: "Open my bookings",
     providerFaqs: [
       {

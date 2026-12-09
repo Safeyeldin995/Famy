@@ -22,7 +22,10 @@ import {
   space,
 } from "./theme";
 import { ui } from "./Page";
-import { isTutoringCategorySlug, neutralTeacherRoleKey } from "@shared/tutoring/teachingCapabilities";
+import {
+  isTutoringCategorySlug,
+  neutralTeacherRoleKey,
+} from "@shared/tutoring/teachingCapabilities";
 
 export function Avatar({
   raw,
@@ -108,16 +111,13 @@ export function ProviderCard({
         p.services.map((item) => {
           const slug = item.service?.category?.slug;
           const teacherKey = neutralTeacherRoleKey(slug);
-          return slug === "babysitting"
-            ? t("roles.babysitter")
-            : teacherKey
-              ? t(teacherKey)
-              : "";
+          return slug === "babysitting" ? t("roles.babysitter") : teacherKey ? t(teacherKey) : "";
         }),
       ),
     ]
       .filter(Boolean)
-      .join(uiListSeparator(i18n.language)) || localized(service, i18n.language));
+      .join(uiListSeparator(i18n.language)) ||
+      localized(service, i18n.language));
   return (
     <Pressable
       accessibilityRole="button"
