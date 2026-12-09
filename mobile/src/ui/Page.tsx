@@ -394,7 +394,7 @@ export const ui = StyleSheet.create({
     borderRadius: radius.pill,
     backgroundColor: colors.brandTint,
   },
-  heroCard: { backgroundColor: colors.brandTint, borderColor: colors.brandTintStrong },
+  heroCard: { backgroundColor: colors.brandTint },
   card: {
     padding: space.lg,
     borderRadius: radius.card,
@@ -430,8 +430,6 @@ export const ui = StyleSheet.create({
     paddingHorizontal: space.md,
     paddingVertical: space.md,
     borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: colors.border,
     backgroundColor: colors.surface2,
     justifyContent: "center",
   },

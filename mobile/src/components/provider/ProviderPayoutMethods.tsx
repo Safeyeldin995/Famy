@@ -9,7 +9,7 @@ import { PhoneField } from "@/ui/PhoneField";
 import { ConfirmSheet } from "@/ui/ConfirmSheet";
 import { useToast } from "@/ui/Toast";
 import { BrandLogo, payoutBrand } from "@/ui/PaymentLogos";
-import { colors, radius, space } from "@/ui/theme";
+import { colors, radius, selectionControl, shadow, space } from "@/ui/theme";
 import {
   PAYOUT_METHODS,
   buildPayoutInsert,
@@ -61,11 +61,10 @@ export function ProviderPayoutMethods({ providerId }: { providerId: string | und
 
   const card = {
     borderRadius: radius.xl,
-    borderWidth: 1,
-    borderColor: colors.border,
     backgroundColor: colors.surface,
     padding: space.md,
     gap: space.sm,
+    ...shadow.card,
   } as const;
 
   const set = (patch: Partial<PayoutMethodDraft>) => draft && setDraft({ ...draft, ...patch });
@@ -235,9 +234,7 @@ export function ProviderPayoutMethods({ providerId }: { providerId: string | und
                     minHeight: 48,
                     paddingHorizontal: space.md,
                     borderRadius: radius.md,
-                    borderWidth: 1,
-                    borderColor: on ? colors.brand : colors.border,
-                    backgroundColor: on ? colors.brandTint : colors.surface,
+                    ...(on ? selectionControl.selected : { backgroundColor: colors.surface2 }),
                   }}
                 >
                   <PayoutMethodIcon method={m} />

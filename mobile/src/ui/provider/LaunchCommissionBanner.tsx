@@ -23,8 +23,6 @@ export function LaunchCommissionBanner({ enabled = true }: { enabled?: boolean }
         gap: space.md,
         padding: space.lg,
         borderRadius: radius.xl,
-        borderWidth: 1,
-        borderColor: colors.success,
         backgroundColor: colors.successTint,
       }}
     >

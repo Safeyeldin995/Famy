@@ -9,7 +9,7 @@ import { useMyProvider } from "@/lib/provider/queries";
 import { useTutorMissingTeachingData } from "@/lib/studentMatchQueries";
 import { Text } from "../Text";
 import { Button } from "../Button";
-import { colors, radius, space } from "../theme";
+import { colors, radius, shadow, space } from "../theme";
 
 export function TutorTeachingDataBanner() {
   const { t } = useTranslation();
@@ -24,9 +24,8 @@ export function TutorTeachingDataBanner() {
         gap: space.sm,
         padding: space.md,
         borderRadius: radius.lg,
-        borderWidth: 1,
-        borderColor: colors.brand,
         backgroundColor: colors.surface,
+        ...shadow.card,
       }}
     >
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>

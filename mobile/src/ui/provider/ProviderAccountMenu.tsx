@@ -48,8 +48,8 @@ export function ProviderAccountMenu() {
             accessibilityViewIsModal
             style={{
               backgroundColor: colors.surface,
-              borderTopStartRadius: radius.xl,
-              borderTopEndRadius: radius.xl,
+              borderTopStartRadius: radius.sheet,
+              borderTopEndRadius: radius.sheet,
               padding: space.xl,
               gap: space.sm,
               ...shadow.card,

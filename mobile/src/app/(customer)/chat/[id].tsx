@@ -23,7 +23,7 @@ import { MessageBubble } from "@/ui/chat/MessageBubble";
 import { Button } from "@/ui/Button";
 import { ui } from "@/ui/Page";
 import { Text } from "@/ui/Text";
-import { colors, space } from "@/ui/theme";
+import { colors, shadow, space } from "@/ui/theme";
 import { ChatThreadSkeleton } from "@/ui/Skeleton";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ChatThreadSafetyMenu } from "@/ui/ugc/ChatThreadSafetyMenu";
@@ -192,9 +192,8 @@ const styles = StyleSheet.create({
     gap: space.md,
     paddingHorizontal: space.lg,
     paddingVertical: space.md,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
     backgroundColor: colors.surface,
+    ...shadow.card,
   },
   headerText: { flex: 1, gap: space.xs },
   notice: {

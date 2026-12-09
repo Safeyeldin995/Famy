@@ -171,9 +171,7 @@ export function CredentialsEditor({
             style={{
               minHeight: 52,
               borderRadius: radius.lg,
-              borderWidth: 1,
-              borderStyle: "dashed",
-              borderColor: colors.brand,
+              backgroundColor: colors.brandTint,
               flexDirection: "row",
               alignItems: "center",
               justifyContent: "center",
@@ -333,7 +331,7 @@ function EntryForm({
   };
 
   return (
-    <View style={[proCard.card, { gap: space.md, borderWidth: 2, borderColor: colors.brand }]}>
+    <View style={[proCard.card, { gap: space.md }]}>
       {kind === "education" ? (
         <>
           <Field

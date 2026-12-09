@@ -1,7 +1,7 @@
 import { View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { Text } from "@/ui/Text";
-import { colors, radius, space } from "@/ui/theme";
+import { colors, radius, shadow, space } from "@/ui/theme";
 import { BookingJourneyStepper } from "@/ui/BookingJourneyStepper";
 import { useBookingStatusHistory } from "@/lib/bookingJourneyQueries";
 import type { BookingJourneySnapshot } from "@shared/booking/journeyTimestamps";
@@ -22,10 +22,9 @@ export function BookingStatusCard({
   return (
     <View
       style={{
-        borderWidth: 1,
-        borderColor: colors.border,
         borderRadius: radius.xl,
         backgroundColor: colors.surface,
+        ...shadow.card,
         padding: space.lg,
         gap: space.md,
       }}

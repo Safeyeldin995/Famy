@@ -19,7 +19,7 @@ import { localized } from "@/lib/presentation";
 import { Field, Choices, QueryState, ActionError, ui } from "./Page";
 import { Text } from "./Text";
 import { Button } from "./Button";
-import { colors, space } from "./theme";
+import { colors, selectionControl, space } from "./theme";
 import { BottomSheetSelect } from "./provider/BottomSheetSelect";
 
 export function FamilyMemberForm({
@@ -257,7 +257,8 @@ export function FamilyMemberForm({
               onPress={() => setConsent((v) => !v)}
               style={[
                 ui.card,
-                { minHeight: 44, borderColor: consent ? colors.brand : colors.border },
+                { minHeight: 44 },
+                consent ? selectionControl.selected : null,
               ]}
             >
               <Text weight="bold">
@@ -402,10 +403,8 @@ function FamilyChoiceGrid({
               flexGrow: 1,
               minHeight: 44,
               paddingVertical: space.md,
-              borderWidth: 1,
               borderRadius: 16,
-              borderColor: value === option.value ? colors.brand : colors.border,
-              backgroundColor: value === option.value ? colors.brandTint : colors.surface,
+              ...(value === option.value ? selectionControl.selected : { backgroundColor: colors.surface2 }),
               alignItems: "center",
               justifyContent: "center",
             }}

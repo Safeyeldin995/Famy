@@ -32,8 +32,6 @@ export function ProviderNextActionStrip({ action }: { action: ProviderNextAction
       onPress={() => action.route && router.push(action.route as never)}
       style={{
         borderRadius: radius.xl,
-        borderWidth: 1,
-        borderColor: colors.brand,
         backgroundColor: colors.brandTint,
         padding: space.md,
         gap: space.sm,

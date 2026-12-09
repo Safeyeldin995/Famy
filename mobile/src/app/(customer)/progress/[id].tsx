@@ -50,7 +50,7 @@ export default function LearnerProgressScreen() {
     <Page
       title={title}
       queries={[q]}
-      header={<CustomerPageHeader hero title={title} backTo="/family-members" />}
+      header={<CustomerPageHeader title={title} backTo="/family-members" />}
     >
       <QueryState query={q}>
         {data?.quran.has_data ? (

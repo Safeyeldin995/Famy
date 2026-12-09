@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import { Alert, Modal, View } from "react-native";
-import { space } from "../theme";
+import { radius, space } from "../theme";
 import { useTranslation } from "react-i18next";
 import { useCreateFamilyMember } from "@/lib/queries";
 import { FORM_DRAFT_KEYS, clearFormDraft } from "@shared/formDraft";
@@ -43,8 +43,8 @@ export function BookingInlineForm({
           accessibilityViewIsModal
           style={{
             height: "92%",
-            borderTopStartRadius: 24,
-            borderTopEndRadius: 24,
+            borderTopStartRadius: radius.sheet,
+            borderTopEndRadius: radius.sheet,
             overflow: "hidden",
           }}
         >

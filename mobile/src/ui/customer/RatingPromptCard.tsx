@@ -38,8 +38,6 @@ export function RatingPromptCard({ bookingId, providerName, onDismiss, testID }:
           marginHorizontal: space.xl,
           marginTop: space.lg,
           borderRadius: radius.xl,
-          borderWidth: 1,
-          borderColor: colors.border,
           backgroundColor: colors.surface,
           paddingVertical: space.sm,
           gap: 0,

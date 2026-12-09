@@ -12,7 +12,7 @@ import {
 
 import { Text } from "@/ui/Text";
 import { ConfirmSheet } from "@/ui/ConfirmSheet";
-import { colors, radius, space } from "@/ui/theme";
+import { colors, radius, selectionControl, space } from "@/ui/theme";
 
 const chipOrder = [6, 0, 1, 2, 3, 4, 5];
 const dayKeys = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
@@ -144,8 +144,7 @@ export function WeeklyHoursEditor({
             alignSelf: "flex-start",
             paddingHorizontal: space.md,
             borderRadius: radius.lg,
-            borderWidth: 1,
-            borderColor: colors.border,
+            backgroundColor: colors.surface2,
             justifyContent: "center",
           }}
         >
@@ -173,9 +172,7 @@ export function WeeklyHoursEditor({
                 minWidth: 44,
                 paddingHorizontal: space.sm,
                 borderRadius: radius.pill,
-                borderWidth: 1,
-                borderColor: on ? colors.brand : colors.border,
-                backgroundColor: on ? colors.brandTint : colors.surface,
+                ...(on ? selectionControl.selected : { backgroundColor: colors.surface2 }),
                 alignItems: "center",
                 justifyContent: "center",
               }}

@@ -10,7 +10,7 @@ import { BookingVisitRequirements } from "@/ui/customer/BookingVisitRequirements
 import { BookingServiceCard } from "@/ui/customer/BookingServiceCard";
 import { BookOpen, Clock, UserRound, Star } from "lucide-react-native";
 import { Avatar } from "@/ui/ProviderCard";
-import { colors, radius, serviceColorForCategory, space } from "@/ui/theme";
+import { colors, radius, selectionControl, serviceColorForCategory, shadow, space } from "@/ui/theme";
 import { TutoringCapabilityCascade } from "@/ui/customer/TutoringCapabilityCascade";
 import {
   capabilityPickFromCapability,
@@ -1070,10 +1070,8 @@ function BookForm({
             gap: space.sm,
             padding: space.md,
             minHeight: 44,
-            borderRadius: radius.md,
-            borderWidth: 1,
-            borderColor: parentSupervised ? colors.brand : colors.border,
-            backgroundColor: colors.surface,
+            borderRadius: radius.lg,
+            ...(parentSupervised ? selectionControl.selected : { backgroundColor: colors.surface2 }),
           }}
         >
           <Text size="xxl">{parentSupervised ? "☑" : "☐"}</Text>
@@ -1246,10 +1244,9 @@ function BookForm({
               alignItems: "center",
               gap: 12,
               padding: 12,
-              borderRadius: 20,
+              borderRadius: radius.card,
               backgroundColor: colors.surface,
-              borderWidth: 1,
-              borderColor: colors.border,
+              ...shadow.card,
             }}
           >
             <Avatar raw={provider.data?.profile.avatar_url} size={48} round />

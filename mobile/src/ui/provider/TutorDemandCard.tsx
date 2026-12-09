@@ -20,7 +20,7 @@ import {
 } from "@shared/provider/tutorDemandInsights";
 import { Text } from "../Text";
 import { Button } from "../Button";
-import { colors, radius, space } from "../theme";
+import { colors, radius, shadow, space } from "../theme";
 
 export function useApprovedTutor() {
   const providerQ = useMyProvider();
@@ -96,8 +96,7 @@ export function TutorDemandCard({
             gap: space.sm,
             padding: space.md,
             borderRadius: radius.lg,
-            borderWidth: 1,
-            borderColor: colors.border,
+            backgroundColor: colors.destructiveTint,
           }}
         >
           <Text weight="bold">{t("tutorDemand.loadFailed")}</Text>
@@ -113,9 +112,7 @@ export function TutorDemandCard({
             gap: space.xs,
             padding: space.md,
             borderRadius: radius.lg,
-            borderWidth: 1,
-            borderStyle: "dashed",
-            borderColor: colors.border,
+            backgroundColor: colors.surface2,
           }}
         >
           <Text weight="bold" style={{ textAlign: "center" }}>
@@ -175,9 +172,8 @@ function DemandRow({
         gap: space.sm,
         padding: space.md,
         borderRadius: radius.lg,
-        borderWidth: 1,
-        borderColor: fit ? colors.brand : colors.border,
         backgroundColor: fit ? colors.brandTint : colors.surface,
+        ...(fit ? {} : shadow.card),
       }}
     >
       <View style={{ flexDirection: "row", gap: space.sm, alignItems: "flex-start" }}>

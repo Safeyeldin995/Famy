@@ -189,9 +189,8 @@ export function BabysittingBookingDetails({
                     style={{
                       gap: space.sm,
                       padding: space.sm,
-                      borderRadius: radius.md,
-                      borderWidth: 1,
-                      borderColor: on ? colors.brand : colors.border,
+                      borderRadius: radius.lg,
+                      backgroundColor: colors.surface2,
                     }}
                   >
                     <Chip

@@ -69,8 +69,6 @@ export function ElderCareBookingDetails({
           padding: space.sm,
           borderRadius: radius.md,
           backgroundColor: colors.surface2,
-          borderWidth: 1,
-          borderColor: colors.border,
         }}
       >
         <Text size="sm" tone="muted">
@@ -128,9 +126,8 @@ export function ElderCareBookingDetails({
         style={{
           gap: space.sm,
           padding: space.sm,
-          borderRadius: radius.md,
-          borderWidth: 1,
-          borderColor: colors.border,
+          borderRadius: radius.lg,
+          backgroundColor: colors.surface2,
         }}
       >
         <Text weight="bold">{t("elderCareBooking.accessTitle")}</Text>

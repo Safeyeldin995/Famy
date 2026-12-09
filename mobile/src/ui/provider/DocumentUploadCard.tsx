@@ -264,8 +264,8 @@ const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.35)" },
   sheet: {
     backgroundColor: colors.surface,
-    borderTopStartRadius: radius.xl,
-    borderTopEndRadius: radius.xl,
+    borderTopStartRadius: radius.sheet,
+    borderTopEndRadius: radius.sheet,
     padding: space.lg,
     paddingBottom: space.xl,
     gap: space.md,

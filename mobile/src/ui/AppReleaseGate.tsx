@@ -20,7 +20,7 @@ import { supabase } from "@/lib/supabase";
 import wordmark from "@/assets/images/famy-wordmark.png";
 import { Button } from "./Button";
 import { Text } from "./Text";
-import { colors, radius, space } from "./theme";
+import { colors, radius, shadow, space } from "./theme";
 
 const FETCH_TIMEOUT_MS = 3000;
 const DISMISS_KEY = "famy.appRelease.softDismissedVersion";
@@ -297,8 +297,7 @@ const styles = StyleSheet.create({
     gap: space.sm,
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
+    ...shadow.card,
     paddingHorizontal: space.lg,
     paddingVertical: space.sm,
   },

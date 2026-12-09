@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 import { isValidLatLng } from "@shared/geo/latLng";
 import { Text } from "../Text";
 import { Button } from "../Button";
-import { colors, space } from "../theme";
+import { colors, shadow, space } from "../theme";
 import MapSurface from "./MapSurface";
 import { parseMapMessage, type MapPosition } from "./mapMessages";
 import type { ServiceZone } from "@shared/geo/serviceZones";
@@ -125,9 +125,9 @@ export function LocationPicker({
       {valid && value ? (
         <View
           style={{
-            borderRadius: 16,
-            borderWidth: 1,
-            borderColor: colors.border,
+            borderRadius: 22,
+            backgroundColor: colors.surface,
+            ...shadow.card,
             overflow: "hidden",
           }}
         >
@@ -175,11 +175,8 @@ export function LocationPicker({
         <View
           style={{
             padding: space.lg,
-            borderWidth: 2,
-            borderStyle: "dashed",
-            borderColor: colors.brandTintStrong,
-            borderRadius: 16,
-            backgroundColor: colors.brandHighlightOverlay,
+            borderRadius: 22,
+            backgroundColor: colors.brandTint,
             gap: space.lg,
           }}
         >

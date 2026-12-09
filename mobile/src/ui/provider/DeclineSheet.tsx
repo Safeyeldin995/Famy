@@ -155,11 +155,10 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: space.md,
     borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
+    backgroundColor: colors.surface2,
     marginBottom: space.xs,
   },
-  reasonOn: { borderColor: colors.brand, backgroundColor: colors.surface2 },
+  reasonOn: { backgroundColor: colors.brandTint, borderColor: colors.brand, borderWidth: 2 },
   note: {
     minHeight: 88,
     borderWidth: 1,

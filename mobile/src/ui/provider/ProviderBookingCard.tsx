@@ -8,7 +8,7 @@ import { BookingRequestActions } from "./BookingRequestActions";
 import { Text } from "@/ui/Text";
 import { StatusChip } from "@/ui/StatusChip";
 import { moneyTextStyle } from "@/ui/Page";
-import { colors, radius, space } from "@/ui/theme";
+import { colors, radius, shadow, space } from "@/ui/theme";
 import { localized, money } from "@/lib/presentation";
 import { joinUiParts } from "@shared/format/uiJoin";
 import type { BookingParty } from "@/lib/provider/parties";
@@ -91,13 +91,12 @@ export function ProviderBookingCard({
   return (
     <View
       style={{
-        borderWidth: plumCard ? 0 : 1,
-        borderColor: colors.border,
         borderRadius: radius.tile,
         backgroundColor: plumCard ? colors.plum : colors.surface,
-        overflow: "hidden",
+        ...shadow.card,
       }}
     >
+    <View style={{ borderRadius: radius.tile, overflow: "hidden" }}>
       {plumCard ? (
         <View
           style={{
@@ -215,6 +214,7 @@ export function ProviderBookingCard({
           <BookingRequestActions id={booking.id} />
         </View>
       ) : null}
+    </View>
     </View>
   );
 }

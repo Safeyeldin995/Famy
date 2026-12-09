@@ -21,7 +21,7 @@ import { proCard } from "./cards";
 import { Choices, Field, ui } from "@/ui/Page";
 import { Button } from "@/ui/Button";
 import { Text } from "@/ui/Text";
-import { colors, space } from "@/ui/theme";
+import { colors, selectionControl, space } from "@/ui/theme";
 import type { PickedFile } from "@/lib/provider/documentUpload";
 import { ApplyDocumentChecklist } from "./ApplyDocumentChecklist";
 import {
@@ -307,7 +307,7 @@ export function ProviderApplyFlow({
                     key={service.id}
                     style={[
                       proCard.card,
-                      selected && { borderWidth: 2, borderColor: colors.brand },
+                      selected && selectionControl.selected,
                     ]}
                   >
                     <Pressable

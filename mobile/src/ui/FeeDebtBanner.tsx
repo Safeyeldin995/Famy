@@ -9,7 +9,7 @@ import { money } from "@/lib/presentation";
 import { Button } from "./Button";
 import { Text } from "./Text";
 import { BrandLogo, PaymentLogos } from "./PaymentLogos";
-import { colors, radius, space } from "./theme";
+import { colors, radius, shadow, space } from "./theme";
 
 /**
  * Unpaid cancellation fees: added to the customer's next booking, or paid now by card
@@ -36,9 +36,8 @@ export function FeeDebtBanner() {
     marginTop: space.lg,
     padding: space.md,
     borderRadius: radius.xl,
-    borderWidth: 1,
-    borderColor: colors.border,
     backgroundColor: colors.surface,
+    ...shadow.card,
   } as const;
 
   if (d.total <= 0 && d.inReview) {
