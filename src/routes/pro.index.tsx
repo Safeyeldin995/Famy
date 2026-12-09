@@ -23,6 +23,7 @@ import {
 import { formatEGP, BOOKING_ACTIVE_STATUSES } from "@/lib/utils";
 import { earningsHeadlineKind } from "@/lib/earnings/aggregateProviderEarnings";
 import type { ReactNode } from "react";
+import { v5EmptyDashed } from "@/lib/web/v5Classes";
 import { Bell, Star, Plane, AlertCircle } from "lucide-react";
 import { ICON_STROKE_BOLD } from "@/lib/icons/constants";
 import { useProPath } from "@/lib/provider/useProPath";
@@ -247,9 +248,7 @@ function ProDashboard() {
               body={t("common.tryAgain", "Please try again.")}
             />
           ) : pending.length === 0 ? (
-            <p className="rounded-[1.25rem] border border-dashed border-border/60 p-6 text-center text-sm font-semibold text-muted-foreground">
-              {t("pro.dashboard.noRequestsBody")}
-            </p>
+            <p className={v5EmptyDashed}>{t("pro.dashboard.noRequestsBody")}</p>
           ) : (
             <div className="space-y-2.5">
               {pending.slice(0, 3).map((b: any) => (
@@ -272,9 +271,7 @@ function ProDashboard() {
             }
           />
           {upcoming.length === 0 ? (
-            <p className="rounded-[1.25rem] border border-dashed border-border/60 p-6 text-center text-sm font-semibold text-muted-foreground">
-              {t("pro.dashboard.noUpcoming")}
-            </p>
+            <p className={v5EmptyDashed}>{t("pro.dashboard.noUpcoming")}</p>
           ) : (
             <div className="space-y-2.5">
               {upcoming.map((b: any) => (

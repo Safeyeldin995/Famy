@@ -19,6 +19,7 @@ import {
   useDefaultAddress,
   useMyBookings,
 } from "@/lib/db/queries";
+import { v5Card } from "@/lib/web/v5Classes";
 import {
   homeCategoryLessonSlug,
   visibleHomeDoors,
@@ -87,7 +88,7 @@ function Home() {
               ))}
             </div>
           ) : !doors.length ? (
-            <p className="rounded-2xl border border-border/60 p-4 text-pro-14">
+            <p className={`p-4 text-pro-14 ${v5Card}`}>
               {t("home.doors.empty")}
             </p>
           ) : (

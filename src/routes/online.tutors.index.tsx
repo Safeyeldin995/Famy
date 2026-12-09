@@ -23,7 +23,6 @@ import { currentLang } from "@/lib/i18n";
 import { ICON_STROKE, ICON_STROKE_BOLD } from "@/lib/icons/constants";
 import { bioSnippet, cardCompletedCount, trustBadgeText } from "@/lib/provider/trustBadges";
 import { resolveDisplayText } from "@/lib/translation/textLanguage";
-import { v5Card } from "@/lib/web/v5Classes";
 import { translationKey, useTextTranslations } from "@/lib/translation/useTextTranslations";
 import { useProviderTrustStats } from "@/lib/db/trust-queries";
 import {
@@ -175,9 +174,11 @@ function OnlineTutorsIndex() {
 
       {match.panel}
 
-      <div className="space-y-3 rounded-3xl bg-surface p-4 shadow-sm sm:p-5">
+      <div className={`space-y-3 p-4 sm:p-5 ${v5Card}`}>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <label className="flex min-w-0 flex-1 items-center gap-2 rounded-2xl border border-border/70 bg-white px-4 py-2.5">
+          <label
+            className={`flex min-w-0 flex-1 items-center gap-2 px-4 py-2.5 focus-within:ring-2 focus-within:ring-brand/30 ${v5Card}`}
+          >
             <Search
               className="h-5 w-5 text-muted-foreground"
               strokeWidth={ICON_STROKE_BOLD}
@@ -197,7 +198,7 @@ function OnlineTutorsIndex() {
             <select
               value={sort}
               onChange={(e) => setSort(e.target.value as DirectorySort)}
-              className="focus-ring min-h-11 rounded-2xl border border-border/70 bg-white px-3 text-pro-14 font-bold text-foreground"
+              className={`focus-ring min-h-11 px-3 text-pro-14 font-bold text-foreground ${v5Card}`}
             >
               {SORTS.map((s) => (
                 <option key={s} value={s}>
@@ -404,7 +405,7 @@ function OnlineTutorsIndex() {
                         .join(" · ")}
                     </p>
                   ) : null}
-                  <div className="mt-auto flex items-center justify-between gap-2 border-t border-border/50 pt-3">
+                  <div className="mt-auto flex items-center justify-between gap-2 border-t border-[var(--site-line)] pt-3">
                     <span className="text-pro-15 font-extrabold text-foreground">
                       {match.active && p.minPrice !== null
                         ? t("providerPage.perSession", { price: formatEGP(p.minPrice) })

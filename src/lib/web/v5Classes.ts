@@ -12,6 +12,12 @@ export function v5Selection(active: boolean): string {
 
 export const v5Card = "rounded-[1.375rem] bg-white shadow-[var(--site-card-shadow)]";
 
+export const v5PromoOfferCard =
+  "relative overflow-hidden rounded-[1.375rem] border-2 border-dashed border-[var(--site-pink)] bg-[var(--site-pink-tint)] p-4 shadow-[var(--site-card-shadow)]";
+
+export const v5EmptyDashed =
+  "rounded-[1.25rem] border border-dashed border-[var(--site-line)] bg-[var(--site-soft)] p-6 text-center text-sm font-semibold text-muted-foreground";
+
 export const v5SegmentedTrack = "flex gap-1 rounded-full bg-[var(--site-soft)] p-1";
 
 export function v5SegmentedTab(active: boolean): string {

@@ -32,7 +32,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { usePaymobReturnPaymentPoll } from "@/hooks/usePaymobReturnPaymentPoll";
 import { useNowTick } from "@/hooks/useNowTick";
-import { v5Selection } from "@/lib/web/v5Classes";
+import { v5Card, v5Selection } from "@/lib/web/v5Classes";
 import { OnlineProviderBookingSummary } from "@/components/online/OnlineProviderBookingSummary";
 import type { OnlineProviderBookingSummaryRow } from "@/components/online/OnlineProviderBookingSummary";
 import { OnlineWebLessonIssueReport } from "@/components/online/OnlineWebLessonIssueReport";
@@ -430,7 +430,7 @@ function LessonCard({
     lang,
   );
   return (
-    <div className="rounded-2xl border border-border/60 bg-white p-4 shadow-sm">
+    <div className={`p-4 ${v5Card}`}>
       <div className="flex items-start gap-3">
         <ProfileAvatar
           src={displayAvatar}

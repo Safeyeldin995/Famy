@@ -10,6 +10,7 @@ import { QueryError } from "@/components/famio/QueryError";
 import { useAddresses, useDeleteAddress, useSetDefaultAddress } from "@/lib/db/queries";
 import { previewAddressPath, previewPath } from "@/lib/preview/previewPath";
 import { Home, Briefcase, Users, MapPin, Star, Pencil, Trash2, Plus } from "lucide-react";
+import { v5Card } from "@/lib/web/v5Classes";
 
 export const Route = createFileRoute("/addresses/")({ component: Addresses });
 
@@ -35,7 +36,7 @@ function Addresses() {
 
       {hasAddresses ? (
         <div className="px-5">
-          <div className="mt-4 rounded-2xl border border-border/60 bg-white p-4">
+          <div className={`mt-4 p-4 ${v5Card}`}>
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-pro-14 font-extrabold text-foreground">
@@ -95,7 +96,7 @@ function Addresses() {
             return (
               <article
                 key={a.id}
-                className="overflow-hidden rounded-[1.75rem] border border-border/50 bg-surface-elevated shadow-sm"
+                className={`overflow-hidden ${v5Card}`}
               >
                 <div className="p-4">
                   <div className="flex items-start gap-3">
@@ -125,7 +126,7 @@ function Addresses() {
                     </div>
                   </div>
                 </div>
-                <div className="flex items-center gap-2 border-t border-border/70 px-4 pb-4 pt-3">
+                <div className="flex items-center gap-2 border-t border-[var(--site-line)] px-4 pb-4 pt-3">
                   {!a.is_default ? (
                     <button
                       type="button"

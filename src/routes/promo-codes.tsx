@@ -14,6 +14,7 @@ import {
 } from "@/lib/db/promo-codes-queries";
 import { promoDescription, promoDiscountLabel, promoExpiryLabel } from "@/lib/promo/display";
 import { formatDate, formatEGP } from "@/lib/utils";
+import { v5Card, v5PromoOfferCard } from "@/lib/web/v5Classes";
 
 export const Route = createFileRoute("/promo-codes")({ component: PromoCodes });
 
@@ -33,16 +34,16 @@ function AvailablePromoCard({ offer }: { offer: FeaturedPromoCode }) {
   const expiry = promoExpiryLabel(offer.expires_at, t);
 
   return (
-    <div className="home-ink-panel relative overflow-hidden rounded-[1.75rem] p-4 shadow-card">
+    <div className={v5PromoOfferCard}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-lg font-black tracking-tight">{discount}</p>
+          <p className="text-lg font-black tracking-tight text-[var(--site-pink-dark)]">{discount}</p>
           {description ? (
-            <p className="mt-1 text-sm text-white/75">{latinCustomerText(description)}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{latinCustomerText(description)}</p>
           ) : null}
-          {expiry ? <p className="mt-2 text-xs font-semibold text-white/60">{expiry}</p> : null}
+          {expiry ? <p className="mt-2 text-xs font-semibold text-muted-foreground">{expiry}</p> : null}
           {offer.minimum_booking_amount > 0 ? (
-            <p className="mt-1 text-xs font-semibold text-white/60">
+            <p className="mt-1 text-xs font-semibold text-muted-foreground">
               {t("promoCodes.minSpend", { amount: formatEGP(offer.minimum_booking_amount) })}
             </p>
           ) : null}
@@ -76,7 +77,7 @@ function UsedPromoRow({ row }: { row: PromoRedemptionRow }) {
     : null;
 
   return (
-    <div className="rounded-[1.75rem] border border-border/50 bg-surface-2 p-4">
+    <div className={`p-4 ${v5Card}`}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">

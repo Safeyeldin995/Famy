@@ -18,6 +18,7 @@ import { useCurriculaWithStyle } from "@/lib/db/student-match-queries";
 import { currentLang } from "@/lib/i18n";
 import { TranslatedText } from "@/components/translation/TranslatedText";
 import { translationKey, useTextTranslations } from "@/lib/translation/useTextTranslations";
+import { v5Card, v5StickyBar } from "@/lib/web/v5Classes";
 import { useOnlineCancellationPolicySummary } from "@/lib/online/useOnlineCancellationPolicy";
 import { summarizeTutorTeaching, type DirectoryCapability } from "@/lib/online/onlineTutorDirectory";
 import { groupTeaching, teachingGroupPrice } from "@/lib/provider/teachingGroups";
@@ -275,13 +276,13 @@ function OnlineTutorProfile() {
             />
             <div className="hidden lg:block">{bookCta}</div>
           </section>
-          <section className="space-y-2 rounded-3xl bg-white p-6 shadow-sm">
+          <section className={`space-y-2 p-6 ${v5Card}`}>
             <h2 className="text-pro-16 font-extrabold">{t("onlineWeb.hub.policyTitle")}</h2>
             <p className="text-pro-13 leading-relaxed text-muted-foreground">{policy.summary}</p>
           </section>
         </aside>
       </div>
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border/60 bg-white/95 px-4 py-3 backdrop-blur lg:hidden" style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
+      <div className={`${v5StickyBar} z-30 lg:hidden`}>
         {bookCta}
       </div>
     </div>

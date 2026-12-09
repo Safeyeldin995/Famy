@@ -4,6 +4,7 @@ import { ProviderShell } from "@/components/famio/ProviderShell";
 import { PageHeader } from "@/components/famio/PageHeader";
 import { TutorDemandList, useIsApprovedTutor } from "@/components/provider/TutorDemandList";
 import { useProPath } from "@/lib/provider/useProPath";
+import { v5EmptyDashed } from "@/lib/web/v5Classes";
 
 export const Route = createFileRoute("/pro/demand")({ component: ProDemandPage });
 
@@ -22,8 +23,8 @@ function ProDemandPage() {
         {tutor ? (
           <TutorDemandList showHeader={false} />
         ) : (
-          <div className="rounded-[1.25rem] border border-dashed border-border/60 p-6 text-center">
-            <p className="text-sm font-bold">{t("tutorDemand.empty")}</p>
+          <div className={v5EmptyDashed}>
+            <p className="text-sm font-bold text-foreground">{t("tutorDemand.empty")}</p>
             <Link
               to={proPath("/pro") as "/pro"}
               className="mt-3 inline-flex min-h-11 items-center font-extrabold text-brand"
