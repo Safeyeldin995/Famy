@@ -87,7 +87,7 @@ export function OnlineSessionJoinButton({
   if (booking.service_mode !== "online") return null;
 
   const beforeWindow = isBeforeJoinWindow(booking.start_at, booking.end_at, now);
-  if (!windowOpen && beforeWindow && authz?.code === "outside_join_window") {
+  if (!windowOpen && beforeWindow && authz && !authz.ok && authz.code === "outside_join_window") {
     return (
       <View style={{ gap: space.xs }}>
         <Button
