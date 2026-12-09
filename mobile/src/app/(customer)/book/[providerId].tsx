@@ -10,7 +10,14 @@ import { BookingVisitRequirements } from "@/ui/customer/BookingVisitRequirements
 import { BookingServiceCard } from "@/ui/customer/BookingServiceCard";
 import { BookOpen, Clock, UserRound, Star } from "lucide-react-native";
 import { Avatar } from "@/ui/ProviderCard";
-import { colors, radius, selectionControl, serviceColorForCategory, shadow, space } from "@/ui/theme";
+import {
+  colors,
+  radius,
+  selectionControl,
+  serviceColorForCategory,
+  shadow,
+  space,
+} from "@/ui/theme";
 import { TutoringCapabilityCascade } from "@/ui/customer/TutoringCapabilityCascade";
 import {
   capabilityPickFromCapability,
@@ -253,8 +260,8 @@ function BookForm({
   const isOnlineBooking = serviceMode === "online";
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
-  // Show the in-person cancellation rule (from the database) before the customer commits.
-  const cancellationPolicy = useCancellationPolicy("in_person");
+  // Show the cancellation rule of this booking's mode (from the database) before the customer commits.
+  const cancellationPolicy = useCancellationPolicy(isOnlineBooking ? "online" : "in_person");
   const policyLine = cancellationPolicyLine(
     normalizeCancellationPolicy(cancellationPolicy.data),
     (amount) => money(amount, lang),
@@ -570,8 +577,7 @@ function BookForm({
     balanceFetching: walletBalances.isFetching,
     balanceOk: walletBalances.isSuccess,
   });
-  const checkoutWalletSplit =
-    checkoutWalletView.kind === "split" ? checkoutWalletView : null;
+  const checkoutWalletSplit = checkoutWalletView.kind === "split" ? checkoutWalletView : null;
   const walletOnlyCheckout = checkoutWalletSplit?.walletOnly === true;
   const bsChildren = (members.data ?? []).filter((m) => childIds.includes(m.id));
   const recipientMemberReady = babysitting
@@ -935,7 +941,11 @@ function BookForm({
     );
   };
   const recipientUI = (
-    <View ref={registerFieldAnchor("booking-recipient")} nativeID="booking-recipient" style={{ gap: 12 }}>
+    <View
+      ref={registerFieldAnchor("booking-recipient")}
+      nativeID="booking-recipient"
+      style={{ gap: 12 }}
+    >
       {elderCare ? (
         <>
           <Choices
@@ -946,15 +956,16 @@ function BookForm({
               setRecipient(v);
             }}
             options={(members.data ?? [])
-              .filter(
-                (m) =>
-                  familyMemberSelectableForElderCare(m).ok ||
-                  recipient === m.id,
-              )
+              .filter((m) => familyMemberSelectableForElderCare(m).ok || recipient === m.id)
               .map((m) => ({
                 value: m.id,
                 label: memberLabel(m),
               }))}
+          />
+          <Button
+            variant="secondary"
+            label={t("customerBooking.addMember")}
+            onPress={() => setInlineForm("member")}
           />
           <ElderCareBookingDetails
             serviceSlug={service?.service.slug}
@@ -1019,11 +1030,13 @@ function BookForm({
         />
       )}
       <QueryState query={members} empty={babysitting && !members.data?.length} />
-      <Button
-        variant="secondary"
-        label={t("customerBooking.addMember")}
-        onPress={() => setInlineForm("member")}
-      />
+      {!elderCare ? (
+        <Button
+          variant="secondary"
+          label={t("customerBooking.addMember")}
+          onPress={() => setInlineForm("member")}
+        />
+      ) : null}
       {supervisionRequired && !elderCare && (
         <View ref={registerFieldAnchor("booking-supervision")} collapsable={false}>
           <SupervisionModeChoices
@@ -1072,7 +1085,9 @@ function BookForm({
             padding: space.md,
             minHeight: 44,
             borderRadius: radius.lg,
-            ...(parentSupervised ? selectionControl.selected : { backgroundColor: colors.surface2 }),
+            ...(parentSupervised
+              ? selectionControl.selected
+              : { backgroundColor: colors.surface2 }),
           }}
         >
           <Text size="xxl">{parentSupervised ? "☑" : "☐"}</Text>
@@ -1116,19 +1131,24 @@ function BookForm({
     );
   }
   // Lessons only ask "where" on step 3; babysitting asks where and for whom (issue 799).
+  const providerFirstName = provider.data?.profile.full_name?.split(" ")[0] || "";
+  // Until the provider (and so the name) has loaded, never render «من ؟» or a half-empty card.
+  const providerPending = !provider.data;
   const stepTitleKey =
-    BOOKING_SCREENS[step] === "whereWho" && tutoring
-      ? "customerBooking.titles.where"
-      : BOOKING_SCREENS[step] === "whereWho" && babysitting
-        ? "customerBooking.titles.whereChildren"
-        : `customerBooking.titles.${BOOKING_SCREENS[step]}`;
+    BOOKING_SCREENS[step] === "service" && !providerFirstName
+      ? "customerBooking.titles.serviceNoName"
+      : BOOKING_SCREENS[step] === "whereWho" && tutoring
+        ? "customerBooking.titles.where"
+        : BOOKING_SCREENS[step] === "whereWho" && babysitting
+          ? "customerBooking.titles.whereChildren"
+          : `customerBooking.titles.${BOOKING_SCREENS[step]}`;
   const quranLesson = service?.service.category?.slug === "quran";
   const lessonCtaKey = (screen: (typeof BOOKING_SCREENS)[number], reviewing: boolean) =>
     screen === "when" && !reviewing && tutoring
       ? quranLesson
         ? "bookFlow.ctaConfirmQuranLesson"
         : "bookFlow.ctaConfirmLesson"
-      : bookingScreenPrimaryCtaKey(screen, reviewing);
+      : bookingScreenPrimaryCtaKey(screen, reviewing, isOnlineBooking);
   return (
     <Page
       scrollViewRef={scrollRef}
@@ -1154,25 +1174,25 @@ function BookForm({
       footer={
         <>
           {step !== 3 && !isOnlineRequestStep(step, isOnlineBooking) ? (
-          <View style={{ gap: space.xs }}>
-          <View style={ui.priceRow}>
-            <Text tone="muted" weight="bold">
-              {t("mobile.price.total")}
-            </Text>
-            <Text size="xxl" weight="heavy" tone="brand" style={moneyTextStyle(lang)}>
-              {loading
-                ? t("common.loading")
-                : tutoring && !capability
-                  ? t("customerBooking.tutoringPrice")
-                  : Number.isFinite(amountDue)
-                    ? money(amountDue, lang)
-                    : t("bookFlow.dash")}
-            </Text>
-          </View>
-          <Text size="caption" tone="muted">
-            {t("bookFlow.totalIncludesFees")}
-          </Text>
-          </View>
+            <View style={{ gap: space.xs }}>
+              <View style={ui.priceRow}>
+                <Text tone="muted" weight="bold">
+                  {t("mobile.price.total")}
+                </Text>
+                <Text size="xxl" weight="heavy" tone="brand" style={moneyTextStyle(lang)}>
+                  {loading
+                    ? t("common.loading")
+                    : tutoring && !capability
+                      ? t("customerBooking.tutoringPrice")
+                      : Number.isFinite(amountDue)
+                        ? money(amountDue, lang)
+                        : t("bookFlow.dash")}
+                </Text>
+              </View>
+              <Text size="caption" tone="muted">
+                {t("bookFlow.totalIncludesFees")}
+              </Text>
+            </View>
           ) : null}
           {reason && !busy ? (
             <Text size="sm" tone="muted" style={{ textAlign: "center" }}>
@@ -1195,6 +1215,7 @@ function BookForm({
                 disabled={
                   busy ||
                   loading ||
+                  providerPending ||
                   (tutoring && step === 0 && (!hasApprovedCapabilities || caps.isLoading))
                 }
                 onPress={() => {
@@ -1339,51 +1360,51 @@ function BookForm({
                 if (def != null) setHours(def);
               }}
             >
-              {!isFixedPackage(s.service) && !isTutoringCategorySlug(s.service.category?.slug) ? (
-                (() => {
-                  const elderStepper =
-                    s.service.category?.slug === "elderly-care"
-                      ? elderCareHourlyStepperConfig(s.service.slug)
-                      : null;
-                  const stepper = elderStepper ?? { min: 2, max: 8, step: 2 };
-                  if (s.service.category?.slug === "elderly-care" && !elderStepper) return null;
-                  const selected = s.service.id === service?.service.id;
-                  if (!selected) return null;
-                  return (
-                    <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-                      <Button
-                        variant="secondary"
-                        label={t("mobileBooking.less")}
-                        disabled={hours <= stepper.min}
-                        onPress={() =>
-                          setHours(
-                            normalizeElderCareDurationHours(
-                              Math.max(stepper.min, hours - stepper.step),
-                              s.service.slug,
-                            ),
-                          )
-                        }
-                      />
-                      <Text weight="heavy" style={{ flex: 1, textAlign: "center" }}>
-                        {t("customerBooking.duration", bookingHoursDurationParams(hours, lang))}
-                      </Text>
-                      <Button
-                        variant="secondary"
-                        label={t("mobileBooking.more")}
-                        disabled={hours >= stepper.max}
-                        onPress={() =>
-                          setHours(
-                            normalizeElderCareDurationHours(
-                              Math.min(stepper.max, hours + stepper.step),
-                              s.service.slug,
-                            ),
-                          )
-                        }
-                      />
-                    </View>
-                  );
-                })()
-              ) : null}
+              {!isFixedPackage(s.service) && !isTutoringCategorySlug(s.service.category?.slug)
+                ? (() => {
+                    const elderStepper =
+                      s.service.category?.slug === "elderly-care"
+                        ? elderCareHourlyStepperConfig(s.service.slug)
+                        : null;
+                    const stepper = elderStepper ?? { min: 2, max: 8, step: 2 };
+                    if (s.service.category?.slug === "elderly-care" && !elderStepper) return null;
+                    const selected = s.service.id === service?.service.id;
+                    if (!selected) return null;
+                    return (
+                      <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+                        <Button
+                          variant="secondary"
+                          label={t("mobileBooking.less")}
+                          disabled={hours <= stepper.min}
+                          onPress={() =>
+                            setHours(
+                              normalizeElderCareDurationHours(
+                                Math.max(stepper.min, hours - stepper.step),
+                                s.service.slug,
+                              ),
+                            )
+                          }
+                        />
+                        <Text weight="heavy" style={{ flex: 1, textAlign: "center" }}>
+                          {t("customerBooking.duration", bookingHoursDurationParams(hours, lang))}
+                        </Text>
+                        <Button
+                          variant="secondary"
+                          label={t("mobileBooking.more")}
+                          disabled={hours >= stepper.max}
+                          onPress={() =>
+                            setHours(
+                              normalizeElderCareDurationHours(
+                                Math.min(stepper.max, hours + stepper.step),
+                                s.service.slug,
+                              ),
+                            )
+                          }
+                        />
+                      </View>
+                    );
+                  })()
+                : null}
             </BookingServiceCard>
           ))}
           {tutoring ? (
@@ -1515,7 +1536,9 @@ function BookForm({
                   options={pinned.map((a) => ({
                     value: a.id,
                     label: joinUiParts(
-                      [a.area ? customerAreaLabel(a.area, t) : "", a.street, a.building].filter(Boolean) as string[],
+                      [a.area ? customerAreaLabel(a.area, t) : "", a.street, a.building].filter(
+                        Boolean,
+                      ) as string[],
                       lang,
                     ),
                   }))}
@@ -1542,10 +1565,7 @@ function BookForm({
           {!tutoring && recipientUI}
           <QueryState query={requirements} />
           {required.map((r) => (
-            <CustomerQuestionBlock
-              key={r.id}
-              title={lang === "ar" ? r.name_ar : r.name_en}
-            >
+            <CustomerQuestionBlock key={r.id} title={lang === "ar" ? r.name_ar : r.name_en}>
               {r.fulfillment_mode === "either" ? (
                 <Choices
                   layout="cards"
@@ -1859,7 +1879,7 @@ function BookForm({
               </Text>
             </>
           ) : null}
-          {!isOnlineBooking && policyLine ? (
+          {policyLine ? (
             <Text size="sm" weight="bold" accessibilityRole="text">
               {t(policyLine.key, policyLine.params)}
             </Text>

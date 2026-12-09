@@ -81,7 +81,7 @@ name: Babysitting for two children shows the extra-child price and the questions
     centerElement: true
     timeout: 20000
 - takeScreenshot: babysitting-questions
-# Step 3 (where / for whom): supervision is required before «راجع وادفع».
+# Step 3 (where / for whom): supervision is required before «راجع وأكد».
 - scrollUntilVisible:
     element:
       text: ".*من سيكون موجودا مع الطفل.*"

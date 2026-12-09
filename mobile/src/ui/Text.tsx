@@ -13,7 +13,7 @@ const toneColor: Record<Tone, string> = {
   inverse: colors.brandForeground,
   danger: colors.dangerAction,
   success: colors.success,
-  link: colors.ink,
+  link: colors.brandText,
 };
 
 /** Noto Kufi Arabic (ar) and Manrope (en) using the Dec 2026 mobile type scale. */
@@ -33,7 +33,8 @@ export function Text({
     lineHeight: lineHeights[size],
     color: toneColor[tone],
     textAlign: "auto",
-    textDecorationLine: tone === "link" ? "underline" : "none",
+    // Links are told apart by colour, never an underline (one rule for every text link).
+    textDecorationLine: "none",
   };
   return (
     <RNText

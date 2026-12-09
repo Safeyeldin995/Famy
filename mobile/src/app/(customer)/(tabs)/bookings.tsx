@@ -48,7 +48,9 @@ export default function Bookings() {
           ? b.status === "completed"
           : ["cancelled", "no_show"].includes(b.status),
     );
-    return tab === "upcoming" ? sortUpcomingCustomerBookings(filtered) : sortPastCustomerBookings(filtered);
+    return tab === "upcoming"
+      ? sortUpcomingCustomerBookings(filtered)
+      : sortPastCustomerBookings(filtered);
   }, [allBookings, tab]);
   const locale = i18n.language === "ar" ? "ar-EG-u-nu-latn" : "en-EG";
   const Arrow = rowChevronIcon(i18n.language);
@@ -104,6 +106,11 @@ export default function Bookings() {
           const durationLabel = formatBookingDurationLabel(b.start_at, b.end_at, i18n.language, t);
           const hasUnread = unreadByBooking.get(b.id) === true;
           const actionKey = !past ? customerBookingListActionKey(b) : null;
+          // Confirmed but unpaid is "awaiting payment", never a plain "confirmed" next to «ادفع الآن».
+          const statusKey =
+            actionKey === "bookings.payNow" && b.status === "confirmed"
+              ? "status.awaiting_payment"
+              : `status.${b.status}`;
           return (
             <View
               key={b.id}
@@ -117,9 +124,12 @@ export default function Bookings() {
               <Pressable
                 testID={`booking-row-${b.id}`}
                 accessibilityRole="button"
-                accessibilityLabel={`${parties.data?.get(b.id)?.other_name || b.provider?.profile.full_name || t("provider2.unnamed")}, ${t(`status.${b.status}`)}`}
+                accessibilityLabel={`${parties.data?.get(b.id)?.other_name || b.provider?.profile.full_name || t("provider2.unnamed")}, ${t(statusKey)}`}
                 onPress={() => router.push({ pathname: "/booking/[id]", params: { id: b.id } })}
-                style={({ pressed }) => [{ padding: space.lg, gap: space.md }, pressed && ui.pressed]}
+                style={({ pressed }) => [
+                  { padding: space.lg, gap: space.md },
+                  pressed && ui.pressed,
+                ]}
               >
                 <View style={[customerStyle.row, { alignItems: "flex-start" }]}>
                   <View>
@@ -161,7 +171,10 @@ export default function Bookings() {
                           {localized(b.service, i18n.language)}
                         </Text>
                       </View>
-                      <StatusChip label={t(`status.${b.status}`)} status={b.status} />
+                      <StatusChip
+                        label={t(statusKey)}
+                        status={statusKey === "status.awaiting_payment" ? "awaiting_payment" : b.status}
+                      />
                     </View>
                     <View style={[customerStyle.row, { flexWrap: "wrap", gap: space.sm }]}>
                       <View style={[customerStyle.row, { gap: space.xs }]}>
@@ -192,9 +205,7 @@ export default function Bookings() {
                     { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: space.md },
                   ]}
                 >
-                  <Text weight="bold">
-                    {customerMoney(bookingAmountDue(b), i18n.language)}
-                  </Text>
+                  <Text weight="bold">{customerMoney(bookingAmountDue(b), i18n.language)}</Text>
                   <Text size="caption" tone="muted" style={ui.ltr}>
                     #{b.id.slice(0, 8).toUpperCase()}
                   </Text>

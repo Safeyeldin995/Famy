@@ -149,7 +149,8 @@ const en = {
     download: {
       title: "Book in your browser or in the app",
       body: "Book online lessons on famyeg.com; in-home services are through the Famy app",
-      storesSoon: "The app is coming soon to <store>Google Play</store> and the <store>App Store</store>",
+      storesSoon:
+        "The app is coming soon to <store>Google Play</store> and the <store>App Store</store>",
       mockCaption: "Illustrative example",
       mockTitle: "Choose a service",
       downloadOn: "Download on",
@@ -487,6 +488,7 @@ const en = {
     step: "{{step}} of {{total}}",
     titles: {
       service: "What would you like from {{name}}?",
+      serviceNoName: "What would you like?",
       when: "When?",
       whereWho: "Address and beneficiary",
       whereChildren: "Address and children",
@@ -1550,6 +1552,7 @@ const en = {
     upcoming: "upcoming",
     pending: "Pending",
     confirmed: "Confirmed",
+    awaiting_payment: "Awaiting payment",
     on_the_way: "On the way",
     arrived: "Arrived",
     arrival_confirmed: "Arrival confirmed",
@@ -2061,6 +2064,7 @@ const en = {
         confirmed: "Pay now to lock your lesson.",
         paid: "You are all set until the lesson starts.",
         startingSoon: "Get ready — you can join soon.",
+        ready: "The lesson is ready, join now",
         inLesson: "Lesson in progress.",
         done: "Rate your experience or book again.",
       },
@@ -2075,6 +2079,12 @@ const en = {
     leaveConfirm: "Leave",
     title: "Online lesson",
     joinCustomer: "Join the lesson",
+    joinOpensBefore_one: "Joining opens {{count}} minute before the start",
+    joinOpensBefore_zero: "Joining opens {{count}} minutes before the start",
+    joinOpensBefore_two: "Joining opens {{count}} minutes before the start",
+    joinOpensBefore_few: "Joining opens {{count}} minutes before the start",
+    joinOpensBefore_many: "Joining opens {{count}} minutes before the start",
+    joinOpensBefore_other: "Joining opens {{count}} minutes before the start",
     joinProvider: "Join the lesson",
     joinFailedTitle: "Online lessons are not available right now",
     joinFailed: "Try again",
@@ -2131,7 +2141,8 @@ const en = {
       not_online_booking: "This booking is not an online session.",
       booking_not_active: "This booking is not ready for a live session yet.",
       not_participant: "Only the customer and provider can join.",
-      livekit_unavailable: "We could not open the lesson right now. Try again shortly or contact support.",
+      livekit_unavailable:
+        "We could not open the lesson right now. Try again shortly or contact support.",
       server_error: "Something went wrong. Try again.",
       invalid_request: "We could not start the session with this request.",
       not_found: "This booking session was not found.",
@@ -2509,8 +2520,10 @@ const en = {
     moreHelp: "Did not find your answer?",
     reportIssue: "Report a serious issue",
     urgentPrefill: "URGENT: I need help with a serious issue.",
-    reportNoContact: "Open the booking and tap \"Having a problem?\" to send your report to the Famy team.",
-    reportNoContactProvider: "Open the booking from your bookings and report the problem to the Famy team from there.",
+    reportNoContact:
+      'Open the booking and tap "Having a problem?" to send your report to the Famy team.',
+    reportNoContactProvider:
+      "Open the booking from your bookings and report the problem to the Famy team from there.",
     openBookings: "Open my bookings",
     providerFaqs: [
       {
@@ -2649,6 +2662,9 @@ const en = {
     policyFree: "Cancelling is free",
     policyFreeUntil: "Free cancellation up to {{hours}} hours before the start, then a {{fee}} fee",
     policyFeeAlways: "Cancelling has a {{fee}} fee",
+    policyModeInPerson: "At home",
+    policyModeOnline: "Online",
+    policyModeLine: "{{mode}}: {{line}}",
     notFound: "Provider not found",
     unavailable: "Booking unavailable",
     unavailableBody:
@@ -2771,6 +2787,7 @@ const en = {
     ctaPickWhen: "Choose a time",
     ctaConfirmVisit: "Confirm visit details",
     ctaReviewPay: "Review and pay",
+    ctaReviewConfirm: "Review and confirm",
     visitRequirementsTitle: "Before you book",
     visitRequirementSupervision: "You will choose how your child is supervised",
     stepName: {

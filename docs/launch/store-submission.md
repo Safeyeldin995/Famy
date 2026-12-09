@@ -29,3 +29,6 @@ Status as of 2026-12-09. Ready = done in the repo. Blocked = needs the Product O
 3. `eas submit --platform android --profile production` (goes to the internal track; promote in Play Console).
 4. `eas submit --platform ios --profile production`, then in App Store Connect add listing, screenshots, privacy answers, review notes and demo account, and submit for review.
 5. Roll out in stages: `docs/store/staged-rollout.md`.
+
+## Dependency note (2026-12-09)
+`mobile/package.json` → `expo.install.exclude` holds `expo` (58.1.1) and `react-native-screens` (4.30.1) at the tested versions. Expo published 58.1.2 on 2026-12-08, and `expo doctor` began failing the APK build. Upgrade both with `npx expo install --fix` once the new patches are at least two weeks old (after 2026-12-22), then remove the exclude.

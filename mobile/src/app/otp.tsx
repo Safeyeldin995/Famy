@@ -259,9 +259,7 @@ export default function OtpScreen() {
     if (!res.ok) {
       logAuthFailure("otp_resend", res.error);
       if (res.error === "flow_mismatch") {
-        setError(
-          res.nextStep === "signup" ? t("auth.noAccount") : t("auth.alreadyRegistered"),
-        );
+        setError(res.nextStep === "signup" ? t("auth.noAccount") : t("auth.alreadyRegistered"));
         router.replace(res.nextStep === "signup" ? "/forgot-password" : "/login");
         return;
       }
@@ -348,10 +346,12 @@ export default function OtpScreen() {
       >
         <BackIcon size={22} color={colors.foreground} />
       </Pressable>
-      <Text size="display" weight="bold">
+      <Text size="display" weight="bold" style={{ textAlign: "center" }}>
         {title}
       </Text>
-      <Text tone="muted">{body}</Text>
+      <Text tone="muted" style={{ textAlign: "center" }}>
+        {body}
+      </Text>
       <Text weight="heavy" style={styles.ltr}>
         {context.maskedPhone}
       </Text>

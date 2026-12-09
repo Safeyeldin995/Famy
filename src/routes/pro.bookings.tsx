@@ -22,7 +22,7 @@ import {
 } from "@/lib/home/activeHomeBookings";
 import { Loader2 } from "lucide-react";
 import { useProPath } from "@/lib/provider/useProPath";
-import { bookingAmountDue } from "@/lib/payments/amountDue";
+import { providerBookingValue } from "@/lib/earnings/aggregateProviderEarnings";
 import { v5Card } from "@/lib/web/v5Classes";
 
 export const Route = createFileRoute("/pro/bookings")({ component: ProBookings });
@@ -77,8 +77,13 @@ function UpcomingBookingCard({
           className="h-11 w-11 rounded-full"
         />
         <div className="min-w-0 flex-1 truncate text-pro-16 font-extrabold">{name}</div>
-        <div className="shrink-0 whitespace-nowrap text-pro-16 font-extrabold text-brand">
-          {formatEGP(bookingAmountDue(booking))}
+        <div className="shrink-0 text-end">
+          <div className="whitespace-nowrap text-pro-16 font-extrabold text-brand">
+            {formatEGP(providerBookingValue(booking))}
+          </div>
+          <div className="text-pro-12 font-medium text-muted-foreground">
+            {t("pro.earnings.bookingValue")}
+          </div>
         </div>
       </div>
       {emphasize && (statusKey || nextStepKey) ? (

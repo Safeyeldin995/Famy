@@ -42,7 +42,11 @@ import { customerStyle } from "@/ui/customer/Primitives";
 import { ProviderBookingDecision } from "@/ui/customer/ProviderBookingDecision";
 import { normalizeServiceDeliveryMode } from "@shared/online/serviceMode";
 import { useCancellationPolicy } from "@/lib/caseQueries";
-import { cancellationPolicyLine, normalizeCancellationPolicy } from "@/lib/customerCasesPure";
+import {
+  cancellationPolicyLine,
+  normalizeCancellationPolicy,
+  policyModesToShow,
+} from "@/lib/customerCasesPure";
 import { useSession } from "@/lib/session";
 import { UgcReportSheet } from "@/ui/ugc/UgcReportSheet";
 import { FirstLessonGuaranteePromise } from "@/ui/FirstLessonGuarantee";
@@ -79,13 +83,8 @@ export default function ProviderProfile() {
     capabilityId?: string;
   }>();
   const serviceMode = normalizeServiceDeliveryMode(serviceModeParam);
-  const cancellationPolicy = useCancellationPolicy(
-    serviceMode === "online" ? "online" : "in_person",
-  );
-  const cancelHint = cancellationPolicyLine(
-    normalizeCancellationPolicy(cancellationPolicy.data),
-    (amount) => money(amount, i18n.language),
-  );
+  const inPersonPolicy = useCancellationPolicy("in_person");
+  const onlinePolicy = useCancellationPolicy("online");
   useEffect(() => {
     if (id) void logFamyEvent("view_provider");
   }, [id]);
@@ -105,6 +104,29 @@ export default function ProviderProfile() {
     serviceMode,
   );
   const caps = useApprovedTeachingCapabilities(id);
+  // Cancellation line(s): the chosen mode only, else one line per mode this provider offers.
+  const policyModes = policyModesToShow(
+    serviceModeParam ? serviceMode : null,
+    onlineTeachingCapabilities(caps.data ?? []).length > 0,
+  );
+  const cancelLines = policyModes.flatMap((mode) => {
+    const line = cancellationPolicyLine(
+      normalizeCancellationPolicy((mode === "online" ? onlinePolicy : inPersonPolicy).data),
+      (amount) => money(amount, i18n.language),
+    );
+    if (!line) return [];
+    const text = t(line.key, line.params);
+    return [
+      policyModes.length > 1
+        ? t("bookFlow.policyModeLine", {
+            mode: t(
+              mode === "online" ? "bookFlow.policyModeOnline" : "bookFlow.policyModeInPerson",
+            ),
+            line: text,
+          })
+        : text,
+    ];
+  });
   // Online profile: only capabilities that can be taught online (issue 641).
   const capRows =
     serviceMode === "online" ? onlineTeachingCapabilities(caps.data ?? []) : (caps.data ?? []);
@@ -167,80 +189,84 @@ export default function ProviderProfile() {
             overflow: "hidden",
           }}
         >
-        <View
-          pointerEvents="none"
-          style={{
-            position: "absolute",
-            start: -50,
-            top: -30,
-            width: 220,
-            height: 220,
-            borderRadius: radius.pill,
-            backgroundColor: colors.overlayWhite35,
-          }}
-        />
-        <View
-          style={[
-            customerStyle.row,
-            { justifyContent: "space-between", paddingHorizontal: space.lg, paddingTop: space.md },
-          ]}
-        >
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t("common.back")}
-            style={iconStyle}
-            // Back to the list the parent came from, with its filters (issue 795); home only when
-            // the profile was opened from a link or a notification.
-            onPress={() => (router.canGoBack() ? router.back() : router.navigate("/home"))}
+          <View
+            pointerEvents="none"
+            style={{
+              position: "absolute",
+              start: -50,
+              top: -30,
+              width: 220,
+              height: 220,
+              borderRadius: radius.pill,
+              backgroundColor: colors.overlayWhite35,
+            }}
+          />
+          <View
+            style={[
+              customerStyle.row,
+              {
+                justifyContent: "space-between",
+                paddingHorizontal: space.lg,
+                paddingTop: space.md,
+              },
+            ]}
           >
-            <Back size={20} color={colors.foreground} />
-          </Pressable>
-          <View style={[customerStyle.row, { gap: space.sm }]}>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={t("common.share")}
+              accessibilityLabel={t("common.back")}
               style={iconStyle}
-              onPress={() => {
-                setShareError(false);
-                void Share.share({
-                  title: name,
-                  message: `${appConfig.webOrigin}/provider/${encodeURIComponent(id)}`,
-                  url: `${appConfig.webOrigin}/provider/${encodeURIComponent(id)}`,
-                }).catch(() => setShareError(true));
-              }}
+              // Back to the list the parent came from, with its filters (issue 795); home only when
+              // the profile was opened from a link or a notification.
+              onPress={() => (router.canGoBack() ? router.back() : router.navigate("/home"))}
             >
-              <Share2 size={20} color={colors.foreground} />
+              <Back size={20} color={colors.foreground} />
             </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t(liked ? "mobile.unfavorite" : "mobile.favorite")}
-              accessibilityState={{
-                selected: liked,
-                disabled: favorite.isPending || favoriteIds.isLoading || favoriteIds.isError,
-              }}
-              disabled={favorite.isPending || favoriteIds.isLoading || favoriteIds.isError}
-              style={iconStyle}
-              onPress={() => {
-                hapticLightImpact();
-                favorite.mutate(
-                  { providerId: id, on: !liked },
-                  {
-                    onSuccess: () =>
-                      toast.show(
-                        t(liked ? "mobile.removedFavorite" : "bookingDetail.savedFavorite"),
-                      ),
-                  },
-                );
-              }}
-            >
-              <Heart
-                size={20}
-                color={liked ? colors.brand : colors.foreground}
-                fill={liked ? colors.brand : "transparent"}
-              />
-            </Pressable>
+            <View style={[customerStyle.row, { gap: space.sm }]}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t("common.share")}
+                style={iconStyle}
+                onPress={() => {
+                  setShareError(false);
+                  void Share.share({
+                    title: name,
+                    message: `${appConfig.webOrigin}/provider/${encodeURIComponent(id)}`,
+                    url: `${appConfig.webOrigin}/provider/${encodeURIComponent(id)}`,
+                  }).catch(() => setShareError(true));
+                }}
+              >
+                <Share2 size={20} color={colors.foreground} />
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t(liked ? "mobile.unfavorite" : "mobile.favorite")}
+                accessibilityState={{
+                  selected: liked,
+                  disabled: favorite.isPending || favoriteIds.isLoading || favoriteIds.isError,
+                }}
+                disabled={favorite.isPending || favoriteIds.isLoading || favoriteIds.isError}
+                style={iconStyle}
+                onPress={() => {
+                  hapticLightImpact();
+                  favorite.mutate(
+                    { providerId: id, on: !liked },
+                    {
+                      onSuccess: () =>
+                        toast.show(
+                          t(liked ? "mobile.removedFavorite" : "bookingDetail.savedFavorite"),
+                        ),
+                    },
+                  );
+                }}
+              >
+                <Heart
+                  size={20}
+                  color={liked ? colors.brand : colors.foreground}
+                  fill={liked ? colors.brand : "transparent"}
+                />
+              </Pressable>
+            </View>
           </View>
-        </View>
         </View>
       }
       footer={
@@ -284,11 +310,11 @@ export default function ProviderProfile() {
                   style={{ minWidth: 168 }}
                 />
               </View>
-              {cancelHint ? (
-                <Text size="xs" tone="muted" style={{ textAlign: "center" }}>
-                  {t(cancelHint.key, cancelHint.params)}
+              {cancelLines.map((line) => (
+                <Text key={line} size="xs" tone="muted" style={{ textAlign: "center" }}>
+                  {line}
                 </Text>
-              ) : null}
+              ))}
             </View>
           </StickyPriceBarSlot>
         ) : undefined
@@ -363,7 +389,14 @@ export default function ProviderProfile() {
                 shadow.card,
               ]}
             >
-              <View style={{ flex: 1, alignItems: "center", gap: space.xs, paddingHorizontal: space.sm }}>
+              <View
+                style={{
+                  flex: 1,
+                  alignItems: "center",
+                  gap: space.xs,
+                  paddingHorizontal: space.sm,
+                }}
+              >
                 {Number(p.ratings.rating_count) > 0 ? (
                   <View style={[customerStyle.row, { gap: space.xs }]}>
                     <Star size={16} color={colors.ratingGold} fill={colors.ratingGold} />

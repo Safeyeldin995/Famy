@@ -32,10 +32,7 @@ export function hasActiveCase(rows: CaseLike[] | undefined | null): boolean {
  * category count (create_support_ticket rejects a second open ticket for the same
  * booking, user and category).
  */
-export function hasActiveTicket(
-  rows: CaseLike[] | undefined | null,
-  category?: string,
-): boolean {
+export function hasActiveTicket(rows: CaseLike[] | undefined | null, category?: string): boolean {
   return (rows ?? []).some(
     (r) => ACTIVE_TICKET.has(r.status) && (category === undefined || r.category === category),
   );
@@ -138,7 +135,8 @@ export function normalizeCancellationPolicy(
   const hours = Number(row.free_cancel_hours);
   return {
     fee_mode: mode,
-    fee_value: Number.isFinite(fee) && fee > 0 ? (mode === "percent" ? Math.min(fee, 100) : fee) : 0,
+    fee_value:
+      Number.isFinite(fee) && fee > 0 ? (mode === "percent" ? Math.min(fee, 100) : fee) : 0,
     free_cancel_hours: Number.isFinite(hours) && hours >= 0 ? hours : 2,
   };
 }
@@ -158,4 +156,19 @@ export function cancellationPolicyLine(
     key: "bookFlow.policyFreeUntil",
     params: { hours, hoursBefore, fee },
   };
+}
+
+export type PolicyServiceMode = "in_person" | "online";
+
+/**
+ * Which cancellation-policy lines a provider profile shows. A chosen mode shows only
+ * that mode; with no choice, every mode the provider offers (in person always, online
+ * when the provider can teach online).
+ */
+export function policyModesToShow(
+  chosen: PolicyServiceMode | null | undefined,
+  offersOnline: boolean,
+): PolicyServiceMode[] {
+  if (chosen) return [chosen];
+  return offersOnline ? ["in_person", "online"] : ["in_person"];
 }

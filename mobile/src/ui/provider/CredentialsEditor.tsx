@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Pressable, Switch, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { Switch } from "@/ui/Switch";
 import * as DocumentPicker from "expo-document-picker";
 import * as ImagePicker from "expo-image-picker";
 import { useTranslation } from "react-i18next";

@@ -10,6 +10,7 @@ import { onlineLessonPaymentDeadlineMs } from "@shared/online/onlineLessonPaymen
 import { Text } from "@/ui/Text";
 import { colors, radius, space } from "@/ui/theme";
 import { money } from "@/lib/presentation";
+import { isJoinWindowOpen } from "@/lib/onlineSessionUi";
 
 type Props = {
   status: string;
@@ -28,9 +29,7 @@ function formatCountdown(ms: number, lang: string): string {
   const m = Math.floor((totalSec % 3600) / 60);
   const s = totalSec % 60;
   if (h > 0) {
-    return lang.startsWith("ar")
-      ? `${h} س ${m} د`
-      : `${h}h ${m}m`;
+    return lang.startsWith("ar") ? `${h} س ${m} د` : `${h}h ${m}m`;
   }
   return lang.startsWith("ar") ? `${m} د ${s} ث` : `${m}m ${s}s`;
 }
@@ -58,8 +57,14 @@ export function OnlineLessonTimeline({
       ? onlineLessonPaymentDeadlineMs(statusChangedAt, startAt)
       : null;
 
+  // "Get ready" only until the room opens; once joining is open the screen says so.
+  const joinOpen = index === 3 && isJoinWindowOpen(startAt, endAt, new Date(now));
   const nextKey =
-    index >= 0 ? (`onlineLesson.journey.next.${ONLINE_LESSON_JOURNEY_STEPS[index]}` as const) : null;
+    index >= 0
+      ? joinOpen
+        ? ("onlineLesson.journey.next.ready" as const)
+        : (`onlineLesson.journey.next.${ONLINE_LESSON_JOURNEY_STEPS[index]}` as const)
+      : null;
 
   return (
     <View style={{ gap: space.sm, paddingVertical: space.sm }}>
@@ -76,10 +81,20 @@ export function OnlineLessonTimeline({
       ) : null}
       <View
         accessibilityRole="list"
-        style={{ gap: space.sm, borderStartWidth: 2, borderColor: colors.border, paddingStart: space.md }}
+        style={{
+          gap: space.sm,
+          borderStartWidth: 2,
+          borderColor: colors.border,
+          paddingStart: space.md,
+        }}
       >
         {ONLINE_LESSON_JOURNEY_STEPS.map((step, position) => {
-          const done = index >= 0 && position <= index;
+          const lastStep = position === ONLINE_LESSON_JOURNEY_STEPS.length - 1;
+          const done =
+            index >= 0 &&
+            (position < index ||
+              (position === index &&
+                (lastStep || step === "requested" || step === "confirmed" || step === "paid")));
           const active = index === position;
           return (
             <View key={step} style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
