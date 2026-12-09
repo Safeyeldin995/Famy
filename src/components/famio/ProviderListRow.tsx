@@ -17,6 +17,7 @@ export function ProviderListRow({
   meta,
   pill,
   trailing,
+  grouped = false,
   className = "",
 }: {
   to: string;
@@ -27,6 +28,8 @@ export function ProviderListRow({
   meta?: ReactNode;
   pill?: { label: string; tone?: "brand" | "ink" | "success" | "muted" | "warning" };
   trailing?: ReactNode;
+  /** Row inside one v5 list card (no outer border/shadow). */
+  grouped?: boolean;
   className?: string;
 }) {
   const preview = useCustomerPreviewMode();
@@ -36,7 +39,11 @@ export function ProviderListRow({
     <Link
       to={resolvedTo as any}
       params={params as any}
-      className={`focus-ring tap-scale flex items-center gap-4 rounded-2xl border border-border/50 bg-white p-4 shadow-sm transition-shadow hover:shadow-md hover:border-brand/30 ${className}`}
+      className={`focus-ring tap-scale flex items-center gap-4 p-4 ${
+        grouped
+          ? "bg-white hover:bg-[var(--site-soft)]"
+          : "rounded-[1.375rem] border border-[var(--site-line)] bg-white shadow-[var(--site-card-shadow)] transition-shadow hover:shadow-md"
+      } ${className}`}
     >
       <ProfileAvatar src={avatar} name={name} className="h-14 w-14 rounded-full text-pro-18" />
       <div className="min-w-0 flex-1">
