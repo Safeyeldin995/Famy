@@ -18,6 +18,8 @@ import {
   signUpOnlineStudentWithEmail,
 } from "@/lib/auth/onlineWebAuth";
 import { useOnlineWebAuthRedirect } from "@/lib/web/useOnlineWebAuthRedirect";
+import { SignupGenderChoice } from "@/components/auth/SignupGenderChoice";
+import type { AvatarStyle } from "@/lib/avatar/avatarStyle";
 import { ONLINE_WEB_ROUTE_IDS } from "@/lib/web/onlineWebSurface";
 import { siteHeadPrivate, siteLanguage } from "@/lib/site/seo";
 
@@ -54,20 +56,27 @@ function OnlineWebSignUp({ returnTo }: { returnTo: string }) {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [gender, setGender] = useState<AvatarStyle | null>(null);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [sentTo, setSentTo] = useState<string | null>(null);
 
   const valid =
     fullName.trim().length > 1 &&
+    gender !== null &&
     isValidEmail(email) &&
     password.length >= ONLINE_PASSWORD_MIN_LENGTH;
 
   const submit = async () => {
-    if (!valid || loading) return;
+    if (!valid || loading || !gender) return;
     setErrorMsg(null);
     setLoading(true);
-    const res = await signUpOnlineStudentWithEmail({ email, password, fullName });
+    const res = await signUpOnlineStudentWithEmail({
+      email,
+      password,
+      fullName,
+      avatarStyle: gender,
+    });
     setLoading(false);
     if (!res.ok) {
       const m = t(emailAuthErrorKey(res.error));
@@ -155,6 +164,7 @@ function OnlineWebSignUp({ returnTo }: { returnTo: string }) {
           autoComplete="name"
           placeholder={t("onlineWeb.auth.fullNameHint")}
         />
+        <SignupGenderChoice value={gender} onChange={setGender} disabled={loading} />
         <OnlineTextField
           id="online-signup-email"
           label={t("onlineWeb.auth.email")}

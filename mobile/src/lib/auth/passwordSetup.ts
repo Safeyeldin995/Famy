@@ -1,3 +1,4 @@
+import type { AvatarStyle } from "@shared/avatar/avatarStyle";
 import { supabase } from "@/lib/supabase";
 import { completeMobilePasswordSetup } from "./mobileOtpApi";
 import { clearMobileAuthCookies } from "./mobileAuthCookies";
@@ -11,8 +12,12 @@ export type CompletePasswordResult =
       passwordUpdated?: boolean;
     };
 
-export async function completePasswordSetup(password: string): Promise<CompletePasswordResult> {
-  const res = await completeMobilePasswordSetup(password);
+/** `avatarStyle`: the gender chosen at sign-up, saved by the server with the password. */
+export async function completePasswordSetup(
+  password: string,
+  avatarStyle?: AvatarStyle,
+): Promise<CompletePasswordResult> {
+  const res = await completeMobilePasswordSetup(password, avatarStyle);
   if (!res.ok) {
     const body = (res.body ?? {}) as {
       error?: CompletePasswordResult extends { ok: false } ? string : never;

@@ -1,6 +1,5 @@
 import { ProfileWorkZones } from "@/components/provider/ProfileWorkZones";
 import { AutoGrowingBio } from "@/components/provider/AutoGrowingBio";
-import { AvatarStyleSetting } from "@/components/famio/AvatarStyleSetting";
 import { ProfileAvatar } from "@/components/provider/ProfileAvatar";
 import { workingHoursSummary } from "@/lib/provider/workingHoursSummary";
 import { isFixedPackage, packageLabel, servicePriceUnit } from "@/lib/pricing/servicePackages";
@@ -487,12 +486,6 @@ function ProProfile() {
               </button>
             </div>
           </Card>
-
-          <AvatarStyleSetting
-            value={provider.profile?.avatar_style}
-            name={provider.profile?.full_name || t("pro.profile.famioUser")}
-            hasPhoto={!!provider.profile?.avatar_url || !!photoPreview}
-          />
 
           <Card className="apply-list p-4">
             <div>

@@ -10,6 +10,8 @@ import { MailCheck } from "lucide-react";
 import { PhoneFrame, PrimaryButton } from "@/components/famio/ui";
 import { OnlinePasswordField, OnlineTextField } from "@/components/online/OnlineWebAuthParts";
 import { CustomerOAuthButtons } from "@/components/auth/CustomerOAuthButtons";
+import { SignupGenderChoice } from "@/components/auth/SignupGenderChoice";
+import type { AvatarStyle } from "@/lib/avatar/avatarStyle";
 import { webEmailAuthEnabledFromEnv } from "@/lib/auth/emailAuthFlags";
 import {
   customerEmailAuthErrorKey,
@@ -40,20 +42,22 @@ function CustomerEmailSignup() {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [gender, setGender] = useState<AvatarStyle | null>(null);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [sentTo, setSentTo] = useState<string | null>(null);
 
   const valid =
     fullName.trim().length > 1 &&
+    gender !== null &&
     isValidEmail(email) &&
     password.length >= EMAIL_PASSWORD_MIN_LENGTH;
 
   const submit = async () => {
-    if (!valid || loading) return;
+    if (!valid || loading || !gender) return;
     setErrorMsg(null);
     setLoading(true);
-    const res = await signUpCustomerWithEmail({ email, password, fullName });
+    const res = await signUpCustomerWithEmail({ email, password, fullName, avatarStyle: gender });
     setLoading(false);
     if (!res.ok) {
       const m = t(customerEmailAuthErrorKey(res.error));
@@ -141,6 +145,7 @@ function CustomerEmailSignup() {
             onChange={setFullName}
             autoComplete="name"
           />
+          <SignupGenderChoice value={gender} onChange={setGender} disabled={loading} />
           <OnlineTextField
             id="customer-signup-email"
             label={t("auth.email.fieldLabel")}

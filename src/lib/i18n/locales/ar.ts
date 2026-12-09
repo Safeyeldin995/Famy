@@ -7479,14 +7479,9 @@ Object.assign(ar, {
     tutor: "المدرس: {{name}}",
     tutorQuran: "المحفظ: {{name}}",
   },
-  avatarStyle: {
-    title: "صورة الحساب",
-    hint: "اختر الصورة التي تظهر عندما لا توجد لديك صورة شخصية",
-    male: "رجل",
-    female: "سيدة",
-    initial: "الحرف الأول",
-    photoFirst: "تظهر صورتك الشخصية أولا ما دامت موجودة",
-    saved: "تم حفظ صورة الحساب",
-    saveFailed: "تعذر حفظ الاختيار، حاول مرة أخرى",
+  signupGender: {
+    label: "النوع",
+    male: "ذكر",
+    female: "أنثى",
   },
 });

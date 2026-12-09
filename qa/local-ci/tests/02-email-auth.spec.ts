@@ -14,6 +14,7 @@ test.describe.serial("student email account on /online", () => {
     await page.goto("/online/signup?returnTo=/online/tutors");
     await expect(page.getByRole("heading", { name: "إنشاء حساب طالب" })).toBeVisible();
     await page.getByLabel("الاسم").fill(student.name);
+    await page.getByTestId("signup-gender-female").click();
     await page.getByRole("textbox", { name: "البريد الإلكتروني" }).fill(student.email);
     await page.getByRole("textbox", { name: "كلمة المرور", exact: true }).fill(LOCAL_CI_PASSWORD);
     await page.getByRole("button", { name: "إنشاء حساب" }).click();

@@ -17,6 +17,7 @@ import {
 import { authEmailForPhone } from "@/lib/auth/authEmail";
 import { normalizePhoneE164 } from "@/lib/otp/normalizePhone";
 import type { OtpScreenContext, SetPasswordContext } from "@/lib/auth/authIntent.types";
+import type { AvatarStyle } from "@/lib/avatar/avatarStyle";
 
 export type Purpose = "signup" | "reset";
 export type Role = "customer" | "provider";
@@ -172,7 +173,11 @@ export const otpService = {
     }
   },
 
-  async completePasswordSetup(password: string): Promise<CompletePasswordSetupResult> {
+  /** `avatarStyle`: the gender chosen at sign-up, saved by the server with the password. */
+  async completePasswordSetup(
+    password: string,
+    avatarStyle?: AvatarStyle,
+  ): Promise<CompletePasswordSetupResult> {
     try {
       const { data: beforeSession } = await supabase.auth.getSession();
       logClientPasswordSetupSession("client-before-complete", {
@@ -181,7 +186,7 @@ export const otpService = {
       });
 
       const res = (await withTimeout(
-        completePasswordSetupFn({ data: { password } }),
+        completePasswordSetupFn({ data: avatarStyle ? { password, avatarStyle } : { password } }),
         PASSWORD_SAVE_TIMEOUT_MS,
       )) as {
         ok: boolean;

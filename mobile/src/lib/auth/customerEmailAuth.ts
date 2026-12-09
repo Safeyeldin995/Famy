@@ -1,3 +1,4 @@
+import type { AvatarStyle } from "@shared/avatar/avatarStyle";
 import {
   EMAIL_PASSWORD_MIN_LENGTH,
   emailAuthErrorCode,
@@ -32,13 +33,19 @@ export async function signUpCustomerWithEmailMobile(input: {
   email: string;
   password: string;
   fullName: string;
+  /** «النوع» chosen at sign-up; handle_new_user() saves it as profiles.avatar_style. */
+  avatarStyle: AvatarStyle;
 }) {
   const { data, error } = await supabase.auth.signUp({
     email: input.email.trim().toLowerCase(),
     password: input.password,
     options: {
       emailRedirectTo: mobileEmailRedirectUrl(),
-      data: { full_name: input.fullName.trim(), signup_role: "customer" },
+      data: {
+        full_name: input.fullName.trim(),
+        signup_role: "customer",
+        avatar_style: input.avatarStyle,
+      },
     },
   });
   if (error) return { ok: false as const, error: emailAuthErrorCode(error) };

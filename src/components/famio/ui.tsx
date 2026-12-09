@@ -15,7 +15,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAvatarUrl } from "@/lib/db/queries";
 import { AvatarArt } from "@/components/avatar/AvatarArt";
-import { avatarFallback } from "@/lib/avatar/avatarStyle";
+import { avatarArtKind } from "@/lib/avatar/avatarStyle";
 import { useCancellationReasons, type CancellationReasonRow } from "@/lib/db/cancellation-queries";
 import { currentLang } from "@/lib/i18n";
 import { BOOKING_TIMELINE_STEPS } from "@/lib/utils";
@@ -46,19 +46,10 @@ export function Avatar({
   const q = useAvatarUrl(src);
   if (q.isLoading) return <div className={`animate-pulse bg-surface-2 ${className}`} />;
   if (!q.data) {
-    const fallback = avatarFallback(avatarStyle, alt);
-    return fallback.kind === "initial" ? (
-      <div
-        role={alt ? "img" : undefined}
-        aria-label={alt || undefined}
-        className={`grid place-items-center bg-brand/10 font-extrabold text-brand ${className}`}
-      >
-        {fallback.letter}
-      </div>
-    ) : (
+    return (
       <div className={`relative overflow-hidden bg-surface-2 ${className}`}>
         <AvatarArt
-          kind={fallback.art}
+          kind={avatarArtKind(avatarStyle)}
           className="absolute inset-0 h-full w-full"
           title={alt || undefined}
         />

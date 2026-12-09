@@ -13,6 +13,7 @@ test.describe.serial("customer email account on /auth", () => {
     await page.goto("/auth/signup");
     await expect(page.getByTestId("auth-email-signup-title")).toBeVisible();
     await page.getByLabel("الاسم").fill(customer.name);
+    await page.getByTestId("signup-gender-male").click();
     await page.getByLabel("البريد الإلكتروني").fill(customer.email);
     await page.getByRole("textbox", { name: "كلمة المرور", exact: true }).fill(LOCAL_CI_PASSWORD);
     await page.getByRole("button", { name: "إنشاء حساب" }).click();

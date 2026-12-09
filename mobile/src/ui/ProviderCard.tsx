@@ -6,7 +6,7 @@ import { router } from "expo-router";
 import { ShieldCheck, Star } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { useAvatarUrl, type Provider } from "@/lib/queries";
-import { avatarFallback } from "@shared/avatar/avatarStyle";
+import { avatarArtKind } from "@shared/avatar/avatarStyle";
 import { localized } from "@/lib/presentation";
 import { customerMoney } from "@/lib/customerFormat";
 import { providerRatingSummary } from "@/lib/providerRating";
@@ -16,13 +16,7 @@ import { bioSnippet, cardCompletedCount, trustBadgeText } from "@shared/provider
 import { useProviderTrustStats } from "@/lib/trustQueries";
 import { Text } from "./Text";
 import { AvatarArt } from "./AvatarArt";
-import {
-  colors,
-  fontSizeTokenForAvatarInitial,
-  radius,
-  serviceColorForCategory,
-  space,
-} from "./theme";
+import { colors, radius, serviceColorForCategory, space } from "./theme";
 import { ui } from "./Page";
 import {
   isTutoringCategorySlug,
@@ -30,8 +24,8 @@ import {
 } from "@shared/tutoring/teachingCapabilities";
 
 /**
- * Photo first; without one, the person's chosen picture (`profiles.avatar_style`):
- * an illustrated man or woman, the first letter, or (not chosen) a neutral silhouette.
+ * Photo first; without one, the picture from the gender chosen at sign-up
+ * (`profiles.avatar_style`): an illustrated man or woman, or a neutral silhouette.
  */
 export function Avatar({
   raw,
@@ -45,14 +39,13 @@ export function Avatar({
   size?: number;
   round?: boolean;
   name?: string;
-  /** Fills the first-letter circle when there is no photo (service colour, not brand pink). */
+  /** Fills the circle behind the picture (service colour, not brand pink). */
   categorySlug?: string | null;
-  /** `profiles.avatar_style` of the person shown (male, female, initial or null). */
+  /** `profiles.avatar_style` of the person shown (male, female or null). */
   avatarStyle?: string | null;
 }) {
   const image = useAvatarUrl(raw);
   const placeholderFill = serviceColorForCategory(categorySlug);
-  const fallback = avatarFallback(avatarStyle, name);
   const label = name?.trim() ? name : undefined;
   return (
     <View
@@ -73,17 +66,13 @@ export function Avatar({
           contentFit="cover"
           accessibilityLabel={label}
         />
-      ) : fallback.kind === "initial" ? (
-        <Text size={fontSizeTokenForAvatarInitial(size)} weight="bold">
-          {fallback.letter}
-        </Text>
       ) : (
         <View
           accessible={!!label}
           accessibilityRole={label ? "image" : undefined}
           accessibilityLabel={label}
         >
-          <AvatarArt kind={fallback.art} size={size} />
+          <AvatarArt kind={avatarArtKind(avatarStyle)} size={size} />
         </View>
       )}
     </View>

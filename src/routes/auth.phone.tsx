@@ -5,6 +5,8 @@ import { Loader2 } from "lucide-react";
 import { PhoneFrame, PrimaryButton } from "@/components/famio/ui";
 import { CustomerPageHeader } from "@/components/famio/CustomerPageHeader";
 import { ContactPhoneVerify } from "@/components/auth/ContactPhoneVerify";
+import { SignupGenderChoice } from "@/components/auth/SignupGenderChoice";
+import { normalizeAvatarStyle, type AvatarStyle } from "@/lib/avatar/avatarStyle";
 import { AuthGate } from "@/components/famio/AuthGate";
 import { supabase } from "@/integrations/supabase/client";
 import { isVerifiedContactPhone } from "@/lib/auth/oauthProfileCompletion";
@@ -33,6 +35,9 @@ function AuthPhoneSetup() {
   const [name, setName] = useState("");
   const [existingName, setExistingName] = useState("");
   const [existingPhone, setExistingPhone] = useState("");
+  // «النوع» is asked once, while the account has none (sign-up by Google, Apple or Facebook).
+  const [savedGender, setSavedGender] = useState<AvatarStyle | null>(null);
+  const [gender, setGender] = useState<AvatarStyle | null>(null);
   const [phoneVerified, setPhoneVerified] = useState(false);
   const [booting, setBooting] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -49,7 +54,7 @@ function AuthPhoneSetup() {
       }
       const { data: profile } = await supabase
         .from("profiles")
-        .select("phone, full_name, phone_verified")
+        .select("phone, full_name, phone_verified, avatar_style")
         .eq("id", user.id)
         .maybeSingle();
       if (cancelled) return;
@@ -64,6 +69,7 @@ function AuthPhoneSetup() {
       }
       setName(fullName);
       setExistingName(fullName);
+      setSavedGender(normalizeAvatarStyle(profile?.avatar_style));
       setExistingPhone(profile?.phone?.trim() ?? "");
       setPhoneVerified(verified);
       setBooting(false);
@@ -74,10 +80,15 @@ function AuthPhoneSetup() {
   }, [nav]);
 
   const nameValid = name.trim().length > 1;
+  const needsGender = savedGender === null;
+  const formValid = nameValid && (!needsGender || gender !== null);
 
   const saveName = useCallback(async (): Promise<boolean> => {
-    if (!nameValid) return false;
-    if (name.trim() === existingName) return true;
+    if (!formValid) return false;
+    const update: { full_name?: string; avatar_style?: AvatarStyle } = {};
+    if (name.trim() !== existingName) update.full_name = name.trim();
+    if (needsGender && gender) update.avatar_style = gender;
+    if (Object.keys(update).length === 0) return true;
     setSaving(true);
     const {
       data: { user },
@@ -87,18 +98,16 @@ function AuthPhoneSetup() {
       nav({ to: "/login", replace: true });
       return false;
     }
-    const { error } = await supabase
-      .from("profiles")
-      .update({ full_name: name.trim() })
-      .eq("id", user.id);
+    const { error } = await supabase.from("profiles").update(update).eq("id", user.id);
     setSaving(false);
     if (error) {
       toast.error(t("common.tryAgain"));
       return false;
     }
     setExistingName(name.trim());
+    if (update.avatar_style) setSavedGender(update.avatar_style);
     return true;
-  }, [existingName, name, nameValid, nav, t]);
+  }, [existingName, formValid, gender, name, needsGender, nav, t]);
 
   const goHome = useCallback(() => {
     nav({ to: "/home", replace: true });
@@ -143,11 +152,19 @@ function AuthPhoneSetup() {
             placeholder={t("setup.namePlaceholder")}
             className="mt-2 h-14 w-full rounded-[1.25rem] border border-[var(--site-line)] bg-white px-4 text-pro-14 font-semibold outline-none focus:border-brand"
           />
+          {needsGender && (
+            <SignupGenderChoice
+              className="mt-4"
+              value={gender}
+              onChange={setGender}
+              disabled={saving}
+            />
+          )}
         </div>
         {phoneVerified ? (
           <PrimaryButton
             type="button"
-            disabled={!nameValid || saving}
+            disabled={!formValid || saving}
             className="h-[54px] w-full"
             onClick={() => void saveName().then((ok) => (ok ? goHome() : undefined))}
           >
@@ -156,7 +173,7 @@ function AuthPhoneSetup() {
         ) : (
           <ContactPhoneVerify
             initialPhone={existingPhone}
-            canStart={nameValid && !saving}
+            canStart={formValid && !saving}
             beforeSend={saveName}
             onVerified={goHome}
           />

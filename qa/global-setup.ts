@@ -216,6 +216,8 @@ async function signUp(
   }
 
   await completeOtpEntry(page, e164, "SIGNUP");
+  // «النوع» is required at sign-up.
+  await page.getByTestId("signup-gender-female").click();
   const passwordInputs = page.locator('input[type="password"]');
   await passwordInputs.nth(0).fill(qaPassword);
   await passwordInputs.nth(1).fill(qaPassword);

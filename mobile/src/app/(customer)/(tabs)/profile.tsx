@@ -29,7 +29,6 @@ import { Button } from "@/ui/Button";
 import { Text } from "@/ui/Text";
 import { colors, radius, shadow, space } from "@/ui/theme";
 import { CustomerProfilePhoto } from "@/ui/customer/CustomerProfilePhoto";
-import { AvatarStyleSetting } from "@/ui/AvatarStyleSetting";
 import { CustomerPageHeader } from "@/ui/CustomerPageHeader";
 import { CustomerMenuSection, CustomerMenuRow } from "@/ui/customer/Primitives";
 import { customerAreaLabel } from "../../../../../src/components/famio/customerAreaLabel";
@@ -110,15 +109,6 @@ export default function Profile() {
           </View>
         </View>
       </QueryState>
-      {profile.data ? (
-        <View style={{ paddingTop: space.lg }}>
-          <AvatarStyleSetting
-            value={profile.data.avatar_style}
-            name={profile.data.full_name || t("profile.famioUser")}
-            hasPhoto={!!profile.data.avatar_url}
-          />
-        </View>
-      ) : null}
       <View style={{ paddingTop: space.lg }}>
         <CustomerMenuSection title={t("profile.myFamio")}>
           <CustomerMenuRow

@@ -17,7 +17,6 @@ import { Text } from "@/ui/Text";
 import { customerNumber } from "@/lib/customerFormat";
 import { colors, radius, sectionGap, shadow, space } from "@/ui/theme";
 import { TutorTeachingDataBanner } from "@/ui/provider/TutorTeachingDataBanner";
-import { AvatarStyleSetting } from "@/ui/AvatarStyleSetting";
 
 const v4Card = {
   borderRadius: radius.card,
@@ -142,13 +141,6 @@ export default function ProviderProfile() {
           </View>
         </View>
       </QueryState>
-      {provider ? (
-        <AvatarStyleSetting
-          value={profile?.avatar_style}
-          name={profile?.full_name || t("greetings.there")}
-          hasPhoto={!!profile?.avatar_url}
-        />
-      ) : null}
       {warningsQ.data?.length ? (
         <View nativeID="warnings" style={[v4Card, { backgroundColor: colors.destructiveTint }]}>
           <Text weight="heavy" style={{ color: colors.destructive }}>

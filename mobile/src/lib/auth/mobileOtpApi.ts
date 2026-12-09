@@ -6,6 +6,7 @@ import {
   MOBILE_AUTH_INTENTS_HEADER,
 } from "./mobileAuthCookies";
 import type { MobileAuthIntentsPayload } from "@shared/auth/authIntent.constants";
+import type { AvatarStyle } from "@shared/avatar/avatarStyle";
 
 export type OtpPurpose = "signup" | "reset";
 export type OtpRole = "customer" | "provider";
@@ -110,10 +111,11 @@ export async function fetchMobileSetPasswordContext() {
   return mobileAuthFetch("/api/mobile/auth/set-password-context", { method: "GET" });
 }
 
-export async function completeMobilePasswordSetup(password: string) {
+/** `avatarStyle` is the gender chosen at sign-up (saved only for a sign-up). */
+export async function completeMobilePasswordSetup(password: string, avatarStyle?: AvatarStyle) {
   return mobileAuthFetch("/api/mobile/auth/complete-password", {
     method: "POST",
-    body: JSON.stringify({ password }),
+    body: JSON.stringify(avatarStyle ? { password, avatarStyle } : { password }),
   });
 }
 
