@@ -19,12 +19,9 @@ import {
 import { ACCOUNT_DELETE_INTENT } from "@/lib/web/webSurface";
 import { useCustomerPreviewPath } from "@/components/famio/useCustomerPreviewPath";
 import { ICON_STROKE } from "@/lib/icons/constants";
-import {
-  enabledWebOAuthProviders,
-  signInWithOAuthProvider,
-  type OAuthProvider,
-} from "@/lib/auth/oauth";
-import { AppleMark, GoogleMark } from "@/components/auth/WebOAuthMarks";
+import { enabledWebOAuthProviders } from "@/lib/auth/oauth";
+import { webEmailAuthEnabledFromEnv } from "@/lib/auth/emailAuthFlags";
+import { CustomerOAuthButtons } from "@/components/auth/CustomerOAuthButtons";
 
 type Step = "phone" | "password";
 
@@ -52,8 +49,8 @@ export function Login({ previewMode = false }: { previewMode?: boolean } = {}) {
   const [role, setRole] = useState<Role>(loginSearch.mode === "signup" ? "provider" : "customer");
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [oauthLoading, setOauthLoading] = useState<OAuthProvider | null>(null);
   const oauthProviders = enabledWebOAuthProviders();
+  const emailAuthEnabled = webEmailAuthEnabledFromEnv();
   const nav = useNavigate();
   const { setProfile, setAuthed } = useApp();
   const { t, i18n } = useTranslation();
@@ -70,7 +67,10 @@ export function Login({ previewMode = false }: { previewMode?: boolean } = {}) {
   const phoneValid = isValidEgyptMobile(phone);
   const providerMode = role === "provider";
   const showOAuth =
-    !accountDeleteFlow && role === "customer" && step === "phone" && oauthProviders.length > 0;
+    !accountDeleteFlow &&
+    role === "customer" &&
+    step === "phone" &&
+    (oauthProviders.length > 0 || emailAuthEnabled);
 
   const resetPhoneStep = () => {
     setStep("phone");
@@ -313,45 +313,17 @@ export function Login({ previewMode = false }: { previewMode?: boolean } = {}) {
                 {t("oauth.or")}
                 <span className="h-px flex-1 bg-border" />
               </div>
-              <div className="mt-5 flex flex-col gap-3">
-                {oauthProviders.includes("google") ? (
+              <div className="mt-5 space-y-3">
+                <CustomerOAuthButtons disabled={loading} previewMode={previewMode} />
+                {emailAuthEnabled ? (
                   <button
                     type="button"
-                    disabled={previewMode || oauthLoading !== null}
-                    onClick={async () => {
-                      setOauthLoading("google");
-                      const { error } = await signInWithOAuthProvider("google");
-                      if (error) {
-                        setOauthLoading(null);
-                        toast.error(t("oauth.failedBody"));
-                      }
-                    }}
-                    className="focus-ring tap-scale flex h-14 w-full items-center justify-center gap-3 rounded-2xl border border-border bg-white text-pro-14 font-extrabold text-foreground disabled:opacity-60"
+                    data-testid="auth-email"
+                    disabled={previewMode || loading}
+                    onClick={() => nav({ to: "/auth/email-login" })}
+                    className="focus-ring tap-scale flex h-[52px] w-full items-center justify-center gap-3 rounded-2xl border border-border bg-white text-pro-14 font-extrabold text-foreground disabled:opacity-60"
                   >
-                    <GoogleMark />
-                    {oauthLoading === "google"
-                      ? t("oauth.redirectingGoogle")
-                      : t("oauth.continueWithGoogle")}
-                  </button>
-                ) : null}
-                {oauthProviders.includes("apple") ? (
-                  <button
-                    type="button"
-                    disabled={previewMode || oauthLoading !== null}
-                    onClick={async () => {
-                      setOauthLoading("apple");
-                      const { error } = await signInWithOAuthProvider("apple");
-                      if (error) {
-                        setOauthLoading(null);
-                        toast.error(t("oauth.failedBody"));
-                      }
-                    }}
-                    className="focus-ring tap-scale flex h-14 w-full items-center justify-center gap-3 rounded-2xl bg-black text-pro-14 font-extrabold text-white disabled:opacity-60"
-                  >
-                    <AppleMark />
-                    {oauthLoading === "apple"
-                      ? t("oauth.redirectingApple")
-                      : t("oauth.continueWithApple")}
+                    {t("auth.email.continueWithEmail")}
                   </button>
                 ) : null}
               </div>

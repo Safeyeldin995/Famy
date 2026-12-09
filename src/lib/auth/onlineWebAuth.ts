@@ -1,6 +1,15 @@
 import { supabase } from "@/integrations/supabase/client";
+import {
+  EMAIL_PASSWORD_MIN_LENGTH,
+  emailAuthErrorCode,
+  isValidEmail,
+  type EmailAuthError,
+} from "@/lib/auth/emailAuthCore";
 import { ONLINE_WEB_ROUTE_IDS } from "@/lib/web/onlineWebSurface";
 import { ACCOUNT_DELETE_PATH } from "@/lib/web/webSurface";
+
+export { EMAIL_PASSWORD_MIN_LENGTH, isValidEmail, emailAuthErrorCode };
+export type { EmailAuthError };
 
 /** Where email confirmation and Google sign-in send the browser back to. */
 export function onlineAuthCallbackUrl(origin: string) {
@@ -12,11 +21,8 @@ export function onlineResetPasswordUrl(origin: string) {
   return `${origin}${ONLINE_WEB_ROUTE_IDS.resetPassword}`;
 }
 
-export const ONLINE_PASSWORD_MIN_LENGTH = 8;
-
-export function isValidEmail(raw: string): boolean {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(raw.trim());
-}
+/** @deprecated use EMAIL_PASSWORD_MIN_LENGTH */
+export const ONLINE_PASSWORD_MIN_LENGTH = EMAIL_PASSWORD_MIN_LENGTH;
 
 /**
  * After any sign-in on the online website: students without a name or a
@@ -40,34 +46,6 @@ export function resolveOnlinePostAuthTarget(input: {
     return ONLINE_WEB_ROUTE_IDS.completeProfile;
   }
   return input.returnTo;
-}
-
-export type EmailAuthError =
-  | "invalid_credentials"
-  | "email_not_confirmed"
-  | "already_registered"
-  | "weak_password"
-  | "rate_limited"
-  | "failed";
-
-/** Maps Supabase auth errors to our own codes (and from there to i18n keys). */
-export function emailAuthErrorCode(error: { message?: string; code?: string; status?: number } | null): EmailAuthError {
-  const code = (error?.code ?? "").toLowerCase();
-  const message = (error?.message ?? "").toLowerCase();
-  if (code === "invalid_credentials" || message.includes("invalid login credentials")) {
-    return "invalid_credentials";
-  }
-  if (code === "email_not_confirmed" || message.includes("email not confirmed")) {
-    return "email_not_confirmed";
-  }
-  if (code === "user_already_exists" || message.includes("already registered")) {
-    return "already_registered";
-  }
-  if (code === "weak_password" || message.includes("password should be")) return "weak_password";
-  if (error?.status === 429 || code.includes("rate_limit") || message.includes("rate limit")) {
-    return "rate_limited";
-  }
-  return "failed";
 }
 
 export function emailAuthErrorKey(code: EmailAuthError): string {

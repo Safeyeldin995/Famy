@@ -17,14 +17,17 @@ import type { OAuthProvider } from "@shared/auth/oauthShared";
 import { supabase } from "@/lib/supabase";
 import {
   enabledMobileOAuthProviders,
-  mobileEmailLoginEnabled,
-  mobileAppleSignInConfigured,
   resolvePostMobileOAuthRoute,
   showAppleSignInOnMobile,
   signInWithAppleNative,
   signInWithMobileOAuthBrowser,
 } from "@/lib/auth/oauth";
-import { showGoogleSignInOnMobile } from "@/lib/auth/mobileAppleSignIn";
+import { mobileEmailAuthEnabled } from "@/lib/auth/emailAuthEnabled";
+import {
+  mobileAppleSignInReadyFromExtra,
+  showMobileOAuthProvider,
+} from "@/lib/auth/mobileOAuthVisibility";
+import Constants from "expo-constants";
 import { logAuthFailure } from "@/lib/auth/authDiagnostics";
 import {
   consumePendingLoginNoticeKey,
@@ -59,20 +62,30 @@ export default function Login() {
   const [oauthLoading, setOauthLoading] = useState<OAuthProvider | null>(null);
   const [error, setError] = useState<string | null>(null);
   const oauthProviders = enabledMobileOAuthProviders();
-  const appleOAuth = oauthProviders.includes("apple");
-  const facebookOAuth = oauthProviders.includes("facebook");
-  const emailOAuth = mobileEmailLoginEnabled();
-  const appleSignInReady = mobileAppleSignInConfigured();
-  const googleOAuth = showGoogleSignInOnMobile({
-    platform: Platform.OS,
-    googleEnabled: oauthProviders.includes("google"),
-    appleShownOnIos: appleOAuth && showAppleSignInOnMobile(),
+  const extra = Constants.expoConfig?.extra as { appleSignInReady?: boolean | string } | undefined;
+  const appleSignInReady = mobileAppleSignInReadyFromExtra(extra ?? {});
+  const googleOAuth = showMobileOAuthProvider({
+    provider: "google",
+    enabledProviders: oauthProviders,
+    appleSignInReady,
   });
-  const showAppleNative = appleOAuth && showAppleSignInOnMobile();
-  const showAppleBrowser = appleOAuth && appleSignInReady && Platform.OS === "android";
-  const anyOAuthButton =
-    googleOAuth || facebookOAuth || emailOAuth || showAppleNative || showAppleBrowser;
-  const showOAuth = role === "customer" && step === "phone" && anyOAuthButton;
+  const facebookOAuth = showMobileOAuthProvider({
+    provider: "facebook",
+    enabledProviders: oauthProviders,
+    appleSignInReady,
+  });
+  const appleNativeOAuth =
+    showAppleSignInOnMobile() &&
+    showMobileOAuthProvider({ provider: "apple", enabledProviders: oauthProviders, appleSignInReady });
+  const appleBrowserOAuth =
+    Platform.OS === "android" &&
+    oauthProviders.includes("apple") &&
+    appleSignInReady &&
+    showMobileOAuthProvider({ provider: "apple", enabledProviders: oauthProviders, appleSignInReady });
+  const emailAuthOn = mobileEmailAuthEnabled();
+  const anyOAuthButton = googleOAuth || facebookOAuth || appleNativeOAuth || appleBrowserOAuth;
+  const showOAuth =
+    role === "customer" && step === "phone" && (anyOAuthButton || emailAuthOn);
 
   useEffect(() => {
     const noticeKey = consumePendingLoginNoticeKey();
@@ -357,16 +370,60 @@ export default function Login() {
             <View style={styles.dividerLine} />
           </View>
           <View style={{ gap: space.sm }}>
-            {showAppleNative ? (
+            {googleOAuth ? (
+              <Pressable
+                testID="auth-google"
+                accessibilityRole="button"
+                disabled={loading || oauthLoading !== null}
+                onPress={() => runOAuth("google", () => signInWithMobileOAuthBrowser("google"))}
+                style={({ pressed }) => [
+                  styles.oauthBtn,
+                  styles.oauthGoogle,
+                  pressed && styles.oauthPressed,
+                  (loading || oauthLoading !== null) && styles.oauthDisabled,
+                ]}
+              >
+                <GoogleMark />
+                <Text weight="heavy">
+                  {oauthLoading === "google"
+                    ? t("oauth.redirectingGoogle")
+                    : t("oauth.continueWithGoogle")}
+                </Text>
+              </Pressable>
+            ) : null}
+            {facebookOAuth ? (
+              <Pressable
+                testID="auth-facebook"
+                accessibilityRole="button"
+                disabled={loading || oauthLoading !== null}
+                onPress={() => runOAuth("facebook", () => signInWithMobileOAuthBrowser("facebook"))}
+                style={({ pressed }) => [
+                  styles.oauthBtn,
+                  styles.oauthGoogle,
+                  pressed && styles.oauthPressed,
+                  (loading || oauthLoading !== null) && styles.oauthDisabled,
+                ]}
+              >
+                <FacebookMark />
+                <Text weight="heavy">
+                  {oauthLoading === "facebook"
+                    ? t("oauth.redirectingFacebook")
+                    : t("oauth.continueWithFacebook")}
+                </Text>
+              </Pressable>
+            ) : null}
+            {appleNativeOAuth ? (
               <AppleAuthentication.AppleAuthenticationButton
+                testID="auth-apple"
                 buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
                 buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
                 cornerRadius={radius.pill}
                 style={styles.appleBtn}
                 onPress={() => runOAuth("apple", signInWithAppleNative)}
               />
-            ) : showAppleBrowser ? (
+            ) : appleBrowserOAuth ? (
               <Pressable
+                testID="auth-apple"
                 accessibilityRole="button"
                 disabled={loading || oauthLoading !== null}
                 onPress={() => runOAuth("apple", () => signInWithMobileOAuthBrowser("apple"))}
@@ -385,66 +442,21 @@ export default function Login() {
                 </Text>
               </Pressable>
             ) : null}
-            {googleOAuth || facebookOAuth ? (
-              <View style={styles.oauthRow}>
-                {googleOAuth ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    disabled={loading || oauthLoading !== null}
-                    onPress={() => runOAuth("google", () => signInWithMobileOAuthBrowser("google"))}
-                    style={({ pressed }) => [
-                      styles.oauthBtn,
-                      styles.oauthSecondary,
-                      styles.oauthHalf,
-                      pressed && styles.oauthPressed,
-                      (loading || oauthLoading !== null) && styles.oauthDisabled,
-                    ]}
-                  >
-                    <GoogleMark />
-                    <Text weight="heavy">
-                      {oauthLoading === "google"
-                        ? t("oauth.redirectingGoogle")
-                        : t("oauth.continueWithGoogle")}
-                    </Text>
-                  </Pressable>
-                ) : null}
-                {facebookOAuth ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    disabled={loading || oauthLoading !== null}
-                    onPress={() => runOAuth("facebook", () => signInWithMobileOAuthBrowser("facebook"))}
-                    style={({ pressed }) => [
-                      styles.oauthBtn,
-                      styles.oauthSecondary,
-                      styles.oauthHalf,
-                      pressed && styles.oauthPressed,
-                      (loading || oauthLoading !== null) && styles.oauthDisabled,
-                    ]}
-                  >
-                    <FacebookMark />
-                    <Text weight="heavy">
-                      {oauthLoading === "facebook"
-                        ? t("oauth.signingIn")
-                        : t("oauth.continueWithFacebook")}
-                    </Text>
-                  </Pressable>
-                ) : null}
-              </View>
-            ) : null}
-            {emailOAuth ? (
+            {emailAuthOn ? (
               <Pressable
+                testID="auth-email"
                 accessibilityRole="button"
                 disabled={loading || oauthLoading !== null}
-                onPress={() => router.push("/login-email")}
+                onPress={() => router.push("/email-login")}
                 style={({ pressed }) => [
                   styles.oauthBtn,
-                  styles.oauthSecondary,
+                  styles.oauthGoogle,
                   pressed && styles.oauthPressed,
                   (loading || oauthLoading !== null) && styles.oauthDisabled,
                 ]}
               >
                 <EmailMark />
-                <Text weight="heavy">{t("oauth.continueWithEmail")}</Text>
+                <Text weight="heavy">{t("auth.email.continueWithEmail")}</Text>
               </Pressable>
             ) : null}
           </View>
@@ -528,6 +540,11 @@ const styles = StyleSheet.create({
   },
   oauthRow: { flexDirection: "row", gap: space.sm },
   oauthHalf: { flex: 1 },
+  oauthGoogle: {
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
   oauthSecondary: {
     borderWidth: 1.5,
     borderColor: colors.border,

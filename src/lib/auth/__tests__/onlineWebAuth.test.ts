@@ -26,9 +26,21 @@ describe("resolveOnlinePostAuthTarget", () => {
       resolveOnlinePostAuthTarget({
         profilePhone: "201005522352",
         profileFullName: "Mona",
+        profilePhoneVerified: true,
         returnTo: "/online/lessons/abc",
       }),
     ).toBe("/online/lessons/abc");
+  });
+
+  it("sends students with an unverified phone to complete profile", () => {
+    expect(
+      resolveOnlinePostAuthTarget({
+        profilePhone: "201005522352",
+        profileFullName: "Mona",
+        profilePhoneVerified: false,
+        returnTo: "/online/tutors",
+      }),
+    ).toBe("/online/complete-profile");
   });
 });
 

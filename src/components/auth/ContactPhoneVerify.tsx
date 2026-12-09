@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { PrimaryButton } from "@/components/famio/ui";
 import { PhoneNumberField } from "@/components/famio/PhoneNumberField";
@@ -49,6 +50,7 @@ export function ContactPhoneVerify({
   const [error, setError] = useState<string | null>(null);
   const [resendIn, setResendIn] = useState(0);
   const [triedSend, setTriedSend] = useState(false);
+  const [phoneTakenNational, setPhoneTakenNational] = useState<string | null>(null);
 
   useEffect(() => {
     if (resendIn <= 0) return;
@@ -68,9 +70,15 @@ export function ContactPhoneVerify({
       if (beforeSend && !(await beforeSend())) return;
       const res = await startContactPhoneVerification(phoneE164, i18n.language);
       if (!res.ok) {
+        if (res.error === "phone_taken" && digits) {
+          setPhoneTakenNational(digits);
+        } else {
+          setPhoneTakenNational(null);
+        }
         setError(contactPhoneErrorMessage(t, res.error, res.retryAfter, res.firebaseAuthCode));
         return;
       }
+      setPhoneTakenNational(null);
       setDelivery(res.delivery);
       setSentTo(phoneE164);
       setCode(emptyCode());
@@ -114,6 +122,16 @@ export function ContactPhoneVerify({
           <p role="alert" className="text-pro-14 font-bold text-destructive">
             {error}
           </p>
+        ) : null}
+        {phoneTakenNational ? (
+          <Link
+            to="/login"
+            search={{ phone: phoneTakenNational }}
+            className="focus-ring flex h-12 w-full items-center justify-center rounded-2xl border border-border bg-white text-pro-14 font-extrabold text-foreground"
+            data-testid="contact-phone-sign-in"
+          >
+            {t("phoneVerify.signInWithThisNumber")}
+          </Link>
         ) : null}
         <PrimaryButton
           type="button"

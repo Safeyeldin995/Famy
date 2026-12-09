@@ -26,6 +26,7 @@ describe("OAuth providers", () => {
       "apple",
       "facebook",
     ]);
+    expect(parseOAuthProviders("facebook,google,facebook")).toEqual(["facebook", "google"]);
   });
 
   it("returns users to the app's own callback route", async () => {
@@ -43,6 +44,14 @@ describe("OAuth providers", () => {
       provider: "apple",
       options: { redirectTo: `${window.location.origin}/auth/callback` },
     });
+    await signInWithOAuthProvider("facebook");
+    expect(signInWithOAuth).toHaveBeenLastCalledWith({
+      provider: "facebook",
+      options: {
+        redirectTo: `${window.location.origin}/auth/callback`,
+        queryParams: { scope: "email,public_profile" },
+      },
+    });
   });
 
   it("routes incomplete OAuth profiles to setup", () => {
@@ -52,14 +61,23 @@ describe("OAuth providers", () => {
         profileFullName: "Sam",
         landingPath: "/home",
       }),
-    ).toBe("/setup");
+    ).toBe("/auth/phone");
     expect(
       resolvePostOAuthNavigationTarget({
         profilePhone: "+201012345678",
         profileFullName: "Sam",
+        profilePhoneVerified: true,
         landingPath: "/home",
       }),
     ).toBe("/home");
+    expect(
+      resolvePostOAuthNavigationTarget({
+        profilePhone: "+201012345678",
+        profileFullName: "Sam",
+        profilePhoneVerified: false,
+        landingPath: "/home",
+      }),
+    ).toBe("/auth/phone");
   });
 
   it("defaults web providers to none when unset", () => {

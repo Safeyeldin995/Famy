@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
-import { oauthRedirectUrl, parseOAuthProviders, type OAuthProvider } from "@/lib/auth/oauthShared";
+import { oauthProviderQueryParams } from "./oauthProviderOptions";
+import { oauthRedirectUrl, parseOAuthProviders, type OAuthProvider } from "./oauthShared";
 
 export type { OAuthProvider } from "@/lib/auth/oauthShared";
 export {
@@ -21,8 +22,12 @@ export function enabledWebOAuthProviders(): OAuthProvider[] {
  * provider portal keeps its phone + ID verification onboarding.
  */
 export async function signInWithOAuthProvider(provider: OAuthProvider, redirectTo?: string) {
+  const queryParams = oauthProviderQueryParams(provider);
   return supabase.auth.signInWithOAuth({
     provider,
-    options: { redirectTo: redirectTo ?? oauthRedirectUrl(window.location.origin) },
+    options: {
+      redirectTo: redirectTo ?? oauthRedirectUrl(window.location.origin),
+      ...(queryParams ? { queryParams } : {}),
+    },
   });
 }

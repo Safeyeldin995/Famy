@@ -5,6 +5,7 @@ import { handleUserBannedSession, isUserBannedAuthError } from "@/lib/auth/banne
 import { clearMobileAuthCookies } from "@/lib/auth/mobileAuthCookies";
 import { resolveWorkspace, type Workspace } from "./workspace";
 import { logFamyEvent } from "@/lib/analytics";
+import { needsCustomerPhoneVerification } from "@shared/auth/oauthProfileCompletion";
 import { supabase } from "./supabase";
 
 type SessionState = { session: Session | null; ready: boolean };
@@ -91,13 +92,23 @@ export function useAdminOnlyMobileBlock(): { ready: boolean; blocked: boolean } 
 export type { Workspace } from "./workspace";
 export { resolveWorkspace } from "./workspace";
 
-/** Mirrors the web splash/login rule: a customer without a name finishes setup first. */
-export async function customerLandingPath(userId: string): Promise<"/home" | "/setup"> {
+/** Customer entry: OTP-verified phone and name before home; address setup is optional until booking. */
+export async function customerLandingPath(
+  userId: string,
+): Promise<"/home" | "/setup" | "/oauth-setup"> {
   const { data } = await supabase
     .from("profiles")
-    .select("full_name, phone")
+    .select("full_name, phone, phone_verified")
     .eq("id", userId)
     .maybeSingle();
-  // Google/Apple accounts must add a phone before using the app (setup collects it).
-  return data?.full_name?.trim() && data?.phone?.trim() ? "/home" : "/setup";
+  if (
+    !data?.full_name?.trim() ||
+    needsCustomerPhoneVerification({
+      profilePhone: data?.phone,
+      profilePhoneVerified: data?.phone_verified,
+    })
+  ) {
+    return "/oauth-setup";
+  }
+  return "/home";
 }

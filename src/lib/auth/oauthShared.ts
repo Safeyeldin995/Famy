@@ -1,5 +1,6 @@
-export type OAuthProvider = "google" | "apple" | "facebook";
+import { needsOAuthProfileCompletion } from "./oauthProfileCompletion";
 
+export type OAuthProvider = "google" | "apple" | "facebook";
 const OAUTH_PROVIDER_SET = new Set<OAuthProvider>(["google", "apple", "facebook"]);
 
 /** Parses a comma-separated provider list (empty = none enabled). */
@@ -45,14 +46,19 @@ export function resolvePostOAuthNavigationTarget(input: {
   profileFullName: string | null | undefined;
   /** profiles.phone_verified; false means the phone still needs its SMS code. */
   profilePhoneVerified?: boolean | null;
+  /** auth.users.email or profiles.email — Facebook may omit a reachable address. */
+  contactEmail?: string | null | undefined;
   landingPath: string | null | undefined;
 }): "/setup" | string {
   if (
-    !input.profilePhone?.trim() ||
-    !input.profileFullName?.trim() ||
-    input.profilePhoneVerified === false
+    needsOAuthProfileCompletion({
+      profilePhone: input.profilePhone,
+      profileFullName: input.profileFullName,
+      profilePhoneVerified: input.profilePhoneVerified,
+      contactEmail: input.contactEmail,
+    })
   ) {
-    return "/setup";
+    return "/auth/phone";
   }
   return input.landingPath ?? "/home";
 }
