@@ -19,7 +19,7 @@ import { useBillingSettings } from "@/lib/db/settings-queries";
 import { onlineLessonRequestTotal } from "@/lib/online/onlineLessonRequestQuote";
 import { bookingFamilyMemberId } from "@/lib/booking/babysittingRecipient";
 import { onlineWebLessonPath } from "@/lib/web/onlineWebSurface";
-import { v5Selection } from "@/lib/web/v5Classes";
+import { v5Card, v5Selection } from "@/lib/web/v5Classes";
 import { OnlineWebCustomerDobGate } from "@/components/online/OnlineWebCustomerDobGate";
 import {
   OnlineWebParentContactFields,
@@ -528,7 +528,7 @@ export function OnlineLessonRequestForm({
       ) : null}
 
       {priceTotal != null && selectedCapability ? (
-        <div className="rounded-2xl border border-border/60 bg-surface-2 p-4">
+        <div className={`p-4 ${v5Card}`}>
           <p className="text-pro-14 font-extrabold">
             {t("booking.total")}: {formatEGP(priceTotal, undefined, lang)}
           </p>
@@ -556,7 +556,7 @@ export function OnlineLessonRequestForm({
       />
 
       <PrimaryButton
-        className="h-12 w-full"
+        className="h-[54px] w-full"
         disabled={
           !selectedSlot || !selectedCapability || create.isPending || parentSupervisionMissing
         }
