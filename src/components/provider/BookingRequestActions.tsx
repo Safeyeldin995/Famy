@@ -21,7 +21,7 @@ export function BookingRequestActions({
   const onError = (error: Error) => toast.error(error.message || t("common.somethingWentWrong"));
   return (
     <>
-      <div className="grid grid-cols-2 gap-2 border-t border-border/50 p-3">
+      <div className="grid grid-cols-2 gap-2 border-t border-[var(--site-line)] p-3">
         <button
           className="focus-ring min-h-11 rounded-xl border border-brand bg-brand text-pro-14 font-bold text-brand-foreground disabled:opacity-50"
           disabled={update.isPending}

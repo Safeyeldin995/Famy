@@ -151,7 +151,7 @@ export function CategoryPageContent({ categoryId }: { categoryId: string }) {
         right={
           <Link
             to={previewPath("/search")}
-            className="focus-ring tap-scale inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-white px-3.5 min-h-11 text-pro-12 font-bold text-brand"
+            className="focus-ring tap-scale inline-flex items-center gap-1.5 rounded-full border border-[var(--site-line)] bg-white px-3.5 min-h-11 text-pro-12 font-bold text-brand shadow-[var(--site-card-shadow)]"
           >
             <SlidersHorizontal
               className="h-3.5 w-3.5"

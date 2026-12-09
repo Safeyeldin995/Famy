@@ -12,6 +12,7 @@ import { formatCustomerBookingListWhen } from "@/lib/format";
 import { currentLang } from "@/lib/i18n";
 import { previewPath } from "@/lib/preview/previewPath";
 import { ICON_STROKE } from "@/lib/icons/constants";
+import { v5Card } from "@/lib/web/v5Classes";
 
 type HomeBookingRow = {
   id: string;
@@ -43,7 +44,7 @@ export function HomeActiveBookingCard({ bookings }: { bookings: HomeBookingRow[]
 
   return (
     <section
-      className={`mx-5 mt-4 rounded-3xl p-4 ${needsAction ? "border-2 border-brand bg-brand/8" : "border border-border bg-white"}`}
+      className={`mx-5 mt-4 p-4 ${needsAction ? "rounded-[1.375rem] border-2 border-[var(--site-pink)] bg-[var(--site-pink-tint)]" : v5Card}`}
       data-testid="home-active-booking"
     >
       <p className="text-pro-12 font-bold text-muted-foreground">{t("customerHome.activeBookingTitle")}</p>

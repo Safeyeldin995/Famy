@@ -376,7 +376,7 @@ export function BookingDetailContent({
                   },
                 })
               }
-              className="focus-ring tap-scale inline-flex min-h-11 w-full items-center justify-center rounded-full border border-border text-pro-14 font-extrabold"
+              className="focus-ring tap-scale inline-flex min-h-11 w-full items-center justify-center rounded-full border border-[var(--site-line)] bg-white text-pro-14 font-extrabold"
             >
               {t("bookings.bookAgain")}
             </button>
@@ -439,7 +439,7 @@ export function BookingDetailContent({
               <span>{formatEGP(carriedFees(real))}</span>
             </div>
           )}
-          <div className="mt-4 flex justify-between gap-3 border-t border-border/60 pt-3 text-pro-16 font-bold">
+          <div className="mt-4 flex justify-between gap-3 border-t border-[var(--site-line)] pt-3 text-pro-16 font-bold">
             <span>{t("customerDetail.total")}</span>
             <span>{booking.total}</span>
           </div>
@@ -740,7 +740,7 @@ export function BookingDetailContent({
         <button
           type="button"
           onClick={() => setDialog("support")}
-          className="focus-ring mx-5 mt-4 inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl border border-border/60 px-4 text-pro-14 font-bold"
+          className="focus-ring mx-5 mt-4 inline-flex min-h-11 items-center justify-center gap-2 rounded-[1.25rem] border border-[var(--site-line)] bg-white px-4 text-pro-14 font-bold shadow-[var(--site-card-shadow)]"
         >
           <AlertTriangle className="h-5 w-5" aria-hidden="true" />
           {t("bookingDetail.emergency")}

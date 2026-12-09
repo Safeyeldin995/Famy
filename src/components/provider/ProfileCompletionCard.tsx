@@ -107,7 +107,7 @@ export function ProfileCompletionCard({
 
   return (
     <section
-      className="grid gap-3 rounded-2xl border border-border bg-surface p-4"
+      className="grid gap-3 rounded-[1.375rem] bg-white p-4 shadow-[var(--site-card-shadow)]"
       aria-labelledby="profile-completion-title"
     >
       <div className="flex items-center gap-4">

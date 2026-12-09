@@ -162,7 +162,7 @@ export function ChatContent({ conversationId }: { conversationId: string }) {
                 className={`max-w-[78%] rounded-[1.25rem] px-4 py-2.5 text-pro-14 leading-snug ${
                   mine
                     ? "bg-brand text-brand-foreground rounded-ee-md"
-                    : "bg-surface text-foreground border border-border/50 shadow-xs rounded-es-md"
+                    : "rounded-es-md border border-[var(--site-line)] bg-white text-foreground shadow-[var(--site-card-shadow)]"
                 }`}
               >
                 <div className="whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
@@ -186,7 +186,7 @@ export function ChatContent({ conversationId }: { conversationId: string }) {
       )}
 
       {showComposer ? (
-        <div className="safe-bottom border-t border-border/50 bg-surface px-3 pt-2.5">
+        <div className="safe-bottom border-t border-[var(--site-line)] bg-white px-3 pt-2.5">
           <div className="flex items-end gap-2">
             <div className="flex min-w-0 flex-1 items-center gap-1 rounded-full bg-surface-2 px-4">
               <input
@@ -213,12 +213,12 @@ export function ChatContent({ conversationId }: { conversationId: string }) {
       ) : phase === "readonly" ? (
         <div
           data-testid="web-chat-closed-footer"
-          className="safe-bottom space-y-3 border-t border-border/50 bg-surface px-4 py-4 text-center"
+          className="safe-bottom space-y-3 border-t border-[var(--site-line)] bg-white px-4 py-4 text-center"
         >
           <p className="text-pro-12 font-medium text-muted-foreground">{t("bookingChat.closedThreadNote")}</p>
           <Link
             to="/help"
-            className="focus-ring inline-flex min-h-11 items-center justify-center rounded-full border border-border bg-surface-2 px-5 text-pro-14 font-bold text-foreground"
+            className="focus-ring inline-flex min-h-11 items-center justify-center rounded-full border border-[var(--site-line)] bg-[var(--site-soft)] px-5 text-pro-14 font-bold text-foreground"
           >
             {t("bookingChat.closedSupportCta")}
           </Link>
