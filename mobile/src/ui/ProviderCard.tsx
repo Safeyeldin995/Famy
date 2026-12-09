@@ -249,7 +249,13 @@ export function ProviderCard({
       {list && !subtitle && p.hourly_rate != null ? (
         <Text weight="bold" style={{ flexShrink: 0 }}>
           {packageInfo
-            ? customerMoney(p.hourly_rate, i18n.language)
+            ? joinUiParts(
+                [
+                  customerMoney(p.hourly_rate, i18n.language),
+                  t(packageInfo.key, packageInfo.values),
+                ],
+                i18n.language,
+              )
             : isTutoringCategorySlug(service?.category?.slug)
               ? t("providerPage.perSession", {
                   price: customerMoney(p.hourly_rate, i18n.language),

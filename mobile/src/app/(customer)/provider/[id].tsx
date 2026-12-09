@@ -328,7 +328,12 @@ export default function ProviderProfile() {
                   {name}
                 </Text>
                 {p.is_verified ? (
-                  <BadgeCheck size={22} color={colors.success} accessible={false} />
+                  <BadgeCheck
+                    size={22}
+                    color={colors.success}
+                    accessible
+                    accessibilityLabel={t("common.verified")}
+                  />
                 ) : null}
               </View>
               <Text tone="muted">
