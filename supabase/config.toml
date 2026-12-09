@@ -22,7 +22,12 @@ verify_jwt = false
 # has_role() both require aal2), so the local stack must allow TOTP too.
 [auth]
 site_url = "http://127.0.0.1:8099"
-additional_redirect_urls = ["http://127.0.0.1:8099/**", "http://localhost:8099/**"]
+additional_redirect_urls = [
+  "http://127.0.0.1:8099/auth/callback",
+  "http://127.0.0.1:8099/auth/reset-password",
+  "http://localhost:8099/auth/callback",
+  "http://localhost:8099/auth/reset-password",
+]
 
 [auth.mfa.totp]
 enroll_enabled = true

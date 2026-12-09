@@ -147,7 +147,7 @@ jobs:
         run: node qa/local-ci/prepare-migrations.mjs
 
       - name: Start local Supabase (applies all migrations)
-        run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,postgres-meta,mailpit
+        run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,postgres-meta
 
       - name: Write local env and seed
         run: |
