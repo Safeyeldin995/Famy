@@ -4,8 +4,10 @@ import { bookingDurationUnitKey } from "@/lib/bookingDuration";
 import { BookingActions } from "@/ui/BookingActions";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Linking, Pressable, Share, View } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
 import {
   Calendar,
+  Check,
   Clock,
   Download,
   HelpCircle,
@@ -13,6 +15,7 @@ import {
   MapPin,
   Phone,
   Share2,
+  X,
 } from "lucide-react-native";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -183,6 +186,12 @@ export default function BookingDetail() {
       : b?.status === "confirmed"
         ? "bookingDetail.allSet"
         : `status.${b?.status}`;
+  const statusKey = String(b?.status ?? "");
+  const negative = ["cancelled", "no_show", "disputed"].includes(statusKey);
+  const waiting = statusKey === "pending";
+  const statusTint = negative ? colors.surface2 : waiting ? colors.warningTint : colors.successTint;
+  const statusFill = negative ? colors.muted : waiting ? colors.warning : colors.success;
+  const StatusIcon = negative ? X : waiting ? Clock : Check;
   const fields = [
     "subtotal",
     "extras_total",
@@ -226,13 +235,108 @@ export default function BookingDetail() {
                 />
               </View>
             )}
-            <View style={{ gap: space.md }}>
-              <Text testID="booking-status" size="display" weight="bold">
+            <LinearGradient
+              colors={[statusTint, colors.surface]}
+              start={{ x: 0.5, y: 0 }}
+              end={{ x: 0.5, y: 1 }}
+              style={{
+                borderRadius: radius.card,
+                alignItems: "center",
+                gap: space.sm,
+                paddingVertical: space.xl,
+                paddingHorizontal: space.lg,
+              }}
+            >
+              <View
+                style={[
+                  {
+                    width: 64,
+                    height: 64,
+                    borderRadius: radius.pill,
+                    backgroundColor: statusFill,
+                    alignItems: "center",
+                    justifyContent: "center",
+                  },
+                  shadow.iconTile,
+                ]}
+              >
+                <StatusIcon size={30} color={colors.brandForeground} strokeWidth={2.5} />
+              </View>
+              <Text
+                testID="booking-status"
+                size="h1"
+                weight="bold"
+                style={{ textAlign: "center" }}
+              >
                 {t(headline)}
               </Text>
               <Text size="caption" tone="muted">
                 {t("customerDetail.code", { id: info.id })}
               </Text>
+            </LinearGradient>
+            {party.isError && <QueryState query={party} />}
+            <View
+              style={[
+                customerStyle.card,
+                { flexDirection: "row", alignItems: "center", gap: space.md, ...shadow.card },
+              ]}
+            >
+              <Avatar
+                raw={party.party?.other_avatar_url || b.provider?.profile.avatar_url}
+                size={56}
+                round
+              />
+              <View style={{ flex: 1, gap: space.xs }}>
+                <Text weight="bold">{info.provider}</Text>
+                <Text size="sm" tone="muted">
+                  {info.service}
+                </Text>
+              </View>
+              {!!party.party?.other_phone && (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t("providerProfile.call")}
+                  onPress={() => void Linking.openURL(`tel:${party.party!.other_phone}`)}
+                  style={{
+                    height: 44,
+                    width: 44,
+                    borderRadius: radius.pill,
+                    backgroundColor: colors.successTint,
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  <Phone size={20} color={colors.success} />
+                </Pressable>
+              )}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t("provider.message")}
+                accessibilityState={{ busy: conversation.isFetching }}
+                disabled={conversation.isFetching}
+                style={{
+                  minHeight: 44,
+                  minWidth: 44,
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+                onPress={() => void openBookingChat()}
+              >
+                <Text size="sm" tone="brand" weight="bold">
+                  {t("provider.message")}
+                </Text>
+              </Pressable>
+            </View>
+            {!!chatFeedback && (
+              <Text size="sm" tone="muted" accessibilityLiveRegion="polite">
+                {t(
+                  chatFeedback === "error"
+                    ? "bookingChat.loadFailed"
+                    : "bookingChat.unavailableBody",
+                )}
+              </Text>
+            )}
+            <View style={{ gap: space.md }}>
               <View style={[customerStyle.card, { ...shadow.card }]}>
               {(b as { service_mode?: string }).service_mode === "online" ? (
                 <OnlineLessonTimeline
@@ -311,61 +415,6 @@ export default function BookingDetail() {
                 },
               ]}
             />
-            {party.isError && <QueryState query={party} />}
-            <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
-              <Avatar
-                raw={party.party?.other_avatar_url || b.provider?.profile.avatar_url}
-                size={48}
-                round
-              />
-              <View style={{ flex: 1, gap: space.xs }}>
-                <Text weight="bold">{info.provider}</Text>
-                <Text size="sm" tone="muted">
-                  {info.service}
-                </Text>
-              </View>
-              {!!party.party?.other_phone && (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={t("providerProfile.call")}
-                  onPress={() => void Linking.openURL(`tel:${party.party!.other_phone}`)}
-                  style={{
-                    minHeight: 44,
-                    minWidth: 44,
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
-                >
-                  <Phone size={20} color={colors.foreground} />
-                </Pressable>
-              )}
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t("provider.message")}
-                accessibilityState={{ busy: conversation.isFetching }}
-                disabled={conversation.isFetching}
-                style={{
-                  minHeight: 44,
-                  minWidth: 44,
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-                onPress={() => void openBookingChat()}
-              >
-                <Text size="sm" tone="brand" weight="bold">
-                  {t("provider.message")}
-                </Text>
-              </Pressable>
-            </View>
-            {!!chatFeedback && (
-              <Text size="sm" tone="muted" accessibilityLiveRegion="polite">
-                {t(
-                  chatFeedback === "error"
-                    ? "bookingChat.loadFailed"
-                    : "bookingChat.unavailableBody",
-                )}
-              </Text>
-            )}
             <View style={[customerStyle.card, { gap: space.md, ...shadow.card }]}>
               <Text size="h2" weight="bold">
                 {t("customerDetail.summary")}

@@ -32,47 +32,49 @@ export function BookingJourneyStepper({
   if (["cancelled", "no_show", "disputed"].includes(status)) return null;
 
   return (
-    <View
-      accessibilityRole="list"
-      style={{
-        gap: space.sm,
-        borderStartWidth: 2,
-        borderColor: colors.border,
-        paddingStart: space.md,
-      }}
-    >
+    <View accessibilityRole="list">
       {PROVIDER_JOURNEY_STEPS.map((step: (typeof PROVIDER_JOURNEY_STEPS)[number], position: number) => {
         const done = index >= 0 && position <= index;
         const at = stepTimes[step];
+        const lastStep = position === PROVIDER_JOURNEY_STEPS.length - 1;
         return (
           <View
             key={step}
             accessibilityRole="text"
-            style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}
+            style={{ flexDirection: "row", alignItems: "stretch", gap: space.md }}
           >
-            <View
-              style={{
-                width: 20,
-                height: 20,
-                borderRadius: radius.pill,
-                alignItems: "center",
-                justifyContent: "center",
-                backgroundColor: done ? colors.brand : colors.surface2,
-              }}
-            >
-              {done ? (
-                <Check size={12} color={colors.brandForeground} accessible={false} />
-              ) : (
-                <Text size="xs" tone="muted">
-                  {position + 1}
-                </Text>
+            <View style={{ alignItems: "center", width: 28 }}>
+              <View
+                style={{
+                  width: 28,
+                  height: 28,
+                  borderRadius: radius.pill,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  backgroundColor: done ? colors.success : colors.surface,
+                  borderWidth: done ? 0 : 2,
+                  borderColor: colors.border,
+                }}
+              >
+                {done ? <Check size={16} color={colors.brandForeground} accessible={false} /> : null}
+              </View>
+              {lastStep ? null : (
+                <View
+                  style={{
+                    flex: 1,
+                    width: 2,
+                    minHeight: space.lg,
+                    backgroundColor: done && index > position ? colors.success : colors.border,
+                  }}
+                />
               )}
             </View>
-            <View style={{ flex: 1, gap: space.xs }}>
+            <View style={{ flex: 1, gap: space.xs, paddingBottom: lastStep ? 0 : space.md }}>
               <Text
-                size="sm"
+                size="label"
                 weight={done ? "bold" : "regular"}
-                tone={done ? "brand" : "muted"}
+                tone={done ? "default" : "muted"}
+                style={{ marginTop: space.xs }}
               >
                 {t(`${labelNamespace}.${step}`)}
               </Text>

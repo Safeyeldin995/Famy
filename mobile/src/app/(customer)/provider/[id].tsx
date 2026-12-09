@@ -5,7 +5,7 @@ import { logFamyEvent } from "@/lib/analytics";
 import { Pressable, Share, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, ArrowRight, Heart, Share2, Star } from "lucide-react-native";
+import { ArrowLeft, ArrowRight, BadgeCheck, Heart, Share2, Star } from "lucide-react-native";
 import { CustomerPreparationNotesSection } from "@/ui/customer/CustomerPreparationNotesSection";
 import { TranslatedText } from "@/ui/translation/TranslatedText";
 import { appTextLang, translationKey, useTextTranslations } from "@/lib/textTranslations";
@@ -35,7 +35,7 @@ import { Avatar } from "@/ui/ProviderCard";
 import { Page, QueryState, ActionError, ui } from "@/ui/Page";
 import { Text } from "@/ui/Text";
 import { Button } from "@/ui/Button";
-import { colors, radius, serviceColorForCategory, space } from "@/ui/theme";
+import { colors, radius, serviceColorForCategory, shadow, space } from "@/ui/theme";
 import { StickyPriceBarSlot } from "@/ui/v2";
 import { useToast } from "@/ui/Toast";
 import { customerStyle } from "@/ui/customer/Primitives";
@@ -149,7 +149,7 @@ export default function ProviderProfile() {
     width: 44,
     height: 44,
     borderRadius: radius.pill,
-    backgroundColor: colors.surface2,
+    backgroundColor: colors.overlayWhite70,
     alignItems: "center" as const,
     justifyContent: "center" as const,
   };
@@ -157,8 +157,28 @@ export default function ProviderProfile() {
     <Page
       title={name}
       queries={[provider, services, bookable, caps, availability, favoriteIds]}
-      contentStyle={{ paddingTop: space.sm, gap: space.lg }}
+      scrollHeader
+      contentStyle={{ paddingTop: 0, gap: space.lg }}
       header={
+        <View
+          style={{
+            height: 210,
+            backgroundColor: serviceColorForCategory(available[0]?.service.category?.slug),
+            overflow: "hidden",
+          }}
+        >
+        <View
+          pointerEvents="none"
+          style={{
+            position: "absolute",
+            start: -50,
+            top: -30,
+            width: 220,
+            height: 220,
+            borderRadius: radius.pill,
+            backgroundColor: colors.overlayWhite35,
+          }}
+        />
         <View
           style={[
             customerStyle.row,
@@ -221,6 +241,7 @@ export default function ProviderProfile() {
             </Pressable>
           </View>
         </View>
+        </View>
       }
       footer={
         p && available.length ? (
@@ -277,40 +298,39 @@ export default function ProviderProfile() {
       <QueryState query={provider} empty={!p} emptyKey="provider2.notFound" skeleton="detail">
         {p ? (
           <>
-            <View style={{ marginHorizontal: -space.lg, marginTop: -space.sm }}>
+            <View style={{ alignItems: "flex-start", marginTop: -60 }}>
               <View
-                style={{
-                  height: 200,
-                  backgroundColor: serviceColorForCategory(available[0]?.service.category?.slug),
-                }}
-              />
-            </View>
-            <View style={{ alignItems: "flex-start", gap: space.sm, marginTop: -56, paddingHorizontal: space.xl }}>
-              <View
-                style={{
-                  width: 104,
-                  height: 104,
-                  borderRadius: 52,
-                  backgroundColor: colors.surface,
-                  borderWidth: 4,
-                  borderColor: colors.background,
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
+                style={[
+                  {
+                    width: 104,
+                    height: 104,
+                    borderRadius: radius.pill,
+                    backgroundColor: colors.surface,
+                    borderWidth: 5,
+                    borderColor: colors.surface,
+                    overflow: "hidden",
+                  },
+                  shadow.card,
+                ]}
               >
                 <Avatar
                   raw={p.profile.avatar_url}
                   name={name}
                   categorySlug={available[0]?.service.category?.slug}
-                  size={96}
+                  size={94}
                   round
                 />
               </View>
             </View>
-            <View style={{ alignItems: "center", gap: space.sm, marginTop: space.sm }}>
-              <Text size="xxl" weight="heavy" style={{ textAlign: "center", marginTop: space.xs }}>
-                {name}
-              </Text>
+            <View style={{ gap: space.xs, marginTop: -space.xs }}>
+              <View style={[customerStyle.row, { gap: space.sm }]}>
+                <Text size="h1" weight="heavy" style={{ flexShrink: 1 }}>
+                  {name}
+                </Text>
+                {p.is_verified ? (
+                  <BadgeCheck size={22} color={colors.success} accessible={false} />
+                ) : null}
+              </View>
               <Text tone="muted">
                 {[
                   ...new Set(
@@ -325,11 +345,23 @@ export default function ProviderProfile() {
                   .map((key) => t(key))
                   .join(uiListSeparator(i18n.language))}
               </Text>
-              <View style={[customerStyle.row, { justifyContent: "center", flexWrap: "wrap" }]}>
+            </View>
+            <View
+              style={[
+                {
+                  flexDirection: "row",
+                  backgroundColor: colors.surface,
+                  borderRadius: radius.card,
+                  paddingVertical: space.md,
+                },
+                shadow.card,
+              ]}
+            >
+              <View style={{ flex: 1, alignItems: "center", gap: space.xs, paddingHorizontal: space.sm }}>
                 {Number(p.ratings.rating_count) > 0 ? (
                   <View style={[customerStyle.row, { gap: space.xs }]}>
-                    <Star size={16} color={colors.warning} fill={colors.warning} />
-                    <Text size="sm">
+                    <Star size={16} color={colors.ratingGold} fill={colors.ratingGold} />
+                    <Text size="sm" weight="bold">
                       {providerRatingSummary(
                         Number(p.ratings.rating_avg),
                         t("providerPage.reviewCount", { count: Number(p.ratings.rating_count) }),
@@ -338,11 +370,38 @@ export default function ProviderProfile() {
                     </Text>
                   </View>
                 ) : (
-                  <Text size="sm" tone="muted">
+                  <Text size="sm" weight="bold" tone="brand">
                     {t("providerPage.newOnFamy")}
                   </Text>
                 )}
               </View>
+              {p.languages?.length ? (
+                <View
+                  style={{
+                    flex: 1,
+                    alignItems: "center",
+                    gap: space.xs,
+                    paddingHorizontal: space.sm,
+                    borderStartWidth: 1,
+                    borderStartColor: colors.border,
+                  }}
+                >
+                  <Text size="sm" weight="bold">
+                    {p.languages
+                      .map((code) =>
+                        code === "ar"
+                          ? t("common.arabic")
+                          : code === "en"
+                            ? t("common.english")
+                            : code,
+                      )
+                      .join("، ")}
+                  </Text>
+                  <Text size="xs" tone="muted">
+                    {t("providerPage.languages")}
+                  </Text>
+                </View>
+              ) : null}
             </View>
             <ProviderTrustBadges
               providerId={id}
@@ -369,20 +428,6 @@ export default function ProviderProfile() {
                   lang={textLang}
                   style={{ lineHeight: 23 }}
                 />
-                {p.languages?.length ? (
-                  <Text size="sm" tone="muted">
-                    {t("providerPage.languages")}:{" "}
-                    {p.languages
-                      .map((code) =>
-                        code === "ar"
-                          ? t("common.arabic")
-                          : code === "en"
-                            ? t("common.english")
-                            : code,
-                      )
-                      .join("، ")}
-                  </Text>
-                ) : null}
                 <QueryState
                   query={{
                     isLoading: services.isLoading || bookable.isLoading || caps.isLoading,

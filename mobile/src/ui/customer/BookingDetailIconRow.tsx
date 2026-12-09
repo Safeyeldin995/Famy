@@ -28,7 +28,7 @@ export function BookingDetailIconRow({
             flex: 1,
             minHeight: 72,
             alignItems: "center",
-            justifyContent: "center",
+            justifyContent: "flex-start",
             gap: space.xs,
           }}
         >

@@ -20,12 +20,12 @@ import { joinUiParts } from "@shared/format/uiJoin";
 import { Page, QueryState, Choices, Field, Row, ui } from "./Page";
 import { ProviderCard } from "./ProviderCard";
 import { Text } from "./Text";
-import { radius, serviceColorForCategory, shadow, space } from "./theme";
+import { radius, serviceAccentForCategory, serviceColorForCategory, shadow, space } from "./theme";
 import { CustomerSearchView } from "./customer/CustomerSearchView";
 import { CustomerPageHeader } from "./CustomerPageHeader";
 import { CustomerChips, CustomerEmpty, customerStyle } from "./customer/Primitives";
 import { Button } from "./Button";
-import { Bell, Search } from "lucide-react-native";
+import { Baby, Bell, GraduationCap, HeartHandshake, Search } from "lucide-react-native";
 import { router } from "expo-router";
 import { useBabysittingTerms, useElderCareTerms } from "@/lib/bookingQueries";
 import { sitterFitsChildren } from "@shared/booking/babysittingDetails";
@@ -509,6 +509,16 @@ export function Discovery({
         <CustomerPageHeader
           title={title}
           serviceColor={serviceColorForCategory(category)}
+          serviceIcon={
+            category === "babysitting"
+              ? Baby
+              : category === "elderly-care"
+                ? HeartHandshake
+                : isTutoringCategorySlug(category)
+                  ? GraduationCap
+                  : undefined
+          }
+          serviceIconColor={serviceAccentForCategory(category)}
           subtitle={(() => {
             if (lessonGroup) {
               const tagKey = discoveryLessonGroupTagKey(lessonGroup);
@@ -745,19 +755,20 @@ export function Discovery({
               onShowOnline={onlineChoosable ? () => chooseMode("online") : undefined}
             />
           ) : null}
-          <View
-            style={{
-              borderRadius: radius.lg,
-              backgroundColor: colors.surface,
-              overflow: "hidden",
-              ...shadow.card,
-            }}
-          >
-            {ranked.map((p, index) => (
-              <View key={p.id}>
+          <View style={{ gap: space.md }}>
+            {ranked.map((p) => (
+              <View
+                key={p.id}
+                style={{
+                  borderRadius: radius.card,
+                  backgroundColor: colors.surface,
+                  overflow: "hidden",
+                  ...shadow.card,
+                }}
+              >
                 <ProviderCard
                   variant="list"
-                  last={index === ranked.length - 1}
+                  last
                   provider={p}
                   onPress={() => {
                     const cap = matchCriteria

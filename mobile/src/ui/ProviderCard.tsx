@@ -136,9 +136,9 @@ export function ProviderCard({
               flexDirection: "row",
               alignItems: "center",
               gap: space.lg,
-              minHeight: 72,
-              paddingHorizontal: space.xl,
-              paddingVertical: space.md,
+              minHeight: 96,
+              paddingHorizontal: space.lg,
+              paddingVertical: space.lg,
               borderBottomWidth: last ? 0 : 1,
               borderBottomColor: colors.border,
             }
@@ -156,12 +156,12 @@ export function ProviderCard({
         raw={p.profile.avatar_url}
         name={p.profile.full_name || t("provider2.unnamed")}
         categorySlug={service?.category?.slug}
-        size={list ? 40 : 48}
+        size={list ? 64 : 48}
         round
       />
       <View style={{ flex: 1, minWidth: 0, gap: list ? space.xs : space.xs }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
-          <Text size={list ? "body" : "lg"} weight="bold" style={{ flexShrink: 1 }}>
+          <Text size={list ? "h2" : "lg"} weight="bold" style={{ flexShrink: 1 }}>
             {p.profile.full_name || t("provider2.unnamed")}
           </Text>
           {p.is_verified && (
@@ -219,18 +219,44 @@ export function ProviderCard({
               </Text>
             ) : null}
           </>
+        ) : Number(p.ratings.rating_count) > 0 ? (
+          <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
+            <Star size={14} color={colors.ratingGold} fill={colors.ratingGold} />
+            <Text size="caption" tone="muted" numberOfLines={1}>
+              {providerRatingSummary(
+                Number(p.ratings.rating_avg),
+                t("providerPage.reviewCount", { count: Number(p.ratings.rating_count) }),
+                i18n.language,
+              )}
+            </Text>
+          </View>
         ) : (
-          <Text size="caption" tone="muted" numberOfLines={1}>
-            {Number(p.ratings.rating_count) > 0
-              ? providerRatingSummary(
-                  Number(p.ratings.rating_avg),
-                  t("providerPage.reviewCount", { count: Number(p.ratings.rating_count) }),
-                  i18n.language,
-                )
-              : t("providerPage.newOnFamy")}
-          </Text>
+          <View
+            style={{
+              alignSelf: "flex-start",
+              backgroundColor: colors.brandTint,
+              borderRadius: radius.pill,
+              paddingHorizontal: space.md,
+              paddingVertical: space.xs,
+            }}
+          >
+            <Text size="caption" weight="bold" tone="brand">
+              {t("providerPage.newOnFamy")}
+            </Text>
+          </View>
         )}
       </View>
+      {list && !subtitle && p.hourly_rate != null ? (
+        <Text weight="bold" style={{ flexShrink: 0 }}>
+          {packageInfo
+            ? customerMoney(p.hourly_rate, i18n.language)
+            : isTutoringCategorySlug(service?.category?.slug)
+              ? t("providerPage.perSession", {
+                  price: customerMoney(p.hourly_rate, i18n.language),
+                })
+              : customerMoney(p.hourly_rate, i18n.language, true)}
+        </Text>
+      ) : null}
     </Pressable>
   );
 }
