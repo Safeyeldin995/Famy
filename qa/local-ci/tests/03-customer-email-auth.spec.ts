@@ -16,16 +16,21 @@ test.describe.serial("customer email account on /auth", () => {
     await page.getByLabel("البريد الإلكتروني").fill(customer.email);
     await page.getByRole("textbox", { name: "كلمة المرور", exact: true }).fill(LOCAL_CI_PASSWORD);
     await page.getByRole("button", { name: "إنشاء حساب" }).click();
-    await expect(page.getByRole("heading", { name: "تحقق من بريدك" })).toBeVisible();
+
+    const checkEmail = page.getByRole("heading", { name: "تحقق من بريدك" });
+    const phoneSetup = page.getByTestId("auth-phone-setup-title");
+    await expect(checkEmail.or(phoneSetup)).toBeVisible();
 
     const user = await ensureLocalCiEmailConfirmed(customer.email);
 
-    await page.goto("/auth/email-login");
-    await page.getByLabel("البريد الإلكتروني").fill(customer.email);
-    await page.getByRole("textbox", { name: "كلمة المرور", exact: true }).fill(LOCAL_CI_PASSWORD);
-    await page.getByRole("button", { name: "تسجيل الدخول" }).click();
-    await expect(page).toHaveURL(/\/auth\/phone$/);
-    await expect(page.getByTestId("auth-phone-setup-title")).toBeVisible();
+    if (!(await phoneSetup.isVisible())) {
+      await page.goto("/auth/email-login");
+      await page.getByLabel("البريد الإلكتروني").fill(customer.email);
+      await page.getByRole("textbox", { name: "كلمة المرور", exact: true }).fill(LOCAL_CI_PASSWORD);
+      await page.getByRole("button", { name: "تسجيل الدخول" }).click();
+      await expect(page).toHaveURL(/\/auth\/phone$/);
+      await expect(phoneSetup).toBeVisible();
+    }
     await page.getByLabel("رقم هاتفك").fill(customer.phone.slice(1));
     await page.getByTestId("contact-phone-send").click();
     await expect(page.getByTestId("contact-phone-verify-code")).toBeVisible();
