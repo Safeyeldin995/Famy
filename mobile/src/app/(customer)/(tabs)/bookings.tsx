@@ -170,7 +170,10 @@ export default function Bookings() {
                           {localized(b.service, i18n.language)}
                         </Text>
                       </View>
-                      <StatusChip label={t(statusKey)} status={b.status} />
+                      <StatusChip
+                        label={t(statusKey)}
+                        status={statusKey === "status.awaiting_payment" ? "awaiting_payment" : b.status}
+                      />
                     </View>
                     <View style={[customerStyle.row, { flexWrap: "wrap", gap: space.sm }]}>
                       <View style={[customerStyle.row, { gap: space.xs }]}>
