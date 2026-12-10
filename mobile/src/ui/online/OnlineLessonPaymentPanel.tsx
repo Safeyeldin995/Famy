@@ -76,7 +76,13 @@ export function OnlineLessonPaymentPanel({ bookingId, total, onPaid, visit }: Pr
     setBusy(true);
     setError("");
     try {
-      let paymentId = paymentQ.data?.id;
+      // Reuse only a card payment that can still be paid; any other (an InstaPay
+      // transfer, a rejected attempt) is left alone and a new card payment is made.
+      const existing = paymentQ.data;
+      let paymentId =
+        existing?.payment_method_type === "online" && existing.status === "pending"
+          ? existing.id
+          : undefined;
       if (!paymentId) {
         const { count } = await supabase
           .from("payments")

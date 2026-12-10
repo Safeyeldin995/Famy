@@ -15,6 +15,30 @@ import { formatBookingDurationLabel } from "@/lib/bookingDuration";
 import { rescheduleErrorKey } from "@/lib/serverErrorMessages";
 import { useAvailableSlots, useProviderBookingSettings } from "@/lib/bookingQueries";
 import { CustomerBookingWhen } from "./customer/BookingWhen";
+import { cairoWallTime } from "@shared/pricing/servicePackages";
+import { cairoYmd } from "@shared/online/onlineWebCairoTime";
+
+/** Cairo wall-clock "HH:MM" of an instant, whatever the device time zone. */
+function cairoHourMinute(instant: Date): string {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Africa/Cairo",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    })
+      .formatToParts(instant)
+      .map((p) => [p.type, p.value]),
+  );
+  return `${parts.hour}:${parts.minute}`;
+}
+
+/** The instant of a Cairo calendar day ("YYYY-MM-DD") and wall time ("HH:MM"). */
+function cairoSlotStart(ymd: string, time: string): Date {
+  const [y, m, d] = ymd.split("-").map(Number);
+  if (!y || !m || !d || !/^\d{2}:\d{2}$/.test(time)) return new Date(NaN);
+  return cairoWallTime(new Date(y, m - 1, d), time);
+}
 
 function rescheduleErrorMessage(error: unknown, t: (key: string) => string) {
   return t(rescheduleErrorKey(error));
@@ -43,12 +67,9 @@ export function RescheduleSection({
   // The server refuses any change in session length: a reschedule only moves the start.
   const sessionMs = +new Date(booking.end_at) - +new Date(booking.start_at);
   const initial = new Date(booking.start_at);
-  const [date, setDate] = useState(
-    `${initial.getFullYear()}-${String(initial.getMonth() + 1).padStart(2, "0")}-${String(initial.getDate()).padStart(2, "0")}`,
-  );
-  const [time, setTime] = useState(
-    `${String(initial.getHours()).padStart(2, "0")}:${String(initial.getMinutes()).padStart(2, "0")}`,
-  );
+  // Booking times are Cairo times, like the customer's slots, even on a phone abroad.
+  const [date, setDate] = useState(() => cairoYmd(initial));
+  const [time, setTime] = useState(() => cairoHourMinute(initial));
   const [reason, setReason] = useState("");
   // The customer picks from the provider's real free times, like when booking (issue 748).
   const [pickDay, setPickDay] = useState(() => {
@@ -59,10 +80,13 @@ export function RescheduleSection({
   const [pickSlot, setPickSlot] = useState<{ start: Date; end: Date; label: string } | null>(null);
   const online = booking.service_mode === "online";
   const slotSource = viewer === "customer" && !!booking.provider_id;
-  const providerSettings = useProviderBookingSettings(slotSource ? booking.provider_id! : undefined, {
-    serviceId: booking.service_id ?? null,
-    addressId: online ? null : (booking.address_id ?? null),
-  });
+  const providerSettings = useProviderBookingSettings(
+    slotSource ? booking.provider_id! : undefined,
+    {
+      serviceId: booking.service_id ?? null,
+      addressId: online ? null : (booking.address_id ?? null),
+    },
+  );
   const freeSlots = useAvailableSlots(
     slotSource ? booking.provider_id! : undefined,
     pickDay,
@@ -84,9 +108,14 @@ export function RescheduleSection({
     : false;
   const isMine = open ? !awaitingMe : false;
   const eligible = ["pending", "confirmed"].includes(booking.status);
-  const start = new Date(`${date}T${time}:00`);
+  const start = cairoSlotStart(date, time);
   const valid = Number.isFinite(+start) && sessionMs > 0;
-  const durationLabel = formatBookingDurationLabel(booking.start_at, booking.end_at, i18n.language, t);
+  const durationLabel = formatBookingDurationLabel(
+    booking.start_at,
+    booking.end_at,
+    i18n.language,
+    t,
+  );
   if (!eligible && !requests.data?.length && !requests.isError) return null;
   const perform = (input: Parameters<typeof action.mutate>[0]) =>
     action.mutate(input, {
@@ -103,7 +132,10 @@ export function RescheduleSection({
           <>
             <Text>
               {joinUiParts(
-                [dateTime(open.proposed_start_at, i18n.language), dateTime(open.proposed_end_at, i18n.language)],
+                [
+                  dateTime(open.proposed_start_at, i18n.language),
+                  dateTime(open.proposed_end_at, i18n.language),
+                ],
                 i18n.language,
               )}
             </Text>

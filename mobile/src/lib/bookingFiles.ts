@@ -18,27 +18,33 @@ export type BookingFileInfo = {
   online?: boolean;
   language?: string;
 };
-export function receiptText(b: BookingFileInfo) {
+/** The app's i18n `t`; keeps this module free of React. */
+export type BookingFileTranslate = (key: string, options?: Record<string, string>) => string;
+
+/** Plain-text receipt in the app language (bookingFiles.* strings). */
+export function receiptText(b: BookingFileInfo, t: BookingFileTranslate) {
   const refundLine =
     b.online === true
-      ? (b.language === "ar" ? WALLET_REFUND_DISCLOSURE_AR : WALLET_REFUND_DISCLOSURE_EN)
+      ? b.language === "ar"
+        ? WALLET_REFUND_DISCLOSURE_AR
+        : WALLET_REFUND_DISCLOSURE_EN
       : null;
   return [
-    "FAMY — Booking Receipt",
+    t("bookingFiles.receiptTitle"),
     "========================",
-    `Booking ID: #${b.id}`,
-    `Service:    ${b.service}`,
-    `Provider:   ${b.provider}`,
-    `Date:       ${b.date}`,
-    `Time:       ${b.time} (${b.duration})`,
-    `Address:    ${b.address}`,
-    `Total:      ${b.total}`,
+    t("bookingFiles.bookingId", { id: b.id }),
+    t("bookingFiles.service", { value: b.service }),
+    t("bookingFiles.provider", { value: b.provider }),
+    t("bookingFiles.date", { value: b.date }),
+    t("bookingFiles.time", { time: b.time, duration: b.duration }),
+    t("bookingFiles.address", { value: b.address }),
+    t("bookingFiles.total", { value: b.total }),
     "",
     ...(refundLine ? [refundLine, ""] : []),
-    "Thank you for booking with Famy.",
+    t("bookingFiles.thanks"),
   ].join("\n");
 }
-export function calendarText(b: BookingFileInfo) {
+export function calendarText(b: BookingFileInfo, t: BookingFileTranslate) {
   const stamp = (value: string) =>
     new Date(value)
       .toISOString()
@@ -55,8 +61,8 @@ export function calendarText(b: BookingFileInfo) {
     `DTSTAMP:${stamp(new Date().toISOString())}`,
     `DTSTART:${stamp(b.start)}`,
     `DTEND:${stamp(b.end)}`,
-    `SUMMARY:${escape(`Famy – ${b.service}`)}`,
-    `DESCRIPTION:${escape(`Provider: ${b.provider}`)}`,
+    `SUMMARY:${escape(t("bookingFiles.calendarTitle", { service: b.service }))}`,
+    `DESCRIPTION:${escape(t("bookingFiles.calendarProvider", { value: b.provider }))}`,
     `LOCATION:${escape(b.address)}`,
     "END:VEVENT",
     "END:VCALENDAR",

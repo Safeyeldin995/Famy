@@ -2022,6 +2022,8 @@ const ar: Translation = {
     payCountdown: "ادفع خلال {{time}}",
     payFailedNext: "لم يتم الدفع، حاول مرة أخرى أو اختر وقتا آخر",
     payNoMethod: "الدفع الأونلاين غير متاح الآن، حاول بعد قليل",
+    awaitingTeacher: "بانتظار قبول المدرس",
+    awaitingTeacherHint: "ستدفع بعد أن يقبل المدرس الحصة",
     journey: {
       steps: {
         requested: "تم الطلب",
@@ -2510,7 +2512,7 @@ const ar: Translation = {
       },
       {
         q: "هل يمكنني إلغاء الحجز؟",
-        a: "نعم، يمكنك الإلغاء من التطبيق قبل بداية الخدمة دون أي رسوم",
+        a: "نعم، من صفحة الحجز، والإلغاء مجاني حتى وقت محدد قبل الموعد، وبعده تطبق رسوم إلغاء، وتظهر لك الشروط بالضبط قبل أن تؤكد الإلغاء",
       },
       {
         q: "ماذا أفعل إذا لم أكن راضيا عن الخدمة؟",
@@ -2518,7 +2520,7 @@ const ar: Translation = {
       },
       {
         q: "هل يمكنني الدفع نقدا؟",
-        a: "نعم، يمكنك الدفع نقدا أو عبر InstaPay أو بالبطاقة، حسب الطرق التي تظهر لك عند الحجز",
+        a: "نعم، يمكنك الدفع نقدا أو عبر إنستاباي أو بالبطاقة، حسب الطرق التي تظهر لك عند الحجز",
       },
       {
         q: "في أي مناطق تقدمون الخدمة؟",
@@ -2683,6 +2685,7 @@ const ar: Translation = {
     missingSlot: "اختر موعدا متاحا",
     slotTaken: "حجز هذا الموعد للتو، اختر موعدا آخر",
     created: "تم إنشاء الحجز",
+    paymentNotStarted: "تم حفظ الحجز لكن الدفع لم يبدأ، أكمل الدفع من الأسفل",
     rebookPrefillTitle: "لم نتمكن من تعبئة بعض بيانات الحجز السابق تلقائيا",
     rebookSourceUnavailable: "تعذر تحميل الحجز السابق، ابدأ حجزا جديدا",
     rebookDropped: {
@@ -2858,6 +2861,19 @@ const ar: Translation = {
     arrived: "وصل",
     started: "بدأت",
     completed: "انتهت",
+  },
+  bookingFiles: {
+    receiptTitle: "فامي — إيصال الحجز",
+    bookingId: "رقم الحجز: #{{id}}",
+    service: "الخدمة: {{value}}",
+    provider: "مقدم الخدمة: {{value}}",
+    date: "التاريخ: {{value}}",
+    time: "الوقت: {{time}} ({{duration}})",
+    address: "العنوان: {{value}}",
+    total: "الإجمالي: {{value}}",
+    thanks: "شكرا لحجزك مع فامي",
+    calendarTitle: "فامي – {{service}}",
+    calendarProvider: "مقدم الخدمة: {{value}}",
   },
   bookingDetail: {
     cancelFeeLoading: "نحسب رسوم الإلغاء",
@@ -3926,7 +3942,7 @@ const ar: Translation = {
     awaitingReview: "تم رفع الإيصال وبانتظار مراجعة فامي",
     viewReceipt: "عرض الإيصال",
     rejectedTitle: "رفض الإيصال",
-    rejectedRetry: "حول المبلغ مرة أخرى وتواصل مع الدعم لترفع إيصالا جديدا",
+    rejectedRetry: "اختر طريقة دفع من الأسفل، أو اختر إنستاباي مرة أخرى وارفع إيصالا جديدا",
     markReceived: "وصل المبلغ",
     famyReviewingTransfer: "تراجع فامي إيصال التحويل",
     waitingForCompletion: "ستستلم أرباحك بعد انتهاء الحجز",
@@ -3949,6 +3965,10 @@ const ar: Translation = {
       pending_review: "بانتظار مراجعة التحويل",
       captured: "تم الدفع",
       rejected: "رفض التحويل",
+      authorized: "تم حجز المبلغ مؤقتا",
+      failed: "فشل الدفع",
+      refunded: "تم رد المبلغ",
+      partially_refunded: "تم رد جزء من المبلغ",
     },
   },
   admin: {
