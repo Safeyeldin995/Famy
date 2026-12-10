@@ -314,10 +314,12 @@ export default function ProviderDashboard() {
 
 const plumHeader = {
   backgroundColor: colors.plum,
+  // Cover the page's top content padding so no light strip shows under the status bar.
+  marginTop: -space.md,
   borderBottomStartRadius: radius.headerCurve,
   borderBottomEndRadius: radius.headerCurve,
   paddingHorizontal: space.xl,
-  paddingTop: space.sm,
+  paddingTop: space.sm + space.md,
   paddingBottom: space.xl,
   gap: space.md,
 };
