@@ -22,7 +22,7 @@ import {
   parseOnlineAvailability,
   type OnlineAvailabilitySettings,
 } from "@/lib/geo/egyptGovernorates";
-import { isValidE164Phone, normalizePhoneE164 } from "@/lib/otp/normalizePhone";
+import { isValidE164Phone, normalizeDigitsToWestern, normalizePhoneE164 } from "@/lib/otp/normalizePhone";
 import { elderCareAllowCompanionsFromSetting } from "@/lib/provider/elderCareTerms";
 
 export type BillingSettings = {
@@ -709,6 +709,9 @@ export type SupportContactSettings = {
 export function normalizeSupportPhone(raw: string): string | null {
   const value = raw.trim();
   if (!value) return "";
+  // Short Egyptian hotlines (5 digits such as 19xxx) are kept as typed.
+  const western = normalizeDigitsToWestern(value).replace(/[\s\-()]/g, "");
+  if (/^\d{5}$/.test(western)) return western;
   const normalized = normalizePhoneE164(value);
   return isValidE164Phone(normalized) ? normalized : null;
 }

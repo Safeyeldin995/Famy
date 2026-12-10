@@ -424,3 +424,49 @@ describe("admin status box", () => {
     expect(await cancellation(bookingId)).toHaveLength(0);
   });
 });
+
+describe("provider suspension", () => {
+  const action = (act: string, code: string | null, reason: string | null) =>
+    tryAsUser(
+      db,
+      IDS.adminUser,
+      "SELECT public.admin_provider_onboarding_action($1, $2, $3, $4, NULL)",
+      [IDS.otherProvider, act, code, reason],
+    );
+  async function listIds(filter: string): Promise<string[]> {
+    const r = await tryAsUser(
+      db,
+      IDS.adminUser,
+      "SELECT public.admin_providers_list(NULL, $1, NULL, 300, 0) AS r",
+      [filter],
+    );
+    expect(r.error).toBeUndefined();
+    const items = (r.rows?.[0]?.r as { items: { id: string }[] }).items;
+    return items.map((i) => i.id);
+  }
+
+  it("suspend notifies with the reason, the list files it under «موقوف», unsuspend notifies", async () => {
+    expect(await listIds("verified")).toContain(IDS.otherProvider);
+
+    const suspended = await action("suspend", "policy", "تأخر متكرر عن المواعيد");
+    expect(suspended.error).toBeUndefined();
+
+    const notes = await notificationsFor(IDS.otherProviderUser, "provider_suspended");
+    expect(notes).toHaveLength(1);
+    expect(notes[0].category).toBe("provider");
+    expect(notes[0].body_ar).toContain("تأخر متكرر عن المواعيد");
+    expect(notes[0].body_en).toContain("تأخر متكرر عن المواعيد");
+    expectCleanArabic(notes[0]);
+
+    expect(await listIds("suspended")).toEqual([IDS.otherProvider]);
+    expect(await listIds("pending")).not.toContain(IDS.otherProvider);
+    expect(await listIds("verified")).not.toContain(IDS.otherProvider);
+
+    expect((await action("unsuspend", null, null)).error).toBeUndefined();
+    const back = await notificationsFor(IDS.otherProviderUser, "provider_unsuspended");
+    expect(back).toHaveLength(1);
+    expect(back[0].deep_link).toBe("/pro");
+    expectCleanArabic(back[0]);
+    expect(await listIds("suspended")).not.toContain(IDS.otherProvider);
+  });
+});
