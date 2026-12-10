@@ -210,9 +210,7 @@ function ProviderManagement() {
         <>
         <ul className="divide-y divide-border/60 rounded-2xl border border-border/60 bg-surface shadow-sm">
           {rows.map((p: any) => {
-            // Suspending sets is_verified and is_active to false, so the state comes from onboarding_status.
-            const suspended = p.onboarding_status === "SUSPENDED";
-            const approved = p.onboarding_status === "APPROVED";
+            const suspended = p.is_verified && !p.is_active;
             return (
               <li key={p.id} className="px-5 py-4">
                 <div className="flex items-start justify-between gap-3">
@@ -224,7 +222,7 @@ function ProviderManagement() {
                     <p className="truncate text-sm font-bold">
                       {p.profile?.full_name || t("admin.providers.unnamed")}
                     </p>
-                    {!p.is_verified && !suspended ? (
+                    {!p.is_verified ? (
                       <p className="text-xs font-semibold text-amber-700">
                         {p.resubmitted_at
                           ? t("admin.providers.queueResubmitted")
@@ -286,7 +284,7 @@ function ProviderManagement() {
                   </div>
                 </div>
                 <div className="mt-3 flex flex-wrap gap-2">
-                  {!approved && !suspended ? (
+                  {!p.is_verified ? (
                     <Link
                       to={"/admin/provider/$id" as const}
                       params={{ id: p.id }}
@@ -297,15 +295,15 @@ function ProviderManagement() {
                   ) : (
                     <button
                       disabled={setActive.isPending}
-                      onClick={() => setSuspendTarget({ id: p.id, active: suspended })}
+                      onClick={() => setSuspendTarget({ id: p.id, active: !p.is_active })}
                       className={`focus-ring inline-flex min-h-11 items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold disabled:opacity-50 ${
-                        suspended
-                          ? "bg-brand text-brand-foreground"
-                          : "border border-coral text-coral"
+                        p.is_active
+                          ? "border border-coral text-coral"
+                          : "bg-brand text-brand-foreground"
                       }`}
                     >
                       <ShieldCheck className="h-3.5 w-3.5" />
-                      {suspended ? t("admin.providers.unsuspend") : t("admin.providers.suspend")}
+                      {p.is_active ? t("admin.providers.suspend") : t("admin.providers.unsuspend")}
                     </button>
                   )}
                 </div>

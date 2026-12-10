@@ -186,7 +186,7 @@ export function useSetProviderActive() {
   const qc = useQueryClient();
   return useMutation({
     // Goes through the audited onboarding RPC: suspending needs a reason, and the
-    // server records the status change in the onboarding history. It does not notify the provider.
+    // server also records the status change and notifies the provider.
     mutationFn: async ({ id, active, reason }: { id: string; active: boolean; reason?: string }) => {
       const { error } = await supabase.rpc('admin_provider_onboarding_action', {
         p_provider_id: id,
@@ -394,14 +394,9 @@ export const ADMIN_BOOKINGS_PAGE_SIZE = 50;
  * Names and phones are found on the profiles first (two steps, no cross-table `or`).
  * Returns null when nothing can match.
  */
-const ADMIN_BOOKING_SEARCH_PROFILE_LIMIT = 60;
-
-async function adminBookingSearchFilter(
-  raw: string,
-): Promise<{ filter: string | null; truncated: boolean }> {
+async function adminBookingSearchFilter(raw: string): Promise<string | null> {
   const needle = raw.trim().replace(/^#/, '').replace(/[%,()*\\]/g, '');
-  if (!needle) return { filter: null, truncated: false };
-  let truncated = false;
+  if (!needle) return null;
   const parts: string[] = [];
   if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(needle)) {
     parts.push(`id.eq.${needle.toLowerCase()}`);
@@ -416,11 +411,9 @@ async function adminBookingSearchFilter(
       .from('profiles')
       .select('id')
       .or(`full_name.ilike.%${needle}%,phone.ilike.%${needle}%`)
-      .limit(ADMIN_BOOKING_SEARCH_PROFILE_LIMIT + 1);
+      .limit(60);
     if (error) throw error;
-    // One more than the limit was fetched: if it came back, the list may be incomplete.
-    truncated = (profiles ?? []).length > ADMIN_BOOKING_SEARCH_PROFILE_LIMIT;
-    const profileIds = (profiles ?? []).slice(0, ADMIN_BOOKING_SEARCH_PROFILE_LIMIT).map((row) => row.id);
+    const profileIds = (profiles ?? []).map((row) => row.id);
     if (profileIds.length) {
       parts.push(`customer_id.in.(${profileIds.join(',')})`);
       const { data: providers, error: providersError } = await supabase
@@ -432,7 +425,7 @@ async function adminBookingSearchFilter(
       if (providerIds.length) parts.push(`provider_id.in.(${providerIds.join(',')})`);
     }
   }
-  return { filter: parts.length ? parts.join(',') : null, truncated };
+  return parts.length ? parts.join(',') : null;
 }
 
 export function useAdminBookings(
@@ -457,14 +450,11 @@ export function useAdminBookings(
   return useQuery({
     queryKey: ['admin', 'bookings', status ?? 'all', range ?? null, excludeCancelled, search, categorySlug, page],
     enabled: options.enabled ?? true,
-    queryFn: async (): Promise<{ items: any[]; total: number; searchTruncated: boolean }> => {
+    queryFn: async (): Promise<{ items: any[]; total: number }> => {
       let searchFilter: string | null = null;
-      let searchTruncated = false;
       if (search) {
-        const found = await adminBookingSearchFilter(search);
-        searchFilter = found.filter;
-        searchTruncated = found.truncated;
-        if (!searchFilter) return { items: [], total: 0, searchTruncated };
+        searchFilter = await adminBookingSearchFilter(search);
+        if (!searchFilter) return { items: [], total: 0 };
       }
       const select = categorySlug
         ? ADMIN_BOOKING_SELECT.replace(
@@ -485,14 +475,14 @@ export function useAdminBookings(
       if (range) q = q.gte(range.field, range.from).lt(range.field, range.to);
       if (excludeCancelled) q = q.neq('status', 'cancelled' as never);
       if (status && typeof status === 'object' && !Array.isArray(status)) {
-        if (!status.ids.length) return { items: [], total: 0, searchTruncated };
+        if (!status.ids.length) return { items: [], total: 0 };
         q = q.in('id', status.ids);
       } else if (Array.isArray(status)) q = q.in('status', status as any);
       else if (status) q = q.eq('status', status as any);
       const { data, error, count } = await q;
       if (error) throw error;
       const items = (data ?? []) as any[];
-      return { items, total: count ?? items.length, searchTruncated };
+      return { items, total: count ?? items.length };
     },
   });
 }

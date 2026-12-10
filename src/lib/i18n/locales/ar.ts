@@ -4809,7 +4809,6 @@ const ar: Translation = {
       rescheduleHistory: "سجل إعادة الجدولة",
       rescheduleProposed: "اقترح {{who}} موعد {{date}}، {{status}}",
       adminIntervene: "إجراء إداري (السبب مطلوب ويحفظ في السجل)",
-      searchTooMany: "نتائج كثيرة، ضيق البحث",
       rescheduleAccepted: "تم قبول طلب تغيير الموعد",
       rescheduleRejected: "تم رفض طلب تغيير الموعد",
       rescheduleError: "تعذر تنفيذ الإجراء على طلب تغيير الموعد",
