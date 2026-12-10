@@ -4918,6 +4918,7 @@ const en = {
       rescheduleHistory: "Reschedule history",
       rescheduleProposed: "{{who}} proposed {{date}} — {{status}}",
       adminIntervene: "Admin intervene (audited — reason required)",
+      searchTooMany: "Too many results, narrow your search",
       rescheduleAccepted: "Reschedule request accepted",
       rescheduleRejected: "Reschedule request rejected",
       rescheduleError: "Could not complete the action on the reschedule request",
