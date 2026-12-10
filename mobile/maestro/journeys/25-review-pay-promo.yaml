@@ -95,10 +95,11 @@ name: Review and pay screen and the promo codes sheet (never confirms or pays)
 # The review step can open scrolled down; scroll to the summary card at the top.
 - scrollUntilVisible:
     element:
-      id: "review-summary"
+      text: ".*راجع حجزك.*"
     direction: UP
     timeout: 20000
-- assertVisible: ".*راجع حجزك.*"
+- assertVisible:
+    id: "review-summary"
 - takeScreenshot: review-pay
 # The payment methods and the promo row lower on the same step.
 - scrollUntilVisible:
