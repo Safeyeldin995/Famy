@@ -3116,8 +3116,8 @@ const en = {
     closedThreadNote:
       "This chat closed after the booking ended. If you need help, contact support.",
     disputedThreadNote:
-      "Chat is paused while the dispute is reviewed. The Famy team will contact you.",
-    unavailableThreadNote: "Chat is not available for this booking.",
+      "Chat is paused while the dispute is reviewed. The Famy team will contact you",
+    unavailableThreadNote: "Chat is not available for this booking",
     closedSupportCta: "Contact support",
     disputedBody:
       "This booking is under review. Famy support can see your history and will follow up here.",

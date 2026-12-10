@@ -81,6 +81,10 @@ export default function OtpScreen() {
         return;
       }
       if (cancelled) return;
+      if (!res.ok && res.status === 0) {
+        setContextFailed(true);
+        return;
+      }
       setContextFailed(false);
       setLoadingContext(false);
       if (

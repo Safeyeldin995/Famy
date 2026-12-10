@@ -553,7 +553,7 @@ export async function verifyOtpHandler(data: z.infer<typeof VerifySchema>) {
   const now = Math.floor(Date.now() / 1000);
   if (pending.otpExp <= now) {
     clearOtpPendingIntent();
-    return { ok: false as const, error: "invalid_code" as const };
+    return { ok: false as const, error: "invalid_code" as const, reason: "expired" as const };
   }
 
   const { loadOtpCoreService } = await import("@/lib/otp/OtpCoreService.server");

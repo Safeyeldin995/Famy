@@ -32,6 +32,8 @@ export default function SetPasswordScreen() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const submitLock = useRef(false);
+  const [contextFailed, setContextFailed] = useState(false);
+  const [contextAttempt, setContextAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -46,7 +48,10 @@ export default function SetPasswordScreen() {
       const res = await fetchMobileSetPasswordContext();
       if (cancelled) return;
       // Offline: keep the screen, do not send the person back to login.
-      if (!res.ok && res.status === 0) return;
+      if (!res.ok && res.status === 0) {
+        setContextFailed(true);
+        return;
+      }
       if (
         !res.ok ||
         !res.data ||
@@ -57,12 +62,13 @@ export default function SetPasswordScreen() {
         return;
       }
       const ctx = res.data as SetPasswordContext & { ok: true };
+      setContextFailed(false);
       setContext(ctx);
     })();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [contextAttempt]);
 
   const longEnough = pw.length >= 8;
   const matches = pw.length > 0 && pw === confirmPw;
@@ -79,6 +85,10 @@ export default function SetPasswordScreen() {
     setLoading(false);
     if (!res.ok) {
       submitLock.current = false;
+      if (res.error === "network_error") {
+        setError(t("auth.otpOffline"));
+        return;
+      }
       if (res.error === "restart_required") {
         router.replace(res.nextStep === "reset" ? "/forgot-password" : "/login");
         return;
@@ -120,6 +130,25 @@ export default function SetPasswordScreen() {
       .maybeSingle();
     router.replace(profile?.full_name?.trim() ? "/home" : "/setup");
   };
+
+  if (!context && contextFailed) {
+    return (
+      <SafeAreaView style={styles.safe}>
+        <View style={styles.center}>
+          <Text weight="bold" style={{ textAlign: "center" }}>
+            {t("auth.otpOffline")}
+          </Text>
+          <Button
+            label={t("common.retry")}
+            onPress={() => {
+              setContextFailed(false);
+              setContextAttempt((n) => n + 1);
+            }}
+          />
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   if (!context) {
     return (

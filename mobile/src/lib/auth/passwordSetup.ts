@@ -7,7 +7,7 @@ export type CompletePasswordResult =
   | { ok: true; purpose: "signup" | "reset"; role?: "customer" | "provider" }
   | {
       ok: false;
-      error: "authorization_missing" | "restart_required" | "sign_in_required";
+      error: "authorization_missing" | "restart_required" | "sign_in_required" | "network_error";
       nextStep?: "signup" | "reset";
       passwordUpdated?: boolean;
     };
@@ -19,6 +19,7 @@ export async function completePasswordSetup(
 ): Promise<CompletePasswordResult> {
   const res = await completeMobilePasswordSetup(password, avatarStyle);
   if (!res.ok) {
+    if (res.status === 0) return { ok: false, error: "network_error" };
     const body = (res.body ?? {}) as {
       error?: CompletePasswordResult extends { ok: false } ? string : never;
       message?: string;
@@ -28,9 +29,7 @@ export async function completePasswordSetup(
     return {
       ok: false,
       error: (body.error ?? "authorization_missing") as
-        | "authorization_missing"
-        | "restart_required"
-        | "sign_in_required",
+        "authorization_missing" | "restart_required" | "sign_in_required",
       nextStep: body.nextStep,
       passwordUpdated: body.passwordUpdated,
     };
