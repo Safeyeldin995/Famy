@@ -30,7 +30,7 @@ import { Text } from "@/ui/Text";
 import { colors, radius, selectionControl, space } from "@/ui/theme";
 import { useToast } from "@/ui/Toast";
 
-const NOTICE_HOURS = [0, 1, 2, 3, 6, 12, 24] as const;
+const NOTICE_HOURS = [0, 1, 2, 3, 4, 6, 12, 24] as const;
 const BUFFER_MINUTES = [0, 15, 30, 60] as const;
 
 function RuleChipRow({
@@ -71,7 +71,9 @@ function RuleChipRow({
               borderRadius: radius.pill,
               alignItems: "center",
               justifyContent: "center",
-              ...(active ? selectionControl.selected : { backgroundColor: colors.surface2, borderWidth: 2, borderColor: "transparent" }),
+              ...(active
+                ? selectionControl.selected
+                : { backgroundColor: colors.surface2, borderWidth: 2, borderColor: "transparent" }),
               opacity: disabled ? 0.5 : 1,
             }}
           >
@@ -192,10 +194,16 @@ export default function ProviderSchedule() {
   const vacation = !!provider?.vacation_mode;
   const rulesBusy = updateProv.isPending || !provider?.id;
   const persistRules = (patch: Partial<typeof rules>) => {
+    const previous = rules;
     const next = { ...rules, ...patch };
     setRules(next);
     if (!provider?.id || updateProv.isPending) return;
-    updateProv.mutate(next);
+    updateProv.mutate(next, {
+      onError: () => {
+        setRules(previous);
+        toast.show(t("pro.common.saveFailed"), "error");
+      },
+    });
   };
   const dateLabel = (value: string, weekday = false) => {
     const [year, month, day] = value.split("-").map(Number);
@@ -305,7 +313,12 @@ export default function ProviderSchedule() {
           accessibilityLabel={t("pro.schedule.vacationMode")}
           accessibilityState={{ checked: vacation, disabled: updateProv.isPending }}
           onPress={() =>
-            vacation ? updateProv.mutate({ vacation_mode: false }) : setConfirmVacation(true)
+            vacation
+              ? updateProv.mutate(
+                  { vacation_mode: false },
+                  { onError: () => toast.show(t("pro.common.saveFailed"), "error") },
+                )
+              : setConfirmVacation(true)
           }
           disabled={updateProv.isPending}
           style={{
@@ -347,7 +360,13 @@ export default function ProviderSchedule() {
         loading={updateProv.isPending}
         onCancel={() => setConfirmVacation(false)}
         onConfirm={() =>
-          updateProv.mutate({ vacation_mode: true }, { onSettled: () => setConfirmVacation(false) })
+          updateProv.mutate(
+            { vacation_mode: true },
+            {
+              onError: () => toast.show(t("pro.common.saveFailed"), "error"),
+              onSettled: () => setConfirmVacation(false),
+            },
+          )
         }
       />
       <ConfirmSheet

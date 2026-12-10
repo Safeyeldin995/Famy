@@ -211,8 +211,13 @@ async function completeVerifiedAuth(data: VerifiedAuthInput) {
 }
 
 function mapVerifyError(error: string) {
-  if (error === "expired") return { ok: false as const, error: "invalid_code" as const };
-  if (error === "max_attempts") return { ok: false as const, error: "invalid_code" as const };
+  // `reason` lets the mobile app show a precise message; web clients only read `error`.
+  if (error === "expired") {
+    return { ok: false as const, error: "invalid_code" as const, reason: "expired" as const };
+  }
+  if (error === "max_attempts") {
+    return { ok: false as const, error: "invalid_code" as const, reason: "max_attempts" as const };
+  }
   if (error === "invalid_code" || error === "not_found" || error === "already_used") {
     return { ok: false as const, error: "invalid_code" as const };
   }
@@ -220,8 +225,7 @@ function mapVerifyError(error: string) {
 }
 
 type OtpFlowMismatch =
-  | { ok: true }
-  | { ok: false; error: "flow_mismatch"; nextStep: "signin" | "signup" };
+  { ok: true } | { ok: false; error: "flow_mismatch"; nextStep: "signin" | "signup" };
 
 async function resolveOtpFlowMismatch(
   phone: string,
@@ -361,9 +365,8 @@ function otpSendRateLimitedResponse(retryAfter: number) {
 }
 
 async function guardOtpSendRateLimit(phone: string) {
-  const { recordOtpSendAttemptIfAllowed, requestClientIpForOtpSend } = await import(
-    "@/lib/otp/otpSendAttempts.server"
-  );
+  const { recordOtpSendAttemptIfAllowed, requestClientIpForOtpSend } =
+    await import("@/lib/otp/otpSendAttempts.server");
   return recordOtpSendAttemptIfAllowed({
     phoneE164: phone,
     ipAddress: requestClientIpForOtpSend(),
@@ -550,7 +553,7 @@ export async function verifyOtpHandler(data: z.infer<typeof VerifySchema>) {
   const now = Math.floor(Date.now() / 1000);
   if (pending.otpExp <= now) {
     clearOtpPendingIntent();
-    return { ok: false as const, error: "invalid_code" as const };
+    return { ok: false as const, error: "invalid_code" as const, reason: "expired" as const };
   }
 
   const { loadOtpCoreService } = await import("@/lib/otp/OtpCoreService.server");

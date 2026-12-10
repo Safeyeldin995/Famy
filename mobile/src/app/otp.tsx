@@ -81,6 +81,10 @@ export default function OtpScreen() {
         return;
       }
       if (cancelled) return;
+      if (!res.ok && res.status === 0) {
+        setContextFailed(true);
+        return;
+      }
       setContextFailed(false);
       setLoadingContext(false);
       if (
@@ -141,42 +145,62 @@ export default function OtpScreen() {
     verifyLock.current = true;
     setLoading(true);
     setError(null);
-    const res =
-      context.delivery === "firebase"
-        ? await verifyPhoneOtpWithFirebase(value, phoneE164)
-        : await verifyPhoneOtpCode(value);
-    setLoading(false);
-    if (!res.ok) {
+    try {
+      const res =
+        context.delivery === "firebase"
+          ? await verifyPhoneOtpWithFirebase(value, phoneE164)
+          : await verifyPhoneOtpCode(value);
+      if (!res.ok) {
+        logAuthFailure("otp_verify", res.error);
+        if (res.error === "flow_mismatch") {
+          setPendingLoginNoticeKey(
+            res.nextStep === "signup" ? "auth.verifyUseSignup" : "auth.verifyUseSignin",
+          );
+          router.replace("/login");
+          return;
+        }
+        if (res.error === "firebase_session_lost") {
+          setError(phoneOtpFlowErrorMessage("firebase_session_lost", t));
+          setCode(["", "", "", "", "", ""]);
+          recoveryAttempted.current = false;
+          return;
+        }
+        if (res.error === "network_error") {
+          setError(t("auth.otpOffline"));
+          return;
+        }
+        if (res.error === "server_error") {
+          setError(t("auth.verifyServerError"));
+          return;
+        }
+        if (res.error === "rate_limited") {
+          setError(t("auth.verifyRateLimited"));
+          return;
+        }
+        if (res.error === "session_expired") {
+          setPendingLoginNoticeKey("auth.sessionExpired");
+          setCode(["", "", "", "", "", ""]);
+          void abandonPhoneOtpFlow().then(() => {
+            router.replace(context?.purpose === "reset" ? "/forgot-password" : "/login");
+          });
+          return;
+        }
+        if (res.error === "code_expired" || res.error === "max_attempts") {
+          setError(t(res.error === "code_expired" ? "auth.codeExpired" : "auth.codeMaxAttempts"));
+          setCode(["", "", "", "", "", ""]);
+          return;
+        }
+        setError(t("auth.invalidCode"));
+        setCode(["", "", "", "", "", ""]);
+        return;
+      }
+      finishVerified();
+    } catch {
+      setError(t("auth.otpOffline"));
+    } finally {
+      setLoading(false);
       verifyLock.current = false;
-      logAuthFailure("otp_verify", res.error);
-      if (res.error === "flow_mismatch") {
-        setError(res.nextStep === "signup" ? t("auth.verifyUseSignup") : t("auth.verifyUseSignin"));
-        router.replace("/login");
-        return;
-      }
-      if (res.error === "firebase_session_lost") {
-        setError(phoneOtpFlowErrorMessage("firebase_session_lost", t));
-        setCode(["", "", "", "", "", ""]);
-        recoveryAttempted.current = false;
-        return;
-      }
-      if (res.error === "server_error") {
-        setError(t("auth.verifyServerError"));
-        return;
-      }
-      if (res.error === "session_expired") {
-        setError(t("auth.sessionExpired"));
-        setCode(["", "", "", "", "", ""]);
-        void abandonPhoneOtpFlow().then(() => {
-          router.replace(context?.purpose === "reset" ? "/forgot-password" : "/login");
-        });
-        return;
-      }
-      setError(t("auth.invalidCode"));
-      setCode(["", "", "", "", "", ""]);
-      return;
     }
-    finishVerified();
   };
 
   useEffect(() => {
@@ -186,16 +210,22 @@ export default function OtpScreen() {
       verifyLock.current = true;
       setLoading(true);
       setError(null);
-      const res = await completeNativeFirebaseAutoVerification(phoneE164);
-      setLoading(false);
-      if (!res.ok) {
+      try {
+        const res = await completeNativeFirebaseAutoVerification(phoneE164);
+        if (!res.ok) {
+          logAuthFailure("otp_auto_verify", res.error);
+          if (res.error === "network_error") setError(t("auth.otpOffline"));
+          return;
+        }
+        finishVerified();
+      } catch {
+        setError(t("auth.otpOffline"));
+      } finally {
+        setLoading(false);
         verifyLock.current = false;
-        logAuthFailure("otp_auto_verify", res.error);
-        return;
       }
-      finishVerified();
     });
-  }, [context, loading, loadingContext, phoneE164]);
+  }, [context, loading, loadingContext, phoneE164, t]);
 
   useEffect(() => {
     if (
@@ -218,7 +248,16 @@ export default function OtpScreen() {
     void (async () => {
       setRecoveringSession(true);
       setError(null);
-      const recovered = await recoverNativeFirebaseOtpSession(phoneE164);
+      let recovered: Awaited<ReturnType<typeof recoverNativeFirebaseOtpSession>>;
+      try {
+        recovered = await recoverNativeFirebaseOtpSession(phoneE164);
+      } catch {
+        if (!cancelled) {
+          setRecoveringSession(false);
+          setError(t("auth.otpOffline"));
+        }
+        return;
+      }
       if (cancelled) return;
       setRecoveringSession(false);
       if (!recovered.ok) {
@@ -247,19 +286,28 @@ export default function OtpScreen() {
   const resend = async () => {
     if (!context || resendAvailableIn > 0 || resending || loading) return;
     if (context.delivery === "firebase" && !phoneE164) {
-      setError(t("auth.sessionExpired"));
+      setPendingLoginNoticeKey("auth.sessionExpired");
       router.replace(context.purpose === "reset" ? "/forgot-password" : "/login");
       return;
     }
     setResending(true);
     setError(null);
     recoveryAttempted.current = true;
-    const res = await resendPhoneOtpFlow(phoneE164);
-    setResending(false);
+    let res: Awaited<ReturnType<typeof resendPhoneOtpFlow>>;
+    try {
+      res = await resendPhoneOtpFlow(phoneE164);
+    } catch {
+      setError(t("auth.otpOffline"));
+      return;
+    } finally {
+      setResending(false);
+    }
     if (!res.ok) {
       logAuthFailure("otp_resend", res.error);
       if (res.error === "flow_mismatch") {
-        setError(res.nextStep === "signup" ? t("auth.noAccount") : t("auth.alreadyRegistered"));
+        setPendingLoginNoticeKey(
+          res.nextStep === "signup" ? "auth.noAccount" : "auth.alreadyRegistered",
+        );
         router.replace(res.nextStep === "signup" ? "/forgot-password" : "/login");
         return;
       }

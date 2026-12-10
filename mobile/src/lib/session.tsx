@@ -34,7 +34,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       if (!data.session) {
         void import("@/lib/auth/mobileOtpApi").then(({ fetchMobileOtpContext }) =>
           fetchMobileOtpContext().then((ctx) => {
-            if (!ctx.ok) return clearMobileAuthCookies();
+            if (!ctx.ok && ctx.status !== 0) return clearMobileAuthCookies();
           }),
         );
       }

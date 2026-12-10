@@ -71,7 +71,11 @@ export default function ProDocumentsScreen() {
             return (
               <DocumentUploadCard
                 key={type}
-                title={t(`providerDocuments.${type}`)}
+                title={t(
+                  type === "other"
+                    ? "providerDocuments.otherDocument"
+                    : `providerDocuments.${type}`,
+                )}
                 statusLabel={t(`providerDocuments.${doc?.status ?? "missing"}`)}
                 rejectedReason={doc?.rejected_reason}
                 captured={!!doc}
@@ -92,7 +96,9 @@ export default function ProDocumentsScreen() {
             .map((doc: { id: string; type: string; status: string; rejected_reason?: string }) => (
               <View key={doc.id} style={proCard.card}>
                 <Text weight="bold">
-                  {t(`providerDocuments.${doc.type}`, { defaultValue: doc.type })}
+                  {doc.type === "other"
+                    ? t("providerDocuments.otherDocument")
+                    : t(`providerDocuments.${doc.type}`, { defaultValue: doc.type })}
                 </Text>
                 <Text tone="muted">{t(`providerDocuments.${doc.status}`)}</Text>
               </View>

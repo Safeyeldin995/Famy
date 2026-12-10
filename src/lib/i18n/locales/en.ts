@@ -1314,6 +1314,9 @@ const en = {
     alreadyRegistered: "This number already has an account. Sign in instead.",
     noAccount: "No account for this number. Create one instead.",
     invalidCode: "Invalid code. Try again.",
+    verifyRateLimited: "Too many attempts. Wait a moment and try again",
+    codeExpired: "The code has expired. Request a new code",
+    codeMaxAttempts: "Too many attempts. Request a new code",
     verifyServerError:
       "Something went wrong on our side while confirming the code. Try again shortly.",
     codeSent: "Code sent.",
@@ -2489,6 +2492,7 @@ const en = {
     checking: "Checking whether deletion is allowed…",
     errors: {
       unauthorized: "Sign in again to delete your account.",
+      checkFailed: "Could not check right now. Check your connection and try again",
       unpaid_balance: "You owe Famy money. Settle it first, then delete your account",
       funds_owed_to_user:
         "Famy still owes you money. Contact support before deleting your account.",
@@ -3111,6 +3115,9 @@ const en = {
     closedBody: "This conversation is closed. You can still read the full history above.",
     closedThreadNote:
       "This chat closed after the booking ended. If you need help, contact support.",
+    disputedThreadNote:
+      "Chat is paused while the dispute is reviewed. The Famy team will contact you",
+    unavailableThreadNote: "Chat is not available for this booking",
     closedSupportCta: "Contact support",
     disputedBody:
       "This booking is under review. Famy support can see your history and will follow up here.",
@@ -3239,6 +3246,7 @@ const en = {
       save: "Save changes",
       saving: "Saving…",
       saved: "Saved",
+      saveFailed: "Could not save. Try again",
       seeAll: "See all",
     },
     support: {

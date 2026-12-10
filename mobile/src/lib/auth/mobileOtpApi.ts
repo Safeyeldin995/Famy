@@ -11,6 +11,7 @@ import type { AvatarStyle } from "@shared/avatar/avatarStyle";
 export type OtpPurpose = "signup" | "reset";
 export type OtpRole = "customer" | "provider";
 
+/** `status` 0 means the request never reached the server (offline or dropped). */
 type ApiResult<T> = { ok: true; data: T } | { ok: false; status: number; body: unknown };
 
 function apiOrigin() {
@@ -37,11 +38,17 @@ async function mobileAuthFetch(path: string, init: RequestInit = {}): Promise<Ap
     headers.set("Authorization", `Bearer ${session.access_token}`);
   }
 
-  const response = await fetch(`${apiOrigin()}${path}`, {
-    ...init,
-    headers,
-    credentials: "omit",
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${apiOrigin()}${path}`, {
+      ...init,
+      headers,
+      credentials: "omit",
+    });
+  } catch {
+    // Offline or dropped request: callers get a failed result with status 0, never a throw.
+    return { ok: false, status: 0, body: null };
+  }
 
   let body: unknown = null;
   try {

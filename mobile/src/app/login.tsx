@@ -14,6 +14,7 @@ import {
 } from "@/lib/auth/phoneOtpFlow";
 import { authEmailForPhone } from "@shared/auth/authEmail";
 import type { OAuthProvider } from "@shared/auth/oauthShared";
+import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
 import {
   enabledMobileOAuthProviders,
@@ -122,13 +123,25 @@ export default function Login() {
     setError(null);
     setLoading(true);
     const e164 = normalizePhoneE164(phone);
-    const { data, error: authError } = await supabase.auth.signInWithPassword({
-      email: authEmailForPhone(e164),
-      password,
-    });
+    let result: Awaited<ReturnType<typeof supabase.auth.signInWithPassword>>;
+    try {
+      result = await supabase.auth.signInWithPassword({
+        email: authEmailForPhone(e164),
+        password,
+      });
+    } catch {
+      setLoading(false);
+      setError(t("auth.otpOffline"));
+      return;
+    }
+    const { data, error: authError } = result;
     if (authError || !data.user) {
       setLoading(false);
       logAuthFailure("sign_in", authError?.code ?? (authError ? "sign_in_failed" : "no_user"));
+      if (authError && isAuthRetryableFetchError(authError)) {
+        setError(t("auth.otpOffline"));
+        return;
+      }
       if (authError && isUserBannedAuthError(authError)) {
         await handleUserBannedSession();
         return;
@@ -159,8 +172,15 @@ export default function Login() {
     setError(null);
     setLoading(true);
     const e164 = normalizePhoneE164(phone);
-    const send = await startPhoneOtpFlow(e164, "signup", role);
-    setLoading(false);
+    let send: Awaited<ReturnType<typeof startPhoneOtpFlow>>;
+    try {
+      send = await startPhoneOtpFlow(e164, "signup", role);
+    } catch {
+      setError(t("auth.otpOffline"));
+      return;
+    } finally {
+      setLoading(false);
+    }
     const interpreted = interpretSignupSendForLoginPhoneContinue(
       send.ok
         ? { ok: true }
