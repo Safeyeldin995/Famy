@@ -26,9 +26,11 @@ describe("public landing page", () => {
     expect(landingSource).toContain("site.hero.title");
   });
 
-  it("shows store coming-soon copy only in the app band, not store badge widgets", () => {
+  it("shows store badges in the app band only once a store link exists, else coming-soon copy", () => {
     expect(landingSource).toContain("site.download.storesSoon");
-    expect(landingSource).not.toContain("StoreBadges");
+    expect(landingSource).toContain("hasStoreLinks(");
+    // Only stores with a published link: never «قريبا» badge widgets.
+    expect(landingSource).toContain("<StoreBadges availableOnly />");
     expect(layoutSource).not.toContain("StoreBadges");
     expect(landingSource).toMatch(/site\.hero\.startBooking/);
   });

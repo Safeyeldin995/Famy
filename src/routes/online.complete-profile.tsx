@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
@@ -25,15 +25,23 @@ function OnlineCompleteProfileRoute() {
   const { returnTo } = Route.useSearch();
   const target = safeOnlineWebReturnTo(returnTo, ONLINE_WEB_ROUTE_IDS.tutors);
   const nav = useNavigate();
-  const { isAuthenticated, loading } = useAuth();
+  const { isAuthenticated, loading, signOut } = useAuth();
+  // Set while leaving this account for the one that owns the typed number.
+  const switchingAccount = useRef(false);
 
   useEffect(() => {
-    if (loading || isAuthenticated) return;
+    if (loading || isAuthenticated || switchingAccount.current) return;
     nav({ to: ONLINE_WEB_ROUTE_IDS.login, search: { returnTo: target }, replace: true });
   }, [loading, isAuthenticated, target, nav]);
 
+  const signInWithPhone = async (phone: string) => {
+    switchingAccount.current = true;
+    await signOut();
+    nav({ to: ONLINE_WEB_ROUTE_IDS.login, search: { returnTo: target, phone }, replace: true });
+  };
+
   if (loading || !isAuthenticated) return null;
-  return <OnlineCompleteProfile returnTo={target} />;
+  return <OnlineCompleteProfile returnTo={target} onSignInWithPhone={signInWithPhone} />;
 }
 
 /**
@@ -41,7 +49,13 @@ function OnlineCompleteProfileRoute() {
  * mobile number by SMS code before booking (tutors call the student, and
  * bookings need a verified phone).
  */
-function OnlineCompleteProfile({ returnTo }: { returnTo: string }) {
+function OnlineCompleteProfile({
+  returnTo,
+  onSignInWithPhone,
+}: {
+  returnTo: string;
+  onSignInWithPhone: (nationalDigits: string) => Promise<void>;
+}) {
   const { t } = useTranslation();
   const nav = useNavigate();
   const profileQ = useMyProfile();
@@ -140,6 +154,7 @@ function OnlineCompleteProfile({ returnTo }: { returnTo: string }) {
             canStart={formValid && !savingName}
             beforeSend={saveName}
             onVerified={finish}
+            onSignInWithPhone={onSignInWithPhone}
           />
         )}
       </div>

@@ -39,4 +39,16 @@ describe("online web nested routes", () => {
     expect(tree).toContain("/online/lessons/$bookingId/");
     expect(tree).toMatch(/OnlineLessonsBookingIdRouteWithChildren/);
   });
+
+  it("keeps the phone password reset chain under /online", () => {
+    const tree = readFileSync(treePath, "utf8");
+    expect(tree).toContain("/online/forgot-phone");
+    const forgot = readFileSync(resolve(routesDir, "online.forgot-phone.tsx"), "utf8");
+    expect(forgot).toContain("otpPath={ONLINE_WEB_ROUTE_IDS.otp}");
+    const otp = readFileSync(resolve(routesDir, "online.otp.tsx"), "utf8");
+    expect(otp).toContain("forgotPath={ONLINE_WEB_ROUTE_IDS.forgotPhone}");
+    const setPassword = readFileSync(resolve(routesDir, "online.set-password.tsx"), "utf8");
+    expect(setPassword).toContain("loginPath={ONLINE_WEB_ROUTE_IDS.login}");
+    expect(setPassword).toContain("providerSuccessPath={ONLINE_WEB_ROUTE_IDS.home}");
+  });
 });

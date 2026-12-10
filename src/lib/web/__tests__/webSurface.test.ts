@@ -44,6 +44,20 @@ describe("isWebSurfacePathAllowed", () => {
     expect(isWebSurfacePathAllowed("/online/lessons/id-1", {}, off)).toBe(true);
   });
 
+  it("allows the unpaid-fees Paymob return page", () => {
+    expect(isWebSurfacePathAllowed("/pay/fees-return", {}, off)).toBe(true);
+    expect(isWebSurfacePathAllowed("/pay/fees-return/", "?success=true&id=1", off)).toBe(true);
+    expect(isWebSurfacePathAllowed("/pay/other", {}, off)).toBe(false);
+  });
+
+  it("keeps phone password reset inside /online", () => {
+    expect(isWebSurfacePathAllowed("/online/forgot-phone", {}, off)).toBe(true);
+    expect(isWebSurfacePathAllowed("/online/otp", {}, off)).toBe(true);
+    expect(isWebSurfacePathAllowed("/online/set-password", {}, off)).toBe(true);
+    // The app's own reset chain stays off the website.
+    expect(isWebSurfacePathAllowed("/auth/forgot", {}, off)).toBe(false);
+  });
+
   it("allows booking only with paymob_return=1", () => {
     expect(isWebSurfacePathAllowed("/booking/book-1", {}, off)).toBe(false);
     expect(isWebSurfacePathAllowed("/booking/book-1", { paymob_return: "1" }, off)).toBe(true);

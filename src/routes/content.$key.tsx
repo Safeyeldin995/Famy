@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, notFound } from "@tanstack/react-router";
 import { SiteLayout, SiteSection } from "@/components/site/SiteLayout";
 import { QueryError } from "@/components/famio/QueryError";
 import { usePlatformContent, type PlatformContentKey } from "@/lib/db/settings-queries";
@@ -7,6 +7,10 @@ import { useTranslation } from "react-i18next";
 import { siteHead, siteLanguage } from "@/lib/site/seo";
 
 export const Route = createFileRoute("/content/$key")({
+  // An unknown key is a missing page (HTTP 404), never the Terms under another URL.
+  beforeLoad: ({ params }) => {
+    if (!isContentKey(params.key)) throw notFound();
+  },
   head: ({ matches, params }) => {
     const language = siteLanguage(matches);
     if (params.key === "terms") {

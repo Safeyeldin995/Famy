@@ -26,6 +26,11 @@ type Props = {
   beforeSend?: () => Promise<boolean>;
   onVerified: () => void | Promise<void>;
   sendLabel?: string;
+  /**
+   * «سجل الدخول بهذا الرقم» when the number already has an account. Online web
+   * signs out first and opens `/online/login`; without it the link opens `/login`.
+   */
+  onSignInWithPhone?: (nationalDigits: string) => void | Promise<void>;
 };
 
 const emptyCode = () => Array.from({ length: OTP_LENGTH }, () => "");
@@ -40,6 +45,7 @@ export function ContactPhoneVerify({
   beforeSend,
   onVerified,
   sendLabel,
+  onSignInWithPhone,
 }: Props) {
   const { t, i18n } = useTranslation();
   const [phone, setPhone] = useState(initialPhone);
@@ -123,7 +129,16 @@ export function ContactPhoneVerify({
             {error}
           </p>
         ) : null}
-        {phoneTakenNational ? (
+        {phoneTakenNational && onSignInWithPhone ? (
+          <button
+            type="button"
+            onClick={() => void onSignInWithPhone(phoneTakenNational)}
+            className="focus-ring flex h-12 w-full items-center justify-center rounded-2xl border border-border bg-white text-pro-14 font-extrabold text-foreground"
+            data-testid="contact-phone-sign-in"
+          >
+            {t("phoneVerify.signInWithThisNumber")}
+          </button>
+        ) : phoneTakenNational ? (
           <Link
             to="/login"
             search={{ phone: phoneTakenNational }}

@@ -40,9 +40,9 @@ export function AdminShell({
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const queue = useAdminWorkQueueCounts();
   const studentParentFlags = useAdminStudentParentFlagCount();
+  // Finance (pending settlements, providers at the cash limit) is counted by
+  // admin_work_queue_counts(); only the student-link flags come from elsewhere.
   const navBadgeExtras = {
-    pendingSettlements: 0,
-    providersAtCashLimit: 0,
     studentParentFlags: studentParentFlags.data ?? 0,
   };
   const tabBadge = (to: string) =>

@@ -55,7 +55,14 @@ function Badge({
   );
 }
 
-export function StoreBadges({ className = "" }: { className?: string }) {
+export function StoreBadges({
+  className = "",
+  availableOnly = false,
+}: {
+  className?: string;
+  /** Show only the stores that have a published link (no «قريبا» badges). */
+  availableOnly?: boolean;
+}) {
   const { t } = useTranslation();
   const links = useStoreLinksSettings();
   const downloadOn = t("site.download.downloadOn");
@@ -65,18 +72,22 @@ export function StoreBadges({ className = "" }: { className?: string }) {
 
   return (
     <div className={`flex flex-wrap gap-3 ${className}`}>
-      <Badge
-        path={APPLE_PATH}
-        store="App Store"
-        label={appleUrl ? downloadOn : comingSoon}
-        href={appleUrl || undefined}
-      />
-      <Badge
-        path={PLAY_PATH}
-        store="Google Play"
-        label={playUrl ? downloadOn : comingSoon}
-        href={playUrl || undefined}
-      />
+      {!availableOnly || appleUrl ? (
+        <Badge
+          path={APPLE_PATH}
+          store="App Store"
+          label={appleUrl ? downloadOn : comingSoon}
+          href={appleUrl || undefined}
+        />
+      ) : null}
+      {!availableOnly || playUrl ? (
+        <Badge
+          path={PLAY_PATH}
+          store="Google Play"
+          label={playUrl ? downloadOn : comingSoon}
+          href={playUrl || undefined}
+        />
+      ) : null}
     </div>
   );
 }

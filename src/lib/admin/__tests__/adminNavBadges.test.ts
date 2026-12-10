@@ -8,8 +8,6 @@ const emptyQueue = Object.fromEntries(ADMIN_WORK_QUEUE_KEYS.map((key) => [key, 0
 >;
 
 const noExtras = {
-  pendingSettlements: 0,
-  providersAtCashLimit: 0,
   studentParentFlags: 0,
 };
 

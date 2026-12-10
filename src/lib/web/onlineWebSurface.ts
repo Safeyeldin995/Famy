@@ -13,6 +13,8 @@ export const ONLINE_WEB_ROUTE_IDS = {
   signup: `${ONLINE_WEB_PREFIX}/signup`,
   completeProfile: `${ONLINE_WEB_PREFIX}/complete-profile`,
   forgotPassword: `${ONLINE_WEB_PREFIX}/forgot-password`,
+  /** Phone-account password reset: code by SMS, then `/online/otp` → `/online/set-password`. */
+  forgotPhone: `${ONLINE_WEB_PREFIX}/forgot-phone`,
   resetPassword: `${ONLINE_WEB_PREFIX}/reset-password`,
   otp: `${ONLINE_WEB_PREFIX}/otp`,
   setPassword: `${ONLINE_WEB_PREFIX}/set-password`,

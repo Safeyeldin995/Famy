@@ -8,7 +8,10 @@ export const Route = createFileRoute("/online/otp")({
     const context = await otpService.getOtpScreenContext();
     if (!context.ok) {
       throw redirect({
-        to: context.redirect === "/login" ? ONLINE_WEB_ROUTE_IDS.login : context.redirect,
+        to:
+          context.redirect === "/auth/forgot"
+            ? ONLINE_WEB_ROUTE_IDS.forgotPhone
+            : ONLINE_WEB_ROUTE_IDS.login,
         replace: true,
       });
     }
@@ -24,6 +27,7 @@ function OnlineOtp() {
       otpContext={otpContext}
       loginPath={ONLINE_WEB_ROUTE_IDS.login}
       setPasswordPath={ONLINE_WEB_ROUTE_IDS.setPassword}
+      forgotPath={ONLINE_WEB_ROUTE_IDS.forgotPhone}
     />
   );
 }

@@ -1,21 +1,22 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { siteHead, siteLanguage } from "@/lib/site/seo";
+import { siteHeadPrivate, siteLanguage } from "@/lib/site/seo";
 import { ProviderProfile } from "@/pages/provider.id";
 
 export const Route = createFileRoute("/provider/$id")({
+  // Shared links only: not indexed (the page has no public profile content for search).
   head: ({ matches, params }) =>
-    siteHead(
+    siteHeadPrivate(
       `/provider/${params.id}`,
       {
         ar: {
           title: "مقدم خدمة على فامي | Famy",
           description:
-            "شارك معك أحدهم مقدم خدمة على فامي، نزل التطبيق لترى ملفه وتحجز",
+            "شارك معك أحدهم ملف مقدم خدمة على فامي",
         },
         en: {
           title: "Famy provider profile",
           description:
-            "Someone shared a Famy provider with you. Get the app to view their profile and book.",
+            "Someone shared a Famy provider profile with you.",
         },
       },
       siteLanguage(matches),

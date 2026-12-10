@@ -7,8 +7,6 @@ export type OnlineWebNavTab = {
   to: string;
   key:
     | "onlineWeb.hub.navHome"
-    | "onlineWeb.hub.navEarnings"
-    | "onlineWeb.hub.navAccount"
     | "onlineWeb.nav.tutors"
     | "onlineWeb.nav.lessons"
     | "onlineWeb.nav.wallet"
@@ -64,8 +62,7 @@ export function useOnlineWebNavTabs(): OnlineWebNavTab[] {
           to: ONLINE_WEB_ROUTE_IDS.providerSettings,
           key: "onlineWeb.nav.providerSettings",
         },
-        { to: "/pro/earnings", key: "onlineWeb.hub.navEarnings" },
-        { to: "/pro/profile", key: "onlineWeb.hub.navAccount" },
+        // Earnings and the tutor profile live in the app (the website has no /pro).
       ];
     }
 

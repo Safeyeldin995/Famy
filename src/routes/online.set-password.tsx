@@ -22,6 +22,9 @@ function OnlineSetPassword() {
     <SetPasswordScreen
       setPasswordContext={setPasswordContext}
       customerSuccessPath={safeOnlineWebReturnTo(consumeOnlineWebReturnTo(), ONLINE_WEB_ROUTE_IDS.tutors)}
+      providerSuccessPath={ONLINE_WEB_ROUTE_IDS.home}
+      loginPath={ONLINE_WEB_ROUTE_IDS.login}
+      forgotPath={ONLINE_WEB_ROUTE_IDS.forgotPhone}
     />
   );
 }

@@ -371,9 +371,6 @@ export function OnlineTutorHome({ providerId }: { providerId: string }) {
             </p>
             <p className="mt-1 text-pro-14 text-muted-foreground">{t("onlineWeb.hub.profileIncompleteBody")}</p>
           </div>
-          <Link to="/pro/profile" className="shrink-0">
-            <PrimaryButton className="h-11 px-6">{t("onlineWeb.hub.completeProfile")}</PrimaryButton>
-          </Link>
         </Card>
       ) : null}
       <div className="grid gap-4 lg:grid-cols-3">
@@ -431,9 +428,7 @@ export function OnlineTutorHome({ providerId }: { providerId: string }) {
             <Link to={ONLINE_WEB_ROUTE_IDS.providerLessons} className="focus-ring text-pro-13 font-bold text-brand">
               {t("onlineWeb.hub.openLessons")}
             </Link>
-            <Link to="/pro/earnings" className="focus-ring text-pro-13 font-bold text-brand">
-              {t("onlineWeb.hub.earnings")}
-            </Link>
+            <span className="text-pro-13 text-muted-foreground">{t("onlineWeb.hub.earningsInApp")}</span>
           </div>
         </Card>
       </div>

@@ -7,7 +7,7 @@ import { PrimaryButton } from "@/components/famio/ui";
 import { PhoneNumberField } from "@/components/famio/PhoneNumberField";
 import { useApp } from "@/lib/store";
 import { otpService } from "@/lib/otp/OtpService";
-import { egyptMobileE164 } from "@/lib/otp/normalizePhone";
+import { egyptMobileE164, egyptPhoneInputDigits } from "@/lib/otp/normalizePhone";
 import { startPhoneOtpFlow, phoneOtpFlowErrorMessage } from "@/lib/otp/phoneOtpFlow";
 import { interpretSignupSendForLoginPhoneContinue } from "@/lib/auth/loginPhoneContinue";
 import {
@@ -36,6 +36,7 @@ export function OnlineWebSignIn({
   returnTo,
   audience = "student",
   initialMethod = "phone",
+  initialPhone,
   methodHref,
   onMethodChange,
 }: {
@@ -43,6 +44,8 @@ export function OnlineWebSignIn({
   audience?: OnlineSignInAudience;
   /** Method shown on first render (from `?method=` so it also works before hydration). */
   initialMethod?: OnlineSignInMethod;
+  /** Egyptian mobile to prefill (from `?phone=`, e.g. «سجل الدخول بهذا الرقم»). */
+  initialPhone?: string;
   /**
    * When set, each method tab is a real link to this URL. A tap that lands
    * before the page has hydrated (slow phone) then loads the page with that
@@ -60,7 +63,7 @@ export function OnlineWebSignIn({
 
   const [method, setMethod] = useState<Method>(initialMethod);
   const [phoneStep, setPhoneStep] = useState<PhoneStep>("phone");
-  const [phone, setPhone] = useState("");
+  const [phone, setPhone] = useState(() => egyptPhoneInputDigits(initialPhone ?? ""));
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -274,7 +277,7 @@ export function OnlineWebSignIn({
           <p className="text-pro-13 font-semibold text-destructive">{errorMsg}</p>
           {tutorNotRegistered ? (
             <a
-              href="/login?mode=signup"
+              href="/#download"
               className="focus-ring inline-flex min-h-11 items-center text-pro-13 font-extrabold text-brand"
             >
               {t("onlineWeb.auth.becomeTutor")}
@@ -334,7 +337,8 @@ export function OnlineWebSignIn({
                     {t("auth.changePhone")}
                   </button>
                   <Link
-                    to="/auth/forgot"
+                    to={ONLINE_WEB_ROUTE_IDS.forgotPhone}
+                    search={{ phone: egyptPhoneInputDigits(phone) || undefined }}
                     className="focus-ring inline-flex min-h-11 items-center text-pro-13 font-bold text-brand"
                   >
                     {t("auth.forgot")}
