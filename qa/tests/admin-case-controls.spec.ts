@@ -68,7 +68,7 @@ test("dispute resolution and no-show rejection persist without booking side effe
   await row.getByLabel(/admin notes/i).fill("QA_ dispute resolved safely");
   const [disputeResponse] = await Promise.all([
     page.waitForResponse((response) => response.url().includes("/rpc/admin_resolve_dispute") && response.request().method() === "POST"),
-    resolve.click(),
+    resolve.click().then(() => page.getByRole("dialog").getByRole("button", { name: /^confirm$/i }).click()),
   ]);
   expect(disputeResponse.ok(), `dispute resolution should succeed: ${disputeResponse.status()} ${await disputeResponse.text().catch(() => "")}`).toBe(true);
   await expect(row).toContainText(/resolved/i);
@@ -85,7 +85,7 @@ test("dispute resolution and no-show rejection persist without booking side effe
   await row.getByLabel(/admin notes/i).fill("QA_ no-show rejected safely");
   const [noShowResponse] = await Promise.all([
     page.waitForResponse((response) => response.url().includes("/rpc/admin_resolve_no_show") && response.request().method() === "POST"),
-    reject.click(),
+    reject.click().then(() => page.getByRole("dialog").getByRole("button", { name: /^confirm$/i }).click()),
   ]);
   expect(noShowResponse.ok(), `no-show rejection should succeed: ${noShowResponse.status()} ${await noShowResponse.text().catch(() => "")}`).toBe(true);
   await expect(row).toContainText(/rejected/i);

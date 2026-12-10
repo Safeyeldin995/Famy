@@ -30,6 +30,7 @@ import { providerCashDebtNearLimit } from "@/lib/settlement/settlementPresentati
 import { formatEGP } from "@/lib/utils";
 import { useLang } from "@/components/famio/LanguageToggle";
 import { ProviderWalletPanel } from "@/components/provider/ProviderWalletPanel";
+import { ProviderPayoutMethodsPanel } from "@/components/provider/ProviderPayoutMethodsPanel";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 
 export const Route = createFileRoute("/admin/finance")({ component: AdminFinancePage });
@@ -209,7 +210,8 @@ function AdminFinancePage() {
             ) : null}
           </SheetHeader>
           {accountRow ? (
-            <div className="mt-4">
+            <div className="mt-4 space-y-4">
+              <ProviderPayoutMethodsPanel providerId={accountRow.provider_id} audience="admin" />
               <ProviderWalletPanel providerId={accountRow.provider_id} audience="admin" />
             </div>
           ) : null}

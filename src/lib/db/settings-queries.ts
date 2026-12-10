@@ -22,6 +22,7 @@ import {
   parseOnlineAvailability,
   type OnlineAvailabilitySettings,
 } from "@/lib/geo/egyptGovernorates";
+import { isValidE164Phone, normalizePhoneE164 } from "@/lib/otp/normalizePhone";
 import { elderCareAllowCompanionsFromSetting } from "@/lib/provider/elderCareTerms";
 
 export type BillingSettings = {
@@ -696,5 +697,76 @@ export function useUpdateOnlineAvailability() {
       }
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["settings", "online_availability"] }),
+  });
+}
+
+export type SupportContactSettings = {
+  phone: string;
+  whatsapp: string;
+};
+
+/** Phone numbers as the app shows them: «+201…». Empty stays empty; null means invalid. */
+export function normalizeSupportPhone(raw: string): string | null {
+  const value = raw.trim();
+  if (!value) return "";
+  const normalized = normalizePhoneE164(value);
+  return isValidE164Phone(normalized) ? normalized : null;
+}
+
+export function useSupportContactAdmin() {
+  return useQuery({
+    queryKey: ["settings", "support_contact"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("settings")
+        .select("value")
+        .eq("key", "support_contact")
+        .maybeSingle();
+      if (error) throw error;
+      const value = (data?.value ?? {}) as Record<string, unknown>;
+      return {
+        phone: typeof value.phone === "string" ? value.phone : "",
+        whatsapp: typeof value.whatsapp === "string" ? value.whatsapp : "",
+      } satisfies SupportContactSettings;
+    },
+  });
+}
+
+export function useUpdateSupportContact() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (value: SupportContactSettings) => {
+      const phone = normalizeSupportPhone(value.phone);
+      const whatsapp = normalizeSupportPhone(value.whatsapp);
+      if (phone === null || whatsapp === null || (!phone && !whatsapp)) {
+        throw new Error("Support contact is invalid.");
+      }
+      // Keep any other field already saved in this key (for example a note).
+      const { data: current, error: readError } = await supabase
+        .from("settings")
+        .select("value")
+        .eq("key", "support_contact")
+        .maybeSingle();
+      if (readError) throw readError;
+      const next = {
+        ...((current?.value as Record<string, Json> | null) ?? {}),
+        phone,
+        whatsapp,
+      } as Record<string, Json>;
+      const { data, error } = await supabase
+        .from("settings")
+        .upsert({ key: "support_contact", value: next }, { onConflict: "key" })
+        .select("value")
+        .single();
+      if (error) throw error;
+      const stored = data.value as Record<string, unknown>;
+      if (stored.phone !== phone || stored.whatsapp !== whatsapp) {
+        throw new Error("Support contact did not persist.");
+      }
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["settings", "support_contact"] });
+      qc.invalidateQueries({ queryKey: ["support-contact"] });
+    },
   });
 }

@@ -112,8 +112,8 @@ export function AdminMfaGate({ children }: { children: ReactNode }) {
   if (state.step === "ok") return <>{children}</>;
 
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-[#FEFAFC] px-5 py-10">
-      <div className="w-full max-w-sm rounded-3xl border border-border/60 bg-white p-6 shadow-sm">
+    <div className="flex min-h-dvh items-center justify-center bg-background px-5 py-10">
+      <div className="w-full max-w-sm rounded-3xl border border-border/60 bg-surface p-6 shadow-sm">
         <ShieldCheck className="mx-auto h-10 w-10 text-brand" aria-hidden="true" />
         <h1 className="mt-3 text-center text-xl font-extrabold">{t("adminMfa.title")}</h1>
 

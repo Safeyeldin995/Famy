@@ -2,17 +2,20 @@ import { AdminLink as Link } from "@/components/admin/AdminNavigation";
 import { AdminBabysittingDetails } from "@/components/admin/AdminBabysittingDetails";
 import { memberAgeTranslation } from "@/lib/familyMemberAge";
 import { getRouteApi } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
 import { paymentStatusLabel } from "@/lib/settlement/moneyText";
 import {
   useAdminBookingById,
+  ADMIN_BOOKINGS_PAGE_SIZE,
   useAdminBookings,
   useAdminCategories,
   useAdminElderVisitNeedsDoctorBookingIds,
   useAdminResolveReschedule,
 } from "@/lib/db/admin-queries";
+import { AdminConfirmModal } from "@/components/admin/AdminConfirmModal";
+import { adminErrorText } from "@/lib/admin/adminErrorText";
 import { AdminElderCareDetails } from "@/components/admin/AdminElderCareDetails";
 import { AdminElderVisitReport } from "@/components/admin/AdminElderVisitReport";
 import { homeCategoryDbSlug, visibleHomeDoors, type HomeCategoryId } from "@/lib/catalog/homeCategories";
@@ -22,7 +25,6 @@ import {
   adminScreen,
   bookingCode,
   canCancelBooking,
-  matchesBooking,
   operationDate,
 } from "@/components/admin/operations";
 import { AdminBookingReadContext } from "@/components/admin/AdminBookingReadContext";
@@ -100,6 +102,7 @@ function AdminRescheduleHistory({
   const reqQ = useRescheduleRequests(bookingId);
   const resolve = useAdminResolveReschedule();
   const [reason, setReason] = useState("");
+  const [confirmAccept, setConfirmAccept] = useState(false);
   const rows = reqQ.data ?? [];
   const open = rows.find((r: any) => r.status === "pending");
 
@@ -143,12 +146,7 @@ function AdminRescheduleHistory({
           <div className="flex gap-2">
             <button
               disabled={!reason.trim() || resolve.isPending}
-              onClick={() =>
-                resolve.mutate(
-                  { requestId: open.id, bookingId, action: "accept", reason },
-                  { onSuccess: () => setReason("") },
-                )
-              }
+              onClick={() => setConfirmAccept(true)}
               className="focus-ring rounded-lg bg-brand px-3 py-1.5 text-xs font-bold text-brand-foreground disabled:opacity-50"
             >
               {t("admin.bookings.forceAccept")}
@@ -158,7 +156,14 @@ function AdminRescheduleHistory({
               onClick={() =>
                 resolve.mutate(
                   { requestId: open.id, bookingId, action: "reject", reason },
-                  { onSuccess: () => setReason("") },
+                  {
+                    onSuccess: () => {
+                      setReason("");
+                      toast.success(t("admin.bookings.rescheduleRejected"));
+                    },
+                    onError: (error) =>
+                      toast.error(adminErrorText(t, error, t("admin.bookings.rescheduleError"))),
+                  },
                 )
               }
               className="focus-ring rounded-lg border border-coral px-3 py-1.5 text-xs font-bold text-coral disabled:opacity-50"
@@ -166,6 +171,32 @@ function AdminRescheduleHistory({
               {t("admin.bookings.forceReject")}
             </button>
           </div>
+          <AdminConfirmModal
+            open={confirmAccept}
+            title={t("admin.bookings.forceAcceptTitle")}
+            body={t("admin.bookings.forceAcceptBody", {
+              date: operationDate(open.proposed_start_at, i18n.language),
+            })}
+            confirmLabel={t("admin.bookings.forceAccept")}
+            busy={resolve.isPending}
+            onCancel={() => setConfirmAccept(false)}
+            onConfirm={() =>
+              resolve.mutate(
+                { requestId: open.id, bookingId, action: "accept", reason },
+                {
+                  onSuccess: () => {
+                    setConfirmAccept(false);
+                    setReason("");
+                    toast.success(t("admin.bookings.rescheduleAccepted"));
+                  },
+                  onError: (error) => {
+                    setConfirmAccept(false);
+                    toast.error(adminErrorText(t, error, t("admin.bookings.rescheduleError")));
+                  },
+                },
+              )
+            }
+          />
         </div>
       )}
     </div>
@@ -240,6 +271,15 @@ export function AdminBookings({
     [day, dayField],
   );
   const [query, setQuery] = useState(search.booking ?? "");
+  const [debouncedQuery, setDebouncedQuery] = useState(query);
+  const [page, setPage] = useState(0);
+  useEffect(() => {
+    const id = window.setTimeout(() => setDebouncedQuery(query), 300);
+    return () => window.clearTimeout(id);
+  }, [query]);
+  useEffect(() => {
+    setPage(0);
+  }, [debouncedQuery, status, day, categorySlug]);
   const pinnedId = /^[0-9a-f-]{36}$/i.test(search.booking ?? "") ? search.booking : undefined;
   const pinnedQ = useAdminBookingById(pinnedId);
   const [expanded, setExpanded] = useState<string | null>(pinnedId ?? null);
@@ -274,23 +314,22 @@ export function AdminBookings({
       range,
       // «حصص النهارده» on the home page leaves cancelled bookings out.
       excludeCancelled: !!range && range.field === "start_at" && !status,
+      search: debouncedQuery,
+      categorySlug,
+      page,
     },
   );
   const q = idsQ && !idsQ.isSuccess ? idsQ : bookingsQ;
   const cancelBooking = useCancelBooking();
-  const cancelTarget = (bookingsQ.data ?? []).find((b: any) => b.id === cancelId) as any;
+  const bookingItems = bookingsQ.data?.items;
+  const bookingTotal = bookingsQ.data?.total ?? 0;
+  const cancelTarget = (bookingItems ?? []).find((b: any) => b.id === cancelId) as any;
 
   const rows = useMemo(() => {
-    const all = (bookingsQ.data ?? []) as any[];
+    const all = (bookingItems ?? []) as any[];
     const pinned = pinnedQ.data as any;
-    let merged = pinned && !all.some((b) => b.id === pinned.id) ? [pinned, ...all] : all;
-    if (categorySlug) {
-      merged = merged.filter((b) => b.service?.category?.slug === categorySlug);
-    }
-    const needle = query.trim().toLowerCase();
-    if (!needle) return merged;
-    return merged.filter((b: any) => matchesBooking(b, needle));
-  }, [bookingsQ.data, pinnedQ.data, query, categorySlug]);
+    return pinned && !all.some((b) => b.id === pinned.id) ? [pinned, ...all] : all;
+  }, [bookingItems, pinnedQ.data]);
 
   const categoryName = (slug: HomeCategoryId) => {
     const row = (categoriesQ.data ?? []).find((c) => c.slug === homeCategoryDbSlug(slug));
@@ -410,6 +449,7 @@ export function AdminBookings({
       ) : rows.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t("admin.bookings.noResults")}</p>
       ) : (
+        <>
         <ul className="divide-y divide-border/60 rounded-2xl border border-border/60 bg-surface shadow-sm">
           {rows.map((b: any) => {
             const payment = latestPayment(b.payments);
@@ -623,6 +663,36 @@ export function AdminBookings({
             );
           })}
         </ul>
+        {bookingTotal > ADMIN_BOOKINGS_PAGE_SIZE ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+            <span>
+              {t("admin.auditLog.pageOf", {
+                page: page + 1,
+                totalPages: Math.max(1, Math.ceil(bookingTotal / ADMIN_BOOKINGS_PAGE_SIZE)),
+                total: bookingTotal,
+              })}
+            </span>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                className={adminControl}
+                disabled={page === 0}
+                onClick={() => setPage((p) => Math.max(0, p - 1))}
+              >
+                {t("admin.auditLog.prev")}
+              </button>
+              <button
+                type="button"
+                className={adminControl}
+                disabled={(page + 1) * ADMIN_BOOKINGS_PAGE_SIZE >= bookingTotal}
+                onClick={() => setPage((p) => p + 1)}
+              >
+                {t("admin.auditLog.next")}
+              </button>
+            </div>
+          </div>
+        ) : null}
+        </>
       )}
 
       <CancelBookingDialog

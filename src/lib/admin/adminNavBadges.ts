@@ -1,10 +1,7 @@
 import type { AdminWorkQueueKey } from "@/lib/db/admin-work-queue";
 
 /** Routes that show a pending-count badge in the admin sidebar. */
-export type AdminNavBadgeKey =
-  | AdminWorkQueueKey
-  | "pending_settlements"
-  | "providers_at_cash_limit";
+export type AdminNavBadgeKey = AdminWorkQueueKey | "providers_at_cash_limit";
 
 export const ADMIN_NAV_BADGE_ROUTES: Record<string, readonly AdminNavBadgeKey[]> = {
   "/admin/providers": [
@@ -25,14 +22,15 @@ export const ADMIN_NAV_BADGE_ROUTES: Record<string, readonly AdminNavBadgeKey[]>
   ],
   "/admin/cases": ["open_cases"],
   "/admin/payments": ["payments_pending_review"],
-  "/admin/finance": ["pending_settlements", "providers_at_cash_limit"],
+  "/admin/finance": ["providers_at_cash_limit"],
   "/admin/online-lesson-issues": ["online_lesson_issue_reports"],
   "/admin/reports-ugc": ["ugc_reports"],
 };
 
 /**
  * Counts that are not in `admin_work_queue_counts()`. The finance badge
- * (pending settlements, providers at the cash limit) comes from the work queue.
+ * (providers at the cash limit) comes from the work queue. Pending settlements have no
+ * list, so they are not counted.
  */
 export type AdminNavBadgeExtras = {
   studentParentFlags: number;

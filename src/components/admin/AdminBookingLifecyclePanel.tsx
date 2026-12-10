@@ -6,6 +6,9 @@ import {
   useAdminSetBookingSessionTimes,
   useAdminSetBookingStatus,
 } from "@/lib/db/admin-queries";
+import { AdminConfirmModal } from "./AdminConfirmModal";
+import { adminErrorText } from "@/lib/admin/adminErrorText";
+import { cairoDateTimeInputValue, cairoInputToIso } from "@/lib/offers/launchOffers";
 import type { Database } from "@/integrations/supabase/types";
 
 type TargetStatus = Database["public"]["Enums"]["booking_status"];
@@ -20,6 +23,16 @@ const TARGET_STATUSES: TargetStatus[] = [
   "completed",
   "cancelled",
 ];
+
+/** Bookings in these states are closed: the status box is hidden. */
+const CLOSED_STATUSES = ["completed", "cancelled", "disputed", "no_show"];
+
+/** The next step after the current status, or the first one when the current is not in the list. */
+function nextStatus(current: string): TargetStatus {
+  const index = TARGET_STATUSES.indexOf(current as TargetStatus);
+  if (index === -1) return TARGET_STATUSES[0];
+  return TARGET_STATUSES[Math.min(index + 1, TARGET_STATUSES.length - 1)];
+}
 
 export function AdminBookingLifecyclePanel({
   booking,
@@ -42,13 +55,24 @@ export function AdminBookingLifecyclePanel({
   const { t, i18n } = useTranslation();
   const setStatus = useAdminSetBookingStatus();
   const setTimes = useAdminSetBookingSessionTimes();
-  const [targetStatus, setTargetStatus] = useState(booking.status as TargetStatus);
+  const [targetStatus, setTargetStatus] = useState<TargetStatus>(nextStatus(booking.status));
+  const [confirmStatus, setConfirmStatus] = useState(false);
   const [reason, setReason] = useState("");
-  const [sessionStarted, setSessionStarted] = useState(booking.session_started_at?.slice(0, 16) ?? "");
-  const [sessionEnded, setSessionEnded] = useState(booking.session_ended_at?.slice(0, 16) ?? "");
-  const [arrivalConfirmed, setArrivalConfirmed] = useState(
-    booking.arrival_confirmed_at?.slice(0, 16) ?? "",
-  );
+  const showStatusBox = !CLOSED_STATUSES.includes(booking.status);
+  const initialStarted = cairoDateTimeInputValue(booking.session_started_at);
+  const initialEnded = cairoDateTimeInputValue(booking.session_ended_at);
+  const initialArrival = cairoDateTimeInputValue(booking.arrival_confirmed_at);
+  const [sessionStarted, setSessionStarted] = useState(initialStarted);
+  const [sessionEnded, setSessionEnded] = useState(initialEnded);
+  const [arrivalConfirmed, setArrivalConfirmed] = useState(initialArrival);
+  // Only changed fields go to the server; the others stay null (unchanged).
+  const changedIso = (value: string, initial: string) =>
+    value && value !== initial ? cairoInputToIso(value) : null;
+  const startedIso = changedIso(sessionStarted, initialStarted);
+  const endedIso = changedIso(sessionEnded, initialEnded);
+  const arrivalIso = changedIso(arrivalConfirmed, initialArrival);
+  const hasTimeChange = !!(startedIso || endedIso || arrivalIso);
+  const statusLabel = (status: string) => t(`adminOps.status.${status}`, { defaultValue: status });
 
   const timeline = [
     { key: "created", at: booking.created_at },
@@ -77,6 +101,7 @@ export function AdminBookingLifecyclePanel({
         </ol>
       </div>
 
+      {showStatusBox && (
       <div className="space-y-2">
         <p className="font-bold">{t("admin.bookings.changeStatus")}</p>
         <select
@@ -98,24 +123,42 @@ export function AdminBookingLifecyclePanel({
         />
         <button
           type="button"
-          disabled={!reason.trim() || setStatus.isPending}
-          onClick={() =>
-            setStatus.mutate(
-              { bookingId: booking.id, status: targetStatus, reason: reason.trim() },
-              {
-                onSuccess: () => {
-                  toast.success(t("admin.bookings.statusUpdated"));
-                  setReason("");
-                },
-                onError: () => toast.error(t("adminOps.actionError")),
-              },
-            )
-          }
+          disabled={!reason.trim() || setStatus.isPending || targetStatus === booking.status}
+          onClick={() => setConfirmStatus(true)}
           className="focus-ring rounded-lg bg-brand px-3 py-2 text-xs font-bold text-brand-foreground disabled:opacity-50"
         >
           {t("admin.bookings.applyStatus")}
         </button>
       </div>
+      )}
+      <AdminConfirmModal
+        open={confirmStatus}
+        title={t("admin.bookings.confirmStatusTitle")}
+        body={t("admin.bookings.confirmStatusBody", {
+          from: statusLabel(booking.status),
+          to: statusLabel(targetStatus),
+        })}
+        confirmLabel={t("admin.bookings.applyStatus")}
+        destructive={targetStatus === "cancelled"}
+        busy={setStatus.isPending}
+        onCancel={() => setConfirmStatus(false)}
+        onConfirm={() =>
+          setStatus.mutate(
+            { bookingId: booking.id, status: targetStatus, reason: reason.trim() },
+            {
+              onSuccess: () => {
+                setConfirmStatus(false);
+                toast.success(t("admin.bookings.statusUpdated"));
+                setReason("");
+              },
+              onError: (error) => {
+                setConfirmStatus(false);
+                toast.error(adminErrorText(t, error, t("adminOps.actionError")));
+              },
+            },
+          )
+        }
+      />
 
       <div className="space-y-2">
         <p className="font-bold">{t("admin.bookings.sessionTimes")}</p>
@@ -148,19 +191,20 @@ export function AdminBookingLifecyclePanel({
         </label>
         <button
           type="button"
-          disabled={!reason.trim() || setTimes.isPending}
+          disabled={!reason.trim() || setTimes.isPending || !hasTimeChange}
           onClick={() =>
             setTimes.mutate(
               {
                 bookingId: booking.id,
                 reason: reason.trim(),
-                sessionStartedAt: sessionStarted ? new Date(sessionStarted).toISOString() : null,
-                sessionEndedAt: sessionEnded ? new Date(sessionEnded).toISOString() : null,
-                arrivalConfirmedAt: arrivalConfirmed ? new Date(arrivalConfirmed).toISOString() : null,
+                sessionStartedAt: startedIso,
+                sessionEndedAt: endedIso,
+                arrivalConfirmedAt: arrivalIso,
               },
               {
                 onSuccess: () => toast.success(t("admin.bookings.sessionTimesUpdated")),
-                onError: () => toast.error(t("adminOps.actionError")),
+                onError: (error) =>
+                  toast.error(adminErrorText(t, error, t("adminOps.actionError"))),
               },
             )
           }

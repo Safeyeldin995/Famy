@@ -265,11 +265,14 @@ export function useReviewProviderDocument() {
       documentId: string;
       status: "approved" | "rejected";
       reason?: string;
+      /** ISO instant the approved document stops being valid (optional). */
+      expiresAt?: string;
     }) => {
       const { error } = await supabase.rpc("admin_review_provider_document", {
         p_document_id: input.documentId,
         p_status: input.status,
         p_reason: input.reason,
+        p_expires_at: input.expiresAt,
       });
       if (error) throw error;
     },

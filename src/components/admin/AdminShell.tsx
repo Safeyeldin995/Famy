@@ -75,7 +75,7 @@ export function AdminShell({
   if (!previewMode && role.isLoading) {
     return (
       <div
-        className="grid min-h-dvh place-items-center bg-[#FEFAFC]"
+        className="grid min-h-dvh place-items-center bg-background"
         role="status"
         aria-live="polite"
       >
@@ -87,7 +87,7 @@ export function AdminShell({
 
   if (!previewMode && role.data !== "admin") {
     return (
-      <div className="flex min-h-dvh flex-col items-center justify-center gap-3 bg-[#FEFAFC] px-8 text-center">
+      <div className="flex min-h-dvh flex-col items-center justify-center gap-3 bg-background px-8 text-center">
         <ShieldCheck className="h-10 w-10 text-brand" />
         <h1 className="text-xl font-extrabold">{t("admin.layout.adminOnlyTitle")}</h1>
         <p className="text-sm text-muted-foreground">{t("admin.layout.adminOnlyBody")}</p>
@@ -125,7 +125,7 @@ export function AdminShell({
 
   const shell = (
     <AdminPreviewContext.Provider value={previewMode}>
-      <div className="min-h-dvh bg-[#FEFAFC] text-foreground">
+      <div className="min-h-dvh bg-background text-foreground">
         <header className="sticky top-0 z-30 border-b border-border/50 bg-surface/95 backdrop-blur-sm">
           <div className="flex items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
             <div className="flex min-w-0 items-center gap-3">

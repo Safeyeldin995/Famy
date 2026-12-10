@@ -185,15 +185,17 @@ export function useAdminProviders(
 export function useSetProviderActive() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, active }: { id: string; active: boolean }) => {
-      const { data, error } = await supabase
-        .from('providers')
-        .update({ is_active: active })
-        .eq('id', id)
-        .select('is_active')
-        .single();
+    // Goes through the audited onboarding RPC: suspending needs a reason, and the
+    // server also records the status change and notifies the provider.
+    mutationFn: async ({ id, active, reason }: { id: string; active: boolean; reason?: string }) => {
+      const { error } = await supabase.rpc('admin_provider_onboarding_action', {
+        p_provider_id: id,
+        p_action: active ? 'unsuspend' : 'suspend',
+        p_reason_code: active ? undefined : 'admin_suspension',
+        p_reason_public: active ? undefined : reason,
+        p_notes_internal: undefined,
+      });
       if (error) throw error;
-      if (data.is_active !== active) throw new Error('Provider active status did not persist.');
     },
     onSuccess: (_data, vars) => {
       qc.invalidateQueries({ queryKey: ['admin'] });
@@ -384,6 +386,48 @@ export function useAdminBookingById(bookingId: string | undefined) {
   });
 }
 
+export const ADMIN_BOOKINGS_PAGE_SIZE = 50;
+
+/**
+ * Builds the PostgREST `or` filter for the bookings search box. Booking codes are
+ * the first six hex characters of the booking id, so they become an id range.
+ * Names and phones are found on the profiles first (two steps, no cross-table `or`).
+ * Returns null when nothing can match.
+ */
+async function adminBookingSearchFilter(raw: string): Promise<string | null> {
+  const needle = raw.trim().replace(/^#/, '').replace(/[%,()*\\]/g, '');
+  if (!needle) return null;
+  const parts: string[] = [];
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(needle)) {
+    parts.push(`id.eq.${needle.toLowerCase()}`);
+  } else if (/^[0-9a-f]{1,8}$/i.test(needle)) {
+    const hex = needle.toLowerCase();
+    parts.push(
+      `and(id.gte.${hex.padEnd(8, '0')}-0000-0000-0000-000000000000,id.lte.${hex.padEnd(8, 'f')}-ffff-ffff-ffff-ffffffffffff)`,
+    );
+  }
+  if (needle.length >= 2) {
+    const { data: profiles, error } = await supabase
+      .from('profiles')
+      .select('id')
+      .or(`full_name.ilike.%${needle}%,phone.ilike.%${needle}%`)
+      .limit(60);
+    if (error) throw error;
+    const profileIds = (profiles ?? []).map((row) => row.id);
+    if (profileIds.length) {
+      parts.push(`customer_id.in.(${profileIds.join(',')})`);
+      const { data: providers, error: providersError } = await supabase
+        .from('providers')
+        .select('id')
+        .in('profile_id', profileIds);
+      if (providersError) throw providersError;
+      const providerIds = (providers ?? []).map((row) => row.id);
+      if (providerIds.length) parts.push(`provider_id.in.(${providerIds.join(',')})`);
+    }
+  }
+  return parts.length ? parts.join(',') : null;
+}
+
 export function useAdminBookings(
   status?: string | string[] | { ids: string[] },
   options: {
@@ -392,30 +436,53 @@ export function useAdminBookings(
     range?: { field: "start_at" | "created_at" | "status_changed_at"; from: string; to: string };
     /** Leave cancelled bookings out (the home «حصص النهارده» count does). */
     excludeCancelled?: boolean;
+    /** Booking code, customer or provider name, or phone: searched on the server. */
+    search?: string;
+    /** Only bookings of this service category (home door slug). */
+    categorySlug?: string;
+    /** Zero-based page of ADMIN_BOOKINGS_PAGE_SIZE rows. */
+    page?: number;
   } = {},
 ) {
-  const { range, excludeCancelled = false } = options;
+  const { range, excludeCancelled = false, page = 0 } = options;
+  const search = (options.search ?? '').trim();
+  const categorySlug = options.categorySlug ?? '';
   return useQuery({
-    queryKey: ['admin', 'bookings', status ?? 'all', range ?? null, excludeCancelled],
+    queryKey: ['admin', 'bookings', status ?? 'all', range ?? null, excludeCancelled, search, categorySlug, page],
     enabled: options.enabled ?? true,
-    queryFn: async () => {
-      let q = supabase
+    queryFn: async (): Promise<{ items: any[]; total: number }> => {
+      let searchFilter: string | null = null;
+      if (search) {
+        searchFilter = await adminBookingSearchFilter(search);
+        if (!searchFilter) return { items: [], total: 0 };
+      }
+      const select = categorySlug
+        ? ADMIN_BOOKING_SELECT.replace(
+            'service:services(name_ar, name_en, slug, category:categories(slug))',
+            'service:services!inner(name_ar, name_en, slug, category:categories!inner(slug))',
+          )
+        : ADMIN_BOOKING_SELECT;
+      const from = page * ADMIN_BOOKINGS_PAGE_SIZE;
+      let q: any = supabase
         .from('bookings')
-        .select(ADMIN_BOOKING_SELECT)
+        .select(select, { count: 'exact' })
         .order(range?.field === 'start_at' ? 'start_at' : 'created_at', {
           ascending: range?.field === 'start_at',
         })
-        .limit(200);
+        .range(from, from + ADMIN_BOOKINGS_PAGE_SIZE - 1);
+      if (categorySlug) q = q.eq('service.category.slug', categorySlug);
+      if (searchFilter) q = q.or(searchFilter);
       if (range) q = q.gte(range.field, range.from).lt(range.field, range.to);
       if (excludeCancelled) q = q.neq('status', 'cancelled' as never);
       if (status && typeof status === 'object' && !Array.isArray(status)) {
-        if (!status.ids.length) return [];
+        if (!status.ids.length) return { items: [], total: 0 };
         q = q.in('id', status.ids);
       } else if (Array.isArray(status)) q = q.in('status', status as any);
       else if (status) q = q.eq('status', status as any);
-      const { data, error } = await q;
+      const { data, error, count } = await q;
       if (error) throw error;
-      return data ?? [];
+      const items = (data ?? []) as any[];
+      return { items, total: count ?? items.length };
     },
   });
 }

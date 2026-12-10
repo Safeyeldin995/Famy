@@ -31,6 +31,9 @@ import { AdminQueryError } from "@/components/admin/AdminQueryError";
 import { AdminReviewSection } from "@/components/admin/AdminReviewSection";
 import { AdminProviderCredentials } from "@/components/admin/AdminProviderCredentials";
 import { AdminReasonSheet } from "@/components/admin/AdminReasonSheet";
+import { adminErrorText } from "@/lib/admin/adminErrorText";
+import { cairoStartOfDayIso } from "@/lib/offers/launchOffers";
+import { cairoDatePlusDays } from "@/lib/online/onlineWebCairoTime";
 import { workingHoursSummary } from "@/lib/provider/workingHoursSummary";
 import { adminLocationLabel } from "@/components/admin/adminLocationLabel";
 import { ScheduleDateSheet } from "@/components/provider/ScheduleDateSheet";
@@ -64,7 +67,12 @@ type ReviewPayload = {
   documents?: Array<{ id?: string; type?: string; status?: string }>;
   references?: Array<{ id: string; full_name?: string; relationship?: string; phone?: string }>;
   zones?: Array<{ id: string; name_en?: string; name_ar?: string }>;
-  events?: Array<{ action?: string; new_status?: string }>;
+  events?: Array<{
+    action?: string;
+    new_status?: string;
+    created_at?: string;
+    actor_role?: string;
+  }>;
 };
 
 /** «12 سنة خبرة» with the right Arabic plural (#792). */
@@ -90,6 +98,8 @@ function IdentityDocuments({
   const review = useReviewProviderDocument();
   const [rejecting, setRejecting] = useState<string | null>(null);
   const [reason, setReason] = useState("");
+  // Optional «valid until» date per document (YYYY-MM-DD, Cairo calendar day).
+  const [expiry, setExpiry] = useState<Record<string, string>>({});
   const documents = provider.documents ?? [];
   return (
     <div className="space-y-3">
@@ -114,12 +124,12 @@ function IdentityDocuments({
                         t(
                           "admin.provider.approvalReview.documentTypes." +
                             (document.type ?? document.document_type),
-                          document.type ?? document.document_type ?? t("adminReview.unavailable"),
+                          t("adminOps.unknown"),
                         ),
                       )}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  {String(t("admin.provider.documentStatus." + document.status, document.status))}
+                  {String(t("admin.provider.documentStatus." + document.status, t("adminOps.unknown")))}
                 </p>
               </div>
               <button
@@ -133,13 +143,38 @@ function IdentityDocuments({
               </button>
             </div>
             {document.status === "pending" && (
+              <label className="mt-2 block text-xs font-semibold">
+                {t("adminReview.documentExpiryLabel")}
+                <input
+                  type="date"
+                  dir="ltr"
+                  value={expiry[document.id] ?? ""}
+                  onChange={(event) =>
+                    setExpiry((current) => ({ ...current, [document.id]: event.target.value }))
+                  }
+                  className="mt-1 block min-h-11 w-full rounded-xl border border-border bg-surface px-3 text-sm"
+                />
+                <span className="mt-1 block font-normal text-muted-foreground">
+                  {t("adminReview.documentExpiryHint")}
+                </span>
+              </label>
+            )}
+            {document.status === "pending" && (
               <div className="mt-2 flex flex-wrap gap-2">
                 <button
                   type="button"
                   disabled={review.isPending}
                   onClick={() =>
                     review.mutate(
-                      { documentId: document.id, status: "approved" },
+                      {
+                        documentId: document.id,
+                        status: "approved",
+                        // Valid through the chosen day: expires when the next Cairo day starts.
+                        expiresAt: expiry[document.id]
+                          ? (cairoStartOfDayIso(cairoDatePlusDays(expiry[document.id], 1)) ??
+                            undefined)
+                          : undefined,
+                      },
                       {
                         onSuccess: () => toast.success(t("adminReview.documentApproved")),
                         onError: (error) => toast.error(formatAdminActionErrorMessage(t, error)),
@@ -251,7 +286,7 @@ function ProviderServices({ provider }: { provider: any }) {
                 <p className="text-sm font-bold">{name}</p>
                 <p className="text-xs text-muted-foreground">
                   {priceLabel} ·{" "}
-                  {String(t("admin.provider.serviceStatus." + row.status, row.status))}
+                  {String(t("admin.provider.serviceStatus." + row.status, t("adminOps.unknown")))}
                 </p>
               </div>
               {row.status === "pending" && (
@@ -874,6 +909,11 @@ export function AdminProvider({ id }: { id: string }) {
               <li key={index}>
                 {adminLabel(event.action, i18n.language)} ·{" "}
                 {adminLabel(event.new_status, i18n.language)}
+                {event.created_at ? <> · {adminDate(event.created_at, i18n.language)}</> : null}
+                {event.actor_role &&
+                ["admin", "provider", "system"].includes(event.actor_role) ? (
+                  <> · {t(`adminReview.actorRole.${event.actor_role}`)}</>
+                ) : null}
               </li>
             ))}
           </ul>
@@ -937,37 +977,45 @@ export function AdminProvider({ id }: { id: string }) {
           }
         />
       )}
+      {confirmSuspend && p.is_active && (
+        <AdminReasonSheet
+          title={t("admin.provider.suspendConfirmTitle")}
+          description={t("admin.provider.suspendConfirmBody")}
+          fieldLabel={t("admin.provider.suspendReasonLabel")}
+          busy={setActive.isPending}
+          onClose={() => setConfirmSuspend(false)}
+          onConfirm={(reason) =>
+            setActive.mutate(
+              { id, active: false, reason },
+              {
+                onSuccess: () => {
+                  setConfirmSuspend(false);
+                  toast.success(t("admin.provider.suspendedToast"));
+                },
+                onError: (error) =>
+                  toast.error(adminErrorText(t, error, t("admin.provider.suspendError"))),
+              },
+            )
+          }
+        />
+      )}
       <AdminConfirmModal
-        open={confirmSuspend}
-        destructive={p.is_active}
-        title={
-          p.is_active
-            ? t("admin.provider.suspendConfirmTitle")
-            : t("admin.provider.unsuspendConfirmTitle")
-        }
-        body={
-          p.is_active
-            ? t("admin.provider.suspendConfirmBody")
-            : t("admin.provider.unsuspendConfirmBody")
-        }
-        confirmLabel={
-          p.is_active ? t("admin.provider.suspendProvider") : t("admin.provider.unsuspendProvider")
-        }
+        open={confirmSuspend && !p.is_active}
+        title={t("admin.provider.unsuspendConfirmTitle")}
+        body={t("admin.provider.unsuspendConfirmBody")}
+        confirmLabel={t("admin.provider.unsuspendProvider")}
         busy={setActive.isPending}
         onCancel={() => setConfirmSuspend(false)}
         onConfirm={() =>
           setActive.mutate(
-            { id, active: !p.is_active },
+            { id, active: true },
             {
               onSuccess: () => {
                 setConfirmSuspend(false);
-                toast.success(
-                  p.is_active
-                    ? t("admin.provider.suspendedToast")
-                    : t("admin.provider.unsuspendedToast"),
-                );
+                toast.success(t("admin.provider.unsuspendedToast"));
               },
-              onError: () => toast.error(t("common.somethingWentWrong")),
+              onError: (error) =>
+                toast.error(adminErrorText(t, error, t("admin.provider.suspendError"))),
             },
           )
         }

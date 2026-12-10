@@ -17,9 +17,9 @@ describe("adminNavBadgeCount", () => {
     expect(adminNavBadgeCount("/admin/providers", queue, noExtras)).toBe(3);
   });
 
-  it("includes finance queue keys on the finance route", () => {
+  it("counts only providers at the cash limit on the finance route", () => {
     const queue = { ...emptyQueue, pending_settlements: 4, providers_at_cash_limit: 2 };
-    expect(adminNavBadgeCount("/admin/finance", queue, noExtras)).toBe(6);
+    expect(adminNavBadgeCount("/admin/finance", queue, noExtras)).toBe(2);
   });
 
   it("does not double-count over-SLA applications in the providers badge", () => {

@@ -35,6 +35,9 @@ import {
   useUpdateProviderReviewSlaHours,
   useStoreLinksSettingsAdmin,
   useUpdateStoreLinksSettings,
+  useSupportContactAdmin,
+  useUpdateSupportContact,
+  normalizeSupportPhone,
   type StoreLinksSettings,
   DEFAULT_STORE_LINKS,
 } from "@/lib/db/settings-queries";
@@ -116,15 +119,18 @@ function SaveButton({
   onClick,
   pending,
   saved,
+  description,
 }: {
   onClick: () => void;
   pending: boolean;
   saved: boolean;
+  /** A specific warning for risky changes; the generic one is used when it is not set. */
+  description?: string;
 }) {
   const { t, i18n } = useTranslation();
   return (
     <ConfirmCatalogButton
-      description={t("adminCatalog.settingsImpact")}
+      description={description ?? t("adminCatalog.settingsImpact")}
       onConfirm={onClick}
       disabled={pending}
       className="focus-ring inline-flex items-center gap-2 rounded-xl bg-brand px-4 py-2 text-xs font-bold text-brand-foreground disabled:opacity-50"
@@ -1509,6 +1515,28 @@ function AppReleaseSection() {
     previousRelease: q.data ?? null,
   });
   const storeUrlErrors = validateStoreLinksSettings(storeForm);
+  // Maintenance mode and the minimum version lock users out: say exactly what changes.
+  const riskyChanges: string[] = [];
+  if (q.data) {
+    if (form.maintenance !== q.data.maintenance) {
+      riskyChanges.push(
+        form.maintenance
+          ? t("admin.settings.appReleaseConfirmMaintenanceOn")
+          : t("admin.settings.appReleaseConfirmMaintenanceOff"),
+      );
+    }
+    if (
+      form.min_version_android !== q.data.min_version_android ||
+      form.min_version_ios !== q.data.min_version_ios
+    ) {
+      riskyChanges.push(
+        t("admin.settings.appReleaseConfirmMinVersion", {
+          android: form.min_version_android,
+          ios: form.min_version_ios,
+        }),
+      );
+    }
+  }
   const errorFor = (field: keyof AppReleaseSettings) =>
     errors.find((e: AppReleaseValidationError) => e.field === field);
   const errorText = (e: AppReleaseValidationError | undefined) =>
@@ -1658,6 +1686,7 @@ function AppReleaseSection() {
       <SaveButton
         pending={update.isPending || updateStoreLinks.isPending}
         saved={saved}
+        description={riskyChanges.length ? riskyChanges.join(" · ") : undefined}
         onClick={() => {
           if (errors.length > 0 || storeUrlErrors.length > 0) {
             const first =
@@ -1684,6 +1713,87 @@ function AppReleaseSection() {
           });
         }}
       />
+    </SectionCard>
+  );
+}
+
+function SupportContactSection() {
+  const { t } = useTranslation();
+  const q = useSupportContactAdmin();
+  const update = useUpdateSupportContact();
+  const [phone, setPhone] = useState("");
+  const [whatsapp, setWhatsapp] = useState("");
+  useEffect(() => {
+    if (q.data) {
+      setPhone(q.data.phone);
+      setWhatsapp(q.data.whatsapp);
+    }
+  }, [q.data]);
+  const saved = useSavedFlash(update.isPending, update.isSuccess);
+  const phoneInvalid = normalizeSupportPhone(phone) === null;
+  const whatsappInvalid = normalizeSupportPhone(whatsapp) === null;
+  const field = (
+    labelKey: string,
+    value: string,
+    setValue: (next: string) => void,
+    invalid: boolean,
+  ) => (
+    <label className="block space-y-1">
+      <span className="text-pro-13 font-semibold">{t(labelKey)}</span>
+      <input
+        dir="ltr"
+        inputMode="tel"
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        aria-invalid={invalid}
+        className="min-h-11 w-full rounded-xl border bg-surface px-3 text-pro-14"
+      />
+      {invalid ? (
+        <span className="block text-xs text-destructive">
+          {t("admin.settings.supportContactInvalid")}
+        </span>
+      ) : null}
+    </label>
+  );
+  return (
+    <SectionCard
+      title={t("admin.settings.supportContactTitle")}
+      subtitle={t("admin.settings.supportContactSubtitle")}
+    >
+      {q.isLoading ? (
+        <p className="text-xs text-muted-foreground">{t("common.loading")}</p>
+      ) : q.isError ? (
+        <AdminQueryError
+          compact
+          message={t("admin.settings.supportContactLoadError")}
+          error={q.error}
+          onRetry={() => q.refetch()}
+        />
+      ) : (
+        <div className="space-y-3">
+          <div className="grid gap-3 sm:grid-cols-2">
+            {field("admin.settings.supportContactPhone", phone, setPhone, phoneInvalid)}
+            {field("admin.settings.supportContactWhatsapp", whatsapp, setWhatsapp, whatsappInvalid)}
+          </div>
+          <SaveButton
+            pending={update.isPending}
+            saved={saved}
+            onClick={() => {
+              if (phoneInvalid || whatsappInvalid || (!phone.trim() && !whatsapp.trim())) {
+                toast.error(t("admin.settings.supportContactInvalid"));
+                return;
+              }
+              update.mutate(
+                { phone, whatsapp },
+                {
+                  onSuccess: () => toast.success(t("admin.settings.saved")),
+                  onError: () => toast.error(t("admin.settings.supportContactSaveError")),
+                },
+              );
+            }}
+          />
+        </div>
+      )}
     </SectionCard>
   );
 }
@@ -1761,6 +1871,7 @@ function AdminSettings() {
           <>
             <AppReleaseSection />
             <ReleaseFeaturesSection />
+            <SupportContactSection />
             <PlatformContentSection />
           </>
         )}
