@@ -450,6 +450,11 @@ export function AdminBookings({
         <p className="text-sm text-muted-foreground">{t("admin.bookings.noResults")}</p>
       ) : (
         <>
+        {bookingsQ.data?.searchTruncated ? (
+          <p className="text-xs font-semibold text-amber-700">
+            {t("admin.bookings.searchTooMany")}
+          </p>
+        ) : null}
         <ul className="divide-y divide-border/60 rounded-2xl border border-border/60 bg-surface shadow-sm">
           {rows.map((b: any) => {
             const payment = latestPayment(b.payments);

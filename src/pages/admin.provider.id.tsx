@@ -32,7 +32,7 @@ import { AdminReviewSection } from "@/components/admin/AdminReviewSection";
 import { AdminProviderCredentials } from "@/components/admin/AdminProviderCredentials";
 import { AdminReasonSheet } from "@/components/admin/AdminReasonSheet";
 import { adminErrorText } from "@/lib/admin/adminErrorText";
-import { cairoStartOfDayIso } from "@/lib/offers/launchOffers";
+import { cairoDateOfInstant, cairoStartOfDayIso } from "@/lib/offers/launchOffers";
 import { cairoDatePlusDays } from "@/lib/online/onlineWebCairoTime";
 import { workingHoursSummary } from "@/lib/provider/workingHoursSummary";
 import { adminLocationLabel } from "@/components/admin/adminLocationLabel";
@@ -148,6 +148,7 @@ function IdentityDocuments({
                 <input
                   type="date"
                   dir="ltr"
+                  min={cairoDateOfInstant(new Date().toISOString())}
                   value={expiry[document.id] ?? ""}
                   onChange={(event) =>
                     setExpiry((current) => ({ ...current, [document.id]: event.target.value }))
@@ -163,7 +164,11 @@ function IdentityDocuments({
               <div className="mt-2 flex flex-wrap gap-2">
                 <button
                   type="button"
-                  disabled={review.isPending}
+                  disabled={
+                    review.isPending ||
+                    (!!expiry[document.id] &&
+                      expiry[document.id] < cairoDateOfInstant(new Date().toISOString()))
+                  }
                   onClick={() =>
                     review.mutate(
                       {
@@ -922,16 +927,16 @@ export function AdminProvider({ id }: { id: string }) {
       {p.onboarding_status === "APPROVED" && (
         <RequestUpdatedDetailsAction providerId={id} onboardingStatus={p.onboarding_status} />
       )}
-      {p.is_verified && (
+      {(p.onboarding_status === "APPROVED" || p.onboarding_status === "SUSPENDED") && (
         <button
           type="button"
           onClick={() => setConfirmSuspend(true)}
           className="focus-ring inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-coral px-4 text-sm font-bold text-coral"
         >
           <ShieldCheck className="h-4 w-4" />
-          {p.is_active
-            ? t("admin.provider.suspendProvider")
-            : t("admin.provider.unsuspendProvider")}
+          {p.onboarding_status === "SUSPENDED"
+            ? t("admin.provider.unsuspendProvider")
+            : t("admin.provider.suspendProvider")}
         </button>
       )}
       <AdminConfirmModal
@@ -977,7 +982,7 @@ export function AdminProvider({ id }: { id: string }) {
           }
         />
       )}
-      {confirmSuspend && p.is_active && (
+      {confirmSuspend && p.onboarding_status !== "SUSPENDED" && (
         <AdminReasonSheet
           title={t("admin.provider.suspendConfirmTitle")}
           description={t("admin.provider.suspendConfirmBody")}
@@ -1000,7 +1005,7 @@ export function AdminProvider({ id }: { id: string }) {
         />
       )}
       <AdminConfirmModal
-        open={confirmSuspend && !p.is_active}
+        open={confirmSuspend && p.onboarding_status === "SUSPENDED"}
         title={t("admin.provider.unsuspendConfirmTitle")}
         body={t("admin.provider.unsuspendConfirmBody")}
         confirmLabel={t("admin.provider.unsuspendProvider")}

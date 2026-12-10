@@ -128,6 +128,10 @@ test("provider rejection, verification, suspension, and service review persist",
   ]);
   expect(suspendResponse.ok(), `provider suspension should succeed: ${suspendResponse.status()} ${await suspendResponse.text().catch(() => "")}`).toBe(true);
   await page.reload();
+  // Suspending clears is_verified, so the page must follow onboarding_status to keep the button.
+  const suspendedProvider = await supabaseAdmin.from("providers").select("onboarding_status,is_active,is_verified").eq("id", provider!.id).single();
+  expect(suspendedProvider.data).toMatchObject({ onboarding_status: "SUSPENDED", is_active: false, is_verified: false });
+  await expect(page.getByRole("button", { name: /unsuspend provider/i })).toBeVisible();
   await page.getByRole("button", { name: /unsuspend provider/i }).click();
   const [unsuspendResponse] = await Promise.all([
     page.waitForResponse((response) => response.url().includes("/rpc/admin_provider_onboarding_action") && response.request().method() === "POST"),
