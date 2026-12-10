@@ -1,6 +1,7 @@
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { Pressable, View } from "react-native";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
+import { setStatusBarStyle } from "expo-status-bar";
 import { useTranslation } from "react-i18next";
 import { Avatar } from "@/ui/ProviderCard";
 import { Bell, CalendarDays, MessageCircle, Star } from "lucide-react-native";
@@ -97,6 +98,14 @@ export default function ProviderDashboard() {
     { rating_avg?: number }[] | { rating_avg?: number } | undefined;
   const rating = (Array.isArray(ratings) ? ratings[0]?.rating_avg : ratings?.rating_avg) ?? null;
   const acceptingBookings = !provider?.vacation_mode;
+  // Light status bar icons over the plum band while this tab is focused.
+  useFocusEffect(
+    useCallback(() => {
+      setStatusBarStyle("light");
+      return () => setStatusBarStyle("dark");
+    }, []),
+  );
+
   const header = (
     <View style={plumHeader}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>

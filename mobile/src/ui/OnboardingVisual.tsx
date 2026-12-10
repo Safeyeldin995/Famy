@@ -177,6 +177,8 @@ const styles = StyleSheet.create({
   },
   welcomeArch: {
     position: "absolute",
+    // Android clips a gradient's rounded corners only with overflow hidden.
+    overflow: "hidden",
     start: 10,
     end: 10,
     top: 20,
