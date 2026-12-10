@@ -13,7 +13,7 @@ import {
   useSendMessage,
   chatPhaseForStatus,
 } from "@/lib/chatQueries";
-import { ChatClosedFooter } from "@/ui/chat/ChatClosedFooter";
+import { ChatClosedFooter, ChatPhaseNote } from "@/ui/chat/ChatClosedFooter";
 import { chatComposerVisible, isChatClosedError } from "@/ui/chat/chatThreadPresentation";
 import { useSession } from "@/lib/session";
 import { Avatar } from "@/ui/ProviderCard";
@@ -175,6 +175,8 @@ export default function ChatScreen() {
             />
           ) : phase === "readonly" ? (
             <ChatClosedFooter testID="customer-chat-closed" />
+          ) : phase === "disputed" || phase === "unavailable" ? (
+            <ChatPhaseNote phase={phase} testID="customer-chat-phase-note" />
           ) : null}
         </>
       )}

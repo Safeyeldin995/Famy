@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { router, type Href } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { View, TextInput, StyleSheet, Pressable } from "react-native";
-import { Page, ActionError } from "@/ui/Page";
+import { Page } from "@/ui/Page";
 import { Button } from "@/ui/Button";
 import { Text } from "@/ui/Text";
 import { colors, radius, selectionControl, shadow, space } from "@/ui/theme";
@@ -27,7 +27,6 @@ export default function DeleteAccountScreen({ backTo = "/profile" as Href }: { b
   const [confirmText, setConfirmText] = useState("");
   const [walletForfeitConfirmed, setWalletForfeitConfirmed] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [actionError, setActionError] = useState(false);
   const [errorKey, setErrorKey] = useState<string | null>(null);
 
   const confirmWord = t("accountDeletion.confirmWord");
@@ -40,7 +39,12 @@ export default function DeleteAccountScreen({ backTo = "/profile" as Href }: { b
     setCheck(null);
     const { data, error } = await supabase.rpc("account_deletion_check");
     if (error) {
-      setCheck({ ok: false, reason: "not_authenticated" });
+      const message = error.message ?? "";
+      const authFailure =
+        error.code === "PGRST301" ||
+        error.code === "42501" ||
+        /jwt|not[_ ]authenticated|auth/i.test(message);
+      setCheck({ ok: false, reason: authFailure ? "not_authenticated" : "check_failed" });
       return;
     }
     setCheck((data ?? { ok: false, reason: "not_authenticated" }) as DeletionCheck);
@@ -59,7 +63,6 @@ export default function DeleteAccountScreen({ backTo = "/profile" as Href }: { b
     if (!confirmMatches || !check?.ok) return;
     if (needsWalletForfeitConfirm && !walletForfeitConfirmed) return;
     setBusy(true);
-    setActionError(false);
     setErrorKey(null);
     try {
       const result = await requestMobileAccountDeletion({
@@ -67,7 +70,6 @@ export default function DeleteAccountScreen({ backTo = "/profile" as Href }: { b
       });
       if (!result.ok) {
         setErrorKey(`accountDeletion.errors.${result.error}`);
-        setActionError(true);
         return;
       }
       await revokeActivePushToken();
@@ -120,6 +122,16 @@ export default function DeleteAccountScreen({ backTo = "/profile" as Href }: { b
           />
         </>
       )}
+      {blockedReason === "check_failed" && (
+        <>
+          <Text tone="danger">{t("accountDeletion.errors.checkFailed")}</Text>
+          <Button
+            variant="secondary"
+            label={t("common.retry")}
+            onPress={() => void runDeletionCheck()}
+          />
+        </>
+      )}
       {blockedReason === "active_bookings" ? (
         <Text tone="danger">{t("accountDeletion.blockedActiveBookings")}</Text>
       ) : null}
@@ -151,7 +163,9 @@ export default function DeleteAccountScreen({ backTo = "/profile" as Href }: { b
               minHeight: 44,
               padding: space.md,
               borderRadius: radius.lg,
-              ...(walletForfeitConfirmed ? selectionControl.selected : { backgroundColor: colors.surface2 }),
+              ...(walletForfeitConfirmed
+                ? selectionControl.selected
+                : { backgroundColor: colors.surface2 }),
             }}
           >
             <View
@@ -194,7 +208,6 @@ export default function DeleteAccountScreen({ backTo = "/profile" as Href }: { b
         </>
       ) : null}
       {errorKey ? <Text tone="danger">{t(errorKey)}</Text> : null}
-      <ActionError error={actionError} />
       <Button
         style={{ backgroundColor: colors.destructive }}
         label={busy ? t("accountDeletion.deleting") : t("accountDeletion.deleteButton")}

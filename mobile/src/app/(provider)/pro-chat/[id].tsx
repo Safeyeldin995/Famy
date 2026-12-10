@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FlatList, Platform, Pressable, StyleSheet, View } from "react-native";
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { Stack, router, useLocalSearchParams } from "expo-router";
@@ -14,7 +14,7 @@ import {
   useSendMessage,
   chatPhaseForStatus,
 } from "@/lib/chatQueries";
-import { ChatClosedFooter } from "@/ui/chat/ChatClosedFooter";
+import { ChatClosedFooter, ChatPhaseNote } from "@/ui/chat/ChatClosedFooter";
 import { chatComposerVisible, isChatClosedError } from "@/ui/chat/chatThreadPresentation";
 import { useSession } from "@/lib/session";
 import { Avatar } from "@/ui/ProviderCard";
@@ -38,6 +38,7 @@ export default function ProviderChatScreen() {
   const msgs = useMessages(id);
   const send = useSendMessage(id);
   const markRead = useMarkBookingMessagesRead();
+  const list = useRef<FlatList>(null);
   const [draft, setDraft] = useState("");
   const [warning, setWarning] = useState<string | null>(null);
   const [reportMessageId, setReportMessageId] = useState<string | null>(null);
@@ -55,12 +56,16 @@ export default function ProviderChatScreen() {
   const showComposer = chatComposerVisible(phase);
 
   const handleSend = (body: string) => {
+    if (!body.trim() || send.isPending) return;
     if (containsContactInfo(body)) {
       setWarning(t("bookingChat.contactBlocked", CONTACT_BLOCKED_MESSAGE));
       return;
     }
     send.mutate(body, {
-      onSuccess: () => setWarning(null),
+      onSuccess: () => {
+        setWarning(null);
+        setDraft("");
+      },
       onError: (e: unknown) => {
         if (isChatClosedError(e)) {
           setWarning(t("bookingChat.closedThreadNote"));
@@ -75,6 +80,26 @@ export default function ProviderChatScreen() {
     });
   };
 
+  const backHeader = (
+    <View style={styles.header}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t("common.back")}
+        onPress={() => (router.canGoBack() ? router.back() : router.replace("/pro-messages"))}
+        style={styles.back}
+      >
+        {i18n.language.startsWith("ar") ? (
+          <ArrowRight size={22} color={colors.foreground} />
+        ) : (
+          <ArrowLeft size={22} color={colors.foreground} />
+        )}
+      </Pressable>
+      <Text weight="bold" size="h2" style={{ flex: 1 }}>
+        {t("bookingChat.title")}
+      </Text>
+    </View>
+  );
+
   return (
     <SafeAreaView style={styles.flex} edges={["top", "bottom"]}>
       <KeyboardAvoidingView
@@ -84,40 +109,28 @@ export default function ProviderChatScreen() {
       >
         <Stack.Screen options={{ headerShown: false }} />
         {conv.isLoading || msgs.isLoading ? (
-          <ChatThreadSkeleton />
+          <>
+            {backHeader}
+            <ChatThreadSkeleton />
+          </>
         ) : conv.isError || msgs.isError ? (
-          <View style={[ui.card, { margin: space.lg }]}>
-            <Text tone="danger">{t("common.somethingWentWrong")}</Text>
-            <Button
-              label={t("common.retry")}
-              variant="secondary"
-              onPress={() => {
-                if (conv.isError) void conv.refetch();
-                if (msgs.isError) void msgs.refetch();
-              }}
-            />
+          <View style={{ gap: space.md }}>
+            {backHeader}
+            <View style={[ui.card, { margin: space.lg }]}>
+              <Text tone="danger">{t("common.somethingWentWrong")}</Text>
+              <Button
+                label={t("common.retry")}
+                variant="secondary"
+                onPress={() => {
+                  if (conv.isError) void conv.refetch();
+                  if (msgs.isError) void msgs.refetch();
+                }}
+              />
+            </View>
           </View>
         ) : !conv.data ? (
           <View style={{ gap: space.md }}>
-            <View style={styles.header}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t("common.back")}
-                onPress={() =>
-                  router.canGoBack() ? router.back() : router.replace("/pro-messages")
-                }
-                style={styles.back}
-              >
-                {i18n.language.startsWith("ar") ? (
-                  <ArrowRight size={22} color={colors.foreground} />
-                ) : (
-                  <ArrowLeft size={22} color={colors.foreground} />
-                )}
-              </Pressable>
-              <Text weight="bold" size="h2" style={{ flex: 1 }}>
-                {t("bookingChat.title")}
-              </Text>
-            </View>
+            {backHeader}
             <View style={[ui.card, { margin: space.lg }]}>
               <Text weight="heavy">{t("customerChat.unavailable")}</Text>
               <Text tone="muted">{t("bookingChat.unavailableBodyProvider")}</Text>
@@ -161,8 +174,9 @@ export default function ProviderChatScreen() {
               <Text size="sm">{t("messages.stayInApp")}</Text>
             </View>
             <FlatList
+              ref={list}
               testID="pro-chat-thread"
-              inverted
+              onContentSizeChange={() => list.current?.scrollToEnd({ animated: true })}
               data={msgs.data ?? []}
               keyExtractor={(item) => item.id}
               contentContainerStyle={[styles.thread, { paddingBottom: space.xxxl + insets.bottom }]}
@@ -197,6 +211,8 @@ export default function ProviderChatScreen() {
               />
             ) : phase === "readonly" ? (
               <ChatClosedFooter testID="provider-chat-closed" />
+            ) : phase === "disputed" || phase === "unavailable" ? (
+              <ChatPhaseNote phase={phase} testID="provider-chat-phase-note" />
             ) : null}
           </>
         )}

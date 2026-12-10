@@ -29,7 +29,6 @@ export function ChatComposer({
   const submit = () => {
     if (!trimmed || pending) return;
     onSend(trimmed);
-    onChangeText("");
   };
   return (
     <View style={styles.wrap}>
@@ -50,7 +49,11 @@ export function ChatComposer({
           }}
           placeholder={t("messages.placeholder")}
           placeholderTextColor={colors.muted}
-          style={[styles.input, multiline ? styles.inputMultiline : styles.inputSingle, { fontFamily: family }]}
+          style={[
+            styles.input,
+            multiline ? styles.inputMultiline : styles.inputSingle,
+            { fontFamily: family },
+          ]}
           multiline={multiline}
           maxLength={2000}
           onSubmitEditing={multiline ? undefined : submit}

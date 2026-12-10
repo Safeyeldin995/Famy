@@ -45,6 +45,8 @@ export default function SetPasswordScreen() {
       }
       const res = await fetchMobileSetPasswordContext();
       if (cancelled) return;
+      // Offline: keep the screen, do not send the person back to login.
+      if (!res.ok && res.status === 0) return;
       if (
         !res.ok ||
         !res.data ||

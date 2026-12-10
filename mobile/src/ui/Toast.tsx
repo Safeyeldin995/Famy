@@ -1,11 +1,12 @@
 import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Check } from "lucide-react-native";
+import { Check, X } from "lucide-react-native";
 import { Text } from "./Text";
 import { colors, radius, shadow, space } from "./theme";
 
-type ToastContextValue = { show: (message: string) => void };
+export type ToastTone = "success" | "error";
+type ToastContextValue = { show: (message: string, tone?: ToastTone) => void };
 
 const ToastContext = createContext<ToastContextValue | null>(null);
 
@@ -17,11 +18,13 @@ export function useToast() {
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [message, setMessage] = useState<string | null>(null);
+  const [tone, setTone] = useState<ToastTone>("success");
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const insets = useSafeAreaInsets();
 
-  const show = useCallback((msg: string) => {
+  const show = useCallback((msg: string, nextTone: ToastTone = "success") => {
     if (timer.current) clearTimeout(timer.current);
+    setTone(nextTone);
     setMessage(msg);
     timer.current = setTimeout(() => setMessage(null), 2400);
   }, []);
@@ -36,7 +39,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           accessibilityLiveRegion="polite"
         >
           <View style={styles.toast}>
-            <Check size={18} color={colors.success} accessible={false} />
+            {tone === "error" ? (
+              <X size={18} color={colors.dangerAction} accessible={false} />
+            ) : (
+              <Check size={18} color={colors.success} accessible={false} />
+            )}
             <Text weight="bold" style={{ flexShrink: 1 }}>
               {message}
             </Text>

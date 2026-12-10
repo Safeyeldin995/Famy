@@ -27,6 +27,27 @@ export function ChatClosedFooter({
   );
 }
 
+export function ChatPhaseNote({
+  phase,
+  testID = "chat-phase-note",
+}: {
+  phase: "disputed" | "unavailable";
+  testID?: string;
+}) {
+  const { t } = useTranslation();
+  return (
+    <View testID={testID} style={styles.wrap}>
+      <Text size="sm" tone="muted" style={styles.note}>
+        {t(
+          phase === "disputed"
+            ? "bookingChat.disputedThreadNote"
+            : "bookingChat.unavailableThreadNote",
+        )}
+      </Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   wrap: {
     gap: space.md,

@@ -34,6 +34,7 @@ export type PhoneOtpFlowError =
   | "firebase_recaptcha_unavailable"
   | "firebase_session_lost"
   | "rate_limited"
+  | "network_error"
   | "intent_missing";
 
 type StartPhoneOtpResult =
@@ -48,7 +49,11 @@ type StartPhoneOtpResult =
       firebaseAuthCode?: string;
     };
 
-function mapSendFailure(body: unknown): Extract<StartPhoneOtpResult, { ok: false }> {
+function mapSendFailure(
+  body: unknown,
+  status?: number,
+): Extract<StartPhoneOtpResult, { ok: false }> {
+  if (status === 0) return { ok: false, error: "network_error" };
   if (!body || typeof body !== "object") return { ok: false, error: "send_failed" };
   const payload = body as { error?: string; nextStep?: string; retryAfter?: number };
   if (payload.error === "flow_mismatch") {
@@ -92,6 +97,8 @@ export function phoneOtpFlowErrorMessage(
       return t("auth.deliveryUnavailable");
     case "intent_missing":
       return t("auth.sessionExpired");
+    case "network_error":
+      return t("auth.otpOffline");
     default:
       return t("auth.sendFailed");
   }
@@ -128,7 +135,7 @@ export async function startPhoneOtpFlow(
 ): Promise<StartPhoneOtpResult> {
   const send = await sendMobileOtp({ phone: phoneE164, purpose, role });
   if (!send.ok) {
-    return mapSendFailure(send.body);
+    return mapSendFailure(send.body, send.status);
   }
 
   const data = send.data as { ok?: boolean; delivery?: "firebase" | "server"; retryAfter?: number };
@@ -163,10 +170,14 @@ export async function resendPhoneOtpFlow(phoneE164: string): Promise<StartPhoneO
   const refresh = await resendMobileOtp();
   if (!refresh.ok) {
     const body = refresh.body;
-    if (body && typeof body === "object" && (body as { error?: string }).error === "intent_missing") {
+    if (
+      body &&
+      typeof body === "object" &&
+      (body as { error?: string }).error === "intent_missing"
+    ) {
       return { ok: false, error: "intent_missing" };
     }
-    return mapSendFailure(body);
+    return mapSendFailure(body, refresh.status);
   }
 
   const data = refresh.data as {
@@ -215,6 +226,7 @@ export async function recoverNativeFirebaseOtpSession(
 async function verifyWithFirebaseIdToken(idToken: string) {
   const res = await verifyMobileFirebaseOtp(idToken);
   if (!res.ok) {
+    if (res.status === 0) return { ok: false as const, error: "network_error" as const };
     // Firebase already accepted the code; a 5xx is our failure, not a wrong code.
     if (res.status >= 500) return { ok: false as const, error: "server_error" as const };
     const body = res.body as { error?: string; nextStep?: string } | null;
@@ -246,13 +258,22 @@ export async function completeNativeFirebaseAutoVerification(phoneE164: string) 
 export async function verifyPhoneOtpCode(code: string) {
   const res = await verifyMobileOtpCode(code);
   if (!res.ok) {
-    const body = res.body as { error?: string; nextStep?: string } | null;
+    const body = res.body as { error?: string; reason?: string; nextStep?: string } | null;
     if (body?.error === "flow_mismatch") {
       return {
         ok: false as const,
         error: "flow_mismatch" as const,
         nextStep: body.nextStep === "signup" ? ("signup" as const) : ("signin" as const),
       };
+    }
+    if (res.status === 0) return { ok: false as const, error: "network_error" as const };
+    if (res.status === 429 || body?.error === "rate_limited") {
+      return { ok: false as const, error: "rate_limited" as const };
+    }
+    if (res.status >= 500) return { ok: false as const, error: "server_error" as const };
+    if (body?.reason === "expired") return { ok: false as const, error: "code_expired" as const };
+    if (body?.reason === "max_attempts") {
+      return { ok: false as const, error: "max_attempts" as const };
     }
     return { ok: false as const, error: "invalid_code" as const };
   }

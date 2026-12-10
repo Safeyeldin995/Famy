@@ -31,7 +31,8 @@ import { supabase } from "@/lib/supabase";
 import { ProviderPriceStepper } from "@/ui/provider/ProviderPriceStepper";
 import { ProviderHeader } from "@/ui/provider/ProviderHeader";
 import { proCard } from "@/ui/provider/cards";
-import { Page, QueryState, Field, ActionError } from "@/ui/Page";
+import { Page, QueryState, Field } from "@/ui/Page";
+import { useToast } from "@/ui/Toast";
 import { Button } from "@/ui/Button";
 import { Text } from "@/ui/Text";
 import { PendingServiceRequestSummary } from "@/ui/provider/PendingServiceRequestSummary";
@@ -60,14 +61,17 @@ export default function ProProfileEditScreen() {
   const savePreparationNotes = useSetProviderPreparationNotes();
   const requestPriceChange = useRequestProviderPriceChange();
   const cancelPriceChange = useCancelProviderPriceChange();
-  const [priceSuccess, setPriceSuccess] = useState<string | null>(null);
+  const toast = useToast();
+  const setPriceSuccess = (message: string) => toast.show(message);
+  const setActionError = (failed: boolean) => {
+    if (failed) toast.show(t("pro.common.saveFailed"), "error");
+  };
   const [preparationDrafts, setPreparationDrafts] = useState<Record<string, string>>({});
   const updateProv = useUpdateProvider();
   const [bioAr, setBioAr] = useState("");
   const [bioEn, setBioEn] = useState("");
   const [priceDrafts, setPriceDrafts] = useState<Record<string, number>>({});
   const [busy, setBusy] = useState(false);
-  const [actionError, setActionError] = useState(false);
   const [rejectedOpen, setRejectedOpen] = useState(false);
 
   useEffect(() => {
@@ -113,6 +117,7 @@ export default function ProProfileEditScreen() {
           },
         },
       );
+      toast.show(t("pro.common.saved"));
     } catch {
       setActionError(true);
     } finally {
@@ -145,9 +150,7 @@ export default function ProProfileEditScreen() {
     }
   };
 
-  const mine = (mineQ.data ?? []).filter(
-    (row: { status?: string }) => row.status !== "removed",
-  );
+  const mine = (mineQ.data ?? []).filter((row: { status?: string }) => row.status !== "removed");
   const selectedIds = new Set(mine.map((row: { service_id: string }) => row.service_id));
   const catalog = servicesQ.data ?? [];
   const catalogById = new Map(catalog.map((s: { id: string }) => [String(s.id), s]));
@@ -164,9 +167,7 @@ export default function ProProfileEditScreen() {
   );
   // A switched-off category (school tutoring at launch) is never offered as a new service.
   const addableServices = isApprovedProvider
-    ? catalog.filter(
-        (s: { id: string }) => !selectedIds.has(String(s.id)) && isLiveCategoryRow(s),
-      )
+    ? catalog.filter((s: { id: string }) => !selectedIds.has(String(s.id)) && isLiveCategoryRow(s))
     : [];
 
   return (
@@ -269,7 +270,11 @@ export default function ProProfileEditScreen() {
                     label={t("pro.serviceRequest.cancelRequest")}
                     loading={cancelRequest.isPending}
                     disabled={serviceActionBusy}
-                    onPress={() => cancelRequest.mutate(id)}
+                    onPress={() =>
+                      cancelRequest.mutate(id, {
+                        onError: () => setActionError(true),
+                      })
+                    }
                   />
                 </>
               ) : (
@@ -282,7 +287,10 @@ export default function ProProfileEditScreen() {
                   }
                   onPress={() => {
                     if (!providerId || isApprovedProvider || serviceActionBusy) return;
-                    toggle.mutate({ providerId, serviceId: id, on: !on });
+                    toggle.mutate(
+                      { providerId, serviceId: id, on: !on },
+                      { onError: () => setActionError(true) },
+                    );
                   }}
                 />
               )}
@@ -468,33 +476,36 @@ export default function ProProfileEditScreen() {
               onPress={() => setRejectedOpen((v) => !v)}
             />
             {rejectedOpen
-              ? rejectedRows.map((row: { service_id: string; rejection_reason?: string | null }) => {
-                  const service = catalogById.get(row.service_id) as Record<string, unknown> | undefined;
-                  if (!service) return null;
-                  return (
-                    <View key={row.service_id} style={{ marginTop: space.md, gap: space.sm }}>
-                      <Text weight="bold">{localized(service, i18n.language)}</Text>
-                      <Text tone="muted" size="sm">
-                        {t("pro.serviceLifecycle.statusRejected")}
-                      </Text>
-                      {row.rejection_reason ? (
-                        <Text tone="danger" size="sm">
-                          {String(row.rejection_reason)}
+              ? rejectedRows.map(
+                  (row: { service_id: string; rejection_reason?: string | null }) => {
+                    const service = catalogById.get(row.service_id) as
+                      Record<string, unknown> | undefined;
+                    if (!service) return null;
+                    return (
+                      <View key={row.service_id} style={{ marginTop: space.md, gap: space.sm }}>
+                        <Text weight="bold">{localized(service, i18n.language)}</Text>
+                        <Text tone="muted" size="sm">
+                          {t("pro.serviceLifecycle.statusRejected")}
                         </Text>
-                      ) : null}
-                      <Button
-                        variant="secondary"
-                        label={t("pro.serviceRequest.editAndResubmit")}
-                        onPress={() =>
-                          router.push({
-                            pathname: "/pro-request-service",
-                            params: { serviceId: row.service_id },
-                          })
-                        }
-                      />
-                    </View>
-                  );
-                })
+                        {row.rejection_reason ? (
+                          <Text tone="danger" size="sm">
+                            {String(row.rejection_reason)}
+                          </Text>
+                        ) : null}
+                        <Button
+                          variant="secondary"
+                          label={t("pro.serviceRequest.editAndResubmit")}
+                          onPress={() =>
+                            router.push({
+                              pathname: "/pro-request-service",
+                              params: { serviceId: row.service_id },
+                            })
+                          }
+                        />
+                      </View>
+                    );
+                  },
+                )
               : null}
           </View>
         ) : null}
@@ -504,12 +515,6 @@ export default function ProProfileEditScreen() {
         label={t("providerSetup.titles.hours")}
         onPress={() => router.push({ pathname: "/pro-setup/[item]", params: { item: "hours" } })}
       />
-      {priceSuccess ? (
-        <Text tone="success" size="sm">
-          {priceSuccess}
-        </Text>
-      ) : null}
-      <ActionError error={actionError} />
     </Page>
   );
 }
