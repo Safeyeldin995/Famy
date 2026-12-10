@@ -7,6 +7,11 @@ import type { TFunction } from "i18next";
  */
 const CODE_KEYS: Array<[RegExp, string]> = [
   [/WALLET_REFUND_TOO_HIGH/, "adminErrors.walletRefundTooHigh"],
+  [/LESSON_NOT_COMPLETED/, "adminErrors.lessonNotCompleted"],
+  [/LESSON_REPORT_NOT_CUSTOMER/, "adminErrors.lessonReportNotCustomer"],
+  [/LESSON_REPORT_OTHER_OPEN/, "adminErrors.lessonReportOtherOpen"],
+  [/LESSON_REPORT_NOT_OPEN/, "adminErrors.lessonReportNotOpen"],
+  [/WALLET_REFUND_BLOCKED:paymob_flag_open/, "adminErrors.paymobFlagOpen"],
   [/WALLET_REFUND_BLOCKED:already_refunded/, "adminErrors.walletAlreadyRefunded"],
   [/WALLET_REFUND_BLOCKED:booking_active/, "adminErrors.walletBookingActive"],
   [/WALLET_REFUND_BLOCKED:(no_held_money|nothing_left)/, "adminErrors.walletNothingHeld"],

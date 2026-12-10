@@ -62,7 +62,7 @@ export function AdminOnlineSessionReviewQueue() {
                   )
                 }
               >
-                {t("admin.onlineLessonIssues.resolve")}
+                {t("admin.onlineLessonIssues.closeReview")}
               </button>
               <button
                 type="button"
