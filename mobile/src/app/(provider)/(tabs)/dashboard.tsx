@@ -1,6 +1,6 @@
-import { useCallback, useMemo } from "react";
-import { Pressable, StatusBar, View } from "react-native";
-import { router, useFocusEffect } from "expo-router";
+import { useMemo } from "react";
+import { Pressable, View } from "react-native";
+import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { Avatar } from "@/ui/ProviderCard";
 import { Bell, CalendarDays, MessageCircle, Star } from "lucide-react-native";
@@ -97,14 +97,6 @@ export default function ProviderDashboard() {
     { rating_avg?: number }[] | { rating_avg?: number } | undefined;
   const rating = (Array.isArray(ratings) ? ratings[0]?.rating_avg : ratings?.rating_avg) ?? null;
   const acceptingBookings = !provider?.vacation_mode;
-  // Light status bar icons over the plum band while this tab is focused. A stack entry wins
-  // over the root's dark StatusBar and is removed again when the tab loses focus.
-  useFocusEffect(
-    useCallback(() => {
-      const entry = StatusBar.pushStackEntry({ barStyle: "light-content", animated: true });
-      return () => StatusBar.popStackEntry(entry);
-    }, []),
-  );
 
   const header = (
     <View style={plumHeader}>
@@ -226,7 +218,6 @@ export default function ProviderDashboard() {
       tab
       title={t("pro.nav.dashboard")}
       scrollHeader
-      topInsetColor={colors.plum}
       header={header}
       queries={[p, bookingsQ, earningsQ, statsQ]}
       contentStyle={{ paddingTop: space.md, gap: sectionGap }}
@@ -314,12 +305,13 @@ export default function ProviderDashboard() {
 
 const plumHeader = {
   backgroundColor: colors.plum,
-  // Cover the page's top content padding so no light strip shows under the status bar.
-  marginTop: -space.md,
+  // Starts below the status bar (Android keeps dark status icons), so round all corners.
+  borderTopStartRadius: radius.headerCurve,
+  borderTopEndRadius: radius.headerCurve,
   borderBottomStartRadius: radius.headerCurve,
   borderBottomEndRadius: radius.headerCurve,
   paddingHorizontal: space.xl,
-  paddingTop: space.sm + space.md,
+  paddingTop: space.lg,
   paddingBottom: space.xl,
   gap: space.md,
 };
