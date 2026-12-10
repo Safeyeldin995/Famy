@@ -10,6 +10,9 @@ type HeadCopy = Record<"ar" | "en", { title: string; description: string }>;
  * the lookup is slow (the page then keeps the generic title).
  */
 export async function fetchOnlineTutorHeadName(providerId: string): Promise<string | null> {
+  // Only the server render needs the name for crawlers; client navigations
+  // keep the page fast and set no lookup.
+  if (typeof window !== "undefined") return null;
   const lookup = (async () => {
     const { data, error } = await supabase.rpc("guest_search_online_tutors" as never);
     if (error || !Array.isArray(data)) return null;
