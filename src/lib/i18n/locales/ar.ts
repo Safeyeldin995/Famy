@@ -3243,6 +3243,7 @@ const ar: Translation = {
       respondOverdue: "انتهت مهلة الرد",
       respondCountdownHoursMinutes: "باقي {{hours}} ساعة و{{minutes}} دقيقة للرد",
       respondCountdownMinutes: "باقي {{minutes}} دقيقة للرد",
+      awaitingYou: "بانتظار ردك",
     },
     booking: {
       tooEarly: "لم يحن وقت هذه الخطوة بعد، انتظر حتى يقترب موعد الحجز",

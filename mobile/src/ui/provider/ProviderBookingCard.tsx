@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Pressable, View } from "react-native";
+import { CalendarDays, Clock, MapPin } from "lucide-react-native";
 import { bookingMemberAgeTranslation } from "@shared/familyMemberAge";
 import { router } from "expo-router";
 import { Avatar } from "../ProviderCard";
@@ -9,7 +10,8 @@ import { Text } from "@/ui/Text";
 import { StatusChip } from "@/ui/StatusChip";
 import { moneyTextStyle } from "@/ui/Page";
 import { colors, radius, shadow, space } from "@/ui/theme";
-import { localized, money } from "@/lib/presentation";
+import { customerBookingListWhen, localized, money } from "@/lib/presentation";
+import { formatBookingDurationLabel } from "@/lib/bookingDuration";
 import { joinUiParts } from "@shared/format/uiJoin";
 import type { BookingParty } from "@/lib/provider/parties";
 import { supervisionModeProviderLabel, hasSupervisionNote } from "@shared/booking/supervisionMode";
@@ -43,18 +45,33 @@ export type ProviderCardBooking = {
   party?: BookingParty;
 };
 
-function bookingTime(value: string, language: string) {
+function cairoParts(value: string, language: string) {
   const date = new Date(value);
   const locale = language.startsWith("ar") ? "ar-EG-u-nu-latn" : "en-GB";
-  const options = { timeZone: "Africa/Cairo" };
-  return joinUiParts(
-    [
-      new Intl.DateTimeFormat(locale, { ...options, day: "numeric", month: "long" }).format(date),
-      new Intl.DateTimeFormat(locale, { ...options, hour: "numeric", minute: "2-digit" }).format(
-        date,
-      ),
-    ],
-    language,
+  const timeZone = "Africa/Cairo";
+  return {
+    day: new Intl.DateTimeFormat(locale, { timeZone, day: "numeric" }).format(date),
+    month: new Intl.DateTimeFormat(locale, { timeZone, month: "long" }).format(date),
+    weekdayTime: joinUiParts(
+      [
+        new Intl.DateTimeFormat(locale, { timeZone, weekday: "long" }).format(date),
+        new Intl.DateTimeFormat(locale, { timeZone, hour: "numeric", minute: "2-digit" }).format(
+          date,
+        ),
+      ],
+      language,
+    ),
+  };
+}
+
+function InfoRow({ icon, children }: { icon: ReactNode; children: ReactNode }) {
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
+      {icon}
+      <Text size="sm" style={{ flex: 1, color: colors.ink }}>
+        {children}
+      </Text>
+    </View>
   );
 }
 
@@ -90,131 +107,215 @@ export function ProviderBookingCard({
   const countdown = isOpenRequest
     ? requestCountdown(String(booking.created_at), booking.start_at, expiryQ.data, new Date(nowMs))
     : null;
-  const plumCard = emphasize && request && isOpenRequest;
-  const fg = colors.ink;
-  return (
-    <View
-      style={{
-        borderRadius: radius.tile,
-        backgroundColor: colors.surface,
-        ...shadow.card,
-      }}
-    >
-      <View style={{ borderRadius: radius.tile, overflow: "hidden" }}>
-        {plumCard ? (
-          <View
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              justifyContent: "space-between",
-              paddingHorizontal: space.lg,
-              paddingTop: space.lg,
-              gap: space.md,
-            }}
-          >
-            <StatusChip label={t("pro.dashboard.newRequestChip")} status="payment_due" />
-            {countdown ? (
-              <Text size="caption" tone="muted" style={{ flex: 1, textAlign: "auto" }}>
-                {requestCountdownLabel(countdown, t)}
-              </Text>
-            ) : null}
-          </View>
-        ) : null}
+  const countdownLabel = countdown ? requestCountdownLabel(countdown, t) : null;
+  const countdownUrgent = !!countdown && (countdown.kind === "overdue" || countdown.urgent);
+  const homeRequest = request && emphasize;
+  const service = localized(booking.service, language);
+  const when = customerBookingListWhen(booking.start_at, language);
+  const duration = booking.end_at
+    ? formatBookingDurationLabel(booking.start_at, booking.end_at, language, t)
+    : "";
+  const whenWithDuration = joinUiParts([when, duration].filter(Boolean), language);
+  const areaLine = joinUiParts(
+    [
+      area,
+      child ? joinUiParts([child, t(age.key, { count: age.count })], language) : "",
+      supervisionModeProviderLabel(booking.supervision_mode, t) ?? "",
+    ].filter((part): part is string => Boolean(part)),
+    language,
+  );
+  const price = (
+    <Text weight="heavy" size="lg" style={[{ color: colors.ink }, moneyTextStyle(language)]}>
+      {money(providerBookingValue(booking), language)}
+    </Text>
+  );
+  const openBooking = () =>
+    router.push({ pathname: "/pro-booking/[id]", params: { id: booking.id } });
+
+  const shell = {
+    borderRadius: radius.tile,
+    backgroundColor: colors.surface,
+    ...shadow.card,
+  } as const;
+
+  // New request: tinted outline on home, calm card with an inset details box on the requests tab.
+  if (request) {
+    return (
+      <View
+        style={[
+          shell,
+          { padding: space.lg, gap: space.md },
+          homeRequest ? { borderWidth: 2, borderColor: colors.brand } : null,
+        ]}
+      >
         <Pressable
           accessibilityRole="button"
           testID={`provider-booking-row-${booking.id}`}
-          accessibilityLabel={`${name}, ${localized(booking.service, language)}`}
-          onPress={() => router.push({ pathname: "/pro-booking/[id]", params: { id: booking.id } })}
-          style={{ padding: space.md, gap: space.sm }}
+          accessibilityLabel={`${name}, ${service}`}
+          onPress={openBooking}
+          style={{ gap: space.md }}
         >
+          {homeRequest ? (
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: space.md,
+              }}
+            >
+              <View style={chipSolid}>
+                <Text size="caption" weight="bold" tone="inverse">
+                  {t("pro.dashboard.newRequestChip")}
+                </Text>
+              </View>
+              {countdownLabel ? (
+                <Text
+                  size="caption"
+                  weight="bold"
+                  tone={countdown?.kind === "overdue" ? "danger" : "brand"}
+                  accessibilityLiveRegion="polite"
+                  style={{ flexShrink: 1 }}
+                >
+                  {countdownLabel}
+                </Text>
+              ) : null}
+            </View>
+          ) : null}
           <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
             <Avatar
               raw={booking.customer?.avatar_url}
               avatarStyle={booking.customer?.avatar_style}
-              size={48}
+              size={homeRequest ? 48 : 52}
               name={name}
             />
-            <Text weight="heavy" size="lg" style={{ flex: 1, color: fg }} numberOfLines={1}>
-              {name}
-            </Text>
-            <View style={{ alignItems: "flex-end" }}>
-              <Text weight="heavy" size="lg" tone="brand" style={moneyTextStyle(language)}>
-                {money(providerBookingValue(booking), language)}
+            <View style={{ flex: 1, gap: space.xs }}>
+              <Text weight="heavy" size="lg" style={{ color: colors.ink }} numberOfLines={1}>
+                {name}
               </Text>
-              <Text size="caption" tone="muted">
-                {t("pro.earnings.bookingValue")}
+              <Text size="sm" tone="muted" numberOfLines={homeRequest ? 2 : 1}>
+                {homeRequest ? joinUiParts([service, whenWithDuration], language) : service}
               </Text>
             </View>
+            {homeRequest ? null : (
+              <StatusChip label={t("pro.bookings.awaitingYou")} status="pending" />
+            )}
           </View>
-          <Text weight="bold" style={{ color: fg }}>
-            {localized(booking.service, language)}
-          </Text>
-          {area || child || hasSupervisionNote(booking.supervision_mode) ? (
-            <Text tone="muted" size="sm">
-              {joinUiParts(
-                [
-                  area,
-                  child ? joinUiParts([child, t(age.key, { count: age.count })], language) : "",
-                  supervisionModeProviderLabel(booking.supervision_mode, t) ?? "",
-                ].filter((part): part is string => Boolean(part)),
-                language,
-              )}
-            </Text>
-          ) : null}
-          <Text tone="muted" size="sm">
-            {bookingTime(booking.start_at, language)}
-          </Text>
-          {countdown && !plumCard ? (
-            <Text
-              size="body"
-              weight="bold"
-              tone={countdown.kind === "overdue" || countdown.urgent ? "danger" : "default"}
-              accessibilityLiveRegion="polite"
+          {homeRequest ? null : (
+            <View
+              style={{
+                backgroundColor: colors.surface2,
+                borderRadius: radius.iconTile,
+                padding: space.md,
+                gap: space.sm,
+              }}
             >
-              {requestCountdownLabel(countdown, t)}
-            </Text>
-          ) : null}
-          {showEmphasis ? (
-            <View style={{ gap: space.xs, marginTop: space.xs }}>
-              {statusKey ? (
-                <Text
-                  size="xs"
-                  weight="bold"
-                  tone="brand"
-                  style={{
-                    alignSelf: "flex-start",
-                    backgroundColor: providerHomeActiveBookingNeedsAction(status)
-                      ? colors.brandTint
-                      : colors.surface2,
-                    borderRadius: 999,
-                    paddingHorizontal: space.md,
-                    paddingVertical: space.sm,
-                  }}
-                >
-                  {t(statusKey)}
-                </Text>
+              <InfoRow icon={<CalendarDays size={18} color={colors.ink} accessible={false} />}>
+                {whenWithDuration}
+              </InfoRow>
+              {areaLine ? (
+                <InfoRow icon={<MapPin size={18} color={colors.ink} accessible={false} />}>
+                  {areaLine}
+                </InfoRow>
               ) : null}
-              {nextStepKey ? (
-                <Text size="sm" weight="bold" tone="brand">
-                  {t(nextStepKey)}
-                </Text>
+              {countdownLabel ? (
+                <InfoRow icon={<Clock size={18} color={colors.ink} accessible={false} />}>
+                  <Text
+                    size="sm"
+                    weight={countdownUrgent ? "bold" : "regular"}
+                    tone={countdownUrgent ? "danger" : "default"}
+                    accessibilityLiveRegion="polite"
+                  >
+                    {countdownLabel}
+                  </Text>
+                </InfoRow>
               ) : null}
             </View>
-          ) : null}
+          )}
         </Pressable>
-        {request ? (
+        <BookingRequestActions id={booking.id} leading={price} />
+      </View>
+    );
+  }
+
+  // Visit row: date badge, who and when, status chip.
+  const parts = cairoParts(booking.start_at, language);
+  const chipLabel = statusKey ? t(statusKey) : t(`status.${status}`);
+  return (
+    <View style={shell}>
+      <Pressable
+        accessibilityRole="button"
+        testID={`provider-booking-row-${booking.id}`}
+        accessibilityLabel={`${name}, ${service}`}
+        onPress={openBooking}
+        style={{ padding: space.md, gap: space.sm }}
+      >
+        <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
           <View
             style={{
-              borderTopWidth: 1,
-              borderTopColor: colors.border,
-              paddingHorizontal: space.md,
-              paddingBottom: space.md,
+              width: 52,
+              height: 52,
+              borderRadius: radius.iconTile,
+              backgroundColor: colors.brandTint,
+              alignItems: "center",
+              justifyContent: "center",
             }}
           >
-            <BookingRequestActions id={booking.id} />
+            <Text weight="heavy" size="lg" tone="brand" style={{ lineHeight: 22 }}>
+              {parts.day}
+            </Text>
+            <Text size="caption" tone="brand" style={{ lineHeight: 16 }} numberOfLines={1}>
+              {parts.month}
+            </Text>
+          </View>
+          <View style={{ flex: 1, gap: space.xs }}>
+            <Text weight="heavy" size="lg" style={{ color: colors.ink }} numberOfLines={1}>
+              {name}
+            </Text>
+            <Text size="sm" tone="muted" numberOfLines={1}>
+              {service}
+            </Text>
+            <Text size="sm" tone="muted" numberOfLines={2}>
+              {joinUiParts([parts.weekdayTime, areaLine].filter(Boolean), language)}
+            </Text>
+          </View>
+          <StatusChip label={chipLabel} status={status} />
+        </View>
+        {showEmphasis ? (
+          <View style={{ gap: space.xs, marginTop: space.xs }}>
+            {nextStepKey ? (
+              <Text
+                size="sm"
+                weight="bold"
+                tone="brand"
+                style={
+                  providerHomeActiveBookingNeedsAction(status)
+                    ? {
+                        backgroundColor: colors.brandTint,
+                        borderRadius: radius.pill,
+                        paddingHorizontal: space.md,
+                        paddingVertical: space.sm,
+                        alignSelf: "flex-start",
+                      }
+                    : undefined
+                }
+              >
+                {t(nextStepKey)}
+              </Text>
+            ) : null}
           </View>
         ) : null}
-      </View>
+      </Pressable>
     </View>
   );
 }
+
+const chipSolid = {
+  alignSelf: "flex-start" as const,
+  minHeight: 28,
+  paddingHorizontal: space.md,
+  paddingVertical: space.xs,
+  borderRadius: radius.pill,
+  justifyContent: "center" as const,
+  backgroundColor: colors.brand,
+};
