@@ -44,6 +44,7 @@ import {
   type HomeDoorId,
 } from "@shared/catalog/homeCategories";
 import { BrandGradientBand } from "@/ui/v2/BrandGradientBand";
+import { rowChevronIcon } from "@/ui/rtlNavigation";
 import { colors, radius, serviceColors, serviceAccentForCategory, shadow, space } from "@/ui/theme";
 import { HomeActiveBookingCard } from "@/ui/customer/HomeActiveBookingCard";
 import { RatingPromptCard } from "@/ui/customer/RatingPromptCard";
@@ -231,6 +232,53 @@ export default function Home() {
   const recent = recentProviders(bookings.data ?? []);
   const returning = activeIds.length > 0 || recent.length > 0;
   const doors = visibleHomeDoors((categories.data ?? []).map((c) => c.slug));
+  const musicDoor = doors.find((id) => id === "music");
+  const gridDoors = doors.filter((id) => id !== "music");
+  const Chevron = rowChevronIcon(i18n.language);
+
+  const renderDoor = (id: HomeDoorId, variant: "tile" | "strip") => {
+    const door = DOORS[id];
+    const Icon = door.icon;
+    const lesson = homeCategoryLessonSlug(id);
+    const strip = variant === "strip";
+    return (
+      <Pressable
+        key={id}
+        testID={`home-door-${id}`}
+        onPress={() => router.push({ pathname: "/category/[id]", params: { id } })}
+        accessibilityRole="button"
+        accessibilityLabel={t(door.titleKey)}
+        accessibilityHint={t(door.bodyKey)}
+        style={({ pressed }) => [
+          strip ? styles.strip : styles.door,
+          { backgroundColor: door.surface },
+          pressed && { opacity: 0.85, transform: [{ scale: 0.98 }] },
+        ]}
+      >
+        <View style={styles.bubble} pointerEvents="none" />
+        <View style={styles.tileIcon}>
+          {lesson ? (
+            <LessonIllustration serviceSlug={lesson} width={32} height={32} />
+          ) : Icon ? (
+            <Icon size={28} color={serviceAccentForCategory(id)} strokeWidth={2.1} />
+          ) : null}
+        </View>
+        <View style={strip ? styles.stripText : styles.tileText}>
+          <Text size="h2" weight="bold" numberOfLines={2}>
+            {t(door.titleKey)}
+          </Text>
+          <Text size="caption" numberOfLines={1} style={{ color: colors.ink, opacity: 0.7 }}>
+            {t(door.shortKey)}
+          </Text>
+        </View>
+        {strip ? (
+          <View style={styles.stripChevron}>
+            <Chevron size={18} color={colors.ink} />
+          </View>
+        ) : null}
+      </Pressable>
+    );
+  };
 
   const bookAgainSection =
     returning && recent.length ? (
@@ -320,63 +368,22 @@ export default function Home() {
               {t("home.headline")}
             </Text>
           </View>
+          <View style={{ height: space.xxxl + space.sm }} />
         </SafeAreaView>
       </BrandGradientBand>
 
-      <FeeDebtBanner />
-
-      {/* The 4 doors come first so a new booking never needs scrolling,
-          even with an active booking and a rating prompt below. */}
-      <View style={[styles.sectionCompact, styles.sectionAboveFold]}>
+      {/* Doors overlap the bottom of the pink header (app v5, tile 4): a 2-column grid,
+          then Music as a wide strip. They come first so a new booking never needs scrolling. */}
+      <View style={styles.doorsSection}>
         <QueryState query={categories} empty={!doors.length} emptyKey="home.doors.empty">
           <View style={styles.doors}>
-            {doors.map((id) => {
-              const door = DOORS[id];
-              const Icon = door.icon;
-              const lesson = homeCategoryLessonSlug(id);
-              return (
-                <Pressable
-                  key={id}
-                  testID={`home-door-${id}`}
-                  onPress={() => router.push({ pathname: "/category/[id]", params: { id } })}
-                  accessibilityRole="button"
-                  accessibilityLabel={t(door.titleKey)}
-                  accessibilityHint={t(door.bodyKey)}
-                  style={({ pressed }) => [
-                    styles.door,
-                    { backgroundColor: door.surface },
-                    pressed && { opacity: 0.85, transform: [{ scale: 0.98 }] },
-                  ]}
-                >
-                  <View style={styles.tileIcon}>
-                    {lesson ? (
-                      <LessonIllustration serviceSlug={lesson} width={32} height={32} />
-                    ) : Icon ? (
-                      <Icon
-                        size={28}
-                        color={serviceAccentForCategory(id)}
-                        strokeWidth={2.1}
-                      />
-                    ) : null}
-                  </View>
-                  <View style={{ gap: space.xs }}>
-                    <Text size="h2" weight="bold" numberOfLines={2}>
-                      {t(door.titleKey)}
-                    </Text>
-                    <Text
-                      size="caption"
-                      numberOfLines={2}
-                      style={{ color: colors.ink, opacity: 0.7 }}
-                    >
-                      {t(door.shortKey)}
-                    </Text>
-                  </View>
-                </Pressable>
-              );
-            })}
+            {gridDoors.map((id) => renderDoor(id, "tile"))}
+            {musicDoor ? renderDoor(musicDoor, "strip") : null}
           </View>
         </QueryState>
       </View>
+
+      <FeeDebtBanner />
 
       {!bookings.isError && bookings.data ? (
         <HomeActiveBookingCard bookings={bookings.data} parties={parties.data} />
@@ -483,20 +490,52 @@ const styles = StyleSheet.create({
   },
   section: { paddingHorizontal: space.xl, paddingTop: space.xxl, gap: space.md },
   sectionCompact: { paddingHorizontal: space.xl, paddingTop: space.lg, gap: space.md },
-  sectionAboveFold: { paddingTop: space.md },
+  // Pulls the doors up over the pink header's curved bottom edge (design: -44).
+  doorsSection: {
+    paddingHorizontal: space.xl,
+    marginTop: -(space.xxxl + space.md),
+    gap: space.md,
+  },
   doors: { flexDirection: "row", flexWrap: "wrap", gap: space.md },
-  // Compact 2×2 grid: four doors fit under the header on a 360×740 phone.
   door: {
     flexGrow: 1,
     flexBasis: "45%",
-    minHeight: 184,
+    minHeight: 150,
     borderRadius: radius.tile,
-    paddingHorizontal: space.lg,
-    paddingVertical: space.lg,
-    gap: space.sm,
+    padding: space.lg,
     justifyContent: "space-between",
     overflow: "hidden",
-    position: "relative",
+  },
+  tileText: { gap: space.xs },
+  strip: {
+    flexBasis: "100%",
+    minHeight: 84,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.md + 2,
+    borderRadius: radius.tile,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.md,
+    overflow: "hidden",
+  },
+  stripText: { flex: 1, gap: space.xs },
+  stripChevron: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.pill,
+    backgroundColor: "rgba(255,255,255,0.6)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  // Soft white circle in the bottom-start corner of every door.
+  bubble: {
+    position: "absolute",
+    start: -26,
+    bottom: -34,
+    width: 110,
+    height: 110,
+    borderRadius: radius.pill,
+    backgroundColor: "rgba(255,255,255,0.35)",
   },
   tileIcon: {
     width: 52,
