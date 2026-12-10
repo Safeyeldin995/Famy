@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Linking, Pressable, View } from "react-native";
+import { Avatar } from "@/ui/ProviderCard";
 import { useLocalSearchParams, router } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { BookOpen, Calendar, Clock, MapPin, Navigation, Phone, User } from "lucide-react-native";
@@ -236,20 +237,13 @@ export default function ProBookingDetail() {
             <View
               style={[proCard.card, { flexDirection: "row", alignItems: "center", gap: space.md }]}
             >
-              <View
-                style={{
-                  width: 44,
-                  height: 44,
-                  borderRadius: 22,
-                  backgroundColor: colors.brandTint,
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                <Text weight="heavy" tone="brand">
-                  {name.slice(0, 1)}
-                </Text>
-              </View>
+              <Avatar
+                round
+                raw={party?.other_avatar_url}
+                avatarStyle={party?.other_avatar_style}
+                name={name}
+                size={44}
+              />
               <View style={{ flex: 1 }}>
                 <Text weight="heavy" size="lg">
                   {name}
