@@ -4,18 +4,12 @@ import { supabase } from "./supabase";
 import { fetchBookingParties, type BookingParty } from "./queries";
 import { useSession } from "./session";
 import { chatPhaseForStatus, conversationUnread } from "./chatPure";
+import { containsContactInfo } from "@shared/chat/contactFilter";
 
 export { chatPhaseForStatus, conversationUnread, type ChatPhase } from "./chatPure";
 
-export const CONTACT_BLOCKED_MESSAGE =
-  "For your safety and to keep Famy's protections active on this booking, please keep communication inside the Famy app.";
-
-export function containsContactInfo(body: string): boolean {
-  const digits = body.replace(/[^0-9]/g, "");
-  if (/[0-9]{7,}/.test(digits)) return true;
-  if (/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(body)) return true;
-  return false;
-}
+// One shared filter for web and mobile, mirroring the messages_block_contact trigger.
+export { CONTACT_BLOCKED_MESSAGE, containsContactInfo } from "@shared/chat/contactFilter";
 
 export type ConversationListItem = {
   id: string;
