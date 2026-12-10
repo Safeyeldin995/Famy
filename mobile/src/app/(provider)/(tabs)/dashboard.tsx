@@ -1,7 +1,6 @@
-import { useCallback, useMemo, useState } from "react";
-import { Pressable, View } from "react-native";
+import { useCallback, useMemo } from "react";
+import { Pressable, StatusBar, View } from "react-native";
 import { router, useFocusEffect } from "expo-router";
-import { StatusBar } from "expo-status-bar";
 import { useTranslation } from "react-i18next";
 import { Avatar } from "@/ui/ProviderCard";
 import { Bell, CalendarDays, MessageCircle, Star } from "lucide-react-native";
@@ -98,18 +97,17 @@ export default function ProviderDashboard() {
     { rating_avg?: number }[] | { rating_avg?: number } | undefined;
   const rating = (Array.isArray(ratings) ? ratings[0]?.rating_avg : ratings?.rating_avg) ?? null;
   const acceptingBookings = !provider?.vacation_mode;
-  // Light status bar icons over the plum band while this tab is focused.
-  const [focused, setFocused] = useState(false);
+  // Light status bar icons over the plum band while this tab is focused. A stack entry wins
+  // over the root's dark StatusBar and is removed again when the tab loses focus.
   useFocusEffect(
     useCallback(() => {
-      setFocused(true);
-      return () => setFocused(false);
+      const entry = StatusBar.pushStackEntry({ barStyle: "light-content", animated: true });
+      return () => StatusBar.popStackEntry(entry);
     }, []),
   );
 
   const header = (
     <View style={plumHeader}>
-      {focused ? <StatusBar style="light" /> : null}
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
         <View
           style={{
