@@ -46,10 +46,10 @@ BEGIN
 6.5 في الحجوزات في المنزل المدفوعة إلكترونيا والتي ألغاها مقدم الخدمة أو لم يحضر فيها، يسترد العميل المبلغ بنفس طريقة الدفع كلما أمكن ذلك، خلال مدة لا تتجاوز 7 أيام عمل من تأكيد الاسترداد.
 6.6 في حالة عدم حضور المدرس لحصة أونلاين، يضاف المبلغ المدفوع كاملا إلى محفظة الطالب على فامي. وفي حالة عدم حضور الطالب، تحتسب عليه رسوم الإلغاء المتأخر المطبقة على الدروس الأونلاين. وإذا لم تتوفر بيانات حضور واضحة، يراجع فريق فامي الحصة ويقرر التسوية المناسبة.$ta1o$;
   v_new := $ta1n$6.1 لكل خدمة شروط إلغاء خاصة بها، بحسب نوع الخدمة ونمطها (أونلاين أو في المنزل).
-6.2 الإلغاء مجاني حتى وقت محدد قبل بداية الحجز، وبعد ذلك تطبق رسوم إلغاء. تظهر لك مدة الإلغاء المجاني ومقدار الرسوم قبل تأكيد كل حجز، وتسري عليك الشروط الظاهرة لك وقت التأكيد. كما يظهر لك مقدار الرسوم قبل تأكيد أي إلغاء، وتذهب الرسوم لمقدم الخدمة.
+6.2 الإلغاء مجاني حتى وقت محدد قبل بداية الحجز، وبعد ذلك تطبق رسوم إلغاء. تظهر لك مدة الإلغاء المجاني ومقدار الرسوم قبل تأكيد كل حجز للعلم. وتسري شروط الإلغاء والرسوم الظاهرة لك في التطبيق قبل أن تؤكد الإلغاء، وتذهب الرسوم لمقدم الخدمة.
 6.3 إذا ألغيت حجزا أونلاين مدفوعا مسبقا، يضاف إلى محفظة فامي المبلغ المدفوع بعد خصم رسوم الإلغاء إن وجدت. وإذا لم يتم الدفع بعد، يعاد إلى محفظتك ما حجز منها لهذا الحجز.
 6.4 إذا ألغى مقدم الخدمة حجزا مدفوعا مسبقا، يضاف المبلغ المدفوع كاملا إلى محفظة فامي فورا، ويمكن استخدامه في أي حجز قادم على فامي.
-6.5 إذا لم يحضر مقدم الخدمة، يضاف المبلغ المدفوع مسبقا كاملا إلى محفظة فامي، ولا تطبق عليك أي رسوم.
+6.5 إذا لم يحضر مقدم الخدمة في درس أونلاين، يضاف المبلغ المدفوع كاملا إلى محفظة فامي. وفي الحجوزات في المنزل، يبلغ العميل عن ذلك من التطبيق، ويراجع فريق فامي البلاغ ويرد ما يستحقه العميل. ولا تطبق على العميل أي رسوم في الحالتين.
 6.6 إذا لم يحضر العميل، تطبق عليه رسوم الإلغاء. وإذا لم تتوفر بيانات حضور واضحة، يراجع فريق فامي الحجز ويقرر التسوية المناسبة.$ta1n$;
   v_marker := $ta1m$6.1 لكل خدمة شروط إلغاء خاصة بها$ta1m$;
   IF position(v_marker IN v_ar) = 0 THEN
@@ -101,10 +101,10 @@ BEGIN
 6.5 For in-home bookings paid online that the Provider cancels or does not show up for, the Customer is refunded by the same payment method where possible, within 7 business days of the refund being confirmed.
 6.6 If the teacher does not show up for an online lesson, the full amount paid is added to the student's Famy wallet. If the student does not show up, the late-cancellation fee for online lessons applies. If there is no clear attendance data, the Famy team reviews the lesson and decides the appropriate settlement.$te1o$;
   v_new := $te1n$6.1 Each service has its own cancellation terms, depending on the type of service and its mode (online or at home).
-6.2 Cancellation is free up to a set time before the booking starts, and a cancellation fee applies after that. You see the free-cancellation period and the fee amount before you confirm each booking, and the terms shown to you at that time apply. You also see the fee before you confirm any cancellation, and the fee goes to the Provider.
+6.2 Cancellation is free up to a set time before the booking starts, and a cancellation fee applies after that. You see the free-cancellation period and the fee amount before you confirm each booking, for your information. The cancellation terms and fee that apply are the ones shown to you in the app before you confirm the cancellation, and the fee goes to the Provider.
 6.3 If you cancel an online booking that was paid in advance, the amount paid, minus any cancellation fee, is added to your Famy wallet. If payment has not been made yet, any wallet amount reserved for the booking is returned to your wallet.
 6.4 If the Provider cancels a booking that was paid in advance, the full amount paid is added to your Famy wallet immediately and can be used for any future booking on Famy.
-6.5 If the Provider does not show up, the full amount paid in advance is added to your Famy wallet and no fee applies to you.
+6.5 If the Provider does not show up for an online lesson, the full amount paid is added to your Famy wallet. For in-home bookings, the Customer reports it from the app, and the Famy team reviews the report and refunds what is owed to the Customer. No fee applies to the Customer in either case.
 6.6 If the Customer does not show up, the cancellation fee applies. If there is no clear attendance data, the Famy team reviews the booking and decides the appropriate settlement.$te1n$;
   v_marker := $te1m$6.1 Each service has its own cancellation terms$te1m$;
   IF position(v_marker IN v_en) = 0 THEN

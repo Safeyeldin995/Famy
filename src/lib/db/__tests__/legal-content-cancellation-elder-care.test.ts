@@ -95,7 +95,7 @@ describe("legal content migration: cancellation and elder care", () => {
 
     expect(terms.body_ar).toContain("6.1 لكل خدمة شروط إلغاء خاصة بها");
     expect(terms.body_ar).toContain("الإلغاء مجاني حتى وقت محدد قبل بداية الحجز");
-    expect(terms.body_ar).toContain("وتسري عليك الشروط الظاهرة لك وقت التأكيد");
+    expect(terms.body_ar).toContain("وتسري شروط الإلغاء والرسوم الظاهرة لك في التطبيق قبل أن تؤكد الإلغاء");
     expect(terms.body_ar).toContain("يضاف المبلغ المدفوع كاملا إلى محفظة فامي");
     expect(terms.body_ar).toContain("بعد خصم رسوم الإلغاء");
     expect(terms.body_ar).not.toContain("4 ساعات");
@@ -106,9 +106,12 @@ describe("legal content migration: cancellation and elder care", () => {
 
     expect(terms.body_en).toContain("6.1 Each service has its own cancellation terms");
     expect(terms.body_en).toContain("Cancellation is free up to a set time before the booking starts");
-    expect(terms.body_en).toContain("the terms shown to you at that time apply");
+    expect(terms.body_en).toContain("shown to you in the app before you confirm the cancellation");
     expect(terms.body_en).toContain("the full amount paid is added to your Famy wallet");
     expect(terms.body_en).toContain("minus any cancellation fee");
+    expect(terms.body_ar).toContain("ويراجع فريق فامي البلاغ ويرد ما يستحقه العميل");
+    expect(terms.body_en).toContain("the Famy team reviews the report and refunds what is owed");
+    expect(terms.body_en).not.toContain("at that time apply");
     expect(terms.body_en).not.toContain("4 hours");
     expect(terms.body_en).not.toContain("50%");
     expect(terms.body_en).toContain("6.8 First-lesson guarantee.");
