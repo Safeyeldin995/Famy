@@ -2,6 +2,13 @@ appId: com.famy.app
 name: The 4 doors open with their own titles
 ---
 - runFlow: _customer-session.yaml
+# The doors grid may sit above the current scroll position after going back.
+- scrollUntilVisible:
+    element:
+      id: "home-door-quran"
+    direction: UP
+    timeout: 6000
+    optional: true
 - scrollUntilVisible:
     element:
       id: "home-door-quran"
@@ -21,6 +28,13 @@ name: The 4 doors open with their own titles
     timeout: 20000
 - takeScreenshot: door-quran
 - back
+# The doors grid may sit above the current scroll position after going back.
+- scrollUntilVisible:
+    element:
+      id: "home-door-music"
+    direction: UP
+    timeout: 6000
+    optional: true
 - scrollUntilVisible:
     element:
       id: "home-door-music"
@@ -41,6 +55,13 @@ name: The 4 doors open with their own titles
     timeout: 20000
 - takeScreenshot: door-music
 - back
+# The doors grid may sit above the current scroll position after going back.
+- scrollUntilVisible:
+    element:
+      id: "home-door-languages"
+    direction: UP
+    timeout: 6000
+    optional: true
 - scrollUntilVisible:
     element:
       id: "home-door-languages"
@@ -56,6 +77,13 @@ name: The 4 doors open with their own titles
 - assertVisible: ".*(لغات|Languages).*"
 - takeScreenshot: door-languages
 - back
+# The doors grid may sit above the current scroll position after going back.
+- scrollUntilVisible:
+    element:
+      id: "home-door-babysitting"
+    direction: UP
+    timeout: 6000
+    optional: true
 - scrollUntilVisible:
     element:
       id: "home-door-babysitting"
