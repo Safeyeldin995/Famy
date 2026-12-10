@@ -1,0 +1,121 @@
+appId: com.famy.app
+name: Review and pay screen and the promo codes sheet (never confirms or pays)
+---
+# Seeded by qa/local-ci/emulator-seed.mjs: the sitter نهى and the customer's
+# children سلمى (4) and آدم (2). Reaches the review and pay step, opens the promo
+# codes sheet, then backs out. It never confirms a booking and never pays.
+- runFlow: _customer-session.yaml
+- scrollUntilVisible:
+    element:
+      id: "home-door-babysitting"
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
+- tapOn:
+    id: "home-door-babysitting"
+- extendedWaitUntil:
+    visible:
+      id: "category-discovery"
+    timeout: 20000
+- extendedWaitUntil:
+    visible: ".*نهى.*"
+    timeout: 20000
+- tapOn: ".*نهى.*"
+- takeScreenshot: sitter-profile
+- assertVisible: ".*لديها خبرة مع ذوي الاحتياجات الخاصة.*"
+- tapOn: ".*(احجز|Book).*"
+- takeScreenshot: booking-start
+# Step 1 of 4: service — continue to the schedule step.
+- extendedWaitUntil:
+    visible:
+      id: "booking-progress-bar"
+    timeout: 20000
+- tapOn:
+    id: "booking-step-continue"
+# Step 2 of 4: pick the first available time, then continue to children/address.
+- extendedWaitUntil:
+    visible:
+      id: "booking-progress-bar"
+    timeout: 20000
+- tapOn:
+    text: "\\d{1,2}:\\d{2} (ص|م)"
+    index: 0
+- extendedWaitUntil:
+    visible: ".*من .* إلى .*"
+    timeout: 20000
+- tapOn:
+    id: "booking-step-continue"
+- extendedWaitUntil:
+    visible: ".*أي من أطفالك.*"
+    timeout: 20000
+- tapOn: ".*سلمى.*"
+- tapOn: ".*آدم.*"
+- takeScreenshot: two-children-chosen
+
+- scrollUntilVisible:
+    element:
+      text: ".*المطلوب من الجليسة.*"
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
+- tapOn: "الطعام"
+- tapOn: "النوم"
+- scrollUntilVisible:
+    element:
+      text: ".*من الموجود في المنزل.*"
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
+- tapOn: ".*الجليسة وحدها مع الأطفال.*"
+- scrollUntilVisible:
+    element:
+      text: ".*هل توجد حيوانات أليفة.*"
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
+- tapOn: "لا"
+- scrollUntilVisible:
+    element:
+      text: ".*احتياجات خاصة.*"
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
+- takeScreenshot: babysitting-questions
+# Step 3 (where / for whom): supervision is required before «راجع وأكد».
+- scrollUntilVisible:
+    element:
+      text: ".*من سيكون موجودا مع الطفل.*"
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
+- tapOn: ".*كاميرات مراقبة.*"
+# Step 4 of 4: review and pay. Nothing is confirmed here.
+- tapOn:
+    id: "booking-step-continue"
+- extendedWaitUntil:
+    visible:
+      id: "review-summary"
+    timeout: 20000
+- assertVisible: ".*راجع حجزك.*"
+- takeScreenshot: review-pay
+# The promo codes sheet.
+- scrollUntilVisible:
+    element:
+      id: "promo-open"
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
+- tapOn:
+    id: "promo-open"
+- extendedWaitUntil:
+    visible:
+      id: "promo-apply"
+    timeout: 20000
+- assertVisible: ".*كود واحد فقط لكل حجز.*"
+- takeScreenshot: promo-sheet
+- tapOn:
+    id: "promo-close"
+- assertNotVisible:
+    id: "promo-apply"
+# Back out of the booking; «booking-step-continue» is never tapped on this step.
+- back

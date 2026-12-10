@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import type { TFunction } from "i18next";
-import { Banknote } from "lucide-react-native";
+import { Banknote, Wallet } from "lucide-react-native";
 import { colors, radius, selectionControl, shadow, space } from "@/ui/theme";
 import { Text } from "@/ui/Text";
 import { money } from "@/lib/presentation";
@@ -13,6 +13,7 @@ export type CheckoutPaymentRow = {
   subtitle?: string;
   leading: ReactNode;
   selectable?: boolean;
+  testID?: string;
 };
 
 function PaymentRadio({ selected }: { selected: boolean }) {
@@ -65,6 +66,7 @@ export function CheckoutPaymentMethodCard({
                 accessibilityRole="radio"
                 accessibilityState={{ checked: selected }}
                 accessibilityLabel={row.title}
+                testID={row.testID}
                 onPress={() => onChange(row.id)}
                 style={[
                   styles.row,
@@ -79,7 +81,9 @@ export function CheckoutPaymentMethodCard({
                 {inner}
               </Pressable>
             ) : (
-              <View style={styles.row}>{inner}</View>
+              <View style={styles.row} testID={row.testID}>
+                {inner}
+              </View>
             )}
             {index < rows.length - 1 ? <View style={styles.divider} /> : null}
           </View>
@@ -99,15 +103,14 @@ export function buildCheckoutWalletPaymentRow(
   return {
     id: "__wallet_info__",
     selectable: false,
+    testID: "pay-wallet",
     title: t("payment.payWithWallet"),
     subtitle: t("payment.walletCheckoutAvailable", {
       amount: money(available, lang),
     }),
     leading: (
       <View style={styles.leadingTint}>
-        <Text size="md" weight="heavy" tone="brand">
-          %
-        </Text>
+        <Wallet size={18} color={colors.brand} />
       </View>
     ),
   } satisfies CheckoutPaymentRow;
@@ -148,7 +151,7 @@ export function googlePayPaymentLeading() {
 const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.surface,
-    borderRadius: 22,
+    borderRadius: radius.card,
     paddingHorizontal: space.lg,
     paddingVertical: 2,
     ...shadow.card,

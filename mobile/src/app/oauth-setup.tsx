@@ -16,7 +16,7 @@ import { Button } from "@/ui/Button";
 import { Text } from "@/ui/Text";
 import { ErrorBanner } from "@/ui/ErrorBanner";
 import { ProgressSteps } from "@/ui/v2/ProgressSteps";
-import { colors, space } from "@/ui/theme";
+import { colors, radius, space } from "@/ui/theme";
 import { headerBackIcon } from "@/ui/rtlNavigation";
 
 function oauthProviderLabel(user: User | null, t: (k: string) => string): string | null {
@@ -206,13 +206,15 @@ export default function OAuthSetupScreen() {
             canStart={formValid && !saving}
             beforeSend={saveName}
             onVerified={goHome}
+            note={
+              <View style={styles.privacyRow}>
+                <Shield size={18} color={colors.success} />
+                <Text size="caption" tone="muted" style={{ flex: 1 }}>
+                  {t("auth.addPhonePrivacy")}
+                </Text>
+              </View>
+            }
           />
-          <View style={styles.privacyRow}>
-            <Shield size={18} color={colors.success} />
-            <Text size="caption" tone="muted" style={{ flex: 1 }}>
-              {t("auth.addPhonePrivacy")}
-            </Text>
-          </View>
         </>
       ) : (
         <>
@@ -265,7 +267,7 @@ const styles = StyleSheet.create({
     gap: space.sm,
     alignSelf: "flex-start",
     backgroundColor: colors.surface2,
-    borderRadius: 16,
+    borderRadius: radius.iconTile,
     paddingHorizontal: space.md,
     paddingVertical: space.sm,
   },

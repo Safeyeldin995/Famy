@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Modal, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { X } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -8,10 +8,11 @@ import { useCheckoutPromoCodes, useCheckoutPromoHistory } from "@/lib/checkoutPr
 import { cairoDateLabel, famyDateLocale } from "@shared/format/cairoTime";
 import { validatePromoCode } from "@/lib/bookingQueries";
 import { money } from "@/lib/presentation";
-import { colors, radius, shadow, space } from "@/ui/theme";
+import { colors, fontSize, fonts, radius, shadow, space } from "@/ui/theme";
+import { bodyTextInputProps } from "@/ui/a11y";
 import { Text } from "@/ui/Text";
 import { Button } from "@/ui/Button";
-import { Field, QueryState, ui } from "@/ui/Page";
+import { QueryState } from "@/ui/Page";
 
 export type AppliedCheckoutPromo = { id: string; discount: number; code: string };
 
@@ -161,6 +162,7 @@ export function CheckoutPromoPicker({
                 {t("bookFlow.promoSheetTitle")}
               </Text>
               <Pressable
+                testID="promo-close"
                 accessibilityRole="button"
                 accessibilityLabel={t("providerApply.close")}
                 onPress={() => setOpen(false)}
@@ -169,17 +171,49 @@ export function CheckoutPromoPicker({
                 <X size={18} color={colors.foreground} />
               </Pressable>
             </View>
-            <Text weight="bold" tone="muted" size="caption">
-              {t("bookFlow.promoAvailableTitle")}
-            </Text>
-            <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: 320 }}>
+            <View style={styles.inputRow}>
+              <TextInput
+                testID="promo-input"
+                {...bodyTextInputProps()}
+                accessibilityLabel={t("bookFlow.promoEnterCode")}
+                placeholder={t("bookFlow.promoEnterCode")}
+                placeholderTextColor={colors.muted}
+                value={manual}
+                onChangeText={setManual}
+                editable={!checking}
+                autoCapitalize="characters"
+                autoCorrect={false}
+                style={[
+                  styles.input,
+                  { fontFamily: (i18n.language === "ar" ? fonts.ar : fonts.en).regular },
+                ]}
+              />
+              <Button
+                testID="promo-apply"
+                variant="secondary"
+                label={t("bookFlow.promoApply")}
+                loading={checking && !applyingId}
+                disabled={!manual.trim()}
+                onPress={() => void applyCode(manual)}
+                style={styles.applyBtn}
+              />
+            </View>
+            {sheetError ? (
+              <Text tone="danger" size="sm" accessibilityLiveRegion="polite">
+                {sheetError}
+              </Text>
+            ) : null}
+            <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: 360 }}>
+              <Text weight="bold" tone="muted" size="caption">
+                {t("bookFlow.promoAvailableTitle")}
+              </Text>
               <QueryState query={promos} empty={!offers.length}>
                 {!offers.length ? (
                   <Text tone="muted" size="sm">
                     {t("promoCodes.availableEmptyBody")}
                   </Text>
                 ) : (
-                  <View style={styles.offerList}>
+                  <View>
                     {offers.map((offer, index) => (
                       <CheckoutPromoOfferRow
                         key={offer.id}
@@ -204,26 +238,31 @@ export function CheckoutPromoPicker({
                     {t("promoCodes.historyEmptyBody")}
                   </Text>
                 ) : (
-                  <View style={{ gap: space.sm, paddingBottom: space.sm, opacity: 0.72 }}>
+                  <View>
                     {history.data.map((row) => (
                       <View
                         key={`${row.kind}-${row.promo_code_id}-${row.event_at}`}
-                        style={{ gap: space.xs }}
+                        style={styles.pastRow}
                       >
-                        <Text weight="heavy" style={uiLtr}>
-                          {row.code}
-                        </Text>
-                        <Text size="caption" tone="muted">
+                        <View style={styles.pastBadge}>
+                          <Text weight="heavy" tone="muted" size="label" style={uiLtr}>
+                            {row.code}
+                          </Text>
+                        </View>
+                        <Text size="caption" tone="muted" style={{ flex: 1, minWidth: 0 }}>
                           {cairoDateLabel(row.event_at, famyDateLocale(i18n.language), {
                             day: "numeric",
                             month: "short",
                             year: "numeric",
                           })}
-                          {" · "}
-                          {row.kind === "used"
-                            ? t("promoCodes.used")
-                            : t("bookFlow.promoError.expired")}
                         </Text>
+                        <View style={styles.pastStatus}>
+                          <Text size="xs" weight="bold" tone="muted">
+                            {row.kind === "used"
+                              ? t("promoCodes.used")
+                              : t("bookFlow.promoStatusExpired")}
+                          </Text>
+                        </View>
                       </View>
                     ))}
                   </View>
@@ -233,26 +272,6 @@ export function CheckoutPromoPicker({
             <Text size="caption" tone="muted">
               {t("bookFlow.promoOnePerBooking")}
             </Text>
-            <View style={{ gap: space.sm, marginTop: space.xs }}>
-              <Field
-                label={t("bookFlow.promoPlaceholder")}
-                value={manual}
-                onChangeText={setManual}
-                editable={!checking}
-              />
-              {sheetError ? (
-                <Text tone="danger" size="sm" accessibilityLiveRegion="polite">
-                  {sheetError}
-                </Text>
-              ) : null}
-              <Button
-                testID="promo-apply"
-                label={t("bookFlow.promoApply")}
-                loading={checking && !applyingId}
-                disabled={!manual.trim()}
-                onPress={() => void applyCode(manual)}
-              />
-            </View>
           </View>
         </View>
       </Modal>
@@ -383,11 +402,46 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: colors.surface2,
   },
-  offerList: {
-    borderRadius: radius.card,
+  inputRow: { flexDirection: "row", alignItems: "center", gap: space.sm },
+  input: {
+    flex: 1,
+    minHeight: 50,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    borderRadius: radius.time,
+    paddingHorizontal: space.md,
+    fontSize: fontSize.body,
+    color: colors.foreground,
     backgroundColor: colors.surface,
+  },
+  applyBtn: {
+    minHeight: 50,
     paddingHorizontal: space.lg,
-    ...shadow.card,
+    borderColor: colors.ink,
+    shadowOpacity: 0,
+    elevation: 0,
+  },
+  pastRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.md,
+    paddingVertical: space.md,
+    opacity: 0.7,
+  },
+  pastBadge: {
+    borderWidth: 2,
+    borderStyle: "dashed",
+    borderColor: colors.selectionRadioOff,
+    borderRadius: radius.sm,
+    paddingHorizontal: space.sm,
+    paddingVertical: space.xs,
+    backgroundColor: colors.surface2,
+  },
+  pastStatus: {
+    paddingHorizontal: space.md,
+    paddingVertical: space.xs,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surface2,
   },
   listRow: {
     flexDirection: "row",
