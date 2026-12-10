@@ -10,9 +10,15 @@ export { chatPhaseForStatus, conversationUnread, type ChatPhase } from "./chatPu
 export const CONTACT_BLOCKED_MESSAGE =
   "For your safety and to keep Famy's protections active on this booking, please keep communication inside the Famy app.";
 
+/**
+ * Mirrors public.tg_messages_block_contact(): Arabic-Indic (٠-٩) and Extended
+ * Arabic-Indic (۰-۹) digits count as digits, and only a phone-like run (8+
+ * digits with at most two spaces, dots or dashes between them) is blocked, so
+ * dates and times such as «10:30 يوم 12/12/2026» stay allowed.
+ */
 export function containsContactInfo(body: string): boolean {
-  const digits = body.replace(/[^0-9]/g, "");
-  if (/[0-9]{7,}/.test(digits)) return true;
+  const normalized = body.replace(/[٠-٩۰-۹]/g, (d) => String((d.charCodeAt(0) - 0x0660) % 0x90));
+  if (/[0-9](?:[\s.-]{0,2}[0-9]){7,}/.test(normalized)) return true;
   if (/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(body)) return true;
   return false;
 }

@@ -204,6 +204,10 @@ function DisputeDetail({ row }: { row: any }) {
   const [notes, setNotes] = useState(row.admin_notes ?? "");
   const [bookingOutcome, setBookingOutcome] = useState<"" | "completed" | "cancelled">("");
   const closed = row.status === "resolved" || row.status === "rejected";
+  // A disputed booking can only leave "disputed" through this resolution, so
+  // Resolve and Reject must carry an outcome (the RPC enforces the same rule).
+  const outcomeRequired = (row.booking?.status ?? "disputed") === "disputed";
+  const closeBlocked = !notes.trim() || (outcomeRequired && !bookingOutcome) || resolve.isPending;
 
   return (
     <div className="mt-3 space-y-3 border-t border-border pt-3 text-xs">
@@ -238,15 +242,32 @@ function DisputeDetail({ row }: { row: any }) {
             aria-label={t("admin.cases.adminNotes")}
             className="w-full resize-none rounded-lg border border-border bg-surface p-2 text-xs"
           />
-          <AdminPicker
-            value={bookingOutcome}
-            onChange={(e) => setBookingOutcome(e.target.value as any)}
-            className="focus-ring h-9 w-full rounded-lg border border-border bg-surface px-2 text-xs"
-          >
-            <option value="">{t("admin.cases.dontChangeStatus")}</option>
-            <option value="completed">{t("admin.cases.markCompleted")}</option>
-            <option value="cancelled">{t("admin.cases.markCancelled")}</option>
-          </AdminPicker>
+          {outcomeRequired && (
+            <div className="space-y-1">
+              <p className="text-xs font-bold text-foreground">
+                {t("admin.cases.disputeOutcomeLabel")}
+              </p>
+              <AdminPicker
+                value={bookingOutcome}
+                onChange={(e) =>
+                  setBookingOutcome(e.target.value as "" | "completed" | "cancelled")
+                }
+                aria-label={t("admin.cases.disputeOutcomeLabel")}
+                className="focus-ring h-9 w-full rounded-lg border border-border bg-surface px-2 text-xs"
+              >
+                <option value="" disabled>
+                  {t("admin.cases.disputeOutcomePlaceholder")}
+                </option>
+                <option value="completed">{t("admin.cases.disputeOutcomeCompleted")}</option>
+                <option value="cancelled">{t("admin.cases.disputeOutcomeCancelled")}</option>
+              </AdminPicker>
+              {!bookingOutcome && (
+                <p className="text-xs text-muted-foreground">
+                  {t("admin.cases.disputeOutcomeRequired")}
+                </p>
+              )}
+            </div>
+          )}
           <div className="flex flex-wrap gap-2">
             <button
               disabled={resolve.isPending}
@@ -264,14 +285,14 @@ function DisputeDetail({ row }: { row: any }) {
               {t("admin.cases.requestInfo")}
             </button>
             <button
-              disabled={!notes.trim() || resolve.isPending}
+              disabled={closeBlocked}
               onClick={() =>
                 resolve.mutate(
                   {
                     disputeId: row.id,
                     status: "resolved",
                     adminNotes: notes,
-                    bookingStatus: bookingOutcome || undefined,
+                    bookingStatus: outcomeRequired ? bookingOutcome || undefined : undefined,
                   },
                   {
                     onSuccess: () => toast.success(t("admin.cases.disputeResolved")),
@@ -284,14 +305,14 @@ function DisputeDetail({ row }: { row: any }) {
               {t("admin.cases.resolve")}
             </button>
             <button
-              disabled={!notes.trim() || resolve.isPending}
+              disabled={closeBlocked}
               onClick={() =>
                 resolve.mutate(
                   {
                     disputeId: row.id,
                     status: "rejected",
                     adminNotes: notes,
-                    bookingStatus: bookingOutcome || undefined,
+                    bookingStatus: outcomeRequired ? bookingOutcome || undefined : undefined,
                   },
                   {
                     onSuccess: () => toast.success(t("admin.cases.disputeRejected")),
