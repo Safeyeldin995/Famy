@@ -3,7 +3,15 @@ import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { ChevronLeft, ChevronRight, type LucideIcon } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { Text } from "../Text";
-import { colors, radius, selectionControl, shadow, space } from "../theme";
+import {
+  colors,
+  radius,
+  selectionControl,
+  serviceAccentColors,
+  serviceColors,
+  shadow,
+  space,
+} from "../theme";
 
 /** Shared customer layout primitives (design spec Dec 2026). */
 export const customerStyle = StyleSheet.create({
@@ -119,6 +127,15 @@ export function CustomerChips({
   );
 }
 
+/** Tinted icon circles for account menu rows (pink, lilac, mint, blue, neutral). */
+export const menuTints = {
+  pink: { fill: colors.brandTint, color: colors.brand },
+  lilac: { fill: serviceColors.languages, color: serviceAccentColors.languages },
+  mint: { fill: serviceColors.quran, color: serviceAccentColors.quran },
+  blue: { fill: serviceColors["elderly-care"], color: serviceAccentColors["elderly-care"] },
+  neutral: { fill: colors.surface2, color: colors.ink },
+} as const;
+
 export function CustomerMenuRow({
   Icon,
   label,
@@ -127,8 +144,8 @@ export function CustomerMenuRow({
   onPress,
   last = false,
   testID,
-  iconColor = colors.ink,
-  iconFill = colors.surface2,
+  iconColor = menuTints.neutral.color,
+  iconFill = menuTints.neutral.fill,
 }: {
   Icon: LucideIcon;
   label: string;
@@ -151,16 +168,16 @@ export function CustomerMenuRow({
       style={[
         customerStyle.row,
         {
-          minHeight: 72,
-          paddingHorizontal: space.xl,
-          paddingVertical: space.md,
-          gap: space.lg,
+          minHeight: 64,
+          paddingHorizontal: space.lg,
+          paddingVertical: space.sm,
+          gap: space.md,
           borderBottomWidth: last ? 0 : 1,
           borderBottomColor: colors.border,
         },
       ]}
     >
-      <View style={[customerStyle.icon, { backgroundColor: iconFill }]}>
+      <View style={[customerStyle.icon, { backgroundColor: iconFill }]} accessible={false}>
         <Icon size={20} color={iconColor} />
       </View>
       <View style={{ flex: 1, gap: space.xs }}>
@@ -168,7 +185,7 @@ export function CustomerMenuRow({
           {label}
         </Text>
         {detail ? (
-          <Text size="caption" weight="bold" tone="muted">
+          <Text size="caption" tone="muted">
             {detail}
           </Text>
         ) : null}
@@ -191,22 +208,25 @@ export function CustomerMenuRow({
           </Text>
         </View>
       ) : null}
-      <Arrow size={20} color={colors.muted} />
+      <Arrow size={18} color={colors.mutedLight} />
     </Pressable>
   );
 }
 
-export function CustomerMenuSection({ title, children }: { title: string; children: ReactNode }) {
+/** White rounded card that groups menu rows; no label, groups are split by spacing. */
+export function CustomerMenuSection({ title, children }: { title?: string; children: ReactNode }) {
   return (
-    <View style={{ gap: space.md, marginTop: space.xxxl }}>
-      <Text size="caption" weight="bold" tone="muted">
-        {title}
-      </Text>
+    <View style={{ gap: space.md, marginTop: space.md }}>
+      {title ? (
+        <Text size="caption" weight="bold" tone="muted">
+          {title}
+        </Text>
+      ) : null}
       <View
         style={{
-          borderRadius: radius.lg,
-          overflow: "hidden",
+          borderRadius: radius.card,
           backgroundColor: colors.surface,
+          ...shadow.card,
         }}
       >
         {children}

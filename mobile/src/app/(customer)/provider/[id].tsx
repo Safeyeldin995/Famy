@@ -19,6 +19,7 @@ import {
   useToggleFavorite,
 } from "@/lib/queries";
 import { useProviderAvailability } from "@/lib/provider/queries";
+import { useProviderTrustStats } from "@/lib/trustQueries";
 import { appConfig } from "@/lib/supabase";
 import { providerRatingSummary } from "@/lib/providerRating";
 import { joinUiParts, uiListSeparator } from "@shared/format/uiJoin";
@@ -36,7 +37,7 @@ import { Page, QueryState, ActionError, ui } from "@/ui/Page";
 import { Text } from "@/ui/Text";
 import { Button } from "@/ui/Button";
 import { colors, radius, serviceColorForCategory, shadow, space } from "@/ui/theme";
-import { StickyPriceBarSlot } from "@/ui/v2";
+import { StickyPriceBar } from "@/ui/v2";
 import { useToast } from "@/ui/Toast";
 import { customerStyle } from "@/ui/customer/Primitives";
 import { ProviderBookingDecision } from "@/ui/customer/ProviderBookingDecision";
@@ -63,6 +64,36 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
         {title}
       </Text>
       {children}
+    </View>
+  );
+}
+
+function StatColumn({
+  value,
+  label,
+  first,
+}: {
+  value: ReactNode;
+  label?: string;
+  first?: boolean;
+}) {
+  return (
+    <View
+      style={{
+        flex: 1,
+        alignItems: "center",
+        justifyContent: "center",
+        gap: space.xs,
+        paddingHorizontal: space.sm,
+        ...(first ? {} : { borderStartWidth: 1, borderStartColor: colors.border }),
+      }}
+    >
+      {value}
+      {label ? (
+        <Text size="xs" tone="muted">
+          {label}
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -104,6 +135,7 @@ export default function ProviderProfile() {
     serviceMode,
   );
   const caps = useApprovedTeachingCapabilities(id);
+  const trustStats = useProviderTrustStats(id).data ?? null;
   // Cancellation line(s): the chosen mode only, else one line per mode this provider offers.
   const policyModes = policyModesToShow(
     serviceModeParam ? serviceMode : null,
@@ -166,6 +198,15 @@ export default function ProviderProfile() {
   const firstName = name.split(" ")[0];
   const bio = (ar ? p?.bio_ar : p?.bio_en) || p?.bio_en || p?.bio_ar;
   const hours = workingHoursSummary(availability.data ?? [], t);
+  const placeText = trustStats
+    ? joinUiParts(
+        [
+          trustStats.offers_in_person ? t("providerTrust.inPerson") : null,
+          trustStats.offers_online ? t("providerTrust.online") : null,
+        ].filter((part): part is string => !!part),
+        i18n.language,
+      )
+    : "";
   const Back = ar ? ArrowRight : ArrowLeft;
   const iconStyle = {
     width: 44,
@@ -271,52 +312,38 @@ export default function ProviderProfile() {
       }
       footer={
         p && available.length ? (
-          <StickyPriceBarSlot>
-            <View style={{ gap: space.sm }}>
-              <View style={{ flexDirection: "row", alignItems: "center", gap: space.lg }}>
-                <View style={{ flex: 1, gap: space.xs }}>
-                  <Text size="caption" tone="muted">
-                    {t("providerPage.decisionPrice")}
-                  </Text>
-                  <ProviderBookingDecision
-                    providerId={id}
-                    services={available}
-                    preferredServiceId={fromServiceId}
-                    hourlyRate={Number(p.hourly_rate ?? 0)}
-                    priceOnly
-                  />
-                </View>
-                <Button
-                  label={t("providerProfile.bookWith", { name: firstName })}
-                  onPress={() =>
-                    router.push({
-                      pathname: "/book/[providerId]",
-                      params:
-                        fromServiceId && available.some((row) => row.service.id === fromServiceId)
-                          ? {
-                              providerId: id,
-                              serviceId: fromServiceId,
-                              ...(serviceMode === "online" ? { serviceMode: "online" } : {}),
-                              ...(forWhom ? { forWhom } : {}),
-                              ...(capabilityId ? { capabilityId } : {}),
-                            }
-                          : {
-                              providerId: id,
-                              ...(serviceMode === "online" ? { serviceMode: "online" } : {}),
-                              ...(forWhom ? { forWhom } : {}),
-                            },
-                    })
-                  }
-                  style={{ minWidth: 168 }}
-                />
-              </View>
-              {cancelLines.map((line) => (
-                <Text key={line} size="xs" tone="muted" style={{ textAlign: "center" }}>
-                  {line}
-                </Text>
-              ))}
-            </View>
-          </StickyPriceBarSlot>
+          <StickyPriceBar
+            priceLabel={t("providerPage.startsFrom")}
+            priceValue={
+              <ProviderBookingDecision
+                providerId={id}
+                services={available}
+                preferredServiceId={fromServiceId}
+                hourlyRate={Number(p.hourly_rate ?? 0)}
+                priceOnly
+              />
+            }
+            ctaLabel={t("providerProfile.bookWith", { name: firstName })}
+            onCta={() =>
+              router.push({
+                pathname: "/book/[providerId]",
+                params:
+                  fromServiceId && available.some((row) => row.service.id === fromServiceId)
+                    ? {
+                        providerId: id,
+                        serviceId: fromServiceId,
+                        ...(serviceMode === "online" ? { serviceMode: "online" } : {}),
+                        ...(forWhom ? { forWhom } : {}),
+                        ...(capabilityId ? { capabilityId } : {}),
+                      }
+                    : {
+                        providerId: id,
+                        ...(serviceMode === "online" ? { serviceMode: "online" } : {}),
+                        ...(forWhom ? { forWhom } : {}),
+                      },
+              })
+            }
+          />
         ) : undefined
       }
     >
@@ -389,63 +416,62 @@ export default function ProviderProfile() {
                 shadow.card,
               ]}
             >
-              <View
-                style={{
-                  flex: 1,
-                  alignItems: "center",
-                  gap: space.xs,
-                  paddingHorizontal: space.sm,
-                }}
-              >
-                {Number(p.ratings.rating_count) > 0 ? (
-                  <View style={[customerStyle.row, { gap: space.xs }]}>
-                    <Star size={16} color={colors.ratingGold} fill={colors.ratingGold} />
-                    <Text size="sm" weight="bold">
-                      {providerRatingSummary(
-                        Number(p.ratings.rating_avg),
-                        t("providerPage.reviewCount", { count: Number(p.ratings.rating_count) }),
-                        i18n.language,
-                      )}
+              <StatColumn
+                first
+                label={Number(p.ratings.rating_count) > 0 ? t("providerProfile.rating") : undefined}
+                value={
+                  Number(p.ratings.rating_count) > 0 ? (
+                    <View style={[customerStyle.row, { gap: space.xs }]}>
+                      <Star size={16} color={colors.ratingGold} fill={colors.ratingGold} />
+                      <Text size="sm" weight="bold">
+                        {providerRatingSummary(
+                          Number(p.ratings.rating_avg),
+                          t("providerPage.reviewCount", { count: Number(p.ratings.rating_count) }),
+                          i18n.language,
+                        )}
+                      </Text>
+                    </View>
+                  ) : (
+                    <Text size="sm" weight="bold" tone="brand">
+                      {t("providerPage.newOnFamy")}
                     </Text>
-                  </View>
-                ) : (
-                  <Text size="sm" weight="bold" tone="brand">
-                    {t("providerPage.newOnFamy")}
-                  </Text>
-                )}
-              </View>
+                  )
+                }
+              />
+              {placeText ? (
+                <StatColumn
+                  label={t("providerPage.servicePlace")}
+                  value={
+                    <Text size="sm" weight="bold" style={{ textAlign: "center" }}>
+                      {placeText}
+                    </Text>
+                  }
+                />
+              ) : null}
               {p.languages?.length ? (
-                <View
-                  style={{
-                    flex: 1,
-                    alignItems: "center",
-                    gap: space.xs,
-                    paddingHorizontal: space.sm,
-                    borderStartWidth: 1,
-                    borderStartColor: colors.border,
-                  }}
-                >
-                  <Text size="sm" weight="bold">
-                    {p.languages
-                      .map((code) =>
-                        code === "ar"
-                          ? t("common.arabic")
-                          : code === "en"
-                            ? t("common.english")
-                            : code,
-                      )
-                      .join("، ")}
-                  </Text>
-                  <Text size="xs" tone="muted">
-                    {t("providerPage.languages")}
-                  </Text>
-                </View>
+                <StatColumn
+                  label={t("providerPage.languages")}
+                  value={
+                    <Text size="sm" weight="bold" style={{ textAlign: "center" }}>
+                      {p.languages
+                        .map((code) =>
+                          code === "ar"
+                            ? t("common.arabic")
+                            : code === "en"
+                              ? t("common.english")
+                              : code,
+                        )
+                        .join("، ")}
+                    </Text>
+                  }
+                />
               ) : null}
             </View>
             <ProviderTrustBadges
               providerId={id}
               tutoring={onlyTutoring}
               verifiedFallback={p.is_verified}
+              showModes={false}
             />
             <ProviderBookingDecision
               providerId={id}
@@ -454,6 +480,18 @@ export default function ProviderProfile() {
               hourlyRate={Number(p.hourly_rate ?? 0)}
               showPrice={false}
             />
+            {cancelLines.length ? (
+              <View style={{ gap: space.xs }}>
+                <Text size="sm" weight="bold">
+                  {t("providerPage.cancellation")}
+                </Text>
+                {cancelLines.map((line) => (
+                  <Text key={line} size="sm" tone="muted">
+                    {line}
+                  </Text>
+                ))}
+              </View>
+            ) : null}
             {sitterTerms.data?.[0]?.special_needs_experience ? (
               <Text size="sm" tone="brand" weight="bold" testID="provider-special-needs-badge">
                 {t("babysittingBooking.specialExperienceBadge")}

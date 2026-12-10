@@ -261,7 +261,7 @@ export default function Login() {
     }
   };
 
-  const primaryFooter =
+  const primaryAction =
     step === "password" ? (
       <Button
         testID="auth-sign-in"
@@ -290,7 +290,7 @@ export default function Login() {
   };
 
   return (
-    <KeyboardFormScreen contentContainerStyle={styles.content} footer={primaryFooter}>
+    <KeyboardFormScreen contentContainerStyle={styles.content}>
       <View style={styles.header}>
         <View style={styles.side} />
         <Image
@@ -356,44 +356,47 @@ export default function Login() {
         </View>
       )}
 
-      <AuthLabeledField label={t("auth.phoneNumber")}>
-        <AuthPhoneField
-          value={phone}
-          onChangeText={(value) => {
-            setPhone(value);
-            if (step === "password") resetPhoneStep();
-          }}
-        />
-      </AuthLabeledField>
-
-      {step === "password" ? (
-        <AuthLabeledField
-          label={t("auth.password")}
-          labelAccessory={
-            <Pressable onPress={() => router.push("/forgot-password")} hitSlop={12}>
-              <Text size="sm" weight="heavy" tone="brand">
-                {t("auth.forgot")}
-              </Text>
-            </Pressable>
-          }
-        >
-          <AuthPasswordField
-            value={password}
-            onChangeText={setPassword}
-            showPassword={showPw}
-            onToggleShow={() => setShowPw((v) => !v)}
-            showPasswordLabel={t("auth.showPassword")}
-            hidePasswordLabel={t("auth.hidePassword")}
-            autoComplete="current-password"
-            textContentType="password"
-            testID="auth-password-input"
-            placeholder="••••••••"
-            onSubmitEditing={signIn}
+      <View style={{ gap: space.md }}>
+        <AuthLabeledField label={t("auth.phoneNumber")}>
+          <AuthPhoneField
+            value={phone}
+            onChangeText={(value) => {
+              setPhone(value);
+              if (step === "password") resetPhoneStep();
+            }}
           />
         </AuthLabeledField>
-      ) : null}
 
-      {error ? <ErrorBanner>{error}</ErrorBanner> : null}
+        {step === "password" ? (
+          <AuthLabeledField
+            label={t("auth.password")}
+            labelAccessory={
+              <Pressable onPress={() => router.push("/forgot-password")} hitSlop={12}>
+                <Text size="sm" weight="heavy" tone="brand">
+                  {t("auth.forgot")}
+                </Text>
+              </Pressable>
+            }
+          >
+            <AuthPasswordField
+              value={password}
+              onChangeText={setPassword}
+              showPassword={showPw}
+              onToggleShow={() => setShowPw((v) => !v)}
+              showPasswordLabel={t("auth.showPassword")}
+              hidePasswordLabel={t("auth.hidePassword")}
+              autoComplete="current-password"
+              textContentType="password"
+              testID="auth-password-input"
+              placeholder="••••••••"
+              onSubmitEditing={signIn}
+            />
+          </AuthLabeledField>
+        ) : null}
+
+        {error ? <ErrorBanner>{error}</ErrorBanner> : null}
+        {primaryAction}
+      </View>
 
       {showOAuth ? (
         <View style={{ gap: space.md }}>
@@ -602,7 +605,7 @@ const styles = StyleSheet.create({
   oauthDisabled: { opacity: 0.6 },
   appleBtn: { width: "100%", height: 54 },
   footerLinks: {
-    marginTop: space.xl,
+    marginTop: "auto",
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",

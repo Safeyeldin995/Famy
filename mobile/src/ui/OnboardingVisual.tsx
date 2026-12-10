@@ -1,13 +1,8 @@
+import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
-import {
-  Baby,
-  BookOpen,
-  HeartHandshake,
-  Languages,
-  Music,
-  TrendingUp,
-} from "lucide-react-native";
-import { colors, radius, serviceColors } from "@/ui/theme";
+import { LinearGradient } from "expo-linear-gradient";
+import { Baby, BookOpen, HeartHandshake, Languages, Music, TrendingUp } from "lucide-react-native";
+import { colors, radius, serviceAccentColors, serviceColors, shadow } from "@/ui/theme";
 
 function Bar({ width, style }: { width: number | `${number}%`; style?: object }) {
   return (
@@ -70,96 +65,89 @@ function MockConfirmation() {
   );
 }
 
-/** Welcome slide — decorative service tiles with icons (design spec screen 1). */
-const WELCOME_W = 360;
-const WELCOME_H = 390;
+/** Welcome slide: soft pink arch with tinted service tiles (app v5, screen 1). */
+const WELCOME_W = 350;
+const WELCOME_H = 400;
+
+function WelcomeTile({
+  size,
+  fill,
+  rotate,
+  radii,
+  position,
+  children,
+}: {
+  size: number;
+  fill: string;
+  rotate?: string;
+  radii: object;
+  position: { start?: number; end?: number; top: number };
+  children: ReactNode;
+}) {
+  return (
+    <View
+      style={[
+        styles.welcomeShape,
+        shadow.card,
+        { width: size, height: size, backgroundColor: fill },
+        radii,
+        position,
+        rotate ? { transform: [{ rotate }] } : null,
+      ]}
+    >
+      {children}
+    </View>
+  );
+}
 
 function WelcomeServiceShapes({ size }: { size: number }) {
   // Shapes are laid out on a fixed canvas; scale it down to fit so none are clipped.
   const scale = Math.min(1, size / WELCOME_H);
   return (
     <View style={[styles.welcomeFrame, { transform: [{ scale }] }]}>
-      <View
-        style={[
-          styles.welcomeShape,
-          {
-            width: 200,
-            height: 200,
-            borderTopEndRadius: 28,
-            borderTopStartRadius: 100,
-            borderBottomEndRadius: 100,
-            borderBottomStartRadius: 100,
-            end: 0,
-            top: 0,
-            backgroundColor: serviceColors.babysitting,
-          },
-        ]}
+      <LinearGradient colors={[colors.brandTint, colors.background]} style={styles.welcomeArch} />
+      <WelcomeTile
+        size={150}
+        fill={serviceColors.babysitting}
+        rotate="-6deg"
+        radii={{ borderRadius: 44 }}
+        position={{ end: 20, top: 40 }}
       >
-        <Baby size={64} color={colors.ink} strokeWidth={2} />
-      </View>
-      <View
-        style={[
-          styles.welcomeShape,
-          {
-            width: 150,
-            height: 150,
-            borderRadius: radius.lg,
-            start: 0,
-            top: 30,
-            backgroundColor: serviceColors.quran,
-          },
-        ]}
+        <Baby size={64} color={serviceAccentColors.babysitting} strokeWidth={2} />
+      </WelcomeTile>
+      <WelcomeTile
+        size={128}
+        fill={serviceColors.quran}
+        radii={{ borderRadius: 64 }}
+        position={{ start: 24, top: 70 }}
       >
-        <BookOpen size={52} color={colors.ink} strokeWidth={2} />
-      </View>
-      <View
-        style={[
-          styles.welcomeShape,
-          {
-            width: 120,
-            height: 120,
-            borderRadius: 60,
-            start: 30,
-            top: 200,
-            backgroundColor: serviceColors.languages,
-          },
-        ]}
+        <BookOpen size={54} color={serviceAccentColors.quran} strokeWidth={2} />
+      </WelcomeTile>
+      <WelcomeTile
+        size={140}
+        fill={serviceColors["elderly-care"]}
+        radii={{ borderRadius: 70, borderBottomEndRadius: 20 }}
+        position={{ end: 56, top: 210 }}
       >
-        <Languages size={44} color={colors.ink} strokeWidth={2} />
-      </View>
-      <View
-        style={[
-          styles.welcomeShape,
-          {
-            width: 160,
-            height: 160,
-            borderRadius: 28,
-            borderTopEndRadius: 80,
-            borderBottomEndRadius: 80,
-            borderBottomStartRadius: 80,
-            end: 40,
-            top: 220,
-            backgroundColor: serviceColors["elderly-care"],
-          },
-        ]}
+        <HeartHandshake size={58} color={serviceAccentColors["elderly-care"]} strokeWidth={2} />
+      </WelcomeTile>
+      <WelcomeTile
+        size={110}
+        fill={serviceColors.languages}
+        rotate="8deg"
+        radii={{ borderRadius: 32 }}
+        position={{ start: 40, top: 226 }}
       >
-        <HeartHandshake size={56} color={colors.ink} strokeWidth={2} />
-      </View>
-      <View
-        style={[
-          styles.welcomeShape,
-          {
-            width: 76,
-            height: 76,
-            borderRadius: 38,
-            start: 170,
-            top: 150,
-            backgroundColor: serviceColors.music,
-          },
-        ]}
+        <Languages size={46} color={serviceAccentColors.languages} strokeWidth={2} />
+      </WelcomeTile>
+      <WelcomeTile
+        size={72}
+        fill={serviceColors.music}
+        radii={{ borderRadius: 36 }}
+        position={{ start: 158, top: 168 }}
       >
-        <Music size={32} color={colors.ink} strokeWidth={2} />
-      </View>
+        <Music size={32} color={serviceAccentColors.music} strokeWidth={2} />
+      </WelcomeTile>
     </View>
   );
 }
@@ -186,6 +174,19 @@ const styles = StyleSheet.create({
     width: WELCOME_W,
     height: WELCOME_H,
     position: "relative",
+  },
+  welcomeArch: {
+    position: "absolute",
+    // Android clips a gradient's rounded corners only with overflow hidden.
+    overflow: "hidden",
+    start: 10,
+    end: 10,
+    top: 20,
+    bottom: 0,
+    borderTopStartRadius: 200,
+    borderTopEndRadius: 200,
+    borderBottomStartRadius: 40,
+    borderBottomEndRadius: 40,
   },
   welcomeShape: {
     position: "absolute",

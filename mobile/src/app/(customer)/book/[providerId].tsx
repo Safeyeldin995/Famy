@@ -1,5 +1,6 @@
 import { CustomerPreparationNotesSection } from "@/ui/customer/CustomerPreparationNotesSection";
 import { CustomerPageHeader } from "@/ui/CustomerPageHeader";
+import { BookingStepHeader, BookingStepTitle, StickyPriceBar } from "@/ui/v2";
 import { memberAgeTranslation } from "@shared/familyMemberAge";
 import { CustomerBookingWhen } from "@/ui/customer/BookingWhen";
 import { useBookingBackGuard } from "@/ui/customer/useBookingBackGuard";
@@ -14,6 +15,7 @@ import {
   colors,
   radius,
   selectionControl,
+  serviceAccentForCategory,
   serviceColorForCategory,
   shadow,
   space,
@@ -1186,29 +1188,54 @@ function BookForm({
         scrollY.current = y;
       }}
       header={
-        <CustomerPageHeader
-          title={t(stepTitleKey, {
-            name: provider.data?.profile.full_name?.split(" ")[0] || "",
-          })}
-          bookingProgress={{
-            step: step + 1,
-            total: isOnlineBooking ? ONLINE_LESSON_BOOK_STEPS : 4,
-            color: serviceColorForCategory(service?.service.category?.slug),
-          }}
+        <BookingStepHeader
+          step={step + 1}
+          total={isOnlineBooking ? ONLINE_LESSON_BOOK_STEPS : 4}
+          color={serviceAccentForCategory(service?.service.category?.slug)}
           onBack={goBackStep}
         />
       }
       title={t(stepTitleKey, {
         name: provider.data?.profile.full_name?.split(" ")[0] || "",
       })}
-      footer={
-        <>
-          {step !== 3 && !isOnlineRequestStep(step, isOnlineBooking) ? (
-            <View style={{ gap: space.xs }}>
-              <View style={ui.priceRow}>
-                <Text tone="muted" weight="bold">
-                  {t("mobile.price.total")}
-                </Text>
+      footer={(() => {
+        const reviewStep = step === 3 || isOnlineRequestStep(step, isOnlineBooking);
+        const ctaLabel = t(
+          isOnlineBooking && isOnlineRequestStep(step, isOnlineBooking)
+            ? "onlineLesson.requestLesson"
+            : step === 3
+              ? "mobileBooking.confirmBooking"
+              : lessonCtaKey(BOOKING_SCREENS[step], editing),
+        );
+        const onCta = () => {
+          setError("");
+          if (missing || blocked) {
+            if (missing) {
+              const hint = bookingFieldHintForStep(missing, tutoring, fieldHintContext);
+              if (hint) revealBookingFieldHint(hint);
+            }
+            return;
+          }
+          if (isOnlineRequestStep(step, isOnlineBooking) || step === 3) void submit();
+          else {
+            setFieldHint(null);
+            const last = isOnlineBooking ? ONLINE_LESSON_BOOK_STEPS - 1 : 3;
+            setStep(editing ? last : Math.min(step + 1, last));
+            setEditing(false);
+          }
+        };
+        const ctaDisabled =
+          busy ||
+          loading ||
+          providerPending ||
+          (tutoring && step === 0 && (!hasApprovedCapabilities || caps.isLoading));
+        const missingReason = reason && !busy ? t(reason) : "";
+        // One row: the total on the start side, a compact button on the end side, one caption.
+        if (!reviewStep)
+          return (
+            <StickyPriceBar
+              priceLabel={t("mobile.price.total")}
+              priceValue={
                 <Text size="xxl" weight="heavy" tone="brand" style={moneyTextStyle(lang)}>
                   {loading
                     ? t("common.loading")
@@ -1218,58 +1245,34 @@ function BookForm({
                         ? money(amountDue, lang)
                         : t("bookFlow.dash")}
                 </Text>
-              </View>
-              <Text size="caption" tone="muted">
-                {t("bookFlow.totalIncludesFees")}
+              }
+              caption={missingReason || t("bookFlow.totalIncludesFees")}
+              ctaLabel={ctaLabel}
+              ctaTestID="booking-step-continue"
+              ctaLoading={busy}
+              ctaAppearDisabled={!!missing || !!blocked}
+              ctaDisabled={ctaDisabled}
+              onCta={onCta}
+            />
+          );
+        return (
+          <>
+            {missingReason ? (
+              <Text size="sm" tone="muted" style={{ textAlign: "center" }}>
+                {missingReason}
               </Text>
-            </View>
-          ) : null}
-          {reason && !busy ? (
-            <Text size="sm" tone="muted" style={{ textAlign: "center" }}>
-              {t(reason)}
-            </Text>
-          ) : null}
-          <View style={{ flexDirection: "row", gap: space.md, alignItems: "center" }}>
-            <View style={{ flex: 1 }}>
-              <Button
-                testID="booking-step-continue"
-                label={t(
-                  isOnlineBooking && isOnlineRequestStep(step, isOnlineBooking)
-                    ? "onlineLesson.requestLesson"
-                    : step === 3
-                      ? "mobileBooking.confirmBooking"
-                      : lessonCtaKey(BOOKING_SCREENS[step], editing),
-                )}
-                loading={busy}
-                appearDisabled={!!missing || !!blocked}
-                disabled={
-                  busy ||
-                  loading ||
-                  providerPending ||
-                  (tutoring && step === 0 && (!hasApprovedCapabilities || caps.isLoading))
-                }
-                onPress={() => {
-                  setError("");
-                  if (missing || blocked) {
-                    if (missing) {
-                      const hint = bookingFieldHintForStep(missing, tutoring, fieldHintContext);
-                      if (hint) revealBookingFieldHint(hint);
-                    }
-                    return;
-                  }
-                  if (isOnlineRequestStep(step, isOnlineBooking) || step === 3) void submit();
-                  else {
-                    setFieldHint(null);
-                    const last = isOnlineBooking ? ONLINE_LESSON_BOOK_STEPS - 1 : 3;
-                    setStep(editing ? last : Math.min(step + 1, last));
-                    setEditing(false);
-                  }
-                }}
-              />
-            </View>
-          </View>
-        </>
-      }
+            ) : null}
+            <Button
+              testID="booking-step-continue"
+              label={ctaLabel}
+              loading={busy}
+              appearDisabled={!!missing || !!blocked}
+              disabled={ctaDisabled}
+              onPress={onCta}
+            />
+          </>
+        );
+      })()}
       queries={[
         provider,
         servicesQ,
@@ -1282,6 +1285,16 @@ function BookForm({
         billing,
       ]}
     >
+      <BookingStepTitle
+        title={t(stepTitleKey, { name: providerFirstName })}
+        chip={
+          service
+            ? joinUiParts([localized(service.service, lang), providerFirstName], lang)
+            : undefined
+        }
+        chipColor={serviceColorForCategory(service?.service.category?.slug)}
+        chipTextColor={serviceAccentForCategory(service?.service.category?.slug)}
+      />
       <FeeDebtBanner />
       <QueryState query={provider} skeleton="detail" />
       <QueryState query={servicesQ} />

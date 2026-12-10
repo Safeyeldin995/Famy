@@ -5,58 +5,49 @@ import { Button } from "../Button";
 import { Text } from "../Text";
 import { colors, radius, shadow, space } from "../theme";
 
+/**
+ * Slim one-row bar: label and price on the start side, a compact button on the end side.
+ * It carries no surface of its own, so it sits inside the Page footer. At most one short caption.
+ */
 export function StickyPriceBar({
   priceLabel,
   priceValue,
-  priceSuffix,
+  caption,
   ctaLabel,
   onCta,
   ctaTestID,
   ctaLoading,
   ctaDisabled,
+  ctaAppearDisabled,
 }: {
   priceLabel: string;
-  priceValue: string;
-  priceSuffix?: string;
+  priceValue: ReactNode;
+  caption?: string;
   ctaLabel: string;
   onCta: () => void;
   ctaTestID?: string;
   ctaLoading?: boolean;
   ctaDisabled?: boolean;
+  ctaAppearDisabled?: boolean;
 }) {
-  const insets = useSafeAreaInsets();
   return (
-    <View
-      style={[
-        {
-          flexDirection: "row",
-          alignItems: "center",
-          gap: space.lg,
-          paddingHorizontal: space.xl,
-          paddingTop: space.md,
-          paddingBottom: Math.max(insets.bottom, space.md),
-          backgroundColor: colors.surface,
-        },
-        shadow.sticky,
-        {
-          borderTopStartRadius: radius.stickyBar,
-          borderTopEndRadius: radius.stickyBar,
-        },
-      ]}
-    >
-      <View style={{ flex: 1, gap: space.xs }}>
+    <View style={{ flexDirection: "row", alignItems: "center", gap: space.lg }}>
+      <View style={{ flex: 1, gap: 2 }}>
         <Text size="caption" tone="muted">
           {priceLabel}
         </Text>
-        <Text size="h2" weight="bold">
-          {priceValue}
-          {priceSuffix ? (
-            <Text size="caption" tone="muted">
-              {" "}
-              {priceSuffix}
-            </Text>
-          ) : null}
-        </Text>
+        {typeof priceValue === "string" ? (
+          <Text size="xxl" weight="heavy" numberOfLines={1}>
+            {priceValue}
+          </Text>
+        ) : (
+          priceValue
+        )}
+        {caption ? (
+          <Text size="caption" tone="muted" numberOfLines={1}>
+            {caption}
+          </Text>
+        ) : null}
       </View>
       <Button
         testID={ctaTestID}
@@ -64,7 +55,8 @@ export function StickyPriceBar({
         onPress={onCta}
         loading={ctaLoading}
         disabled={ctaDisabled}
-        style={{ minWidth: 168 }}
+        appearDisabled={ctaAppearDisabled}
+        style={{ minHeight: 48, minWidth: 132, paddingHorizontal: space.xl }}
       />
     </View>
   );

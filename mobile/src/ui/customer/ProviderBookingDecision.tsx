@@ -6,10 +6,7 @@ import {
   useDefaultAddress,
   useApprovedTeachingCapabilities,
 } from "@/lib/queries";
-import {
-  useAvailableSlots,
-  useProviderBookingSettings,
-} from "@/lib/bookingQueries";
+import { useAvailableSlots, useProviderBookingSettings } from "@/lib/bookingQueries";
 import { filterFixedStartSlots, isFixedPackage } from "@shared/pricing/servicePackages";
 import { nextProviderScanDay } from "@shared/booking/providerNextSlot";
 import { providerDecisionNextSlotLine } from "@shared/booking/providerDecisionNextSlot";
@@ -122,21 +119,16 @@ export function ProviderBookingDecision({
   });
 
   if (priceOnly) {
-    // A lesson price and its length go on two lines so the footer never wraps mid-phrase.
+    // The footer shows the price only; the lesson length lives in the page body.
     if (tutoring && capability) {
       return (
-        <View style={{ alignItems: "center" }}>
-          <Text weight="bold" style={{ textAlign: "center" }}>
-            {t("providerPage.sessionPrice", { price: formatEGP(capability.price, undefined, lang) })}
-          </Text>
-          <Text size="caption" tone="muted" style={{ textAlign: "center" }}>
-            {t("providerPage.sessionMinutes", { minutes: String(capability.durationMin) })}
-          </Text>
-        </View>
+        <Text size="xxl" weight="heavy" numberOfLines={1}>
+          {t("providerPage.sessionPrice", { price: formatEGP(capability.price, undefined, lang) })}
+        </Text>
       );
     }
     return (
-      <Text weight="bold" style={{ textAlign: "center" }}>
+      <Text size="xxl" weight="heavy" numberOfLines={1}>
         {price}
       </Text>
     );
@@ -150,6 +142,11 @@ export function ProviderBookingDecision({
           </Text>
           <Text weight="bold">{price}</Text>
         </>
+      ) : null}
+      {tutoring && capability ? (
+        <Text size="sm" tone="muted">
+          {t("providerPage.sessionMinutes", { minutes: String(capability.durationMin) })}
+        </Text>
       ) : null}
       {when ? <Text>{when}</Text> : null}
       {qualification ? (

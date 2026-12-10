@@ -28,6 +28,7 @@ import { radius, serviceAccentForCategory, serviceColorForCategory, shadow, spac
 import { CustomerSearchView } from "./customer/CustomerSearchView";
 import { CustomerPageHeader } from "./CustomerPageHeader";
 import { CustomerChips, CustomerEmpty, customerStyle } from "./customer/Primitives";
+import { FilterChipRow, FilterSheet } from "./customer/FilterSheet";
 import { Button } from "./Button";
 import { Baby, Bell, GraduationCap, HeartHandshake, Search } from "lucide-react-native";
 import { router } from "expo-router";
@@ -86,7 +87,6 @@ import {
 } from "./customer/StudentMatchControls";
 import { audienceForLearner, isLanguageServiceSlug } from "@shared/tutoring/lessonServices";
 
-
 /** The "add your address" hint names who this door shows (issue 798). */
 function addressHintKey(category: string | null | undefined) {
   if (category === "quran") return "customerHome.addressHintQuran";
@@ -121,6 +121,7 @@ export function Discovery({
   const [searchSort, setSearchSort] = useState<"default" | "price">("default");
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [bsKids, setBsKids] = useState<string[]>([]);
+  const [sheetOpen, setSheetOpen] = useState(false);
   const onlineCaps = useOnlineSessionsAvailable();
   const addresses = useAddresses();
   const categories = useCategories();
@@ -293,14 +294,13 @@ export function Discovery({
       const categoryMatches =
         filter === "all" ||
         (filter === "top" && Number(p.ratings.rating_avg) >= 4.85) ||
-        [...(a.data ?? []), ...(b.data ?? [])].some(
-          (r) => {
-            const slug = r.services[0]?.service?.category?.slug;
-            return (
-              r.id === p.id && (filter === "tutoring" ? isTutoringCategorySlug(slug) : slug === filter)
-            );
-          },
-        );
+        [...(a.data ?? []), ...(b.data ?? [])].some((r) => {
+          const slug = r.services[0]?.service?.category?.slug;
+          return (
+            r.id === p.id &&
+            (filter === "tutoring" ? isTutoringCategorySlug(slug) : slug === filter)
+          );
+        });
       return (
         categoryMatches &&
         (!term.trim() ||
@@ -372,9 +372,7 @@ export function Discovery({
           levelId: studentProfile.educationLevelId,
         }
     : null;
-  const matched = matchCriteria
-    ? filterProvidersByMatch(items, visibleCaps, matchCriteria)
-    : items;
+  const matched = matchCriteria ? filterProvidersByMatch(items, visibleCaps, matchCriteria) : items;
   // «تصفية» on a door narrows this same list and keeps service, child and subject (issue 797).
   const verifiedRanked = verifiedOnly ? matched.filter((p) => p.is_verified) : matched;
   // Babysitting: show only sitters who take every child picked here (age group and count).
@@ -389,19 +387,20 @@ export function Discovery({
     elderCareDoor,
   );
   const bsChildren = (members.data ?? []).filter((m) => bsKids.includes(m.id));
-  const ranked = babysittingDoor && bsChildren.length && bsTerms.data
-    ? verifiedRanked.filter((p) =>
-        sitterFitsChildren(
-          bsTerms.data?.find((row) => row.provider_id === p.id) ?? null,
-          bsChildren,
-        ),
-      )
-    : elderCareDoor
-      ? verifiedRanked.filter((p) => {
-          const terms = ecTerms.data?.find((row) => row.provider_id === p.id);
-          return terms?.licensed && p.is_verified;
-        })
-      : verifiedRanked;
+  const ranked =
+    babysittingDoor && bsChildren.length && bsTerms.data
+      ? verifiedRanked.filter((p) =>
+          sitterFitsChildren(
+            bsTerms.data?.find((row) => row.provider_id === p.id) ?? null,
+            bsChildren,
+          ),
+        )
+      : elderCareDoor
+        ? verifiedRanked.filter((p) => {
+            const terms = ecTerms.data?.find((row) => row.provider_id === p.id);
+            return terms?.licensed && p.is_verified;
+          })
+        : verifiedRanked;
   const currentCurriculum =
     (curricula.data ?? []).find((c) => c.id === studentProfile.educationCurriculumId) ?? null;
   const currentLevel =
@@ -462,6 +461,17 @@ export function Discovery({
       Alert.alert(t("studentMatch.saveFailed"));
     }
   };
+  // The school profile and subject questions live in the filter sheet: open it when they are needed.
+  const needsProfileSheet = (needsProfile && schoolMatching) || editingProfile;
+  useEffect(() => {
+    if (needsProfileSheet) setSheetOpen(true);
+  }, [needsProfileSheet]);
+  const filterCount =
+    (verifiedOnly ? 1 : 0) +
+    (onlineChoosable && deliveryMode === "online" ? 1 : 0) +
+    (bsKids.length ? 1 : 0) +
+    (subjectId ? 1 : 0) +
+    (skillLevelId ? 1 : 0);
   const title = lessonGroup
     ? t(discoveryLessonGroupTitleKey(lessonGroup))
     : category
@@ -554,176 +564,201 @@ export function Discovery({
         />
       }
     >
-      <QueryState query={services} empty={!services.data?.length}>
-        {(services.data ?? []).length > 1 && !nothingHere ? (
-        <CustomerChips
-          value={serviceId || (services.data?.[0]?.id ?? "")}
-          onChange={setServiceId}
-          options={[
-            ...(services.data ?? []).map((s) => ({
-              value: s.id,
-              label: isFixedPackage(s)
-                ? joinUiParts(
-                    [
-                      localized(s, i18n.language),
-                      t(packageLabel(s, i18n.language).key, packageLabel(s, i18n.language).values),
-                    ],
-                    i18n.language,
-                  )
-                : localized(s, i18n.language),
-            })),
-          ]}
+      <QueryState query={services} empty={!services.data?.length} />
+      {nothingHere ? null : (
+        <FilterChipRow
+          activeCount={filterCount}
+          onOpen={() => setSheetOpen(true)}
+          value={sort}
+          onChange={setSort}
+          options={
+            ranked.length
+              ? [
+                  { value: "top", label: t("category.sortTop") },
+                  { value: "price", label: t("category.sortPrice") },
+                  { value: "experience", label: t("category.sortExperience") },
+                ]
+              : []
+          }
         />
-        ) : null}
-      </QueryState>
-      <CustomerChips
-        value={verifiedOnly ? "verified" : "all"}
-        onChange={(v) => setVerifiedOnly(v === "verified")}
-        options={[
-          { value: "all", label: t("customerSearch.all") },
-          { value: "verified", label: t("customerSearch.verifiedOnly") },
-        ]}
-      />
-      {category === "babysitting" && (members.data ?? []).length ? (
-        <View style={customerStyle.card}>
-          <Text weight="bold">{t("babysittingBooking.childrenTitle")}</Text>
-          <View style={ui.wrap}>
-            {(members.data ?? [])
-              .filter(
-                (m) =>
-                  !m.date_of_birth ||
-                  familyMemberSelectableForBabysitting(m, null).ok ||
-                  bsKids.includes(m.id),
-              )
-              .map((m) => {
-              const on = bsKids.includes(m.id);
-              return (
-                <Button
-                  key={m.id}
-                  variant={on ? "primary" : "secondary"}
-                  label={studentFirstNameFromProfile(m.full_name) ?? ""}
-                  onPress={() =>
-                    setBsKids((ids) => (on ? ids.filter((id) => id !== m.id) : [...ids, m.id]))
-                  }
-                />
-              );
-            })}
-          </View>
-          {bsChildren.some((m) => !m.date_of_birth) ? (
-            <Text size="sm" tone="muted">
-              {t("babysittingBooking.childBlocked.missing_dob")}
+      )}
+      <FilterSheet visible={sheetOpen} onClose={() => setSheetOpen(false)}>
+        {(services.data ?? []).length > 1 ? (
+          <View style={{ gap: space.sm }}>
+            <Text size="sm" weight="bold" tone="muted">
+              {t("bookFlow.stepName.service")}
             </Text>
-          ) : null}
-        </View>
-      ) : null}
-      {isTutoringCategorySlug(category) ? (
-        <QueryState
-          query={{
-            isLoading:
-              members.isLoading || education.isLoading || curricula.isLoading || levels.isLoading,
-            isError:
-              members.isError ||
-              education.isError ||
-              curricula.isError ||
-              levels.isError ||
-              subjects.isError,
-            refetch: () =>
-              Promise.all([
-                members.refetch(),
-                education.refetch(),
-                curricula.refetch(),
-                levels.refetch(),
-                subjects.refetch(),
-                subjectServices.refetch(),
-              ]),
-          }}
-        >
-          <View style={{ gap: space.md }}>
-            {shouldAskForWhom(learners) ? (
-              <LearnerChips learners={learners} value={student} onChange={setStudent} />
-            ) : (
-              <LearnerChips
-                learners={learners.filter((l) => l.kind === "self")}
-                value={student}
-                onChange={setStudent}
-              />
-            )}
-            {(needsProfile || editingProfile) && schoolMatching ? (
-              <StudentProfileSteps
-                key={`${student}-${editingProfile}`}
-                title={
-                  learner?.kind === "child" && learner.firstName
-                    ? t("studentMatch.profileTitle", { name: learner.firstName })
-                    : t("studentMatch.profileTitleSelf")
-                }
-                curricula={curricula.data ?? []}
-                levels={(levels.data ?? []) as never}
-                initialCurriculumId={learner?.curriculumId}
-                initialLevelId={learner?.levelId}
-                saving={saveProfile.isPending}
-                onDone={(picked) => void saveLearnerProfile(picked)}
-                onCancel={editingProfile ? () => setEditingProfile(false) : undefined}
-              />
-            ) : (
-              <>
-                {schoolMatching && currentCurriculum ? (
-                  <Text size="sm" weight="bold" tone="brand">
-                    {joinUiParts(
-                      [
-                        nameOf(currentCurriculum),
-                        gradeLabelFor(currentLevel as never, currentCurriculum, uiLang),
-                      ].filter(Boolean) as string[],
-                      i18n.language,
-                    )}
-                  </Text>
-                ) : null}
-                {kind !== "homework" ? (
-                  <SubjectChips
-                    subjects={serviceSubjects}
-                    value={subjectId}
-                    onChange={(id) => {
-                      setSubjectId(id);
-                      setDemandSent(false);
-                    }}
-                  />
-                ) : null}
-                {kind === "skill" && subjectId ? (
-                  <LevelChips
-                    levels={skills}
-                    value={skillLevelId}
-                    onChange={(id) => {
-                      setSkillLevelId(id);
-                      setDemandSent(false);
-                    }}
-                  />
-                ) : null}
-              </>
-            )}
+            <CustomerChips
+              value={serviceId || (services.data?.[0]?.id ?? "")}
+              onChange={setServiceId}
+              options={[
+                ...(services.data ?? []).map((s) => ({
+                  value: s.id,
+                  label: isFixedPackage(s)
+                    ? joinUiParts(
+                        [
+                          localized(s, i18n.language),
+                          t(
+                            packageLabel(s, i18n.language).key,
+                            packageLabel(s, i18n.language).values,
+                          ),
+                        ],
+                        i18n.language,
+                      )
+                    : localized(s, i18n.language),
+                })),
+              ]}
+            />
           </View>
-          <QueryState query={caps} />
-        </QueryState>
-      ) : null}
-      {ranked.length ? (
-      <CustomerChips
-        value={sort}
-        onChange={setSort}
-        options={[
-          { value: "top", label: t("category.sortTop") },
-          { value: "price", label: t("category.sortPrice") },
-          { value: "experience", label: t("category.sortExperience") },
-        ]}
-      />
-      ) : null}
-      {onlineChoosable ? (
-        <CustomerChips
-          value={deliveryMode}
-          onChange={(v) => chooseMode(v === "online" ? "online" : "in_person")}
-          options={[
-            { value: "in_person", label: t("search.deliveryInPerson") },
-            { value: "online", label: t("search.deliveryOnline") },
-          ]}
-        />
-      ) : null}
+        ) : null}
+        {onlineChoosable ? (
+          <View style={{ gap: space.sm }}>
+            <Text size="sm" weight="bold" tone="muted">
+              {t("providerPage.servicePlace")}
+            </Text>
+            <CustomerChips
+              value={deliveryMode}
+              onChange={(v) => chooseMode(v === "online" ? "online" : "in_person")}
+              options={[
+                { value: "in_person", label: t("search.deliveryInPerson") },
+                { value: "online", label: t("search.deliveryOnline") },
+              ]}
+            />
+          </View>
+        ) : null}
+        <View style={{ gap: space.sm }}>
+          <Text size="sm" weight="bold" tone="muted">
+            {t("category.filterTrust")}
+          </Text>
+          <CustomerChips
+            value={verifiedOnly ? "verified" : "all"}
+            onChange={(v) => setVerifiedOnly(v === "verified")}
+            options={[
+              { value: "all", label: t("customerSearch.all") },
+              { value: "verified", label: t("customerSearch.verifiedOnly") },
+            ]}
+          />
+        </View>
+        {category === "babysitting" && (members.data ?? []).length ? (
+          <View style={customerStyle.card}>
+            <Text weight="bold">{t("babysittingBooking.childrenTitle")}</Text>
+            <View style={ui.wrap}>
+              {(members.data ?? [])
+                .filter(
+                  (m) =>
+                    !m.date_of_birth ||
+                    familyMemberSelectableForBabysitting(m, null).ok ||
+                    bsKids.includes(m.id),
+                )
+                .map((m) => {
+                  const on = bsKids.includes(m.id);
+                  return (
+                    <Button
+                      key={m.id}
+                      variant={on ? "primary" : "secondary"}
+                      label={studentFirstNameFromProfile(m.full_name) ?? ""}
+                      onPress={() =>
+                        setBsKids((ids) => (on ? ids.filter((id) => id !== m.id) : [...ids, m.id]))
+                      }
+                    />
+                  );
+                })}
+            </View>
+            {bsChildren.some((m) => !m.date_of_birth) ? (
+              <Text size="sm" tone="muted">
+                {t("babysittingBooking.childBlocked.missing_dob")}
+              </Text>
+            ) : null}
+          </View>
+        ) : null}
+        {isTutoringCategorySlug(category) ? (
+          <QueryState
+            query={{
+              isLoading:
+                members.isLoading || education.isLoading || curricula.isLoading || levels.isLoading,
+              isError:
+                members.isError ||
+                education.isError ||
+                curricula.isError ||
+                levels.isError ||
+                subjects.isError,
+              refetch: () =>
+                Promise.all([
+                  members.refetch(),
+                  education.refetch(),
+                  curricula.refetch(),
+                  levels.refetch(),
+                  subjects.refetch(),
+                  subjectServices.refetch(),
+                ]),
+            }}
+          >
+            <View style={{ gap: space.md }}>
+              {shouldAskForWhom(learners) ? (
+                <LearnerChips learners={learners} value={student} onChange={setStudent} />
+              ) : (
+                <LearnerChips
+                  learners={learners.filter((l) => l.kind === "self")}
+                  value={student}
+                  onChange={setStudent}
+                />
+              )}
+              {(needsProfile || editingProfile) && schoolMatching ? (
+                <StudentProfileSteps
+                  key={`${student}-${editingProfile}`}
+                  title={
+                    learner?.kind === "child" && learner.firstName
+                      ? t("studentMatch.profileTitle", { name: learner.firstName })
+                      : t("studentMatch.profileTitleSelf")
+                  }
+                  curricula={curricula.data ?? []}
+                  levels={(levels.data ?? []) as never}
+                  initialCurriculumId={learner?.curriculumId}
+                  initialLevelId={learner?.levelId}
+                  saving={saveProfile.isPending}
+                  onDone={(picked) => void saveLearnerProfile(picked)}
+                  onCancel={editingProfile ? () => setEditingProfile(false) : undefined}
+                />
+              ) : (
+                <>
+                  {schoolMatching && currentCurriculum ? (
+                    <Text size="sm" weight="bold" tone="brand">
+                      {joinUiParts(
+                        [
+                          nameOf(currentCurriculum),
+                          gradeLabelFor(currentLevel as never, currentCurriculum, uiLang),
+                        ].filter(Boolean) as string[],
+                        i18n.language,
+                      )}
+                    </Text>
+                  ) : null}
+                  {kind !== "homework" ? (
+                    <SubjectChips
+                      subjects={serviceSubjects}
+                      value={subjectId}
+                      onChange={(id) => {
+                        setSubjectId(id);
+                        setDemandSent(false);
+                      }}
+                    />
+                  ) : null}
+                  {kind === "skill" && subjectId ? (
+                    <LevelChips
+                      levels={skills}
+                      value={skillLevelId}
+                      onChange={(id) => {
+                        setSkillLevelId(id);
+                        setDemandSent(false);
+                      }}
+                    />
+                  ) : null}
+                </>
+              )}
+            </View>
+            <QueryState query={caps} />
+          </QueryState>
+        ) : null}
+      </FilterSheet>
       {categories.isError ? <QueryState query={categories} /> : null}
       {selectedAddress || deliveryMode === "online" ? (
         <QueryState
@@ -734,8 +769,12 @@ export function Discovery({
               (strictMatching && caps.isLoading) ||
               (elderCareDoor && ecTerms.isLoading),
             isError:
-              a.isError || b.isError || (strictMatching && caps.isError) || (elderCareDoor && ecTerms.isError),
-            refetch: () => Promise.all([a.refetch(), b.refetch(), caps.refetch(), ecTerms.refetch()]),
+              a.isError ||
+              b.isError ||
+              (strictMatching && caps.isError) ||
+              (elderCareDoor && ecTerms.isError),
+            refetch: () =>
+              Promise.all([a.refetch(), b.refetch(), caps.refetch(), ecTerms.refetch()]),
           }}
         >
           {!ranked.length && matchCriteria ? (
@@ -847,7 +886,9 @@ export function Discovery({
                       return skills.length ? (
                         <Text size="xs" tone="muted">
                           {joinUiParts(
-                            skills.map((s) => t(`elderCareBooking.skills.${s}`, { defaultValue: s })),
+                            skills.map((s) =>
+                              t(`elderCareBooking.skills.${s}`, { defaultValue: s }),
+                            ),
                             i18n.language,
                           )}
                         </Text>

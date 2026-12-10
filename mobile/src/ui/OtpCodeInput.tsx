@@ -1,10 +1,10 @@
-import { useRef, type ComponentRef } from "react";
+import { useRef, useState, type ComponentRef } from "react";
 import { StyleSheet, TextInput, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { OTP_LENGTH, applyOtpBackspace, applyOtpDigitInput } from "@/lib/auth/otpCodeInputLogic";
 import { compactTextInputProps } from "./a11y";
 import { useInputFont } from "./auth/useInputFont";
-import { colors, fontSize, radius, space } from "./theme";
+import { colors, fontSize, radius, shadow, space } from "./theme";
 
 type Props = {
   value: string[];
@@ -17,6 +17,7 @@ type Props = {
 
 export function OtpCodeInput({ value, onChange, onComplete, disabled, invalid, inputFont }: Props) {
   const refs = useRef<(ComponentRef<typeof TextInput> | null)[]>([]);
+  const [focused, setFocused] = useState<number | null>(null);
   const { t } = useTranslation();
   const defaultFont = useInputFont("bold");
   const cellFont = inputFont ?? defaultFont;
@@ -52,6 +53,8 @@ export function OtpCodeInput({ value, onChange, onComplete, disabled, invalid, i
             position: index + 1,
             total: OTP_LENGTH,
           })}
+          onFocus={() => setFocused(index)}
+          onBlur={() => setFocused((current) => (current === index ? null : current))}
           onChangeText={(text) => handleInput(index, text)}
           onKeyPress={({ nativeEvent }) => {
             if (nativeEvent.key === "Backspace") {
@@ -62,6 +65,8 @@ export function OtpCodeInput({ value, onChange, onComplete, disabled, invalid, i
           }}
           style={[
             styles.cell,
+            digit ? styles.cellFilled : null,
+            focused === index ? styles.cellFocused : null,
             { fontFamily: cellFont },
             invalid && styles.cellInvalid,
             disabled && styles.cellDisabled,
@@ -82,15 +87,17 @@ const styles = StyleSheet.create({
   cell: {
     flex: 1,
     maxWidth: 52,
-    height: 60,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface,
+    height: 62,
+    borderWidth: 2,
+    borderColor: "transparent",
+    borderRadius: radius.iconTile,
+    backgroundColor: colors.surface2,
     textAlign: "center",
     fontSize: fontSize.h1,
     color: colors.foreground,
   },
+  cellFilled: { backgroundColor: colors.surface, ...shadow.card },
+  cellFocused: { backgroundColor: colors.surface, borderColor: colors.brand },
   cellInvalid: { borderColor: colors.destructive },
   cellDisabled: { opacity: 0.6 },
 });

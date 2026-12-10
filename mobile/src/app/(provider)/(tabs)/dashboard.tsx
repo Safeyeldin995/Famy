@@ -1,6 +1,7 @@
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { Pressable, View } from "react-native";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
+import { setStatusBarStyle } from "expo-status-bar";
 import { useTranslation } from "react-i18next";
 import { Avatar } from "@/ui/ProviderCard";
 import { Bell, CalendarDays, MessageCircle, Star } from "lucide-react-native";
@@ -52,8 +53,7 @@ export default function ProviderDashboard() {
   const conversationsQ = useConversations();
   const messageUnread = unreadConversationCount(conversationsQ.data);
   const profile = provider?.profile as
-    | { full_name?: string; avatar_url?: string; avatar_style?: string | null }
-    | undefined;
+    { full_name?: string; avatar_url?: string; avatar_style?: string | null } | undefined;
   const firstName = (profile?.full_name?.trim().split(/\s+/)[0] || "").trim();
   const all = (bookingsQ.data ?? []) as ProviderCardBooking[];
   const pending = all.filter((booking) => booking.status === "pending");
@@ -98,13 +98,21 @@ export default function ProviderDashboard() {
     { rating_avg?: number }[] | { rating_avg?: number } | undefined;
   const rating = (Array.isArray(ratings) ? ratings[0]?.rating_avg : ratings?.rating_avg) ?? null;
   const acceptingBookings = !provider?.vacation_mode;
+  // Light status bar icons over the plum band while this tab is focused.
+  useFocusEffect(
+    useCallback(() => {
+      setStatusBarStyle("light");
+      return () => setStatusBarStyle("dark");
+    }, []),
+  );
+
   const header = (
     <View style={plumHeader}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
         <View
           style={{
             borderWidth: 2,
-            borderColor: colors.border,
+            borderColor: colors.plumRing,
             borderRadius: radius.pill,
           }}
         >
@@ -117,10 +125,10 @@ export default function ProviderDashboard() {
           />
         </View>
         <View style={{ flex: 1, gap: space.xs }}>
-          <Text size="caption" tone="muted">
+          <Text size="caption" style={{ color: colors.onPlumMuted }}>
             {i18n.language.startsWith("ar") ? "مرحبا" : "Hi"}
           </Text>
-          <Text weight="heavy" numberOfLines={1}>
+          <Text weight="heavy" tone="inverse" numberOfLines={1}>
             {firstName || t("pro.common.greetingFallback")}
           </Text>
         </View>
@@ -131,7 +139,7 @@ export default function ProviderDashboard() {
             onPress={() => router.push("/pro-messages")}
             style={plumHeaderIcon}
           >
-            <MessageCircle size={20} color={colors.foreground} />
+            <MessageCircle size={20} color={colors.brandForeground} />
             {messageUnread > 0 ? <View style={plumHeaderBadge} /> : null}
           </Pressable>
           <Pressable
@@ -140,7 +148,7 @@ export default function ProviderDashboard() {
             onPress={() => router.push("/pro-notifications")}
             style={plumHeaderIcon}
           >
-            <Bell size={20} color={colors.foreground} />
+            <Bell size={20} color={colors.brandForeground} />
             {(unreadQ.data ?? 0) > 0 ? <View style={plumHeaderBadge} /> : null}
           </Pressable>
         </View>
@@ -153,10 +161,10 @@ export default function ProviderDashboard() {
         onPress={() => router.push("/earnings")}
         style={{ gap: space.xs }}
       >
-        <Text size="caption" tone="muted">
+        <Text size="caption" style={{ color: colors.onPlumMuted }}>
           {t(mtdKind === "bookingValue" ? "proWork.monthValue" : "proWork.monthNet")}
         </Text>
-        <Text weight="heavy" size="display" style={moneyTextStyle(i18n.language)}>
+        <Text weight="heavy" size="numeral" tone="inverse" style={moneyTextStyle(i18n.language)}>
           {money(mtdKind === "bookingValue" ? mtdBookingValue : mtdNet, i18n.language)}
         </Text>
       </Pressable>
@@ -176,16 +184,16 @@ export default function ProviderDashboard() {
               width: 10,
               height: 10,
               borderRadius: 5,
-              backgroundColor: acceptingBookings ? colors.success : colors.mutedLight,
+              backgroundColor: acceptingBookings ? colors.onlineDot : colors.mutedLight,
             }}
           />
-          <Text weight="heavy" size="sm" style={{ flex: 1 }}>
+          <Text weight="heavy" size="label" tone="inverse" style={{ flex: 1 }}>
             {acceptingBookings
               ? t("pro.dashboard.scheduleCard")
               : t("pro.dashboard.scheduleStatusVacation")}
           </Text>
         </View>
-        <SwitchTrack on={acceptingBookings} />
+        <SwitchTrack on={acceptingBookings} onColor={colors.success} />
       </Pressable>
     </View>
   );
@@ -218,6 +226,7 @@ export default function ProviderDashboard() {
       tab
       title={t("pro.nav.dashboard")}
       scrollHeader
+      topInsetColor={colors.plum}
       header={header}
       queries={[p, bookingsQ, earningsQ, statsQ]}
       contentStyle={{ paddingTop: space.md, gap: sectionGap }}
@@ -228,11 +237,8 @@ export default function ProviderDashboard() {
         pending.length ? () => router.push("/jobs") : undefined,
       )}
       <QueryState query={bookingsQ} empty={!pending.length} emptyKey="pro.dashboard.noRequestsBody">
-        {pending[0] ? (
-          <ProviderBookingCard key={pending[0].id} booking={pending[0]} request emphasize />
-        ) : null}
-        {pending.slice(1, 3).map((booking) => (
-          <ProviderBookingCard key={booking.id} booking={booking} request />
+        {pending.slice(0, 3).map((booking) => (
+          <ProviderBookingCard key={booking.id} booking={booking} request emphasize />
         ))}
       </QueryState>
       {!bookingsQ.isError && bookingsQ.data ? (
@@ -307,10 +313,12 @@ export default function ProviderDashboard() {
 }
 
 const plumHeader = {
-  backgroundColor: colors.background,
+  backgroundColor: colors.plum,
+  borderBottomStartRadius: radius.headerCurve,
+  borderBottomEndRadius: radius.headerCurve,
   paddingHorizontal: space.xl,
   paddingTop: space.sm,
-  paddingBottom: space.lg,
+  paddingBottom: space.xl,
   gap: space.md,
 };
 
@@ -318,7 +326,7 @@ const plumHeaderIcon = {
   width: 44,
   height: 44,
   borderRadius: radius.pill,
-  backgroundColor: colors.surface2,
+  backgroundColor: colors.plumFill,
   alignItems: "center" as const,
   justifyContent: "center" as const,
 };
@@ -337,9 +345,9 @@ const availabilityRow = {
   flexDirection: "row" as const,
   alignItems: "center" as const,
   gap: space.md,
-  backgroundColor: colors.surface2,
-  borderRadius: radius.lg,
-  paddingHorizontal: space.md,
+  backgroundColor: colors.plumPill,
+  borderRadius: radius.iconTile,
+  paddingHorizontal: space.lg,
   paddingVertical: space.md,
 };
 
