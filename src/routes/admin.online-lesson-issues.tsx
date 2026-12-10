@@ -10,10 +10,10 @@ import { AdminQueryError } from "@/components/admin/AdminQueryError";
 import { AdminReasonSheet } from "@/components/admin/AdminReasonSheet";
 import { AdminConfirmModal } from "@/components/admin/AdminConfirmModal";
 import {
+  useOnlineLessonUpholdPreview,
   useResolveOnlineLessonIssue,
   useUpholdOnlineLessonIssue,
 } from "@/lib/db/admin-online-lesson-queries";
-import { useAdminBookingMoney } from "@/lib/db/admin-wallet-ops-queries";
 import { formatEGP } from "@/lib/format/egp";
 import { toast } from "sonner";
 
@@ -195,24 +195,29 @@ function UpholdModal({
   onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const money = useAdminBookingMoney(row.booking_id);
+  const money = useOnlineLessonUpholdPreview(row.id);
   const uphold = useUpholdOnlineLessonIssue();
   const [amount, setAmount] = useState<string | null>(null);
   const [notes, setNotes] = useState("");
 
-  const terms = money.data?.refund_terms;
-  const ready = !!terms && !terms.blocked && terms.max_refundable > 0;
-  const max = ready && terms ? terms.max_refundable : 0;
-  const share = Math.max(money.data?.provider_net ?? 0, 0);
+  const p = money.data;
+  // Only a completed lesson with completed refund terms and nothing blocking.
+  const ready =
+    !!p &&
+    !p.blocked &&
+    p.bookingStatus === "completed" &&
+    p.mode === "completed" &&
+    p.maxRefundable > 0;
+  const max = ready && p ? p.maxRefundable : 0;
+  const shareLeft = Math.max(p?.tutorShareLeft ?? 0, 0);
   const amountText = amount ?? (ready ? String(max) : "");
   const value = Number(amountText);
-  const invalidAmount = !Number.isFinite(value) || value <= 0 || value > max;
+  const badDecimals = !/^\d+(\.\d{1,2})?$/.test(amountText.trim());
+  const invalidAmount = badDecimals || !Number.isFinite(value) || value <= 0 || value > max;
   const missingNotes = notes.trim().length === 0;
-  const debit = invalidAmount ? 0 : Math.min(value, share);
-  const famyPart = invalidAmount ? 0 : Math.max(value - share, 0);
-  const blockedKey = terms?.blocked
-    ? adminErrorKey(`WALLET_REFUND_BLOCKED:${terms.blocked}`)
-    : null;
+  const debit = invalidAmount ? 0 : Math.min(value, shareLeft);
+  const famyPart = invalidAmount ? 0 : Math.max(value - shareLeft, 0);
+  const blockedKey = p?.blocked ? adminErrorKey(p.blocked) : null;
 
   return (
     <AdminConfirmModal
@@ -235,8 +240,13 @@ function UpholdModal({
         uphold.mutate(
           { id: row.id, bookingId: row.booking_id, amount: value, adminNotes: notes.trim() },
           {
-            onSuccess: () => {
-              toast.success(t("admin.onlineLessonIssues.upholdDone", { amount: egp(value) }));
+            onSuccess: (res) => {
+              toast.success(
+                t("admin.onlineLessonIssues.upholdDone", {
+                  amount: egp(Number(res?.refund_amount ?? value)),
+                  debit: egp(Number(res?.provider_debit_amount ?? 0)),
+                }),
+              );
               onClose();
             },
             onError: (e) => toast.error(adminErrorText(t, e, t("common.error"))),
@@ -279,12 +289,20 @@ function UpholdModal({
             id="uphold-amount-hint"
             className={`text-xs ${invalidAmount ? "font-semibold text-coral" : "text-muted-foreground"}`}
           >
-            {invalidAmount
-              ? t("admin.onlineLessonIssues.upholdAmountInvalid", { amount: egp(max) })
-              : t("admin.onlineLessonIssues.upholdMax", { amount: egp(max) })}
+            {badDecimals && amountText.trim() !== ""
+              ? t("admin.onlineLessonIssues.upholdAmountDecimals")
+              : invalidAmount
+                ? t("admin.onlineLessonIssues.upholdAmountInvalid", { amount: egp(max) })
+                : t("admin.onlineLessonIssues.upholdMax", { amount: egp(max) })}
           </p>
           <p className="text-xs text-muted-foreground">
-            {t("admin.onlineLessonIssues.upholdShare", { amount: egp(share) })}
+            {t("admin.onlineLessonIssues.upholdShare", { amount: egp(p?.tutorShare ?? 0) })}
+            {(p?.earlierTutorDebits ?? 0) > 0
+              ? ` · ${t("admin.onlineLessonIssues.upholdEarlier", {
+                  amount: egp(p?.earlierTutorDebits ?? 0),
+                  left: egp(shareLeft),
+                })}`
+              : ""}
           </p>
           {!invalidAmount ? (
             <p className="rounded-lg bg-muted px-3 py-2 text-sm font-semibold">

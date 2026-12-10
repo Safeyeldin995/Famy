@@ -15,26 +15,30 @@
 --         'lesson_report_upheld:<report>'), never more than the tutor share of
 --         the booking (minus earlier upheld deductions). If the admin refunds
 --         more than the tutor share, Famy funds the rest from its commission;
---      d) releases the payout hold through online_lesson_release_payout_hold()
---         when no other report on the booking is open. On a completed lesson
---         the hold debit and its release credit cancel out, so the tutor ends
---         at share - deduction.
+--      d) releases the payout hold through online_lesson_release_payout_hold().
+--         On a completed lesson the hold debit and its release credit cancel
+--         out, so the tutor ends at share - deduction.
+--    Refused while another report on the booking is open
+--    (LESSON_REPORT_OTHER_OPEN), while a Paymob money flag is open
+--    (WALLET_REFUND_BLOCKED:paymob_flag_open), for tutor reports and for
+--    lessons that are not completed.
 --    Re-calling with the same amount returns the stored result; a different
 --    amount is refused. Admin only (has_role('admin') also requires MFA/aal2).
---    Only customer reports on completed lessons can be upheld this way.
+--    admin_online_lesson_uphold_preview(p_id) gives the admin page the same
+--    numbers (cap, tutor share, earlier deductions, blocking reason).
 --
 -- 2. ledger_apply_booking_shares: on a cash booking where the promo discount
 --    took the collected total below the provider's net share, credit the
 --    provider the gap ('adjustment' credit, note 'promo_subsidy:<booking>',
---    payment_method 'cash'), once per booking. Famy funds the discount:
+--    payment_method NULL), once per booking. Famy funds the discount:
 --      cash collected - commission debit + subsidy credit = price_provider_net.
 --    Card/online/transfer bookings already credit the full price_provider_net
 --    (computed before the discount), so they are unchanged.
 --    No backfill: Production had no completed cash booking with total < net.
 --
--- Re-runnable: ADD COLUMN IF NOT EXISTS, the CHECK is added only when missing,
--- functions are CREATE OR REPLACE with unchanged signatures and grants are
--- re-applied.
+-- Re-runnable: ADD COLUMN IF NOT EXISTS, the CHECK is dropped and re-added by
+-- name (new columns, no existing upheld rows), functions are CREATE OR REPLACE
+-- with unchanged signatures and grants are re-applied.
 
 -- ---------------------------------------------------------------------------
 -- 1a. Report outcome columns (admin-only: no column grant to authenticated)
@@ -44,19 +48,24 @@ ALTER TABLE public.online_lesson_issue_reports
   ADD COLUMN IF NOT EXISTS refund_amount numeric(10,2),
   ADD COLUMN IF NOT EXISTS provider_debit_amount numeric(10,2);
 
-DO $$
-BEGIN
-  IF NOT EXISTS (
-    SELECT 1 FROM pg_constraint
-    WHERE conrelid = 'public.online_lesson_issue_reports'::regclass
-      AND conname = 'online_lesson_issue_reports_outcome_check'
-  ) THEN
-    ALTER TABLE public.online_lesson_issue_reports
-      ADD CONSTRAINT online_lesson_issue_reports_outcome_check
-      CHECK (outcome IS NULL OR (outcome = 'upheld' AND status = 'resolved'));
-  END IF;
-END;
-$$;
+-- provider_debit_amount is NULL for a moment inside the uphold RPC (it is set
+-- after the hold release), so NULL is allowed there.
+ALTER TABLE public.online_lesson_issue_reports
+  DROP CONSTRAINT IF EXISTS online_lesson_issue_reports_outcome_check;
+ALTER TABLE public.online_lesson_issue_reports
+  ADD CONSTRAINT online_lesson_issue_reports_outcome_check
+  CHECK (
+    (outcome IS NULL AND refund_amount IS NULL AND provider_debit_amount IS NULL)
+    OR (
+      outcome = 'upheld'
+      AND status = 'resolved'
+      AND refund_amount > 0
+      AND (
+        provider_debit_amount IS NULL
+        OR (provider_debit_amount >= 0 AND provider_debit_amount <= refund_amount)
+      )
+    )
+  );
 
 COMMENT ON COLUMN public.online_lesson_issue_reports.outcome IS
   'upheld: the report was upheld against the tutor and the customer refunded from the tutor share (admin_uphold_online_lesson_issue).';
@@ -91,7 +100,7 @@ DECLARE
   v_share numeric := 0;
   v_prior numeric := 0;
   v_debit numeric := 0;
-  v_cutoff timestamptz;
+  v_ledger_id uuid;
   v_entry_id uuid;
   v_already numeric;
   v_amount_txt text;
@@ -148,7 +157,18 @@ BEGIN
     RAISE EXCEPTION 'LESSON_NOT_COMPLETED: The lesson must be completed before the report is upheld.'
       USING ERRCODE = '23514';
   END IF;
+  -- New reports lock the booking row (FOR SHARE), so this check holds.
+  IF EXISTS (
+    SELECT 1 FROM public.online_lesson_issue_reports r
+    WHERE r.booking_id = v_b.id AND r.status = 'open' AND r.id <> p_id
+  ) THEN
+    RAISE EXCEPTION 'LESSON_REPORT_OTHER_OPEN: Close the other open report on this booking first.'
+      USING ERRCODE = '23514';
+  END IF;
   PERFORM pg_advisory_xact_lock(hashtextextended('famy_ledger_booking:' || v_b.id::text, 0));
+  IF public.booking_paymob_money_flag_open(v_b.id) THEN
+    RAISE EXCEPTION 'WALLET_REFUND_BLOCKED:paymob_flag_open' USING ERRCODE = '23514';
+  END IF;
   PERFORM public.lock_customer_debts(v_b.customer_id);
   PERFORM public.lock_customer_wallet(v_b.customer_id);
 
@@ -179,27 +199,20 @@ BEGIN
       resolved_by = v_admin
   WHERE id = p_id;
 
-  -- d) Release the payout hold when this was the last open report. The tutor
-  --    is charged explicitly below, so the release does not depend on refunds.
+  -- d) Release the payout hold (this was the last open report). The tutor is
+  --    charged explicitly below, so the release does not depend on refunds.
+  --    It applies the share if the report came before completion.
   v_release := public.online_lesson_release_payout_hold(v_b.id, true);
+  IF v_release NOT IN ('released', 'not_held') THEN
+    RAISE EXCEPTION 'WALLET_REFUND_BLOCKED:changed' USING ERRCODE = '23514';
+  END IF;
 
-  -- c) Tutor share of this booking: the share credited to the ledger, or, while
-  --    another report keeps the hold, the share that will be credited when it
-  --    closes (same rule as ledger_apply_booking_shares).
+  -- c) Tutor share actually credited to the ledger for this booking.
   SELECT COALESCE(SUM(e.amount), 0) INTO v_share
   FROM public.provider_ledger_entries e
   WHERE e.booking_id = v_b.id
     AND e.kind = 'online_provider_share'
     AND e.direction = 'credit';
-  IF v_share = 0 AND v_release = 'open_reports' THEN
-    SELECT s.ledger_auto_from INTO v_cutoff FROM public.provider_settlement_settings() s;
-    IF v_pay.status = 'captured'
-       AND COALESCE(v_pay.payment_method_type, '') IN ('online', 'manual_transfer')
-       AND v_b.completed_at IS NOT NULL
-       AND (v_cutoff IS NULL OR v_b.completed_at >= v_cutoff) THEN
-      v_share := GREATEST(COALESCE(v_b.price_provider_net, 0), 0);
-    END IF;
-  END IF;
 
   SELECT COALESCE(SUM(e.amount), 0) INTO v_prior
   FROM public.provider_ledger_entries e
@@ -216,10 +229,14 @@ BEGIN
       AND e.direction = 'debit'
       AND e.note = v_key
   ) THEN
-    PERFORM public.ledger_insert_entry(
+    v_ledger_id := public.ledger_insert_entry(
       v_b.provider_id, v_b.id, 'adjustment', 'debit', v_debit,
       NULL, v_key, v_admin, NULL
     );
+    IF v_ledger_id IS NULL THEN
+      RAISE EXCEPTION 'LEDGER_IDEMPOTENCY_CONFLICT: The tutor deduction could not be recorded.'
+        USING ERRCODE = '23505';
+    END IF;
   ELSE
     v_debit := 0;
   END IF;
@@ -339,6 +356,99 @@ COMMENT ON FUNCTION public.admin_uphold_online_lesson_issue(uuid, numeric, text)
   'Admin: uphold a customer online-lesson report; refund the customer wallet and deduct the same amount from the tutor share (capped at the share), then release the payout hold.';
 
 -- ---------------------------------------------------------------------------
+-- 1c. admin_online_lesson_uphold_preview: numbers for the admin confirmation
+-- ---------------------------------------------------------------------------
+-- Read-only. blocked is the error code admin_uphold_online_lesson_issue would
+-- raise (NULL when the uphold can go ahead). tutor_share is the share credited
+-- for the booking, or the share the hold release will credit when the report
+-- came before completion (same rule as ledger_apply_booking_shares).
+CREATE OR REPLACE FUNCTION public.admin_online_lesson_uphold_preview(p_id uuid)
+RETURNS jsonb
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_admin uuid := auth.uid();
+  v_r public.online_lesson_issue_reports%ROWTYPE;
+  v_b public.bookings%ROWTYPE;
+  v_pay public.payments%ROWTYPE;
+  v_terms jsonb;
+  v_share numeric := 0;
+  v_prior numeric := 0;
+  v_cutoff timestamptz;
+  v_blocked text;
+BEGIN
+  IF v_admin IS NULL OR public.has_role(v_admin, 'admin') IS NOT TRUE THEN
+    RAISE EXCEPTION 'Admin authorization required.' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT * INTO v_r FROM public.online_lesson_issue_reports WHERE id = p_id;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Online lesson issue not found.' USING ERRCODE = 'P0002';
+  END IF;
+  SELECT * INTO v_b FROM public.bookings WHERE id = v_r.booking_id;
+  v_terms := public.admin_booking_refund_terms(v_r.booking_id);
+
+  v_blocked := CASE
+    WHEN v_r.status <> 'open' THEN 'LESSON_REPORT_NOT_OPEN'
+    WHEN v_r.reporter_role <> 'customer' THEN 'LESSON_REPORT_NOT_CUSTOMER'
+    WHEN v_b.status IS DISTINCT FROM 'completed' THEN 'LESSON_NOT_COMPLETED'
+    WHEN EXISTS (
+      SELECT 1 FROM public.online_lesson_issue_reports o
+      WHERE o.booking_id = v_r.booking_id AND o.status = 'open' AND o.id <> p_id
+    ) THEN 'LESSON_REPORT_OTHER_OPEN'
+    WHEN public.booking_paymob_money_flag_open(v_r.booking_id) THEN 'WALLET_REFUND_BLOCKED:paymob_flag_open'
+    WHEN v_terms->>'blocked' IS NOT NULL THEN 'WALLET_REFUND_BLOCKED:' || (v_terms->>'blocked')
+    WHEN v_terms->>'mode' IS DISTINCT FROM 'completed' THEN 'WALLET_REFUND_BLOCKED:changed'
+    ELSE NULL
+  END;
+
+  SELECT COALESCE(SUM(e.amount), 0) INTO v_share
+  FROM public.provider_ledger_entries e
+  WHERE e.booking_id = v_r.booking_id
+    AND e.kind = 'online_provider_share'
+    AND e.direction = 'credit';
+  IF v_share = 0 AND v_b.status = 'completed' THEN
+    SELECT * INTO v_pay FROM public.payments WHERE id = (v_terms->>'payment_id')::uuid;
+    SELECT s.ledger_auto_from INTO v_cutoff FROM public.provider_settlement_settings() s;
+    IF v_pay.status = 'captured'
+       AND COALESCE(v_pay.payment_method_type, '') IN ('online', 'manual_transfer')
+       AND v_b.completed_at IS NOT NULL
+       AND (v_cutoff IS NULL OR v_b.completed_at >= v_cutoff) THEN
+      v_share := GREATEST(COALESCE(v_b.price_provider_net, 0), 0);
+    END IF;
+  END IF;
+
+  SELECT COALESCE(SUM(e.amount), 0) INTO v_prior
+  FROM public.provider_ledger_entries e
+  WHERE e.booking_id = v_r.booking_id
+    AND e.kind = 'adjustment'
+    AND e.direction = 'debit'
+    AND e.note LIKE 'lesson_report_upheld:%';
+
+  RETURN jsonb_build_object(
+    'report_id', v_r.id,
+    'booking_id', v_r.booking_id,
+    'booking_status', v_b.status,
+    'mode', v_terms->>'mode',
+    'max_refundable', CASE WHEN v_blocked IS NULL THEN (v_terms->>'max_refundable')::numeric ELSE 0 END,
+    'tutor_share', v_share,
+    'earlier_tutor_debits', v_prior,
+    'tutor_share_left', GREATEST(v_share - v_prior, 0),
+    'blocked', v_blocked
+  );
+END;
+$$;
+
+ALTER FUNCTION public.admin_online_lesson_uphold_preview(uuid) OWNER TO postgres;
+REVOKE ALL ON FUNCTION public.admin_online_lesson_uphold_preview(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.admin_online_lesson_uphold_preview(uuid) TO authenticated, service_role;
+COMMENT ON FUNCTION public.admin_online_lesson_uphold_preview(uuid) IS
+  'Admin: refund cap, tutor share and blocking reason for admin_uphold_online_lesson_issue.';
+
+-- ---------------------------------------------------------------------------
 -- 2. ledger_apply_booking_shares: promo subsidy on cash bookings
 -- ---------------------------------------------------------------------------
 -- Live Production definition (md5 67440cb7952935667955787b3c7423b9) with one
@@ -436,7 +546,7 @@ BEGIN
     ) THEN
       PERFORM public.ledger_insert_entry(
         v_booking.provider_id, p_booking_id, 'adjustment', 'credit',
-        v_promo_subsidy, 'cash', v_promo_key, NULL, NULL
+        v_promo_subsidy, NULL, v_promo_key, NULL, NULL
       );
     END IF;
     IF v_pay.status IS DISTINCT FROM 'captured' THEN

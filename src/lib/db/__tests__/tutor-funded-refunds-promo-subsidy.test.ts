@@ -172,6 +172,17 @@ async function reportRow(reportId: string) {
   return rows[0]!;
 }
 
+async function preview(reportId: string) {
+  const r = await tryAsUser(
+    db,
+    IDS.adminUser,
+    "SELECT public.admin_online_lesson_uphold_preview($1) AS p",
+    [reportId],
+  );
+  expect(r.error).toBeUndefined();
+  return r.rows?.[0]?.p as Record<string, unknown>;
+}
+
 describe("admin_uphold_online_lesson_issue: refund comes out of the tutor share", () => {
   it("completed lesson: customer refunded, tutor at share - refund, hold cleared", async () => {
     const { bookingId } = await paidOnlineLesson();
@@ -288,20 +299,18 @@ describe("admin_uphold_online_lesson_issue: refund comes out of the tutor share"
     expect(await ledgerNet(bookingId)).toBeCloseTo(60, 2);
   });
 
-  it("keeps the hold while the tutor's own report is open, nets correctly once closed", async () => {
+  it("refuses while another report on the booking is open; works once it is closed", async () => {
     const { bookingId } = await paidOnlineLesson();
     await completeAsSystem(bookingId);
     const customerReport = await report(bookingId, IDS.customer);
     const tutorReport = await report(bookingId, IDS.providerUser);
 
     const r = await uphold(customerReport, 80);
-    expect(r.error).toBeUndefined();
-    expect(r.rows?.[0]?.r).toMatchObject({
-      provider_debit_amount: 80,
-      payout_hold: "open_reports",
-    });
-    expect(await held(bookingId)).toBe(true);
-    expect(await ledgerNet(bookingId)).toBeCloseTo(-80, 2);
+    expect(r.ok).toBe(false);
+    expect(r.error).toMatch(/LESSON_REPORT_OTHER_OPEN/);
+    expect((await preview(customerReport)).blocked).toBe("LESSON_REPORT_OTHER_OPEN");
+    expect(await reportRow(customerReport)).toMatchObject({ status: "open", outcome: null });
+    expect(await walletCredits(bookingId)).toBe(0);
 
     const close = await tryAsUser(
       db,
@@ -310,8 +319,62 @@ describe("admin_uphold_online_lesson_issue: refund comes out of the tutor share"
       [tutorReport],
     );
     expect(close.error).toBeUndefined();
+    expect(await held(bookingId)).toBe(true);
+
+    const p = await preview(customerReport);
+    expect(p).toMatchObject({ blocked: null, mode: "completed" });
+    expect(Number(p.max_refundable)).toBeCloseTo(200, 2);
+    expect(Number(p.tutor_share_left)).toBeCloseTo(160, 2);
+
+    expect((await uphold(customerReport, 80)).error).toBeUndefined();
     expect(await held(bookingId)).toBe(false);
     expect(await ledgerNet(bookingId)).toBeCloseTo(80, 2);
+  });
+
+  it("refuses while a Paymob money flag is open", async () => {
+    const { bookingId, paymentId } = await paidOnlineLesson();
+    await completeAsSystem(bookingId);
+    const reportId = await report(bookingId);
+    await asServiceRole(db, () =>
+      db.exec(`
+        SELECT set_config('app.wallet_checkout_adjust', 'on', true);
+        SELECT set_config('app.ledger_internal_capture', 'on', true);
+        UPDATE public.payments
+        SET metadata = COALESCE(metadata, '{}'::jsonb) || '{"capture_shortfall": 10}'::jsonb
+        WHERE id = '${paymentId}';
+      `),
+    );
+    const r = await uphold(reportId, 50);
+    expect(r.ok).toBe(false);
+    expect(r.error).toMatch(/WALLET_REFUND_BLOCKED:paymob_flag_open/);
+    expect((await preview(reportId)).blocked).toBe("WALLET_REFUND_BLOCKED:paymob_flag_open");
+    expect(await walletCredits(bookingId)).toBe(0);
+  });
+
+  it("preview subtracts earlier upheld deductions from the tutor share", async () => {
+    const { bookingId } = await paidOnlineLesson();
+    await completeAsSystem(bookingId);
+    const first = await report(bookingId);
+    expect((await uphold(first, 100)).error).toBeUndefined();
+    const second = await report(bookingId);
+    const p = await preview(second);
+    expect(p.blocked).toBeNull();
+    expect(Number(p.earlier_tutor_debits)).toBeCloseTo(100, 2);
+    expect(Number(p.tutor_share_left)).toBeCloseTo(60, 2);
+    expect(Number(p.max_refundable)).toBeCloseTo(100, 2);
+
+    const r = await uphold(second, 100);
+    expect(r.error).toBeUndefined();
+    expect(r.rows?.[0]?.r).toMatchObject({ provider_debit_amount: 60 });
+    expect(await ledgerNet(bookingId)).toBeCloseTo(0, 2);
+
+    const nonAdmin = await tryAsUser(
+      db,
+      IDS.customer,
+      "SELECT public.admin_online_lesson_uphold_preview($1)",
+      [second],
+    );
+    expect(nonAdmin.ok).toBe(false);
   });
 
   it("refuses non-admins, tutor reports and unfinished lessons", async () => {
@@ -380,6 +443,13 @@ describe("ledger_apply_booking_shares: Famy funds promo discounts on cash bookin
     const cashCollected = 120;
     expect(await ledgerCount(bookingId, "cash_collected_platform_share", "debit", "")).toBe(0);
     expect(await ledgerCount(bookingId, "adjustment", "credit", "promo_subsidy:")).toBe(1);
+    const subsidy = await queryRows<{ m: string | null; a: string }>(
+      db,
+      `SELECT payment_method AS m, amount::text AS a FROM public.provider_ledger_entries
+       WHERE booking_id = $1 AND note LIKE 'promo_subsidy:%'`,
+      [bookingId],
+    );
+    expect(subsidy[0]).toEqual({ m: null, a: "40.00" });
     // Cash in hand + Famy's credit - commission debit = provider net.
     expect(cashCollected + (await ledgerNet(bookingId))).toBeCloseTo(160, 2);
 

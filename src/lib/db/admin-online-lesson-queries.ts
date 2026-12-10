@@ -1,5 +1,45 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+
+export type OnlineLessonUpholdPreview = {
+  bookingStatus: string;
+  mode: string | null;
+  maxRefundable: number;
+  tutorShare: number;
+  earlierTutorDebits: number;
+  tutorShareLeft: number;
+  /** Error code the uphold would raise; null when it can go ahead. */
+  blocked: string | null;
+};
+
+const num = (v: unknown) => {
+  const n = Number(v ?? 0);
+  return Number.isFinite(n) ? n : 0;
+};
+
+/** Refund cap, tutor share and blocking reason for «تأييد البلاغ». */
+export function useOnlineLessonUpholdPreview(reportId: string | null | undefined) {
+  return useQuery({
+    queryKey: ["admin", "online-lesson-uphold-preview", reportId],
+    enabled: !!reportId,
+    queryFn: async (): Promise<OnlineLessonUpholdPreview> => {
+      const { data, error } = await (supabase.rpc as any)("admin_online_lesson_uphold_preview", {
+        p_id: reportId,
+      });
+      if (error) throw error;
+      const raw = (data ?? {}) as Record<string, unknown>;
+      return {
+        bookingStatus: String(raw.booking_status ?? ""),
+        mode: (raw.mode as string | null) ?? null,
+        maxRefundable: num(raw.max_refundable),
+        tutorShare: num(raw.tutor_share),
+        earlierTutorDebits: num(raw.earlier_tutor_debits),
+        tutorShareLeft: num(raw.tutor_share_left),
+        blocked: (raw.blocked as string | null) ?? null,
+      };
+    },
+  });
+}
 
 export function useResolveOnlineLessonIssue() {
   const qc = useQueryClient();
@@ -23,6 +63,7 @@ export function useResolveOnlineLessonIssue() {
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["admin-online-lesson-issues"] });
       void qc.invalidateQueries({ queryKey: ["admin", "work-queue"] });
+      void qc.invalidateQueries({ queryKey: ["admin", "online-lesson-uphold-preview"] });
     },
   });
 }
@@ -58,6 +99,7 @@ export function useUpholdOnlineLessonIssue() {
       void qc.invalidateQueries({ queryKey: ["admin-online-lesson-issues"] });
       void qc.invalidateQueries({ queryKey: ["admin", "work-queue"] });
       void qc.invalidateQueries({ queryKey: ["admin", "booking-money", vars.bookingId] });
+      void qc.invalidateQueries({ queryKey: ["admin", "online-lesson-uphold-preview"] });
       void qc.invalidateQueries({ queryKey: ["admin", "booking", vars.bookingId] });
       void qc.invalidateQueries({ queryKey: ["admin", "wallet-ledger"] });
     },
