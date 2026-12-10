@@ -88,17 +88,26 @@ REVOKE EXECUTE ON FUNCTION public.admin_resolve_dispute(uuid, text, text, text) 
 GRANT EXECUTE ON FUNCTION public.admin_resolve_dispute(uuid, text, text, text) TO authenticated, service_role;
 
 -- ============================================================
--- 2) messages_block_contact: phone-like runs only, Arabic digits included.
+-- 2) messages_block_contact: Arabic digits counted, dates and times allowed.
 --
 -- Before: every non-digit was stripped and any 7+ digits in total were
 -- blocked, so «الساعة 10:30 يوم 12/12/2026» was rejected, while Arabic-
 -- Indic digits (٠-٩, ۰-۹) bypassed the filter entirely.
 --
--- After: Arabic-Indic and Extended Arabic-Indic digits are normalised to
--- ASCII first, then only a phone-like run is blocked: 8 or more digits
--- with at most two spaces, dots or dashes between each pair. The email
--- rule, error text 'contact_masked' and ERRCODE are unchanged.
--- Mirrored by containsContactInfo() in mobile/src/lib/chatQueries.ts.
+-- After:
+--   1. Arabic-Indic and Extended Arabic-Indic digits are normalised to ASCII.
+--   2. Stand-alone date and time tokens are removed: d{1,2}[-./ ]d{1,2}[-./ ]d{2,4},
+--      d{4}[-./ ]d{1,2}[-./ ]d{1,2}, and d{1,2}:d{2} (optionally a range
+--      such as 10:30-12:00). A token only counts as a date or time when no
+--      digit touches it, directly or across one character, so a phone cannot
+--      hide inside one (e.g. «010 12/12/2026» is not exempt).
+--   3. Every remaining non-digit character is stripped.
+--   4. 8 or more remaining digits are blocked (so 010-1234-5678,
+--      010/1234/5678, 010*1234*5678 and 010,1234,5678 stay blocked).
+-- All quantifiers are bounded, so there is no catastrophic backtracking.
+-- The email rule, error text 'contact_masked' and ERRCODE are unchanged.
+-- Mirrored by containsContactInfo() in src/lib/chat/contactFilter.ts
+-- (shared by the web app and, through @shared, the mobile app).
 --
 -- Not SECURITY DEFINER (unchanged); trigger itself is unchanged.
 -- ============================================================
@@ -109,6 +118,7 @@ SET search_path TO 'public'
 AS $function$
 DECLARE
   normalized text;
+  digits text;
 BEGIN
   -- Arabic-Indic (U+0660-0669) and Extended Arabic-Indic (U+06F0-06F9) digits -> ASCII
   normalized := translate(
@@ -116,10 +126,21 @@ BEGIN
     '٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹',
     '01234567890123456789'
   );
-  -- phone-like run: 8+ digits, optionally separated by spaces, dots or dashes
-  -- (e.g. 01012345678, 010 1234 5678, +20-10-1234-5678). Dates and times
-  -- such as 10:30 or 12/12/2026 are not phone-like and stay allowed.
-  IF normalized ~ '[0-9]([[:space:].-]{0,2}[0-9]){7,}' THEN
+  -- remove stand-alone date and time tokens, then strip every non-digit
+  digits := regexp_replace(
+    regexp_replace(
+      normalized,
+      '(?<![0-9][^0-9]?)'
+        || '(?:[0-9]{1,2}[-./ ][0-9]{1,2}[-./ ][0-9]{2,4}'
+        || '|[0-9]{4}[-./ ][0-9]{1,2}[-./ ][0-9]{1,2}'
+        || '|[0-9]{1,2}:[0-9]{2}(?: ?[-–] ?[0-9]{1,2}:[0-9]{2})?)'
+        || '(?![^0-9]?[0-9])',
+      ' ',
+      'g'
+    ),
+    '[^0-9]', '', 'g'
+  );
+  IF length(digits) >= 8 THEN
     RAISE EXCEPTION 'contact_masked' USING ERRCODE = 'check_violation';
   END IF;
   -- block common email patterns

@@ -10,6 +10,10 @@ import {
   tryAsUser,
   updateBookingStatus,
 } from "./booking-lifecycle.harness";
+import {
+  ALLOWED_CONTACT_CASES,
+  BLOCKED_CONTACT_CASES,
+} from "@/lib/chat/__tests__/contactFilterCases";
 
 /**
  * 20261210150000_dispute_outcome_and_contact_filter:
@@ -175,26 +179,11 @@ describe("messages_block_contact phone-like filter", () => {
       [conversationId, body],
     );
 
-  it.each([
-    ["normal phone", "رقمي 01012345678"],
-    ["spaced phone", "كلمني على 010 1234 5678"],
-    ["dashed international phone", "+20-10-1234-5678"],
-    ["dotted phone", "010.1234.5678"],
-    ["Arabic-Indic digits phone", "رقمي ٠١٠١٢٣٤٥٦٧٨"],
-    ["Extended Arabic-Indic digits phone", "رقمي ۰۱۰۱۲۳۴۵۶۷۸"],
-    ["spaced Arabic-Indic phone", "٠١٠ ١٢٣٤ ٥٦٧٨"],
-    ["email", "راسلني على someone@example.com"],
-  ])("blocks %s", async (_label, body) => {
+  it.each(BLOCKED_CONTACT_CASES)("blocks %s", async (_label, body) => {
     expectRejected(await send(body), /contact_masked/, `blocked: ${body}`);
   });
 
-  it.each([
-    ["date and time", "الساعة 10:30 يوم 12/12/2026"],
-    ["Arabic-digit date and time", "الساعة ١٠:٣٠ يوم ١٢/١٢/٢٠٢٦"],
-    ["prices", "السعر 350 جنيه والخصم 50"],
-    ["short code", "رقم الحجز 1234567"],
-    ["plain text", "مرحبا، سأصل بعد قليل"],
-  ])("allows %s", async (_label, body) => {
+  it.each(ALLOWED_CONTACT_CASES)("allows %s", async (_label, body) => {
     const res = await send(body);
     expect(res.error).toBeUndefined();
     expect(res.ok).toBe(true);
