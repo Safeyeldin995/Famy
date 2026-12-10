@@ -10,6 +10,7 @@ import { avatarArtKind } from "@shared/avatar/avatarStyle";
 import { localized } from "@/lib/presentation";
 import { customerMoney } from "@/lib/customerFormat";
 import { providerRatingSummary } from "@/lib/providerRating";
+import { formatNumber } from "@shared/format/egp";
 import { joinUiParts, uiListSeparator } from "@shared/format/uiJoin";
 import { isFixedPackage, packageLabel } from "@shared/pricing/servicePackages";
 import { bioSnippet, cardCompletedCount, trustBadgeText } from "@shared/provider/trustBadges";
@@ -124,6 +125,13 @@ export function ProviderCard({
       .filter(Boolean)
       .join(uiListSeparator(i18n.language)) ||
       localized(service, i18n.language));
+  // Footer tags in lists: the provider's area, then the languages they speak.
+  const tagChips = [
+    p.city?.trim() || "",
+    ...(p.languages ?? []).map((code) =>
+      code === "ar" ? t("common.arabic") : code === "en" ? t("common.english") : "",
+    ),
+  ].filter(Boolean);
   return (
     <Pressable
       accessibilityRole="button"
@@ -139,10 +147,7 @@ export function ProviderCard({
       style={({ pressed }) => [
         list
           ? {
-              flexDirection: "row",
-              alignItems: "center",
-              gap: space.lg,
-              minHeight: 96,
+              gap: space.md,
               paddingHorizontal: space.lg,
               paddingVertical: space.lg,
               borderBottomWidth: last ? 0 : 1,
@@ -158,118 +163,161 @@ export function ProviderCard({
         pressed && ui.pressed,
       ]}
     >
-      <Avatar
-        raw={p.profile.avatar_url}
-        avatarStyle={p.profile.avatar_style}
-        name={p.profile.full_name || t("provider2.unnamed")}
-        categorySlug={service?.category?.slug}
-        size={list ? 64 : 48}
-        round
-      />
-      <View style={{ flex: 1, minWidth: 0, gap: list ? space.xs : space.xs }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
-          <Text size={list ? "h2" : "lg"} weight="bold" numberOfLines={2} style={{ flexShrink: 1 }}>
-            {p.profile.full_name || t("provider2.unnamed")}
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: list ? "flex-start" : "stretch",
+          gap: list ? space.lg : space.md,
+        }}
+      >
+        <Avatar
+          raw={p.profile.avatar_url}
+          avatarStyle={p.profile.avatar_style}
+          name={p.profile.full_name || t("provider2.unnamed")}
+          categorySlug={service?.category?.slug}
+          size={list ? 64 : 48}
+          round
+        />
+        <View style={{ flex: 1, minWidth: 0, gap: list ? space.xs : space.xs }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
+            <Text
+              size={list ? "h2" : "lg"}
+              weight="bold"
+              numberOfLines={2}
+              style={{ flexShrink: 1 }}
+            >
+              {p.profile.full_name || t("provider2.unnamed")}
+            </Text>
+            {p.is_verified && (
+              <ShieldCheck
+                size={16}
+                color={colors.success}
+                style={{ flexShrink: 0 }}
+                accessibilityLabel={t("common.verified")}
+              />
+            )}
+            {list && Number(p.ratings.rating_count) > 0 ? (
+              <View
+                accessible
+                accessibilityLabel={providerRatingSummary(
+                  Number(p.ratings.rating_avg),
+                  t("providerPage.reviewCount", { count: Number(p.ratings.rating_count) }),
+                  i18n.language,
+                )}
+                style={{ flexDirection: "row", alignItems: "center", gap: space.xs, flexShrink: 0 }}
+              >
+                <Star size={14} color={colors.ratingGold} fill={colors.ratingGold} />
+                <Text size="caption" weight="bold">
+                  {formatNumber(Number(Number(p.ratings.rating_avg).toFixed(1)), i18n.language)}
+                </Text>
+              </View>
+            ) : null}
+          </View>
+          <Text size="caption" tone="muted" numberOfLines={list ? 1 : undefined}>
+            {subtitleLine}
           </Text>
-          {p.is_verified && (
-            <ShieldCheck
-              size={16}
-              color={colors.success}
-              style={{ flexShrink: 0 }}
-              accessibilityLabel={t("common.verified")}
-            />
-          )}
-        </View>
-        <Text size="caption" tone="muted" numberOfLines={list ? 1 : undefined}>
-          {subtitleLine}
-        </Text>
-        {!list ? (
-          <>
-            <View style={[ui.wrap, { gap: space.xs, marginTop: space.xs }]}>
-              {Number(p.ratings.rating_count) > 0 ? (
-                <Star size={14} color={colors.warning} fill={colors.warning} />
+          {!list ? (
+            <>
+              <View style={[ui.wrap, { gap: space.xs, marginTop: space.xs }]}>
+                {Number(p.ratings.rating_count) > 0 ? (
+                  <Star size={14} color={colors.warning} fill={colors.warning} />
+                ) : null}
+                <Text size="caption" tone="muted">
+                  {Number(p.ratings.rating_count) > 0
+                    ? providerRatingSummary(
+                        Number(p.ratings.rating_avg),
+                        t("providerPage.reviewCount", { count: Number(p.ratings.rating_count) }),
+                        i18n.language,
+                      )
+                    : t("providerPage.newOnFamy")}
+                </Text>
+              </View>
+              {completed ? (
+                <Text size="caption" weight="bold" tone="success">
+                  {trustBadgeText(t, completed)}
+                </Text>
               ) : null}
-              <Text size="caption" tone="muted">
-                {Number(p.ratings.rating_count) > 0
-                  ? providerRatingSummary(
-                      Number(p.ratings.rating_avg),
-                      t("providerPage.reviewCount", { count: Number(p.ratings.rating_count) }),
-                      i18n.language,
-                    )
-                  : t("providerPage.newOnFamy")}
+              {bio ? (
+                <Text size="caption" tone="muted" numberOfLines={2}>
+                  {bio}
+                </Text>
+              ) : null}
+              {subtitle ? null : p.hourly_rate != null ? (
+                <Text weight="bold" style={{ marginTop: space.xs }}>
+                  {packageInfo
+                    ? joinUiParts(
+                        [
+                          customerMoney(p.hourly_rate, i18n.language),
+                          t(packageInfo.key, packageInfo.values),
+                        ],
+                        i18n.language,
+                      )
+                    : isTutoringCategorySlug(service?.category?.slug)
+                      ? t("providerPage.perSession", {
+                          price: customerMoney(p.hourly_rate, i18n.language),
+                        })
+                      : customerMoney(p.hourly_rate, i18n.language, true)}
+                </Text>
+              ) : null}
+            </>
+          ) : Number(p.ratings.rating_count) > 0 ? (
+            <Text size="caption" tone="muted" numberOfLines={1}>
+              {t("providerPage.reviewCount", { count: Number(p.ratings.rating_count) })}
+            </Text>
+          ) : (
+            <View
+              style={{
+                alignSelf: "flex-start",
+                backgroundColor: colors.brandTint,
+                borderRadius: radius.pill,
+                paddingHorizontal: space.md,
+                paddingVertical: space.xs,
+              }}
+            >
+              <Text size="caption" weight="bold" tone="brand">
+                {t("providerPage.newOnFamy")}
               </Text>
             </View>
-            {completed ? (
-              <Text size="caption" weight="bold" tone="success">
-                {trustBadgeText(t, completed)}
-              </Text>
-            ) : null}
-            {bio ? (
-              <Text size="caption" tone="muted" numberOfLines={2}>
-                {bio}
-              </Text>
-            ) : null}
-            {subtitle ? null : p.hourly_rate != null ? (
-              <Text weight="bold" style={{ marginTop: space.xs }}>
-                {packageInfo
-                  ? joinUiParts(
-                      [
-                        customerMoney(p.hourly_rate, i18n.language),
-                        t(packageInfo.key, packageInfo.values),
-                      ],
-                      i18n.language,
-                    )
-                  : isTutoringCategorySlug(service?.category?.slug)
-                    ? t("providerPage.perSession", {
-                        price: customerMoney(p.hourly_rate, i18n.language),
-                      })
-                    : customerMoney(p.hourly_rate, i18n.language, true)}
-              </Text>
-            ) : null}
-          </>
-        ) : Number(p.ratings.rating_count) > 0 ? (
-          <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
-            <Star size={14} color={colors.ratingGold} fill={colors.ratingGold} />
-            <Text size="caption" tone="muted" numberOfLines={1}>
-              {providerRatingSummary(
-                Number(p.ratings.rating_avg),
-                t("providerPage.reviewCount", { count: Number(p.ratings.rating_count) }),
-                i18n.language,
-              )}
-            </Text>
-          </View>
-        ) : (
-          <View
-            style={{
-              alignSelf: "flex-start",
-              backgroundColor: colors.brandTint,
-              borderRadius: radius.pill,
-              paddingHorizontal: space.md,
-              paddingVertical: space.xs,
-            }}
-          >
-            <Text size="caption" weight="bold" tone="brand">
-              {t("providerPage.newOnFamy")}
-            </Text>
-          </View>
-        )}
+          )}
+        </View>
       </View>
-      {list && !subtitle && p.hourly_rate != null ? (
-        <Text weight="bold" style={{ flexShrink: 0 }}>
-          {packageInfo
-            ? joinUiParts(
-                [
-                  customerMoney(p.hourly_rate, i18n.language),
-                  t(packageInfo.key, packageInfo.values),
-                ],
-                i18n.language,
-              )
-            : isTutoringCategorySlug(service?.category?.slug)
-              ? t("providerPage.perSession", {
-                  price: customerMoney(p.hourly_rate, i18n.language),
-                })
-              : customerMoney(p.hourly_rate, i18n.language, true)}
-        </Text>
+      {list ? (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
+          <View style={{ flex: 1, flexDirection: "row", flexWrap: "wrap", gap: space.xs }}>
+            {tagChips.map((label) => (
+              <View
+                key={label}
+                style={{
+                  backgroundColor: colors.surface2,
+                  borderRadius: radius.pill,
+                  paddingHorizontal: space.md,
+                  paddingVertical: space.xs,
+                }}
+              >
+                <Text size="caption" tone="muted" numberOfLines={1}>
+                  {label}
+                </Text>
+              </View>
+            ))}
+          </View>
+          {!subtitle && p.hourly_rate != null ? (
+            <Text weight="bold" style={{ flexShrink: 0 }}>
+              {packageInfo
+                ? joinUiParts(
+                    [
+                      customerMoney(p.hourly_rate, i18n.language),
+                      t(packageInfo.key, packageInfo.values),
+                    ],
+                    i18n.language,
+                  )
+                : isTutoringCategorySlug(service?.category?.slug)
+                  ? t("providerPage.perSession", {
+                      price: customerMoney(p.hourly_rate, i18n.language),
+                    })
+                  : customerMoney(p.hourly_rate, i18n.language, true)}
+            </Text>
+          ) : null}
+        </View>
       ) : null}
     </Pressable>
   );

@@ -38,21 +38,25 @@ export function ProviderTrustBadges({
   providerId,
   tutoring,
   verifiedFallback,
+  showModes = true,
 }: {
   providerId: string;
   tutoring: boolean;
   verifiedFallback?: boolean;
+  /** False when the screen shows the service place elsewhere (profile stats strip). */
+  showModes?: boolean;
 }) {
   const { t } = useTranslation();
   const statsQ = useProviderTrustStats(providerId);
   const stats = statsQ.data ?? null;
   const badges = trustBadges(stats, { tutoring, verifiedFallback });
-  const modes = stats
-    ? ([
-        stats.offers_online ? { key: "online", Icon: MonitorPlay } : null,
-        stats.offers_in_person ? { key: "inPerson", Icon: House } : null,
-      ].filter(Boolean) as { key: "online" | "inPerson"; Icon: typeof MonitorPlay }[])
-    : [];
+  const modes =
+    stats && showModes
+      ? ([
+          stats.offers_online ? { key: "online", Icon: MonitorPlay } : null,
+          stats.offers_in_person ? { key: "inPerson", Icon: House } : null,
+        ].filter(Boolean) as { key: "online" | "inPerson"; Icon: typeof MonitorPlay }[])
+      : [];
   if (!badges.length && !modes.length) return null;
   return (
     <View
@@ -178,7 +182,9 @@ export function PublicProviderReviews({
                     {lesson.join(" · ")}
                   </Text>
                 ) : null}
-                {r.comment ? <TranslatableReviewText reviewId={r.id} text={r.comment} lang={lang} /> : null}
+                {r.comment ? (
+                  <TranslatableReviewText reviewId={r.id} text={r.comment} lang={lang} />
+                ) : null}
                 {onReport ? (
                   <Pressable
                     accessibilityRole="button"

@@ -13,6 +13,7 @@ import {
   HelpCircle,
   LifeBuoy,
   MapPin,
+  MessageCircle,
   Phone,
   Share2,
   X,
@@ -204,8 +205,21 @@ export default function BookingDetail() {
   const statusKey = String(b?.status ?? "");
   const negative = ["cancelled", "no_show", "disputed"].includes(statusKey);
   const waiting = statusKey === "pending";
-  const statusTint = negative ? colors.surface2 : waiting ? colors.warningTint : colors.successTint;
-  const statusFill = negative ? colors.muted : waiting ? colors.warning : colors.success;
+  const awaitingPayment = statusKey === "confirmed" && !paidSignal;
+  const statusTint = negative
+    ? colors.surface2
+    : waiting
+      ? colors.warningTint
+      : awaitingPayment
+        ? colors.brandTint
+        : colors.successTint;
+  const statusFill = negative
+    ? colors.muted
+    : waiting
+      ? colors.warning
+      : awaitingPayment
+        ? colors.brand
+        : colors.success;
   const StatusIcon = negative ? X : waiting ? Clock : Check;
   const fields = [
     "subtotal",
@@ -233,28 +247,6 @@ export default function BookingDetail() {
       <QueryState query={q} empty={!b} skeleton="detail">
         {b && info && (
           <>
-            {created === "1" && (
-              <View style={{ gap: space.md }}>
-                <Text weight="bold">{t("bookFlow.created")}</Text>
-                <Button label={t("bookFlow.goHome")} onPress={() => router.replace("/home")} />
-                <Button
-                  variant="secondary"
-                  label={t("mobile.bookAgain")}
-                  onPress={() =>
-                    router.push({
-                      pathname: "/book/[providerId]",
-                      params: {
-                        providerId: b.provider_id,
-                        rebookFrom: b.id,
-                        ...((b as { service_mode?: string }).service_mode === "online"
-                          ? { serviceMode: "online" }
-                          : {}),
-                      },
-                    })
-                  }
-                />
-              </View>
-            )}
             <LinearGradient
               colors={[statusTint, colors.surface]}
               start={{ x: 0.5, y: 0 }}
@@ -285,10 +277,32 @@ export default function BookingDetail() {
               <Text testID="booking-status" size="h1" weight="bold" style={{ textAlign: "center" }}>
                 {t(headline)}
               </Text>
-              <Text size="caption" tone="muted">
-                {t("customerDetail.code", { id: `\u2066#${info.id}\u2069` })}
+              <Text size="sm" tone="muted" style={{ textAlign: "center" }}>
+                {joinUiParts([info.date, info.time], i18n.language)}
               </Text>
             </LinearGradient>
+            {created === "1" && (
+              <View style={{ gap: space.md }}>
+                <Text weight="bold">{t("bookFlow.created")}</Text>
+                <Button label={t("bookFlow.goHome")} onPress={() => router.replace("/home")} />
+                <Button
+                  variant="secondary"
+                  label={t("mobile.bookAgain")}
+                  onPress={() =>
+                    router.push({
+                      pathname: "/book/[providerId]",
+                      params: {
+                        providerId: b.provider_id,
+                        rebookFrom: b.id,
+                        ...((b as { service_mode?: string }).service_mode === "online"
+                          ? { serviceMode: "online" }
+                          : {}),
+                      },
+                    })
+                  }
+                />
+              </View>
+            )}
             {party.isError && <QueryState query={party} />}
             <View
               style={[
@@ -310,6 +324,29 @@ export default function BookingDetail() {
                   {info.service}
                 </Text>
               </View>
+              <Pressable
+                testID="booking-detail-chat"
+                accessibilityRole="button"
+                accessibilityLabel={t("provider.message")}
+                accessibilityState={{ busy: conversation.isFetching }}
+                disabled={conversation.isFetching}
+                style={{
+                  minHeight: 44,
+                  paddingHorizontal: space.md,
+                  borderRadius: radius.pill,
+                  backgroundColor: colors.brandTint,
+                  flexDirection: "row",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: space.xs,
+                }}
+                onPress={() => void openBookingChat()}
+              >
+                <MessageCircle size={18} color={colors.brandText} />
+                <Text size="sm" weight="bold" style={{ color: colors.brandText }}>
+                  {t("provider.message")}
+                </Text>
+              </Pressable>
               {!!party.party?.other_phone && (
                 <Pressable
                   accessibilityRole="button"
@@ -327,23 +364,6 @@ export default function BookingDetail() {
                   <Phone size={20} color={colors.success} />
                 </Pressable>
               )}
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t("provider.message")}
-                accessibilityState={{ busy: conversation.isFetching }}
-                disabled={conversation.isFetching}
-                style={{
-                  minHeight: 44,
-                  minWidth: 44,
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-                onPress={() => void openBookingChat()}
-              >
-                <Text size="sm" tone="brand" weight="bold">
-                  {t("provider.message")}
-                </Text>
-              </Pressable>
             </View>
             {!!chatFeedback && (
               <Text size="sm" tone="muted" accessibilityLiveRegion="polite">
@@ -444,9 +464,14 @@ export default function BookingDetail() {
               ]}
             />
             <View style={[customerStyle.card, { gap: space.md, ...shadow.card }]}>
-              <Text size="h2" weight="bold">
-                {t(isOnline ? "customerDetail.summaryOnline" : "customerDetail.summary")}
-              </Text>
+              <View style={ui.priceRow}>
+                <Text size="h2" weight="bold">
+                  {t(isOnline ? "customerDetail.summaryOnline" : "customerDetail.summary")}
+                </Text>
+                <Text size="caption" tone="muted">
+                  {t("customerDetail.code", { id: `\u2066#${info.id}\u2069` })}
+                </Text>
+              </View>
               {[
                 { Icon: Calendar, label: info.date },
                 {
@@ -504,13 +529,7 @@ export default function BookingDetail() {
                       </View>
                     ),
                 )}
-            </View>
-            <View
-              style={[
-                customerStyle.card,
-                { gap: space.md, ...shadow.card, paddingVertical: space.md },
-              ]}
-            >
+              <View style={{ height: 1, backgroundColor: colors.border }} />
               <View style={ui.priceRow}>
                 <Text weight="bold">{t("customerDetail.total")}</Text>
                 <Text size="h2" weight="bold" style={moneyTextStyle(i18n.language)}>
