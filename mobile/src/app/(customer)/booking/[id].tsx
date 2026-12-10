@@ -223,11 +223,13 @@ export default function BookingDetail() {
       header={<CustomerPageHeader title={t("customerDetail.title")} backTo="/bookings" />}
     >
       {educationWarning === "1" && <Text tone="danger">{t("studentEducation.saveFailed")}</Text>}
-      {paymentWarning === "1" && (
-        <Text tone="danger" accessibilityLiveRegion="polite">
-          {t("bookFlow.paymentNotStarted")}
-        </Text>
-      )}
+      {paymentWarning === "1" &&
+        !receiptAvailable &&
+        payment.data?.payment_method_type !== "cash" && (
+          <Text tone="danger" accessibilityLiveRegion="polite">
+            {t("bookFlow.paymentNotStarted")}
+          </Text>
+        )}
       <QueryState query={q} empty={!b} skeleton="detail">
         {b && info && (
           <>
