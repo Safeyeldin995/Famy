@@ -97,7 +97,9 @@ function SectionCard({
         <span className="min-w-0">
           <span className="block text-sm font-extrabold">{title}</span>
           {summary ? (
-            <span className="mt-1 block text-xs font-semibold text-muted-foreground">{summary}</span>
+            <span className="mt-1 block text-xs font-semibold text-muted-foreground">
+              {summary}
+            </span>
           ) : null}
         </span>
         <ChevronDown
@@ -174,8 +176,7 @@ function CommissionSection() {
     (Number.isFinite(onlineCommissionNumber) &&
       onlineCommissionNumber! >= 0 &&
       onlineCommissionNumber! <= 50);
-  const changed =
-    !!q.data && (q.data.commission_percent_online ?? null) !== onlineCommissionNumber;
+  const changed = !!q.data && (q.data.commission_percent_online ?? null) !== onlineCommissionNumber;
   const inPerson = q.data?.commission_percent;
   const online = q.data?.commission_percent_online ?? inPerson;
   // Only the online rate changes here; everything else is sent back as stored.
@@ -1029,6 +1030,14 @@ const CONTENT_KEYS: { key: PlatformContentKey; labelKey: string }[] = [
   { key: "contact", labelKey: "admin.settings.contentContact" },
 ];
 
+// Terms and privacy are legal text: both languages are required and saving is confirmed.
+const LEGAL_CONTENT_KEYS: PlatformContentKey[] = [
+  "terms",
+  "privacy",
+  "terms_elder_care",
+  "privacy_elder_care",
+];
+
 function ContentEditor({ contentKey, label }: { contentKey: PlatformContentKey; label: string }) {
   const { t, i18n } = useTranslation();
   const q = usePlatformContent(contentKey);
@@ -1036,6 +1045,32 @@ function ContentEditor({ contentKey, label }: { contentKey: PlatformContentKey; 
   const [en, setEn] = useState("");
   const [ar, setAr] = useState("");
   const saved = useSavedFlash(update.isPending, update.isSuccess);
+  const [confirming, setConfirming] = useState(false);
+  const [emptyError, setEmptyError] = useState(false);
+  const isLegal = LEGAL_CONTENT_KEYS.includes(contentKey);
+  const save = () => {
+    setConfirming(false);
+    update.mutate(
+      { key: contentKey, body_en: en.trim(), body_ar: ar.trim() },
+      {
+        onSuccess: () => {
+          setEn(en.trim());
+          setAr(ar.trim());
+        },
+        onError: (e: any) =>
+          toast.error(adminErrorText(t, e, t("admin.settings.contentSaveError"))),
+      },
+    );
+  };
+  const requestSave = () => {
+    if (isLegal && (!en.trim() || !ar.trim())) {
+      setEmptyError(true);
+      return;
+    }
+    setEmptyError(false);
+    if (isLegal) setConfirming(true);
+    else save();
+  };
   // Init once — see BillingSection for why re-syncing on every q.data change
   // is unsafe (would silently discard in-progress edits).
   const initialized = useState(() => ({ done: false }))[0];
@@ -1065,35 +1100,51 @@ function ContentEditor({ contentKey, label }: { contentKey: PlatformContentKey; 
             dir="ltr"
             value={en}
             onChange={(e) => setEn(e.target.value)}
-            rows={4}
+            rows={16}
             placeholder={t("admin.settings.englishContentPlaceholder")}
-            className="mt-2 w-full resize-none rounded-lg border border-border bg-surface p-2 text-xs"
+            className="mt-2 w-full resize-y rounded-lg border border-border bg-surface p-2 text-xs"
           />
           <textarea
             value={ar}
             onChange={(e) => setAr(e.target.value)}
-            rows={4}
+            rows={16}
             dir="rtl"
             placeholder={t("admin.settings.arabicContentPlaceholder")}
-            className="mt-2 w-full resize-none rounded-lg border border-border bg-surface p-2 text-xs"
+            className="mt-2 w-full resize-y rounded-lg border border-border bg-surface p-2 text-xs"
           />
         </>
       )}
       {!q.isError && (
-        <div className="mt-2">
-          <SaveButton
-            pending={update.isPending}
-            saved={saved}
-            onClick={() =>
-              update.mutate(
-                { key: contentKey, body_en: en, body_ar: ar },
-                {
-                  onError: (e: any) =>
-                    toast.error(adminErrorText(t, e, t("admin.settings.contentSaveError"))),
-                },
-              )
-            }
-          />
+        <div className="mt-2 space-y-2">
+          {emptyError && (
+            <p role="alert" className="text-xs text-destructive">
+              {t("admin.settings.contentBothLanguagesRequired")}
+            </p>
+          )}
+          {confirming ? (
+            <div role="alertdialog" className="rounded-lg border border-border bg-muted/40 p-2">
+              <p className="text-xs">{t("admin.settings.contentLegalConfirm")}</p>
+              <div className="mt-2 flex gap-2">
+                <button
+                  type="button"
+                  onClick={save}
+                  disabled={update.isPending}
+                  className="rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground disabled:opacity-60"
+                >
+                  {t("common.confirm")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirming(false)}
+                  className="rounded-lg border border-border px-3 py-1.5 text-xs"
+                >
+                  {t("common.cancel")}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <SaveButton pending={update.isPending} saved={saved} onClick={requestSave} />
+          )}
         </div>
       )}
     </div>

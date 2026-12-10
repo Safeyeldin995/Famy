@@ -5619,6 +5619,8 @@ const en = {
       contentContact: "Contact Information",
       englishContentPlaceholder: "English content…",
       arabicContentPlaceholder: "محتوى بالعربي…",
+      contentBothLanguagesRequired: "Enter the text in both Arabic and English before saving",
+      contentLegalConfirm: "This text will be shown to users right away. Save it?",
       contentSaveError: "Could not save content",
       contentLoadError: "Could not load content.",
       platformContentTitle: "Platform Content",

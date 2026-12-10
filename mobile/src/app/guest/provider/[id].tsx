@@ -61,6 +61,9 @@ export default function GuestProvider() {
   const onlyTutoring =
     serviceSlugs.length > 0 && serviceSlugs.every((slug) => isTutoringCategorySlug(slug));
 
+  // No area passed and none saved: ask for one instead of a dead screen.
+  const needsZone = zoneReady && !zoneId;
+
   const book = async () => {
     if (id) await saveGuestIntent(id, serviceId);
     router.dismissTo("/login");
@@ -71,7 +74,9 @@ export default function GuestProvider() {
       title={p ? name : t("guest.title")}
       queries={[detail]}
       footer={
-        p ? (
+        needsZone ? (
+          <Button label={t("guest.pickArea")} onPress={() => router.replace("/guest")} />
+        ) : p ? (
           <View style={{ gap: space.xs }}>
             <Button label={t("guest.bookCta")} onPress={() => void book()} />
             <Text size="xs" tone="muted" style={{ textAlign: "center" }}>
@@ -81,7 +86,11 @@ export default function GuestProvider() {
         ) : null
       }
     >
-      <QueryState query={detailState} empty={!p} emptyKey="guest.unavailable">
+      <QueryState
+        query={detailState}
+        empty={!p}
+        emptyKey={needsZone ? "guest.pickAreaHint" : "guest.unavailable"}
+      >
         {p ? (
           <>
             <View style={{ alignItems: "center", gap: space.sm }}>

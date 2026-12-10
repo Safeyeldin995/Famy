@@ -28,6 +28,7 @@ export type FamyNotificationType =
   | "booking_cancelled_by_you"
   | "booking_expired"
   | "booking_reminder"
+  | "booking_reminder_soon"
   | "booking_review_request"
   | "payment_received"
   | "instapay_receipt_rejected"
@@ -74,6 +75,7 @@ export const NOTIFICATION_TYPE_INVENTORY: readonly NotificationTypeRow[] = [
   { type: "booking_cancelled_by_you", category: "booking", typicalDeepLink: "/booking/{id} or /online/lessons/{id}", recipient: "customer" },
   { type: "booking_expired", category: "booking", typicalDeepLink: "/booking/{id} or /pro/booking/{id}", recipient: "both" },
   { type: "booking_reminder", category: "reminder", typicalDeepLink: "/booking/{id} or /pro/booking/{id}", recipient: "both" },
+  { type: "booking_reminder_soon", category: "reminder", typicalDeepLink: "/booking/{id} or /pro/booking/{id}", recipient: "both" },
   { type: "booking_review_request", category: "booking", typicalDeepLink: "/booking/{id}?review=1", recipient: "customer" },
   { type: "payment_received", category: "booking", typicalDeepLink: "/booking/{id} or /pro/booking/{id}", recipient: "both" },
   { type: "instapay_receipt_rejected", category: "booking", typicalDeepLink: "/booking/{id}", recipient: "customer" },
