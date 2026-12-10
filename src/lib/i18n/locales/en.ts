@@ -4132,6 +4132,7 @@ const en = {
       booking: "Booking",
       empty: "No open reports right now.",
       resolve: "Close: the tutor gets their share",
+      closeReview: "Close report",
       reject: "Reject: the tutor gets their share",
       uphold: "Uphold: the customer is refunded from the tutor's share",
       upholdTitle: "Uphold the report and refund from the tutor's share",
