@@ -177,8 +177,8 @@ describe("bookings: direct API writes limited to client columns", () => {
       "UPDATE public.bookings SET notes = 'Ring the bell twice' WHERE id = $1 RETURNING id",
       [bookingId],
     );
-    expect(notes.error).toBeUndefined();
-    expect(notes.rows?.length).toBe(1);
+    // No app edits notes after booking, so a direct write is refused.
+    expect(notes.error).toBeDefined();
 
     // Provider status patch with a reason, the same shape the apps send.
     const confirm = await updateBookingStatus(db, IDS.providerUser, bookingId, "confirmed");
@@ -305,7 +305,7 @@ describe("lesson report payout hold is released when the report closes", () => {
     expect((await ledger(bookingId)).net).toBeCloseTo(160, 2);
   });
 
-  it("resolved report after the customer was refunded for the lesson keeps the hold", async () => {
+  it("a goodwill lesson refund does not withhold the tutor's share", async () => {
     const { bookingId, paymentId } = await paidOnlineLesson();
     await completeAsSystem(bookingId);
     const reportId = await report(bookingId);
@@ -316,10 +316,10 @@ describe("lesson report payout hold is released when the report closes", () => {
     );
 
     expect((await closeReport(reportId, "resolved")).error).toBeUndefined();
-    expect(await held(bookingId)).toBe(true);
+    expect(await held(bookingId)).toBe(false);
     const after = await ledger(bookingId);
-    expect(after.net).toBeCloseTo(0, 2);
-    expect(after.count("adjustment", "credit", "lesson_report_release:")).toBe(0);
+    expect(after.net).toBeCloseTo(160, 2);
+    expect(after.count("adjustment", "credit", "lesson_report_release:")).toBe(1);
   });
 
   it("is not callable by signed-in users", async () => {

@@ -85,7 +85,7 @@ BEGIN
   WHERE n.value IS DISTINCT FROM (to_jsonb(OLD) -> n.key)
     AND n.key <> ALL (ARRAY[
       -- Written by the apps.
-      'status', 'notes', 'cancellation_reason', 'no_show_party', 'no_show_reason',
+      'status', 'cancellation_reason', 'no_show_party', 'no_show_reason',
       'dispute_reason', 'updated_at',
       -- Guarded by tg_validate_booking_transition (rejected or reset to OLD).
       'customer_id', 'provider_id', 'service_id', 'address_id', 'family_member_id',
@@ -147,13 +147,13 @@ DECLARE
   v_hold_key text := 'lesson_report_hold:' || p_booking_id::text;
   v_release_key text := 'lesson_report_release:' || p_booking_id::text;
 BEGIN
-  -- Same lock as ledger_apply_booking_shares (advisory locks are re-entrant).
-  PERFORM pg_advisory_xact_lock(hashtextextended('famy_ledger_booking:' || p_booking_id::text, 0));
-
+  -- Row lock first, then the ledger lock, in the same order as the completion
+  -- path (advisory locks are re-entrant).
   SELECT * INTO v_b FROM public.bookings WHERE id = p_booking_id FOR UPDATE;
   IF NOT FOUND THEN
     RETURN 'not_found';
   END IF;
+  PERFORM pg_advisory_xact_lock(hashtextextended('famy_ledger_booking:' || p_booking_id::text, 0));
   IF v_b.provider_payout_held IS NOT TRUE THEN
     RETURN 'not_held';
   END IF;
@@ -171,7 +171,8 @@ BEGIN
          SELECT 1 FROM public.customer_wallet_entries w
          WHERE w.booking_id = p_booking_id
            AND w.direction = 'credit'
-           AND w.reason IN ('admin_lesson_refund', 'online_no_show_refund')
+           -- admin_lesson_refund is a Famy-funded goodwill credit: the tutor keeps the share.
+           AND w.reason = 'online_no_show_refund'
        )
        OR EXISTS (
          SELECT 1 FROM public.payments p
