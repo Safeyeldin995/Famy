@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, ArrowRight, Clock } from "lucide-react-native";
+import { ArrowLeft, ArrowRight, Clock, MessageSquare } from "lucide-react-native";
 import { shouldAbandonOtpOnExpiry } from "@/lib/cacheInvalidation";
 import { formatOtpExpiryClock, formatOtpSecondsDuration } from "@/lib/auth/otpCountdown";
 import { fetchMobileOtpContext } from "@/lib/auth/mobileOtpApi";
@@ -369,6 +369,19 @@ export default function OtpScreen() {
     context.purpose === "reset" ? t("auth.resetVerifyTitle") : t("auth.signupVerifyTitle");
   const body = context.purpose === "reset" ? t("auth.resetVerifyBody") : t("auth.signupVerifyBody");
 
+  const changePhone = async () => {
+    // One tap only: a slow network used to let repeated taps stack several screens.
+    if (leavingRef.current) return;
+    leavingRef.current = true;
+    setLeaving(true);
+    // Don't keep the user waiting on the server; the flow also expires on its own.
+    await Promise.race([
+      abandonPhoneOtpFlow().catch(() => undefined),
+      new Promise((resolve) => setTimeout(resolve, 4000)),
+    ]);
+    router.replace(context.purpose === "reset" ? "/forgot-password" : "/login");
+  };
+
   const rtl = i18n.language === "ar";
   const BackIcon = rtl ? ArrowRight : ArrowLeft;
 
@@ -394,15 +407,32 @@ export default function OtpScreen() {
       >
         <BackIcon size={22} color={colors.foreground} />
       </Pressable>
-      <Text size="display" weight="bold" style={{ textAlign: "center" }}>
-        {title}
-      </Text>
-      <Text tone="muted" style={{ textAlign: "center" }}>
-        {body}
-      </Text>
-      <Text weight="heavy" style={styles.ltr}>
-        {context.maskedPhone}
-      </Text>
+      <View style={styles.iconTile} accessible={false}>
+        <MessageSquare size={34} color={colors.brand} />
+      </View>
+      <View style={{ gap: space.xs }}>
+        <Text size="display" weight="bold">
+          {title}
+        </Text>
+        <Text tone="muted">{body}</Text>
+        <View style={styles.phoneRow}>
+          <Text weight="heavy" style={styles.ltr}>
+            {context.maskedPhone}
+          </Text>
+          <Pressable
+            accessibilityRole="link"
+            accessibilityLabel={t("auth.changePhone")}
+            disabled={leaving}
+            onPress={() => void changePhone()}
+            hitSlop={12}
+            style={styles.changeLink}
+          >
+            <Text weight="bold" tone="brand">
+              {t("auth.otpChange")}
+            </Text>
+          </Pressable>
+        </View>
+      </View>
 
       {recoveringSession ? (
         <Text size="sm" tone="muted">
@@ -453,24 +483,6 @@ export default function OtpScreen() {
             : t("auth.resend")}
         </Text>
       </Pressable>
-
-      <Button
-        label={t("auth.changePhone")}
-        variant="ghost"
-        disabled={leaving}
-        onPress={async () => {
-          // One tap only: a slow network used to let repeated taps stack several screens.
-          if (leavingRef.current) return;
-          leavingRef.current = true;
-          setLeaving(true);
-          // Don't keep the user waiting on the server; the flow also expires on its own.
-          await Promise.race([
-            abandonPhoneOtpFlow().catch(() => undefined),
-            new Promise((resolve) => setTimeout(resolve, 4000)),
-          ]);
-          router.replace(context.purpose === "reset" ? "/forgot-password" : "/login");
-        }}
-      />
     </KeyboardFormScreen>
   );
 }
@@ -488,6 +500,16 @@ const styles = StyleSheet.create({
     alignSelf: "flex-start",
   },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
-  ltr: { direction: "ltr", alignSelf: "center" },
+  ltr: { direction: "ltr" },
+  iconTile: {
+    width: 72,
+    height: 72,
+    borderRadius: radius.tile,
+    backgroundColor: colors.brandTint,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  phoneRow: { flexDirection: "row", alignItems: "center", gap: space.md },
+  changeLink: { minHeight: 44, minWidth: 44, justifyContent: "center" },
   timerRow: { flexDirection: "row", alignItems: "center", gap: space.xs, justifyContent: "center" },
 });

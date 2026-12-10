@@ -10,6 +10,9 @@ import { colors, radius, shadow, space } from "./theme";
 import { hapticLightImpact } from "./haptics";
 
 const tabs = { home: Home, bookings: Calendar, profile: User };
+/** The bookings tab reads «حجوزاتي», matching the page title. */
+const navLabelKey = (name: keyof typeof tabs) =>
+  name === "bookings" ? "nav.myBookings" : `nav.${name}`;
 type BottomTabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>["tabBar"]>>[0];
 export function CustomerBottomNav({ state, emitter, navigateToTab }: BottomTabBarProps) {
   const { t, i18n } = useTranslation();
@@ -38,7 +41,7 @@ export function CustomerBottomNav({ state, emitter, navigateToTab }: BottomTabBa
               key={route.key}
               testID={`tab-${name}`}
               accessibilityRole="tab"
-              accessibilityLabel={t(`nav.${name}`)}
+              accessibilityLabel={t(navLabelKey(name))}
               accessibilityState={{ selected: active }}
               style={styles.tab}
               onPress={() => {
@@ -61,16 +64,14 @@ export function CustomerBottomNav({ state, emitter, navigateToTab }: BottomTabBa
                   color={active ? colors.brand : colors.mutedLight}
                   fill="transparent"
                 />
-                {showUnread ? (
-                  <View testID="bookings-tab-unread" style={styles.unreadDot} />
-                ) : null}
+                {showUnread ? <View testID="bookings-tab-unread" style={styles.unreadDot} /> : null}
               </View>
               <Text
                 size="nav"
                 weight="bold"
                 style={{ color: active ? colors.brand : colors.mutedLight }}
               >
-                {t(`nav.${name}`)}
+                {t(navLabelKey(name))}
               </Text>
             </Pressable>
           );

@@ -45,6 +45,7 @@ export function Page({
   contentStyle,
   scrollHeader = false,
   topInsetColor,
+  headerBleed = false,
   scroll = true,
   scrollViewRef,
   onScrollOffset,
@@ -59,6 +60,8 @@ export function Page({
   scrollHeader?: boolean;
   /** Paints the status-bar safe area with this colour (a coloured header band reaching the top edge). */
   topInsetColor?: string;
+  /** The header band paints under the status bar and handles the top inset itself. */
+  headerBleed?: boolean;
   /** When false, children manage their own scroll (e.g. FlatList). Omit queries or refresh in the list. */
   scroll?: boolean;
   scrollViewRef?: RefObject<KeyboardAwareScrollViewRef | null>;
@@ -73,7 +76,19 @@ export function Page({
   return (
     <SafeAreaView
       style={[ui.page, { direction: i18n.language === "ar" ? "rtl" : "ltr" }]}
-      edges={header ? ["top", "bottom"] : tab ? ["top"] : footer ? ["top"] : ["bottom"]}
+      edges={
+        header
+          ? headerBleed
+            ? footer
+              ? []
+              : ["bottom"]
+            : ["top", "bottom"]
+          : tab
+            ? ["top"]
+            : footer
+              ? ["top"]
+              : ["bottom"]
+      }
     >
       {!tab && <Stack.Screen options={{ title, ...(header ? { headerShown: false } : {}) }} />}
       {topInsetColor ? (
@@ -133,7 +148,7 @@ export function Page({
             <View style={{ marginHorizontal: -20, marginBottom: -16 }}>{header}</View>
           ) : null}
           {tab && !header && (
-            <Text size="title" weight="heavy">
+            <Text size="display" weight="bold" accessibilityRole="header">
               {title}
             </Text>
           )}

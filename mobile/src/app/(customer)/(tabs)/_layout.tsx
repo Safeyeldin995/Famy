@@ -17,7 +17,7 @@ export default function CustomerTabs() {
       }}
     >
       <Tabs.Screen name="home" options={{ title: t("nav.home") }} />
-      <Tabs.Screen name="bookings" options={{ title: t("nav.bookings") }} />
+      <Tabs.Screen name="bookings" options={{ title: t("nav.myBookings") }} />
       <Tabs.Screen name="profile" options={{ title: t("nav.profile") }} />
     </Tabs>
   );

@@ -18,6 +18,7 @@ export function CustomerPageHeader({
   right,
   hero = false,
   onGradient = false,
+  largeTitle = false,
   bookingProgress,
   serviceColor,
   serviceIcon: ServiceIcon,
@@ -32,6 +33,8 @@ export function CustomerPageHeader({
   hero?: boolean;
   /** Header sits on a brand gradient band; bar background stays transparent. */
   onGradient?: boolean;
+  /** Tab root page title: large and bold (28 on white, 24 on the brand band). */
+  largeTitle?: boolean;
   bookingProgress?: { step: number; total: number; color: string };
   /** Category list / discovery: coloured band behind the title row. */
   serviceColor?: string;
@@ -56,10 +59,7 @@ export function CustomerPageHeader({
         onGradient ? styles.backOnGradient : null,
       ]}
     >
-      <Icon
-        size={22}
-        color={hero || onGradient ? colors.brandForeground : colors.foreground}
-      />
+      <Icon size={22} color={hero || onGradient ? colors.brandForeground : colors.foreground} />
     </Pressable>
   );
   if (hero)
@@ -107,14 +107,18 @@ export function CustomerPageHeader({
         ) : (
           <View style={{ flex: 1, gap: space.xs }}>
             <Text
-              size={serviceColor ? "h1" : "h2"}
+              size={largeTitle ? (onGradient ? "h1" : "display") : serviceColor ? "h1" : "h2"}
               weight="bold"
               tone={onGradient ? "inverse" : "default"}
             >
               {title}
             </Text>
             {subtitle ? (
-              <Text size="caption" tone={onGradient ? "inverse" : "muted"} style={onGradient ? { opacity: 0.9 } : undefined}>
+              <Text
+                size="caption"
+                tone={onGradient ? "inverse" : "muted"}
+                style={onGradient ? { opacity: 0.9 } : undefined}
+              >
                 {subtitle}
               </Text>
             ) : null}

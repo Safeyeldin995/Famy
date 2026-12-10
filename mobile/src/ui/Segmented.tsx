@@ -43,11 +43,7 @@ export function Segmented<T extends string>({
             ]}
           >
             {Icon ? (
-              <Icon
-                size={16}
-                strokeWidth={2.4}
-                color={active ? colors.brand : colors.muted}
-              />
+              <Icon size={16} strokeWidth={2.4} color={active ? colors.brand : colors.muted} />
             ) : null}
             <Text
               size={brandSelection ? "sm" : "md"}
@@ -86,13 +82,13 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: space.xs,
     padding: space.xs,
-    borderRadius: radius.lg,
+    borderRadius: radius.pill,
     backgroundColor: colors.surface2,
   },
   item: {
     flex: 1,
-    minHeight: 48,
-    borderRadius: radius.md,
+    minHeight: 44,
+    borderRadius: radius.pill,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
