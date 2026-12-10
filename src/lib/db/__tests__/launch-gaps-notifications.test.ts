@@ -44,9 +44,7 @@ describe("launch gaps notifications", () => {
       [bookingId],
     );
     expect(rows).toHaveLength(2);
-    expect(rows.map((r) => r.user_id).sort()).toEqual(
-      [IDS.customer, IDS.providerUser].sort(),
-    );
+    expect(rows.map((r) => r.user_id).sort()).toEqual([IDS.customer, IDS.providerUser].sort());
   });
 
   it("notifies customer when InstaPay receipt is rejected", async () => {
@@ -180,7 +178,7 @@ describe("launch gaps notifications", () => {
     const deep = await queryRows<{ deep_link: string; type: string }>(
       db,
       `SELECT deep_link, type FROM public.notifications
-       WHERE booking_id = $1 AND type = 'booking_reminder'`,
+       WHERE booking_id = $1 AND type IN ('booking_reminder', 'booking_reminder_soon')`,
       [bookingId],
     );
     expect(deep[0]?.deep_link).toBe(`/booking/${bookingId}`);

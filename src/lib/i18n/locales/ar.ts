@@ -5499,6 +5499,8 @@ const ar: Translation = {
       contentContact: "معلومات التواصل",
       englishContentPlaceholder: "المحتوى بالإنجليزية…",
       arabicContentPlaceholder: "المحتوى بالعربية…",
+      contentBothLanguagesRequired: "أدخل النص بالعربية والإنجليزية قبل الحفظ",
+      contentLegalConfirm: "سيظهر هذا النص للمستخدمين مباشرة، هل تريد حفظه؟",
       contentSaveError: "تعذر حفظ المحتوى",
       contentLoadError: "تعذر تحميل البيانات",
       platformContentTitle: "محتوى المنصة",
