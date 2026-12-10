@@ -421,7 +421,10 @@ async function run() {
         data = data.filter((m) => m.is_active);
       if (table === "addresses" && url.searchParams.get("order")?.startsWith("is_default"))
         data = [...data].sort((a, b) => Number(b.is_default) - Number(a.is_default));
-      if (table === "booking_status_history" && url.searchParams.get("booking_id")?.startsWith("eq.")) {
+      if (
+        table === "booking_status_history" &&
+        url.searchParams.get("booking_id")?.startsWith("eq.")
+      ) {
         const bookingId = url.searchParams.get("booking_id").slice(3);
         data = data.filter((row) => row.booking_id === bookingId);
       }
@@ -559,7 +562,7 @@ async function run() {
     "family-member-new": ar.familyMembers.fullName,
     "family-member-edit": ar.familyMembers.fullName,
     favorites: ar.profile.favorites,
-    help: ar.helpC.title,
+    help: ar.helpC.heroTitle,
     terms: "محتوى اختبار محلي للتحقق من عرض النصوص القانونية.",
     privacy: "محتوى اختبار محلي للتحقق من عرض النصوص القانونية.",
   };

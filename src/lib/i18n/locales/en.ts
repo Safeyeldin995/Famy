@@ -1145,6 +1145,7 @@ const en = {
   nav: {
     home: "Home",
     bookings: "Bookings",
+    myBookings: "My bookings",
     messages: "Messages",
     profile: "Profile",
     primary: "Primary navigation",
@@ -1348,6 +1349,7 @@ const en = {
     resetVerifyBody: "We sent a 6-digit code by SMS to",
     codeExpiresIn: "Code expires in {{time}}",
     changePhone: "Change phone number",
+    otpChange: "Change",
     confirmPassword: "Confirm password",
     passwordsMatch: "Passwords match",
     resetPasswordTitle: "Set a new password",
@@ -2530,7 +2532,8 @@ const en = {
     callCardTitle: "Call us",
     faqsTitle: "FAQs",
     moreHelp: "Did not find your answer?",
-    reportIssue: "Report a serious issue",
+    reportIssue: "Report an issue",
+    whatsappCardBody: "We reply during working hours",
     urgentPrefill: "URGENT: I need help with a serious issue.",
     reportNoContact:
       'Open the booking and tap "Having a problem?" to send your report to the Famy team.',

@@ -52,26 +52,7 @@ export default function Onboarding() {
     >
       <View style={[styles.content, { paddingTop: Math.max(insets.top, space.sm) }]}>
         <View style={styles.header}>
-          <View style={styles.side}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t("onboarding.skip")}
-              testID="onboarding-skip"
-              onPress={finish}
-              style={styles.skip}
-            >
-              <Text weight="heavy" tone="brand">
-                {t("onboarding.skip")}
-              </Text>
-            </Pressable>
-          </View>
-          <Image
-            source={wordmark}
-            accessibilityLabel={t("common.appName")}
-            style={styles.wordmark}
-            resizeMode="contain"
-          />
-          <View style={[styles.side, { alignItems: "flex-end" }]}>
+          <View style={[styles.side, { alignItems: "flex-start" }]}>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={t(ar ? "common.switchToEnglish" : "common.switchToArabic")}
@@ -85,9 +66,28 @@ export default function Onboarding() {
               </Text>
             </Pressable>
           </View>
+          <Image
+            source={wordmark}
+            accessibilityLabel={t("common.appName")}
+            style={styles.wordmark}
+            resizeMode="contain"
+          />
+          <View style={[styles.side, { alignItems: "flex-end" }]}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t("onboarding.skip")}
+              testID="onboarding-skip"
+              onPress={finish}
+              style={styles.skip}
+            >
+              <Text weight="bold" tone="muted">
+                {t("onboarding.skip")}
+              </Text>
+            </Pressable>
+          </View>
         </View>
         <View style={styles.illustration}>
-          <OnboardingVisual slide={index} size={Math.min(height * 0.42, 320)} />
+          <OnboardingVisual slide={index} size={Math.min(height * 0.5, 400)} />
         </View>
         <View style={styles.copy} accessibilityLiveRegion="polite">
           <Text size="title" weight="heavy" style={styles.title}>
@@ -96,8 +96,6 @@ export default function Onboarding() {
           <Text weight="bold" tone="muted" style={styles.body}>
             {t(`onboarding.slide${index + 1}Body`)}
           </Text>
-        </View>
-        <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, space.sm) }]}>
           {/* Product decision: progress reads left to right in both languages.
               `direction` is not honoured on every native platform, so flip the
               row against the active layout direction instead. */}
@@ -112,13 +110,15 @@ export default function Onboarding() {
                 style={[
                   styles.dot,
                   {
-                    width: index === n ? 32 : 8,
-                    backgroundColor: index === n ? colors.ink : colors.border,
+                    width: index === n ? 24 : 6,
+                    backgroundColor: index === n ? colors.brand : colors.border,
                   },
                 ]}
               />
             ))}
           </View>
+        </View>
+        <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, space.sm) }]}>
           <Button
             label={t(index === 2 ? "common.getStarted" : "common.continue")}
             disabled={finishing}
@@ -142,7 +142,7 @@ const styles = StyleSheet.create({
     minWidth: 44,
     paddingHorizontal: space.sm,
     justifyContent: "center",
-    alignSelf: "flex-start",
+    alignSelf: "flex-end",
   },
   wordmark: { height: 40, width: 120 },
   language: {
@@ -166,7 +166,7 @@ const styles = StyleSheet.create({
   copy: { alignItems: "center" },
   title: { textAlign: "center", lineHeight: 30 },
   body: { marginTop: space.md, maxWidth: 320, textAlign: "center", lineHeight: 23 },
-  footer: { marginTop: space.xxl, paddingTop: space.sm },
-  dots: { flexDirection: "row", justifyContent: "center", gap: space.sm, marginBottom: space.md },
-  dot: { height: 8, borderRadius: 999 },
+  footer: { marginTop: space.lg, paddingTop: space.sm },
+  dots: { flexDirection: "row", justifyContent: "center", gap: 6, marginTop: space.lg },
+  dot: { height: 6, borderRadius: 999 },
 });

@@ -60,23 +60,9 @@ export default function Bookings() {
       title={t("bookings.title")}
       queries={[q, parties, conversations]}
       contentStyle={{ paddingTop: space.lg, gap: space.sm + 2 }}
-      header={
-        <CustomerPageHeader
-          title={t("bookings.title")}
-          subtitle={t(
-            tab === "upcoming"
-              ? "bookings.subtitleUpcoming"
-              : tab === "completed"
-                ? "bookings.subtitleHistory"
-                : "bookings.subtitleCancelled",
-          )}
-        />
-      }
+      header={<CustomerPageHeader largeTitle title={t("bookings.title")} />}
     >
-      <View
-        testID="bookings-list-screen"
-        style={[customerStyle.card, { marginBottom: space.sm, ...shadow.card }]}
-      >
+      <View testID="bookings-list-screen" style={{ marginBottom: space.sm }}>
         <Segmented
           value={tab}
           onChange={setTab}
@@ -173,7 +159,9 @@ export default function Bookings() {
                       </View>
                       <StatusChip
                         label={t(statusKey)}
-                        status={statusKey === "status.awaiting_payment" ? "awaiting_payment" : b.status}
+                        status={
+                          statusKey === "status.awaiting_payment" ? "awaiting_payment" : b.status
+                        }
                       />
                     </View>
                     <View style={[customerStyle.row, { flexWrap: "wrap", gap: space.sm }]}>
