@@ -92,12 +92,21 @@ name: Review and pay screen and the promo codes sheet (never confirms or pays)
 # Step 4 of 4: review and pay. Nothing is confirmed here.
 - tapOn:
     id: "booking-step-continue"
-- extendedWaitUntil:
-    visible:
+# The review step can open scrolled down; scroll to the summary card at the top.
+- scrollUntilVisible:
+    element:
       id: "review-summary"
+    direction: UP
     timeout: 20000
 - assertVisible: ".*راجع حجزك.*"
 - takeScreenshot: review-pay
+# The payment methods and the promo row lower on the same step.
+- scrollUntilVisible:
+    element:
+      id: "promo-open"
+    direction: DOWN
+    timeout: 20000
+- takeScreenshot: review-pay-methods
 # The promo codes sheet.
 - scrollUntilVisible:
     element:
