@@ -297,6 +297,26 @@ export function cairoStartOfDayIso(ymd: string): string | null {
   return new Date(guess).toISOString();
 }
 
+/** A stored instant as the value of a datetime-local input, in Cairo time (YYYY-MM-DDTHH:mm). */
+export function cairoDateTimeInputValue(iso: string | null | undefined): string {
+  if (!iso) return "";
+  const ms = new Date(iso).getTime();
+  if (Number.isNaN(ms)) return "";
+  const p = cairoParts(ms);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${p.year}-${pad(p.month)}-${pad(p.day)}T${pad(p.hour % 24)}:${pad(p.minute)}`;
+}
+
+/** The inverse: a datetime-local value read as Cairo time, as an ISO instant (null if invalid). */
+export function cairoInputToIso(value: string): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(value);
+  if (!m) return null;
+  const asUtc = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]));
+  let guess = asUtc - cairoOffsetMinutes(asUtc) * 60_000;
+  guess = asUtc - cairoOffsetMinutes(guess) * 60_000;
+  return new Date(guess).toISOString();
+}
+
 export type MyLaunchCommission =
   | { active: false }
   | {

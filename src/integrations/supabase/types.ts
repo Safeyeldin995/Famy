@@ -4384,6 +4384,7 @@ export type Database = {
       admin_review_provider_document: {
         Args: {
           p_document_id: string;
+          p_expires_at?: string;
           p_reason?: string;
           p_status: Database["public"]["Enums"]["verification_status"];
         };

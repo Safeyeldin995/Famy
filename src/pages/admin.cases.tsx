@@ -39,6 +39,9 @@ import {
   operationDate,
 } from "@/components/admin/operations";
 import { AdminBookingReadContext } from "@/components/admin/AdminBookingReadContext";
+import { AdminConfirmModal } from "@/components/admin/AdminConfirmModal";
+import { adminErrorText } from "@/lib/admin/adminErrorText";
+import { formatEGP } from "@/lib/utils";
 
 
 const routeApi = getRouteApi("/admin/cases");
@@ -198,11 +201,62 @@ function SupportTicketDetail({ row }: { row: any }) {
   );
 }
 
+type CloseKind = "resolved" | "rejected";
+
+/** The last check before a case closes: names the chosen outcome and its money effect. */
+function CaseCloseConfirm({
+  kind,
+  outcome,
+  amount,
+  busy,
+  onConfirm,
+  onCancel,
+}: {
+  kind: CloseKind | null;
+  outcome: "" | "completed" | "cancelled";
+  amount: number | null | undefined;
+  busy: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  const { t } = useTranslation();
+  const outcomeText =
+    outcome === "completed"
+      ? t("admin.cases.closeMoneyCompleted")
+      : outcome === "cancelled"
+        ? t("admin.cases.closeMoneyCancelled")
+        : t("admin.cases.closeMoneyNone");
+  return (
+    <AdminConfirmModal
+      open={kind !== null}
+      title={
+        kind === "rejected"
+          ? t("admin.cases.closeConfirmTitleRejected")
+          : t("admin.cases.closeConfirmTitleResolved")
+      }
+      body={
+        <div className="space-y-1">
+          <p className="font-bold text-foreground">{outcomeText}</p>
+          {typeof amount === "number" && (
+            <p>{t("admin.cases.closeBookingAmount", { amount: formatEGP(amount) })}</p>
+          )}
+          <p>{t("admin.cases.closeCannotUndo")}</p>
+        </div>
+      }
+      destructive={outcome === "cancelled"}
+      busy={busy}
+      onConfirm={onConfirm}
+      onCancel={onCancel}
+    />
+  );
+}
+
 function DisputeDetail({ row }: { row: any }) {
   const { t } = useTranslation();
   const resolve = useAdminResolveDispute();
   const [notes, setNotes] = useState(row.admin_notes ?? "");
   const [bookingOutcome, setBookingOutcome] = useState<"" | "completed" | "cancelled">("");
+  const [confirmClose, setConfirmClose] = useState<CloseKind | null>(null);
   const closed = row.status === "resolved" || row.status === "rejected";
   // A disputed booking can only leave "disputed" through this resolution, so
   // Resolve and Reject must carry an outcome (the RPC enforces the same rule).
@@ -286,45 +340,51 @@ function DisputeDetail({ row }: { row: any }) {
             </button>
             <button
               disabled={closeBlocked}
-              onClick={() =>
-                resolve.mutate(
-                  {
-                    disputeId: row.id,
-                    status: "resolved",
-                    adminNotes: notes,
-                    bookingStatus: outcomeRequired ? bookingOutcome || undefined : undefined,
-                  },
-                  {
-                    onSuccess: () => toast.success(t("admin.cases.disputeResolved")),
-                    onError: (e: any) => toast.error(t("adminOps.actionError")),
-                  },
-                )
-              }
+              onClick={() => setConfirmClose("resolved")}
               className="focus-ring rounded-lg bg-brand px-3 py-1.5 text-xs font-bold text-brand-foreground disabled:opacity-50"
             >
               {t("admin.cases.resolve")}
             </button>
             <button
               disabled={closeBlocked}
-              onClick={() =>
-                resolve.mutate(
-                  {
-                    disputeId: row.id,
-                    status: "rejected",
-                    adminNotes: notes,
-                    bookingStatus: outcomeRequired ? bookingOutcome || undefined : undefined,
-                  },
-                  {
-                    onSuccess: () => toast.success(t("admin.cases.disputeRejected")),
-                    onError: (e: any) => toast.error(t("adminOps.actionError")),
-                  },
-                )
-              }
+              onClick={() => setConfirmClose("rejected")}
               className="focus-ring rounded-lg border border-coral px-3 py-1.5 text-xs font-bold text-coral disabled:opacity-50"
             >
               {t("admin.providers.reject")}
             </button>
           </div>
+          <CaseCloseConfirm
+            kind={confirmClose}
+            outcome={outcomeRequired ? bookingOutcome : ""}
+            amount={row.booking?.price_total}
+            busy={resolve.isPending}
+            onCancel={() => setConfirmClose(null)}
+            onConfirm={() =>
+              confirmClose &&
+              resolve.mutate(
+                {
+                  disputeId: row.id,
+                  status: confirmClose,
+                  adminNotes: notes,
+                  bookingStatus: outcomeRequired ? bookingOutcome || undefined : undefined,
+                },
+                {
+                  onSuccess: () => {
+                    setConfirmClose(null);
+                    toast.success(
+                      confirmClose === "resolved"
+                        ? t("admin.cases.disputeResolved")
+                        : t("admin.cases.disputeRejected"),
+                    );
+                  },
+                  onError: (e) => {
+                    setConfirmClose(null);
+                    toast.error(adminErrorText(t, e, t("adminOps.actionError")));
+                  },
+                },
+              )
+            }
+          />
         </div>
       )}
     </div>
@@ -336,6 +396,7 @@ function NoShowDetail({ row }: { row: any }) {
   const resolve = useAdminResolveNoShow();
   const [notes, setNotes] = useState(row.admin_notes ?? "");
   const [bookingOutcome, setBookingOutcome] = useState<"" | "completed" | "cancelled">("");
+  const [confirmClose, setConfirmClose] = useState<CloseKind | null>(null);
   const closed = row.status === "resolved" || row.status === "rejected";
 
   return (
@@ -397,45 +458,51 @@ function NoShowDetail({ row }: { row: any }) {
             </button>
             <button
               disabled={!notes.trim() || resolve.isPending}
-              onClick={() =>
-                resolve.mutate(
-                  {
-                    reportId: row.id,
-                    status: "resolved",
-                    adminNotes: notes,
-                    bookingStatus: bookingOutcome || undefined,
-                  },
-                  {
-                    onSuccess: () => toast.success(t("admin.cases.reportResolved")),
-                    onError: (e: any) => toast.error(t("adminOps.actionError")),
-                  },
-                )
-              }
+              onClick={() => setConfirmClose("resolved")}
               className="focus-ring rounded-lg bg-brand px-3 py-1.5 text-xs font-bold text-brand-foreground disabled:opacity-50"
             >
               {t("admin.cases.resolve")}
             </button>
             <button
               disabled={!notes.trim() || resolve.isPending}
-              onClick={() =>
-                resolve.mutate(
-                  {
-                    reportId: row.id,
-                    status: "rejected",
-                    adminNotes: notes,
-                    bookingStatus: bookingOutcome || undefined,
-                  },
-                  {
-                    onSuccess: () => toast.success(t("admin.cases.reportRejected")),
-                    onError: (e: any) => toast.error(t("adminOps.actionError")),
-                  },
-                )
-              }
+              onClick={() => setConfirmClose("rejected")}
               className="focus-ring rounded-lg border border-coral px-3 py-1.5 text-xs font-bold text-coral disabled:opacity-50"
             >
               {t("admin.providers.reject")}
             </button>
           </div>
+          <CaseCloseConfirm
+            kind={confirmClose}
+            outcome={bookingOutcome}
+            amount={row.booking?.price_total}
+            busy={resolve.isPending}
+            onCancel={() => setConfirmClose(null)}
+            onConfirm={() =>
+              confirmClose &&
+              resolve.mutate(
+                {
+                  reportId: row.id,
+                  status: confirmClose,
+                  adminNotes: notes,
+                  bookingStatus: bookingOutcome || undefined,
+                },
+                {
+                  onSuccess: () => {
+                    setConfirmClose(null);
+                    toast.success(
+                      confirmClose === "resolved"
+                        ? t("admin.cases.reportResolved")
+                        : t("admin.cases.reportRejected"),
+                    );
+                  },
+                  onError: (e) => {
+                    setConfirmClose(null);
+                    toast.error(adminErrorText(t, e, t("adminOps.actionError")));
+                  },
+                },
+              )
+            }
+          />
         </div>
       )}
     </div>

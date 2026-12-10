@@ -256,7 +256,7 @@ export function useAdminDisputes(filters?: { status?: CaseStatus }) {
     queryFn: async () => {
       let q = supabase
         .from('disputes')
-        .select(`*, booking:bookings(id, status, customer_id, customer:profiles!bookings_customer_id_fkey(full_name), provider:providers(id, profile:profiles(full_name)))`)
+        .select(`*, booking:bookings(id, status, price_total, customer_id, customer:profiles!bookings_customer_id_fkey(full_name), provider:providers(id, profile:profiles(full_name)))`)
         .order('created_at', { ascending: false })
         .limit(300);
       if (filters?.status) q = q.eq('status', filters.status);
@@ -345,7 +345,7 @@ export function useAdminNoShowReports(filters?: { status?: CaseStatus }) {
     queryFn: async () => {
       let q = supabase
         .from('no_show_reports')
-        .select(`*, booking:bookings(id, status, customer_id, customer:profiles!bookings_customer_id_fkey(full_name), provider:providers(id, profile:profiles(full_name)))`)
+        .select(`*, booking:bookings(id, status, price_total, customer_id, customer:profiles!bookings_customer_id_fkey(full_name), provider:providers(id, profile:profiles(full_name)))`)
         .order('created_at', { ascending: false })
         .limit(300);
       if (filters?.status) q = q.eq('status', filters.status);
