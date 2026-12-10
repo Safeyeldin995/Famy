@@ -3312,6 +3312,7 @@ const en = {
       respondOverdue: "Response window closed",
       respondCountdownHoursMinutes: "{{hours}}h {{minutes}}m left to respond",
       respondCountdownMinutes: "{{minutes}}m left to respond",
+      awaitingYou: "Waiting for your reply",
     },
     booking: {
       tooEarly: "It's too early for this step. Wait until closer to the booking time.",

@@ -23,6 +23,12 @@ export const colors = {
   surface2: "#F7F5F8",
   border: "#EFE9EC",
   plum: "#2A0F22",
+  /** Text and fills on the dark plum band (provider home, v5). */
+  onPlumMuted: "#FFFFFFCC",
+  plumRing: "#FFFFFF66",
+  plumFill: "#FFFFFF1F",
+  plumPill: "#FFFFFF1A",
+  onlineDot: "#3DDC84",
   dangerAction: "#B3261E",
   disabledFill: "#EFE9EC",
   success: "#1F9D63",
@@ -159,6 +165,8 @@ export const screenMargin = space.xl;
 
 /** Type scale: nothing below 13px. */
 export const fontSize = {
+  /** Big money figure on the provider home band. */
+  numeral: 34,
   display: 28,
   h1: 24,
   h2: 18,
@@ -181,6 +189,7 @@ export const fontSize = {
 } as const;
 
 export const lineHeights: { [K in keyof typeof fontSize]: number } = {
+  numeral: 44,
   display: 40,
   h1: 36,
   h2: 28,

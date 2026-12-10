@@ -44,6 +44,7 @@ export function Page({
   header,
   contentStyle,
   scrollHeader = false,
+  topInsetColor,
   scroll = true,
   scrollViewRef,
   onScrollOffset,
@@ -56,6 +57,8 @@ export function Page({
   header?: ReactNode;
   contentStyle?: import("react-native").StyleProp<import("react-native").ViewStyle>;
   scrollHeader?: boolean;
+  /** Paints the status-bar safe area with this colour (a coloured header band reaching the top edge). */
+  topInsetColor?: string;
   /** When false, children manage their own scroll (e.g. FlatList). Omit queries or refresh in the list. */
   scroll?: boolean;
   scrollViewRef?: RefObject<KeyboardAwareScrollViewRef | null>;
@@ -73,6 +76,19 @@ export function Page({
       edges={header ? ["top", "bottom"] : tab ? ["top"] : footer ? ["top"] : ["bottom"]}
     >
       {!tab && <Stack.Screen options={{ title, ...(header ? { headerShown: false } : {}) }} />}
+      {topInsetColor ? (
+        <View
+          pointerEvents="none"
+          style={{
+            position: "absolute",
+            top: 0,
+            start: 0,
+            end: 0,
+            height: insets.top,
+            backgroundColor: topInsetColor,
+          }}
+        />
+      ) : null}
       {!scrollHeader && header}
       {scroll ? (
         <KeyboardAwareScrollView

@@ -6,7 +6,16 @@ import { colors, space } from "./theme";
  * logical end (alignSelf flex-end mirrors with the layout direction, so RTL
  * puts the knob on the left when on, like the platform switch).
  */
-export function SwitchTrack({ on, disabled }: { on: boolean; disabled?: boolean }) {
+export function SwitchTrack({
+  on,
+  disabled,
+  onColor = colors.brand,
+}: {
+  on: boolean;
+  disabled?: boolean;
+  /** Track colour when on. Brand by default; the provider availability switch is green. */
+  onColor?: string;
+}) {
   return (
     <View
       style={{
@@ -14,7 +23,7 @@ export function SwitchTrack({ on, disabled }: { on: boolean; disabled?: boolean 
         height: 28,
         borderRadius: 14,
         padding: space.xs,
-        backgroundColor: on ? colors.brand : colors.border,
+        backgroundColor: on ? onColor : colors.border,
         opacity: disabled ? 0.5 : 1,
       }}
     >
