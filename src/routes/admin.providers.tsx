@@ -11,6 +11,10 @@ import {
 } from "@/lib/db/admin-queries";
 import { Search, ChevronRight, ShieldCheck, ChevronLeft } from "lucide-react";
 import { AdminQueryError } from "@/components/admin/AdminQueryError";
+import { AdminReasonSheet } from "@/components/admin/AdminReasonSheet";
+import { AdminConfirmModal } from "@/components/admin/AdminConfirmModal";
+import { adminErrorText } from "@/lib/admin/adminErrorText";
+import { toast } from "sonner";
 import { AdminPendingCertificates } from "@/components/admin/AdminPendingCertificates";
 import { AdminPendingNursingDocuments } from "@/components/admin/AdminPendingNursingDocuments";
 import { adminLocationLabel } from "@/components/admin/adminLocationLabel";
@@ -64,6 +68,7 @@ function ProviderManagement() {
   );
   const conflictsQ = useAdminIdentityConflicts();
   const setActive = useSetProviderActive();
+  const [suspendTarget, setSuspendTarget] = useState<{ id: string; active: boolean } | null>(null);
 
   useEffect(() => {
     setPage(0);
@@ -290,7 +295,7 @@ function ProviderManagement() {
                   ) : (
                     <button
                       disabled={setActive.isPending}
-                      onClick={() => setActive.mutate({ id: p.id, active: !p.is_active })}
+                      onClick={() => setSuspendTarget({ id: p.id, active: !p.is_active })}
                       className={`focus-ring inline-flex min-h-11 items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold disabled:opacity-50 ${
                         p.is_active
                           ? "border border-coral text-coral"
@@ -306,6 +311,50 @@ function ProviderManagement() {
             );
           })}
         </ul>
+        {suspendTarget && !suspendTarget.active && (
+          <AdminReasonSheet
+            title={t("admin.provider.suspendConfirmTitle")}
+            description={t("admin.provider.suspendConfirmBody")}
+            fieldLabel={t("admin.provider.suspendReasonLabel")}
+            busy={setActive.isPending}
+            onClose={() => setSuspendTarget(null)}
+            onConfirm={(reason) =>
+              setActive.mutate(
+                { id: suspendTarget.id, active: false, reason },
+                {
+                  onSuccess: () => {
+                    setSuspendTarget(null);
+                    toast.success(t("admin.provider.suspendedToast"));
+                  },
+                  onError: (error) =>
+                    toast.error(adminErrorText(t, error, t("admin.provider.suspendError"))),
+                },
+              )
+            }
+          />
+        )}
+        <AdminConfirmModal
+          open={!!suspendTarget && suspendTarget.active}
+          title={t("admin.provider.unsuspendConfirmTitle")}
+          body={t("admin.provider.unsuspendConfirmBody")}
+          confirmLabel={t("admin.provider.unsuspendProvider")}
+          busy={setActive.isPending}
+          onCancel={() => setSuspendTarget(null)}
+          onConfirm={() =>
+            suspendTarget &&
+            setActive.mutate(
+              { id: suspendTarget.id, active: true },
+              {
+                onSuccess: () => {
+                  setSuspendTarget(null);
+                  toast.success(t("admin.provider.unsuspendedToast"));
+                },
+                onError: (error) =>
+                  toast.error(adminErrorText(t, error, t("admin.provider.suspendError"))),
+              },
+            )
+          }
+        />
         {total > pageSize ? (
           <div className="flex items-center justify-between text-xs text-muted-foreground">
             <span>{t("admin.auditLog.pageOf", { page: page + 1, totalPages, total })}</span>

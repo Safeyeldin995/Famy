@@ -121,15 +121,16 @@ test("provider rejection, verification, suspension, and service review persist",
   expect(storedService.data).toMatchObject({ status: "approved", rejection_reason: null });
 
   await page.getByRole("button", { name: /suspend provider/i }).click();
+  await page.getByRole("dialog").getByRole("textbox").fill("QA suspension reason");
   const [suspendResponse] = await Promise.all([
-    page.waitForResponse((response) => response.url().includes("/rest/v1/providers") && response.request().method() === "PATCH"),
-    page.getByRole("dialog").getByRole("button", { name: /confirm suspend/i }).click(),
+    page.waitForResponse((response) => response.url().includes("/rpc/admin_provider_onboarding_action") && response.request().method() === "POST"),
+    page.getByRole("dialog").getByRole("button", { name: /^confirm$/i }).click(),
   ]);
   expect(suspendResponse.ok(), `provider suspension should succeed: ${suspendResponse.status()} ${await suspendResponse.text().catch(() => "")}`).toBe(true);
   await page.reload();
   await page.getByRole("button", { name: /unsuspend provider/i }).click();
   const [unsuspendResponse] = await Promise.all([
-    page.waitForResponse((response) => response.url().includes("/rest/v1/providers") && response.request().method() === "PATCH"),
+    page.waitForResponse((response) => response.url().includes("/rpc/admin_provider_onboarding_action") && response.request().method() === "POST"),
     page.getByRole("dialog").getByRole("button", { name: /unsuspend provider/i }).click(),
   ]);
   expect(unsuspendResponse.ok(), `provider unsuspension should succeed: ${unsuspendResponse.status()} ${await unsuspendResponse.text().catch(() => "")}`).toBe(true);

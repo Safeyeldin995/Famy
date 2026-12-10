@@ -16,7 +16,7 @@ const btn = "focus-ring min-h-11 rounded-xl px-4 text-sm font-bold disabled:opac
 /**
  * Unpaid cancellation fees owed by customers (cash bookings). They are added to the
  * customer's next booking; InstaPay receipts for paying them on their own wait here for
- * confirmation; free debts can be waived. Hidden when there is nothing.
+ * confirmation; free debts can be waived. Shows a short line while loading or when there is nothing.
  */
 export function FeeDebtsPanel() {
   const { t } = useTranslation();
@@ -51,12 +51,13 @@ export function FeeDebtsPanel() {
 
   if (q.isError)
     return <AdminQueryError message={t("admin.feeDebts.loadError")} onRetry={() => q.refetch()} />;
+  if (q.isLoading) return <p className="text-sm text-muted-foreground">{t("adminOps.loading")}</p>;
   const data = q.data;
   if (
     !data ||
     (data.settlements.length === 0 && data.debts.length === 0 && data.overpaid.length === 0)
   )
-    return null;
+    return <p className="text-sm text-muted-foreground">{t("admin.feeDebts.empty")}</p>;
 
   const fail = () => toast.error(t("admin.feeDebts.failed"));
   const ok = () => {

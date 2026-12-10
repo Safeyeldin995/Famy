@@ -720,39 +720,33 @@ export function AdminPayments({ search }: { search: { tab?: PaymentsTab; status?
               <PaymentCard key={p.id} payment={p} cashRecorded={recorded.has(p.booking_id)} />
             ))}
           </ul>
-          {tab === "all" && (allQ.data?.total ?? 0) > (allPage + 1) * 50 ? (
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                className={adminControl}
-                disabled={allPage === 0}
-                onClick={() => setAllPage((p) => Math.max(0, p - 1))}
-              >
-                {t("admin.auditLog.prev")}
-              </button>
-              <button
-                type="button"
-                className={adminControl}
-                onClick={() => setAllPage((p) => p + 1)}
-              >
-                {t("admin.auditLog.next")}
-              </button>
-            </div>
-          ) : tab !== "all" && (queue.data?.total ?? 0) > (page + 1) * 50 ? (
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                className={adminControl}
-                disabled={page === 0}
-                onClick={() => setPage((p) => Math.max(0, p - 1))}
-              >
-                {t("admin.auditLog.prev")}
-              </button>
-              <button type="button" className={adminControl} onClick={() => setPage((p) => p + 1)}>
-                {t("admin.auditLog.next")}
-              </button>
-            </div>
-          ) : null}
+          {(() => {
+            const isAll = tab === "all";
+            const total = (isAll ? allQ.data?.total : queue.data?.total) ?? 0;
+            const current = isAll ? allPage : page;
+            const setCurrent = isAll ? setAllPage : setPage;
+            if (total <= 50) return null;
+            return (
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  className={adminControl}
+                  disabled={current === 0}
+                  onClick={() => setCurrent((p) => Math.max(0, p - 1))}
+                >
+                  {t("admin.auditLog.prev")}
+                </button>
+                <button
+                  type="button"
+                  className={adminControl}
+                  disabled={(current + 1) * 50 >= total}
+                  onClick={() => setCurrent((p) => p + 1)}
+                >
+                  {t("admin.auditLog.next")}
+                </button>
+              </div>
+            );
+          })()}
         </>
       )}
     </div>
