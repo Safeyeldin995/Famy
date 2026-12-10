@@ -165,6 +165,10 @@ export function ProviderCard({
     >
       <View
         style={{
+          // Fill the card row; without it the text column collapses to zero width.
+          flexGrow: 1,
+          flexShrink: 1,
+          minWidth: 0,
           flexDirection: "row",
           alignItems: list ? "flex-start" : "stretch",
           gap: list ? space.lg : space.md,

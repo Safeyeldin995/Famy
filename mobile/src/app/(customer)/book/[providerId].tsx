@@ -28,7 +28,7 @@ import {
 import { planPostCreatePayment } from "@/lib/bookingPure";
 import { hapticSuccess } from "@/ui/haptics";
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
-import { Pressable, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import type { KeyboardAwareScrollViewRef } from "react-native-keyboard-controller";
 import { scrollAnchorIntoView } from "@/lib/scrollIntoView";
 import { router, useLocalSearchParams } from "expo-router";
@@ -157,6 +157,7 @@ import {
 import { CheckoutPromoPicker } from "@/ui/customer/CheckoutPromoPicker";
 import {
   applePayPaymentLeading,
+  buildCheckoutWalletPaymentRow,
   cardPaymentLeading,
   cashPaymentLeading,
   CheckoutPaymentMethodCard,
@@ -204,6 +205,24 @@ import { cancellationPolicyLine, normalizeCancellationPolicy } from "@/lib/custo
 import { isTutoringCategorySlug } from "@shared/tutoring/teachingCapabilities";
 import { PhoneField } from "@/ui/PhoneField";
 type Slot = { start: Date; end: Date; label: string };
+const styles = StyleSheet.create({
+  reviewSummary: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.md,
+    padding: space.md,
+    borderRadius: radius.card,
+    backgroundColor: colors.surface,
+    ...shadow.card,
+  },
+  reviewCard: {
+    paddingHorizontal: space.lg,
+    borderRadius: radius.card,
+    backgroundColor: colors.surface,
+    ...shadow.card,
+  },
+});
+
 export default function Book() {
   const {
     providerId,
@@ -680,6 +699,12 @@ function BookForm({
   const showGooglePay = !!paymobOnline && showGooglePayPaymentOption(!!paymobCaps.data?.googlePay);
   const checkoutPaymentRows = useMemo((): CheckoutPaymentRow[] => {
     const rows: CheckoutPaymentRow[] = [];
+    const walletRow = buildCheckoutWalletPaymentRow(
+      lang,
+      walletBalances.data?.available_amount ?? 0,
+      t,
+    );
+    if (walletRow) rows.push(walletRow);
     for (const m of checkoutMethods) {
       rows.push({
         id: m.id,
@@ -715,7 +740,14 @@ function BookForm({
       });
     }
     return rows;
-  }, [checkoutMethods, lang, showApplePay, showGooglePay, t]);
+  }, [
+    checkoutMethods,
+    lang,
+    showApplePay,
+    showGooglePay,
+    t,
+    walletBalances.data?.available_amount,
+  ]);
   const paymentMethodReady =
     walletOnlyCheckout ||
     (!!methodId &&
@@ -1173,7 +1205,9 @@ function BookForm({
         ? "customerBooking.titles.where"
         : BOOKING_SCREENS[step] === "whereWho" && babysitting
           ? "customerBooking.titles.whereChildren"
-          : `customerBooking.titles.${BOOKING_SCREENS[step]}`;
+          : BOOKING_SCREENS[step] === "review"
+            ? "bookFlow.summaryTitle"
+            : `customerBooking.titles.${BOOKING_SCREENS[step]}`;
   const quranLesson = service?.service.category?.slug === "quran";
   const lessonCtaKey = (screen: (typeof BOOKING_SCREENS)[number], reviewing: boolean) =>
     screen === "when" && !reviewing && tutoring
@@ -1199,7 +1233,6 @@ function BookForm({
         name: provider.data?.profile.full_name?.split(" ")[0] || "",
       })}
       footer={(() => {
-        const reviewStep = step === 3 || isOnlineRequestStep(step, isOnlineBooking);
         const ctaLabel = t(
           isOnlineBooking && isOnlineRequestStep(step, isOnlineBooking)
             ? "onlineLesson.requestLesson"
@@ -1231,46 +1264,28 @@ function BookForm({
           (tutoring && step === 0 && (!hasApprovedCapabilities || caps.isLoading));
         const missingReason = reason && !busy ? t(reason) : "";
         // One row: the total on the start side, a compact button on the end side, one caption.
-        if (!reviewStep)
-          return (
-            <StickyPriceBar
-              priceLabel={t("mobile.price.total")}
-              priceValue={
-                <Text size="xxl" weight="heavy" tone="brand" style={moneyTextStyle(lang)}>
-                  {loading
-                    ? t("common.loading")
-                    : tutoring && !capability
-                      ? t("customerBooking.tutoringPrice")
-                      : Number.isFinite(amountDue)
-                        ? money(amountDue, lang)
-                        : t("bookFlow.dash")}
-                </Text>
-              }
-              caption={missingReason || t("bookFlow.totalIncludesFees")}
-              ctaLabel={ctaLabel}
-              ctaTestID="booking-step-continue"
-              ctaLoading={busy}
-              ctaAppearDisabled={!!missing || !!blocked}
-              ctaDisabled={ctaDisabled}
-              onCta={onCta}
-            />
-          );
         return (
-          <>
-            {missingReason ? (
-              <Text size="sm" tone="muted" style={{ textAlign: "center" }}>
-                {missingReason}
+          <StickyPriceBar
+            priceLabel={t("mobile.price.total")}
+            priceValue={
+              <Text size="xxl" weight="heavy" tone="brand" style={moneyTextStyle(lang)}>
+                {loading
+                  ? t("common.loading")
+                  : tutoring && !capability
+                    ? t("customerBooking.tutoringPrice")
+                    : Number.isFinite(amountDue)
+                      ? money(amountDue, lang)
+                      : t("bookFlow.dash")}
               </Text>
-            ) : null}
-            <Button
-              testID="booking-step-continue"
-              label={ctaLabel}
-              loading={busy}
-              appearDisabled={!!missing || !!blocked}
-              disabled={ctaDisabled}
-              onPress={onCta}
-            />
-          </>
+            }
+            caption={missingReason || t("bookFlow.totalIncludesFees")}
+            ctaLabel={ctaLabel}
+            ctaTestID="booking-step-continue"
+            ctaLoading={busy}
+            ctaAppearDisabled={!!missing || !!blocked}
+            ctaDisabled={ctaDisabled}
+            onCta={onCta}
+          />
         );
       })()}
       queries={[
@@ -1670,7 +1685,43 @@ function BookForm({
               />
             </View>
           ) : null}
-          <View>
+          <View style={styles.reviewSummary} testID="review-summary">
+            <Avatar
+              raw={provider.data?.profile.avatar_url}
+              avatarStyle={provider.data?.profile.avatar_style}
+              name={provider.data?.profile.full_name ?? undefined}
+              size={48}
+              round
+            />
+            <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+              <Text weight="bold">
+                {joinUiParts([providerFirstName, localized(service?.service, lang)], lang)}
+              </Text>
+              <Text size="caption" tone="muted">
+                {currentSlot ? bookingSummaryDateTime(currentSlot.start, lang) : t("bookFlow.dash")}
+              </Text>
+            </View>
+            <Pressable
+              testID="review-edit-when"
+              accessibilityRole="button"
+              accessibilityLabel={`${t("common.edit")} ${t("bookFlow.rowDate")}`}
+              onPress={() => {
+                setEditing(true);
+                setStep(1);
+              }}
+              style={{
+                minWidth: 44,
+                minHeight: 44,
+                justifyContent: "center",
+                alignItems: "center",
+              }}
+            >
+              <Text size="sm" tone="brand" weight="bold">
+                {t("common.edit")}
+              </Text>
+            </Pressable>
+          </View>
+          <View style={styles.reviewCard}>
             {[
               {
                 label: t("bookFlow.stepName.service"),
@@ -1689,13 +1740,6 @@ function BookForm({
                   lang,
                 ),
                 step: 0,
-              },
-              {
-                label: t("bookFlow.rowDate"),
-                value: currentSlot
-                  ? bookingSummaryDateTime(currentSlot.start, lang)
-                  : t("bookFlow.dash"),
-                step: 1,
               },
               ...(isOnlineBooking
                 ? []
@@ -1762,7 +1806,7 @@ function BookForm({
             notes={service?.preparation_notes}
             providerServiceId={service?.id}
           />
-          <View style={{ gap: space.sm, paddingVertical: space.md }}>
+          <View style={[styles.reviewCard, { gap: space.sm, paddingVertical: space.md }]}>
             {Object.entries({
               subtotal: quote.baseSubtotal,
               extra_children: quote.extraChildrenTotal,
@@ -1876,7 +1920,8 @@ function BookForm({
               </>
             ) : null}
           </View>
-          {(walletBalances.data?.available_amount ?? 0) > 0 ? (
+          {(walletBalances.data?.available_amount ?? 0) > 0 &&
+          (isOnlineBooking || walletOnlyCheckout) ? (
             <View
               testID="pay-wallet"
               style={[
@@ -1897,15 +1942,6 @@ function BookForm({
                 })}
               </Text>
             </View>
-          ) : null}
-          {service ? (
-            <CheckoutPromoPicker
-              serviceId={service.service.id}
-              serviceMode={serviceMode}
-              subtotal={quote.subtotal}
-              applied={applied}
-              onApplied={setApplied}
-            />
           ) : null}
           {isOnlineBooking ? (
             <>
@@ -1941,6 +1977,15 @@ function BookForm({
                 rows={checkoutPaymentRows}
               />
             </View>
+          ) : null}
+          {service ? (
+            <CheckoutPromoPicker
+              serviceId={service.service.id}
+              serviceMode={serviceMode}
+              subtotal={quote.subtotal}
+              applied={applied}
+              onApplied={setApplied}
+            />
           ) : null}
         </>
       )}

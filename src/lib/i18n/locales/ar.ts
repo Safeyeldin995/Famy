@@ -2660,6 +2660,7 @@ const ar: Translation = {
     promoCardHint_many: "لديك {{count}} كودا متاحا",
     promoCardHint_other: "لديك {{count}} كود متاح",
     promoOnePerBooking: "كود واحد فقط لكل حجز",
+    promoEnterCode: "أدخل كود الخصم",
     promoStatusUsed: "مستخدم",
     promoStatusExpired: "منتهي",
     walletBalanceLabel: "رصيد المحفظة",

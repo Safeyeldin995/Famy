@@ -2708,6 +2708,7 @@ const en = {
     promoCardHint_many: "You have {{count}} codes available",
     promoCardHint_other: "You have {{count}} codes available",
     promoOnePerBooking: "Only one code per booking",
+    promoEnterCode: "Enter a promo code",
     promoStatusUsed: "Used",
     promoStatusExpired: "Expired",
     walletBalanceLabel: "Wallet balance",

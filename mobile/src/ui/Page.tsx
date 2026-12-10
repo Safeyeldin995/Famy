@@ -91,19 +91,6 @@ export function Page({
       }
     >
       {!tab && <Stack.Screen options={{ title, ...(header ? { headerShown: false } : {}) }} />}
-      {topInsetColor ? (
-        <View
-          pointerEvents="none"
-          style={{
-            position: "absolute",
-            top: 0,
-            start: 0,
-            end: 0,
-            height: insets.top,
-            backgroundColor: topInsetColor,
-          }}
-        />
-      ) : null}
       {!scrollHeader && header}
       {scroll ? (
         <KeyboardAwareScrollView
@@ -161,6 +148,20 @@ export function Page({
         <KeyboardStickyView offset={{ closed: 0, opened: 0 }}>
           <View style={[ui.footer, { paddingBottom: safeBottom }]}>{footer}</View>
         </KeyboardStickyView>
+      ) : null}
+      {topInsetColor ? (
+        <View
+          pointerEvents="none"
+          style={{
+            position: "absolute",
+            top: 0,
+            start: 0,
+            end: 0,
+            // 2px taller than the inset so no sub-pixel seam shows above the band.
+            height: insets.top + 2,
+            backgroundColor: topInsetColor,
+          }}
+        />
       ) : null}
     </SafeAreaView>
   );

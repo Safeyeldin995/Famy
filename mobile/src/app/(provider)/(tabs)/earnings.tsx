@@ -1,5 +1,6 @@
 import { View } from "react-native";
 import { useTranslation } from "react-i18next";
+import { Avatar } from "@/ui/ProviderCard";
 import {
   earningsHeadlineKind,
   isCommissionSnapshotted,
@@ -208,20 +209,14 @@ export default function ProviderEarnings() {
                 ...shadow.card,
               }}
             >
-              <View
-                style={{
-                  width: 44,
-                  height: 44,
-                  borderRadius: 22,
-                  alignItems: "center",
-                  justifyContent: "center",
-                  backgroundColor: colors.brandTint,
-                }}
-              >
-                <Text weight="heavy" tone="brand">
-                  {(customer?.full_name || t("pro.common.customer")).slice(0, 1)}
-                </Text>
-              </View>
+              <Avatar
+                round
+                name={customer?.full_name || t("pro.common.customer")}
+                avatarStyle={
+                  (customer as { avatar_style?: string | null } | null | undefined)?.avatar_style
+                }
+                size={44}
+              />
               <View style={{ flex: 1, gap: space.xs }}>
                 <Text weight="bold">{customer?.full_name || t("pro.common.customer")}</Text>
                 <Text tone="muted" size="xs">

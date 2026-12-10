@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -29,6 +29,8 @@ type Props = {
   initialPhone?: string;
   canStart?: boolean;
   beforeSend?: () => Promise<boolean>;
+  /** Shown under the number field instead of the default explanation. */
+  note?: ReactNode;
   onVerified: () => void | Promise<void>;
 };
 
@@ -36,7 +38,7 @@ type Props = {
  * One screen to confirm a mobile number: type it, get a 6-digit code by SMS,
  * type it. On Android the code can be read automatically.
  */
-export function ContactPhoneVerify({ initialPhone = "", canStart = true, beforeSend, onVerified }: Props) {
+export function ContactPhoneVerify({ initialPhone = "", canStart = true, beforeSend, note, onVerified }: Props) {
   const { t } = useTranslation();
   const [phone, setPhone] = useState(initialPhone);
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -134,9 +136,11 @@ export function ContactPhoneVerify({ initialPhone = "", canStart = true, beforeS
             testID="contact-phone-input"
           />
         </AuthLabeledField>
-        <Text size="sm" tone="muted">
-          {t("phoneVerify.why")}
-        </Text>
+        {note ?? (
+          <Text size="sm" tone="muted">
+            {t("phoneVerify.why")}
+          </Text>
+        )}
         {error ? <ErrorBanner>{error}</ErrorBanner> : null}
         {phoneTakenNational ? (
           <Button

@@ -1,7 +1,6 @@
-import { useCallback, useMemo } from "react";
+import { useMemo } from "react";
 import { Pressable, View } from "react-native";
-import { router, useFocusEffect } from "expo-router";
-import { setStatusBarStyle } from "expo-status-bar";
+import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { Avatar } from "@/ui/ProviderCard";
 import { Bell, CalendarDays, MessageCircle, Star } from "lucide-react-native";
@@ -98,13 +97,6 @@ export default function ProviderDashboard() {
     { rating_avg?: number }[] | { rating_avg?: number } | undefined;
   const rating = (Array.isArray(ratings) ? ratings[0]?.rating_avg : ratings?.rating_avg) ?? null;
   const acceptingBookings = !provider?.vacation_mode;
-  // Light status bar icons over the plum band while this tab is focused.
-  useFocusEffect(
-    useCallback(() => {
-      setStatusBarStyle("light");
-      return () => setStatusBarStyle("dark");
-    }, []),
-  );
 
   const header = (
     <View style={plumHeader}>
@@ -226,7 +218,6 @@ export default function ProviderDashboard() {
       tab
       title={t("pro.nav.dashboard")}
       scrollHeader
-      topInsetColor={colors.plum}
       header={header}
       queries={[p, bookingsQ, earningsQ, statsQ]}
       contentStyle={{ paddingTop: space.md, gap: sectionGap }}
@@ -314,10 +305,13 @@ export default function ProviderDashboard() {
 
 const plumHeader = {
   backgroundColor: colors.plum,
+  // Starts below the status bar (Android keeps dark status icons), so round all corners.
+  borderTopStartRadius: radius.headerCurve,
+  borderTopEndRadius: radius.headerCurve,
   borderBottomStartRadius: radius.headerCurve,
   borderBottomEndRadius: radius.headerCurve,
   paddingHorizontal: space.xl,
-  paddingTop: space.sm,
+  paddingTop: space.lg,
   paddingBottom: space.xl,
   gap: space.md,
 };

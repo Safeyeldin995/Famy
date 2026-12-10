@@ -32,6 +32,7 @@ Journeys (`mobile/maestro/journeys`):
 | 19-notification-settings | real push state |
 | 20-provider-screens | provider home, bookings, «تقييماتي» lists the seeded review, the seeded payout method |
 | 22-babysitting-two-children | two children with the sitter: extra-child price line and the questions (stops before confirming) |
+| 25-review-pay-promo | review and pay screen, then the promo codes sheet (stops before confirming; never pays) |
 | 21-help-report-problem | help and report a problem |
 
 The emulator data comes from `qa/local-ci/seed.mjs` plus `qa/local-ci/emulator-seed.mjs` (a محفظة, a music teacher and a sitter in the Sheikh Zayed area, two young children, a paid online lesson that starts a few minutes after seeding, an unpaid one, a request for the tutor, a review and a payout method). The web CI job applies `emulator-seed.mjs` after its own journeys, so a broken fixture fails the pull request. The remaining `optional` steps only cover screens that vary between app versions.
