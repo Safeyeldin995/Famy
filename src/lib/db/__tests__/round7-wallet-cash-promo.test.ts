@@ -387,6 +387,60 @@ describe("cash booking paid partly or fully from the wallet", () => {
     expect(await walletLedgerCredits(bookingId)).toEqual([]);
   });
 
+  it("closing a no-show report needs a booking outcome while the booking is in no_show", async () => {
+    await setWallet(30);
+    const { bookingId, cashId } = await cashBooking(100, 85);
+    await applyWallet(cashId);
+    await updateBookingStatus(db, IDS.providerUser, bookingId, "confirmed");
+    await updateBookingStatus(db, IDS.providerUser, bookingId, "on_the_way");
+    const report = await tryAsUser(
+      db,
+      IDS.customer,
+      "SELECT public.report_no_show($1::uuid, 'provider absent', '{}'::text[]) AS id",
+      [bookingId],
+    );
+    expect(report.error).toBeUndefined();
+    const reportId = String(report.rows?.[0]?.id);
+
+    for (const status of ["resolved", "rejected"]) {
+      const r = await tryAsUser(
+        db,
+        IDS.adminUser,
+        "SELECT public.admin_resolve_no_show($1, $2, 'Checked', NULL)",
+        [reportId, status],
+      );
+      expect(r.ok).toBe(false);
+      expect(r.error).toMatch(/booking outcome .* is required/i);
+    }
+    const reportRow = await queryRows<{ status: string }>(
+      db,
+      "SELECT status FROM public.no_show_reports WHERE id = $1",
+      [reportId],
+    );
+    expect(reportRow[0]!.status).toBe("open");
+    expect(await bookingStatus(db, bookingId)).toBe("no_show");
+
+    // Asking for more information still needs no outcome.
+    const info = await tryAsUser(
+      db,
+      IDS.adminUser,
+      "SELECT public.admin_resolve_no_show($1, 'info_requested', NULL, NULL)",
+      [reportId],
+    );
+    expect(info.error).toBeUndefined();
+
+    // With an outcome it closes, and the wallet part comes back on cancel.
+    const closed = await tryAsUser(
+      db,
+      IDS.adminUser,
+      "SELECT public.admin_resolve_no_show($1, 'resolved', 'The provider did not come', 'cancelled')",
+      [reportId],
+    );
+    expect(closed.error).toBeUndefined();
+    expect(await bookingStatus(db, bookingId)).toBe("cancelled");
+    expect(await walletReleases(cashId)).toEqual([{ amount: "30.00" }]);
+  });
+
   it("a rejected card attempt does not refund the wallet part of a live cash booking", async () => {
     await setWallet(30);
     const { bookingId } = await seedLifecycleBooking(db);

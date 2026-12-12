@@ -29,6 +29,9 @@
 --      'cancelled' and Famy holds no money, the wallet part goes back to the
 --      customer, as in cancel_booking() and admin_set_booking_status(). A
 --      no-show fee stays a customer debt (tg_record_customer_fee_debt), as now.
+--      admin_resolve_no_show now also needs an outcome (completed or
+--      cancelled) to resolve or reject a report while the booking is still in
+--      no_show, the same rule as admin_resolve_dispute.
 --    No backfill: completed cash bookings from before this migration are not
 --    re-credited automatically.
 --
@@ -384,6 +387,16 @@ BEGIN
     RAISE EXCEPTION 'No-show report not found.' USING ERRCODE = '42501';
   END IF;
   SELECT customer_id INTO v_customer FROM public.bookings WHERE id = v_booking_id;
+
+  -- Round 7: closing a report must settle a booking still in no_show (same
+  -- rule as admin_resolve_dispute). A booking left in no_show for ever would
+  -- strand the wallet part of a cash checkout, which only comes back on cancel.
+  IF p_status IN ('resolved', 'rejected') AND p_booking_status IS NULL THEN
+    IF (SELECT b.status FROM public.bookings b WHERE b.id = v_booking_id FOR UPDATE) = 'no_show' THEN
+      RAISE EXCEPTION 'A booking outcome (completed or cancelled) is required to resolve or reject a no-show report.'
+        USING ERRCODE = '23514';
+    END IF;
+  END IF;
 
   IF p_booking_status IS NOT NULL THEN
     IF p_status NOT IN ('resolved', 'rejected') THEN
