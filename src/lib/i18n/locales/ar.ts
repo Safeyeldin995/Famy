@@ -1668,6 +1668,7 @@ const ar: Translation = {
     missingLocation: "المكان غير محدد على الخريطة",
     deleteTitle: "حذف هذا العنوان؟",
     deleteBody: "الحجوزات السابقة التي استخدمت هذا العنوان لن تتأثر",
+    inUseByOpenBooking: "لا يمكن حذف هذا العنوان لأنه مرتبط بحجز لم ينته بعد",
     saved: "تم حفظ العنوان",
     notFound: "العنوان غير موجود",
     labelField: "التصنيف",

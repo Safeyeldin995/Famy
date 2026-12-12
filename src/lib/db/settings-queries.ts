@@ -322,13 +322,39 @@ export function useUpdateProviderSettlementSettings() {
   });
 }
 
+/**
+ * The value to store for settings.booking_expiry. The admin form edits only
+ * three keys; every other key already saved (completion_auto_from and the
+ * confirmed-unpaid deadlines) is kept, or the database falls back to
+ * completion_auto_from = now() and auto-complete stops completing bookings.
+ */
+export function mergeBookingExpirySettings(
+  existing: unknown,
+  value: BookingExpirySettings,
+): Record<string, Json> {
+  return {
+    ...((asObject(existing) as Record<string, Json> | null) ?? {}),
+    pending_ttl_hours: value.pending_ttl_hours,
+    min_hours_before_start: value.min_hours_before_start,
+    auto_complete_hours: value.auto_complete_hours,
+  };
+}
+
 export function useUpdateBookingExpirySettings() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (value: BookingExpirySettings) => {
+      // Read the current value first so keys the form doesn't manage are kept.
+      const { data: current, error: readError } = await supabase
+        .from("settings")
+        .select("value")
+        .eq("key", "booking_expiry")
+        .maybeSingle();
+      if (readError) throw readError;
+      const merged = mergeBookingExpirySettings(current?.value ?? {}, value);
       const { data, error } = await supabase
         .from("settings")
-        .upsert({ key: "booking_expiry", value }, { onConflict: "key" })
+        .upsert({ key: "booking_expiry", value: merged }, { onConflict: "key" })
         .select("value")
         .single();
       if (error) throw error;

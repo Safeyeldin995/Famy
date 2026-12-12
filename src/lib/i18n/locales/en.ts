@@ -1689,6 +1689,8 @@ const en = {
     missingLocation: "Location not set on the map",
     deleteTitle: "Delete this address?",
     deleteBody: "Past bookings that used this address are not affected.",
+    inUseByOpenBooking:
+      "This address can't be deleted because it's linked to a booking that hasn't finished yet.",
     saved: "Address saved",
     notFound: "Address not found",
     labelField: "Label",
