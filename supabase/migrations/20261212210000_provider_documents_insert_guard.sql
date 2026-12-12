@@ -16,9 +16,18 @@
 --    (reviewed_by, reviewed_at, rejected_reason, expires_at, notes).
 --    expires_at is set only by admin_review_provider_document on approval;
 --    notes is internal and never shown to providers.
+--    The same trigger refuses, for those callers, a storage_path outside the
+--    provider's own folder (provider_id || '/').
 --    The provider upload RPC (provider_finalize_document_upload) already
---    inserts 'pending' with no review fields, so it is unaffected; admin and
---    service inserts keep the values they send.
+--    inserts 'pending' with no review fields in the provider's folder, so it
+--    is unaffected; admin and service inserts keep the values they send.
+--
+--    docs_self_insert is dropped as well. No client inserts documents
+--    directly: web and mobile go through provider_prepare_document_upload and
+--    provider_finalize_document_upload (SECURITY DEFINER), which check the
+--    folder, provider_may_upload_document and replace the old row of the same
+--    type. A direct insert skipped all three. The trigger stays as defense in
+--    depth for any SECURITY DEFINER path called with a provider JWT.
 --
 -- 2) providers
 --    providers_self_upsert (INSERT, profile_id = auth.uid()) let any signed-in
@@ -30,6 +39,19 @@
 --    provider role required, always DRAFT and unverified). The self-insert
 --    policy is removed; admin (providers_admin_all) and service_role inserts
 --    are unchanged.
+--
+-- 3) provider_storage_file_deletable (latest: 20261130190000_r5_admin_fixes)
+--    It protected only files behind a verified provider_certificates row, so
+--    a provider whose application was editable again (NEEDS_CHANGES) could
+--    delete the file behind an approved provider_documents row and upload a
+--    different file at the same path, swapping what the admin approved. It
+--    now also returns false, for the provider-documents bucket, when an
+--    approved provider_documents row has storage_path = p_name. Pending and
+--    rejected files stay deletable as before, and re-upload is unaffected
+--    because provider_prepare_document_upload always issues a new path.
+--    The storage DELETE policy "Providers can delete own documents" already
+--    calls this helper for bucket 'provider-documents'; there is no UPDATE
+--    policy for that bucket, so a file cannot be overwritten in place.
 --
 -- No data is changed. Safe to re-run.
 -- ============================================================
@@ -45,6 +67,12 @@ BEGIN
      OR (auth.uid() IS NULL AND auth.role() IS NULL)
      OR public.has_role(auth.uid(), 'admin') THEN
     RETURN NEW;
+  END IF;
+
+  IF NEW.storage_path IS NULL
+     OR NEW.storage_path ~ '\.\.'
+     OR left(NEW.storage_path, length(NEW.provider_id::text) + 1) <> NEW.provider_id::text || '/' THEN
+    RAISE EXCEPTION 'Invalid document path.' USING ERRCODE = '42501';
   END IF;
 
   NEW.status := 'pending';
@@ -65,3 +93,52 @@ CREATE TRIGGER trg_guard_provider_document_insert_review_fields
   FOR EACH ROW EXECUTE FUNCTION public.tg_guard_provider_document_insert_review_fields();
 
 DROP POLICY IF EXISTS providers_self_upsert ON public.providers;
+
+DROP POLICY IF EXISTS docs_self_insert ON public.provider_documents;
+
+-- Definer so the document and certificate lookups aren't hidden by the
+-- caller's RLS. Rules:
+--   * own folder only;
+--   * a file behind a verified certificate or an approved provider document
+--     is never deletable by the provider;
+--   * otherwise deletable while onboarding is editable, or (credentials) while
+--     the certificate using it is still pending or rejected.
+-- Admins never delete these files from the API; account deletion runs with the
+-- service role and is not affected.
+CREATE OR REPLACE FUNCTION public.provider_storage_file_deletable(p_bucket text, p_name text)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.providers p
+    WHERE p.profile_id = auth.uid()
+      AND p.id::text = (storage.foldername(p_name))[1]
+      AND NOT EXISTS (
+        SELECT 1 FROM public.provider_certificates c
+        WHERE c.provider_id = p.id AND c.file_path = p_name AND c.status = 'verified'
+      )
+      AND NOT (
+        p_bucket = 'provider-documents'
+        AND EXISTS (
+          SELECT 1 FROM public.provider_documents d
+          WHERE d.provider_id = p.id AND d.storage_path = p_name AND d.status = 'approved'
+        )
+      )
+      AND (
+        public.provider_onboarding_editable(p.onboarding_status)
+        OR (
+          p_bucket = 'provider-credentials'
+          AND EXISTS (
+            SELECT 1 FROM public.provider_certificates c
+            WHERE c.provider_id = p.id AND c.file_path = p_name AND c.status <> 'verified'
+          )
+        )
+      )
+  );
+$$;
+REVOKE ALL ON FUNCTION public.provider_storage_file_deletable(text, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.provider_storage_file_deletable(text, text) TO authenticated;
