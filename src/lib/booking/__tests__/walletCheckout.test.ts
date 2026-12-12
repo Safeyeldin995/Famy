@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  appliedWalletCheckout,
   resolveWalletOnlyPaymentMethod,
   walletCheckoutSplit,
   walletSplitView,
@@ -56,5 +57,19 @@ describe("resolveWalletOnlyPaymentMethod", () => {
       { id: "card", method_type: "online", is_default: true },
     ];
     expect(resolveWalletOnlyPaymentMethod(methods)?.id).toBe("card");
+  });
+});
+describe("appliedWalletCheckout", () => {
+  const meta = { wallet_checkout: { applied: true }, wallet_applied: 30 };
+  it("shows the remaining card amount once the wallet is already debited", () => {
+    expect(appliedWalletCheckout({ status: "pending", amount: 70, metadata: meta })).toEqual({
+      cardDue: 70,
+      walletPart: 30,
+    });
+  });
+  it("is null before the wallet is applied or when not pending", () => {
+    expect(appliedWalletCheckout({ status: "pending", amount: 100, metadata: {} })).toBeNull();
+    expect(appliedWalletCheckout({ status: "captured", amount: 70, metadata: meta })).toBeNull();
+    expect(appliedWalletCheckout(null)).toBeNull();
   });
 });

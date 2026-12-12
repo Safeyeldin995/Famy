@@ -81,16 +81,15 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { peekPendingPayment } from "@/lib/booking/post-create-payment";
-import { isProviderNoResponseCancellation } from "@/lib/booking/pending-expiry";
+import {
+  cancellationReasonText,
+  isProviderNoResponseCancellation,
+} from "@/lib/booking/pending-expiry";
 import { PushEnablePrompt } from "@/components/famio/PushEnablePrompt";
 import { shouldOfferPushPrompt } from "@/lib/push-prompt";
-import {
-  supervisionModeProviderLabel,
-  hasSupervisionNote,
-} from "@/lib/booking/supervisionMode";
+import { supervisionModeProviderLabel, hasSupervisionNote } from "@/lib/booking/supervisionMode";
 import { bookingAmountDue, carriedFees } from "@/lib/payments/amountDue";
 import { v5BackCircle, v5Card } from "@/lib/web/v5Classes";
-
 
 const routeApi = getRouteApi("/booking/$id");
 const TRACKABLE_STATUSES = [
@@ -200,7 +199,12 @@ export function BookingDetailContent({
   // Online lessons have their own page on the web (/online/lessons/<id>).
   useEffect(() => {
     if (real && String((real as { service_mode?: string }).service_mode) === "online") {
-      void nav({ to: "/online/lessons/$bookingId", params: { bookingId: id }, search: { paymob_return: undefined }, replace: true });
+      void nav({
+        to: "/online/lessons/$bookingId",
+        params: { bookingId: id },
+        search: { paymob_return: undefined },
+        replace: true,
+      });
     }
   }, [real, id, nav]);
   const devicesQ = useMyPushSubscriptions();
@@ -502,7 +506,9 @@ export function BookingDetailContent({
         ? lang === "ar"
           ? cancellation.reason_name_ar
           : cancellation.reason_name_en
-        : real.cancellation_reason || real.no_show_reason || real.dispute_reason;
+        : cancellationReasonText(real.cancellation_reason, t) ||
+          real.no_show_reason ||
+          real.dispute_reason;
     const title = expired
       ? t("bookingDetail.expiredTitle")
       : status === "cancelled"
@@ -547,7 +553,9 @@ export function BookingDetailContent({
               bookingId={id}
               bookingStatus={status}
               tutorName={provider.name}
-              progressHref={(learnerId, isChild) => onlineWebStudentProgressPath(isChild ? learnerId : null)}
+              progressHref={(learnerId, isChild) =>
+                onlineWebStudentProgressPath(isChild ? learnerId : null)
+              }
             />
           ) : null}
 
@@ -756,7 +764,11 @@ export function BookingDetailContent({
             />
           </Card>
 
-          <CustomerPreparationNotesSection notes={preparationQ.data?.notes} providerServiceId={preparationQ.data?.id} className="mt-4" />
+          <CustomerPreparationNotesSection
+            notes={preparationQ.data?.notes}
+            providerServiceId={preparationQ.data?.id}
+            className="mt-4"
+          />
 
           {status === "on_the_way" || status === "arrived" ? (
             <button
@@ -1000,14 +1012,19 @@ export function BookingDetailContent({
           />
         </div>
 
-        <CustomerPreparationNotesSection notes={preparationQ.data?.notes} providerServiceId={preparationQ.data?.id} className="mt-4" />
+        <CustomerPreparationNotesSection
+          notes={preparationQ.data?.notes}
+          providerServiceId={preparationQ.data?.id}
+          className="mt-4"
+        />
 
         {isElderCareBooking ? (
           <div className="mt-4">
             <ElderCareDetailsCard
               details={(real as { elder_care_details?: unknown }).elder_care_details}
               caregiverGenderPreference={
-                (real as { caregiver_gender_preference?: string | null }).caregiver_gender_preference
+                (real as { caregiver_gender_preference?: string | null })
+                  .caregiver_gender_preference
               }
               elder={elderEmbedFromBooking(real as { elder?: unknown })}
               status={status ?? "pending"}
@@ -1076,7 +1093,9 @@ export function BookingDetailContent({
                   : t("bookingDetail.nextArriveTitle", { name: provider.name.split(" ")[0] })
               }
               body={
-                isOnlineBooking ? t("bookingDetail.nextJoinBody") : t("bookingDetail.nextArriveBody")
+                isOnlineBooking
+                  ? t("bookingDetail.nextJoinBody")
+                  : t("bookingDetail.nextArriveBody")
               }
             />
             {paymentLine ? (
@@ -1182,10 +1201,7 @@ function Action({
   onClick?: () => void;
 }) {
   return (
-    <button
-      onClick={onClick}
-      className={`focus-ring p-3 text-center active:scale-95 ${v5Card}`}
-    >
+    <button onClick={onClick} className={`focus-ring p-3 text-center active:scale-95 ${v5Card}`}>
       <div className="mx-auto grid h-10 w-10 place-items-center rounded-full bg-brand/8 text-brand">
         {icon}
       </div>

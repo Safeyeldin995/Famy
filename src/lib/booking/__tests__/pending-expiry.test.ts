@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  cancellationReasonText,
+  PAYMENT_DEADLINE_REASON,
   creationMinHours,
   DEFAULT_BOOKING_EXPIRY_SETTINGS,
   isExpiredCapturedPayment,
@@ -23,11 +25,13 @@ describe("pending expiry helpers", () => {
       min_hours_before_start: 3,
       auto_complete_hours: 8,
     });
-    expect(parseBookingExpirySettings({ pending_ttl_hours: 6, min_hours_before_start: 3 })).toEqual({
-      pending_ttl_hours: 6,
-      min_hours_before_start: 3,
-      auto_complete_hours: 6,
-    });
+    expect(parseBookingExpirySettings({ pending_ttl_hours: 6, min_hours_before_start: 3 })).toEqual(
+      {
+        pending_ttl_hours: 6,
+        min_hours_before_start: 3,
+        auto_complete_hours: 6,
+      },
+    );
   });
 
   it("detects provider_no_response cancellations", () => {
@@ -78,10 +82,18 @@ describe("pending expiry helpers", () => {
     expect(creationMinHours(0)).toBe(2);
     expect(creationMinHours(4)).toBe(4);
     expect(
-      creationMinHours(0, { pending_ttl_hours: 12, min_hours_before_start: 0, auto_complete_hours: 6 }),
+      creationMinHours(0, {
+        pending_ttl_hours: 12,
+        min_hours_before_start: 0,
+        auto_complete_hours: 6,
+      }),
     ).toBe(0);
     expect(
-      creationMinHours(3, { pending_ttl_hours: 12, min_hours_before_start: 2, auto_complete_hours: 6 }),
+      creationMinHours(3, {
+        pending_ttl_hours: 12,
+        min_hours_before_start: 2,
+        auto_complete_hours: 6,
+      }),
     ).toBe(3);
   });
 
@@ -98,5 +110,17 @@ describe("pending expiry helpers", () => {
     expect(respondWithinParts(new Date("2026-10-01T11:00:00.000Z"), now)).toEqual({
       kind: "overdue",
     });
+  });
+});
+
+describe("cancellationReasonText", () => {
+  const t = (key: string) => `t:${key}`;
+  it("maps machine-written reasons to locale keys and keeps free text", () => {
+    expect(cancellationReasonText(PAYMENT_DEADLINE_REASON, t)).toBe(
+      "t:bookingDetail.paymentDeadlineReason",
+    );
+    expect(cancellationReasonText("provider_no_response", t)).toBe("t:bookingDetail.expiredReason");
+    expect(cancellationReasonText("Changed my mind", t)).toBe("Changed my mind");
+    expect(cancellationReasonText(null, t)).toBe("");
   });
 });

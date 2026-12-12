@@ -3060,6 +3060,7 @@ const en = {
     closedCancelledTitle: "Booking cancelled",
     expiredTitle: "Request expired",
     expiredReason: "The provider did not respond in time",
+    paymentDeadlineReason: "The payment deadline passed before the lesson",
     bookAnotherProvider: "Book another provider",
     closedNoShowTitle: "Marked as no-show",
     closedDisputedTitle: "Booking disputed",
@@ -3146,6 +3147,7 @@ const en = {
         "Provider marked the service as complete. Awaiting customer confirmation.",
       booking_completed: "Booking completed.",
       booking_cancelled: "Booking cancelled.",
+      booking_expired: "Booking request expired.",
     },
   },
   ugc: {
