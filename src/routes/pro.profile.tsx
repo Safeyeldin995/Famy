@@ -11,6 +11,7 @@ import { providerPriceNeedsAdminReview } from "@/lib/provider/providerPriceChang
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { rpcErrorKey } from "@/lib/rpcErrorMessage";
 import { toast } from "sonner";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ProviderShell } from "@/components/famio/ProviderShell";
@@ -360,7 +361,7 @@ function ProProfile() {
         onError: (e: any) =>
           setPriceErrors((errs) => ({
             ...errs,
-            [serviceId]: e?.message ?? t("common.somethingWentWrong"),
+            [serviceId]: t(rpcErrorKey(e)),
           })),
       },
     );
@@ -383,7 +384,7 @@ function ProProfile() {
         onError: (e: any) =>
           setPriceErrors((errs) => ({
             ...errs,
-            [serviceId]: e?.message ?? t("common.somethingWentWrong"),
+            [serviceId]: t(rpcErrorKey(e)),
           })),
       },
     );
@@ -406,7 +407,7 @@ function ProProfile() {
         onError: (e: any) =>
           setPreparationErrors((errs) => ({
             ...errs,
-            [serviceId]: e?.message ?? t("common.somethingWentWrong"),
+            [serviceId]: t(rpcErrorKey(e)),
           })),
       },
     );
@@ -1157,6 +1158,7 @@ function RequirementsChecklist({
   serviceId: string;
 }) {
   const { t } = useTranslation();
+  const lang = useLang();
   const reqQ = useRequirementsForService(serviceId);
   const mineQ = useMyRequirementFulfillments(providerId);
   const declare = useDeclareRequirement();
@@ -1165,6 +1167,23 @@ function RequirementsChecklist({
 
   const requirements = reqQ.data ?? [];
   const mineByReq = new Map((mineQ.data ?? []).map((f: any) => [f.requirement_id, f]));
+
+  if (reqQ.isLoading)
+    return <p className="mt-2 text-pro-12 text-muted-foreground">{t("common.loading")}</p>;
+
+  if (reqQ.isError)
+    return (
+      <div className="mt-2 flex flex-wrap items-center gap-2 text-pro-12 text-muted-foreground">
+        <span>{t("pro.profile.requirementsLoadFailed")}</span>
+        <button
+          type="button"
+          onClick={() => reqQ.refetch()}
+          className="min-h-11 rounded-lg border border-brand px-3 font-bold text-brand"
+        >
+          {t("common.retry")}
+        </button>
+      </div>
+    );
 
   if (requirements.length === 0)
     return (
@@ -1182,15 +1201,17 @@ function RequirementsChecklist({
           <li key={r.id} className="rounded-xl border border-[var(--site-line)] p-2">
             <div className="flex items-center justify-between gap-2">
               <div className="min-w-0 text-xs">
-                <span className="font-semibold">{r.name_en}</span>
+                <span className="font-semibold">
+                  {lang === "ar" && r.name_ar ? r.name_ar : r.name_en}
+                </span>
                 {r.required_for_provider_approval && (
                   <span className="ms-1 text-pro-12 text-coral">*</span>
                 )}
               </div>
               <span
-                className={`shrink-0 rounded-full px-2 py-0.5 text-pro-12 font-bold uppercase ${REQ_STATUS_TONE[status]}`}
+                className={`shrink-0 rounded-full px-2 py-0.5 text-pro-12 font-bold ${REQ_STATUS_TONE[status]}`}
               >
-                {status}
+                {t(`requirements.${status}`)}
               </span>
             </div>
             <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
@@ -1202,7 +1223,17 @@ function RequirementsChecklist({
               />
               <button
                 onClick={() =>
-                  declare.mutate({ providerId, requirementId: r.id, notes: notesDraft[r.id] })
+                  declare.mutate(
+                    {
+                      providerId,
+                      requirementId: r.id,
+                      notes: notesDraft[r.id] ?? mine?.notes,
+                    },
+                    {
+                      onSuccess: () => toast.success(t("pro.profile.requirementSaved")),
+                      onError: () => toast.error(t("common.somethingWentWrong")),
+                    },
+                  )
                 }
                 disabled={declare.isPending}
                 className="min-h-11 rounded-lg bg-brand px-2 py-1.5 text-pro-12 font-bold text-brand-foreground disabled:opacity-50"
@@ -1312,6 +1343,20 @@ function EligibilityReasonItem({
       >
         {label}
       </a>
+    );
+  }
+  if (
+    mapped.action.kind === "service" &&
+    mapped.i18nKey === "pro.profile.eligibilityReasons.serviceRejected"
+  ) {
+    return (
+      <Link
+        to={proPath("/pro/request-service/$serviceId") as any}
+        params={{ serviceId: mapped.action.serviceId } as any}
+        className={className}
+      >
+        {label}
+      </Link>
     );
   }
   if (mapped.action.kind === "service") {
