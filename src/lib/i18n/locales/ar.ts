@@ -3001,6 +3001,7 @@ const ar: Translation = {
     closedCancelledTitle: "تم إلغاء الحجز",
     expiredTitle: "انتهت صلاحية الطلب",
     expiredReason: "لم يرد مقدم الخدمة في الوقت المحدد",
+    paymentDeadlineReason: "انتهت مهلة الدفع قبل موعد الحصة",
     bookAnotherProvider: "احجز مع مقدم خدمة آخر",
     closedNoShowTitle: "تم تسجيل عدم الحضور",
     closedDisputedTitle: "الحجز تحت المراجعة",
@@ -3081,6 +3082,7 @@ const ar: Translation = {
       completion_requested: "أفاد مقدم الخدمة بانتهاء الخدمة، بانتظار تأكيد العميل",
       booking_completed: "انتهى الحجز",
       booking_cancelled: "تم إلغاء الحجز",
+      booking_expired: "انتهت مهلة طلب الحجز",
     },
   },
   ugc: {

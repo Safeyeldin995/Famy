@@ -49,6 +49,7 @@ import {
   type TicketCategory,
 } from "@/lib/db/case-queries";
 import { formatEGP } from "@/lib/utils";
+import { cancellationReasonText } from "@/lib/booking/pending-expiry";
 import {
   Calendar,
   Clock,
@@ -299,7 +300,9 @@ export function ProBookingDetail({ id, preview = false }: { id: string; preview?
             ) : (
               (b.cancellation_reason || b.no_show_reason || b.dispute_reason) && (
                 <p className="text-xs text-muted-foreground">
-                  {b.cancellation_reason || b.no_show_reason || b.dispute_reason}
+                  {cancellationReasonText(b.cancellation_reason, t) ||
+                    b.no_show_reason ||
+                    b.dispute_reason}
                 </p>
               )
             )}

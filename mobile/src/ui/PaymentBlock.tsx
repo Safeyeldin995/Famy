@@ -33,16 +33,11 @@ import { BrandLogo, PaymentLogos } from "./PaymentLogos";
 import { money } from "@/lib/presentation";
 import { useWalletBalances } from "@/lib/walletQueries";
 import { walletSplitView } from "@/lib/customerCasesPure";
+import { walletAlreadyApplied } from "@shared/booking/walletCheckout";
 import {
   paymobChannelForPaymentBlock,
   resolvePaymobCheckoutChannelForPayment,
 } from "@/lib/paymobPaymentChannel";
-
-/** True once customer_apply_wallet_at_checkout ran for this payment (amount is then the card part). */
-function walletAlreadyApplied(metadata: unknown): boolean {
-  const m = metadata as { wallet_checkout?: { applied?: unknown } } | null | undefined;
-  return m?.wallet_checkout?.applied === true;
-}
 
 export function PaymentBlock({
   bookingId,

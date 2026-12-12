@@ -6,6 +6,9 @@
 
 export const PROVIDER_NO_RESPONSE_REASON = "provider_no_response";
 
+/** Written by the unpaid-expiry job when an online lesson is not paid before its deadline. */
+export const PAYMENT_DEADLINE_REASON = "Payment deadline passed before the online lesson.";
+
 export const DEFAULT_BOOKING_EXPIRY_SETTINGS = {
   pending_ttl_hours: 12,
   min_hours_before_start: 2,
@@ -115,4 +118,15 @@ export function respondWithinLabel(
     return t("pro.bookings.respondWithinMinutes", { count: parts.count });
   }
   return t("pro.bookings.respondWithinHours", { count: parts.count });
+}
+
+/** Locale-aware text for a stored cancellation reason; machine-written reasons are mapped to keys. */
+export function cancellationReasonText(
+  reason: string | null | undefined,
+  t: (key: string) => string,
+): string {
+  if (!reason) return "";
+  if (reason === PROVIDER_NO_RESPONSE_REASON) return t("bookingDetail.expiredReason");
+  if (reason === PAYMENT_DEADLINE_REASON) return t("bookingDetail.paymentDeadlineReason");
+  return reason;
 }

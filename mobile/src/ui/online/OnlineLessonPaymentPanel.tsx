@@ -9,6 +9,7 @@ import { supabase } from "@/lib/supabase";
 import { useWalletBalances } from "@/lib/walletQueries";
 import { startPaymob, peekPayment, stashPayment, clearPayment } from "@/lib/mobilePayments";
 import type { PendingPaymentSelection } from "@/lib/bookingPure";
+import { appliedWalletCheckout } from "@shared/booking/walletCheckout";
 import { moneyHeld } from "@shared/payments/refundOwed";
 import { Button } from "@/ui/Button";
 import { Text } from "@/ui/Text";
@@ -42,9 +43,11 @@ export function OnlineLessonPaymentPanel({ bookingId, total, onPaid, visit }: Pr
     [methods.data],
   );
 
-  const available = Number(wallet.data?.available_amount ?? 0);
-  const cardDue = Math.max(0, total - available);
-  const walletOnly = cardDue <= 0.01;
+  // After a first attempt the wallet is already debited: show what is left, not the full total.
+  const applied = appliedWalletCheckout(paymentQ.data);
+  const available = applied ? applied.walletPart : Number(wallet.data?.available_amount ?? 0);
+  const cardDue = applied ? applied.cardDue : Math.max(0, total - available);
+  const walletOnly = !applied && cardDue <= 0.01;
 
   useEffect(() => {
     if (prepared.current || !onlineMethod) return;

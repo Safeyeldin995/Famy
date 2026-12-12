@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useActivePaymentMethods } from "@/lib/db/payment-methods-queries";
 import { useBookingPayment, useCreatePayment } from "@/lib/db/payment-queries";
 import { PaymentBlock } from "@/components/famio/PaymentBlock";
+import { appliedWalletCheckout } from "@/lib/booking/walletCheckout";
 import { onlineWebPayMode } from "@/lib/web/onlineWebPayMode";
 import { redirectToPaymobCheckout } from "@/lib/paymob/paymobRedirect";
 import { formatEGP } from "@/lib/format";
@@ -37,7 +38,13 @@ export function OnlineWebLessonPaymentPanel({ bookingId, total, onPaid }: Props)
       return Number(row?.available_amount ?? 0);
     },
   });
-  const walletBalance = balanceQ.isSuccess ? (balanceQ.data ?? 0) : 0;
+  // After a first attempt the wallet is already debited: show what is left, not the full total.
+  const applied = appliedWalletCheckout(paymentQ.data);
+  const walletBalance = applied
+    ? applied.walletPart
+    : balanceQ.isSuccess
+      ? (balanceQ.data ?? 0)
+      : 0;
 
   const onlineMethod = useMemo(
     () =>
@@ -46,8 +53,8 @@ export function OnlineWebLessonPaymentPanel({ bookingId, total, onPaid }: Props)
     [methods.data],
   );
 
-  const cardDue = Math.max(0, total - walletBalance);
-  const walletOnly = cardDue <= 0.01;
+  const cardDue = applied ? applied.cardDue : Math.max(0, total - walletBalance);
+  const walletOnly = !applied && cardDue <= 0.01;
 
   if (paymentQ.isLoading) return null;
   const mode = onlineWebPayMode(paymentQ.data);
@@ -127,7 +134,7 @@ export function OnlineWebLessonPaymentPanel({ bookingId, total, onPaid }: Props)
               amount: formatEGP(cardDue, undefined, i18n.language),
             })}
       </p>
-      {balanceQ.isLoading ? (
+      {applied ? null : balanceQ.isLoading ? (
         <p className="text-pro-13 text-muted-foreground">{t("common.loading")}</p>
       ) : balanceQ.isError ? (
         <div className="flex flex-wrap items-center gap-2">
@@ -151,7 +158,7 @@ export function OnlineWebLessonPaymentPanel({ bookingId, total, onPaid }: Props)
       ) : null}
       <PrimaryButton
         className="h-[54px] w-full"
-        disabled={busy || balanceQ.isLoading || balanceQ.isError}
+        disabled={busy || (!applied && (balanceQ.isLoading || balanceQ.isError))}
         onClick={() => void payOnce()}
       >
         {walletOnly ? t("onlineLesson.confirmWalletPay") : t("onlineWeb.walkthrough.payNow")}
