@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { PGlite } from "@electric-sql/pglite";
 import { cairoDatePlusDays } from "./cairo-stable-booking-date";
@@ -319,6 +321,100 @@ describe("deleting a saved address that a booking used", () => {
       [bookingId],
     );
     expect(loc[0]?.street).toBe("Live street 2");
+  });
+});
+
+describe("deleting an address when the provider is no longer bookable", () => {
+  it("works for a completed booking whose provider is now on vacation; snapshot kept", async () => {
+    const addressId = await insertCustomerAddress("Vacation street");
+    const bookingId = await createBookingAt(addressId);
+    await completeHappyPath(db, bookingId);
+    await db.query(`UPDATE public.providers SET vacation_mode = true WHERE id = $1`, [
+      IDS.provider,
+    ]);
+    try {
+      const del = await tryAsUser(db, IDS.customer, `DELETE FROM public.addresses WHERE id = $1`, [
+        addressId,
+      ]);
+      expect(del.ok, del.error).toBe(true);
+    } finally {
+      await db.query(`UPDATE public.providers SET vacation_mode = false WHERE id = $1`, [
+        IDS.provider,
+      ]);
+    }
+    const booking = await queryRows<{ address_id: string | null; status: string }>(
+      db,
+      `SELECT address_id, status::text AS status FROM public.bookings WHERE id = $1`,
+      [bookingId],
+    );
+    expect(booking[0]).toEqual({ address_id: null, status: "completed" });
+    const loc = await queryRows<{ street: string }>(
+      db,
+      `SELECT street FROM public.booking_locations WHERE booking_id = $1`,
+      [bookingId],
+    );
+    expect(loc[0]?.street).toBe("Vacation street");
+  });
+});
+
+describe("family members cannot be hard-deleted by customers", () => {
+  it("refuses the delete with the Production DELETE grant mirrored, and the revoke removes it", async () => {
+    // Production drifted: authenticated held DELETE on family_members.
+    await db.exec(`GRANT DELETE ON public.family_members TO anon, authenticated;`);
+    const live = await queryRows<{ n: number }>(
+      db,
+      `SELECT count(*)::int AS n FROM public.bookings
+       WHERE family_member_id = $1 AND status NOT IN ('completed', 'cancelled')`,
+      [IDS.childMember],
+    );
+    expect(live[0]?.n).toBeGreaterThan(0);
+
+    // Even with the grant, the booking guards refuse clearing a live booking's child.
+    const withGrant = await tryAsUser(
+      db,
+      IDS.customer,
+      `DELETE FROM public.family_members WHERE id = $1`,
+      [IDS.childMember],
+    );
+    expectRejected(
+      withGrant,
+      /Babysitting requires an owned child|cannot be changed after creation/,
+      "child delete with grant",
+    );
+
+    // The migration's revoke brings Production back to the repository grants.
+    await db.exec(`REVOKE DELETE ON public.family_members FROM anon, authenticated;`);
+    const afterRevoke = await tryAsUser(
+      db,
+      IDS.customer,
+      `DELETE FROM public.family_members WHERE id = $1`,
+      [IDS.childMember],
+    );
+    expectRejected(afterRevoke, /permission denied for table family_members/, "child delete");
+
+    const privileges = await queryRows<{ authenticated: boolean; anon: boolean }>(
+      db,
+      `SELECT has_table_privilege('authenticated', 'public.family_members', 'DELETE') AS authenticated,
+              has_table_privilege('anon', 'public.family_members', 'DELETE') AS anon`,
+    );
+    expect(privileges[0]).toEqual({ authenticated: false, anon: false });
+    const still = await queryRows<{ n: number }>(
+      db,
+      `SELECT count(*)::int AS n FROM public.family_members WHERE id = $1`,
+      [IDS.childMember],
+    );
+    expect(still[0]?.n).toBe(1);
+  });
+
+  it("the migration revokes DELETE on family_members from anon and authenticated", () => {
+    const sql = readFileSync(
+      path.join(
+        process.cwd(),
+        "supabase/migrations/20261212220000_round9_settings_merge_address_delete.sql",
+      ),
+      "utf8",
+    );
+    expect(sql).toContain("REVOKE DELETE ON public.family_members FROM anon, authenticated;");
   });
 });
 

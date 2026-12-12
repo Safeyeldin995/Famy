@@ -189,20 +189,13 @@ BEGIN
     v_address_cleared := true;
   END IF;
 
-  -- Same for deleting a family member (bookings.family_member_id is ON DELETE
-  -- SET NULL): during account anonymization, or when the family member row is
-  -- gone and no other column changes. The booking keeps its
+  -- Account anonymization deletes the customer's family members
+  -- (bookings.family_member_id is ON DELETE SET NULL). Allow that cascade only
+  -- while the anonymize flag is set. The booking keeps its
   -- booking_family_member_snapshots / booking_children / booking_elders rows.
   IF OLD.family_member_id IS NOT NULL
      AND NEW.family_member_id IS NULL
-     AND (
-       COALESCE(current_setting('famy.account_anonymize', true), '') = 'on'
-       OR (
-         NOT EXISTS (SELECT 1 FROM public.family_members fm WHERE fm.id = OLD.family_member_id)
-         AND (to_jsonb(NEW) - 'family_member_id' - 'updated_at')
-           = (to_jsonb(OLD) - 'family_member_id' - 'updated_at')
-       )
-     )
+     AND COALESCE(current_setting('famy.account_anonymize', true), '') = 'on'
   THEN
     v_family_member_cleared := true;
   END IF;
@@ -511,8 +504,8 @@ REVOKE ALL ON FUNCTION public.tg_block_booking_location_mutation() FROM PUBLIC, 
 -- (UPDATE OF family_member_id), which refused it for babysitting bookings
 -- ("Babysitting requires an owned child family member"), so account deletion
 -- failed for every customer with a babysitting booking. Allow only that
--- cascade: family_member_id from a value to NULL, and either the anonymize
--- flag is set or the family member row is gone with nothing else changed.
+-- cascade, and only during account anonymization (famy.account_anonymize):
+-- family_member_id from a value to NULL with service_id unchanged.
 -- Latest definition: 20260929095936_closed_beta_babysitting_tutoring.sql.
 CREATE OR REPLACE FUNCTION public.tg_closed_beta_booking_gate()
 RETURNS trigger
@@ -522,14 +515,7 @@ BEGIN
      AND OLD.family_member_id IS NOT NULL
      AND NEW.family_member_id IS NULL
      AND NEW.service_id IS NOT DISTINCT FROM OLD.service_id
-     AND (
-       COALESCE(current_setting('famy.account_anonymize', true), '') = 'on'
-       OR (
-         NOT EXISTS (SELECT 1 FROM public.family_members fm WHERE fm.id = OLD.family_member_id)
-         AND (to_jsonb(NEW) - 'family_member_id' - 'updated_at')
-           = (to_jsonb(OLD) - 'family_member_id' - 'updated_at')
-       )
-     )
+     AND COALESCE(current_setting('famy.account_anonymize', true), '') = 'on'
   THEN
     RETURN NEW;
   END IF;
@@ -540,30 +526,68 @@ END;
 $$;
 REVOKE ALL ON FUNCTION public.tg_closed_beta_booking_gate() FROM PUBLIC, anon, authenticated;
 
--- booking_family_member_snapshots: same narrow cascade exception as
--- booking_locations. Latest definition: 20261021160000_account_deletion_snapshots.sql.
-CREATE OR REPLACE FUNCTION public.tg_block_booking_family_member_mutation()
-RETURNS TRIGGER
+-- booking_family_member_snapshots keeps its own guard unchanged
+-- (20261021160000): it already allows updates during anonymization.
+
+-- Customers archive family members (is_active = false); they never hard-delete
+-- them. The repository grants only SELECT, INSERT, UPDATE to authenticated,
+-- but Production drifted to also grant DELETE. Bring it back in line, so a
+-- customer cannot delete a child or elder that a booking still uses.
+REVOKE DELETE ON public.family_members FROM anon, authenticated;
+
+-- ===========================================================================
+-- 2e) marketplace eligibility: skip the address-delete cascade
+-- ===========================================================================
+-- tg_enforce_marketplace_booking_eligibility (BEFORE INSERT OR UPDATE OF
+-- provider_id, service_id, address_id) re-checked provider eligibility on the
+-- ON DELETE SET NULL of bookings.address_id, so deleting an address from a
+-- completed booking failed once the provider was on vacation, suspended or no
+-- longer eligible. Return early for exactly that cascade: UPDATE, address_id
+-- from a value to NULL, the address row gone, provider_id and service_id
+-- unchanged. Every other rule is kept.
+-- Latest definition: 20261123170000_online_sessions_phase1.sql.
+CREATE OR REPLACE FUNCTION public.tg_enforce_marketplace_booking_eligibility()
+RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public
 AS $$
 BEGIN
-  IF COALESCE(current_setting('famy.account_anonymize', true), '') = 'on' THEN
+  IF auth.role() = 'service_role' THEN
     RETURN NEW;
   END IF;
+
   IF TG_OP = 'UPDATE'
-     AND OLD.family_member_id IS NOT NULL
-     AND NEW.family_member_id IS NULL
-     AND NOT EXISTS (SELECT 1 FROM public.family_members fm WHERE fm.id = OLD.family_member_id)
-     AND (to_jsonb(NEW) - 'family_member_id') = (to_jsonb(OLD) - 'family_member_id')
+     AND OLD.address_id IS NOT NULL
+     AND NEW.address_id IS NULL
+     AND NEW.provider_id IS NOT DISTINCT FROM OLD.provider_id
+     AND NEW.service_id IS NOT DISTINCT FROM OLD.service_id
+     AND NOT EXISTS (SELECT 1 FROM public.addresses a WHERE a.id = OLD.address_id)
   THEN
     RETURN NEW;
   END IF;
-  RAISE EXCEPTION 'booking_family_member_snapshots rows are immutable' USING ERRCODE = '42501';
+
+  IF auth.uid() IS NULL
+     OR NOT public.has_role(auth.uid(), 'customer')
+     OR public.has_role(auth.uid(), 'provider') THEN
+    RAISE EXCEPTION 'Customer identity required' USING ERRCODE = '42501';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1
+    FROM public.marketplace_eligibility_internal(
+      NEW.provider_id, NEW.service_id, NEW.address_id, NEW.service_mode
+    ) e
+    WHERE e.is_eligible
+  ) THEN
+    RAISE EXCEPTION
+      'Provider is not marketplace eligible for this service mode and address'
+      USING ERRCODE = '23514';
+  END IF;
+  RETURN NEW;
 END;
 $$;
-REVOKE ALL ON FUNCTION public.tg_block_booking_family_member_mutation() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.tg_enforce_marketplace_booking_eligibility() FROM PUBLIC, anon, authenticated;
 
 -- ===========================================================================
 -- 2c) addresses: a customer cannot delete an address an open booking uses
