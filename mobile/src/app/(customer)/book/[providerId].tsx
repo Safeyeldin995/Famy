@@ -1276,7 +1276,7 @@ function BookForm({
         return (
           <>
             {missingReason ? (
-              <Text size="sm" tone="muted" style={{ textAlign: "center", marginBottom: space.sm }}>
+              <Text size="sm" tone="muted" style={{ textAlign: "center" }}>
                 {missingReason}
               </Text>
             ) : null}

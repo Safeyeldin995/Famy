@@ -4027,7 +4027,7 @@ const en = {
     walletCheckoutAvailable: "{{amount}} available",
     walletCheckoutApplied: "{{amount}} will be taken from your balance",
     walletCheckoutNotWithInstapay: "Balance is not used with InstaPay",
-    walletAppliedBadge: "Applied",
+    walletAppliedBadge: "Used",
     cardBrandsSubtitle: "Visa · Mastercard · Meeza",
     cashVisitSubtitle: "On visit",
     payWithWallet: "Famy wallet balance",

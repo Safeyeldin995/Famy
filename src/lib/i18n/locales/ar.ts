@@ -3939,7 +3939,7 @@ const ar: Translation = {
     walletCheckoutAvailable: "{{amount}} متاحة",
     walletCheckoutApplied: "يخصم {{amount}} من رصيدك",
     walletCheckoutNotWithInstapay: "لا يستخدم الرصيد مع إنستاباي",
-    walletAppliedBadge: "مطبق",
+    walletAppliedBadge: "مستخدم",
     cardBrandsSubtitle: "Visa · Mastercard · Meeza",
     cashVisitSubtitle: "عند الزيارة",
     payWithWallet: "رصيد المحفظة",

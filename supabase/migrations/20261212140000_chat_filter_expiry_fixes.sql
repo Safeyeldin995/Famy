@@ -10,50 +10,31 @@
 --
 --    After:
 --      1. Arabic-Indic (٠-٩) and Extended Arabic-Indic (۰-۹) digits -> ASCII.
---      2. Every run of 2 or more separator characters becomes one space.
---         Separators: whitespace, no-break space, - – — . / * , ، ٫ ٬ ( ) _ :
---         | ~ # " ؛ ـ. So «010    1234    5678» and «010 ... 1234 ... 5678»
---         cannot stretch a phone out. «+» is not a separator, so
---         «1000 + 2500 = 3500» is allowed (a leading +20 is still caught by
---         its digits).
---      3. Stand-alone date and time tokens are removed:
---           DATE  d{1,2}[-./ ]d{1,2}[-./ ]d{2,4} | d{4}[-./ ]d{1,2}[-./ ]d{1,2}
---                 | d{1,2}[-./]d{1,2} (short date such as 12/12)
---           TIME  d{1,2}:d{2}
---         a range of two DATEs or two TIMEs («-», «–» or a space between),
---         and DATE then TIME or TIME then DATE (a space, «,» or «،» between),
---         e.g. «12/12/2026 10:30». A token is only removed when no digit
---         sits 3 or fewer characters away on either side, so a phone cannot
---         hide inside or next to one («0101 - 12/34 - 5678»,
---         «010 12/12/2026» stay blocked).
---      4. Blocked when one run of 8 or more digits remains, with at most one
---         separator (or «=») between neighbouring digits: 010-1234-5678,
---         010/1234/5678, 010*1234*5678, 010,1234,5678, 010|1234|5678,
---         010=1234=5678, «اتصل 0101 234 5678» are blocked.
---      5. Email rule, 'contact_masked' text and ERRCODE are unchanged.
---    Not exempted: comma lists of small numbers such as «12, 13, 14, 15»
---    stay blocked, because they cannot be told apart from a phone written as
---    «01, 01, 23, 45, 67, 8».
---    Quantifiers are bounded (the separator collapse is one character class
---    repeated, which is linear); no catastrophic backtracking.
+--      2. Stand-alone date and time tokens are removed, each optionally a
+--         range (« - » or «–» between two of the same kind):
+--           d{1,2}[-./ ]d{1,2}[-./ ]d{2,4}, d{4}[-./ ]d{1,2}[-./ ]d{1,2},
+--           d{1,2}[-./]d{1,2} (short date such as 12/12), d{1,2}:d{2}.
+--         A token is only removed when no digit sits 3 or fewer characters
+--         away on either side, so a phone cannot hide inside or next to one
+--         («0101 - 12/34 - 5678», «010 12/12/2026» stay blocked).
+--      3. Blocked when one run of 8 or more digits remains, where at most 3
+--         separator characters may sit between neighbouring digits:
+--         space, tab, CR, LF, no-break space, - – — . / * , ، ٫ ٬ ( ) + _ :
+--         (so 010 - 1234 - 5678, 010/1234/5678, 010*1234*5678,
+--         010,1234,5678 and «اتصل 0101 234 5678» stay blocked).
+--      4. Email rule, 'contact_masked' text and ERRCODE are unchanged.
+--    All quantifiers are bounded; no catastrophic backtracking.
 --    Mirrored by containsContactInfo() in src/lib/chat/contactFilter.ts; the
---    shared cases in src/lib/chat/__tests__/contactFilterCases.ts and a
---    random sample run against both.
+--    shared cases in src/lib/chat/__tests__/contactFilterCases.ts run against
+--    both.
 --
--- 2) expire_unpaid_confirmed_bookings:
---    a. Never cancel a lesson whose money is held. The paid check only looked
---       for a captured payment, so an online lesson paid by bank transfer
---       with a receipt waiting for review (manual_transfer, pending_review,
---       proof_path set) could be cancelled. The selection now uses
---       NOT public.booking_money_held(b.id), which also covers the captured
---       online/manual_transfer payment the old NOT EXISTS checked.
---    b. Grace after a rejected receipt: when a transfer receipt was rejected
---       (payments.status 'rejected', rejection time = reviewed_at, set by
---       provider_review_manual_payment), the deadline is at least
---       reviewed_at + 2 hours, but never later than start_at minus the
---       existing before-start margin.
---    c. Records cancelled_at = now() (cancelled_by NULL = system), like
---       expire_pending_bookings.
+-- 2) expire_unpaid_confirmed_bookings: never cancel a lesson whose money is
+--    held. The paid check only looked for a captured payment, so an online
+--    lesson paid by bank transfer with a receipt waiting for review
+--    (manual_transfer, pending_review, proof_path set) could be cancelled.
+--    It now skips every booking where public.booking_money_held(b.id) is true,
+--    and records cancelled_at = now() (cancelled_by NULL = system), like
+--    expire_pending_bookings.
 --
 --    No booking_cancellations row is written: that table only allows
 --    customer/provider/admin with a real auth user (NOT NULL + FK), its rows
@@ -74,41 +55,30 @@ CREATE OR REPLACE FUNCTION public.tg_messages_block_contact()
 AS $function$
 DECLARE
   normalized text;
-  v_sep constant text := '- \t\n\r\u00a0\u2013\u2014./*,\u060c\u066b\u066c()_:|~#"\u061b\u0640';
   v_date constant text :=
     '(?:[0-9]{1,2}[-./ ][0-9]{1,2}[-./ ][0-9]{2,4}'
     || '|[0-9]{4}[-./ ][0-9]{1,2}[-./ ][0-9]{1,2}'
     || '|[0-9]{1,2}[-./][0-9]{1,2})';
   v_time constant text := '[0-9]{1,2}:[0-9]{2}';
-  v_range constant text := '[-\u2013 ]';
-  v_join constant text := '[ ,\u060c]';
-  v_dates text;
-  v_times text;
 BEGIN
-  v_dates := v_date || '(?:' || v_range || v_date || ')?';
-  v_times := v_time || '(?:' || v_range || v_time || ')?';
   -- Arabic-Indic (U+0660-0669) and Extended Arabic-Indic (U+06F0-06F9) digits -> ASCII
   normalized := translate(
     COALESCE(NEW.body, ''),
     '٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹',
     '01234567890123456789'
   );
-  -- every run of 2+ separator characters becomes one space
-  normalized := regexp_replace(normalized, '[' || v_sep || ']{2,}', ' ', 'g');
   -- remove stand-alone date and time tokens (no digit 3 or fewer characters away)
   normalized := regexp_replace(
     normalized,
     '(?<![0-9][^0-9]{0,3})'
-      || '(?:' || v_date || v_join || v_times
-      || '|' || v_times || v_join || v_date
-      || '|' || v_dates
-      || '|' || v_times || ')'
+      || '(?:' || v_date || '(?: ?[-–] ?' || v_date || ')?'
+      || '|' || v_time || '(?: ?[-–] ?' || v_time || ')?)'
       || '(?![^0-9]{0,3}[0-9])',
     ' ',
     'g'
   );
-  -- one run of 8+ digits, at most one separator (or =) between digits
-  IF normalized ~ ('[0-9](?:[' || v_sep || '=]?[0-9]){7}') THEN
+  -- one run of 8+ digits, at most 3 separator characters between digits
+  IF normalized ~ '[0-9](?:[-–— \t\n\r ./*,،٫٬()+_:]{0,3}[0-9]){7}' THEN
     RAISE EXCEPTION 'contact_masked' USING ERRCODE = 'check_violation';
   END IF;
   -- block common email patterns
@@ -131,7 +101,6 @@ DECLARE
   v_settings record;
   v_row RECORD;
   v_deadline timestamptz;
-  v_rejected_at timestamptz;
   v_count integer := 0;
   v_updated integer;
 BEGIN
@@ -142,8 +111,13 @@ BEGIN
     FROM public.bookings b
     WHERE b.service_mode = 'online'
       AND b.status = 'confirmed'
-      -- Captured online/transfer payment, or a transfer receipt waiting for
-      -- review: the money is held, never expire it.
+      AND NOT EXISTS (
+        SELECT 1 FROM public.payments p
+        WHERE p.booking_id = b.id
+          AND p.status = 'captured'
+          AND COALESCE(p.payment_method_type, '') IN ('online', 'manual_transfer')
+      )
+      -- A transfer receipt waiting for review is money held: never expire it.
       AND NOT public.booking_money_held(b.id)
     ORDER BY b.start_at, b.id
     FOR UPDATE SKIP LOCKED
@@ -153,24 +127,6 @@ BEGIN
         + (v_settings.confirmed_unpaid_hours_after_confirm * interval '1 hour'),
       v_row.start_at - (v_settings.confirmed_unpaid_minutes_before_start * interval '1 minute')
     );
-
-    -- A rejected transfer receipt gives the customer 2 hours to pay again,
-    -- never past the before-start margin.
-    SELECT max(p.reviewed_at) INTO v_rejected_at
-    FROM public.payments p
-    WHERE p.booking_id = v_row.id
-      AND p.status = 'rejected'
-      AND p.payment_method_type = 'manual_transfer';
-    IF v_rejected_at IS NOT NULL THEN
-      v_deadline := GREATEST(
-        v_deadline,
-        LEAST(
-          v_rejected_at + interval '2 hours',
-          v_row.start_at - (v_settings.confirmed_unpaid_minutes_before_start * interval '1 minute')
-        )
-      );
-    END IF;
-
     IF now() < v_deadline THEN
       CONTINUE;
     END IF;
