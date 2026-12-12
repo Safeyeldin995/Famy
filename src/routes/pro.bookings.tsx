@@ -1,6 +1,7 @@
 import { ProviderRequestCard } from "@/components/provider/ProviderRequestCard";
 import { ProfileAvatar } from "@/components/provider/ProfileAvatar";
-import { formatDate, formatTime, formatDuration } from "@/lib/format";
+import { formatDate, formatTime } from "@/lib/format";
+import { formatBookingDurationLabel } from "@/lib/bookingDuration";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -53,7 +54,6 @@ function UpcomingBookingCard({
 }) {
   const start = new Date(booking.start_at);
   const end = new Date(booking.end_at);
-  const hours = Math.max(1, Math.round((+end - +start) / 36e5));
   const name = booking.customer?.full_name || t("pro.common.customer");
   const serviceName =
     lang === "ar"
@@ -103,7 +103,8 @@ function UpcomingBookingCard({
       <p className="mt-2 text-pro-13 leading-relaxed text-muted-foreground">
         {serviceName} ·{" "}
         {formatDate(start, { weekday: "short", day: "numeric", month: "short" }, dateLoc)} ·{" "}
-        {formatTime(start, dateLoc)} · {formatDuration(hours, lang)}
+        {formatTime(start, dateLoc)} ·{" "}
+        {formatBookingDurationLabel(booking.start_at, booking.end_at, lang, t)}
       </p>
       {!emphasize ? (
         <div className="mt-2 flex flex-wrap items-center gap-2">

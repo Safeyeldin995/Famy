@@ -54,7 +54,8 @@ import {
 } from "@/lib/db/case-queries";
 import { toUIProvider } from "@/lib/db/adapters";
 import { currentLang } from "@/lib/i18n";
-import { formatEGP, formatDate, formatTime, formatDuration, formatLocale } from "@/lib/format";
+import { formatBookingDurationLabel } from "@/lib/bookingDuration";
+import { formatEGP, formatDate, formatTime, formatLocale } from "@/lib/format";
 import {
   Check,
   MapPin,
@@ -328,14 +329,13 @@ export function BookingDetailContent({
   provider.avatarStyle = party?.other_avatar_style ?? provider.avatarStyle;
   const startAt = new Date(real.start_at);
   const endAt = new Date(real.end_at);
-  const durationH = Math.round((+endAt - +startAt) / 36e5);
 
   const booking = {
     id: real.id.slice(0, 8).toUpperCase(),
     service: ((lang === "ar" ? real.service?.name_ar : real.service?.name_en) || "") as string,
     date: formatDate(startAt, { weekday: "short", month: "short", day: "numeric" }),
     time: formatTime(startAt),
-    duration: formatDuration(durationH),
+    duration: formatBookingDurationLabel(real.start_at, real.end_at, currentLang(), t),
     address: real.location
       ? [real.location.street, real.location.building, real.location.compound, real.location.city]
           .filter(Boolean)

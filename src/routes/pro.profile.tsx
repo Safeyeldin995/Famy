@@ -220,7 +220,7 @@ function ProProfile() {
       await qc.invalidateQueries({ queryKey: ["my-provider"] });
       await qc.invalidateQueries({ queryKey: ["avatar-url"] });
     } catch (e: any) {
-      toast.error(e?.message ?? t("pro.profile.uploadFailed"));
+      toast.error(t("pro.profile.uploadFailed"));
     } finally {
       setUploading(false);
     }
@@ -991,7 +991,10 @@ function ProProfile() {
                           const sname =
                             lang === "ar" ? (s.name_ar ?? s.name_en) : (s.name_en ?? s.name_ar);
                           return (
-                            <div key={s.id} className="mt-2 rounded-2xl border border-[var(--site-line)] p-3">
+                            <div
+                              key={s.id}
+                              className="mt-2 rounded-2xl border border-[var(--site-line)] p-3"
+                            >
                               <div className="text-sm font-bold">{sname}</div>
                               <span className="apply-tag apply-danger mt-1 inline-block">
                                 {t("pro.serviceLifecycle.statusRejected")}
@@ -1038,7 +1041,10 @@ function ProProfile() {
                           ? (s.category?.name_ar ?? s.category?.name_en)
                           : (s.category?.name_en ?? s.category?.name_ar)) ?? t("category.paused");
                       return (
-                        <div key={s.id} className="rounded-2xl border border-[var(--site-line)] bg-surface p-4">
+                        <div
+                          key={s.id}
+                          className="rounded-2xl border border-[var(--site-line)] bg-surface p-4"
+                        >
                           <ServiceCard
                             selected={false}
                             title={sname}
@@ -1218,7 +1224,7 @@ function RequirementsChecklist({
                       if (f)
                         upload.mutate(
                           { providerId, requirementId: r.id, file: f },
-                          { onError: (e2: any) => toast.error(e2?.message ?? "Upload failed") },
+                          { onError: (e2: any) => toast.error(t("pro.profile.uploadFailed")) },
                         );
                       e.target.value = "";
                     }}
