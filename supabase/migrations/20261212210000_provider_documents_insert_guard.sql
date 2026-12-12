@@ -46,9 +46,13 @@
 --    delete the file behind an approved provider_documents row and upload a
 --    different file at the same path, swapping what the admin approved. It
 --    now also returns false, for the provider-documents bucket, when an
---    approved provider_documents row has storage_path = p_name. Pending and
---    rejected files stay deletable as before, and re-upload is unaffected
---    because provider_prepare_document_upload always issues a new path.
+--    approved provider_documents row has storage_path = p_name, or when a
+--    provider_requirement_fulfillments row with status 'passed' or 'waived'
+--    has evidence_storage_path = p_name (requirement evidence lives in the
+--    same bucket). Pending, rejected and failed files stay deletable as
+--    before, and re-upload is unaffected because
+--    provider_prepare_document_upload and the evidence upload always use a
+--    new path.
 --    The storage DELETE policy "Providers can delete own documents" already
 --    calls this helper for bucket 'provider-documents'; there is no UPDATE
 --    policy for that bucket, so a file cannot be overwritten in place.
@@ -99,8 +103,9 @@ DROP POLICY IF EXISTS docs_self_insert ON public.provider_documents;
 -- Definer so the document and certificate lookups aren't hidden by the
 -- caller's RLS. Rules:
 --   * own folder only;
---   * a file behind a verified certificate or an approved provider document
---     is never deletable by the provider;
+--   * a file behind a verified certificate, an approved provider document or
+--     a passed or waived requirement fulfillment is never deletable by the
+--     provider;
 --   * otherwise deletable while onboarding is editable, or (credentials) while
 --     the certificate using it is still pending or rejected.
 -- Admins never delete these files from the API; account deletion runs with the
@@ -126,6 +131,15 @@ AS $$
         AND EXISTS (
           SELECT 1 FROM public.provider_documents d
           WHERE d.provider_id = p.id AND d.storage_path = p_name AND d.status = 'approved'
+        )
+      )
+      AND NOT (
+        p_bucket = 'provider-documents'
+        AND EXISTS (
+          SELECT 1 FROM public.provider_requirement_fulfillments f
+          WHERE f.provider_id = p.id
+            AND f.evidence_storage_path = p_name
+            AND f.status IN ('passed', 'waived')
         )
       )
       AND (
