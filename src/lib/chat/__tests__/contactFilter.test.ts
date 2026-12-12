@@ -23,6 +23,9 @@ describe("containsContactInfo (shared web + mobile chat filter)", () => {
       "1:1".repeat(20_000),
       "12/12/".repeat(20_000),
       "a@".repeat(20_000),
+      "1234567   ".repeat(10_000),
+      "12/12 - ".repeat(20_000),
+      "1 ,".repeat(20_000) + "x",
     ];
     const started = Date.now();
     for (const input of inputs) containsContactInfo(input);
