@@ -4,6 +4,7 @@ import { formatDate } from "@/lib/format";
 import { createFileRoute } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { ProviderShell } from "@/components/famio/ProviderShell";
+import { QueryError } from "@/components/famio/QueryError";
 import { PageHeader } from "@/components/famio/PageHeader";
 import { Card } from "@/components/famio/ui";
 import { useLang } from "@/components/famio/LanguageToggle";
@@ -83,6 +84,35 @@ function EarningsPage() {
     e.data?.hasUnsnapshottedCaptured ||
     e.data?.hasUnsnapshottedUpcoming ||
     completed.some((b: any) => !isCommissionSnapshotted(b));
+
+  if (p.isError || e.isError || bookingsQ.isError) {
+    return (
+      <ProviderShell>
+        <PageHeader title={t("pro.earnings.title")} />
+        <div className="px-5 pb-6 pt-2">
+          <QueryError
+            onRetry={() => {
+              void p.refetch();
+              void e.refetch();
+              void bookingsQ.refetch();
+            }}
+          />
+        </div>
+      </ProviderShell>
+    );
+  }
+
+  if (p.isLoading || e.isLoading || bookingsQ.isLoading) {
+    return (
+      <ProviderShell>
+        <PageHeader title={t("pro.earnings.title")} />
+        <div className="space-y-3 px-5 pb-6 pt-2" role="status">
+          <div className="h-24 animate-pulse rounded-3xl bg-surface" />
+          <div className="h-32 animate-pulse rounded-3xl bg-surface" />
+        </div>
+      </ProviderShell>
+    );
+  }
 
   return (
     <ProviderShell>

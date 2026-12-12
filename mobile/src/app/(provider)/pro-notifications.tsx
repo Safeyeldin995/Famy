@@ -108,14 +108,10 @@ export default function ProNotifications() {
                   key={item.id}
                   accessibilityRole="button"
                   accessibilityLabel={`${content.title}. ${t(item.read_at ? "mobile.read" : "mobile.unread")}`}
-                  disabled={mark.isPending}
-                  onPress={async () => {
-                    try {
-                      if (!item.read_at) await mark.mutateAsync(item.id);
-                    } catch {
-                      return;
-                    }
+                  onPress={() => {
+                    // Open first: a slow or failed "mark as read" must never block the way to the booking.
                     if (item.deep_link) openNotificationDeepLink(item.deep_link, "provider");
+                    if (!item.read_at) mark.mutate(item.id);
                   }}
                   style={[
                     customerStyle.card,

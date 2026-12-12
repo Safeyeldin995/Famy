@@ -137,7 +137,7 @@ export function AdminReportsUgc() {
     onSuccess: () => {
       toast.success(t("adminOps.actionSuccess"));
       void qc.invalidateQueries({ queryKey: ["admin-ugc-reports"] });
-      void qc.invalidateQueries({ queryKey: ["admin-work-queue"] });
+      void qc.invalidateQueries({ queryKey: ["admin", "work-queue"] });
       setSheet(null);
     },
     onError: () => toast.error(t("adminOps.actionError")),
@@ -170,7 +170,7 @@ export function AdminReportsUgc() {
     onSuccess: () => {
       toast.success(t("adminOps.actionSuccess"));
       void qc.invalidateQueries({ queryKey: ["admin-ugc-reports"] });
-      void qc.invalidateQueries({ queryKey: ["admin-work-queue"] });
+      void qc.invalidateQueries({ queryKey: ["admin", "work-queue"] });
       setSheet(null);
     },
     onError: () => toast.error(t("adminOps.actionError")),
