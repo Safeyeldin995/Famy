@@ -23,6 +23,7 @@ import { useTranslation } from "react-i18next";
 import {
   useBooking,
   useBookingPayment,
+  useLatestRejectedReceiptAt,
   useBookingParty,
   useProviderServicePreparationNotes,
 } from "@/lib/queries";
@@ -86,6 +87,7 @@ export default function BookingDetail() {
   );
   const q = useBooking(id, { live: focused });
   const payment = useBookingPayment(id);
+  const rejectedReceiptAt = useLatestRejectedReceiptAt(id);
   const party = useBookingParty(id);
   const paymentStatusRef = useRef<string | undefined>(undefined);
   const b = q.data;
@@ -387,6 +389,7 @@ export default function BookingDetail() {
                       proofPath: payment.data?.proof_path,
                     })}
                     statusChangedAt={b.status_changed_at ?? null}
+                    receiptRejectedAt={rejectedReceiptAt.data ?? null}
                     amountDue={bookingAmountDue(b)}
                     headline={t(headline)}
                   />

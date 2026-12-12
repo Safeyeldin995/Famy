@@ -6,8 +6,10 @@
  * or fewer as soft joins, collapse every run of separators to one space,
  * remove stand-alone dates and times and stand-alone 8-digit reference
  * numbers that start with 3-9, then block one run of 8+ digits (at most one
- * separator or «=» between digits), a run across soft joins that starts with
- * 0 or 20 and has 8+ digits or has 10+ digits, or an email address.
+ * separator or «=» between digits), a run across «+» or soft joins that
+ * starts with 0 and has 8+ digits or has 10+ digits, or an email address.
+ * Hours, minutes and 4-digit years are checked, so phone-shaped «dates» such
+ * as «01/01/2345 6:78» are not removed; year ranges («2025-2026») are.
  *
  * Known limit: an 8-digit number that starts with 0, 1 or 2 stays blocked
  * («رقم الطلب 12345678»): 0 is a phone prefix, 1x xxxxxx is most of a mobile
@@ -38,6 +40,35 @@ export const BLOCKED_CONTACT_CASES: ReadonlyArray<readonly [label: string, body:
   ["phone written as times", "01:01 23:45 678"],
   ["date glued to a digit across emoji", "1\u{1F600}\u{1F600} 12/12/2026"],
   ["phone after normal text", "الحصة 5:30 ورقمي 01012345678"],
+  ["phone with wide spaces", "010    1234    5678"],
+  ["phone with spaced dots", "010 ... 1234 ... 5678"],
+  ["phone with bars", "010|1234|5678"],
+  ["phone with tildes", "010~1234~5678"],
+  ["phone with hashes", "010#1234#5678"],
+  ["phone with equals signs", "010=1234=5678"],
+  ["phone with quotes", '010"1234"5678'],
+  ["phone with Arabic semicolons", "010\u061b1234\u061b5678"],
+  ["phone with tatweel", "010\u06401234\u06405678"],
+  ["phone as a comma list of pairs", "01, 01, 23, 45, 67, 8"],
+  ["phone with soft dashes and no leading 0", "10 - 1234 - 5678"],
+  ["international phone with soft dashes", "+20 - 10 - 1234 - 5678"],
+  ["phone with soft commas", "010, 1234, 5678"],
+  ["phone with a soft dash at the end", "010 1234 - 5678"],
+  ["phone with soft pluses", "010 + 1234 + 5678"],
+  ["phone with pluses", "010+1234+5678"],
+  ["phone with a plus before 8 digits", "0109+87654321"],
+  ["phone as a comma list of pairs without 0", "1, 01, 23, 45, 67, 89"],
+  ["8-digit number after a mobile prefix", "010 34567890"],
+  ["8-digit number after +20", "+20 34567890"],
+  ["8-digit number joined to a digit", "1-34567890"],
+  ["9-digit number", "345678901"],
+  ["8-digit number starting with 1", "رقم الطلب 12345678"],
+  ["8-digit number starting with 2", "رقم الطلب 23456789"],
+  ["8-digit number starting with 0", "رقم الطلب 01234567"],
+  ["phone with a soft dash before a long group", "1500 - 20000"],
+  ["phone shaped as a date and a bad time", "01/01/2345 6:78"],
+  ["phone shaped as a date with a 3-digit year", "01/01/234 5678"],
+  ["phone shaped as a bad time range", "10:12 - 34:56 78"],
   ["email", "راسلني على someone@example.com"],
 ];
 
@@ -68,6 +99,12 @@ export const ALLOWED_CONTACT_CASES: ReadonlyArray<readonly [label: string, body:
   ["price range", "السعر من 1500 - 2000 جنيه"],
   ["sum of prices", "المبلغ 250 + 150 + 100 = 500 جنيه"],
   ["sum with plus and equals", "1000 + 2500 = 3500"],
+  ["sum without spaces", "1500+2000"],
+  ["price range starting with 20", "2000 - 2500 جنيه"],
+  ["school year with spaces", "العام الدراسي 2025 - 2026"],
+  ["school year", "العام الدراسي 2025-2026"],
+  ["school year with a slash", "العام 2025/2026"],
+  ["late evening time", "الساعة 23:59"],
   ["8-digit reference number starting with 3-9", "رقم الطلب 34567890"],
   ["comma list of small numbers", "الصفحات 12, 13, 14, 15"],
   ["date after an emoji gap", "1\u{1F600}\u{1F600}\u{1F600} 12/12/2026"],

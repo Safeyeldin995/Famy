@@ -32,6 +32,8 @@ export type ProviderBookingPayment = {
   rejection_reason?: string | null;
   payment_method_name_en?: string;
   payment_method_name_ar?: string;
+  /** Latest rejected transfer receipt (payments.reviewed_at); drives the 2-hour pay-again grace. */
+  receipt_rejected_at?: string | null;
 };
 
 export function useBookingPayment(
@@ -58,6 +60,35 @@ export function useBookingPayment(
         .limit(BOOKING_PAYMENT_QUERY_LIMIT);
       if (error) throw error;
       return pickBookingPaymentRow(data);
+    },
+  });
+}
+
+/**
+ * Customer view: when the latest transfer receipt for this booking was
+ * rejected (payments.reviewed_at). `expire_unpaid_confirmed_bookings()` gives
+ * 2 hours to pay again after it, so the payment deadline shown must use it.
+ * Tutors read the same value from `provider_booking_payment().receipt_rejected_at`.
+ */
+export function useLatestRejectedReceiptAt(
+  bookingId: string | undefined,
+  options?: { enabled?: boolean },
+) {
+  return useQuery({
+    enabled: !!bookingId && (options?.enabled ?? true),
+    queryKey: ["payment", bookingId, "rejected-receipt"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("payments")
+        .select("reviewed_at")
+        .eq("booking_id", bookingId!)
+        .eq("status", "rejected")
+        .eq("payment_method_type", "manual_transfer")
+        .not("reviewed_at", "is", null)
+        .order("reviewed_at", { ascending: false })
+        .limit(1);
+      if (error) throw error;
+      return (data?.[0]?.reviewed_at as string | null | undefined) ?? null;
     },
   });
 }

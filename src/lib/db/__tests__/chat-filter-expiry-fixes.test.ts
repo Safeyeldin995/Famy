@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { PGlite } from "@electric-sql/pglite";
 import {
   asServiceRole,
+  asUser,
   createBookingLifecycleDb,
   IDS,
   queryRows,
@@ -101,10 +102,15 @@ describe("messages_block_contact: one phone-shaped run", () => {
       "السعر من 1500 - 2000 جنيه",
       "المبلغ 250 + 150 + 100 = 500 جنيه",
       "رقم الطلب 34567890",
+      "2000 - 2500 جنيه",
+      "العام الدراسي 2025 - 2026",
+      "1500+2000",
     ];
     expect(await dbBlocked(bodies)).toEqual(bodies.map(() => false));
     // Starts with 1: stays blocked (see contactFilterCases.ts).
     expect(await dbBlocked(["رقم الطلب 12345678"])).toEqual([true]);
+    // «+» joins a run: blocked like the live filter.
+    expect(await dbBlocked(["010+1234+5678", "0109+87654321", "01/01/2345 6:78"])).toEqual([true, true, true]);
   });
 
   it("matches the JS mirror on every shared case", async () => {
@@ -118,6 +124,7 @@ describe("messages_block_contact: one phone-shaped run", () => {
       "(", ")", "+", "*", "_", "\n", "|", "~", "#", "=", '"', "\u061b", "\u0640", "...", " ، ", "يوم", "و", "x",
       "😀", "12/12", "10:30", "2026-12-12", "12/12/2026 10:30", " - ", " + ", ", ", "\u060c ", " = ", "\ue000",
       "15/12 - 10:30", "10:30, 11:30", "1500", "34567890", "12345678", "0", "20", "+20", "010",
+      "2025-2026", "2025/2026", "1999", "6:78", "24:00", "23:59", "01/01/2345", "12/12/26", "0109+",
     ];
     let seed = 20261212;
     const rand = (n: number) => {
@@ -339,8 +346,8 @@ describe("expire_unpaid_confirmed_bookings", () => {
       `SELECT user_id::text, title_ar, body_ar, title_en, category, deep_link, payload->>'reason' AS reason
          FROM public.notifications
         WHERE booking_id = $1 AND type = 'booking_cancelled'
-        ORDER BY deep_link`,
-      [bookingId],
+        ORDER BY (user_id = $2) DESC`,
+      [bookingId, IDS.customer],
     );
     expect(rows).toEqual([
       {
@@ -349,7 +356,7 @@ describe("expire_unpaid_confirmed_bookings", () => {
         body_ar: "لم يصلنا الدفع قبل نهاية المهلة، ويمكنك حجز موعد جديد",
         title_en: "Payment time ended, booking cancelled",
         category: "booking",
-        deep_link: `/booking/${bookingId}`,
+        deep_link: `/online/lessons/${bookingId}`,
         reason: "unpaid_expired",
       },
       {
@@ -358,7 +365,7 @@ describe("expire_unpaid_confirmed_bookings", () => {
         body_ar: "لم يدفع العميل قبل نهاية المهلة، فألغي هذا الحجز تلقائيا",
         title_en: "Booking cancelled for non-payment",
         category: "booking",
-        deep_link: `/pro/booking/${bookingId}`,
+        deep_link: `/online/lessons/${bookingId}`,
         reason: "unpaid_expired",
       },
     ]);
@@ -369,6 +376,35 @@ describe("expire_unpaid_confirmed_bookings", () => {
       `SELECT current_setting('app.unpaid_expiry_in_progress', true) AS v`,
     );
     expect(flag[0]!.v === null || flag[0]!.v === "" || flag[0]!.v === "off").toBe(true);
+  });
+
+  it("gives the tutor the rejected receipt time through provider_booking_payment", async () => {
+    const bookingId = await confirmedOnlineLesson({ withProof: true });
+    await asServiceRole(db, () =>
+      db.query(
+        `UPDATE public.payments SET status = 'rejected', reviewed_at = '2030-01-01T10:00:00Z'
+          WHERE booking_id = $1`,
+        [bookingId],
+      ),
+    );
+    const rows = await asUser(db, IDS.providerUser, () =>
+      queryRows<{ r: { status: string; receipt_rejected_at: string | null } }>(
+        db,
+        `SELECT public.provider_booking_payment($1) AS r`,
+        [bookingId],
+      ),
+    );
+    expect(rows[0]!.r.status).toBe("rejected");
+    expect(new Date(rows[0]!.r.receipt_rejected_at!).toISOString()).toBe("2030-01-01T10:00:00.000Z");
+
+    const grants = await queryRows<{ secdef: boolean; anon: boolean; auth: boolean }>(
+      db,
+      `SELECT p.prosecdef AS secdef,
+              has_function_privilege('anon', p.oid, 'EXECUTE') AS anon,
+              has_function_privilege('authenticated', p.oid, 'EXECUTE') AS auth
+         FROM pg_proc p WHERE p.oid = 'public.provider_booking_payment(uuid)'::regprocedure`,
+    );
+    expect(grants[0]).toEqual({ secdef: true, anon: false, auth: true });
   });
 
   it("keeps the function SECURITY DEFINER and closed to app roles", async () => {

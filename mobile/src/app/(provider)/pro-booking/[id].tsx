@@ -486,6 +486,10 @@ export default function ProBookingDetail() {
                 endAt={String(b.end_at)}
                 paymentCaptured={paymentCaptured}
                 statusChangedAt={(b.status_changed_at as string | null) ?? null}
+                receiptRejectedAt={
+                  (paymentQ.data as { receipt_rejected_at?: string | null } | null | undefined)
+                    ?.receipt_rejected_at ?? null
+                }
               />
             ) : null}
             {typeof b.customer_id === "string" ? (

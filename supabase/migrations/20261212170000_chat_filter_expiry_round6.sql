@@ -17,10 +17,13 @@
 --         Separators: whitespace, no-break space, - – — . / * , ، ٫ ٬ ( ) _ :
 --         | ~ # " ؛ ـ. «+» is not a separator.
 --      4. Stand-alone date and time tokens are removed:
---           DATE  d{1,2}[-./ ]d{1,2}[-./ ]d{2,4} | d{4}[-./ ]d{1,2}[-./ ]d{1,2}
+--           YEAR  (19|20)dd
+--           DATE  d{1,2}[-./ ]d{1,2}[-./ ](YEAR|dd) | YEAR[-./ ]d{1,2}[-./ ]d{1,2}
 --                 | d{1,2}[-./]d{1,2}
---           TIME  d{1,2}:d{2}
---         a range of two DATEs («-», «–», a space or a soft join between),
+--           TIME  hour 0-23 : minute 00-59
+--         Hours, minutes and 4-digit years are checked, so phone-shaped
+--         «dates» such as «01/01/2345 6:78» are not removed. Also removed: a
+--         year range YEAR[-/]YEAR («2025-2026»), a range of two DATEs («-», «–», a space or a soft join between),
 --         two TIMEs (the same, or «,» «،»: «10:30, 11:30»), and DATE then
 --         TIME or TIME then DATE with one separator or soft join between
 --         («12/12/2026 10:30», «15/12 - 10:30», «2026-12-15 17:30»).
@@ -36,9 +39,10 @@
 --      6. Blocked when
 --         a. one run of 8+ digits remains with at most one separator (or «=»)
 --            between neighbouring digits (a soft join breaks this run), or
---         b. a run joined by separators, «=» or soft joins starts with 0 or
---            20 and has 8+ digits («010 - 1234 - 5678»), or
---         c. such a run has 10+ digits («10 - 1234 - 5678»), or
+--         b. a run joined by separators, «=», «+» or soft joins starts with 0
+--            and has 8+ digits («010 - 1234 - 5678», «010+1234+5678»), or
+--         c. such a run has 10+ digits («10 - 1234 - 5678»; a +20 number has
+--            11+ digits), or
 --         d. the body has an email address (unchanged).
 --    The 'contact_masked' text and ERRCODE are unchanged. Every quantifier
 --    is bounded. Mirrored by containsContactInfo() in
@@ -54,7 +58,8 @@
 --       reviewed_at = rejection time): the deadline is at least
 --       reviewed_at + 2 hours, never later than start_at − M minutes.
 --    c. On cancel, the customer and the tutor get their own notification
---       (type booking_cancelled, payload reason 'unpaid_expired').
+--       (type booking_cancelled, payload reason 'unpaid_expired', deep link
+--       /online/lessons/{id} like tg_booking_notify for online lessons).
 --       Mirrored by onlineLessonPaymentDeadline() in
 --       src/lib/online/onlineLessonPaymentDeadline.ts.
 --
@@ -62,6 +67,10 @@
 --    notification while expire_unpaid_confirmed_bookings cancels
 --    (app.unpaid_expiry_in_progress), so the customer is not told twice.
 --    The chat system message is unchanged.
+--
+-- 4) provider_booking_payment: also returns receipt_rejected_at (latest
+--    rejected transfer receipt), so the tutor app shows the same payment
+--    deadline as the cron. Customers read it from their own payments rows.
 -- ============================================================
 
 -- 1) ---------------------------------------------------------------------
@@ -72,23 +81,24 @@ CREATE OR REPLACE FUNCTION public.tg_messages_block_contact()
 AS $function$
 DECLARE
   normalized text;
-  v_sep constant text := '- \t\n\r –—./*,،٫٬()_:|~#"؛ـ';
+  v_sep constant text := '- \t\n\r\u00a0\u2013\u2014./*,\u060c\u066b\u066c()_:|~#"\u061b\u0640';
+  v_year constant text := '(?:19|20)[0-9]{2}';
   v_date constant text :=
-    '(?:[0-9]{1,2}[-./ ][0-9]{1,2}[-./ ][0-9]{2,4}'
-    || '|[0-9]{4}[-./ ][0-9]{1,2}[-./ ][0-9]{1,2}'
+    '(?:[0-9]{1,2}[-./ ][0-9]{1,2}[-./ ](?:(?:19|20)[0-9]{2}|[0-9]{2})'
+    || '|(?:19|20)[0-9]{2}[-./ ][0-9]{1,2}[-./ ][0-9]{1,2}'
     || '|[0-9]{1,2}[-./][0-9]{1,2})';
-  v_time constant text := '[0-9]{1,2}:[0-9]{2}';
-  v_date_range constant text := '[-– ]';
-  v_time_range constant text := '[-– ,،]';
+  v_time constant text := '(?:[01]?[0-9]|2[0-3]):[0-5][0-9]';
+  v_date_range constant text := '[-\u2013 \uE000]';
+  v_time_range constant text := '[-\u2013 ,\u060c\uE000]';
   v_join text;
   v_link text;
   v_dates text;
   v_times text;
 BEGIN
   -- any one separator or soft-join mark (U+E000)
-  v_join := '[' || v_sep || ']';
-  -- what may sit between two digits of one run: a separator, = or a soft join
-  v_link := '[' || v_sep || '=]';
+  v_join := '[' || v_sep || '\uE000]';
+  -- what may sit between two digits of one run: a separator, =, + or a soft join
+  v_link := '[' || v_sep || '=+\uE000]';
   v_dates := v_date || '(?:' || v_date_range || v_date || ')?';
   v_times := v_time || '(?:' || v_time_range || v_time || ')?';
   -- Arabic-Indic (U+0660-0669) and Extended Arabic-Indic (U+06F0-06F9) digits -> ASCII
@@ -100,7 +110,7 @@ BEGIN
   -- soft joins between groups of 4 digits or fewer become the mark U+E000
   normalized := regexp_replace(
     normalized,
-    '(?<![0-9])([0-9]{1,4})(?: - | \+ |, |، )(?=[0-9]{1,4}(?:[^0-9]|$))',
+    '(?<![0-9])([0-9]{1,4})(?: - | \+ |, |\u060c )(?=[0-9]{1,4}(?:[^0-9]|$))',
     '\1' || chr(57344),
     'g'
   );
@@ -113,7 +123,8 @@ BEGIN
       || '(?:' || v_date || v_join || v_times
       || '|' || v_times || v_join || v_date
       || '|' || v_dates
-      || '|' || v_times || ')'
+      || '|' || v_times
+      || '|' || v_year || '[-/]' || v_year || ')'
       || '(?![^0-9]{0,3}[0-9])',
     ' ',
     'g'
@@ -126,10 +137,9 @@ BEGIN
     'g'
   );
   -- one run of 8+ digits (at most one separator or = between digits), or a
-  -- run across soft joins that starts with 0 or 20 (8+ digits) or has 10+ digits
+  -- run across + or soft joins that starts with 0 (8+ digits) or has 10+ digits
   IF normalized ~ ('[0-9](?:[' || v_sep || '=]?[0-9]){7}')
-     OR normalized ~ ('(?<![0-9]' || v_link || '?)(?:0(?:' || v_link || '?[0-9]){7}|2'
-                      || v_link || '?0(?:' || v_link || '?[0-9]){6})')
+     OR normalized ~ ('(?<![0-9]' || v_link || '?)0(?:' || v_link || '?[0-9]){7}')
      OR normalized ~ ('[0-9](?:' || v_link || '?[0-9]){9}') THEN
     RAISE EXCEPTION 'contact_masked' USING ERRCODE = 'check_violation';
   END IF;
@@ -235,7 +245,7 @@ BEGIN
         'We did not receive your payment before the deadline, so we cancelled this booking. You can book a new time.',
         'لم يصلنا الدفع قبل نهاية المهلة، ويمكنك حجز موعد جديد',
         jsonb_build_object('booking_id', v_row.id, 'reason', 'unpaid_expired'),
-        '/booking/' || v_row.id, v_row.id
+        '/online/lessons/' || v_row.id, v_row.id
       );
 
       SELECT profile_id INTO v_provider_user FROM public.providers WHERE id = v_row.provider_id;
@@ -249,7 +259,7 @@ BEGIN
           'The customer did not pay before the deadline, so this booking was cancelled automatically.',
           'لم يدفع العميل قبل نهاية المهلة، فألغي هذا الحجز تلقائيا',
           jsonb_build_object('booking_id', v_row.id, 'reason', 'unpaid_expired'),
-          '/pro/booking/' || v_row.id, v_row.id
+          '/online/lessons/' || v_row.id, v_row.id
         );
       END IF;
 
@@ -567,5 +577,72 @@ BEGIN
   END IF;
 
   RETURN NEW;
+END;
+$function$;
+
+-- 4) ---------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.provider_booking_payment(p_booking_id uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_uid uuid := auth.uid();
+  v_result jsonb;
+BEGIN
+  IF v_uid IS NULL THEN
+    RAISE EXCEPTION 'Authentication required.' USING ERRCODE = '42501';
+  END IF;
+
+  IF p_booking_id IS NULL
+     OR NOT EXISTS (
+       SELECT 1
+       FROM public.bookings b
+       JOIN public.providers pr ON pr.id = b.provider_id
+       WHERE b.id = p_booking_id
+         AND pr.profile_id = v_uid
+     ) THEN
+    RAISE EXCEPTION 'Booking not found.' USING ERRCODE = 'P0002';
+  END IF;
+
+  SELECT jsonb_build_object(
+    'id', p.id,
+    'booking_id', p.booking_id,
+    'status', p.status,
+    'amount', p.amount,
+    'currency', p.currency,
+    'payment_method_type', p.payment_method_type,
+    'method', p.method,
+    'payment_method_code', p.payment_method_code,
+    'captured_at', p.captured_at,
+    'reviewed_at', p.reviewed_at,
+    'rejection_reason', p.rejection_reason,
+    'payment_method_name_en', p.payment_method_name_en,
+    'payment_method_name_ar', p.payment_method_name_ar,
+    'has_proof', (p.proof_path IS NOT NULL),
+    -- Latest rejected transfer receipt: the app shows the 2-hour grace that
+    -- expire_unpaid_confirmed_bookings gives after it.
+    'receipt_rejected_at', (
+      SELECT max(r.reviewed_at)
+      FROM public.payments r
+      WHERE r.booking_id = p_booking_id
+        AND r.status = 'rejected'
+        AND r.payment_method_type = 'manual_transfer'
+    )
+  )
+  INTO v_result
+  FROM public.payments p
+  WHERE p.booking_id = p_booking_id
+  ORDER BY
+    (
+      p.status IN ('captured', 'partially_refunded')
+      AND COALESCE((p.metadata->>'excluded_from_booking_funding')::boolean, false) = false
+    ) DESC,
+    p.created_at DESC,
+    p.id DESC
+  LIMIT 1;
+
+  RETURN v_result;
 END;
 $function$;
