@@ -82,7 +82,7 @@ function AdminStudentLinks() {
         </div>
       ) : null}
 
-      {!q.isLoading && rows.length === 0 ? (
+      {!q.isLoading && !q.isError && rows.length === 0 ? (
         <p className="mt-6 text-sm text-muted-foreground">{t("admin.studentLinks.empty")}</p>
       ) : null}
 

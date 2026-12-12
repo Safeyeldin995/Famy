@@ -1,3 +1,4 @@
+import type { Href } from "expo-router";
 import { Alert, Pressable, StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { Page, QueryState } from "@/ui/Page";
@@ -8,7 +9,7 @@ import { Button } from "@/ui/Button";
 import { space } from "@/ui/theme";
 import { useMyChatBlocks, useUnblockChatConversation } from "@/lib/ugcQueries";
 
-export default function BlockedUsersScreen() {
+export default function BlockedUsersScreen({ backTo = "/profile" }: { backTo?: Href }) {
   const { t } = useTranslation();
   const blocks = useMyChatBlocks();
   const unblock = useUnblockChatConversation();
@@ -35,9 +36,7 @@ export default function BlockedUsersScreen() {
     <Page
       title={t("ugc.blockedUsersTitle")}
       queries={[blocks]}
-      header={
-        <CustomerPageHeader title={t("ugc.blockedUsersTitle")} backTo="/profile" />
-      }
+      header={<CustomerPageHeader title={t("ugc.blockedUsersTitle")} backTo={backTo} />}
     >
       <Text tone="muted">{t("ugc.blockedUsersSubtitle")}</Text>
       <QueryState query={blocks} empty={!blocks.data?.length} emptyKey="ugc.blockedUsersEmpty">

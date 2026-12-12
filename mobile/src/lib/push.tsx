@@ -11,6 +11,7 @@ import { supabase } from "./supabase";
 import { resolveWorkspace, useSession, type Workspace } from "./session";
 import { useQueryClient } from "@tanstack/react-query";
 import { bookingPushInvalidationKeys, invalidateQueryKeyList } from "./cacheInvalidation";
+import { flushQueuedTap, WORKSPACE_RETRY_DELAYS_MS } from "./pushTapQueue";
 import { stashPendingPushDeepLink } from "./pendingPushDeepLink";
 import { navigatePushTarget } from "./pushNavigation";
 import { Button } from "@/ui/Button";
@@ -140,11 +141,13 @@ function handlePushDeepLink(
   signedIn: boolean,
 ) {
   if (!deepLink) return;
-  if (!signedIn || !workspace) {
+  if (!signedIn) {
     void stashPendingPushDeepLink(deepLink);
     router.push("/login");
     return;
   }
+  // Signed in but the role lookup has not succeeded yet (offline): the caller queues the tap.
+  if (!workspace) return;
   navigatePushTarget(mapNotificationDeepLink(deepLink, toPushWorkspace(workspace)));
 }
 
@@ -193,20 +196,68 @@ export function PushBridge() {
   const [promptOpen, setPromptOpen] = useState(false);
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const handledColdStart = useRef(false);
+  const queuedTap = useRef<string | null>(null);
+  const [workspaceAttempt, setWorkspaceAttempt] = useState(0);
+  const retryIndex = useRef(0);
+  // Latest values for listeners, so a queued tap never reads stale closure state.
+  const sessionRef = useRef(session);
+  const workspaceRef = useRef(workspace);
+  sessionRef.current = session;
+  workspaceRef.current = workspace;
+
+  const flushTap = useCallback(() => {
+    flushQueuedTap(
+      queuedTap,
+      { signedIn: !!sessionRef.current, workspace: workspaceRef.current },
+      (link) => handlePushDeepLink(link, workspaceRef.current, !!sessionRef.current),
+    );
+  }, []);
 
   useEffect(() => {
+    retryIndex.current = 0;
     if (!session?.user.id) {
+      queuedTap.current = null;
       setWorkspace(null);
       return;
     }
+    // A different signed-in user starts from an unknown workspace.
+    setWorkspace(null);
+    setWorkspaceAttempt((n) => n + 1);
+  }, [session?.user.id]);
+
+  useEffect(() => {
+    if (!session?.user.id) return;
     let cancelled = false;
-    resolveWorkspace(session.user.id).then((r) => {
-      if (!cancelled) setWorkspace(r.workspace);
-    });
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    resolveWorkspace(session.user.id)
+      .then((r) => {
+        if (!cancelled) setWorkspace(r.workspace);
+      })
+      .catch(() => {
+        // Offline: back off 5s, 15s, 30s, then wait for the next foreground.
+        if (cancelled) return;
+        const delay = WORKSPACE_RETRY_DELAYS_MS[retryIndex.current++];
+        if (delay !== undefined) timer = setTimeout(() => setWorkspaceAttempt((n) => n + 1), delay);
+      });
     return () => {
       cancelled = true;
+      if (timer) clearTimeout(timer);
     };
-  }, [session?.user.id]);
+  }, [session?.user.id, workspaceAttempt]);
+
+  useEffect(() => {
+    if (!session?.user.id || workspace || Platform.OS === "web") return;
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state !== "active") return;
+      retryIndex.current = 0;
+      setWorkspaceAttempt((n) => n + 1);
+    });
+    return () => sub.remove();
+  }, [session?.user.id, workspace]);
+
+  useEffect(() => {
+    if (workspace) flushTap();
+  }, [workspace, flushTap]);
 
   useEffect(() => {
     openExplanationPrompt = () => {
@@ -264,14 +315,16 @@ export function PushBridge() {
     });
 
     const sub = Notifications.addNotificationResponseReceivedListener((response) => {
-      handlePushDeepLink(deepLinkFromResponse(response), workspace, !!session);
+      queuedTap.current = deepLinkFromResponse(response);
+      flushTap();
     });
 
-    if (!handledColdStart.current && ready && (!session || workspace)) {
+    if (!handledColdStart.current && ready) {
       handledColdStart.current = true;
       void Notifications.getLastNotificationResponseAsync().then((response) => {
         if (response) {
-          handlePushDeepLink(deepLinkFromResponse(response), workspace, !!session);
+          queuedTap.current = deepLinkFromResponse(response);
+          flushTap();
         }
       });
     }
@@ -280,7 +333,7 @@ export function PushBridge() {
       refreshSub.remove();
       sub.remove();
     };
-  }, [ready, session, workspace, qc]);
+  }, [ready, session, workspace, qc, flushTap]);
 
   const onEnable = async () => {
     setPromptOpen(false);

@@ -59,6 +59,15 @@ function NotificationsPage() {
             icon="alert"
             title={t("common.errorTitle", "Something went wrong")}
             body={t("common.tryAgain", "Please try again.")}
+            action={
+              <button
+                type="button"
+                onClick={() => void q.refetch()}
+                className="focus-ring min-h-11 rounded-full bg-brand px-5 text-pro-13 font-extrabold text-brand-foreground"
+              >
+                {t("common.retry")}
+              </button>
+            }
           />
         ) : items.length === 0 ? (
           <EmptyState icon="bell" title={t("notifs.empty")} body={t("notifs.emptyBody")} />

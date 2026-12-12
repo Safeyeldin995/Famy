@@ -105,81 +105,83 @@ export default function ProviderEarnings() {
       <LaunchCommissionBanner enabled={!!provider?.id} />
       <ProviderWalletPanel providerId={provider?.id} />
       <ProviderPayoutMethods providerId={provider?.id} />
-      {(e.data?.completedCount ?? 0) === 0 ? (
-        <View style={{ ...card, alignItems: "center", paddingVertical: space.xl }}>
-          <Text weight="heavy">{t("proEarningsEmpty.title")}</Text>
-          <Text tone="muted" size="sm" style={{ textAlign: "center" }}>
-            {t("proEarningsEmpty.body")}
-          </Text>
-        </View>
-      ) : (
-        <View style={card}>
-          {capturedKind !== "bookingValue" ? (
-            <Text weight="bold" size="sm" tone="muted">
-              {t("pro.earnings.yourNet")}
+      <QueryState query={e} skeleton="detail">
+        {(e.data?.completedCount ?? 0) === 0 ? (
+          <View style={{ ...card, alignItems: "center", paddingVertical: space.xl }}>
+            <Text weight="heavy">{t("proEarningsEmpty.title")}</Text>
+            <Text tone="muted" size="sm" style={{ textAlign: "center" }}>
+              {t("proEarningsEmpty.body")}
             </Text>
-          ) : (
-            <Text weight="bold" size="sm" tone="muted">
-              {t("pro.earnings.bookingValue")}
-            </Text>
-          )}
-          <Text weight="heavy" size="hero" style={moneyTextStyle(i18n.language)}>
-            {money(heroAmount, i18n.language)}
-          </Text>
-          {capturedKind === "mixed" ? (
-            <Text size="sm" tone="muted">
-              {t("proFinalPolish.beforeCommission")}:{" "}
-              {money(e.data?.captured.bookingValue ?? 0, i18n.language)}
-            </Text>
-          ) : null}
-          <Text size="xs" tone="muted">
-            {t("pro.earnings.fromCompleted", { count: e.data?.completedCount ?? 0 })}
-          </Text>
-          <View
-            style={{
-              flexDirection: "row",
-              gap: space.md,
-              borderTopWidth: 1,
-              borderTopColor: colors.border,
-              paddingTop: space.md,
-            }}
-          >
-            <View style={{ flex: 1, gap: space.xs }}>
+          </View>
+        ) : (
+          <View style={card}>
+            {capturedKind !== "bookingValue" ? (
               <Text weight="bold" size="sm" tone="muted">
-                {t("proWork.last7")}
+                {t("pro.earnings.yourNet")}
               </Text>
-              <SplitAmounts
-                bucket={e.data?.last7}
-                hasNet={(e.data?.last7.net ?? 0) > 0}
-                hasBookingValue={(e.data?.last7.bookingValue ?? 0) > 0}
-              />
-            </View>
-            <View style={{ flex: 1, gap: space.xs }}>
+            ) : (
               <Text weight="bold" size="sm" tone="muted">
-                {t("proWork.thisMonth")}
+                {t("pro.earnings.bookingValue")}
               </Text>
-              <SplitAmounts
-                bucket={e.data?.mtd}
-                hasNet={(e.data?.mtd.net ?? 0) > 0}
-                hasBookingValue={(e.data?.mtd.bookingValue ?? 0) > 0}
-              />
+            )}
+            <Text weight="heavy" size="hero" style={moneyTextStyle(i18n.language)}>
+              {money(heroAmount, i18n.language)}
+            </Text>
+            {capturedKind === "mixed" ? (
+              <Text size="sm" tone="muted">
+                {t("proFinalPolish.beforeCommission")}:{" "}
+                {money(e.data?.captured.bookingValue ?? 0, i18n.language)}
+              </Text>
+            ) : null}
+            <Text size="xs" tone="muted">
+              {t("pro.earnings.fromCompleted", { count: e.data?.completedCount ?? 0 })}
+            </Text>
+            <View
+              style={{
+                flexDirection: "row",
+                gap: space.md,
+                borderTopWidth: 1,
+                borderTopColor: colors.border,
+                paddingTop: space.md,
+              }}
+            >
+              <View style={{ flex: 1, gap: space.xs }}>
+                <Text weight="bold" size="sm" tone="muted">
+                  {t("proWork.last7")}
+                </Text>
+                <SplitAmounts
+                  bucket={e.data?.last7}
+                  hasNet={(e.data?.last7.net ?? 0) > 0}
+                  hasBookingValue={(e.data?.last7.bookingValue ?? 0) > 0}
+                />
+              </View>
+              <View style={{ flex: 1, gap: space.xs }}>
+                <Text weight="bold" size="sm" tone="muted">
+                  {t("proWork.thisMonth")}
+                </Text>
+                <SplitAmounts
+                  bucket={e.data?.mtd}
+                  hasNet={(e.data?.mtd.net ?? 0) > 0}
+                  hasBookingValue={(e.data?.mtd.bookingValue ?? 0) > 0}
+                />
+              </View>
             </View>
           </View>
+        )}
+        <View style={card}>
+          <Text weight="bold" size="sm">
+            {t("proRound2.upcomingWork")}
+          </Text>
+          <SplitAmounts
+            bucket={e.data?.upcoming}
+            hasNet={e.data?.hasSnapshottedUpcoming ?? false}
+            hasBookingValue={e.data?.hasUnsnapshottedUpcoming ?? false}
+          />
+          <Text tone="muted" size="xs">
+            {t("proRound2.upcomingWorkCaption")}
+          </Text>
         </View>
-      )}
-      <View style={card}>
-        <Text weight="bold" size="sm">
-          {t("proRound2.upcomingWork")}
-        </Text>
-        <SplitAmounts
-          bucket={e.data?.upcoming}
-          hasNet={e.data?.hasSnapshottedUpcoming ?? false}
-          hasBookingValue={e.data?.hasUnsnapshottedUpcoming ?? false}
-        />
-        <Text tone="muted" size="xs">
-          {t("proRound2.upcomingWorkCaption")}
-        </Text>
-      </View>
+      </QueryState>
       {hasUnrecordedCommission ? (
         <Text tone="muted" size="xs">
           {t("proFinalPolish.summaryCommission")}

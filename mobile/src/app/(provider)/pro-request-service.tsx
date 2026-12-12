@@ -210,6 +210,8 @@ export default function ProRequestServiceScreen() {
       <QueryState query={providerQ}>
         {providerQ.data?.onboarding_status !== "APPROVED" ? (
           <Text>{t("pro.serviceRequest.notApproved")}</Text>
+        ) : servicesQ.isError || servicesQ.isPending ? (
+          <QueryState query={servicesQ} skeleton="detail" />
         ) : !service ? (
           <Text>{t("pro.serviceRequest.serviceUnavailable")}</Text>
         ) : (

@@ -44,7 +44,12 @@ function ExpiringDocuments() {
               <div>
                 <p className="text-sm font-bold">{row.full_name || row.provider_id}</p>
                 <p className="text-xs text-muted-foreground">
-                  {t("admin.documentsExpiring.type", { type: row.document_type })}
+                  {t("admin.documentsExpiring.type", {
+                    type: t(
+                      `admin.provider.approvalReview.documentTypes.${row.document_type}`,
+                      row.document_type,
+                    ),
+                  })}
                 </p>
               </div>
               <div className="flex items-center gap-3">

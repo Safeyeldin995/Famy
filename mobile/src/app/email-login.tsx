@@ -54,10 +54,14 @@ export default function EmailLoginScreen() {
       router.replace(route.path as "/home");
       return;
     }
-    const { workspace } = await resolveWorkspace(user.id);
-    const defaultPath =
-      workspace === "provider" ? "/dashboard" : await customerLandingPath(user.id);
-    await replaceAfterLoginNavigation(workspace, defaultPath);
+    try {
+      const { workspace } = await resolveWorkspace(user.id);
+      const defaultPath =
+        workspace === "provider" ? "/dashboard" : await customerLandingPath(user.id);
+      await replaceAfterLoginNavigation(workspace, defaultPath);
+    } catch {
+      setError(t("auth.otpOffline"));
+    }
   };
 
   return (

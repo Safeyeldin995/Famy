@@ -23,9 +23,11 @@ export default function WorkspaceOnWeb() {
   useEffect(() => {
     if (!session) return;
     let cancelled = false;
-    resolveWorkspace(session.user.id).then((result) => {
-      if (!cancelled) setWorkspace(result.workspace);
-    });
+    resolveWorkspace(session.user.id)
+      .then((result) => {
+        if (!cancelled) setWorkspace(result.workspace);
+      })
+      .catch(() => {});
     return () => {
       cancelled = true;
     };

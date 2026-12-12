@@ -1617,6 +1617,7 @@ const en = {
     k3: "Layla Farouk",
   },
   profile: {
+    nameSaved: "Name saved",
     title: "Profile",
     subtitle: "Your account and preferences",
     famioUser: "Famy user",

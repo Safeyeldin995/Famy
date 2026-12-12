@@ -1598,6 +1598,7 @@ const ar: Translation = {
     k3: "ليلى فاروق",
   },
   profile: {
+    nameSaved: "تم حفظ الاسم",
     title: "حسابي",
     subtitle: "حسابك وتفضيلاتك",
     famioUser: "مستخدم فامي",
