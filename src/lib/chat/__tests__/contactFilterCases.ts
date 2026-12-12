@@ -1,9 +1,17 @@
 /**
  * Shared examples for the chat contact filter. The unit test runs them against
  * containsContactInfo() and the db test runs them against the
- * messages_block_contact trigger, so both stay in step. The rule: block one
- * run of 8 or more digits (at most 3 separator characters between digits)
- * once stand-alone dates and times are removed, or an email address.
+ * messages_block_contact trigger, so both stay in step. The rule (see
+ * contactFilter.ts): mark « - », « + », «, », «، » between groups of 4 digits
+ * or fewer as soft joins, collapse every run of separators to one space,
+ * remove stand-alone dates and times and stand-alone 8-digit reference
+ * numbers that start with 3-9, then block one run of 8+ digits (at most one
+ * separator or «=» between digits), a run across soft joins that starts with
+ * 0 or 20 and has 8+ digits or has 10+ digits, or an email address.
+ *
+ * Known limit: an 8-digit number that starts with 0, 1 or 2 stays blocked
+ * («رقم الطلب 12345678»): 0 is a phone prefix, 1x xxxxxx is most of a mobile
+ * written without its leading 0, and 2 is the Cairo landline and +20 prefix.
  */
 export const BLOCKED_CONTACT_CASES: ReadonlyArray<readonly [label: string, body: string]> = [
   ["normal phone", "رقمي 01012345678"],
@@ -50,5 +58,17 @@ export const ALLOWED_CONTACT_CASES: ReadonlyArray<readonly [label: string, body:
   ["page numbers", "الصفحات من 120 إلى 135 والواجب صفحة 140"],
   ["short date range", "الإجازة من 14/12 - 20/12"],
   ["spaced time range", "من 10:30 - 12:00"],
+  ["date then time", "الموعد 12/12/2026 10:30"],
+  ["short date then time", "يوم 15/12 10:30"],
+  ["short date, dash, time", "15/12 - 10:30"],
+  ["ISO date then time", "2026-12-15 17:30"],
+  ["two times with a comma", "الساعة 10:30, 11:30"],
+  ["two times with an Arabic comma", "الساعة 10:30\u060c 11:30"],
+  ["time then date with Arabic comma", "الساعة 10:30\u060c 12/12/2026"],
+  ["price range", "السعر من 1500 - 2000 جنيه"],
+  ["sum of prices", "المبلغ 250 + 150 + 100 = 500 جنيه"],
+  ["sum with plus and equals", "1000 + 2500 = 3500"],
+  ["8-digit reference number starting with 3-9", "رقم الطلب 34567890"],
+  ["comma list of small numbers", "الصفحات 12, 13, 14, 15"],
   ["date after an emoji gap", "1\u{1F600}\u{1F600}\u{1F600} 12/12/2026"],
 ];

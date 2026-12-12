@@ -13,6 +13,34 @@ describe("onlineLessonPaymentDeadline", () => {
     expect(deadline.toISOString()).toBe("2026-11-23T12:00:00.000Z");
   });
 
+  it("gives at least 30 minutes after confirm when the lesson is close", () => {
+    // start − 60 min is already before the confirm time.
+    const confirmed = "2026-11-23T13:30:00.000Z";
+    const start = "2026-11-23T14:15:00.000Z";
+    expect(onlineLessonPaymentDeadline(confirmed, start).toISOString()).toBe("2026-11-23T14:00:00.000Z");
+  });
+
+  it("never puts the deadline after the lesson start", () => {
+    const confirmed = "2026-11-23T13:50:00.000Z";
+    const start = "2026-11-23T14:00:00.000Z";
+    expect(onlineLessonPaymentDeadline(confirmed, start).toISOString()).toBe(start);
+  });
+
+  it("gives 2 hours after a rejected receipt, never past start − margin", () => {
+    const confirmed = "2026-11-20T10:00:00.000Z";
+    const start = "2026-11-23T14:00:00.000Z";
+    expect(
+      onlineLessonPaymentDeadline(confirmed, start, undefined, "2026-11-23T09:00:00.000Z").toISOString(),
+    ).toBe("2026-11-23T11:00:00.000Z");
+    expect(
+      onlineLessonPaymentDeadline(confirmed, start, undefined, "2026-11-23T12:30:00.000Z").toISOString(),
+    ).toBe("2026-11-23T13:00:00.000Z");
+    // An early rejection never shortens the deadline.
+    expect(
+      onlineLessonPaymentDeadline(confirmed, start, undefined, "2026-11-19T10:00:00.000Z").toISOString(),
+    ).toBe("2026-11-20T12:00:00.000Z");
+  });
+
   it("returns remaining ms until deadline", () => {
     const confirmed = "2026-11-23T10:00:00.000Z";
     const start = "2026-11-23T14:00:00.000Z";

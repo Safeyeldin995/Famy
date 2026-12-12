@@ -3,10 +3,31 @@
  * (mobile imports it through the `@shared/*` alias). Pure, framework-free.
  *
  * Client mirror of the DB trigger public.tg_messages_block_contact()
- * (supabase/migrations/20261212140000_chat_filter_expiry_fixes.sql).
+ * (supabase/migrations/20261212170000_chat_filter_expiry_round6.sql).
  * The trigger is authoritative; this only lets the UI warn before sending.
  * Both must give the same answer for every input: the shared cases in
- * __tests__/contactFilterCases.ts run against both.
+ * __tests__/contactFilterCases.ts and a random sample run against both.
+ *
+ * Steps (identical in SQL):
+ *   1. Arabic digits -> ASCII.
+ *   2. Soft joins: « - », « + », «, » or «، » between two stand-alone groups
+ *      of 4 digits or fewer becomes one mark character (U+E000). This keeps
+ *      «1500 - 2000» and «250 + 150» apart from a phone in step 6.
+ *   3. Every run of 2+ separator characters becomes one space, so a phone
+ *      cannot be stretched out with extra spaces, dots or symbols.
+ *   4. Stand-alone date and time tokens are removed, including a date and a
+ *      time together («12/12/2026 10:30», «15/12 - 10:30») and a list of two
+ *      times («10:30, 11:30»).
+ *   5. A stand-alone run of exactly 8 digits that starts with 3-9 is removed
+ *      (an order or reference number). It cannot be an Egyptian mobile
+ *      (01x + 8 digits) or a +20 / 20 number, which keep their own digits.
+ *   6. Blocked when:
+ *      a. one run of 8+ digits remains with at most one separator (or «=»)
+ *         between neighbouring digits (soft joins break this run), or
+ *      b. a run joined by separators, «=» or soft joins starts with 0 or 20
+ *         and has 8+ digits («010 - 1234 - 5678», «01, 01, 23, 45, 67, 8»), or
+ *      c. such a run has 10+ digits («10 - 1234 - 5678»), or
+ *      d. the body has an email address.
  */
 
 export const CONTACT_BLOCKED_MESSAGE =
@@ -15,42 +36,74 @@ export const CONTACT_BLOCKED_MESSAGE =
 /** Arabic-Indic (U+0660-0669) and Extended Arabic-Indic (U+06F0-06F9) digits. */
 const ARABIC_DIGITS = /[٠-٩۰-۹]/g;
 
+/** Soft-join mark (private use character U+E000). */
+const MARK = "";
+
 /**
- * Date and time tokens, each optionally a range (« - » or «–» between two):
- *   d{1,2}[-./ ]d{1,2}[-./ ]d{2,4}   12/12/2026, 12 12 2026
- *   d{4}[-./ ]d{1,2}[-./ ]d{1,2}     2026-12-12
- *   d{1,2}[-./]d{1,2}               12/12
- *   d{1,2}:d{2}                     10:30
+ * Separator characters: whitespace, no-break space, - – — . / * , ، ٫ ٬
+ * ( ) _ : | ~ # " ؛ ـ. «+» is not one (a leading +20 is still caught by its
+ * digits).
+ */
+const SEP = '- \\t\\n\\r\\u00a0\\u2013\\u2014./*,\\u060c\\u066b\\u066c()_:|~#"\\u061b\\u0640';
+/** A separator, «=» or a soft-join mark: what may sit between digits of one run. */
+const LINK = `[${SEP}=\\ue000]`;
+
+/**
+ * Step 2. The left group must not follow a digit (checked in code: the SQL
+ * uses the lookbehind `(?<![0-9])`; Hermes-safe without it).
+ */
+const SOFT_JOIN = /([0-9]{1,4})(?: - | \+ |, |، )(?=[0-9]{1,4}(?:[^0-9]|$))/g;
+
+/** Step 3. A single character class repeated is linear, so this cannot backtrack. */
+const SEPARATOR_RUN = new RegExp(`[${SEP}]{2,}`, "g");
+
+/**
+ * Step 4. Date and time tokens (after step 3, so any gap is one character):
+ *   DATE  d{1,2}[-./ ]d{1,2}[-./ ]d{2,4} | d{4}[-./ ]d{1,2}[-./ ]d{1,2} | d{1,2}[-./]d{1,2}
+ *   TIME  d{1,2}:d{2}
+ *   a range of two DATEs («-», «–», a space or a soft join between), two
+ *   TIMEs (the same, or «,» «،»), and DATE then TIME or TIME then DATE (any
+ *   one separator or a soft join between).
  * A token is only removed when no digit sits 3 or fewer characters away from
- * it on either side, so a phone cannot hide inside or next to one. The lookahead is
- * in the pattern; the matching lookbehind `(?<![0-9][^0-9]{0,3})` of the SQL
- * version is checked in code (no lookbehind, so it runs on Hermes).
- * Every quantifier is bounded, so there is no catastrophic backtracking.
+ * it on either side, so a phone cannot hide inside or next to one. The
+ * lookahead is in the pattern; the matching lookbehind
+ * `(?<![0-9][^0-9]{0,3})` of the SQL version is checked in code. Every
+ * quantifier is bounded.
  */
 const DATE = "(?:[0-9]{1,2}[-./ ][0-9]{1,2}[-./ ][0-9]{2,4}|[0-9]{4}[-./ ][0-9]{1,2}[-./ ][0-9]{1,2}|[0-9]{1,2}[-./][0-9]{1,2})";
 const TIME = "[0-9]{1,2}:[0-9]{2}";
+const DATE_RANGE = "[-\\u2013 \\ue000]";
+const TIME_RANGE = "[-\\u2013 ,\\u060c\\ue000]";
+const JOIN = `[${SEP}\\ue000]`;
+const DATES = `${DATE}(?:${DATE_RANGE}${DATE})?`;
+const TIMES = `${TIME}(?:${TIME_RANGE}${TIME})?`;
 const DATE_TIME_TOKEN = new RegExp(
-  `(?:${DATE}(?: ?[-\u2013] ?${DATE})?|${TIME}(?: ?[-\u2013] ?${TIME})?)(?![^0-9]{0,3}[0-9])`,
+  `(?:${DATE}${JOIN}${TIMES}|${TIMES}${JOIN}${DATE}|${DATES}|${TIMES})(?![^0-9]{0,3}[0-9])`,
   "g",
 );
 
-/**
- * A phone-shaped run: 8 or more digits, with at most 3 separator characters
- * between neighbouring digits (spaces, tabs, line breaks, no-break space,
- * - – — . / * , ، ٫ ٬ ( ) + _ :).
- */
-const PHONE_RUN =
-  /[0-9](?:[-\u2013\u2014 \t\n\r\u00a0./*,\u060c\u066b\u066c()+_:]{0,3}[0-9]){7}/;
+/** Step 5. The SQL lookbehind `(?<![0-9]LINK?)` is checked in code. */
+const REFERENCE_NUMBER = new RegExp(`[3-9][0-9]{7}(?!${LINK}?[0-9])`, "g");
+
+/** Step 6a. 8 or more digits with at most one separator (or «=») between neighbours. */
+const PHONE_RUN = new RegExp(`[0-9](?:[${SEP}=]?[0-9]){7}`);
+/** Step 6b, anchored at a run start (the SQL lookbehind `(?<![0-9]LINK?)` is checked in code). */
+const PHONE_LIKE_START = new RegExp(`^(?:0(?:${LINK}?[0-9]){7}|2${LINK}?0(?:${LINK}?[0-9]){6})`);
+/** Step 6c. */
+const LONG_RUN = new RegExp(`[0-9](?:${LINK}?[0-9]){9}`);
+const LINK_CHAR = new RegExp(`^${LINK}$`);
 
 const EMAIL = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i;
 
 /**
  * Characters outside the BMP (emoji) are one character in Postgres but two
- * UTF-16 units in JS; they become one placeholder so distances match.
+ * UTF-16 units in JS; they become one placeholder (not a digit, not a
+ * separator) so distances match.
  */
 const ASTRAL = /[\uD800-\uDBFF][\uDC00-\uDFFF]/g;
 
 const isDigit = (ch: string | undefined) => ch !== undefined && ch >= "0" && ch <= "9";
+const isLink = (ch: string | undefined) => ch !== undefined && LINK_CHAR.test(ch);
 
 /** True when a digit sits 3 or fewer characters before `offset` (lookbehind of the SQL). */
 function digitBefore(text: string, offset: number): boolean {
@@ -60,21 +113,42 @@ function digitBefore(text: string, offset: number): boolean {
   return false;
 }
 
+/** True when `offset` continues a digit run: `(?<![0-9]LINK?)` fails. */
+function continuesRun(text: string, offset: number): boolean {
+  return isDigit(text[offset - 1]) || (isLink(text[offset - 1]) && isDigit(text[offset - 2]));
+}
+
+function phoneLikeRun(text: string): boolean {
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if ((ch === "0" || ch === "2") && !continuesRun(text, i) && PHONE_LIKE_START.test(text.slice(i, i + 16))) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /**
- * True when the body contains a phone number (one run of 8 or more digits
- * once stand-alone dates and times are removed, Arabic digits included) or
- * an email address.
+ * True when the body contains a phone number (see the steps above, Arabic
+ * digits included) or an email address.
  */
 export function containsContactInfo(body: string): boolean {
-  const normalized = body
-    .replace(ASTRAL, "#")
+  const digits = body
+    .replace(ASTRAL, "x")
     .replace(ARABIC_DIGITS, (d) => {
       const code = d.charCodeAt(0);
       return String(code >= 0x06f0 ? code - 0x06f0 : code - 0x0660);
     });
-  const withoutDates = normalized.replace(DATE_TIME_TOKEN, (token: string, offset: number) =>
-    digitBefore(normalized, offset) ? token : " ",
+  const softJoined = digits.replace(SOFT_JOIN, (match: string, group: string, offset: number) =>
+    isDigit(digits[offset - 1]) ? match : group + MARK,
   );
-  if (PHONE_RUN.test(withoutDates)) return true;
+  const collapsed = softJoined.replace(SEPARATOR_RUN, " ");
+  const withoutDates = collapsed.replace(DATE_TIME_TOKEN, (token: string, offset: number) =>
+    digitBefore(collapsed, offset) ? token : " ",
+  );
+  const text = withoutDates.replace(REFERENCE_NUMBER, (token: string, offset: number) =>
+    continuesRun(withoutDates, offset) ? token : " ",
+  );
+  if (PHONE_RUN.test(text) || LONG_RUN.test(text) || phoneLikeRun(text)) return true;
   return EMAIL.test(body);
 }
