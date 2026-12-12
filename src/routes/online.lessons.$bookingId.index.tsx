@@ -30,7 +30,7 @@ import { currentLang } from "@/lib/i18n";
 import { ICON_STROKE } from "@/lib/icons/constants";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
-import { useBookingPayment } from "@/lib/db/payment-queries";
+import { useBookingPayment, useLatestRejectedReceiptAt } from "@/lib/db/payment-queries";
 import { moneyHeld } from "@/lib/payments/refundOwed";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -69,6 +69,14 @@ function OnlineLessonDetail() {
     : "";
   const isProviderViewer = !!userId && userId === providerProfileId;
   const paymentQ = useBookingPayment(bookingId, { providerSafe: isProviderViewer });
+  // Customers read their own rejected receipt; tutors get it from provider_booking_payment.
+  const customerRejectedReceiptQ = useLatestRejectedReceiptAt(bookingId, {
+    enabled: !!userId && !isProviderViewer,
+  });
+  const receiptRejectedAt = isProviderViewer
+    ? ((paymentQ.data as { receipt_rejected_at?: string | null } | null | undefined)
+        ?.receipt_rejected_at ?? null)
+    : (customerRejectedReceiptQ.data ?? null);
   const cancel = useCancelBooking();
   const [cancelOpen, setCancelOpen] = useState(false);
   const [respondedToRequest, setRespondedToRequest] = useState(false);
@@ -234,6 +242,7 @@ function OnlineLessonDetail() {
     paidHeld: paid,
     confirmedAt,
     deadlineSettings,
+    receiptRejectedAt,
     startAt,
     endAt,
     locale,

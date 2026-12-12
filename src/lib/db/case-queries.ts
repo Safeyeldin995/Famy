@@ -285,7 +285,7 @@ export function useAdminResolveDispute() {
         .single();
       if (readError) throw readError;
       if (stored.status !== input.status) throw new Error('Dispute resolution did not persist.');
-      if (input.adminNotes !== undefined && stored.admin_notes !== input.adminNotes) {
+      if (input.adminNotes !== undefined && (stored.admin_notes ?? '').trim() !== input.adminNotes.trim()) {
         throw new Error('Dispute resolution notes did not persist.');
       }
       if ((input.status === 'resolved' || input.status === 'rejected') && !stored.resolved_at) {
@@ -374,7 +374,7 @@ export function useAdminResolveNoShow() {
         .single();
       if (readError) throw readError;
       if (stored.status !== input.status) throw new Error('No-show resolution did not persist.');
-      if (input.adminNotes !== undefined && stored.admin_notes !== input.adminNotes) {
+      if (input.adminNotes !== undefined && (stored.admin_notes ?? '').trim() !== input.adminNotes.trim()) {
         throw new Error('No-show resolution notes did not persist.');
       }
       if ((input.status === 'resolved' || input.status === 'rejected') && !stored.resolved_at) {

@@ -327,7 +327,7 @@ function DisputeDetail({ row }: { row: any }) {
               disabled={resolve.isPending}
               onClick={() =>
                 resolve.mutate(
-                  { disputeId: row.id, status: "info_requested", adminNotes: notes || undefined },
+                  { disputeId: row.id, status: "info_requested", adminNotes: notes.trim() || undefined },
                   {
                     onSuccess: () => toast.success(t("admin.cases.infoRequested")),
                     onError: (e: any) => toast.error(t("adminOps.actionError")),
@@ -365,7 +365,7 @@ function DisputeDetail({ row }: { row: any }) {
                 {
                   disputeId: row.id,
                   status: confirmClose,
-                  adminNotes: notes,
+                  adminNotes: notes.trim(),
                   bookingStatus: outcomeRequired ? bookingOutcome || undefined : undefined,
                 },
                 {
@@ -445,7 +445,7 @@ function NoShowDetail({ row }: { row: any }) {
               disabled={resolve.isPending}
               onClick={() =>
                 resolve.mutate(
-                  { reportId: row.id, status: "info_requested", adminNotes: notes || undefined },
+                  { reportId: row.id, status: "info_requested", adminNotes: notes.trim() || undefined },
                   {
                     onSuccess: () => toast.success(t("admin.cases.infoRequested")),
                     onError: (e: any) => toast.error(t("adminOps.actionError")),
@@ -483,7 +483,7 @@ function NoShowDetail({ row }: { row: any }) {
                 {
                   reportId: row.id,
                   status: confirmClose,
-                  adminNotes: notes,
+                  adminNotes: notes.trim(),
                   bookingStatus: bookingOutcome || undefined,
                 },
                 {

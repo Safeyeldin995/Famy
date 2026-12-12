@@ -95,6 +95,25 @@ describe("online payment deadline settings", () => {
     expect(custom?.messageKey).toBe("onlineWeb.lessonDetail.payBy");
     expect(byDefault?.messageParams?.time).not.toBe(custom?.messageParams?.time);
   });
+
+  it("passes a rejected receipt into the «ادفع قبل» guidance", () => {
+    const common = {
+      status: "confirmed",
+      paymentCaptured: false,
+      paidHeld: false,
+      confirmedAt: "2030-06-01T10:00:00.000Z",
+      startAt: new Date("2030-06-01T20:00:00.000Z"),
+      endAt: new Date("2030-06-01T21:00:00.000Z"),
+      now: new Date("2030-05-01T10:00:00.000Z").getTime(),
+      locale: "en-GB",
+    };
+    const byDefault = onlineLessonDetailGuidance(common);
+    // Rejected at 13:00: 2 hours to pay again, so the deadline moves from 12:00 to 15:00.
+    const rejected = onlineLessonDetailGuidance({ ...common, receiptRejectedAt: "2030-06-01T13:00:00.000Z" });
+    expect(rejected?.messageKey).toBe("onlineWeb.lessonDetail.payBy");
+    expect(rejected?.messageParams?.time).not.toBe(byDefault?.messageParams?.time);
+    expect(rejected?.messageParams?.time).toMatch(/6:00/);
+  });
 });
 
 describe("onlineTutorHeadCopy", () => {

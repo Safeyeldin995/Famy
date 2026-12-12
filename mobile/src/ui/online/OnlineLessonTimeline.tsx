@@ -18,6 +18,8 @@ type Props = {
   endAt: string;
   paymentCaptured: boolean;
   statusChangedAt?: string | null;
+  /** Latest rejected transfer receipt (payments.reviewed_at): 2 hours to pay again. */
+  receiptRejectedAt?: string | null;
   amountDue?: number | null;
   /** Text already shown above (the screen headline): do not repeat it as the next step. */
   headline?: string;
@@ -40,6 +42,7 @@ export function OnlineLessonTimeline({
   endAt,
   paymentCaptured,
   statusChangedAt,
+  receiptRejectedAt,
   amountDue,
   headline,
 }: Props) {
@@ -54,7 +57,7 @@ export function OnlineLessonTimeline({
 
   const payMs =
     status === "confirmed" && !paymentCaptured && statusChangedAt
-      ? onlineLessonPaymentDeadlineMs(statusChangedAt, startAt)
+      ? onlineLessonPaymentDeadlineMs(statusChangedAt, startAt, undefined, receiptRejectedAt)
       : null;
 
   // "Get ready" only until the room opens; once joining is open the screen says so.

@@ -20,6 +20,8 @@ export function onlineLessonDetailGuidance(input: {
   confirmedAt: string | null | undefined;
   /** From `booking_expiry_settings()`; defaults when not loaded yet. */
   deadlineSettings?: OnlinePaymentDeadlineSettings;
+  /** Latest rejected transfer receipt (payments.reviewed_at): 2 hours to pay again. */
+  receiptRejectedAt?: string | null;
   startAt: Date;
   endAt: Date;
   now?: number;
@@ -43,6 +45,7 @@ export function onlineLessonDetailGuidance(input: {
       input.confirmedAt,
       input.startAt.toISOString(),
       input.deadlineSettings,
+      input.receiptRejectedAt,
     );
     const time = new Intl.DateTimeFormat(input.locale, {
       timeZone: "Africa/Cairo",
