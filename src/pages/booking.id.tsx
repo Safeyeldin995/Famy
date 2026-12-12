@@ -54,6 +54,7 @@ import {
 } from "@/lib/db/case-queries";
 import { toUIProvider } from "@/lib/db/adapters";
 import { currentLang } from "@/lib/i18n";
+import { rpcErrorKey } from "@/lib/rpcErrorMessage";
 import { formatBookingDurationLabel } from "@/lib/bookingDuration";
 import { formatEGP, formatDate, formatTime, formatLocale } from "@/lib/format";
 import {
@@ -238,7 +239,7 @@ export function BookingDetailContent({
       setDialog("");
       toast.success(t("bookingDetail.caseSubmitted"));
     } catch (e: any) {
-      toast.error(e?.message ?? t("common.somethingWentWrong"));
+      toast.error(t(rpcErrorKey(e)));
     }
   };
 
@@ -250,7 +251,7 @@ export function BookingDetailContent({
       setDialog("");
       toast.success(t("bookingDetail.caseSubmitted"));
     } catch (e: any) {
-      toast.error(e?.message ?? t("common.somethingWentWrong"));
+      toast.error(t(rpcErrorKey(e)));
     }
   };
 
@@ -261,7 +262,7 @@ export function BookingDetailContent({
       setDialog("");
       toast.success(t("bookingDetail.caseSubmitted"));
     } catch (e: any) {
-      toast.error(e?.message ?? t("common.somethingWentWrong"));
+      toast.error(t(rpcErrorKey(e)));
     }
   };
 
@@ -275,7 +276,7 @@ export function BookingDetailContent({
       { id: real.id, status: nextStatus as any, ...extra },
       {
         onSuccess,
-        onError: (e: any) => toast.error(e?.message ?? t("common.somethingWentWrong")),
+        onError: (e: any) => toast.error(t(rpcErrorKey(e))),
       },
     );
   };
@@ -478,7 +479,7 @@ export function BookingDetailContent({
           { bookingId: real.id, reasonId, note },
           {
             onSuccess: () => setDialog(""),
-            onError: (e: any) => toast.error(e?.message ?? t("common.somethingWentWrong")),
+            onError: (e: any) => toast.error(t(rpcErrorKey(e))),
           },
         )
       }
@@ -654,12 +655,15 @@ export function BookingDetailContent({
                   className="mt-3 h-12 text-sm"
                   disabled={rating === 0 || submitReview.isPending}
                   onClick={() =>
-                    submitReview.mutate({
-                      bookingId: real.id,
-                      providerId: provider.id,
-                      rating,
-                      comment,
-                    })
+                    submitReview.mutate(
+                      {
+                        bookingId: real.id,
+                        providerId: provider.id,
+                        rating,
+                        comment,
+                      },
+                      { onError: () => toast.error(t("bookingDetail.reviewFailed")) },
+                    )
                   }
                 >
                   {t("bookingDetail.submitReview")}
@@ -701,7 +705,26 @@ export function BookingDetailContent({
           </div>
         </div>
         <div className="safe-bottom space-y-2 px-6 pt-4">
-          <PrimaryButton onClick={() => nav({ to: "/home" })}>
+          <PrimaryButton
+            disabled={submitReview.isPending}
+            onClick={() => {
+              const rebook = () =>
+                nav({
+                  to: "/book/$providerId",
+                  params: { providerId: real.provider_id },
+                  search: { serviceId: undefined, capabilityId: undefined, rebookFrom: real.id },
+                });
+              if (!existingReview && rating > 0) {
+                submitReview.mutate(
+                  { bookingId: real.id, providerId: provider.id, rating, comment },
+                  {
+                    onSuccess: rebook,
+                    onError: () => toast.error(t("bookingDetail.reviewFailed")),
+                  },
+                );
+              } else rebook();
+            }}
+          >
             {t("bookingDetail.submitBookAgain")}
           </PrimaryButton>
         </div>
@@ -979,7 +1002,7 @@ export function BookingDetailContent({
             icon={<Download className="h-4 w-4" />}
             label={t("bookingDetail.receipt")}
             onClick={() =>
-              downloadReceipt({
+              downloadReceipt(t, {
                 id: booking.id,
                 provider: provider.name,
                 service: booking.service,
@@ -997,8 +1020,8 @@ export function BookingDetailContent({
             onClick={() =>
               downloadIcs({
                 id: booking.id,
-                title: `Famy – ${booking.service}`,
-                description: `Provider: ${provider.name}`,
+                title: t("bookingFiles.calendarTitle", { service: booking.service }),
+                description: t("bookingFiles.calendarProvider", { value: provider.name }),
                 location: booking.address,
                 start: startAt,
                 end: endAt,
@@ -1222,28 +1245,31 @@ function triggerDownload(filename: string, content: string, mime: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function downloadReceipt(b: {
-  id: string;
-  provider: string;
-  service: string;
-  date: string;
-  time: string;
-  duration: string;
-  address: string;
-  total: string | number;
-}) {
+function downloadReceipt(
+  t: (key: string, opts?: Record<string, unknown>) => string,
+  b: {
+    id: string;
+    provider: string;
+    service: string;
+    date: string;
+    time: string;
+    duration: string;
+    address: string;
+    total: string | number;
+  },
+) {
   const lines = [
-    "FAMY — Booking Receipt",
+    t("bookingFiles.receiptTitle"),
     "========================",
-    `Booking ID: #${b.id}`,
-    `Service:    ${b.service}`,
-    `Provider:   ${b.provider}`,
-    `Date:       ${b.date}`,
-    `Time:       ${b.time} (${b.duration})`,
-    `Address:    ${b.address}`,
-    `Total:      ${b.total}`,
+    t("bookingFiles.bookingId", { id: b.id }),
+    t("bookingFiles.service", { value: b.service }),
+    t("bookingFiles.provider", { value: b.provider }),
+    t("bookingFiles.date", { value: b.date }),
+    t("bookingFiles.time", { time: b.time, duration: b.duration }),
+    t("bookingFiles.address", { value: b.address }),
+    t("bookingFiles.total", { value: b.total }),
     "",
-    "Thank you for booking with Famy.",
+    t("bookingFiles.thanks"),
   ].join("\n");
   triggerDownload(`famy-receipt-${b.id}.txt`, lines, "text/plain;charset=utf-8");
 }
