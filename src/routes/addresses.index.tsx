@@ -8,6 +8,7 @@ import { PhoneFrame, EmptyState, ReasonDialog } from "@/components/famio/ui";
 import { CustomerPageHeader } from "@/components/famio/CustomerPageHeader";
 import { QueryError } from "@/components/famio/QueryError";
 import { useAddresses, useDeleteAddress, useSetDefaultAddress } from "@/lib/db/queries";
+import { addressDeleteErrorKey } from "@/lib/addressErrors";
 import { previewAddressPath, previewPath } from "@/lib/preview/previewPath";
 import { Home, Briefcase, Users, MapPin, Star, Pencil, Trash2, Plus } from "lucide-react";
 import { v5Card } from "@/lib/web/v5Classes";
@@ -177,7 +178,7 @@ function Addresses() {
           if (!deleteId) return;
           deleteAddress.mutate(deleteId, {
             onSuccess: () => setDeleteId(null),
-            onError: () => toast.error(t("common.somethingWentWrong")),
+            onError: (error) => toast.error(t(addressDeleteErrorKey(error))),
           });
         }}
       />

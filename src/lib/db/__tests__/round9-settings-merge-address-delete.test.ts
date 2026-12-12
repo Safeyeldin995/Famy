@@ -283,9 +283,32 @@ describe("deleting a saved address that a booking used", () => {
     });
   });
 
-  it("lets the customer delete the address of a live booking too (snapshot kept)", async () => {
+  it("refuses deleting an address while a booking on it is still open", async () => {
     const addressId = await insertCustomerAddress("Live street 2");
     const bookingId = await createBookingAt(addressId);
+    for (const status of ["pending", "confirmed", "no_show", "disputed"] as const) {
+      await asServiceRole(db, () =>
+        db.query(`UPDATE public.bookings SET status = $1::public.booking_status WHERE id = $2`, [
+          status,
+          bookingId,
+        ]),
+      );
+      const del = await tryAsUser(db, IDS.customer, `DELETE FROM public.addresses WHERE id = $1`, [
+        addressId,
+      ]);
+      expectRejected(del, /ADDRESS_IN_USE_BY_OPEN_BOOKING/, `delete with ${status} booking`);
+    }
+    const still = await queryRows<{ n: number }>(
+      db,
+      `SELECT count(*)::int AS n FROM public.addresses WHERE id = $1`,
+      [addressId],
+    );
+    expect(still[0]?.n).toBe(1);
+
+    // Once the booking is terminal (cancelled), the delete goes through.
+    await asServiceRole(db, () =>
+      db.query(`UPDATE public.bookings SET status = 'cancelled' WHERE id = $1`, [bookingId]),
+    );
     const del = await tryAsUser(db, IDS.customer, `DELETE FROM public.addresses WHERE id = $1`, [
       addressId,
     ]);
@@ -296,7 +319,6 @@ describe("deleting a saved address that a booking used", () => {
       [bookingId],
     );
     expect(loc[0]?.street).toBe("Live street 2");
-    expect(await bookingStatus(db, bookingId)).toBe("pending");
   });
 });
 
@@ -348,5 +370,61 @@ describe("address_id stays locked on bookings", () => {
       error = e instanceof Error ? e.message : String(e);
     }
     expect(error).toMatch(/booking_locations rows are immutable/);
+  });
+});
+
+// Runs last: it moves every booking of the shared customer out of the
+// account-deletion "active" set and anonymizes the account.
+describe("account anonymization still deletes addresses", () => {
+  it("anonymize_account deletes an address whose booking is no_show (open for the guard)", async () => {
+    const addressId = await insertCustomerAddress("Anonymize street");
+    const bookingId = await createBookingAt(addressId);
+    await asServiceRole(db, () =>
+      db.query(
+        `UPDATE public.bookings SET status = 'completed'
+         WHERE customer_id = $1 AND status NOT IN ('completed', 'cancelled', 'no_show')`,
+        [IDS.customer],
+      ),
+    );
+    await asServiceRole(db, () =>
+      db.query(
+        `UPDATE public.bookings SET status = 'no_show', no_show_party = 'provider' WHERE id = $1`,
+        [bookingId],
+      ),
+    );
+
+    // Keep the child profile out of this test: anonymize deletes family
+    // members, and the SET NULL cascade on babysitting bookings is refused by
+    // trg_closed_beta_booking_gate (a separate, pre-existing issue reported
+    // with round 9). This test covers the address path only.
+    await asServiceRole(db, () =>
+      db.query(`UPDATE public.family_members SET customer_id = $1 WHERE id = $2`, [
+        IDS.otherProviderUser,
+        IDS.childMember,
+      ]),
+    );
+    // Same caller as the delete-account edge function: service role.
+    await asServiceRole(db, () =>
+      db.query(`SELECT public.anonymize_account($1::uuid, true)`, [IDS.customer]),
+    );
+
+    const left = await queryRows<{ n: number }>(
+      db,
+      `SELECT count(*)::int AS n FROM public.addresses WHERE user_id = $1`,
+      [IDS.customer],
+    );
+    expect(left[0]?.n).toBe(0);
+    const booking = await queryRows<{ address_id: string | null; status: string }>(
+      db,
+      `SELECT address_id, status::text AS status FROM public.bookings WHERE id = $1`,
+      [bookingId],
+    );
+    expect(booking[0]).toEqual({ address_id: null, status: "no_show" });
+    const loc = await queryRows<{ city: string; street: string | null }>(
+      db,
+      `SELECT city, street FROM public.booking_locations WHERE booking_id = $1`,
+      [bookingId],
+    );
+    expect(loc[0]).toEqual({ city: "Cairo", street: null });
   });
 });

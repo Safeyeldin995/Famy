@@ -20,6 +20,10 @@
 --    is kept. The booking keeps its booking_locations snapshot (label, city,
 --    area, street, building, floor, apartment, compound, landmark, notes,
 --    lat/lng), which is what booking screens read.
+--    A customer can delete an address only once every booking on it is
+--    terminal (completed or cancelled): BEFORE DELETE guard with the stable
+--    code ADDRESS_IN_USE_BY_OPEN_BOOKING (2c). Service role, account
+--    anonymization and admins are not blocked.
 --    Latest definitions:
 --      tg_validate_booking_transition        20261116120000_cancellation_fee_policy.sql
 --                                            + #679 patch in 20261130100000_r5_booking_fixes.sql
@@ -479,5 +483,52 @@ BEGIN
 END;
 $$;
 REVOKE ALL ON FUNCTION public.tg_block_booking_location_mutation() FROM PUBLIC, anon, authenticated;
+
+-- ===========================================================================
+-- 2c) addresses: a customer cannot delete an address an open booking uses
+-- ===========================================================================
+-- Product Owner decision (round 9): an address can be deleted only once every
+-- booking on it is terminal (completed or cancelled). Every other status
+-- (pending, confirmed, on_the_way, arrived, arrival_confirmed, in_progress,
+-- completion_requested, no_show, disputed, and any status added later) counts
+-- as open. Clients map the stable code ADDRESS_IN_USE_BY_OPEN_BOOKING.
+-- Not applied to system callers (auth.uid() IS NULL: service role, cron,
+-- auth.users cascade), to account anonymization (famy.account_anonymize), or
+-- to admins doing cleanup.
+CREATE OR REPLACE FUNCTION public.tg_guard_address_delete_open_booking()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_uid uuid := auth.uid();
+BEGIN
+  IF v_uid IS NULL
+     OR COALESCE(current_setting('famy.account_anonymize', true), '') = 'on'
+     OR public.has_role(v_uid, 'admin')
+  THEN
+    RETURN OLD;
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM public.bookings b
+    WHERE b.address_id = OLD.id
+      AND b.status NOT IN ('completed', 'cancelled')
+  ) THEN
+    RAISE EXCEPTION 'ADDRESS_IN_USE_BY_OPEN_BOOKING: This address is used by a booking that has not finished yet.'
+      USING ERRCODE = '23503';
+  END IF;
+
+  RETURN OLD;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.tg_guard_address_delete_open_booking() FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS trg_guard_address_delete_open_booking ON public.addresses;
+CREATE TRIGGER trg_guard_address_delete_open_booking
+  BEFORE DELETE ON public.addresses
+  FOR EACH ROW
+  EXECUTE FUNCTION public.tg_guard_address_delete_open_booking();
 
 NOTIFY pgrst, 'reload schema';

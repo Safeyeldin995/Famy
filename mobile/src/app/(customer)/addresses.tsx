@@ -8,6 +8,7 @@ import { useToast } from "@/ui/Toast";
 import { customerAreaLabel } from "../../../../src/components/famio/customerAreaLabel";
 import { useTranslation } from "react-i18next";
 import { useAddresses, useSetDefaultAddress, useDeleteAddress } from "@/lib/queries";
+import { addressDeleteErrorKey } from "@shared/addressErrors";
 import { Page, QueryState, Confirm, ActionError } from "@/ui/Page";
 import { customerStyle } from "@/ui/customer/Primitives";
 import { Text } from "@/ui/Text";
@@ -51,7 +52,12 @@ export default function Addresses() {
           onPress={() => router.push("/addresses/new")}
         />
       </View>
-      <ActionError error={setDefault.error || remove.error} />
+      <ActionError error={setDefault.error} />
+      {remove.error ? (
+        <Text tone="danger" accessibilityLiveRegion="polite">
+          {t(addressDeleteErrorKey(remove.error))}
+        </Text>
+      ) : null}
       {selected && (
         <Confirm
           title={t("mobile.deleteAddress")}
@@ -64,6 +70,7 @@ export default function Addresses() {
                 setSelected(null);
                 toast.show(t("mobile.addressDeleted"));
               },
+              onError: () => setSelected(null),
             })
           }
         />
