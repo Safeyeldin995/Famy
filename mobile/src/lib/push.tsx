@@ -11,6 +11,7 @@ import { supabase } from "./supabase";
 import { resolveWorkspace, useSession, type Workspace } from "./session";
 import { useQueryClient } from "@tanstack/react-query";
 import { bookingPushInvalidationKeys, invalidateQueryKeyList } from "./cacheInvalidation";
+import { flushQueuedTap, WORKSPACE_RETRY_DELAYS_MS } from "./pushTapQueue";
 import { stashPendingPushDeepLink } from "./pendingPushDeepLink";
 import { navigatePushTarget } from "./pushNavigation";
 import { Button } from "@/ui/Button";
@@ -197,39 +198,66 @@ export function PushBridge() {
   const handledColdStart = useRef(false);
   const queuedTap = useRef<string | null>(null);
   const [workspaceAttempt, setWorkspaceAttempt] = useState(0);
+  const retryIndex = useRef(0);
+  // Latest values for listeners, so a queued tap never reads stale closure state.
+  const sessionRef = useRef(session);
+  const workspaceRef = useRef(workspace);
+  sessionRef.current = session;
+  workspaceRef.current = workspace;
+
+  const flushTap = useCallback(() => {
+    flushQueuedTap(
+      queuedTap,
+      { signedIn: !!sessionRef.current, workspace: workspaceRef.current },
+      (link) => handlePushDeepLink(link, workspaceRef.current, !!sessionRef.current),
+    );
+  }, []);
 
   useEffect(() => {
+    retryIndex.current = 0;
     if (!session?.user.id) {
+      queuedTap.current = null;
       setWorkspace(null);
       return;
     }
+    // A different signed-in user starts from an unknown workspace.
+    setWorkspace(null);
+    setWorkspaceAttempt((n) => n + 1);
+  }, [session?.user.id]);
+
+  useEffect(() => {
+    if (!session?.user.id) return;
     let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     resolveWorkspace(session.user.id)
       .then((r) => {
         if (!cancelled) setWorkspace(r.workspace);
       })
       .catch(() => {
-        // Offline: stay unresolved and retry when the app returns to the foreground.
+        // Offline: back off 5s, 15s, 30s, then wait for the next foreground.
+        if (cancelled) return;
+        const delay = WORKSPACE_RETRY_DELAYS_MS[retryIndex.current++];
+        if (delay !== undefined) timer = setTimeout(() => setWorkspaceAttempt((n) => n + 1), delay);
       });
     return () => {
       cancelled = true;
+      if (timer) clearTimeout(timer);
     };
   }, [session?.user.id, workspaceAttempt]);
 
   useEffect(() => {
     if (!session?.user.id || workspace || Platform.OS === "web") return;
     const sub = AppState.addEventListener("change", (state) => {
-      if (state === "active") setWorkspaceAttempt((n) => n + 1);
+      if (state !== "active") return;
+      retryIndex.current = 0;
+      setWorkspaceAttempt((n) => n + 1);
     });
     return () => sub.remove();
   }, [session?.user.id, workspace]);
 
   useEffect(() => {
-    if (!workspace || !queuedTap.current) return;
-    const link = queuedTap.current;
-    queuedTap.current = null;
-    handlePushDeepLink(link, workspace, true);
-  }, [workspace]);
+    if (workspace) flushTap();
+  }, [workspace, flushTap]);
 
   useEffect(() => {
     openExplanationPrompt = () => {
@@ -287,18 +315,16 @@ export function PushBridge() {
     });
 
     const sub = Notifications.addNotificationResponseReceivedListener((response) => {
-      const link = deepLinkFromResponse(response);
-      if (session && !workspace) queuedTap.current = link;
-      else handlePushDeepLink(link, workspace, !!session);
+      queuedTap.current = deepLinkFromResponse(response);
+      flushTap();
     });
 
     if (!handledColdStart.current && ready) {
       handledColdStart.current = true;
       void Notifications.getLastNotificationResponseAsync().then((response) => {
         if (response) {
-          const link = deepLinkFromResponse(response);
-          if (session && !workspace) queuedTap.current = link;
-          else handlePushDeepLink(link, workspace, !!session);
+          queuedTap.current = deepLinkFromResponse(response);
+          flushTap();
         }
       });
     }
@@ -307,7 +333,7 @@ export function PushBridge() {
       refreshSub.remove();
       sub.remove();
     };
-  }, [ready, session, workspace, qc]);
+  }, [ready, session, workspace, qc, flushTap]);
 
   const onEnable = async () => {
     setPromptOpen(false);

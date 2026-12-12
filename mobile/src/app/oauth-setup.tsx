@@ -7,7 +7,7 @@ import { Shield } from "lucide-react-native";
 import { isAuthRetryableFetchError, type User } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
 import { isNetworkError } from "@/lib/networkError";
-import { signOutWithPushRevoke } from "@/lib/push";
+import { signOutOrClearLocal } from "@/lib/signOutSafe";
 import { KeyboardFormScreen } from "@/ui/KeyboardFormScreen";
 import { AuthLabeledField, AuthPhoneField, AuthTextField } from "@/ui/auth/AuthFields";
 import { ContactPhoneVerify } from "@/ui/auth/ContactPhoneVerify";
@@ -182,7 +182,7 @@ export default function OAuthSetupScreen() {
             label={t("profile.logout")}
             variant="secondary"
             onPress={() => {
-              void signOutWithPushRevoke().catch(() => supabase.auth.signOut());
+              void signOutOrClearLocal().then(() => router.replace("/login"));
             }}
           />
         </View>

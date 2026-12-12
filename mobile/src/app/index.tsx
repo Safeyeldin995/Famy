@@ -5,8 +5,7 @@ import { Redirect } from "expo-router";
 import { customerLandingPath, resolveWorkspace, useSession, type Workspace } from "@/lib/session";
 import { colors } from "@/ui/theme";
 import { isNetworkError } from "@/lib/networkError";
-import { signOutWithPushRevoke } from "@/lib/push";
-import { supabase } from "@/lib/supabase";
+import { signOutOrClearLocal } from "@/lib/signOutSafe";
 import { isOnboarded } from "@/lib/onboarding";
 import { Text } from "@/ui/Text";
 import { Button } from "@/ui/Button";
@@ -83,7 +82,7 @@ export default function Index() {
           label={t("profile.logout")}
           variant="secondary"
           onPress={() => {
-            void signOutWithPushRevoke().catch(() => supabase.auth.signOut());
+            void signOutOrClearLocal();
           }}
         />
       </View>
