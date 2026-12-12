@@ -6,6 +6,8 @@ import { useTranslation } from "react-i18next";
 import { Shield } from "lucide-react-native";
 import { isAuthRetryableFetchError, type User } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
+import { isNetworkError } from "@/lib/networkError";
+import { signOutWithPushRevoke } from "@/lib/push";
 import { KeyboardFormScreen } from "@/ui/KeyboardFormScreen";
 import { AuthLabeledField, AuthPhoneField, AuthTextField } from "@/ui/auth/AuthFields";
 import { ContactPhoneVerify } from "@/ui/auth/ContactPhoneVerify";
@@ -59,6 +61,7 @@ export default function OAuthSetupScreen() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [bootFailed, setBootFailed] = useState(false);
+  const [bootOffline, setBootOffline] = useState(false);
   const [bootAttempt, setBootAttempt] = useState(0);
 
   useEffect(() => {
@@ -73,6 +76,7 @@ export default function OAuthSetupScreen() {
       if (!u) {
         // A network failure is not a signed-out user: offer a retry instead of login.
         if (userError && isAuthRetryableFetchError(userError)) {
+          setBootOffline(true);
           setBootFailed(true);
           setBooting(false);
           return;
@@ -87,6 +91,7 @@ export default function OAuthSetupScreen() {
         .maybeSingle();
       if (cancelled) return;
       if (profileError) {
+        setBootOffline(isNetworkError(profileError));
         setBootFailed(true);
         setBooting(false);
         return;
@@ -162,13 +167,22 @@ export default function OAuthSetupScreen() {
     return (
       <SafeAreaView style={styles.safe}>
         <View style={styles.center}>
-          <Text tone="danger">{t("auth.otpOffline")}</Text>
+          <Text tone="danger">
+            {t(bootOffline ? "auth.otpOffline" : "common.somethingWentWrong")}
+          </Text>
           <Button
             label={t("common.retry")}
             variant="secondary"
             onPress={() => {
               setBooting(true);
               setBootAttempt((n) => n + 1);
+            }}
+          />
+          <Button
+            label={t("profile.logout")}
+            variant="secondary"
+            onPress={() => {
+              void signOutWithPushRevoke().catch(() => supabase.auth.signOut());
             }}
           />
         </View>

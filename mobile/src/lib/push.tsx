@@ -140,11 +140,13 @@ function handlePushDeepLink(
   signedIn: boolean,
 ) {
   if (!deepLink) return;
-  if (!signedIn || !workspace) {
+  if (!signedIn) {
     void stashPendingPushDeepLink(deepLink);
     router.push("/login");
     return;
   }
+  // Signed in but the role lookup has not succeeded yet (offline): the caller queues the tap.
+  if (!workspace) return;
   navigatePushTarget(mapNotificationDeepLink(deepLink, toPushWorkspace(workspace)));
 }
 
@@ -193,6 +195,8 @@ export function PushBridge() {
   const [promptOpen, setPromptOpen] = useState(false);
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const handledColdStart = useRef(false);
+  const queuedTap = useRef<string | null>(null);
+  const [workspaceAttempt, setWorkspaceAttempt] = useState(0);
 
   useEffect(() => {
     if (!session?.user.id) {
@@ -204,11 +208,28 @@ export function PushBridge() {
       .then((r) => {
         if (!cancelled) setWorkspace(r.workspace);
       })
-      .catch(() => {});
+      .catch(() => {
+        // Offline: stay unresolved and retry when the app returns to the foreground.
+      });
     return () => {
       cancelled = true;
     };
-  }, [session?.user.id]);
+  }, [session?.user.id, workspaceAttempt]);
+
+  useEffect(() => {
+    if (!session?.user.id || workspace || Platform.OS === "web") return;
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active") setWorkspaceAttempt((n) => n + 1);
+    });
+    return () => sub.remove();
+  }, [session?.user.id, workspace]);
+
+  useEffect(() => {
+    if (!workspace || !queuedTap.current) return;
+    const link = queuedTap.current;
+    queuedTap.current = null;
+    handlePushDeepLink(link, workspace, true);
+  }, [workspace]);
 
   useEffect(() => {
     openExplanationPrompt = () => {
@@ -266,14 +287,18 @@ export function PushBridge() {
     });
 
     const sub = Notifications.addNotificationResponseReceivedListener((response) => {
-      handlePushDeepLink(deepLinkFromResponse(response), workspace, !!session);
+      const link = deepLinkFromResponse(response);
+      if (session && !workspace) queuedTap.current = link;
+      else handlePushDeepLink(link, workspace, !!session);
     });
 
-    if (!handledColdStart.current && ready && (!session || workspace)) {
+    if (!handledColdStart.current && ready) {
       handledColdStart.current = true;
       void Notifications.getLastNotificationResponseAsync().then((response) => {
         if (response) {
-          handlePushDeepLink(deepLinkFromResponse(response), workspace, !!session);
+          const link = deepLinkFromResponse(response);
+          if (session && !workspace) queuedTap.current = link;
+          else handlePushDeepLink(link, workspace, !!session);
         }
       });
     }

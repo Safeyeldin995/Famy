@@ -112,20 +112,25 @@ export function AddressEditor({
       return keepPin ? { ...v, area } : { ...v, area, lat: null, lng: null };
     });
   };
-  const leaveAfterSave = () => {
-    toast.show(t("addresses.saved"));
+  const leaveAfterSave = (message = "addresses.saved") => {
+    toast.show(t(message));
     if (editingProfile) {
       if (router.canGoBack()) router.back();
       else router.replace("/profile");
     } else router.replace(setup ? "/home" : "/addresses");
   };
   async function submit() {
-    if (canSaveNameOnly({ editingProfile, value, saved: existing }) && name.trim().length >= 2) {
+    if (
+      canSaveNameOnly({ editingProfile, value, saved: existing }) &&
+      !needsPhone &&
+      name.trim().length >= 2 &&
+      name.trim().length <= 200
+    ) {
       setError("");
       try {
         await saveName.mutateAsync(name);
         if (onSaved && existing) onSaved(existing.id);
-        else leaveAfterSave();
+        else leaveAfterSave("profile.nameSaved");
       } catch {
         setError(t("common.somethingWentWrong"));
       }

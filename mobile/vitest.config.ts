@@ -22,6 +22,8 @@ export default defineConfig({
     include: [
       "src/lib/auth/__tests__/firebasePhone.test.ts",
       "src/lib/__tests__/cancelConfirm.test.ts",
+      "src/lib/__tests__/combineQueries.test.ts",
+      "src/lib/__tests__/setupNameOnly.test.ts",
       "src/lib/__tests__/bookingBack.test.ts",
       "src/lib/__tests__/bookingCairoTime.test.ts",
       "src/lib/auth/__tests__/firebasePhoneTestMode.test.ts",

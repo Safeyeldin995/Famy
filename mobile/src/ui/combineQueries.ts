@@ -1,21 +1,27 @@
 type QueryLike = {
   isError: boolean;
-  isPending?: boolean;
   isLoading?: boolean;
   refetch: () => unknown;
 };
 
 /**
  * One loading/error state for several queries a screen depends on.
- * Retry refetches every query so a single failed request cannot leave the screen blank.
+ * Uses isLoading only: a disabled query stays isPending forever and must not block the screen.
+ * Retry refetches the failed queries only; disabled queries are never forced to run.
  */
 export function combineQueries(queries: readonly QueryLike[]) {
   const isError = queries.some((q) => q.isError);
-  const isLoading = !isError && queries.some((q) => q.isLoading || q.isPending);
+  const isLoading = !isError && queries.some((q) => q.isLoading);
   return {
     isError,
     isLoading,
     isPending: isLoading,
-    refetch: () => Promise.all(queries.map((q) => q.refetch())),
+    refetch: () =>
+      Promise.all(
+        queries
+          // Only failed queries are retried: refetch() would force a disabled query to run.
+          .filter((q) => q.isError)
+          .map((q) => q.refetch()),
+      ),
   };
 }

@@ -4,6 +4,9 @@ import { useTranslation } from "react-i18next";
 import { Redirect } from "expo-router";
 import { customerLandingPath, resolveWorkspace, useSession, type Workspace } from "@/lib/session";
 import { colors } from "@/ui/theme";
+import { isNetworkError } from "@/lib/networkError";
+import { signOutWithPushRevoke } from "@/lib/push";
+import { supabase } from "@/lib/supabase";
 import { isOnboarded } from "@/lib/onboarding";
 import { Text } from "@/ui/Text";
 import { Button } from "@/ui/Button";
@@ -13,6 +16,7 @@ export default function Index() {
   const { t } = useTranslation();
   const { session, ready } = useSession();
   const [loadFailed, setLoadFailed] = useState(false);
+  const [loadOffline, setLoadOffline] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const [customerPath, setCustomerPath] = useState<"/home" | "/setup" | "/oauth-setup" | null>(
@@ -41,9 +45,11 @@ export default function Index() {
       if (cancelled) return;
       setCustomerPath(path);
       setWorkspace(r.workspace);
-    })().catch(() => {
+    })().catch((error) => {
       // Offline or server error: stay here with a retry. Never route to login for it.
-      if (!cancelled) setLoadFailed(true);
+      if (cancelled) return;
+      setLoadOffline(isNetworkError(error));
+      setLoadFailed(true);
     });
     return () => {
       cancelled = true;
@@ -63,7 +69,7 @@ export default function Index() {
         }}
       >
         <Text tone="danger" style={{ textAlign: "center" }}>
-          {t("auth.otpOffline")}
+          {t(loadOffline ? "auth.otpOffline" : "common.somethingWentWrong")}
         </Text>
         <Button
           label={t("common.retry")}
@@ -71,6 +77,13 @@ export default function Index() {
           onPress={() => {
             setLoadFailed(false);
             setAttempt((n) => n + 1);
+          }}
+        />
+        <Button
+          label={t("profile.logout")}
+          variant="secondary"
+          onPress={() => {
+            void signOutWithPushRevoke().catch(() => supabase.auth.signOut());
           }}
         />
       </View>
