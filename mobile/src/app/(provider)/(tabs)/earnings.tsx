@@ -191,7 +191,9 @@ export default function ProviderEarnings() {
       </Text>
       <QueryState query={bookingsQ} empty={!completed.length} emptyKey="pro.earnings.noPayoutsBody">
         {completed.map((booking) => {
-          const customer = booking.customer as { full_name?: string } | undefined;
+          const customer = booking.customer as
+            | { full_name?: string; avatar_url?: string | null; avatar_style?: string | null }
+            | undefined;
           const service = booking.service as { name_ar?: string; name_en?: string } | undefined;
           const snapshotted = isCommissionSnapshotted(booking);
           const breakdown = providerMoneyBreakdown(booking);
@@ -211,10 +213,9 @@ export default function ProviderEarnings() {
             >
               <Avatar
                 round
+                raw={customer?.avatar_url}
                 name={customer?.full_name || t("pro.common.customer")}
-                avatarStyle={
-                  (customer as { avatar_style?: string | null } | null | undefined)?.avatar_style
-                }
+                avatarStyle={customer?.avatar_style}
                 size={44}
               />
               <View style={{ flex: 1, gap: space.xs }}>

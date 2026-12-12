@@ -9,12 +9,12 @@ import { BookingRequestActions } from "./BookingRequestActions";
 import { Text } from "@/ui/Text";
 import { StatusChip } from "@/ui/StatusChip";
 import { moneyTextStyle } from "@/ui/Page";
-import { colors, radius, shadow, space } from "@/ui/theme";
+import { colors, lineHeights, radius, shadow, space } from "@/ui/theme";
 import { customerBookingListWhen, localized, money } from "@/lib/presentation";
 import { formatBookingDurationLabel } from "@/lib/bookingDuration";
 import { joinUiParts } from "@shared/format/uiJoin";
 import type { BookingParty } from "@/lib/provider/parties";
-import { supervisionModeProviderLabel, hasSupervisionNote } from "@shared/booking/supervisionMode";
+import { supervisionModeProviderLabel } from "@shared/booking/supervisionMode";
 import {
   providerHomeActiveBookingNeedsAction,
   providerHomeActiveBookingNextStepKey,
@@ -51,7 +51,7 @@ function cairoParts(value: string, language: string) {
   const timeZone = "Africa/Cairo";
   return {
     day: new Intl.DateTimeFormat(locale, { timeZone, day: "numeric" }).format(date),
-    month: new Intl.DateTimeFormat(locale, { timeZone, month: "long" }).format(date),
+    month: new Intl.DateTimeFormat(locale, { timeZone, month: "short" }).format(date),
     weekdayTime: joinUiParts(
       [
         new Intl.DateTimeFormat(locale, { timeZone, weekday: "long" }).format(date),
@@ -124,10 +124,16 @@ export function ProviderBookingCard({
     ].filter((part): part is string => Boolean(part)),
     language,
   );
+  const priceText = money(providerBookingValue(booking), language);
   const price = (
-    <Text weight="heavy" size="lg" style={[{ color: colors.ink }, moneyTextStyle(language)]}>
-      {money(providerBookingValue(booking), language)}
-    </Text>
+    <View style={{ gap: space.xs }}>
+      <Text size="caption" tone="muted">
+        {t("pro.earnings.bookingValue")}
+      </Text>
+      <Text weight="heavy" size="lg" style={[{ color: colors.ink }, moneyTextStyle(language)]}>
+        {priceText}
+      </Text>
+    </View>
   );
   const openBooking = () =>
     router.push({ pathname: "/pro-booking/[id]", params: { id: booking.id } });
@@ -196,6 +202,11 @@ export function ProviderBookingCard({
               <Text size="sm" tone="muted" numberOfLines={homeRequest ? 2 : 1}>
                 {homeRequest ? joinUiParts([service, whenWithDuration], language) : service}
               </Text>
+              {homeRequest && areaLine ? (
+                <Text size="sm" tone="muted" numberOfLines={2}>
+                  {areaLine}
+                </Text>
+              ) : null}
             </View>
             {homeRequest ? null : (
               <StatusChip label={t("pro.bookings.awaitingYou")} status="pending" />
@@ -261,10 +272,15 @@ export function ProviderBookingCard({
               justifyContent: "center",
             }}
           >
-            <Text weight="heavy" size="lg" tone="brand" style={{ lineHeight: 22 }}>
+            <Text weight="heavy" size="lg" tone="brand" style={{ lineHeight: lineHeights.lg }}>
               {parts.day}
             </Text>
-            <Text size="caption" tone="brand" style={{ lineHeight: 16 }} numberOfLines={1}>
+            <Text
+              size="caption"
+              tone="brand"
+              style={{ lineHeight: lineHeights.nav }}
+              numberOfLines={1}
+            >
               {parts.month}
             </Text>
           </View>
@@ -279,7 +295,17 @@ export function ProviderBookingCard({
               {joinUiParts([parts.weekdayTime, areaLine].filter(Boolean), language)}
             </Text>
           </View>
-          <StatusChip label={chipLabel} status={status} />
+          <View style={{ alignItems: "flex-end", gap: space.xs }}>
+            <StatusChip label={chipLabel} status={status} />
+            <Text
+              size="sm"
+              weight="bold"
+              style={[{ color: colors.ink }, moneyTextStyle(language)]}
+              accessibilityLabel={`${t("pro.earnings.bookingValue")}: ${priceText}`}
+            >
+              {priceText}
+            </Text>
+          </View>
         </View>
         {showEmphasis ? (
           <View style={{ gap: space.xs, marginTop: space.xs }}>

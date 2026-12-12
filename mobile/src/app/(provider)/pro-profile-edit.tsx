@@ -34,6 +34,7 @@ import { proCard } from "@/ui/provider/cards";
 import { Page, QueryState, Field } from "@/ui/Page";
 import { useToast } from "@/ui/Toast";
 import { Button } from "@/ui/Button";
+import { ProfileGenderField } from "@/ui/auth/ProfileGenderField";
 import { Text } from "@/ui/Text";
 import { PendingServiceRequestSummary } from "@/ui/provider/PendingServiceRequestSummary";
 import { ProviderServicePreparationNotesField } from "@/ui/provider/ProviderServicePreparationNotesField";
@@ -183,6 +184,9 @@ export default function ProProfileEditScreen() {
           label={t("pro.profile.changePhoto")}
           loading={busy}
           onPress={() => void pickAvatar()}
+        />
+        <ProfileGenderField
+          saved={(provider?.profile as { avatar_style?: unknown } | null)?.avatar_style}
         />
         <Field label={t("pro.profile.bioAr")} value={bioAr} multiline onChangeText={setBioAr} />
         <Field label={t("pro.profile.bioEn")} value={bioEn} multiline onChangeText={setBioEn} />

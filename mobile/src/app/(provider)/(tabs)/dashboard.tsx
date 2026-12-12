@@ -118,7 +118,7 @@ export default function ProviderDashboard() {
         </View>
         <View style={{ flex: 1, gap: space.xs }}>
           <Text size="caption" style={{ color: colors.onPlumMuted }}>
-            {i18n.language.startsWith("ar") ? "مرحبا" : "Hi"}
+            {t("pro.dashboard.greetingHi")}
           </Text>
           <Text weight="heavy" tone="inverse" numberOfLines={1}>
             {firstName || t("pro.common.greetingFallback")}

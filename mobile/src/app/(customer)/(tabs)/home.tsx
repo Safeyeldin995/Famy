@@ -361,7 +361,7 @@ export default function Home() {
             <Text
               weight="bold"
               size="caption"
-              style={{ marginTop: space.lg, color: "rgba(255,255,255,0.85)" }}
+              style={{ marginTop: space.lg, color: colors.overlayWhite85 }}
             >
               {firstName
                 ? t("greetings.withName", { greeting: t("greetings.hello"), name: firstName })
@@ -477,13 +477,13 @@ const styles = StyleSheet.create({
     gap: space.sm,
     paddingHorizontal: space.md + 2,
     borderRadius: radius.pill,
-    backgroundColor: "rgba(255,255,255,0.2)",
+    backgroundColor: colors.overlayWhite20,
   },
   bell: {
     width: 44,
     height: 44,
     borderRadius: radius.pill,
-    backgroundColor: "rgba(255,255,255,0.2)",
+    backgroundColor: colors.overlayWhite20,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -533,7 +533,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: radius.pill,
-    backgroundColor: "rgba(255,255,255,0.6)",
+    backgroundColor: colors.overlayWhite60,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -545,7 +545,7 @@ const styles = StyleSheet.create({
     width: 110,
     height: 110,
     borderRadius: radius.pill,
-    backgroundColor: "rgba(255,255,255,0.35)",
+    backgroundColor: colors.overlayWhite35,
   },
   tileIcon: {
     width: 52,

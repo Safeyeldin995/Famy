@@ -703,6 +703,12 @@ function BookForm({
       lang,
       walletBalances.data?.available_amount ?? 0,
       t,
+      checkoutWalletSplit
+        ? { kind: "applied", amount: checkoutWalletSplit.walletPart }
+        : selectedManualTransfer
+          ? { kind: "notUsed" }
+          : "available",
+      selectedManualTransfer ? "instapay" : undefined,
     );
     if (walletRow) rows.push(walletRow);
     for (const m of checkoutMethods) {
@@ -747,6 +753,8 @@ function BookForm({
     showGooglePay,
     t,
     walletBalances.data?.available_amount,
+    checkoutWalletSplit?.walletPart,
+    selectedManualTransfer,
   ]);
   const paymentMethodReady =
     walletOnlyCheckout ||
@@ -1263,29 +1271,37 @@ function BookForm({
           providerPending ||
           (tutoring && step === 0 && (!hasApprovedCapabilities || caps.isLoading));
         const missingReason = reason && !busy ? t(reason) : "";
-        // One row: the total on the start side, a compact button on the end side, one caption.
+        // One row: the total on the start side, a compact button on the end side.
+        // The reason the button is disabled gets its own full-width line above the bar.
         return (
-          <StickyPriceBar
-            priceLabel={t("mobile.price.total")}
-            priceValue={
-              <Text size="xxl" weight="heavy" tone="brand" style={moneyTextStyle(lang)}>
-                {loading
-                  ? t("common.loading")
-                  : tutoring && !capability
-                    ? t("customerBooking.tutoringPrice")
-                    : Number.isFinite(amountDue)
-                      ? money(amountDue, lang)
-                      : t("bookFlow.dash")}
+          <>
+            {missingReason ? (
+              <Text size="sm" tone="muted" style={{ textAlign: "center", marginBottom: space.sm }}>
+                {missingReason}
               </Text>
-            }
-            caption={missingReason || t("bookFlow.totalIncludesFees")}
-            ctaLabel={ctaLabel}
-            ctaTestID="booking-step-continue"
-            ctaLoading={busy}
-            ctaAppearDisabled={!!missing || !!blocked}
-            ctaDisabled={ctaDisabled}
-            onCta={onCta}
-          />
+            ) : null}
+            <StickyPriceBar
+              priceLabel={t("mobile.price.total")}
+              priceValue={
+                <Text size="xxl" weight="heavy" tone="brand" style={moneyTextStyle(lang)}>
+                  {loading
+                    ? t("common.loading")
+                    : tutoring && !capability
+                      ? t("customerBooking.tutoringPrice")
+                      : Number.isFinite(amountDue)
+                        ? money(amountDue, lang)
+                        : t("bookFlow.dash")}
+                </Text>
+              }
+              caption={t("bookFlow.totalIncludesFees")}
+              ctaLabel={ctaLabel}
+              ctaTestID="booking-step-continue"
+              ctaLoading={busy}
+              ctaAppearDisabled={!!missing || !!blocked}
+              ctaDisabled={ctaDisabled}
+              onCta={onCta}
+            />
+          </>
         );
       })()}
       queries={[

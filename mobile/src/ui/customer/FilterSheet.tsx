@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { SlidersHorizontal, X } from "lucide-react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button } from "../Button";
 import { Text } from "../Text";
 import { colors, radius, selectionControl, space } from "../theme";
@@ -10,12 +11,15 @@ import { colors, radius, selectionControl, space } from "../theme";
 export function FilterChipRow({
   activeCount,
   onOpen,
+  serviceLabel,
   options,
   value,
   onChange,
 }: {
   activeCount: number;
   onOpen: () => void;
+  /** The selected service; shown as a chip that opens the sheet. */
+  serviceLabel?: string;
   options: { value: string; label: string }[];
   value: string;
   onChange: (value: string) => void;
@@ -30,7 +34,7 @@ export function FilterChipRow({
   return (
     <ScrollView
       horizontal
-      style={{ flexGrow: 0, height: 44 }}
+      style={{ flexGrow: 0, minHeight: 44 }}
       showsHorizontalScrollIndicator={false}
       contentContainerStyle={{ gap: space.sm }}
     >
@@ -56,6 +60,20 @@ export function FilterChipRow({
           {activeCount > 0 ? ` (${activeCount})` : ""}
         </Text>
       </Pressable>
+      {serviceLabel ? (
+        <Pressable
+          testID="category-filter-service-chip"
+          accessibilityRole="button"
+          accessibilityLabel={serviceLabel}
+          accessibilityState={{ selected: true }}
+          onPress={onOpen}
+          style={[chip, selectionControl.selected]}
+        >
+          <Text size="label" weight="bold" tone="brand" numberOfLines={1}>
+            {serviceLabel}
+          </Text>
+        </Pressable>
+      ) : null}
       {options.map((option) => {
         const selected = value === option.value;
         return (
@@ -88,6 +106,7 @@ export function FilterSheet({
   children: ReactNode;
 }) {
   const { t } = useTranslation();
+  const insets = useSafeAreaInsets();
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       <Pressable
@@ -96,7 +115,11 @@ export function FilterSheet({
         style={styles.backdrop}
         onPress={onClose}
       />
-      <View style={styles.sheet} accessibilityViewIsModal testID="category-filter-sheet">
+      <View
+        style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, space.xl) }]}
+        accessibilityViewIsModal
+        testID="category-filter-sheet"
+      >
         <View style={styles.header}>
           <Text size="h2" weight="bold" style={{ flex: 1 }}>
             {t("category.filters")}
@@ -120,14 +143,13 @@ export function FilterSheet({
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.35)" },
+  backdrop: { flex: 1, backgroundColor: colors.scrimNeutral },
   sheet: {
     maxHeight: "85%",
     backgroundColor: colors.surface,
     borderTopStartRadius: radius.sheet,
     borderTopEndRadius: radius.sheet,
     padding: space.lg,
-    paddingBottom: space.xl,
     gap: space.md,
   },
   header: { flexDirection: "row", alignItems: "center", gap: space.md },
