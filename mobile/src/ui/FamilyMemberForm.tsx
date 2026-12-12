@@ -368,7 +368,7 @@ export function FamilyMemberForm({
         testID="family-member-save"
         onPress={() => {
           setTouched(true);
-          if (valid) onSave(memberInput(value, consent, existingClinicalHealthConsentAt));
+          if (valid) onSave(memberInput(value, consent, existingClinicalHealthConsentAt, initial?.date_of_birth));
         }}
       />
     </>

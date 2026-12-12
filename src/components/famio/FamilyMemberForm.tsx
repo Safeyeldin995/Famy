@@ -1,7 +1,7 @@
 import { customerDayKey, isCompleteBirthDate } from "./customerDates";
 import { useSchoolTutoringLive } from "@/lib/catalog/useSchoolTutoringLive";
 import { FamilyMemberAgeField } from "./FamilyMemberAgeField";
-import { estimatedMemberBirthDate, memberAgeFromDate, memberMaxYears } from "@/lib/familyMemberAge";
+import { birthDateForSave, memberAgeFromDate, memberMaxYears } from "@/lib/familyMemberAge";
 import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Loader2 } from "lucide-react";
@@ -115,12 +115,13 @@ export function familyMemberFormValueToInput(
   v: FamilyMemberFormValue,
   clinicalHealthConsent: boolean,
   existingClinicalHealthConsentAt?: string | null,
+  originalDateOfBirth?: string | null,
 ): FamilyMemberInput {
   return {
     full_name: v.fullName.trim(),
     relationship: v.relationship as Relationship,
     relationship_other: v.relationship === "other" ? v.relationshipOther.trim() : null,
-    date_of_birth: estimatedMemberBirthDate(v.dateOfBirth),
+    date_of_birth: birthDateForSave(v.dateOfBirth, originalDateOfBirth),
     date_of_birth_is_estimated: true,
     gender: v.gender || null,
     phone: v.phone.trim() ? normalizePhoneE164(v.phone.trim()) : null,
@@ -166,6 +167,7 @@ export function FamilyMemberForm({
   nestedDatePicker = false,
   error,
   existingClinicalHealthConsentAt = null,
+  originalDateOfBirth = null,
 }: {
   value: FamilyMemberFormValue;
   onChange: (v: FamilyMemberFormValue) => void;
@@ -177,6 +179,8 @@ export function FamilyMemberForm({
   error?: string;
   /** When editing, keep prior guardian consent without forcing the checkbox again. */
   existingClinicalHealthConsentAt?: string | null;
+  /** When editing, the stored birth date, kept unless the age changes. */
+  originalDateOfBirth?: string | null;
 }) {
   const { t } = useTranslation();
   // School details only while school tutoring is on; a saved system and grade stay as they are.
@@ -225,7 +229,14 @@ export function FamilyMemberForm({
       );
       return;
     }
-    onSubmit(familyMemberFormValueToInput(value, healthConsent, existingClinicalHealthConsentAt));
+    onSubmit(
+      familyMemberFormValueToInput(
+        value,
+        healthConsent,
+        existingClinicalHealthConsentAt,
+        originalDateOfBirth,
+      ),
+    );
   };
 
   return (

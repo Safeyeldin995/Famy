@@ -28,7 +28,7 @@ type Step = "phone" | "password";
 export function Login({ previewMode = false }: { previewMode?: boolean } = {}) {
   const loginSearch = useRouterState({
     select: (s) => {
-      const raw = s.location.search as { mode?: string; phone?: string; intent?: string };
+      const raw = s.location.search as { mode?: string; phone?: string; intent?: string; as?: string };
       return {
         mode:
           raw.mode === "signup"
@@ -38,6 +38,7 @@ export function Login({ previewMode = false }: { previewMode?: boolean } = {}) {
               : undefined,
         phone: typeof raw.phone === "string" ? raw.phone : undefined,
         intent: raw.intent,
+        as: raw.as === "provider" ? ("provider" as const) : undefined,
       };
     },
   });
@@ -46,7 +47,7 @@ export function Login({ previewMode = false }: { previewMode?: boolean } = {}) {
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [showPw, setShowPw] = useState(false);
-  const [role, setRole] = useState<Role>(loginSearch.mode === "signup" ? "provider" : "customer");
+  const [role, setRole] = useState<Role>(loginSearch.as === "provider" ? "provider" : "customer");
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const oauthProviders = enabledWebOAuthProviders();
@@ -57,12 +58,12 @@ export function Login({ previewMode = false }: { previewMode?: boolean } = {}) {
   const previewPath = useCustomerPreviewPath();
 
   useEffect(() => {
-    if (loginSearch.mode === "signup") setRole("provider");
+    if (loginSearch.as === "provider") setRole("provider");
     if (loginSearch.phone) {
       const local = egyptPhoneInputDigits(loginSearch.phone);
       if (local.length > 0) setPhone(local);
     }
-  }, [loginSearch.mode, loginSearch.phone]);
+  }, [loginSearch.as, loginSearch.phone]);
 
   const phoneValid = isValidEgyptMobile(phone);
   const providerMode = role === "provider";

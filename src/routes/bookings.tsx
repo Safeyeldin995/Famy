@@ -18,6 +18,7 @@ import { isPreviewRoute } from "@/lib/preview/constants";
 import { currentLang } from "@/lib/i18n";
 import { previewBookPath, previewPath } from "@/lib/preview/previewPath";
 import { useMemo, useState } from "react";
+import { formatBookingDurationLabel } from "@/lib/bookingDuration";
 import { useTranslation } from "react-i18next";
 import { Calendar, Clock, Repeat, ChevronRight } from "lucide-react";
 import { ICON_STROKE } from "@/lib/icons/constants";
@@ -120,7 +121,12 @@ function Bookings() {
             const serviceLabel = (lang === "ar" ? b.service?.name_ar : b.service?.name_en) || "";
             const start = new Date(b.start_at);
             const end = new Date(b.end_at);
-            const hours = Math.max(1, Math.round((+end - +start) / 36e5));
+            const durationLabel = formatBookingDurationLabel(
+              b.start_at,
+              b.end_at,
+              lang,
+              t,
+            );
             const dateLabel = cairoDateLabel(start, locale);
             const timeLabel = cairoTimeLabel(start, locale);
             const shortId = b.id.slice(0, 8).toUpperCase();
@@ -169,7 +175,7 @@ function Bookings() {
                         </span>
                         <span className="inline-flex items-center gap-1">
                           <Clock className="h-3 w-3" strokeWidth={ICON_STROKE} aria-hidden="true" />
-                          {timeLabel} · {t("bookings.hoursShort", { hours: formatNumber(hours) })}
+                          {timeLabel} · {durationLabel}
                         </span>
                       </div>
                       {expired ? (
