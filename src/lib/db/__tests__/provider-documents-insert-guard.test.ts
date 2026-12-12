@@ -356,7 +356,7 @@ describe("provider-documents storage files", () => {
     expect(await deleteAsProvider(oldPath)).toBe(1);
   });
 
-  it("passed or waived requirement evidence cannot be deleted; pending and failed can, and failed is replaced by a new upload", async () => {
+  async function setupRequirement() {
     const [{ id: requirementId }] = await queryRows<{ id: string }>(
       db,
       `INSERT INTO public.service_requirements (service_id, code, name_en, name_ar, requirement_type, evidence_required)
@@ -366,10 +366,11 @@ describe("provider-documents storage files", () => {
     );
     const evidencePath = () => `${IDS.provider}/requirement-${requirementId}-${randomUUID()}.pdf`;
 
-    // Same calls as useUploadRequirementEvidence: store the file, then upsert the row.
-    const uploadEvidence = async (path: string) => {
+    // Same calls as useUploadRequirementEvidence (web and mobile): store the
+    // file, then upsert the row.
+    const tryUploadEvidence = async (path: string) => {
       await storeFile(path);
-      const res = await tryAsUser(
+      return tryAsUser(
         db,
         IDS.providerUser,
         `INSERT INTO public.provider_requirement_fulfillments (provider_id, requirement_id, evidence_storage_path)
@@ -377,19 +378,42 @@ describe("provider-documents storage files", () => {
          ON CONFLICT (provider_id, requirement_id) DO UPDATE SET evidence_storage_path = EXCLUDED.evidence_storage_path`,
         [IDS.provider, requirementId, path],
       );
-      expect(res.error).toBeUndefined();
+    };
+    const uploadEvidence = async (path: string) => {
+      expect((await tryUploadEvidence(path)).error).toBeUndefined();
     };
     const setStatusAsAdmin = async (status: string) => {
       const res = await tryAsUser(
         db,
         IDS.adminUser,
-        `UPDATE public.provider_requirement_fulfillments SET status = $3
+        `UPDATE public.provider_requirement_fulfillments SET status = $3, review_notes = 'checked'
          WHERE provider_id = $1 AND requirement_id = $2 RETURNING id`,
         [IDS.provider, requirementId, status],
       );
       expect(res.error).toBeUndefined();
       expect(res.rows).toHaveLength(1);
     };
+    const fulfillment = async () =>
+      (
+        await queryRows<{
+          status: string;
+          evidence_storage_path: string | null;
+          reviewed_by: string | null;
+          reviewed_at: string | null;
+          review_notes: string | null;
+        }>(
+          db,
+          `SELECT status, evidence_storage_path, reviewed_by, reviewed_at, review_notes
+           FROM public.provider_requirement_fulfillments
+           WHERE provider_id = $1 AND requirement_id = $2`,
+          [IDS.provider, requirementId],
+        )
+      )[0];
+    return { evidencePath, tryUploadEvidence, uploadEvidence, setStatusAsAdmin, fulfillment };
+  }
+
+  it("passed or waived requirement evidence cannot be deleted; pending and failed can", async () => {
+    const { evidencePath, uploadEvidence, setStatusAsAdmin } = await setupRequirement();
 
     for (const status of ["passed", "waived"]) {
       const path = evidencePath();
@@ -407,15 +431,88 @@ describe("provider-documents storage files", () => {
     const failedPath = evidencePath();
     await uploadEvidence(failedPath);
     await setStatusAsAdmin("failed");
+    expect(await deleteAsProvider(failedPath)).toBe(1);
+  });
+
+  it("repointing a passed or waived row to new evidence sends it back to pending review", async () => {
+    const { evidencePath, uploadEvidence, setStatusAsAdmin, fulfillment } =
+      await setupRequirement();
+
+    for (const status of ["passed", "waived"]) {
+      const reviewed = evidencePath();
+      await uploadEvidence(reviewed);
+      await setStatusAsAdmin(status);
+      expect((await fulfillment())?.reviewed_by).toBe(IDS.adminUser);
+
+      // A plain UPDATE through prf_provider_write, not only the upsert.
+      const swapped = evidencePath();
+      await storeFile(swapped);
+      const res = await tryAsUser(
+        db,
+        IDS.providerUser,
+        `UPDATE public.provider_requirement_fulfillments SET evidence_storage_path = $2
+         WHERE provider_id = $1 RETURNING id`,
+        [IDS.provider, swapped],
+      );
+      expect(res.error).toBeUndefined();
+      expect(await fulfillment()).toEqual({
+        status: "pending",
+        evidence_storage_path: swapped,
+        reviewed_by: null,
+        reviewed_at: null,
+        review_notes: null,
+      });
+    }
+  });
+
+  it("a provider edit that keeps the same evidence keeps the review", async () => {
+    const { evidencePath, uploadEvidence, setStatusAsAdmin, fulfillment } =
+      await setupRequirement();
+    const path = evidencePath();
+    await uploadEvidence(path);
+    await setStatusAsAdmin("passed");
+    const res = await tryAsUser(
+      db,
+      IDS.providerUser,
+      `UPDATE public.provider_requirement_fulfillments SET notes = 'updated note'
+       WHERE provider_id = $1 RETURNING id`,
+      [IDS.provider],
+    );
+    expect(res.error).toBeUndefined();
+    const row = await fulfillment();
+    expect(row?.status).toBe("passed");
+    expect(row?.reviewed_by).toBe(IDS.adminUser);
+    expect(row?.review_notes).toBe("checked");
+  });
+
+  it("evidence outside the provider's own folder is refused", async () => {
+    const { tryUploadEvidence, fulfillment } = await setupRequirement();
+    for (const path of [
+      `${IDS.otherProviderUser}/requirement.pdf`,
+      `${IDS.provider}x/requirement.pdf`,
+      `${IDS.provider}/../${IDS.otherProviderUser}/requirement.pdf`,
+      "requirement.pdf",
+    ]) {
+      const res = await tryUploadEvidence(path);
+      expect(res.ok).toBe(false);
+      expect(res.error).toMatch(/Invalid evidence path/);
+    }
+    expect(await fulfillment()).toBeUndefined();
+  });
+
+  it("a normal evidence re-upload still works and returns a failed row to pending", async () => {
+    const { evidencePath, uploadEvidence, setStatusAsAdmin, fulfillment } =
+      await setupRequirement();
+    const failedPath = evidencePath();
+    await uploadEvidence(failedPath);
+    await setStatusAsAdmin("failed");
+
     const replacement = evidencePath();
     await uploadEvidence(replacement);
-    const row = await queryRows<{ status: string; evidence_storage_path: string }>(
-      db,
-      `SELECT status, evidence_storage_path FROM public.provider_requirement_fulfillments
-       WHERE provider_id = $1 AND requirement_id = $2`,
-      [IDS.provider, requirementId],
-    );
-    expect(row).toEqual([{ status: "failed", evidence_storage_path: replacement }]);
+    const row = await fulfillment();
+    expect(row?.status).toBe("pending");
+    expect(row?.evidence_storage_path).toBe(replacement);
+    expect(row?.reviewed_by).toBeNull();
     expect(await deleteAsProvider(failedPath)).toBe(1);
     expect(await fileExists(replacement)).toBe(true);
   });

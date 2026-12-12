@@ -57,6 +57,22 @@
 --    calls this helper for bucket 'provider-documents'; there is no UPDATE
 --    policy for that bucket, so a file cannot be overwritten in place.
 --
+-- 4) tg_guard_requirement_fulfillment (latest: 20260714090000)
+--    prf_provider_write lets a provider UPDATE their own fulfillment row, and
+--    the guard did not watch evidence_storage_path, so a provider could
+--    repoint a passed or waived row to a file the admin never reviewed, and
+--    to any path. Redefined from its only definition, keeping every existing
+--    rule. In addition, for a signed-in caller that is not an admin (admins,
+--    service_role and sessions with no JWT are exempt):
+--      * when evidence_storage_path changes on UPDATE, the row goes back to
+--        'pending' and reviewed_by, reviewed_at and review_notes are cleared,
+--        so the new file is reviewed again (the web and mobile re-upload
+--        upserts a new path and simply returns the row to pending);
+--      * evidence_storage_path, when set, must start with provider_id || '/'
+--        and must not contain '..'.
+--    A non-admin INSERT with a non-pending status is still refused, as before.
+--    The trigger stays BEFORE INSERT OR UPDATE.
+--
 -- No data is changed. Safe to re-run.
 -- ============================================================
 
@@ -156,3 +172,54 @@ AS $$
 $$;
 REVOKE ALL ON FUNCTION public.provider_storage_file_deletable(text, text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.provider_storage_file_deletable(text, text) TO authenticated;
+
+-- Providers can declare/upload evidence freely, but can never approve
+-- themselves: only admin may set status away from 'pending', and
+-- reviewed_by/at are always server-stamped from the acting admin. New
+-- evidence from a provider always goes back to review, and must sit in the
+-- provider's own folder.
+CREATE OR REPLACE FUNCTION public.tg_guard_requirement_fulfillment()
+RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE
+  v_is_admin boolean := public.has_role(auth.uid(), 'admin');
+  v_is_client boolean := auth.uid() IS NOT NULL
+    AND auth.role() IS DISTINCT FROM 'service_role'
+    AND NOT public.has_role(auth.uid(), 'admin');
+BEGIN
+  IF v_is_client AND NEW.evidence_storage_path IS NOT NULL AND (
+       NEW.evidence_storage_path ~ '\.\.'
+       OR left(NEW.evidence_storage_path, length(NEW.provider_id::text) + 1)
+          <> NEW.provider_id::text || '/'
+     ) THEN
+    RAISE EXCEPTION 'Invalid evidence path.' USING ERRCODE = '42501';
+  END IF;
+
+  IF TG_OP = 'INSERT' THEN
+    IF NEW.status IS DISTINCT FROM 'pending' AND NOT v_is_admin THEN
+      RAISE EXCEPTION 'Requirement fulfillment must start pending.' USING ERRCODE = '42501';
+    END IF;
+    IF NOT v_is_admin THEN
+      NEW.reviewed_by := NULL; NEW.reviewed_at := NULL; NEW.review_notes := NULL;
+    END IF;
+    RETURN NEW;
+  END IF;
+
+  IF NEW.status IS DISTINCT FROM OLD.status AND NOT v_is_admin THEN
+    RAISE EXCEPTION 'Only admin can review and set requirement status.' USING ERRCODE = '42501';
+  END IF;
+  IF v_is_admin AND NEW.status IS DISTINCT FROM OLD.status THEN
+    NEW.reviewed_by := auth.uid();
+    NEW.reviewed_at := now();
+  ELSIF v_is_client AND NEW.evidence_storage_path IS DISTINCT FROM OLD.evidence_storage_path THEN
+    NEW.status := 'pending';
+    NEW.reviewed_by := NULL; NEW.reviewed_at := NULL; NEW.review_notes := NULL;
+  ELSIF NOT v_is_admin THEN
+    NEW.reviewed_by := OLD.reviewed_by; NEW.reviewed_at := OLD.reviewed_at; NEW.review_notes := OLD.review_notes;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+DROP TRIGGER IF EXISTS trg_guard_requirement_fulfillment ON public.provider_requirement_fulfillments;
+CREATE TRIGGER trg_guard_requirement_fulfillment
+  BEFORE INSERT OR UPDATE ON public.provider_requirement_fulfillments
+  FOR EACH ROW EXECUTE FUNCTION public.tg_guard_requirement_fulfillment();
