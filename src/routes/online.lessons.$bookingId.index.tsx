@@ -552,7 +552,9 @@ function CancelledBanner({
       ? isProviderView
         ? t("onlineWeb.cancelled.byYou")
         : t("onlineWeb.cancelled.byTutor")
-      : t("onlineWeb.cancelled.bySystem");
+      : cancellation?.cancelled_by_role === "admin"
+        ? t("onlineWeb.cancelled.byAdmin")
+        : t("onlineWeb.cancelled.bySystem");
   return (
     <div className="space-y-1 rounded-2xl border border-coral/30 bg-coral/5 p-4" role="status">
       <p className="text-pro-16 font-bold text-foreground">

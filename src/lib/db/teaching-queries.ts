@@ -353,6 +353,8 @@ export async function upsertTeachingTaxonomyRow(
     is_active?: boolean;
     sort_order?: number;
     max_session_duration_min?: number;
+    /** Required when adding a subject: the service it belongs to. */
+    service_id?: string;
   },
 ) {
   if (row.id) {
@@ -381,6 +383,26 @@ export async function upsertTeachingTaxonomyRow(
   };
   if (table === "teaching_subjects") {
     insert.max_session_duration_min = row.max_session_duration_min ?? 120;
+  }
+  if (table === "teaching_subjects") {
+    if (!row.service_id) throw new Error("service_id is required for a new teaching subject");
+    const { data, error } = await supabase
+      .from("teaching_subjects")
+      .insert(insert as never)
+      .select("id")
+      .single();
+    if (error) throw error;
+    const { error: linkError } = await supabase
+      .from("teaching_subject_services")
+      .insert({ subject_id: (data as { id: string }).id, service_id: row.service_id });
+    if (linkError) {
+      await supabase
+        .from("teaching_subjects")
+        .delete()
+        .eq("id", (data as { id: string }).id);
+      throw linkError;
+    }
+    return;
   }
   const { error } = await supabase.from(table).insert(insert as never);
   if (error) throw error;

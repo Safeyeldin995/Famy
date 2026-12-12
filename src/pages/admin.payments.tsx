@@ -613,7 +613,7 @@ export function AdminPayments({ search }: { search: { tab?: PaymentsTab; status?
   useEffect(() => {
     setPage(0);
     setAllPage(0);
-  }, [debouncedQuery, tab]);
+  }, [debouncedQuery, tab, allStatus]);
   const allQ = useAdminPaymentsList(debouncedQuery, allStatus, allPage);
   const paymentRows =
     tab === "all"

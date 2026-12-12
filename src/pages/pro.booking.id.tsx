@@ -14,7 +14,8 @@ import {
   providerStepOpensAt,
 } from "@/lib/booking/timeWindow";
 import { ProfileAvatar } from "@/components/provider/ProfileAvatar";
-import { formatDateTime, formatDate, formatTime, formatDuration } from "@/lib/format";
+import { formatDateTime, formatDate, formatTime } from "@/lib/format";
+import { formatBookingDurationLabel } from "@/lib/bookingDuration";
 import { LessonReportSection } from "@/components/lessonReports/LessonReportSection";
 import { useNavigate, getRouteApi } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
@@ -182,7 +183,6 @@ export function ProBookingDetail({ id, preview = false }: { id: string; preview?
   const b = q.data as any;
   const start = new Date(b.start_at);
   const end = new Date(b.end_at);
-  const hours = Math.max(1, Math.round((+end - +start) / 36e5));
   const name = party?.other_name || b.customer?.full_name || t("pro.common.customer");
   const avatar = party?.other_avatar_url ?? b.customer?.avatar_url;
   const avatarStyle = party?.other_avatar_style ?? b.customer?.avatar_style ?? null;
@@ -327,7 +327,7 @@ export function ProBookingDetail({ id, preview = false }: { id: string; preview?
           <Row
             icon={<Clock className="h-4 w-4" />}
             label={t("pro.booking.time")}
-            value={`${formatTime(start, dateLoc)} · ${formatDuration(hours, lang)}`}
+            value={`${formatTime(start, dateLoc)} · ${formatBookingDurationLabel(b.start_at, b.end_at, lang, t)}`}
           />
           {teaching && (
             <Row

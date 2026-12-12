@@ -11,6 +11,7 @@ import {
   useTeachingLevels,
   useTeachingSubjects,
 } from "@/lib/db/teaching-queries";
+import { useAllServices } from "@/lib/db/provider-queries";
 import { SESSION_DURATIONS_MIN } from "@/lib/tutoring/teachingCapabilities";
 
 type TaxonomyRow = {
@@ -39,8 +40,10 @@ function TaxonomySection({
   /** Subjects only: show Quran, music, languages and school subjects apart (#705). */
   groupByDoor?: boolean;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const qc = useQueryClient();
+  const services = useAllServices();
+  const [serviceId, setServiceId] = useState("");
   const [code, setCode] = useState("");
   const [nameEn, setNameEn] = useState("");
   const [nameAr, setNameAr] = useState("");
@@ -214,9 +217,32 @@ function TaxonomySection({
             ))}
           </select>
         ) : null}
+        {includeMaxDuration ? (
+          <select
+            value={serviceId}
+            onChange={(e) => setServiceId(e.target.value)}
+            aria-label={t("teaching.subjectService")}
+            className="h-9 rounded-lg border border-border px-2 text-xs"
+          >
+            <option value="">{t("teaching.subjectServicePlaceholder")}</option>
+            {(services.data ?? []).map((service) => (
+              <option key={service.id} value={service.id}>
+                {i18n.language.startsWith("ar")
+                  ? service.name_ar || service.name_en
+                  : service.name_en}
+              </option>
+            ))}
+          </select>
+        ) : null}
         <ConfirmCatalogButton
           description={impact}
-          disabled={busy || !code.trim() || !nameEn.trim() || !nameAr.trim()}
+          disabled={
+            busy ||
+            !code.trim() ||
+            !nameEn.trim() ||
+            !nameAr.trim() ||
+            (includeMaxDuration && !serviceId)
+          }
           className="h-9 rounded-lg bg-brand text-xs font-extrabold text-brand-foreground disabled:opacity-50"
           onConfirm={() =>
             run(
@@ -225,12 +251,14 @@ function TaxonomySection({
                 name_en: nameEn.trim(),
                 name_ar: nameAr.trim(),
                 max_session_duration_min: maxMin,
+                service_id: includeMaxDuration ? serviceId : undefined,
                 sort_order: rows.length + 1,
               }),
               () => {
                 setCode("");
                 setNameEn("");
                 setNameAr("");
+                setServiceId("");
               },
             )
           }

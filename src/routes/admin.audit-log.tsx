@@ -13,6 +13,7 @@ import {
   type AuditLogFilters,
   type AuditLogRow,
 } from "@/lib/db/admin-audit-queries";
+import { cairoMidnight } from "@/lib/settlement/cairoSettlementWeek";
 import { Search, ChevronLeft, ChevronRight } from "lucide-react";
 
 export const Route = createFileRoute("/admin/audit-log")({ component: AdminAuditLog });
@@ -220,7 +221,6 @@ function AdminAuditLog() {
 
   return (
     <div className={catalogScreen}>
-
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-6">
         <AdminPicker
           value={filters.action ?? ""}
@@ -286,7 +286,7 @@ function AdminAuditLog() {
           aria-label={t("admin.auditLog.dateFrom")}
           onChange={(e) =>
             setFilter({
-              dateFrom: e.target.value ? new Date(e.target.value).toISOString() : undefined,
+              dateFrom: e.target.value ? cairoDayStartIso(e.target.value) : undefined,
             })
           }
           className="focus-ring h-10 rounded-xl border border-border bg-surface px-3 text-sm"
@@ -352,4 +352,10 @@ function AdminAuditLog() {
       )}
     </div>
   );
+}
+
+/** Start of the chosen day in Cairo time, as an ISO string. */
+function cairoDayStartIso(ymd: string) {
+  const [y, m, d] = ymd.split("-").map(Number);
+  return cairoMidnight(y, m, d).toISOString();
 }

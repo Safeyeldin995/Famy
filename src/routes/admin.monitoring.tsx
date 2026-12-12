@@ -121,7 +121,6 @@ function AdminMonitoring() {
 
   return (
     <div className={catalogScreen}>
-
       {summaryQ.isLoading ? (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
           {Array.from({ length: 3 }).map((_, i) => (
@@ -151,7 +150,7 @@ function AdminMonitoring() {
             description={t("admin.monitoring.failedPaymentsBody")}
             count={summary?.failed_payments ?? 0}
             to={"/admin/payments" as const}
-            search={{ statuses: "failed,rejected" }}
+            search={{ tab: "all", status: "failed" }}
           />
           <SummaryCard
             title={t("admin.monitoring.failedNotifications")}
@@ -237,7 +236,7 @@ function AdminMonitoring() {
                 </div>
                 <Link
                   to={"/admin/payments" as const}
-                  search={{ status: row.status }}
+                  search={{ tab: "all", status: row.status }}
                   className="focus-ring inline-flex min-h-11 shrink-0 items-center rounded-lg border border-border px-3 font-semibold text-brand"
                 >
                   {t("admin.monitoring.review")}
