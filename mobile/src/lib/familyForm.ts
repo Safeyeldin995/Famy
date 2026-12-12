@@ -1,7 +1,7 @@
 import { normalizePhoneE164 } from "@shared/otp/normalizePhone";
 import type { FamilyMemberInput } from "./queries";
 import {
-  estimatedMemberBirthDate,
+  birthDateForSave,
   memberAgeFromDate,
   memberMaxYears,
 } from "@shared/familyMemberAge";
@@ -122,10 +122,11 @@ export function memberInput(
   value: FamilyMemberInput,
   consent: boolean,
   existingClinicalHealthConsentAt?: string | null,
+  originalDateOfBirth?: string | null,
 ): FamilyMemberInput & { clinical_health_consent_at: string | null } {
   return {
     ...value,
-    date_of_birth: estimatedMemberBirthDate(value.date_of_birth),
+    date_of_birth: birthDateForSave(value.date_of_birth, originalDateOfBirth),
     date_of_birth_is_estimated: true,
     full_name: value.full_name.trim(),
     relationship_other: value.relationship === "other" ? value.relationship_other?.trim() : null,

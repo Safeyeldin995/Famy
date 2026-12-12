@@ -1,6 +1,8 @@
 import { AdminResponsiveTable } from "@/components/admin/AdminTable";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
+import { cairoDatePlusDays } from "@/lib/online/onlineWebCairoTime";
+import { cairoStartOfDayIso } from "@/lib/offers/launchOffers";
 import { useTranslation } from "react-i18next";
 import { AdminLink as Link } from "@/components/admin/AdminNavigation";
 import { AdminQueryError } from "@/components/admin/AdminQueryError";
@@ -27,9 +29,9 @@ const REASONS = [
   "forfeited_on_deletion",
 ];
 
-/** Cairo midnight of a yyyy-mm-dd date, as an ISO string. */
+/** Cairo midnight of a yyyy-mm-dd date, as an ISO string (handles summer time). */
 function cairoDayStart(day: string): string {
-  return new Date(`${day}T00:00:00+02:00`).toISOString();
+  return cairoStartOfDayIso(day) ?? new Date(`${day}T00:00:00Z`).toISOString();
 }
 
 function AdminWalletsRoute() {
@@ -44,7 +46,7 @@ function AdminWalletsRoute() {
   const filters = useMemo(
     () => ({
       from: from ? cairoDayStart(from) : null,
-      to: to ? new Date(new Date(cairoDayStart(to)).getTime() + 86_400_000).toISOString() : null,
+      to: to ? cairoDayStart(cairoDatePlusDays(to, 1)) : null,
       adminId: adminId || null,
       reason: reason || null,
     }),

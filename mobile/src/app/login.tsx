@@ -52,10 +52,10 @@ type Role = "customer" | "provider";
 type Step = "phone" | "password";
 
 export default function Login() {
-  const params = useLocalSearchParams<{ mode?: string; phone?: string }>();
+  const params = useLocalSearchParams<{ mode?: string; phone?: string; as?: string }>();
   const { t, i18n } = useTranslation();
   const ar = i18n.language === "ar";
-  const [role, setRole] = useState<Role>(params.mode === "signup" ? "provider" : "customer");
+  const [role, setRole] = useState<Role>(params.as === "provider" ? "provider" : "customer");
   const [step, setStep] = useState<Step>("phone");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
@@ -105,10 +105,10 @@ export default function Login() {
     if (typeof params.phone === "string" && params.phone.length > 0) {
       setPhone(params.phone);
     }
-    if (params.mode === "signup") {
+    if (params.as === "provider") {
       setRole("provider");
     }
-  }, [params.mode, params.phone]);
+  }, [params.as, params.phone]);
 
   const phoneValid = isValidEgyptMobile(phone);
 

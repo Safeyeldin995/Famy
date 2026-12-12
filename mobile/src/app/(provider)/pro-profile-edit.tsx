@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { space } from "@/ui/theme";
 import { View } from "react-native";
 import * as ImagePicker from "expo-image-picker";
@@ -75,8 +75,13 @@ export default function ProProfileEditScreen() {
   const [busy, setBusy] = useState(false);
   const [rejectedOpen, setRejectedOpen] = useState(false);
 
+  // Seed the drafts once per provider; a refetch (new avatar) must not wipe typing.
+  const seededProviderId = useRef<string | null>(null);
   useEffect(() => {
     if (!provider) return;
+    const id = String(provider.id ?? "");
+    if (seededProviderId.current === id) return;
+    seededProviderId.current = id;
     setBioAr(String(provider.bio_ar ?? ""));
     setBioEn(String(provider.bio_en ?? ""));
   }, [provider]);

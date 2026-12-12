@@ -23,6 +23,14 @@ describe("native age-picker saving", () => {
       expect(memberAgeFromDate(saved.date_of_birth)).toEqual(age);
     }
   });
+  it("keeps the stored date of birth when the age did not change", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-11-02T10:00:00Z"));
+    const value = { ...emptyMember(), full_name: "Test member", date_of_birth: "2025-02-15" };
+    expect(memberInput(value, false, null, "2025-02-15").date_of_birth).toBe("2025-02-15");
+    const changed = { ...value, date_of_birth: "2020-02-01" };
+    expect(memberInput(changed, false, null, "2025-02-15").date_of_birth).toBe("2020-11-01");
+  });
   it("converts a precise existing date only on save and enforces relationship limits", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-11-02T10:00:00Z"));

@@ -57,6 +57,25 @@ export function estimatedMemberBirthDate(dateOfBirth: string, today = memberToda
   return memberAgeToDate(age, today);
 }
 
+/**
+ * The birth date to store on save. An edit keeps the stored date unless the
+ * age itself changed, so saving other fields never rewrites a precise date.
+ */
+export function birthDateForSave(
+  dateOfBirth: string,
+  originalDateOfBirth?: string | null,
+  today = memberToday(),
+): string {
+  if (originalDateOfBirth) {
+    const before = memberAgeFromDate(originalDateOfBirth, today);
+    const after = memberAgeFromDate(dateOfBirth, today);
+    if (before && after && before.years === after.years && before.months === after.months) {
+      return originalDateOfBirth;
+    }
+  }
+  return estimatedMemberBirthDate(dateOfBirth, today);
+}
+
 export function memberAgeTranslation(dateOfBirth: string, today = memberToday()) {
   const age = memberAgeFromDate(dateOfBirth, today);
   if (!age) return { key: "memberAge.unknown", count: 0 };
