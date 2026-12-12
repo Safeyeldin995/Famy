@@ -72,6 +72,12 @@ export const colors = {
   /** Frosted white over service-colour bands (v5 profile/detail). */
   overlayWhite70: "#FFFFFFB3",
   overlayWhite35: "#FFFFFF59",
+  overlayWhite20: "#FFFFFF33",
+  overlayWhite60: "#FFFFFF99",
+  overlayWhite85: "#FFFFFFD9",
+  /** Dim layer behind bottom sheets (neutral and promo-picker plum). */
+  scrimNeutral: "#00000059",
+  scrimPlum: "#2A0F2273",
   mockBar: "#D8D0D4",
   mockMuted: "#E8E0E4",
   /** Illustrated avatars (no photo). Same values as `AVATAR_ART_PALETTE` on the website. */

@@ -323,7 +323,7 @@ export default function ProviderProfile() {
                 priceOnly
               />
             }
-            ctaLabel={t("providerProfile.bookWith", { name: firstName })}
+            ctaLabel={t("providerProfile.bookNowShort")}
             onCta={() =>
               router.push({
                 pathname: "/book/[providerId]",
@@ -453,15 +453,16 @@ export default function ProviderProfile() {
                   label={t("providerPage.languages")}
                   value={
                     <Text size="sm" weight="bold" style={{ textAlign: "center" }}>
-                      {p.languages
-                        .map((code) =>
+                      {joinUiParts(
+                        p.languages.map((code) =>
                           code === "ar"
                             ? t("common.arabic")
                             : code === "en"
                               ? t("common.english")
                               : code,
-                        )
-                        .join("، ")}
+                        ),
+                        i18n.language,
+                      )}
                     </Text>
                   }
                 />
@@ -593,11 +594,12 @@ export default function ProviderProfile() {
                                 : g.subject}
                             </Text>
                             <Text size="sm" tone="muted">
-                              {g.ranges
-                                .map((range) =>
+                              {joinUiParts(
+                                g.ranges.map((range) =>
                                   range.to ? t("providerPage.levelRange", range) : range.from,
-                                )
-                                .join("، ")}
+                                ),
+                                i18n.language,
+                              )}
                             </Text>
                             {price ? (
                               <Text size="sm" weight="bold" tone="brand">

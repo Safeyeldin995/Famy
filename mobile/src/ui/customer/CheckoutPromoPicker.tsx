@@ -207,7 +207,7 @@ export function CheckoutPromoPicker({
               <Text weight="bold" tone="muted" size="caption">
                 {t("bookFlow.promoAvailableTitle")}
               </Text>
-              <QueryState query={promos} empty={!offers.length}>
+              <QueryState query={promos} skeleton="inline">
                 {!offers.length ? (
                   <Text tone="muted" size="sm">
                     {t("promoCodes.availableEmptyBody")}
@@ -232,7 +232,7 @@ export function CheckoutPromoPicker({
               <Text weight="bold" tone="muted" size="caption" style={{ marginTop: space.md }}>
                 {t("bookFlow.promoPreviousTitle")}
               </Text>
-              <QueryState query={history} empty={!history.data?.length}>
+              <QueryState query={history} skeleton="inline">
                 {!history.data?.length ? (
                   <Text tone="muted" size="sm">
                     {t("promoCodes.historyEmptyBody")}
@@ -375,7 +375,7 @@ const styles = StyleSheet.create({
   modal: {
     flex: 1,
     justifyContent: "flex-end",
-    backgroundColor: "rgba(42,15,34,0.45)",
+    backgroundColor: colors.scrimPlum,
   },
   sheet: {
     maxHeight: "88%",

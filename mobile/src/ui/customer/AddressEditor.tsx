@@ -29,6 +29,7 @@ import {
 import { useToast } from "@/ui/Toast";
 import { space } from "@/ui/theme";
 import { PhoneField } from "@/ui/PhoneField";
+import { ProfileGenderField } from "@/ui/auth/ProfileGenderField";
 import { customerAreaLabel } from "../../../../src/components/famio/customerAreaLabel";
 export function AddressEditor({
   addressId,
@@ -207,6 +208,7 @@ export function AddressEditor({
           onChangeText={setName}
         />
       ) : null}
+      {setup ? <ProfileGenderField saved={profile.data?.avatar_style} /> : null}
       {needsPhone && (
         <View style={{ gap: space.sm }}>
           <PhoneField label={t("oauth.phoneLabel")} value={phone} onChangeText={setPhone} />

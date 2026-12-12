@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import type { TFunction } from "i18next";
-import { Banknote, Wallet } from "lucide-react-native";
+import { Banknote, Check, Wallet } from "lucide-react-native";
 import { colors, radius, selectionControl, shadow, space } from "@/ui/theme";
 import { Text } from "@/ui/Text";
 import { money } from "@/lib/presentation";
@@ -13,6 +13,8 @@ export type CheckoutPaymentRow = {
   subtitle?: string;
   leading: ReactNode;
   selectable?: boolean;
+  /** Shown at the end of a non-selectable row instead of a radio (for example "Applied"). */
+  appliedLabel?: string;
   testID?: string;
 };
 
@@ -56,7 +58,16 @@ export function CheckoutPaymentMethodCard({
                 </Text>
               ) : null}
             </View>
-            {selectable ? <PaymentRadio selected={selected} /> : <PaymentRadio selected={false} />}
+            {selectable ? (
+              <PaymentRadio selected={selected} />
+            ) : row.appliedLabel ? (
+              <View style={styles.appliedBadge}>
+                <Check size={14} color={colors.success} />
+                <Text size="caption" weight="bold" tone="success">
+                  {row.appliedLabel}
+                </Text>
+              </View>
+            ) : null}
           </>
         );
         return (
@@ -93,21 +104,38 @@ export function CheckoutPaymentMethodCard({
   );
 }
 
+/**
+ * What the wallet does for the payment method that is selected right now:
+ * `applied` carries the amount the checkout split takes from the balance.
+ */
+export type CheckoutWalletRowState = { kind: "applied"; amount: number } | { kind: "notUsed" };
+
 /** Wallet info row for review & pay (balance is applied server-side at checkout). */
 export function buildCheckoutWalletPaymentRow(
   lang: string,
   available: number,
   t: TFunction,
+  state: CheckoutWalletRowState | "available",
+  notUsedReason?: "instapay",
 ): CheckoutPaymentRow | null {
   if (available <= 0.005) return null;
+  let subtitle = t("payment.walletCheckoutAvailable", { amount: money(available, lang) });
+  let appliedLabel: string | undefined;
+  if (state !== "available") {
+    if (state.kind === "applied") {
+      subtitle = t("payment.walletCheckoutApplied", { amount: money(state.amount, lang) });
+      appliedLabel = t("payment.walletAppliedBadge");
+    } else if (notUsedReason === "instapay") {
+      subtitle = t("payment.walletCheckoutNotWithInstapay");
+    }
+  }
   return {
     id: "__wallet_info__",
     selectable: false,
     testID: "pay-wallet",
     title: t("payment.payWithWallet"),
-    subtitle: t("payment.walletCheckoutAvailable", {
-      amount: money(available, lang),
-    }),
+    subtitle,
+    appliedLabel,
     leading: (
       <View style={styles.leadingTint}>
         <Wallet size={18} color={colors.brand} />
@@ -170,6 +198,12 @@ const styles = StyleSheet.create({
     width: 24,
     height: 24,
     borderRadius: 12,
+    flexShrink: 0,
+  },
+  appliedBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.xs,
     flexShrink: 0,
   },
   leadingTint: {

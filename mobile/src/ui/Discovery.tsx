@@ -113,6 +113,8 @@ export function Discovery({
   const [filter, setFilter] = useState("all");
   const [addressId, setAddressId] = useState("");
   const [serviceId, setServiceId] = useState("");
+  // The service picked automatically; choosing another one counts as an active filter.
+  const [autoServiceId, setAutoServiceId] = useState("");
   const [serviceMode, setServiceMode] = useState<"in_person" | "online">(
     initialMode ?? "in_person",
   );
@@ -185,7 +187,10 @@ export function Discovery({
   useEffect(() => {
     if (!category || serviceId || !services.data?.length || !areaProvidersSettled) return;
     const pick = defaultDoorServiceId(services.data, areaProviders.data);
-    if (pick) setServiceId(pick);
+    if (pick) {
+      setServiceId(pick);
+      setAutoServiceId(pick);
+    }
   }, [category, services.data, serviceId, areaProvidersSettled, areaProviders.data]);
   const areaServed =
     !!category && deliveryMode === "in_person" && (areaProviders.data?.length ?? 0) > 0;
@@ -471,7 +476,13 @@ export function Discovery({
     (onlineChoosable && deliveryMode === "online" ? 1 : 0) +
     (bsKids.length ? 1 : 0) +
     (subjectId ? 1 : 0) +
-    (skillLevelId ? 1 : 0);
+    (skillLevelId ? 1 : 0) +
+    (serviceId && autoServiceId && serviceId !== autoServiceId ? 1 : 0);
+  const selectedService = (services.data ?? []).find((s) => s.id === serviceId);
+  const selectedServiceChipLabel =
+    (services.data ?? []).length > 1 && selectedService
+      ? localized(selectedService, i18n.language)
+      : undefined;
   const title = lessonGroup
     ? t(discoveryLessonGroupTitleKey(lessonGroup))
     : category
@@ -569,6 +580,7 @@ export function Discovery({
         <FilterChipRow
           activeCount={filterCount}
           onOpen={() => setSheetOpen(true)}
+          serviceLabel={selectedServiceChipLabel}
           value={sort}
           onChange={setSort}
           options={
@@ -867,13 +879,15 @@ export function Discovery({
                     size="xs"
                     weight="bold"
                     tone="brand"
-                    style={{ paddingHorizontal: space.lg }}
+                    style={{ paddingHorizontal: space.lg, paddingBottom: space.md }}
                   >
                     {tutoringMatchBadgeLabel(studentProfile.studentFirstName, t)}
                   </Text>
                 ) : null}
                 {elderCareDoor ? (
-                  <View style={{ paddingHorizontal: space.lg, gap: 2 }}>
+                  <View
+                    style={{ paddingHorizontal: space.lg, paddingBottom: space.md, gap: space.xs }}
+                  >
                     {ecTerms.data?.find((row) => row.provider_id === p.id)?.licensed ? (
                       <Text size="xs" weight="bold" tone="brand">
                         {t("elderCareBooking.licensedBadge")}

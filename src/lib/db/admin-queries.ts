@@ -186,7 +186,8 @@ export function useSetProviderActive() {
   const qc = useQueryClient();
   return useMutation({
     // Goes through the audited onboarding RPC: suspending needs a reason, and the
-    // server records the status change in the onboarding history. It does not notify the provider.
+    // server records the status change in the onboarding history and notifies the provider
+    // on suspend (with the public reason) and on unsuspend (20261210200000).
     mutationFn: async ({ id, active, reason }: { id: string; active: boolean; reason?: string }) => {
       const { error } = await supabase.rpc('admin_provider_onboarding_action', {
         p_provider_id: id,

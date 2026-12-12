@@ -2348,6 +2348,7 @@ const en = {
     call: "Call provider",
     bookNow: "Book Now · {{price}}",
     bookWith: "Book with {{name}}",
+    bookNowShort: "Book now",
     topRated: "Top Rated",
     idVerified: "ID verified",
     backgroundChecked: "Background checked",
@@ -3295,6 +3296,7 @@ const en = {
       reviews: "{{count}} reviews",
       newRequests: "New requests",
       newRequestChip: "New request",
+      greetingHi: "Hi",
       noRequests: "No new requests",
       noRequestsBody: "You'll see incoming booking requests here.",
       upcoming: "Upcoming",
@@ -4022,7 +4024,10 @@ const en = {
     walletWillCover: "Your balance ({{wallet}}) is used first, the remaining {{card}} by card",
     walletChecking: "Checking your wallet balance",
     walletCoversAll: "Your balance ({{wallet}}) covers the full amount",
-    walletCheckoutAvailable: "{{amount}} available, applied first",
+    walletCheckoutAvailable: "{{amount}} available",
+    walletCheckoutApplied: "{{amount}} will be taken from your balance",
+    walletCheckoutNotWithInstapay: "Balance is not used with InstaPay",
+    walletAppliedBadge: "Used",
     cardBrandsSubtitle: "Visa · Mastercard · Meeza",
     cashVisitSubtitle: "On visit",
     payWithWallet: "Famy wallet balance",
@@ -4150,13 +4155,17 @@ const en = {
       upholdShare: "Tutor share of this booking: {{amount}}",
       upholdAmountInvalid: "Enter an amount above zero and at most {{amount}}",
       upholdAmountDecimals: "Use at most 2 decimal places",
-      upholdEarlier: "{{amount}} was already deducted from the tutor for this booking, {{left}} left",
-      upholdSummary: "The customer gets {{refund}} in their wallet and {{debit}} is deducted from the tutor's share",
-      upholdFamyPart: "The amount is more than the tutor's share, so Famy covers {{amount}} from its commission",
+      upholdEarlier:
+        "{{amount}} was already deducted from the tutor for this booking, {{left}} left",
+      upholdSummary:
+        "The customer gets {{refund}} in their wallet and {{debit}} is deducted from the tutor's share",
+      upholdFamyPart:
+        "The amount is more than the tutor's share, so Famy covers {{amount}} from its commission",
       upholdNotes: "Review notes",
       upholdNotesRequired: "Write the review notes",
       upholdConfirm: "Confirm: refund {{amount}} to the customer",
-      upholdDone: "Report upheld. {{amount}} added to the customer's wallet and {{debit}} deducted from the tutor",
+      upholdDone:
+        "Report upheld. {{amount}} added to the customer's wallet and {{debit}} deducted from the tutor",
       upholdBlocked: "No refund is possible for this booking right now",
       upholdLoading: "Loading the booking amount",
       minorInvolved: "Minor involved",
@@ -4937,7 +4946,8 @@ const en = {
       changeStatus: "Change status",
       statusReasonPlaceholder: "Reason for this change (required)",
       confirmStatusTitle: "Confirm the status change?",
-      confirmStatusBody: "The status will change from \"{{from}}\" to \"{{to}}\" and be recorded with the reason in the audit log.",
+      confirmStatusBody:
+        'The status will change from "{{from}}" to "{{to}}" and be recorded with the reason in the audit log.',
       applyStatus: "Apply status",
       statusUpdated: "Booking status updated.",
       sessionTimes: "Recorded session times",
@@ -5001,7 +5011,8 @@ const en = {
       closeConfirmTitleResolved: "Confirm resolving this case?",
       closeConfirmTitleRejected: "Confirm rejecting this case?",
       closeMoneyCompleted: "Completed: the provider receives their earnings",
-      closeMoneyCancelled: "Cancelled: the customer is refunded according to the cancellation policy",
+      closeMoneyCancelled:
+        "Cancelled: the customer is refunded according to the cancellation policy",
       closeMoneyNone: "The booking status will not change",
       closeBookingAmount: "Booking amount: {{amount}}",
       closeCannotUndo: "This cannot be undone after you confirm",
@@ -5549,9 +5560,11 @@ const en = {
       appReleaseLatestAndroid: "Latest Android version",
       appReleaseLatestIos: "Latest iOS version",
       appReleaseMaintenance: "Maintenance mode",
-      appReleaseConfirmMaintenanceOn: "The app will show the maintenance message to every user and they will not be able to use it",
+      appReleaseConfirmMaintenanceOn:
+        "The app will show the maintenance message to every user and they will not be able to use it",
       appReleaseConfirmMaintenanceOff: "The app will work again for every user",
-      appReleaseConfirmMinVersion: "Users on a version below {{android}} (Android) or {{ios}} (iPhone) will be asked to update",
+      appReleaseConfirmMinVersion:
+        "Users on a version below {{android}} (Android) or {{ios}} (iPhone) will be asked to update",
       appReleaseMaintenanceHint: "When on, the app shows the maintenance message to every user",
       appReleaseMessageAr: "Maintenance message (Arabic)",
       appReleaseMessageEn: "Maintenance message (English)",
@@ -5609,10 +5622,12 @@ const en = {
       bookingExpiryLoadError: "Could not load booking expiry settings.",
       pendingTtlMin: "Pending TTL must be at least 1 hour.",
       supportContactTitle: "Support contact details",
-      supportContactSubtitle: "Shown on the contact page, the help page and the provider support screen",
+      supportContactSubtitle:
+        "Shown on the contact page, the help page and the provider support screen",
       supportContactPhone: "Phone number",
       supportContactWhatsapp: "WhatsApp number",
-      supportContactInvalid: "Enter a valid number such as 01012345678. At least one number is required",
+      supportContactInvalid:
+        "Enter a valid number such as 01012345678. At least one number is required",
       supportContactLoadError: "Could not load the contact details",
       supportContactSaveError: "Could not save the contact details",
       providerReviewSlaTitle: "Provider review SLA",
@@ -5936,7 +5951,8 @@ const en = {
       system: "System",
     },
     documentExpiryLabel: "Document expiry date (optional)",
-    documentExpiryHint: "Important for nursing cards and criminal records, so you are warned before they expire",
+    documentExpiryHint:
+      "Important for nursing cards and criminal records, so you are warned before they expire",
     checkedChip: "Checked ✓",
     rejectApplication: "Reject application",
     rejectApplicationConfirm:

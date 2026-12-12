@@ -44,7 +44,6 @@ export function Page({
   header,
   contentStyle,
   scrollHeader = false,
-  topInsetColor,
   headerBleed = false,
   scroll = true,
   scrollViewRef,
@@ -58,8 +57,6 @@ export function Page({
   header?: ReactNode;
   contentStyle?: import("react-native").StyleProp<import("react-native").ViewStyle>;
   scrollHeader?: boolean;
-  /** Paints the status-bar safe area with this colour (a coloured header band reaching the top edge). */
-  topInsetColor?: string;
   /** The header band paints under the status bar and handles the top inset itself. */
   headerBleed?: boolean;
   /** When false, children manage their own scroll (e.g. FlatList). Omit queries or refresh in the list. */
@@ -148,20 +145,6 @@ export function Page({
         <KeyboardStickyView offset={{ closed: 0, opened: 0 }}>
           <View style={[ui.footer, { paddingBottom: safeBottom }]}>{footer}</View>
         </KeyboardStickyView>
-      ) : null}
-      {topInsetColor ? (
-        <View
-          pointerEvents="none"
-          style={{
-            position: "absolute",
-            top: 0,
-            start: 0,
-            end: 0,
-            // 2px taller than the inset so no sub-pixel seam shows above the band.
-            height: insets.top + 2,
-            backgroundColor: topInsetColor,
-          }}
-        />
       ) : null}
     </SafeAreaView>
   );
