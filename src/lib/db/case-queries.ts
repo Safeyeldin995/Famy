@@ -356,6 +356,11 @@ export function useAdminNoShowReports(filters?: { status?: CaseStatus }) {
   });
 }
 
+/**
+ * Resolving or rejecting a report whose booking is still in no_show needs
+ * bookingStatus ('completed' or 'cancelled'); admin_resolve_no_show refuses
+ * it otherwise, the same rule as admin_resolve_dispute.
+ */
 export function useAdminResolveNoShow() {
   const qc = useQueryClient();
   return useMutation({

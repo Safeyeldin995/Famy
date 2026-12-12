@@ -398,6 +398,10 @@ function NoShowDetail({ row }: { row: any }) {
   const [bookingOutcome, setBookingOutcome] = useState<"" | "completed" | "cancelled">("");
   const [confirmClose, setConfirmClose] = useState<CloseKind | null>(null);
   const closed = row.status === "resolved" || row.status === "rejected";
+  // Resolve and Reject must carry an outcome while the booking is still in
+  // no_show (the RPC enforces the same rule).
+  const outcomeRequired = (row.booking?.status ?? "no_show") === "no_show";
+  const closeBlocked = !notes.trim() || (outcomeRequired && !bookingOutcome) || resolve.isPending;
 
   return (
     <div className="mt-3 space-y-3 border-t border-border pt-3 text-xs">
@@ -431,15 +435,32 @@ function NoShowDetail({ row }: { row: any }) {
             aria-label={t("admin.cases.adminNotes")}
             className="w-full resize-none rounded-lg border border-border bg-surface p-2 text-xs"
           />
-          <AdminPicker
-            value={bookingOutcome}
-            onChange={(e) => setBookingOutcome(e.target.value as any)}
-            className="focus-ring h-9 w-full rounded-lg border border-border bg-surface px-2 text-xs"
-          >
-            <option value="">{t("admin.cases.dontChangeStatus")}</option>
-            <option value="completed">{t("admin.cases.markCompleted")}</option>
-            <option value="cancelled">{t("admin.cases.markCancelled")}</option>
-          </AdminPicker>
+          {outcomeRequired && (
+            <div className="space-y-1">
+              <p className="text-xs font-bold text-foreground">
+                {t("admin.cases.disputeOutcomeLabel")}
+              </p>
+              <AdminPicker
+                value={bookingOutcome}
+                onChange={(e) =>
+                  setBookingOutcome(e.target.value as "" | "completed" | "cancelled")
+                }
+                aria-label={t("admin.cases.disputeOutcomeLabel")}
+                className="focus-ring h-9 w-full rounded-lg border border-border bg-surface px-2 text-xs"
+              >
+                <option value="" disabled>
+                  {t("admin.cases.disputeOutcomePlaceholder")}
+                </option>
+                <option value="completed">{t("admin.cases.disputeOutcomeCompleted")}</option>
+                <option value="cancelled">{t("admin.cases.disputeOutcomeCancelled")}</option>
+              </AdminPicker>
+              {!bookingOutcome && (
+                <p className="text-xs text-muted-foreground">
+                  {t("admin.cases.disputeOutcomeRequired")}
+                </p>
+              )}
+            </div>
+          )}
           <div className="flex flex-wrap gap-2">
             <button
               disabled={resolve.isPending}
@@ -457,14 +478,14 @@ function NoShowDetail({ row }: { row: any }) {
               {t("admin.cases.requestInfo")}
             </button>
             <button
-              disabled={!notes.trim() || resolve.isPending}
+              disabled={closeBlocked}
               onClick={() => setConfirmClose("resolved")}
               className="focus-ring rounded-lg bg-brand px-3 py-1.5 text-xs font-bold text-brand-foreground disabled:opacity-50"
             >
               {t("admin.cases.resolve")}
             </button>
             <button
-              disabled={!notes.trim() || resolve.isPending}
+              disabled={closeBlocked}
               onClick={() => setConfirmClose("rejected")}
               className="focus-ring rounded-lg border border-coral px-3 py-1.5 text-xs font-bold text-coral disabled:opacity-50"
             >
@@ -473,7 +494,7 @@ function NoShowDetail({ row }: { row: any }) {
           </div>
           <CaseCloseConfirm
             kind={confirmClose}
-            outcome={bookingOutcome}
+            outcome={outcomeRequired ? bookingOutcome : ""}
             amount={row.booking?.price_total}
             busy={resolve.isPending}
             onCancel={() => setConfirmClose(null)}
@@ -484,7 +505,7 @@ function NoShowDetail({ row }: { row: any }) {
                   reportId: row.id,
                   status: confirmClose,
                   adminNotes: notes.trim(),
-                  bookingStatus: bookingOutcome || undefined,
+                  bookingStatus: outcomeRequired ? bookingOutcome || undefined : undefined,
                 },
                 {
                   onSuccess: () => {
