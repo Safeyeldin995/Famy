@@ -97,7 +97,7 @@ describe("messages_block_contact: one phone-shaped run", () => {
   it("matches the JS mirror on random digit, separator and date mixes", async () => {
     const alphabet = [
       ..."0123456789", "٠", "٥", "۹", " ", "\u00a0", "\t", "  ", "\u2014", "٫", "-", "–", ".", "/", ":", ",", "،",
-      "(", ")", "+", "*", "_", "\n", "يوم", "و", "x", "=", "😀", "12/12", "10:30", "2026-12-12",
+      "(", ")", "+", "*", "_", "\n", "|", "~", "#", "=", '"', "\u061b", "\u0640", "...", " ، ", "يوم", "و", "x", "=", "😀", "12/12", "10:30", "2026-12-12", "12/12/2026 10:30",
     ];
     let seed = 20261212;
     const rand = (n: number) => {
@@ -222,6 +222,51 @@ describe("expire_unpaid_confirmed_bookings", () => {
     // Re-running changes nothing.
     await expire();
     expect((await bookingRow(unpaid)).status).toBe("cancelled");
+  });
+
+  it("gives 2 hours after a rejected transfer receipt, never past the before-start margin", async () => {
+    // Lesson in 3 days, confirmed 30 days ago: the confirm deadline has passed.
+    const bookingId = await confirmedOnlineLesson({ withProof: true });
+    await db.exec(`
+      ALTER TABLE public.bookings DISABLE TRIGGER USER;
+      UPDATE public.bookings
+         SET start_at = now() + interval '3 days', end_at = now() + interval '3 days 1 hour',
+             status_changed_at = now() - interval '30 days'
+       WHERE id = '${bookingId}';
+      ALTER TABLE public.bookings ENABLE TRIGGER USER;
+    `);
+    const reject = (ago: string) =>
+      asServiceRole(db, () =>
+        db.query(
+          `UPDATE public.payments SET status = 'rejected', reviewed_at = now() - $2::interval
+            WHERE booking_id = $1`,
+          [bookingId, ago],
+        ),
+      );
+
+    await reject("30 minutes");
+    await expire();
+    expect((await bookingRow(bookingId)).status).toBe("confirmed");
+
+    await reject("3 hours");
+    await expire();
+    const row = await bookingRow(bookingId);
+    expect(row.status).toBe("cancelled");
+    expect(row.cancelled_at).not.toBeNull();
+  });
+
+  it("gives no grace once the before-start margin has passed", async () => {
+    // Seeded slot is in the past, so start_at minus the margin is already gone.
+    const bookingId = await confirmedOnlineLesson({ withProof: true });
+    await asServiceRole(db, () =>
+      db.query(
+        `UPDATE public.payments SET status = 'rejected', reviewed_at = now() - interval '5 minutes'
+          WHERE booking_id = $1`,
+        [bookingId],
+      ),
+    );
+    await expire();
+    expect((await bookingRow(bookingId)).status).toBe("cancelled");
   });
 
   it("keeps the function SECURITY DEFINER and closed to app roles", async () => {
