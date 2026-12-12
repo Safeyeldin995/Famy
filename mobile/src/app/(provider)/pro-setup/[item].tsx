@@ -25,6 +25,7 @@ import { TeachingGroupsSetup } from "@/ui/provider/TeachingGroupsSetup";
 import { CredentialsEditor } from "@/ui/provider/CredentialsEditor";
 import { readDemandPrefill } from "@shared/provider/tutorDemandInsights";
 import { Page, QueryState } from "@/ui/Page";
+import { combineQueries } from "@/ui/combineQueries";
 import { isTutoringCategorySlug } from "@shared/tutoring/teachingCapabilities";
 import { supabase } from "@/lib/supabase";
 
@@ -232,7 +233,7 @@ export default function ProSetupItemScreen() {
       queries={queries}
       contentStyle={{ paddingTop: space.sm }}
     >
-      <QueryState query={providerQ}>{body}</QueryState>
+      <QueryState query={combineQueries(queries)}>{ready ? body : null}</QueryState>
     </Page>
   );
 }

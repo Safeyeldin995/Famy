@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  bookingPushInvalidationKeys,
   bookingCancelInvalidationKeys,
   invalidateQueryKeyList,
   notificationReadInvalidationKeys,
@@ -13,6 +14,13 @@ describe("mobile cache invalidation keys", () => {
     const keys = notificationReadInvalidationKeys().map((k) => k.join("/"));
     expect(keys).toContain("notifications/unread-count");
     expect(keys).toContain("pro-notifications/unread-count");
+  });
+
+  it("refreshes provider booking caches on a booking push", () => {
+    const keys = bookingPushInvalidationKeys().map((k) => k.join("/"));
+    expect(keys).toContain("my-bookings");
+    expect(keys).toContain("provider-bookings");
+    expect(keys).toContain("provider-booking");
   });
 
   it("refreshes provider booking lists after reschedule actions", () => {

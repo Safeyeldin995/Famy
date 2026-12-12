@@ -78,9 +78,14 @@ export function useAdminOnlyMobileBlock(): { ready: boolean; blocked: boolean } 
       return;
     }
     let cancelled = false;
-    resolveWorkspace(session.user.id).then((r) => {
-      if (!cancelled) setBlocked(r.workspace === "admin");
-    });
+    resolveWorkspace(session.user.id)
+      .then((r) => {
+        if (!cancelled) setBlocked(r.workspace === "admin");
+      })
+      .catch(() => {
+        // Offline: do not block a signed-in user because the role lookup failed.
+        if (!cancelled) setBlocked(false);
+      });
     return () => {
       cancelled = true;
     };
@@ -96,11 +101,12 @@ export { resolveWorkspace } from "./workspace";
 export async function customerLandingPath(
   userId: string,
 ): Promise<"/home" | "/setup" | "/oauth-setup"> {
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("profiles")
     .select("full_name, phone, phone_verified")
     .eq("id", userId)
     .maybeSingle();
+  if (error) throw error;
   if (
     !data?.full_name?.trim() ||
     needsCustomerPhoneVerification({

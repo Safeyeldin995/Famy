@@ -149,7 +149,15 @@ export default function Login() {
       setError(t("auth.invalidCredentials"));
       return;
     }
-    const { workspace, roles } = await resolveWorkspace(data.user.id);
+    let resolved: Awaited<ReturnType<typeof resolveWorkspace>>;
+    try {
+      resolved = await resolveWorkspace(data.user.id);
+    } catch {
+      setLoading(false);
+      setError(t("auth.otpOffline"));
+      return;
+    }
+    const { workspace, roles } = resolved;
     setLoading(false);
     if (role === "provider" && !roles.includes("provider")) {
       logAuthFailure("sign_in", "no_provider_role");
@@ -164,7 +172,14 @@ export default function Login() {
       await replaceAfterLoginNavigation(workspace, "/dashboard");
       return;
     }
-    await replaceAfterLoginNavigation(workspace, await customerLandingPath(data.user.id));
+    let landing: Awaited<ReturnType<typeof customerLandingPath>>;
+    try {
+      landing = await customerLandingPath(data.user.id);
+    } catch {
+      setError(t("auth.otpOffline"));
+      return;
+    }
+    await replaceAfterLoginNavigation(workspace, landing);
   };
 
   const continueWithPhone = async () => {

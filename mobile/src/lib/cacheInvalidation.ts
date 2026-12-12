@@ -2,7 +2,12 @@ import type { QueryClient } from "@tanstack/react-query";
 
 /** Keys refreshed when a booking-related push arrives while the app is open. */
 export function bookingPushInvalidationKeys(): readonly (readonly string[])[] {
-  return [["my-bookings"], ...notificationReadInvalidationKeys()];
+  return [
+    ["my-bookings"],
+    ["provider-bookings"],
+    ["provider-booking"],
+    ...notificationReadInvalidationKeys(),
+  ];
 }
 
 /** Keys refreshed after notification read state changes (customer + provider tabs). */

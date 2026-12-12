@@ -7,6 +7,26 @@ import {
   DEFAULT_ADDRESS_QUERY_ROOT,
 } from "@shared/db/address-query-keys";
 
+/** Name-only save for profile edits: the address is left as it is. */
+export function useSaveCustomerName() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (name: string) => {
+      const {
+        data: { user },
+        error: userError,
+      } = await supabase.auth.getUser();
+      if (userError || !user) throw userError ?? new Error("NO_USER");
+      const { error } = await supabase
+        .from("profiles")
+        .update({ full_name: name.trim() })
+        .eq("id", user.id);
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["my-profile"] }),
+  });
+}
+
 export function useSaveCustomerSetup() {
   const qc = useQueryClient();
   return useMutation({

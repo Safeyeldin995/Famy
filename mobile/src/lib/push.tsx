@@ -200,9 +200,11 @@ export function PushBridge() {
       return;
     }
     let cancelled = false;
-    resolveWorkspace(session.user.id).then((r) => {
-      if (!cancelled) setWorkspace(r.workspace);
-    });
+    resolveWorkspace(session.user.id)
+      .then((r) => {
+        if (!cancelled) setWorkspace(r.workspace);
+      })
+      .catch(() => {});
     return () => {
       cancelled = true;
     };

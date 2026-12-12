@@ -34,6 +34,7 @@ import { useRequirementsForServices } from "@/lib/bookingQueries";
 import { useMyProvider, useReplaceAvailability } from "@/lib/provider/queries";
 import { supabase } from "@/lib/supabase";
 import { Page, QueryState } from "@/ui/Page";
+import { combineQueries } from "@/ui/combineQueries";
 import { ProviderHeader } from "@/ui/provider/ProviderHeader";
 import { ProviderAccountMenu } from "@/ui/provider/ProviderAccountMenu";
 
@@ -84,20 +85,19 @@ export default function ProApplyScreen() {
   }, [redirectHome]);
 
   const bootstrapping = providerQ.isSuccess && !provider && !start.isError;
+  const bootstrapState = combineQueries(bootstrapQueries);
   const gateQuery = {
-    ...providerQ,
-    isError: providerQ.isError || start.isError,
-    isPending: providerQ.isPending || providerQ.isLoading || bootstrapping || start.isPending,
-    isLoading: providerQ.isLoading || providerQ.isPending || bootstrapping || start.isPending,
+    isError: bootstrapState.isError || start.isError,
+    isPending: bootstrapState.isLoading || bootstrapping || start.isPending,
+    isLoading: bootstrapState.isLoading || bootstrapping || start.isPending,
     refetch: () => {
       if (start.isError) {
         // Keep the latch set: the retry is started here, so the effect must not start a second one.
         started.current = true;
         start.reset();
         start.mutate();
-        return Promise.resolve();
       }
-      return providerQ.refetch();
+      return bootstrapState.refetch();
     },
   };
 

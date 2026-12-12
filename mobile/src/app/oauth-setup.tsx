@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { Shield } from "lucide-react-native";
-import type { User } from "@supabase/supabase-js";
+import { isAuthRetryableFetchError, type User } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
 import { KeyboardFormScreen } from "@/ui/KeyboardFormScreen";
 import { AuthLabeledField, AuthPhoneField, AuthTextField } from "@/ui/auth/AuthFields";
@@ -58,23 +58,39 @@ export default function OAuthSetupScreen() {
   const [booting, setBooting] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [bootFailed, setBootFailed] = useState(false);
+  const [bootAttempt, setBootAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
+    setBootFailed(false);
     (async () => {
       const {
         data: { user: u },
+        error: userError,
       } = await supabase.auth.getUser();
+      if (cancelled) return;
       if (!u) {
+        // A network failure is not a signed-out user: offer a retry instead of login.
+        if (userError && isAuthRetryableFetchError(userError)) {
+          setBootFailed(true);
+          setBooting(false);
+          return;
+        }
         router.replace("/login");
         return;
       }
-      const { data: profile } = await supabase
+      const { data: profile, error: profileError } = await supabase
         .from("profiles")
         .select("phone, full_name, phone_verified, avatar_style")
         .eq("id", u.id)
         .maybeSingle();
       if (cancelled) return;
+      if (profileError) {
+        setBootFailed(true);
+        setBooting(false);
+        return;
+      }
       setUser(u);
       setSavedGender(normalizeAvatarStyle(profile?.avatar_style));
       const fullName = profile?.full_name?.trim() ?? "";
@@ -87,7 +103,7 @@ export default function OAuthSetupScreen() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [bootAttempt]);
 
   const nameValid = name.trim().length > 1;
   const needsGender = savedGender === null;
@@ -137,6 +153,24 @@ export default function OAuthSetupScreen() {
         <View style={styles.center}>
           <ActivityIndicator color={colors.brand} />
           <Text tone="muted">{t("common.loading")}</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (bootFailed) {
+    return (
+      <SafeAreaView style={styles.safe}>
+        <View style={styles.center}>
+          <Text tone="danger">{t("auth.otpOffline")}</Text>
+          <Button
+            label={t("common.retry")}
+            variant="secondary"
+            onPress={() => {
+              setBooting(true);
+              setBootAttempt((n) => n + 1);
+            }}
+          />
         </View>
       </SafeAreaView>
     );

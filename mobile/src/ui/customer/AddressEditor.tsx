@@ -11,7 +11,8 @@ import {
   type AddressInput,
 } from "@/lib/bookingQueries";
 import { useAddresses, useMyProfile } from "@/lib/queries";
-import { useSaveCustomerSetup } from "@/lib/customerSetup";
+import { useSaveCustomerName, useSaveCustomerSetup } from "@/lib/customerSetup";
+import { canSaveNameOnly } from "@/lib/setupNameOnly";
 import { CustomerPageHeader } from "@/ui/CustomerPageHeader";
 import { Page, QueryState, Choices, Field, ui } from "@/ui/Page";
 import { Text } from "@/ui/Text";
@@ -49,10 +50,13 @@ export function AddressEditor({
   const save = useCreateAddress();
   const updateAddress = useUpdateAddress();
   const saveSetup = useSaveCustomerSetup();
+  const saveName = useSaveCustomerName();
   const addresses = useAddresses();
   const profile = useMyProfile();
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  // A saved name means the customer is editing from the profile, not setting up for the first time.
+  const editingProfile = setup && !!profile.data?.full_name?.trim();
   const needsPhone = setup && !!profile.data && !profile.data.phone;
   const phoneE164 = egyptMobileE164(phone);
   const initialized = useRef(false);
@@ -108,7 +112,25 @@ export function AddressEditor({
       return keepPin ? { ...v, area } : { ...v, area, lat: null, lng: null };
     });
   };
+  const leaveAfterSave = () => {
+    toast.show(t("addresses.saved"));
+    if (editingProfile) {
+      if (router.canGoBack()) router.back();
+      else router.replace("/profile");
+    } else router.replace(setup ? "/home" : "/addresses");
+  };
   async function submit() {
+    if (canSaveNameOnly({ editingProfile, value, saved: existing }) && name.trim().length >= 2) {
+      setError("");
+      try {
+        await saveName.mutateAsync(name);
+        if (onSaved && existing) onSaved(existing.id);
+        else leaveAfterSave();
+      } catch {
+        setError(t("common.somethingWentWrong"));
+      }
+      return;
+    }
     const valid =
       value.street.trim().length > 2 &&
       !!value.area?.trim() &&
@@ -148,8 +170,7 @@ export function AddressEditor({
         ).id;
       if (onSaved) onSaved(savedId);
       else {
-        toast.show(t("addresses.saved"));
-        router.replace(setup ? "/home" : "/addresses");
+        leaveAfterSave();
       }
     } catch (error) {
       const message =
@@ -182,7 +203,9 @@ export function AddressEditor({
       footer={
         <Button
           label={t(setup ? "common.continue" : "common.save")}
-          loading={save.isPending || updateAddress.isPending || saveSetup.isPending}
+          loading={
+            save.isPending || updateAddress.isPending || saveSetup.isPending || saveName.isPending
+          }
           disabled={
             areas.isLoading ||
             areas.isError ||
