@@ -116,6 +116,7 @@ DECLARE
   v_is_admin boolean := false;
   v_allowed boolean := false;
   v_address_cleared boolean := false;
+  v_family_member_cleared boolean := false;
   v_changing boolean := (NEW.status IS DISTINCT FROM OLD.status);
   v_admin_override boolean := (current_setting('app.admin_override_in_progress', true) = 'on');
   v_admin_session_times boolean := (current_setting('app.admin_session_times_in_progress', true) = 'on');
@@ -188,11 +189,29 @@ BEGIN
     v_address_cleared := true;
   END IF;
 
+  -- Same for deleting a family member (bookings.family_member_id is ON DELETE
+  -- SET NULL): during account anonymization, or when the family member row is
+  -- gone and no other column changes. The booking keeps its
+  -- booking_family_member_snapshots / booking_children / booking_elders rows.
+  IF OLD.family_member_id IS NOT NULL
+     AND NEW.family_member_id IS NULL
+     AND (
+       COALESCE(current_setting('famy.account_anonymize', true), '') = 'on'
+       OR (
+         NOT EXISTS (SELECT 1 FROM public.family_members fm WHERE fm.id = OLD.family_member_id)
+         AND (to_jsonb(NEW) - 'family_member_id' - 'updated_at')
+           = (to_jsonb(OLD) - 'family_member_id' - 'updated_at')
+       )
+     )
+  THEN
+    v_family_member_cleared := true;
+  END IF;
+
   IF NEW.customer_id IS DISTINCT FROM OLD.customer_id
      OR NEW.provider_id IS DISTINCT FROM OLD.provider_id
      OR NEW.service_id IS DISTINCT FROM OLD.service_id
      OR (NEW.address_id IS DISTINCT FROM OLD.address_id AND NOT v_address_cleared)
-     OR NEW.family_member_id IS DISTINCT FROM OLD.family_member_id
+     OR (NEW.family_member_id IS DISTINCT FROM OLD.family_member_id AND NOT v_family_member_cleared)
      OR NEW.price_subtotal IS DISTINCT FROM OLD.price_subtotal
      OR NEW.price_discount IS DISTINCT FROM OLD.price_discount
      OR NEW.price_total IS DISTINCT FROM OLD.price_total
@@ -483,6 +502,68 @@ BEGIN
 END;
 $$;
 REVOKE ALL ON FUNCTION public.tg_block_booking_location_mutation() FROM PUBLIC, anon, authenticated;
+
+-- ===========================================================================
+-- 2d) family member delete cascade (account anonymization)
+-- ===========================================================================
+-- anonymize_account deletes the customer's family_members. The ON DELETE SET
+-- NULL on bookings.family_member_id fires trg_closed_beta_booking_gate
+-- (UPDATE OF family_member_id), which refused it for babysitting bookings
+-- ("Babysitting requires an owned child family member"), so account deletion
+-- failed for every customer with a babysitting booking. Allow only that
+-- cascade: family_member_id from a value to NULL, and either the anonymize
+-- flag is set or the family member row is gone with nothing else changed.
+-- Latest definition: 20260929095936_closed_beta_babysitting_tutoring.sql.
+CREATE OR REPLACE FUNCTION public.tg_closed_beta_booking_gate()
+RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  IF TG_OP = 'UPDATE'
+     AND OLD.family_member_id IS NOT NULL
+     AND NEW.family_member_id IS NULL
+     AND NEW.service_id IS NOT DISTINCT FROM OLD.service_id
+     AND (
+       COALESCE(current_setting('famy.account_anonymize', true), '') = 'on'
+       OR (
+         NOT EXISTS (SELECT 1 FROM public.family_members fm WHERE fm.id = OLD.family_member_id)
+         AND (to_jsonb(NEW) - 'family_member_id' - 'updated_at')
+           = (to_jsonb(OLD) - 'family_member_id' - 'updated_at')
+       )
+     )
+  THEN
+    RETURN NEW;
+  END IF;
+  PERFORM public.assert_closed_beta_service_bookable(NEW.service_id);
+  PERFORM public.assert_babysitting_requires_owned_child(NEW.service_id, NEW.family_member_id);
+  RETURN NEW;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.tg_closed_beta_booking_gate() FROM PUBLIC, anon, authenticated;
+
+-- booking_family_member_snapshots: same narrow cascade exception as
+-- booking_locations. Latest definition: 20261021160000_account_deletion_snapshots.sql.
+CREATE OR REPLACE FUNCTION public.tg_block_booking_family_member_mutation()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  IF COALESCE(current_setting('famy.account_anonymize', true), '') = 'on' THEN
+    RETURN NEW;
+  END IF;
+  IF TG_OP = 'UPDATE'
+     AND OLD.family_member_id IS NOT NULL
+     AND NEW.family_member_id IS NULL
+     AND NOT EXISTS (SELECT 1 FROM public.family_members fm WHERE fm.id = OLD.family_member_id)
+     AND (to_jsonb(NEW) - 'family_member_id') = (to_jsonb(OLD) - 'family_member_id')
+  THEN
+    RETURN NEW;
+  END IF;
+  RAISE EXCEPTION 'booking_family_member_snapshots rows are immutable' USING ERRCODE = '42501';
+END;
+$$;
+REVOKE ALL ON FUNCTION public.tg_block_booking_family_member_mutation() FROM PUBLIC, anon, authenticated;
 
 -- ===========================================================================
 -- 2c) addresses: a customer cannot delete an address an open booking uses

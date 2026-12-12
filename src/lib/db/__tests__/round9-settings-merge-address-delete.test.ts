@@ -393,16 +393,6 @@ describe("account anonymization still deletes addresses", () => {
       ),
     );
 
-    // Keep the child profile out of this test: anonymize deletes family
-    // members, and the SET NULL cascade on babysitting bookings is refused by
-    // trg_closed_beta_booking_gate (a separate, pre-existing issue reported
-    // with round 9). This test covers the address path only.
-    await asServiceRole(db, () =>
-      db.query(`UPDATE public.family_members SET customer_id = $1 WHERE id = $2`, [
-        IDS.otherProviderUser,
-        IDS.childMember,
-      ]),
-    );
     // Same caller as the delete-account edge function: service role.
     await asServiceRole(db, () =>
       db.query(`SELECT public.anonymize_account($1::uuid, true)`, [IDS.customer]),
