@@ -16,11 +16,15 @@
 --      idempotency key 'wallet_checkout:<booking>'), unless that wallet amount
 --      was already given back to the customer. With 100 total, 85 net and 30
 --      wallet: 70 cash - 15 commission + 30 wallet = 85.
---    * restore_customer_wallet_checkout_debit: also gives back the wallet part
---      of a cash row captured by the wallet alone (wallet covered the whole
---      total), and never runs for a completed booking or after the provider
---      was credited, so no booking both credits the provider and refunds the
---      customer.
+--    * restore_customer_wallet_checkout_debit: gives back the wallet part of a
+--      cash row (pending, or captured by the wallet alone) only when the
+--      booking is cancelled, never during a no-show or after a rejected card
+--      attempt on a live booking. It locks the booking row and takes the
+--      ledger's per-booking lock, and never runs for a completed booking or
+--      after the provider was credited, so no booking both credits the
+--      provider and refunds the customer. This also covers its callers
+--      customer_release_booking_checkout_wallet (no-show branch) and
+--      paymob_apply_transaction_webhook (rejected card), which are unchanged.
 --    * admin_resolve_no_show and admin_resolve_dispute: when the booking ends
 --      'cancelled' and Famy holds no money, the wallet part goes back to the
 --      customer, as in cancel_booking() and admin_set_booking_status(). A
@@ -257,10 +261,14 @@ DECLARE
   v_booking public.bookings%ROWTYPE;
   v_entry_id uuid;
 BEGIN
-  SELECT * INTO v_booking FROM public.bookings WHERE id = p_booking_id;
+  -- Round 7: lock the booking, then take the same per-booking lock as
+  -- ledger_apply_booking_shares, so a wallet release and a provider credit
+  -- for the same booking always run one after the other and see each other.
+  SELECT * INTO v_booking FROM public.bookings WHERE id = p_booking_id FOR UPDATE;
   IF NOT FOUND THEN
     RETURN;
   END IF;
+  PERFORM pg_advisory_xact_lock(hashtextextended('famy_ledger_booking:' || p_booking_id::text, 0));
 
   -- Round 7: on a completed booking the wallet part belongs to the provider
   -- (ledger_apply_booking_shares credits it). Never give it back as well.
@@ -282,12 +290,20 @@ BEGIN
     SELECT id, customer_id, metadata
     FROM public.payments
     WHERE booking_id = p_booking_id
-      -- Round 7: also a cash row captured by the wallet alone (the wallet
-      -- covered the whole total). No cash was collected for a booking that
-      -- did not complete, so the wallet part goes back.
+      -- Round 7: the wallet part of a CASH row (pending, or captured by the
+      -- wallet alone) is owed to the provider once the visit happens, so it
+      -- comes back only when the booking is cancelled. Not during a no-show
+      -- that may still be resolved as completed, and not when another
+      -- payment attempt (a card) is rejected on a live booking.
+      -- Online and transfer rows keep the earlier rule (pending or rejected).
       AND (
-        status IN ('pending', 'rejected')
-        OR (status = 'captured' AND COALESCE(payment_method_type, '') = 'cash')
+        (COALESCE(payment_method_type, '') <> 'cash' AND status IN ('pending', 'rejected'))
+        OR (COALESCE(payment_method_type, '') = 'cash' AND status = 'rejected')
+        OR (
+          COALESCE(payment_method_type, '') = 'cash'
+          AND status IN ('pending', 'captured')
+          AND v_booking.status = 'cancelled'
+        )
       )
       AND COALESCE((metadata->>'wallet_checkout_released')::numeric, 0) <= 0.009
   LOOP

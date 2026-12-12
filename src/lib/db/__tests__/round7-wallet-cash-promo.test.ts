@@ -316,7 +316,7 @@ describe("cash booking paid partly or fully from the wallet", () => {
     expect(await walletLedgerCredits(bookingId)).toEqual([]);
   });
 
-  it("wallet released during a no-show, then completed: provider is not credited the released part", async () => {
+  it("release RPC during a no-show does nothing for cash; resolved completed, the provider gets 85", async () => {
     await setWallet(30);
     const { bookingId, cashId } = await cashBooking(100, 85);
     await applyWallet(cashId);
@@ -329,8 +329,13 @@ describe("cash booking paid partly or fully from the wallet", () => {
       [bookingId],
     );
     expect(report.error).toBeUndefined();
+    expect(await bookingStatus(db, bookingId)).toBe("no_show");
+
+    // The customer cannot take the wallet part back while the no-show is open.
     expect((await customerRelease(bookingId)).error).toBeUndefined();
-    expect(await walletReleases(cashId)).toEqual([{ amount: "30.00" }]);
+    await restoreWallet(bookingId);
+    expect(await walletReleases(cashId)).toEqual([]);
+    expect(await walletAvailable()).toBeCloseTo(0, 2);
 
     const resolved = await tryAsUser(
       db,
@@ -341,8 +346,94 @@ describe("cash booking paid partly or fully from the wallet", () => {
     expect(resolved.error).toBeUndefined();
     expect(await bookingStatus(db, bookingId)).toBe("completed");
     await reapplyShares(bookingId);
-    expect(await walletLedgerCredits(bookingId)).toEqual([]);
+    expect(await walletLedgerCredits(bookingId)).toEqual([
+      { amount: "30.00", key: `wallet_checkout:${bookingId}` },
+    ]);
+    expect(70 + (await ledgerNet(bookingId))).toBeCloseTo(85, 2);
+    // And the customer never gets it back afterwards.
+    expect((await customerRelease(bookingId)).ok).toBe(false);
+    await restoreWallet(bookingId);
+    expect(await walletReleases(cashId)).toEqual([]);
+  });
+
+  it("wallet-only cash row: release during a no-show does nothing; resolved cancelled restores once", async () => {
+    await setWallet(100);
+    const { bookingId, cashId } = await cashBooking(100, 85);
+    await applyWallet(cashId);
+    expect(await payment(cashId)).toMatchObject({ status: "captured", type: "cash" });
+    await updateBookingStatus(db, IDS.providerUser, bookingId, "confirmed");
+    await updateBookingStatus(db, IDS.providerUser, bookingId, "on_the_way");
+    const report = await tryAsUser(
+      db,
+      IDS.customer,
+      "SELECT public.report_no_show($1::uuid, 'provider absent', '{}'::text[]) AS id",
+      [bookingId],
+    );
+    expect(report.error).toBeUndefined();
+    expect((await customerRelease(bookingId)).error).toBeUndefined();
+    expect(await walletReleases(cashId)).toEqual([]);
+
+    const resolved = await tryAsUser(
+      db,
+      IDS.adminUser,
+      "SELECT public.admin_resolve_no_show($1, 'resolved', 'The provider did not come', 'cancelled')",
+      [String(report.rows?.[0]?.id)],
+    );
+    expect(resolved.error).toBeUndefined();
+    expect(await walletReleases(cashId)).toEqual([{ amount: "100.00" }]);
+    await restoreWallet(bookingId);
     expect(await walletReleases(cashId)).toHaveLength(1);
+    expect(await walletAvailable()).toBeCloseTo(100, 2);
+    expect(await walletLedgerCredits(bookingId)).toEqual([]);
+  });
+
+  it("a rejected card attempt does not refund the wallet part of a live cash booking", async () => {
+    await setWallet(30);
+    const { bookingId } = await seedLifecycleBooking(db);
+    await asServiceRole(db, () =>
+      db.query(
+        `UPDATE public.bookings SET price_total = 100, price_provider_net = 85, price_discount = 0 WHERE id = $1`,
+        [bookingId],
+      ),
+    );
+    const { cashId, paymobId } = await seedPaymentsForBooking(db, bookingId);
+    await applyWallet(cashId);
+    expect(await payment(cashId)).toMatchObject({ status: "pending", amount: "70.00" });
+    const orderId = 7_120_000 + Math.floor(Math.random() * 100_000);
+    await asServiceRole(db, () =>
+      db.query(
+        `UPDATE public.payments
+         SET payment_method_type = 'online', payment_method_code = 'paymob', method = 'paymob',
+             paymob_order_id = $2, paymob_integration_id = 456, currency = 'EGP', amount = 100
+         WHERE id = $1`,
+        [paymobId, orderId],
+      ),
+    );
+    const hook = await asServiceRole(db, () =>
+      queryRows<{ p: Record<string, unknown> }>(
+        db,
+        `SELECT public.paymob_apply_transaction_webhook(
+           $1::bigint, $2::bigint, 456, 'EGP', false, false, 10000, 'r7-ref', '{}'::jsonb
+         ) AS p`,
+        [orderId + 1, orderId],
+      ),
+    );
+    expect(hook[0]!.p).toBeDefined();
+    expect(await payment(paymobId)).toMatchObject({ status: "rejected" });
+    expect(await walletReleases(cashId)).toEqual([]);
+    expect(await walletAvailable()).toBeCloseTo(0, 2);
+
+    // Cancelling the booking still gives the wallet part back, once.
+    const reason = await cancellationReasonFor(db, "customer", ["pending"]);
+    const cancel = await tryAsUser(db, IDS.customer, "SELECT public.cancel_booking($1, $2, 'r7')", [
+      bookingId,
+      reason,
+    ]);
+    expect(cancel.error).toBeUndefined();
+    expect(await walletReleases(cashId)).toEqual([{ amount: "30.00" }]);
+    await restoreWallet(bookingId);
+    expect(await walletReleases(cashId)).toHaveLength(1);
+    expect(await walletAvailable()).toBeCloseTo(30, 2);
   });
 });
 
