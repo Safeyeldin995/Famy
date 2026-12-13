@@ -38,8 +38,8 @@ describe("completeVerifiedAuth createUser failures", () => {
     ["phone_exists", { status: 422, code: "phone_exists", message: "exists" }],
   ])("maps %s to number_unavailable", async (_name, error) => {
     createUser.mockResolvedValue({ data: { user: null }, error });
-    const { completeVerifiedAuth, NUMBER_UNAVAILABLE } =
-      await import("@/lib/otp/otpHandlers.server");
+    const { completeVerifiedAuth } = await import("@/lib/otp/otpHandlers.server");
+    const { NUMBER_UNAVAILABLE_ERROR } = await import("@/lib/otp/authIdentifierConflict");
     await expect(
       completeVerifiedAuth({ phone: "+201012345678", purpose: "signup", role: "customer" }),
     ).rejects.toThrow(NUMBER_UNAVAILABLE_ERROR);
