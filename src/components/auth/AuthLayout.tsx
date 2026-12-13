@@ -2,7 +2,7 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { BadgeCheck, ChevronLeft, Headphones, ShieldCheck } from "lucide-react";
-import famyLogo from "@/assets/famy-logo.png";
+import { FamyWordmark } from "@/components/famio/FamyWordmark";
 import { LanguageToggle } from "@/components/famio/LanguageToggle";
 import "@/components/site/siteMarketing.css";
 
@@ -60,15 +60,8 @@ export function AuthLayout({
           aria-hidden="true"
           className="pointer-events-none absolute -bottom-40 -start-24 h-[24rem] w-[24rem] rounded-full bg-[var(--site-pink)] opacity-20 blur-3xl"
         />
-        <Link to="/" className="focus-ring relative flex w-fit items-center gap-3 rounded-2xl">
-          <img
-            src={famyLogo}
-            alt=""
-            width={56}
-            height={56}
-            className="h-14 w-14 rounded-2xl shadow-[0_10px_30px_rgba(241,14,114,0.4)]"
-          />
-          <span className="text-2xl font-bold">{t("common.appName")}</span>
+        <Link to="/" className="focus-ring relative flex w-fit items-center rounded-2xl">
+          <FamyWordmark variant="white" size="compact" className="!h-16" />
         </Link>
 
         <div className="relative max-w-md">
@@ -101,8 +94,7 @@ export function AuthLayout({
             aria-label={t("auth.backHome")}
             className="focus-ring flex items-center gap-2.5 rounded-2xl lg:hidden"
           >
-            <img src={famyLogo} alt="" width={40} height={40} className="h-10 w-10 rounded-xl" />
-            <span className="text-lg font-bold text-[var(--site-ink)]">{t("common.appName")}</span>
+            <FamyWordmark size="compact" className="!h-10" />
           </Link>
           <Link
             to="/"
