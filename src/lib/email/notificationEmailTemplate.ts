@@ -1,4 +1,5 @@
 import { webPathForAppLink } from "@/lib/web/openInApp";
+import { escapeHtml, renderEmailLayout } from "./emailLayout";
 /**
  * Transactional email for a notification row. Pure: no env, no network, so it
  * is unit-tested directly. All user-controlled text is HTML-escaped.
@@ -19,14 +20,7 @@ export type NotificationEmailInput = {
 
 export type RenderedEmail = { subject: string; html: string; text: string };
 
-export function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
+export { escapeHtml };
 
 /** Only same-site paths become links; anything else falls back to the home page. */
 export function emailActionUrl(deepLink: string | null, siteOrigin: string): string {
@@ -64,6 +58,7 @@ const COPY = {
     footer:
       "وصلتك هذه الرسالة لأن لديك حسابا على فامي، ويمكنك إيقاف رسائل البريد من الإعدادات ثم الإشعارات",
     unsubscribe: "إيقاف رسائل البريد",
+    support: "تواصل معنا",
     fallbackTitle: "إشعار من فامي",
   },
   en: {
@@ -72,6 +67,7 @@ const COPY = {
     footer:
       "You got this email because you have a Famy account. You can turn emails off in Settings, Notifications",
     unsubscribe: "Unsubscribe",
+    support: "Contact us",
     fallbackTitle: "A notification from Famy",
   },
 } as const;
@@ -92,37 +88,22 @@ export function renderNotificationEmail(input: NotificationEmailInput): Rendered
   // Inbox preview line; hidden in the body so the preview is not the greeting.
   const preheader = (body || title).slice(0, 140);
 
-  const dir = isAr ? "rtl" : "ltr";
-  const align = isAr ? "right" : "left";
-  const font = isAr
-    ? "Almarai, Tahoma, 'Segoe UI', Arial, sans-serif"
-    : "Manrope, 'Segoe UI', Arial, sans-serif";
-
-  const html = `<!doctype html>
-<html lang="${input.locale}" dir="${dir}">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)}</title></head>
-<body style="margin:0;padding:0;background:#f6f3f5;">
-  <div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;">${escapeHtml(preheader)}</div>
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f6f3f5;padding:24px 12px;">
-    <tr><td align="center">
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:16px;overflow:hidden;font-family:${font};color:#1f1419;" dir="${dir}">
-        <tr><td style="background:#d40c60;padding:18px 24px;text-align:${align};color:#ffffff;font-size:20px;font-weight:700;">${isAr ? "فامي" : "Famy"}</td></tr>
-        <tr><td style="padding:24px;text-align:${align};">
-          <p style="margin:0 0 12px;font-size:15px;">${escapeHtml(copy.greeting(name))}</p>
-          <h1 style="margin:0 0 12px;font-size:20px;line-height:1.5;">${escapeHtml(title)}</h1>
-          ${body ? `<p style="margin:0 0 20px;font-size:15px;line-height:1.8;color:#3a2e34;">${escapeHtml(body)}</p>` : ""}
-          <a href="${escapeHtml(url)}" style="display:inline-block;background:#d40c60;color:#ffffff;text-decoration:none;padding:12px 22px;border-radius:999px;font-weight:700;font-size:15px;">${copy.action}</a>
-        </td></tr>
-        <tr><td style="padding:16px 24px;border-top:1px solid #eee3e8;text-align:${align};font-size:12px;line-height:1.7;color:#6f6168;">${escapeHtml(copy.footer)}${
-          unsubscribe
-            ? `<br><a href="${escapeHtml(unsubscribe)}" style="color:#6f6168;text-decoration:underline;">${copy.unsubscribe}</a>`
-            : ""
-        }</td></tr>
-      </table>
-    </td></tr>
-  </table>
-</body>
-</html>`;
+  const p = "margin:0 0 16px;font-size:16px;line-height:1.7;color:#4a3d45;";
+  const html = renderEmailLayout({
+    locale: input.locale,
+    title,
+    preheader,
+    bodyHtml:
+      `<p style="${p}color:#1a0f16;">${escapeHtml(copy.greeting(name))}</p>` +
+      (body ? `<p style="${p}">${escapeHtml(body)}</p>` : ""),
+    ctaLabel: copy.action,
+    ctaUrl: url,
+    footerHtml: `<p style="margin:0;font-size:13px;line-height:1.7;color:#6f6168;">${escapeHtml(copy.footer)}</p>`,
+    supportLabel: copy.support,
+    supportUrl: `${input.siteOrigin.replace(/\/+$/, "")}/contact`,
+    unsubscribeLabel: copy.unsubscribe,
+    unsubscribeUrl: unsubscribe,
+  });
 
   const text = [
     copy.greeting(name),

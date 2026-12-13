@@ -65,6 +65,52 @@ describe("notification email template", () => {
     expect(email.html).toContain("Hi,");
   });
 
+  it("uses the shared layout: 600px card, bulletproof CTA, preheader, support link", () => {
+    const base = {
+      recipientName: null,
+      titleAr: "حجزك مؤكد",
+      titleEn: "Booking confirmed",
+      bodyAr: "نص",
+      bodyEn: "Body",
+      deepLink: "/booking/abc",
+      siteOrigin: ORIGIN,
+    };
+    const ar = renderNotificationEmail({ ...base, locale: "ar" });
+    expect(ar.html).toContain('lang="ar" dir="rtl"');
+    expect(ar.html).toContain("max-width:600px");
+    expect(ar.html).toContain("font-size:16px;line-height:1.7");
+    expect(ar.html).toContain("Tahoma");
+    expect(ar.html).toContain("display:none;max-height:0");
+    expect(ar.html).toContain(">افتح فامي</a>");
+    expect(ar.html).toContain(`href="${ORIGIN}/contact"`);
+    expect(ar.html).toContain("text-align:right");
+    const en = renderNotificationEmail({ ...base, locale: "en" });
+    expect(en.html).toContain('lang="en" dir="ltr"');
+    expect(en.html).toContain(">Open Famy</a>");
+    expect(en.html).toContain("text-align:left");
+    expect(en.html).not.toContain("افتح فامي");
+  });
+
+  it("shows the unsubscribe link only when it is one of ours", () => {
+    const base = {
+      locale: "en" as const,
+      recipientName: null,
+      titleAr: null,
+      titleEn: "Hi",
+      bodyAr: null,
+      bodyEn: null,
+      deepLink: null,
+      siteOrigin: ORIGIN,
+    };
+    const ours = `${ORIGIN}/api/notifications/unsubscribe?token=t`;
+    const withLink = renderNotificationEmail({ ...base, unsubscribeUrl: ours });
+    expect(withLink.html).toContain(`href="${ours}"`);
+    expect(withLink.text).toContain(ours);
+    const foreign = renderNotificationEmail({ ...base, unsubscribeUrl: "https://evil.example/u" });
+    expect(foreign.html).not.toContain("evil.example");
+    expect(foreign.html).not.toContain("Unsubscribe");
+  });
+
   it("escapes HTML in every user-controlled field", () => {
     const email = renderNotificationEmail({
       locale: "ar",
