@@ -37,7 +37,7 @@ vi.mock("@/integrations/supabase/client.server", () => ({
       if (table === "otp_send_attempts") {
         return {
           select: () => ({
-            eq: () => ({
+            in: () => ({
               gte: async () => ({ count: 0, error: null }),
             }),
           }),
@@ -55,7 +55,7 @@ vi.mock("@/integrations/supabase/client.server", () => ({
           eq: () => ({
             eq: () => ({
               is: () => ({
-                maybeSingle: () => profileLookup(),
+                limit: () => profileLookup(),
               }),
             }),
           }),

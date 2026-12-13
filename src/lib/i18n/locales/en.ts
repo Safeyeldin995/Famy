@@ -1349,6 +1349,7 @@ const en = {
       "This account was deleted. You can create a new account with the same phone number.",
     alreadyRegistered: "This number already has an account. Sign in instead.",
     noAccount: "No account for this number. Create one instead.",
+    numberUnavailable: "This number cannot be used right now. Contact support.",
     invalidCode: "Invalid code. Try again.",
     verifyRateLimited: "Too many attempts. Wait a moment and try again",
     codeExpired: "The code has expired. Request a new code",

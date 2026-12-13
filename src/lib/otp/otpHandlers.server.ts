@@ -71,6 +71,24 @@ type AuthUserLookupRpc = (
   args: { p_auth_email: string; p_phone: string },
 ) => Promise<{ data: string | null; error: { message: string } | null }>;
 
+/**
+ * Every stored format of one phone: profiles.phone holds "20…" (contact phone,
+ * famy_mark_phone_verified), "+20…" or a local "0…" number depending on the path.
+ */
+export function phoneLookupVariants(phone: string): string[] {
+  const digits = phone.replace(/\D/g, "");
+  let national: string | null = null;
+  if (/^20\d{10}$/.test(digits)) national = digits.slice(2);
+  else if (/^0\d{10}$/.test(digits)) national = digits.slice(1);
+  if (national) return [`+20${national}`, `20${national}`, `0${national}`];
+  const variants = new Set<string>([phone]);
+  if (digits) {
+    variants.add(digits);
+    variants.add(`+${digits}`);
+  }
+  return [...variants];
+}
+
 /** Server-only phone lookup via SECURITY DEFINER RPC. Not a listUsers scan. */
 export async function findUserIdByPhone(phone: string): Promise<string | null> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -85,15 +103,15 @@ export async function findUserIdByPhone(phone: string): Promise<string | null> {
   if (error) throw error;
   if (typeof data === "string" && data.length > 0) return data;
 
-  const { data: profileRow, error: profileError } = await supabaseAdmin
+  const { data: profileRows, error: profileError } = await supabaseAdmin
     .from("profiles")
     .select("id")
-    .eq("phone", phone)
+    .in("phone", phoneLookupVariants(phone))
     .eq("phone_verified", true)
     .is("deleted_at", null)
-    .maybeSingle();
+    .limit(1);
   if (profileError) throw profileError;
-  return profileRow?.id ?? null;
+  return profileRows?.[0]?.id ?? null;
 }
 
 async function assertAuthUserEligibleForOtp(userId: string): Promise<void> {
@@ -117,13 +135,15 @@ async function assertAuthUserEligibleForOtp(userId: string): Promise<void> {
   }
 }
 
+export const NUMBER_UNAVAILABLE = "number_unavailable";
+
 type VerifiedAuthInput = {
   phone: string;
   purpose: "signup" | "reset";
   role?: "customer" | "provider";
 };
 
-async function completeVerifiedAuth(data: VerifiedAuthInput) {
+export async function completeVerifiedAuth(data: VerifiedAuthInput) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { randomBytes } = await import("crypto");
   const interimPassword = randomBytes(32).toString("base64url");
@@ -141,8 +161,17 @@ async function completeVerifiedAuth(data: VerifiedAuthInput) {
       phone_confirm: true,
       user_metadata: { phone: data.phone, signup_role: data.role ?? "customer" },
     });
-    if (error) throw error;
-    userId = created.user!.id;
+    if (error || !created?.user) {
+      // Any create failure (500 unexpected_failure, unique violation on
+      // profiles_phone_key, email_exists, phone_exists) means the number cannot
+      // be used. It is never a wrong code.
+      console.error("[otp.verify] createUser failed", {
+        code: (error as { code?: string } | null)?.code ?? "unknown",
+        status: (error as { status?: number } | null)?.status ?? null,
+      });
+      throw new Error(NUMBER_UNAVAILABLE);
+    }
+    userId = created.user.id;
     isNewUser = true;
   } else {
     if (!userId) throw new Error("verified_reset_missing_user");
@@ -290,11 +319,20 @@ async function finalizeOtpVerification(pending: {
     };
   }
 
-  const authResult = await completeVerifiedAuth({
-    phone: pending.phone,
-    purpose: pending.purpose,
-    role: pending.role,
-  });
+  let authResult: Awaited<ReturnType<typeof completeVerifiedAuth>>;
+  try {
+    authResult = await completeVerifiedAuth({
+      phone: pending.phone,
+      purpose: pending.purpose,
+      role: pending.role,
+    });
+  } catch (error) {
+    if (error instanceof Error && error.message === NUMBER_UNAVAILABLE) {
+      clearOtpPendingIntent();
+      return { ok: false as const, error: NUMBER_UNAVAILABLE };
+    }
+    throw error;
+  }
 
   const authId = await createPasswordSetupAuthorization({
     userId: authResult.userId,

@@ -16,7 +16,6 @@ import { otpService } from "@/lib/otp/OtpService";
 import { useApp } from "@/lib/store";
 import { formatOtpExpiryClock, formatOtpSecondsDuration } from "@/lib/auth/otpCountdown";
 
-
 const routeApi = getRouteApi("/otp");
 function purposeCopy(purpose: AuthFlowPurpose, t: ReturnType<typeof useTranslation>["t"]) {
   if (purpose === "reset") {
@@ -122,6 +121,16 @@ export function OtpScreen({
         setErrorMsg(msg);
         toast.error(msg);
         nav({ to: loginPath, replace: true });
+        return;
+      }
+      if (res.error === "number_unavailable") {
+        const msg = t(
+          "auth.numberUnavailable",
+          "This number cannot be used right now. Contact support.",
+        );
+        setErrorMsg(msg);
+        toast.error(msg);
+        setCode(["", "", "", "", "", ""]);
         return;
       }
       if (res.error === "firebase_session_lost") {
