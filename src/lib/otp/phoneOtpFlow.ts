@@ -26,6 +26,7 @@ type StartPhoneOtpResult =
       error: PhoneOtpFlowError | "flow_mismatch";
       retryAfter?: number;
       nextStep?: "signin" | "signup";
+      existingRole?: "customer" | "provider";
       /** Client should leave the OTP screen; pending delivery is unusable. */
       flowAbandoned?: boolean;
       /** True only when the server confirmed clearing the pending intent. */
@@ -101,14 +102,22 @@ export function phoneOtpFlowErrorMessage(
   }
 }
 
+function asExistingRole(value: unknown): "customer" | "provider" | undefined {
+  return value === "customer" || value === "provider" ? value : undefined;
+}
+
 function mapServerSendFailure(
-  payload: { error?: string; nextStep?: string; retryAfter?: number } | null | undefined,
+  payload:
+    | { error?: string; nextStep?: string; existingRole?: string; retryAfter?: number }
+    | null
+    | undefined,
 ): Extract<StartPhoneOtpResult, { ok: false }> {
   if (payload?.error === "flow_mismatch") {
     return {
       ok: false,
       error: "flow_mismatch",
       nextStep: payload.nextStep === "signup" ? "signup" : "signin",
+      existingRole: asExistingRole(payload.existingRole),
     };
   }
   const error = payload?.error;
@@ -160,6 +169,7 @@ export async function startPhoneOtpFlow(
           ok: false,
           error: "flow_mismatch",
           nextStep: begin.nextStep === "signup" ? "signup" : "signin",
+          existingRole: asExistingRole(begin.existingRole),
         };
       }
       reportFirebaseSendFailure(`begin:${begin.error ?? "unknown"}`);

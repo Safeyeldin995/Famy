@@ -28,8 +28,6 @@ export const CUSTOMER_EMAIL_AUTH_WEB_PATHS = [
 
 export function isCustomerEmailAuthWebPath(pathname: string): boolean {
   const path = normalizeWebPathname(pathname);
-  // «سجل كمقدم خدمة» on /login ends in the provider application (/pro/apply).
-  if (path === "/pro" || path.startsWith("/pro/")) return true;
   return (CUSTOMER_EMAIL_AUTH_WEB_PATHS as readonly string[]).includes(path);
 }
 
@@ -100,6 +98,16 @@ export function isWebSurfacePathAllowed(
   if (path === "/parent-guardian/flag") return true;
   if (path === "/open-in-app") return true;
   if (path.startsWith("/provider/")) return true;
+  // The provider area (apply, setup, bookings, profile, earnings...) and its sign-up
+  // path work on the website. Signed-out visitors are sent to /login by the pro layout.
+  if (path === "/pro" || path.startsWith("/pro/")) return true;
+  if (
+    path === "/login" ||
+    path === "/otp" ||
+    path === "/auth/set-password" ||
+    path === "/auth/forgot"
+  )
+    return true;
   // Paymob returns here after unpaid-fee checkout (debtCheckout.server.ts); the page
   // hops to famy://home so the app's in-app browser closes (mobilePayments.ts).
   if (path === "/pay/fees-return") return true;

@@ -225,7 +225,31 @@ function mapVerifyError(error: string) {
 }
 
 type OtpFlowMismatch =
-  { ok: true } | { ok: false; error: "flow_mismatch"; nextStep: "signin" | "signup" };
+  | { ok: true }
+  | {
+      ok: false;
+      error: "flow_mismatch";
+      nextStep: "signin" | "signup";
+      /** Role of the existing account (signup with a registered number only). */
+      existingRole?: "customer" | "provider";
+    };
+
+async function existingAccountRole(userId: string): Promise<"customer" | "provider" | undefined> {
+  try {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data, error } = await supabaseAdmin
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", userId);
+    if (error) return undefined;
+    const roles = (data ?? []).map((r) => r.role as string);
+    if (roles.includes("provider")) return "provider";
+    if (roles.includes("customer")) return "customer";
+  } catch {
+    // Role is only a hint for the sign-up screen; the mismatch itself still stands.
+  }
+  return undefined;
+}
 
 async function resolveOtpFlowMismatch(
   phone: string,
@@ -233,7 +257,12 @@ async function resolveOtpFlowMismatch(
 ): Promise<OtpFlowMismatch> {
   const existingUserId = await findUserIdByPhone(phone);
   if (purpose === "signup" && existingUserId) {
-    return { ok: false, error: "flow_mismatch", nextStep: "signin" };
+    return {
+      ok: false,
+      error: "flow_mismatch",
+      nextStep: "signin",
+      existingRole: await existingAccountRole(existingUserId),
+    };
   }
   if (purpose === "reset" && !existingUserId) {
     return { ok: false, error: "flow_mismatch", nextStep: "signup" };
@@ -253,6 +282,7 @@ async function finalizeOtpVerification(pending: {
       ok: false as const,
       error: "flow_mismatch" as const,
       nextStep: mismatch.nextStep,
+      existingRole: mismatch.existingRole,
     };
   }
 
@@ -390,6 +420,7 @@ async function prepareFirebaseOtpIntent(params: {
       ok: false as const,
       error: "flow_mismatch" as const,
       nextStep: mismatch.nextStep,
+      existingRole: mismatch.existingRole,
     };
   }
   setOtpPendingIntent({
@@ -424,6 +455,7 @@ async function issueOtpSend(params: {
       ok: false as const,
       error: "flow_mismatch" as const,
       nextStep: mismatch.nextStep,
+      existingRole: mismatch.existingRole,
     };
   }
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   interpretSignupSendForLoginPhoneContinue,
-  registeredPhoneNoticeKey,
+  providerSignupExistingAccount,
 } from "../loginPhoneContinue";
 
 describe("interpretSignupSendForLoginPhoneContinue", () => {
@@ -32,11 +32,22 @@ describe("interpretSignupSendForLoginPhoneContinue", () => {
   });
 });
 
-describe("registeredPhoneNoticeKey", () => {
-  it("tells a provider sign-up with an existing number to sign in", () => {
-    expect(registeredPhoneNoticeKey("provider")).toBe("auth.providerPhoneExists");
+describe("providerSignupExistingAccount", () => {
+  it("blocks provider sign-up on a customer number", () => {
+    expect(providerSignupExistingAccount("provider", "customer")).toBe("customer_account");
   });
-  it("shows no notice for the normal customer sign-in step", () => {
-    expect(registeredPhoneNoticeKey("customer")).toBeNull();
+  it("switches to sign-in for an existing provider or the customer flow", () => {
+    expect(providerSignupExistingAccount("provider", "provider")).toBe("sign_in");
+    expect(providerSignupExistingAccount("customer", "customer")).toBe("sign_in");
+  });
+  it("carries the existing role from the server mismatch", () => {
+    expect(
+      interpretSignupSendForLoginPhoneContinue({
+        ok: false,
+        error: "flow_mismatch",
+        nextStep: "signin",
+        existingRole: "customer",
+      }),
+    ).toEqual({ kind: "registered", existingRole: "customer" });
   });
 });

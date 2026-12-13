@@ -13,7 +13,7 @@ import { PhoneNumberField } from "@/components/famio/PhoneNumberField";
 import { startPhoneOtpFlow, phoneOtpFlowErrorMessage } from "@/lib/otp/phoneOtpFlow";
 import {
   interpretSignupSendForLoginPhoneContinue,
-  registeredPhoneNoticeKey,
+  providerSignupExistingAccount,
 } from "@/lib/auth/loginPhoneContinue";
 import {
   resolvePostPasswordLoginTarget,
@@ -145,13 +145,13 @@ export function Login({ previewMode = false }: { previewMode?: boolean } = {}) {
       return;
     }
     if (interpreted.kind === "registered") {
-      setStep("password");
-      const noticeKey = registeredPhoneNoticeKey(role);
-      if (noticeKey) {
-        const m = t(noticeKey);
+      if (providerSignupExistingAccount(role, interpreted.existingRole) === "customer_account") {
+        const m = t("auth.providerPhoneIsCustomer");
         setErrorMsg(m);
         toast.error(m, { duration: 8000 });
+        return;
       }
+      setStep("password");
       return;
     }
     if (interpreted.kind === "proceed_signup_otp") {

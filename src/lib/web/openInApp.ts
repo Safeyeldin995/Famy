@@ -1,6 +1,6 @@
 import { mapNotificationDeepLink, type PushWorkspace } from "@/lib/push/mapNotificationDeepLink";
 
-/** The website has no provider area and no at-home customer area; those links open the app. */
+/** The website has no at-home customer area; those links open the app. */
 export const OPEN_IN_APP_PATH = "/open-in-app";
 const APP_SCHEME = "famy://";
 
@@ -107,6 +107,7 @@ export function webPathForAppLink(deepLink: string | null | undefined): string |
   if (path === "/account/students" || path.startsWith("/account/students/")) {
     return `/online/students${path.slice("/account/students".length)}${query}`;
   }
-  if (isProviderAppOnlyPath(path) || isCustomerAppOnlyPath(path)) return openInAppUrl(safe);
+  // The provider area is served on the website; only customer at-home screens need the app.
+  if (isCustomerAppOnlyPath(path)) return openInAppUrl(safe);
   return safe;
 }

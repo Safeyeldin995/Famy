@@ -1105,9 +1105,12 @@ const en = {
     backHome: "Back home",
     somethingWentWrong: "Something went wrong — try again",
     rpcErrors: {
-      openSupportRequest: "You already have an open support request in this category for this booking",
-      bookingProgressed: "This booking has already progressed and can no longer be cancelled. Use support, no-show or dispute instead",
-      noShowWindow: "A no-show can only be reported while the provider is on the way or has arrived",
+      openSupportRequest:
+        "You already have an open support request in this category for this booking",
+      bookingProgressed:
+        "This booking has already progressed and can no longer be cancelled. Use support, no-show or dispute instead",
+      noShowWindow:
+        "A no-show can only be reported while the provider is on the way or has arrived",
     },
     error: "Something went wrong. Please try again.",
     errorTitle: "Something went wrong",
@@ -1251,7 +1254,8 @@ const en = {
     signInAs: "Sign in as",
     accountMode: "Account",
     contactDetails: "Contact",
-    providerPhoneExists: "This number already has an account. Sign in with your password.",
+    providerPhoneIsCustomer:
+      "This number is registered to a customer account. Use a different number to sign up as a provider.",
     noProviderAccount:
       "This number isn't registered as a provider. Sign in as a customer or sign up as a provider.",
     providerNote:

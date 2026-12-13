@@ -14,8 +14,9 @@ describe("onlineWebNotificationHref", () => {
     expect(onlineWebNotificationHref("/wallet")).toBe("/online/wallet");
   });
   it("sends other app-only screens to the open-in-app page (#717)", () => {
-    expect(onlineWebNotificationHref("/pro/onboarding")).toBe("/open-in-app?to=%2Fpro%2Fonboarding");
-    expect(onlineWebNotificationHref("/pro/profile#price-1")).toBe("/open-in-app?to=%2Fpro%2Fprofile");
+    // The provider area is served on the website, so its links open there.
+    expect(onlineWebNotificationHref("/pro/onboarding")).toBe("/pro/onboarding");
+    expect(onlineWebNotificationHref("/pro/profile#price-1")).toBe("/pro/profile");
     expect(onlineWebNotificationHref("/bookings")).toBe("/open-in-app?to=%2Fbookings");
     expect(onlineWebNotificationHref("/category/music")).toBe("/open-in-app?to=%2Fcategory%2Fmusic");
     expect(onlineWebNotificationHref("/admin/notifications")).toBe("/admin/notifications");

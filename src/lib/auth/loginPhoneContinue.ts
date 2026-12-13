@@ -3,7 +3,7 @@
  * Used by the unified phone-first login screen.
  */
 export type LoginPhoneContinueInterpretation =
-  | { kind: "registered" }
+  | { kind: "registered"; existingRole?: "customer" | "provider" }
   | { kind: "proceed_signup_otp" }
   | { kind: "flow_mismatch_signup" }
   | {
@@ -13,15 +13,23 @@ export type LoginPhoneContinueInterpretation =
       firebaseAuthCode?: string;
     };
 
-/** Notice key shown when a number that already has an account taps «سجل كمقدم خدمة». */
-export function registeredPhoneNoticeKey(role: "customer" | "provider"): string | null {
-  return role === "provider" ? "auth.providerPhoneExists" : null;
+/**
+ * Provider sign-up with a number that already has an account. One phone cannot
+ * be both a customer and a provider, so a customer account gets a message and
+ * stays on the phone step; a provider account just switches to sign-in.
+ */
+export function providerSignupExistingAccount(
+  role: "customer" | "provider",
+  existingRole?: "customer" | "provider",
+): "customer_account" | "sign_in" {
+  return role === "provider" && existingRole === "customer" ? "customer_account" : "sign_in";
 }
 
 export function interpretSignupSendForLoginPhoneContinue(result: {
   ok: boolean;
   error?: string;
   nextStep?: "signin" | "signup";
+  existingRole?: "customer" | "provider";
   retryAfter?: number;
   firebaseAuthCode?: string;
 }): LoginPhoneContinueInterpretation {
@@ -30,7 +38,7 @@ export function interpretSignupSendForLoginPhoneContinue(result: {
   }
   if (result.error === "flow_mismatch") {
     if (result.nextStep === "signin") {
-      return { kind: "registered" };
+      return { kind: "registered", existingRole: result.existingRole };
     }
     return { kind: "flow_mismatch_signup" };
   }
