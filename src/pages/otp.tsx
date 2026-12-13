@@ -131,6 +131,16 @@ export function OtpScreen({
         setCode(["", "", "", "", "", ""]);
         return;
       }
+      if (res.error === "number_unavailable") {
+        const msg = t(
+          "auth.numberUnavailable",
+          "This number cannot be used right now. Please contact support.",
+        );
+        setErrorMsg(msg);
+        toast.error(msg);
+        setCode(["", "", "", "", "", ""]);
+        return;
+      }
       const msg = t("auth.invalidCode", "Invalid code. Try again.");
       setErrorMsg(msg);
       toast.error(msg);
