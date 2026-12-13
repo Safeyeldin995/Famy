@@ -1,6 +1,7 @@
 /** App v4 UI fragments for the marketing landing (no fake names, prices, ratings, or counts). */
 
 import { BadgeCheck, Star } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { LANDING_SERVICE_COLORS } from "@/components/site/landingServiceColors";
 import { LandingServiceDecor, LandingServiceIcon } from "@/components/site/LandingServiceIcon";
 import {
@@ -48,12 +49,13 @@ function HomeServiceTile({ id, title, wide }: { id: HomeDoorId; title: string; w
 }
 
 export function LandingV2HomePhone({ className = "" }: { className?: string }) {
+  const { t } = useTranslation();
   const tiles: { id: HomeDoorId; title: string; wide?: boolean }[] = [
-    { id: "babysitting", title: "جليسة أطفال" },
-    { id: "quran", title: "حصة تحفيظ" },
-    { id: "elderly-care", title: "رعاية كبار السن" },
-    { id: "languages", title: "مدرس لغات" },
-    { id: "music", title: "مدرس موسيقى", wide: true },
+    { id: "babysitting", title: t("site.landingMock.babysitter") },
+    { id: "quran", title: t("site.landingMock.quran") },
+    { id: "elderly-care", title: t("site.landingMock.elderCare") },
+    { id: "languages", title: t("site.landingMock.languages") },
+    { id: "music", title: t("site.landingMock.music"), wide: true },
   ];
   return (
     <div
@@ -72,8 +74,8 @@ export function LandingV2HomePhone({ className = "" }: { className?: string }) {
           </div>
         </div>
         <div className="px-5 pt-2 text-white">
-          <p className="text-sm opacity-90">مرحبا</p>
-          <h2 className="mt-1 text-2xl font-bold leading-9">ماذا تحتاج اليوم؟</h2>
+          <p className="text-sm opacity-90">{t("site.landingMock.greeting")}</p>
+          <h2 className="mt-1 text-2xl font-bold leading-9">{t("site.landingMock.whatNeed")}</h2>
         </div>
       </div>
       <div className="-mt-11 px-5 pb-6">
@@ -88,11 +90,12 @@ export function LandingV2HomePhone({ className = "" }: { className?: string }) {
 }
 
 export function LandingV2ServiceTilesFragment({ className = "" }: { className?: string }) {
+  const { t } = useTranslation();
   const items: { id: HomeDoorId; title: string }[] = [
-    { id: "babysitting", title: "جليسة أطفال" },
-    { id: "quran", title: "حصة تحفيظ" },
-    { id: "elderly-care", title: "رعاية كبار السن" },
-    { id: "languages", title: "مدرس لغات" },
+    { id: "babysitting", title: t("site.landingMock.babysitter") },
+    { id: "quran", title: t("site.landingMock.quran") },
+    { id: "elderly-care", title: t("site.landingMock.elderCare") },
+    { id: "languages", title: t("site.landingMock.languages") },
   ];
   return (
     <div
@@ -127,7 +130,8 @@ function ServiceTileMini({ id, title }: { id: HomeDoorId; title: string }) {
 }
 
 export function LandingV2WhenFragment({ className = "" }: { className?: string }) {
-  const days = ["الاثنين", "الثلاثاء", "الأربعاء", "الخميس"];
+  const { t } = useTranslation();
+  const days = [t("site.landingMock.dayMon"), t("site.landingMock.dayTue"), t("site.landingMock.dayWed"), t("site.landingMock.dayThu")];
   const times = ["8:00", "9:00", "10:00", "11:00", "12:00", "1:00"];
   return (
     <div
@@ -148,7 +152,7 @@ export function LandingV2WhenFragment({ className = "" }: { className?: string }
           </div>
         ))}
       </div>
-      <p className="mt-6 text-lg font-bold text-[var(--site-ink)]">وقت البداية</p>
+      <p className="mt-6 text-lg font-bold text-[var(--site-ink)]">{t("site.landingMock.startTime")}</p>
       <div className="mt-2.5 grid grid-cols-3 gap-2">
         {times.map((time, i) => (
           <div
@@ -164,11 +168,12 @@ export function LandingV2WhenFragment({ className = "" }: { className?: string }
 }
 
 export function LandingV2TimelineFragment({ className = "" }: { className?: string }) {
+  const { t } = useTranslation();
   const steps = [
-    { title: "تم إرسال الطلب", done: true },
-    { title: "قبل مقدم الخدمة الحجز", done: true },
-    { title: "في انتظار الدفع", done: false },
-    { title: "مؤكد", done: false },
+    { title: t("site.landingMock.stepSent"), done: true },
+    { title: t("site.landingMock.stepAccepted"), done: true },
+    { title: t("site.landingMock.stepAwaitingPayment"), done: false },
+    { title: t("site.landingMock.stepConfirmed"), done: false },
   ];
   return (
     <div
@@ -202,12 +207,13 @@ export function LandingV2TimelineFragment({ className = "" }: { className?: stri
 }
 
 const EXAMPLE_PROVIDERS = [
-  { name: "سارة م.", Avatar: SampleAvatarPinkHijab, rating: "4.9", reviews: 32, price: 200 },
-  { name: "منى ع.", Avatar: SampleAvatarDarkHair, rating: "4.8", reviews: 21, price: 180 },
-  { name: "هدى ك.", Avatar: SampleAvatarTealHijabGlasses, rating: "5.0", reviews: 9, price: 220 },
+  { nameKey: "site.landingMock.name1", Avatar: SampleAvatarPinkHijab, rating: "4.9", reviews: 32, price: 200 },
+  { nameKey: "site.landingMock.name2", Avatar: SampleAvatarDarkHair, rating: "4.8", reviews: 21, price: 180 },
+  { nameKey: "site.landingMock.name3", Avatar: SampleAvatarTealHijabGlasses, rating: "5.0", reviews: 9, price: 220 },
 ];
 
 export function LandingV2ProviderListFragment({ className = "" }: { className?: string }) {
+  const { t } = useTranslation();
   const fill = LANDING_SERVICE_COLORS.babysitting;
   return (
     <div
@@ -220,14 +226,14 @@ export function LandingV2ProviderListFragment({ className = "" }: { className?: 
         <StatusBar />
         <div className="relative px-5 pb-1 pt-1">
           <LandingServiceIcon id="babysitting" />
-          <h2 className="mt-3 text-2xl font-bold text-[var(--site-ink)]">جليسة أطفال</h2>
-          <p className="text-sm text-[var(--site-text-2)]">اختر مقدم الخدمة المناسب</p>
+          <h2 className="mt-3 text-2xl font-bold text-[var(--site-ink)]">{t("site.landingMock.babysitter")}</h2>
+          <p className="text-sm text-[var(--site-text-2)]">{t("site.landingMock.chooseProvider")}</p>
         </div>
       </div>
       <div className="mx-5 -mt-2 flex flex-col gap-3 pb-5 pt-2">
         {EXAMPLE_PROVIDERS.map((p) => (
           <div
-            key={p.name}
+            key={p.nameKey}
             className="rounded-[1.375rem] bg-white p-3.5 shadow-[var(--site-card-shadow)]"
           >
             <div className="flex items-center gap-3">
@@ -237,13 +243,13 @@ export function LandingV2ProviderListFragment({ className = "" }: { className?: 
               />
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5">
-                  <p className="truncate text-base font-bold text-[var(--site-ink)]">{p.name}</p>
+                  <p className="truncate text-base font-bold text-[var(--site-ink)]">{t(p.nameKey)}.</p>
                   <BadgeCheck
                     className="h-4 w-4 shrink-0 text-[var(--site-pink)]"
                     aria-hidden="true"
                   />
                 </div>
-                <p className="mt-0.5 text-[0.8125rem] text-[var(--site-text-2)]">جليسة أطفال</p>
+                <p className="mt-0.5 text-[0.8125rem] text-[var(--site-text-2)]">{t("site.landingMock.babysitter")}</p>
                 <div className="mt-1.5 flex items-center justify-between gap-2">
                   <span className="flex items-center gap-1 text-xs text-[var(--site-text-2)]">
                     <Star
@@ -251,11 +257,11 @@ export function LandingV2ProviderListFragment({ className = "" }: { className?: 
                       aria-hidden="true"
                     />
                     <span>
-                      {p.rating} ({p.reviews} تقييم)
+                      {p.rating} ({t("site.landingMock.reviews", { n: p.reviews })})
                     </span>
                   </span>
                   <span className="whitespace-nowrap text-xs font-bold text-[var(--site-ink)]">
-                    {p.price} ج.م / الساعة
+                    {t("site.landingMock.pricePerHour", { price: p.price })}
                   </span>
                 </div>
               </div>
