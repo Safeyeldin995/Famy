@@ -1240,7 +1240,7 @@ const ar: Translation = {
     signInAs: "تسجيل الدخول كـ",
     accountMode: "الحساب",
     contactDetails: "بيانات التواصل",
-    providerPhoneExists: "هذا الرقم لديه حساب بالفعل، سجل الدخول بكلمة المرور.",
+    providerPhoneExists: "هذا الرقم لديه حساب بالفعل، سجل الدخول بكلمة المرور",
     noProviderAccount: "هذا الرقم غير مسجل كمقدم خدمة، سجل الدخول كعميل أو سجل كمقدم خدمة",
     providerNote: "يجب أن يراجع فريق فامي بياناتك ويوافق عليها قبل أن تستقبل الحجوزات",
     password: "كلمة المرور",
