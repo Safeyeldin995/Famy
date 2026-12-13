@@ -452,7 +452,9 @@ export function ProviderApplyFlow({
                 ))}
               </ul>
             </section>
-            <ApplyDocumentChecklist items={checklist} />
+            <ApplyDocumentChecklist
+              items={checklist.filter((item) => item.kind !== "identity" || item.highlight)}
+            />
             <div
               id="apply-id-front"
               tabIndex={-1}
