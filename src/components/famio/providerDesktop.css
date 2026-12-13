@@ -1,0 +1,130 @@
+/* Provider area, desktop shell (v5). Below 1024px nothing here applies and the phone layout stays. */
+.pro-side {
+  display: none;
+}
+@media (min-width: 1024px) {
+  .pro-desktop {
+    display: grid;
+    grid-template-columns: 17rem minmax(0, 1fr);
+    width: 100%;
+    min-height: 100dvh;
+    background: #f7f5f8;
+  }
+  .pro-side {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+    padding: 20px 16px;
+    background: #fff;
+    border-inline-end: 1px solid #efe9ec;
+  }
+  .pro-side-brand {
+    display: flex;
+    padding-inline: 8px;
+  }
+  .pro-side-hint {
+    padding-inline: 8px;
+    font-size: var(--text-pro-14, 14px);
+    line-height: 1.6;
+    color: #5b4e56;
+  }
+  .pro-side-list {
+    display: grid;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .pro-side-link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 48px;
+    padding-inline: 14px;
+    border-radius: 14px;
+    font-size: var(--text-pro-14, 14px);
+    font-weight: 700;
+    color: #5b4e56;
+  }
+  .pro-side-link:hover {
+    background: #f7f5f8;
+  }
+  .pro-side-link.on {
+    background: #fff0f6;
+    color: var(--brand);
+  }
+  .pro-desktop-main {
+    min-width: 0;
+    padding: 24px 32px 40px;
+  }
+  /* Pages that use ProviderShell become one card in a 960px column. */
+  .pro-desktop-main .pro-shell-page {
+    max-width: 960px;
+    min-height: calc(100dvh - 64px);
+    border-radius: 22px;
+    background: #fff;
+    box-shadow: 0 8px 24px rgba(42, 15, 34, 0.08);
+    outline: 1px solid #efe9ec;
+    overflow: hidden;
+  }
+  /* Apply and setup screens: same card, inline save bar. */
+  .pro-desktop-main .apply-screen {
+    max-width: 960px;
+    min-height: calc(100dvh - 64px);
+    padding-bottom: 0;
+    border-radius: 22px;
+    box-shadow: 0 8px 24px rgba(42, 15, 34, 0.08);
+    outline: 1px solid #efe9ec;
+    height: auto;
+    display: flex;
+    flex-direction: column;
+  }
+  .pro-desktop-main .apply-content {
+    padding: 28px 40px 24px;
+    max-width: 800px;
+    width: 100%;
+    margin-inline: auto;
+  }
+  .pro-desktop-main .apply-header {
+    padding: 20px 40px 0;
+    max-width: 800px;
+    width: 100%;
+    margin-inline: auto;
+  }
+  .pro-desktop-main .apply-readiness ul {
+    grid-template-columns: 1fr 1fr;
+    column-gap: 16px;
+  }
+  .pro-desktop-main .apply-screen.provider-journey-apply {
+    min-height: calc(100dvh - 64px);
+    height: auto;
+  }
+  .pro-desktop-main .provider-journey-apply .apply-content {
+    overflow: visible;
+    flex: none;
+  }
+  .pro-desktop-main .apply-screen .apply-bottom {
+    position: static;
+    max-width: none;
+    margin: auto 0 0;
+    padding: 16px max(40px, calc((100% - 800px) / 2 + 40px)) 24px;
+    border-top: 1px solid #efe9ec;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 16px;
+  }
+  .pro-desktop-main .apply-bottom p {
+    margin: 0;
+    margin-inline-end: auto;
+    text-align: start;
+  }
+  .pro-desktop-main .apply-cta {
+    width: auto;
+    min-width: 220px;
+    padding-inline: 32px;
+  }
+}

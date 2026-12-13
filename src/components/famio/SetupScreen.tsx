@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Lock } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { StickyCta } from "./StickyCta";
 import "./providerApply.css";
@@ -14,6 +14,7 @@ export function SetupScreen({
   error,
   saveLabel,
   missing,
+  readOnlyNotice,
 }: {
   title: string;
   hint: string;
@@ -25,6 +26,8 @@ export function SetupScreen({
   error?: string;
   saveLabel?: string;
   missing?: string;
+  /** Shown as a banner; Save is disabled. Used while the application is under review. */
+  readOnlyNotice?: string;
 }) {
   const { t, i18n } = useTranslation();
   return (
@@ -37,14 +40,24 @@ export function SetupScreen({
       <div className="apply-content">
         <h1 className="apply-title">{title}</h1>
         <p className="apply-subtitle">{hint}</p>
-        {children}
+        {readOnlyNotice && (
+          <p role="status" className="apply-readonly">
+            <Lock size={18} className="shrink-0" aria-hidden="true" />
+            {readOnlyNotice}
+          </p>
+        )}
+        <div className="apply-card">{children}</div>
         {error && (
-          <p role="alert" className="text-sm text-destructive">
+          <p role="alert" className="apply-error">
             {error}
           </p>
         )}
       </div>
-      <StickyCta disabled={disabled || busy} onClick={onSave} hint={missing}>
+      <StickyCta
+        disabled={disabled || busy || !!readOnlyNotice}
+        onClick={onSave}
+        hint={readOnlyNotice ? undefined : missing}
+      >
         {busy ? t("providerApply.saving") : (saveLabel ?? t("providerSetup.save"))}
       </StickyCta>
     </main>

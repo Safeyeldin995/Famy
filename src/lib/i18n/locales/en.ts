@@ -719,6 +719,9 @@ const en = {
     },
   },
   providerSetup: {
+    readOnlyBanner:
+      "Your application is under review. You cannot edit your details until the review is finished",
+    requiredField: "This field is required",
     subjectsTitle: "What do you teach?",
     chooseSubjectFirst: "Choose a subject first to see the levels",
     addSubjectGroup: "Add another subject",
@@ -910,12 +913,38 @@ const en = {
     next: "Next",
     saving: "Saving…",
     saveError: "Could not save. Your choices are kept. Please try again.",
+    readiness: {
+      title: "Before you submit",
+      lead: "These items are required to submit your application",
+      done: "Everything is complete. You can submit your application now",
+      fix: "Complete",
+      done_item: "Done",
+      missing_item: "Missing",
+      separator: ", ",
+      submitMissing: "Cannot submit yet. Missing: {{items}}",
+      items: {
+        name: "Full name",
+        area: "Work area",
+        governorate: "Governorate of residence",
+        services: "At least one service",
+        prices: "Service price",
+        idFront: "ID card front photo",
+        idBack: "ID card back photo",
+        nursingSyndicate: "Syndicate card",
+        nursingQualification: "Nursing qualification",
+        agreement: "Confirmation that your details are correct",
+      },
+    },
     missingBasics: "Enter your name and choose at least one area",
     missingServices: "Choose at least one service and a valid price",
     missingIdentity: "Add both ID photos and confirm your details",
     noServices: "No services are available yet. Please try again later.",
     checklist: "Complete your application",
     checklistApproved: "Your profile",
+    optionalDocsTitle: "Optional documents",
+    optionalDocsLead: "You do not need these to submit. You can add them later from your profile",
+    optionalBadge: "Optional",
+    optionalBenefit: "Builds customer trust",
     checklistTitle: "Documents for your services",
     checklistStatus: {
       saved: "Saved",
@@ -1131,6 +1160,12 @@ const en = {
     backHome: "Back home",
     somethingWentWrong: "Something went wrong — try again",
     rpcErrors: {
+      underReview:
+        "Your application is under review. You cannot edit your details until the review is finished",
+      extraChildPriceInvalid: "The extra child price is not valid. Choose a price within the allowed limit",
+      elderCareTypeRequired: "Choose the care type: nurse or companion",
+      elderCareSkillInvalid: "One of the selected skills is not valid. Choose your skills again",
+      providerAuthRequired: "Sign in with a provider account to continue",
       openSupportRequest:
         "You already have an open support request in this category for this booking",
       bookingProgressed:
@@ -3292,6 +3327,9 @@ const en = {
       become: "Become a provider",
       customerAccount: "This is a customer account and cannot be used as a provider.",
       backCustomer: "Back to customer app",
+    },
+    shell: {
+      applyHint: "Complete your application to start receiving bookings",
     },
     nav: {
       dashboard: "Dashboard",

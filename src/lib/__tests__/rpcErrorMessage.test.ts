@@ -26,6 +26,24 @@ describe("rpcErrorKey", () => {
     ).toBe("common.rpcErrors.noShowWindow");
   });
 
+  it("maps provider onboarding errors", () => {
+    expect(rpcErrorKey({ message: "Provider application is read-only while under review." })).toBe(
+      "common.rpcErrors.underReview",
+    );
+    expect(rpcErrorKey({ message: "BABYSITTING_EXTRA_CHILD_PRICE_INVALID" })).toBe(
+      "common.rpcErrors.extraChildPriceInvalid",
+    );
+    expect(rpcErrorKey({ message: "ELDER_CARE_TYPE_REQUIRED" })).toBe(
+      "common.rpcErrors.elderCareTypeRequired",
+    );
+    expect(rpcErrorKey({ message: "ELDER_CARE_SKILL_INVALID" })).toBe(
+      "common.rpcErrors.elderCareSkillInvalid",
+    );
+    expect(rpcErrorKey({ message: "Provider authorization required" })).toBe(
+      "common.rpcErrors.providerAuthRequired",
+    );
+  });
+
   it("falls back to the generic message", () => {
     expect(rpcErrorKey({ message: "boom" })).toBe("common.somethingWentWrong");
     expect(rpcErrorKey(null)).toBe("common.somethingWentWrong");
@@ -36,6 +54,11 @@ describe("rpcErrorKey", () => {
       "common.rpcErrors.openSupportRequest",
       "common.rpcErrors.bookingProgressed",
       "common.rpcErrors.noShowWindow",
+      "common.rpcErrors.underReview",
+      "common.rpcErrors.extraChildPriceInvalid",
+      "common.rpcErrors.elderCareTypeRequired",
+      "common.rpcErrors.elderCareSkillInvalid",
+      "common.rpcErrors.providerAuthRequired",
     ]) {
       expect(typeof get(en, key)).toBe("string");
       expect(typeof get(ar, key)).toBe("string");

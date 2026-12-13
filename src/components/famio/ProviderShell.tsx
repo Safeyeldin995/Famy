@@ -2,7 +2,8 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import { LayoutDashboard, ClipboardList, CalendarRange, Wallet, User } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { PhoneFrame } from "@/components/famio/ui";
+import { FamyWordmark } from "@/components/famio/FamyWordmark";
+import "./providerDesktop.css";
 import { ICON_STROKE_BOLD } from "@/lib/icons/constants";
 import { normalizeProPathname } from "@/lib/preview/previewPath";
 
@@ -14,14 +15,14 @@ export function ProviderShell({
   hideNav?: boolean;
 }) {
   return (
-    <PhoneFrame bg="bg-[#FEFAFC]">
+    <div className="pro-shell-page mx-auto flex min-h-dvh w-full min-w-0 max-w-md flex-col overflow-x-hidden bg-[#FEFAFC]">
       <main
-        className={`pro-surface min-w-0 flex-1 overflow-x-hidden ${hideNav ? "" : "pb-[5.5rem]"}`}
+        className={`pro-surface min-w-0 flex-1 overflow-x-hidden ${hideNav ? "" : "pb-[5.5rem] lg:pb-0"}`}
       >
         {children}
       </main>
       {!hideNav && <ProviderBottomNav />}
-    </PhoneFrame>
+    </div>
   );
 }
 
@@ -39,7 +40,10 @@ export function ProviderBottomNav() {
   const navPath = normalizeProPathname(pathname);
 
   return (
-    <nav className="pro-surface fixed inset-x-0 bottom-0 z-40" aria-label={t("pro.nav.navAria")}>
+    <nav
+      className="pro-surface fixed inset-x-0 bottom-0 z-40 lg:hidden"
+      aria-label={t("pro.nav.navAria")}
+    >
       <div className="mx-auto max-w-md">
         <div className="safe-bottom border-t border-border/50 bg-surface/95 backdrop-blur-md">
           <ul className="grid grid-cols-5">
@@ -76,5 +80,66 @@ export function ProviderBottomNav() {
         </div>
       </div>
     </nav>
+  );
+}
+
+function useProTabs() {
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const preview = pathname.startsWith("/preview/pro");
+  const navPath = normalizeProPathname(pathname);
+  return {
+    pathname,
+    items: tabs.map((tab) => ({
+      ...tab,
+      href: (preview ? `/preview${tab.to}` : tab.to) as "/pro",
+      active:
+        tab.to === "/pro" ? navPath === "/pro" || navPath === "/pro/" : navPath.startsWith(tab.to),
+    })),
+  };
+}
+
+/**
+ * Provider area frame. Phones keep the plain page with its bottom navigation.
+ * From 1024px a start-side navigation with the Famy wordmark sits next to the page,
+ * which is centred in a comfortable column (see providerDesktop.css).
+ */
+export function ProviderDesktopFrame({ children }: { children: ReactNode }) {
+  const { t } = useTranslation();
+  const { pathname, items } = useProTabs();
+  const applying = /^\/(preview\/)?pro\/(apply|onboarding)/.test(pathname);
+  return (
+    <div className="pro-desktop">
+      <aside className="pro-side" aria-label={t("pro.nav.navAria")}>
+        <div className="pro-side-brand">
+          <FamyWordmark size="compact" />
+        </div>
+        {applying ? (
+          <p className="pro-side-hint">{t("pro.shell.applyHint")}</p>
+        ) : (
+          <ul className="pro-side-list">
+            {items.map((tab) => {
+              const Icon = tab.icon;
+              return (
+                <li key={tab.to}>
+                  <Link
+                    to={tab.href}
+                    aria-current={tab.active ? "page" : undefined}
+                    className={`pro-side-link focus-ring ${tab.active ? "on" : ""}`}
+                  >
+                    <Icon
+                      className="h-5 w-5 shrink-0"
+                      strokeWidth={tab.active ? ICON_STROKE_BOLD : 2}
+                      aria-hidden="true"
+                    />
+                    <span className="truncate">{t(tab.labelKey)}</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </aside>
+      <div className="pro-desktop-main">{children}</div>
+    </div>
   );
 }
