@@ -66,6 +66,8 @@ export default defineConfig({
       "src/lib/provider/__tests__/gates.test.ts",
       "src/lib/provider/__tests__/f5ProviderFixes.test.ts",
       "src/lib/provider/__tests__/onboardingErrors.test.ts",
+      "src/lib/provider/__tests__/reviewLock.test.ts",
+      "src/lib/provider/__tests__/applyReadinessShared.test.ts",
       "src/lib/provider/__tests__/providerAccountBack.test.ts",
       "src/lib/provider/__tests__/providerHeaderBack.test.ts",
       "src/lib/provider/__tests__/pendingHomeTerminal.test.ts",

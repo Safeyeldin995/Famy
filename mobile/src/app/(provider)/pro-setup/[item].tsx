@@ -19,7 +19,9 @@ import {
   useProviderAvailability,
   useReplaceAvailability,
 } from "@/lib/provider/queries";
-import { SetupItemForm } from "@/ui/provider/SetupItemForm";
+import { SetupItemForm, ReviewLockBanner } from "@/ui/provider/SetupItemForm";
+import { isSetupItemLocked } from "@/lib/provider/reviewLock";
+import { View } from "react-native";
 import { ProviderHeader } from "@/ui/provider/ProviderHeader";
 import { TeachingGroupsSetup } from "@/ui/provider/TeachingGroupsSetup";
 import { CredentialsEditor } from "@/ui/provider/CredentialsEditor";
@@ -62,6 +64,7 @@ export default function ProSetupItemScreen() {
   const qc = useQueryClient();
   const providerQ = useMyProvider();
   const provider = providerQ.data as Record<string, unknown> | null | undefined;
+  const locked = isSetupItemLocked(provider?.onboarding_status as string | undefined, item ?? "");
   const providerId = provider?.id as string | undefined;
   const profileId = provider?.profile_id as string | undefined;
   const snapshot = useOnboardingSnapshot();
@@ -83,7 +86,7 @@ export default function ProSetupItemScreen() {
   const ready = !!provider && queries.every((q) => q.isSuccess && !q.isLoading);
 
   const persist = async (edits: Record<string, unknown>) => {
-    if (!providerId || !profileId) return;
+    if (!providerId || !profileId || locked) return;
     if (edits.profilePhoto) {
       const file = edits.profilePhoto as PickedFile;
       await uploadAvatar(profileId, file);
@@ -176,24 +179,29 @@ export default function ProSetupItemScreen() {
       notes: row.notes ?? "",
     }));
     body = isCredentialItem(item) ? (
-      <CredentialsEditor kind={item} providerId={providerId!} />
+      <LockedSection locked={locked}>
+        <CredentialsEditor kind={item} providerId={providerId!} />
+      </LockedSection>
     ) : item === "subjects" ? (
-      <TeachingGroupsSetup
-        providerId={providerId!}
-        initial={prefill}
-        services={
-          selected.filter((s) => isTutoringCategorySlug(s.category?.slug)) as {
-            id: string;
-            name_ar: string;
-            name_en: string;
-            minimum_price?: number | null;
-            maximum_price?: number | null;
-            allowed_session_durations?: number[] | null;
-          }[]
-        }
-      />
+      <LockedSection locked={locked}>
+        <TeachingGroupsSetup
+          providerId={providerId!}
+          initial={prefill}
+          services={
+            selected.filter((s) => isTutoringCategorySlug(s.category?.slug)) as {
+              id: string;
+              name_ar: string;
+              name_en: string;
+              minimum_price?: number | null;
+              maximum_price?: number | null;
+              allowed_session_durations?: number[] | null;
+            }[]
+          }
+        />
+      </LockedSection>
     ) : (
       <SetupItemForm
+        readOnly={locked}
         item={item}
         snapshot={{
           ...(snapshot.data as SetupSnapshot),
@@ -235,5 +243,18 @@ export default function ProSetupItemScreen() {
     >
       <QueryState query={combineQueries(queries)}>{ready ? body : null}</QueryState>
     </Page>
+  );
+}
+
+/** Read-only wrapper for sections that bring their own editors. */
+function LockedSection({ locked, children }: { locked: boolean; children: React.ReactNode }) {
+  if (!locked) return <>{children}</>;
+  return (
+    <View style={{ gap: space.lg }}>
+      <ReviewLockBanner />
+      <View pointerEvents="none" style={{ opacity: 0.6 }}>
+        {children}
+      </View>
+    </View>
   );
 }
