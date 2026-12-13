@@ -1,5 +1,5 @@
 import { publicSiteOrigin } from "@/lib/site/publicOrigin.server";
-import { escapeHtml, renderEmailLayout } from "./emailLayout";
+import { EMAIL_COLORS, EMAIL_FONT_EN, escapeHtml, renderEmailLayout } from "./emailLayout";
 
 type SendParentGuardianEmailInput = {
   parentEmail: string;
@@ -34,38 +34,47 @@ export function renderParentGuardianEmail(input: {
     "وصلتك هذه الرسالة مرة واحدة لأن الطالب كتب بريدك بصفتك ولي أمره، وإذا لم يكن ابنك فاضغط «ليس ابني» ولن تصلك رسائل أخرى";
   const footerEn =
     "You got this one email because the student entered your address as their guardian. If this is not your child, use «This is not my child» and you will not hear from us again";
-  const pAr = "margin:0 0 16px;font-size:16px;line-height:1.7;color:#4a3d45;";
-  const linkStyle = "color:#f10e72;text-decoration:underline;";
+  const c = EMAIL_COLORS;
+  const pAr = `margin:0 0 18px;font-size:16px;line-height:1.8;color:${c.textSoft};`;
+  const pEn = `margin:0 0 10px;font-size:15px;line-height:1.7;color:${c.textSoft};`;
+  const linkStyle = `color:${c.brandDark};font-weight:700;text-decoration:underline;`;
   const origin = new URL(input.downloadLink).origin;
 
   const html = renderEmailLayout({
     locale: "ar",
-    title: "مرحبا بك في فامي",
+    title: "تابع حصص ابنك على فامي",
     preheader,
+    status: { label: "دعوة ولي الأمر", tone: "brand" },
     bodyHtml:
-      `<p style="${pAr}"><strong>${student}</strong> سجل بريدك بصفتك ولي أمره على فامي، ويحجز حصصا أونلاين على المنصة</p>` +
-      `<p style="${pAr}">نزل تطبيق فامي لتتابع حصصه ومدفوعاته</p>`,
-    ctaLabel: "نزل فامي",
+      `<p class="fm-text-soft" style="${pAr}"><strong class="fm-text" style="color:${c.text};">${student}</strong> سجل بريدك بصفتك ولي أمره على فامي، ويحجز حصصا أونلاين على المنصة</p>` +
+      `<p class="fm-text-soft" style="${pAr}">حمل تطبيق فامي لتتابع حصصه ومدفوعاته من مكان واحد</p>`,
+    details: [
+      { label: "الطالب", value: input.studentName },
+      { label: "نوع الحصص", value: "حصص أونلاين" },
+    ],
+    ctaLabel: "حمل تطبيق فامي",
     ctaUrl: input.downloadLink,
+    secondaryLabel: "ليس ابني، أوقفوا هذه الرسائل",
+    secondaryUrl: input.flagLink,
+    signoff: ["مع أطيب التحيات", "فريق فامي"],
     afterCtaHtml:
-      `<p style="margin:16px 0 0;font-size:15px;line-height:1.7;color:#4a3d45;">إذا لم تكن ولي أمر الطالب: <a href="${flag}" style="${linkStyle}">ليس ابني</a></p>` +
-      `<div dir="ltr" style="margin-top:24px;padding-top:20px;border-top:1px solid #efe9ec;text-align:left;font-family:Manrope,'Segoe UI',Tahoma,Arial,sans-serif;font-size:15px;line-height:1.7;color:#4a3d45;">` +
-      `<p style="margin:0 0 8px;">Hello,</p>` +
-      `<p style="margin:0 0 8px;"><strong>${student}</strong> listed your email as their guardian on Famy and books online lessons on the platform.</p>` +
-      `<p style="margin:0 0 8px;">Download Famy to follow their lessons and payments: <a href="${download}" style="${linkStyle}">famyeg.com</a></p>` +
-      `<p style="margin:0;">If this is not your child: <a href="${flag}" style="${linkStyle}">This is not my child</a></p></div>`,
+      `<div dir="ltr" class="fm-soft" style="margin-top:28px;padding:20px 22px;background-color:${c.soft};border:1px solid ${c.border};border-radius:18px;text-align:left;font-family:${EMAIL_FONT_EN};">` +
+      `<p class="fm-text" style="${pEn}color:${c.text};font-weight:700;">Hello,</p>` +
+      `<p class="fm-text-soft" style="${pEn}"><strong>${student}</strong> listed your email as their guardian on Famy and books online lessons on the platform.</p>` +
+      `<p class="fm-text-soft" style="${pEn}">Download Famy to follow their lessons and payments: <a class="fm-link" href="${download}" style="${linkStyle}">famyeg.com</a></p>` +
+      `<p class="fm-text-soft" style="${pEn}margin-bottom:0;">If this is not your child: <a class="fm-link" href="${flag}" style="${linkStyle}">This is not my child</a></p></div>`,
     footerHtml:
-      `<p dir="rtl" style="margin:0 0 6px;text-align:right;font-size:13px;line-height:1.7;color:#6f6168;">${escapeHtml(footerAr)}</p>` +
-      `<p dir="ltr" style="margin:0;text-align:left;font-size:13px;line-height:1.7;color:#6f6168;">${escapeHtml(footerEn)}</p>`,
-    supportLabel: "تواصل معنا",
+      `<p dir="rtl" class="fm-muted" style="margin:0 0 6px;font-size:13px;line-height:1.8;color:${c.muted};">${escapeHtml(footerAr)}</p>` +
+      `<p dir="ltr" class="fm-muted" style="margin:0;font-family:${EMAIL_FONT_EN};font-size:13px;line-height:1.7;color:${c.muted};">${escapeHtml(footerEn)}</p>`,
+    supportLabel: "تواصل مع الدعم",
     supportUrl: `${origin}/contact`,
   });
 
   const text = [
     "مرحبا،",
     `${input.studentName} سجل بريدك بصفتك ولي أمره على فامي، ويحجز حصصا أونلاين على المنصة`,
-    `نزل تطبيق فامي لتتابع حصصه ومدفوعاته: ${input.downloadLink}`,
-    `إذا لم تكن ولي أمر الطالب: ${input.flagLink}`,
+    `حمل تطبيق فامي لتتابع حصصه ومدفوعاته: ${input.downloadLink}`,
+    `ليس ابني: ${input.flagLink}`,
     "",
     "Hello,",
     `${input.studentName} listed your email as their guardian on Famy and books online lessons on the platform.`,
