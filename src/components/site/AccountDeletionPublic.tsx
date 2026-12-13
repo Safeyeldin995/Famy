@@ -7,7 +7,8 @@ import { siteCard } from "@/components/site/siteStyles";
 /** Signed-out view for `/account/delete` (Google Play web deletion URL). */
 export function AccountDeletionPublic() {
   const { t } = useTranslation();
-  const deletedItems = t("accountDeletion.deletedItems", { returnObjects: true }) as string[];
+  const deletedItemsRaw = t("accountDeletion.deletedItems", { returnObjects: true });
+  const deletedItems = Array.isArray(deletedItemsRaw) ? (deletedItemsRaw as string[]) : [];
 
   return (
     <SiteLayout>

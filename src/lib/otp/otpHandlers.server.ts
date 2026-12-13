@@ -225,15 +225,46 @@ function mapVerifyError(error: string) {
 }
 
 type OtpFlowMismatch =
-  { ok: true } | { ok: false; error: "flow_mismatch"; nextStep: "signin" | "signup" };
+  | { ok: true }
+  | {
+      ok: false;
+      error: "flow_mismatch";
+      nextStep: "signin" | "signup";
+      /** Set only for a provider sign-up on a customer-only number. */
+      existingCustomerForProviderSignup?: true;
+    };
+
+/** True only for a customer-only account (never reveals a provider account). */
+async function isCustomerOnlyAccount(userId: string): Promise<boolean> {
+  try {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data, error } = await supabaseAdmin
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", userId);
+    if (error) return false;
+    const roles = (data ?? []).map((r) => r.role as string);
+    return roles.includes("customer") && !roles.includes("provider");
+  } catch {
+    return false;
+  }
+}
 
 async function resolveOtpFlowMismatch(
   phone: string,
   purpose: "signup" | "reset",
+  requestedRole?: "customer" | "provider",
 ): Promise<OtpFlowMismatch> {
   const existingUserId = await findUserIdByPhone(phone);
   if (purpose === "signup" && existingUserId) {
-    return { ok: false, error: "flow_mismatch", nextStep: "signin" };
+    const customerBlock =
+      requestedRole === "provider" && (await isCustomerOnlyAccount(existingUserId));
+    return {
+      ok: false,
+      error: "flow_mismatch",
+      nextStep: "signin",
+      ...(customerBlock ? { existingCustomerForProviderSignup: true as const } : {}),
+    };
   }
   if (purpose === "reset" && !existingUserId) {
     return { ok: false, error: "flow_mismatch", nextStep: "signup" };
@@ -246,13 +277,16 @@ async function finalizeOtpVerification(pending: {
   purpose: "signup" | "reset";
   role?: "customer" | "provider";
 }) {
-  const mismatch = await resolveOtpFlowMismatch(pending.phone, pending.purpose);
+  const mismatch = await resolveOtpFlowMismatch(pending.phone, pending.purpose, pending.role);
   if (!mismatch.ok) {
     clearOtpPendingIntent();
     return {
       ok: false as const,
       error: "flow_mismatch" as const,
       nextStep: mismatch.nextStep,
+      ...(mismatch.existingCustomerForProviderSignup
+        ? { existingCustomerForProviderSignup: true as const }
+        : {}),
     };
   }
 
@@ -383,13 +417,16 @@ async function prepareFirebaseOtpIntent(params: {
   if (!rate.ok) {
     return otpSendRateLimitedResponse(rate.retryAfter);
   }
-  const mismatch = await resolveOtpFlowMismatch(phone, params.purpose);
+  const mismatch = await resolveOtpFlowMismatch(phone, params.purpose, params.role);
   if (!mismatch.ok) {
     clearOtpPendingIntent();
     return {
       ok: false as const,
       error: "flow_mismatch" as const,
       nextStep: mismatch.nextStep,
+      ...(mismatch.existingCustomerForProviderSignup
+        ? { existingCustomerForProviderSignup: true as const }
+        : {}),
     };
   }
   setOtpPendingIntent({
@@ -417,13 +454,16 @@ async function issueOtpSend(params: {
   if (!rate.ok) {
     return otpSendRateLimitedResponse(rate.retryAfter);
   }
-  const mismatch = await resolveOtpFlowMismatch(phone, params.purpose);
+  const mismatch = await resolveOtpFlowMismatch(phone, params.purpose, params.role);
   if (!mismatch.ok) {
     clearOtpPendingIntent();
     return {
       ok: false as const,
       error: "flow_mismatch" as const,
       nextStep: mismatch.nextStep,
+      ...(mismatch.existingCustomerForProviderSignup
+        ? { existingCustomerForProviderSignup: true as const }
+        : {}),
     };
   }
 

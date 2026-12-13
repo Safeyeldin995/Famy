@@ -45,7 +45,7 @@ describe("provider links open the app (#594)", () => {
   it("is reachable on the public website", () => {
     expect(isWebSurfacePathAllowed("/open-in-app", "", { previewRoutesEnabled: false })).toBe(true);
     expect(isWebSurfacePathAllowed("/pro/booking/b1", "", { previewRoutesEnabled: false })).toBe(
-      false,
+      true,
     );
   });
 
@@ -55,8 +55,7 @@ describe("provider links open the app (#594)", () => {
     expect(emailActionUrl("/pro/booking/b1", origin)).toBe(`${origin}/online/lessons/b1`);
     expect(emailActionUrl("/booking/b1", origin)).toBe(`${origin}/online/lessons/b1`);
     expect(emailActionUrl("/wallet", origin)).toBe(`${origin}/online/wallet`);
-    expect(emailActionUrl("/pro/onboarding", origin)).toBe(
-      `${origin}${openInAppUrl("/pro/onboarding")}`,
-    );
+    expect(emailActionUrl("/pro/onboarding", origin)).toBe(`${origin}/pro/onboarding`);
+    expect(emailActionUrl("/bookings", origin)).toBe(`${origin}${openInAppUrl("/bookings")}`);
   });
 });

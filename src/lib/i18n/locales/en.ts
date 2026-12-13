@@ -1129,9 +1129,12 @@ const en = {
     backHome: "Back home",
     somethingWentWrong: "Something went wrong — try again",
     rpcErrors: {
-      openSupportRequest: "You already have an open support request in this category for this booking",
-      bookingProgressed: "This booking has already progressed and can no longer be cancelled. Use support, no-show or dispute instead",
-      noShowWindow: "A no-show can only be reported while the provider is on the way or has arrived",
+      openSupportRequest:
+        "You already have an open support request in this category for this booking",
+      bookingProgressed:
+        "This booking has already progressed and can no longer be cancelled. Use support, no-show or dispute instead",
+      noShowWindow:
+        "A no-show can only be reported while the provider is on the way or has arrived",
     },
     error: "Something went wrong. Please try again.",
     errorTitle: "Something went wrong",
@@ -1275,6 +1278,8 @@ const en = {
     signInAs: "Sign in as",
     accountMode: "Account",
     contactDetails: "Contact",
+    providerPhoneIsCustomer:
+      "This number is registered to a customer account. Use a different number to sign up as a provider.",
     noProviderAccount:
       "This number isn't registered as a provider. Sign in as a customer or sign up as a provider.",
     providerNote:
@@ -3273,6 +3278,7 @@ const en = {
       title: "Famy Pro",
       body: "Join Famy as a service provider to receive bookings from families across Egypt.",
       become: "Become a provider",
+      customerAccount: "This is a customer account and cannot be used as a provider.",
       backCustomer: "Back to customer app",
     },
     nav: {

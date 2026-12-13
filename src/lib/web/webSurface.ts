@@ -19,6 +19,8 @@ export const CUSTOMER_EMAIL_AUTH_WEB_PATHS = [
   "/auth/email-forgot",
   "/auth/reset-password",
   "/auth/phone",
+  "/auth/set-password",
+  "/otp",
   "/login",
   "/setup",
   "/home",
@@ -96,6 +98,18 @@ export function isWebSurfacePathAllowed(
   if (path === "/parent-guardian/flag") return true;
   if (path === "/open-in-app") return true;
   if (path.startsWith("/provider/")) return true;
+  // The provider area (apply, setup, bookings, profile, earnings...) and its sign-up
+  // path work on the website. Signed-out visitors are sent to /login by the pro layout.
+  if (path === "/pro" || path.startsWith("/pro/")) return true;
+  if (
+    path === "/login" ||
+    path === "/otp" ||
+    path === "/auth/set-password" ||
+    path === "/auth/forgot" ||
+    path === "/setup" ||
+    path === "/home"
+  )
+    return true;
   // Paymob returns here after unpaid-fee checkout (debtCheckout.server.ts); the page
   // hops to famy://home so the app's in-app browser closes (mobilePayments.ts).
   if (path === "/pay/fees-return") return true;

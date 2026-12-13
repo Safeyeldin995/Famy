@@ -88,11 +88,12 @@ export function AccountDeletionScreen({ backTo }: { backTo: string }) {
             {t("accountDeletion.deletedTitle")}
           </h2>
           <ul className="mt-2 list-disc space-y-1 ps-5 text-pro-13 font-medium text-muted-foreground">
-            {(t("accountDeletion.deletedItems", { returnObjects: true }) as string[]).map(
-              (item) => (
-                <li key={item}>{item}</li>
-              ),
-            )}
+            {(() => {
+              const raw = t("accountDeletion.deletedItems", { returnObjects: true });
+              return Array.isArray(raw) ? (raw as string[]) : [];
+            })().map((item) => (
+              <li key={item}>{item}</li>
+            ))}
           </ul>
         </section>
 

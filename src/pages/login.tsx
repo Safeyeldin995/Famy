@@ -11,7 +11,7 @@ import { otpService, normalizePhone, type Role } from "@/lib/otp/OtpService";
 import { egyptPhoneInputDigits, isValidEgyptMobile } from "@/lib/otp/normalizePhone";
 import { PhoneNumberField } from "@/components/famio/PhoneNumberField";
 import { startPhoneOtpFlow, phoneOtpFlowErrorMessage } from "@/lib/otp/phoneOtpFlow";
-import { interpretSignupSendForLoginPhoneContinue } from "@/lib/auth/loginPhoneContinue";
+import { interpretLoginSend, providerSignupExistingAccount } from "@/lib/auth/loginPhoneContinue";
 import {
   resolvePostPasswordLoginTarget,
   resolveRoleLandingForCurrentUser,
@@ -28,7 +28,12 @@ type Step = "phone" | "password";
 export function Login({ previewMode = false }: { previewMode?: boolean } = {}) {
   const loginSearch = useRouterState({
     select: (s) => {
-      const raw = s.location.search as { mode?: string; phone?: string; intent?: string; as?: string };
+      const raw = s.location.search as {
+        mode?: string;
+        phone?: string;
+        intent?: string;
+        as?: string;
+      };
       return {
         mode:
           raw.mode === "signup"
@@ -119,17 +124,7 @@ export function Login({ previewMode = false }: { previewMode?: boolean } = {}) {
     setLoading(true);
     const send = await startPhoneOtpFlow(e164, "signup", role, { languageCode: i18n.language });
     setLoading(false);
-    const interpreted = interpretSignupSendForLoginPhoneContinue(
-      send.ok
-        ? { ok: true }
-        : {
-            ok: false,
-            error: send.error,
-            nextStep: send.nextStep,
-            retryAfter: send.retryAfter,
-            firebaseAuthCode: send.firebaseAuthCode,
-          },
-    );
+    const interpreted = interpretLoginSend(send);
     if (interpreted.kind === "flow_mismatch_signup") {
       const m = t("auth.noAccount");
       setErrorMsg(m);
@@ -137,6 +132,15 @@ export function Login({ previewMode = false }: { previewMode?: boolean } = {}) {
       return;
     }
     if (interpreted.kind === "registered") {
+      if (
+        providerSignupExistingAccount(role, interpreted.existingCustomerForProviderSignup) ===
+        "customer_account"
+      ) {
+        const m = t("auth.providerPhoneIsCustomer");
+        setErrorMsg(m);
+        toast.error(m, { duration: 8000 });
+        return;
+      }
       setStep("password");
       return;
     }

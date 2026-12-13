@@ -54,8 +54,8 @@ describe("isWebSurfacePathAllowed", () => {
     expect(isWebSurfacePathAllowed("/online/forgot-phone", {}, off)).toBe(true);
     expect(isWebSurfacePathAllowed("/online/otp", {}, off)).toBe(true);
     expect(isWebSurfacePathAllowed("/online/set-password", {}, off)).toBe(true);
-    // The app's own reset chain stays off the website.
-    expect(isWebSurfacePathAllowed("/auth/forgot", {}, off)).toBe(false);
+    // Providers reset their password through the shared chain, so it is served too.
+    expect(isWebSurfacePathAllowed("/auth/forgot", {}, off)).toBe(true);
   });
 
   it("allows booking only with paymob_return=1", () => {
@@ -65,8 +65,6 @@ describe("isWebSurfacePathAllowed", () => {
   });
 
   it("blocks legacy app routes", () => {
-    expect(isWebSurfacePathAllowed("/login", {}, off)).toBe(false);
-    expect(isWebSurfacePathAllowed("/home", {}, off)).toBe(false);
     expect(isWebSurfacePathAllowed("/app", {}, off)).toBe(false);
     expect(isWebSurfacePathAllowed("/book/provider-1", {}, off)).toBe(false);
   });
@@ -76,7 +74,6 @@ describe("isWebSurfacePathAllowed", () => {
     expect(isWebSurfacePathAllowed("/login", intent, off)).toBe(true);
     expect(isWebSurfacePathAllowed("/otp", intent, off)).toBe(true);
     expect(isWebSurfacePathAllowed("/auth/forgot", intent, off)).toBe(true);
-    expect(isWebSurfacePathAllowed("/login", {}, off)).toBe(false);
   });
 
   it("allows preview tree only when preview routes are enabled", () => {
@@ -90,6 +87,27 @@ describe("isWebSurfacePathAllowed", () => {
     expect(isWebSurfacePathAllowed("/auth/email-login", {}, emailAuthOn)).toBe(true);
     expect(isWebSurfacePathAllowed("/auth/phone", {}, emailAuthOn)).toBe(true);
     expect(isWebSurfacePathAllowed("/home", {}, emailAuthOn)).toBe(true);
-    expect(isWebSurfacePathAllowed("/home", {}, off)).toBe(false);
+    expect(isWebSurfacePathAllowed("/home", {}, off)).toBe(true);
+    expect(isWebSurfacePathAllowed("/setup", {}, off)).toBe(true);
+  });
+});
+
+describe("provider sign-up path on the website (login to /pro/apply)", () => {
+  it("serves the OTP, set-password and provider application routes without the web email-auth flag", () => {
+    for (const p of [
+      "/otp",
+      "/auth/set-password",
+      "/login",
+      "/pro",
+      "/pro/apply",
+      "/pro/setup/x",
+      "/pro/bookings",
+      "/pro/profile",
+      "/pro/notifications",
+      "/pro/earnings",
+    ]) {
+      expect(isWebSurfacePathAllowed(p, {}, emailAuthOn)).toBe(true);
+      expect(isWebSurfacePathAllowed(p, {}, off)).toBe(true);
+    }
   });
 });
