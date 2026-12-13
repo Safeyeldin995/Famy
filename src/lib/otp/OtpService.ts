@@ -30,7 +30,7 @@ export type SendOtpResult =
       message?: string;
       retryAfter?: number;
       nextStep?: "signin" | "signup";
-      existingRole?: "customer" | "provider";
+      existingCustomerForProviderSignup?: boolean;
     };
 export type VerifyOtpResult =
   | { ok: true; userId: string; isNewUser: boolean }

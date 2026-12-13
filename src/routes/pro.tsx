@@ -12,12 +12,14 @@ import { PhoneFrame } from "@/components/famio/ui";
 import { QueryError } from "@/components/famio/QueryError";
 import { FamyWordmark } from "@/components/famio/FamyWordmark";
 import { Loader2 } from "lucide-react";
+import { useRequireAuth } from "@/lib/auth/useRequireAuth";
 import { customerPath } from "@/lib/preview/previewPath";
 
 export const Route = createFileRoute("/pro")({ component: ProviderLayout });
 
 function ProviderLayout() {
   const { blocking: adminBlocking } = useAdminAccountRedirect();
+  const auth = useRequireAuth();
   const { t } = useTranslation();
   const nav = useNavigate();
   const role = useMyRole();
@@ -29,21 +31,6 @@ function ProviderLayout() {
   const onApply = pathname.startsWith("/pro/apply");
   const onOnboarding = pathname.startsWith("/pro/onboarding") || onApply;
   const onboardingStatus = (provider.data as any)?.onboarding_status as string | undefined;
-
-  useEffect(() => {
-    let unsub: any;
-    (async () => {
-      const { data } = await supabase.auth.getUser();
-      if (!data.user) nav({ to: "/login", replace: true });
-      const sub = supabase.auth.onAuthStateChange((_e, session) => {
-        if (!session) nav({ to: "/login", replace: true });
-      });
-      unsub = sub.data.subscription;
-    })();
-    return () => {
-      unsub?.unsubscribe?.();
-    };
-  }, [nav]);
 
   useEffect(() => {
     if (role.isLoading || provider.isLoading) return;
@@ -82,7 +69,8 @@ function ProviderLayout() {
     devicesQ.data,
   ]);
 
-  if (adminBlocking || role.isLoading || provider.isLoading) {
+  // Signed-out visitors go to /login (useRequireAuth); never render the gateway or Outlet for them.
+  if (auth.checking || adminBlocking || role.isLoading || provider.isLoading) {
     return (
       <PhoneFrame bg="bg-[#FEFAFC]">
         <div className="grid min-h-dvh place-items-center px-8">
@@ -104,6 +92,23 @@ function ProviderLayout() {
     return (
       <PhoneFrame bg="bg-[#FEFAFC]">
         <QueryError onRetry={() => provider.refetch()} />
+      </PhoneFrame>
+    );
+  }
+
+  // A customer account cannot apply as a provider: show a short message, not the apply flow.
+  if (role.data === "customer") {
+    return (
+      <PhoneFrame bg="bg-[#FEFAFC]">
+        <div className="flex min-h-dvh flex-col items-center justify-center gap-5 px-8 text-center">
+          <p className="text-sm font-bold text-foreground">{t("pro.gateway.customerAccount")}</p>
+          <Link
+            to={customerPath("/home") as "/home"}
+            className="focus-ring inline-flex min-h-11 items-center text-sm font-extrabold text-brand"
+          >
+            {t("pro.gateway.backCustomer")}
+          </Link>
+        </div>
       </PhoneFrame>
     );
   }

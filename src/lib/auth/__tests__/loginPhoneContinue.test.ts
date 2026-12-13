@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  interpretLoginSend,
   interpretSignupSendForLoginPhoneContinue,
   providerSignupExistingAccount,
 } from "../loginPhoneContinue";
@@ -34,20 +35,32 @@ describe("interpretSignupSendForLoginPhoneContinue", () => {
 
 describe("providerSignupExistingAccount", () => {
   it("blocks provider sign-up on a customer number", () => {
-    expect(providerSignupExistingAccount("provider", "customer")).toBe("customer_account");
+    expect(providerSignupExistingAccount("provider", true)).toBe("customer_account");
   });
-  it("switches to sign-in for an existing provider or the customer flow", () => {
-    expect(providerSignupExistingAccount("provider", "provider")).toBe("sign_in");
-    expect(providerSignupExistingAccount("customer", "customer")).toBe("sign_in");
+  it("switches to sign-in otherwise", () => {
+    expect(providerSignupExistingAccount("provider", undefined)).toBe("sign_in");
+    expect(providerSignupExistingAccount("customer", true)).toBe("sign_in");
   });
-  it("carries the existing role from the server mismatch", () => {
+  it("passes the customer-number flag from the send result into the interpretation", () => {
+    const interpreted = interpretLoginSend({
+      ok: false,
+      error: "flow_mismatch",
+      nextStep: "signin",
+      existingCustomerForProviderSignup: true,
+    });
+    expect(interpreted).toEqual({ kind: "registered", existingCustomerForProviderSignup: true });
     expect(
-      interpretSignupSendForLoginPhoneContinue({
-        ok: false,
-        error: "flow_mismatch",
-        nextStep: "signin",
-        existingRole: "customer",
-      }),
-    ).toEqual({ kind: "registered", existingRole: "customer" });
+      providerSignupExistingAccount(
+        "provider",
+        interpreted.kind === "registered"
+          ? interpreted.existingCustomerForProviderSignup
+          : undefined,
+      ),
+    ).toBe("customer_account");
+  });
+  it("keeps a plain sign-in step when the flag is absent (existing provider)", () => {
+    expect(interpretLoginSend({ ok: false, error: "flow_mismatch", nextStep: "signin" })).toEqual({
+      kind: "registered",
+    });
   });
 });

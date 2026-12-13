@@ -105,7 +105,9 @@ export function isWebSurfacePathAllowed(
     path === "/login" ||
     path === "/otp" ||
     path === "/auth/set-password" ||
-    path === "/auth/forgot"
+    path === "/auth/forgot" ||
+    path === "/setup" ||
+    path === "/home"
   )
     return true;
   // Paymob returns here after unpaid-fee checkout (debtCheckout.server.ts); the page

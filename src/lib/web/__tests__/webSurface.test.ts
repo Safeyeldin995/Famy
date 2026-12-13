@@ -65,7 +65,6 @@ describe("isWebSurfacePathAllowed", () => {
   });
 
   it("blocks legacy app routes", () => {
-    expect(isWebSurfacePathAllowed("/home", {}, off)).toBe(false);
     expect(isWebSurfacePathAllowed("/app", {}, off)).toBe(false);
     expect(isWebSurfacePathAllowed("/book/provider-1", {}, off)).toBe(false);
   });
@@ -88,7 +87,8 @@ describe("isWebSurfacePathAllowed", () => {
     expect(isWebSurfacePathAllowed("/auth/email-login", {}, emailAuthOn)).toBe(true);
     expect(isWebSurfacePathAllowed("/auth/phone", {}, emailAuthOn)).toBe(true);
     expect(isWebSurfacePathAllowed("/home", {}, emailAuthOn)).toBe(true);
-    expect(isWebSurfacePathAllowed("/home", {}, off)).toBe(false);
+    expect(isWebSurfacePathAllowed("/home", {}, off)).toBe(true);
+    expect(isWebSurfacePathAllowed("/setup", {}, off)).toBe(true);
   });
 });
 

@@ -3254,6 +3254,7 @@ const en = {
       title: "Famy Pro",
       body: "Join Famy as a service provider to receive bookings from families across Egypt.",
       become: "Become a provider",
+      customerAccount: "This is a customer account and cannot be used as a provider.",
       backCustomer: "Back to customer app",
     },
     nav: {
