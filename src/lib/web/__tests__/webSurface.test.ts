@@ -93,3 +93,12 @@ describe("isWebSurfacePathAllowed", () => {
     expect(isWebSurfacePathAllowed("/home", {}, off)).toBe(false);
   });
 });
+
+describe("provider sign-up path on the website (login to /pro/apply)", () => {
+  it("serves the OTP, set-password and provider application routes when web auth is on", () => {
+    for (const p of ["/otp", "/auth/set-password", "/pro", "/pro/apply"]) {
+      expect(isWebSurfacePathAllowed(p, {}, emailAuthOn)).toBe(true);
+      expect(isWebSurfacePathAllowed(p, {}, off)).toBe(false);
+    }
+  });
+});

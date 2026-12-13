@@ -13,6 +13,11 @@ export type LoginPhoneContinueInterpretation =
       firebaseAuthCode?: string;
     };
 
+/** Notice key shown when a number that already has an account taps «سجل كمقدم خدمة». */
+export function registeredPhoneNoticeKey(role: "customer" | "provider"): string | null {
+  return role === "provider" ? "auth.providerPhoneExists" : null;
+}
+
 export function interpretSignupSendForLoginPhoneContinue(result: {
   ok: boolean;
   error?: string;

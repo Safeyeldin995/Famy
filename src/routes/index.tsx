@@ -70,7 +70,8 @@ export const Route = createFileRoute("/")({
 
 function Landing() {
   const { t } = useTranslation();
-  const faqs = t("helpC.faqs", { returnObjects: true }) as { q: string; a: string }[];
+  const faqsRaw = t("helpC.faqs", { returnObjects: true });
+  const faqs = Array.isArray(faqsRaw) ? (faqsRaw as { q: string; a: string }[]) : [];
   const categoriesQ = useCategories();
   const shownKeys = landingDoorKeys(categoriesQ.data?.map((c) => c.slug));
   const doors = LANDING_ORDER.filter((key) => shownKeys.includes(key));

@@ -19,6 +19,8 @@ export const CUSTOMER_EMAIL_AUTH_WEB_PATHS = [
   "/auth/email-forgot",
   "/auth/reset-password",
   "/auth/phone",
+  "/auth/set-password",
+  "/otp",
   "/login",
   "/setup",
   "/home",
@@ -26,6 +28,8 @@ export const CUSTOMER_EMAIL_AUTH_WEB_PATHS = [
 
 export function isCustomerEmailAuthWebPath(pathname: string): boolean {
   const path = normalizeWebPathname(pathname);
+  // «سجل كمقدم خدمة» on /login ends in the provider application (/pro/apply).
+  if (path === "/pro" || path.startsWith("/pro/")) return true;
   return (CUSTOMER_EMAIL_AUTH_WEB_PATHS as readonly string[]).includes(path);
 }
 

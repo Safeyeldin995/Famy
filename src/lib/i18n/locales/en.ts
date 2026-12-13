@@ -1251,6 +1251,7 @@ const en = {
     signInAs: "Sign in as",
     accountMode: "Account",
     contactDetails: "Contact",
+    providerPhoneExists: "This number already has an account. Sign in with your password.",
     noProviderAccount:
       "This number isn't registered as a provider. Sign in as a customer or sign up as a provider.",
     providerNote:

@@ -29,7 +29,8 @@ const digits = (v: string) => v.replace(/[^\d+]/g, "");
 
 function Help() {
   const { t } = useTranslation();
-  const faqs = t("helpC.faqs", { returnObjects: true }) as { q: string; a: string }[];
+  const faqsRaw = t("helpC.faqs", { returnObjects: true });
+  const faqs = Array.isArray(faqsRaw) ? (faqsRaw as { q: string; a: string }[]) : [];
   const contact = useSupportContact();
   const whatsapp = contact.data?.whatsapp ? digits(contact.data.whatsapp).replace("+", "") : null;
   const phone = contact.data?.phone ? digits(contact.data.phone) : null;

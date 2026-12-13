@@ -11,7 +11,10 @@ import { otpService, normalizePhone, type Role } from "@/lib/otp/OtpService";
 import { egyptPhoneInputDigits, isValidEgyptMobile } from "@/lib/otp/normalizePhone";
 import { PhoneNumberField } from "@/components/famio/PhoneNumberField";
 import { startPhoneOtpFlow, phoneOtpFlowErrorMessage } from "@/lib/otp/phoneOtpFlow";
-import { interpretSignupSendForLoginPhoneContinue } from "@/lib/auth/loginPhoneContinue";
+import {
+  interpretSignupSendForLoginPhoneContinue,
+  registeredPhoneNoticeKey,
+} from "@/lib/auth/loginPhoneContinue";
 import {
   resolvePostPasswordLoginTarget,
   resolveRoleLandingForCurrentUser,
@@ -28,7 +31,12 @@ type Step = "phone" | "password";
 export function Login({ previewMode = false }: { previewMode?: boolean } = {}) {
   const loginSearch = useRouterState({
     select: (s) => {
-      const raw = s.location.search as { mode?: string; phone?: string; intent?: string; as?: string };
+      const raw = s.location.search as {
+        mode?: string;
+        phone?: string;
+        intent?: string;
+        as?: string;
+      };
       return {
         mode:
           raw.mode === "signup"
@@ -138,6 +146,12 @@ export function Login({ previewMode = false }: { previewMode?: boolean } = {}) {
     }
     if (interpreted.kind === "registered") {
       setStep("password");
+      const noticeKey = registeredPhoneNoticeKey(role);
+      if (noticeKey) {
+        const m = t(noticeKey);
+        setErrorMsg(m);
+        toast.error(m, { duration: 8000 });
+      }
       return;
     }
     if (interpreted.kind === "proceed_signup_otp") {
