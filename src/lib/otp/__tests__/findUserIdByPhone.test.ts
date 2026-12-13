@@ -35,10 +35,10 @@ vi.mock("@/integrations/supabase/client.server", () => ({
       if (table !== "profiles") throw new Error(`unexpected table ${table}`);
       return {
         select: () => ({
-          eq: () => ({
+          in: () => ({
             eq: () => ({
               is: () => ({
-                maybeSingle: () => profileLookup(),
+                limit: () => profileLookup(),
               }),
             }),
           }),
@@ -99,5 +99,24 @@ describe("findUserIdByPhone", () => {
       p_phone: "+201055500001",
     });
     expect(listUsers).not.toHaveBeenCalled();
+  });
+});
+
+describe("phoneLookupVariants and profile fallback", () => {
+  it("lists +20, 20 and local 0 forms of the same number", async () => {
+    const { phoneLookupVariants } = await import("@/lib/otp/otpHandlers.server");
+    for (const input of ["+201012345678", "201012345678", "01012345678"]) {
+      expect(phoneLookupVariants(input).sort()).toEqual(
+        ["+201012345678", "201012345678", "01012345678"].sort(),
+      );
+    }
+  });
+
+  it("falls back to the profiles lookup and finds a no-plus profile", async () => {
+    vi.resetModules();
+    rpc.mockResolvedValue({ data: null, error: null });
+    profileLookup.mockResolvedValue({ data: [{ id: "google-user" }], error: null });
+    const { findUserIdByPhone } = await import("@/lib/otp/otpHandlers.server");
+    await expect(findUserIdByPhone("+201012345678")).resolves.toBe("google-user");
   });
 });

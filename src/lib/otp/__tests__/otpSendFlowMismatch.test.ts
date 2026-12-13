@@ -23,10 +23,10 @@ vi.mock("@/integrations/supabase/client.server", () => ({
       if (table !== "profiles") throw new Error(`unexpected table ${table}`);
       return {
         select: () => ({
-          eq: () => ({
+          in: () => ({
             eq: () => ({
               is: () => ({
-                maybeSingle: () => profileLookup(),
+                limit: () => profileLookup(),
               }),
             }),
           }),

@@ -101,10 +101,10 @@ describe("verifyFirebaseOtpFn", () => {
       if (table === "profiles") {
         return {
           select: () => ({
-            eq: () => ({
+            in: () => ({
               eq: () => ({
                 is: () => ({
-                  maybeSingle: () => Promise.resolve({ data: null, error: null }),
+                  limit: () => Promise.resolve({ data: null, error: null }),
                 }),
               }),
             }),
