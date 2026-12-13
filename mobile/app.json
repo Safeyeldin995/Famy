@@ -112,7 +112,7 @@
       "scheme": "famy",
       "oauthProviders": "google",
       "appleSignInReady": false,
-      "emailAuthEnabled": false,
+      "emailAuthEnabled": true,
       "supabaseUrl": "https://mjhkaiabfnzewprcnojp.supabase.co",
       "supabasePublishableKey": "sb_publishable_D64qG4N5jldifQODMKizXQ_F5_095-H",
       "webOrigin": "https://famyeg.com",
