@@ -1,4 +1,11 @@
 import { webPathForAppLink } from "@/lib/web/openInApp";
+import {
+  EMAIL_COLORS,
+  escapeHtml,
+  renderEmailLayout,
+  type EmailDetailRow,
+  type EmailStatusTone,
+} from "./emailLayout";
 /**
  * Transactional email for a notification row. Pure: no env, no network, so it
  * is unit-tested directly. All user-controlled text is HTML-escaped.
@@ -15,18 +22,15 @@ export type NotificationEmailInput = {
   siteOrigin: string;
   /** One-click unsubscribe link for this recipient, shown in the footer. */
   unsubscribeUrl?: string | null;
+  /** Notification type (`notifications.type`): picks the status pill and the button label. */
+  kind?: string | null;
+  /** Optional key/value rows (service, provider, date and time, amount), already localised. */
+  details?: EmailDetailRow[] | null;
 };
 
 export type RenderedEmail = { subject: string; html: string; text: string };
 
-export function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
+export { escapeHtml };
 
 /** Only same-site paths become links; anything else falls back to the home page. */
 export function emailActionUrl(deepLink: string | null, siteOrigin: string): string {
@@ -57,21 +61,172 @@ function firstName(name: string | null): string | null {
   return trimmed.split(/\s+/)[0] ?? null;
 }
 
+type Presentation = {
+  tone: EmailStatusTone | null;
+  pill: { ar: string; en: string } | null;
+  cta: { ar: string; en: string };
+};
+
+const DEFAULT_PRESENTATION: Presentation = {
+  tone: null,
+  pill: null,
+  cta: { ar: "عرض التفاصيل", en: "View details" },
+};
+
+function present(
+  tone: EmailStatusTone | null,
+  pillAr: string | null,
+  pillEn: string | null,
+  ctaAr: string,
+  ctaEn: string,
+): Presentation {
+  return {
+    tone,
+    pill: pillAr && pillEn ? { ar: pillAr, en: pillEn } : null,
+    cta: { ar: ctaAr, en: ctaEn },
+  };
+}
+
+/** Status pill and button label for each notification type. */
+const PRESENTATION: Record<string, Presentation> = {
+  booking_request: present("brand", "طلب جديد", "New request", "راجع الطلب", "Review the request"),
+  booking_requested: present(
+    "neutral",
+    "بانتظار الرد",
+    "Awaiting reply",
+    "عرض الطلب",
+    "View request",
+  ),
+  booking_confirmed: present(
+    "success",
+    "تم تأكيد الحجز",
+    "Booking confirmed",
+    "عرض تفاصيل الحجز",
+    "View booking details",
+  ),
+  booking_completed: present("success", "اكتمل الحجز", "Completed", "عرض الحجز", "View booking"),
+  booking_declined: present(
+    "neutral",
+    "لم يقبل الطلب",
+    "Request declined",
+    "ابحث عن بديل",
+    "Find another",
+  ),
+  booking_cancelled: present(
+    "neutral",
+    "تم إلغاء الحجز",
+    "Booking cancelled",
+    "عرض الحجز",
+    "View booking",
+  ),
+  booking_cancelled_by_you: present(
+    "neutral",
+    "تم إلغاء الحجز",
+    "Booking cancelled",
+    "عرض الحجز",
+    "View booking",
+  ),
+  booking_expired: present(
+    "neutral",
+    "انتهت مهلة الطلب",
+    "Request expired",
+    "عرض الحجز",
+    "View booking",
+  ),
+  booking_reminder: present(
+    "warning",
+    "تذكير بالموعد",
+    "Reminder",
+    "عرض الموعد",
+    "View appointment",
+  ),
+  booking_reminder_soon: present(
+    "warning",
+    "موعدك قريب",
+    "Starting soon",
+    "عرض الموعد",
+    "View appointment",
+  ),
+  online_lesson_starting: present(
+    "warning",
+    "الحصة تبدأ قريبا",
+    "Starting soon",
+    "ادخل إلى الحصة",
+    "Join the lesson",
+  ),
+  booking_review_request: present(
+    "brand",
+    "رأيك يهمنا",
+    "Your opinion matters",
+    "قيم تجربتك",
+    "Rate your experience",
+  ),
+  payment_reminder: present(
+    "warning",
+    "تذكير بالدفع",
+    "Payment reminder",
+    "أكمل الدفع",
+    "Complete payment",
+  ),
+  payment_received: present(
+    "success",
+    "تم استلام الدفع",
+    "Payment received",
+    "عرض الحجز",
+    "View booking",
+  ),
+  instapay_receipt_rejected: present(
+    "warning",
+    "مطلوب إجراء",
+    "Action needed",
+    "أرسل الإيصال مرة أخرى",
+    "Send the receipt again",
+  ),
+  wallet_credited: present("success", "أضيف رصيد", "Credit added", "عرض المحفظة", "View wallet"),
+  wallet_provider_cancelled: present(
+    "success",
+    "أضيف رصيد",
+    "Credit added",
+    "عرض المحفظة",
+    "View wallet",
+  ),
+  chat_message: present("brand", "رسالة جديدة", "New message", "اقرأ الرسالة", "Read the message"),
+  campaign: present("brand", "جديد من فامي", "New from Famy", "اعرف المزيد", "Learn more"),
+};
+
+export function notificationEmailPresentation(kind: string | null | undefined): Presentation {
+  if (!kind) return DEFAULT_PRESENTATION;
+  const exact = PRESENTATION[kind];
+  if (exact) return exact;
+  if (/_approved$/.test(kind))
+    return present("success", "تمت الموافقة", "Approved", "افتح حسابك", "Open your account");
+  if (/_(rejected|needs_changes)$/.test(kind))
+    return present(
+      "warning",
+      "مطلوب تعديل",
+      "Changes needed",
+      "راجع الملاحظات",
+      "Review the notes",
+    );
+  return DEFAULT_PRESENTATION;
+}
+
 const COPY = {
   ar: {
     greeting: (name: string | null) => (name ? `مرحبا ${name}،` : "مرحبا،"),
-    action: "افتح فامي",
-    footer:
-      "وصلتك هذه الرسالة لأن لديك حسابا على فامي، ويمكنك إيقاف رسائل البريد من الإعدادات ثم الإشعارات",
+    signoff: ["مع أطيب التحيات", "فريق فامي"],
+    footer: "وصلتك هذه الرسالة لأن لديك حسابا على فامي، ويمكنك إيقاف رسائل البريد في أي وقت",
     unsubscribe: "إيقاف رسائل البريد",
+    support: "تواصل مع الدعم",
     fallbackTitle: "إشعار من فامي",
   },
   en: {
     greeting: (name: string | null) => (name ? `Hi ${name},` : "Hi,"),
-    action: "Open Famy",
+    signoff: ["Warm regards,", "The Famy team"],
     footer:
-      "You got this email because you have a Famy account. You can turn emails off in Settings, Notifications",
+      "You got this email because you have a Famy account. You can turn emails off at any time",
     unsubscribe: "Unsubscribe",
+    support: "Contact support",
     fallbackTitle: "A notification from Famy",
   },
 } as const;
@@ -89,50 +244,49 @@ export function renderNotificationEmail(input: NotificationEmailInput): Rendered
   const name = firstName(input.recipientName);
   const url = emailActionUrl(input.deepLink, input.siteOrigin);
   const unsubscribe = safeUnsubscribeUrl(input.unsubscribeUrl, input.siteOrigin);
+  const presentation = notificationEmailPresentation(input.kind);
+  const action = presentation.cta[input.locale];
+  const details = (input.details ?? []).filter((row) => row.label.trim() && row.value.trim());
   // Inbox preview line; hidden in the body so the preview is not the greeting.
   const preheader = (body || title).slice(0, 140);
 
-  const dir = isAr ? "rtl" : "ltr";
-  const align = isAr ? "right" : "left";
-  const font = isAr
-    ? "Almarai, Tahoma, 'Segoe UI', Arial, sans-serif"
-    : "Manrope, 'Segoe UI', Arial, sans-serif";
-
-  const html = `<!doctype html>
-<html lang="${input.locale}" dir="${dir}">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)}</title></head>
-<body style="margin:0;padding:0;background:#f6f3f5;">
-  <div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;">${escapeHtml(preheader)}</div>
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f6f3f5;padding:24px 12px;">
-    <tr><td align="center">
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:16px;overflow:hidden;font-family:${font};color:#1f1419;" dir="${dir}">
-        <tr><td style="background:#d40c60;padding:18px 24px;text-align:${align};color:#ffffff;font-size:20px;font-weight:700;">${isAr ? "فامي" : "Famy"}</td></tr>
-        <tr><td style="padding:24px;text-align:${align};">
-          <p style="margin:0 0 12px;font-size:15px;">${escapeHtml(copy.greeting(name))}</p>
-          <h1 style="margin:0 0 12px;font-size:20px;line-height:1.5;">${escapeHtml(title)}</h1>
-          ${body ? `<p style="margin:0 0 20px;font-size:15px;line-height:1.8;color:#3a2e34;">${escapeHtml(body)}</p>` : ""}
-          <a href="${escapeHtml(url)}" style="display:inline-block;background:#d40c60;color:#ffffff;text-decoration:none;padding:12px 22px;border-radius:999px;font-weight:700;font-size:15px;">${copy.action}</a>
-        </td></tr>
-        <tr><td style="padding:16px 24px;border-top:1px solid #eee3e8;text-align:${align};font-size:12px;line-height:1.7;color:#6f6168;">${escapeHtml(copy.footer)}${
-          unsubscribe
-            ? `<br><a href="${escapeHtml(unsubscribe)}" style="color:#6f6168;text-decoration:underline;">${copy.unsubscribe}</a>`
-            : ""
-        }</td></tr>
-      </table>
-    </td></tr>
-  </table>
-</body>
-</html>`;
+  const p = `margin:0 0 18px;font-size:16px;line-height:1.8;color:${EMAIL_COLORS.textSoft};`;
+  const html = renderEmailLayout({
+    locale: input.locale,
+    siteOrigin: input.siteOrigin,
+    title,
+    preheader,
+    status:
+      presentation.pill && presentation.tone
+        ? { label: presentation.pill[input.locale], tone: presentation.tone }
+        : null,
+    bodyHtml:
+      `<p class="fm-text" style="${p}color:${EMAIL_COLORS.text};font-weight:700;">${escapeHtml(copy.greeting(name))}</p>` +
+      (body ? `<p class="fm-text-soft" style="${p}">${escapeHtml(body)}</p>` : ""),
+    details,
+    ctaLabel: action,
+    ctaUrl: url,
+    signoff: [...copy.signoff],
+    footerHtml: `<p class="fm-muted" style="margin:0;font-size:13px;line-height:1.8;color:${EMAIL_COLORS.muted};">${escapeHtml(copy.footer)}</p>`,
+    supportLabel: copy.support,
+    supportUrl: `${input.siteOrigin.replace(/\/+$/, "")}/contact`,
+    unsubscribeLabel: copy.unsubscribe,
+    unsubscribeUrl: unsubscribe,
+  });
 
   const text = [
     copy.greeting(name),
     "",
     title,
     body,
+    ...(details.length ? ["", ...details.map((row) => `${row.label}: ${row.value}`)] : []),
     "",
-    `${copy.action}: ${url}`,
+    `${action}: ${url}`,
+    "",
+    ...copy.signoff,
     "",
     copy.footer,
+    `${copy.support}: ${input.siteOrigin.replace(/\/+$/, "")}/contact`,
     ...(unsubscribe ? [`${copy.unsubscribe}: ${unsubscribe}`] : []),
   ]
     .filter((line, i, all) => !(line === "" && all[i - 1] === ""))

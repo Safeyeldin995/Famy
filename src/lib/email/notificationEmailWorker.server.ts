@@ -137,6 +137,7 @@ export async function runEmailWorker(deps: EmailWorkerDeps): Promise<EmailWorker
         deepLink: row.deep_link,
         siteOrigin: deps.env.siteOrigin,
         unsubscribeUrl: unsubscribe,
+        kind: row.type,
       });
 
       let outcome: Awaited<ReturnType<EmailWorkerDeps["send"]>>;

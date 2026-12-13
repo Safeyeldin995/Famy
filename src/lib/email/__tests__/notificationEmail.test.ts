@@ -1,5 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
-import { emailActionUrl, renderNotificationEmail } from "../notificationEmailTemplate";
+import {
+  emailActionUrl,
+  renderNotificationEmail,
+  notificationEmailPresentation,
+} from "../notificationEmailTemplate";
 import {
   classifySendFailure,
   runEmailWorker,
@@ -46,7 +50,7 @@ describe("notification email template", () => {
     expect(email.html).toContain('dir="rtl"');
     expect(email.html).toContain("مرحبا منى،");
     expect(email.html).toContain(`${ORIGIN}/online/lessons/abc`);
-    expect(email.text).toContain("افتح فامي");
+    expect(email.text).toContain("عرض التفاصيل");
   });
 
   it("renders English when the user chose English", () => {
@@ -65,6 +69,59 @@ describe("notification email template", () => {
     expect(email.html).toContain("Hi,");
   });
 
+  it("uses the shared layout: 600px card, bulletproof CTA, preheader, support link", () => {
+    const base = {
+      recipientName: null,
+      titleAr: "حجزك مؤكد",
+      titleEn: "Booking confirmed",
+      bodyAr: "نص",
+      bodyEn: "Body",
+      deepLink: "/booking/abc",
+      siteOrigin: ORIGIN,
+    };
+    const ar = renderNotificationEmail({ ...base, locale: "ar" });
+    expect(ar.html).toContain('lang="ar" dir="rtl"');
+    expect(ar.html).toContain("max-width:600px");
+    expect(ar.html).toContain("font-size:16px;line-height:1.8");
+    expect(ar.html).toContain("Tahoma");
+    expect(ar.html).toContain("display:none;max-height:0");
+    expect(ar.html).toContain(">عرض التفاصيل</a>");
+    expect(ar.html).toContain("<v:roundrect");
+    expect(ar.html).toContain(
+      `<img src="${ORIGIN}/email/famy-logo.png" width="48" height="48" alt="فامي"`,
+    );
+    expect(ar.html).not.toContain(">ف</td>");
+    expect(ar.html).toContain('role="presentation"');
+    expect(ar.html).toContain("prefers-color-scheme:dark");
+    expect(ar.html).toContain(`href="${ORIGIN}/contact"`);
+    expect(ar.html).toContain("text-align:right");
+    const en = renderNotificationEmail({ ...base, locale: "en" });
+    expect(en.html).toContain('lang="en" dir="ltr"');
+    expect(en.html).toContain(">View details</a>");
+    expect(en.html).toContain("text-align:left");
+    expect(en.html).not.toContain("عرض التفاصيل");
+  });
+
+  it("shows the unsubscribe link only when it is one of ours", () => {
+    const base = {
+      locale: "en" as const,
+      recipientName: null,
+      titleAr: null,
+      titleEn: "Hi",
+      bodyAr: null,
+      bodyEn: null,
+      deepLink: null,
+      siteOrigin: ORIGIN,
+    };
+    const ours = `${ORIGIN}/api/notifications/unsubscribe?token=t`;
+    const withLink = renderNotificationEmail({ ...base, unsubscribeUrl: ours });
+    expect(withLink.html).toContain(`href="${ours}"`);
+    expect(withLink.text).toContain(ours);
+    const foreign = renderNotificationEmail({ ...base, unsubscribeUrl: "https://evil.example/u" });
+    expect(foreign.html).not.toContain("evil.example");
+    expect(foreign.html).not.toContain("Unsubscribe");
+  });
+
   it("escapes HTML in every user-controlled field", () => {
     const email = renderNotificationEmail({
       locale: "ar",
@@ -77,7 +134,8 @@ describe("notification email template", () => {
       siteOrigin: ORIGIN,
     });
     expect(email.html).not.toContain("<script>");
-    expect(email.html).not.toContain("<img");
+    expect(email.html).not.toContain("<img src=x");
+    expect(email.html.match(/<img /g)).toHaveLength(1);
     expect(email.html).not.toContain("<b>");
     expect(email.html).toContain("&lt;b&gt;");
   });
@@ -106,6 +164,84 @@ function deps(overrides: Partial<EmailWorkerDeps> = {}, rows: ClaimedEmailRow[] 
   };
   return { d, complete, recordStatus, send };
 }
+
+describe("notification email design v2", () => {
+  const base = {
+    recipientName: "منى",
+    titleAr: "تم تأكيد حجزك",
+    titleEn: "Your booking is confirmed",
+    bodyAr: "قبلت المحفظة طلبك",
+    bodyEn: "Your provider accepted",
+    deepLink: "/booking/abc",
+    siteOrigin: ORIGIN,
+  };
+
+  it("picks the status pill and a specific button label from the notification type", () => {
+    const confirmed = renderNotificationEmail({ ...base, locale: "ar", kind: "booking_confirmed" });
+    expect(confirmed.html).toContain("تم تأكيد الحجز");
+    expect(confirmed.html).toContain(">عرض تفاصيل الحجز</a>");
+    expect(confirmed.html).not.toContain("افتح فامي");
+
+    const cancelled = renderNotificationEmail({ ...base, locale: "en", kind: "booking_cancelled" });
+    expect(cancelled.html).toContain("Booking cancelled");
+    expect(cancelled.html).toContain(">View booking</a>");
+
+    const reminder = renderNotificationEmail({ ...base, locale: "ar", kind: "payment_reminder" });
+    expect(reminder.html).toContain("تذكير بالدفع");
+    expect(reminder.text).toContain("أكمل الدفع:");
+
+    expect(notificationEmailPresentation("provider_service_approved").cta.ar).toBe("افتح حسابك");
+    expect(notificationEmailPresentation("provider_section_rejected").tone).toBe("warning");
+    expect(notificationEmailPresentation("something_unknown").pill).toBeNull();
+    expect(notificationEmailPresentation(null).cta.en).toBe("View details");
+  });
+
+  it("renders the details card, escapes it, and repeats it in the text part", () => {
+    const email = renderNotificationEmail({
+      ...base,
+      locale: "ar",
+      kind: "booking_confirmed",
+      details: [
+        { label: "الخدمة", value: "حصة تحفيظ" },
+        { label: "المبلغ", value: '310 ج.م <img src=x onerror="1">' },
+        { label: " ", value: "ignored" },
+      ],
+    });
+    expect(email.html).toContain("حصة تحفيظ");
+    expect(email.html).toContain("&lt;img src=x onerror=&quot;1&quot;&gt;");
+    expect(email.html).not.toContain("<img src=x");
+    expect(email.html.match(/<img /g)).toHaveLength(1);
+    expect(email.html).not.toContain("ignored");
+    expect(email.text).toContain("الخدمة: حصة تحفيظ");
+
+    const plain = renderNotificationEmail({ ...base, locale: "ar" });
+    expect(plain.html).not.toContain('class="fm-soft"');
+  });
+
+  it("mirrors the layout for English and keeps the preheader and sign-off", () => {
+    const ar = renderNotificationEmail({ ...base, locale: "ar", kind: "campaign" });
+    const en = renderNotificationEmail({
+      ...base,
+      recipientName: "Mona",
+      locale: "en",
+      kind: "campaign",
+    });
+    expect(ar.html).toContain('lang="ar" dir="rtl"');
+    expect(ar.html).toContain("text-align:right");
+    expect(ar.html).toContain("فريق فامي");
+    expect(ar.html).toMatch(/display:none;max-height:0[^>]*>قبلت المحفظة طلبك</);
+    expect(en.html).toContain('lang="en" dir="ltr"');
+    expect(en.html).toContain("text-align:left");
+    expect(en.html).toContain("The Famy team");
+    expect(en.html).toContain(">Learn more</a>");
+    expect(en.html).toContain(
+      `<img src="${ORIGIN}/email/famy-logo.png" width="48" height="48" alt="Famy"`,
+    );
+    expect(en.html).not.toContain(">F</td>");
+    expect(en.html).not.toMatch(/[\u0600-\u06FF]/);
+    expect(en.text).toContain("Contact support: " + ORIGIN + "/contact");
+  });
+});
 
 describe("email worker", () => {
   it("sends with a per-notification idempotency key and records the message id", async () => {

@@ -112,6 +112,25 @@ function row(): ClaimedEmailRow {
   };
 }
 
+describe("parent guardian email design v2", () => {
+  it("has a specific button, a details card, a secondary link and an English block", () => {
+    const email = renderParentGuardianEmail({
+      studentName: "يوسف <b>",
+      flagLink: "https://famyeg.com/parent-guardian/flag?token=t",
+      downloadLink: "https://famyeg.com/#download",
+    });
+    expect(email.html).toContain('lang="ar" dir="rtl"');
+    expect(email.html).toContain(">حمل تطبيق فامي</a>");
+    expect(email.html).toContain("<v:roundrect");
+    expect(email.html).toContain("يوسف &lt;b&gt;");
+    expect(email.html).not.toContain("<b>");
+    expect(email.html).toContain('href="https://famyeg.com/parent-guardian/flag?token=t"');
+    expect(email.html).toContain("This is not my child");
+    expect(email.html).toContain('href="https://famyeg.com/contact"');
+    expect(email.text).toContain("https://famyeg.com/#download");
+  });
+});
+
 describe("email worker unsubscribe headers", () => {
   it("sends RFC 8058 one-click headers with the recipient's signed link", async () => {
     const send = vi.fn(async () => ({ ok: true as const, id: "msg_1" }));
