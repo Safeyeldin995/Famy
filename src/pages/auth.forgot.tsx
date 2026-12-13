@@ -1,8 +1,10 @@
-import { useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { ChevronLeft } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { PhoneFrame, PrimaryButton, TopBar } from "@/components/famio/ui";
+import { PrimaryButton } from "@/components/famio/ui";
+import { AuthHeading, AuthLayout } from "@/components/auth/AuthLayout";
 import { useApp } from "@/lib/store";
 import { otpService, normalizePhone } from "@/lib/otp/OtpService";
 import { egyptPhoneInputDigits, isValidEgyptMobile } from "@/lib/otp/normalizePhone";
@@ -66,21 +68,23 @@ export function Forgot({
   };
 
   return (
-    <PhoneFrame bg="bg-background">
-      <TopBar back={{ to: backPath }} transparent />
-      <div className="px-6 pt-2">
-        <h1 className="text-[26px] font-black leading-tight tracking-tight text-foreground">
-          {t("auth.forgotTitle", "Reset password")}
-        </h1>
-        <p className="mt-2 text-sm font-semibold leading-relaxed text-muted-foreground">
-          {t(
-            "auth.forgotBody",
-            "Enter your phone. We'll send a verification code so you can set a new password.",
-          )}
-        </p>
-      </div>
+    <AuthLayout>
+      <Link
+        to={backPath}
+        aria-label={t("common.back")}
+        className="focus-ring -ms-1 mb-5 grid h-11 w-11 place-items-center rounded-full bg-[var(--site-soft)] text-[var(--site-ink)] ring-1 ring-[var(--site-line)]"
+      >
+        <ChevronLeft className="h-5 w-5 rtl:rotate-180" aria-hidden="true" />
+      </Link>
+      <AuthHeading
+        title={t("auth.forgotTitle", "Reset password")}
+        subtitle={t(
+          "auth.forgotBody",
+          "Enter your phone. We'll send a verification code so you can set a new password.",
+        )}
+      />
 
-      <div className="flex-1 px-5 pt-6">
+      <div className="mt-6">
         <PhoneNumberField
           id="forgot-phone"
           label={t("auth.phoneNumber")}
@@ -88,32 +92,36 @@ export function Forgot({
           onChange={setPhone}
         />
       </div>
-      <div className="safe-bottom p-5">
-        {errorMsg ? (
-          <div className="mb-4 space-y-3 px-1">
-            <p className="text-sm font-bold text-destructive">{errorMsg}</p>
-            {flowMismatchSignup ? (
-              <button
-                type="button"
-                onClick={() =>
-                  nav({
-                    href: `${signupPath}?${new URLSearchParams({
-                      mode: "signup",
-                      phone: normalizePhone(phone),
-                    }).toString()}`,
-                  })
-                }
-                className="focus-ring text-sm font-extrabold text-brand"
-              >
-                {t("auth.signUp")}
-              </button>
-            ) : null}
-          </div>
-        ) : null}
-        <PrimaryButton onClick={submit} disabled={!valid || loading} className="shadow-float h-14">
+      {errorMsg ? (
+        <div className="mt-5 space-y-3 rounded-2xl bg-destructive/10 px-4 py-3">
+          <p className="text-sm font-bold text-destructive">{errorMsg}</p>
+          {flowMismatchSignup ? (
+            <button
+              type="button"
+              onClick={() =>
+                nav({
+                  href: `${signupPath}?${new URLSearchParams({
+                    mode: "signup",
+                    phone: normalizePhone(phone),
+                  }).toString()}`,
+                })
+              }
+              className="focus-ring min-h-11 text-sm font-extrabold text-[var(--site-pink)]"
+            >
+              {t("auth.signUp")}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+      <div className="mt-6">
+        <PrimaryButton
+          onClick={submit}
+          disabled={!valid || loading}
+          className="h-14 w-full rounded-full shadow-none"
+        >
           {loading ? t("common.sending", "Sending…") : t("common.sendCode")}
         </PrimaryButton>
       </div>
-    </PhoneFrame>
+    </AuthLayout>
   );
 }

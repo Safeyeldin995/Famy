@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Menu, X } from "lucide-react";
 import wordmark from "@/assets/famy-wordmark-240.png";
 import i18n from "@/lib/i18n";
+import { useAuth } from "@/lib/auth/useAuth";
 import { LanguageToggle } from "@/components/famio/LanguageToggle";
 import { CUSTOMER_BOOKING_PATH } from "@/components/site/landingServiceColors";
 import "./siteMarketing.css";
@@ -29,6 +30,9 @@ export function SiteLayout({
   const { t } = useTranslation();
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const { user } = useAuth();
+  const accountTo = user ? "/app" : "/login";
+  const accountLabel = user ? t("site.nav.account") : t("site.nav.signIn");
 
   useEffect(() => {
     const refreshHead = () => void router.invalidate();
@@ -72,6 +76,12 @@ export function SiteLayout({
             >
               {t("site.hero.startBooking")}
             </Link>
+            <Link
+              to={accountTo}
+              className="focus-ring inline-flex min-h-9 items-center rounded-full border border-[var(--site-line)] px-3 text-sm font-bold text-[var(--site-ink)] transition-colors hover:text-[var(--site-pink)]"
+            >
+              {accountLabel}
+            </Link>
             <LanguageToggle variant="inline" />
             <button
               type="button"
@@ -101,6 +111,13 @@ export function SiteLayout({
                 {t(item.key)}
               </Link>
             ))}
+            <Link
+              to={accountTo}
+              onClick={() => setOpen(false)}
+              className="focus-ring mt-2 flex min-h-11 items-center rounded-2xl px-2 text-base font-bold"
+            >
+              {accountLabel}
+            </Link>
             <Link
               to={CUSTOMER_BOOKING_PATH}
               onClick={() => setOpen(false)}

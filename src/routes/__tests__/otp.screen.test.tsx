@@ -15,6 +15,10 @@ const mockToast = vi.hoisted(() => ({
 vi.mock("@tanstack/react-router", () => ({
   getRouteApi: () => ({ useParams: () => ({}), useSearch: () => ({}), useRouteContext: () => ({}) }),
   useNavigate: () => mockNav,
+  // Used by AuthLayout (frame only).
+  useRouterState: ({ select }: { select: (s: { location: { pathname: string } }) => unknown }) =>
+    select({ location: { pathname: "/otp" } }),
+  Link: ({ children }: { children: React.ReactNode }) => <a href="/">{children}</a>,
   createFileRoute: () => () => ({
     beforeLoad: async () => ({}),
     component: () => null,

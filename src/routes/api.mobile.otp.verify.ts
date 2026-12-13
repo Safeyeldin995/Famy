@@ -28,7 +28,8 @@ export const Route = createFileRoute("/api/mobile/otp/verify")({
           });
 
           if (!result.ok) {
-            const status = result.error === "flow_mismatch" || result.error === "number_unavailable" ? 409 : 400;
+            const status =
+              result.error === "flow_mismatch" || result.error === "number_unavailable" ? 409 : 400;
             return mobileJson(result, status, intents);
           }
 

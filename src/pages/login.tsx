@@ -2,10 +2,14 @@ import { useNavigate, Link, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { Eye, EyeOff } from "lucide-react";
-import { FamyWordmark } from "@/components/famio/FamyWordmark";
-import { PhoneFrame, PrimaryButton } from "@/components/famio/ui";
-import { LanguageToggle } from "@/components/famio/LanguageToggle";
+import { Eye, EyeOff, Mail } from "lucide-react";
+import { PrimaryButton } from "@/components/famio/ui";
+import {
+  AuthHeading,
+  AuthLayout,
+  AuthRoleSwitch,
+  authFieldClass,
+} from "@/components/auth/AuthLayout";
 import { useApp } from "@/lib/store";
 import { otpService, normalizePhone, type Role } from "@/lib/otp/OtpService";
 import { egyptPhoneInputDigits, isValidEgyptMobile } from "@/lib/otp/normalizePhone";
@@ -169,8 +173,7 @@ export function Login({ previewMode = false }: { previewMode?: boolean } = {}) {
     await continueWithPhone();
   };
 
-  const fieldClass =
-    "flex h-14 items-center rounded-2xl border border-border/80 bg-white transition-colors focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/15";
+  const fieldClass = authFieldClass;
 
   const primaryDisabled = !phoneValid || loading || (step === "password" && password.length < 1);
 
@@ -183,194 +186,173 @@ export function Login({ previewMode = false }: { previewMode?: boolean } = {}) {
           ? t("auth.signIn")
           : t("auth.continue");
 
+  const showRoleSwitch = !accountDeleteFlow && step === "phone";
+
   return (
-    <PhoneFrame bg="bg-white">
-      <div className="relative flex flex-1 flex-col overflow-y-auto">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-64 bg-gradient-to-b from-brand/10 via-brand/[0.04] to-transparent"
+    <AuthLayout>
+      {providerMode ? (
+        <AuthHeading title={t("auth.providerSignupTitle")} subtitle={t("auth.signUpSubtitle")} />
+      ) : step === "password" ? (
+        <AuthHeading title={t("auth.welcomeBack")} subtitle={t("auth.signInSubtitle")} />
+      ) : (
+        <AuthHeading title={t("auth.welcomeTitle")} subtitle={t("auth.welcomeBody")} />
+      )}
+
+      {showRoleSwitch ? (
+        <div className="mt-6">
+          <AuthRoleSwitch
+            value={role}
+            disabled={loading}
+            onChange={(next) => {
+              if (next === role) return;
+              setRole(next);
+              resetPhoneStep();
+            }}
+          />
+        </div>
+      ) : null}
+
+      {providerMode ? (
+        <p className="mt-5 rounded-2xl bg-[var(--site-pink-tint)] px-4 py-3 text-pro-12 font-semibold leading-relaxed text-[var(--site-pink-dark)]">
+          {t("auth.providerNote")}
+        </p>
+      ) : null}
+
+      <section className="mt-6 space-y-5">
+        <PhoneNumberField
+          id="login-phone"
+          label={t("auth.phoneNumber")}
+          value={phone}
+          onChange={(v) => {
+            setPhone(v);
+            if (step === "password") resetPhoneStep();
+          }}
         />
-        <header className="safe-top relative flex items-center justify-between gap-3 px-6 pt-4">
-          <FamyWordmark size="compact" className="!h-9 max-w-[7.5rem]" />
-          <LanguageToggle />
-        </header>
 
-        <div className="relative flex flex-1 flex-col px-6 pb-8">
-          {providerMode ? (
-            <div className="space-y-2 pt-10">
-              <h1 className="text-[1.875rem] font-extrabold leading-tight text-foreground text-balance">
-                {t("auth.providerSignupTitle")}
-              </h1>
-              <p className="text-pro-14 font-medium leading-relaxed text-muted-foreground">
-                {t("auth.signUpSubtitle")}
-              </p>
+        {step === "password" ? (
+          <div>
+            <div className="mb-2 flex items-center justify-between gap-3">
+              <label
+                htmlFor="login-password"
+                className="text-pro-13 font-bold text-muted-foreground"
+              >
+                {t("auth.password")}
+              </label>
+              <Link
+                to={previewPath("/auth/forgot")}
+                className="inline-flex min-h-11 items-center text-pro-13 font-extrabold text-[var(--site-pink)]"
+              >
+                {t("auth.forgot")}
+              </Link>
+            </div>
+            <div className={`${fieldClass} gap-2 ps-4 pe-1.5`}>
+              <input
+                id="login-password"
+                type={showPw ? "text" : "password"}
+                autoComplete="current-password"
+                placeholder="••••••••"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") void submit();
+                }}
+                className="min-h-11 min-w-0 flex-1 bg-transparent text-[16px] font-bold outline-none placeholder:text-muted-foreground/50"
+              />
               <button
                 type="button"
-                onClick={() => {
-                  setRole("customer");
-                  resetPhoneStep();
-                }}
-                className="focus-ring inline-flex min-h-11 items-center text-pro-13 font-extrabold text-brand"
+                onClick={() => setShowPw((v) => !v)}
+                aria-label={showPw ? t("auth.hidePassword") : t("auth.showPassword")}
+                className="focus-ring tap-scale grid h-11 w-11 shrink-0 place-items-center rounded-xl text-muted-foreground"
               >
-                {t("auth.backToCustomerLogin")}
+                {showPw ? (
+                  <EyeOff className="h-5 w-5" strokeWidth={ICON_STROKE} />
+                ) : (
+                  <Eye className="h-5 w-5" strokeWidth={ICON_STROKE} />
+                )}
               </button>
-              <p className="rounded-2xl bg-brand/[0.06] px-4 py-3 text-pro-12 font-semibold leading-relaxed text-foreground/80">
-                {t("auth.providerNote")}
-              </p>
             </div>
-          ) : step === "password" ? (
-            <div className="space-y-2 pt-10">
-              <h1 className="text-[1.875rem] font-extrabold leading-tight text-foreground text-balance">
-                {t("auth.welcomeBack")}
-              </h1>
-              <p className="text-pro-14 font-medium leading-relaxed text-muted-foreground">
-                {t("auth.signInSubtitle")}
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-2 pt-10">
-              <h1 className="text-[1.875rem] font-extrabold leading-tight text-foreground text-balance">
-                {t("auth.welcomeTitle")}
-              </h1>
-              <p className="text-pro-14 font-medium leading-relaxed text-muted-foreground">
-                {t("auth.welcomeBody")}
-              </p>
-            </div>
-          )}
-
-          <section className="mt-6 space-y-5">
-            <PhoneNumberField
-              id="login-phone"
-              label={t("auth.phoneNumber")}
-              value={phone}
-              onChange={(v) => {
-                setPhone(v);
-                if (step === "password") resetPhoneStep();
-              }}
-            />
-
-            {step === "password" ? (
-              <div>
-                <div className="mb-2 flex items-center justify-between gap-3">
-                  <label
-                    htmlFor="login-password"
-                    className="text-pro-13 font-bold text-muted-foreground"
-                  >
-                    {t("auth.password")}
-                  </label>
-                  <Link
-                    to={previewPath("/auth/forgot")}
-                    className="inline-flex min-h-11 items-center text-pro-13 font-extrabold text-brand"
-                  >
-                    {t("auth.forgot")}
-                  </Link>
-                </div>
-                <div className={`${fieldClass} gap-2 ps-4 pe-1.5`}>
-                  <input
-                    id="login-password"
-                    type={showPw ? "text" : "password"}
-                    autoComplete="current-password"
-                    placeholder="••••••••"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") void submit();
-                    }}
-                    className="min-h-11 min-w-0 flex-1 bg-transparent text-[16px] font-bold outline-none placeholder:text-muted-foreground/50"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPw((v) => !v)}
-                    aria-label={showPw ? t("auth.hidePassword") : t("auth.showPassword")}
-                    className="focus-ring tap-scale grid h-11 w-11 shrink-0 place-items-center rounded-xl text-muted-foreground"
-                  >
-                    {showPw ? (
-                      <EyeOff className="h-5 w-5" strokeWidth={ICON_STROKE} />
-                    ) : (
-                      <Eye className="h-5 w-5" strokeWidth={ICON_STROKE} />
-                    )}
-                  </button>
-                </div>
-              </div>
-            ) : null}
-
-            {errorMsg ? (
-              <div className="rounded-2xl bg-destructive/10 px-4 py-3">
-                <p className="text-pro-13 font-bold text-destructive">{errorMsg}</p>
-              </div>
-            ) : null}
-          </section>
-
-          <div className="mt-7">
-            <PrimaryButton
-              onClick={submit}
-              disabled={primaryDisabled}
-              className="h-14 w-full rounded-2xl text-pro-16 shadow-none"
-            >
-              {primaryLabel}
-            </PrimaryButton>
           </div>
+        ) : null}
 
-          {showOAuth ? (
-            <div className="mt-6">
-              <div className="flex items-center gap-3 text-pro-12 font-semibold text-muted-foreground">
-                <span className="h-px flex-1 bg-border" />
-                {t("oauth.or")}
-                <span className="h-px flex-1 bg-border" />
-              </div>
-              <div className="mt-5 space-y-3">
-                <CustomerOAuthButtons disabled={loading} previewMode={previewMode} />
-                {emailAuthEnabled ? (
-                  <button
-                    type="button"
-                    data-testid="auth-email"
-                    disabled={previewMode || loading}
-                    onClick={() => nav({ to: "/auth/email-login" })}
-                    className="focus-ring tap-scale flex h-[52px] w-full items-center justify-center gap-3 rounded-2xl border border-border bg-white text-pro-14 font-extrabold text-foreground disabled:opacity-60"
-                  >
-                    {t("auth.email.continueWithEmail")}
-                  </button>
-                ) : null}
-              </div>
-            </div>
-          ) : null}
+        {errorMsg ? (
+          <div className="rounded-2xl bg-destructive/10 px-4 py-3">
+            <p className="text-pro-13 font-bold text-destructive">{errorMsg}</p>
+          </div>
+        ) : null}
+      </section>
 
-          <div className="mt-auto pt-8">
-            {!accountDeleteFlow && !providerMode && step === "phone" ? (
+      <div className="mt-6">
+        <PrimaryButton
+          onClick={submit}
+          disabled={primaryDisabled}
+          className="h-14 w-full rounded-full text-pro-16 shadow-none"
+        >
+          {primaryLabel}
+        </PrimaryButton>
+      </div>
+
+      {showOAuth ? (
+        <div className="mt-6">
+          <div className="flex items-center gap-3 text-pro-12 font-semibold text-muted-foreground">
+            <span className="h-px flex-1 bg-border" />
+            {t("oauth.or")}
+            <span className="h-px flex-1 bg-border" />
+          </div>
+          <div className="mt-5 space-y-3">
+            <CustomerOAuthButtons disabled={loading} previewMode={previewMode} />
+            {emailAuthEnabled ? (
               <button
                 type="button"
-                onClick={() => {
-                  setRole("provider");
-                  resetPhoneStep();
-                }}
-                className="focus-ring mx-auto flex min-h-11 w-full items-center justify-center text-pro-13 font-extrabold text-brand"
+                data-testid="auth-email"
+                disabled={previewMode || loading}
+                onClick={() => nav({ to: "/auth/email-login" })}
+                className="focus-ring tap-scale flex h-[54px] w-full items-center justify-center gap-3 rounded-full border border-[var(--site-line)] bg-white text-pro-14 font-extrabold text-foreground disabled:opacity-60"
               >
-                {t("auth.providerSignupLink")}
+                <Mail className="h-5 w-5 text-[var(--site-text-2)]" aria-hidden="true" />
+                {t("auth.email.continueWithEmail")}
               </button>
-            ) : null}
-            {providerMode && step === "phone" ? (
-              <p className="text-center text-pro-12 font-semibold leading-7 text-muted-foreground">
-                {t("auth.terms")}{" "}
-                <Link
-                  to="/content/$key"
-                  params={{ key: "terms" }}
-                  className="py-2 font-extrabold text-foreground underline decoration-border underline-offset-4"
-                >
-                  {t("auth.termsLink")}
-                </Link>{" "}
-                {t("auth.and")}{" "}
-                <Link
-                  to="/content/$key"
-                  params={{ key: "privacy" }}
-                  className="py-2 font-extrabold text-foreground underline decoration-border underline-offset-4"
-                >
-                  {t("auth.privacyLink")}
-                </Link>
-              </p>
             ) : null}
           </div>
         </div>
-      </div>
-    </PhoneFrame>
+      ) : null}
+
+      {!accountDeleteFlow && !providerMode && step === "phone" ? (
+        <div className="mt-7 flex flex-col items-center gap-0.5 rounded-2xl bg-[var(--site-soft)] px-4 py-3 text-center ring-1 ring-[var(--site-line)]">
+          <span className="text-pro-13 font-semibold text-[var(--site-text-2)]">
+            {t("auth.providerSignupPrompt")}
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              setRole("provider");
+              resetPhoneStep();
+            }}
+            className="focus-ring flex min-h-11 w-full items-center justify-center text-pro-14 font-extrabold text-[var(--site-pink)]"
+          >
+            {t("auth.providerSignupLink")}
+          </button>
+        </div>
+      ) : null}
+      {providerMode && step === "phone" ? (
+        <p className="mt-7 text-center text-pro-12 font-semibold leading-7 text-muted-foreground">
+          {t("auth.terms")}{" "}
+          <Link
+            to="/content/$key"
+            params={{ key: "terms" }}
+            className="inline-block !min-h-0 font-extrabold text-foreground underline decoration-border underline-offset-4"
+          >
+            {t("auth.termsLink")}
+          </Link>{" "}
+          {t("auth.and")}{" "}
+          <Link
+            to="/content/$key"
+            params={{ key: "privacy" }}
+            className="inline-block !min-h-0 font-extrabold text-foreground underline decoration-border underline-offset-4"
+          >
+            {t("auth.privacyLink")}
+          </Link>
+        </p>
+      ) : null}
+    </AuthLayout>
   );
 }

@@ -88,7 +88,7 @@ describe("notification email template", () => {
     expect(ar.html).toContain(">عرض التفاصيل</a>");
     expect(ar.html).toContain("<v:roundrect");
     expect(ar.html).toContain(
-      `<img src="${ORIGIN}/email/famy-logo.png" width="48" height="48" alt="فامي"`,
+      `<img src="${ORIGIN}/email/famy-wordmark.png" width="120" height="41" alt="فامي"`,
     );
     expect(ar.html).not.toContain(">ف</td>");
     expect(ar.html).toContain('role="presentation"');
@@ -235,7 +235,7 @@ describe("notification email design v2", () => {
     expect(en.html).toContain("The Famy team");
     expect(en.html).toContain(">Learn more</a>");
     expect(en.html).toContain(
-      `<img src="${ORIGIN}/email/famy-logo.png" width="48" height="48" alt="Famy"`,
+      `<img src="${ORIGIN}/email/famy-wordmark.png" width="120" height="41" alt="Famy"`,
     );
     expect(en.html).not.toContain(">F</td>");
     expect(en.html).not.toMatch(/[\u0600-\u06FF]/);

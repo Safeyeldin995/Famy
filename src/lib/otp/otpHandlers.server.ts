@@ -1,6 +1,10 @@
 /**
  * OTP & auth server handlers (server-only).
  */
+import {
+  NUMBER_UNAVAILABLE_ERROR,
+  isAuthIdentifierConflict,
+} from "@/lib/otp/authIdentifierConflict";
 import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { AVATAR_STYLES, type AvatarStyle } from "@/lib/avatar/avatarStyle";
@@ -135,8 +139,6 @@ async function assertAuthUserEligibleForOtp(userId: string): Promise<void> {
   }
 }
 
-export const NUMBER_UNAVAILABLE = "number_unavailable";
-
 type VerifiedAuthInput = {
   phone: string;
   purpose: "signup" | "reset";
@@ -168,8 +170,9 @@ export async function completeVerifiedAuth(data: VerifiedAuthInput) {
       console.error("[otp.verify] createUser failed", {
         code: (error as { code?: string } | null)?.code ?? "unknown",
         status: (error as { status?: number } | null)?.status ?? null,
+        identifierConflict: isAuthIdentifierConflict(error),
       });
-      throw new Error(NUMBER_UNAVAILABLE);
+      throw new Error(NUMBER_UNAVAILABLE_ERROR);
     }
     userId = created.user.id;
     isNewUser = true;
@@ -327,9 +330,9 @@ async function finalizeOtpVerification(pending: {
       role: pending.role,
     });
   } catch (error) {
-    if (error instanceof Error && error.message === NUMBER_UNAVAILABLE) {
+    if (error instanceof Error && error.message === NUMBER_UNAVAILABLE_ERROR) {
       clearOtpPendingIntent();
-      return { ok: false as const, error: NUMBER_UNAVAILABLE };
+      return { ok: false as const, error: NUMBER_UNAVAILABLE_ERROR };
     }
     throw error;
   }

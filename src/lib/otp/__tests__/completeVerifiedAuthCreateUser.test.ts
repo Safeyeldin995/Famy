@@ -42,7 +42,6 @@ describe("completeVerifiedAuth createUser failures", () => {
       await import("@/lib/otp/otpHandlers.server");
     await expect(
       completeVerifiedAuth({ phone: "+201012345678", purpose: "signup", role: "customer" }),
-    ).rejects.toThrow(NUMBER_UNAVAILABLE);
-    expect(NUMBER_UNAVAILABLE).toBe("number_unavailable");
+    ).rejects.toThrow(NUMBER_UNAVAILABLE_ERROR);
   });
 });

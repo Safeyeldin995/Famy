@@ -44,7 +44,7 @@ export type EmailDetailRow = { label: string; value: string };
 
 export type EmailLayoutInput = {
   locale: "ar" | "en";
-  /** Public site origin; the header logo is served at {siteOrigin}/email/famy-logo.png. */
+  /** Public site origin; the header logo is served at {siteOrigin}/email/famy-wordmark.png. */
   siteOrigin: string;
   /** Plain text: escaped by the layout. Used for <title> and the heading. */
   title: string;
@@ -121,19 +121,13 @@ export function renderEmailLayout(input: EmailLayoutInput): string {
   const end = isAr ? "left" : "right";
   const font = isAr ? EMAIL_FONT_AR : EMAIL_FONT_EN;
   const brandName = isAr ? "فامي" : "Famy";
-  const logoUrl = escapeHtml(`${input.siteOrigin.replace(/\/+$/, "")}/email/famy-logo.png`);
+  const logoUrl = escapeHtml(`${input.siteOrigin.replace(/\/+$/, "")}/email/famy-wordmark.png`);
   const company = isAr ? "فامي، خدمات الأسرة في مصر" : "Famy, family services in Egypt";
   const heroBg = input.status ? PILL_TONES[input.status.tone].bg : c.neutralTint;
   const ctaUrl = escapeHtml(input.ctaUrl);
   const ctaLabel = escapeHtml(input.ctaLabel);
 
-  const header = `<table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" dir="${dir}" style="margin:0 auto;">
-            <tr>
-              <td width="48" valign="middle" style="width:48px;"><img src="${logoUrl}" width="48" height="48" alt="${brandName}" style="display:block;border:0;border-radius:12px"></td>
-              <td width="10" style="width:10px;font-size:0;line-height:0;">&nbsp;</td>
-              <td valign="middle" class="fm-text" style="font-family:${font};font-size:25px;line-height:40px;font-weight:700;color:${c.plum};">${brandName}</td>
-            </tr>
-          </table>`;
+  const header = `<img src="${logoUrl}" width="120" height="41" alt="${brandName}" style="display:block;margin:0 auto;border:0;">`;
 
   const pill = input.status
     ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 14px;">
