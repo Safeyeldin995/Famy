@@ -189,6 +189,7 @@ function ProviderSetupRoute() {
       rules={availability.data!}
       services={selectedServices}
       applicationEditable={["DRAFT", "NEEDS_CHANGES"].includes(provider.data.onboarding_status)}
+      readOnly={["SUBMITTED", "UNDER_REVIEW"].includes(provider.data.onboarding_status)}
       ageGroups={ages.data!}
       avatarUrl={avatar.data}
       onSave={persist}

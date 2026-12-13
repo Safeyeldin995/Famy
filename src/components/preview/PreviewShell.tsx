@@ -41,7 +41,7 @@ export function PreviewShell({ children }: { children: ReactNode }) {
   return (
     <QueryClientProvider client={qc}>
       <div
-        className={`mx-auto flex min-h-dvh w-full flex-col ${isAdminPreview ? "max-w-none" : "max-w-md"}`}
+        className={`mx-auto flex min-h-dvh w-full flex-col ${isAdminPreview ? "max-w-none" : pathname.startsWith("/preview/pro") ? "max-w-md lg:max-w-none" : "max-w-md"}`}
       >
         {showBanner ? (
           <div className="brand-hero shrink-0 px-4 py-2 text-center text-[11px] font-bold text-white">

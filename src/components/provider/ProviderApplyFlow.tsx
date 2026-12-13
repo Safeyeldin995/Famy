@@ -1,7 +1,7 @@
 import "./providerJourney.css";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Baby, BookOpen, Check, LockKeyhole, Sun } from "lucide-react";
+import { AlertCircle, Baby, BookOpen, Check, LockKeyhole, Sun } from "lucide-react";
 import { StepHeader } from "@/components/famio/StepHeader";
 import { StickyCta } from "@/components/famio/StickyCta";
 import { TextField } from "@/components/famio/TextField";
@@ -16,6 +16,8 @@ import {
   type ServiceRequirementRow,
   type ProviderDocumentRow,
 } from "@/lib/provider/applyDocumentChecklist";
+import { buildApplyReadiness } from "@/lib/provider/applyReadiness";
+import { rpcErrorKey } from "@/lib/rpcErrorMessage";
 import { hasSelectedServicePrices, needsServicePrice } from "@/lib/provider/priceOptions";
 import { isFixedPackage, servicePriceUnit } from "@/lib/pricing/servicePackages";
 import { applyServiceSubtitle } from "@/lib/provider/applyServiceSubtitle";
@@ -136,10 +138,32 @@ export function ProviderApplyFlow({
     },
     changesRequested,
   });
+  const readiness = buildApplyReadiness(draft, visibleServices);
+  const missingItems = readiness.filter((item) => !item.ok);
+  const [focusTarget, setFocusTarget] = useState<string | null>(null);
+  useEffect(() => {
+    if (!focusTarget) return;
+    const el = document.getElementById(focusTarget);
+    el?.scrollIntoView?.({ block: "center" });
+    el?.focus({ preventScroll: true });
+    setFocusTarget(null);
+  }, [focusTarget, step]);
+  const fixItem = (item: { step: number; targetId: string }) => {
+    setAttempted(true);
+    setStep(item.step);
+    setFocusTarget(item.targetId);
+  };
+  const itemLabel = (id: string) => t(`providerApply.readiness.items.${id}`);
   const advance = async () => {
     if (busy) return;
     setAttempted(true);
-    if (!ready) return;
+    const onThisStep = missingItems.filter((item) => item.step === step);
+    // Submitting also needs the earlier steps; send the applicant there when this step is complete.
+    const blocking = step === 3 && onThisStep.length === 0 ? missingItems : onThisStep;
+    if (!ready || blocking.length > 0) {
+      if (blocking[0]) fixItem(blocking[0]);
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -148,8 +172,9 @@ export function ProviderApplyFlow({
         setAttempted(false);
         setStep(step + 1);
       }
-    } catch {
-      setError(t("providerApply.saveError"));
+    } catch (e) {
+      const key = rpcErrorKey(e);
+      setError(t(key === "common.somethingWentWrong" ? "providerApply.saveError" : key));
     } finally {
       setBusy(false);
     }
@@ -214,6 +239,7 @@ export function ProviderApplyFlow({
         {step === 1 && (
           <>
             <TextField
+              id="apply-name"
               autoComplete="name"
               aria-invalid={attempted && !draft.name.trim() ? true : undefined}
               aria-describedby={attempted && !draft.name.trim() ? "apply-name-error" : undefined}
@@ -253,7 +279,13 @@ export function ProviderApplyFlow({
               </div>
             </div>
             {draft.mode !== "in_person" && (
-              <div>
+              <div
+                id="apply-governorate"
+                tabIndex={-1}
+                className={
+                  attempted && !isEgyptGovernorateCode(draft.governorate) ? "apply-invalid" : ""
+                }
+              >
                 <p className="mb-2 text-pro-12 text-muted-foreground">
                   {t("onlineNationwide.workModeOnlineHint")}
                 </p>
@@ -274,7 +306,11 @@ export function ProviderApplyFlow({
             {draft.mode !== "online" && (
               <div>
                 <span className="apply-label">{t("providerApply.zones")}</span>
-                <div className="apply-chips">
+                <div
+                  id="apply-zones"
+                  tabIndex={-1}
+                  className={`apply-chips ${attempted && draft.zones.length === 0 ? "apply-invalid" : ""}`}
+                >
                   {zones.map((zone) => (
                     <CheckChip
                       key={zone.id}
@@ -317,6 +353,7 @@ export function ProviderApplyFlow({
                 {t("providerApply.musicInPersonOnly")}
               </p>
             )}
+            <span id="apply-services" tabIndex={-1} />
             {groupServicesByDoor(visibleServices).map(({ door, services: doorServices }) => (
               <section key={door} className="grid gap-3" aria-labelledby={`apply-door-${door}`}>
                 <h2 id={`apply-door-${door}`} className="apply-label !mb-0">
@@ -380,13 +417,54 @@ export function ProviderApplyFlow({
         )}
         {step === 3 && (
           <>
+            <section
+              className={`apply-readiness ${missingItems.length === 0 ? "ready" : ""}`}
+              aria-labelledby="apply-readiness-title"
+            >
+              <h2 id="apply-readiness-title">{t("providerApply.readiness.title")}</h2>
+              <p className="text-pro-13 text-muted-foreground">
+                {t(
+                  missingItems.length === 0
+                    ? "providerApply.readiness.done"
+                    : "providerApply.readiness.lead",
+                )}
+              </p>
+              <ul>
+                {readiness.map((item) => (
+                  <li key={item.id} className={item.ok ? "ok" : "missing"}>
+                    <span className="state" aria-hidden="true">
+                      {item.ok ? <Check size={13} strokeWidth={3} /> : <AlertCircle size={13} />}
+                    </span>
+                    <span>{itemLabel(item.id)}</span>
+                    <span className="sr-only">
+                      {t(
+                        item.ok
+                          ? "providerApply.readiness.done_item"
+                          : "providerApply.readiness.missing_item",
+                      )}
+                    </span>
+                    {!item.ok && (
+                      <button type="button" disabled={busy} onClick={() => fixItem(item)}>
+                        {t("providerApply.readiness.fix")}
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </section>
             <ApplyDocumentChecklist items={checklist} />
-            <IdCaptureCard
-              title={t("providerApply.front")}
-              captured={draft.front}
-              disabled={busy}
-              onCapture={(file) => void capture("id_card_front", file)}
-            />
+            <div
+              id="apply-id-front"
+              tabIndex={-1}
+              className={attempted && !draft.front ? "apply-invalid" : ""}
+            >
+              <IdCaptureCard
+                title={t("providerApply.front")}
+                captured={draft.front}
+                disabled={busy}
+                onCapture={(file) => void capture("id_card_front", file)}
+              />
+            </div>
             {(captureError === "id_card_front" || (attempted && !draft.front)) && (
               <p
                 role={captureError === "id_card_front" ? "alert" : undefined}
@@ -399,26 +477,40 @@ export function ProviderApplyFlow({
                 )}
               </p>
             )}
-            <IdCaptureCard
-              title={t("providerApply.back")}
-              captured={draft.back}
-              disabled={busy}
-              onCapture={(file) => void capture("id_card_back", file)}
-            />
+            <div
+              id="apply-id-back"
+              tabIndex={-1}
+              className={attempted && !draft.back ? "apply-invalid" : ""}
+            >
+              <IdCaptureCard
+                title={t("providerApply.back")}
+                captured={draft.back}
+                disabled={busy}
+                onCapture={(file) => void capture("id_card_back", file)}
+              />
+            </div>
             {needsElderCareNursing
-              ? APPLY_NURSING_DOCUMENT_TYPES.map((type) => (
-                  <IdCaptureCard
-                    key={type}
-                    title={t(`providerDocuments.${type}`)}
-                    captured={
-                      type === "nursing_syndicate_card"
-                        ? draft.nursingSyndicate
-                        : draft.nursingQualification
-                    }
-                    disabled={busy}
-                    onCapture={(file) => void capture(type, file)}
-                  />
-                ))
+              ? APPLY_NURSING_DOCUMENT_TYPES.map((type) => {
+                  const captured =
+                    type === "nursing_syndicate_card"
+                      ? draft.nursingSyndicate
+                      : draft.nursingQualification;
+                  return (
+                    <div
+                      key={type}
+                      id={`apply-nursing-${type}`}
+                      tabIndex={-1}
+                      className={attempted && !captured ? "apply-invalid" : ""}
+                    >
+                      <IdCaptureCard
+                        title={t(`providerDocuments.${type}`)}
+                        captured={captured}
+                        disabled={busy}
+                        onCapture={(file) => void capture(type, file)}
+                      />
+                    </div>
+                  );
+                })
               : null}
             {(captureError === "id_card_back" || (attempted && !draft.back)) && (
               <p
@@ -437,8 +529,9 @@ export function ProviderApplyFlow({
               {t("providerApply.privacy")}
             </p>
             <p className="apply-note">{t("providerApply.cameraNotice")}</p>
-            <label className="apply-agree">
+            <label className={`apply-agree ${attempted && !draft.agreed ? "apply-invalid" : ""}`}>
               <input
+                id="apply-agree"
                 className="sr-only"
                 type="checkbox"
                 disabled={busy}
@@ -465,11 +558,17 @@ export function ProviderApplyFlow({
         disabled={busy}
         onClick={() => void advance()}
         hint={
-          attempted && !ready
-            ? t(
-                `providerApply.${step === 1 ? "missingBasics" : step === 2 ? "missingServices" : "missingIdentity"}`,
-              )
-            : undefined
+          step === 3 && missingItems.length > 0
+            ? t("providerApply.readiness.submitMissing", {
+                items: missingItems
+                  .map((item) => itemLabel(item.id))
+                  .join(t("providerApply.readiness.separator")),
+              })
+            : attempted && !ready
+              ? t(
+                  `providerApply.${step === 1 ? "missingBasics" : step === 2 ? "missingServices" : "missingIdentity"}`,
+                )
+              : undefined
         }
       >
         {t(

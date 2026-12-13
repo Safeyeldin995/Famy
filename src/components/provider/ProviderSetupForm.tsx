@@ -33,6 +33,7 @@ import {
 } from "@/lib/provider/elderCareTerms";
 import { useElderCareAllowCompanions } from "@/lib/db/settings-queries";
 import { PhoneNumberField } from "@/components/famio/PhoneNumberField";
+import { rpcErrorKey } from "@/lib/rpcErrorMessage";
 export { setupItems, type SetupItem } from "@/lib/provider/setupItems";
 export type SetupEdits = {
   file?: File;
@@ -98,6 +99,7 @@ export function ProviderSetupForm({
   rules = [],
   services = [],
   applicationEditable = true,
+  readOnly = false,
   ageGroups = [],
   avatarUrl,
   onSave,
@@ -109,6 +111,8 @@ export function ProviderSetupForm({
   rules?: WorkingRule[];
   services?: PackageService[];
   applicationEditable?: boolean;
+  /** Application is SUBMITTED or UNDER_REVIEW: the server refuses edits, so show the form read-only. */
+  readOnly?: boolean;
   ageGroups?: { code: string; name_ar: string; name_en: string }[];
   avatarUrl?: string | null;
   onSave: (edits: SetupEdits) => Promise<void>;
@@ -118,6 +122,9 @@ export function ProviderSetupForm({
   const ar = i18n.language.startsWith("ar");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [attempted, setAttempted] = useState(false);
+  // Working hours live in their own table and stay editable while the application is reviewed.
+  const locked = readOnly && item !== "hours";
   const [file, setFile] = useState<File>();
   const [photo, setPhoto] = useState(avatarUrl);
   useEffect(() => {
@@ -182,24 +189,30 @@ export function ProviderSetupForm({
   );
   const [sameHours, setSameHours] = useState(() => hasSharedWorkingHours(rules));
   const dob = setupDateOfBirth(birth.year, birth.month, birth.day);
+  const bioFilled = !!(
+    bio.trim() || (ar ? snapshot.provider?.bio_en : snapshot.provider?.bio_ar)?.trim()
+  );
   const valid =
     item === "photo"
       ? !!file || !!snapshot.profile?.avatar_url
       : item === "about"
-        ? !!(bio.trim() || (ar ? snapshot.provider?.bio_en : snapshot.provider?.bio_ar)?.trim()) &&
-          years >= 0 &&
-          years <= 40
+        ? bioFilled && years >= 0 && years <= 40
         : item === "babysitting"
           ? ages.length > 0 && maxChildren >= 1 && maxChildren <= 6 && extraChildPriceValid
           : item === "elder-care"
             ? elderCareTermsInputValid(careType, { allowCompanions })
             : item === "reference"
-            ? buildReferencesPayload(refs[0], refs[1]).ok
-            : item === "personal"
-              ? !!dob && !!governorate.trim() && !!area.trim() && !!address.trim()
-              : hours.length > 0 && hours.every((r) => r.start_time < r.end_time);
+              ? buildReferencesPayload(refs[0], refs[1]).ok
+              : item === "personal"
+                ? !!dob && !!governorate.trim() && !!area.trim() && !!address.trim()
+                : hours.length > 0 && hours.every((r) => r.start_time < r.end_time);
   const save = async () => {
-    if (!valid || busy) return;
+    if (locked || busy) return;
+    if (!valid) {
+      setAttempted(true);
+      document.querySelector<HTMLElement>("[data-setup-invalid]")?.focus();
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -247,8 +260,9 @@ export function ProviderSetupForm({
               }
             : edits,
       );
-    } catch {
-      setError(t("providerApply.saveError"));
+    } catch (e) {
+      const key = rpcErrorKey(e);
+      setError(t(key === "common.somethingWentWrong" ? "providerApply.saveError" : key));
     } finally {
       setBusy(false);
     }
@@ -260,6 +274,9 @@ export function ProviderSetupForm({
       { index, value: { ...rows.find((row) => row.index === index)?.value, [key]: value } },
     ]);
   };
+  const showErr = (bad: boolean) => attempted && bad;
+  const fieldErr = (bad: boolean) =>
+    showErr(bad) ? <p className="apply-field-error">{t("providerSetup.requiredField")}</p> : null;
   const numbers = (start: number, length: number) =>
     Array.from({ length }, (_, i) => ({ value: String(start + i), label: String(start + i) }));
   const dateOptions = {
@@ -285,12 +302,13 @@ export function ProviderSetupForm({
       hint={t(`providerSetup.hints.${item}`)}
       onBack={onBack}
       onSave={() => void save()}
-      disabled={!valid}
+      disabled={false}
       busy={busy}
       error={error}
       missing={!valid ? t(`providerSetup.missing.${item}`) : undefined}
+      readOnlyNotice={locked ? t("providerSetup.readOnlyBanner") : undefined}
     >
-      <fieldset disabled={busy} className="contents">
+      <fieldset disabled={busy || locked} className="contents">
         {item === "photo" && (
           <div className="grid justify-items-center gap-4">
             <div className="grid h-40 w-40 place-items-center overflow-hidden rounded-full bg-surface-2">
@@ -342,8 +360,11 @@ export function ProviderSetupForm({
               <textarea
                 className="apply-input !h-28 py-3"
                 value={bio}
+                aria-invalid={showErr(!bioFilled) ? true : undefined}
+                data-setup-invalid={showErr(!bioFilled) ? "" : undefined}
                 onChange={(e) => setBio(e.target.value)}
               />
+              {fieldErr(!bioFilled)}
             </label>
             <p className="apply-label">{t("providerSetup.phrases")}</p>
             <div className="flex flex-wrap gap-2">
@@ -368,7 +389,11 @@ export function ProviderSetupForm({
         {item === "elder-care" && (
           <>
             <p className="apply-label">{t("providerSetup.elderCareType")}</p>
-            <div className="flex flex-wrap gap-2">
+            <div
+              className={`flex flex-wrap gap-2 ${showErr(!careType) ? "apply-invalid" : ""}`}
+              tabIndex={-1}
+              data-setup-invalid={showErr(!careType) ? "" : undefined}
+            >
               {elderCareTypeOptions.map((type) => (
                 <CheckChip
                   key={type}
@@ -379,6 +404,9 @@ export function ProviderSetupForm({
                 </CheckChip>
               ))}
             </div>
+            {showErr(!careType) && (
+              <p className="apply-field-error">{t("common.rpcErrors.elderCareTypeRequired")}</p>
+            )}
             <p className="apply-label">{t("providerSetup.elderCareSkills")}</p>
             <div className="flex flex-wrap gap-2">
               {ELDER_PROVIDER_SKILLS.map((skill) => (
@@ -417,7 +445,11 @@ export function ProviderSetupForm({
               value={extraChildPrice}
               onChange={(e) => setExtraChildPrice(e.target.value.replace(/\D/g, ""))}
             />
-            <p className="text-xs text-muted-foreground">
+            <p
+              className={
+                extraChildPriceValid ? "text-xs text-muted-foreground" : "apply-field-error"
+              }
+            >
               {extraChildPriceValid
                 ? t("providerSetup.extraChildPriceHint")
                 : t("providerSetup.extraChildPriceInvalid", { max: extraChildPriceLimit })}
@@ -426,7 +458,11 @@ export function ProviderSetupForm({
               {t("providerSetup.specialNeedsExperience")}
             </CheckChip>
             <p className="apply-label">{t("providerSetup.ages")}</p>
-            <div className="flex flex-wrap gap-2">
+            <div
+              className={`flex flex-wrap gap-2 ${showErr(ages.length === 0) ? "apply-invalid" : ""}`}
+              tabIndex={-1}
+              data-setup-invalid={showErr(ages.length === 0) ? "" : undefined}
+            >
               {ageGroups.map((row) => {
                 const locked = snapshot.age_group_capabilities?.some(
                   (c) => c.code === row.code && (c.verified_at || c.verified_by),
@@ -449,6 +485,7 @@ export function ProviderSetupForm({
                 );
               })}
             </div>
+            {fieldErr(ages.length === 0)}
           </>
         )}
         {item === "reference" && (
@@ -457,9 +494,14 @@ export function ProviderSetupForm({
               <div key={index} className="grid gap-4">
                 <TextField
                   label={t("pro.onboardingWizard.refName")}
+                  aria-invalid={showErr(index === 0 && !row.full_name.trim()) ? true : undefined}
+                  data-setup-invalid={
+                    showErr(index === 0 && !row.full_name.trim()) ? "" : undefined
+                  }
                   value={row.full_name}
                   onChange={(e) => changeRef(index, "full_name", e.target.value)}
                 />
+                {fieldErr(index === 0 && !row.full_name.trim())}
                 <BottomSheetSelect
                   label={t("pro.onboardingWizard.refRelationship")}
                   value={row.relationship}
@@ -493,7 +535,11 @@ export function ProviderSetupForm({
         )}
         {item === "personal" && (
           <>
-            <div className="grid grid-cols-3 gap-2">
+            <div
+              className={`grid grid-cols-3 gap-2 ${showErr(!dob) ? "apply-invalid" : ""}`}
+              data-setup-invalid={showErr(!dob) ? "" : undefined}
+              tabIndex={-1}
+            >
               {(["day", "month", "year"] as const).map((key) => (
                 <BottomSheetSelect
                   key={key}
@@ -504,31 +550,89 @@ export function ProviderSetupForm({
                 />
               ))}
             </div>
-            <BottomSheetSelect
-              label={t("pro.onboardingWizard.governorate")}
-              value={governorate}
-              options={governorateOptions}
-              onChange={setGovernorate}
-            />
+            {fieldErr(!dob)}
+            <div className={showErr(!governorate.trim()) ? "apply-invalid" : ""}>
+              <BottomSheetSelect
+                label={t("pro.onboardingWizard.governorate")}
+                value={governorate}
+                options={governorateOptions}
+                onChange={setGovernorate}
+              />
+            </div>
+            {fieldErr(!governorate.trim())}
             <TextField
               label={t("pro.onboardingWizard.area")}
+              aria-invalid={showErr(!area.trim()) ? true : undefined}
+              data-setup-invalid={showErr(!area.trim()) ? "" : undefined}
               value={area}
               onChange={(e) => setArea(e.target.value)}
             />
+            {fieldErr(!area.trim())}
             <TextField
               label={t("pro.onboardingWizard.address")}
+              aria-invalid={showErr(!address.trim()) ? true : undefined}
+              data-setup-invalid={showErr(!address.trim()) ? "" : undefined}
               value={address}
               onChange={(e) => setAddress(e.target.value)}
             />
+            {fieldErr(!address.trim())}
           </>
         )}
-        {item === "hours" && workingHoursState(hours, services).missingPackages.map((service, index) => <div key={index} className="rounded-2xl bg-amber-50 p-4 text-sm text-amber-900" role="status">
-          <p>{service.fixed_start_time?.slice(0, 5) === "18:00" && service.duration_min === 360 ? t("providerHoursFix.nightConflict") : t("providerHoursFix.packageConflict", { start: timeChoiceLabel(service.fixed_start_time!, i18n.language), end: timeChoiceLabel(packageEndTime(service), i18n.language) })}</p>
-          <div className="mt-2 flex flex-wrap gap-3"><button type="button" className="min-h-11 font-bold" disabled={!hours.length || packageEndTime(service) > "24:00"} onClick={() => { setHours(addPackageWorkingHours(hours, service)); setSameHours(false); }}>{t(service.fixed_start_time?.slice(0, 5) === "18:00" ? "providerHoursFix.addNight" : "providerHoursFix.addPackage")}</button>
-          <Link to={proPath(applicationEditable ? "/pro/apply" : "/pro/profile") as "/pro/apply"} search={applicationEditable ? { step: 2 } : undefined} hash={applicationEditable ? undefined : "requirements"} className="inline-flex min-h-11 items-center underline">{t(service.fixed_start_time?.slice(0, 5) === "18:00" ? "providerHoursFix.removeNight" : "providerHoursFix.editServices")}</Link></div>
-          {!hours.length && <p>{t("providerHoursFix.chooseDays")}</p>}
-        </div>)}
-        {item === "hours" && <WeeklyHoursEditor value={hours} onChange={setHours} sameHours={sameHours} onSameHoursChange={setSameHours} />}
+        {item === "hours" &&
+          workingHoursState(hours, services).missingPackages.map((service, index) => (
+            <div
+              key={index}
+              className="rounded-2xl bg-amber-50 p-4 text-sm text-amber-900"
+              role="status"
+            >
+              <p>
+                {service.fixed_start_time?.slice(0, 5) === "18:00" && service.duration_min === 360
+                  ? t("providerHoursFix.nightConflict")
+                  : t("providerHoursFix.packageConflict", {
+                      start: timeChoiceLabel(service.fixed_start_time!, i18n.language),
+                      end: timeChoiceLabel(packageEndTime(service), i18n.language),
+                    })}
+              </p>
+              <div className="mt-2 flex flex-wrap gap-3">
+                <button
+                  type="button"
+                  className="min-h-11 font-bold"
+                  disabled={!hours.length || packageEndTime(service) > "24:00"}
+                  onClick={() => {
+                    setHours(addPackageWorkingHours(hours, service));
+                    setSameHours(false);
+                  }}
+                >
+                  {t(
+                    service.fixed_start_time?.slice(0, 5) === "18:00"
+                      ? "providerHoursFix.addNight"
+                      : "providerHoursFix.addPackage",
+                  )}
+                </button>
+                <Link
+                  to={proPath(applicationEditable ? "/pro/apply" : "/pro/profile") as "/pro/apply"}
+                  search={applicationEditable ? { step: 2 } : undefined}
+                  hash={applicationEditable ? undefined : "requirements"}
+                  className="inline-flex min-h-11 items-center underline"
+                >
+                  {t(
+                    service.fixed_start_time?.slice(0, 5) === "18:00"
+                      ? "providerHoursFix.removeNight"
+                      : "providerHoursFix.editServices",
+                  )}
+                </Link>
+              </div>
+              {!hours.length && <p>{t("providerHoursFix.chooseDays")}</p>}
+            </div>
+          ))}
+        {item === "hours" && (
+          <WeeklyHoursEditor
+            value={hours}
+            onChange={setHours}
+            sameHours={sameHours}
+            onSameHoursChange={setSameHours}
+          />
+        )}
       </fieldset>
     </SetupScreen>
   );

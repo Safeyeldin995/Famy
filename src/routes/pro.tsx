@@ -10,6 +10,7 @@ import { PushEnablePrompt } from "@/components/famio/PushEnablePrompt";
 import { shouldOfferPushPrompt } from "@/lib/push-prompt";
 import { PhoneFrame } from "@/components/famio/ui";
 import { QueryError } from "@/components/famio/QueryError";
+import { ProviderDesktopFrame } from "@/components/famio/ProviderShell";
 import { FamyWordmark } from "@/components/famio/FamyWordmark";
 import { Loader2 } from "lucide-react";
 import { useRequireAuth } from "@/lib/auth/useRequireAuth";
@@ -141,7 +142,9 @@ function ProviderLayout() {
 
   return (
     <>
-      <Outlet />
+      <ProviderDesktopFrame>
+        <Outlet />
+      </ProviderDesktopFrame>
       <PushEnablePrompt
         open={pushPromptOpen}
         audience="provider"
