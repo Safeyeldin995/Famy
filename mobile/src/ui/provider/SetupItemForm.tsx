@@ -200,11 +200,8 @@ export function SetupItemForm({
         return;
       }
       if (item === "about") {
-        if (
-          years === "" ||
-          Number(years) > 40 ||
-          !(bio.trim() || (ar ? snapshot.provider?.bio_en : snapshot.provider?.bio_ar)?.trim())
-        ) {
+        // Experience is optional (PO, December 2026); only an out-of-range value is invalid.
+        if (years !== "" && (Number(years) < 0 || Number(years) > 40)) {
           setError(t("providerSetup.missing.about"));
           return;
         }
@@ -310,7 +307,12 @@ export function SetupItemForm({
             keyboardType="number-pad"
             onChangeText={(v) => setYears(v.replace(/\D/g, ""))}
           />
-          <Field label={t("providerApply.about")} value={bio} multiline onChangeText={setBio} />
+          <Field
+            label={`${t("providerApply.about")} (${t("providerApply.optionalBadge")})`}
+            value={bio}
+            multiline
+            onChangeText={setBio}
+          />
           <Text weight="bold">{t("providerSetup.phrases")}</Text>
           <View style={ui.wrap}>
             {[0, 1, 2, 3, 4].map((index) => {

@@ -934,6 +934,9 @@ export function ProviderOnboardingFlow({ previewMode = false, initialSection }: 
 
         {current === "experience" && (
           <Card className="space-y-4 rounded-[1.25rem] p-4">
+            <p className="text-sm text-muted-foreground">
+              {t("pro.onboardingWizard.experienceOptional")}
+            </p>
             <Field label={t("pro.onboarding.years")}>
               <input
                 type="number"

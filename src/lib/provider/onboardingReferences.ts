@@ -17,10 +17,10 @@ export function buildReferencesPayload(
   ref1: OnboardingReference,
   ref2: OnboardingReference,
 ): { ok: true; references: OnboardingReference[] } | { ok: false; error: "ref1" | "ref2" } {
-  if (!isReferenceComplete(ref1)) return { ok: false, error: "ref1" };
-  if (isReferenceEmpty(ref2)) return { ok: true, references: [ref1] };
-  if (!isReferenceComplete(ref2)) return { ok: false, error: "ref2" };
-  return { ok: true, references: [ref1, ref2] };
+  // References are optional (PO, December 2026); a reference that is started must be complete.
+  if (!isReferenceEmpty(ref1) && !isReferenceComplete(ref1)) return { ok: false, error: "ref1" };
+  if (!isReferenceEmpty(ref2) && !isReferenceComplete(ref2)) return { ok: false, error: "ref2" };
+  return { ok: true, references: [ref1, ref2].filter((ref) => !isReferenceEmpty(ref)) };
 }
 
 export function showSecondReference(

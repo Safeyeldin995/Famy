@@ -62,16 +62,15 @@ const ORDER: CompletionKey[] = [
 ];
 
 /**
- * The seven steps the pending checklist already asked for (pendingHomeModel), so
- * «فاضلك N خطوات» and the «مطلوب» tags always agree. Nothing new is required.
+ * The required steps of the pending checklist (pendingHomeModel), so «فاضلك N
+ * خطوات» and the «مطلوب» tags always agree. About (experience) and reference are
+ * optional (PO, December 2026).
  */
 const EXISTING_STEPS = new Set<CompletionKey>([
   "photo",
-  "about",
   "babysitting",
   "elder-care",
   "subjects",
-  "reference",
   "personal",
   "hours",
 ]);

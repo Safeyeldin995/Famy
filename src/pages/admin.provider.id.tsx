@@ -805,7 +805,7 @@ export function AdminProvider({ id }: { id: string }) {
       <AdminReviewSection
         providerId={id}
         section="references"
-        title={t("adminReview.references")}
+        title={`${t("adminReview.references")} (${t("providerApply.optionalBadge")})`}
         canReview={canReview}
         submittedAt={submittedAt}
       >

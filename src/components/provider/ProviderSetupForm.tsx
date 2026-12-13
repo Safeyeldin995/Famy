@@ -189,14 +189,11 @@ export function ProviderSetupForm({
   );
   const [sameHours, setSameHours] = useState(() => hasSharedWorkingHours(rules));
   const dob = setupDateOfBirth(birth.year, birth.month, birth.day);
-  const bioFilled = !!(
-    bio.trim() || (ar ? snapshot.provider?.bio_en : snapshot.provider?.bio_ar)?.trim()
-  );
   const valid =
     item === "photo"
       ? !!file || !!snapshot.profile?.avatar_url
       : item === "about"
-        ? bioFilled && years >= 0 && years <= 40
+        ? years >= 0 && years <= 40
         : item === "babysitting"
           ? ages.length > 0 && maxChildren >= 1 && maxChildren <= 6 && extraChildPriceValid
           : item === "elder-care"
@@ -356,15 +353,14 @@ export function ProviderSetupForm({
               onChange={setYears}
             />
             <label>
-              <span className="apply-label">{t("providerApply.about")}</span>
+              <span className="apply-label">
+                {t("providerApply.about")} ({t("providerApply.optionalBadge")})
+              </span>
               <textarea
                 className="apply-input !h-28 py-3"
                 value={bio}
-                aria-invalid={showErr(!bioFilled) ? true : undefined}
-                data-setup-invalid={showErr(!bioFilled) ? "" : undefined}
                 onChange={(e) => setBio(e.target.value)}
               />
-              {fieldErr(!bioFilled)}
             </label>
             <p className="apply-label">{t("providerSetup.phrases")}</p>
             <div className="flex flex-wrap gap-2">
@@ -494,14 +490,14 @@ export function ProviderSetupForm({
               <div key={index} className="grid gap-4">
                 <TextField
                   label={t("pro.onboardingWizard.refName")}
-                  aria-invalid={showErr(index === 0 && !row.full_name.trim()) ? true : undefined}
+                  aria-invalid={showErr(!isReferenceEmpty(row) && !row.full_name.trim()) ? true : undefined}
                   data-setup-invalid={
-                    showErr(index === 0 && !row.full_name.trim()) ? "" : undefined
+                    showErr(!isReferenceEmpty(row) && !row.full_name.trim()) ? "" : undefined
                   }
                   value={row.full_name}
                   onChange={(e) => changeRef(index, "full_name", e.target.value)}
                 />
-                {fieldErr(index === 0 && !row.full_name.trim())}
+                {fieldErr(!isReferenceEmpty(row) && !row.full_name.trim())}
                 <BottomSheetSelect
                   label={t("pro.onboardingWizard.refRelationship")}
                   value={row.relationship}

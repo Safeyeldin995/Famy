@@ -789,7 +789,7 @@ const en = {
     },
     missing: {
       photo: "Add your photo to continue",
-      about: "Add a short bio and choose your experience",
+      about: "Choose 0 to 40 years of experience",
       babysitting: "Choose at least one age group and 1–6 children",
       elderCare: "Choose how you provide elder care",
       reference: "Complete the name, relationship and phone for each person",
@@ -996,7 +996,7 @@ const en = {
       },
       reference: {
         title: "Someone we can ask about your work",
-        reason: "Part of the Famy team review",
+        reason: "Optional. It helps the Famy team review",
       },
       personal: { title: "Birth date and address", reason: "To complete your details" },
       audience: {
@@ -3790,13 +3790,14 @@ const en = {
       },
       reference: "Reference {{n}}",
       addReference: "Add another person (optional)",
-      referenceHelper: "Someone we can ask about your work",
+      referenceHelper: "Someone we can ask about your work (optional)",
+      experienceOptional: "Experience and bio are optional",
       referenceOptional: "Optional",
       refName: "Full name",
       refRelationship: "Relationship",
       refPhone: "Phone number",
       refNotes: "Note (optional)",
-      ref1Required: "Add at least one complete reference.",
+      ref1Required: "Complete the reference or leave it empty.",
       ref2Incomplete: "Finish reference 2 or leave it empty.",
       guidance: {
         bio: "a bio in either language",
@@ -6076,7 +6077,7 @@ const en = {
     rejectServicePlaceholder: "Why is this service request being rejected?",
     reviewEach:
       "Approve, request changes or reject each pending item. Give a reason for changes or rejection.",
-    noReferences: "No references added.",
+    noReferences: "No references added. References are optional.",
     noAgeGroups: "No babysitting age groups declared.",
     noZones: "No work zones selected.",
     ageYears: "{{count}} years of experience",

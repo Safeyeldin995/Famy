@@ -15,15 +15,17 @@ export type PendingHomeData = {
   audiencePending?: number;
 };
 
+// About (experience) and reference are optional (PO, December 2026): they stay
+// listed so the provider can open them, but never count as remaining steps.
 const tasks = [
-  { key: "photo" },
-  { key: "about" },
-  { key: "babysitting" },
-  { key: "elder-care" },
-  { key: "subjects" },
-  { key: "reference" },
-  { key: "personal" },
-  { key: "hours" },
+  { key: "photo", optional: false },
+  { key: "about", optional: true },
+  { key: "babysitting", optional: false },
+  { key: "elder-care", optional: false },
+  { key: "subjects", optional: false },
+  { key: "reference", optional: true },
+  { key: "personal", optional: false },
+  { key: "hours", optional: false },
 ] as const;
 
 export function pendingHomeModel(data: PendingHomeData) {
@@ -33,7 +35,8 @@ export function pendingHomeModel(data: PendingHomeData) {
       (key !== "elder-care" || data.needsElderCare) &&
       (key !== "subjects" || data.needsSubjects),
   );
-  const firstMissing = applicable.find(({ key }) => {
+  const firstMissing = applicable.find(({ key, optional }) => {
+    if (optional) return false;
     if (key === "elder-care") return !data.elderCare;
     if (key === "babysitting") return !data.babysitting;
     return !data[key as keyof PendingHomeData];
@@ -45,12 +48,22 @@ export function pendingHomeModel(data: PendingHomeData) {
         ? data.elderCare
         : item.key === "babysitting"
           ? data.babysitting
-          : data[item.key as Exclude<keyof PendingHomeData, "needsBabysitting" | "needsElderCare" | "needsSubjects" | "missingSubjects" | "audiencePending">],
+          : data[
+              item.key as Exclude<
+                keyof PendingHomeData,
+                | "needsBabysitting"
+                | "needsElderCare"
+                | "needsSubjects"
+                | "missingSubjects"
+                | "audiencePending"
+              >
+            ],
     next: item.key === firstMissing,
   }));
-  const remaining = items.filter((item) => !item.done).length;
-  const done = items.length - remaining + 1;
-  const total = items.length + 2;
+  const required = items.filter((item) => !item.optional);
+  const remaining = required.filter((item) => !item.done).length;
+  const done = required.length - remaining + 1;
+  const total = required.length + 2;
   const variant =
     remaining === 0 ? "none" : remaining === 1 ? "one" : remaining === 2 ? "two" : "many";
   return {
