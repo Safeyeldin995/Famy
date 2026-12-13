@@ -62,7 +62,10 @@ export default function ProDocumentsScreen() {
             );
           })}
           <Text weight="bold" size="sm">
-            {t("providerDocuments.other")}
+            {`${t("providerDocuments.other")} (${t("providerApply.optionalBadge")})`}
+          </Text>
+          <Text tone="muted" size="sm">
+            {t("providerApply.optionalBenefit")}
           </Text>
           {OPTIONAL.map((type) => {
             const doc = docsQ.data?.find((d: { type: string }) => d.type === type);

@@ -31,6 +31,8 @@ import {
   type ServiceRequirementRow,
 } from "@shared/provider/applyDocumentChecklist";
 import { onboardingMutationErrorMessage } from "@/lib/provider/onboardingErrors";
+import { buildApplyReadiness } from "@shared/provider/applyReadiness";
+import { rpcErrorKey } from "@shared/rpcErrorMessage";
 import { groupServicesByDoor, serviceDoor } from "@shared/provider/applyServiceDoors";
 import {
   APPLY_NURSING_DOCUMENT_TYPES,
@@ -90,10 +92,25 @@ export function ProviderApplyFlow({
     changesRequested,
   });
 
+  const readiness = buildApplyReadiness(draft, visibleServices);
+  const missingItems = readiness.filter((item) => !item.ok);
+  const itemLabel = (id: string) => t(`providerApply.readiness.items.${id}`);
+  const fixItem = (target: { step: 1 | 2 | 3 }) => {
+    setAttempted(true);
+    setError("");
+    setStep(target.step);
+  };
+
   const advance = async () => {
     if (busy) return;
     setAttempted(true);
-    if (!ready) return;
+    const onThisStep = missingItems.filter((item) => item.step === step);
+    // Submitting also needs the earlier steps: send the applicant there once this step is complete.
+    const blocking = step === 3 && onThisStep.length === 0 ? missingItems : onThisStep;
+    if (!ready || blocking.length > 0) {
+      if (blocking[0]) fixItem(blocking[0]);
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -103,7 +120,8 @@ export function ProviderApplyFlow({
         setStep((step + 1) as 1 | 2 | 3);
       }
     } catch (e) {
-      setError(onboardingMutationErrorMessage(t, e));
+      const key = rpcErrorKey(e);
+      setError(key === "common.somethingWentWrong" ? onboardingMutationErrorMessage(t, e) : t(key));
     } finally {
       setBusy(false);
     }
@@ -305,10 +323,7 @@ export function ProviderApplyFlow({
                 return (
                   <View
                     key={service.id}
-                    style={[
-                      proCard.card,
-                      selected && selectionControl.selected,
-                    ]}
+                    style={[proCard.card, selected && selectionControl.selected]}
                   >
                     <Pressable
                       accessibilityRole="checkbox"
@@ -388,7 +403,47 @@ export function ProviderApplyFlow({
 
       {step === 3 && (
         <>
-          <ApplyDocumentChecklist items={checklist} />
+          <View
+            style={[
+              proCard.card,
+              { gap: space.sm },
+              missingItems.length === 0 && { backgroundColor: colors.successTint },
+            ]}
+            accessibilityRole="summary"
+          >
+            <Text weight="heavy">{t("providerApply.readiness.title")}</Text>
+            <Text size="sm" tone="muted">
+              {t(
+                missingItems.length === 0
+                  ? "providerApply.readiness.done"
+                  : "providerApply.readiness.lead",
+              )}
+            </Text>
+            {readiness.map((item) => (
+              <View
+                key={item.id}
+                style={{ flexDirection: "row", alignItems: "center", gap: space.sm, minHeight: 44 }}
+              >
+                <Text style={{ flex: 1 }}>{itemLabel(item.id)}</Text>
+                {item.ok ? (
+                  <Text size="sm" tone="muted">
+                    {t("providerApply.readiness.done_item")}
+                  </Text>
+                ) : (
+                  <Button
+                    variant="ghost"
+                    label={t("providerApply.readiness.fix")}
+                    accessibilityLabel={`${t("providerApply.readiness.fix")}: ${itemLabel(item.id)}`}
+                    disabled={busy}
+                    onPress={() => fixItem(item)}
+                  />
+                )}
+              </View>
+            ))}
+          </View>
+          <ApplyDocumentChecklist
+            items={checklist.filter((item) => item.kind !== "identity" || item.highlight)}
+          />
           <DocumentUploadCard
             title={t("providerDocuments.id_card_front")}
             statusLabel={t(`providerDocuments.${draft.front ? "pending" : "missing"}`)}
@@ -469,10 +524,20 @@ export function ProviderApplyFlow({
       )}
 
       {error ? <Text tone="danger">{error}</Text> : null}
+      {step === 3 && attempted && missingItems.length > 0 ? (
+        <Text tone="danger" size="sm">
+          {t("providerApply.readiness.submitMissing", {
+            items: missingItems
+              .map((item) => itemLabel(item.id))
+              .join(t("providerApply.readiness.separator")),
+          })}
+        </Text>
+      ) : null}
       <Button
         label={t(step === 3 ? "providerApply.submit" : "providerApply.continue")}
         loading={busy}
-        disabled={!ready && attempted}
+        disabled={!ready && attempted && step !== 3}
+        appearDisabled={step === 3 && missingItems.length > 0}
         onPress={() => void advance()}
       />
     </View>

@@ -29,9 +29,10 @@ import { Field, ui } from "@/ui/Page";
 import { Button } from "@/ui/Button";
 import { Text } from "@/ui/Text";
 import { proCard } from "./cards";
-import { space } from "@/ui/theme";
 import { BottomSheetSelect } from "./BottomSheetSelect";
 import { PhoneField } from "@/ui/PhoneField";
+import { saveErrorKey } from "@/lib/provider/reviewLock";
+import { colors, radius, space } from "@/ui/theme";
 
 const GOVERNORATE_KEYS = [
   "cairo",
@@ -81,6 +82,7 @@ export function SetupItemForm({
   providerId,
   profileId,
   onSave,
+  readOnly = false,
 }: {
   item: string;
   snapshot: SetupSnapshot;
@@ -92,6 +94,8 @@ export function SetupItemForm({
   providerId: string;
   profileId: string;
   onSave: (edits: Record<string, unknown>) => Promise<void>;
+  /** Application is SUBMITTED or UNDER_REVIEW: show the form read-only. */
+  readOnly?: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const ar = i18n.language.startsWith("ar");
@@ -186,6 +190,7 @@ export function SetupItemForm({
   };
 
   const save = async () => {
+    if (readOnly) return;
     setBusy(true);
     setError("");
     try {
@@ -280,15 +285,16 @@ export function SetupItemForm({
           })),
         });
       }
-    } catch {
-      setError(t("providerApply.saveError"));
+    } catch (e) {
+      setError(t(saveErrorKey(e)));
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <View style={{ gap: space.lg }}>
+    <View style={{ gap: space.lg }} pointerEvents={readOnly ? "none" : "auto"}>
+      {readOnly ? <ReviewLockBanner /> : null}
       <Text tone="muted">{t(`providerSetup.hints.${item}`)}</Text>
       {item === "photo" && (
         <>
@@ -511,7 +517,29 @@ export function SetupItemForm({
         />
       )}
       {error ? <Text tone="danger">{error}</Text> : null}
-      <Button label={t("common.save")} loading={busy} onPress={() => void save()} />
+      <Button
+        label={t("common.save")}
+        loading={busy}
+        disabled={readOnly}
+        onPress={() => void save()}
+      />
+    </View>
+  );
+}
+
+/** Read-only notice shown while the application is under review. */
+export function ReviewLockBanner() {
+  const { t } = useTranslation();
+  return (
+    <View
+      accessibilityRole="alert"
+      style={{
+        backgroundColor: colors.warningTint,
+        borderRadius: radius.card,
+        padding: space.md,
+      }}
+    >
+      <Text weight="bold">{t("providerSetup.readOnlyBanner")}</Text>
     </View>
   );
 }
