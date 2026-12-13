@@ -937,6 +937,10 @@ const ar: Translation = {
     noServices: "لا توجد خدمات متاحة حاليا، حاول مرة أخرى بعد قليل",
     checklist: "أكمل بيانات طلبك",
     checklistApproved: "ملفك",
+    optionalDocsTitle: "مستندات اختيارية",
+    optionalDocsLead: "لا تحتاجها لإرسال الطلب، ويمكنك إضافتها لاحقا من ملفك",
+    optionalBadge: "اختياري",
+    optionalBenefit: "يزيد ثقة العملاء",
     checklistTitle: "المستندات المطلوبة لخدماتك",
     checklistStatus: {
       saved: "تم الحفظ",

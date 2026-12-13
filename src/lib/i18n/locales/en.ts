@@ -941,6 +941,10 @@ const en = {
     noServices: "No services are available yet. Please try again later.",
     checklist: "Complete your application",
     checklistApproved: "Your profile",
+    optionalDocsTitle: "Optional documents",
+    optionalDocsLead: "You do not need these to submit. You can add them later from your profile",
+    optionalBadge: "Optional",
+    optionalBenefit: "Builds customer trust",
     checklistTitle: "Documents for your services",
     checklistStatus: {
       saved: "Saved",

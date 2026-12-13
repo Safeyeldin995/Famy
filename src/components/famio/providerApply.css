@@ -699,3 +699,12 @@
   font-weight: 800;
   font-size: var(--text-pro-13);
 }
+.apply-optional-badge {
+  margin-inline-start: 8px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--secondary-foreground);
+  font-size: var(--text-pro-12);
+  font-weight: 700;
+}
