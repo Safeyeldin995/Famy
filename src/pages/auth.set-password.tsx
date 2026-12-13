@@ -3,12 +3,12 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Eye, EyeOff, Check } from "lucide-react";
-import { PhoneFrame, PrimaryButton, TopBar } from "@/components/famio/ui";
+import { PrimaryButton } from "@/components/famio/ui";
+import { AuthHeading, AuthLayout, authFieldClass } from "@/components/auth/AuthLayout";
 import { otpService } from "@/lib/otp/OtpService";
 import { supabase } from "@/integrations/supabase/client";
 import { SignupGenderChoice } from "@/components/auth/SignupGenderChoice";
 import type { AvatarStyle } from "@/lib/avatar/avatarStyle";
-
 
 const routeApi = getRouteApi("/auth/set-password");
 function clearPasswordFields(
@@ -87,11 +87,11 @@ export function SetPasswordScreen({
 
   if (sessionReady === null) {
     return (
-      <PhoneFrame bg="bg-background">
-        <p role="status" className="p-8 text-center text-sm font-semibold text-muted-foreground">
+      <AuthLayout>
+        <p role="status" className="py-8 text-center text-sm font-semibold text-muted-foreground">
           {t("common.loading")}
         </p>
-      </PhoneFrame>
+      </AuthLayout>
     );
   }
 
@@ -214,86 +214,92 @@ export function SetPasswordScreen({
       : t("auth.setPasswordTitle", "Set a password");
 
   return (
-    <PhoneFrame bg="bg-surface">
-      <TopBar />
-      <div className="flex-1 px-6 pt-2">
-        <h1 className="text-3xl font-extrabold tracking-tight">{title}</h1>
-        <p className="mt-2 text-[15px] text-muted-foreground">
-          {t("auth.setPasswordBody", "You'll use this to sign in next time.")}{" "}
-          <span className="font-semibold text-foreground" dir="ltr">
-            {setPasswordContext.maskedPhone}
-          </span>
-        </p>
+    <AuthLayout>
+      <AuthHeading
+        title={title}
+        subtitle={
+          <>
+            {t("auth.setPasswordBody", "You'll use this to sign in next time.")}{" "}
+            <span className="font-semibold text-foreground" dir="ltr">
+              {setPasswordContext.maskedPhone}
+            </span>
+          </>
+        }
+      />
 
-        {isSignup && (
-          <SignupGenderChoice
-            className="mt-8"
-            value={gender}
-            onChange={setGender}
-            disabled={loading}
-          />
-        )}
+      {isSignup && (
+        <SignupGenderChoice
+          className="mt-6"
+          value={gender}
+          onChange={setGender}
+          disabled={loading}
+        />
+      )}
 
-        <label className="mt-8 block text-xs font-bold uppercase tracking-wide text-muted-foreground">
-          {t("auth.password", "Password")}
-        </label>
-        <div className="mt-2 flex h-16 items-center gap-3 rounded-2xl border border-border bg-surface px-4 focus-within:border-navy">
-          <input
-            type={show ? "text" : "password"}
-            autoComplete="new-password"
-            placeholder="••••••••"
-            value={pw}
-            onChange={(e) => setPw(e.target.value)}
-            className="min-w-0 flex-1 bg-transparent text-base font-semibold outline-none placeholder:text-muted-foreground/60"
-          />
-          <button
-            type="button"
-            onClick={() => setShow((v) => !v)}
-            aria-label={t("auth.togglePassword", "Toggle password visibility")}
-            className="text-muted-foreground"
-          >
-            {show ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
-          </button>
-        </div>
-
-        <label className="mt-4 block text-xs font-bold uppercase tracking-wide text-muted-foreground">
-          {t("auth.confirmPassword", "Confirm password")}
-        </label>
-        <div className="mt-2 flex h-16 items-center gap-3 rounded-2xl border border-border bg-surface px-4 focus-within:border-navy">
-          <input
-            type={showConfirm ? "text" : "password"}
-            autoComplete="new-password"
-            placeholder="••••••••"
-            value={confirmPw}
-            onChange={(e) => setConfirmPw(e.target.value)}
-            className="min-w-0 flex-1 bg-transparent text-base font-semibold outline-none placeholder:text-muted-foreground/60"
-          />
-          <button
-            type="button"
-            onClick={() => setShowConfirm((v) => !v)}
-            aria-label={t("auth.toggleConfirmPassword", "Toggle confirm password visibility")}
-            className="text-muted-foreground"
-          >
-            {showConfirm ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
-          </button>
-        </div>
-
-        <div className="mt-4 space-y-1.5">
-          <Rule ok={longEnough} label={t("auth.ruleLenStrong", "At least 8 characters")} />
-          <Rule ok={matches} label={t("auth.passwordsMatch", "Passwords match")} />
-        </div>
-
-        {err && (
-          <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-            {err}
-          </div>
-        )}
+      <label className="mt-6 block text-pro-13 font-bold text-muted-foreground">
+        {t("auth.password", "Password")}
+      </label>
+      <div className={`mt-2 gap-3 px-4 ${authFieldClass}`}>
+        <input
+          type={show ? "text" : "password"}
+          autoComplete="new-password"
+          placeholder="••••••••"
+          value={pw}
+          onChange={(e) => setPw(e.target.value)}
+          className="min-h-11 min-w-0 flex-1 bg-transparent text-base font-semibold outline-none placeholder:text-muted-foreground/60"
+        />
+        <button
+          type="button"
+          onClick={() => setShow((v) => !v)}
+          aria-label={t("auth.togglePassword", "Toggle password visibility")}
+          className="focus-ring grid h-11 w-11 place-items-center rounded-xl text-muted-foreground"
+        >
+          {show ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+        </button>
       </div>
-      <div className="safe-bottom px-6 pt-4">
-        <PrimaryButton onClick={submit} disabled={!valid || loading}>
+
+      <label className="mt-4 block text-pro-13 font-bold text-muted-foreground">
+        {t("auth.confirmPassword", "Confirm password")}
+      </label>
+      <div className={`mt-2 gap-3 px-4 ${authFieldClass}`}>
+        <input
+          type={showConfirm ? "text" : "password"}
+          autoComplete="new-password"
+          placeholder="••••••••"
+          value={confirmPw}
+          onChange={(e) => setConfirmPw(e.target.value)}
+          className="min-h-11 min-w-0 flex-1 bg-transparent text-base font-semibold outline-none placeholder:text-muted-foreground/60"
+        />
+        <button
+          type="button"
+          onClick={() => setShowConfirm((v) => !v)}
+          aria-label={t("auth.toggleConfirmPassword", "Toggle confirm password visibility")}
+          className="focus-ring grid h-11 w-11 place-items-center rounded-xl text-muted-foreground"
+        >
+          {showConfirm ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+        </button>
+      </div>
+
+      <div className="mt-4 space-y-1.5">
+        <Rule ok={longEnough} label={t("auth.ruleLenStrong", "At least 8 characters")} />
+        <Rule ok={matches} label={t("auth.passwordsMatch", "Passwords match")} />
+      </div>
+
+      {err && (
+        <div className="mt-4 rounded-2xl bg-destructive/10 px-4 py-3 text-sm font-bold text-destructive">
+          {err}
+        </div>
+      )}
+
+      <div className="mt-6">
+        <PrimaryButton
+          onClick={submit}
+          disabled={!valid || loading}
+          className="h-14 w-full rounded-full shadow-none"
+        >
           {loading ? t("common.saving", "Saving…") : t("common.save")}
         </PrimaryButton>
       </div>
-    </PhoneFrame>
+    </AuthLayout>
   );
 }

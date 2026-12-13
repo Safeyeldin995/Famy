@@ -2,8 +2,8 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Loader2 } from "lucide-react";
-import { PhoneFrame, PrimaryButton } from "@/components/famio/ui";
-import { CustomerPageHeader } from "@/components/famio/CustomerPageHeader";
+import { PrimaryButton } from "@/components/famio/ui";
+import { AuthHeading, AuthLayout } from "@/components/auth/AuthLayout";
 import { ContactPhoneVerify } from "@/components/auth/ContactPhoneVerify";
 import { SignupGenderChoice } from "@/components/auth/SignupGenderChoice";
 import { normalizeAvatarStyle, type AvatarStyle } from "@/lib/avatar/avatarStyle";
@@ -11,7 +11,6 @@ import { AuthGate } from "@/components/famio/AuthGate";
 import { supabase } from "@/integrations/supabase/client";
 import { isVerifiedContactPhone } from "@/lib/auth/oauthProfileCompletion";
 import { toast } from "sonner";
-import { v5Card } from "@/lib/web/v5Classes";
 
 export const Route = createFileRoute("/auth/phone")({
   component: AuthPhoneRoute,
@@ -115,34 +114,24 @@ function AuthPhoneSetup() {
 
   if (booting) {
     return (
-      <PhoneFrame bg="bg-background">
-        <div className="grid flex-1 place-items-center">
+      <AuthLayout>
+        <div className="grid place-items-center py-10">
           <Loader2 className="h-6 w-6 animate-spin text-brand" aria-hidden />
         </div>
-      </PhoneFrame>
+      </AuthLayout>
     );
   }
 
   return (
-    <PhoneFrame bg="bg-background">
-      <CustomerPageHeader
-        title={phoneVerified ? t("setup.title") : t("auth.addPhoneTitle")}
-        backTo="/login"
-      />
-      <div className="flex-1 space-y-5 px-6 pb-32 pt-2">
+    <AuthLayout>
+      <div className="space-y-5">
+        <AuthHeading
+          titleTestId="auth-phone-setup-title"
+          title={phoneVerified ? t("setup.title") : t("auth.addPhoneTitle")}
+          subtitle={phoneVerified ? t("auth.signUpSubtitle") : t("auth.addPhoneBody")}
+        />
         <div>
-          <h1
-            className="text-pro-24 font-extrabold text-balance"
-            data-testid="auth-phone-setup-title"
-          >
-            {phoneVerified ? t("setup.title") : t("auth.addPhoneTitle")}
-          </h1>
-          <p className="mt-2 text-pro-14 text-muted-foreground">
-            {phoneVerified ? t("auth.signUpSubtitle") : t("auth.addPhoneBody")}
-          </p>
-        </div>
-        <div className={`p-4 ${v5Card}`}>
-          <label className="block text-xs font-bold uppercase tracking-wide text-muted-foreground">
+          <label className="block text-pro-13 font-bold text-muted-foreground">
             {t("setup.name")}
           </label>
           <input
@@ -150,7 +139,7 @@ function AuthPhoneSetup() {
             onChange={(e) => setName(e.target.value)}
             autoComplete="name"
             placeholder={t("setup.namePlaceholder")}
-            className="mt-2 h-14 w-full rounded-[1.25rem] border border-[var(--site-line)] bg-white px-4 text-pro-14 font-semibold outline-none focus:border-brand"
+            className="mt-2 h-14 w-full rounded-2xl border border-[var(--site-line)] bg-[var(--site-soft)] px-4 text-[16px] font-semibold outline-none focus:border-[var(--site-pink)] focus:ring-2 focus:ring-[color-mix(in_srgb,var(--site-pink)_15%,transparent)]"
           />
           {needsGender && (
             <SignupGenderChoice
@@ -165,7 +154,7 @@ function AuthPhoneSetup() {
           <PrimaryButton
             type="button"
             disabled={!formValid || saving}
-            className="h-[54px] w-full"
+            className="h-14 w-full rounded-full shadow-none"
             onClick={() => void saveName().then((ok) => (ok ? goHome() : undefined))}
           >
             {saving ? t("common.saving") : t("common.continue")}
@@ -179,6 +168,6 @@ function AuthPhoneSetup() {
           />
         )}
       </div>
-    </PhoneFrame>
+    </AuthLayout>
   );
 }
