@@ -253,6 +253,7 @@ export function renderNotificationEmail(input: NotificationEmailInput): Rendered
   const p = `margin:0 0 18px;font-size:16px;line-height:1.8;color:${EMAIL_COLORS.textSoft};`;
   const html = renderEmailLayout({
     locale: input.locale,
+    siteOrigin: input.siteOrigin,
     title,
     preheader,
     status:

@@ -87,6 +87,10 @@ describe("notification email template", () => {
     expect(ar.html).toContain("display:none;max-height:0");
     expect(ar.html).toContain(">عرض التفاصيل</a>");
     expect(ar.html).toContain("<v:roundrect");
+    expect(ar.html).toContain(
+      `<img src="${ORIGIN}/email/famy-logo.png" width="48" height="48" alt="فامي"`,
+    );
+    expect(ar.html).not.toContain(">ف</td>");
     expect(ar.html).toContain('role="presentation"');
     expect(ar.html).toContain("prefers-color-scheme:dark");
     expect(ar.html).toContain(`href="${ORIGIN}/contact"`);
@@ -130,7 +134,8 @@ describe("notification email template", () => {
       siteOrigin: ORIGIN,
     });
     expect(email.html).not.toContain("<script>");
-    expect(email.html).not.toContain("<img");
+    expect(email.html).not.toContain("<img src=x");
+    expect(email.html.match(/<img /g)).toHaveLength(1);
     expect(email.html).not.toContain("<b>");
     expect(email.html).toContain("&lt;b&gt;");
   });
@@ -204,7 +209,8 @@ describe("notification email design v2", () => {
     });
     expect(email.html).toContain("حصة تحفيظ");
     expect(email.html).toContain("&lt;img src=x onerror=&quot;1&quot;&gt;");
-    expect(email.html).not.toContain("<img");
+    expect(email.html).not.toContain("<img src=x");
+    expect(email.html.match(/<img /g)).toHaveLength(1);
     expect(email.html).not.toContain("ignored");
     expect(email.text).toContain("الخدمة: حصة تحفيظ");
 
@@ -228,6 +234,10 @@ describe("notification email design v2", () => {
     expect(en.html).toContain("text-align:left");
     expect(en.html).toContain("The Famy team");
     expect(en.html).toContain(">Learn more</a>");
+    expect(en.html).toContain(
+      `<img src="${ORIGIN}/email/famy-logo.png" width="48" height="48" alt="Famy"`,
+    );
+    expect(en.html).not.toContain(">F</td>");
     expect(en.html).not.toMatch(/[\u0600-\u06FF]/);
     expect(en.text).toContain("Contact support: " + ORIGIN + "/contact");
   });

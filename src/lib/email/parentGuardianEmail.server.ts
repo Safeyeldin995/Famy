@@ -42,6 +42,7 @@ export function renderParentGuardianEmail(input: {
 
   const html = renderEmailLayout({
     locale: "ar",
+    siteOrigin: origin,
     title: "تابع حصص ابنك على فامي",
     preheader,
     status: { label: "دعوة ولي الأمر", tone: "brand" },
