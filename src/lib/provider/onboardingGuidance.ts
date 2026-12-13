@@ -61,13 +61,14 @@ export function localOnboardingMissing(draft: {
   if (!draft.photo) fields.push("photo");
   if (!draft.services) fields.push("services");
   else if (!draft.prices) fields.push("prices");
-  if (!draft.bioEn.trim() && !draft.bioAr.trim()) fields.push("bio");
+  // Experience (bio and years) is optional; only a negative years value is invalid.
   if (draft.years < 0) fields.push("years");
   if (draft.babysitting && draft.maxChildren === "") fields.push("maxChildren");
   if (draft.babysitting && !draft.ageGroups) fields.push("ageGroups");
   if (!draft.coverage) fields.push("coverage");
   draft.references.forEach((ref, index) => {
-    if (index > 1 || (index === 1 && isReferenceEmpty(ref))) return;
+    // References are optional; a reference that is started must be complete.
+    if (index > 1 || isReferenceEmpty(ref)) return;
     for (const [key, suffix] of [
       ["full_name", "refName"],
       ["relationship", "refRelationship"],

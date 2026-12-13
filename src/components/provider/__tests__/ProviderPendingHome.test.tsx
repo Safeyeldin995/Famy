@@ -32,7 +32,7 @@ it("shows the review status and one «كمل ملفك» card ordered by impact",
   render(<ProviderPendingHome preview />);
   expect(screen.getByRole("heading", { name: "مرحبا منى" })).toBeTruthy();
   expect(screen.getByText("مراجعة فريق فامي").closest("a")).toBeNull();
-  expect(screen.getByText("تبقت 4 خطوات")).toBeTruthy();
+  expect(screen.getByText("تبقت 3 خطوات")).toBeTruthy();
   expect(screen.getByRole("heading", { name: "أكمل ملفك" })).toBeTruthy();
   expect(screen.getByRole("img", { name: "ملفك مكتمل 30%" })).toBeTruthy();
   const links = screen.getAllByRole("link");
@@ -46,8 +46,8 @@ it("shows the review status and one «كمل ملفك» card ordered by impact",
     "/pro/setup/certificates",
     "/pro/setup/personal",
   ]);
-  // The tags match «تبقت 4 خطوات»: only the checklist's existing steps carry one.
-  expect(screen.getAllByText("مطلوب")).toHaveLength(4);
+  // The tags match «تبقت 3 خطوات»: about and reference are optional and carry none.
+  expect(screen.getAllByText("مطلوب")).toHaveLength(3);
   expect(screen.getByRole("button", { name: "ما أكملته (3)" })).toBeTruthy();
   expect(screen.getByText("جار")).toBeTruthy();
 });

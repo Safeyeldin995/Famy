@@ -14,8 +14,12 @@ const ref = (partial: Partial<OnboardingReference>): OnboardingReference => ({
 });
 
 describe("buildReferencesPayload", () => {
-  it("requires the first reference", () => {
-    expect(buildReferencesPayload(ref({}), ref({}))).toEqual({ ok: false, error: "ref1" });
+  it("allows no references and rejects a started but incomplete one", () => {
+    expect(buildReferencesPayload(ref({}), ref({}))).toEqual({ ok: true, references: [] });
+    expect(buildReferencesPayload(ref({ full_name: "Nadia" }), ref({}))).toEqual({
+      ok: false,
+      error: "ref1",
+    });
   });
 
   it("allows an empty second reference", () => {

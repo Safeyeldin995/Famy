@@ -133,7 +133,7 @@ export function PendingHomeView({
             </Link>
           </li>;
         })}
-        {changes && model.items.map(({ key, done, next }) => {
+        {changes && model.items.map(({ key, done, next, optional }) => {
           const Icon = icons[key];
           return (
             <li key={key}>
@@ -151,6 +151,8 @@ export function PendingHomeView({
                 </span>
                 {done ? (
                   <Check size={18} className="apply-done-check" aria-label={t("common.done")} />
+                ) : optional ? (
+                  <span className="apply-tag apply-time">{t("providerApply.optionalBadge")}</span>
                 ) : (
                   <span className={`apply-tag ${next ? "apply-go" : "apply-time"}`}>
                     {t(`providerApply.pending.${next ? "start" : "minute"}`)}

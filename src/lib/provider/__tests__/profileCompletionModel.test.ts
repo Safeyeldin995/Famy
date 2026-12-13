@@ -46,8 +46,6 @@ describe("profileCompletionModel", () => {
       "photo",
       "subjects",
       "hours",
-      "about",
-      "reference",
       "personal",
     ]);
     expect(m.items[0].next).toBe(true);

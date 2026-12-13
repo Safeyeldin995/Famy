@@ -37,7 +37,8 @@ describe("pending home model", () => {
           "reference",
           "hours",
         ]);
-        expect(model.total).toBe(7 + Number(needsBabysitting) + Number(needsSubjects));
+        // About and reference are optional, so only required steps count.
+        expect(model.total).toBe(5 + Number(needsBabysitting) + Number(needsSubjects));
       }
     }
   });
@@ -47,7 +48,7 @@ describe("pending home model", () => {
       pendingHomeModel(data)
         .items.filter((item) => item.next)
         .map((item) => item.key),
-    ).toEqual(["about"]);
+    ).toEqual(["babysitting"]);
     expect(
       pendingHomeModel({ ...data, about: true, needsBabysitting: false })
         .items.filter((item) => item.next)
@@ -57,10 +58,29 @@ describe("pending home model", () => {
 
   it("counts the submitted application as done and Famy review as pending", () => {
     const model = pendingHomeModel(data);
-    expect(model.done).toBe(4);
-    expect(model.total).toBe(9);
-    expect(model.remaining).toBe(4);
-    expect(model.strokeDashoffset).toBeCloseTo(150.8 * (1 - 4 / 9));
+    expect(model.done).toBe(3);
+    expect(model.total).toBe(7);
+    expect(model.remaining).toBe(3);
+    expect(model.strokeDashoffset).toBeCloseTo(150.8 * (1 - 3 / 7));
+  });
+
+  it("lists about and reference as optional steps that never block", () => {
+    const model = pendingHomeModel({ ...data, about: false, reference: false });
+    expect(model.items.filter((item) => item.optional).map((item) => item.key)).toEqual([
+      "about",
+      "reference",
+    ]);
+    expect(model.remaining).toBe(3);
+    const allRequiredDone = pendingHomeModel({
+      ...data,
+      about: false,
+      reference: false,
+      babysitting: true,
+      subjects: true,
+      personal: true,
+    });
+    expect(allRequiredDone.remaining).toBe(0);
+    expect(allRequiredDone.items.some((item) => item.next)).toBe(false);
   });
 
   it.each([
@@ -68,16 +88,16 @@ describe("pending home model", () => {
     [1, "تبقت خطوة واحدة", "1 step left"],
     [2, "تبقت خطوتان", "2 steps left"],
     [3, "تبقت 3 خطوات", "3 steps left"],
-    [4, "تبقت 4 خطوات", "4 steps left"],
   ])("renders the title for %i remaining tasks", (remaining, ar, en) => {
     const model = pendingHomeModel({
       ...data,
       needsBabysitting: false,
       needsSubjects: false,
       photo: remaining < 1,
-      about: remaining < 2,
-      reference: remaining < 3,
-      personal: remaining < 4,
+      about: false,
+      reference: false,
+      personal: remaining < 2,
+      hours: remaining < 3,
     });
     expect(model.remaining).toBe(remaining);
     expect(i18n.getFixedT("ar")(model.titleKey, { remaining })).toBe(ar);
@@ -87,8 +107,8 @@ describe("pending home model", () => {
     );
     if (remaining === 0) {
       expect(model.items.some((item) => item.next)).toBe(false);
-      expect(model.done).toBe(6);
-      expect(model.total).toBe(7);
+      expect(model.done).toBe(4);
+      expect(model.total).toBe(5);
       expect(model.strokeDashoffset).toBeGreaterThan(0);
     }
   });
