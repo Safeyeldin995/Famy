@@ -36,7 +36,7 @@ export type VerifyOtpResult =
   | { ok: true; userId: string; isNewUser: boolean }
   | {
       ok: false;
-      error: "invalid_code" | "flow_mismatch" | "unknown";
+      error: "invalid_code" | "flow_mismatch" | "number_unavailable" | "unknown";
       nextStep?: "signin" | "signup";
       message?: string;
     };

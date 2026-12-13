@@ -79,6 +79,8 @@ const en = {
       menu: "Menu",
       onlineLessons: "Online lessons",
       downloadApp: "Get the app",
+      signIn: "Sign in",
+      account: "My account",
     },
     meta: {
       homeTitle: "Famy — Babysitters, Quran, in-home music and online languages in Egypt",
@@ -1355,6 +1357,7 @@ const en = {
     codeMaxAttempts: "Too many attempts. Request a new code",
     verifyServerError:
       "Something went wrong on our side while confirming the code. Try again shortly.",
+    numberUnavailable: "This number cannot be used right now. Please contact support.",
     codeSent: "Code sent.",
     sendFailed: "Could not send code. Try again later.",
     deliveryUnavailable:

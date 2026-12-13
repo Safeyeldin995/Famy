@@ -81,6 +81,8 @@ const ar: Translation = {
       menu: "القائمة",
       onlineLessons: "حصص أونلاين",
       downloadApp: "حمل التطبيق",
+      signIn: "تسجيل الدخول",
+      account: "حسابي",
     },
     meta: {
       homeTitle:
@@ -1333,6 +1335,7 @@ const ar: Translation = {
     codeExpired: "انتهت صلاحية الرمز، اطلب رمزا جديدا",
     codeMaxAttempts: "تجاوزت عدد المحاولات، اطلب رمزا جديدا",
     verifyServerError: "حدثت مشكلة لدينا أثناء تأكيد الرمز، حاول مرة أخرى بعد قليل",
+    numberUnavailable: "لا يمكن استخدام هذا الرقم حاليا، تواصل مع الدعم",
     codeSent: "أرسلنا لك رمزا جديدا",
     sendFailed: "تعذر إرسال الرمز، حاول مرة أخرى بعد قليل",
     deliveryUnavailable: "إرسال الرمز متوقف مؤقتا، انتظر قليلا وحاول مرة أخرى",
