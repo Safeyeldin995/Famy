@@ -317,7 +317,7 @@ export function Login({ previewMode = false }: { previewMode?: boolean } = {}) {
       ) : null}
 
       {!accountDeleteFlow && !providerMode && step === "phone" ? (
-        <div className="mt-7 flex items-center justify-between gap-3 rounded-2xl bg-[var(--site-soft)] px-4 py-3 ring-1 ring-[var(--site-line)]">
+        <div className="mt-7 flex flex-col items-center gap-0.5 rounded-2xl bg-[var(--site-soft)] px-4 py-3 text-center ring-1 ring-[var(--site-line)]">
           <span className="text-pro-13 font-semibold text-[var(--site-text-2)]">
             {t("auth.providerSignupPrompt")}
           </span>
@@ -327,7 +327,7 @@ export function Login({ previewMode = false }: { previewMode?: boolean } = {}) {
               setRole("provider");
               resetPhoneStep();
             }}
-            className="focus-ring inline-flex min-h-11 shrink-0 items-center text-pro-13 font-extrabold text-[var(--site-pink)]"
+            className="focus-ring flex min-h-11 w-full items-center justify-center text-pro-14 font-extrabold text-[var(--site-pink)]"
           >
             {t("auth.providerSignupLink")}
           </button>
