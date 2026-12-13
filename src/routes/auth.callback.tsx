@@ -2,7 +2,8 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Loader2 } from "lucide-react";
-import { PhoneFrame, PrimaryButton } from "@/components/famio/ui";
+import { PrimaryButton } from "@/components/famio/ui";
+import { AuthLayout } from "@/components/auth/AuthLayout";
 import { supabase } from "@/integrations/supabase/client";
 import { resolveRoleLandingForCurrentUser } from "@/lib/auth/landing";
 import { resolvePostOAuthNavigationTarget } from "@/lib/auth/oauth";
@@ -59,14 +60,14 @@ function OAuthCallback() {
   }, [nav]);
 
   return (
-    <PhoneFrame bg="bg-white">
-      <div className="grid min-h-dvh place-items-center px-6 text-center">
+    <AuthLayout>
+      <div className="grid place-items-center py-6 text-center">
         {failed ? (
           <div className="space-y-4">
             <p className="text-pro-16 font-bold">{t("oauth.failedTitle")}</p>
             <p className="text-pro-14 text-muted-foreground">{t("oauth.failedBody")}</p>
             <PrimaryButton
-              className="h-12 w-full"
+              className="h-12 w-full rounded-full"
               onClick={() => nav({ to: "/login", replace: true })}
             >
               {t("oauth.backToLogin")}
@@ -81,6 +82,6 @@ function OAuthCallback() {
           </div>
         )}
       </div>
-    </PhoneFrame>
+    </AuthLayout>
   );
 }

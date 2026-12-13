@@ -7,7 +7,8 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { MailCheck } from "lucide-react";
-import { PhoneFrame, PrimaryButton } from "@/components/famio/ui";
+import { PrimaryButton } from "@/components/famio/ui";
+import { AuthHeading, AuthLayout } from "@/components/auth/AuthLayout";
 import { OnlinePasswordField, OnlineTextField } from "@/components/online/OnlineWebAuthParts";
 import { CustomerOAuthButtons } from "@/components/auth/CustomerOAuthButtons";
 import { SignupGenderChoice } from "@/components/auth/SignupGenderChoice";
@@ -92,16 +93,20 @@ function CustomerEmailSignup() {
 
   if (sentTo) {
     return (
-      <PhoneFrame bg="bg-white">
-        <div className="flex flex-1 flex-col gap-4 px-6 py-8">
-          <MailCheck className="h-10 w-10 text-brand" aria-hidden />
-          <h1 className="text-pro-24 font-extrabold">{t("auth.email.checkEmailTitle")}</h1>
-          <p className="text-pro-14 text-muted-foreground">
-            {t("auth.email.checkEmailBody")}{" "}
-            <span dir="ltr" className="font-bold text-foreground">
-              {sentTo}
-            </span>
-          </p>
+      <AuthLayout>
+        <div className="flex flex-col gap-4">
+          <AuthHeading
+            icon={<MailCheck className="h-7 w-7" aria-hidden />}
+            title={t("auth.email.checkEmailTitle")}
+            subtitle={
+              <>
+                {t("auth.email.checkEmailBody")}{" "}
+                <span dir="ltr" className="font-bold text-foreground">
+                  {sentTo}
+                </span>
+              </>
+            }
+          />
           <button
             type="button"
             disabled={loading}
@@ -112,25 +117,29 @@ function CustomerEmailSignup() {
               if (res.ok) toast.success(t("auth.email.confirmationResent"));
               else toast.error(t(customerEmailAuthErrorKey(res.error)));
             }}
-            className="focus-ring text-pro-14 font-extrabold text-brand"
+            className="focus-ring min-h-11 self-start text-pro-14 font-extrabold text-[var(--site-pink)]"
           >
             {t("auth.email.resendConfirmation")}
           </button>
-          <Link to="/auth/email-login" className="text-pro-14 font-bold text-muted-foreground">
+          <Link
+            to="/auth/email-login"
+            className="focus-ring inline-flex min-h-11 items-center text-pro-14 font-bold text-muted-foreground"
+          >
             {t("auth.email.backToSignIn")}
           </Link>
         </div>
-      </PhoneFrame>
+      </AuthLayout>
     );
   }
 
   return (
-    <PhoneFrame bg="bg-white">
-      <div className="flex flex-1 flex-col px-6 py-8">
-        <h1 className="text-pro-24 font-extrabold" data-testid="auth-email-signup-title">
-          {t("auth.email.signUpTitle")}
-        </h1>
-        <p className="mt-2 text-pro-14 text-muted-foreground">{t("auth.email.signUpLead")}</p>
+    <AuthLayout>
+      <div className="flex flex-col">
+        <AuthHeading
+          titleTestId="auth-email-signup-title"
+          title={t("auth.email.signUpTitle")}
+          subtitle={t("auth.email.signUpLead")}
+        />
         <form
           className="mt-6 space-y-4"
           onSubmit={(e) => {
@@ -163,20 +172,30 @@ function CustomerEmailSignup() {
             autoComplete="new-password"
             hint={t("auth.email.passwordRule", { min: EMAIL_PASSWORD_MIN_LENGTH })}
           />
-          {errorMsg ? (
-            <p className="text-pro-13 font-bold text-destructive">{errorMsg}</p>
-          ) : null}
-          <PrimaryButton type="submit" disabled={!valid || loading} className="h-14 w-full">
+          {errorMsg ? <p className="text-pro-13 font-bold text-destructive">{errorMsg}</p> : null}
+          <PrimaryButton
+            type="submit"
+            disabled={!valid || loading}
+            className="h-14 w-full rounded-full shadow-none"
+          >
             {loading ? t("common.sending") : t("auth.signUp")}
           </PrimaryButton>
         </form>
-        <div className="mt-8">
+        <div className="mt-6 space-y-5">
+          <div className="flex items-center gap-3 text-pro-12 font-semibold text-muted-foreground">
+            <span className="h-px flex-1 bg-border" />
+            {t("oauth.or")}
+            <span className="h-px flex-1 bg-border" />
+          </div>
           <CustomerOAuthButtons disabled={loading} />
         </div>
-        <Link to="/login" className="focus-ring mt-6 text-center text-pro-13 font-bold text-muted-foreground">
+        <Link
+          to="/login"
+          className="focus-ring mt-4 inline-flex min-h-11 items-center justify-center text-center text-pro-13 font-bold text-muted-foreground"
+        >
           {t("auth.email.backToPhone")}
         </Link>
       </div>
-    </PhoneFrame>
+    </AuthLayout>
   );
 }

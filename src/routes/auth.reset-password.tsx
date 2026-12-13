@@ -3,13 +3,11 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
-import { PhoneFrame, PrimaryButton } from "@/components/famio/ui";
+import { PrimaryButton } from "@/components/famio/ui";
+import { AuthHeading, AuthLayout } from "@/components/auth/AuthLayout";
 import { OnlinePasswordField } from "@/components/online/OnlineWebAuthParts";
 import { supabase } from "@/integrations/supabase/client";
-import {
-  customerEmailAuthErrorKey,
-  EMAIL_PASSWORD_MIN_LENGTH,
-} from "@/lib/auth/customerEmailAuth";
+import { customerEmailAuthErrorKey, EMAIL_PASSWORD_MIN_LENGTH } from "@/lib/auth/customerEmailAuth";
 import { emailAuthErrorCode } from "@/lib/auth/emailAuthCore";
 import { webEmailAuthEnabledFromEnv } from "@/lib/auth/emailAuthFlags";
 
@@ -62,33 +60,37 @@ function CustomerResetPassword() {
 
   if (state === "checking") {
     return (
-      <PhoneFrame bg="bg-white">
-        <div className="grid flex-1 place-items-center">
+      <AuthLayout>
+        <div className="grid place-items-center py-10">
           <Loader2 className="h-7 w-7 animate-spin text-brand" aria-hidden />
         </div>
-      </PhoneFrame>
+      </AuthLayout>
     );
   }
 
   if (state === "invalid") {
     return (
-      <PhoneFrame bg="bg-white">
-        <div className="flex flex-1 flex-col gap-4 px-6 py-8">
-          <h1 className="text-pro-24 font-extrabold">{t("auth.email.resetInvalidTitle")}</h1>
-          <p className="text-pro-14 text-muted-foreground">{t("auth.email.resetInvalidBody")}</p>
-          <Link to="/auth/email-forgot" className="text-pro-14 font-extrabold text-brand">
+      <AuthLayout>
+        <div className="flex flex-col gap-4">
+          <AuthHeading
+            title={t("auth.email.resetInvalidTitle")}
+            subtitle={t("auth.email.resetInvalidBody")}
+          />
+          <Link
+            to="/auth/email-forgot"
+            className="focus-ring inline-flex min-h-11 items-center self-start text-pro-14 font-extrabold text-[var(--site-pink)]"
+          >
             {t("auth.email.sendResetLink")}
           </Link>
         </div>
-      </PhoneFrame>
+      </AuthLayout>
     );
   }
 
   return (
-    <PhoneFrame bg="bg-white">
-      <div className="flex flex-1 flex-col px-6 py-8">
-        <h1 className="text-pro-24 font-extrabold">{t("auth.email.resetTitle")}</h1>
-        <p className="mt-2 text-pro-14 text-muted-foreground">{t("auth.email.resetLead")}</p>
+    <AuthLayout>
+      <div className="flex flex-col">
+        <AuthHeading title={t("auth.email.resetTitle")} subtitle={t("auth.email.resetLead")} />
         <form
           className="mt-6 space-y-4"
           onSubmit={(e) => {
@@ -111,11 +113,15 @@ function CustomerResetPassword() {
             onChange={setConfirm}
             autoComplete="new-password"
           />
-          <PrimaryButton type="submit" disabled={!valid || saving} className="h-14 w-full">
+          <PrimaryButton
+            type="submit"
+            disabled={!valid || saving}
+            className="h-14 w-full rounded-full shadow-none"
+          >
             {saving ? t("common.saving") : t("auth.email.savePassword")}
           </PrimaryButton>
         </form>
       </div>
-    </PhoneFrame>
+    </AuthLayout>
   );
 }

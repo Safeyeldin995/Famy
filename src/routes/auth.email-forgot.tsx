@@ -2,7 +2,8 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { PhoneFrame, PrimaryButton } from "@/components/famio/ui";
+import { PrimaryButton } from "@/components/famio/ui";
+import { AuthHeading, AuthLayout } from "@/components/auth/AuthLayout";
 import { OnlineTextField } from "@/components/online/OnlineWebAuthParts";
 import { webEmailAuthEnabledFromEnv } from "@/lib/auth/emailAuthFlags";
 import {
@@ -46,15 +47,14 @@ function CustomerEmailForgot() {
   };
 
   return (
-    <PhoneFrame bg="bg-white">
-      <div className="flex flex-1 flex-col px-6 py-8">
-        <h1 className="text-pro-24 font-extrabold">{t("auth.email.forgotTitle")}</h1>
-        <p
-          className="mt-2 text-pro-14 text-muted-foreground"
-          data-testid={sent ? "auth-email-forgot-sent" : undefined}
-        >
-          {sent ? t("auth.email.forgotSent") : t("auth.email.forgotLead")}
-        </p>
+    <AuthLayout>
+      <div className="flex flex-col">
+        <div data-testid={sent ? "auth-email-forgot-sent" : undefined}>
+          <AuthHeading
+            title={t("auth.email.forgotTitle")}
+            subtitle={sent ? t("auth.email.forgotSent") : t("auth.email.forgotLead")}
+          />
+        </div>
         {!sent ? (
           <form
             className="mt-6 space-y-4"
@@ -72,18 +72,22 @@ function CustomerEmailForgot() {
               autoComplete="email"
               ltr
             />
-            <PrimaryButton type="submit" disabled={!valid || loading} className="h-14 w-full">
+            <PrimaryButton
+              type="submit"
+              disabled={!valid || loading}
+              className="h-14 w-full rounded-full shadow-none"
+            >
               {loading ? t("common.sending") : t("auth.email.sendResetLink")}
             </PrimaryButton>
           </form>
         ) : null}
         <Link
           to="/auth/email-login"
-          className="focus-ring mt-6 text-pro-13 font-extrabold text-brand"
+          className="focus-ring mt-6 inline-flex min-h-11 items-center self-start text-pro-13 font-extrabold text-[var(--site-pink)]"
         >
           {t("auth.email.backToSignIn")}
         </Link>
       </div>
-    </PhoneFrame>
+    </AuthLayout>
   );
 }

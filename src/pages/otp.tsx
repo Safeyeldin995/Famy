@@ -4,7 +4,8 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { OtpCodeInput } from "@/components/auth/OtpCodeInput";
 import { ArrowRight, Clock, MessageSquareText } from "lucide-react";
-import { PhoneFrame, PrimaryButton } from "@/components/famio/ui";
+import { PrimaryButton } from "@/components/famio/ui";
+import { AuthHeading, AuthLayout } from "@/components/auth/AuthLayout";
 import type { AuthFlowPurpose, OtpScreenContext } from "@/lib/auth/authIntent.types";
 import {
   hasFirebasePhoneVerificationSession,
@@ -15,7 +16,6 @@ import {
 import { otpService } from "@/lib/otp/OtpService";
 import { useApp } from "@/lib/store";
 import { formatOtpExpiryClock, formatOtpSecondsDuration } from "@/lib/auth/otpCountdown";
-
 
 const routeApi = getRouteApi("/otp");
 function purposeCopy(purpose: AuthFlowPurpose, t: ReturnType<typeof useTranslation>["t"]) {
@@ -215,31 +215,29 @@ export function OtpScreen({
   };
 
   return (
-    <PhoneFrame bg="bg-white">
-      <div className="safe-top px-5 pt-4">
+    <AuthLayout>
+      <div dir={i18n.dir()}>
         <button
           type="button"
           onClick={changePhone}
           aria-label={t("common.back", "Back")}
-          className="focus-ring tap-scale grid h-11 w-11 place-items-center rounded-full border border-border/70 bg-white text-foreground"
+          className="focus-ring tap-scale -ms-1 mb-5 grid h-11 w-11 place-items-center rounded-full bg-[var(--site-soft)] text-[var(--site-ink)] ring-1 ring-[var(--site-line)]"
         >
           <ArrowRight className="h-5 w-5 ltr:rotate-180" aria-hidden="true" />
         </button>
-      </div>
 
-      <div className="flex flex-1 flex-col px-6 pb-8 pt-6" dir={i18n.dir()}>
-        <div className="grid h-16 w-16 place-items-center rounded-3xl bg-brand/10 text-brand">
-          <MessageSquareText className="h-8 w-8" strokeWidth={2} aria-hidden="true" />
-        </div>
-        <h1 className="mt-6 text-[1.75rem] font-extrabold leading-tight text-foreground">
-          {copy.title}
-        </h1>
-        <p className="mt-2 text-pro-14 font-medium leading-relaxed text-muted-foreground">
-          {copy.body}{" "}
-          <span dir="ltr" className="inline-block font-extrabold tracking-wide text-foreground">
-            {otpContext.maskedPhone}
-          </span>
-        </p>
+        <AuthHeading
+          icon={<MessageSquareText className="h-7 w-7" strokeWidth={2} aria-hidden="true" />}
+          title={copy.title}
+          subtitle={
+            <>
+              {copy.body}{" "}
+              <span dir="ltr" className="inline-block font-extrabold tracking-wide text-foreground">
+                {otpContext.maskedPhone}
+              </span>
+            </>
+          }
+        />
 
         <OtpCodeInput
           value={code}
@@ -274,7 +272,7 @@ export function OtpScreen({
               type="button"
               onClick={resend}
               disabled={resending || loading}
-              className="min-h-11 px-3 py-3 font-extrabold text-brand disabled:opacity-50"
+              className="min-h-11 px-3 py-3 font-extrabold text-[var(--site-pink)] disabled:opacity-50"
             >
               {resending ? t("common.sending", "Sending...") : t("auth.resend")}
             </button>
@@ -291,16 +289,16 @@ export function OtpScreen({
           </button>
         </div>
 
-        <div className="mt-auto pt-6">
+        <div className="mt-6">
           <PrimaryButton
             onClick={() => verify(code.join(""))}
             disabled={loading || code.some((digit) => !digit) || otpExpiresIn === 0}
-            className="h-14 w-full rounded-2xl shadow-none"
+            className="h-14 w-full rounded-full shadow-none"
           >
             {loading ? t("common.verifying") : t("common.verify")}
           </PrimaryButton>
         </div>
       </div>
-    </PhoneFrame>
+    </AuthLayout>
   );
 }

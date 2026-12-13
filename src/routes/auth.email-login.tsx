@@ -3,11 +3,9 @@ import { useEffect } from "react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { PhoneFrame, PrimaryButton } from "@/components/famio/ui";
-import {
-  OnlinePasswordField,
-  OnlineTextField,
-} from "@/components/online/OnlineWebAuthParts";
+import { PrimaryButton } from "@/components/famio/ui";
+import { AuthHeading, AuthLayout } from "@/components/auth/AuthLayout";
+import { OnlinePasswordField, OnlineTextField } from "@/components/online/OnlineWebAuthParts";
 import { CustomerOAuthButtons } from "@/components/auth/CustomerOAuthButtons";
 import { webEmailAuthEnabledFromEnv } from "@/lib/auth/emailAuthFlags";
 import {
@@ -80,10 +78,9 @@ function CustomerEmailLogin() {
   };
 
   return (
-    <PhoneFrame bg="bg-white">
-      <div className="flex flex-1 flex-col px-6 py-8">
-        <h1 className="text-pro-24 font-extrabold">{t("auth.email.signInTitle")}</h1>
-        <p className="mt-2 text-pro-14 text-muted-foreground">{t("auth.email.signInLead")}</p>
+    <AuthLayout>
+      <div className="flex flex-col">
+        <AuthHeading title={t("auth.email.signInTitle")} subtitle={t("auth.email.signInLead")} />
         <form
           className="mt-6 space-y-4"
           onSubmit={(e) => {
@@ -107,35 +104,42 @@ function CustomerEmailLogin() {
             onChange={setPassword}
             autoComplete="current-password"
           />
-          {errorMsg ? (
-            <p className="text-pro-13 font-bold text-destructive">{errorMsg}</p>
-          ) : null}
-          <PrimaryButton type="submit" disabled={!valid || loading} className="h-14 w-full">
+          {errorMsg ? <p className="text-pro-13 font-bold text-destructive">{errorMsg}</p> : null}
+          <PrimaryButton
+            type="submit"
+            disabled={!valid || loading}
+            className="h-14 w-full rounded-full shadow-none"
+          >
             {loading ? t("common.signingIn") : t("auth.signIn")}
           </PrimaryButton>
         </form>
         <Link
           to="/auth/email-forgot"
-          className="focus-ring mt-4 inline-flex min-h-11 items-center text-pro-13 font-extrabold text-brand"
+          className="focus-ring mt-2 inline-flex min-h-11 items-center self-start text-pro-13 font-extrabold text-[var(--site-pink)]"
         >
           {t("auth.forgot")}
         </Link>
-        <div className="mt-8">
+        <div className="mt-6 space-y-5">
+          <div className="flex items-center gap-3 text-pro-12 font-semibold text-muted-foreground">
+            <span className="h-px flex-1 bg-border" />
+            {t("oauth.or")}
+            <span className="h-px flex-1 bg-border" />
+          </div>
           <CustomerOAuthButtons disabled={loading} />
         </div>
         <Link
           to="/auth/signup"
-          className="focus-ring mt-6 text-center text-pro-13 font-extrabold text-brand"
+          className="focus-ring mt-6 inline-flex min-h-11 items-center justify-center rounded-2xl bg-[var(--site-soft)] px-4 text-center text-pro-13 font-extrabold text-[var(--site-pink)] ring-1 ring-[var(--site-line)]"
         >
           {t("auth.email.needAccount")}
         </Link>
         <Link
           to="/login"
-          className="focus-ring mt-4 text-center text-pro-13 font-bold text-muted-foreground"
+          className="focus-ring mt-2 inline-flex min-h-11 items-center justify-center text-center text-pro-13 font-bold text-muted-foreground"
         >
           {t("auth.email.backToPhone")}
         </Link>
       </div>
-    </PhoneFrame>
+    </AuthLayout>
   );
 }
