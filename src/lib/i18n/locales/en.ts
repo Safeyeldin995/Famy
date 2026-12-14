@@ -1162,7 +1162,8 @@ const en = {
     rpcErrors: {
       underReview:
         "Your application is under review. You cannot edit your details until the review is finished",
-      extraChildPriceInvalid: "The extra child price is not valid. Choose a price within the allowed limit",
+      extraChildPriceInvalid:
+        "The extra child price is not valid. Choose a price within the allowed limit",
       elderCareTypeRequired: "Choose the care type: nurse or companion",
       elderCareSkillInvalid: "One of the selected skills is not valid. Choose your skills again",
       providerAuthRequired: "Sign in with a provider account to continue",
@@ -3854,6 +3855,9 @@ const en = {
         phone_required: "Phone number is required.",
         duplicate_reference_phones: "Reference phone numbers must be unique.",
         provider_price_invalid: "Price is outside the allowed range for this service.",
+        governorate_required: "Select your governorate.",
+        nursing_documents_required: "Upload your nursing syndicate card and nursing qualification.",
+        elder_care_type_required: "Choose your elder care type: licensed nurse or companion.",
       },
     },
     profile: {
