@@ -34,3 +34,17 @@ describe("apply readiness (shared with web)", () => {
     expect(mobile).not.toContain("careType");
   });
 });
+
+describe("apply work type (mobile step 2)", () => {
+  it("keeps the readiness items the same; the type is derived from the services", async () => {
+    const { inferApplyWorkType, servicesForWorkType } =
+      await import("@shared/provider/applyWorkType");
+    const catalog = [
+      { id: "s1", category: { slug: "babysitting" } },
+      { id: "s2", category: { slug: "quran" } },
+    ];
+    expect(inferApplyWorkType(catalog, ["s2"])).toBe("teacher");
+    expect(servicesForWorkType(catalog, "babysitting").map((s) => s.id)).toEqual(["s1"]);
+    expect(buildApplyReadiness(draft, []).find((i) => i.id === "services")?.ok).toBe(false);
+  });
+});

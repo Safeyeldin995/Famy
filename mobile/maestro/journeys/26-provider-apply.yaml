@@ -49,9 +49,20 @@ name: Provider application, steps 1 to 3 (stops before submitting)
 - extendedWaitUntil:
     visible: ".*(الخطوة 2 من 3|Step 2 of 3).*"
     timeout: 30000
+# First question: the type of work, as three cards. Services show only after one is picked.
 - assertVisible:
+    id: "apply-type-babysitting"
+- assertVisible:
+    id: "apply-type-elder-care"
+- assertVisible:
+    id: "apply-type-teacher"
+- assertNotVisible:
     id: "apply-services"
 - takeScreenshot: apply-step-2-arabic
+- tapOn:
+    id: "apply-type-elder-care"
+- assertVisible:
+    id: "apply-services"
 - tapOn:
     id: "apply-service-elderly-care"
     optional: true
