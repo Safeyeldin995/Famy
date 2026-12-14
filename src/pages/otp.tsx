@@ -8,7 +8,6 @@ import { PrimaryButton } from "@/components/famio/ui";
 import { AuthHeading, AuthLayout } from "@/components/auth/AuthLayout";
 import type { AuthFlowPurpose, OtpScreenContext } from "@/lib/auth/authIntent.types";
 import {
-  hasFirebasePhoneVerificationSession,
   phoneOtpFlowErrorMessage,
   resendPhoneOtpFlow,
   verifyPhoneOtpCode,
@@ -83,17 +82,6 @@ export function OtpScreen({
       nav({ to: otpContext.purpose === "reset" ? forgotPath : loginPath, replace: true });
     });
   }, [forgotPath, loginPath, nav, otpContext.purpose, otpExpiresIn, previewMode, t]);
-
-  useEffect(() => {
-    if (previewMode || otpContext.delivery !== "firebase") return;
-    if (!hasFirebasePhoneVerificationSession()) {
-      const msg = t(
-        "auth.firebaseSessionLost",
-        "Your SMS verification session expired on this page. Tap resend to get a new code.",
-      );
-      setErrorMsg(msg);
-    }
-  }, [otpContext.delivery, previewMode, t]);
 
   const verify = async (value: string) => {
     if (previewMode) {

@@ -6,6 +6,7 @@ import { OtpScreen, type OtpContextData } from "@/pages/otp";
 
 const mockNav = vi.hoisted(() => vi.fn());
 const mockResendPhoneOtpFlow = vi.hoisted(() => vi.fn());
+const mockVerifyPhoneOtpCode = vi.hoisted(() => vi.fn());
 const mockToast = vi.hoisted(() => ({
   error: vi.fn(),
   success: vi.fn(),
@@ -34,8 +35,7 @@ vi.mock("@/lib/otp/phoneOtpFlow", async (importOriginal) => {
   return {
     ...actual,
     resendPhoneOtpFlow: (...args: unknown[]) => mockResendPhoneOtpFlow(...args),
-    hasFirebasePhoneVerificationSession: () => true,
-    verifyPhoneOtpCode: vi.fn(),
+    verifyPhoneOtpCode: (...args: unknown[]) => mockVerifyPhoneOtpCode(...args),
   };
 });
 
@@ -75,7 +75,9 @@ vi.mock("@/components/famio/CustomerFloatingPanel", () => ({
 }));
 
 vi.mock("@/components/auth/OtpCodeInput", () => ({
-  OtpCodeInput: () => <div data-testid="otp-code-input" />,
+  OtpCodeInput: ({ onComplete }: { onComplete?: (v: string) => void }) => (
+    <button type="button" data-testid="otp-code-input" onClick={() => onComplete?.("123456")} />
+  ),
 }));
 
 const baseContext: OtpContextData = {
@@ -265,5 +267,30 @@ describe("OtpScreen Firebase resend failures", () => {
     });
     expect(screen.queryByRole("button", { name: /Sending/i })).toBeNull();
     expect(screen.getByRole("button", { name: /Resend code/i })).toBeTruthy();
+  });
+});
+
+describe("OtpScreen Firebase session message", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockVerifyPhoneOtpCode.mockReset();
+  });
+  afterEach(() => cleanup());
+
+  it("does not show a session-expired message on mount", async () => {
+    await i18n.changeLanguage("en");
+    render(<OtpScreen otpContext={firebaseContext} />);
+    expect(screen.queryByText(/session expired on this page/i)).toBeNull();
+    expect(mockToast.error).not.toHaveBeenCalled();
+  });
+
+  it("shows the session message only when verify reports a lost session", async () => {
+    await i18n.changeLanguage("en");
+    mockVerifyPhoneOtpCode.mockResolvedValue({ ok: false, error: "firebase_session_lost" });
+    const user = userEvent.setup();
+    render(<OtpScreen otpContext={firebaseContext} />);
+    await user.click(screen.getByTestId("otp-code-input"));
+    await waitFor(() => expect(mockToast.error).toHaveBeenCalled());
+    expect(screen.getByText(/session expired on this page/i)).toBeTruthy();
   });
 });

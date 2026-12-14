@@ -18,7 +18,7 @@ const NAV = [
   { to: "/contact", key: "site.nav.contact" },
 ] as const;
 
-/** Public website shell (header, footer). The app itself lives under /app. */
+/** Public website shell (header, footer). The account link goes to /home, /pro or /admin by role. */
 export function SiteLayout({
   children,
   reserveMobileBookBarSpace = false,
@@ -30,8 +30,8 @@ export function SiteLayout({
   const { t } = useTranslation();
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const { user } = useAuth();
-  const accountTo = user ? "/app" : "/login";
+  const { user, isAdmin, isProvider } = useAuth();
+  const accountTo = !user ? "/login" : isAdmin ? "/admin" : isProvider ? "/pro" : "/home";
   const accountLabel = user ? t("site.nav.account") : t("site.nav.signIn");
 
   useEffect(() => {
