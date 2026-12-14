@@ -13,6 +13,7 @@ import {
   servicesForMode,
   type ApplyDraft,
   type ApplyService,
+  servicesToRemove,
 } from "@/lib/provider/applyDraft";
 import {
   nursingCapturedFromDocuments,
@@ -125,7 +126,6 @@ export default function ProApplyScreen() {
   const persist = async (saveStep: number, draft: ApplyDraft, options?: { autosave?: boolean }) => {
     const providerId = provider!.id as string;
     const quiet = !!options?.autosave;
-    const savedServices = selections.data!.services;
     const serviceRows = services.data!;
     if (saveStep === 1) {
       await save.mutateAsync({
@@ -144,6 +144,8 @@ export default function ProApplyScreen() {
         );
         if (gov.error) throw gov.error;
       }
+      if (!quiet) await qc.invalidateQueries({ queryKey: ["my-provider"] });
+    } else if (saveStep === 2) {
       const mode = await supabase.rpc("provider_update_offering_mode", {
         p_offering_mode: draft.mode,
       });
@@ -153,20 +155,15 @@ export default function ProApplyScreen() {
         section: "coverage",
         payload: { zone_ids: draft.mode === "online" ? [] : draft.zones },
       });
-      if (!quiet) await qc.invalidateQueries({ queryKey: ["my-provider"] });
-    } else if (saveStep === 2) {
       await save.mutateAsync({ section: "services", payload: { service_ids: draft.services } });
-      for (const existing of savedServices) {
-        if (
-          serviceRows.some((s: { id: string }) => s.id === existing.service_id) &&
-          !draft.services.includes(existing.service_id) &&
-          existing.status !== "approved"
-        ) {
-          const { error } = await supabase.rpc("provider_remove_onboarding_service", {
-            p_service_id: existing.service_id,
-          });
-          if (error) throw error;
-        }
+      // Read the server rows again: a quiet autosave may have changed them since the last fetch.
+      const fresh = await selections.refetch();
+      const savedServices = fresh.data?.services ?? selections.data!.services;
+      for (const serviceId of servicesToRemove(savedServices, serviceRows, draft.services)) {
+        const { error } = await supabase.rpc("provider_remove_onboarding_service", {
+          p_service_id: serviceId,
+        });
+        if (error) throw error;
       }
       for (const service of serviceRows as import("@/lib/provider/applyDraft").ApplyService[]) {
         if (draft.services.includes(service.id) && needsServicePrice(service)) {

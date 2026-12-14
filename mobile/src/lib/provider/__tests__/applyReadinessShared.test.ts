@@ -48,3 +48,14 @@ describe("apply work type (mobile step 2)", () => {
     expect(buildApplyReadiness(draft, []).find((i) => i.id === "services")?.ok).toBe(false);
   });
 });
+
+describe("servicesToRemove", () => {
+  it("removes the old type services when the type changes", async () => {
+    const { servicesToRemove } = await import("@/lib/provider/applyDraft");
+    const catalog = [{ id: "baby" }, { id: "quran" }];
+    const saved = [{ service_id: "baby", status: "pending" }];
+    expect(servicesToRemove(saved, catalog, ["quran"])).toEqual(["baby"]);
+    expect(servicesToRemove(saved, catalog, ["baby"])).toEqual([]);
+    expect(servicesToRemove([{ service_id: "baby", status: "approved" }], catalog, [])).toEqual([]);
+  });
+});

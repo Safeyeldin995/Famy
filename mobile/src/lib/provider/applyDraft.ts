@@ -80,6 +80,22 @@ export function applyStepReady(step: number, draft: ApplyDraft, services: ApplyS
     .every((item) => item.ok);
 }
 
+/** Saved services that are no longer in the draft (approved ones stay; only the admin removes them). */
+export function servicesToRemove(
+  saved: { service_id: string; status?: string | null }[],
+  catalog: { id: string }[],
+  draftServiceIds: string[],
+): string[] {
+  return saved
+    .filter(
+      (row) =>
+        catalog.some((s) => s.id === row.service_id) &&
+        !draftServiceIds.includes(row.service_id) &&
+        row.status !== "approved",
+    )
+    .map((row) => row.service_id);
+}
+
 export function initialStepperPrice(min: number | null, max: number | null) {
   const options = buildPriceOptions(min, max);
   if (!options.length) return Math.min(max ?? Infinity, Math.max(50, min ?? 50));

@@ -69,6 +69,13 @@ name: Provider application, steps 1 to 3 (stops before submitting)
 # Only nurse shows until the companion price range is set.
 - assertNotVisible: ".*(مرافق / مرافقة|Companion).*"
 - takeScreenshot: apply-step-2-elder-care
+# Switching to teacher shows the mode question.
+- tapOn:
+    id: "apply-type-teacher"
+- tapOn:
+    text: "(Confirm|Change|تغيير)"
+    optional: true
+- assertVisible: ".*(كيف ستعمل|How will you work).*"
 # Step 3: identity. Camera first, one missing box, grey submit.
 - openLink: famy://pro-apply?step=3
 - extendedWaitUntil:

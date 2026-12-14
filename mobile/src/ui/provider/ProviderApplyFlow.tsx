@@ -117,6 +117,8 @@ export function ProviderApplyFlow({
     inferApplyWorkType(services, initial.services),
   );
   const changed = useRef(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
 
   const visibleServices = servicesForMode(services, draft.mode);
   const typeServices = servicesForWorkType(visibleServices, workType);
@@ -137,20 +139,27 @@ export function ProviderApplyFlow({
       draft.birthDate.slice(8, 10),
     );
 
-  // Autosave: keep a copy on the phone at once, and save a finished step to the server quietly.
+  // Autosave: keep a copy on the phone at once; save a finished step to the server quietly after
+  // a pause. Saves run one at a time, and Next cancels the pending one and waits for the running one.
   useEffect(() => {
     if (!changed.current) return;
-    const timer = setTimeout(() => {
-      onDraftChange?.(step, draft);
-      if (step < 3 && applyStepReady(step, draft, visibleServices)) {
-        onSave(step, draft, { autosave: true })
+    onDraftChange?.(step, draft);
+    if (busy) return;
+    if (step < 3 && applyStepReady(step, draft, visibleServices)) {
+      timer.current = setTimeout(() => {
+        timer.current = null;
+        queue.current = queue.current
+          .then(() => onSave(step, draft, { autosave: true }))
           .then(() => setSaved(true))
           .catch(() => undefined);
-      } else {
-        setSaved(true);
-      }
-    }, AUTOSAVE_MS);
-    return () => clearTimeout(timer);
+      }, AUTOSAVE_MS);
+    } else {
+      setSaved(true);
+    }
+    return () => {
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = null;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draft, step]);
 
@@ -178,9 +187,12 @@ export function ProviderApplyFlow({
         goTo(applyItemStep(blocking[0]));
       return;
     }
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
     setBusy(true);
     setError("");
     try {
+      await queue.current;
       await onSave(step, draft);
       if (step < 3) {
         setAttempted(false);
