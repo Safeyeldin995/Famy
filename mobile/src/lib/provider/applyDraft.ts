@@ -1,13 +1,17 @@
-import { hasSelectedServicePrices, needsServicePrice } from "@shared/provider/priceOptions";
-import { buildPriceOptions } from "@shared/provider/priceOptions";
+import { needsServicePrice, buildPriceOptions } from "@shared/provider/priceOptions";
 import {
-  applyBasicsReady,
   normalizeApplyWorkMode,
   serviceAllowedForMode,
   servicesForMode,
   type ApplyWorkMode,
 } from "@shared/provider/applyWorkMode";
-import { applyIdentityStepReady } from "@shared/provider/applyElderCare";
+import {
+  COMPANION_PRICE_RANGE,
+  companionOptionAvailable,
+  selectedIncludesElderCare,
+  type ApplyCareType,
+} from "@shared/provider/applyElderCare";
+import { buildApplyReadiness, type ApplyReadinessItem } from "@shared/provider/applyReadiness";
 
 export type ApplyService = {
   id: string;
@@ -35,16 +39,61 @@ export type ApplyDraft = {
   agreed: boolean;
   nursingSyndicate: boolean;
   nursingQualification: boolean;
+  /** Elder care only: asked in step 2 so the server can set care_type. */
+  careType: ApplyCareType | null;
+  /** Date of birth as YYYY-MM-DD, empty until chosen. */
+  birthDate: string;
+  hasPhoto: boolean;
 };
 
+/** Work areas are asked in step 2 (next to the work mode); every other item keeps its own step. */
+export function applyItemStep(item: ApplyReadinessItem): 1 | 2 | 3 {
+  return item.id === "area" ? 2 : item.step;
+}
+
+/** The choices shown for elder care. The companion option stays hidden until its price range is set. */
+export function elderCareChoices(range = COMPANION_PRICE_RANGE): ApplyCareType[] {
+  return companionOptionAvailable(range) ? ["companion", "nurse"] : ["nurse"];
+}
+
+/** Services with the companion price range applied, so the price check follows the chosen care type. */
+export function withCareTypeRange(
+  services: ApplyService[],
+  draft: Pick<ApplyDraft, "careType" | "services">,
+  range = COMPANION_PRICE_RANGE,
+): ApplyService[] {
+  if (draft.careType !== "companion" || !companionOptionAvailable(range) || !range) return services;
+  return services.map((s) =>
+    selectedIncludesElderCare([s], [s.id])
+      ? { ...s, minimum_price: range.min, maximum_price: range.max }
+      : s,
+  );
+}
+
+export function applyReadinessFor(draft: ApplyDraft, services: ApplyService[]) {
+  return buildApplyReadiness(draft, withCareTypeRange(services, draft));
+}
+
 export function applyStepReady(step: number, draft: ApplyDraft, services: ApplyService[]) {
-  if (step === 1) return applyBasicsReady(draft);
-  if (step === 2) {
-    return (
-      draft.services.length > 0 && hasSelectedServicePrices(services, draft.services, draft.prices)
-    );
-  }
-  return applyIdentityStepReady(draft, services, draft.services);
+  return applyReadinessFor(draft, services)
+    .filter((item) => applyItemStep(item) === step)
+    .every((item) => item.ok);
+}
+
+/** Saved services that are no longer in the draft (approved ones stay; only the admin removes them). */
+export function servicesToRemove(
+  saved: { service_id: string; status?: string | null }[],
+  catalog: { id: string }[],
+  draftServiceIds: string[],
+): string[] {
+  return saved
+    .filter(
+      (row) =>
+        catalog.some((s) => s.id === row.service_id) &&
+        !draftServiceIds.includes(row.service_id) &&
+        row.status !== "approved",
+    )
+    .map((row) => row.service_id);
 }
 
 export function initialStepperPrice(min: number | null, max: number | null) {

@@ -7,7 +7,7 @@ import type { PickedFile } from "@/lib/provider/documentUpload";
 import { Button } from "@/ui/Button";
 import { Text } from "@/ui/Text";
 import { colors, radius, space } from "@/ui/theme";
-import { FileText, IdCard } from "lucide-react-native";
+import { Check, FileText, IdCard, Plus } from "lucide-react-native";
 import { proCard } from "./cards";
 
 export function DocumentUploadCard({
@@ -18,6 +18,8 @@ export function DocumentUploadCard({
   disabled,
   onPick,
   compact = false,
+  tile,
+  testID,
 }: {
   title: string;
   statusLabel: string;
@@ -26,6 +28,9 @@ export function DocumentUploadCard({
   disabled?: boolean;
   onPick: (file: PickedFile) => Promise<void>;
   compact?: boolean;
+  /** Apply flow: a tile, then «التقط بالكاميرا» (first) and «اختر من الصور» under it, no sheet. */
+  tile?: { hint: string; doneHint: string };
+  testID?: string;
 }) {
   const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
@@ -160,6 +165,97 @@ export function DocumentUploadCard({
       </View>
     </Modal>
   );
+
+  if (tile) {
+    return (
+      <View style={{ gap: space.sm }}>
+        <View
+          testID={testID}
+          accessible
+          accessibilityLabel={`${title}. ${captured ? tile.doneHint : tile.hint}`}
+          style={{
+            minHeight: 76,
+            borderRadius: radius.lg,
+            padding: space.md,
+            flexDirection: "row",
+            alignItems: "center",
+            gap: space.md,
+            borderWidth: captured ? 1 : 1.5,
+            borderStyle: captured ? "solid" : "dashed",
+            borderColor: captured ? colors.success : colors.border,
+            backgroundColor: captured ? colors.successTint : colors.surface,
+          }}
+        >
+          <View
+            style={{
+              width: 44,
+              height: 44,
+              borderRadius: 13,
+              alignItems: "center",
+              justifyContent: "center",
+              backgroundColor: captured ? colors.surface : colors.brandTint,
+            }}
+          >
+            {captured ? (
+              <Check size={22} color={colors.success} />
+            ) : (
+              <Plus size={22} color={colors.brand} />
+            )}
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text weight="bold">{title}</Text>
+            <Text size="sm" tone="muted">
+              {captured ? tile.doneHint : tile.hint}
+            </Text>
+          </View>
+        </View>
+        <View style={{ flexDirection: "row", gap: space.sm }}>
+          <Button
+            testID={testID ? `${testID}-camera` : undefined}
+            variant="secondary"
+            loading={busy}
+            disabled={disabled}
+            style={{ flex: 1 }}
+            label={t("providerDocuments.takePhoto")}
+            onPress={() => void pick("camera")}
+          />
+          <Button
+            testID={testID ? `${testID}-photos` : undefined}
+            variant="secondary"
+            disabled={disabled || busy}
+            style={{ flex: 1 }}
+            label={t("providerDocuments.chooseFromPhotos")}
+            onPress={() => void pick("photos")}
+          />
+        </View>
+        {error ? (
+          <Text tone="danger" size="sm">
+            {error}
+          </Text>
+        ) : null}
+        {cameraDenied ? (
+          <View style={{ gap: space.xs }}>
+            <Text tone="danger" size="sm">
+              {t("providerDocuments.cameraDenied")}
+            </Text>
+            <Text size="sm" tone="muted">
+              {t("providerDocuments.cameraWhy")}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t("providerDocuments.openSettings")}
+              onPress={() => void Linking.openSettings().catch(() => undefined)}
+              style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start" }}
+            >
+              <Text tone="brand" weight="bold" size="sm">
+                {t("providerDocuments.openSettings")}
+              </Text>
+            </Pressable>
+          </View>
+        ) : null}
+      </View>
+    );
+  }
 
   if (compact) {
     const approved = statusLabel === t("providerDocuments.approved");

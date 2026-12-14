@@ -2,11 +2,11 @@ import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { ShieldCheck } from "lucide-react-native";
 import { missingTeachingServices } from "@/lib/provider/teachingSetup";
 import { workingHoursState } from "@shared/provider/setupHelpers";
 import { pendingHomeModel } from "@shared/provider/pendingHomeModel";
 import { useMyCredentials } from "@/lib/provider/credentialQueries";
+import { ApplySubmittedView } from "./ApplySubmittedView";
 import { ProfileCompletionCard } from "./ProfileCompletionCard";
 import {
   providerOnboardingTerminal,
@@ -24,7 +24,6 @@ import {
 } from "@/lib/provider/onboardingQueries";
 import { useMyTeachingCapabilities } from "@/lib/provider/teachingQueries";
 import { useMyProvider, useProviderAvailability } from "@/lib/provider/queries";
-import { useProviderReviewSlaHours } from "@/lib/provider/journeyQueries";
 import { Page, QueryState } from "@/ui/Page";
 import { Button } from "@/ui/Button";
 import { Text } from "@/ui/Text";
@@ -74,7 +73,6 @@ export function PendingHomeScreen({
   const subjects = useMyTeachingCapabilities(providerId);
   const availability = useProviderAvailability(providerId);
   const submit = useSubmitOnboarding();
-  const slaQ = useProviderReviewSlaHours();
   const credentials = useMyCredentials(providerId);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const queries = [p, snapshot, refs, selections, services, subjects, availability, credentials];
@@ -109,6 +107,14 @@ export function PendingHomeScreen({
             </Text>
           </Pressable>
         </View>
+      );
+    } else if (!approvedAccount) {
+      // Applicants see one status screen: nothing on it is required for approval.
+      body = (
+        <ApplySubmittedView
+          changesRequested={!!changesRequested || onboardingStatus === "NEEDS_CHANGES"}
+          reason={provider?.review_reason_public ? String(provider.review_reason_public) : null}
+        />
       );
     } else {
       const data = snapshot.data as {
@@ -174,10 +180,6 @@ export function PendingHomeScreen({
       const firstName = (
         data.profile?.full_name?.trim().split(/\s+/)[0] || t("pro.common.greetingFallback")
       ).trim();
-      const awaitingReview =
-        onboardingStatus === "SUBMITTED" ||
-        onboardingStatus === "UNDER_REVIEW" ||
-        (!onboardingStatus && !changesRequested);
       body = (
         <View style={{ gap: space.lg }}>
           <View
@@ -205,34 +207,6 @@ export function PendingHomeScreen({
             <View style={proCard.card}>
               <Text weight="bold">{t("providerChanges.title")}</Text>
               <Text>{String(provider.review_reason_public)}</Text>
-            </View>
-          ) : null}
-          {awaitingReview ? (
-            <View
-              style={[proCard.card, { flexDirection: "row", alignItems: "center", gap: space.md }]}
-            >
-              <View
-                style={{
-                  width: 40,
-                  height: 40,
-                  borderRadius: 12,
-                  backgroundColor: colors.warningTint,
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                <ShieldCheck size={20} color={colors.warning} />
-              </View>
-              <View style={{ flex: 1, gap: space.xs }}>
-                <Text weight="bold" size="sm">
-                  {t("providerApply.pending.review")}
-                </Text>
-                <Text tone="muted" size="xs">
-                  {model.remaining
-                    ? t(model.titleKey, { remaining: model.remaining })
-                    : t("providerApply.pending.reviewSla", { hours: slaQ.data ?? 24 })}
-                </Text>
-              </View>
             </View>
           ) : null}
           {model.remaining === 0 ? (

@@ -1,6 +1,11 @@
 import { isEgyptGovernorateCode } from "../geo/egyptGovernorates";
 import { hasSelectedServicePrices } from "./priceOptions";
-import { selectedIncludesElderCare, type ApplyServiceCategory } from "./applyElderCare";
+import {
+  applyNursingDocsRequired,
+  selectedIncludesElderCare,
+  type ApplyCareType,
+  type ApplyServiceCategory,
+} from "./applyElderCare";
 import type { ApplyWorkMode } from "./applyWorkMode";
 
 export type ApplyReadinessDraft = {
@@ -15,15 +20,23 @@ export type ApplyReadinessDraft = {
   agreed: boolean;
   nursingSyndicate: boolean;
   nursingQualification: boolean;
+  /** Elder care only. Leave undefined to keep the older rules (nursing documents for everyone). */
+  careType?: ApplyCareType | null;
+  /** The mobile apply flow collects these; leave undefined where the flow does not. */
+  birthDate?: string | null;
+  hasPhoto?: boolean;
 };
 
 export type ApplyReadinessItem = {
   id:
     | "name"
+    | "birthDate"
+    | "photo"
     | "area"
     | "governorate"
     | "services"
     | "prices"
+    | "careType"
     | "idFront"
     | "idBack"
     | "nursingSyndicate"
@@ -51,6 +64,10 @@ export function buildApplyReadiness(
   const items: ApplyReadinessItem[] = [
     { id: "name", step: 1, ok: !!draft.name.trim(), targetId: "apply-name" },
   ];
+  if (draft.birthDate !== undefined)
+    items.push({ id: "birthDate", step: 1, ok: !!draft.birthDate, targetId: "apply-birth-date" });
+  if (draft.hasPhoto !== undefined)
+    items.push({ id: "photo", step: 1, ok: draft.hasPhoto, targetId: "apply-photo" });
   if (draft.mode !== "online")
     items.push({ id: "area", step: 1, ok: draft.zones.length > 0, targetId: "apply-zones" });
   if (draft.mode !== "in_person")
@@ -69,11 +86,13 @@ export function buildApplyReadiness(
       ok: hasSelectedServicePrices(visibleServices, draft.services, draft.prices),
       targetId: "apply-services",
     });
+  if (draft.careType !== undefined && selectedIncludesElderCare(visibleServices, draft.services))
+    items.push({ id: "careType", step: 2, ok: !!draft.careType, targetId: "apply-care-type" });
   items.push(
     { id: "idFront", step: 3, ok: draft.front, targetId: "apply-id-front" },
     { id: "idBack", step: 3, ok: draft.back, targetId: "apply-id-back" },
   );
-  if (selectedIncludesElderCare(visibleServices, draft.services))
+  if (applyNursingDocsRequired(visibleServices, draft.services, draft.careType))
     items.push(
       {
         id: "nursingSyndicate",
