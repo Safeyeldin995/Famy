@@ -109,3 +109,20 @@ it("shows the price input for a priced service and a note for teaching services"
   // The only teaching service is picked for the applicant: no price now, only the note.
   expect(screen.getByTestId("apply-price-later")).toBeTruthy();
 });
+
+it("a successful autosave keeps the applicant on the same step", async () => {
+  vi.useFakeTimers();
+  try {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    render(<ProviderApplyFlow {...props} initial={empty} initialStep={2} onSave={onSave} />);
+    fireEvent.click(screen.getByRole("radio", { name: /typeTeacher/ }));
+    fireEvent.click(screen.getByText("onlineNationwide.workModeOnline"));
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(onSave).toHaveBeenCalledWith(2, expect.anything(), { autosave: true });
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
+      "providerApply.wizard.step2Title",
+    );
+  } finally {
+    vi.useRealTimers();
+  }
+});

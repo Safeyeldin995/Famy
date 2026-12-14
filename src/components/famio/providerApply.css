@@ -18,6 +18,8 @@
   width: 100%;
   background: var(--surface);
   min-height: 100dvh;
+  max-width: 480px;
+  margin-inline: auto;
   padding-top: max(16px, env(safe-area-inset-top));
   padding-bottom: 112px;
 }

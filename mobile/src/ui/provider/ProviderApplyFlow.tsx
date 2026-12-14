@@ -435,7 +435,7 @@ export function ProviderApplyFlow({
               )}
             </Text>
           ) : null}
-          {attempted && draft.mode !== "in_person" && !isEgyptGovernorateCode(draft.governorate) ? (
+          {attempted && !isEgyptGovernorateCode(draft.governorate) ? (
             <Text tone="danger" size="sm">
               {t("providerApply.wizard.governorateRequired")}
             </Text>

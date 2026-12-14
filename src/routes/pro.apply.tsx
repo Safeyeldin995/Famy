@@ -81,6 +81,8 @@ function ProviderApplyRoute() {
   const upload = useSecureUploadDocument();
   const replaceAvailability = useReplaceAvailability();
   const started = useRef(false);
+  // The opening step is decided once; refetches after an autosave must never move the applicant.
+  const opening = useRef<{ requested: number | undefined; step: 1 | 2 | 3 } | null>(null);
   const start = useMutation({
     mutationFn: async () => {
       const { error } = await supabase.rpc("provider_start_onboarding");
@@ -228,7 +230,7 @@ function ProviderApplyRoute() {
     }
   };
   // A returning applicant continues where they stopped, unless a link asks for a step.
-  const startStep =
+  const computedStep =
     step ??
     resumeApplyStep({
       basicsReady: applyStepReady(1, initial, serviceRows as ApplyService[]),
@@ -238,9 +240,12 @@ function ProviderApplyRoute() {
         servicesForMode(serviceRows as ApplyService[], initial.mode),
       ),
     });
+  if (!opening.current || opening.current.requested !== step)
+    opening.current = { requested: step, step: computedStep };
+  const startStep = opening.current.step;
   return (
     <ProviderApplyFlow
-      key={startStep}
+      key={step ?? 0}
       initialStep={startStep}
       initial={initial}
       services={serviceRows as ApplyService[]}

@@ -32,7 +32,7 @@ export type ApplyDraft = {
   name: string;
   /** How the provider will work; online only needs no service zone. */
   mode: ApplyWorkMode;
-  /** Governorate of residence (code); required when working online. */
+  /** Governorate of residence (code); required for every provider. */
   governorate: string;
   zones: string[];
   services: string[];
