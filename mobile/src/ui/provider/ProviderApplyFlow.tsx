@@ -141,7 +141,6 @@ export function ProviderApplyFlow({
   const readiness = applyReadinessFor(draft, visibleServices);
   const missingItems = readiness.filter((item) => !item.ok);
   const itemLabel = (id: string) => t(`providerApply.readiness.items.${id}`);
-  const stepReady = applyStepReady(step, draft, visibleServices);
   const elderCare = selectedIncludesElderCare(services, draft.services);
   const choices = elderCareChoices();
   const needsNursing = elderCare && draft.careType === "nurse";
@@ -384,7 +383,9 @@ export function ProviderApplyFlow({
             key={item.id}
             testID={`apply-missing-${item.id}`}
             accessibilityRole="button"
-            accessibilityLabel={`${itemLabel(item.id)}، ${t("providerApply.wizard.complete")}`}
+            accessibilityLabel={[itemLabel(item.id), t("providerApply.wizard.complete")].join(
+              " - ",
+            )}
             onPress={() => fixItem(item, applyItemStep(item))}
             style={{
               minHeight: 48,
@@ -419,7 +420,7 @@ export function ProviderApplyFlow({
                 setAttempted(false);
                 goTo((step - 1) as Step);
               }}
-              style={{ minHeight: 44, flexDirection: "row", alignItems: "center", gap: space.xs }}
+              style={{ minHeight: 48, flexDirection: "row", alignItems: "center", gap: space.xs }}
             >
               <BackIcon size={20} color={colors.plum} />
               <Text weight="heavy">{t("providerApply.wizard.back")}</Text>
@@ -478,6 +479,7 @@ export function ProviderApplyFlow({
               <DateField
                 label={t("providerApply.wizard.birthDate")}
                 value={draft.birthDate}
+                displayValue={draft.birthDate.split("-").reverse().join("/")}
                 onChange={(birthDate) => edit({ birthDate })}
                 maximumDate={new Date()}
               />
@@ -919,6 +921,8 @@ export function ProviderApplyFlow({
         </>
       )}
 
+      {step < 3 ? missingBox : null}
+
       {error ? (
         <Text tone="danger" accessibilityLiveRegion="polite">
           {error}
@@ -950,7 +954,6 @@ export function ProviderApplyFlow({
         testID="apply-continue"
         label={t(step === 3 ? "providerApply.submit" : "providerApply.next")}
         loading={busy}
-        appearDisabled={step === 3 ? missingItems.length > 0 : !stepReady}
         onPress={() => void advance()}
       />
     </View>
