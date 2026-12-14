@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Alert, I18nManager, Pressable, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import {
@@ -46,7 +46,8 @@ import { Choices, Field } from "@/ui/Page";
 import { DateField } from "@/ui/DateField";
 import { Button } from "@/ui/Button";
 import { Text } from "@/ui/Text";
-import { colors, radius, space } from "@/ui/theme";
+import { colors, radius, selectionControl, space } from "@/ui/theme";
+import type { KeyboardAwareScrollViewRef } from "react-native-keyboard-controller";
 
 type Step = 1 | 2 | 3;
 type NursingType = "nursing_syndicate_card" | "nursing_qualification";
@@ -104,7 +105,11 @@ export function ProviderApplyFlow({
   ) => Promise<void>;
   onPhoto: (file: PickedFile) => Promise<void>;
   /** Places the scrolling body and the sticky footer inside the screen. */
-  frame: (parts: { body: ReactNode; footer: ReactNode }) => ReactNode;
+  frame: (parts: {
+    body: ReactNode;
+    footer: ReactNode;
+    scrollRef: RefObject<KeyboardAwareScrollViewRef | null>;
+  }) => ReactNode;
 }) {
   const { t, i18n } = useTranslation();
   const [draft, setDraft] = useState(initial);
@@ -116,6 +121,15 @@ export function ProviderApplyFlow({
   const [workType, setWorkType] = useState<ApplyWorkType | null>(() =>
     inferApplyWorkType(services, initial.services),
   );
+  // One question at a time: the work type collapses to the chosen card; each next section shows
+  // after the one before it is answered (or after a failed Next, so the missing list can jump to it).
+  const [reopenTypes, setReopenTypes] = useState(false);
+  const [modeAnswered, setModeAnswered] = useState(
+    () => !!inferApplyWorkType(services, initial.services),
+  );
+  const [zonesSeen, setZonesSeen] = useState(initial.zones.length > 0);
+  const scrollRef = useRef<KeyboardAwareScrollViewRef | null>(null);
+  const sectionY = useRef<Record<string, number>>({});
   const changed = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const queue = useRef<Promise<unknown>>(Promise.resolve());
@@ -206,7 +220,8 @@ export function ProviderApplyFlow({
     }
   };
 
-  const chooseMode = (mode: ApplyWorkMode) =>
+  const chooseMode = (mode: ApplyWorkMode) => {
+    setModeAnswered(true);
     edit((d) => {
       const keep = d.services.filter((id) => {
         if (lockedServices.includes(id)) return true;
@@ -215,9 +230,12 @@ export function ProviderApplyFlow({
       });
       return { ...d, mode, services: keep };
     });
+  };
 
   const applyWorkType = (type: ApplyWorkType) => {
     setWorkType(type);
+    setReopenTypes(false);
+    setModeAnswered(false);
     edit((d) => {
       const keep = d.services.filter((id) => lockedServices.includes(id));
       const only = servicesForWorkType(services, type);
@@ -261,11 +279,13 @@ export function ProviderApplyFlow({
     );
   };
 
-  const toggleZone = (id: string) =>
+  const toggleZone = (id: string) => {
+    setZonesSeen(true);
     edit((d) => ({
       ...d,
       zones: d.zones.includes(id) ? d.zones.filter((z) => z !== id) : [...d.zones, id],
     }));
+  };
 
   const toggleService = (service: ApplyService) => {
     if (lockedServices.includes(service.id)) return;
@@ -292,13 +312,52 @@ export function ProviderApplyFlow({
 
   const BackIcon = I18nManager.isRTL ? ChevronRight : ChevronLeft;
   const stepKey = step === 1 ? "step1" : step === 2 ? "step2" : "step3";
-  const mark = (picked: boolean) => ({
-    backgroundColor: picked ? colors.plum : colors.surface,
-    borderColor: picked ? colors.plum : colors.border,
-  });
+  // Light pink tint, 2px pink border, dark ink text. Never an ink-filled selected state.
+  const mark = (picked: boolean) =>
+    picked
+      ? selectionControl.selected
+      : { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 2 };
 
+  const showModeQuestion = !!workType && !modeFixed;
+  const modeDone = modeFixed || modeAnswered || attempted;
+  const showZones = !!workType && modeDone && draft.mode !== "online";
+  const showServices =
+    !!workType && modeDone && (draft.mode === "online" || zonesSeen || attempted);
+  const showTypeCards = !workType || reopenTypes;
+  const anchor = (key: string) => ({
+    onLayout: (e: { nativeEvent: { layout: { y: number } } }) => {
+      sectionY.current[key] = e.nativeEvent.layout.y;
+    },
+  });
+  const itemAnchor = (id: string) =>
+    id === "area"
+      ? "zones"
+      : id === "services" || id === "prices" || id === "careType"
+        ? "services"
+        : id.startsWith("id") || id.startsWith("nursing") || id === "agreement"
+          ? id.startsWith("nursing")
+            ? "nursing"
+            : id
+          : "top";
+  const fixItem = (item: { id: string }, target: Step) => {
+    setAttempted(true);
+    setReopenTypes(false);
+    if (target !== step) goTo(target);
+    const key = itemAnchor(item.id);
+    setTimeout(() => {
+      const y = key === "top" ? 0 : (sectionY.current[key] ?? 0);
+      scrollRef.current?.scrollTo({ y: Math.max(0, y - 8), animated: true });
+    }, 180);
+  };
+
+  const shownMissing =
+    step === 3
+      ? missingItems
+      : attempted
+        ? missingItems.filter((item) => applyItemStep(item) === step)
+        : [];
   const missingBox =
-    step === 3 && missingItems.length > 0 ? (
+    shownMissing.length > 0 ? (
       <View
         testID="apply-missing"
         accessibilityRole="summary"
@@ -310,27 +369,34 @@ export function ProviderApplyFlow({
           gap: space.xs,
         }}
       >
-        <Text weight="heavy">
+        <Text weight="heavy" size="md">
           {t(
-            missingItems.length === 1
+            shownMissing.length === 1
               ? "providerApply.wizard.missing.one"
-              : missingItems.length === 2
+              : shownMissing.length === 2
                 ? "providerApply.wizard.missing.two"
                 : "providerApply.wizard.missing.many",
-            { count: missingItems.length },
+            { count: shownMissing.length },
           )}
         </Text>
-        {missingItems.map((item) => (
+        {shownMissing.map((item) => (
           <Pressable
             key={item.id}
             testID={`apply-missing-${item.id}`}
             accessibilityRole="button"
-            accessibilityLabel={itemLabel(item.id)}
-            onPress={() => goTo(applyItemStep(item))}
-            style={{ minHeight: 44, justifyContent: "center" }}
+            accessibilityLabel={`${itemLabel(item.id)}، ${t("providerApply.wizard.complete")}`}
+            onPress={() => fixItem(item, applyItemStep(item))}
+            style={{
+              minHeight: 48,
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: space.md,
+            }}
           >
-            <Text size="sm" weight="bold" style={{ color: colors.chipPendingFg }}>
-              {itemLabel(item.id)}
+            <Text style={{ flex: 1 }}>{itemLabel(item.id)}</Text>
+            <Text weight="heavy" tone="brand">
+              {t("providerApply.wizard.complete")}
             </Text>
           </Pressable>
         ))}
@@ -338,7 +404,7 @@ export function ProviderApplyFlow({
     ) : null;
 
   const body = (
-    <View style={{ gap: space.lg }}>
+    <View style={{ gap: space.lg, paddingBottom: space.xl }}>
       <View style={{ gap: space.sm }}>
         <View
           style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}
@@ -468,9 +534,16 @@ export function ProviderApplyFlow({
 
       {step === 2 && (
         <>
-          <View style={{ gap: space.sm }} testID="apply-type" accessibilityRole="radiogroup">
-            <Text weight="bold">{t("providerApply.wizard.typeLabel")}</Text>
-            {APPLY_WORK_TYPES.map((type) => {
+          <View
+            style={{ gap: space.sm }}
+            testID="apply-type"
+            accessibilityRole="radiogroup"
+            {...anchor("type")}
+          >
+            <Text weight="bold" size="md">
+              {t("providerApply.wizard.typeLabel")}
+            </Text>
+            {APPLY_WORK_TYPES.filter((type) => showTypeCards || type === workType).map((type) => {
               const ui = WORK_TYPE_UI[type];
               const picked = workType === type;
               return (
@@ -481,94 +554,139 @@ export function ProviderApplyFlow({
                   accessibilityState={{ checked: picked }}
                   accessibilityLabel={t(ui.title)}
                   disabled={busy}
-                  onPress={() => chooseWorkType(type)}
-                  style={{
-                    flexDirection: "row",
-                    alignItems: "center",
-                    gap: space.md,
-                    minHeight: 72,
-                    borderRadius: radius.lg,
-                    padding: space.md,
-                    borderWidth: picked ? 2 : 1,
-                    borderColor: picked ? colors.brand : colors.border,
-                    backgroundColor: colors.surface,
+                  onPress={() => {
+                    if (picked) setReopenTypes(false);
+                    else chooseWorkType(type);
                   }}
+                  style={[
+                    {
+                      flexDirection: "row",
+                      alignItems: "center",
+                      gap: space.md,
+                      minHeight: 72,
+                      borderRadius: radius.lg,
+                      padding: space.md,
+                    },
+                    mark(picked),
+                  ]}
                 >
                   <ui.Icon size={32} color={picked ? colors.brand : colors.plum} />
                   <View style={{ flex: 1 }}>
-                    <Text weight="heavy">{t(ui.title)}</Text>
-                    <Text size="sm" tone="muted">
-                      {t(ui.hint)}
+                    <Text weight="heavy" size="md">
+                      {t(ui.title)}
                     </Text>
+                    <Text tone="muted">{t(ui.hint)}</Text>
                   </View>
-                  {picked ? <Check size={20} color={colors.brand} /> : null}
+                  {picked ? <Check size={22} color={colors.brand} /> : null}
                 </Pressable>
               );
             })}
+            {workType && !reopenTypes ? (
+              <Pressable
+                testID="apply-type-change"
+                accessibilityRole="button"
+                accessibilityLabel={t("providerApply.wizard.change")}
+                onPress={() => setReopenTypes(true)}
+                style={{ minHeight: 48, justifyContent: "center", alignSelf: "flex-start" }}
+              >
+                <Text weight="heavy" tone="brand" size="md">
+                  {t("providerApply.wizard.change")}
+                </Text>
+              </Pressable>
+            ) : null}
             {attempted && !workType ? (
-              <Text tone="danger" size="sm">
-                {t("providerApply.missingServices")}
-              </Text>
+              <Text tone="danger">{t("providerApply.missingServices")}</Text>
             ) : null}
           </View>
-          {workType && !modeFixed ? (
-            <Choices
-              label={t("onlineNationwide.workMode")}
-              value={draft.mode}
-              onChange={(v) =>
-                chooseMode(v === "online" ? "online" : v === "both" ? "both" : "in_person")
-              }
-              options={[
-                { value: "in_person", label: t("onlineNationwide.workModeInPerson") },
-                { value: "online", label: t("onlineNationwide.workModeOnline") },
-                { value: "both", label: t("onlineNationwide.workModeBoth") },
-              ]}
-            />
+          {showModeQuestion ? (
+            <View style={{ gap: space.sm }} testID="apply-mode" {...anchor("mode")}>
+              <Text weight="bold" size="md">
+                {t("onlineNationwide.workMode")}
+              </Text>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+                {(
+                  [
+                    ["in_person", "onlineNationwide.workModeInPerson"],
+                    ["online", "onlineNationwide.workModeOnline"],
+                    ["both", "onlineNationwide.workModeBoth"],
+                  ] as const
+                ).map(([value, key]) => {
+                  const picked = modeAnswered && draft.mode === value;
+                  return (
+                    <Pressable
+                      key={value}
+                      testID={`apply-mode-${value}`}
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: picked }}
+                      accessibilityLabel={t(key)}
+                      onPress={() => chooseMode(value)}
+                      style={[
+                        {
+                          minHeight: 48,
+                          paddingHorizontal: space.lg,
+                          borderRadius: radius.pill,
+                          justifyContent: "center",
+                          flexDirection: "row",
+                          alignItems: "center",
+                          gap: space.xs,
+                        },
+                        mark(picked),
+                      ]}
+                    >
+                      <Text weight="bold" size="md">
+                        {t(key)}
+                      </Text>
+                      {picked ? <Check size={18} color={colors.brand} /> : null}
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
           ) : null}
-          {workType && draft.mode !== "online" ? (
-            <View style={{ gap: space.sm }} testID="apply-zones">
-              <Text weight="bold">{t("providerApply.wizard.zones")}</Text>
+          {showZones ? (
+            <View style={{ gap: space.sm }} testID="apply-zones" {...anchor("zones")}>
+              <Text weight="bold" size="md">
+                {t("providerApply.wizard.zones")}
+              </Text>
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
                 {zones.map((z) => {
                   const selected = draft.zones.includes(z.id);
                   return (
                     <Pressable
                       key={z.id}
+                      testID={`apply-zone-${z.id}`}
                       accessibilityRole="checkbox"
                       accessibilityLabel={localized(z, i18n.language)}
                       accessibilityState={{ checked: selected }}
                       onPress={() => toggleZone(z.id)}
                       style={[
                         {
-                          minHeight: 44,
+                          minHeight: 48,
                           paddingHorizontal: space.md,
                           borderRadius: radius.pill,
-                          borderWidth: 1,
                           justifyContent: "center",
+                          flexDirection: "row",
+                          alignItems: "center",
+                          gap: space.xs,
                         },
                         mark(selected),
                       ]}
                     >
-                      <Text
-                        weight="bold"
-                        size="sm"
-                        style={selected ? { color: colors.background } : undefined}
-                      >
+                      <Text weight="bold" size="md">
                         {localized(z, i18n.language)}
                       </Text>
+                      {selected ? <Check size={18} color={colors.brand} /> : null}
                     </Pressable>
                   );
                 })}
               </View>
               {attempted && !draft.zones.length ? (
-                <Text tone="danger" size="sm">
-                  {t("providerApply.missingBasics")}
-                </Text>
+                <Text tone="danger">{t("providerApply.missingBasics")}</Text>
               ) : null}
             </View>
           ) : null}
-          {workType ? (
-            <View style={{ gap: space.md }} testID="apply-services">
+          {showServices ? (
+            <View style={{ gap: space.md }} testID="apply-services" {...anchor("services")}>
               {groupServicesByDoor(typeServices).flatMap(({ services: doorServices }) =>
                 doorServices.map((service) => {
                   const selected = draft.services.includes(service.id);
@@ -582,9 +700,7 @@ export function ProviderApplyFlow({
                         borderRadius: radius.lg,
                         padding: space.md,
                         gap: space.md,
-                        backgroundColor: colors.surface,
-                        borderWidth: selected ? 2 : 1,
-                        borderColor: selected ? colors.brand : colors.border,
+                        ...mark(selected),
                       }}
                     >
                       <Pressable
@@ -598,10 +714,10 @@ export function ProviderApplyFlow({
                           flexDirection: "row",
                           alignItems: "center",
                           gap: space.md,
-                          minHeight: 44,
+                          minHeight: 48,
                         }}
                       >
-                        <Text weight="heavy" style={{ flex: 1 }}>
+                        <Text weight="heavy" size="md" style={{ flex: 1 }}>
                           {localized(service, i18n.language)}
                           {locked ? ` (${t("mobilePro.serviceLocked")})` : ""}
                         </Text>
@@ -610,14 +726,14 @@ export function ProviderApplyFlow({
                             width: 24,
                             height: 24,
                             borderRadius: 8,
-                            borderWidth: 1.5,
+                            borderWidth: 2,
                             borderColor: selected ? colors.brand : colors.border,
-                            backgroundColor: selected ? colors.brand : colors.surface,
+                            backgroundColor: colors.surface,
                             alignItems: "center",
                             justifyContent: "center",
                           }}
                         >
-                          {selected ? <Check size={14} color={colors.background} /> : null}
+                          {selected ? <Check size={16} color={colors.brand} /> : null}
                         </View>
                       </Pressable>
                       {selected && isElder ? (
@@ -640,9 +756,7 @@ export function ProviderApplyFlow({
                                   style={{
                                     borderRadius: radius.md,
                                     padding: space.md,
-                                    borderWidth: picked ? 2 : 1,
-                                    borderColor: picked ? colors.plum : colors.border,
-                                    backgroundColor: picked ? colors.surface : colors.surface2,
+                                    ...mark(picked),
                                   }}
                                 >
                                   <Text weight="heavy">
@@ -694,7 +808,7 @@ export function ProviderApplyFlow({
               )}
             </View>
           ) : null}
-          {attempted && workType && !draft.services.length ? (
+          {attempted && showServices && !draft.services.length ? (
             <Text tone="danger" size="sm">
               {t("providerApply.missingServices")}
             </Text>
@@ -704,36 +818,40 @@ export function ProviderApplyFlow({
 
       {step === 3 && (
         <>
-          <DocumentUploadCard
-            testID="apply-id-front"
-            title={t("providerApply.wizard.idFront")}
-            statusLabel=""
-            captured={draft.front}
-            disabled={busy}
-            tile={{
-              hint: t("providerApply.wizard.docEmpty"),
-              doneHint: t("providerApply.wizard.docDone"),
-            }}
-            onPick={async (file) => {
-              await onCapture("id_card_front", file);
-              edit({ front: true });
-            }}
-          />
-          <DocumentUploadCard
-            testID="apply-id-back"
-            title={t("providerApply.wizard.idBack")}
-            statusLabel=""
-            captured={draft.back}
-            disabled={busy}
-            tile={{
-              hint: t("providerApply.wizard.docEmpty"),
-              doneHint: t("providerApply.wizard.docDone"),
-            }}
-            onPick={async (file) => {
-              await onCapture("id_card_back", file);
-              edit({ back: true });
-            }}
-          />
+          <View {...anchor("idFront")}>
+            <DocumentUploadCard
+              testID="apply-id-front"
+              title={t("providerApply.wizard.idFront")}
+              statusLabel=""
+              captured={draft.front}
+              disabled={busy}
+              tile={{
+                hint: t("providerApply.wizard.docEmpty"),
+                doneHint: t("providerApply.wizard.docDone"),
+              }}
+              onPick={async (file) => {
+                await onCapture("id_card_front", file);
+                edit({ front: true });
+              }}
+            />
+          </View>
+          <View {...anchor("idBack")}>
+            <DocumentUploadCard
+              testID="apply-id-back"
+              title={t("providerApply.wizard.idBack")}
+              statusLabel=""
+              captured={draft.back}
+              disabled={busy}
+              tile={{
+                hint: t("providerApply.wizard.docEmpty"),
+                doneHint: t("providerApply.wizard.docDone"),
+              }}
+              onPick={async (file) => {
+                await onCapture("id_card_back", file);
+                edit({ back: true });
+              }}
+            />
+          </View>
           {needsNursing
             ? (["nursing_syndicate_card", "nursing_qualification"] as const).map((type) => {
                 const done =
@@ -741,30 +859,31 @@ export function ProviderApplyFlow({
                     ? draft.nursingSyndicate
                     : draft.nursingQualification;
                 return (
-                  <DocumentUploadCard
-                    key={type}
-                    testID={`apply-nursing-${type}`}
-                    title={t(
-                      type === "nursing_syndicate_card"
-                        ? "providerApply.wizard.nursingSyndicate"
-                        : "providerApply.wizard.nursingQualification",
-                    )}
-                    statusLabel=""
-                    captured={done}
-                    disabled={busy}
-                    tile={{
-                      hint: t("providerApply.wizard.docEmpty"),
-                      doneHint: t("providerApply.wizard.docDone"),
-                    }}
-                    onPick={async (file) => {
-                      await onCapture(type, file);
-                      edit(
+                  <View key={type} {...anchor("nursing")}>
+                    <DocumentUploadCard
+                      testID={`apply-nursing-${type}`}
+                      title={t(
                         type === "nursing_syndicate_card"
-                          ? { nursingSyndicate: true }
-                          : { nursingQualification: true },
-                      );
-                    }}
-                  />
+                          ? "providerApply.wizard.nursingSyndicate"
+                          : "providerApply.wizard.nursingQualification",
+                      )}
+                      statusLabel=""
+                      captured={done}
+                      disabled={busy}
+                      tile={{
+                        hint: t("providerApply.wizard.docEmpty"),
+                        doneHint: t("providerApply.wizard.docDone"),
+                      }}
+                      onPick={async (file) => {
+                        await onCapture(type, file);
+                        edit(
+                          type === "nursing_syndicate_card"
+                            ? { nursingSyndicate: true }
+                            : { nursingQualification: true },
+                        );
+                      }}
+                    />
+                  </View>
                 );
               })
             : null}
@@ -775,29 +894,28 @@ export function ProviderApplyFlow({
             accessibilityLabel={t("providerApply.wizard.agreement")}
             accessibilityState={{ checked: draft.agreed }}
             onPress={() => edit({ agreed: !draft.agreed })}
-            style={{ flexDirection: "row", gap: space.md, alignItems: "flex-start", minHeight: 44 }}
+            onLayout={(e) => {
+              sectionY.current.agreement = e.nativeEvent.layout.y;
+            }}
+            style={{ flexDirection: "row", gap: space.md, alignItems: "flex-start", minHeight: 48 }}
           >
             <View
               style={{
                 width: 24,
                 height: 24,
                 borderRadius: 8,
-                borderWidth: 1.5,
+                borderWidth: 2,
                 borderColor: draft.agreed ? colors.brand : colors.border,
-                backgroundColor: draft.agreed ? colors.brand : colors.surface,
+                backgroundColor: draft.agreed ? colors.brandTint : colors.surface,
                 alignItems: "center",
                 justifyContent: "center",
               }}
             >
-              {draft.agreed ? <Check size={14} color={colors.background} /> : null}
+              {draft.agreed ? <Check size={16} color={colors.brand} /> : null}
             </View>
-            <Text size="sm" style={{ flex: 1 }}>
-              {t("providerApply.wizard.agreement")}
-            </Text>
+            <Text style={{ flex: 1 }}>{t("providerApply.wizard.agreement")}</Text>
           </Pressable>
-          <Text tone="muted" size="sm">
-            {t("providerApply.cameraNotice")}
-          </Text>
+          <Text tone="muted">{t("providerApply.cameraNotice")}</Text>
         </>
       )}
 
@@ -809,10 +927,22 @@ export function ProviderApplyFlow({
     </View>
   );
 
+  // Solid bar with a top border; the page adds the safe-area inset under it.
   const footer = (
-    <>
+    <View
+      style={{
+        marginHorizontal: -space.lg,
+        marginTop: -space.md,
+        paddingHorizontal: space.lg,
+        paddingTop: space.md,
+        gap: space.sm,
+        backgroundColor: colors.surface,
+        borderTopWidth: 1,
+        borderTopColor: colors.border,
+      }}
+    >
       {step < 3 ? (
-        <Text size="sm" tone="muted" style={{ textAlign: "center" }} testID="apply-saved">
+        <Text tone="muted" style={{ textAlign: "center" }} testID="apply-saved">
           {t(saved ? "providerApply.wizard.saved" : "providerApply.wizard.saveHint")}
         </Text>
       ) : null}
@@ -823,8 +953,8 @@ export function ProviderApplyFlow({
         appearDisabled={step === 3 ? missingItems.length > 0 : !stepReady}
         onPress={() => void advance()}
       />
-    </>
+    </View>
   );
 
-  return <>{frame({ body, footer })}</>;
+  return <>{frame({ body, footer, scrollRef })}</>;
 }

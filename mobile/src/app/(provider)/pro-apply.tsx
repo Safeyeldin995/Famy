@@ -294,11 +294,12 @@ export default function ProApplyScreen() {
           await upload.mutateAsync({ type: "profile_photo", file });
           await qc.invalidateQueries({ queryKey: ["provider-onboarding-snapshot"] });
         }}
-        frame={({ body, footer }) => (
+        frame={({ body, footer, scrollRef }) => (
           <Page
             title={pageTitle}
             queries={queries}
             footer={footer}
+            scrollViewRef={scrollRef}
             header={
               <ProviderHeader
                 title={pageTitle}
