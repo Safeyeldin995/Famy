@@ -330,13 +330,13 @@ export function ProviderApplyFlow({
               {t(
                 birthInvalid
                   ? "providerApply.wizard.birthDateInvalid"
-                  : "providerApply.readiness.items.birthDate",
+                  : "providerApply.wizard.birthDateRequired",
               )}
             </Text>
           ) : null}
           {attempted && draft.mode !== "in_person" && !isEgyptGovernorateCode(draft.governorate) ? (
             <Text tone="danger" size="sm">
-              {t("onlineNationwide.governorateRequired")}
+              {t("providerApply.wizard.governorateRequired")}
             </Text>
           ) : null}
           <View style={{ gap: space.sm }}>
@@ -356,6 +356,11 @@ export function ProviderApplyFlow({
                 edit({ hasPhoto: true });
               }}
             />
+            {attempted && !draft.hasPhoto ? (
+              <Text tone="danger" size="sm">
+                {t("providerApply.wizard.photoRequired")}
+              </Text>
+            ) : null}
           </View>
         </>
       )}

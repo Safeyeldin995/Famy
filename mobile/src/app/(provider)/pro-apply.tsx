@@ -277,6 +277,7 @@ export default function ProApplyScreen() {
     const pageTitle = t("providerApply.checklist");
     flow = (
       <ProviderApplyFlow
+        key={requestedStep ?? 0}
         initialStep={step}
         initial={merged}
         services={serviceRows as import("@/lib/provider/applyDraft").ApplyService[]}

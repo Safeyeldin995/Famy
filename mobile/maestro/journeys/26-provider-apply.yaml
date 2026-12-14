@@ -25,30 +25,27 @@ name: Provider application, steps 1 to 3 (stops before submitting)
       visible: "Allow"
     commands:
       - tapOn: "Allow"
-# Step 1: who you are.
+# The applicant is seeded with birth date, governorate and a photo, so step 1 is valid.
+# The name keeps its prefill. Open step 1 by link: the app may resume on a later step.
+- extendedWaitUntil:
+    visible:
+      id: "apply-continue"
+    timeout: 40000
+- openLink: famy://pro-apply?step=1
 - extendedWaitUntil:
     visible:
       id: "apply-name"
-    timeout: 40000
+    timeout: 30000
 - assertVisible: ".*(الخطوة 1 من 3|Step 1 of 3).*"
-- assertVisible:
-    id: "apply-photo"
 - assertVisible:
     id: "apply-photo-camera"
 - assertVisible:
     id: "apply-photo-photos"
-- tapOn:
-    id: "apply-name"
-- inputText: "منى أحمد علي"
-- hideKeyboard
 - takeScreenshot: apply-step-1-arabic
-# Next stays grey until the step is complete; tapping it names what is missing, inline.
+# Next moves to step 2.
 - tapOn:
     id: "apply-continue"
-- assertVisible: ".*(تاريخ الميلاد|Date of birth).*"
-- takeScreenshot: apply-step-1-missing
 # Step 2: what you offer.
-- openLink: famy://pro-apply?step=2
 - extendedWaitUntil:
     visible: ".*(الخطوة 2 من 3|Step 2 of 3).*"
     timeout: 30000
