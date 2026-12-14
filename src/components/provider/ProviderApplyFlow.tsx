@@ -1,176 +1,194 @@
 import "./providerJourney.css";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AlertCircle, Baby, BookOpen, Check, LockKeyhole, Sun } from "lucide-react";
-import { StepHeader } from "@/components/famio/StepHeader";
-import { StickyCta } from "@/components/famio/StickyCta";
-import { TextField } from "@/components/famio/TextField";
+import { AlertCircle, Check, LockKeyhole } from "lucide-react";
 import { CheckChip } from "@/components/famio/CheckChip";
-import { ServiceCard } from "@/components/famio/ServiceCard";
-import { PriceStepper, initialStepperPrice } from "@/components/famio/PriceStepper";
+import { TextField } from "@/components/famio/TextField";
+import { PriceStepper } from "@/components/famio/PriceStepper";
 import { IdCaptureCard } from "@/components/famio/IdCaptureCard";
-import { ApplyDocumentChecklist } from "@/components/provider/ApplyDocumentChecklist";
-import {
-  buildApplyDocumentChecklist,
-  type RequirementFulfillmentRow,
-  type ServiceRequirementRow,
-  type ProviderDocumentRow,
-} from "@/lib/provider/applyDocumentChecklist";
-import { buildApplyReadiness } from "@/lib/provider/applyReadiness";
-import { rpcErrorKey } from "@/lib/rpcErrorMessage";
-import { hasSelectedServicePrices, needsServicePrice } from "@/lib/provider/priceOptions";
-import { isFixedPackage, servicePriceUnit } from "@/lib/pricing/servicePackages";
-import { applyServiceSubtitle } from "@/lib/provider/applyServiceSubtitle";
-import { groupServicesByDoor, serviceDoor } from "@/lib/provider/applyServiceDoors";
 import { BottomSheetSelect } from "@/components/famio/BottomSheetSelect";
-import { governorateOptions, isEgyptGovernorateCode } from "@/lib/geo/egyptGovernorates";
+import { ProviderApplyLayout } from "@/components/provider/ProviderApplyLayout";
 import {
-  applyBasicsReady,
+  applyItemStep,
+  applyReadinessFor,
+  applyStepReady,
+  elderCareChoices,
+  initialStepperPrice,
+  withCareTypeRange,
+  type ApplyDraft,
+  type ApplyService,
+} from "@/lib/provider/applyDraft";
+import {
+  APPLY_WORK_TYPES,
+  inferApplyWorkType,
+  modeForWorkType,
+  servicesForWorkType,
+  workTypeFixesMode,
+  type ApplyWorkType,
+} from "@/lib/provider/applyWorkType";
+import {
   serviceAllowedForMode,
   servicesForMode,
   type ApplyWorkMode,
 } from "@/lib/provider/applyWorkMode";
 import {
   APPLY_NURSING_DOCUMENT_TYPES,
-  applyIdentityStepReady,
   selectedIncludesElderCare,
   type ApplyNursingDocumentType,
 } from "@/lib/provider/applyElderCare";
+import { groupServicesByDoor } from "@/lib/provider/applyServiceDoors";
+import { needsServicePrice } from "@/lib/provider/priceOptions";
+import { setupDateOfBirth } from "@/lib/provider/setupHelpers";
+import { governorateOptions, isEgyptGovernorateCode } from "@/lib/geo/egyptGovernorates";
+import { rpcErrorKey } from "@/lib/rpcErrorMessage";
 
-export type ApplyService = {
-  id: string;
-  slug?: string | null;
-  name_en: string;
-  name_ar: string;
-  category?: { slug?: string | null; online_allowed?: boolean | null } | null;
-  online_allowed?: boolean | null;
-  provider_pricing_allowed?: boolean | null;
-  minimum_price?: number | null;
-  maximum_price?: number | null;
-  pricing_model?: string | null;
-  duration_min?: number | null;
-  fixed_start_time?: string | null;
+export { applyStepReady };
+export type { ApplyDraft, ApplyService };
+
+type Step = 1 | 2 | 3;
+const AUTOSAVE_MS = 1200;
+const WORK_TYPE_KEYS: Record<ApplyWorkType, [string, string]> = {
+  babysitting: ["typeBabysitting", "typeBabysittingHint"],
+  elder_care: ["typeElderCare", "typeElderCareHint"],
+  teacher: ["typeTeacher", "typeTeacherHint"],
 };
-export type ApplyDraft = {
-  name: string;
-  /** How the provider will work; online only needs no service zone. */
-  mode: ApplyWorkMode;
-  /** Governorate of residence (code); required when working online. */
-  governorate: string;
-  zones: string[];
-  services: string[];
-  prices: Record<string, number | null>;
-  front: boolean;
-  back: boolean;
-  agreed: boolean;
-  nursingSyndicate: boolean;
-  nursingQualification: boolean;
-};
-export function applyStepReady(step: number, draft: ApplyDraft, services: ApplyService[]) {
-  if (step === 1) return applyBasicsReady(draft);
-  if (step === 2)
-    return (
-      draft.services.length > 0 && hasSelectedServicePrices(services, draft.services, draft.prices)
-    );
-  return applyIdentityStepReady(draft, services, draft.services);
-}
+
 export function ProviderApplyFlow({
   initial,
   initialStep = 1,
   zones,
   services,
   lockedServices = [],
-  documents = [],
-  requirements = [],
-  fulfillments = [],
-  changesRequested = false,
   onSave,
   onCapture,
+  onPhoto,
 }: {
   initial: ApplyDraft;
-  initialStep?: 1 | 2 | 3;
+  initialStep?: Step;
   zones: { id: string; name_en: string; name_ar: string }[];
   services: ApplyService[];
   lockedServices?: string[];
-  documents?: ProviderDocumentRow[];
-  requirements?: ServiceRequirementRow[];
-  fulfillments?: RequirementFulfillmentRow[];
-  changesRequested?: boolean;
-  onSave: (step: number, draft: ApplyDraft) => Promise<void>;
+  /** `autosave` saves the step quietly (no submit, no navigation). */
+  onSave: (step: number, draft: ApplyDraft, options?: { autosave?: boolean }) => Promise<void>;
   onCapture: (
     type: "id_card_front" | "id_card_back" | ApplyNursingDocumentType,
     file: File,
   ) => Promise<void>;
+  onPhoto: (file: File) => Promise<void>;
 }) {
   const { t, i18n } = useTranslation();
+  const ar = i18n.language.startsWith("ar");
   const [draft, setDraft] = useState(initial);
-  const [step, setStep] = useState<number>(initialStep);
+  const [step, setStep] = useState<Step>(initialStep);
   const [attempted, setAttempted] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [captureError, setCaptureError] = useState<string | null>(null);
-  const ar = i18n.language.startsWith("ar");
-  const visibleServices = servicesForMode(services, draft.mode);
-  const ready = applyStepReady(step, draft, visibleServices);
-  const chooseMode = (mode: ApplyWorkMode) =>
-    setDraft((d) => ({
-      ...d,
-      mode,
-      // Online only: drop at-home-only services picked earlier (approved ones stay).
-      services: d.services.filter((id) => {
-        if (lockedServices.includes(id)) return true;
-        const service = services.find((s) => s.id === id);
-        return !service || serviceAllowedForMode(service, mode);
-      }),
-    }));
-  const needsElderCareNursing = selectedIncludesElderCare(services, draft.services);
-  const checklist = buildApplyDocumentChecklist({
-    selectedServiceIds: draft.services,
-    services,
-    requirements,
-    documents,
-    fulfillments,
-    captured: {
-      front: draft.front,
-      back: draft.back,
-      nursingSyndicate: draft.nursingSyndicate,
-      nursingQualification: draft.nursingQualification,
-    },
-    changesRequested,
-  });
-  const readiness = buildApplyReadiness(draft, visibleServices);
-  const missingItems = readiness.filter((item) => !item.ok);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+  const [workType, setWorkType] = useState<ApplyWorkType | null>(() =>
+    inferApplyWorkType(services, initial.services),
+  );
+  const [pendingType, setPendingType] = useState<ApplyWorkType | null>(null);
+  // Step 2 opens one question at a time; a returning applicant with services already has answered them.
+  const [typeOpen, setTypeOpen] = useState(false);
+  const [modeChosen, setModeChosen] = useState(initial.services.length > 0);
   const [focusTarget, setFocusTarget] = useState<string | null>(null);
+  const changed = useRef(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
+
+  const visibleServices = servicesForMode(services, draft.mode);
+  const typeServices = servicesForWorkType(visibleServices, workType);
+  const modeFixed = workTypeFixesMode(workType);
+  const priced = withCareTypeRange(visibleServices, draft);
+  const readiness = applyReadinessFor(draft, visibleServices);
+  const missingItems = readiness.filter((item) => !item.ok);
+  const stepMissing = missingItems.filter((item) => applyItemStep(item) === step);
+  const itemLabel = (id: string) => t(`providerApply.readiness.items.${id}`);
+  const elderCare = selectedIncludesElderCare(services, draft.services);
+  const choices = elderCareChoices();
+  const needsNursing = elderCare && draft.careType === "nurse";
+  const birthInvalid =
+    !!draft.birthDate &&
+    !setupDateOfBirth(
+      draft.birthDate.slice(0, 4),
+      draft.birthDate.slice(5, 7),
+      draft.birthDate.slice(8, 10),
+    );
+  const bad = (cond: boolean) => (attempted && cond ? "apply-invalid" : "");
+
+  // Autosave: a finished step is saved quietly after a pause. Saves run one at a time, and Next
+  // cancels the pending one and waits for the running one.
+  useEffect(() => {
+    if (!changed.current || busy) return;
+    if (step < 3 && applyStepReady(step, draft, visibleServices) && !birthInvalid) {
+      timer.current = setTimeout(() => {
+        timer.current = null;
+        queue.current = queue.current
+          .then(() => onSave(step, draft, { autosave: true }))
+          .then(() => setSaved(true))
+          .catch(() => undefined);
+      }, AUTOSAVE_MS);
+    }
+    return () => {
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draft, step]);
+
   useEffect(() => {
     if (!focusTarget) return;
-    const el = document.getElementById(focusTarget);
+    const el = document.getElementById(focusTarget) ?? document.getElementById("apply-work-type");
     el?.scrollIntoView?.({ block: "center" });
     el?.focus({ preventScroll: true });
     setFocusTarget(null);
   }, [focusTarget, step]);
-  const fixItem = (item: { step: number; targetId: string }) => {
+
+  // With the companion option hidden, elder care applicants apply as nurses.
+  useEffect(() => {
+    if (elderCare && !draft.careType && choices.length === 1) edit({ careType: choices[0] });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [elderCare, draft.careType]);
+
+  const edit = (patch: Partial<ApplyDraft> | ((d: ApplyDraft) => ApplyDraft)) => {
+    changed.current = true;
+    setSaved(false);
+    setDraft((d) => (typeof patch === "function" ? patch(d) : { ...d, ...patch }));
+  };
+  const goTo = (target: Step) => {
+    changed.current = true;
+    setError("");
+    setStep(target);
+  };
+  const fixItem = (item: { targetId: string } & Parameters<typeof applyItemStep>[0]) => {
     setAttempted(true);
-    setStep(item.step);
+    const target = applyItemStep(item);
+    if (target !== step) goTo(target);
     setFocusTarget(item.targetId);
   };
-  const itemLabel = (id: string) => t(`providerApply.readiness.items.${id}`);
+
   const advance = async () => {
     if (busy) return;
     setAttempted(true);
-    const onThisStep = missingItems.filter((item) => item.step === step);
-    // Submitting also needs the earlier steps; send the applicant there when this step is complete.
-    const blocking = step === 3 && onThisStep.length === 0 ? missingItems : onThisStep;
-    if (!ready || blocking.length > 0) {
+    const blocking = step === 3 ? missingItems : stepMissing;
+    if (blocking.length > 0 || birthInvalid) {
+      // Submitting needs the earlier steps too: send the applicant to the first one missing.
       if (blocking[0]) fixItem(blocking[0]);
+      else if (birthInvalid) setFocusTarget("apply-birth-date");
       return;
     }
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
     setBusy(true);
     setError("");
     try {
+      await queue.current;
       await onSave(step, draft);
+      setSaved(true);
       if (step < 3) {
         setAttempted(false);
-        setStep(step + 1);
+        goTo((step + 1) as Step);
       }
     } catch (e) {
       const key = rpcErrorKey(e);
@@ -179,137 +197,360 @@ export function ProviderApplyFlow({
       setBusy(false);
     }
   };
-  const capture = async (
-    type: "id_card_front" | "id_card_back" | ApplyNursingDocumentType,
-    file: File,
-  ) => {
+
+  const upload = async (kind: string, run: () => Promise<void>, patch: Partial<ApplyDraft>) => {
     setBusy(true);
-    setCaptureError(null);
+    setUploadError(null);
     try {
-      await onCapture(type, file);
-      setError("");
-      setDraft((d) => {
-        if (type === "id_card_front") return { ...d, front: true };
-        if (type === "id_card_back") return { ...d, back: true };
-        if (type === "nursing_syndicate_card") return { ...d, nursingSyndicate: true };
-        return { ...d, nursingQualification: true };
-      });
+      await run();
+      edit(patch);
     } catch {
-      setCaptureError(type);
+      setUploadError(kind);
     } finally {
       setBusy(false);
     }
   };
-  const toggleService = (service: ApplyService) =>
-    setDraft((d) => ({
+
+  const chooseMode = (mode: ApplyWorkMode) => {
+    setModeChosen(true);
+    edit((d) => ({
       ...d,
-      services: d.services.includes(service.id)
-        ? d.services.filter((id) => id !== service.id)
-        : [...d.services, service.id],
-      prices: {
-        ...d.prices,
-        [service.id]:
-          d.prices[service.id] ??
-          initialStepperPrice(service.minimum_price ?? null, service.maximum_price ?? null),
-      },
+      mode,
+      services: d.services.filter((id) => {
+        if (lockedServices.includes(id)) return true;
+        const service = services.find((s) => s.id === id);
+        return !service || serviceAllowedForMode(service, mode);
+      }),
     }));
+  };
+
+  const applyWorkType = (type: ApplyWorkType) => {
+    setWorkType(type);
+    setPendingType(null);
+    edit((d) => {
+      const keep = d.services.filter((id) => lockedServices.includes(id));
+      const only = servicesForWorkType(services, type);
+      // One service only (for example babysitting): pick it for the applicant.
+      const auto = !keep.length && only.length === 1 ? only[0] : null;
+      return {
+        ...d,
+        mode: modeForWorkType(type, d.mode),
+        careType: null,
+        services: auto ? [auto.id] : keep,
+        prices: auto
+          ? {
+              ...d.prices,
+              [auto.id]:
+                d.prices[auto.id] ??
+                initialStepperPrice(auto.minimum_price ?? null, auto.maximum_price ?? null),
+            }
+          : d.prices,
+      };
+    });
+  };
+  const chooseWorkType = (type: ApplyWorkType) => {
+    if (type === workType) return;
+    const hasPicked = draft.services.some((id) => !lockedServices.includes(id));
+    if (!workType || !hasPicked) applyWorkType(type);
+    else setPendingType(type);
+  };
+
+  const toggleService = (service: ApplyService) => {
+    if (lockedServices.includes(service.id)) return;
+    edit((d) => {
+      const on = d.services.includes(service.id);
+      return {
+        ...d,
+        services: on ? d.services.filter((id) => id !== service.id) : [...d.services, service.id],
+        prices: {
+          ...d.prices,
+          [service.id]:
+            d.prices[service.id] ??
+            initialStepperPrice(service.minimum_price ?? null, service.maximum_price ?? null),
+        },
+      };
+    });
+  };
+
+  const err = (text: string, id?: string) => (
+    <p id={id} role="alert" className="apply-field-error">
+      {text}
+    </p>
+  );
+  const docTile = (
+    id: string,
+    title: string,
+    captured: boolean,
+    type: "id_card_front" | "id_card_back" | ApplyNursingDocumentType,
+    required: string,
+  ) => (
+    <div key={id} className="grid gap-1">
+      <div id={id} tabIndex={-1} className={bad(!captured)}>
+        <IdCaptureCard
+          title={title}
+          captured={captured}
+          disabled={busy}
+          allowReplace
+          onCapture={(file) =>
+            void upload(
+              type,
+              () => onCapture(type, file),
+              type === "id_card_front"
+                ? { front: true }
+                : type === "id_card_back"
+                  ? { back: true }
+                  : type === "nursing_syndicate_card"
+                    ? { nursingSyndicate: true }
+                    : { nursingQualification: true },
+            )
+          }
+        />
+      </div>
+      {uploadError === type
+        ? err(t("proRound2.uploadError"))
+        : attempted && !captured
+          ? err(required)
+          : null}
+    </div>
+  );
+
+  const stepKey = `step${step}`;
+  // Each section of step 2 shows once the one before it is answered (or after a failed Next).
+  const modeAnswered = modeFixed || modeChosen || attempted;
+  const showMode = !!workType && !modeFixed;
+  const showZones = !!workType && modeAnswered && draft.mode !== "online";
+  const showServices =
+    !!workType && modeAnswered && (draft.mode === "online" || draft.zones.length > 0 || attempted);
+  const missingBox =
+    (attempted || step === 3) && (step === 3 ? missingItems : stepMissing).length > 0 ? (
+      <section
+        className="apply-readiness"
+        aria-labelledby="apply-readiness-title"
+        data-testid="apply-missing"
+      >
+        <h2 id="apply-readiness-title">{t("providerApply.readiness.title")}</h2>
+        <ul>
+          {(step === 3 ? missingItems : stepMissing).map((item) => (
+            <li key={item.id} className="missing">
+              <span className="state" aria-hidden="true">
+                <AlertCircle size={13} />
+              </span>
+              <span>{itemLabel(item.id)}</span>
+              <button type="button" disabled={busy} onClick={() => fixItem(item)}>
+                {t("providerApply.wizard.complete")}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ) : null;
+
   return (
-    <main className="apply-ui apply-screen provider-journey-apply" dir={ar ? "rtl" : "ltr"}>
-      <StepHeader
-        step={step}
-        onBack={
-          step > 1 && !busy
-            ? () => {
-                setError("");
-                setAttempted(false);
-                setStep(step - 1);
-              }
-            : undefined
-        }
-      />
-      <div className="apply-content">
-        <h1 className="apply-title">
-          {t(`providerApply.${step === 1 ? "welcome" : step === 2 ? "services" : "identity"}`)}
-        </h1>
-        <p className="apply-subtitle">
-          {t(
-            `providerApply.${step === 1 ? "welcomeHint" : step === 2 ? "servicesHint" : "identityHint"}`,
-          )}
+    <ProviderApplyLayout step={step} saved={saved}>
+      <main className="apply-ui apply-wizard" dir={ar ? "rtl" : "ltr"}>
+        <div className="apply-wizard-progress">
+          <p className="apply-wizard-count">{t("providerApply.wizard.stepLabel", { step })}</p>
+          <div
+            className="apply-wizard-bar"
+            role="progressbar"
+            aria-valuemin={1}
+            aria-valuemax={3}
+            aria-valuenow={step}
+          >
+            <span style={{ width: `${(step / 3) * 100}%` }} />
+          </div>
+          {step > 1 && !busy ? (
+            <button
+              type="button"
+              className="apply-wizard-back"
+              onClick={() => goTo((step - 1) as Step)}
+            >
+              {t("providerApply.wizard.back")}
+            </button>
+          ) : null}
+        </div>
+        <h1 className="apply-title">{t(`providerApply.wizard.${stepKey}Title`)}</h1>
+        <p className="apply-subtitle">{t(`providerApply.wizard.${stepKey}Hint`)}</p>
+        <p className="apply-wizard-saved lg:hidden">
+          {t(saved ? "providerApply.wizard.saved" : "providerApply.wizard.saveHint")}
         </p>
+
         {step === 1 && (
-          <>
-            <TextField
-              id="apply-name"
-              autoComplete="name"
-              aria-invalid={attempted && !draft.name.trim() ? true : undefined}
-              aria-describedby={attempted && !draft.name.trim() ? "apply-name-error" : undefined}
-              label={t("providerApply.name")}
-              value={draft.name}
-              disabled={busy}
-              onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))}
-            />
-            {attempted && !draft.name.trim() && (
-              <p id="apply-name-error" className="text-pro-12 text-coral">
-                {t("proRound2.nameRequired")}
-              </p>
-            )}
-            <div>
-              <span className="apply-label">{t("onlineNationwide.workMode")}</span>
-              <div
-                className="apply-chips"
-                role="radiogroup"
-                aria-label={t("onlineNationwide.workMode")}
-              >
-                {(
-                  [
-                    ["in_person", "onlineNationwide.workModeInPerson"],
-                    ["online", "onlineNationwide.workModeOnline"],
-                    ["both", "onlineNationwide.workModeBoth"],
-                  ] as const
-                ).map(([mode, key]) => (
-                  <CheckChip
-                    key={mode}
-                    selected={draft.mode === mode}
-                    disabled={busy}
-                    onClick={() => chooseMode(mode)}
-                  >
-                    {t(key)}
-                  </CheckChip>
-                ))}
-              </div>
+          <div className="apply-wizard-grid">
+            <div className="apply-span">
+              <TextField
+                id="apply-name"
+                autoComplete="name"
+                aria-invalid={attempted && !draft.name.trim() ? true : undefined}
+                aria-describedby={attempted && !draft.name.trim() ? "apply-name-error" : undefined}
+                label={t("providerApply.wizard.name")}
+                value={draft.name}
+                disabled={busy}
+                onChange={(e) => edit({ name: e.target.value })}
+              />
+              {attempted && !draft.name.trim()
+                ? err(t("proRound2.nameRequired"), "apply-name-error")
+                : null}
             </div>
-            {draft.mode !== "in_person" && (
-              <div
-                id="apply-governorate"
-                tabIndex={-1}
-                className={
-                  attempted && !isEgyptGovernorateCode(draft.governorate) ? "apply-invalid" : ""
-                }
-              >
-                <p className="mb-2 text-pro-12 text-muted-foreground">
-                  {t("onlineNationwide.workModeOnlineHint")}
-                </p>
-                <BottomSheetSelect
-                  label={t("onlineNationwide.governorate")}
-                  value={draft.governorate}
+            <div>
+              <label className="apply-label" htmlFor="apply-birth-date">
+                {t("providerApply.wizard.birthDate")}
+              </label>
+              <input
+                id="apply-birth-date"
+                type="date"
+                className="apply-input"
+                dir="ltr"
+                value={draft.birthDate}
+                disabled={busy}
+                aria-invalid={(attempted && !draft.birthDate) || birthInvalid ? true : undefined}
+                onChange={(e) => edit({ birthDate: e.target.value })}
+              />
+              {birthInvalid
+                ? err(t("providerApply.wizard.birthDateInvalid"))
+                : attempted && !draft.birthDate
+                  ? err(t("providerApply.wizard.birthDateRequired"))
+                  : null}
+            </div>
+            <div
+              id="apply-governorate"
+              tabIndex={-1}
+              className={bad(!isEgyptGovernorateCode(draft.governorate))}
+            >
+              <BottomSheetSelect
+                label={t("providerApply.wizard.governorate")}
+                value={draft.governorate}
+                disabled={busy}
+                onChange={(governorate) => edit({ governorate })}
+                options={governorateOptions(i18n.language)}
+              />
+              {attempted && !isEgyptGovernorateCode(draft.governorate)
+                ? err(t("providerApply.wizard.governorateRequired"))
+                : null}
+            </div>
+            <div className="apply-span">
+              <span className="apply-label">{t("providerApply.wizard.photoLabel")}</span>
+              <div id="apply-photo" tabIndex={-1} className={bad(!draft.hasPhoto)}>
+                <IdCaptureCard
+                  title={t(
+                    draft.hasPhoto
+                      ? "providerApply.wizard.photoDone"
+                      : "providerApply.wizard.photoTitle",
+                  )}
+                  captured={draft.hasPhoto}
                   disabled={busy}
-                  onChange={(governorate) => setDraft((d) => ({ ...d, governorate }))}
-                  options={governorateOptions(i18n.language)}
+                  allowReplace
+                  onCapture={(file) =>
+                    void upload("photo", () => onPhoto(file), { hasPhoto: true })
+                  }
                 />
-                {attempted && !isEgyptGovernorateCode(draft.governorate) && (
-                  <p className="text-pro-12 text-coral">
-                    {t("onlineNationwide.governorateRequired")}
-                  </p>
+              </div>
+              {uploadError === "photo" ? (
+                err(t("proRound2.uploadError"))
+              ) : attempted && !draft.hasPhoto ? (
+                err(t("providerApply.wizard.photoRequired"))
+              ) : (
+                <p className="apply-hint">{t("providerApply.wizard.photoHint")}</p>
+              )}
+            </div>
+          </div>
+        )}
+
+        {step === 2 && (
+          <div className="apply-wizard-stack">
+            <div id="apply-work-type" tabIndex={-1}>
+              <span className="apply-label">{t("providerApply.wizard.typeLabel")}</span>
+              <div
+                className="apply-type-cards"
+                role="radiogroup"
+                aria-label={t("providerApply.wizard.typeLabel")}
+              >
+                {APPLY_WORK_TYPES.filter((type) => typeOpen || !workType || type === workType).map(
+                  (type) => (
+                    <button
+                      key={type}
+                      type="button"
+                      role="radio"
+                      aria-checked={workType === type}
+                      disabled={busy}
+                      className={`apply-type-card ${workType === type ? "on" : ""}`}
+                      onClick={() => {
+                        chooseWorkType(type);
+                        setTypeOpen(false);
+                      }}
+                    >
+                      {workType === type ? (
+                        <span className="apply-type-check" aria-hidden="true">
+                          <Check size={12} strokeWidth={3} />
+                        </span>
+                      ) : null}
+                      <strong>{t(`providerApply.wizard.${WORK_TYPE_KEYS[type][0]}`)}</strong>
+                      <span>{t(`providerApply.wizard.${WORK_TYPE_KEYS[type][1]}`)}</span>
+                    </button>
+                  ),
                 )}
               </div>
-            )}
-            {draft.mode !== "online" && (
+              {workType && !typeOpen ? (
+                <button type="button" className="apply-link" onClick={() => setTypeOpen(true)}>
+                  {t("providerApply.wizard.change")}
+                </button>
+              ) : null}
+              {attempted && !workType ? err(t("providerApply.wizard.typeRequired")) : null}
+              {pendingType ? (
+                <div
+                  className="apply-type-confirm"
+                  role="alertdialog"
+                  aria-label={t("providerApply.wizard.typeChangeTitle")}
+                >
+                  <strong>{t("providerApply.wizard.typeChangeTitle")}</strong>
+                  <p>{t("providerApply.wizard.typeChangeBody")}</p>
+                  <div>
+                    <button type="button" onClick={() => applyWorkType(pendingType)}>
+                      {t("providerApply.wizard.typeChangeConfirm")}
+                    </button>
+                    <button type="button" onClick={() => setPendingType(null)}>
+                      {t("providerApply.wizard.typeChangeCancel")}
+                    </button>
+                  </div>
+                </div>
+              ) : null}
+            </div>
+
+            {showMode ? (
               <div>
-                <span className="apply-label">{t("providerApply.zones")}</span>
+                <span className="apply-label">{t("onlineNationwide.workMode")}</span>
+                <div
+                  className="apply-chips apply-chips-ink"
+                  role="radiogroup"
+                  aria-label={t("onlineNationwide.workMode")}
+                >
+                  {(
+                    [
+                      ["in_person", "onlineNationwide.workModeInPerson"],
+                      ["online", "onlineNationwide.workModeOnline"],
+                      ["both", "onlineNationwide.workModeBoth"],
+                    ] as const
+                  ).map(([mode, key]) => (
+                    <CheckChip
+                      key={mode}
+                      selected={draft.mode === mode}
+                      disabled={busy}
+                      onClick={() => chooseMode(mode)}
+                    >
+                      {t(key)}
+                    </CheckChip>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+
+            {showZones ? (
+              <div>
+                <span className="apply-label">{t("providerApply.wizard.zones")}</span>
                 <div
                   id="apply-zones"
                   tabIndex={-1}
-                  className={`apply-chips ${attempted && draft.zones.length === 0 ? "apply-invalid" : ""}`}
+                  className={`apply-chips apply-chips-ink ${bad(draft.zones.length === 0)}`}
                 >
                   {zones.map((zone) => (
                     <CheckChip
@@ -317,7 +558,7 @@ export function ProviderApplyFlow({
                       selected={draft.zones.includes(zone.id)}
                       disabled={busy}
                       onClick={() =>
-                        setDraft((d) => ({
+                        edit((d) => ({
                           ...d,
                           zones: d.zones.includes(zone.id)
                             ? d.zones.filter((id) => id !== zone.id)
@@ -329,258 +570,185 @@ export function ProviderApplyFlow({
                     </CheckChip>
                   ))}
                 </div>
-                {attempted && draft.zones.length === 0 && (
-                  <p className="text-pro-12 text-coral">{t("proRound2.zonesRequired")}</p>
-                )}
-                <p className="mt-2 text-pro-12 text-muted-foreground">
-                  {t("providerApply.zonesHint")}
-                </p>
+                {attempted && draft.zones.length === 0 ? err(t("proRound2.zonesRequired")) : null}
+                <p className="apply-hint">{t("providerApply.zonesHint")}</p>
               </div>
-            )}
-          </>
+            ) : null}
+
+            {showServices ? (
+              <div id="apply-services" tabIndex={-1} className="apply-wizard-stack">
+                <span className="apply-label">{t("providerApply.wizard.servicesLabel")}</span>
+                {typeServices.length === 0 ? <p>{t("providerApply.noServices")}</p> : null}
+                {groupServicesByDoor(typeServices).flatMap(({ services: doorServices }) =>
+                  doorServices.map((service) => {
+                    const selected = draft.services.includes(service.id);
+                    const locked = lockedServices.includes(service.id);
+                    const isElder = selectedIncludesElderCare([service], [service.id]);
+                    const pricedService = priced.find((s) => s.id === service.id) ?? service;
+                    return (
+                      <div
+                        key={service.id}
+                        className={`apply-service-card ${selected ? "on" : ""}`}
+                      >
+                        <button
+                          type="button"
+                          role="checkbox"
+                          aria-checked={selected}
+                          disabled={busy || locked}
+                          className="apply-service-toggle"
+                          onClick={() => toggleService(service)}
+                        >
+                          <span>{ar ? service.name_ar : service.name_en}</span>
+                          <span className={`apply-checkbox ${selected ? "on" : ""}`}>
+                            {selected && <Check size={14} />}
+                          </span>
+                        </button>
+                        {selected && isElder ? (
+                          <div id="apply-care-type" tabIndex={-1} className="apply-care-types">
+                            {choices.length > 1 ? (
+                              choices.map((care) => (
+                                <button
+                                  key={care}
+                                  type="button"
+                                  role="radio"
+                                  aria-checked={draft.careType === care}
+                                  className={`apply-type-card ${draft.careType === care ? "on" : ""}`}
+                                  onClick={() => edit({ careType: care })}
+                                >
+                                  {draft.careType === care ? (
+                                    <span className="apply-type-check" aria-hidden="true">
+                                      <Check size={12} strokeWidth={3} />
+                                    </span>
+                                  ) : null}
+                                  <strong>
+                                    {t(
+                                      care === "nurse"
+                                        ? "providerApply.wizard.careNurse"
+                                        : "providerApply.wizard.careCompanion",
+                                    )}
+                                  </strong>
+                                  <span>
+                                    {t(
+                                      care === "nurse"
+                                        ? "providerApply.wizard.careNurseHint"
+                                        : "providerApply.wizard.careCompanionHint",
+                                    )}
+                                  </span>
+                                </button>
+                              ))
+                            ) : (
+                              <p className="apply-hint">
+                                {t("providerApply.wizard.careNurseOnly")}
+                              </p>
+                            )}
+                          </div>
+                        ) : null}
+                        {selected && !needsServicePrice(service) ? (
+                          <p className="apply-hint" data-testid="apply-price-later">
+                            {t("providerApply.teachingLater")}
+                          </p>
+                        ) : null}
+                        {selected && needsServicePrice(service) ? (
+                          <PriceStepper
+                            min={pricedService.minimum_price ?? null}
+                            max={pricedService.maximum_price ?? null}
+                            value={draft.prices[service.id] ?? null}
+                            onChange={(price) =>
+                              edit((d) => ({ ...d, prices: { ...d.prices, [service.id]: price } }))
+                            }
+                            unitLabel={t("pricePicker.sessionUnit")}
+                            disabled={busy}
+                          />
+                        ) : null}
+                      </div>
+                    );
+                  }),
+                )}
+                {attempted && !draft.services.length
+                  ? err(t("providerApply.missingServices"))
+                  : null}
+              </div>
+            ) : null}
+          </div>
         )}
-        {step === 2 && (
-          <>
-            {attempted && !ready && (
-              <p className="text-pro-12 text-coral">{t("proRound2.servicesRequired")}</p>
-            )}
-            {visibleServices.length === 0 && <p>{t("providerApply.noServices")}</p>}
-            {visibleServices.length > 0 && (
-              <p className="text-pro-12 text-muted-foreground">{t("providerApply.doorsHint")}</p>
-            )}
-            {draft.mode === "online" && (
-              <p className="text-pro-12 leading-relaxed text-muted-foreground">
-                {t("providerApply.musicInPersonOnly")}
-              </p>
-            )}
-            <span id="apply-services" tabIndex={-1} />
-            {groupServicesByDoor(visibleServices).map(({ door, services: doorServices }) => (
-              <section key={door} className="grid gap-3" aria-labelledby={`apply-door-${door}`}>
-                <h2 id={`apply-door-${door}`} className="apply-label !mb-0">
-                  {t(`providerApply.doors.${door}`)}
-                </h2>
-                {door === "languages" ? (
-                  <p className="text-pro-12 leading-relaxed text-muted-foreground">
-                    {t("languages.tutorGuideline")}
-                  </p>
-                ) : null}
-                {doorServices.map((service) => {
-                  const tutoring = serviceDoor(service) !== "babysitting";
-                  const fixed = isFixedPackage(service);
-                  const unit = servicePriceUnit(service);
-                  const unitText = tutoring
-                    ? t("pricePicker.sessionUnit")
-                    : t(unit.key, unit.values);
-                  return (
-                    <ServiceCard
-                      key={service.id}
-                      title={ar ? service.name_ar : service.name_en}
-                      subtitle={applyServiceSubtitle(service, t)}
-                      selected={draft.services.includes(service.id)}
-                      disabled={busy || lockedServices.includes(service.id)}
-                      onClick={() => toggleService(service)}
-                      icon={
-                        tutoring ? (
-                          <BookOpen size={22} />
-                        ) : fixed ? (
-                          <Sun size={22} />
-                        ) : (
-                          <Baby size={22} />
-                        )
-                      }
-                    >
-                      {tutoring ? (
-                        <p className="text-xs text-muted-foreground">
-                          {t("providerApply.teachingLater")}
-                        </p>
-                      ) : needsServicePrice(service) ? (
-                        <PriceStepper
-                          min={service.minimum_price ?? null}
-                          max={service.maximum_price ?? null}
-                          value={draft.prices[service.id] ?? null}
-                          onChange={(price) =>
-                            setDraft((d) => ({
-                              ...d,
-                              prices: { ...d.prices, [service.id]: price },
-                            }))
-                          }
-                          unitLabel={unitText}
-                          disabled={busy}
-                        />
-                      ) : null}
-                    </ServiceCard>
-                  );
-                })}
-              </section>
-            ))}
-          </>
-        )}
+
         {step === 3 && (
-          <>
-            <section
-              className={`apply-readiness ${missingItems.length === 0 ? "ready" : ""}`}
-              aria-labelledby="apply-readiness-title"
-            >
-              <h2 id="apply-readiness-title">{t("providerApply.readiness.title")}</h2>
-              <p className="text-pro-13 text-muted-foreground">
-                {t(
-                  missingItems.length === 0
-                    ? "providerApply.readiness.done"
-                    : "providerApply.readiness.lead",
-                )}
-              </p>
-              <ul>
-                {readiness.map((item) => (
-                  <li key={item.id} className={item.ok ? "ok" : "missing"}>
-                    <span className="state" aria-hidden="true">
-                      {item.ok ? <Check size={13} strokeWidth={3} /> : <AlertCircle size={13} />}
-                    </span>
-                    <span>{itemLabel(item.id)}</span>
-                    <span className="sr-only">
-                      {t(
-                        item.ok
-                          ? "providerApply.readiness.done_item"
-                          : "providerApply.readiness.missing_item",
-                      )}
-                    </span>
-                    {!item.ok && (
-                      <button type="button" disabled={busy} onClick={() => fixItem(item)}>
-                        {t("providerApply.readiness.fix")}
-                      </button>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </section>
-            <ApplyDocumentChecklist
-              items={checklist.filter((item) => item.kind !== "identity" || item.highlight)}
-            />
-            <div
-              id="apply-id-front"
-              tabIndex={-1}
-              className={attempted && !draft.front ? "apply-invalid" : ""}
-            >
-              <IdCaptureCard
-                title={t("providerApply.front")}
-                captured={draft.front}
-                disabled={busy}
-                onCapture={(file) => void capture("id_card_front", file)}
-              />
-            </div>
-            {(captureError === "id_card_front" || (attempted && !draft.front)) && (
-              <p
-                role={captureError === "id_card_front" ? "alert" : undefined}
-                className="text-pro-12 text-coral"
-              >
-                {t(
-                  captureError === "id_card_front"
-                    ? "proRound2.uploadError"
-                    : "proRound2.frontRequired",
-                )}
-              </p>
+          <div className="apply-wizard-stack">
+            {docTile(
+              "apply-id-front",
+              t("providerApply.wizard.idFront"),
+              draft.front,
+              "id_card_front",
+              t("proRound2.frontRequired"),
             )}
-            <div
-              id="apply-id-back"
-              tabIndex={-1}
-              className={attempted && !draft.back ? "apply-invalid" : ""}
-            >
-              <IdCaptureCard
-                title={t("providerApply.back")}
-                captured={draft.back}
-                disabled={busy}
-                onCapture={(file) => void capture("id_card_back", file)}
-              />
-            </div>
-            {needsElderCareNursing
-              ? APPLY_NURSING_DOCUMENT_TYPES.map((type) => {
-                  const captured =
+            {docTile(
+              "apply-id-back",
+              t("providerApply.wizard.idBack"),
+              draft.back,
+              "id_card_back",
+              t("proRound2.backRequired"),
+            )}
+            {needsNursing
+              ? APPLY_NURSING_DOCUMENT_TYPES.map((type) =>
+                  docTile(
+                    `apply-nursing-${type}`,
+                    t(
+                      `providerApply.wizard.${type === "nursing_syndicate_card" ? "nursingSyndicate" : "nursingQualification"}`,
+                    ),
                     type === "nursing_syndicate_card"
                       ? draft.nursingSyndicate
-                      : draft.nursingQualification;
-                  return (
-                    <div
-                      key={type}
-                      id={`apply-nursing-${type}`}
-                      tabIndex={-1}
-                      className={attempted && !captured ? "apply-invalid" : ""}
-                    >
-                      <IdCaptureCard
-                        title={t(`providerDocuments.${type}`)}
-                        captured={captured}
-                        disabled={busy}
-                        onCapture={(file) => void capture(type, file)}
-                      />
-                    </div>
-                  );
-                })
+                      : draft.nursingQualification,
+                    type,
+                    itemLabel(
+                      type === "nursing_syndicate_card"
+                        ? "nursingSyndicate"
+                        : "nursingQualification",
+                    ),
+                  ),
+                )
               : null}
-            {(captureError === "id_card_back" || (attempted && !draft.back)) && (
-              <p
-                role={captureError === "id_card_back" ? "alert" : undefined}
-                className="text-pro-12 text-coral"
-              >
-                {t(
-                  captureError === "id_card_back"
-                    ? "proRound2.uploadError"
-                    : "proRound2.backRequired",
-                )}
-              </p>
-            )}
             <p className="apply-note">
               <LockKeyhole size={18} className="shrink-0" />
               {t("providerApply.privacy")}
             </p>
-            <p className="apply-note">{t("providerApply.cameraNotice")}</p>
-            <label className={`apply-agree ${attempted && !draft.agreed ? "apply-invalid" : ""}`}>
+            <label className={`apply-agree ${bad(!draft.agreed)}`}>
               <input
                 id="apply-agree"
                 className="sr-only"
                 type="checkbox"
                 disabled={busy}
                 checked={draft.agreed}
-                onChange={(e) => setDraft((d) => ({ ...d, agreed: e.target.checked }))}
+                onChange={(e) => edit({ agreed: e.target.checked })}
               />
               <span className={`apply-checkbox ${draft.agreed ? "on" : ""}`}>
                 {draft.agreed && <Check size={14} />}
               </span>
-              {t("providerApply.agreement")}
+              {t("providerApply.wizard.agreement")}
             </label>
-            {attempted && !draft.agreed && (
-              <p className="text-pro-12 text-coral">{t("proRound2.agreementRequired")}</p>
+            {attempted && !draft.agreed ? err(t("proRound2.agreementRequired")) : null}
+          </div>
+        )}
+
+        {missingBox}
+        {error ? err(error) : null}
+
+        <div className="apply-wizard-cta">
+          <button
+            type="button"
+            className="apply-primary"
+            disabled={busy}
+            onClick={() => void advance()}
+          >
+            {t(
+              busy
+                ? "providerApply.saving"
+                : step === 3
+                  ? "providerApply.wizard.submit"
+                  : "providerApply.next",
             )}
-          </>
-        )}
-        {error && (
-          <p role="alert" className="text-sm text-coral">
-            {error}
-          </p>
-        )}
-      </div>
-      <StickyCta
-        disabled={busy}
-        onClick={() => void advance()}
-        hint={
-          step === 3 && missingItems.length > 0
-            ? t("providerApply.readiness.submitMissing", {
-                items: missingItems
-                  .map((item) => itemLabel(item.id))
-                  .join(t("providerApply.readiness.separator")),
-              })
-            : attempted && !ready
-              ? t(
-                  `providerApply.${step === 1 ? "missingBasics" : step === 2 ? "missingServices" : "missingIdentity"}`,
-                )
-              : undefined
-        }
-      >
-        {t(
-          busy
-            ? "providerApply.saving"
-            : step === 3
-              ? "providerApply.submit"
-              : "providerApply.next",
-        )}
-      </StickyCta>
-    </main>
+          </button>
+        </div>
+      </main>
+    </ProviderApplyLayout>
   );
 }

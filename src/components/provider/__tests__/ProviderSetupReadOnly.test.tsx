@@ -87,6 +87,7 @@ it("lists every missing apply item with the step that fixes it", () => {
   expect(items.filter((i) => !i.ok).map((i) => [i.id, i.step])).toEqual([
     ["name", 1],
     ["area", 1],
+    ["governorate", 1],
     ["services", 2],
     ["idFront", 3],
     ["agreement", 3],

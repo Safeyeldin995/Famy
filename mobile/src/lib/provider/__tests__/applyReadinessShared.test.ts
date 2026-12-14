@@ -18,7 +18,7 @@ const draft = {
 describe("apply readiness (shared with web)", () => {
   it("lists ID front/back and agreement, never other service documents", () => {
     const ids = buildApplyReadiness(draft, []).map((i) => i.id);
-    expect(ids).toEqual(["name", "area", "services", "idFront", "idBack", "agreement"]);
+    expect(ids).toEqual(["name", "area", "governorate", "services", "idFront", "idBack", "agreement"]);
   });
   it("marks completed items", () => {
     const items = buildApplyReadiness({ ...draft, name: "x", front: true }, []);
