@@ -275,3 +275,51 @@ it("keeps search_path and grants on both functions", async () => {
     },
   ]);
 });
+
+// A stale care_type = 'nurse' (it cannot be cleared) must not block a provider
+// who no longer has an elder-care service selected.
+describe("nursing rule follows the selected elder-care service", () => {
+  const NURSING_MIGRATION = "20261214180000_nursing_rule_requires_elder_service.sql";
+  const leaveElderCare = `UPDATE public.services SET category_id = (SELECT id FROM public.categories WHERE slug = 'tutoring') WHERE id = '${service}'`;
+
+  it("nurse with no elder-care service and no nursing documents passes submit and approval", async () => {
+    await db.exec(`UPDATE public.providers SET care_type = 'nurse' WHERE id = '${provider}'; ${leaveElderCare};`);
+    const { submit, approve } = await both();
+    expect(submit).toEqual({ ok: true, complete: true, errors: {} });
+    expect(approve).toEqual({ ok: true, complete: true, errors: {} });
+  });
+
+  it("nurse with an elder-care service and no nursing documents is blocked", async () => {
+    await db.exec(`UPDATE public.providers SET care_type = 'nurse' WHERE id = '${provider}'`);
+    const { submit, approve } = await both();
+    expect(submit.complete).toBe(false);
+    expect(approve.complete).toBe(false);
+    expect(submit.errors).toEqual({ nursing: "nursing_documents_required" });
+    expect(approve.errors).toEqual({ nursing: "nursing_documents_required" });
+  });
+
+  it("elder-care service with care_type NULL blocks approval", async () => {
+    await db.exec(`UPDATE public.providers SET care_type = NULL WHERE id = '${provider}'`);
+    const { approve } = await both();
+    expect(approve.complete).toBe(false);
+    expect(approve.errors).toEqual({ elder_care: "elder_care_type_required" });
+  });
+
+  it("care_type NULL without an elder-care service passes approval", async () => {
+    await db.exec(`UPDATE public.providers SET care_type = NULL WHERE id = '${provider}'; ${leaveElderCare};`);
+    const { approve } = await both();
+    expect(approve).toEqual({ ok: true, complete: true, errors: {} });
+  });
+
+  it("re-running the migration keeps the rule and changes no data", async () => {
+    await db.exec(`UPDATE public.providers SET care_type = 'nurse' WHERE id = '${provider}'; ${leaveElderCare};`);
+    await db.exec(sanitizeMigrationForPglite(readMigrationFile(NURSING_MIGRATION)));
+    const { rows } = await db.query(
+      `SELECT care_type, onboarding_status FROM public.providers WHERE id='${provider}'`,
+    );
+    expect(rows).toEqual([{ care_type: "nurse", onboarding_status: "DRAFT" }]);
+    const { submit, approve } = await both();
+    expect(submit.errors).toEqual({});
+    expect(approve.errors).toEqual({});
+  });
+});
