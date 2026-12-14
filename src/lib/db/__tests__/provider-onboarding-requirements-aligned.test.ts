@@ -31,7 +31,8 @@ afterAll(async () => {
 /**
  * A provider that meets every rule of both functions: in person, one priced
  * service (not babysitting, so no babysitting details), one zone, ID front and
- * back, agreement, photo and birth date. No area and no full address.
+ * back, agreement, photo and birth date, elder-care type companion. No area
+ * and no full address.
  */
 beforeEach(async () => {
   await db.exec(`BEGIN;
@@ -46,6 +47,7 @@ beforeEach(async () => {
     INSERT INTO public.zones(id,name_en,name_ar,center_lat,center_lng,radius_km) VALUES ('${zone}','Synthetic zone','منطقة تجريبية',30,31,5);
     INSERT INTO public.zone_providers(provider_id,zone_id) VALUES ('${provider}','${zone}');
     INSERT INTO public.provider_documents(provider_id,type,storage_path) VALUES ('${provider}','id_card_front','synthetic/front.jpg'), ('${provider}','id_card_back','synthetic/back.jpg');
+    UPDATE public.providers SET care_type = 'companion' WHERE id = '${provider}';
   `);
 });
 afterEach(async () => {
@@ -119,7 +121,7 @@ describe("aligned list: each shared rule fails submit and approval with the same
     [
       "governorate when online",
       `UPDATE public.providers SET offering_mode = 'online' WHERE id = '${provider}'; UPDATE public.provider_services SET online_price_override = 250 WHERE provider_id = '${provider}'`,
-      { coverage: "governorate_required" },
+      { location: "governorate_required" },
     ],
     [
       "ID front",
@@ -139,7 +141,7 @@ describe("aligned list: each shared rule fails submit and approval with the same
     [
       "nursing documents for a nurse",
       `UPDATE public.providers SET care_type = 'nurse' WHERE id = '${provider}'`,
-      { documents: "nursing_documents_required" },
+      { nursing: "nursing_documents_required" },
     ],
   ];
   it.each(cases)("%s", async (_label, breakSql, expected) => {
@@ -187,8 +189,8 @@ describe("nursing documents only for nurses", () => {
     await db.exec(`UPDATE public.providers SET care_type = 'nurse' WHERE id = '${provider}';
       INSERT INTO public.provider_documents(provider_id,type,storage_path) VALUES ('${provider}','nursing_syndicate_card','synthetic/syndicate.jpg');`);
     let r = await both();
-    expect(r.submit.errors).toEqual({ documents: "nursing_documents_required" });
-    expect(r.approve.errors).toEqual({ documents: "nursing_documents_required" });
+    expect(r.submit.errors).toEqual({ nursing: "nursing_documents_required" });
+    expect(r.approve.errors).toEqual({ nursing: "nursing_documents_required" });
     await db.exec(
       `INSERT INTO public.provider_documents(provider_id,type,storage_path) VALUES ('${provider}','nursing_qualification','synthetic/qualification.jpg');`,
     );
@@ -196,6 +198,23 @@ describe("nursing documents only for nurses", () => {
     expect(r.submit.errors).toEqual({});
     expect(r.approve.errors).toEqual({});
   });
+});
+
+it("approval requires an elder-care type; submit does not (apply does not ask it)", async () => {
+  await db.exec(`UPDATE public.providers SET care_type = NULL WHERE id = '${provider}'`);
+  const { submit, approve } = await both();
+  expect(submit).toEqual({ ok: true, complete: true, errors: {} });
+  expect(approve.complete).toBe(false);
+  expect(approve.errors).toEqual({ elder_care: "elder_care_type_required" });
+});
+
+it("mode both returns zone_required and governorate_required together", async () => {
+  await db.exec(`UPDATE public.providers SET offering_mode = 'both' WHERE id = '${provider}';
+    DELETE FROM public.zone_providers WHERE provider_id = '${provider}';`);
+  const { submit, approve } = await both();
+  const expected = { coverage: "zone_required", location: "governorate_required" };
+  expect(submit.errors).toEqual(expected);
+  expect(approve.errors).toEqual(expected);
 });
 
 it("area and full address are not required for approval", async () => {

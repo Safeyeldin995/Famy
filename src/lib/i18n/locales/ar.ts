@@ -987,7 +987,10 @@ const ar: Translation = {
       experience: { title: "خبرتك", reason: "تجعل ملفك أوضح للأهالي" },
       education: { title: "مؤهلك الدراسي", reason: "يجعل ملفك أوضح للأهالي" },
       certificates: { title: "شهاداتك", reason: "تظهر الشهادة التي نتحقق منها بعلامة على ملفك" },
-      reference: { title: "شخص يمكننا سؤاله عن عملك", reason: "اختياري، ويساعد فريق فامي في المراجعة" },
+      reference: {
+        title: "شخص يمكننا سؤاله عن عملك",
+        reason: "اختياري، ويساعد فريق فامي في المراجعة",
+      },
       personal: { title: "تاريخ الميلاد والعنوان", reason: "لإكمال بياناتك" },
       audience: {
         title: "حدد الفئة التي تدرسها",
@@ -3771,6 +3774,9 @@ const ar: Translation = {
         phone_required: "رقم الهاتف مطلوب",
         duplicate_reference_phones: "يجب أن تكون أرقام المراجع مختلفة",
         provider_price_invalid: "السعر خارج النطاق المسموح للخدمة",
+        governorate_required: "اختر المحافظة",
+        nursing_documents_required: "ارفع كارنيه نقابة التمريض وشهادة مؤهل التمريض",
+        elder_care_type_required: "اختر نوع رعاية كبار السن: ممرضة مرخصة أو مرافقة",
       },
     },
     profile: {

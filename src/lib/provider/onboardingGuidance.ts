@@ -92,6 +92,7 @@ const serverFields: Record<string, GuidanceField> = {
   experience_incomplete: "bio",
   babysitting_details_required: "maxChildren",
   zone_required: "coverage",
+  governorate_required: "governorate",
   reference_required: "reference-0-refName",
   two_references_required: "reference-1-refName",
   duplicate_reference_phones: "reference-1-refPhone",

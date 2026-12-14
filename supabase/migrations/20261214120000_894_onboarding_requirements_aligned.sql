@@ -25,9 +25,15 @@
 --   full_address. Governorate is required only when the provider works
 --   online; zones stay required when the provider works in person. Adds the
 --   same service price check as submit and nursing documents when
---   care_type = 'nurse'. Kept (approval-only, data validity or category
+--   care_type = 'nurse'. Approval only: a provider with an elder-care service
+--   must have care_type set (elder_care_type_required); submit does not ask
+--   it because the apply flow does not collect it. Kept (approval-only, data validity or category
 --   rules): photo, birth date, babysitting details, negative years and
 --   duplicate reference phones. Grant and search_path unchanged.
+--
+-- Error keys: governorate_required is under 'location' and nursing documents
+-- under 'nursing', so they never overwrite zone_required ('coverage') or
+-- national_id_required ('documents').
 --
 -- No data is changed. Providers in SUBMITTED or UNDER_REVIEW keep their
 -- status; no backfill runs. Safe to re-run (CREATE OR REPLACE, REVOKE/GRANT).
@@ -143,7 +149,7 @@ BEGIN
      AND NULLIF(btrim(v_details.governorate), '') IS NULL
      AND NULLIF(btrim(v_provider.governorate), '') IS NULL THEN
     v_errors :=
-      v_errors || jsonb_build_object('coverage', 'governorate_required');
+      v_errors || jsonb_build_object('location', 'governorate_required');
     v_complete := false;
   END IF;
 
@@ -160,7 +166,7 @@ BEGIN
     )
   ) THEN
     v_errors :=
-      v_errors || jsonb_build_object('documents', 'nursing_documents_required');
+      v_errors || jsonb_build_object('nursing', 'nursing_documents_required');
     v_complete := false;
   END IF;
 
@@ -359,7 +365,7 @@ BEGIN
      AND NULLIF(btrim(v_details.governorate), '') IS NULL
      AND NULLIF(btrim(v_provider.governorate), '') IS NULL THEN
     v_errors :=
-      v_errors || jsonb_build_object('coverage', 'governorate_required');
+      v_errors || jsonb_build_object('location', 'governorate_required');
     v_complete := false;
   END IF;
 
@@ -381,6 +387,22 @@ BEGIN
     v_complete := false;
   END IF;
 
+  -- Approval only: an elder-care provider must have chosen nurse or companion
+  -- (set in setup through provider_set_elder_care_terms, not in apply), so a
+  -- NULL care_type cannot skip the nursing documents rule below.
+  IF v_provider.care_type IS NULL AND EXISTS (
+    SELECT 1
+    FROM public.provider_services ps
+    JOIN public.services s ON s.id = ps.service_id
+    JOIN public.categories c ON c.id = s.category_id
+    WHERE ps.provider_id = p_provider_id
+      AND c.slug = 'elderly-care'
+  ) THEN
+    v_errors :=
+      v_errors || jsonb_build_object('elder_care', 'elder_care_type_required');
+    v_complete := false;
+  END IF;
+
   IF v_provider.care_type = 'nurse'::public.provider_care_type AND (
     NOT EXISTS (
       SELECT 1
@@ -394,7 +416,7 @@ BEGIN
     )
   ) THEN
     v_errors :=
-      v_errors || jsonb_build_object('documents', 'nursing_documents_required');
+      v_errors || jsonb_build_object('nursing', 'nursing_documents_required');
     v_complete := false;
   END IF;
 
