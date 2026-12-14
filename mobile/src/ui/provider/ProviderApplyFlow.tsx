@@ -1,44 +1,42 @@
-import { useState } from "react";
-import { Pressable, View } from "react-native";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { I18nManager, Pressable, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { Baby, BookOpen, Check, Sun } from "lucide-react-native";
+import { Check, ChevronLeft, ChevronRight } from "lucide-react-native";
 import {
+  applyItemStep,
+  applyReadinessFor,
   applyStepReady,
+  elderCareChoices,
   initialStepperPrice,
   needsServicePrice,
   serviceAllowedForMode,
   servicesForMode,
+  withCareTypeRange,
   type ApplyDraft,
   type ApplyService,
   type ApplyWorkMode,
 } from "@/lib/provider/applyDraft";
 import { governorateOptions, isEgyptGovernorateCode } from "@shared/geo/egyptGovernorates";
-import { BottomSheetSelect } from "./BottomSheetSelect";
+import { COMPANION_PRICE_RANGE, selectedIncludesElderCare } from "@shared/provider/applyElderCare";
+import { setupDateOfBirth } from "@shared/provider/setupHelpers";
+import { groupServicesByDoor } from "@shared/provider/applyServiceDoors";
+import { rpcErrorKey } from "@shared/rpcErrorMessage";
+import { onboardingMutationErrorMessage } from "@/lib/provider/onboardingErrors";
+import type { PickedFile } from "@/lib/provider/documentUpload";
 import { localized } from "@/lib/presentation";
+import { BottomSheetSelect } from "./BottomSheetSelect";
 import { DocumentUploadCard } from "./DocumentUploadCard";
 import { ProviderPriceStepper } from "./ProviderPriceStepper";
-import { proCard } from "./cards";
-import { Choices, Field, ui } from "@/ui/Page";
+import { Choices, Field } from "@/ui/Page";
+import { DateField } from "@/ui/DateField";
 import { Button } from "@/ui/Button";
 import { Text } from "@/ui/Text";
-import { colors, selectionControl, space } from "@/ui/theme";
-import type { PickedFile } from "@/lib/provider/documentUpload";
-import { ApplyDocumentChecklist } from "./ApplyDocumentChecklist";
-import {
-  buildApplyDocumentChecklist,
-  type ProviderDocumentRow,
-  type RequirementFulfillmentRow,
-  type ServiceRequirementRow,
-} from "@shared/provider/applyDocumentChecklist";
-import { onboardingMutationErrorMessage } from "@/lib/provider/onboardingErrors";
-import { buildApplyReadiness } from "@shared/provider/applyReadiness";
-import { rpcErrorKey } from "@shared/rpcErrorMessage";
-import { groupServicesByDoor, serviceDoor } from "@shared/provider/applyServiceDoors";
-import {
-  APPLY_NURSING_DOCUMENT_TYPES,
-  selectedIncludesElderCare,
-  type ApplyNursingDocumentType,
-} from "@shared/provider/applyElderCare";
+import { colors, radius, space } from "@/ui/theme";
+
+type Step = 1 | 2 | 3;
+type NursingType = "nursing_syndicate_card" | "nursing_qualification";
+
+const AUTOSAVE_MS = 800;
 
 export function ProviderApplyFlow({
   initial,
@@ -46,69 +44,94 @@ export function ProviderApplyFlow({
   zones,
   services,
   lockedServices = [],
-  documents = [],
-  requirements = [],
-  fulfillments = [],
-  changesRequested = false,
   onSave,
+  onDraftChange,
   onCapture,
+  onPhoto,
+  frame,
 }: {
   initial: ApplyDraft;
-  initialStep?: 1 | 2 | 3;
+  initialStep?: Step;
   zones: { id: string; name_en: string; name_ar: string }[];
   services: ApplyService[];
   lockedServices?: string[];
-  documents?: ProviderDocumentRow[];
-  requirements?: ServiceRequirementRow[];
-  fulfillments?: RequirementFulfillmentRow[];
-  changesRequested?: boolean;
-  onSave: (step: number, draft: ApplyDraft) => Promise<void>;
+  /** `autosave` saves the step quietly (no submit, no navigation). */
+  onSave: (step: number, draft: ApplyDraft, options?: { autosave?: boolean }) => Promise<void>;
+  /** Called after every change so the phone keeps the draft, even when the app is killed. */
+  onDraftChange?: (step: number, draft: ApplyDraft) => void;
   onCapture: (
-    type: "id_card_front" | "id_card_back" | ApplyNursingDocumentType,
+    type: "id_card_front" | "id_card_back" | NursingType,
     file: PickedFile,
   ) => Promise<void>;
+  onPhoto: (file: PickedFile) => Promise<void>;
+  /** Places the scrolling body and the sticky footer inside the screen. */
+  frame: (parts: { body: ReactNode; footer: ReactNode }) => ReactNode;
 }) {
   const { t, i18n } = useTranslation();
   const [draft, setDraft] = useState(initial);
-  const [step, setStep] = useState<1 | 2 | 3>(initialStep);
+  const [step, setStep] = useState<Step>(initialStep);
   const [attempted, setAttempted] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const visibleServices = servicesForMode(services, draft.mode);
-  const ready = applyStepReady(step, draft, visibleServices);
-  const needsElderCareNursing = selectedIncludesElderCare(services, draft.services);
-  const checklist = buildApplyDocumentChecklist({
-    selectedServiceIds: draft.services,
-    services,
-    requirements,
-    documents,
-    fulfillments,
-    captured: {
-      front: draft.front,
-      back: draft.back,
-      nursingSyndicate: draft.nursingSyndicate,
-      nursingQualification: draft.nursingQualification,
-    },
-    changesRequested,
-  });
+  const [saved, setSaved] = useState(false);
+  const changed = useRef(false);
 
-  const readiness = buildApplyReadiness(draft, visibleServices);
+  const visibleServices = servicesForMode(services, draft.mode);
+  const priced = withCareTypeRange(visibleServices, draft);
+  const readiness = applyReadinessFor(draft, visibleServices);
   const missingItems = readiness.filter((item) => !item.ok);
   const itemLabel = (id: string) => t(`providerApply.readiness.items.${id}`);
-  const fixItem = (target: { step: 1 | 2 | 3 }) => {
-    setAttempted(true);
+  const stepReady = applyStepReady(step, draft, visibleServices);
+  const elderCare = selectedIncludesElderCare(services, draft.services);
+  const choices = elderCareChoices();
+  const needsNursing = elderCare && draft.careType === "nurse";
+  const birthInvalid =
+    !!draft.birthDate &&
+    !setupDateOfBirth(
+      draft.birthDate.slice(0, 4),
+      draft.birthDate.slice(5, 7),
+      draft.birthDate.slice(8, 10),
+    );
+
+  // Autosave: keep a copy on the phone at once, and save a finished step to the server quietly.
+  useEffect(() => {
+    if (!changed.current) return;
+    const timer = setTimeout(() => {
+      onDraftChange?.(step, draft);
+      if (step < 3 && applyStepReady(step, draft, visibleServices)) {
+        onSave(step, draft, { autosave: true })
+          .then(() => setSaved(true))
+          .catch(() => undefined);
+      } else {
+        setSaved(true);
+      }
+    }, AUTOSAVE_MS);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draft, step]);
+
+  const edit = (patch: Partial<ApplyDraft> | ((d: ApplyDraft) => ApplyDraft)) => {
+    changed.current = true;
+    setSaved(false);
+    setDraft((d) => (typeof patch === "function" ? patch(d) : { ...d, ...patch }));
+  };
+
+  const goTo = (target: Step) => {
+    changed.current = true;
     setError("");
-    setStep(target.step);
+    setStep(target);
   };
 
   const advance = async () => {
     if (busy) return;
     setAttempted(true);
-    const onThisStep = missingItems.filter((item) => item.step === step);
-    // Submitting also needs the earlier steps: send the applicant there once this step is complete.
-    const blocking = step === 3 && onThisStep.length === 0 ? missingItems : onThisStep;
-    if (!ready || blocking.length > 0) {
-      if (blocking[0]) fixItem(blocking[0]);
+    const blocking = missingItems.filter((item) =>
+      step === 3 ? true : applyItemStep(item) === step,
+    );
+    if (blocking.length > 0 || birthInvalid) {
+      // Submitting needs the earlier steps too: send the applicant to the first one missing.
+      if (step === 3 && blocking[0] && applyItemStep(blocking[0]) !== 3)
+        goTo(applyItemStep(blocking[0]));
       return;
     }
     setBusy(true);
@@ -117,7 +140,7 @@ export function ProviderApplyFlow({
       await onSave(step, draft);
       if (step < 3) {
         setAttempted(false);
-        setStep((step + 1) as 1 | 2 | 3);
+        goTo((step + 1) as Step);
       }
     } catch (e) {
       const key = rpcErrorKey(e);
@@ -128,9 +151,7 @@ export function ProviderApplyFlow({
   };
 
   const chooseMode = (mode: ApplyWorkMode) =>
-    setDraft((d) => {
-      // Online only: drop at-home-only services the provider picked earlier
-      // (approved ones stay; the server keeps them).
+    edit((d) => {
       const keep = d.services.filter((id) => {
         if (lockedServices.includes(id)) return true;
         const service = services.find((s) => s.id === id);
@@ -140,14 +161,14 @@ export function ProviderApplyFlow({
     });
 
   const toggleZone = (id: string) =>
-    setDraft((d) => ({
+    edit((d) => ({
       ...d,
       zones: d.zones.includes(id) ? d.zones.filter((z) => z !== id) : [...d.zones, id],
     }));
 
   const toggleService = (service: ApplyService) => {
     if (lockedServices.includes(service.id)) return;
-    setDraft((d) => {
+    edit((d) => {
       const on = d.services.includes(service.id);
       return {
         ...d,
@@ -162,26 +183,89 @@ export function ProviderApplyFlow({
     });
   };
 
-  return (
-    <View style={{ gap: space.lg }}>
-      {step > 1 ? (
-        <Button
-          variant="ghost"
-          label={t("common.back")}
-          disabled={busy}
-          onPress={() => {
-            setError("");
-            setAttempted(false);
-            setStep((step - 1) as 1 | 2 | 3);
-          }}
-        />
-      ) : null}
-      <View style={{ gap: space.sm }}>
-        <Text size="sm" tone="muted" weight="bold">
-          {t("providerApply.step", { step })}
+  // With the companion option hidden, elder care applicants apply as nurses.
+  useEffect(() => {
+    if (elderCare && !draft.careType && choices.length === 1) edit({ careType: choices[0] });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [elderCare, draft.careType]);
+
+  const BackIcon = I18nManager.isRTL ? ChevronRight : ChevronLeft;
+  const stepKey = step === 1 ? "step1" : step === 2 ? "step2" : "step3";
+  const mark = (picked: boolean) => ({
+    backgroundColor: picked ? colors.plum : colors.surface,
+    borderColor: picked ? colors.plum : colors.border,
+  });
+
+  const missingBox =
+    step === 3 && missingItems.length > 0 ? (
+      <View
+        testID="apply-missing"
+        accessibilityRole="summary"
+        accessibilityLiveRegion="polite"
+        style={{
+          backgroundColor: colors.warningTint,
+          borderRadius: radius.md,
+          padding: space.md,
+          gap: space.xs,
+        }}
+      >
+        <Text weight="heavy">
+          {t(
+            missingItems.length === 1
+              ? "providerApply.wizard.missing.one"
+              : missingItems.length === 2
+                ? "providerApply.wizard.missing.two"
+                : "providerApply.wizard.missing.many",
+            { count: missingItems.length },
+          )}
         </Text>
+        {missingItems.map((item) => (
+          <Pressable
+            key={item.id}
+            testID={`apply-missing-${item.id}`}
+            accessibilityRole="button"
+            accessibilityLabel={itemLabel(item.id)}
+            onPress={() => goTo(applyItemStep(item))}
+            style={{ minHeight: 44, justifyContent: "center" }}
+          >
+            <Text size="sm" weight="bold" style={{ color: colors.chipPendingFg }}>
+              {itemLabel(item.id)}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+    ) : null;
+
+  const body = (
+    <View style={{ gap: space.lg }}>
+      <View style={{ gap: space.sm }}>
         <View
-          style={{ flexDirection: "row", gap: space.xs }}
+          style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}
+        >
+          {step > 1 ? (
+            <Pressable
+              testID="apply-back"
+              accessibilityRole="button"
+              accessibilityLabel={t("providerApply.wizard.back")}
+              disabled={busy}
+              onPress={() => {
+                setAttempted(false);
+                goTo((step - 1) as Step);
+              }}
+              style={{ minHeight: 44, flexDirection: "row", alignItems: "center", gap: space.xs }}
+            >
+              <BackIcon size={20} color={colors.plum} />
+              <Text weight="heavy">{t("providerApply.wizard.back")}</Text>
+            </Pressable>
+          ) : (
+            <Text weight="heavy">{t("providerApply.wizard.header")}</Text>
+          )}
+          <Text size="sm" tone="muted" testID="apply-step">
+            {t("providerApply.wizard.stepLabel", { step })}
+          </Text>
+        </View>
+        <View
+          style={{ flexDirection: "row", gap: 6 }}
           accessibilityRole="progressbar"
           accessibilityValue={{ min: 1, max: 3, now: step }}
         >
@@ -190,36 +274,94 @@ export function ProviderApplyFlow({
               key={n}
               style={{
                 flex: 1,
-                height: 4,
-                borderRadius: 2,
+                height: 6,
+                borderRadius: 3,
                 backgroundColor: n <= step ? colors.brand : colors.border,
               }}
             />
           ))}
         </View>
       </View>
-      <Text size="title" weight="heavy">
-        {t(`providerApply.${step === 1 ? "welcome" : step === 2 ? "services" : "identity"}`)}
-      </Text>
-      <Text tone="muted">
-        {t(
-          `providerApply.${step === 1 ? "welcomeHint" : step === 2 ? "servicesHint" : "identityHint"}`,
-        )}
-      </Text>
+      <View>
+        <Text size="title" weight="heavy" accessibilityRole="header">
+          {t(`providerApply.wizard.${stepKey}Title`)}
+        </Text>
+        <Text tone="muted" size="sm">
+          {t(`providerApply.wizard.${stepKey}Hint`)}
+        </Text>
+      </View>
 
       {step === 1 && (
         <>
           <Field
-            label={t("providerApply.name")}
+            testID="apply-name"
+            label={t("providerApply.wizard.name")}
             value={draft.name}
-            onChangeText={(name) => setDraft((d) => ({ ...d, name }))}
+            onChangeText={(name) => edit({ name })}
             editable={!busy}
+            autoComplete="name"
           />
           {attempted && !draft.name.trim() ? (
             <Text tone="danger" size="sm">
               {t("providerApply.missingBasics")}
             </Text>
           ) : null}
+          <View style={{ flexDirection: "row", gap: space.md }}>
+            <View style={{ flex: 1 }} testID="apply-birth-date">
+              <DateField
+                label={t("providerApply.wizard.birthDate")}
+                value={draft.birthDate}
+                onChange={(birthDate) => edit({ birthDate })}
+                maximumDate={new Date()}
+              />
+            </View>
+            <View style={{ flex: 1 }} testID="apply-governorate">
+              <BottomSheetSelect
+                label={t("providerApply.wizard.governorate")}
+                value={draft.governorate}
+                onChange={(governorate) => edit({ governorate })}
+                options={governorateOptions(i18n.language)}
+                disabled={busy}
+              />
+            </View>
+          </View>
+          {birthInvalid || (attempted && !draft.birthDate) ? (
+            <Text tone="danger" size="sm">
+              {t(
+                birthInvalid
+                  ? "providerApply.wizard.birthDateInvalid"
+                  : "providerApply.readiness.items.birthDate",
+              )}
+            </Text>
+          ) : null}
+          {attempted && draft.mode !== "in_person" && !isEgyptGovernorateCode(draft.governorate) ? (
+            <Text tone="danger" size="sm">
+              {t("onlineNationwide.governorateRequired")}
+            </Text>
+          ) : null}
+          <View style={{ gap: space.sm }}>
+            <Text weight="bold">{t("providerApply.wizard.photoLabel")}</Text>
+            <DocumentUploadCard
+              testID="apply-photo"
+              title={t("providerApply.wizard.photoTitle")}
+              statusLabel=""
+              captured={draft.hasPhoto}
+              disabled={busy}
+              tile={{
+                hint: t("providerApply.wizard.photoHint"),
+                doneHint: t("providerApply.wizard.photoDone"),
+              }}
+              onPick={async (file) => {
+                await onPhoto(file);
+                edit({ hasPhoto: true });
+              }}
+            />
+          </View>
+        </>
+      )}
+
+      {step === 2 && (
+        <>
           <Choices
             label={t("onlineNationwide.workMode")}
             value={draft.mode}
@@ -232,29 +374,10 @@ export function ProviderApplyFlow({
               { value: "both", label: t("onlineNationwide.workModeBoth") },
             ]}
           />
-          {draft.mode !== "in_person" ? (
-            <>
-              <Text size="sm" tone="muted">
-                {t("onlineNationwide.workModeOnlineHint")}
-              </Text>
-              <BottomSheetSelect
-                label={t("onlineNationwide.governorate")}
-                value={draft.governorate}
-                onChange={(governorate) => setDraft((d) => ({ ...d, governorate }))}
-                options={governorateOptions(i18n.language)}
-                disabled={busy}
-              />
-              {attempted && !isEgyptGovernorateCode(draft.governorate) ? (
-                <Text tone="danger" size="sm">
-                  {t("onlineNationwide.governorateRequired")}
-                </Text>
-              ) : null}
-            </>
-          ) : null}
           {draft.mode !== "online" ? (
-            <>
-              <Text weight="bold">{t("providerApply.zones")}</Text>
-              <View style={ui.wrap}>
+            <View style={{ gap: space.sm }} testID="apply-zones">
+              <Text weight="bold">{t("providerApply.wizard.zones")}</Text>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
                 {zones.map((z) => {
                   const selected = draft.zones.includes(z.id);
                   return (
@@ -265,14 +388,21 @@ export function ProviderApplyFlow({
                       accessibilityState={{ checked: selected }}
                       onPress={() => toggleZone(z.id)}
                       style={[
-                        ui.choice,
-                        selected && {
-                          backgroundColor: colors.brandTint,
-                          borderColor: colors.brand,
+                        {
+                          minHeight: 44,
+                          paddingHorizontal: space.md,
+                          borderRadius: radius.pill,
+                          borderWidth: 1,
+                          justifyContent: "center",
                         },
+                        mark(selected),
                       ]}
                     >
-                      <Text tone={selected ? "brand" : "default"} weight="bold">
+                      <Text
+                        weight="bold"
+                        size="sm"
+                        style={selected ? { color: colors.background } : undefined}
+                      >
                         {localized(z, i18n.language)}
                       </Text>
                     </Pressable>
@@ -284,48 +414,29 @@ export function ProviderApplyFlow({
                   {t("providerApply.missingBasics")}
                 </Text>
               ) : null}
-            </>
+            </View>
           ) : null}
-        </>
-      )}
-
-      {step === 2 && (
-        <>
-          {visibleServices.length ? (
-            <Text size="sm" tone="muted">
-              {t("providerApply.doorsHint")}
-            </Text>
-          ) : null}
-          {draft.mode === "online" ? (
-            <Text size="sm" tone="muted">
-              {t("providerApply.musicInPersonOnly")}
-            </Text>
-          ) : null}
-          {groupServicesByDoor(visibleServices).map(({ door, services: doorServices }) => (
-            <View key={door} style={{ gap: space.md }}>
-              <Text weight="heavy" accessibilityRole="header">
-                {t(`providerApply.doors.${door}`)}
-              </Text>
-              {door === "languages" ? (
-                <Text tone="muted" size="sm">
-                  {t("languages.tutorGuideline")}
-                </Text>
-              ) : null}
-              {doorServices.map((service) => {
+          <View style={{ gap: space.md }} testID="apply-services">
+            {groupServicesByDoor(visibleServices).flatMap(({ services: doorServices }) =>
+              doorServices.map((service) => {
                 const selected = draft.services.includes(service.id);
                 const locked = lockedServices.includes(service.id);
-                const teaching = serviceDoor(service) !== "babysitting";
-                const Icon = teaching
-                  ? BookOpen
-                  : service.category?.slug === "babysitting"
-                    ? Baby
-                    : Sun;
+                const isElder = selectedIncludesElderCare([service], [service.id]);
+                const pricedService = priced.find((s) => s.id === service.id) ?? service;
                 return (
                   <View
                     key={service.id}
-                    style={[proCard.card, selected && selectionControl.selected]}
+                    style={{
+                      borderRadius: radius.lg,
+                      padding: space.md,
+                      gap: space.md,
+                      backgroundColor: colors.surface,
+                      borderWidth: selected ? 2 : 1,
+                      borderColor: selected ? colors.brand : colors.border,
+                    }}
                   >
                     <Pressable
+                      testID={`apply-service-${service.slug ?? service.id}`}
                       accessibilityRole="checkbox"
                       accessibilityLabel={localized(service, i18n.language)}
                       accessibilityState={{ checked: selected, disabled: locked }}
@@ -338,18 +449,6 @@ export function ProviderApplyFlow({
                         minHeight: 44,
                       }}
                     >
-                      <View
-                        style={{
-                          width: 44,
-                          height: 44,
-                          borderRadius: 12,
-                          alignItems: "center",
-                          justifyContent: "center",
-                          backgroundColor: selected ? colors.brandTint : colors.surface2,
-                        }}
-                      >
-                        <Icon size={22} color={selected ? colors.brand : colors.muted} />
-                      </View>
                       <Text weight="heavy" style={{ flex: 1 }}>
                         {localized(service, i18n.language)}
                         {locked ? ` (${t("mobilePro.serviceLocked")})` : ""}
@@ -359,40 +458,89 @@ export function ProviderApplyFlow({
                           width: 24,
                           height: 24,
                           borderRadius: 8,
-                          borderWidth: 2,
+                          borderWidth: 1.5,
                           borderColor: selected ? colors.brand : colors.border,
-                          backgroundColor: selected ? colors.brandTint : colors.surface,
+                          backgroundColor: selected ? colors.brand : colors.surface,
                           alignItems: "center",
                           justifyContent: "center",
                         }}
                       >
-                        {selected ? <Check size={14} color={colors.brand} /> : null}
+                        {selected ? <Check size={14} color={colors.background} /> : null}
                       </View>
                     </Pressable>
-                    {selected && teaching ? (
-                      <Text size="xs" tone="muted">
-                        {t("providerApply.teachingLater")}
-                      </Text>
+                    {selected && isElder ? (
+                      <View style={{ gap: space.sm }} testID="apply-care-type">
+                        {choices.length > 1 ? (
+                          choices.map((care) => {
+                            const picked = draft.careType === care;
+                            return (
+                              <Pressable
+                                key={care}
+                                testID={`apply-care-${care}`}
+                                accessibilityRole="radio"
+                                accessibilityState={{ checked: picked }}
+                                accessibilityLabel={t(
+                                  care === "nurse"
+                                    ? "providerApply.wizard.careNurse"
+                                    : "providerApply.wizard.careCompanion",
+                                )}
+                                onPress={() => edit({ careType: care })}
+                                style={{
+                                  borderRadius: radius.md,
+                                  padding: space.md,
+                                  borderWidth: picked ? 2 : 1,
+                                  borderColor: picked ? colors.plum : colors.border,
+                                  backgroundColor: picked ? colors.surface : colors.surface2,
+                                }}
+                              >
+                                <Text weight="heavy">
+                                  {t(
+                                    care === "nurse"
+                                      ? "providerApply.wizard.careNurse"
+                                      : "providerApply.wizard.careCompanion",
+                                  )}
+                                </Text>
+                                <Text size="sm" tone="muted">
+                                  {t(
+                                    care === "nurse"
+                                      ? "providerApply.wizard.careNurseHint"
+                                      : "providerApply.wizard.careCompanionHint",
+                                  )}
+                                </Text>
+                              </Pressable>
+                            );
+                          })
+                        ) : (
+                          <Text size="sm" tone="muted">
+                            {t("providerApply.wizard.careNurseOnly")}
+                          </Text>
+                        )}
+                      </View>
                     ) : null}
                     {selected && needsServicePrice(service) ? (
                       <ProviderPriceStepper
-                        min={service.minimum_price ?? null}
-                        max={service.maximum_price ?? null}
+                        min={
+                          isElder && draft.careType === "companion" && COMPANION_PRICE_RANGE
+                            ? COMPANION_PRICE_RANGE.min
+                            : (pricedService.minimum_price ?? null)
+                        }
+                        max={
+                          isElder && draft.careType === "companion" && COMPANION_PRICE_RANGE
+                            ? COMPANION_PRICE_RANGE.max
+                            : (pricedService.maximum_price ?? null)
+                        }
                         value={draft.prices[service.id] ?? null}
                         onChange={(price) =>
-                          setDraft((d) => ({
-                            ...d,
-                            prices: { ...d.prices, [service.id]: price },
-                          }))
+                          edit((d) => ({ ...d, prices: { ...d.prices, [service.id]: price } }))
                         }
                         disabled={busy}
                       />
                     ) : null}
                   </View>
                 );
-              })}
-            </View>
-          ))}
+              }),
+            )}
+          </View>
           {attempted && !draft.services.length ? (
             <Text tone="danger" size="sm">
               {t("providerApply.missingServices")}
@@ -403,143 +551,127 @@ export function ProviderApplyFlow({
 
       {step === 3 && (
         <>
-          <View
-            style={[
-              proCard.card,
-              { gap: space.sm },
-              missingItems.length === 0 && { backgroundColor: colors.successTint },
-            ]}
-            accessibilityRole="summary"
-          >
-            <Text weight="heavy">{t("providerApply.readiness.title")}</Text>
-            <Text size="sm" tone="muted">
-              {t(
-                missingItems.length === 0
-                  ? "providerApply.readiness.done"
-                  : "providerApply.readiness.lead",
-              )}
-            </Text>
-            {readiness.map((item) => (
-              <View
-                key={item.id}
-                style={{ flexDirection: "row", alignItems: "center", gap: space.sm, minHeight: 44 }}
-              >
-                <Text style={{ flex: 1 }}>{itemLabel(item.id)}</Text>
-                {item.ok ? (
-                  <Text size="sm" tone="muted">
-                    {t("providerApply.readiness.done_item")}
-                  </Text>
-                ) : (
-                  <Button
-                    variant="ghost"
-                    label={t("providerApply.readiness.fix")}
-                    accessibilityLabel={`${t("providerApply.readiness.fix")}: ${itemLabel(item.id)}`}
-                    disabled={busy}
-                    onPress={() => fixItem(item)}
-                  />
-                )}
-              </View>
-            ))}
-          </View>
-          <ApplyDocumentChecklist
-            items={checklist.filter((item) => item.kind !== "identity" || item.highlight)}
-          />
           <DocumentUploadCard
-            title={t("providerDocuments.id_card_front")}
-            statusLabel={t(`providerDocuments.${draft.front ? "pending" : "missing"}`)}
+            testID="apply-id-front"
+            title={t("providerApply.wizard.idFront")}
+            statusLabel=""
             captured={draft.front}
             disabled={busy}
+            tile={{
+              hint: t("providerApply.wizard.docEmpty"),
+              doneHint: t("providerApply.wizard.docDone"),
+            }}
             onPick={async (file) => {
               await onCapture("id_card_front", file);
-              setDraft((d) => ({ ...d, front: true }));
+              edit({ front: true });
             }}
           />
           <DocumentUploadCard
-            title={t("providerDocuments.id_card_back")}
-            statusLabel={t(`providerDocuments.${draft.back ? "pending" : "missing"}`)}
+            testID="apply-id-back"
+            title={t("providerApply.wizard.idBack")}
+            statusLabel=""
             captured={draft.back}
             disabled={busy}
+            tile={{
+              hint: t("providerApply.wizard.docEmpty"),
+              doneHint: t("providerApply.wizard.docDone"),
+            }}
             onPick={async (file) => {
               await onCapture("id_card_back", file);
-              setDraft((d) => ({ ...d, back: true }));
+              edit({ back: true });
             }}
           />
-          {needsElderCareNursing
-            ? APPLY_NURSING_DOCUMENT_TYPES.map((type) => (
-                <DocumentUploadCard
-                  key={type}
-                  title={t(`providerDocuments.${type}`)}
-                  statusLabel={t(
-                    `providerDocuments.${
-                      (
+          {needsNursing
+            ? (["nursing_syndicate_card", "nursing_qualification"] as const).map((type) => {
+                const done =
+                  type === "nursing_syndicate_card"
+                    ? draft.nursingSyndicate
+                    : draft.nursingQualification;
+                return (
+                  <DocumentUploadCard
+                    key={type}
+                    testID={`apply-nursing-${type}`}
+                    title={t(
+                      type === "nursing_syndicate_card"
+                        ? "providerApply.wizard.nursingSyndicate"
+                        : "providerApply.wizard.nursingQualification",
+                    )}
+                    statusLabel=""
+                    captured={done}
+                    disabled={busy}
+                    tile={{
+                      hint: t("providerApply.wizard.docEmpty"),
+                      doneHint: t("providerApply.wizard.docDone"),
+                    }}
+                    onPick={async (file) => {
+                      await onCapture(type, file);
+                      edit(
                         type === "nursing_syndicate_card"
-                          ? draft.nursingSyndicate
-                          : draft.nursingQualification
-                      )
-                        ? "pending"
-                        : "missing"
-                    }`,
-                  )}
-                  captured={
-                    type === "nursing_syndicate_card"
-                      ? draft.nursingSyndicate
-                      : draft.nursingQualification
-                  }
-                  disabled={busy}
-                  onPick={async (file) => {
-                    await onCapture(type, file);
-                    setDraft((d) => ({
-                      ...d,
-                      ...(type === "nursing_syndicate_card"
-                        ? { nursingSyndicate: true }
-                        : { nursingQualification: true }),
-                    }));
-                  }}
-                />
-              ))
+                          ? { nursingSyndicate: true }
+                          : { nursingQualification: true },
+                      );
+                    }}
+                  />
+                );
+              })
             : null}
-          <Text tone="muted" size="sm">
-            {t("providerApply.cameraNotice")}
-          </Text>
+          {missingBox}
           <Pressable
+            testID="apply-agree"
             accessibilityRole="checkbox"
-            accessibilityLabel={t("providerApply.agreement")}
+            accessibilityLabel={t("providerApply.wizard.agreement")}
             accessibilityState={{ checked: draft.agreed }}
-            onPress={() => setDraft((d) => ({ ...d, agreed: !d.agreed }))}
-            style={[proCard.card, { flexDirection: "row", gap: space.md, alignItems: "center" }]}
+            onPress={() => edit({ agreed: !draft.agreed })}
+            style={{ flexDirection: "row", gap: space.md, alignItems: "flex-start", minHeight: 44 }}
           >
             <View
               style={{
                 width: 24,
                 height: 24,
-                borderRadius: 6,
-                borderWidth: 2,
+                borderRadius: 8,
+                borderWidth: 1.5,
                 borderColor: draft.agreed ? colors.brand : colors.border,
-                backgroundColor: draft.agreed ? colors.brand : "transparent",
+                backgroundColor: draft.agreed ? colors.brand : colors.surface,
+                alignItems: "center",
+                justifyContent: "center",
               }}
-            />
-            <Text style={{ flex: 1 }}>{t("providerApply.agreement")}</Text>
+            >
+              {draft.agreed ? <Check size={14} color={colors.background} /> : null}
+            </View>
+            <Text size="sm" style={{ flex: 1 }}>
+              {t("providerApply.wizard.agreement")}
+            </Text>
           </Pressable>
+          <Text tone="muted" size="sm">
+            {t("providerApply.cameraNotice")}
+          </Text>
         </>
       )}
 
-      {error ? <Text tone="danger">{error}</Text> : null}
-      {step === 3 && attempted && missingItems.length > 0 ? (
-        <Text tone="danger" size="sm">
-          {t("providerApply.readiness.submitMissing", {
-            items: missingItems
-              .map((item) => itemLabel(item.id))
-              .join(t("providerApply.readiness.separator")),
-          })}
+      {error ? (
+        <Text tone="danger" accessibilityLiveRegion="polite">
+          {error}
+        </Text>
+      ) : null}
+    </View>
+  );
+
+  const footer = (
+    <>
+      {step < 3 ? (
+        <Text size="sm" tone="muted" style={{ textAlign: "center" }} testID="apply-saved">
+          {t(saved ? "providerApply.wizard.saved" : "providerApply.wizard.saveHint")}
         </Text>
       ) : null}
       <Button
-        label={t(step === 3 ? "providerApply.submit" : "providerApply.continue")}
+        testID="apply-continue"
+        label={t(step === 3 ? "providerApply.submit" : "providerApply.next")}
         loading={busy}
-        disabled={!ready && attempted && step !== 3}
-        appearDisabled={step === 3 && missingItems.length > 0}
+        appearDisabled={step === 3 ? missingItems.length > 0 : !stepReady}
         onPress={() => void advance()}
       />
-    </View>
+    </>
   );
+
+  return <>{frame({ body, footer })}</>;
 }

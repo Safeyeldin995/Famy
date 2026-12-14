@@ -1,0 +1,57 @@
+appId: com.famy.app
+name: Provider application, steps 1 to 3 (stops before submitting)
+---
+# Seeded applicant (qa/local-ci/fixtures.mjs applicant): signed up as a provider, never applied.
+# Steps 2 and 3 open by link so the screens are covered without a camera. Nothing is submitted.
+- runFlow:
+    file: _sign-in.yaml
+    env:
+      PHONE: ${CI_APPLICANT_PHONE}
+      PASSWORD: ${CI_PASSWORD}
+# Step 1: who you are.
+- extendedWaitUntil:
+    visible:
+      id: "apply-name"
+    timeout: 40000
+- assertVisible: ".*(الخطوة 1 من 3|Step 1 of 3).*"
+- assertVisible:
+    id: "apply-photo"
+- assertVisible: ".*(التقط بالكاميرا|Take a photo).*"
+- tapOn:
+    id: "apply-name"
+- inputText: "منى أحمد علي"
+- hideKeyboard
+- takeScreenshot: apply-step-1
+# Next stays grey until the step is complete; tapping it names what is missing, inline.
+- tapOn:
+    id: "apply-continue"
+- assertVisible: ".*(تاريخ الميلاد|Date of birth).*"
+- takeScreenshot: apply-step-1-missing
+# Step 2: what you offer.
+- openLink: famy://pro-apply?step=2
+- extendedWaitUntil:
+    visible: ".*(الخطوة 2 من 3|Step 2 of 3).*"
+    timeout: 30000
+- assertVisible:
+    id: "apply-services"
+- takeScreenshot: apply-step-2
+- tapOn:
+    id: "apply-service-elderly-care"
+    optional: true
+# Only nurse shows until the companion price range is set.
+- assertNotVisible: ".*(مرافق / مرافقة|Companion).*"
+- takeScreenshot: apply-step-2-elder-care
+# Step 3: identity. Camera first, one missing box, grey submit.
+- openLink: famy://pro-apply?step=3
+- extendedWaitUntil:
+    visible: ".*(الخطوة 3 من 3|Step 3 of 3).*"
+    timeout: 30000
+- assertVisible:
+    id: "apply-id-front"
+- assertVisible:
+    id: "apply-id-back"
+- assertVisible:
+    id: "apply-missing"
+- assertVisible: ".*(ينقص طلبك|missing from your application).*"
+- takeScreenshot: apply-step-3
+- assertNotVisible: ".*(حدث خطأ ما|حدثت مشكلة).*"

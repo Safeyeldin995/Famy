@@ -77,6 +77,7 @@ UPDATE public.profiles SET phone = :'quran_phone', phone_verified = true WHERE i
 UPDATE public.profiles SET phone = :'music_phone', phone_verified = true WHERE id = :'music_id';
 UPDATE public.profiles SET phone = :'sitter_phone', phone_verified = true WHERE id = :'sitter_id';
 UPDATE public.profiles SET phone = :'nurse_phone', phone_verified = true WHERE id = :'nurse_id';
+UPDATE public.profiles SET phone = :'applicant_phone', phone_verified = true WHERE id = :'applicant_id';
 
 -- ---------------------------------------------------------------------------
 -- 3. One approved provider per door.

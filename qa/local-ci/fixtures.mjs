@@ -110,6 +110,13 @@ export const LOCAL_CI_EMULATOR_USERS = {
     signupRole: "provider",
     phone: "01000000206",
   },
+  // Signed up as a provider but never applied: opens the apply flow (26-provider-apply).
+  applicant: {
+    email: "applicant@famy-local-ci.test",
+    fullName: "منى المتقدمة",
+    signupRole: "provider",
+    phone: "01000000207",
+  },
 };
 
 /** Two young children of the emulator customer, for the babysitting flow. */

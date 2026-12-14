@@ -29,7 +29,7 @@ log "OUT=$OUT"
 log "FLOWS_DIR=$FLOWS_DIR"
 log "FLOWS (${#FLOWS[@]}): ${FLOWS[*]}"
 log "WEB_LOG=${WEB_LOG:-<unset>}"
-for name in CI_CUSTOMER_PHONE CI_PROVIDER_PHONE CI_NEW_PHONE CI_PASSWORD; do
+for name in CI_CUSTOMER_PHONE CI_PROVIDER_PHONE CI_NEW_PHONE CI_APPLICANT_PHONE CI_PASSWORD; do
   if [ -n "${!name:-}" ]; then log "$name is set"; else log "$name is NOT set"; fi
 done
 
@@ -84,7 +84,7 @@ for flow in "${FLOWS[@]}"; do
 
   # Test identities for the throwaway stack (set by the workflow).
   extra_env=()
-  for name in CI_CUSTOMER_PHONE CI_PROVIDER_PHONE CI_NEW_PHONE CI_PASSWORD; do
+  for name in CI_CUSTOMER_PHONE CI_PROVIDER_PHONE CI_NEW_PHONE CI_APPLICANT_PHONE CI_PASSWORD; do
     if [ -n "${!name:-}" ]; then extra_env+=(-e "$name=${!name}"); fi
   done
   if [ "$flow" = "13-sign-up-code" ]; then

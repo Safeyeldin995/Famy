@@ -1,9 +1,11 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { router, useLocalSearchParams } from "expo-router";
 import { providerHeaderShowsBack } from "@/lib/provider/providerHeaderBack";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { defaultWorkingHours } from "@shared/provider/setupHelpers";
+import { isEgyptGovernorateCode } from "@shared/geo/egyptGovernorates";
+import { saveProviderElderCareTerms } from "@shared/provider/elderCareTerms";
 import {
   applyStepReady,
   needsServicePrice,
@@ -12,7 +14,18 @@ import {
   type ApplyDraft,
   type ApplyService,
 } from "@/lib/provider/applyDraft";
-import { nursingCapturedFromDocuments } from "@shared/provider/applyElderCare";
+import {
+  nursingCapturedFromDocuments,
+  selectedIncludesElderCare,
+} from "@shared/provider/applyElderCare";
+import {
+  clearSavedApplyDraft,
+  loadSavedApplyDraft,
+  mergeSavedApplyDraft,
+  storeApplyDraft,
+  type SavedApplyDraft,
+} from "@/lib/provider/applyAutosave";
+import { uploadAvatar } from "@/lib/provider/documentUpload";
 import { resumeApplyStep } from "@shared/provider/applyServiceDoors";
 import { ProviderApplyFlow } from "@/ui/provider/ProviderApplyFlow";
 import {
@@ -25,12 +38,7 @@ import {
   useStartOnboarding,
   useSubmitOnboarding,
 } from "@/lib/provider/onboardingQueries";
-import {
-  useMyRequirementFulfillments,
-  useProviderDocuments,
-  useSetProviderPrice,
-} from "@/lib/provider/profileQueries";
-import { useRequirementsForServices } from "@/lib/bookingQueries";
+import { useProviderDocuments, useSetProviderPrice } from "@/lib/provider/profileQueries";
 import { useMyProvider, useReplaceAvailability } from "@/lib/provider/queries";
 import { supabase } from "@/lib/supabase";
 import { Page, QueryState } from "@/ui/Page";
@@ -52,12 +60,6 @@ export default function ProApplyScreen() {
   const zones = useActiveZones();
   const selections = useMySavedSelections(provider?.id as string | undefined);
   const docs = useProviderDocuments(provider?.id as string | undefined);
-  const selectedServiceIds =
-    selections.data?.services
-      ?.map((s: { service_id: string }) => s.service_id)
-      .filter((id: string) => services.data?.some((s: { id: string }) => s.id === id)) ?? [];
-  const applyRequirements = useRequirementsForServices(selectedServiceIds);
-  const requirementFulfillments = useMyRequirementFulfillments(provider?.id as string | undefined);
   const save = useSaveOnboardingSection();
   const submit = useSubmitOnboarding();
   const price = useSetProviderPrice();
@@ -65,6 +67,20 @@ export default function ProApplyScreen() {
   const upload = useSecureUploadDocument();
   const start = useStartOnboarding();
   const started = useRef(false);
+  const [savedDraft, setSavedDraft] = useState<SavedApplyDraft | null | undefined>(undefined);
+  const providerId = provider?.id as string | undefined;
+
+  // The copy kept on this phone brings back the same step and the same values after a restart.
+  useEffect(() => {
+    if (!providerId) return;
+    let live = true;
+    void loadSavedApplyDraft(providerId).then((value) => {
+      if (live) setSavedDraft(value);
+    });
+    return () => {
+      live = false;
+    };
+  }, [providerId]);
 
   useEffect(() => {
     if (providerQ.isSuccess && !provider && !started.current) {
@@ -74,10 +90,12 @@ export default function ProApplyScreen() {
   }, [providerQ.isSuccess, provider, start]);
 
   const bootstrapQueries = [providerQ, snapshot, services, zones, selections, docs];
-  const queries = [...bootstrapQueries, applyRequirements];
+  const queries = bootstrapQueries;
   const status = provider?.onboarding_status as string | undefined;
   const dataReady =
-    !!provider && bootstrapQueries.every((q) => q.isSuccess && !q.isLoading && !q.isPending);
+    !!provider &&
+    savedDraft !== undefined &&
+    bootstrapQueries.every((q) => q.isSuccess && !q.isLoading && !q.isPending);
   const redirectHome = !!provider && !!status && status !== "DRAFT" && status !== "NEEDS_CHANGES";
 
   useEffect(() => {
@@ -86,10 +104,11 @@ export default function ProApplyScreen() {
 
   const bootstrapping = providerQ.isSuccess && !provider && !start.isError;
   const bootstrapState = combineQueries(bootstrapQueries);
+  const awaitingLocal = !!provider && savedDraft === undefined;
   const gateQuery = {
     isError: bootstrapState.isError || start.isError,
-    isPending: bootstrapState.isLoading || bootstrapping || start.isPending,
-    isLoading: bootstrapState.isLoading || bootstrapping || start.isPending,
+    isPending: bootstrapState.isLoading || bootstrapping || start.isPending || awaitingLocal,
+    isLoading: bootstrapState.isLoading || bootstrapping || start.isPending || awaitingLocal,
     refetch: () => {
       if (start.isError) {
         // Keep the latch set: the retry is started here, so the effect must not start a second one.
@@ -103,13 +122,20 @@ export default function ProApplyScreen() {
 
   if (redirectHome) return null;
 
-  const persist = async (saveStep: number, draft: ApplyDraft) => {
+  const persist = async (saveStep: number, draft: ApplyDraft, options?: { autosave?: boolean }) => {
     const providerId = provider!.id as string;
+    const quiet = !!options?.autosave;
     const savedServices = selections.data!.services;
     const serviceRows = services.data!;
     if (saveStep === 1) {
-      await save.mutateAsync({ section: "personal", payload: { legal_name: draft.name } });
-      if (draft.mode !== "in_person") {
+      await save.mutateAsync({
+        section: "personal",
+        payload: {
+          legal_name: draft.name,
+          ...(draft.birthDate ? { date_of_birth: draft.birthDate } : {}),
+        },
+      });
+      if (isEgyptGovernorateCode(draft.governorate)) {
         const gov = await supabase.rpc(
           "set_my_governorate" as never,
           {
@@ -127,7 +153,7 @@ export default function ProApplyScreen() {
         section: "coverage",
         payload: { zone_ids: draft.mode === "online" ? [] : draft.zones },
       });
-      await qc.invalidateQueries({ queryKey: ["my-provider"] });
+      if (!quiet) await qc.invalidateQueries({ queryKey: ["my-provider"] });
     } else if (saveStep === 2) {
       await save.mutateAsync({ section: "services", payload: { service_ids: draft.services } });
       for (const existing of savedServices) {
@@ -151,7 +177,20 @@ export default function ProApplyScreen() {
           });
         }
       }
-      await qc.invalidateQueries({ queryKey: ["provider-saved-selections"] });
+      const withElderCare = selectedIncludesElderCare(
+        serviceRows as import("@/lib/provider/applyDraft").ApplyService[],
+        draft.services,
+      );
+      if (withElderCare && draft.careType) {
+        const skills = (
+          snapshot.data as { provider?: { elder_care_skills?: string[] | null } } | undefined
+        )?.provider?.elder_care_skills;
+        await saveProviderElderCareTerms(supabase, {
+          care_type: draft.careType,
+          skills: skills ?? [],
+        });
+      }
+      if (!quiet) await qc.invalidateQueries({ queryKey: ["provider-saved-selections"] });
     } else {
       await save.mutateAsync({ section: "review", payload: { confirmed: draft.agreed } });
       await submit.mutateAsync();
@@ -171,6 +210,7 @@ export default function ProApplyScreen() {
       } catch {
         // submission succeeded; hours task remains on pending home
       }
+      await clearSavedApplyDraft(providerId);
       router.replace("/pro-setup-home");
     }
   };
@@ -178,13 +218,14 @@ export default function ProApplyScreen() {
   let flow = null;
   if (dataReady) {
     const snapshotData = snapshot.data as {
-      profile?: { full_name?: string };
-      details?: { accuracy_confirmed_at?: string };
+      profile?: { full_name?: string; avatar_url?: string | null };
+      details?: { accuracy_confirmed_at?: string; date_of_birth?: string };
+      provider?: { elder_care_skills?: string[] | null };
     };
     const profile = provider!.profile as { full_name?: string } | undefined;
     const savedServices = selections.data!.services;
     const serviceRows = services.data!;
-    const initial: ApplyDraft = {
+    const initialServer: ApplyDraft = {
       name: snapshotData.profile?.full_name ?? profile?.full_name ?? "",
       mode: normalizeApplyWorkMode(provider!.offering_mode),
       governorate: typeof provider!.governorate === "string" ? provider!.governorate : "",
@@ -209,40 +250,73 @@ export default function ProApplyScreen() {
           d.type === "id_card_back" && d.status !== "rejected",
       ),
       agreed: !!snapshotData.details?.accuracy_confirmed_at,
+      careType:
+        provider!.care_type === "nurse" || provider!.care_type === "companion"
+          ? provider!.care_type
+          : null,
+      birthDate: snapshotData.details?.date_of_birth ?? "",
+      hasPhoto: !!snapshotData.profile?.avatar_url,
       ...nursingCapturedFromDocuments(docs.data ?? []),
     };
+    const merged = mergeSavedApplyDraft(initialServer, savedDraft ?? null, {
+      services: serviceRows.map((s: { id: string }) => s.id),
+      zones: zones.data!.map((z: { id: string }) => z.id),
+    });
     // A returning applicant continues where they stopped, unless a link asks for a step.
     const step =
       requestedStep ??
+      savedDraft?.step ??
       resumeApplyStep({
-        basicsReady: applyStepReady(1, initial, serviceRows as ApplyService[]),
+        basicsReady: applyStepReady(1, merged, serviceRows as ApplyService[]),
         servicesReady: applyStepReady(
           2,
-          initial,
-          servicesForMode(serviceRows as ApplyService[], initial.mode),
+          merged,
+          servicesForMode(serviceRows as ApplyService[], merged.mode),
         ),
       });
+    const pageTitle = t("providerApply.checklist");
     flow = (
       <ProviderApplyFlow
-        key={step}
         initialStep={step}
-        initial={initial}
+        initial={merged}
         services={serviceRows as import("@/lib/provider/applyDraft").ApplyService[]}
         zones={zones.data!}
         lockedServices={savedServices
           .filter((s: { status: string }) => s.status === "approved")
           .map((s: { service_id: string }) => s.service_id)}
-        documents={docs.data ?? []}
-        requirements={applyRequirements.data ?? []}
-        fulfillments={requirementFulfillments.data ?? []}
-        changesRequested={status === "NEEDS_CHANGES"}
         onSave={persist}
+        onDraftChange={(draftStep, draft) =>
+          void storeApplyDraft(provider!.id as string, draftStep, draft)
+        }
         onCapture={async (type, file) => {
           await upload.mutateAsync({ type, file });
         }}
+        onPhoto={async (file) => {
+          await uploadAvatar(provider!.profile_id as string, file);
+          await upload.mutateAsync({ type: "profile_photo", file });
+          await qc.invalidateQueries({ queryKey: ["provider-onboarding-snapshot"] });
+        }}
+        frame={({ body, footer }) => (
+          <Page
+            title={pageTitle}
+            queries={queries}
+            footer={footer}
+            header={
+              <ProviderHeader
+                title={pageTitle}
+                action={<ProviderAccountMenu />}
+                hideBack={!providerHeaderShowsBack(router.canGoBack())}
+              />
+            }
+          >
+            {body}
+          </Page>
+        )}
       />
     );
   }
+
+  if (flow) return flow;
 
   return (
     <Page
@@ -256,7 +330,7 @@ export default function ProApplyScreen() {
         />
       }
     >
-      <QueryState query={gateQuery}>{dataReady ? flow : null}</QueryState>
+      <QueryState query={gateQuery}>{null}</QueryState>
     </Page>
   );
 }

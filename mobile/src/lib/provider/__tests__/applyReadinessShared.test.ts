@@ -25,4 +25,12 @@ describe("apply readiness (shared with web)", () => {
     expect(items.find((i) => i.id === "name")?.ok).toBe(true);
     expect(items.find((i) => i.id === "idBack")?.ok).toBe(false);
   });
+  it("adds birth date, photo and care type only for flows that collect them", () => {
+    const mobile = buildApplyReadiness(
+      { ...draft, birthDate: "", hasPhoto: false, careType: null },
+      [],
+    ).map((i) => i.id);
+    expect(mobile).toEqual(expect.arrayContaining(["birthDate", "photo"]));
+    expect(mobile).not.toContain("careType");
+  });
 });
