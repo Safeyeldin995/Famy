@@ -83,15 +83,19 @@ name: Provider application, steps 1 to 3 (stops before submitting)
 - tapOn:
     text: "(إلغاء|Cancel)"
     optional: true
-- extendedWaitUntil:
-    visible: ".*Step 1 of 3.*"
-    timeout: 20000
-- takeScreenshot: apply-step-1-english
-- openLink: famy://pro-apply?step=2
+# The app reopens on the step the user was on (autosave), so after the switch it is step 2.
 - extendedWaitUntil:
     visible: ".*Step 2 of 3.*"
-    timeout: 30000
+    timeout: 20000
 - takeScreenshot: apply-step-2-english
+# Back to step 1 with the Back button.
+- tapOn:
+    id: "apply-back"
+- extendedWaitUntil:
+    visible: ".*Step 1 of 3.*"
+    timeout: 30000
+- takeScreenshot: apply-step-1-english
+# Step 3 opens by link, as in the Arabic part.
 - openLink: famy://pro-apply?step=3
 - extendedWaitUntil:
     visible: ".*Step 3 of 3.*"
