@@ -483,7 +483,7 @@ const en = {
     upload: "Upload document",
     uploadIdFile: "Upload an ID card photo or file",
     chooseHow: "How do you want to add the document?",
-    takePhoto: "Take a photo now",
+    takePhoto: "Take a photo",
     chooseFromPhotos: "Choose from photos",
     uploadPdf: "Upload a PDF file",
     cameraWhy: "We only use the camera to photograph the document. Find a bright spot",

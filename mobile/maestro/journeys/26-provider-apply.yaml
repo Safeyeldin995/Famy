@@ -33,7 +33,10 @@ name: Provider application, steps 1 to 3 (stops before submitting)
 - assertVisible: ".*(الخطوة 1 من 3|Step 1 of 3).*"
 - assertVisible:
     id: "apply-photo"
-- assertVisible: ".*(التقط بالكاميرا|Take a photo).*"
+- assertVisible:
+    id: "apply-photo-camera"
+- assertVisible:
+    id: "apply-photo-photos"
 - tapOn:
     id: "apply-name"
 - inputText: "منى أحمد علي"

@@ -478,7 +478,7 @@ const ar: Translation = {
     upload: "ارفع مستند",
     uploadIdFile: "ارفع صورة أو ملف البطاقة",
     chooseHow: "كيف تريد رفع المستند؟",
-    takePhoto: "التقط صورة بالكاميرا الآن",
+    takePhoto: "التقط بالكاميرا",
     chooseFromPhotos: "اختر من الصور",
     uploadPdf: "ارفع ملف PDF",
     cameraWhy: "سنستخدم الكاميرا لتصوير المستند فقط، وضعه في مكان جيد الإضاءة",
