@@ -85,9 +85,15 @@ it("asks for the work mode only for teachers; babysitting is in-home only", () =
   render(<ProviderApplyFlow {...props} initial={empty} initialStep={2} onSave={vi.fn()} />);
   fireEvent.click(screen.getByRole("radio", { name: /typeTeacher/ }));
   expect(screen.getByText("onlineNationwide.workMode")).toBeTruthy();
+  // One question at a time: no zones or services before the mode is answered.
+  expect(screen.queryByText("قرآن")).toBeNull();
+  fireEvent.click(screen.getByText("onlineNationwide.workModeOnline"));
   expect(screen.queryByText("جليسة")).toBeNull();
   expect(screen.getByText("قرآن")).toBeTruthy();
   // The teacher's service was picked for the applicant, so changing the type asks first.
+  // The other cards are hidden until the applicant asks to change the type.
+  expect(screen.queryByRole("radio", { name: /typeBabysitting/ })).toBeNull();
+  fireEvent.click(screen.getByText("providerApply.wizard.change"));
   fireEvent.click(screen.getByRole("radio", { name: /typeBabysitting/ }));
   fireEvent.click(screen.getByText("providerApply.wizard.typeChangeConfirm"));
   expect(screen.queryByText("onlineNationwide.workMode")).toBeNull();
@@ -97,6 +103,9 @@ it("asks for the work mode only for teachers; babysitting is in-home only", () =
 it("shows the price input for a priced service and a note for teaching services", () => {
   render(<ProviderApplyFlow {...props} initial={empty} initialStep={2} onSave={vi.fn()} />);
   fireEvent.click(screen.getByRole("radio", { name: /typeTeacher/ }));
+  // Services show after the work mode is answered.
+  expect(screen.queryByTestId("apply-price-later")).toBeNull();
+  fireEvent.click(screen.getByText("onlineNationwide.workModeOnline"));
   // The only teaching service is picked for the applicant: no price now, only the note.
   expect(screen.getByTestId("apply-price-later")).toBeTruthy();
 });

@@ -971,6 +971,8 @@ const en = {
       typeChangeBody: "The services you picked will be removed",
       typeChangeConfirm: "Change",
       typeChangeCancel: "Cancel",
+      change: "Change",
+      complete: "Complete",
       servicesLabel: "Services and prices",
       submit: "Submit application",
       typeRequired: "Choose your type of work",

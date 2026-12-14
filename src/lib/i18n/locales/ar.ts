@@ -967,6 +967,8 @@ const ar: Translation = {
       typeChangeBody: "سيتم حذف الخدمات التي اخترتها",
       typeChangeConfirm: "تغيير",
       typeChangeCancel: "إلغاء",
+      change: "تغيير",
+      complete: "أكمل",
       servicesLabel: "الخدمات والأسعار",
       submit: "أرسل الطلب",
       typeRequired: "اختر نوع عملك",

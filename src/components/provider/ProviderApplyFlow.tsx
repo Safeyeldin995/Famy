@@ -89,6 +89,9 @@ export function ProviderApplyFlow({
     inferApplyWorkType(services, initial.services),
   );
   const [pendingType, setPendingType] = useState<ApplyWorkType | null>(null);
+  // Step 2 opens one question at a time; a returning applicant with services already has answered them.
+  const [typeOpen, setTypeOpen] = useState(false);
+  const [modeChosen, setModeChosen] = useState(initial.services.length > 0);
   const [focusTarget, setFocusTarget] = useState<string | null>(null);
   const changed = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -136,7 +139,7 @@ export function ProviderApplyFlow({
 
   useEffect(() => {
     if (!focusTarget) return;
-    const el = document.getElementById(focusTarget);
+    const el = document.getElementById(focusTarget) ?? document.getElementById("apply-work-type");
     el?.scrollIntoView?.({ block: "center" });
     el?.focus({ preventScroll: true });
     setFocusTarget(null);
@@ -208,7 +211,8 @@ export function ProviderApplyFlow({
     }
   };
 
-  const chooseMode = (mode: ApplyWorkMode) =>
+  const chooseMode = (mode: ApplyWorkMode) => {
+    setModeChosen(true);
     edit((d) => ({
       ...d,
       mode,
@@ -218,6 +222,7 @@ export function ProviderApplyFlow({
         return !service || serviceAllowedForMode(service, mode);
       }),
     }));
+  };
 
   const applyWorkType = (type: ApplyWorkType) => {
     setWorkType(type);
@@ -310,6 +315,12 @@ export function ProviderApplyFlow({
   );
 
   const stepKey = `step${step}`;
+  // Each section of step 2 shows once the one before it is answered (or after a failed Next).
+  const modeAnswered = modeFixed || modeChosen || attempted;
+  const showMode = !!workType && !modeFixed;
+  const showZones = !!workType && modeAnswered && draft.mode !== "online";
+  const showServices =
+    !!workType && modeAnswered && (draft.mode === "online" || draft.zones.length > 0 || attempted);
   const missingBox =
     (attempted || step === 3) && (step === 3 ? missingItems : stepMissing).length > 0 ? (
       <section
@@ -326,7 +337,7 @@ export function ProviderApplyFlow({
               </span>
               <span>{itemLabel(item.id)}</span>
               <button type="button" disabled={busy} onClick={() => fixItem(item)}>
-                {t("providerApply.readiness.fix")}
+                {t("providerApply.wizard.complete")}
               </button>
             </li>
           ))}
@@ -454,26 +465,36 @@ export function ProviderApplyFlow({
                 role="radiogroup"
                 aria-label={t("providerApply.wizard.typeLabel")}
               >
-                {APPLY_WORK_TYPES.map((type) => (
-                  <button
-                    key={type}
-                    type="button"
-                    role="radio"
-                    aria-checked={workType === type}
-                    disabled={busy}
-                    className={`apply-type-card ${workType === type ? "on" : ""}`}
-                    onClick={() => chooseWorkType(type)}
-                  >
-                    {workType === type ? (
-                      <span className="apply-type-check" aria-hidden="true">
-                        <Check size={12} strokeWidth={3} />
-                      </span>
-                    ) : null}
-                    <strong>{t(`providerApply.wizard.${WORK_TYPE_KEYS[type][0]}`)}</strong>
-                    <span>{t(`providerApply.wizard.${WORK_TYPE_KEYS[type][1]}`)}</span>
-                  </button>
-                ))}
+                {APPLY_WORK_TYPES.filter((type) => typeOpen || !workType || type === workType).map(
+                  (type) => (
+                    <button
+                      key={type}
+                      type="button"
+                      role="radio"
+                      aria-checked={workType === type}
+                      disabled={busy}
+                      className={`apply-type-card ${workType === type ? "on" : ""}`}
+                      onClick={() => {
+                        chooseWorkType(type);
+                        setTypeOpen(false);
+                      }}
+                    >
+                      {workType === type ? (
+                        <span className="apply-type-check" aria-hidden="true">
+                          <Check size={12} strokeWidth={3} />
+                        </span>
+                      ) : null}
+                      <strong>{t(`providerApply.wizard.${WORK_TYPE_KEYS[type][0]}`)}</strong>
+                      <span>{t(`providerApply.wizard.${WORK_TYPE_KEYS[type][1]}`)}</span>
+                    </button>
+                  ),
+                )}
               </div>
+              {workType && !typeOpen ? (
+                <button type="button" className="apply-link" onClick={() => setTypeOpen(true)}>
+                  {t("providerApply.wizard.change")}
+                </button>
+              ) : null}
               {attempted && !workType ? err(t("providerApply.wizard.typeRequired")) : null}
               {pendingType ? (
                 <div
@@ -495,7 +516,7 @@ export function ProviderApplyFlow({
               ) : null}
             </div>
 
-            {workType && !modeFixed ? (
+            {showMode ? (
               <div>
                 <span className="apply-label">{t("onlineNationwide.workMode")}</span>
                 <div
@@ -523,7 +544,7 @@ export function ProviderApplyFlow({
               </div>
             ) : null}
 
-            {workType && draft.mode !== "online" ? (
+            {showZones ? (
               <div>
                 <span className="apply-label">{t("providerApply.wizard.zones")}</span>
                 <div
@@ -554,7 +575,7 @@ export function ProviderApplyFlow({
               </div>
             ) : null}
 
-            {workType ? (
+            {showServices ? (
               <div id="apply-services" tabIndex={-1} className="apply-wizard-stack">
                 <span className="apply-label">{t("providerApply.wizard.servicesLabel")}</span>
                 {typeServices.length === 0 ? <p>{t("providerApply.noServices")}</p> : null}
