@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>Famy provider app, applying: design reference</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* Static design reference for applying as a provider in the mobile app. Not shipped code.
+   Names and areas are illustrations only. Tokens: mobile/src/ui/theme.ts */
+:root{--plum:#2a0f22;--pink:#f10e72;--pink-dark:#c10b5b;--tint:#ffe3ef;--ink:#1a0f16;--muted:#5b4e56;--line:#efe9ec;--bg:#f7f5f8;--ok:#14734a;--ok-t:#e7f7ef;--warn:#8a5600;--warn-t:#fff5df;--green:#bfe8d2}
+*{box-sizing:border-box}body{margin:0;background:#cfc7cc;font-family:'Noto Kufi Arabic',Tahoma,sans-serif;color:var(--ink);font-size:14px;line-height:1.7;padding:20px}
+.cap{font:700 13px/1.5 Arial;direction:ltr;text-align:center;color:#3a2f35;margin:0 0 8px;height:56px}
+.row{display:flex;gap:20px;align-items:flex-start}
+.ph{width:340px;height:760px;background:var(--bg);border-radius:30px;border:7px solid #150b12;overflow:hidden;display:flex;flex-direction:column}
+.head{padding:16px 16px 12px;background:#fff;border-bottom:1px solid var(--line)}
+.head .r{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--muted)}.head .r b{color:var(--ink);font-size:15px}
+.bar{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}.bar i{height:6px;border-radius:99px;background:#e6dde2}.bar i.on{background:var(--pink)}
+.body{flex:1;overflow:hidden;padding:18px 16px}
+h1{font-size:22px;line-height:1.4;margin:0 0 4px}.sub{color:var(--muted);margin:0 0 18px;font-size:13px}
+label{display:block;font-weight:700;font-size:13px;margin:0 0 6px}
+.in{height:50px;border:1px solid var(--line);border-radius:14px;background:#fff;padding:0 14px;display:flex;align-items:center;justify-content:space-between}.in.ph2{color:#9b8d95}
+.f{margin-bottom:14px}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hint{font-size:12px;color:var(--muted);margin:5px 0 0}
+.photo{display:flex;gap:12px;align-items:center;background:#fff;border:1.5px dashed #d9cdd3;border-radius:16px;padding:12px}
+.photo i{width:54px;height:54px;border-radius:50%;background:var(--tint);display:grid;place-items:center;color:var(--pink-dark);font:700 22px Arial;flex:none}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);background:#ebe4e8;border-radius:14px;padding:4px}.seg span{height:42px;display:grid;place-items:center;border-radius:11px;font-weight:700;color:var(--muted);font-size:13px}.seg .on{background:#fff;color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chip{height:44px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:#fff;display:inline-flex;align-items:center;font-weight:700;font-size:13px}.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.svc{border:1px solid var(--line);border-radius:18px;background:#fff;padding:14px;margin-bottom:10px}.svc.on{border:2px solid var(--pink)}
+.svc .t{display:flex;justify-content:space-between;align-items:center;font-weight:700}
+.tick{width:24px;height:24px;border-radius:8px;border:1.5px solid #cdbfc6;display:grid;place-items:center;color:#fff;font:700 13px Arial}.tick.on{background:var(--pink);border-color:var(--pink)}
+.kind{border:1px solid var(--line);border-radius:14px;padding:11px 12px;background:var(--bg);margin-top:10px}.kind.on{border:2px solid var(--ink);background:#fff}.kind b{display:block}.kind small{color:var(--muted);font-size:12px;display:block;line-height:1.6}
+.up{display:flex;gap:12px;align-items:center;background:#fff;border:1.5px dashed #d9cdd3;border-radius:16px;padding:14px;margin-bottom:10px}
+.up i{width:44px;height:44px;border-radius:13px;background:var(--tint);display:grid;place-items:center;color:var(--pink-dark);font:700 18px Arial;flex:none}
+.up.ok{border:1px solid #bfe3d0;background:var(--ok-t)}.up.ok i{background:#fff;color:var(--ok)}
+.two-btn{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:-2px 0 12px}.mini{height:44px;border-radius:12px;background:#fff;border:1px solid var(--line);display:grid;place-items:center;font-weight:700;font-size:13px}
+.err{color:#b3261e;font-size:12px;margin:-4px 0 10px}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:13px;margin-top:6px}
+.foot{background:#fff;border-top:1px solid var(--line);padding:12px 16px}.btn{height:52px;border-radius:99px;background:var(--pink);color:#fff;font-weight:700;display:grid;place-items:center}
+.btn.off{background:#e6dde2;color:var(--muted)}.saved{text-align:center;font-size:12px;color:var(--muted);margin:0 0 8px}
+.miss{background:var(--warn-t);border-radius:14px;padding:10px 12px;font-size:13px;color:var(--warn);margin-bottom:10px}.miss b{display:block;color:var(--ink)}
+.done{text-align:center;padding:40px 8px 0}.done i{display:block;width:96px;height:96px;margin:0 auto 18px;border-radius:50% 50% 16px 50%;background:var(--green)}
+.tl{background:#fff;border-radius:18px;padding:6px 14px;margin-top:22px;text-align:right}.tl div{display:flex;gap:10px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}.tl div:last-child{border:0}
+.dot{width:22px;height:22px;border-radius:50%;background:#e6dde2;flex:none;display:grid;place-items:center;color:#fff;font:700 12px Arial}.dot.ok{background:var(--ok)}.dot.now{background:var(--pink)}
+.opt{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}.opt span small{display:block;color:var(--muted);font-size:12px}
+</style>
+</head>
+<body>
+<div class="row">
+
+<div><p class="cap">1 / Step 1 of 3: who you are.<br>Four fields, one screen, no scrolling.</p>
+<div class="ph"><div class="head"><div class="r"><b>التقديم كمقدم خدمة</b><span>الخطوة 1 من 3</span></div><div class="bar"><i class="on"></i><i></i><i></i></div></div>
+<div class="body"><h1>من أنت؟</h1><p class="sub">نحتاج هذه البيانات مرة واحدة لمراجعة طلبك</p>
+  <div class="f"><label>الاسم كما في البطاقة</label><div class="in">أمل محمد علي</div></div>
+  <div class="f two"><div><label>تاريخ الميلاد</label><div class="in ph2">يوم / شهر / سنة</div></div><div><label>المحافظة</label><div class="in">الجيزة <span>⌄</span></div></div></div>
+  <div class="f"><label>صورة شخصية واضحة</label><div class="photo"><i>+</i><span><b>التقط صورة أو اخترها</b><br><span class="hint">تظهر للعملاء في ملفك</span></span></div></div>
+</div>
+<div class="foot"><p class="saved">يحفظ طلبك تلقائيا</p><div class="btn">التالي</div></div></div></div>
+
+<div><p class="cap">2 / Step 2 of 3: what you offer.<br>Elder care asks nurse or companion here.</p>
+<div class="ph"><div class="head"><div class="r"><b>→ السابق</b><span>الخطوة 2 من 3</span></div><div class="bar"><i class="on"></i><i class="on"></i><i></i></div></div>
+<div class="body"><h1>ماذا تقدم؟</h1><p class="sub">اختر طريقة العمل والخدمات</p>
+  <div class="f"><div class="seg"><span class="on">في المنزل</span><span>أونلاين</span><span>الاثنان</span></div></div>
+  <div class="f"><label>مناطق العمل</label><div class="chips"><span class="chip on">الشيخ زايد</span><span class="chip on">6 أكتوبر</span><span class="chip">الدقي</span></div></div>
+  <div class="svc on"><div class="t"><span>رعاية كبار السن</span><span class="tick on">✓</span></div>
+    <div class="kind on"><b>مرافق / مرافقة</b><small>مساعدة يومية، وإعطاء الأقراص، وقياس الضغط والسكر</small></div>
+    <div class="kind"><b>ممرض / ممرضة</b><small>للحالات الصعبة، ويلزم كارنيه النقابة والمؤهل</small></div>
+    <label style="margin-top:12px">سعرك للساعة</label><div class="in ph2">المبلغ بالجنيه</div><p class="hint">يظهر هنا النطاق المسموح</p></div>
+  <div class="svc"><div class="t"><span>جليسة أطفال</span><span class="tick"></span></div></div>
+</div>
+<div class="foot"><p class="saved">تم الحفظ قبل لحظات</p><div class="btn">التالي</div></div></div></div>
+
+<div><p class="cap">3 / Step 3 of 3: identity.<br>Camera first. What is missing is said in one place.</p>
+<div class="ph"><div class="head"><div class="r"><b>→ السابق</b><span>الخطوة 3 من 3</span></div><div class="bar"><i class="on"></i><i class="on"></i><i class="on"></i></div></div>
+<div class="body"><h1>إثبات الهوية</h1><p class="sub">صورة واضحة للبطاقة، ولا يراها العملاء</p>
+  <div class="up ok"><i>✓</i><span><b>وجه البطاقة</b><br><span class="hint">تم الرفع، اضغط للتغيير</span></span></div>
+  <div class="up"><i>+</i><span><b>ظهر البطاقة</b><br><span class="hint">لم ترفع بعد</span></span></div>
+  <div class="two-btn"><span class="mini">التقط بالكاميرا</span><span class="mini">اختر من الصور</span></div>
+  <div class="miss"><b>ينقص طلبك شيء واحد</b>صورة ظهر البطاقة</div>
+  <div class="check"><span class="tick on">✓</span><span>أقر بأن البيانات صحيحة، وأوافق على شروط مقدمي الخدمة</span></div>
+</div>
+<div class="foot"><div class="btn off">أرسل الطلب</div></div></div></div>
+
+<div><p class="cap">4 / After submit: nothing more is required.<br>Clear status, no hidden checklist.</p>
+<div class="ph"><div class="body"><div class="done"><i></i><h1>تم إرسال طلبك</h1><p class="sub">نراجع طلبك خلال يومي عمل، ونبلغك بالنتيجة في إشعار</p></div>
+  <div class="tl"><div><span class="dot ok">✓</span><span>أرسلت الطلب</span></div><div><span class="dot now">2</span><span><b>فامي يراجع بياناتك</b></span></div><div><span class="dot">3</span><span>الموافقة وبدء استقبال الحجوزات</span></div></div>
+  <p class="sub" style="margin:18px 0 6px;font-weight:700;color:var(--ink)">يمكنك تحسين ملفك أثناء الانتظار، وهذا اختياري</p>
+  <div class="opt"><span>نبذة عنك<small>يقرأها العملاء في ملفك</small></span><span>‹</span></div>
+  <div class="opt"><span>مواعيد العمل<small>متاح كل الأيام حاليا</small></span><span>‹</span></div>
+</div>
+<div class="foot"><div class="btn" style="background:#fff;color:var(--ink);border:1.5px solid var(--ink)">تواصل مع الدعم</div></div></div></div>
+
+</div>
+</body>
+</html>
