@@ -3,11 +3,28 @@ name: Provider application, steps 1 to 3 (stops before submitting)
 ---
 # Seeded applicant (qa/local-ci/fixtures.mjs applicant): signed up as a provider, never applied.
 # Steps 2 and 3 open by link so the screens are covered without a camera. Nothing is submitted.
+# Same sign-in as _sign-in.yaml, without its «حسابي» check: an applicant has no tabs yet.
+- runFlow: _first-run.yaml
+- tapOn:
+    id: "auth-phone-input"
+- inputText: ${CI_APPLICANT_PHONE}
+- tapOn:
+    id: "auth-continue"
+- extendedWaitUntil:
+    visible:
+      id: "auth-password-input"
+    timeout: 20000
+- tapOn:
+    id: "auth-password-input"
+- inputText: ${CI_PASSWORD}
+- hideKeyboard
+- tapOn: "(تسجيل الدخول|Sign in)"
+- runFlow: _dismiss-system-dialogs.yaml
 - runFlow:
-    file: _sign-in.yaml
-    env:
-      PHONE: ${CI_APPLICANT_PHONE}
-      PASSWORD: ${CI_PASSWORD}
+    when:
+      visible: "Allow"
+    commands:
+      - tapOn: "Allow"
 # Step 1: who you are.
 - extendedWaitUntil:
     visible:
@@ -21,7 +38,7 @@ name: Provider application, steps 1 to 3 (stops before submitting)
     id: "apply-name"
 - inputText: "منى أحمد علي"
 - hideKeyboard
-- takeScreenshot: apply-step-1
+- takeScreenshot: apply-step-1-arabic
 # Next stays grey until the step is complete; tapping it names what is missing, inline.
 - tapOn:
     id: "apply-continue"
@@ -34,7 +51,7 @@ name: Provider application, steps 1 to 3 (stops before submitting)
     timeout: 30000
 - assertVisible:
     id: "apply-services"
-- takeScreenshot: apply-step-2
+- takeScreenshot: apply-step-2-arabic
 - tapOn:
     id: "apply-service-elderly-care"
     optional: true
@@ -53,5 +70,30 @@ name: Provider application, steps 1 to 3 (stops before submitting)
 - assertVisible:
     id: "apply-missing"
 - assertVisible: ".*(ينقص طلبك|missing from your application).*"
-- takeScreenshot: apply-step-3
+- takeScreenshot: apply-step-3-arabic
 - assertNotVisible: ".*(حدث خطأ ما|حدثت مشكلة).*"
+# The same three steps in English: switch the language from the account menu.
+- openLink: famy://pro-apply?step=1
+- extendedWaitUntil:
+    visible:
+      id: "apply-name"
+    timeout: 30000
+- tapOn: "(حسابي|Account|My account)"
+- tapOn: ".*(اللغة|Language).*"
+- tapOn:
+    text: "(إلغاء|Cancel)"
+    optional: true
+- extendedWaitUntil:
+    visible: ".*Step 1 of 3.*"
+    timeout: 20000
+- takeScreenshot: apply-step-1-english
+- openLink: famy://pro-apply?step=2
+- extendedWaitUntil:
+    visible: ".*Step 2 of 3.*"
+    timeout: 30000
+- takeScreenshot: apply-step-2-english
+- openLink: famy://pro-apply?step=3
+- extendedWaitUntil:
+    visible: ".*Step 3 of 3.*"
+    timeout: 30000
+- takeScreenshot: apply-step-3-english
