@@ -140,11 +140,17 @@ function ProviderLayout() {
     );
   }
 
+  // The application has its own split layout (form column and plum panel); no phone frame or side nav.
+  const applying = /^\/(preview\/)?pro\/apply\/?$/.test(pathname);
   return (
     <>
-      <ProviderDesktopFrame>
+      {applying ? (
         <Outlet />
-      </ProviderDesktopFrame>
+      ) : (
+        <ProviderDesktopFrame>
+          <Outlet />
+        </ProviderDesktopFrame>
+      )}
       <PushEnablePrompt
         open={pushPromptOpen}
         audience="provider"

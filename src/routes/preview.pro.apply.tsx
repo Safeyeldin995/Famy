@@ -27,6 +27,9 @@ function PreviewProviderApply() {
         agreed: true,
         nursingSyndicate: false,
         nursingQualification: false,
+        careType: null,
+        birthDate: "",
+        hasPhoto: false,
       }}
       zones={[
         { id: "zayed", name_ar: "الشيخ زايد", name_en: "Sheikh Zayed" },
@@ -75,6 +78,9 @@ function PreviewProviderApply() {
         }
       }}
       onCapture={async () => {
+        /* Preview only: no files leave the device. */
+      }}
+      onPhoto={async () => {
         /* Preview only: no files leave the device. */
       }}
     />

@@ -70,13 +70,13 @@ export function buildApplyReadiness(
     items.push({ id: "photo", step: 1, ok: draft.hasPhoto, targetId: "apply-photo" });
   if (draft.mode !== "online")
     items.push({ id: "area", step: 1, ok: draft.zones.length > 0, targetId: "apply-zones" });
-  if (draft.mode !== "in_person")
-    items.push({
-      id: "governorate",
-      step: 1,
-      ok: isEgyptGovernorateCode(draft.governorate),
-      targetId: "apply-governorate",
-    });
+  // Asked once, for every provider, so the answer never depends on the mode chosen later.
+  items.push({
+    id: "governorate",
+    step: 1,
+    ok: isEgyptGovernorateCode(draft.governorate),
+    targetId: "apply-governorate",
+  });
   const hasServices = draft.services.length > 0;
   items.push({ id: "services", step: 2, ok: hasServices, targetId: "apply-services" });
   if (hasServices)

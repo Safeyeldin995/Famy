@@ -22,7 +22,7 @@ export function servicesForMode<T extends ModeService>(services: T[], mode: Appl
   return services.filter((s) => serviceAllowedForMode(s, mode));
 }
 
-/** Step 1: a name; zones unless online only; a governorate when working online. */
+/** Step 1: a name; zones unless online only; a governorate for everyone. */
 export function applyBasicsReady(draft: {
   name: string;
   mode: ApplyWorkMode;
@@ -32,6 +32,6 @@ export function applyBasicsReady(draft: {
   return (
     !!draft.name.trim() &&
     (draft.mode === "online" || draft.zones.length > 0) &&
-    (draft.mode === "in_person" || isEgyptGovernorateCode(draft.governorate))
+    isEgyptGovernorateCode(draft.governorate)
   );
 }
