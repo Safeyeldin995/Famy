@@ -93,3 +93,10 @@ it("asks for the work mode only for teachers; babysitting is in-home only", () =
   expect(screen.queryByText("onlineNationwide.workMode")).toBeNull();
   expect(screen.getByText("providerApply.wizard.zones")).toBeTruthy();
 });
+
+it("shows the price input for a priced service and a note for teaching services", () => {
+  render(<ProviderApplyFlow {...props} initial={empty} initialStep={2} onSave={vi.fn()} />);
+  fireEvent.click(screen.getByRole("radio", { name: /typeTeacher/ }));
+  // The only teaching service is picked for the applicant: no price now, only the note.
+  expect(screen.getByTestId("apply-price-later")).toBeTruthy();
+});

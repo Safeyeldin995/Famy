@@ -464,6 +464,11 @@ export function ProviderApplyFlow({
                     className={`apply-type-card ${workType === type ? "on" : ""}`}
                     onClick={() => chooseWorkType(type)}
                   >
+                    {workType === type ? (
+                      <span className="apply-type-check" aria-hidden="true">
+                        <Check size={12} strokeWidth={3} />
+                      </span>
+                    ) : null}
                     <strong>{t(`providerApply.wizard.${WORK_TYPE_KEYS[type][0]}`)}</strong>
                     <span>{t(`providerApply.wizard.${WORK_TYPE_KEYS[type][1]}`)}</span>
                   </button>
@@ -589,6 +594,11 @@ export function ProviderApplyFlow({
                                   className={`apply-type-card ${draft.careType === care ? "on" : ""}`}
                                   onClick={() => edit({ careType: care })}
                                 >
+                                  {draft.careType === care ? (
+                                    <span className="apply-type-check" aria-hidden="true">
+                                      <Check size={12} strokeWidth={3} />
+                                    </span>
+                                  ) : null}
                                   <strong>
                                     {t(
                                       care === "nurse"
@@ -611,6 +621,11 @@ export function ProviderApplyFlow({
                               </p>
                             )}
                           </div>
+                        ) : null}
+                        {selected && !needsServicePrice(service) ? (
+                          <p className="apply-hint" data-testid="apply-price-later">
+                            {t("providerApply.teachingLater")}
+                          </p>
                         ) : null}
                         {selected && needsServicePrice(service) ? (
                           <PriceStepper
