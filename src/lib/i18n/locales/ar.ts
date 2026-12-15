@@ -1342,6 +1342,8 @@ const ar: Translation = {
     changeViaSupport: "لتعديل هذه البيانات تواصل مع الدعم",
     servicesNote: "نراجع خدماتك وأسعارك مع طلبك، ويمكنك تعديلها بعد انتهاء المراجعة",
     priceHint: "من {{min}} إلى {{max}} جنيه",
+    editInApplication: "عدل بيانات طلبك",
+    priceOutOfRange: "السعر يجب أن يكون بين {{min}} و{{max}} جنيه",
     rejectedTitle: "لم نقبل طلبك",
     rejectedBody: "راجع فريق فامي طلبك ولم يقبله، تواصل مع الدعم لمعرفة السبب وما يمكنك فعله",
     hoursRow: "مواعيد العمل",

@@ -1355,6 +1355,8 @@ const en = {
     changeViaSupport: "To change these details, contact support",
     servicesNote: "We are reviewing your services and prices with your application; you can edit them after the review",
     priceHint: "From {{min}} to {{max}} EGP",
+    editInApplication: "Edit your application",
+    priceOutOfRange: "The price must be between {{min}} and {{max}} EGP",
     rejectedTitle: "We could not accept your application",
     rejectedBody: "The Famy team reviewed your application and did not accept it. Contact support to learn why and what you can do",
     hoursRow: "Working hours",

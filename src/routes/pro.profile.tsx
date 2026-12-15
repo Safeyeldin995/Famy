@@ -334,16 +334,18 @@ function ProProfile() {
   );
   const isApprovedProvider = provider.onboarding_status === "APPROVED";
   const careType = (careSnapshotQ.data as { provider?: { care_type?: string | null } } | undefined)?.provider?.care_type;
-  const isCompanionHourly = (svc: { slug?: string; category?: { slug?: string } }) =>
-    (allowCompanionsQ.data ?? false) &&
-    careType === "companion" &&
-    svc.category?.slug === "elderly-care" &&
-    svc.slug !== "elderly-overnight-assistance";
+  const isElderHourly = (svc: { category?: { slug?: string } }) =>
+    svc.category?.slug === "elderly-care" && !isFixedPackage(svc as never);
+  const isCompanionHourly = (svc: { category?: { slug?: string } }) => isElderHourly(svc) && careType === "companion";
+  const priceRangePending = (svc: { category?: { slug?: string } }) =>
+    isElderHourly(svc) && (!careSnapshotQ.isSuccess || (isCompanionHourly(svc) && !companionRangeQ.data));
   const priceBounds = (svc: any) =>
     isCompanionHourly(svc)
       ? { min: companionRangeQ.data?.min ?? null, max: companionRangeQ.data?.max ?? null }
       : { min: svc.minimum_price ?? null, max: svc.maximum_price ?? null };
   const allCatalogServices = services.data ?? [];
+  const unknownServicePage = search.page === "service" && !(services.data ?? []).some((x: { id: string }) => x.id === search.id && myIds.has(x.id));
+  const showServiceList = search.page === "services" || !isApprovedProvider || unknownServicePage;
   // A switched-off category (school tutoring at launch) is never offered as a new service;
   // services the provider already has stay listed.
   const profileServicesAll = isApprovedProvider
@@ -608,8 +610,9 @@ function ProProfile() {
               />
             ) : (
               <div id="requirements" className="grid gap-3 scroll-mt-4">
-                {search.page === "services" || !isApprovedProvider ? (
+                {showServiceList ? (
                   <ServiceRows
+                    status={provider.onboarding_status}
                     t={t}
                     lang={lang}
                     proPath={proPath}
@@ -623,7 +626,7 @@ function ProProfile() {
                     }))}
                   />
                 ) : null}
-                {(search.page === "service" && isApprovedProvider ? profileServicesSorted.filter((x: any) => x.id === search.id) : []).map((s: any) => {
+                {(search.page === "service" && isApprovedProvider && !showServiceList ? profileServicesSorted.filter((x: any) => x.id === search.id) : []).map((s: any) => {
                   const on = myIds.has(s.id);
                   const sname = lang === "ar" ? (s.name_ar ?? s.name_en) : (s.name_en ?? s.name_ar);
                   const cname =
@@ -764,9 +767,9 @@ function ProProfile() {
                                 serviceStatus={myStatus.get(s.id) ?? "pending"}
                                 min={priceBounds(s).min}
                                 max={priceBounds(s).max}
-                                rangePending={isCompanionHourly(s) && !companionRangeQ.data}
-                                rangeError={isCompanionHourly(s) && companionRangeQ.isError}
-                                onRetryRange={() => void companionRangeQ.refetch()}
+                                rangePending={priceRangePending(s)}
+                                rangeError={(isCompanionHourly(s) && companionRangeQ.isError) || (isElderHourly(s) && careSnapshotQ.isError)}
+                                onRetryRange={() => { void companionRangeQ.refetch(); void careSnapshotQ.refetch(); }}
                                 livePrice={currentOverride ?? null}
                                 pendingPrice={myPendingPrice.get(s.id) ?? null}
                                 rejectionReason={myPriceChangeReason.get(s.id) ?? null}
@@ -862,7 +865,7 @@ function ProProfile() {
                     </div>
                   );
                 })}
-                {rejectedServices.length > 0 && search.page === "services" ? (
+                {rejectedServices.length > 0 && (search.page === "services" || unknownServicePage) ? (
                   <Card className="apply-list p-2">
                     {rejectedServices.map((x: any) => (
                       <div key={x.id} className="apply-li min-h-14 flex-wrap">
@@ -879,7 +882,7 @@ function ProProfile() {
                 ) : null}
               </div>
             )}
-            {isApprovedProvider && search.page === "services" && !services.isError && !mine.isError ? (
+            {isApprovedProvider && (search.page === "services" || unknownServicePage) && !services.isError && !mine.isError ? (
               <div className="mt-4">
                 <h3 className="px-1 text-pro-13 font-bold text-foreground">
                   {t("pro.profile.addNewService")}
@@ -1266,8 +1269,9 @@ function ProfileSummary({ t, lang, proPath, provider, eligibilityVisible, eligib
         <ReadRow label={t("pro.profile.yearsExperience")} value={String(years)} />
         <ReadRow label={t("providerLocations.livesIn")} value={cityLabel} />
         <dl className="apply-list">{zones}</dl>
-        <p className="px-3 pb-2 text-[13px] text-muted-foreground">{t(review ? "proHome.editAfterReview" : "proHome.changeViaSupport")}</p>
-        {!review ? <SumRow to={proPath("/pro/support")} icon={<LifeBuoy className="h-5 w-5" />} label={t("proHome.contactSupport")} /> : null}
+        {review || approved ? <p className="px-3 pb-2 text-[13px] text-muted-foreground">{t(review ? "proHome.editAfterReview" : "proHome.changeViaSupport")}</p> : null}
+        {!review && !approved ? <SumRow to={proPath("/pro/apply")} icon={<FileText className="h-5 w-5" />} label={t("proHome.editInApplication")} /> : null}
+        {approved ? <SumRow to={proPath("/pro/support")} icon={<LifeBuoy className="h-5 w-5" />} label={t("proHome.contactSupport")} /> : null}
       </Card>
       <Card className="apply-list p-2">
         <SumRow to={proPath("/pro/documents")} icon={<FileText className="h-5 w-5" />} label={t("pro.profile.documentsRow")} />
@@ -1282,13 +1286,17 @@ function ProfileSummary({ t, lang, proPath, provider, eligibilityVisible, eligib
   );
 }
 
-function ServiceRows({ t, proPath, approved, rows }: {
+function ServiceRows({ t, proPath, approved, status, rows }: {
+  status?: string;
   t: Tfn; lang: string; proPath: (p: string) => string; approved: boolean;
   rows: Array<{ id: string; name: string; price?: number | null; unit: string; status: string }>;
 }) {
   return (
     <Card className="apply-list p-2">
-      {!approved ? <p className="px-3 pt-2 text-[13px] text-muted-foreground">{t("proHome.servicesNote")}</p> : null}
+      {status === "SUBMITTED" || status === "UNDER_REVIEW" ? <p className="px-3 pt-2 text-[13px] text-muted-foreground">{t("proHome.servicesNote")}</p> : null}
+      {!approved && status !== "SUBMITTED" && status !== "UNDER_REVIEW" ? (
+        <Link to={proPath("/pro/apply") as any} className="apply-li focus-ring flex min-h-14 items-center font-bold">{t("proHome.editInApplication")}</Link>
+      ) : null}
       {rows.map((r) => {
         const line = r.price != null ? `${formatEGP(r.price)} ${r.unit}` : undefined;
         const status = t(providerServiceStatusI18nKey(r.status as ProviderServiceRowStatus));

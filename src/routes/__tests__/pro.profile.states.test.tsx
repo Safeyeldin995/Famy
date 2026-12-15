@@ -186,7 +186,7 @@ describe("provider services", () => {
 });
 
 describe("service page rules", () => {
-  const elder = { id: "e1", name_en: "Elder care", name_ar: "رعاية كبار السن", provider_pricing_allowed: true, slug: "elderly-hourly", category: { slug: "elderly-care" }, minimum_price: 150, maximum_price: 200 };
+  const elder = { id: "e1", name_en: "Elder care", name_ar: "رعاية كبار السن", provider_pricing_allowed: true, slug: "any-name", category: { slug: "elderly-care" }, minimum_price: 150, maximum_price: 200 };
   it("companion hourly uses the server range and waits for it", () => {
     state.services = [elder];
     state.search = { page: "service", id: "e1" };
@@ -198,8 +198,8 @@ describe("service page rules", () => {
     expect((screen.getByRole("spinbutton") as HTMLInputElement).disabled).toBe(true);
     state.range = { data: { min: 60, max: 90 }, isError: false };
   });
-  it("overnight and nurse keep the service range", () => {
-    state.services = [{ ...elder, slug: "elderly-overnight-assistance" }];
+  it("fixed-package (overnight) elder care and nurses keep the service range", () => {
+    state.services = [{ ...elder, pricing_model: "fixed" } as never];
     state.search = { page: "service", id: "e1" };
     render(<Profile />);
     expect(screen.getByText(translations.t("proHome.priceHint", { min: 150, max: 200 }))).toBeTruthy();
@@ -209,5 +209,32 @@ describe("service page rules", () => {
     state.search = { page: "service", id: "e1" };
     const { container } = render(<Profile />);
     expect(container.querySelector("#teaching-subjects")).toBeNull();
+  });
+});
+
+describe("routing and notes", () => {
+  it("unknown service id falls back to the services list", () => {
+    state.search = { page: "service", id: "nope" };
+    render(<Profile />);
+    expect(screen.getByText("رعاية الأطفال").closest("a")?.getAttribute("href")).toBe("/pro/profile?page=service&id=s1");
+  });
+  it("draft and needs-changes link to the application, with no support or review sentence", () => {
+    for (const status of ["DRAFT", "NEEDS_CHANGES"]) {
+      cleanup();
+      state.status = status;
+      state.search = {};
+      render(<Profile />);
+      expect(screen.getByText(translations.t("proHome.editInApplication")).closest("a")?.getAttribute("href")).toBe("/pro/apply");
+      expect(screen.queryByText(translations.t("proHome.changeViaSupport"))).toBeNull();
+      expect(screen.queryByText(translations.t("proHome.editAfterReview"))).toBeNull();
+    }
+  });
+  it("companion field stays disabled until provider data loads", () => {
+    state.status = "APPROVED";
+    state.services = [{ id: "e1", name_en: "Elder", name_ar: "كبار", provider_pricing_allowed: true, category: { slug: "elderly-care" }, minimum_price: 150, maximum_price: 200 }];
+    state.search = { page: "service", id: "e1" };
+    state.careType = "nurse";
+    render(<Profile />);
+    expect(screen.getByText(translations.t("proHome.priceHint", { min: 150, max: 200 }))).toBeTruthy();
   });
 });
