@@ -83,6 +83,10 @@ async function seedElderProvider(careType: "nurse" | "companion") {
       'None', 'assisted', 'None', 'None', NOW()
     ) ON CONFLICT (id) DO NOTHING;
   `);
+  // Companions are switched on by a later migration; tests turn them on here.
+  await db.exec(
+    `UPDATE public.settings SET value = 'true'::jsonb WHERE key = 'elder_care_allow_companions'`,
+  );
   await asUser(db, IDS.providerUser, async () => {
     await queryRows(db, `SELECT public.provider_set_elder_care_terms($1::public.provider_care_type, '{}')`, [
       careType,
@@ -131,14 +135,14 @@ async function needsNursingOf(result: { rows?: Record<string, unknown>[] }) {
 }
 
 describe("elder care companion price range (#894 B)", () => {
-  it("is enabled with a 100-200 range by default", async () => {
+  it("keeps companions off and stores a 100-200 range by default", async () => {
     const rows = await queryRows<{ key: string; value: unknown }>(
       db,
       `SELECT key, value FROM public.settings
         WHERE key IN ('elder_care_allow_companions', 'elder_care_companion_price_range') ORDER BY key`,
     );
     expect(rows).toEqual([
-      { key: "elder_care_allow_companions", value: true },
+      { key: "elder_care_allow_companions", value: false },
       { key: "elder_care_companion_price_range", value: { min: 100, max: 200 } },
     ]);
   });
@@ -183,6 +187,15 @@ describe("elder care companion price range (#894 B)", () => {
         WHERE key = 'elder_care_companion_price_range'`,
     );
     expect(invalid.ok).toBe(false);
+
+    const equal = await tryAsUser(
+      db,
+      IDS.adminUser,
+      `UPDATE public.settings SET value = '{"min": 200, "max": 200}'::jsonb
+        WHERE key = 'elder_care_companion_price_range'`,
+    );
+    expect(equal.ok).toBe(false);
+    expect(equal.error).toMatch(/min < max/);
 
     const byProvider = await tryAsUser(
       db,
@@ -252,5 +265,47 @@ describe("needs_nursing on elder care bookings (#894 B)", () => {
       [booking[0]!.result.booking_id],
     );
     expect(rows[0]?.needs_nursing).toBeNull();
+  });
+});
+
+describe("care type change keeps the price valid (#894 B)", () => {
+  it("blocks an approved companion at 150 from switching to nurse (220-800)", async () => {
+    await approveCompanion(150);
+    const res = await tryAsUser(
+      db,
+      IDS.providerUser,
+      `SELECT public.provider_set_elder_care_terms('nurse'::public.provider_care_type, '{}')`,
+    );
+    expect(res.ok).toBe(false);
+    expect(res.error).toMatch(/ELDER_CARE_TYPE_PRICE_OUT_OF_RANGE: min=220 max=800/);
+    const rows = await queryRows<{ care_type: string }>(
+      db,
+      `SELECT care_type::text FROM public.providers WHERE id = $1`,
+      [IDS.provider],
+    );
+    expect(rows[0]?.care_type).toBe("companion");
+  });
+
+  it("lets a draft provider switch type freely", async () => {
+    await seedElderProvider("companion");
+    expect((await setPrice(150)).ok).toBe(true);
+    const res = await tryAsUser(
+      db,
+      IDS.providerUser,
+      `SELECT public.provider_set_elder_care_terms('nurse'::public.provider_care_type, '{}')`,
+    );
+    expect(res.ok, res.error).toBe(true);
+  });
+
+  it("returns the companion range code on an approved price change request", async () => {
+    await approveCompanion(150);
+    const res = await tryAsUser(
+      db,
+      IDS.providerUser,
+      `SELECT public.provider_request_price_change($1::uuid, 250)`,
+      [elderServiceId],
+    );
+    expect(res.ok).toBe(false);
+    expect(res.error).toMatch(/ELDER_CARE_COMPANION_PRICE_OUT_OF_RANGE: min=100 max=200/);
   });
 });

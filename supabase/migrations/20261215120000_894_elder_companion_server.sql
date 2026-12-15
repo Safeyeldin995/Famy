@@ -17,7 +17,8 @@
 -- 3. bookings.needs_nursing: set from elder_care_details.needs_nursing on new
 --    elder-care bookings (false when not sent). Historic rows stay NULL; no
 --    row is rewritten. A booking that needs nursing cannot go to a companion.
--- 4. Companions are enabled by the last statement of this file.
+-- 4. elder_care_allow_companions is NOT changed here; it is turned on in a
+--    later migration once the provider UI shows the companion range.
 --
 -- No change to commission, payouts, historic bookings or provider status.
 -- Safe to re-run: CREATE OR REPLACE, IF NOT EXISTS, ON CONFLICT, and the
@@ -54,8 +55,8 @@ BEGIN
   END IF;
   v_min := (NEW.value->>'min')::numeric;
   v_max := (NEW.value->>'max')::numeric;
-  IF v_min <= 0 OR v_max > 100000 OR v_min > v_max THEN
-    RAISE EXCEPTION 'elder_care_companion_price_range needs 0 < min <= max <= 100000.'
+  IF v_min <= 0 OR v_max > 100000 OR v_min >= v_max THEN
+    RAISE EXCEPTION 'elder_care_companion_price_range needs 0 < min < max <= 100000.'
       USING ERRCODE = '23514';
   END IF;
   RETURN NEW;
@@ -112,7 +113,7 @@ AS $function$
 $function$;
 
 REVOKE ALL ON FUNCTION public.provider_is_companion_priced(uuid, uuid) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.provider_is_companion_priced(uuid, uuid) TO anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.provider_is_companion_priced(uuid, uuid) TO service_role;
 
 CREATE OR REPLACE FUNCTION public.provider_price_bounds(
   p_provider_id uuid,
@@ -139,7 +140,7 @@ END;
 $function$;
 
 REVOKE ALL ON FUNCTION public.provider_price_bounds(uuid, uuid) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.provider_price_bounds(uuid, uuid) TO anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.provider_price_bounds(uuid, uuid) TO authenticated, service_role;
 
 COMMENT ON FUNCTION public.provider_price_bounds(uuid, uuid) IS
   'Allowed in-person price range for a provider on a service: companion range from settings for a companion on an hourly elder-care service, otherwise services.minimum_price/maximum_price.';
@@ -207,6 +208,17 @@ BEGIN
       ('public.tg_validate_booking_service()', 'v_service.maximum_price', '(public.provider_price_bounds(NEW.provider_id, NEW.service_id)).max_price'),
       ('public.provider_request_service(uuid,jsonb,uuid)', 'v_service.minimum_price', '(public.provider_price_bounds(v_provider.id, p_service_id)).min_price'),
       ('public.provider_request_service(uuid,jsonb,uuid)', 'v_service.maximum_price', '(public.provider_price_bounds(v_provider.id, p_service_id)).max_price'),
+      ('public.provider_request_price_change(uuid,numeric)',
+       E'  IF v_service.minimum_price IS NOT NULL AND v_price < v_service.minimum_price THEN\n',
+       E'  IF public.provider_is_companion_priced(v_provider.id, p_service_id)\n'
+       || E'     AND (v_price < (public.elder_care_companion_price_range()).min_price\n'
+       || E'          OR v_price > (public.elder_care_companion_price_range()).max_price) THEN\n'
+       || E'    RAISE EXCEPTION ''ELDER_CARE_COMPANION_PRICE_OUT_OF_RANGE: min=% max=%'',\n'
+       || E'      trim_scale((public.elder_care_companion_price_range()).min_price),\n'
+       || E'      trim_scale((public.elder_care_companion_price_range()).max_price)\n'
+       || E'      USING ERRCODE = ''23514'';\n'
+       || E'  END IF;\n'
+       || E'  IF v_service.minimum_price IS NOT NULL AND v_price < v_service.minimum_price THEN\n'),
       ('public.provider_request_price_change(uuid,numeric)', 'v_service.minimum_price', '(public.provider_price_bounds(v_provider.id, p_service_id)).min_price'),
       ('public.provider_request_price_change(uuid,numeric)', 'v_service.maximum_price', '(public.provider_price_bounds(v_provider.id, p_service_id)).max_price'),
       ('public.admin_review_price_change(uuid,text,text)', 'v_service.minimum_price', '(public.provider_price_bounds(v_ps.provider_id, v_ps.service_id)).min_price'),
@@ -271,6 +283,8 @@ BEGIN
   EXECUTE v_def;
 END;
 $$;
+
+SET LOCAL lock_timeout = '5s';
 
 ALTER TABLE public.bookings
   ADD COLUMN IF NOT EXISTS needs_nursing boolean;
@@ -395,10 +409,90 @@ REVOKE ALL ON FUNCTION public.provider_elder_care_licensed_badge(uuid) FROM PUBL
 GRANT EXECUTE ON FUNCTION public.provider_elder_care_licensed_badge(uuid) TO anon, authenticated;
 
 -- ---------------------------------------------------------------------------
--- 4. Enable companions (Product Owner decision, #894 section B).
---    provider_set_elder_care_terms already accepts 'companion' while this is
---    on; nursing documents stay required only for care_type = 'nurse'.
+-- 5. Changing care type keeps an approved provider's elder-care price valid.
+--    An approved provider cannot switch nurse <-> companion while an hourly
+--    elder-care price is outside the new type's range (they would silently
+--    drop out of search). Drafts can switch freely; onboarding checks flag
+--    the price until it is fixed. Otherwise unchanged from part A.
 -- ---------------------------------------------------------------------------
-UPDATE public.settings
-   SET value = 'true'::jsonb
- WHERE key = 'elder_care_allow_companions';
+CREATE OR REPLACE FUNCTION public.provider_set_elder_care_terms(
+  p_care_type public.provider_care_type,
+  p_skills text[] DEFAULT '{}'
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $function$
+DECLARE
+  v_uid uuid := auth.uid();
+  v_provider public.providers;
+  v_skill text;
+  v_allowed constant text[] := ARRAY[
+    'injections','wounds','diabetes','dementia','bedridden','post_surgery','basic_physio'
+  ];
+  v_clean text[] := '{}';
+  v_bad record;
+BEGIN
+  IF v_uid IS NULL THEN
+    RAISE EXCEPTION 'Authentication required.' USING ERRCODE = '42501';
+  END IF;
+  SELECT * INTO v_provider FROM public.providers WHERE profile_id = v_uid FOR UPDATE;
+  IF v_provider.id IS NULL THEN
+    RAISE EXCEPTION 'Provider authorization required.' USING ERRCODE = '42501';
+  END IF;
+  IF p_care_type IS NULL THEN
+    RAISE EXCEPTION 'ELDER_CARE_TYPE_REQUIRED' USING ERRCODE = '23514';
+  END IF;
+  IF p_care_type = 'companion'::public.provider_care_type AND NOT public.elder_care_allow_companions() THEN
+    RAISE EXCEPTION 'ELDER_CARE_COMPANION_DISABLED' USING ERRCODE = '23514';
+  END IF;
+  FOREACH v_skill IN ARRAY COALESCE(p_skills, '{}') LOOP
+    IF v_skill = ANY (v_allowed) AND NOT v_skill = ANY (v_clean) THEN
+      v_clean := v_clean || v_skill;
+    ELSIF v_skill IS NOT NULL AND btrim(v_skill) <> '' AND NOT v_skill = ANY (v_allowed) THEN
+      RAISE EXCEPTION 'ELDER_CARE_SKILL_INVALID' USING ERRCODE = '23514';
+    END IF;
+  END LOOP;
+
+  IF v_provider.onboarding_status::text = 'APPROVED'
+     AND v_provider.care_type IS DISTINCT FROM p_care_type THEN
+    SELECT r.min_price, r.max_price INTO v_bad
+      FROM public.provider_services ps
+      JOIN public.services s ON s.id = ps.service_id
+      JOIN public.categories c ON c.id = s.category_id
+     CROSS JOIN LATERAL (
+       SELECT CASE WHEN p_care_type = 'companion'::public.provider_care_type
+                   THEN (public.elder_care_companion_price_range()).min_price
+                   ELSE s.minimum_price END AS min_price,
+              CASE WHEN p_care_type = 'companion'::public.provider_care_type
+                   THEN (public.elder_care_companion_price_range()).max_price
+                   ELSE s.maximum_price END AS max_price
+     ) r
+     WHERE ps.provider_id = v_provider.id
+       AND ps.status IN ('pending', 'approved', 'paused')
+       AND c.slug = 'elderly-care'
+       AND s.pricing_model = 'hourly'
+       AND COALESCE(ps.price_override, v_provider.hourly_rate) IS NOT NULL
+       AND (COALESCE(ps.price_override, v_provider.hourly_rate) < r.min_price
+            OR COALESCE(ps.price_override, v_provider.hourly_rate) > r.max_price)
+     LIMIT 1;
+    IF FOUND THEN
+      RAISE EXCEPTION 'ELDER_CARE_TYPE_PRICE_OUT_OF_RANGE: min=% max=%',
+        trim_scale(v_bad.min_price), trim_scale(v_bad.max_price)
+        USING ERRCODE = '23514';
+    END IF;
+  END IF;
+
+  PERFORM set_config('app.elder_care_terms_update', '1', true);
+  UPDATE public.providers
+     SET care_type = p_care_type,
+         elder_care_skills = v_clean
+   WHERE id = v_provider.id;
+  PERFORM set_config('app.elder_care_terms_update', '', true);
+  RETURN jsonb_build_object('care_type', p_care_type::text, 'skills', to_jsonb(v_clean));
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.provider_set_elder_care_terms(public.provider_care_type, text[]) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.provider_set_elder_care_terms(public.provider_care_type, text[]) TO authenticated;

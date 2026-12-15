@@ -273,9 +273,6 @@ describe("elder care part A", () => {
 
   it("refuses a non-nurse companion while companions are disabled", async () => {
     await seedDraftProvider(db);
-    await db.exec(
-      `UPDATE public.settings SET value = 'false'::jsonb WHERE key = 'elder_care_allow_companions'`,
-    );
     const bad = await tryAsUser(
       db,
       IDS.providerUser,

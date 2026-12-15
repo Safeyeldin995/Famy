@@ -1245,6 +1245,7 @@ const en = {
       elderCareTypeRequired: "Choose the care type: nurse or companion",
       elderCareSkillInvalid: "One of the selected skills is not valid. Choose your skills again",
       elderCareCompanionPriceOutOfRange: "A companion price must be {{min}} to {{max}} EGP per hour",
+      elderCareTypePriceOutOfRange: "First change your hourly price to {{min}} to {{max}} EGP, then change the care type",
       providerAuthRequired: "Sign in with a provider account to continue",
       openSupportRequest:
         "You already have an open support request in this category for this booking",

@@ -1235,6 +1235,7 @@ const ar: Translation = {
       elderCareTypeRequired: "اختر نوع الرعاية: ممرض أو مرافق",
       elderCareSkillInvalid: "إحدى المهارات المختارة غير صالحة، أعد اختيار المهارات",
       elderCareCompanionPriceOutOfRange: "سعر المرافق يجب أن يكون من {{min}} إلى {{max}} جنيه في الساعة",
+      elderCareTypePriceOutOfRange: "عدل سعر الساعة أولا ليكون من {{min}} إلى {{max}} جنيه، ثم غير نوع الرعاية",
       providerAuthRequired: "سجل الدخول بحساب مقدم خدمة للمتابعة",
       openSupportRequest: "لديك طلب دعم مفتوح في هذا التصنيف لهذا الحجز",
       bookingProgressed:

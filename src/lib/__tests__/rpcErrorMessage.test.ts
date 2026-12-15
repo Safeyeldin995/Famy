@@ -72,5 +72,8 @@ describe("rpcErrorParams", () => {
     expect(rpcErrorKey(error)).toBe("common.rpcErrors.elderCareCompanionPriceOutOfRange");
     expect(rpcErrorParams(error)).toEqual({ min: "100", max: "200" });
     expect(rpcErrorParams({ message: "other" })).toEqual({});
+    const typeError = { message: "ELDER_CARE_TYPE_PRICE_OUT_OF_RANGE: min=220 max=800" };
+    expect(rpcErrorKey(typeError)).toBe("common.rpcErrors.elderCareTypePriceOutOfRange");
+    expect(rpcErrorParams(typeError)).toEqual({ min: "220", max: "800" });
   });
 });

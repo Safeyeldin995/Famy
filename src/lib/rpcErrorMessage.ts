@@ -7,6 +7,7 @@ const KNOWN_MESSAGES: Array<[RegExp, string]> = [
   [/ELDER_CARE_TYPE_REQUIRED/, "common.rpcErrors.elderCareTypeRequired"],
   [/ELDER_CARE_SKILL_INVALID/, "common.rpcErrors.elderCareSkillInvalid"],
   [/ELDER_CARE_COMPANION_PRICE_OUT_OF_RANGE/, "common.rpcErrors.elderCareCompanionPriceOutOfRange"],
+  [/ELDER_CARE_TYPE_PRICE_OUT_OF_RANGE/, "common.rpcErrors.elderCareTypePriceOutOfRange"],
   [/Provider authorization required/i, "common.rpcErrors.providerAuthRequired"],
 ];
 
@@ -30,6 +31,6 @@ export function rpcErrorParams(error: unknown): Record<string, string> {
     error && typeof error === "object" && "message" in error
       ? String((error as { message?: unknown }).message ?? "")
       : String(error ?? "");
-  const range = /ELDER_CARE_COMPANION_PRICE_OUT_OF_RANGE: min=([\d.]+) max=([\d.]+)/.exec(message);
+  const range = /ELDER_CARE_(?:COMPANION|TYPE)_PRICE_OUT_OF_RANGE: min=([\d.]+) max=([\d.]+)/.exec(message);
   return range ? { min: range[1]!, max: range[2]! } : {};
 }
