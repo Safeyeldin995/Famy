@@ -24,7 +24,7 @@ import {
   type ApplyWorkMode,
 } from "@/lib/provider/applyDraft";
 import { governorateOptions, isEgyptGovernorateCode } from "@shared/geo/egyptGovernorates";
-import { COMPANION_PRICE_RANGE, selectedIncludesElderCare } from "@shared/provider/applyElderCare";
+import { selectedIncludesElderCare } from "@shared/provider/applyElderCare";
 import { setupDateOfBirth } from "@shared/provider/setupHelpers";
 import {
   APPLY_WORK_TYPES,
@@ -35,7 +35,7 @@ import {
   type ApplyWorkType,
 } from "@shared/provider/applyWorkType";
 import { groupServicesByDoor } from "@shared/provider/applyServiceDoors";
-import { rpcErrorKey } from "@shared/rpcErrorMessage";
+import { rpcErrorKey, rpcErrorParams } from "@shared/rpcErrorMessage";
 import { onboardingMutationErrorMessage } from "@/lib/provider/onboardingErrors";
 import type { PickedFile } from "@/lib/provider/documentUpload";
 import { localized } from "@/lib/presentation";
@@ -84,6 +84,9 @@ export function ProviderApplyFlow({
   zones,
   services,
   lockedServices = [],
+  companionRange = null,
+  companionRangeStatus = "ready",
+  onRetryCompanionRange,
   onSave,
   onDraftChange,
   onCapture,
@@ -95,6 +98,11 @@ export function ProviderApplyFlow({
   zones: { id: string; name_en: string; name_ar: string }[];
   services: ApplyService[];
   lockedServices?: string[];
+  /** Server companion hourly range; null hides the companion option. */
+  companionRange?: { min: number; max: number } | null;
+  /** While the range loads, or fails, a companion price cannot be picked. */
+  companionRangeStatus?: "ready" | "loading" | "error";
+  onRetryCompanionRange?: () => void;
   /** `autosave` saves the step quietly (no submit, no navigation). */
   onSave: (step: number, draft: ApplyDraft, options?: { autosave?: boolean }) => Promise<void>;
   /** Called after every change so the phone keeps the draft, even when the app is killed. */
@@ -137,12 +145,12 @@ export function ProviderApplyFlow({
   const visibleServices = servicesForMode(services, draft.mode);
   const typeServices = servicesForWorkType(visibleServices, workType);
   const modeFixed = workTypeFixesMode(workType);
-  const priced = withCareTypeRange(visibleServices, draft);
-  const readiness = applyReadinessFor(draft, visibleServices);
+  const priced = withCareTypeRange(visibleServices, draft, companionRange);
+  const readiness = applyReadinessFor(draft, visibleServices, companionRange);
   const missingItems = readiness.filter((item) => !item.ok);
   const itemLabel = (id: string) => t(`providerApply.readiness.items.${id}`);
   const elderCare = selectedIncludesElderCare(services, draft.services);
-  const choices = elderCareChoices();
+  const choices = elderCareChoices(companionRange);
   const needsNursing = elderCare && draft.careType === "nurse";
   const birthInvalid =
     !!draft.birthDate &&
@@ -158,7 +166,7 @@ export function ProviderApplyFlow({
     if (!changed.current) return;
     onDraftChange?.(step, draft);
     if (busy) return;
-    if (step < 3 && applyStepReady(step, draft, visibleServices)) {
+    if (step < 3 && applyStepReady(step, draft, visibleServices, companionRange)) {
       timer.current = setTimeout(() => {
         timer.current = null;
         queue.current = queue.current
@@ -213,7 +221,11 @@ export function ProviderApplyFlow({
       }
     } catch (e) {
       const key = rpcErrorKey(e);
-      setError(key === "common.somethingWentWrong" ? onboardingMutationErrorMessage(t, e) : t(key));
+      setError(
+        key === "common.somethingWentWrong"
+          ? onboardingMutationErrorMessage(t, e)
+          : t(key, rpcErrorParams(e)),
+      );
     } finally {
       setBusy(false);
     }
@@ -316,6 +328,10 @@ export function ProviderApplyFlow({
     picked
       ? selectionControl.selected
       : { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 2 };
+
+  // Hourly companion prices follow the server range; overnight keeps the service range.
+  const companionHourly = (isElder: boolean, slug: string | null | undefined) =>
+    isElder && draft.careType === "companion" && slug !== "elderly-overnight-assistance";
 
   const showModeQuestion = !!workType && !modeFixed;
   const modeDone = modeFixed || modeAnswered || attempted;
@@ -786,23 +802,41 @@ export function ProviderApplyFlow({
                         </View>
                       ) : null}
                       {selected && needsServicePrice(service) ? (
-                        <ProviderPriceStepper
-                          min={
-                            isElder && draft.careType === "companion" && COMPANION_PRICE_RANGE
-                              ? COMPANION_PRICE_RANGE.min
-                              : (pricedService.minimum_price ?? null)
-                          }
-                          max={
-                            isElder && draft.careType === "companion" && COMPANION_PRICE_RANGE
-                              ? COMPANION_PRICE_RANGE.max
-                              : (pricedService.maximum_price ?? null)
-                          }
-                          value={draft.prices[service.id] ?? null}
-                          onChange={(price) =>
-                            edit((d) => ({ ...d, prices: { ...d.prices, [service.id]: price } }))
-                          }
-                          disabled={busy}
-                        />
+                        companionHourly(isElder, service.slug) && !companionRange ? (
+                          companionRangeStatus === "error" ? (
+                            <View style={{ gap: space.sm }} testID="apply-companion-range-error">
+                              <Text tone="danger" size="sm">
+                                {t("common.somethingWentWrong")}
+                              </Text>
+                              {onRetryCompanionRange ? (
+                                <Pressable
+                                  accessibilityRole="button"
+                                  accessibilityLabel={t("common.retry")}
+                                  onPress={onRetryCompanionRange}
+                                  style={{ minHeight: 44, justifyContent: "center" }}
+                                >
+                                  <Text weight="bold" tone="brand">
+                                    {t("common.retry")}
+                                  </Text>
+                                </Pressable>
+                              ) : null}
+                            </View>
+                          ) : (
+                            <Text tone="muted" size="sm" testID="apply-companion-range-loading">
+                              {t("common.loading")}
+                            </Text>
+                          )
+                        ) : (
+                          <ProviderPriceStepper
+                            min={pricedService.minimum_price ?? null}
+                            max={pricedService.maximum_price ?? null}
+                            value={draft.prices[service.id] ?? null}
+                            onChange={(price) =>
+                              edit((d) => ({ ...d, prices: { ...d.prices, [service.id]: price } }))
+                            }
+                            disabled={busy}
+                          />
+                        )
                       ) : null}
                     </View>
                   );

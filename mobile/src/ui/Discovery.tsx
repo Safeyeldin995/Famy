@@ -33,6 +33,8 @@ import { Button } from "./Button";
 import { Baby, Bell, GraduationCap, HeartHandshake, Search } from "lucide-react-native";
 import { router } from "expo-router";
 import { useBabysittingTerms, useElderCareTerms } from "@/lib/bookingQueries";
+import { Chip } from "@/ui/customer/ElderCareBookingDetails";
+import { ElderCareTypeLabel } from "@/ui/customer/ElderCareTypeLabel";
 import { sitterFitsChildren } from "@shared/booking/babysittingDetails";
 import {
   homeCategoryDbSlug,
@@ -123,6 +125,8 @@ export function Discovery({
   const [searchSort, setSearchSort] = useState<"default" | "price">("default");
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [bsKids, setBsKids] = useState<string[]>([]);
+  // «هل الحالة تحتاج رعاية تمريضية؟» narrows this visit only; it is asked again at booking.
+  const [needsNursing, setNeedsNursing] = useState<boolean | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const onlineCaps = useOnlineSessionsAvailable();
   const addresses = useAddresses();
@@ -403,7 +407,11 @@ export function Discovery({
       : elderCareDoor
         ? verifiedRanked.filter((p) => {
             const terms = ecTerms.data?.find((row) => row.provider_id === p.id);
-            return terms?.licensed && p.is_verified;
+            if (!p.is_verified || !terms) return false;
+            // Nurses need their license; companions are allowed only when the server lists them.
+            // A nursing case shows nurses only, and never shows anyone before the types are known.
+            if (terms.care_type === "nurse") return terms.licensed;
+            return terms.care_type === "companion" && needsNursing !== true;
           })
         : verifiedRanked;
   const currentCurriculum =
@@ -772,6 +780,32 @@ export function Discovery({
         ) : null}
       </FilterSheet>
       {categories.isError ? <QueryState query={categories} /> : null}
+      {elderCareDoor ? (
+        <View style={{ gap: space.sm, padding: space.lg }} testID="elder-needs-nursing">
+          <Text weight="bold">{t("elderCareBooking.needsNursingTitle")}</Text>
+          <Text size="sm" tone="muted">
+            {t("elderCareBooking.needsNursingHint")}
+          </Text>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+            {[true, false].map((value) => (
+              <Chip
+                key={String(value)}
+                role="radio"
+                selected={needsNursing === value}
+                label={t(
+                  value ? "elderCareBooking.needsNursingYes" : "elderCareBooking.needsNursingNo",
+                )}
+                onPress={() => setNeedsNursing(value)}
+              />
+            ))}
+          </View>
+          {needsNursing === true ? (
+            <Text size="sm" tone="muted">
+              {t("elderCareBooking.nursesOnlyNote")}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
       {selectedAddress || deliveryMode === "online" ? (
         <QueryState
           query={{
@@ -888,6 +922,10 @@ export function Discovery({
                   <View
                     style={{ paddingHorizontal: space.lg, paddingBottom: space.md, gap: space.xs }}
                   >
+                    <ElderCareTypeLabel
+                      careType={ecTerms.data?.find((row) => row.provider_id === p.id)?.care_type}
+                      gender={(p as { gender?: string | null }).gender ?? null}
+                    />
                     {ecTerms.data?.find((row) => row.provider_id === p.id)?.licensed ? (
                       <Text size="xs" weight="bold" tone="brand">
                         {t("elderCareBooking.licensedBadge")}
