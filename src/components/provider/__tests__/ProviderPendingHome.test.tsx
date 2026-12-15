@@ -17,10 +17,10 @@ vi.mock("@tanstack/react-router", () => ({
     ...props
   }: {
     to: string;
-    params: { item: string };
+    params?: { item: string };
     children: ReactNode;
   }) => (
-    <a href={to.replace("$item", params.item)} {...props}>
+    <a href={to.replace("$item", (params?.item ?? ""))} {...props}>
       {children}
     </a>
   ),
@@ -31,9 +31,11 @@ afterEach(cleanup);
 it("under review shows one status block and nothing locked to act on", () => {
   render(<ProviderPendingHome preview />);
   expect(screen.getByRole("heading", { name: "مرحبا منى" })).toBeTruthy();
-  expect(screen.getByRole("heading", { name: "طلبك قيد المراجعة" })).toBeTruthy();
-  expect(screen.getByText("يمكنك استكمال بقية ملفك بعد الموافقة")).toBeTruthy();
-  expect(screen.queryAllByRole("link")).toHaveLength(0);
+  expect(screen.getByRole("heading", { name: "نراجع طلبك الآن" })).toBeTruthy();
+  expect(screen.getByText("لا يلزمك شيء الآن")).toBeTruthy();
+  expect(screen.getByText("قيد المراجعة")).toBeTruthy();
+  expect(screen.getAllByRole("listitem")).toHaveLength(3);
+  expect(screen.getAllByRole("link")).toHaveLength(1);
   expect(screen.queryByText("مطلوب")).toBeNull();
   expect(screen.queryByText(/%/)).toBeNull();
 });
@@ -48,5 +50,5 @@ it("uses the profile first name and signed photo", () => {
   );
   expect(screen.getByRole("heading", { name: "مرحبا Sara" })).toBeTruthy();
   expect(screen.getByAltText("").getAttribute("src")).toBe("/signed-avatar-test.png");
-  expect(screen.getByRole("heading", { name: "طلبك قيد المراجعة" })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "نراجع طلبك الآن" })).toBeTruthy();
 });

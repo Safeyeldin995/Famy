@@ -1,0 +1,125 @@
+import { Link } from "@tanstack/react-router";
+import { useTranslation } from "react-i18next";
+import { ProviderRequestCard } from "@/components/provider/ProviderRequestCard";
+import { ProfileAvatar } from "@/components/provider/ProfileAvatar";
+import { HelpRow, HomeCard, ProHomeHello, VisibilityGroups, homeBtn } from "@/components/provider/ProviderHome";
+import { useProPath } from "@/lib/provider/useProPath";
+import { formatDate, formatTime } from "@/lib/format";
+import { formatEGP } from "@/lib/utils";
+import type { ProState, VisibilityGroup } from "@/lib/provider/proHomeModel";
+
+type Booking = { id: string; start_at: string; customer?: { full_name?: string; avatar_url?: string } | null; service?: { name_ar?: string; name_en?: string } | null };
+
+export type ApprovedHomeProps = {
+  state: Exclude<ProState, "review" | "changes">;
+  name: string;
+  avatarUrl?: string;
+  visibleCount: number;
+  groups: Array<VisibilityGroup & { chevron?: boolean }>;
+  request?: Booking & Record<string, unknown>;
+  upcoming: Booking[];
+  monthNet: number;
+  lang: "ar" | "en";
+};
+
+/** Home for draft, approved (visible or not) and suspended providers. At most 3 cards, one pink button. */
+export function ProviderHomeStates(p: ApprovedHomeProps) {
+  const { t } = useTranslation();
+  const proPath = useProPath();
+  if (p.state === "draft")
+    return (
+      <Wrap name={p.name} avatarUrl={p.avatarUrl}>
+        <HomeCard>
+          <h2 className="text-[20px] font-extrabold">{t("proHome.draftTitle")}</h2>
+          <p className="mt-3 text-base">{t("proHome.draftBody")}</p>
+          <Link to={proPath("/pro/apply") as "/pro/apply"} className={`${homeBtn} mt-4`}>{t("proHome.draftBtn")}</Link>
+        </HomeCard>
+      </Wrap>
+    );
+  if (p.state === "suspended")
+    return (
+      <Wrap name={p.name} avatarUrl={p.avatarUrl}>
+        <HomeCard>
+          <h2 role="status" className="text-[20px] font-extrabold">{t("proHome.suspendedTitle")}</h2>
+          <p className="mt-2 text-base">{t("proHome.suspendedBody")}</p>
+          <Link to={proPath("/pro/support") as "/pro"} className={`${homeBtn} mt-4`}>{t("proHome.contactSupport")}</Link>
+        </HomeCard>
+      </Wrap>
+    );
+  const visible = p.visibleCount > 0;
+  const hasOwnedButton = p.groups.some((g) => g.button);
+  const hasRequest = !!p.request && visible;
+  const countKey = p.visibleCount === 1 ? "visibleOne" : p.visibleCount === 2 ? "visibleTwo" : "visibleMany";
+  return (
+    <Wrap name={p.name} avatarUrl={p.avatarUrl}>
+      {!visible ? (
+        <HomeCard>
+          <h2 role="status" className="text-[20px] font-extrabold">{t("proHome.notVisibleTitle")}</h2>
+          <div className="mt-4"><VisibilityGroups groups={p.groups} /></div>
+          {!hasOwnedButton && !p.groups.length ? <p className="mt-2 text-base">{t("proHome.reviewingServices")}</p> : null}
+        </HomeCard>
+      ) : (
+        <>
+          <HomeCard>
+            <h2 role="status" className="text-[18px] font-extrabold text-[#0d7a4d]">{t("proHome.visibleTitle")}</h2>
+            <p className="mt-1 text-[13px] text-muted-foreground">{t(`proHome.${countKey}`, { count: p.visibleCount })}</p>
+          </HomeCard>
+          {hasRequest ? (
+            <ProviderRequestCard booking={p.request as never} />
+          ) : (
+            <HomeCard><p className="text-base font-bold">{t("proHome.noRequests")}</p></HomeCard>
+          )}
+        </>
+      )}
+      {visible ? (
+        <HomeCard label={t("proHome.upcoming")}>
+          <h2 className="text-base font-extrabold">{t("proHome.upcoming")}</h2>
+          {p.upcoming.length === 0 ? (
+            <p className="mt-2 text-[13px] text-muted-foreground">{t("proHome.noUpcoming")}</p>
+          ) : (
+            <ul className="m-0 mt-2 list-none p-0">
+              {p.upcoming.map((b) => {
+                const n = b.customer?.full_name || t("pro.common.customer");
+                const s = p.lang === "ar" ? (b.service?.name_ar ?? b.service?.name_en) : (b.service?.name_en ?? b.service?.name_ar);
+                return (
+                  <li key={b.id} className="border-t border-[#efe9ec] first:border-t-0">
+                    <Link to={proPath("/pro/booking/$id") as "/pro/booking/$id"} params={{ id: b.id }} className="focus-ring flex min-h-14 items-center gap-3 py-2">
+                      <ProfileAvatar src={b.customer?.avatar_url} name={n} className="h-10 w-10 shrink-0 rounded-full" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-base font-bold">{n}</span>
+                        <span className="block truncate text-[13px] text-muted-foreground">
+                          {s} · {formatDate(new Date(b.start_at), { weekday: "short", day: "numeric", month: "short" }, p.lang)} · {formatTime(new Date(b.start_at), p.lang)}
+                        </span>
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </HomeCard>
+      ) : null}
+      {visible && p.monthNet > 0 ? (
+        <HomeCard label={t("proHome.monthEarnings")}>
+          <Link to={proPath("/pro/earnings") as "/pro/earnings"} className="focus-ring flex min-h-12 items-center justify-between gap-3">
+            <span>
+              <span className="block text-[13px] text-muted-foreground">{t("proHome.monthEarnings")}</span>
+              <span className="block text-[22px] font-extrabold">{formatEGP(p.monthNet)}</span>
+            </span>
+            <span className="text-[13px] font-bold">{t("proHome.seeEarnings")}</span>
+          </Link>
+        </HomeCard>
+      ) : null}
+      {!visible ? <HelpRow to={proPath("/pro/support")} /> : null}
+    </Wrap>
+  );
+}
+
+function Wrap({ name, avatarUrl, children }: { name: string; avatarUrl?: string; children: React.ReactNode }) {
+  return (
+    <section className="grid gap-4 bg-[#F7F5F8] px-5 pb-8 pt-5" data-pro-home>
+      <ProHomeHello name={name} avatarUrl={avatarUrl} />
+      {children}
+    </section>
+  );
+}

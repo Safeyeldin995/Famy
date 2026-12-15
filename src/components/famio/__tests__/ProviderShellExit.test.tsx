@@ -18,6 +18,8 @@ vi.mock("@tanstack/react-router", () => ({
 }));
 vi.mock("@tanstack/react-query", () => ({ useQueryClient: () => ({ cancelQueries: vi.fn(), clear: vi.fn() }) }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { auth: { signOut: vi.fn() } } }));
+const providerState = vi.hoisted(() => ({ status: "APPROVED" as string | undefined }));
+vi.mock("@/lib/db/provider-queries", () => ({ useMyProvider: () => ({ data: { onboarding_status: providerState.status } }) }));
 afterEach(cleanup);
 
 it("every /pro page has a way back to the website and a sign-out", () => {
@@ -35,4 +37,18 @@ it("customer instructions placeholder follows the service type", () => {
   }
   expect(get(ar, preparationPlaceholderKey("elderly-care"))).not.toMatch(/رضيع|رياضيات/);
   expect(get(en, preparationPlaceholderKey("elderly-care"))).not.toMatch(/bottle|math/i);
+});
+
+it.each([
+  ["DRAFT", ["الرئيسية", "حسابي"]],
+  ["SUBMITTED", ["الرئيسية", "حسابي"]],
+  ["NEEDS_CHANGES", ["الرئيسية", "حسابي"]],
+  ["SUSPENDED", ["الرئيسية", "حسابي"]],
+  ["APPROVED", ["الرئيسية", "الحجوزات", "الأرباح", "حسابي"]],
+])("side nav for %s shows only %j", (status, labels) => {
+  providerState.status = status;
+  const { container } = render(<ProviderDesktopFrame><p>x</p></ProviderDesktopFrame>);
+  const items = [...container.querySelectorAll(".pro-side-list a")].map((a) => a.textContent);
+  expect(items).toEqual(labels);
+  expect(items).not.toContain("الجدول");
 });

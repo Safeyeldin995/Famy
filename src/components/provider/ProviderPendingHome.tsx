@@ -15,8 +15,7 @@ import {
   MapPin,
   MessageSquare,
   Phone,
-  ShieldCheck,
-  User,
+    User,
   BriefcaseBusiness,
   IdCard,
 } from "lucide-react";
@@ -35,6 +34,7 @@ import { QueryError } from "@/components/famio/QueryError";
 import { useProviderAvailability } from "@/lib/db/provider-queries";
 import { workingHoursState } from "@/lib/provider/setupHelpers";
 import { ProfileAvatar } from "./ProfileAvatar";
+import { ReviewBlock } from "./ProviderHome";
 import { pendingHomeModel, type PendingHomeData } from "@/lib/provider/pendingHomeModel";
 import { useMyCredentials } from "@/lib/db/credential-queries";
 import "@/components/famio/providerApply.css";
@@ -96,26 +96,19 @@ export function PendingHomeView({
         <h2 className="text-base font-bold">{t("providerChanges.title")}</h2>
         <p className="mt-2 whitespace-pre-wrap break-words">{changes.reason || t("providerChanges.reasonFallback")}</p>
       </div> : null}
-      {!changes ? <div className="pending-review-card" role="status">
-        <span className="pending-review-icon"><ShieldCheck size={24} aria-hidden="true" /></span>
-        <div>
-          <h2>{t("providerApply.pending.reviewTitle")}</h2>
-          <p>{t("providerApply.pending.reviewNext")}</p>
-          <p className="pending-review-later">{t("providerApply.pending.reviewLater")}</p>
-        </div>
-      </div> : null}
+      {!changes ? <ReviewBlock /> : null}
       {changes ? <ul className="apply-list">
-        {changes && changesModel.applicationItems.map(({ key, step, done, highlighted }) => {
+        {changes && (changesModel.applicationItems.some((i) => i.highlighted) ? changesModel.applicationItems.filter((i) => i.highlighted) : changesModel.applicationItems).map(({ key, step, done, highlighted }) => {
           const Icon = icons[key];
           return <li key={key}>
             <Link to={proPath("/pro/apply") as "/pro/apply"} search={{ step }} className={`apply-li focus-ring ${highlighted ? "border-s-4 border-destructive" : done ? "apply-done" : ""}`}>
               <span className="apply-tile"><Icon size={20} aria-hidden="true" /></span>
               <span className="apply-task-text"><b>{t(`providerChanges.${key}`)}</b><small>{highlighted ? t("providerChanges.fixRow") : t("providerChanges.editRow")}</small></span>
-              {done && !highlighted ? <Check size={18} className="apply-done-check" aria-label={t("common.done")} /> : <span className="apply-tag apply-go">{t("common.edit")}</span>}
+              {done && !highlighted ? <Check size={18} className="apply-done-check" aria-label={t("common.done")} /> : <span className="apply-tag apply-go">{t("proHome.complete")}</span>}
             </Link>
           </li>;
         })}
-        {changes && model.items.map(({ key, done, next, optional }) => {
+        {changes && changesModel.setupItems.some((i) => i.highlighted) && model.items.filter(({ key }) => changesModel.setupItems.find((i) => i.key === key)?.highlighted).map(({ key, done, next, optional }) => {
           const Icon = icons[key];
           return (
             <li key={key}>
