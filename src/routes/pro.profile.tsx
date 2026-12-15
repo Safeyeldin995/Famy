@@ -426,8 +426,8 @@ function ProProfile() {
           <h1 className="apply-title">{t("pro.profile.title")}</h1>
           <LanguageToggle />
         </header>
-        <div className="apply-content">
-          <Card className="apply-list apply-profile-header p-4">
+        <div className="apply-content pro-cols">
+          <Card className="apply-list apply-profile-header pro-span p-4">
             <div className="apply-profile-avatar-wrap">
               <ProfileAvatar
                 src={provider?.profile?.avatar_url}

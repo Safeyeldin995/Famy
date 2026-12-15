@@ -8,7 +8,6 @@ import { useMyProvider, useMyRole } from "@/lib/db/provider-queries";
 import { useMyPushSubscriptions } from "@/lib/db/queries";
 import { PushEnablePrompt } from "@/components/famio/PushEnablePrompt";
 import { shouldOfferPushPrompt } from "@/lib/push-prompt";
-import { PhoneFrame } from "@/components/famio/ui";
 import { QueryError } from "@/components/famio/QueryError";
 import { ProviderDesktopFrame } from "@/components/famio/ProviderShell";
 import { FamyWordmark } from "@/components/famio/FamyWordmark";
@@ -73,34 +72,34 @@ function ProviderLayout() {
   // Signed-out visitors go to /login (useRequireAuth); never render the gateway or Outlet for them.
   if (auth.checking || adminBlocking || role.isLoading || provider.isLoading) {
     return (
-      <PhoneFrame bg="bg-[#FEFAFC]">
+      <div className="pro-surface min-h-dvh w-full bg-[#F7F5F8]">
         <div className="grid min-h-dvh place-items-center px-8">
           <Loader2 className="h-8 w-8 animate-spin text-brand" aria-hidden="true" />
         </div>
-      </PhoneFrame>
+      </div>
     );
   }
 
   if (role.isError) {
     return (
-      <PhoneFrame bg="bg-[#FEFAFC]">
+      <div className="pro-surface min-h-dvh w-full bg-[#F7F5F8]">
         <QueryError onRetry={() => role.refetch()} />
-      </PhoneFrame>
+      </div>
     );
   }
 
   if (provider.isError) {
     return (
-      <PhoneFrame bg="bg-[#FEFAFC]">
+      <div className="pro-surface min-h-dvh w-full bg-[#F7F5F8]">
         <QueryError onRetry={() => provider.refetch()} />
-      </PhoneFrame>
+      </div>
     );
   }
 
   // A customer account cannot apply as a provider: show a short message, not the apply flow.
   if (role.data === "customer") {
     return (
-      <PhoneFrame bg="bg-[#FEFAFC]">
+      <div className="pro-surface min-h-dvh w-full bg-[#F7F5F8]">
         <div className="flex min-h-dvh flex-col items-center justify-center gap-5 px-8 text-center">
           <p className="text-sm font-bold text-foreground">{t("pro.gateway.customerAccount")}</p>
           <Link
@@ -110,13 +109,13 @@ function ProviderLayout() {
             {t("pro.gateway.backCustomer")}
           </Link>
         </div>
-      </PhoneFrame>
+      </div>
     );
   }
 
   if (!provider.data && !onOnboarding) {
     return (
-      <PhoneFrame bg="bg-[#FEFAFC]">
+      <div className="pro-surface min-h-dvh w-full bg-[#F7F5F8]">
         <div className="flex min-h-dvh flex-col items-center justify-center gap-5 px-8 text-center">
           <div className="brand-hero flex w-full max-w-xs flex-col items-center rounded-[1.75rem] px-6 py-8">
             <FamyWordmark size="compact" variant="white" />
@@ -136,7 +135,7 @@ function ProviderLayout() {
             {t("pro.gateway.backCustomer")}
           </Link>
         </div>
-      </PhoneFrame>
+      </div>
     );
   }
 

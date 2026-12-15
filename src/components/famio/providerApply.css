@@ -142,9 +142,9 @@
   color: var(--secondary-foreground);
 }
 .apply-chip.on {
-  background: var(--apply-brand-tint);
-  color: var(--apply-brand-ink);
-  box-shadow: inset 0 0 0 1.5px var(--brand);
+  background: color-mix(in srgb, var(--brand) 9%, #fff);
+  color: var(--foreground);
+  box-shadow: inset 0 0 0 2px var(--brand);
 }
 .apply-dot {
   width: 18px;

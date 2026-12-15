@@ -6,6 +6,12 @@ import { FamyWordmark } from "@/components/famio/FamyWordmark";
 import { LanguageToggle } from "@/components/famio/LanguageToggle";
 import "@/components/site/siteMarketing.css";
 
+const PROVIDER_POINTS = [
+  { icon: BadgeCheck, title: "auth.providerPanelOneTitle", body: "auth.providerPanelOneBody" },
+  { icon: ShieldCheck, title: "auth.providerPanelTwoTitle", body: "auth.providerPanelTwoBody" },
+  { icon: Headphones, title: "auth.providerPanelThreeTitle", body: "auth.providerPanelThreeBody" },
+] as const;
+
 const TRUST_POINTS = [
   { icon: BadgeCheck, title: "auth.brandTrustVerifiedTitle", body: "auth.brandTrustVerifiedBody" },
   { icon: ShieldCheck, title: "auth.brandTrustPaymentTitle", body: "auth.brandTrustPaymentBody" },
@@ -31,9 +37,11 @@ export const authCardClass =
 export function AuthLayout({
   children,
   className = "",
+  audience = "customer",
 }: {
   children: ReactNode;
   className?: string;
+  audience?: "customer" | "provider";
 }) {
   const { t } = useTranslation();
   const embedded = useEmbeddedInOnlineWeb();
@@ -66,20 +74,22 @@ export function AuthLayout({
 
         <div className="relative max-w-md">
           <h2 className="text-[2.25rem] font-bold leading-[1.25] text-balance">
-            {t("auth.brandTagline")}
+            {t(audience === "provider" ? "auth.providerPanelTagline" : "auth.brandTagline")}
           </h2>
           <ul className="mt-10 space-y-6">
-            {TRUST_POINTS.map(({ icon: Icon, title, body }) => (
-              <li key={title} className="flex items-start gap-4">
-                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white/10 text-[var(--site-pink-tint)] ring-1 ring-white/15">
-                  <Icon className="h-6 w-6" aria-hidden="true" />
-                </span>
-                <span className="block">
-                  <span className="block text-base font-bold">{t(title)}</span>
-                  <span className="mt-1 block text-sm leading-6 text-white/70">{t(body)}</span>
-                </span>
-              </li>
-            ))}
+            {(audience === "provider" ? PROVIDER_POINTS : TRUST_POINTS).map(
+              ({ icon: Icon, title, body }) => (
+                <li key={title} className="flex items-start gap-4">
+                  <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white/10 text-[var(--site-pink-tint)] ring-1 ring-white/15">
+                    <Icon className="h-6 w-6" aria-hidden="true" />
+                  </span>
+                  <span className="block">
+                    <span className="block text-base font-bold">{t(title)}</span>
+                    <span className="mt-1 block text-sm leading-6 text-white/70">{t(body)}</span>
+                  </span>
+                </li>
+              ),
+            )}
           </ul>
         </div>
 

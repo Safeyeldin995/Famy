@@ -107,7 +107,7 @@ function ProDashboard() {
         }
       />
 
-      <div className="grid gap-3 px-5">
+      <div className="pro-cols grid gap-3 px-5">
         <TutorTeachingDataBanner />
         <ApprovedProfileCompletion providerId={provider?.id} />
       </div>
@@ -116,7 +116,7 @@ function ProDashboard() {
         <HomeProviderActiveBookingCard bookings={all} pendingCount={pending.length} />
       ) : null}
 
-      <div className="space-y-3 px-5">
+      <div className="pro-cols space-y-3 px-5">
         <p className="text-pro-14 text-muted-foreground">
           <b className="text-foreground">{t("proWork.today")}</b> ·{" "}
           {upcoming[0] ? (
@@ -163,7 +163,7 @@ function ProDashboard() {
         </div>
       </div>
 
-      <div className="mt-5 space-y-5 px-5 pb-28">
+      <div className="pro-cols mt-5 space-y-5 px-5 pb-28">
         {provider?.vacation_mode ? (
           <AlertBanner
             icon={Plane}

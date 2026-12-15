@@ -23,7 +23,7 @@ import {
   Users,
 } from "lucide-react";
 import { toast } from "sonner";
-import { PhoneFrame, Card, PrimaryButton, Badge } from "@/components/famio/ui";
+import { Card, PrimaryButton, Badge } from "@/components/famio/ui";
 import { PageHeader } from "@/components/famio/PageHeader";
 import { ProviderFloatingPanel } from "@/components/famio/ProviderFloatingPanel";
 import { useLang } from "@/components/famio/LanguageToggle";
@@ -622,7 +622,7 @@ export function ProviderOnboardingFlow({ previewMode = false, initialSection }: 
   if (!previewMode && (!editable || (deferred && current === "review")) && status && status !== "DRAFT") {
     const submittedRefs = refsQ.data ?? [];
     return (
-      <PhoneFrame className="pro-surface" bg="bg-[#FEFAFC]">
+      <div className="pro-surface flex min-h-dvh w-full min-w-0 flex-col overflow-x-hidden bg-white">
         <PageHeader title={t("pro.onboardingWizard.title")} backTo="/pro" />
         <div className="space-y-4 px-5 pb-10" dir={lang === "ar" ? "rtl" : "ltr"}>
           <ProviderFloatingPanel className="!mt-0">
@@ -671,7 +671,7 @@ export function ProviderOnboardingFlow({ previewMode = false, initialSection }: 
             </Card>
           )}
         </div>
-      </PhoneFrame>
+      </div>
     );
   }
 
@@ -679,7 +679,7 @@ export function ProviderOnboardingFlow({ previewMode = false, initialSection }: 
     "h-12 w-full rounded-2xl border border-border/60 bg-surface px-4 text-sm font-medium text-foreground placeholder:text-muted-foreground/70";
 
   return (
-    <PhoneFrame className="pro-surface" bg="bg-[#FEFAFC]">
+    <div className="pro-surface flex min-h-dvh w-full min-w-0 flex-col overflow-x-hidden bg-white">
       <PageHeader
         title={t("pro.onboardingWizard.title")}
         subtitle={t(`pro.onboardingWizard.steps.${current}`)}
@@ -1345,7 +1345,7 @@ export function ProviderOnboardingFlow({ previewMode = false, initialSection }: 
           </PrimaryButton>
         </div>
       </div>
-    </PhoneFrame>
+    </div>
   );
 }
 

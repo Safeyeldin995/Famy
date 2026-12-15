@@ -37,6 +37,68 @@ function statusTone(status: string): "brand" | "success" | "warning" | "muted" {
   return "brand";
 }
 
+function BookingsTable({
+  list,
+  lang,
+  dateLoc,
+  proPath,
+  t,
+}: {
+  list: any[];
+  lang: string;
+  dateLoc: string;
+  proPath: (path: string) => string;
+  t: ReturnType<typeof useTranslation>["t"];
+}) {
+  return (
+    <table className="pro-bookings-table w-full text-start">
+      <thead>
+        <tr>
+          <th scope="col">{t("pro.bookings.colDate")}</th>
+          <th scope="col">{t("pro.bookings.colCustomer")}</th>
+          <th scope="col">{t("pro.bookings.colService")}</th>
+          <th scope="col">{t("pro.bookings.colStatus")}</th>
+          <th scope="col">{t("pro.earnings.bookingValue")}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {list.map((b) => {
+          const start = new Date(b.start_at);
+          const status = String(b.status ?? "");
+          const serviceName =
+            lang === "ar"
+              ? (b.service?.name_ar ?? b.service?.name_en)
+              : (b.service?.name_en ?? b.service?.name_ar);
+          return (
+            <tr key={b.id}>
+              <td>
+                <Link
+                  to={proPath("/pro/booking/$id") as "/pro/booking/$id"}
+                  params={{ id: b.id }}
+                  className="focus-ring font-bold"
+                >
+                  {formatDate(start, { weekday: "short", day: "numeric", month: "short" }, dateLoc)}{" "}
+                  · {formatTime(start, dateLoc)}
+                </Link>
+              </td>
+              <td>{b.customer?.full_name || t("pro.common.customer")}</td>
+              <td>{serviceName}</td>
+              <td>
+                <StatusPill tone={statusTone(status)}>
+                  {String(t(`pro.statuses.${status}`, { defaultValue: status }))}
+                </StatusPill>
+              </td>
+              <td className="whitespace-nowrap font-extrabold">
+                {formatEGP(providerBookingValue(b))}
+              </td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+}
+
 function UpcomingBookingCard({
   booking,
   lang,
@@ -200,7 +262,21 @@ function ProBookings() {
         />
       </div>
 
-      <div className="space-y-4 px-5 pb-28">
+      {!q.isLoading && !q.isError && tab !== "requests" && list.length > 0 ? (
+        <div className="pro-bookings-table-wrap hidden px-8 pb-10 lg:block">
+          <div
+            className="overflow-x-auto"
+            role="region"
+            aria-label={t("pro.bookings.title")}
+            tabIndex={0}
+          >
+            <BookingsTable list={list} lang={lang} dateLoc={dateLoc} proPath={proPath} t={t} />
+          </div>
+        </div>
+      ) : null}
+      <div
+        className={`space-y-4 px-5 pb-28 ${tab !== "requests" && list.length > 0 ? "lg:hidden" : ""}`}
+      >
         {q.isLoading ? (
           Array.from({ length: 4 }).map((_, i) => (
             <div key={i} className="h-28 animate-pulse rounded-[2rem] bg-surface-2" />
