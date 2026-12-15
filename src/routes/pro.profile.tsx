@@ -1,4 +1,6 @@
 import { formatEGP } from "@/lib/utils";
+import { useElderCareAllowCompanions, useElderCareCompanionPriceRange } from "@/lib/db/settings-queries";
+import { useOnboardingSnapshot } from "@/lib/provider/onboarding-queries";
 import { ProfileWorkZones } from "@/components/provider/ProfileWorkZones";
 import { AutoGrowingBio } from "@/components/provider/AutoGrowingBio";
 import { ProfileAvatar } from "@/components/provider/ProfileAvatar";
@@ -97,6 +99,9 @@ export const Route = createFileRoute("/pro/profile")({
 
 function ProProfile() {
   const search = Route.useSearch();
+  const allowCompanionsQ = useElderCareAllowCompanions();
+  const companionRangeQ = useElderCareCompanionPriceRange();
+  const careSnapshotQ = useOnboardingSnapshot();
   const proPath = useProPath();
   const { t } = useTranslation();
   const lang = useLang();
@@ -328,6 +333,16 @@ function ProProfile() {
     mineRows.map((s: any) => [s.service_id, s.preparation_notes as string | null]),
   );
   const isApprovedProvider = provider.onboarding_status === "APPROVED";
+  const careType = (careSnapshotQ.data as { provider?: { care_type?: string | null } } | undefined)?.provider?.care_type;
+  const isCompanionHourly = (svc: { slug?: string; category?: { slug?: string } }) =>
+    (allowCompanionsQ.data ?? false) &&
+    careType === "companion" &&
+    svc.category?.slug === "elderly-care" &&
+    svc.slug !== "elderly-overnight-assistance";
+  const priceBounds = (svc: any) =>
+    isCompanionHourly(svc)
+      ? { min: companionRangeQ.data?.min ?? null, max: companionRangeQ.data?.max ?? null }
+      : { min: svc.minimum_price ?? null, max: svc.maximum_price ?? null };
   const allCatalogServices = services.data ?? [];
   // A switched-off category (school tutoring at launch) is never offered as a new service;
   // services the provider already has stay listed.
@@ -747,8 +762,11 @@ function ProProfile() {
                                 serviceId={s.id}
                                 onboardingStatus={provider.onboarding_status}
                                 serviceStatus={myStatus.get(s.id) ?? "pending"}
-                                min={s.minimum_price ?? null}
-                                max={s.maximum_price ?? null}
+                                min={priceBounds(s).min}
+                                max={priceBounds(s).max}
+                                rangePending={isCompanionHourly(s) && !companionRangeQ.data}
+                                rangeError={isCompanionHourly(s) && companionRangeQ.isError}
+                                onRetryRange={() => void companionRangeQ.refetch()}
                                 livePrice={currentOverride ?? null}
                                 pendingPrice={myPendingPrice.get(s.id) ?? null}
                                 rejectionReason={myPriceChangeReason.get(s.id) ?? null}
@@ -760,15 +778,15 @@ function ProProfile() {
                                 onSaveDirect={() =>
                                   submitPrice(
                                     s.id,
-                                    s.minimum_price ?? null,
-                                    s.maximum_price ?? null,
+                                    priceBounds(s).min,
+                                    priceBounds(s).max,
                                   )
                                 }
                                 onRequestChange={() =>
                                   submitPriceChangeRequest(
                                     s.id,
-                                    s.minimum_price ?? null,
-                                    s.maximum_price ?? null,
+                                    priceBounds(s).min,
+                                    priceBounds(s).max,
                                   )
                                 }
                                 onCancelRequest={() =>
@@ -845,45 +863,19 @@ function ProProfile() {
                   );
                 })}
                 {rejectedServices.length > 0 && search.page === "services" ? (
-                  <section className="mt-2">
-                    <button
-                      type="button"
-                      className="flex w-full items-center justify-between rounded-xl border border-[var(--site-line)] px-3 py-2 text-pro-12 font-bold"
-                      onClick={() => setRejectedSectionOpen((v) => !v)}
-                    >
-                      {t("pro.serviceLifecycle.rejectedSection")}
-                      <ChevronDown size={18} className={rejectedSectionOpen ? "rotate-180" : ""} />
-                    </button>
-                    {rejectedSectionOpen
-                      ? rejectedServices.map((s: any) => {
-                          const sname =
-                            lang === "ar" ? (s.name_ar ?? s.name_en) : (s.name_en ?? s.name_ar);
-                          return (
-                            <div
-                              key={s.id}
-                              className="mt-2 rounded-2xl border border-[var(--site-line)] p-3"
-                            >
-                              <div className="text-sm font-bold">{sname}</div>
-                              <span className="apply-tag apply-danger mt-1 inline-block">
-                                {t("pro.serviceLifecycle.statusRejected")}
-                              </span>
-                              {myRejectionReason.get(s.id) ? (
-                                <p className="mt-2 text-xs font-semibold text-destructive">
-                                  {myRejectionReason.get(s.id)}
-                                </p>
-                              ) : null}
-                              <Link
-                                to={proPath("/pro/request-service/$serviceId")}
-                                params={{ serviceId: s.id }}
-                                className="mt-2 inline-flex min-h-11 items-center rounded-lg border border-brand px-3 text-xs font-bold text-brand"
-                              >
-                                {t("pro.serviceRequest.editAndResubmit")}
-                              </Link>
-                            </div>
-                          );
-                        })
-                      : null}
-                  </section>
+                  <Card className="apply-list p-2">
+                    {rejectedServices.map((x: any) => (
+                      <div key={x.id} className="apply-li min-h-14 flex-wrap">
+                        <div className="min-w-0 flex-1">
+                          <div className="text-base font-bold">{lang === "ar" ? (x.name_ar ?? x.name_en) : (x.name_en ?? x.name_ar)}</div>
+                          <div className="text-[13px] text-destructive">{myRejectionReason.get(x.id) || t("pro.serviceLifecycle.statusRejected")}</div>
+                        </div>
+                        <Link to={proPath("/pro/request-service/$serviceId")} params={{ serviceId: x.id }} className="focus-ring inline-flex min-h-12 items-center rounded-full border border-brand px-4 text-sm font-bold text-brand">
+                          {t("pro.serviceRequest.editAndResubmit")}
+                        </Link>
+                      </div>
+                    ))}
+                  </Card>
                 ) : null}
               </div>
             )}
@@ -900,47 +892,16 @@ function ProProfile() {
                     {t("pro.profile.allServicesOnProfile")}
                   </p>
                 ) : (
-                  <div className="mt-3 grid gap-3">
-                    {addableServices.map((s: any) => {
-                      const sname =
-                        lang === "ar" ? (s.name_ar ?? s.name_en) : (s.name_en ?? s.name_ar);
-                      const cname =
-                        (lang === "ar"
-                          ? (s.category?.name_ar ?? s.category?.name_en)
-                          : (s.category?.name_en ?? s.category?.name_ar)) ?? t("category.paused");
-                      return (
-                        <div
-                          key={s.id}
-                          className="rounded-2xl border border-[var(--site-line)] bg-surface p-4"
-                        >
-                          <ServiceCard
-                            selected={false}
-                            title={sname}
-                            subtitle={
-                              isFixedPackage(s)
-                                ? t(packageLabel(s).key, packageLabel(s).values)
-                                : (cname ?? "")
-                            }
-                            icon={<BriefcaseBusiness size={20} />}
-                            onClick={() => {}}
-                            disabled
-                          />
-                          <p className="mt-1 px-4 text-xs text-muted-foreground">
-                            {t("pro.serviceRequest.notAdded")}
-                          </p>
-                          <div className="px-4 pb-2">
-                            <Link
-                              to={proPath("/pro/request-service/$serviceId")}
-                              params={{ serviceId: s.id }}
-                              className="mt-2 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-brand px-3 text-xs font-bold text-brand-foreground"
-                            >
-                              {t("pro.serviceRequest.requestCta")}
-                            </Link>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
+                  <Card className="apply-list mt-3 p-2">
+                    {addableServices.map((x: any) => (
+                      <Link key={x.id} to={proPath("/pro/request-service/$serviceId")} params={{ serviceId: x.id }} className="apply-li focus-ring flex min-h-14 items-center gap-3">
+                        <span className="min-w-0 flex-1 text-base font-bold">{lang === "ar" ? (x.name_ar ?? x.name_en) : (x.name_en ?? x.name_ar)}</span>
+                        <span className="text-[13px] font-bold text-brand">{t("pro.serviceRequest.requestCta")}</span>
+                        <ChevronLeft className="h-5 w-5 text-muted-foreground rtl:block ltr:hidden" aria-hidden="true" />
+                        <ChevronRight className="h-5 w-5 text-muted-foreground rtl:hidden ltr:block" aria-hidden="true" />
+                      </Link>
+                    ))}
+                  </Card>
                 )}
               </div>
             ) : null}
@@ -948,7 +909,7 @@ function ProProfile() {
 
           : null}
 
-          {search.page === "service" && isApprovedProvider ? <>
+          {search.page === "service" && isApprovedProvider && isTutoringCategorySlug(profileServicesAll.find((x: any) => x.id === search.id)?.category?.slug) ? <>
           <TutorTeachingDataBanner />
           {teachingQ.isError ? (
             <QueryError compact onRetry={() => teachingQ.refetch()} />

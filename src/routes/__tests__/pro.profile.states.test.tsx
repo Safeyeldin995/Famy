@@ -8,10 +8,12 @@ import ar from "@/lib/i18n/locales/ar";
 const state = vi.hoisted(() => ({
   lang: "en",
   status: "APPROVED",
+  careType: "companion" as string,
+  range: { data: { min: 60, max: 90 } as { min: number; max: number } | undefined, isError: false },
   search: {} as { page?: string; id?: string },
   zones: [{ zone_id: "zone" }],
   zonesError: false,
-  services: [] as { id: string; name_en: string; name_ar: string; provider_pricing_allowed: boolean }[],
+  services: [] as { id: string; name_en: string; name_ar: string; provider_pricing_allowed: boolean; slug?: string; category?: { slug: string }; minimum_price?: number; maximum_price?: number }[],
   rows: [
     {
       service_id: "school",
@@ -91,7 +93,14 @@ vi.mock("@/lib/preview/previewPath", () => ({
 }));
 vi.mock("@/lib/db/queries", () => ({ useAvatarUrl: () => ({ data: null }) }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
-vi.mock("@/lib/db/settings-queries", () => ({ useServiceAreasSettings: () => ({ data: [] }) }));
+vi.mock("@/lib/db/settings-queries", () => ({
+  useServiceAreasSettings: () => ({ data: [] }),
+  useElderCareAllowCompanions: () => ({ data: true }),
+  useElderCareCompanionPriceRange: () => ({ ...state.range, refetch: vi.fn() }),
+}));
+vi.mock("@/lib/provider/onboarding-queries", () => ({
+  useOnboardingSnapshot: () => ({ data: { provider: { care_type: state.careType } } }),
+}));
 vi.mock("@/lib/db/provider-queries", () => ({
   useMyProvider: () => ({ data: { id: "provider", onboarding_status: state.status, city: "Cairo", profile: {} } }),
   useMyMarketplaceEligibility: () => ({ data: state.rows, isSuccess: true }),
@@ -173,5 +182,32 @@ describe("provider services", () => {
     render(<Profile />);
     expect(screen.getByRole("spinbutton")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /^[+−-]$/ })).toBeNull();
+  });
+});
+
+describe("service page rules", () => {
+  const elder = { id: "e1", name_en: "Elder care", name_ar: "رعاية كبار السن", provider_pricing_allowed: true, slug: "elderly-hourly", category: { slug: "elderly-care" }, minimum_price: 150, maximum_price: 200 };
+  it("companion hourly uses the server range and waits for it", () => {
+    state.services = [elder];
+    state.search = { page: "service", id: "e1" };
+    render(<Profile />);
+    expect(screen.getByText(translations.t("proHome.priceHint", { min: 60, max: 90 }))).toBeTruthy();
+    cleanup();
+    state.range = { data: undefined, isError: false };
+    render(<Profile />);
+    expect((screen.getByRole("spinbutton") as HTMLInputElement).disabled).toBe(true);
+    state.range = { data: { min: 60, max: 90 }, isError: false };
+  });
+  it("overnight and nurse keep the service range", () => {
+    state.services = [{ ...elder, slug: "elderly-overnight-assistance" }];
+    state.search = { page: "service", id: "e1" };
+    render(<Profile />);
+    expect(screen.getByText(translations.t("proHome.priceHint", { min: 150, max: 200 }))).toBeTruthy();
+  });
+  it("subjects summary appears only on teaching service pages", () => {
+    state.services = [elder];
+    state.search = { page: "service", id: "e1" };
+    const { container } = render(<Profile />);
+    expect(container.querySelector("#teaching-subjects")).toBeNull();
   });
 });
