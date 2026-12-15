@@ -220,6 +220,7 @@ export default function ProviderSchedule() {
       title={t("pro.schedule.title")}
       header={<ProviderHeader title={t("pro.schedule.title")} />}
       queries={[p, availQ, vacations, exceptions, bookingsQ]}
+      backgroundColor={colors.surface2}
     >
       <QueryState query={availQ}>
         <View style={proCard.card}>

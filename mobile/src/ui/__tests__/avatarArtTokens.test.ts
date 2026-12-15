@@ -29,7 +29,6 @@ describe("illustrated avatars", () => {
     sites.push(
       ...[
         "(provider)/pro-chat/[id].tsx",
-        "(provider)/(tabs)/pro-profile.tsx",
         "(customer)/book/[providerId].tsx",
         "(customer)/provider/[id].tsx",
         "(customer)/booking/[id].tsx",

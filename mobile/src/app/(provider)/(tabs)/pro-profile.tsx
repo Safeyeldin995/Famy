@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { Avatar } from "@/ui/ProviderCard";
+import { LetterAvatar } from "@/ui/provider/v5";
 import { Camera, Globe, LogOut, ShieldCheck } from "lucide-react-native";
 import { reloadAppAsync } from "expo";
 import { applyDirection, saveLanguage } from "@/lib/i18n";
@@ -15,15 +15,14 @@ import { Page, QueryState, Row, ActionError } from "@/ui/Page";
 import { Button } from "@/ui/Button";
 import { Text } from "@/ui/Text";
 import { customerNumber } from "@/lib/customerFormat";
-import { colors, radius, sectionGap, shadow, space } from "@/ui/theme";
+import { colors, radius, sectionGap, space } from "@/ui/theme";
 import { TutorTeachingDataBanner } from "@/ui/provider/TutorTeachingDataBanner";
 
 const v4Card = {
-  borderRadius: radius.card,
+  borderRadius: 20,
   backgroundColor: colors.surface,
-  padding: space.md,
+  padding: space.lg,
   gap: space.sm,
-  ...shadow.card,
 };
 
 export default function ProviderProfile() {
@@ -50,6 +49,7 @@ export default function ProviderProfile() {
       tab
       title={t("pro.nav.profile")}
       queries={[p, servicesQ, statsQ, warningsQ]}
+      backgroundColor={colors.surface2}
       contentStyle={{ gap: sectionGap }}
     >
       <QueryState query={p}>
@@ -77,11 +77,10 @@ export default function ProviderProfile() {
               justifyContent: "center",
             }}
           >
-            <Avatar
+            <LetterAvatar
               raw={profile?.avatar_url}
               avatarStyle={profile?.avatar_style}
               size={64}
-              round
               name={profile?.full_name || t("greetings.there")}
             />
             <View
