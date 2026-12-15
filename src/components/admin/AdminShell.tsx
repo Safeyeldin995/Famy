@@ -26,6 +26,22 @@ export function AdminShell({
   children: ReactNode;
   previewMode?: boolean;
 }) {
+  return (
+    <AdminShellBody previewMode={previewMode} mfaPassed={false}>
+      {children}
+    </AdminShellBody>
+  );
+}
+
+function AdminShellBody({
+  children,
+  previewMode,
+  mfaPassed,
+}: {
+  children: ReactNode;
+  previewMode: boolean;
+  mfaPassed: boolean;
+}) {
   const { t } = useTranslation();
   const nav = useNavigate();
   const role = useMyRole();
@@ -38,8 +54,10 @@ export function AdminShell({
     .replace(/^\/admin\/service-request\//, "/admin/service-requests/");
   const [collapsed, setCollapsed] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const queue = useAdminWorkQueueCounts();
-  const studentParentFlags = useAdminStudentParentFlagCount();
+  // Admin RPCs 403 until the session is aal2, so the counts wait for the MFA gate.
+  const countsEnabled = previewMode || mfaPassed;
+  const queue = useAdminWorkQueueCounts({ enabled: countsEnabled });
+  const studentParentFlags = useAdminStudentParentFlagCount({ enabled: countsEnabled });
   // Finance (pending settlements, providers at the cash limit) is counted by
   // admin_work_queue_counts(); only the student-link flags come from elsewhere.
   const navBadgeExtras = {
@@ -102,7 +120,15 @@ export function AdminShell({
     const printBody = (
       <AdminPreviewContext.Provider value={previewMode}>{children}</AdminPreviewContext.Provider>
     );
-    return previewMode ? printBody : <AdminMfaGate>{printBody}</AdminMfaGate>;
+    return previewMode || mfaPassed ? (
+      printBody
+    ) : (
+      <AdminMfaGate>
+        <AdminShellBody previewMode={previewMode} mfaPassed>
+          {children}
+        </AdminShellBody>
+      </AdminMfaGate>
+    );
   }
 
   const location = findAdminNavLocation(pathname);
@@ -129,7 +155,9 @@ export function AdminShell({
         <header className="sticky top-0 z-30 border-b border-border/50 bg-surface/95 backdrop-blur-sm">
           <div className="flex items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
             <div className="flex min-w-0 items-center gap-3">
-              <img src={famyLogo} alt="Famy" className="h-6 w-auto shrink-0 object-contain" />
+              <Link to="/" className="focus-ring shrink-0 rounded-md" aria-label={t("admin.layout.backToSite")}>
+                <img src={famyLogo} alt="Famy" className="h-6 w-auto object-contain" />
+              </Link>
               <p className="hidden truncate text-sm font-extrabold text-foreground sm:block">
                 {t("admin.layout.badge")}
               </p>
@@ -158,6 +186,12 @@ export function AdminShell({
                   {t("adminFinal.allScreens", "All screens")}
                 </Link>
               ) : null}
+              <Link
+                to="/"
+                className="focus-ring inline-flex items-center gap-1 whitespace-nowrap rounded-lg px-2 py-1.5 text-xs font-bold text-brand hover:bg-brand/10"
+              >
+                {t("admin.layout.backToSite")}
+              </Link>
               <LanguageToggle variant="inline" />
               {!previewMode ? (
                 <button
@@ -331,5 +365,13 @@ export function AdminShell({
       </div>
     </AdminPreviewContext.Provider>
   );
-  return previewMode ? shell : <AdminMfaGate>{shell}</AdminMfaGate>;
+  return previewMode || mfaPassed ? (
+    shell
+  ) : (
+    <AdminMfaGate>
+      <AdminShellBody previewMode={previewMode} mfaPassed>
+        {children}
+      </AdminShellBody>
+    </AdminMfaGate>
+  );
 }

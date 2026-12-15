@@ -50,6 +50,8 @@ export function resolvePostOAuthNavigationTarget(input: {
   contactEmail?: string | null | undefined;
   landingPath: string | null | undefined;
 }): "/setup" | string {
+  // Staff accounts have no customer phone step: admins go straight to /admin (TOTP gate).
+  if (input.landingPath === "/admin") return "/admin";
   if (
     needsOAuthProfileCompletion({
       profilePhone: input.profilePhone,

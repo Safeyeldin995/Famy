@@ -73,8 +73,9 @@ async function adminProvidersListWithCategory(
   return { total, items: pageItems };
 }
 
-export function useAdminWorkQueueCounts() {
+export function useAdminWorkQueueCounts(opts: { enabled?: boolean } = {}) {
   return useQuery({
+    enabled: opts.enabled ?? true,
     queryKey: ["admin", "work-queue"],
     queryFn: async () => {
       // New migration RPC; the generated Database types are updated after deployment.

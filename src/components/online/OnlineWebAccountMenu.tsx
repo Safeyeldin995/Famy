@@ -44,7 +44,7 @@ export function OnlineWebAccountMenu() {
     <div className="relative">
       <button
         type="button"
-        className="focus-ring inline-flex max-w-[10rem] items-center gap-1 truncate rounded-full border border-border bg-white px-3 py-1.5 text-pro-12 font-bold text-foreground"
+        className="focus-ring inline-flex max-w-[6rem] sm:max-w-[10rem] items-center gap-1 truncate rounded-full border border-border bg-white px-3 py-1.5 text-pro-12 font-bold text-foreground"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
       >

@@ -5,6 +5,7 @@ import { PrimaryButton, StatusPill, CancelBookingDialog } from "@/components/fam
 import { ProfileAvatar } from "@/components/provider/ProfileAvatar";
 import { OnlineWebLessonPaymentPanel } from "@/components/online/OnlineWebLessonPaymentPanel";
 import { useBooking } from "@/lib/db/queries";
+import { isLessonId } from "@/lib/online/lessonId";
 import { toUIProvider } from "@/lib/db/adapters";
 import { useBookingCancellation, useCancelBooking } from "@/lib/db/cancellation-queries";
 import { bookingTeachingSummary } from "@/lib/tutoring/bookingTeachingSummary";
@@ -53,6 +54,24 @@ export const Route = createFileRoute("/online/lessons/$bookingId/")({
 
 function OnlineLessonDetail() {
   const { bookingId } = Route.useParams();
+  if (!isLessonId(bookingId)) return <LessonNotFound />;
+  return <OnlineLessonDetailInner bookingId={bookingId} />;
+}
+
+function LessonNotFound() {
+  const { t } = useTranslation();
+  return (
+    <div className="space-y-3 py-6" role="alert">
+      <h1 className="text-pro-20 font-extrabold">{t("onlineWeb.lessonDetail.notFoundTitle")}</h1>
+      <p className="text-pro-14 text-muted-foreground">{t("onlineWeb.lessonDetail.notFoundBody")}</p>
+      <Link to="/online/lessons" className="focus-ring inline-block text-pro-14 font-bold text-brand">
+        {t("onlineWeb.lessonDetail.backToLessons")}
+      </Link>
+    </div>
+  );
+}
+
+function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
   const { paymob_return, paymob_failed } = Route.useSearch();
   const { t } = useTranslation();
   const bookingQ = useBooking(bookingId);
@@ -129,7 +148,7 @@ function OnlineLessonDetail() {
   }
   const booking = bookingQ.data;
   if (!booking) {
-    return <p className="text-pro-14 text-muted-foreground">{t("onlineWeb.lessons.empty")}</p>;
+    return <LessonNotFound />;
   }
 
   const boundary = assertWebOnlineBookingRow(booking);
