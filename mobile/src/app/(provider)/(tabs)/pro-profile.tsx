@@ -56,7 +56,8 @@ export default function ProviderProfile() {
                 : { tone: "wait" as const, label: t("proHome.notVisibleTitle") }
               : null;
   const flaggedStep = model.flaggedHref?.match(/step=(\d)/)?.[1];
-  const flaggedRoute = model.flaggedHref?.startsWith("/pro/apply") ? `/pro-apply?step=${flaggedStep ?? 1}` : "/pro-setup-home";
+  const flaggedSetup = model.flaggedHref?.match(/\/pro\/setup\/([\w-]+)/)?.[1];
+  const flaggedRoute = model.flaggedHref?.startsWith("/pro/apply") ? `/pro-apply?step=${flaggedStep ?? 1}` : flaggedSetup === "hours" ? "/schedule" : flaggedSetup ? `/pro-setup/${flaggedSetup}` : "/pro-setup-home";
   const editable = model.editable.length > 0 || !!model.flaggedHref;
   const years =
     provider?.years_experience != null ? customerNumber(Number(provider.years_experience), lang) : "";

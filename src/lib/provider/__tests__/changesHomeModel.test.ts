@@ -88,3 +88,10 @@ it("keeps NEEDS_CHANGES at home and only routes new/draft providers into apply",
   expect(providerEntryRedirect("provider", true, "DRAFT", "/pro/apply")).toBeNull();
   expect(providerEntryRedirect("provider", true, "DRAFT", "/pro/onboarding")).toBeNull();
 });
+
+it("suspended providers can still view bookings but not earnings; others are redirected", () => {
+  expect(providerEntryRedirect("provider", true, "SUSPENDED", "/pro/booking/1")).toBeNull();
+  expect(providerEntryRedirect("provider", true, "SUSPENDED", "/pro/bookings")).toBeNull();
+  expect(providerEntryRedirect("provider", true, "SUSPENDED", "/pro/earnings")).toBe("/pro");
+  expect(providerEntryRedirect("provider", true, "UNDER_REVIEW", "/pro/bookings")).toBe("/pro");
+});

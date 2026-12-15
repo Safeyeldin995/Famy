@@ -86,7 +86,8 @@ export function providerEntryRedirect(
 ) {
   if (pathname.startsWith("/pro/apply") || pathname.startsWith("/pro/onboarding")) return null;
   if (pathname.startsWith("/pro/support")) return null;
-  // Same rule as the nav: bookings and earnings exist only for approved providers.
-  if (hasProvider && status && status !== "APPROVED" && status !== "DRAFT" && /^\/pro\/(bookings|earnings|booking)(\/|$)/.test(pathname)) return "/pro";
+  // Same rule as the nav: bookings and earnings exist only for approved providers (suspended can still view existing bookings).
+  const viewOnlyBookings = status === "SUSPENDED" && /^\/pro\/(bookings|booking)(\/|$)/.test(pathname);
+  if (hasProvider && status && status !== "APPROVED" && status !== "DRAFT" && !viewOnlyBookings && /^\/pro\/(bookings|earnings|booking)(\/|$)/.test(pathname)) return "/pro";
   return (!hasProvider && role === "provider") || status === "DRAFT" ? "/pro/apply" : null;
 }
