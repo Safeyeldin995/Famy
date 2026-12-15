@@ -20,6 +20,7 @@ import {
   useElderCareCompanionPriceRange,
 } from "@/lib/db/settings-queries";
 import { servicesForMode } from "@/lib/provider/applyWorkMode";
+import { companionGateStatus } from "@/lib/provider/companionGate";
 import { QueryError } from "@/components/famio/QueryError";
 import {
   useMyProvider,
@@ -85,6 +86,10 @@ function ProviderApplyRoute() {
   const allowCompanionsQ = useElderCareAllowCompanions();
   const companionRangeQ = useElderCareCompanionPriceRange();
   const companionRange = allowCompanionsQ.data ? (companionRangeQ.data ?? null) : null;
+  // The opening step and autosave depend on the flag and range, so wait for both.
+  const companionGate = companionGateStatus(allowCompanionsQ, companionRangeQ);
+  const companionError = companionGate === "error";
+  const companionLoading = companionGate === "loading";
   const upload = useSecureUploadDocument();
   const replaceAvailability = useReplaceAvailability();
   const started = useRef(false);
@@ -106,16 +111,20 @@ function ProviderApplyRoute() {
   }, [provider.isSuccess, provider.data, start.mutate]);
   const bootstrapQueries = [provider, snapshot, services, zones, selections, docs];
   const queries = [...bootstrapQueries, applyRequirements];
-  if (start.isError || queries.some((q) => q.isError))
+  if (start.isError || companionError || queries.some((q) => q.isError))
     return (
       <QueryError
         onRetry={() => {
           if (start.isError) start.mutate();
-          else queries.forEach((q) => void q.refetch());
+          else {
+            queries.forEach((q) => void q.refetch());
+            void allowCompanionsQ.refetch();
+            void companionRangeQ.refetch();
+          }
         }}
       />
     );
-  if (!provider.data || providerApplyBootstrapLoading(bootstrapQueries))
+  if (!provider.data || companionLoading || providerApplyBootstrapLoading(bootstrapQueries))
     return (
       <div className="apply-ui apply-screen p-5" role="status">
         {t("providerApply.loading")}

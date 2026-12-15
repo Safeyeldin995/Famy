@@ -9,6 +9,7 @@ import {
   useElderCareAllowCompanions,
   useElderCareCompanionPriceRange,
 } from "@/lib/settingsQueries";
+import { companionGateStatus } from "@shared/provider/companionGate";
 import { saveProviderElderCareTerms } from "@shared/provider/elderCareTerms";
 import {
   applyStepReady,
@@ -71,12 +72,7 @@ export default function ProApplyScreen() {
   const allowCompanionsQ = useElderCareAllowCompanions();
   const companionRangeQ = useElderCareCompanionPriceRange();
   const companionRange = allowCompanionsQ.data ? (companionRangeQ.data ?? null) : null;
-  const companionRangeStatus: "ready" | "loading" | "error" =
-    allowCompanionsQ.isError || (allowCompanionsQ.data && companionRangeQ.isError)
-      ? "error"
-      : allowCompanionsQ.isLoading || (allowCompanionsQ.data && companionRangeQ.isLoading)
-        ? "loading"
-        : "ready";
+  const companionRangeStatus = companionGateStatus(allowCompanionsQ, companionRangeQ);
   const replaceAvailability = useReplaceAvailability();
   const upload = useSecureUploadDocument();
   const start = useStartOnboarding();
@@ -109,6 +105,7 @@ export default function ProApplyScreen() {
   const dataReady =
     !!provider &&
     savedDraft !== undefined &&
+    companionRangeStatus === "ready" &&
     bootstrapQueries.every((q) => q.isSuccess && !q.isLoading && !q.isPending);
   const redirectHome = !!provider && !!status && status !== "DRAFT" && status !== "NEEDS_CHANGES";
 
@@ -120,9 +117,19 @@ export default function ProApplyScreen() {
   const bootstrapState = combineQueries(bootstrapQueries);
   const awaitingLocal = !!provider && savedDraft === undefined;
   const gateQuery = {
-    isError: bootstrapState.isError || start.isError,
-    isPending: bootstrapState.isLoading || bootstrapping || start.isPending || awaitingLocal,
-    isLoading: bootstrapState.isLoading || bootstrapping || start.isPending || awaitingLocal,
+    isError: bootstrapState.isError || start.isError || companionRangeStatus === "error",
+    isPending:
+      bootstrapState.isLoading ||
+      bootstrapping ||
+      start.isPending ||
+      awaitingLocal ||
+      companionRangeStatus === "loading",
+    isLoading:
+      bootstrapState.isLoading ||
+      bootstrapping ||
+      start.isPending ||
+      awaitingLocal ||
+      companionRangeStatus === "loading",
     refetch: () => {
       if (start.isError) {
         // Keep the latch set: the retry is started here, so the effect must not start a second one.
@@ -130,6 +137,8 @@ export default function ProApplyScreen() {
         start.reset();
         start.mutate();
       }
+      void allowCompanionsQ.refetch();
+      void companionRangeQ.refetch();
       return bootstrapState.refetch();
     },
   };
