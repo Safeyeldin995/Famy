@@ -1,10 +1,11 @@
+import { useState } from "react";
 import { View } from "react-native";
 import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { proState } from "@shared/provider/proHomeModel";
 import { isTutoringCategorySlug } from "@/lib/tutoring/teachingCapabilities";
 import { useMyProvider } from "@/lib/provider/queries";
-import { useMyProviderServicesDetailed } from "@/lib/provider/profileQueries";
+import { useAllServices, useMyProviderServicesDetailed } from "@/lib/provider/profileQueries";
 import { useMyMarketplaceEligibility } from "@/lib/provider/proHomeQueries";
 import { serviceStatusWord } from "@/lib/provider/proServiceView";
 import { localized, money } from "@/lib/presentation";
@@ -31,8 +32,14 @@ export default function ProServicesScreen() {
   const approved = state === "approved";
   const mineQ = useMyProviderServicesDetailed(providerId);
   const eligQ = useMyMarketplaceEligibility(approved ? providerId : undefined);
+  const [adding, setAdding] = useState(false);
+  const catalogQ = useAllServices();
   const rows = (mineQ.data ?? []) as unknown as Row[];
   const lang = i18n.language;
+  const mineIds = new Set(rows.map((r) => r.service_id));
+  const addable = ((catalogQ.data ?? []) as { id: string; name_ar?: string; name_en?: string }[]).filter(
+    (s) => !mineIds.has(s.id),
+  );
   const priceLine = (r: Row) => {
     if (r.price_override == null) return t("proHome.noPrice");
     const price = money(r.price_override, lang).replace(/\s*(EGP|جنيه|ج\.م\.?)\s*/g, "").trim();
@@ -63,11 +70,7 @@ export default function ProServicesScreen() {
                 testID={`pro-service-${r.service_id}`}
                 label={name}
                 value={value}
-                onPress={() =>
-                  r.status === "rejected"
-                    ? router.push("/pro-profile-edit")
-                    : router.push({ pathname: "/pro-service", params: { id: r.service_id } })
-                }
+                onPress={() => router.push({ pathname: "/pro-service", params: { id: r.service_id } })}
               />
             );
           })}
@@ -75,10 +78,24 @@ export default function ProServicesScreen() {
       </QueryState>
       {approved ? (
         <Button
+          testID="pro-add-service"
           variant="secondary"
           label={t("proHome.addService")}
-          onPress={() => router.push("/pro-profile-edit")}
+          onPress={() => setAdding((v) => !v)}
         />
+      ) : null}
+      {approved && adding ? (
+        <View style={v5Card}>
+          <QueryState query={catalogQ} empty={!addable.length} emptyKey="mobile.empty">
+            {addable.map((s) => (
+              <ChevronRow
+                key={s.id}
+                label={localized(s, lang)}
+                onPress={() => router.push({ pathname: "/pro-request-service", params: { serviceId: s.id } })}
+              />
+            ))}
+          </QueryState>
+        </View>
       ) : null}
     </Page>
   );

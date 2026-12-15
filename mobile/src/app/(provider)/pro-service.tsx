@@ -122,6 +122,16 @@ export default function ProServiceScreen() {
               ) : null}
               <Button testID="pro-service-save" label={t("common.save")} disabled={!canSave} loading={setPrice.isPending || requestChange.isPending} onPress={save} />
             </View>
+            {row.status === "rejected" ? (
+              <View style={v5Card}>
+                <Text tone="danger" weight="bold">{t("proHome.rejected.title")}</Text>
+                <Button
+                  testID="pro-service-resubmit"
+                  label={t("proHome.rejected.btn")}
+                  onPress={() => router.push({ pathname: "/pro-request-service", params: { serviceId: id } })}
+                />
+              </View>
+            ) : null}
             {tutoring ? (
               <View style={v5Card}>
                 <ChevronRow label={t("proHome.subjectsRow")} onPress={() => router.push("/pro-online-lessons")} />

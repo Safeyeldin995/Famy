@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Pressable, View } from "react-native";
 import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -7,7 +7,10 @@ import { visibilityModel, type ProState } from "@shared/provider/proHomeModel";
 import { proWebPathToNative } from "@/lib/provider/proRoutes";
 import { Button } from "@/ui/Button";
 import { Text } from "@/ui/Text";
-import { ApplySubmittedView } from "./ApplySubmittedView";
+import { changesHomeModel, submissionErrors } from "@shared/provider/changesHomeModel";
+import { useProviderSubmittable } from "@/lib/provider/proHomeQueries";
+import { useSubmitOnboarding } from "@/lib/provider/onboardingQueries";
+import { onboardingMutationErrorMessage } from "@/lib/provider/onboardingErrors";
 import { v5Card } from "./v5";
 import { colors, radius, space } from "@/ui/theme";
 
@@ -146,13 +149,7 @@ export function ProStateHome({
 }) {
   const { t } = useTranslation();
   if (state === "review") return <ReviewBlock provider={provider} hoursMissing={hoursMissing} />;
-  if (state === "changes")
-    return (
-      <ApplySubmittedView
-        changesRequested
-        reason={provider.review_reason_public ? String(provider.review_reason_public) : null}
-      />
-    );
+  if (state === "changes") return <ChangesBlock provider={provider} />;
   const rejected = state === "rejected";
   return (
     <View style={v5Card} testID={rejected ? "pro-home-rejected" : "pro-home-suspended"}>
@@ -227,6 +224,69 @@ export function VisibilityBlock({ model, hasRequest }: { model: Model; hasReques
           ) : null}
         </View>
       ))}
+    </View>
+  );
+}
+
+const EMPTY_DATA = {
+  hours: true, photo: true, about: true, personal: true, reference: true, babysitting: true,
+  needsBabysitting: false, elderCare: true, needsElderCare: false, subjects: true, needsSubjects: false,
+};
+
+/** Needs changes: Famy's reason, only the flagged parts, each opens its exact apply step. */
+export function ChangesBlock({ provider }: { provider: Record<string, unknown> }) {
+  const { t } = useTranslation();
+  const q = useProviderSubmittable(provider.id as string | undefined, true);
+  const submit = useSubmitOnboarding();
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [failed, setFailed] = useState<string | null>(null);
+  const model = changesHomeModel(EMPTY_DATA, q.data, errors);
+  const flagged = model.applicationItems.filter((i) => i.highlighted);
+  const items = flagged.length ? flagged : model.applicationItems;
+  const reason = provider.review_reason_public ? String(provider.review_reason_public) : t("providerChanges.reasonFallback");
+  return (
+    <View style={{ gap: space.lg }} testID="pro-home-changes">
+      <View style={v5Card}>
+        <Pill tone="wait">{t("proHome.reviewPill")}</Pill>
+        <Text size="title" weight="heavy" accessibilityRole="header">
+          {t("providerApply.submitted.changesTitle")}
+        </Text>
+        <Text>{reason}</Text>
+      </View>
+      <View style={v5Card}>
+        {q.isError ? (
+          <>
+            <Text>{t("proHome.loadError")}</Text>
+            <Button variant="secondary" label={t("common.retry")} onPress={() => void q.refetch()} />
+          </>
+        ) : q.isLoading ? null : (
+          items.map((i) => (
+            <ChevronRow
+              key={i.key}
+              testID={`pro-fix-${i.key}`}
+              label={t(`providerChanges.${i.key}`)}
+              value={`${t("proHome.complete")} · ${t(i.highlighted ? "providerChanges.fixRow" : "providerChanges.editRow")}`}
+              onPress={() => router.push(`/pro-apply?step=${i.step}` as never)}
+            />
+          ))
+        )}
+      </View>
+      {failed ? <Text tone="danger">{failed}</Text> : null}
+      <Button
+        testID="pro-resubmit"
+        label={t("providerChanges.resubmit")}
+        disabled={!model.canSubmit}
+        loading={submit.isPending}
+        onPress={() => {
+          setFailed(null);
+          submit.mutate(undefined, {
+            onError: (e) => {
+              setErrors(submissionErrors(e));
+              setFailed(onboardingMutationErrorMessage(t, e));
+            },
+          });
+        }}
+      />
     </View>
   );
 }

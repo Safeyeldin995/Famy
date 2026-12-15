@@ -6,7 +6,7 @@ export function proWebPathToNative(path: string): string {
   if (base.startsWith("/pro/support")) return "/pro-help";
   if (base.startsWith("/pro/apply")) return "/pro-apply";
   if (base === "/pro/profile" && query.includes("page=services")) return "/pro-services";
-  return "/pro-profile-edit";
+  return "/pro-services";
 }
 
 export type ProNativeTab = "dashboard" | "jobs" | "earnings" | "pro-profile";

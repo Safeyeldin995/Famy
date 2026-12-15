@@ -28,6 +28,6 @@ export default function ProOnboardingRedirect() {
     return <Redirect href={{ pathname: "/pro-setup/[item]", params: { item: "personal" } }} />;
   }
   if (section === "review") return <Redirect href="/pro-documents" />;
-  if (section === "services") return <Redirect href="/pro-profile-edit" />;
+  if (section === "services") return <Redirect href="/pro-services" />;
   return <Redirect href="/pro-setup-home" />;
 }
