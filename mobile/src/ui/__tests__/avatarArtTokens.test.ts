@@ -21,6 +21,7 @@ describe("illustrated avatars", () => {
   it("thread the avatar style through every Avatar call site", () => {
     const sites = [
       "customer/CustomerProfilePhoto.tsx",
+      "provider/v5.tsx",
       "chat/ConversationRow.tsx",
       "chat/MessageBubble.tsx",
       "ProviderCard.tsx",

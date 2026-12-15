@@ -140,7 +140,12 @@ export function ProviderBookingCard({
             ) : null}
           </View>
           <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
-            <LetterAvatar name={name} raw={booking.customer?.avatar_url} size={48} />
+            <LetterAvatar
+              name={name}
+              raw={booking.customer?.avatar_url}
+              avatarStyle={booking.customer?.avatar_style}
+              size={48}
+            />
             <View style={{ flex: 1, gap: space.xs }}>
               <Text weight="heavy" size="lg" style={{ color: colors.ink }} numberOfLines={1}>
                 {name}
@@ -195,7 +200,12 @@ export function ProviderBookingCard({
         borderBottomColor: colors.border,
       }}
     >
-      <LetterAvatar name={name} raw={booking.customer?.avatar_url} size={44} />
+      <LetterAvatar
+        name={name}
+        raw={booking.customer?.avatar_url}
+        avatarStyle={booking.customer?.avatar_style}
+        size={44}
+      />
       <View style={{ flex: 1, gap: space.xs }}>
         <Text weight="heavy" size="md" style={{ color: colors.ink }} numberOfLines={1}>
           {name}

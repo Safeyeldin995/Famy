@@ -227,18 +227,6 @@ export default function ProBookingDetail() {
 
   const dock = b ? (
     <>
-      {" "}
-      {status === "pending" && countdown ? (
-        <Text
-          size="sm"
-          weight="bold"
-          tone={countdown.kind === "overdue" || countdown.urgent ? "danger" : "brand"}
-          style={{ textAlign: "center" }}
-          accessibilityLiveRegion="polite"
-        >
-          {requestCountdownLabel(countdown, t)}
-        </Text>
-      ) : null}
       {status === "pending" ? (
         <View style={{ flexDirection: "row", gap: space.sm }}>
           <Button
@@ -278,7 +266,7 @@ export default function ProBookingDetail() {
                     accessibilityRole="link"
                     accessibilityLabel={t("pro.booking.openSupportTicket")}
                     onPress={openSupport}
-                    style={{ minHeight: 44, justifyContent: "center" }}
+                    style={{ minHeight: 48, justifyContent: "center" }}
                   >
                     <Text tone="brand" weight="bold">
                       {t("pro.booking.openSupportTicket")}
@@ -423,7 +411,18 @@ export default function ProBookingDetail() {
                 </Text>
               ) : null}
               {stepIndex != null ? (
-                <View style={{ flexDirection: "row", gap: space.xs }}>
+                <View
+                  accessible
+                  accessibilityRole="progressbar"
+                  accessibilityLabel={t("pro.booking.progress.label")}
+                  accessibilityValue={{
+                    min: 0,
+                    max: stepKeys.length,
+                    now: stepIndex + 1,
+                    text: t(`pro.booking.progress.${stepKeys[stepIndex] ?? "request"}`),
+                  }}
+                  style={{ flexDirection: "row", gap: space.xs }}
+                >
                   {stepKeys.map((key, i) => (
                     <View key={key} style={{ flex: 1, gap: space.xs }}>
                       <View
@@ -447,7 +446,12 @@ export default function ProBookingDetail() {
               ) : null}
             </View>
             <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
-              <LetterAvatar name={name} raw={party?.other_avatar_url} size={48} />
+              <LetterAvatar
+                name={name}
+                raw={party?.other_avatar_url}
+                avatarStyle={party?.other_avatar_style}
+                size={48}
+              />
               <View style={{ flex: 1 }}>
                 <Text weight="heavy" size="lg">
                   {name}

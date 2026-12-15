@@ -26,17 +26,21 @@ function tintFor(name: string) {
   return LETTER_TINTS[sum % LETTER_TINTS.length];
 }
 
-/** The photo when there is one, otherwise the first letter of the name on a soft colour. */
+/** Photo or illustrated avatar when the person has one; otherwise the first letter on a soft colour. */
 export function LetterAvatar({
   name,
   raw,
+  avatarStyle,
   size = 48,
 }: {
   name: string;
   raw?: string | null;
+  avatarStyle?: string | null;
   size?: number;
 }) {
-  if (raw) return <Avatar raw={raw} size={size} round name={name} />;
+  if (raw || avatarStyle) {
+    return <Avatar raw={raw} avatarStyle={avatarStyle} size={size} round name={name} />;
+  }
   const letter = Array.from(name.trim())[0] ?? "؟";
   return (
     <View
@@ -113,7 +117,9 @@ export function PillTabs<T extends string>({
                 gap: space.xs,
                 paddingHorizontal: space.sm,
               },
-              active ? selectionControl.selected : selectionControl.unselected,
+              active
+                ? selectionControl.selected
+                : { ...selectionControl.unselected, backgroundColor: colors.surface },
             ]}
           >
             <Text size="md" weight="heavy" style={{ color: colors.ink }} numberOfLines={1}>

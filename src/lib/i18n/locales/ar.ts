@@ -3400,8 +3400,11 @@ const ar: Translation = {
       newRequests: "طلبات جديدة",
       newRequestChip: "طلب جديد",
       today: "اليوم",
-      statCompleted: "حصص منتهية",
-      moreRequests: "عرض {{count}} طلبات أخرى",
+      moreRequests_one: "عرض طلب آخر",
+      moreRequests_two: "عرض طلبين آخرين",
+      moreRequests_few: "عرض {{count}} طلبات أخرى",
+      moreRequests_many: "عرض {{count}} طلبا آخر",
+      moreRequests_other: "عرض {{count}} طلب آخر",
       greetingHi: "مرحبا",
       noRequests: "لا توجد طلبات جديدة",
       noRequestsBody: "ستظهر الطلبات الجديدة هنا",
@@ -3442,6 +3445,7 @@ const ar: Translation = {
     },
     booking: {
       progress: {
+        label: "تقدم الحجز",
         request: "الطلب",
         accept: "القبول",
         way: "الطريق",

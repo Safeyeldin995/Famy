@@ -15,6 +15,8 @@ import {
   useProviderEarnings,
 } from "@/lib/provider/queries";
 import { useProviderDocuments } from "@/lib/provider/profileQueries";
+import { joinUiParts } from "@shared/format/uiJoin";
+import { cairoBookingDayKey } from "@shared/provider/providerJobsList";
 import { money } from "@/lib/presentation";
 import { customerNumber } from "@/lib/customerFormat";
 import { ProviderBookingCard, type ProviderCardBooking } from "@/ui/provider/ProviderBookingCard";
@@ -69,7 +71,8 @@ export default function ProviderDashboard() {
     });
   }, [bookingsQ.data, docsQ.data, pending, servicesQ.data, upcoming]);
   // With an open request the request is the one next action; otherwise show the strip.
-  const showNextAction = !!nextAction && !pending.length;
+  // The request card already is the next action for a pending request.
+  const showNextAction = !!nextAction && nextAction.kind !== "pending_request";
   const mtdNet = earningsQ.data?.mtd.net ?? 0;
   const mtdBookingValue = earningsQ.data?.mtd.bookingValue ?? 0;
   const mtdKind = earningsHeadlineKind(mtdNet > 0, mtdBookingValue > 0);
@@ -77,7 +80,6 @@ export default function ProviderDashboard() {
     { rating_avg?: number }[] | { rating_avg?: number } | undefined;
   const rating = (Array.isArray(ratings) ? ratings[0]?.rating_avg : ratings?.rating_avg) ?? null;
   const acceptingBookings = !provider?.vacation_mode;
-  const completedCount = all.filter((b) => b.status === "completed").length;
   // Real values only: a tile with no value is hidden.
   const stats: {
     key: string;
@@ -92,14 +94,6 @@ export default function ProviderDashboard() {
       label: t(mtdKind === "bookingValue" ? "proWork.monthValue" : "proWork.monthNet"),
       value: money(monthValue, i18n.language),
       href: "/earnings",
-    });
-  }
-  if (completedCount > 0) {
-    stats.push({
-      key: "done",
-      label: t("pro.dashboard.statCompleted"),
-      value: customerNumber(completedCount, i18n.language),
-      href: "/jobs",
     });
   }
   if (rating) {
@@ -123,6 +117,7 @@ export default function ProviderDashboard() {
         >
           <LetterAvatar
             raw={profile?.avatar_url}
+            avatarStyle={profile?.avatar_style}
             size={44}
             name={firstName || t("pro.common.greetingFallback")}
           />
@@ -205,6 +200,8 @@ export default function ProviderDashboard() {
       </Pressable>
     </View>
   );
+  const todayKey = cairoBookingDayKey(new Date());
+  const allToday = upcoming.every((b) => cairoBookingDayKey(new Date(b.start_at)) === todayKey);
   const newest = pending[0];
   const moreRequests = pending.length - 1;
   return (
@@ -218,12 +215,13 @@ export default function ProviderDashboard() {
       contentStyle={{ paddingTop: space.md, gap: sectionGap }}
     >
       <TutorTeachingDataBanner />
-      <QueryState query={bookingsQ} empty={!pending.length} emptyKey="pro.dashboard.noRequestsBody">
+      <QueryState query={bookingsQ}>
         {newest ? <ProviderBookingCard booking={newest} request emphasize /> : null}
       </QueryState>
       {moreRequests > 0 ? (
         <Pressable
           accessibilityRole="link"
+          accessibilityLabel={t("pro.dashboard.moreRequests", { count: moreRequests })}
           onPress={() => router.push("/jobs")}
           style={{ minHeight: 48, justifyContent: "center" }}
         >
@@ -235,24 +233,39 @@ export default function ProviderDashboard() {
       {showNextAction && nextAction ? <ProviderNextActionStrip action={nextAction} /> : null}
       {provider?.vacation_mode ? (
         <Text style={{ backgroundColor: colors.brandTint, borderRadius: 20, padding: space.md }}>
-          {t("pro.dashboard.vacationOn")} {t("pro.dashboard.vacationOnBody")}
+          {joinUiParts(
+            [t("pro.dashboard.vacationOn"), t("pro.dashboard.vacationOnBody")],
+            i18n.language,
+          )}
         </Text>
       ) : null}
       {upcoming.length ? (
         <View>
           <Text weight="heavy" size="lg" style={{ minHeight: 44, textAlignVertical: "center" }}>
-            {t("pro.dashboard.today")}
+            {allToday ? t("pro.dashboard.today") : t("pro.dashboard.upcoming")}
           </Text>
           {upcoming.map((booking) => (
             <ProviderBookingCard key={booking.id} booking={booking} />
           ))}
         </View>
       ) : !pending.length ? (
-        <ProviderEmptyState
-          icon={CalendarDays}
-          title={t("pro.dashboard.noUpcoming")}
-          body={t("pro.dashboard.noRequestsBody")}
-        />
+        <View>
+          <ProviderEmptyState
+            icon={CalendarDays}
+            title={t("pro.dashboard.noRequests")}
+            body={t("pro.dashboard.noRequestsBody")}
+          />
+          <Pressable
+            accessibilityRole="link"
+            accessibilityLabel={t("pro.common.seeAll")}
+            onPress={() => router.push("/schedule")}
+            style={{ minHeight: 48, justifyContent: "center", alignItems: "center" }}
+          >
+            <Text tone="brand" weight="heavy">
+              {t("pro.common.seeAll")}
+            </Text>
+          </Pressable>
+        </View>
       ) : null}
       <ApprovedProfileCompletion providerId={providerId} />
       <TutorDemandCard limit={3} />

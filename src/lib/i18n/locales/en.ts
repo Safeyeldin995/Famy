@@ -3474,8 +3474,11 @@ const en = {
       newRequests: "New requests",
       newRequestChip: "New request",
       today: "Today",
-      statCompleted: "Completed",
-      moreRequests: "View {{count}} more requests",
+      moreRequests_one: "View 1 more request",
+      moreRequests_two: "View {{count}} more requests",
+      moreRequests_few: "View {{count}} more requests",
+      moreRequests_many: "View {{count}} more requests",
+      moreRequests_other: "View {{count}} more requests",
       greetingHi: "Hi",
       noRequests: "No new requests",
       noRequestsBody: "You'll see incoming booking requests here.",
@@ -3516,6 +3519,7 @@ const en = {
     },
     booking: {
       progress: {
+        label: "Booking progress",
         request: "Request",
         accept: "Accepted",
         way: "On the way",
