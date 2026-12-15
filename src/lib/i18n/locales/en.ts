@@ -641,6 +641,22 @@ const en = {
   elderCareBooking: {
     emergencyDisclaimer:
       "Famy does not provide emergency services. In an emergency call ambulance 123",
+    needsNursingTitle: "Does the patient need nursing care?",
+    needsNursingHint: "Stroke, severe illness, injections, wounds, bed-bound",
+    needsNursingYes: "Yes",
+    needsNursingNo: "No",
+    nursesOnlyNote: "Showing nurses only",
+    nurseRequired: "This case needs nursing care. Choose a nurse",
+    companionNotice:
+      "A companion does not give injections or change medicine doses. In an emergency call ambulance 123",
+    providerType: {
+      nurse: "Nurse",
+      nurseMale: "Nurse",
+      nurseFemale: "Nurse",
+      companion: "Companion",
+      companionMale: "Companion",
+      companionFemale: "Companion",
+    },
     recipientTitle: "Who is this booking for?",
     tasksTitle: "What is needed during the visit?",
     caregiverGenderTitle: "Caregiver gender",
@@ -5897,6 +5913,13 @@ const en = {
       elderCareLoadError: "Could not load elder care settings.",
       elderCareSaveError: "Could not save elder care settings.",
       elderCareAllowCompanions: "Allow companion caregivers",
+      companionPriceTitle: "Companion hourly price",
+      companionPriceHint: "Minimum and maximum hourly price in EGP for companions",
+      companionPriceMin: "Minimum",
+      companionPriceMax: "Maximum",
+      companionPriceInvalid: "Enter two valid numbers, with the minimum below the maximum and at most 100000",
+      companionPriceServerInvalid: "The range was rejected. The minimum must be below the maximum, and the maximum at most 100000",
+      companionPriceSaveError: "Could not save the price range",
       elderCareAllowCompanionsHint:
         "When off, only licensed nurses appear for elder care. Customers still see nursing visits.",
       contentTermsElderCare: "Elder care — terms",

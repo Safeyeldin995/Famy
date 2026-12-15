@@ -1,3 +1,5 @@
+import { ElderCareTypeBadge } from "@/components/booking/ElderCareTypeBadge";
+import { useElderCareProviderTypes } from "@/lib/db/elder-care-queries";
 import { CustomerPreparationNotesSection } from "@/components/booking/CustomerPreparationNotesSection";
 import { providerServiceCategorySlugs } from "@/lib/offers/launchOffers";
 import { isFixedPackage, packageLabel } from "@/lib/pricing/servicePackages";
@@ -72,6 +74,10 @@ export function ProviderProfileContent({ providerId }: { providerId: string }) {
   const provQ = useProvider(id, addressQ.data?.id);
   const curriculaQ = useCurriculaWithStyle();
   const servicesQ = useProviderServices(id);
+  const offersElderCare = (
+    (servicesQ.data ?? []) as { service?: { category?: { slug?: string | null } | null } | null }[]
+  ).some((row) => row.service?.category?.slug === "elderly-care");
+  const elderTypesQ = useElderCareProviderTypes(id ? [id] : [], offersElderCare);
   const bookableQ = useBookableServiceIds(id, addressQ.data?.id);
   const availQ = useProviderAvailability(id);
   const capsQ = useApprovedTeachingCapabilities(id);
@@ -238,6 +244,11 @@ export function ProviderProfileContent({ providerId }: { providerId: string }) {
             className="h-24 w-24 rounded-full text-3xl ring-4 ring-brand/10"
           />
           <h1 className="mt-3 text-pro-22 font-extrabold leading-snug text-foreground">{name}</h1>
+          <ElderCareTypeBadge
+            careType={offersElderCare ? (elderTypesQ.data?.[p.id] ?? null) : null}
+            gender={p.gender}
+            className="mt-1"
+          />
           {services.length > 0 ? (
             <p className="mt-1 text-pro-14 text-muted-foreground">
               {customerRoleLabel(

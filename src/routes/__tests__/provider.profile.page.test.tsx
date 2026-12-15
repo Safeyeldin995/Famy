@@ -105,6 +105,10 @@ vi.mock("@/components/provider/ProfileAvatar", () => ({
 vi.mock("@/lib/auth/providerOnlyCustomerGuard", () => ({
   useProviderOnlyCustomerRedirect: () => ({ blocking: false }),
 }));
+vi.mock("@/lib/db/elder-care-queries", () => ({
+  useElderCareProviderTypes: () => ({ data: {} }),
+}));
+
 vi.mock("@/lib/db/queries", () => ({
   useDefaultAddress: () => query({ id: "addr" }),
   useProvider: () =>

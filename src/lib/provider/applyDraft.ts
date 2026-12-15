@@ -67,18 +67,27 @@ export function withCareTypeRange(
 ): ApplyService[] {
   if (draft.careType !== "companion" || !companionOptionAvailable(range) || !range) return services;
   return services.map((s) =>
-    selectedIncludesElderCare([s], [s.id])
+    selectedIncludesElderCare([s], [s.id]) && s.slug !== "elderly-overnight-assistance"
       ? { ...s, minimum_price: range.min, maximum_price: range.max }
       : s,
   );
 }
 
-export function applyReadinessFor(draft: ApplyDraft, services: ApplyService[]) {
-  return buildApplyReadiness(draft, withCareTypeRange(services, draft));
+export function applyReadinessFor(
+  draft: ApplyDraft,
+  services: ApplyService[],
+  range: { min: number; max: number } | null = COMPANION_PRICE_RANGE,
+) {
+  return buildApplyReadiness(draft, withCareTypeRange(services, draft, range));
 }
 
-export function applyStepReady(step: number, draft: ApplyDraft, services: ApplyService[]) {
-  return applyReadinessFor(draft, services)
+export function applyStepReady(
+  step: number,
+  draft: ApplyDraft,
+  services: ApplyService[],
+  range: { min: number; max: number } | null = COMPANION_PRICE_RANGE,
+) {
+  return applyReadinessFor(draft, services, range)
     .filter((item) => applyItemStep(item) === step)
     .every((item) => item.ok);
 }

@@ -3,20 +3,26 @@ import { TextField } from "@/components/famio/TextField";
 import {
   CAREGIVER_GENDER_PREFERENCE,
   HOME_PRESENCE,
+  companionBlockedByNursing,
   elderTasksForService,
+  type ElderCareProviderType,
   toggleElderTask,
   type ElderCareAnswers,
 } from "@/lib/booking/elderCareDetails";
 import { useTranslation } from "react-i18next";
+import { CompanionCareNotice } from "@/components/booking/ElderCareTypeBadge";
 
 export function ElderCareBookingDetails({
   serviceSlug,
   answers,
   onAnswers,
+  providerCareType = null,
 }: {
   serviceSlug: string | null | undefined;
   answers: ElderCareAnswers;
   onAnswers: (next: ElderCareAnswers) => void;
+  /** The chosen provider type, to warn when a companion cannot take a nursing case. */
+  providerCareType?: ElderCareProviderType | null;
 }) {
   const { t } = useTranslation();
   const tasks = elderTasksForService(serviceSlug);
@@ -29,6 +35,31 @@ export function ElderCareBookingDetails({
       >
         {t("elderCareBooking.emergencyDisclaimer")}
       </p>
+      <section>
+        <p className="apply-label">{t("elderCareBooking.needsNursingTitle")}</p>
+        <p className="mb-2 text-pro-12 text-muted-foreground">
+          {t("elderCareBooking.needsNursingHint")}
+        </p>
+        <div className="apply-chips" role="radiogroup">
+          {[true, false].map((value) => (
+            <CheckChip
+              key={String(value)}
+              selected={answers.needsNursing === value}
+              onClick={() => {
+                onAnswers({ ...answers, needsNursing: value });
+              }}
+            >
+              {t(value ? "elderCareBooking.needsNursingYes" : "elderCareBooking.needsNursingNo")}
+            </CheckChip>
+          ))}
+        </div>
+        {companionBlockedByNursing(providerCareType, answers.needsNursing) ? (
+          <p className="apply-field-error mt-2" role="alert" data-testid="elder-care-nurse-required">
+            {t("elderCareBooking.nurseRequired")}
+          </p>
+        ) : null}
+      </section>
+      {providerCareType === "companion" ? <CompanionCareNotice /> : null}
       <section>
         <p className="apply-label">{t("elderCareBooking.tasksTitle")}</p>
         <div className="apply-chips">

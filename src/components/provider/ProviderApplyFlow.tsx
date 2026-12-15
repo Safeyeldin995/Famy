@@ -40,7 +40,7 @@ import { groupServicesByDoor } from "@/lib/provider/applyServiceDoors";
 import { needsServicePrice } from "@/lib/provider/priceOptions";
 import { setupDateOfBirth } from "@/lib/provider/setupHelpers";
 import { governorateOptions, isEgyptGovernorateCode } from "@/lib/geo/egyptGovernorates";
-import { rpcErrorKey } from "@/lib/rpcErrorMessage";
+import { rpcErrorKey, rpcErrorParams } from "@/lib/rpcErrorMessage";
 
 export { applyStepReady };
 export type { ApplyDraft, ApplyService };
@@ -62,12 +62,15 @@ export function ProviderApplyFlow({
   onSave,
   onCapture,
   onPhoto,
+  companionRange = null,
 }: {
   initial: ApplyDraft;
   initialStep?: Step;
   zones: { id: string; name_en: string; name_ar: string }[];
   services: ApplyService[];
   lockedServices?: string[];
+  /** Server companion hourly range; null hides the companion option. */
+  companionRange?: { min: number; max: number } | null;
   /** `autosave` saves the step quietly (no submit, no navigation). */
   onSave: (step: number, draft: ApplyDraft, options?: { autosave?: boolean }) => Promise<void>;
   onCapture: (
@@ -100,13 +103,13 @@ export function ProviderApplyFlow({
   const visibleServices = servicesForMode(services, draft.mode);
   const typeServices = servicesForWorkType(visibleServices, workType);
   const modeFixed = workTypeFixesMode(workType);
-  const priced = withCareTypeRange(visibleServices, draft);
-  const readiness = applyReadinessFor(draft, visibleServices);
+  const priced = withCareTypeRange(visibleServices, draft, companionRange);
+  const readiness = applyReadinessFor(draft, visibleServices, companionRange);
   const missingItems = readiness.filter((item) => !item.ok);
   const stepMissing = missingItems.filter((item) => applyItemStep(item) === step);
   const itemLabel = (id: string) => t(`providerApply.readiness.items.${id}`);
   const elderCare = selectedIncludesElderCare(services, draft.services);
-  const choices = elderCareChoices();
+  const choices = elderCareChoices(companionRange);
   const needsNursing = elderCare && draft.careType === "nurse";
   const birthInvalid =
     !!draft.birthDate &&
@@ -121,7 +124,7 @@ export function ProviderApplyFlow({
   // cancels the pending one and waits for the running one.
   useEffect(() => {
     if (!changed.current || busy) return;
-    if (step < 3 && applyStepReady(step, draft, visibleServices) && !birthInvalid) {
+    if (step < 3 && applyStepReady(step, draft, visibleServices, companionRange) && !birthInvalid) {
       timer.current = setTimeout(() => {
         timer.current = null;
         queue.current = queue.current
@@ -192,7 +195,9 @@ export function ProviderApplyFlow({
       }
     } catch (e) {
       const key = rpcErrorKey(e);
-      setError(t(key === "common.somethingWentWrong" ? "providerApply.saveError" : key));
+      setError(
+        t(key === "common.somethingWentWrong" ? "providerApply.saveError" : key, rpcErrorParams(e)),
+      );
     } finally {
       setBusy(false);
     }

@@ -73,6 +73,8 @@ import {
   LifeBuoy,
 } from "lucide-react";
 import { CustomerPreparationNotesSection } from "@/components/booking/CustomerPreparationNotesSection";
+import { CompanionCareNotice } from "@/components/booking/ElderCareTypeBadge";
+import { useElderCareProviderTypes } from "@/lib/db/elder-care-queries";
 import {
   ElderCareDetailsCard,
   elderEmbedFromBooking,
@@ -163,6 +165,13 @@ export function BookingDetailContent({
   const isElderCareBooking =
     (real?.service as { category?: { slug?: string } } | null | undefined)?.category?.slug ===
     "elderly-care";
+  const bookingElderTypesQ = useElderCareProviderTypes(
+    real?.provider_id ? [real.provider_id] : [],
+    isElderCareBooking,
+  );
+  const bookingCareType = real?.provider_id
+    ? (bookingElderTypesQ.data?.[real.provider_id] ?? null)
+    : null;
   const lang = currentLang();
   const locale = formatLocale(lang);
   const expirySettings = useBookingExpirySettings();
@@ -1042,7 +1051,8 @@ export function BookingDetailContent({
         />
 
         {isElderCareBooking ? (
-          <div className="mt-4">
+          <div className="mt-4 space-y-3">
+            {bookingCareType === "companion" ? <CompanionCareNotice /> : null}
             <ElderCareDetailsCard
               details={(real as { elder_care_details?: unknown }).elder_care_details}
               caregiverGenderPreference={

@@ -122,6 +122,8 @@ import {
 } from "@/lib/booking/babysittingRecipient";
 import {
   buildElderCareDetails,
+  companionBlockedByNursing,
+  consumeNeedsNursing,
   elderCareAnswersReady,
   EMPTY_ELDER_CARE_ANSWERS,
   type ElderCareAnswers,
@@ -138,6 +140,7 @@ import {
   familyMemberSelectableForElderCare,
   isElderCareCategorySlug,
 } from "@/lib/booking/elderCareRecipient";
+import { useElderCareProviderTypes } from "@/lib/db/elder-care-queries";
 import { ElderCareBookingDetails } from "@/components/booking/ElderCareBookingDetails";
 import { isClosedBetaCategorySlug } from "@/lib/catalog/closedBetaCategories";
 import { useApprovedTeachingCapabilities } from "@/lib/db/teaching-queries";
@@ -253,7 +256,10 @@ function BookContentForm({
   const [selectedSlot, setSelectedSlot] = useState<{ start: Date; end: Date } | null>(null);
   const [addressId, setAddressId] = useState<string | null>(rebookInitial?.addressId ?? null);
   const [forWhom, setForWhom] = useState(rebookInitial?.forWhom ?? "myself");
-  const [ecAnswers, setEcAnswers] = useState<ElderCareAnswers>(EMPTY_ELDER_CARE_ANSWERS);
+  const [ecAnswers, setEcAnswers] = useState<ElderCareAnswers>(() => ({
+    ...EMPTY_ELDER_CARE_ANSWERS,
+    needsNursing: consumeNeedsNursing(),
+  }));
   const [supervisionMode, setSupervisionMode] = useState<SupervisionMode | "">(
     rebookInitial?.supervisionMode ?? "",
   );
@@ -371,6 +377,8 @@ function BookContentForm({
   );
   const isBabysitting = isBabysittingCategorySlug(activeService?.service?.category?.slug);
   const isElderCare = isElderCareCategorySlug(activeService?.service?.category?.slug);
+  const elderTypesQ = useElderCareProviderTypes([providerId], isElderCare);
+  const elderCareType = elderTypesQ.data?.[providerId] ?? null;
   const isTutoring = isTutoringCategorySlug(activeService?.service?.category?.slug);
   // «مين هيكون موجود مع الطفل؟» is for children only: an adult booking a lesson for themself
   // is not asked (create_booking applies the same rule).
@@ -718,7 +726,9 @@ function BookContentForm({
         startAt: selectedSlot?.start ?? null,
       });
   const recipientDetailsReady = isElderCare
-    ? elderCareAnswersReady(ecAnswers, activeService?.service?.slug) && elderDurationReady
+    ? elderCareAnswersReady(ecAnswers, activeService?.service?.slug) &&
+      elderDurationReady &&
+      !companionBlockedByNursing(elderCareType, ecAnswers.needsNursing)
     : true;
   const recipientReady = recipientMemberReady && recipientDetailsReady;
   const supervisionReady = !supervisionRequired || !!supervisionMode;
@@ -1512,6 +1522,7 @@ function BookContentForm({
           {stepKey === "whereWho" && !isTutoring && recipientFields}
           {stepKey === "whereWho" && isElderCare && (
             <ElderCareBookingDetails
+              providerCareType={elderCareType}
               serviceSlug={activeService?.service?.slug}
               answers={ecAnswers}
               onAnswers={setEcAnswers}

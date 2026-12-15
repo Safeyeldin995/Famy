@@ -15,6 +15,10 @@ import { isEgyptGovernorateCode } from "@/lib/geo/egyptGovernorates";
 import { saveProviderElderCareTerms } from "@/lib/provider/elderCareTerms";
 import { selectedIncludesElderCare } from "@/lib/provider/applyElderCare";
 import { resumeApplyStep } from "@/lib/provider/applyServiceDoors";
+import {
+  useElderCareAllowCompanions,
+  useElderCareCompanionPriceRange,
+} from "@/lib/db/settings-queries";
 import { servicesForMode } from "@/lib/provider/applyWorkMode";
 import { QueryError } from "@/components/famio/QueryError";
 import {
@@ -78,6 +82,9 @@ function ProviderApplyRoute() {
   const save = useSaveOnboardingSection();
   const submit = useSubmitOnboarding();
   const price = useSetProviderPrice();
+  const allowCompanionsQ = useElderCareAllowCompanions();
+  const companionRangeQ = useElderCareCompanionPriceRange();
+  const companionRange = allowCompanionsQ.data ? (companionRangeQ.data ?? null) : null;
   const upload = useSecureUploadDocument();
   const replaceAvailability = useReplaceAvailability();
   const started = useRef(false);
@@ -185,14 +192,7 @@ function ProviderApplyRoute() {
         });
         if (error) throw error;
       }
-      for (const service of serviceRows) {
-        if (draft.services.includes(service.id) && needsServicePrice(service))
-          await price.mutateAsync({
-            providerId,
-            serviceId: service.id,
-            price: draft.prices[service.id] ?? null,
-          });
-      }
+      // The care type comes first: the server checks the price against the range of that type.
       if (selectedIncludesElderCare(serviceRows, draft.services) && draft.careType) {
         const skills = (snapshot.data as { provider?: { elder_care_skills?: string[] | null } })
           ?.provider?.elder_care_skills;
@@ -200,6 +200,14 @@ function ProviderApplyRoute() {
           care_type: draft.careType,
           skills: skills ?? [],
         });
+      }
+      for (const service of serviceRows) {
+        if (draft.services.includes(service.id) && needsServicePrice(service))
+          await price.mutateAsync({
+            providerId,
+            serviceId: service.id,
+            price: draft.prices[service.id] ?? null,
+          });
       }
       if (!quiet) await qc.invalidateQueries({ queryKey: ["provider-saved-selections"] });
     } else {
@@ -233,11 +241,12 @@ function ProviderApplyRoute() {
   const computedStep =
     step ??
     resumeApplyStep({
-      basicsReady: applyStepReady(1, initial, serviceRows as ApplyService[]),
+      basicsReady: applyStepReady(1, initial, serviceRows as ApplyService[], companionRange),
       servicesReady: applyStepReady(
         2,
         initial,
         servicesForMode(serviceRows as ApplyService[], initial.mode),
+        companionRange,
       ),
     });
   if (!opening.current || opening.current.requested !== step)
@@ -252,6 +261,7 @@ function ProviderApplyRoute() {
       zones={zones.data!}
       lockedServices={savedServices.filter((s) => s.status === "approved").map((s) => s.service_id)}
       onSave={persist}
+      companionRange={companionRange}
       onCapture={async (type, file) => {
         await upload.mutateAsync({ type, file });
       }}

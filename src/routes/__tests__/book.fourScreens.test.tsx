@@ -113,6 +113,10 @@ vi.mock("@/components/famio/EducationProfileFields", () => ({
 vi.mock("@/lib/auth/providerOnlyCustomerGuard", () => ({
   useProviderOnlyCustomerRedirect: () => ({ blocking: false }),
 }));
+vi.mock("@/lib/db/elder-care-queries", () => ({
+  useElderCareProviderTypes: () => ({ data: {} }),
+}));
+
 vi.mock("@/lib/db/queries", () => ({
   useProvider: () =>
     query({
