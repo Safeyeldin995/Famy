@@ -23,6 +23,9 @@ export type ApprovedHomeProps = {
   upcoming: Booking[];
   monthNet: number;
   lang: "ar" | "en";
+  /** Admin reason (review_reason_public) for rejected and suspended accounts. */
+  reason?: string | null;
+  vacation?: boolean;
 };
 
 /** Home for draft, approved (visible or not) and suspended providers. At most 3 cards, one pink button. */
@@ -44,7 +47,8 @@ export function ProviderHomeStates(p: ApprovedHomeProps) {
       <Wrap name={p.name} avatarUrl={p.avatarUrl}>
         <HomeCard>
           <h2 role="status" className="text-[20px] font-extrabold">{t("proHome.rejectedTitle")}</h2>
-          <p className="mt-2 text-base">{t("proHome.rejectedBody")}</p>
+          <p className="mt-2 text-base">{t(p.reason ? "proHome.rejectedBodyReason" : "proHome.rejectedBody")}</p>
+          {p.reason ? <p className="mt-3 rounded-xl bg-[#F7F5F8] p-3 text-base"><b className="block text-[13px] text-muted-foreground">{t("proHome.famyReason")}</b>{p.reason}</p> : null}
           <Link to={proPath("/pro/support") as "/pro"} className={`${homeBtn} mt-4`}>{t("proHome.contactSupport")}</Link>
         </HomeCard>
       </Wrap>
@@ -54,7 +58,8 @@ export function ProviderHomeStates(p: ApprovedHomeProps) {
       <Wrap name={p.name} avatarUrl={p.avatarUrl}>
         <HomeCard>
           <h2 role="status" className="text-[20px] font-extrabold">{t("proHome.suspendedTitle")}</h2>
-          <p className="mt-2 text-base">{t("proHome.suspendedBody")}</p>
+          <p className="mt-2 text-base">{t(p.reason ? "proHome.suspendedBodyReason" : "proHome.suspendedBody")}</p>
+          {p.reason ? <p className="mt-3 rounded-xl bg-[#F7F5F8] p-3 text-base"><b className="block text-[13px] text-muted-foreground">{t("proHome.famyReason")}</b>{p.reason}</p> : null}
           <Link to={proPath("/pro/support") as "/pro"} className={`${homeBtn} mt-4`}>{t("proHome.contactSupport")}</Link>
         </HomeCard>
       </Wrap>
@@ -72,7 +77,8 @@ export function ProviderHomeStates(p: ApprovedHomeProps) {
       ) : null}
       {!visible ? (
         <HomeCard>
-          <h2 role="status" className="text-[20px] font-extrabold">{t("proHome.notVisibleTitle")}</h2>
+          <h2 role="status" className="text-[20px] font-extrabold">{t(p.vacation ? "proHome.vacationTitle" : "proHome.notVisibleTitle")}</h2>
+          {p.vacation ? <p className="mt-2 text-base">{t("proHome.vacationBody")}</p> : null}
           <div className="mt-4"><VisibilityGroups groups={p.groups} soft={hasRequest} /></div>
           {!p.groups.length ? <p className="mt-2 text-base">{t("proHome.reviewingServices")}</p> : null}
         </HomeCard>

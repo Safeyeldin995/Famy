@@ -64,6 +64,15 @@ export function ReviewBlock() {
           ))}
         </ol>
       </HomeCard>
+      <HomeCard>
+        <Link to={proPath("/pro/setup/hours") as "/pro"} className="focus-ring flex min-h-14 items-center justify-between gap-3">
+          <span>
+            <span className="block text-base font-extrabold">{t("proHome.prepareTitle")}</span>
+            <span className="block text-[13px] text-muted-foreground">{t("proHome.prepareBody")}</span>
+          </span>
+          <span className="shrink-0 text-[13px] font-extrabold text-brand">{t("proHome.hoursRow")}</span>
+        </Link>
+      </HomeCard>
       <HelpRow to={proPath("/pro/support")} />
     </>
   );

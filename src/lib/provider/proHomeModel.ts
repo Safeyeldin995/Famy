@@ -98,3 +98,40 @@ export function visibilityModel(
     })),
   };
 }
+
+export type ProfileRowKey = "photo" | "about" | "hours" | "services";
+
+/** What the profile page shows per state: pill wording, editable rows, read-only rows. */
+export function profileStateModel(status?: string | null, reasonCode?: string | null) {
+  const state = proState(status);
+  const flagged: Record<string, string> = {
+    identity_documents: "/pro/apply?step=3",
+    personal_details: "/pro/apply?step=1",
+    services_prices: "/pro/apply?step=2",
+    hours_zones: "/pro/setup/hours",
+    references: "/pro/setup/reference",
+    babysitting_ages: "/pro/setup/babysitting",
+    teaching_groups: "/pro/setup/subjects",
+  };
+  const pillKey =
+    state === "review"
+      ? "proHome.profileReviewLine"
+      : state === "changes"
+        ? "proHome.profileChangesLine"
+        : state === "rejected"
+          ? "proHome.profileRejectedLine"
+          : state === "suspended"
+            ? "proHome.profileSuspendedLine"
+            : null;
+  const editable: ProfileRowKey[] =
+    state === "review" ? ["photo", "about", "hours"] : state === "approved" ? ["photo", "about", "hours", "services"] : [];
+  return {
+    state,
+    pillKey,
+    editable,
+    servicesReadOnly: state !== "approved",
+    areasSupportLink: state === "approved",
+    flaggedHref: state === "changes" && reasonCode ? (flagged[reasonCode] ?? "/pro/apply") : null,
+    readOnly: state === "rejected" || state === "suspended",
+  };
+}

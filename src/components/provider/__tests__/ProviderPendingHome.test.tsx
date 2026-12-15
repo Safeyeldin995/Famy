@@ -35,7 +35,7 @@ it("under review shows one status block and nothing locked to act on", () => {
   expect(screen.getByText("لا يلزمك شيء الآن")).toBeTruthy();
   expect(screen.getByText("قيد المراجعة")).toBeTruthy();
   expect(screen.getAllByRole("listitem")).toHaveLength(3);
-  expect(screen.getAllByRole("link")).toHaveLength(1);
+  expect(screen.getAllByRole("link")).toHaveLength(2); // hours card + help row
   expect(screen.queryByText("مطلوب")).toBeNull();
   expect(screen.queryByText(/%/)).toBeNull();
 });

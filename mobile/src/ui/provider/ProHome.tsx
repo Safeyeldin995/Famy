@@ -183,7 +183,7 @@ export function VisibilityBlock({ model, hasRequest }: { model: Model; hasReques
   return (
     <View style={v5Card} accessibilityRole="summary" testID="pro-home-hidden">
       <Text weight="heavy" size="lg" accessibilityRole="header">
-        {t("proHome.notVisibleTitle")}
+        {t(model.groups.some((g) => g.id === "vacation") ? "proHome.vacationTitle" : "proHome.notVisibleTitle")}
       </Text>
       {model.groups.length === 0 ? <Text>{t("proHome.reviewingServices")}</Text> : null}
       {model.groups.map((g) => (
@@ -240,7 +240,7 @@ export function ChangesBlock({ provider }: { provider: Record<string, unknown> }
   const submit = useSubmitOnboarding();
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [failed, setFailed] = useState<string | null>(null);
-  const model = changesHomeModel(EMPTY_DATA, q.data, errors);
+  const model = changesHomeModel(EMPTY_DATA, q.data, errors, typeof provider.review_reason_code === "string" ? provider.review_reason_code : null);
   const flagged = model.applicationItems.filter((i) => i.highlighted);
   const items = flagged.length ? flagged : model.applicationItems;
   const reason = provider.review_reason_public ? String(provider.review_reason_public) : t("providerChanges.reasonFallback");

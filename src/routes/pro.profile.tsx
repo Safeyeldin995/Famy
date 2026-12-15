@@ -6,6 +6,7 @@ import { AutoGrowingBio } from "@/components/provider/AutoGrowingBio";
 import { ProfileAvatar } from "@/components/provider/ProfileAvatar";
 import { workingHoursSummary } from "@/lib/provider/workingHoursSummary";
 import { isFixedPackage, packageLabel, servicePriceUnit } from "@/lib/pricing/servicePackages";
+import { profileStateModel, type ProfileRowKey } from "@/lib/provider/proHomeModel";
 import { ProviderServicePricePanel } from "@/components/provider/ProviderServicePricePanel";
 import { ProviderServicePreparationNotesField } from "@/components/provider/ProviderServicePreparationNotesField";
 import { normalizePreparationNotes } from "@/lib/provider/preparationNotes";
@@ -447,7 +448,7 @@ function ProProfile() {
     await qc.cancelQueries();
     qc.clear();
     await supabase.auth.signOut();
-    nav({ to: customerPath("/login") as "/login", replace: true });
+    nav({ to: customerPath("/") as "/", replace: true });
   };
 
   return (
@@ -522,7 +523,7 @@ function ProProfile() {
               hasAbout={!!(bioAr || bioEn)}
               onPhoto={() => fileRef.current?.click()}
               onLogout={logout}
-              zones={<ProfileWorkZones providerId={provider.id} applicationEditable={false} />}
+              zones={<ProfileWorkZones providerId={provider.id} applicationEditable={provider.onboarding_status === "NEEDS_CHANGES"} readOnly={["SUBMITTED", "UNDER_REVIEW", "REJECTED", "SUSPENDED"].includes(provider.onboarding_status)} />}
             />
           ) : null}
 
@@ -758,6 +759,15 @@ function ProProfile() {
                               </button>
                             </div>
                           )}
+                          {on && isTutoringCategorySlug(s.category?.slug) ? (
+                            <div className="mt-3 rounded-xl bg-[#F7F5F8] p-3 text-sm">
+                              <p>{t("proHome.subjectPricesNote")}</p>
+                              <Link to={proPath("/pro/setup/$item") as any} params={{ item: "subjects" } as any} className="focus-ring mt-1 flex min-h-12 items-center font-bold text-brand underline">{t("proHome.subjectPricesLink")}</Link>
+                            </div>
+                          ) : null}
+                          {on && !s.provider_pricing_allowed && !isTutoringCategorySlug(s.category?.slug) ? (
+                            <p className="mt-3 rounded-xl bg-[#F7F5F8] p-3 text-sm">{t("proHome.famyPriceNote")}</p>
+                          ) : null}
                           {on &&
                             s.provider_pricing_allowed &&
                             !isTutoringCategorySlug(s.category?.slug) && (
@@ -884,27 +894,22 @@ function ProProfile() {
             )}
             {isApprovedProvider && (search.page === "services" || unknownServicePage) && !services.isError && !mine.isError ? (
               <div className="mt-4">
-                <h3 className="px-1 text-pro-13 font-bold text-foreground">
-                  {t("pro.profile.addNewService")}
-                </h3>
-                <p className="mt-1 px-1 text-xs text-muted-foreground">
-                  {t("pro.profile.addNewServiceHint")}
-                </p>
                 {addableServices.length === 0 ? (
                   <p className="mt-2 px-1 text-xs text-muted-foreground">
                     {t("pro.profile.allServicesOnProfile")}
                   </p>
                 ) : (
-                  <Card className="apply-list mt-3 p-2">
+                  <AddServiceEntry label={t("proHome.addService")} t={t}>
+                  <Card className="apply-list mt-2 p-2">
                     {addableServices.map((x: any) => (
                       <Link key={x.id} to={proPath("/pro/request-service/$serviceId")} params={{ serviceId: x.id }} className="apply-li focus-ring flex min-h-14 items-center gap-3">
                         <span className="min-w-0 flex-1 text-base font-bold">{lang === "ar" ? (x.name_ar ?? x.name_en) : (x.name_en ?? x.name_ar)}</span>
-                        <span className="text-[13px] font-bold text-brand">{t("pro.serviceRequest.requestCta")}</span>
-                        <ChevronLeft className="h-5 w-5 text-muted-foreground rtl:block ltr:hidden" aria-hidden="true" />
+                                                <ChevronLeft className="h-5 w-5 text-muted-foreground rtl:block ltr:hidden" aria-hidden="true" />
                         <ChevronRight className="h-5 w-5 text-muted-foreground rtl:hidden ltr:block" aria-hidden="true" />
                       </Link>
                     ))}
                   </Card>
+                  </AddServiceEntry>
                 )}
               </div>
             ) : null}
@@ -1239,16 +1244,19 @@ function ProfileSummary({ t, lang, proPath, provider, eligibilityVisible, eligib
   serviceNames: string[]; years: number; city: string; hasAbout: boolean; onPhoto: () => void; zones: React.ReactNode; onLogout: () => void;
 }) {
   const status = provider.onboarding_status as string;
-  const approved = status === "APPROVED";
-  const review = status === "SUBMITTED" || status === "UNDER_REVIEW";
+  const model = profileStateModel(status, provider.review_reason_code);
+  const approved = model.state === "approved";
+  const review = model.state === "review";
+  const can = (key: ProfileRowKey) => model.editable.includes(key);
   const cityLabel = city
     ? t(`providerSetup.governorates.${city.trim().toLowerCase().replace(/\s+/g, "_")}`, { defaultValue: city })
-    : t("pro.profile.cityUnset");
+    : null;
+  const hasEditable = model.editable.length > 0 || !!model.flaggedHref;
   return (
     <>
       <p role="status" className="px-1 text-base font-bold">
-        {review
-          ? t("proHome.profileReviewLine")
+        {model.pillKey
+          ? t(model.pillKey)
           : approved && eligibilityReady
             ? t(eligibilityVisible ? "proHome.visibleTitle" : "proHome.notVisibleTitle")
             : t("pro.profile.verificationPending")}
@@ -1256,22 +1264,28 @@ function ProfileSummary({ t, lang, proPath, provider, eligibilityVisible, eligib
           <Link to={proPath("/pro") as any} className="focus-ring ms-2 text-brand underline">{t("proHome.seeWhy")}</Link>
         ) : null}
       </p>
-      <Card className="apply-list p-2">
-        <h2 className="px-3 pt-2 text-[13px] font-bold text-muted-foreground">{t("proHome.canEditNow")}</h2>
-        <SumRow onClick={onPhoto} icon={<Camera className="h-5 w-5" />} label={t("pro.profile.changePhoto")} />
-        <SumRow to={proPath("/pro/profile")} search={{ page: "about" }} icon={<User className="h-5 w-5" />} label={t("providerApply.about")} value={hasAbout ? undefined : t("proHome.notAdded")} />
-        {approved ? <SumRow to={proPath("/pro/availability")} icon={<Clock className="h-5 w-5" />} label={t("proHome.hoursRow")} /> : null}
-        {approved ? <SumRow to={proPath("/pro/availability")} icon={<Plane className="h-5 w-5" />} label={t("proHome.vacationRow")} /> : null}
-        <SumRow to={proPath("/pro/profile")} search={{ page: "services" }} icon={<BriefcaseBusiness className="h-5 w-5" />} label={t("proHome.servicesRow")} value={serviceNames.join(lang === "ar" ? "، " : ", ")} />
-      </Card>
+      {model.state === "changes" && provider.review_reason_public ? <p className="px-1 text-base">{String(provider.review_reason_public)}</p> : null}
+      {hasEditable ? (
+        <Card className="apply-list p-2">
+          <h2 className="px-3 pt-2 text-[13px] font-bold text-muted-foreground">{t("proHome.canEditNow")}</h2>
+          {model.flaggedHref ? <SumRow to={proPath(model.flaggedHref.split("?")[0])} search={model.flaggedHref.includes("?") ? Object.fromEntries(new URLSearchParams(model.flaggedHref.split("?")[1])) : undefined} icon={<FileText className="h-5 w-5" />} label={t("proHome.complete")} /> : null}
+          {can("photo") ? <SumRow onClick={onPhoto} icon={<Camera className="h-5 w-5" />} label={t("pro.profile.changePhoto")} /> : null}
+          {can("about") ? <SumRow to={proPath("/pro/profile")} search={{ page: "about" }} icon={<User className="h-5 w-5" />} label={t("providerApply.about")} value={hasAbout ? undefined : t("proHome.notAdded")} /> : null}
+          {can("hours") ? <SumRow to={proPath(approved ? "/pro/availability" : "/pro/setup/hours")} icon={<Clock className="h-5 w-5" />} label={t("proHome.hoursRow")} /> : null}
+          {approved ? <SumRow to={proPath("/pro/availability")} icon={<Plane className="h-5 w-5" />} label={t("proHome.vacationRow")} /> : null}
+          {can("services") ? <SumRow to={proPath("/pro/profile")} search={{ page: "services" }} icon={<BriefcaseBusiness className="h-5 w-5" />} label={t("proHome.servicesRow")} value={serviceNames.join(lang === "ar" ? "، " : ", ")} /> : null}
+        </Card>
+      ) : null}
       <Card className="apply-list p-2">
         <h2 className="px-3 pt-2 text-[13px] font-bold text-muted-foreground">{t("proHome.appData")}</h2>
-        <ReadRow label={t("pro.profile.yearsExperience")} value={String(years)} />
-        <ReadRow label={t("providerLocations.livesIn")} value={cityLabel} />
+        {!can("services") ? <ReadRow label={t("proHome.servicesRow")} value={serviceNames.join(lang === "ar" ? "، " : ", ") || t("proHome.notAdded")} /> : null}
+        {years > 0 ? <ReadRow label={t("pro.profile.yearsExperience")} value={String(years)} /> : null}
+        {cityLabel ? <ReadRow label={t("providerLocations.livesIn")} value={cityLabel} /> : null}
         <dl className="apply-list">{zones}</dl>
-        {review || approved ? <p className="px-3 pb-2 text-[13px] text-muted-foreground">{t(review ? "proHome.editAfterReview" : "proHome.changeViaSupport")}</p> : null}
-        {!review && !approved ? <SumRow to={proPath("/pro/apply")} icon={<FileText className="h-5 w-5" />} label={t("proHome.editInApplication")} /> : null}
-        {approved ? <SumRow to={proPath("/pro/support")} icon={<LifeBuoy className="h-5 w-5" />} label={t("proHome.contactSupport")} /> : null}
+        {review ? <p className="px-3 pb-2 text-[13px] text-muted-foreground">{t("proHome.editAfterReview")}</p> : null}
+        {model.readOnly ? <p className="px-3 pb-2 text-[13px] text-muted-foreground">{t("proHome.profileReadOnly")}</p> : null}
+        {approved ? <p className="px-3 pb-2 text-[13px] text-muted-foreground">{t("proHome.changeViaSupport")}</p> : null}
+        {approved || model.readOnly ? <SumRow to={proPath("/pro/support")} icon={<LifeBuoy className="h-5 w-5" />} label={t("proHome.contactSupport")} /> : null}
       </Card>
       <Card className="apply-list p-2">
         <SumRow to={proPath("/pro/documents")} icon={<FileText className="h-5 w-5" />} label={t("pro.profile.documentsRow")} />
@@ -1282,6 +1296,18 @@ function ProfileSummary({ t, lang, proPath, provider, eligibilityVisible, eligib
         </button>
         <Link to={proPath("/pro/account/delete") as any} className="apply-li focus-ring flex min-h-14 w-full items-center text-destructive">{t("accountDeletion.menuLabel")}</Link>
       </Card>
+    </>
+  );
+}
+
+function AddServiceEntry({ label, children }: { label: string; t: Tfn; children: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="focus-ring mt-3 flex min-h-12 w-full items-center justify-center rounded-full border border-brand px-4 text-base font-extrabold text-brand">
+        {label}
+      </button>
+      {open ? children : null}
     </>
   );
 }

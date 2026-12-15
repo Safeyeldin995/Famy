@@ -1346,6 +1346,19 @@ const en = {
     visibleCount_other: "You appear to customers in {{count}} services",
     back: "Back",
     profileReviewLine: "Your profile is hidden from customers until the review ends",
+    profileChangesLine: "Your application needs changes",
+    profileRejectedLine: "Your application was not accepted",
+    profileSuspendedLine: "Your account is paused",
+    profileReadOnly: "Your profile is view-only for now",
+    famyReason: "Famy's reason",
+    rejectedBodyReason: "The Famy team reviewed your application and did not accept it. This is the reason",
+    suspendedBodyReason: "The Famy team paused your account. This is the reason",
+    prepareBody: "Set your working hours so you can receive requests as soon as you are approved",
+    vacationTitle: "You paused new requests",
+    vacationBody: "You will not get new requests until you turn them back on",
+    subjectPricesNote: "Prices for this service are set per subject",
+    subjectPricesLink: "Open subject prices",
+    famyPriceNote: "Famy sets the price of this service",
     seeWhy: "Why",
     canEditNow: "You can edit now",
     notAdded: "Not added",
@@ -6193,7 +6206,7 @@ const en = {
     noJobToday: "No jobs today",
     monthValue: "Bookings this month",
     rating: "Your rating",
-    accept: "Accept",
+    accept: "Accept request",
     decline: "Decline",
     allSteps: "All stages",
     nextStep: "Next: {{step}}",
@@ -6229,7 +6242,7 @@ const en = {
   providerComplete: {
     title: "Your application is complete ✓",
     message:
-      "The Famy team will review your application and respond within 24 hours. We will notify you as soon as we finish.",
+      "The Famy team will review your application and respond within two business days. We will notify you as soon as we finish.",
   },
   providerProfileFix: {
     reviewLocked:

@@ -218,14 +218,25 @@ describe("routing and notes", () => {
     render(<Profile />);
     expect(screen.getByText("رعاية الأطفال").closest("a")?.getAttribute("href")).toBe("/pro/profile?page=service&id=s1");
   });
-  it("draft and needs-changes link to the application, with no support or review sentence", () => {
+  it("draft, needs-changes, rejected and suspended show no support or review sentence for editing", () => {
     for (const status of ["DRAFT", "NEEDS_CHANGES"]) {
       cleanup();
       state.status = status;
       state.search = {};
       render(<Profile />);
-      expect(screen.getByText(translations.t("proHome.editInApplication")).closest("a")?.getAttribute("href")).toBe("/pro/apply");
+      if (status === "NEEDS_CHANGES") expect(screen.getByText(translations.t("proHome.profileChangesLine"))).toBeTruthy();
       expect(screen.queryByText(translations.t("proHome.changeViaSupport"))).toBeNull();
+      expect(screen.queryByText(translations.t("proHome.editAfterReview"))).toBeNull();
+    }
+  });
+  it("rejected and suspended profiles are read-only with their own pill", () => {
+    for (const [status, key] of [["REJECTED", "proHome.profileRejectedLine"], ["SUSPENDED", "proHome.profileSuspendedLine"]]) {
+      cleanup();
+      state.status = status;
+      state.search = {};
+      render(<Profile />);
+      expect(screen.getByText(translations.t(key))).toBeTruthy();
+      expect(screen.queryByText(translations.t("proHome.canEditNow"))).toBeNull();
       expect(screen.queryByText(translations.t("proHome.editAfterReview"))).toBeNull();
     }
   });

@@ -1,0 +1,59 @@
+import { describe, expect, it } from "vitest";
+import { changesHomeModel, flaggedSectionErrors } from "../changesHomeModel";
+import { profileStateModel, visibilityModel } from "../proHomeModel";
+import ar from "@/lib/i18n/locales/ar";
+import en from "@/lib/i18n/locales/en";
+
+const data = { hours: true, photo: true, about: true, personal: true, reference: true, babysitting: true, needsBabysitting: false, elderCare: true, needsElderCare: false, subjects: true, needsSubjects: false };
+const ok = { ok: true, complete: true, errors: {} };
+
+describe("needs changes shows only the flagged section", () => {
+  it("flags identity documents and opens step 3", () => {
+    const m = changesHomeModel(data, ok, {}, "identity_documents");
+    const flagged = m.applicationItems.filter((i) => i.highlighted);
+    expect(flagged.map((i) => [i.key, i.step])).toEqual([["identity", 3]]);
+    expect(m.canSubmit).toBe(true);
+  });
+  it("ignores unknown codes", () => {
+    expect(flaggedSectionErrors("other")).toEqual({});
+    expect(flaggedSectionErrors(null)).toEqual({});
+  });
+});
+
+describe("profile state model", () => {
+  it("review: hours editable, services read-only, no support link for areas", () => {
+    const m = profileStateModel("UNDER_REVIEW");
+    expect(m.editable).toEqual(["photo", "about", "hours"]);
+    expect(m.servicesReadOnly).toBe(true);
+    expect(m.areasSupportLink).toBe(false);
+  });
+  it("needs changes: nothing editable except the flagged step, own pill", () => {
+    const m = profileStateModel("NEEDS_CHANGES", "identity_documents");
+    expect(m.editable).toEqual([]);
+    expect(m.flaggedHref).toBe("/pro/apply?step=3");
+    expect(m.pillKey).toBe("proHome.profileChangesLine");
+  });
+  it("rejected and suspended are read-only with their own pill", () => {
+    expect(profileStateModel("REJECTED")).toMatchObject({ readOnly: true, editable: [], pillKey: "proHome.profileRejectedLine" });
+    expect(profileStateModel("SUSPENDED")).toMatchObject({ readOnly: true, editable: [], pillKey: "proHome.profileSuspendedLine" });
+  });
+  it("approved keeps everything editable", () => {
+    expect(profileStateModel("APPROVED").editable).toContain("services");
+  });
+});
+
+describe("wording", () => {
+  it("one review promise and request buttons", () => {
+    expect(ar.providerComplete.message).toContain("يومي عمل");
+    expect(JSON.stringify(ar.providerComplete)).not.toContain("24 ساعة");
+    expect(ar.proWork.accept).toBe("اقبل الطلب");
+    expect(ar.proRound2.decline).toBe("اعتذر");
+    expect(en.proWork.accept).toBe("Accept request");
+    expect(en.proRound2.decline).toBe("Decline");
+    for (const k of Object.keys(ar.proHome) as (keyof typeof ar.proHome)[]) expect(en.proHome[k], k).toBeDefined();
+  });
+  it("vacation group exists when vacation is on", () => {
+    const v = visibilityModel([{ service_id: "a", is_eligible: false, failure_reasons: ["account_inactive"] }], { vacation: true, lang: "ar" });
+    expect(v.visible).toBe(false);
+  });
+});

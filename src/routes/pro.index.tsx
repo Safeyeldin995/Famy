@@ -35,6 +35,7 @@ function ProDashboard() {
           providerId={provider?.id}
           changesRequested={state === "changes"}
           reviewReason={provider?.review_reason_public}
+          reviewCode={provider?.review_reason_code}
         />
       </ProviderShell>
     );
@@ -74,6 +75,8 @@ function ProDashboard() {
           onRetry={() => void bookingsQ.refetch()}
           monthNet={earningsQ.data?.mtd.net ?? 0}
           lang={lang}
+          reason={provider?.review_reason_public}
+          vacation={!!provider?.vacation_mode}
         />
       ) : null}
     </ProviderShell>

@@ -13,7 +13,18 @@ const sectionRows: Record<string, string[]> = {
   references: ["reference"],
   availability: ["hours"],
   teaching: ["subjects"],
+  // Admin review sections (provider_admin_section_reviews / review_reason_code)
+  identity_documents: ["identity"],
+  personal_details: ["basics"],
+  services_prices: ["services"],
+  babysitting_ages: ["babysitting"],
+  teaching_groups: ["subjects"],
+  hours_zones: ["hours"],
 };
+/** The admin stores the flagged section in review_reason_code; unknown or empty codes flag nothing. */
+export function flaggedSectionErrors(code?: string | null): Record<string, string> {
+  return code && sectionRows[code] ? { [code]: code } : {};
+}
 export function submissionErrors(error: unknown): Record<string, string> {
   if (!error || typeof error !== "object" || !("completionErrors" in error)) return {};
   const errors = error.completionErrors;
@@ -28,7 +39,9 @@ export function changesHomeModel(
   data: PendingHomeData,
   completion?: SubmitCompletion,
   errors: Record<string, string> = {},
+  reasonCode?: string | null,
 ) {
+  errors = { ...flaggedSectionErrors(reasonCode), ...errors };
   const missing = new Set(
     Object.keys(completion?.errors ?? {}).flatMap(
       (section) => sectionRows[section] ?? ["identity"],
@@ -39,7 +52,9 @@ export function changesHomeModel(
   );
   return {
     canSubmit:
-      completion?.ok === true && completion.complete === true && Object.keys(errors).length === 0,
+      completion?.ok === true &&
+      completion.complete === true &&
+      Object.keys(errors).filter((key) => key !== reasonCode).length === 0,
     hintKey: "providerApply.missingIdentity",
     applicationItems: (Object.keys(applySteps) as ApplicationItem[]).map((key) => ({
       key,

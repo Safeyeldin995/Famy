@@ -67,7 +67,7 @@ export function PendingHomeView({
   avatarUrl?: string;
   hoursHint?: string;
   hoursWarning?: string;
-  changes?: { reason?: string | null; completion?: SubmitCompletion; onSubmit: () => Promise<void> };
+  changes?: { reason?: string | null; reasonCode?: string | null; completion?: SubmitCompletion; onSubmit: () => Promise<void> };
 }) {
   const { t, i18n } = useTranslation();
   const proPath = useProPath();
@@ -76,7 +76,7 @@ export function PendingHomeView({
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const changesModel = changesHomeModel(data, changes?.completion, errors);
+  const changesModel = changesHomeModel(data, changes?.completion, errors, changes?.reasonCode);
   const resubmit = async () => {
     if (!changes || !changesModel.canSubmit || busy) return;
     setBusy(true);
@@ -145,7 +145,7 @@ export function PendingHomeView({
     </section>
   );
 }
-function LivePendingHome({ providerId, changesRequested, reviewReason }: { providerId: string; changesRequested: boolean; reviewReason?: string | null }) {
+function LivePendingHome({ providerId, changesRequested, reviewReason, reviewCode }: { providerId: string; changesRequested: boolean; reviewReason?: string | null; reviewCode?: string | null }) {
   const { t, i18n } = useTranslation();
   const proPath = useProPath();
   const completion = useProviderSubmittable(providerId, changesRequested);
@@ -183,7 +183,7 @@ function LivePendingHome({ providerId, changesRequested, reviewReason }: { provi
   const hours = workingHoursState(availability.data!, selected);
   return (
     <PendingHomeView
-      changes={changesRequested ? { reason: reviewReason, completion: completion.data, onSubmit: async () => { await submit.mutateAsync(); } } : undefined}
+      changes={changesRequested ? { reason: reviewReason, reasonCode: reviewCode, completion: completion.data, onSubmit: async () => { await submit.mutateAsync(); } } : undefined}
       hoursWarning={hours.missingPackages.map(service => service.fixed_start_time?.slice(0, 5) === "18:00" && service.duration_min === 360 ? t("providerHoursFix.nightConflict") : t("providerHoursFix.packageConflict", { start: timeChoiceLabel(service.fixed_start_time!, i18n.language), end: timeChoiceLabel(packageEndTime(service), i18n.language) })).join(" · ")}
       hoursHint={hours.needsNight ? "providerSetup.nightHint" : hours.isDefault ? "providerSetup.defaultHoursHint" : "providerSetup.hoursHint"}
       fullName={data.profile?.full_name ?? ""}
@@ -218,11 +218,13 @@ export function ProviderPendingHome({
   preview = false,
   changesRequested = false,
   reviewReason,
+  reviewCode,
 }: {
   providerId?: string;
   preview?: boolean;
   changesRequested?: boolean;
   reviewReason?: string | null;
+  reviewCode?: string | null;
 }) {
   const { t } = useTranslation();
   const [previewSubmitted, setPreviewSubmitted] = useState(false);
@@ -246,6 +248,6 @@ export function ProviderPendingHome({
       }}
     />
   ) : providerId ? (
-    <LivePendingHome providerId={providerId} changesRequested={changesRequested} reviewReason={reviewReason} />
+    <LivePendingHome providerId={providerId} changesRequested={changesRequested} reviewReason={reviewReason} reviewCode={reviewCode} />
   ) : null;
 }

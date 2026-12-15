@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { customerPath } from "@/lib/preview/previewPath";
 
-/** Same sign-out the provider profile uses: clear caches, sign out, go to the login page. */
+/** Same sign-out the provider profile uses: clear caches, sign out, go to the website home. */
 export function useProviderSignOut() {
   const nav = useNavigate();
   const qc = useQueryClient();
@@ -11,7 +11,7 @@ export function useProviderSignOut() {
     await qc.cancelQueries();
     qc.clear();
     await supabase.auth.signOut();
-    nav({ to: customerPath("/login") as "/login", replace: true });
+    nav({ to: customerPath("/") as "/", replace: true });
   };
 }
 

@@ -15,9 +15,12 @@ import { partnerZoneIdsFor } from "@/lib/geo/zoneCombinations";
 export function ProfileWorkZones({
   providerId,
   applicationEditable,
+  readOnly = false,
 }: {
   providerId: string;
   applicationEditable: boolean;
+  /** Under review: show the areas only, no edit link and no support link. */
+  readOnly?: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const proPath = useProPath();
@@ -74,7 +77,7 @@ export function ProfileWorkZones({
   return (
     <div className="apply-li flex-wrap">
       <dt className="font-bold">{t("providerLocations.worksIn")}</dt>
-      <dd className="min-w-0 flex-1 text-end">
+      <dd className="min-w-0 basis-full text-start sm:basis-0 sm:flex-1 sm:text-end">
         {query.isError ? (
           <QueryError
             compact
@@ -91,11 +94,11 @@ export function ProfileWorkZones({
                 ? names.join(i18n.language.startsWith("ar") ? "، " : ", ")
                 : t("providerLocations.noZones")}
             </span>
-            {applicationEditable ? (
+            {readOnly ? null : applicationEditable ? (
               <Link
                 to={proPath("/pro/apply") as "/pro/apply"}
                 search={{ step: 1 }}
-                className="ms-2 inline-flex min-h-11 items-center font-semibold text-brand underline"
+                className="mt-1 flex min-h-12 items-center font-semibold text-brand underline"
               >
                 {t("common.edit")}
               </Link>
@@ -129,7 +132,7 @@ export function ProfileWorkZones({
               <Link
                 to={proPath("/pro/support") as "/pro/support"}
                 search={{ subject: t("pro.support.zoneChangeSubject") }}
-                className="ms-2 inline-flex min-h-11 items-center font-semibold text-brand underline"
+                className="mt-1 flex min-h-12 items-center font-semibold text-brand underline"
               >
                 {t("providerLocations.requestEdit")}
               </Link>
