@@ -333,14 +333,19 @@ export function ProviderPayoutMethods({ providerId }: { providerId: string | und
           />
         </View>
       ) : collapsed ? null : (
-        <Button
-          variant="secondary"
-          label={t("payout.pro.add")}
-          onPress={() => {
-            setFailure("");
-            setDraft(emptyPayoutDraft());
-          }}
-        />
+        <>
+          <Button
+            variant="secondary"
+            label={t("payout.pro.add")}
+            onPress={() => {
+              setFailure("");
+              setDraft(emptyPayoutDraft());
+            }}
+          />
+          {rows.length > 0 ? (
+            <Button variant="ghost" label={t("payout.pro.back")} onPress={() => setOpen(false)} />
+          ) : null}
+        </>
       )}
       {failure ? (
         <Text size="sm" tone="danger" accessibilityLiveRegion="polite">

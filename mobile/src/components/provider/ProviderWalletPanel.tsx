@@ -9,7 +9,7 @@ import { Text } from "@/ui/Text";
 import { ErrorBanner } from "@/ui/ErrorBanner";
 import { colors, radius, space } from "@/ui/theme";
 import { ProviderEmptyState } from "@/ui/ProviderEmptyState";
-import { Wallet } from "lucide-react-native";
+import { ArrowDownLeft, ArrowUpRight, CheckCircle2, Wallet } from "lucide-react-native";
 import { money, dateTime } from "@/lib/presentation";
 import { moneyTextStyle } from "@/ui/Page";
 import { v5Card } from "@/ui/provider/v5";
@@ -41,10 +41,13 @@ function Signed({ value, language }: { value: number; language: string }) {
 export function ProviderWalletPanel({
   providerId,
   afterBalance,
+  showEmpty = true,
 }: {
   providerId: string | undefined;
   /** Rendered between the balance and «الحركات» (the payout method row). */
   afterBalance?: import("react").ReactNode;
+  /** Show the «no earnings yet» empty state when the ledger is empty. */
+  showEmpty?: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
@@ -104,7 +107,7 @@ export function ProviderWalletPanel({
         }}
       >
         <Text size="sm" style={{ color: colors.onPlumMuted }}>
-          {t("wallet.pro.balanceTitle")}
+          {state === "providerOwes" ? t("wallet.pro.providerOwes") : t("wallet.pro.balanceTitle")}
         </Text>
         {balance.isLoading ? (
           <Text tone="inverse">{t("common.loading")}</Text>
@@ -112,14 +115,33 @@ export function ProviderWalletPanel({
           <Text tone="inverse">{t("wallet.pro.loadError")}</Text>
         ) : (
           <>
-            <Text size="hero" weight="heavy" tone="inverse" style={moneyTextStyle(lang)}>
-              {money(Math.abs(net), lang)}
+            <Text
+              size="hero"
+              weight="heavy"
+              tone="inverse"
+              style={state === "even" ? undefined : moneyTextStyle(lang)}
+            >
+              {state === "even" ? t("wallet.pro.even") : money(Math.abs(net), lang)}
             </Text>
             {state !== "even" ? (
-              <Text weight="bold" tone="inverse">
-                {t(`wallet.pro.${state}`)}
-              </Text>
-            ) : null}
+              <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
+                {state === "providerOwes" ? (
+                  <ArrowUpRight size={18} color={colors.warningTint} />
+                ) : (
+                  <ArrowDownLeft size={18} color={colors.successTint} />
+                )}
+                <Text
+                  weight="bold"
+                  style={{
+                    color: state === "providerOwes" ? colors.warningTint : colors.successTint,
+                  }}
+                >
+                  {t(`wallet.pro.${state}`)}
+                </Text>
+              </View>
+            ) : (
+              <CheckCircle2 size={18} color={colors.successTint} />
+            )}
             <Text size="sm" style={{ color: colors.onPlumMuted }}>
               {t(`wallet.pro.${state}Hint`)}
             </Text>
@@ -203,11 +225,13 @@ export function ProviderWalletPanel({
           {t("common.loading")}
         </Text>
       ) : !ledger.isError && movements.length === 0 ? (
-        <ProviderEmptyState
-          icon={Wallet}
-          title={t("proEarningsEmpty.title")}
-          body={t("proEarningsEmpty.body")}
-        />
+        showEmpty ? (
+          <ProviderEmptyState
+            icon={Wallet}
+            title={t("proEarningsEmpty.title")}
+            body={t("proEarningsEmpty.body")}
+          />
+        ) : null
       ) : (
         <View>
           <Text weight="heavy" size="lg" style={{ minHeight: 44 }}>
