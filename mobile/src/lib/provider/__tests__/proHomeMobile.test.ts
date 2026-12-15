@@ -31,7 +31,7 @@ describe("web paths map to native routes", () => {
     expect(proWebPathToNative("/pro/availability")).toBe("/schedule");
     expect(proWebPathToNative("/pro/profile?page=services")).toBe("/pro-services");
     expect(proWebPathToNative("/pro/documents")).toBe("/pro-documents");
-    expect(proWebPathToNative("/pro/setup/subjects")).toBe("/pro-online-lessons");
+    expect(proWebPathToNative("/pro/setup/subjects")).toBe("/pro-setup/subjects");
     expect(proWebPathToNative("/pro/setup/babysitting")).toBe("/pro-setup/babysitting");
     expect(proWebPathToNative("/pro")).toBe("/dashboard");
     expect(proWebPathToNative("/pro/unknown")).toBe("/dashboard");
@@ -66,5 +66,12 @@ describe("new proHome keys exist in ar and en", () => {
   it.each([["ar", ar], ["en", en]])("%s", (_l, loc) => {
     const h = (loc as unknown as { proHome: Record<string, string> }).proHome;
     for (const k of keys) expect(typeof h[k], k).toBe("string");
+  });
+});
+
+import { removeRemovedServices } from "../proServiceView";
+describe("removed services", () => {
+  it("are filtered out", () => {
+    expect(removeRemovedServices([{ status: "removed" }, { status: "approved" }])).toEqual([{ status: "approved" }]);
   });
 });

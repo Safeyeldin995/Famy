@@ -5,7 +5,7 @@ export function proWebPathToNative(path: string): string {
   if (base.startsWith("/pro/documents")) return "/pro-documents";
   if (base.startsWith("/pro/support")) return "/pro-help";
   if (base.startsWith("/pro/apply")) return "/pro-apply";
-  if (base.startsWith("/pro/setup/subjects")) return "/pro-online-lessons";
+  if (base.startsWith("/pro/setup/subjects")) return "/pro-setup/subjects";
   const setup = /^\/pro\/setup\/([a-z-]+)$/.exec(base);
   if (setup) return `/pro-setup/${setup[1]}`;
   if (base === "/pro/profile") return query.includes("page=") || query === "" ? "/pro-services" : "/dashboard";
