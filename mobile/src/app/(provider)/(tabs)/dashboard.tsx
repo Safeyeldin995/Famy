@@ -2,13 +2,11 @@ import { useMemo } from "react";
 import { Pressable, View } from "react-native";
 import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { Avatar } from "@/ui/ProviderCard";
-import { Bell, CalendarDays, MessageCircle, Star } from "lucide-react-native";
+import { Bell, CalendarDays, MessageCircle } from "lucide-react-native";
 import { unreadConversationCount, useConversations } from "@/lib/chatQueries";
 import { dashboardUpcomingBookings } from "@shared/provider/providerWorkHelpers";
 import { earningsHeadlineKind } from "@shared/earnings/aggregateProviderEarnings";
 import { pickProviderNextAction } from "@shared/provider/providerNextAction";
-import { pickSoonestProviderHomeActiveBooking } from "@shared/home/activeHomeBookings";
 import {
   useMyProvider,
   useMyProviderServices,
@@ -17,26 +15,19 @@ import {
   useProviderEarnings,
 } from "@/lib/provider/queries";
 import { useProviderDocuments } from "@/lib/provider/profileQueries";
-import { useProviderPerformanceStats } from "@/lib/provider/journeyQueries";
 import { money } from "@/lib/presentation";
 import { customerNumber } from "@/lib/customerFormat";
-import { joinUiParts } from "@shared/format/uiJoin";
 import { ProviderBookingCard, type ProviderCardBooking } from "@/ui/provider/ProviderBookingCard";
-import { HomeProviderActiveBookingCard } from "@/ui/provider/HomeProviderActiveBookingCard";
 import { TutorTeachingDataBanner } from "@/ui/provider/TutorTeachingDataBanner";
 import { ApprovedProfileCompletion } from "@/ui/provider/ApprovedProfileCompletion";
 import { TutorDemandCard } from "@/ui/provider/TutorDemandCard";
 import { Page, QueryState, moneyTextStyle } from "@/ui/Page";
 import { Text } from "@/ui/Text";
 import { SwitchTrack } from "@/ui/Switch";
-import { Button } from "@/ui/Button";
 import { ProviderEmptyState } from "@/ui/ProviderEmptyState";
-import {
-  ProviderPerformanceCard,
-  PERFORMANCE_MIN_REQUESTS,
-} from "@/ui/provider/ProviderPerformanceCard";
 import { ProviderNextActionStrip } from "@/ui/provider/ProviderNextActionStrip";
-import { colors, radius, sectionGap, shadow, space } from "@/ui/theme";
+import { LetterAvatar } from "@/ui/provider/v5";
+import { colors, radius, sectionGap, space } from "@/ui/theme";
 
 export default function ProviderDashboard() {
   const { t, i18n } = useTranslation();
@@ -45,7 +36,6 @@ export default function ProviderDashboard() {
   const providerId = provider?.id as string | undefined;
   const bookingsQ = useProviderBookings(providerId);
   const earningsQ = useProviderEarnings(providerId);
-  const statsQ = useProviderPerformanceStats();
   const servicesQ = useMyProviderServices(providerId);
   const docsQ = useProviderDocuments(providerId);
   const unreadQ = useProUnreadNotificationCount();
@@ -55,7 +45,9 @@ export default function ProviderDashboard() {
     { full_name?: string; avatar_url?: string; avatar_style?: string | null } | undefined;
   const firstName = (profile?.full_name?.trim().split(/\s+/)[0] || "").trim();
   const all = (bookingsQ.data ?? []) as ProviderCardBooking[];
-  const pending = all.filter((booking) => booking.status === "pending");
+  const pending = all
+    .filter((booking) => booking.status === "pending")
+    .sort((a, b) => +new Date(String(b.created_at ?? 0)) - +new Date(String(a.created_at ?? 0)));
   // Cairo calendar day (not the phone's), and jobs already under way always stay.
   const upcoming = dashboardUpcomingBookings(all);
   const nextAction = useMemo(() => {
@@ -76,20 +68,8 @@ export default function ProviderDashboard() {
       rejectedService,
     });
   }, [bookingsQ.data, docsQ.data, pending, servicesQ.data, upcoming]);
-  // The active booking card already shows this booking; don't repeat it as «حجزك الجاي».
-  const activeHomeBooking =
-    !bookingsQ.isError && bookingsQ.data
-      ? pickSoonestProviderHomeActiveBooking(
-          all.map((b) => ({ ...b, status: String(b.status ?? ""), start_at: String(b.start_at) })),
-        )
-      : null;
-  const showNextAction =
-    !!nextAction &&
-    !(
-      nextAction.kind === "start_job" &&
-      activeHomeBooking &&
-      nextAction.bookingId === activeHomeBooking.id
-    );
+  // With an open request the request is the one next action; otherwise show the strip.
+  const showNextAction = !!nextAction && !pending.length;
   const mtdNet = earningsQ.data?.mtd.net ?? 0;
   const mtdBookingValue = earningsQ.data?.mtd.bookingValue ?? 0;
   const mtdKind = earningsHeadlineKind(mtdNet > 0, mtdBookingValue > 0);
@@ -97,6 +77,39 @@ export default function ProviderDashboard() {
     { rating_avg?: number }[] | { rating_avg?: number } | undefined;
   const rating = (Array.isArray(ratings) ? ratings[0]?.rating_avg : ratings?.rating_avg) ?? null;
   const acceptingBookings = !provider?.vacation_mode;
+  const completedCount = all.filter((b) => b.status === "completed").length;
+  // Real values only: a tile with no value is hidden.
+  const stats: {
+    key: string;
+    label: string;
+    value: string;
+    href: "/earnings" | "/pro-my-reviews" | "/jobs";
+  }[] = [];
+  const monthValue = mtdKind === "bookingValue" ? mtdBookingValue : mtdNet;
+  if (monthValue > 0) {
+    stats.push({
+      key: "month",
+      label: t(mtdKind === "bookingValue" ? "proWork.monthValue" : "proWork.monthNet"),
+      value: money(monthValue, i18n.language),
+      href: "/earnings",
+    });
+  }
+  if (completedCount > 0) {
+    stats.push({
+      key: "done",
+      label: t("pro.dashboard.statCompleted"),
+      value: customerNumber(completedCount, i18n.language),
+      href: "/jobs",
+    });
+  }
+  if (rating) {
+    stats.push({
+      key: "rating",
+      label: t("proWork.rating"),
+      value: Number(rating).toFixed(1),
+      href: "/pro-my-reviews",
+    });
+  }
 
   const header = (
     <View style={plumHeader}>
@@ -108,11 +121,9 @@ export default function ProviderDashboard() {
             borderRadius: radius.pill,
           }}
         >
-          <Avatar
+          <LetterAvatar
             raw={profile?.avatar_url}
-            avatarStyle={profile?.avatar_style}
             size={44}
-            round
             name={firstName || t("pro.common.greetingFallback")}
           />
         </View>
@@ -145,21 +156,26 @@ export default function ProviderDashboard() {
           </Pressable>
         </View>
       </View>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t(
-          mtdKind === "bookingValue" ? "proWork.monthValue" : "proWork.monthNet",
-        )}
-        onPress={() => router.push("/earnings")}
-        style={{ gap: space.xs }}
-      >
-        <Text size="caption" style={{ color: colors.onPlumMuted }}>
-          {t(mtdKind === "bookingValue" ? "proWork.monthValue" : "proWork.monthNet")}
-        </Text>
-        <Text weight="heavy" size="numeral" tone="inverse" style={moneyTextStyle(i18n.language)}>
-          {money(mtdKind === "bookingValue" ? mtdBookingValue : mtdNet, i18n.language)}
-        </Text>
-      </Pressable>
+      {stats.length ? (
+        <View style={{ flexDirection: "row", gap: space.sm }}>
+          {stats.map((stat) => (
+            <Pressable
+              key={stat.key}
+              accessibilityRole="button"
+              accessibilityLabel={`${stat.label}: ${stat.value}`}
+              onPress={() => router.push(stat.href)}
+              style={statTile}
+            >
+              <Text weight="heavy" size="lg" tone="inverse" style={moneyTextStyle(i18n.language)}>
+                {stat.value}
+              </Text>
+              <Text size="caption" style={{ color: colors.onPlumMuted }} numberOfLines={2}>
+                {stat.label}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={
@@ -189,114 +205,55 @@ export default function ProviderDashboard() {
       </Pressable>
     </View>
   );
-  const sectionTitle = (title: string, onPress?: () => void) => (
-    <View
-      style={{
-        minHeight: 44,
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-between",
-      }}
-    >
-      <Text weight="heavy">{title}</Text>
-      {onPress ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t("pro.common.seeAll")}
-          onPress={onPress}
-          style={{ minHeight: 44, justifyContent: "center" }}
-        >
-          <Text tone="brand" weight="heavy" size="sm">
-            {t("pro.common.seeAll")}
-          </Text>
-        </Pressable>
-      ) : null}
-    </View>
-  );
+  const newest = pending[0];
+  const moreRequests = pending.length - 1;
   return (
     <Page
       tab
       title={t("pro.nav.dashboard")}
       scrollHeader
       header={header}
-      queries={[p, bookingsQ, earningsQ, statsQ]}
+      backgroundColor={colors.surface2}
+      queries={[p, bookingsQ, earningsQ]}
       contentStyle={{ paddingTop: space.md, gap: sectionGap }}
     >
       <TutorTeachingDataBanner />
-      {sectionTitle(
-        t("pro.dashboard.newRequests"),
-        pending.length ? () => router.push("/jobs") : undefined,
-      )}
       <QueryState query={bookingsQ} empty={!pending.length} emptyKey="pro.dashboard.noRequestsBody">
-        {pending.slice(0, 3).map((booking) => (
-          <ProviderBookingCard key={booking.id} booking={booking} request emphasize />
-        ))}
+        {newest ? <ProviderBookingCard booking={newest} request emphasize /> : null}
       </QueryState>
-      {!bookingsQ.isError && bookingsQ.data ? (
-        <HomeProviderActiveBookingCard bookings={all} />
+      {moreRequests > 0 ? (
+        <Pressable
+          accessibilityRole="link"
+          onPress={() => router.push("/jobs")}
+          style={{ minHeight: 48, justifyContent: "center" }}
+        >
+          <Text tone="brand" weight="heavy">
+            {t("pro.dashboard.moreRequests", { count: moreRequests })}
+          </Text>
+        </Pressable>
       ) : null}
       {showNextAction && nextAction ? <ProviderNextActionStrip action={nextAction} /> : null}
-      <View style={{ flexDirection: "row", gap: space.md }}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t("proReviews.title")}
-          onPress={() => router.push("/pro-my-reviews")}
-          style={[v4StatCard, { flex: 1 }]}
-        >
-          <Text weight="bold" size="caption" tone="muted">
-            {t("proWork.rating")}
-          </Text>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
-            <Star size={16} color={colors.warning} fill={colors.warning} />
-            <Text weight="heavy" size="title" style={{ writingDirection: "ltr" }}>
-              {rating ? Number(rating).toFixed(2) : "—"}
-            </Text>
-          </View>
-        </Pressable>
-        {statsQ.data && provider?.is_verified ? (
-          <View style={[v4StatCard, { flex: 1, justifyContent: "center" }]}>
-            <Text weight="bold" size="caption" tone="muted">
-              {t("proPerformance.acceptance")}
-            </Text>
-            <Text weight="heavy" size="title" style={{ writingDirection: "ltr" }}>
-              {(statsQ.data.request_count ?? 0) >= PERFORMANCE_MIN_REQUESTS &&
-              statsQ.data.acceptance_rate != null &&
-              Number.isFinite(statsQ.data.acceptance_rate)
-                ? `${customerNumber(Math.round(Number(statsQ.data.acceptance_rate) * 10) / 10, i18n.language)}%`
-                : "—"}
-            </Text>
-          </View>
-        ) : null}
-      </View>
-      {statsQ.data && provider?.is_verified ? (
-        <ProviderPerformanceCard stats={statsQ.data} />
-      ) : null}
       {provider?.vacation_mode ? (
-        <Text
-          style={{ backgroundColor: colors.brandTint, borderRadius: radius.lg, padding: space.md }}
-        >
-          {joinUiParts(
-            [t("pro.dashboard.vacationOn"), t("pro.dashboard.vacationOnBody")],
-            i18n.language,
-          )}
+        <Text style={{ backgroundColor: colors.brandTint, borderRadius: 20, padding: space.md }}>
+          {t("pro.dashboard.vacationOn")} {t("pro.dashboard.vacationOnBody")}
         </Text>
       ) : null}
-      {sectionTitle(t("pro.dashboard.upcoming"), () => router.push("/jobs"))}
       {upcoming.length ? (
-        upcoming.map((booking) => <ProviderBookingCard key={booking.id} booking={booking} />)
-      ) : (
+        <View>
+          <Text weight="heavy" size="lg" style={{ minHeight: 44, textAlignVertical: "center" }}>
+            {t("pro.dashboard.today")}
+          </Text>
+          {upcoming.map((booking) => (
+            <ProviderBookingCard key={booking.id} booking={booking} />
+          ))}
+        </View>
+      ) : !pending.length ? (
         <ProviderEmptyState
           icon={CalendarDays}
           title={t("pro.dashboard.noUpcoming")}
-          body={t("pro.bookings.emptyUpcoming")}
-        >
-          <Button
-            label={t("pro.common.seeAll")}
-            variant="secondary"
-            onPress={() => router.push("/schedule")}
-          />
-        </ProviderEmptyState>
-      )}
+          body={t("pro.dashboard.noRequestsBody")}
+        />
+      ) : null}
       <ApprovedProfileCompletion providerId={providerId} />
       <TutorDemandCard limit={3} />
     </Page>
@@ -345,14 +302,15 @@ const availabilityRow = {
   paddingVertical: space.md,
 };
 
-const v4StatCard = {
-  minHeight: 90,
-  borderRadius: radius.card,
-  padding: space.md,
-  backgroundColor: colors.surface,
-  justifyContent: "space-between" as const,
-  gap: space.sm,
-  ...shadow.card,
+const statTile = {
+  flex: 1,
+  minHeight: 64,
+  borderRadius: radius.iconTile,
+  paddingHorizontal: space.md,
+  paddingVertical: space.sm,
+  backgroundColor: colors.plumPill,
+  justifyContent: "center" as const,
+  gap: space.xs,
 };
 
 // A crash on this screen shows a retry screen instead of closing the app (issue 673).

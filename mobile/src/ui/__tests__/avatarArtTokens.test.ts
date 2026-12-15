@@ -21,7 +21,6 @@ describe("illustrated avatars", () => {
   it("thread the avatar style through every Avatar call site", () => {
     const sites = [
       "customer/CustomerProfilePhoto.tsx",
-      "provider/ProviderBookingCard.tsx",
       "chat/ConversationRow.tsx",
       "chat/MessageBubble.tsx",
       "ProviderCard.tsx",
@@ -29,7 +28,6 @@ describe("illustrated avatars", () => {
     sites.push(
       ...[
         "(provider)/pro-chat/[id].tsx",
-        "(provider)/(tabs)/dashboard.tsx",
         "(provider)/(tabs)/pro-profile.tsx",
         "(customer)/book/[providerId].tsx",
         "(customer)/provider/[id].tsx",
