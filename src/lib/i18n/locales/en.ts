@@ -3492,7 +3492,7 @@ const en = {
     bookings: {
       title: "Bookings",
       requests: "Requests",
-      upcoming: "Current & upcoming",
+      upcoming: "Upcoming",
       history: "Past",
       sectionNow: "Now",
       sectionToday: "Today",

@@ -3418,7 +3418,7 @@ const ar: Translation = {
     bookings: {
       title: "الحجوزات",
       requests: "الطلبات",
-      upcoming: "الحالية والقادمة",
+      upcoming: "القادمة",
       history: "السابقة",
       sectionNow: "الآن",
       sectionToday: "اليوم",
@@ -3434,7 +3434,7 @@ const ar: Translation = {
       respondWithinMinutes: "الرد خلال {{count}} دقيقة",
       respondWithinHours: "الرد خلال {{count}} ساعة",
       respondOverdue: "انتهت مهلة الرد",
-      respondCountdownHoursMinutes: "باقي {{hours}} ساعة و{{minutes}} دقيقة للرد",
+      respondCountdownHoursMinutes: "باقي {{hours}} ساعة و {{minutes}} دقيقة للرد",
       respondCountdownMinutes: "باقي {{minutes}} دقيقة للرد",
       awaitingYou: "بانتظار ردك",
       yourEarning: "ربحك من الحصة",
