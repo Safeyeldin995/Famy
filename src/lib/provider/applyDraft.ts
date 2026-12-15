@@ -73,12 +73,21 @@ export function withCareTypeRange(
   );
 }
 
-export function applyReadinessFor(draft: ApplyDraft, services: ApplyService[]) {
-  return buildApplyReadiness(draft, withCareTypeRange(services, draft));
+export function applyReadinessFor(
+  draft: ApplyDraft,
+  services: ApplyService[],
+  range: { min: number; max: number } | null = COMPANION_PRICE_RANGE,
+) {
+  return buildApplyReadiness(draft, withCareTypeRange(services, draft, range));
 }
 
-export function applyStepReady(step: number, draft: ApplyDraft, services: ApplyService[]) {
-  return applyReadinessFor(draft, services)
+export function applyStepReady(
+  step: number,
+  draft: ApplyDraft,
+  services: ApplyService[],
+  range: { min: number; max: number } | null = COMPANION_PRICE_RANGE,
+) {
+  return applyReadinessFor(draft, services, range)
     .filter((item) => applyItemStep(item) === step)
     .every((item) => item.ok);
 }

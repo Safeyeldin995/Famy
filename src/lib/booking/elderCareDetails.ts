@@ -39,6 +39,8 @@ export type ElderCareTerms = {
 };
 
 export type ElderCareAnswers = {
+  /** null until the customer answers «هل الحالة تحتاج رعاية تمريضية؟». */
+  needsNursing: boolean | null;
   tasks: string[];
   homePresence: HomePresence | "";
   caregiverGender: CaregiverGenderPreference | "";
@@ -50,6 +52,7 @@ export type ElderCareAnswers = {
 };
 
 export const EMPTY_ELDER_CARE_ANSWERS: ElderCareAnswers = {
+  needsNursing: null,
   tasks: [],
   homePresence: "",
   caregiverGender: "",
@@ -73,6 +76,7 @@ export function elderCareAnswersReady(
   if (!allowed.length) return false;
   const tasksOk = answers.tasks.some((t) => allowed.includes(t));
   return (
+    answers.needsNursing !== null &&
     tasksOk &&
     !!answers.homePresence &&
     !!answers.caregiverGender &&
@@ -86,6 +90,7 @@ export function buildElderCareDetails(answers: ElderCareAnswers, serviceSlug: st
   const access = answers.addressAccess;
   const hasAccess = access.landmark.trim() || access.floor.trim() || access.hasElevator !== null;
   return {
+    needs_nursing: answers.needsNursing === true,
     tasks,
     home_presence: answers.homePresence || null,
     caregiver_gender_preference: answers.caregiverGender || null,
@@ -143,4 +148,54 @@ export function elderCareAddressAccessLines(
     });
   }
   return lines;
+}
+
+export type ElderCareProviderType = "nurse" | "companion";
+
+/** «هل الحالة تحتاج رعاية تمريضية؟» Yes: nurses only. No (or not asked yet): companions and nurses. */
+export function filterProvidersByNursingNeed<T extends { id: string }>(
+  providers: T[],
+  careTypes: Record<string, ElderCareProviderType | null | undefined>,
+  needsNursing: boolean | null,
+): T[] {
+  if (needsNursing !== true) return providers;
+  return providers.filter((p) => careTypes[p.id] === "nurse");
+}
+
+/** A companion cannot take a booking that needs nursing (the database rejects it too). */
+export function companionBlockedByNursing(
+  careType: ElderCareProviderType | null | undefined,
+  needsNursing: boolean | null,
+): boolean {
+  return careType === "companion" && needsNursing === true;
+}
+
+/** i18n key for the provider type label; uses the provider gender when known. */
+export function elderCareTypeLabelKey(
+  careType: ElderCareProviderType,
+  gender?: string | null,
+): string {
+  const g = (gender ?? "").toLowerCase();
+  const form = g === "female" ? "Female" : g === "male" ? "Male" : "";
+  return `elderCareBooking.providerType.${careType}${form}`;
+}
+
+const NURSING_KEY = "famy.elderCare.needsNursing";
+
+export function readNeedsNursing(): boolean | null {
+  try {
+    const v = sessionStorage.getItem(NURSING_KEY);
+    return v === "1" ? true : v === "0" ? false : null;
+  } catch {
+    return null;
+  }
+}
+
+export function writeNeedsNursing(value: boolean | null) {
+  try {
+    if (value === null) sessionStorage.removeItem(NURSING_KEY);
+    else sessionStorage.setItem(NURSING_KEY, value ? "1" : "0");
+  } catch {
+    // Storage can be blocked; the answer is then asked again at booking.
+  }
 }

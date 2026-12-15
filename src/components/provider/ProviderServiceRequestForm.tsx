@@ -43,7 +43,11 @@ import {
   saveProviderElderCareTerms,
   selectableElderCareCareTypes,
 } from "@/lib/provider/elderCareTerms";
-import { useElderCareAllowCompanions } from "@/lib/db/settings-queries";
+import {
+  useElderCareAllowCompanions,
+  useElderCareCompanionPriceRange,
+} from "@/lib/db/settings-queries";
+import { rpcErrorKey, rpcErrorParams } from "@/lib/rpcErrorMessage";
 import { supabase } from "@/integrations/supabase/client";
 import { useOnboardingSnapshot } from "@/lib/provider/onboarding-queries";
 import { useEffect, useMemo, useState } from "react";
@@ -119,6 +123,14 @@ export function ProviderServiceRequestForm({
   }, [snapshotProvider?.care_type, snapshotProvider?.elder_care_skills]);
   const allowCompanionsQ = useElderCareAllowCompanions();
   const allowCompanions = allowCompanionsQ.data ?? false;
+  const companionRangeQ = useElderCareCompanionPriceRange();
+  // Hourly elder care companions use the server companion range, never the service's nurse range.
+  const companionRange =
+    allowCompanions && careType === "companion" && service.slug !== "elderly-overnight-assistance"
+      ? (companionRangeQ.data ?? null)
+      : null;
+  const priceMin = companionRange?.min ?? service.minimum_price ?? null;
+  const priceMax = companionRange?.max ?? service.maximum_price ?? null;
   const elderCareTypeOptions = selectableElderCareCareTypes(allowCompanions);
   useEffect(() => {
     if (!allowCompanions && careType === "companion") setCareType("");
@@ -221,7 +233,7 @@ export function ProviderServiceRequestForm({
       }
       payload.teaching_groups = teachingGroups;
     } else if (service.provider_pricing_allowed) {
-      if (!isPriceInRange(price, service.minimum_price ?? null, service.maximum_price ?? null)) {
+      if (!isPriceInRange(price, priceMin, priceMax)) {
         toast.error(t("pricePicker.outOfRange"));
         return;
       }
@@ -262,9 +274,7 @@ export function ProviderServiceRequestForm({
         });
         await snapshotQ.refetch();
       } catch (e: unknown) {
-        const message =
-          e && typeof e === "object" && "message" in e ? String(e.message) : undefined;
-        toast.error(message ?? t("common.somethingWentWrong"));
+        toast.error(t(rpcErrorKey(e), rpcErrorParams(e)));
         return;
       }
     }
@@ -277,9 +287,14 @@ export function ProviderServiceRequestForm({
           onSubmitted();
         },
         onError: (e: unknown) => {
+          const key = rpcErrorKey(e);
           const message =
             e && typeof e === "object" && "message" in e ? String(e.message) : undefined;
-          toast.error(message ?? t("common.somethingWentWrong"));
+          toast.error(
+            key === "common.somethingWentWrong"
+              ? (message ?? t(key))
+              : t(key, rpcErrorParams(e)),
+          );
         },
       },
     );
@@ -420,8 +435,8 @@ export function ProviderServiceRequestForm({
         <section className="rounded-2xl border border-border p-4">
           <h3 className="mb-2 text-sm font-bold">{t("pro.serviceRequest.priceTitle")}</h3>
           <ServicePricePicker
-            min={service.minimum_price ?? null}
-            max={service.maximum_price ?? null}
+            min={priceMin}
+            max={priceMax}
             value={price}
             onChange={setPrice}
             unitLabel={t(

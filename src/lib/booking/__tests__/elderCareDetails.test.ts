@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   buildElderCareDetails,
+  companionBlockedByNursing,
+  elderCareTypeLabelKey,
+  filterProvidersByNursingNeed,
   elderCareAnswersReady,
   elderTasksForService,
   EMPTY_ELDER_CARE_ANSWERS,
@@ -21,11 +24,47 @@ describe("elder care booking details", () => {
     expect(elderCareAnswersReady(EMPTY_ELDER_CARE_ANSWERS, "elderly-companionship")).toBe(false);
     const ready = {
       ...EMPTY_ELDER_CARE_ANSWERS,
+      needsNursing: false,
       tasks: ["bp"],
       homePresence: "family_present" as const,
       caregiverGender: "female" as const,
     };
     expect(elderCareAnswersReady(ready, "elderly-companionship")).toBe(true);
+    expect(elderCareAnswersReady({ ...ready, needsNursing: null }, "elderly-companionship")).toBe(
+      false,
+    );
+  });
+
+  it("sends needs_nursing in the details payload", () => {
+    const base = {
+      ...EMPTY_ELDER_CARE_ANSWERS,
+      tasks: ["bp"],
+      homePresence: "alone" as const,
+      caregiverGender: "any" as const,
+    };
+    expect(
+      buildElderCareDetails({ ...base, needsNursing: true }, "elderly-companionship").needs_nursing,
+    ).toBe(true);
+    expect(
+      buildElderCareDetails({ ...base, needsNursing: false }, "elderly-companionship").needs_nursing,
+    ).toBe(false);
+  });
+
+  it("shows nurses only when the case needs nursing", () => {
+    const list = [{ id: "a" }, { id: "b" }, { id: "c" }];
+    const types = { a: "nurse", b: "companion" } as const;
+    expect(filterProvidersByNursingNeed(list, types, true).map((p) => p.id)).toEqual(["a"]);
+    expect(filterProvidersByNursingNeed(list, types, false)).toHaveLength(3);
+    expect(filterProvidersByNursingNeed(list, types, null)).toHaveLength(3);
+    expect(companionBlockedByNursing("companion", true)).toBe(true);
+    expect(companionBlockedByNursing("nurse", true)).toBe(false);
+    expect(companionBlockedByNursing("companion", false)).toBe(false);
+  });
+
+  it("labels the provider type by gender", () => {
+    expect(elderCareTypeLabelKey("nurse", "female")).toBe("elderCareBooking.providerType.nurseFemale");
+    expect(elderCareTypeLabelKey("companion", "Male")).toBe("elderCareBooking.providerType.companionMale");
+    expect(elderCareTypeLabelKey("companion", null)).toBe("elderCareBooking.providerType.companion");
   });
 
   it("omits address_access when optional fields are untouched", () => {
@@ -41,6 +80,7 @@ describe("elder care booking details", () => {
 
   it("builds RPC payload and includes it in booking fingerprint", () => {
     const answers = {
+      needsNursing: false,
       tasks: toggleElderTask([], "sugar"),
       homePresence: "alone" as const,
       caregiverGender: "any" as const,

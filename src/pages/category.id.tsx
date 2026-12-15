@@ -8,6 +8,12 @@ import { PhoneFrame, Chip, EmptyState } from "@/components/famio/ui";
 import { CustomerPageHeader } from "@/components/famio/CustomerPageHeader";
 import { QueryError } from "@/components/famio/QueryError";
 import { ProviderCard } from "@/components/famio/ProviderCard";
+import { useElderCareProviderTypes } from "@/lib/db/elder-care-queries";
+import {
+  filterProvidersByNursingNeed,
+  readNeedsNursing,
+  writeNeedsNursing,
+} from "@/lib/booking/elderCareDetails";
 import { useCustomerPreviewPath } from "@/components/famio/useCustomerPreviewPath";
 import { useLang } from "@/components/famio/LanguageToggle";
 import { useActiveFamilyMembers, type FamilyMemberRow } from "@/lib/db/family-members-queries";
@@ -87,23 +93,35 @@ export function CategoryPageContent({ categoryId }: { categoryId: string }) {
   );
   const providerIds = useMemo(() => list.map((row) => row.id), [list]);
   const capsQ = useApprovedTeachingCapabilitiesForProviders(isTutoring ? providerIds : []);
+  const isElderCategory = id === "elderly-care";
+  const careTypesQ = useElderCareProviderTypes(isElderCategory ? providerIds : []);
+  const careTypes = careTypesQ.data ?? {};
+  const [needsNursing, setNeedsNursing] = useState<boolean | null>(() => readNeedsNursing());
+  const chooseNeedsNursing = (value: boolean) => {
+    setNeedsNursing(value);
+    writeNeedsNursing(value);
+  };
   const sorted = useMemo(() => {
+    const base = isElderCategory ? filterProvidersByNursingNeed(list, careTypes, needsNursing) : list;
     const compare = (a: (typeof list)[number], b: (typeof list)[number]) =>
       sort === "price"
         ? a.hourlyRate - b.hourlyRate
         : sort === "experience"
           ? b.yearsExp - a.yearsExp
           : b.rating - a.rating;
-    if (!schoolMatching) return [...list].sort(compare);
+    if (!schoolMatching) return [...base].sort(compare);
     // Strict matching (#536): with the student's system and grade known, only matching tutors show.
     return [
-      ...filterProvidersForStudentEducation(list, capsQ.data ?? [], {
+      ...filterProvidersForStudentEducation(base, capsQ.data ?? [], {
         serviceId: serviceId || null,
         curriculumId: studentEducation.educationCurriculumId,
         levelId: studentEducation.educationLevelId,
       }),
     ].sort(compare);
   }, [
+    isElderCategory,
+    careTypes,
+    needsNursing,
     schoolMatching,
     list,
     capsQ.data,
@@ -247,6 +265,28 @@ export function CategoryPageContent({ categoryId }: { categoryId: string }) {
           </Chip>
         </div>
 
+        {isElderCategory ? (
+          <section className="mb-3 rounded-2xl border border-border bg-white p-4" data-testid="elder-needs-nursing">
+            <p className="text-pro-14 font-bold">{t("elderCareBooking.needsNursingTitle")}</p>
+            <p className="mt-1 text-pro-12 text-muted-foreground">
+              {t("elderCareBooking.needsNursingHint")}
+            </p>
+            <div className="mt-2 flex gap-2">
+              <Chip active={needsNursing === true} onClick={() => chooseNeedsNursing(true)}>
+                {t("elderCareBooking.needsNursingYes")}
+              </Chip>
+              <Chip active={needsNursing === false} onClick={() => chooseNeedsNursing(false)}>
+                {t("elderCareBooking.needsNursingNo")}
+              </Chip>
+            </div>
+            {needsNursing === true ? (
+              <p className="mt-2 text-pro-12 text-muted-foreground">
+                {t("elderCareBooking.nursesOnlyNote")}
+              </p>
+            ) : null}
+          </section>
+        ) : null}
+
         {provsQ.isLoading || waitingForMatch ? (
           <div className="space-y-2.5">
             {Array.from({ length: 4 }).map((_, i) => (
@@ -286,7 +326,12 @@ export function CategoryPageContent({ categoryId }: { categoryId: string }) {
           <div className={`overflow-hidden divide-y divide-[var(--site-line)] ${v5Card}`}>
             {sorted.map((p) => (
               <div key={p.id}>
-                <ProviderCard grouped p={p} subtitle={providerPriceLabel(p, t)} />
+                <ProviderCard
+                  grouped
+                  p={p}
+                  subtitle={providerPriceLabel(p, t)}
+                  careType={isElderCategory ? (careTypes[p.id] ?? null) : null}
+                />
                 {matchBadge &&
                   schoolMatching &&
                   providerMatchesStudentEducation(p.id, capsQ.data ?? [], {

@@ -19,6 +19,8 @@ import {
   useUpdatePlatformContent,
   useElderCareAllowCompanions,
   useUpdateElderCareAllowCompanions,
+  useElderCareCompanionPriceRange,
+  useUpdateElderCareCompanionPriceRange,
   type PlatformContentKey,
   useBookingExpirySettings,
   useUpdateBookingExpirySettings,
@@ -589,6 +591,37 @@ function ElderCareLaunchSettingsSection() {
     if (q.data !== undefined) setCompanions(q.data);
   }, [q.data]);
   const saved = useSavedFlash(update.isPending, update.isSuccess);
+  const rangeQ = useElderCareCompanionPriceRange();
+  const updateRange = useUpdateElderCareCompanionPriceRange();
+  const [minPrice, setMinPrice] = useState("");
+  const [maxPrice, setMaxPrice] = useState("");
+  const [rangeError, setRangeError] = useState("");
+  useEffect(() => {
+    if (rangeQ.data) {
+      setMinPrice(String(rangeQ.data.min));
+      setMaxPrice(String(rangeQ.data.max));
+    }
+  }, [rangeQ.data]);
+  const savedRange = useSavedFlash(updateRange.isPending, updateRange.isSuccess);
+  const saveRange = () => {
+    const min = Number(minPrice);
+    const max = Number(maxPrice);
+    if (!Number.isFinite(min) || !Number.isFinite(max) || min <= 0 || min >= max) {
+      setRangeError(t("admin.settings.companionPriceInvalid"));
+      return;
+    }
+    setRangeError("");
+    updateRange.mutate(
+      { min, max },
+      {
+        onSuccess: () => toast.success(t("admin.settings.saved")),
+        onError: (e) =>
+          setRangeError(
+            (e as { message?: string })?.message || t("admin.settings.companionPriceSaveError"),
+          ),
+      },
+    );
+  };
 
   return (
     <SectionCard
@@ -632,6 +665,36 @@ function ElderCareLaunchSettingsSection() {
           })
         }
       />
+      <div className="mt-4 space-y-2 rounded-xl border border-border/60 p-3" data-testid="companion-price-range">
+        <p className="text-sm font-semibold">{t("admin.settings.companionPriceTitle")}</p>
+        <p className="text-xs text-muted-foreground">{t("admin.settings.companionPriceHint")}</p>
+        <div className="flex gap-3">
+          <label className="flex-1 text-xs">
+            {t("admin.settings.companionPriceMin")}
+            <input
+              inputMode="numeric"
+              value={minPrice}
+              onChange={(e) => setMinPrice(e.target.value.replace(/\D/g, ""))}
+              className="mt-1 h-11 w-full rounded-xl border border-border px-3 text-sm"
+            />
+          </label>
+          <label className="flex-1 text-xs">
+            {t("admin.settings.companionPriceMax")}
+            <input
+              inputMode="numeric"
+              value={maxPrice}
+              onChange={(e) => setMaxPrice(e.target.value.replace(/\D/g, ""))}
+              className="mt-1 h-11 w-full rounded-xl border border-border px-3 text-sm"
+            />
+          </label>
+        </div>
+        {rangeError ? (
+          <p role="alert" className="text-xs font-semibold text-destructive">
+            {rangeError}
+          </p>
+        ) : null}
+        <SaveButton pending={updateRange.isPending} saved={savedRange} onClick={saveRange} />
+      </div>
     </SectionCard>
   );
 }
