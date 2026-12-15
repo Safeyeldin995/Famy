@@ -189,7 +189,7 @@ export function Login({ previewMode = false }: { previewMode?: boolean } = {}) {
   const showRoleSwitch = !accountDeleteFlow && step === "phone";
 
   return (
-    <AuthLayout>
+    <AuthLayout audience={role === "provider" ? "provider" : "customer"}>
       {providerMode ? (
         <AuthHeading title={t("auth.providerSignupTitle")} subtitle={t("auth.signUpSubtitle")} />
       ) : step === "password" ? (

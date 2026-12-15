@@ -12,16 +12,26 @@ function ProviderDocuments() {
   const provider = useMyProvider();
   const documents = useProviderDocuments(provider.data?.id);
   const upload = useSecureUploadDocument();
-  return <ProviderDocumentsView
-    status={provider.data?.onboarding_status}
-    documents={documents.data ?? []}
-    loading={provider.isLoading || (!!provider.data && documents.isLoading)}
-    failed={provider.isError || documents.isError || (!provider.isLoading && !provider.data)}
-    onRetry={() => { void provider.refetch(); void documents.refetch(); }}
-    busy={upload.isPending}
-    onUpload={(type, file) => upload.mutate({ type, file }, {
-      onSuccess: () => toast.success(t("pro.onboardingWizard.uploaded")),
-      onError: () => toast.error(t("pro.onboardingWizard.uploadError")),
-    })}
-  />;
+  return (
+    <ProviderDocumentsView
+      status={provider.data?.onboarding_status}
+      documents={documents.data ?? []}
+      loading={provider.isLoading || (!!provider.data && documents.isLoading)}
+      failed={provider.isError || documents.isError || (!provider.isLoading && !provider.data)}
+      onRetry={() => {
+        void provider.refetch();
+        void documents.refetch();
+      }}
+      busy={upload.isPending}
+      onUpload={(type, file) =>
+        upload.mutate(
+          { type, file },
+          {
+            onSuccess: () => toast.success(t("pro.onboardingWizard.uploaded")),
+            onError: () => toast.error(t("pro.onboardingWizard.uploadError")),
+          },
+        )
+      }
+    />
+  );
 }

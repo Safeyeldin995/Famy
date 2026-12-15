@@ -15,7 +15,7 @@ export function ProviderShell({
   hideNav?: boolean;
 }) {
   return (
-    <div className="pro-shell-page mx-auto flex min-h-dvh w-full min-w-0 max-w-md flex-col overflow-x-hidden bg-[#FEFAFC]">
+    <div className="pro-shell-page mx-auto flex min-h-dvh w-full min-w-0 flex-col overflow-x-hidden bg-[#FEFAFC]">
       <main
         className={`pro-surface min-w-0 flex-1 overflow-x-hidden ${hideNav ? "" : "pb-[5.5rem] lg:pb-0"}`}
       >
@@ -44,7 +44,7 @@ export function ProviderBottomNav() {
       className="pro-surface fixed inset-x-0 bottom-0 z-40 lg:hidden"
       aria-label={t("pro.nav.navAria")}
     >
-      <div className="mx-auto max-w-md">
+      <div>
         <div className="safe-bottom border-t border-border/50 bg-surface/95 backdrop-blur-md">
           <ul className="grid grid-cols-5">
             {tabs.map((tab) => {
@@ -139,7 +139,9 @@ export function ProviderDesktopFrame({ children }: { children: ReactNode }) {
           </ul>
         )}
       </aside>
-      <div className="pro-desktop-main">{children}</div>
+      <div className="pro-desktop-main">
+        <div className="pro-wrap">{children}</div>
+      </div>
     </div>
   );
 }

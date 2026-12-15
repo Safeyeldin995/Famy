@@ -37,11 +37,15 @@ function AvailablePromoCard({ offer }: { offer: FeaturedPromoCode }) {
     <div className={v5PromoOfferCard}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-lg font-black tracking-tight text-[var(--site-pink-dark)]">{discount}</p>
+          <p className="text-lg font-black tracking-tight text-[var(--site-pink-dark)]">
+            {discount}
+          </p>
           {description ? (
             <p className="mt-1 text-sm text-muted-foreground">{latinCustomerText(description)}</p>
           ) : null}
-          {expiry ? <p className="mt-2 text-xs font-semibold text-muted-foreground">{expiry}</p> : null}
+          {expiry ? (
+            <p className="mt-2 text-xs font-semibold text-muted-foreground">{expiry}</p>
+          ) : null}
           {offer.minimum_booking_amount > 0 ? (
             <p className="mt-1 text-xs font-semibold text-muted-foreground">
               {t("promoCodes.minSpend", { amount: formatEGP(offer.minimum_booking_amount) })}

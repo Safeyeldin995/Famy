@@ -10,13 +10,11 @@ export const Route = createFileRoute("/provider/$id")({
       {
         ar: {
           title: "مقدم خدمة على فامي | Famy",
-          description:
-            "شارك معك أحدهم ملف مقدم خدمة على فامي",
+          description: "شارك معك أحدهم ملف مقدم خدمة على فامي",
         },
         en: {
           title: "Famy provider profile",
-          description:
-            "Someone shared a Famy provider profile with you.",
+          description: "Someone shared a Famy provider profile with you.",
         },
       },
       siteLanguage(matches),
