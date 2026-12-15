@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { removeRemovedServices } from "@/lib/provider/proServiceView";
 import { View } from "react-native";
 import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -34,7 +35,7 @@ export default function ProServicesScreen() {
   const eligQ = useMyMarketplaceEligibility(approved ? providerId : undefined);
   const [adding, setAdding] = useState(false);
   const catalogQ = useAllServices();
-  const rows = (mineQ.data ?? []) as unknown as Row[];
+  const rows = removeRemovedServices((mineQ.data ?? []) as unknown as Row[]);
   const lang = i18n.language;
   const mineIds = new Set(rows.map((r) => r.service_id));
   const addable = ((catalogQ.data ?? []) as { id: string; name_ar?: string; name_en?: string }[]).filter(

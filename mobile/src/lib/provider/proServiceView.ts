@@ -43,3 +43,8 @@ export function priceBoundsFor(args: {
   if (!args.companionRange) return { min: null, max: null, pending: true };
   return { ...args.companionRange, pending: false };
 }
+
+/** Removed services disappear from the list and can be requested again. */
+export function removeRemovedServices<T extends { status?: string | null }>(rows: readonly T[]): T[] {
+  return rows.filter((r) => r.status !== "removed");
+}

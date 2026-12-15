@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { ProviderServiceLifecycleActions } from "@/ui/provider/ProviderServiceLifecycleActions";
 import { TextInput, View } from "react-native";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -97,7 +98,7 @@ export default function ProServiceScreen() {
             {tutoring ? (
               <View style={v5Card}>
                 <Text>{t("proHome.subjectPricesNote")}</Text>
-                <Button variant="secondary" testID="pro-service-subject-prices" label={t("proHome.subjectPricesLink")} onPress={() => router.push("/pro-online-lessons")} />
+                <Button variant="secondary" testID="pro-service-subject-prices" label={t("proHome.subjectPricesLink")} onPress={() => router.push("/pro-setup/subjects" as never)} />
               </View>
             ) : !service?.provider_pricing_allowed ? (
               <View style={v5Card}>
@@ -144,9 +145,20 @@ export default function ProServiceScreen() {
                 />
               </View>
             ) : null}
+            {providerId && (row?.status === "approved" || row?.status === "paused") ? (
+              <View style={v5Card}>
+                <ProviderServiceLifecycleActions
+                  providerId={providerId}
+                  serviceId={id as string}
+                  status={row.status}
+                  onSuccess={(message) => toast.show(message)}
+                  onError={() => toast.show(t("pro.common.saveFailed"), "error")}
+                />
+              </View>
+            ) : null}
             {tutoring ? (
               <View style={v5Card}>
-                <ChevronRow label={t("proHome.subjectsRow")} onPress={() => router.push("/pro-online-lessons")} />
+                <ChevronRow label={t("proHome.subjectsRow")} onPress={() => router.push("/pro-setup/subjects" as never)} />
               </View>
             ) : null}
             <View style={v5Card}>
