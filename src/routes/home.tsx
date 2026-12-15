@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { ArrowUpRight, Baby, Bell, ChevronDown, GraduationCap, HeartHandshake, MapPin } from "lucide-react";
 import { CategoryIllustration } from "@/components/home/CategoryIllustration";
 import { AppShell } from "@/components/famio/ui";
+import { customerAreaLabel } from "@/components/famio/customerAreaLabel";
 import { QueryError } from "@/components/famio/QueryError";
 import { latinCustomerText } from "@/components/famio/customerProviders";
 import { HomePromos } from "@/components/home/HomePromoStrip";
@@ -53,7 +54,7 @@ function Home() {
             className="focus-ring flex min-h-11 min-w-0 items-center gap-2 rounded-full bg-white px-3.5 py-2 text-pro-13 font-bold shadow-sm"
           >
             <MapPin className="h-4 w-4 shrink-0 text-brand" strokeWidth={ICON_STROKE_BOLD} />
-            <span className="truncate">{address.data?.area || t("customerHome.chooseArea")}</span>
+            <span className="truncate">{address.data?.area ? customerAreaLabel(address.data.area, t) : t("customerHome.chooseArea")}</span>
             <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
           </Link>
           <Link

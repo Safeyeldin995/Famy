@@ -16,7 +16,8 @@ import {
 import { useApprovedTeachingCapabilities } from "@/lib/db/teaching-queries";
 import { buildBookingRequest } from "@/lib/booking/bookingRequest";
 import { useBillingSettings } from "@/lib/db/settings-queries";
-import { onlineLessonRequestTotal } from "@/lib/online/onlineLessonRequestQuote";
+import { onlineLessonRequestQuote } from "@/lib/online/onlineLessonRequestQuote";
+import { formatSlotLabel } from "@/lib/online/onlineSlotLabel";
 import { bookingFamilyMemberId } from "@/lib/booking/babysittingRecipient";
 import { onlineWebLessonPath } from "@/lib/web/onlineWebSurface";
 import { v5Card, v5Selection } from "@/lib/web/v5Classes";
@@ -251,14 +252,15 @@ export function OnlineLessonRequestForm({
     setAppliedPromo(null);
   }, [resolvedServiceId, capabilityId]);
 
-  const priceTotal = useMemo(() => {
+  const quote = useMemo(() => {
     if (!selectedCapability || !billingQ.data) return null;
-    return onlineLessonRequestTotal(
+    return onlineLessonRequestQuote(
       { durationMin: selectedCapability.durationMin, price: selectedCapability.price },
       billingQ.data,
       appliedPromo?.discount ?? 0,
     );
   }, [appliedPromo?.discount, billingQ.data, selectedCapability]);
+  const priceTotal = quote?.total ?? null;
 
   const selectedSlot = useMemo(() => {
     if (!slotStart) return null;
@@ -497,7 +499,7 @@ export function OnlineLessonRequestForm({
                   className={`rounded-[0.875rem] px-3 py-2 text-pro-13 ${v5Selection(active)}`}
                   onClick={() => setSlotStart(s.start)}
                 >
-                  {s.label}
+                  {formatSlotLabel(s.start, lang, ONLINE_WEB_TIME_ZONE)}
                 </button>
               );
             })}
@@ -527,8 +529,32 @@ export function OnlineLessonRequestForm({
         />
       ) : null}
 
-      {priceTotal != null && selectedCapability ? (
+      {priceTotal != null && quote && selectedCapability ? (
         <div className={`p-4 ${v5Card}`}>
+          <dl className="mb-3 space-y-1 border-b border-border pb-3 text-pro-13">
+            <div className="flex justify-between gap-3">
+              <dt className="text-muted-foreground">{t("onlineWeb.request.sessionPrice")}</dt>
+              <dd className="tabular-nums">{formatEGP(quote.subtotal, undefined, lang)}</dd>
+            </div>
+            {quote.fee > 0 ? (
+              <div className="flex justify-between gap-3">
+                <dt className="text-muted-foreground">{t("bookFlow.serviceFee")}</dt>
+                <dd className="tabular-nums">{formatEGP(quote.fee, undefined, lang)}</dd>
+              </div>
+            ) : null}
+            {quote.vat > 0 ? (
+              <div className="flex justify-between gap-3">
+                <dt className="text-muted-foreground">{t("onlineWeb.request.vatLine")}</dt>
+                <dd className="tabular-nums">{formatEGP(quote.vat, undefined, lang)}</dd>
+              </div>
+            ) : null}
+            {quote.discount > 0 ? (
+              <div className="flex justify-between gap-3">
+                <dt className="text-muted-foreground">{t("onlineWeb.request.discountLine")}</dt>
+                <dd className="tabular-nums">−{formatEGP(quote.discount, undefined, lang)}</dd>
+              </div>
+            ) : null}
+          </dl>
           <p className="text-pro-14 font-extrabold">
             {t("booking.total")}: {formatEGP(priceTotal, undefined, lang)}
           </p>
