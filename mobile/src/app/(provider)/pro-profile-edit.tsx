@@ -418,6 +418,7 @@ export default function ProProfileEditScreen() {
               ) : null}
               {on ? (
                 <ProviderServicePreparationNotesField
+                  categorySlug={(service.category as { slug?: string })?.slug}
                   savedNotes={(row?.preparation_notes as string | null) ?? null}
                   draft={preparationDrafts[id] ?? String(row?.preparation_notes ?? "")}
                   onDraftChange={(value) =>

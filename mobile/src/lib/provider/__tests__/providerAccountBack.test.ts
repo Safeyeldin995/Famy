@@ -6,9 +6,9 @@ describe("providerSelfServiceBackTarget", () => {
     expect(providerSelfServiceBackTarget(true, "APPROVED")).toBe("/pro-profile");
   });
 
-  it("returns the gated native path for non-approved providers", () => {
-    expect(providerSelfServiceBackTarget(true, "SUBMITTED")).toBe("/pro-setup-home");
+  it("returns the gated native path for applicants (account tab) and drafts (apply)", () => {
+    expect(providerSelfServiceBackTarget(true, "SUBMITTED")).toBe("/pro-profile");
     expect(providerSelfServiceBackTarget(true, "DRAFT")).toBe("/pro-apply");
-    expect(providerSelfServiceBackTarget(true, "REJECTED")).toBe("/pro-setup-home");
+    expect(providerSelfServiceBackTarget(true, "REJECTED")).toBe("/pro-profile");
   });
 });

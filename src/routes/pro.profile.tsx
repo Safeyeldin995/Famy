@@ -1,8 +1,12 @@
+import { formatEGP } from "@/lib/utils";
+import { useElderCareAllowCompanions, useElderCareCompanionPriceRange } from "@/lib/db/settings-queries";
+import { useOnboardingSnapshot } from "@/lib/provider/onboarding-queries";
 import { ProfileWorkZones } from "@/components/provider/ProfileWorkZones";
 import { AutoGrowingBio } from "@/components/provider/AutoGrowingBio";
 import { ProfileAvatar } from "@/components/provider/ProfileAvatar";
 import { workingHoursSummary } from "@/lib/provider/workingHoursSummary";
 import { isFixedPackage, packageLabel, servicePriceUnit } from "@/lib/pricing/servicePackages";
+import { profileStateModel, type ProfileRowKey } from "@/lib/provider/proHomeModel";
 import { ProviderServicePricePanel } from "@/components/provider/ProviderServicePricePanel";
 import { ProviderServicePreparationNotesField } from "@/components/provider/ProviderServicePreparationNotesField";
 import { normalizePreparationNotes } from "@/lib/provider/preparationNotes";
@@ -47,6 +51,12 @@ import {
 } from "@/lib/db/provider-queries";
 import {
   FileText,
+  User,
+  Plane,
+  LifeBuoy,
+  ArrowRight,
+  ChevronLeft,
+  ChevronRight,
   ShieldCheck,
   LogOut,
   Camera,
@@ -77,12 +87,22 @@ import {
   type ProviderServiceRowStatus,
 } from "@/lib/provider/providerServiceGroups";
 
-export const Route = createFileRoute("/pro/profile")({ component: ProProfile });
+export const Route = createFileRoute("/pro/profile")({
+  component: ProProfile,
+  validateSearch: (search: Record<string, unknown>): { page?: "about" | "services" | "service"; id?: string } => ({
+    page: search.page === "about" || search.page === "services" || search.page === "service" ? search.page : undefined,
+    id: typeof search.id === "string" ? search.id : undefined,
+  }),
+});
 
 // Real city/area options now come from the shared useServiceAreasSettings()
 // source (also used by setup.tsx and pro.onboarding.tsx).
 
 function ProProfile() {
+  const search = Route.useSearch();
+  const allowCompanionsQ = useElderCareAllowCompanions();
+  const companionRangeQ = useElderCareCompanionPriceRange();
+  const careSnapshotQ = useOnboardingSnapshot();
   const proPath = useProPath();
   const { t } = useTranslation();
   const lang = useLang();
@@ -314,7 +334,19 @@ function ProProfile() {
     mineRows.map((s: any) => [s.service_id, s.preparation_notes as string | null]),
   );
   const isApprovedProvider = provider.onboarding_status === "APPROVED";
+  const careType = (careSnapshotQ.data as { provider?: { care_type?: string | null } } | undefined)?.provider?.care_type;
+  const isElderHourly = (svc: { category?: { slug?: string } }) =>
+    svc.category?.slug === "elderly-care" && !isFixedPackage(svc as never);
+  const isCompanionHourly = (svc: { category?: { slug?: string } }) => isElderHourly(svc) && careType === "companion";
+  const priceRangePending = (svc: { category?: { slug?: string } }) =>
+    isElderHourly(svc) && (!careSnapshotQ.isSuccess || (isCompanionHourly(svc) && !companionRangeQ.data));
+  const priceBounds = (svc: any) =>
+    isCompanionHourly(svc)
+      ? { min: companionRangeQ.data?.min ?? null, max: companionRangeQ.data?.max ?? null }
+      : { min: svc.minimum_price ?? null, max: svc.maximum_price ?? null };
   const allCatalogServices = services.data ?? [];
+  const unknownServicePage = search.page === "service" && !(services.data ?? []).some((x: { id: string }) => x.id === search.id && myIds.has(x.id));
+  const showServiceList = search.page === "services" || !isApprovedProvider || unknownServicePage;
   // A switched-off category (school tutoring at launch) is never offered as a new service;
   // services the provider already has stay listed.
   const profileServicesAll = isApprovedProvider
@@ -416,7 +448,7 @@ function ProProfile() {
     await qc.cancelQueries();
     qc.clear();
     await supabase.auth.signOut();
-    nav({ to: customerPath("/login") as "/login", replace: true });
+    nav({ to: customerPath("/") as "/", replace: true });
   };
 
   return (
@@ -466,17 +498,6 @@ function ProProfile() {
               <div className="apply-profile-name break-words leading-snug">
                 {provider.profile?.full_name || t("pro.profile.famioUser")}
               </div>
-              <div
-                className={`apply-tag apply-profile-verified mt-2 ${provider.is_verified ? "apply-success" : "apply-wait"}`}
-              >
-                {provider.is_verified ? (
-                  <>
-                    <ShieldCheck className="h-3 w-3 text-success" /> {t("pro.profile.verified")}
-                  </>
-                ) : (
-                  t("pro.profile.verificationPending")
-                )}
-              </div>
               <button
                 type="button"
                 onClick={() => fileRef.current?.click()}
@@ -488,180 +509,26 @@ function ProProfile() {
             </div>
           </Card>
 
-          <Card className="apply-list p-4">
-            <div>
-              <div className="text-sm font-extrabold">{t("providerProfileV3.visibility")}</div>
-              {eligibilityQ.isSuccess && providerZonesQ.isSuccess && eligibilityRows.length > 0 ? (
-                <p
-                  className={`mt-1 text-xs font-bold ${eligibilityStatus.visible ? "text-success" : "text-amber-700"}`}
-                >
-                  {t(
-                    eligibilityStatus.visible
-                      ? "providerProfileV3.visible"
-                      : "providerProfileV3.hidden",
-                  )}
-                  {!eligibilityStatus.visible && eligibilityStatus.stepsLeft > 0 && (
-                    <span>
-                      {" "}
-                      · {t("providerProfileV3.steps", { count: eligibilityStatus.stepsLeft })}
-                    </span>
-                  )}
-                </p>
-              ) : null}
-            </div>
-            {eligibilityQ.isSuccess &&
-              providerZonesQ.isSuccess &&
-              eligibilityRows.some((row) => !row.is_eligible) && (
-                <div className="mt-2 space-y-1 text-xs">
-                  {eligibilityRows.some((row) => row.is_eligible) && (
-                    <p>
-                      {t("providerProfileV3.visibleServices", {
-                        services: eligibilityRows
-                          .filter((row) => row.is_eligible)
-                          .map((row) => (lang === "ar" ? row.service_name_ar : row.service_name_en))
-                          .join("، "),
-                      })}
-                    </p>
-                  )}
-                  <p>
-                    {t("providerProfileV3.blockedServices", {
-                      services: eligibilityRows
-                        .filter((row) => !row.is_eligible)
-                        .map((row) => (lang === "ar" ? row.service_name_ar : row.service_name_en))
-                        .join("، "),
-                    })}
-                  </p>
-                </div>
-              )}
-            {eligibilityQ.isLoading || providerZonesQ.isLoading ? (
-              <div className="mt-2 h-10 animate-pulse rounded-xl bg-muted" />
-            ) : eligibilityQ.isError || providerZonesQ.isError ? (
-              <div className="mt-2">
-                <QueryError
-                  compact
-                  onRetry={() => {
-                    eligibilityQ.refetch();
-                    providerZonesQ.refetch();
-                  }}
-                />
-              </div>
-            ) : (
-              <div className="mt-2 space-y-2">
-                {(["provider", "famy"] as const).map((owner) => {
-                  const entries = dedupedReasons.filter((entry) => entry.mapped.owner === owner);
-                  if (!entries.length) return null;
-                  return (
-                    <section key={owner} className="apply-list">
-                      <h3 className="apply-label px-4 pt-4">
-                        {t(`providerProfileV3.${owner}Tasks`)}
-                      </h3>
-                      {owner === "famy" && (
-                        <p className="px-4 text-sm text-muted-foreground">
-                          {t("providerProfileV3.reviewHint")}
-                        </p>
-                      )}
-                      <ul>
-                        {entries.map((entry) => {
-                          const services = eligibilityRows.filter((row) =>
-                            entry.serviceIds.includes(row.service_id),
-                          );
-                          const action = entry.mapped.action;
-                          // Service-specific actions each retain their own full-row target.
-                          const targets =
-                            action.kind === "service" || action.kind === "requirements"
-                              ? services.map((row) => ({
-                                  mapped: {
-                                    ...entry.mapped,
-                                    action: { ...action, serviceId: row.service_id },
-                                  },
-                                  services: [row],
-                                }))
-                              : [{ mapped: entry.mapped, services }];
-                          return (
-                            <li key={entry.mapped.i18nKey}>
-                              {targets.map((target) => (
-                                <EligibilityReasonItem
-                                  key={target.services[0]?.service_id ?? entry.mapped.i18nKey}
-                                  mapped={target.mapped}
-                                  t={t}
-                                  onServiceFocus={focusPrice}
-                                  onRequirementsFocus={focusRequirements}
-                                  serviceNames={target.services.map((row) =>
-                                    lang === "ar" ? row.service_name_ar : row.service_name_en,
-                                  )}
-                                />
-                              ))}
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    </section>
-                  );
-                })}
-                {eligibilityRows.length > 0 ? (
-                  <button
-                    type="button"
-                    onClick={() => setEligibilityExpanded((v) => !v)}
-                    aria-expanded={eligibilityExpanded}
-                    className="flex w-full items-center justify-between rounded-xl border border-[var(--site-line)] px-2 py-2 text-pro-12 font-bold text-brand"
-                  >
-                    {t("pro.profile.eligibilityByService")}
-                    <ChevronDown
-                      className={`h-4 w-4 transition-transform ${eligibilityExpanded ? "rotate-180" : ""}`}
-                    />
-                  </button>
-                ) : null}
-                {eligibilityExpanded ? (
-                  <div className="space-y-2">
-                    {eligibilityRows.map((row) => (
-                      <div
-                        key={row.service_id}
-                        className="rounded-xl border border-[var(--site-line)] p-2 text-xs"
-                      >
-                        <div className="break-words font-bold">
-                          {lang === "ar" ? row.service_name_ar : row.service_name_en}
-                        </div>
-                        {row.is_eligible ? (
-                          <div className="mt-1 text-success">
-                            {t("pro.profile.eligibilityServiceReady")}
-                          </div>
-                        ) : (
-                          <ul className="mt-1 space-y-1 text-coral">
-                            {(row.failure_reasons ?? []).map((reason) => {
-                              const mapped = mapMarketplaceEligibilityFailureReason(
-                                reason,
-                                row.service_id,
-                                providerZonesQ.data?.length ?? 0,
-                                pendingTeachingServices.has(row.service_id),
-                              );
-                              return (
-                                <li key={reason}>
-                                  <EligibilityReasonItem
-                                    mapped={mapped}
-                                    t={t}
-                                    onServiceFocus={focusPrice}
-                                    onRequirementsFocus={focusRequirements}
-                                  />
-                                </li>
-                              );
-                            })}
-                          </ul>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                ) : null}
-                {!eligibilityQ.isLoading && eligibilityRows.length === 0 ? (
-                  <div className="text-xs text-coral">
-                    {t("pro.profile.eligibilityBlockedByData")}
-                  </div>
-                ) : null}
-              </div>
-            )}
-          </Card>
+          {!search.page ? (
+            <ProfileSummary
+              t={t}
+              lang={lang}
+              proPath={proPath}
+              provider={provider}
+              eligibilityVisible={eligibilityStatus.visible}
+              eligibilityReady={eligibilityQ.isSuccess}
+              serviceNames={profileServicesAll.filter((x: { id: string }) => myIds.has(x.id)).map((x: any) => (lang === "ar" ? (x.name_ar ?? x.name_en) : (x.name_en ?? x.name_ar)))}
+              years={years}
+              city={city}
+              hasAbout={!!(bioAr || bioEn)}
+              onPhoto={() => fileRef.current?.click()}
+              onLogout={logout}
+              zones={<ProfileWorkZones providerId={provider.id} applicationEditable={provider.onboarding_status === "NEEDS_CHANGES"} readOnly={["SUBMITTED", "UNDER_REVIEW", "REJECTED", "SUSPENDED"].includes(provider.onboarding_status)} />}
+            />
+          ) : null}
 
           {/* About */}
-          <div>
+          {search.page === "about" ? <><BackRow t={t} proPath={proPath} /><div>
             <h2 className="mb-2 px-1 text-pro-13 font-bold text-muted-foreground">
               {t("pro.profile.about")}
             </h2>
@@ -727,8 +594,10 @@ function ProProfile() {
             </Card>
           </div>
 
+          </> : null}
+
           {/* Services */}
-          <div>
+          {search.page === "services" || search.page === "service" ? <div>
             <h2 className="mb-2 px-1 text-pro-13 font-bold text-muted-foreground">
               {t("providerProfileV3.services")}
             </h2>
@@ -742,7 +611,23 @@ function ProProfile() {
               />
             ) : (
               <div id="requirements" className="grid gap-3 scroll-mt-4">
-                {profileServicesSorted.map((s: any) => {
+                {showServiceList ? (
+                  <ServiceRows
+                    status={provider.onboarding_status}
+                    t={t}
+                    lang={lang}
+                    proPath={proPath}
+                    approved={isApprovedProvider}
+                    rows={profileServicesSorted.filter((x: any) => myIds.has(x.id)).map((x: any) => ({
+                      id: x.id,
+                      name: lang === "ar" ? (x.name_ar ?? x.name_en) : (x.name_en ?? x.name_ar),
+                      price: myPriceOverride.get(x.id) as number | null | undefined,
+                      unit: t(servicePriceUnit(x).key, servicePriceUnit(x).values),
+                      status: (myStatus.get(x.id) ?? "pending") as string,
+                    }))}
+                  />
+                ) : null}
+                {(search.page === "service" && isApprovedProvider && !showServiceList ? profileServicesSorted.filter((x: any) => x.id === search.id) : []).map((s: any) => {
                   const on = myIds.has(s.id);
                   const sname = lang === "ar" ? (s.name_ar ?? s.name_en) : (s.name_en ?? s.name_ar);
                   const cname =
@@ -874,6 +759,15 @@ function ProProfile() {
                               </button>
                             </div>
                           )}
+                          {on && isTutoringCategorySlug(s.category?.slug) ? (
+                            <div className="mt-3 rounded-xl bg-[#F7F5F8] p-3 text-sm">
+                              <p>{t("proHome.subjectPricesNote")}</p>
+                              <Link to={proPath("/pro/setup/$item") as any} params={{ item: "subjects" } as any} className="focus-ring mt-1 flex min-h-12 items-center font-bold text-brand underline">{t("proHome.subjectPricesLink")}</Link>
+                            </div>
+                          ) : null}
+                          {on && !s.provider_pricing_allowed && !isTutoringCategorySlug(s.category?.slug) ? (
+                            <p className="mt-3 rounded-xl bg-[#F7F5F8] p-3 text-sm">{t("proHome.famyPriceNote")}</p>
+                          ) : null}
                           {on &&
                             s.provider_pricing_allowed &&
                             !isTutoringCategorySlug(s.category?.slug) && (
@@ -881,8 +775,11 @@ function ProProfile() {
                                 serviceId={s.id}
                                 onboardingStatus={provider.onboarding_status}
                                 serviceStatus={myStatus.get(s.id) ?? "pending"}
-                                min={s.minimum_price ?? null}
-                                max={s.maximum_price ?? null}
+                                min={priceBounds(s).min}
+                                max={priceBounds(s).max}
+                                rangePending={priceRangePending(s)}
+                                rangeError={(isCompanionHourly(s) && companionRangeQ.isError) || (isElderHourly(s) && careSnapshotQ.isError)}
+                                onRetryRange={() => { void companionRangeQ.refetch(); void careSnapshotQ.refetch(); }}
                                 livePrice={currentOverride ?? null}
                                 pendingPrice={myPendingPrice.get(s.id) ?? null}
                                 rejectionReason={myPriceChangeReason.get(s.id) ?? null}
@@ -894,15 +791,15 @@ function ProProfile() {
                                 onSaveDirect={() =>
                                   submitPrice(
                                     s.id,
-                                    s.minimum_price ?? null,
-                                    s.maximum_price ?? null,
+                                    priceBounds(s).min,
+                                    priceBounds(s).max,
                                   )
                                 }
                                 onRequestChange={() =>
                                   submitPriceChangeRequest(
                                     s.id,
-                                    s.minimum_price ?? null,
-                                    s.maximum_price ?? null,
+                                    priceBounds(s).min,
+                                    priceBounds(s).max,
                                   )
                                 }
                                 onCancelRequest={() =>
@@ -930,6 +827,7 @@ function ProProfile() {
                           {on ? (
                             <ProviderServicePreparationNotesField
                               id={`preparation-${s.id}`}
+                              categorySlug={(s as { category?: { slug?: string } }).category?.slug}
                               savedNotes={myPreparationNotes.get(s.id)}
                               draft={preparationDrafts[s.id] ?? myPreparationNotes.get(s.id) ?? ""}
                               onDraftChange={(value) =>
@@ -977,108 +875,49 @@ function ProProfile() {
                     </div>
                   );
                 })}
-                {rejectedServices.length > 0 ? (
-                  <section className="mt-2">
-                    <button
-                      type="button"
-                      className="flex w-full items-center justify-between rounded-xl border border-[var(--site-line)] px-3 py-2 text-pro-12 font-bold"
-                      onClick={() => setRejectedSectionOpen((v) => !v)}
-                    >
-                      {t("pro.serviceLifecycle.rejectedSection")}
-                      <ChevronDown size={18} className={rejectedSectionOpen ? "rotate-180" : ""} />
-                    </button>
-                    {rejectedSectionOpen
-                      ? rejectedServices.map((s: any) => {
-                          const sname =
-                            lang === "ar" ? (s.name_ar ?? s.name_en) : (s.name_en ?? s.name_ar);
-                          return (
-                            <div
-                              key={s.id}
-                              className="mt-2 rounded-2xl border border-[var(--site-line)] p-3"
-                            >
-                              <div className="text-sm font-bold">{sname}</div>
-                              <span className="apply-tag apply-danger mt-1 inline-block">
-                                {t("pro.serviceLifecycle.statusRejected")}
-                              </span>
-                              {myRejectionReason.get(s.id) ? (
-                                <p className="mt-2 text-xs font-semibold text-destructive">
-                                  {myRejectionReason.get(s.id)}
-                                </p>
-                              ) : null}
-                              <Link
-                                to={proPath("/pro/request-service/$serviceId")}
-                                params={{ serviceId: s.id }}
-                                className="mt-2 inline-flex min-h-11 items-center rounded-lg border border-brand px-3 text-xs font-bold text-brand"
-                              >
-                                {t("pro.serviceRequest.editAndResubmit")}
-                              </Link>
-                            </div>
-                          );
-                        })
-                      : null}
-                  </section>
+                {rejectedServices.length > 0 && (search.page === "services" || unknownServicePage) ? (
+                  <Card className="apply-list p-2">
+                    {rejectedServices.map((x: any) => (
+                      <div key={x.id} className="apply-li min-h-14 flex-wrap">
+                        <div className="min-w-0 flex-1">
+                          <div className="text-base font-bold">{lang === "ar" ? (x.name_ar ?? x.name_en) : (x.name_en ?? x.name_ar)}</div>
+                          <div className="text-[13px] text-destructive">{myRejectionReason.get(x.id) || t("pro.serviceLifecycle.statusRejected")}</div>
+                        </div>
+                        <Link to={proPath("/pro/request-service/$serviceId")} params={{ serviceId: x.id }} className="focus-ring inline-flex min-h-12 items-center rounded-full border border-brand px-4 text-sm font-bold text-brand">
+                          {t("pro.serviceRequest.editAndResubmit")}
+                        </Link>
+                      </div>
+                    ))}
+                  </Card>
                 ) : null}
               </div>
             )}
-            {isApprovedProvider && !services.isError && !mine.isError ? (
+            {isApprovedProvider && (search.page === "services" || unknownServicePage) && !services.isError && !mine.isError ? (
               <div className="mt-4">
-                <h3 className="px-1 text-pro-13 font-bold text-foreground">
-                  {t("pro.profile.addNewService")}
-                </h3>
-                <p className="mt-1 px-1 text-xs text-muted-foreground">
-                  {t("pro.profile.addNewServiceHint")}
-                </p>
                 {addableServices.length === 0 ? (
                   <p className="mt-2 px-1 text-xs text-muted-foreground">
                     {t("pro.profile.allServicesOnProfile")}
                   </p>
                 ) : (
-                  <div className="mt-3 grid gap-3">
-                    {addableServices.map((s: any) => {
-                      const sname =
-                        lang === "ar" ? (s.name_ar ?? s.name_en) : (s.name_en ?? s.name_ar);
-                      const cname =
-                        (lang === "ar"
-                          ? (s.category?.name_ar ?? s.category?.name_en)
-                          : (s.category?.name_en ?? s.category?.name_ar)) ?? t("category.paused");
-                      return (
-                        <div
-                          key={s.id}
-                          className="rounded-2xl border border-[var(--site-line)] bg-surface p-4"
-                        >
-                          <ServiceCard
-                            selected={false}
-                            title={sname}
-                            subtitle={
-                              isFixedPackage(s)
-                                ? t(packageLabel(s).key, packageLabel(s).values)
-                                : (cname ?? "")
-                            }
-                            icon={<BriefcaseBusiness size={20} />}
-                            onClick={() => {}}
-                            disabled
-                          />
-                          <p className="mt-1 px-4 text-xs text-muted-foreground">
-                            {t("pro.serviceRequest.notAdded")}
-                          </p>
-                          <div className="px-4 pb-2">
-                            <Link
-                              to={proPath("/pro/request-service/$serviceId")}
-                              params={{ serviceId: s.id }}
-                              className="mt-2 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-brand px-3 text-xs font-bold text-brand-foreground"
-                            >
-                              {t("pro.serviceRequest.requestCta")}
-                            </Link>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
+                  <AddServiceEntry label={t("proHome.addService")} t={t}>
+                  <Card className="apply-list mt-2 p-2">
+                    {addableServices.map((x: any) => (
+                      <Link key={x.id} to={proPath("/pro/request-service/$serviceId")} params={{ serviceId: x.id }} className="apply-li focus-ring flex min-h-14 items-center gap-3">
+                        <span className="min-w-0 flex-1 text-base font-bold">{lang === "ar" ? (x.name_ar ?? x.name_en) : (x.name_en ?? x.name_ar)}</span>
+                                                <ChevronLeft className="h-5 w-5 text-muted-foreground rtl:block ltr:hidden" aria-hidden="true" />
+                        <ChevronRight className="h-5 w-5 text-muted-foreground rtl:hidden ltr:block" aria-hidden="true" />
+                      </Link>
+                    ))}
+                  </Card>
+                  </AddServiceEntry>
                 )}
               </div>
             ) : null}
           </div>
 
+          : null}
+
+          {search.page === "service" && isApprovedProvider && isTutoringCategorySlug(profileServicesAll.find((x: any) => x.id === search.id)?.category?.slug) ? <>
           <TutorTeachingDataBanner />
           {teachingQ.isError ? (
             <QueryError compact onRetry={() => teachingQ.refetch()} />
@@ -1093,50 +932,7 @@ function ProProfile() {
               )}
             />
           )}
-          <section className="apply-list">
-            <ProRow
-              to={proPath("/pro/setup/hours")}
-              icon={<Clock size={20} />}
-              label={t("providerProfileV3.hours")}
-            />
-            {hoursQ.isError ? (
-              <QueryError compact onRetry={() => hoursQ.refetch()} />
-            ) : (
-              <div className="px-4 pb-4 text-sm text-muted-foreground">
-                {(hoursQ.data ?? []).length
-                  ? workingHoursSummary(hoursQ.data ?? [], t).map((line) => (
-                      <p key={line}>{line}</p>
-                    ))
-                  : t("providerProfileV3.noHours")}
-              </div>
-            )}
-          </section>
-
-          {/* Links */}
-          <div>
-            <h2 className="mb-2 px-1 text-pro-13 font-bold text-muted-foreground">
-              {t("pro.profile.more")}
-            </h2>
-            <Card className="apply-list">
-              <ProRow
-                to={proPath("/pro/documents")}
-                icon={<FileText className="h-5 w-5" />}
-                label={t("pro.profile.documentsRow")}
-              />
-              <ProRow
-                to={proPath("/pro/notification-preferences")}
-                icon={<Bell className="h-5 w-5" />}
-                label={t("notifPrefs.title")}
-              />
-            </Card>
-          </div>
-
-          <button onClick={logout} className="apply-li w-full text-destructive">
-            <LogOut className="h-4 w-4" /> {t("pro.profile.signOut")}
-          </button>
-          <Link to={proPath("/pro/account/delete")} className="apply-li w-full text-destructive">
-            {t("accountDeletion.menuLabel")}
-          </Link>
+          </> : null}
         </div>
       </main>
     </ProviderShell>
@@ -1398,5 +1194,157 @@ function ProRow({ to, icon, label }: { to: string; icon: React.ReactNode; label:
         <b>{label}</b>
       </div>
     </Link>
+  );
+}
+
+type Tfn = (key: string, opts?: Record<string, unknown>) => string;
+
+function BackRow({ t, proPath }: { t: Tfn; proPath: (p: string) => string }) {
+  return (
+    <Link to={proPath("/pro/profile") as any} search={{} as any} className="focus-ring inline-flex min-h-12 items-center gap-2 px-1 text-base font-bold">
+      <ArrowRight className="h-5 w-5 rtl:rotate-180" aria-hidden="true" />
+      {t("proHome.back")}
+    </Link>
+  );
+}
+
+function SumRow({ to, search, icon, label, value, onClick }: { to?: string; search?: Record<string, string>; icon?: React.ReactNode; label: string; value?: string; onClick?: () => void }) {
+  const body = (
+    <>
+      {icon ? <span className="apply-tile">{icon}</span> : null}
+      <span className="min-w-0 flex-1">
+        <span className="block text-base font-bold">{label}</span>
+        {value ? <span className="block truncate text-[13px] text-muted-foreground">{value}</span> : null}
+      </span>
+      <ChevronLeft className="h-5 w-5 shrink-0 text-muted-foreground rtl:block ltr:hidden" aria-hidden="true" />
+      <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground rtl:hidden ltr:block" aria-hidden="true" />
+    </>
+  );
+  const cls = "apply-li focus-ring flex min-h-14 w-full items-center gap-3 text-start";
+  return onClick ? (
+    <button type="button" onClick={onClick} className={cls}>{body}</button>
+  ) : (
+    <Link to={to as any} search={search as any} className={cls}>{body}</Link>
+  );
+}
+
+function ReadRow({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="apply-li min-h-14">
+      <div className="min-w-0 flex-1">
+        <div className="text-[13px] text-muted-foreground">{label}</div>
+        <div className="text-base font-bold">{value}</div>
+      </div>
+    </div>
+  );
+}
+
+function ProfileSummary({ t, lang, proPath, provider, eligibilityVisible, eligibilityReady, serviceNames, years, city, hasAbout, onPhoto, zones, onLogout }: {
+  t: Tfn; lang: string; proPath: (p: string) => string; provider: any; eligibilityVisible: boolean; eligibilityReady: boolean;
+  serviceNames: string[]; years: number; city: string; hasAbout: boolean; onPhoto: () => void; zones: React.ReactNode; onLogout: () => void;
+}) {
+  const status = provider.onboarding_status as string;
+  const model = profileStateModel(status, provider.review_reason_code);
+  const approved = model.state === "approved";
+  const review = model.state === "review";
+  const can = (key: ProfileRowKey) => model.editable.includes(key);
+  const cityLabel = city
+    ? t(`providerSetup.governorates.${city.trim().toLowerCase().replace(/\s+/g, "_")}`, { defaultValue: city })
+    : null;
+  const hasEditable = model.editable.length > 0 || !!model.flaggedHref;
+  return (
+    <>
+      <p role="status" className="px-1 text-base font-bold">
+        {model.pillKey
+          ? t(model.pillKey)
+          : approved && eligibilityReady
+            ? t(eligibilityVisible ? "proHome.visibleTitle" : "proHome.notVisibleTitle")
+            : t("pro.profile.verificationPending")}
+        {approved && eligibilityReady && !eligibilityVisible ? (
+          <Link to={proPath("/pro") as any} className="focus-ring ms-2 text-brand underline">{t("proHome.seeWhy")}</Link>
+        ) : null}
+      </p>
+      {model.state === "changes" && provider.review_reason_public ? <p className="px-1 text-base">{String(provider.review_reason_public)}</p> : null}
+      {hasEditable ? (
+        <Card className="apply-list p-2">
+          <h2 className="px-3 pt-2 text-[13px] font-bold text-muted-foreground">{t("proHome.canEditNow")}</h2>
+          {model.flaggedHref ? <SumRow to={proPath(model.flaggedHref.split("?")[0])} search={model.flaggedHref.includes("?") ? Object.fromEntries(new URLSearchParams(model.flaggedHref.split("?")[1])) : undefined} icon={<FileText className="h-5 w-5" />} label={t("proHome.complete")} /> : null}
+          {can("photo") ? <SumRow onClick={onPhoto} icon={<Camera className="h-5 w-5" />} label={t("pro.profile.changePhoto")} /> : null}
+          {can("about") ? <SumRow to={proPath("/pro/profile")} search={{ page: "about" }} icon={<User className="h-5 w-5" />} label={t("providerApply.about")} value={hasAbout ? undefined : t("proHome.notAdded")} /> : null}
+          {can("hours") ? <SumRow to={proPath(approved ? "/pro/availability" : "/pro/setup/hours")} icon={<Clock className="h-5 w-5" />} label={t("proHome.hoursRow")} /> : null}
+          {approved ? <SumRow to={proPath("/pro/availability")} icon={<Plane className="h-5 w-5" />} label={t("proHome.vacationRow")} /> : null}
+          {can("services") ? <SumRow to={proPath("/pro/profile")} search={{ page: "services" }} icon={<BriefcaseBusiness className="h-5 w-5" />} label={t("proHome.servicesRow")} value={serviceNames.join(lang === "ar" ? "، " : ", ")} /> : null}
+        </Card>
+      ) : null}
+      <Card className="apply-list p-2">
+        <h2 className="px-3 pt-2 text-[13px] font-bold text-muted-foreground">{t("proHome.appData")}</h2>
+        {!can("services") ? <ReadRow label={t("proHome.servicesRow")} value={serviceNames.join(lang === "ar" ? "، " : ", ") || t("proHome.notAdded")} /> : null}
+        {years > 0 ? <ReadRow label={t("pro.profile.yearsExperience")} value={String(years)} /> : null}
+        {cityLabel ? <ReadRow label={t("providerLocations.livesIn")} value={cityLabel} /> : null}
+        <dl className="apply-list">{zones}</dl>
+        {review ? <p className="px-3 pb-2 text-[13px] text-muted-foreground">{t("proHome.editAfterReview")}</p> : null}
+        {model.readOnly ? <p className="px-3 pb-2 text-[13px] text-muted-foreground">{t("proHome.profileReadOnly")}</p> : null}
+        {approved ? <p className="px-3 pb-2 text-[13px] text-muted-foreground">{t("proHome.changeViaSupport")}</p> : null}
+        {approved || model.readOnly ? <SumRow to={proPath("/pro/support")} icon={<LifeBuoy className="h-5 w-5" />} label={t("proHome.contactSupport")} /> : null}
+      </Card>
+      <Card className="apply-list p-2">
+        <SumRow to={proPath("/pro/documents")} icon={<FileText className="h-5 w-5" />} label={t("pro.profile.documentsRow")} />
+        <SumRow to={proPath("/pro/notification-preferences")} icon={<Bell className="h-5 w-5" />} label={t("notifPrefs.title")} />
+        <a href="/" className="apply-li focus-ring flex min-h-14 w-full items-center gap-3 font-bold">{t("pro.shell.backToSite")}</a>
+        <button type="button" onClick={onLogout} className="apply-li focus-ring flex min-h-14 w-full items-center gap-3 font-bold text-destructive">
+          <LogOut className="h-4 w-4" /> {t("pro.profile.signOut")}
+        </button>
+        <Link to={proPath("/pro/account/delete") as any} className="apply-li focus-ring flex min-h-14 w-full items-center text-destructive">{t("accountDeletion.menuLabel")}</Link>
+      </Card>
+    </>
+  );
+}
+
+function AddServiceEntry({ label, children }: { label: string; t: Tfn; children: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="focus-ring mt-3 flex min-h-12 w-full items-center justify-center rounded-full border border-brand px-4 text-base font-extrabold text-brand">
+        {label}
+      </button>
+      {open ? children : null}
+    </>
+  );
+}
+
+function ServiceRows({ t, proPath, approved, status, rows }: {
+  status?: string;
+  t: Tfn; lang: string; proPath: (p: string) => string; approved: boolean;
+  rows: Array<{ id: string; name: string; price?: number | null; unit: string; status: string }>;
+}) {
+  return (
+    <Card className="apply-list p-2">
+      {status === "SUBMITTED" || status === "UNDER_REVIEW" ? <p className="px-3 pt-2 text-[13px] text-muted-foreground">{t("proHome.servicesNote")}</p> : null}
+      {!approved && status !== "SUBMITTED" && status !== "UNDER_REVIEW" ? (
+        <Link to={proPath("/pro/apply") as any} className="apply-li focus-ring flex min-h-14 items-center font-bold">{t("proHome.editInApplication")}</Link>
+      ) : null}
+      {rows.map((r) => {
+        const line = r.price != null ? `${formatEGP(r.price)} ${r.unit}` : undefined;
+        const status = t(providerServiceStatusI18nKey(r.status as ProviderServiceRowStatus));
+        return approved ? (
+          <Link key={r.id} to={proPath("/pro/profile") as any} search={{ page: "service", id: r.id } as any} className="apply-li focus-ring flex min-h-14 items-center gap-3">
+            <span className="min-w-0 flex-1">
+              <span className="block text-base font-bold">{r.name}</span>
+              {line ? <span className="block text-[13px] text-muted-foreground">{line}</span> : null}
+            </span>
+            <span className="text-[13px] font-bold">{status}</span>
+            <ChevronLeft className="h-5 w-5 text-muted-foreground rtl:block ltr:hidden" aria-hidden="true" />
+            <ChevronRight className="h-5 w-5 text-muted-foreground rtl:hidden ltr:block" aria-hidden="true" />
+          </Link>
+        ) : (
+          <div key={r.id} className="apply-li min-h-14">
+            <div className="min-w-0 flex-1">
+              <div className="text-base font-bold">{r.name}</div>
+              {line ? <div className="text-[13px] text-muted-foreground">{line}</div> : null}
+            </div>
+          </div>
+        );
+      })}
+    </Card>
   );
 }

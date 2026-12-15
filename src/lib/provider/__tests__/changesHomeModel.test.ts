@@ -31,7 +31,6 @@ it("keeps all setup rows plus the three application links in the changes variant
     "babysitting",
     "subjects",
     "reference",
-    "personal",
     "hours",
   ]);
   expect(model.canSubmit).toBe(true); // Deferred work never becomes a new submit gate.
@@ -88,4 +87,11 @@ it("keeps NEEDS_CHANGES at home and only routes new/draft providers into apply",
   expect(providerEntryRedirect("provider", false, undefined, "/pro")).toBe("/pro/apply");
   expect(providerEntryRedirect("provider", true, "DRAFT", "/pro/apply")).toBeNull();
   expect(providerEntryRedirect("provider", true, "DRAFT", "/pro/onboarding")).toBeNull();
+});
+
+it("suspended providers can still view bookings but not earnings; others are redirected", () => {
+  expect(providerEntryRedirect("provider", true, "SUSPENDED", "/pro/booking/1")).toBeNull();
+  expect(providerEntryRedirect("provider", true, "SUSPENDED", "/pro/bookings")).toBeNull();
+  expect(providerEntryRedirect("provider", true, "SUSPENDED", "/pro/earnings")).toBe("/pro");
+  expect(providerEntryRedirect("provider", true, "UNDER_REVIEW", "/pro/bookings")).toBe("/pro");
 });

@@ -1,5 +1,9 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { LayoutDashboard, ClipboardList, CalendarRange, Wallet, User } from "lucide-react";
+import { LayoutDashboard, ClipboardList, Wallet, User, LogOut } from "lucide-react";
+import { useMyProvider } from "@/lib/db/provider-queries";
+import { proNavKeys } from "@/lib/provider/proHomeModel";
+import { LanguageToggle } from "@/components/famio/LanguageToggle";
+import { useProviderSignOut } from "@/lib/provider/useProviderSignOut";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { FamyWordmark } from "@/components/famio/FamyWordmark";
@@ -29,13 +33,21 @@ export function ProviderShell({
 const tabs = [
   { to: "/pro", labelKey: "pro.nav.dashboard", icon: LayoutDashboard },
   { to: "/pro/bookings", labelKey: "pro.nav.jobs", icon: ClipboardList },
-  { to: "/pro/availability", labelKey: "pro.nav.schedule", icon: CalendarRange },
   { to: "/pro/earnings", labelKey: "pro.nav.earnings", icon: Wallet },
   { to: "/pro/profile", labelKey: "pro.nav.profile", icon: User },
 ] as const;
 
+/** Fewest items: Bookings and Earnings appear only after approval. */
+function useVisibleTabs() {
+  const provider = useMyProvider().data as { onboarding_status?: string | null } | undefined;
+  const keys = proNavKeys(provider?.onboarding_status);
+  const map = { dashboard: "pro.nav.dashboard", jobs: "pro.nav.jobs", earnings: "pro.nav.earnings", profile: "pro.nav.profile" } as const;
+  return tabs.filter((tab) => keys.some((k) => map[k] === tab.labelKey));
+}
+
 export function ProviderBottomNav() {
   const { t } = useTranslation();
+  const visibleTabs = useVisibleTabs();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const navPath = normalizeProPathname(pathname);
 
@@ -46,8 +58,8 @@ export function ProviderBottomNav() {
     >
       <div>
         <div className="safe-bottom border-t border-border/50 bg-surface/95 backdrop-blur-md">
-          <ul className="grid grid-cols-5">
-            {tabs.map((tab) => {
+          <ul className="grid" style={{ gridTemplateColumns: `repeat(${visibleTabs.length}, minmax(0, 1fr))` }}>
+            {visibleTabs.map((tab) => {
               const active =
                 tab.to === "/pro"
                   ? navPath === "/pro" || navPath === "/pro/"
@@ -60,15 +72,15 @@ export function ProviderBottomNav() {
                       (pathname.startsWith("/preview/pro") ? `/preview${tab.to}` : tab.to) as "/pro"
                     }
                     aria-current={active ? "page" : undefined}
-                    className="focus-ring flex min-h-12 flex-col items-center justify-center gap-0.5 px-1 py-2"
+                    className={`focus-ring pro-bn flex min-h-12 flex-col items-center justify-center gap-0.5 px-1 py-2 ${active ? "on" : ""}`}
                   >
                     <Icon
-                      className={`h-5 w-5 ${active ? "text-brand" : "text-muted-foreground"}`}
+                      className={`h-5 w-5 ${active ? "text-foreground" : "text-muted-foreground"}`}
                       strokeWidth={active ? ICON_STROKE_BOLD : 2}
                       aria-hidden="true"
                     />
                     <span
-                      className={`max-w-full truncate text-pro-12 font-bold ${active ? "text-brand" : "text-muted-foreground"}`}
+                      className={`max-w-full truncate text-[13px] font-bold ${active ? "text-foreground" : "text-muted-foreground"}`}
                     >
                       {t(tab.labelKey)}
                     </span>
@@ -87,9 +99,10 @@ function useProTabs() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const preview = pathname.startsWith("/preview/pro");
   const navPath = normalizeProPathname(pathname);
+  const visibleTabs = useVisibleTabs();
   return {
     pathname,
-    items: tabs.map((tab) => ({
+    items: visibleTabs.map((tab) => ({
       ...tab,
       href: (preview ? `/preview${tab.to}` : tab.to) as "/pro",
       active:
@@ -105,14 +118,25 @@ function useProTabs() {
  */
 export function ProviderDesktopFrame({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
+  const signOut = useProviderSignOut();
   const { pathname, items } = useProTabs();
   const applying = /^\/(preview\/)?pro\/(apply|onboarding)/.test(pathname);
   return (
     <div className="pro-desktop">
-      <aside className="pro-side" aria-label={t("pro.nav.navAria")}>
-        <div className="pro-side-brand">
+      <header className="pro-topbar">
+        <a href="/" className="focus-ring pro-topbar-brand" aria-label={t("pro.shell.backToSite")}>
           <FamyWordmark size="compact" />
-        </div>
+        </a>
+        <LanguageToggle variant="inline" />
+        <button type="button" onClick={() => void signOut()} className="focus-ring pro-topbar-out" aria-label={t("pro.profile.signOut")}>
+          <LogOut size={20} aria-hidden="true" />
+          <span>{t("pro.profile.signOut")}</span>
+        </button>
+      </header>
+      <aside className="pro-side" aria-label={t("pro.nav.navAria")}>
+        <a href="/" className="pro-side-brand focus-ring" aria-label={t("pro.shell.backToSite")}>
+          <FamyWordmark size="compact" />
+        </a>
         {applying ? (
           <p className="pro-side-hint">{t("pro.shell.applyHint")}</p>
         ) : (
@@ -138,6 +162,13 @@ export function ProviderDesktopFrame({ children }: { children: ReactNode }) {
             })}
           </ul>
         )}
+        <div className="pro-side-foot">
+          <LanguageToggle variant="inline" />
+          <button type="button" onClick={() => void signOut()} className="pro-side-link focus-ring">
+            <LogOut className="h-5 w-5 shrink-0" aria-hidden="true" />
+            <span>{t("pro.profile.signOut")}</span>
+          </button>
+        </div>
       </aside>
       <div className="pro-desktop-main">
         <div className="pro-wrap">{children}</div>

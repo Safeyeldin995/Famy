@@ -15,17 +15,18 @@ export type PendingHomeData = {
   audiencePending?: number;
 };
 
-// About (experience) and reference are optional (PO, December 2026): they stay
-// listed so the provider can open them, but never count as remaining steps.
+// Required = what the server needs before approval: submit rules come from
+// provider_onboarding_submittable, approval rules from provider_onboarding_completion
+// (photo, babysitting age details, elder care type). Birth date and area are asked in the application, and working hours
+// default to every day, so the rest stay listed but never count as remaining steps.
 const tasks = [
   { key: "photo", optional: false },
   { key: "about", optional: true },
   { key: "babysitting", optional: false },
   { key: "elder-care", optional: false },
-  { key: "subjects", optional: false },
+  { key: "subjects", optional: true },
   { key: "reference", optional: true },
-  { key: "personal", optional: false },
-  { key: "hours", optional: false },
+  { key: "hours", optional: true },
 ] as const;
 
 export function pendingHomeModel(data: PendingHomeData) {

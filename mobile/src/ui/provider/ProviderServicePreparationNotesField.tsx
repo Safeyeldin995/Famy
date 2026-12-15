@@ -1,6 +1,7 @@
 import {
   normalizePreparationNotes,
   PREPARATION_NOTES_MAX_LENGTH,
+  preparationPlaceholderKey,
 } from "@shared/provider/preparationNotes";
 import { space } from "../theme";
 import { View } from "react-native";
@@ -15,6 +16,7 @@ type Props = {
   onDraftChange: (value: string) => void;
   onSave: () => void;
   savePending: boolean;
+  categorySlug?: string | null;
 };
 
 export function ProviderServicePreparationNotesField({
@@ -23,6 +25,7 @@ export function ProviderServicePreparationNotesField({
   onDraftChange,
   onSave,
   savePending,
+  categorySlug,
 }: Props) {
   const { t } = useTranslation();
   const normalizedDraft = normalizePreparationNotes(draft) ?? "";
@@ -37,7 +40,7 @@ export function ProviderServicePreparationNotesField({
         value={draft}
         onChangeText={onDraftChange}
         multiline
-        placeholder={t("pro.profile.preparationNotesPlaceholder")}
+        placeholder={t(preparationPlaceholderKey(categorySlug))}
       />
       <Text tone="muted" size="sm">
         {t("pro.profile.preparationNotesCounter", {

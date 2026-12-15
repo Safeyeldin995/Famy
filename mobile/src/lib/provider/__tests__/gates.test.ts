@@ -50,11 +50,11 @@ describe("provider gate copy helpers", () => {
 });
 
 describe("providerCanUseNativeApp", () => {
-  it("allows only approved providers", () => {
-    expect(providerCanUseNativeApp(true, "APPROVED")).toBe(true);
-    for (const status of ["DRAFT", "SUBMITTED", "UNDER_REVIEW", "NEEDS_CHANGES", "REJECTED"]) {
-      expect(providerCanUseNativeApp(true, status)).toBe(false);
+  it("opens the tabs for everyone past the application", () => {
+    for (const status of ["APPROVED", "SUBMITTED", "UNDER_REVIEW", "NEEDS_CHANGES", "REJECTED", "SUSPENDED"]) {
+      expect(providerCanUseNativeApp(true, status)).toBe(true);
     }
+    expect(providerCanUseNativeApp(true, "DRAFT")).toBe(false);
     expect(providerCanUseNativeApp(false, "APPROVED")).toBe(false);
   });
 });

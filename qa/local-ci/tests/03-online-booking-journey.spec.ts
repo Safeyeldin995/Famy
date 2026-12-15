@@ -80,7 +80,7 @@ test.describe.serial("online lesson: book for a child, accept, pay from wallet, 
     await expect(page.getByRole("heading", { name: "طلبات الحصص الواردة" })).toBeVisible();
     const request = page.getByRole("listitem").filter({ hasText: LOCAL_CI_USERS.customer.fullName });
     await expect(request).toHaveCount(1);
-    await request.getByRole("button", { name: "قبول" }).click();
+    await request.getByRole("button", { name: "اقبل الطلب" }).click();
     await expect(request).toHaveCount(0);
 
     const { data: booking } = await db.from("bookings").select("status").eq("id", bookingId).single();

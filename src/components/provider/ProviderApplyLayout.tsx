@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Check } from "lucide-react";
 import { FamyWordmark } from "@/components/famio/FamyWordmark";
+import { useProviderSignOut } from "@/lib/provider/useProviderSignOut";
 import { LanguageToggle } from "@/components/famio/LanguageToggle";
 import "@/components/site/siteMarketing.css";
 
@@ -20,6 +21,7 @@ export function ProviderApplyLayout({
   children: ReactNode;
 }) {
   const { t } = useTranslation();
+  const signOut = useProviderSignOut();
   return (
     <div className="site-marketing pro-surface apply-split min-h-dvh bg-[var(--site-soft)] lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
       <aside
@@ -71,7 +73,12 @@ export function ProviderApplyLayout({
           <Link to="/" className="focus-ring flex items-center rounded-2xl lg:invisible">
             <FamyWordmark size="compact" className="!h-10" />
           </Link>
-          <LanguageToggle variant="inline" />
+          <div className="flex items-center gap-2">
+            <LanguageToggle variant="inline" />
+            <button type="button" onClick={() => void signOut()} className="focus-ring min-h-12 rounded-xl px-3 text-sm font-bold">
+              {t("pro.profile.signOut")}
+            </button>
+          </div>
         </header>
         <div className="mx-auto w-full max-w-[560px] flex-1 px-4 pb-10 sm:px-6 lg:flex lg:items-center lg:pb-16">
           <div className="w-full">{children}</div>

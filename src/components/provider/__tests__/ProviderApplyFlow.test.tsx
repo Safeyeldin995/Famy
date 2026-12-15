@@ -10,7 +10,9 @@ vi.mock("react-i18next", () => ({
 }));
 vi.mock("@tanstack/react-router", () => ({
   Link: ({ children }: { children: unknown }) => <a href="/">{children as never}</a>,
+  useNavigate: () => vi.fn(),
 }));
+vi.mock("@/lib/provider/useProviderSignOut", () => ({ useProviderSignOut: () => vi.fn() }));
 vi.mock("@/components/famio/LanguageToggle", () => ({ LanguageToggle: () => null }));
 afterEach(cleanup);
 

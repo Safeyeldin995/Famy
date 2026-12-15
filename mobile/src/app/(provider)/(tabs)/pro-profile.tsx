@@ -2,146 +2,108 @@ import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { LetterAvatar } from "@/ui/provider/v5";
-import { Camera, Globe, LogOut, ShieldCheck } from "lucide-react-native";
 import { reloadAppAsync } from "expo";
+import { proState, profileStateModel } from "@shared/provider/proHomeModel";
 import { applyDirection, saveLanguage } from "@/lib/i18n";
-import { useMyProvider, useMyProviderServices } from "@/lib/provider/queries";
+import { useMyProvider } from "@/lib/provider/queries";
+import { useMyProviderServicesDetailed } from "@/lib/provider/profileQueries";
+import { useMyMarketplaceEligibility } from "@/lib/provider/proHomeQueries";
 import { useProviderPerformanceStats, useProviderWarnings } from "@/lib/provider/journeyQueries";
 import { ProviderPerformanceCard } from "@/ui/provider/ProviderPerformanceCard";
 import { signOutWithPushRevoke } from "@/lib/push";
-import { localized } from "@/lib/presentation";
-import { Page, QueryState, Row, ActionError } from "@/ui/Page";
-import { Button } from "@/ui/Button";
+import { Page, QueryState, ActionError } from "@/ui/Page";
 import { Text } from "@/ui/Text";
 import { customerNumber } from "@/lib/customerFormat";
-import { colors, radius, sectionGap, space } from "@/ui/theme";
-import { TutorTeachingDataBanner } from "@/ui/provider/TutorTeachingDataBanner";
-
-const v4Card = {
-  borderRadius: 20,
-  backgroundColor: colors.surface,
-  padding: space.lg,
-  gap: space.sm,
-};
+import { ChevronRow, LockedRow, Pill } from "@/ui/provider/ProHome";
+import { LetterAvatar, v5Card } from "@/ui/provider/v5";
+import { colors, sectionGap, space } from "@/ui/theme";
 
 export default function ProviderProfile() {
   const { t, i18n } = useTranslation();
   const p = useMyProvider();
   const provider = p.data as Record<string, unknown> | null | undefined;
-  const servicesQ = useMyProviderServices(provider?.id as string | undefined);
+  const providerId = provider?.id as string | undefined;
+  const state = proState(provider?.onboarding_status as string | undefined);
+  const approved = state === "approved";
+  const model = profileStateModel(provider?.onboarding_status as string | undefined, provider?.review_reason_code as string | undefined);
+  const servicesQ = useMyProviderServicesDetailed(providerId);
+  const eligibilityQ = useMyMarketplaceEligibility(approved ? providerId : undefined);
   const statsQ = useProviderPerformanceStats();
-  const warningsQ = useProviderWarnings(provider?.id as string | undefined);
+  const warningsQ = useProviderWarnings(providerId);
   const profile = provider?.profile as
-    | { full_name?: string; phone?: string; avatar_url?: string; avatar_style?: string | null }
+    | { full_name?: string; avatar_url?: string; avatar_style?: string | null }
     | undefined;
   const [actionError, setActionError] = useState(false);
+  const go = (path: string) => router.push(path as never);
+  const lang = i18n.language;
 
   const switchLanguage = async () => {
-    const next = i18n.language === "en" ? "ar" : "en";
+    const next = lang === "en" ? "ar" : "en";
     await saveLanguage(next);
     await i18n.changeLanguage(next);
     if (applyDirection(next)) await reloadAppAsync();
   };
 
+  const visible = (eligibilityQ.data ?? []).some((r) => r.is_eligible);
+  const status =
+    state === "review"
+      ? { tone: "wait" as const, label: t("proHome.reviewPill") }
+      : model.pillKey
+        ? { tone: "wait" as const, label: t(model.pillKey) }
+            : eligibilityQ.isSuccess
+              ? visible
+                ? { tone: "ok" as const, label: t("proHome.visibleTitle") }
+                : { tone: "wait" as const, label: t("proHome.notVisibleTitle") }
+              : null;
+  const flaggedStep = model.flaggedHref?.match(/step=(\d)/)?.[1];
+  const flaggedSetup = model.flaggedHref?.match(/\/pro\/setup\/([\w-]+)/)?.[1];
+  const flaggedRoute = model.flaggedHref?.startsWith("/pro/apply") ? `/pro-apply?step=${flaggedStep ?? 1}` : flaggedSetup === "hours" ? "/schedule" : flaggedSetup ? `/pro-setup/${flaggedSetup}` : "/pro-setup-home";
+  const editable = model.editable.length > 0 || !!model.flaggedHref;
+  const years =
+    provider?.years_experience != null ? customerNumber(Number(provider.years_experience), lang) : "";
+  const lockedNote =
+    state === "review"
+      ? t("proHome.editAfterReview")
+      : approved
+        ? t("proHome.changeViaSupport")
+        : t("proHome.editInApplication");
+  const dataRows = [
+    { key: "areas", label: t("proHome.areasRow"), value: String(provider?.governorate ?? "") },
+    { key: "years", label: t("proHome.yearsRow"), value: years },
+    { key: "lives", label: t("proHome.livesInRow"), value: String(provider?.city ?? "") },
+  ];
+
   return (
     <Page
       tab
-      title={t("pro.nav.profile")}
+      title={t("proHome.accountTitle")}
       queries={[p, servicesQ, statsQ, warningsQ]}
       backgroundColor={colors.surface2}
       contentStyle={{ gap: sectionGap }}
     >
       <QueryState query={p}>
-        <View
-          style={[
-            v4Card,
-            {
-              padding: space.xl,
-              flexDirection: "row",
-              alignItems: "center",
-              gap: space.lg,
-            },
-          ]}
-        >
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t("pro.profile.changePhoto")}
-            onPress={() => router.push("/pro-profile-edit")}
-            style={{
-              width: 64,
-              height: 64,
-              borderRadius: 32,
-              backgroundColor: colors.brandTint,
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <LetterAvatar
-              raw={profile?.avatar_url}
-              avatarStyle={profile?.avatar_style}
-              size={64}
-              name={profile?.full_name || t("greetings.there")}
-            />
-            <View
-              style={{
-                position: "absolute",
-                bottom: 0,
-                end: 0,
-                width: 24,
-                height: 24,
-                borderRadius: 12,
-                backgroundColor: colors.brand,
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <Camera size={14} color={colors.brandForeground} />
-            </View>
-          </Pressable>
-          <View style={{ flex: 1, gap: space.sm }}>
+        <View style={[v5Card, { flexDirection: "row", alignItems: "center", gap: space.lg }]}>
+          <LetterAvatar
+            raw={profile?.avatar_url}
+            avatarStyle={profile?.avatar_style}
+            size={56}
+            name={profile?.full_name || t("greetings.there")}
+          />
+          <View style={{ flex: 1, gap: space.xs }}>
             <Text size="lg" weight="heavy">
               {profile?.full_name || t("greetings.there")}
             </Text>
-            <View
-              style={{
-                alignSelf: "flex-start",
-                flexDirection: "row",
-                alignItems: "center",
-                gap: space.xs,
-                backgroundColor: provider?.is_verified ? colors.successTint : colors.surface2,
-                paddingHorizontal: space.md,
-                paddingVertical: space.xs,
-                borderRadius: 999,
-              }}
-            >
-              <ShieldCheck
-                size={14}
-                color={provider?.is_verified ? colors.success : colors.muted}
-              />
-              <Text size="xs" tone={provider?.is_verified ? "success" : "muted"}>
-                {t(
-                  provider?.is_verified
-                    ? "pro.profile.verified"
-                    : "pro.profile.verificationPending",
-                )}
+            {status ? <Pill tone={status.tone}>{status.label}</Pill> : null}
+            {state === "review" ? (
+              <Text tone="muted" size="sm">
+                {t("proHome.profileReviewLine")}
               </Text>
-            </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t("pro.profile.changePhoto")}
-              onPress={() => router.push("/pro-profile-edit")}
-              style={{ minHeight: 44, justifyContent: "center" }}
-            >
-              <Text tone="brand" size="xs" weight="bold">
-                {t("pro.profile.changePhoto")}
-              </Text>
-            </Pressable>
+            ) : null}
           </View>
         </View>
       </QueryState>
-      {warningsQ.data?.length ? (
-        <View nativeID="warnings" style={[v4Card, { backgroundColor: colors.destructiveTint }]}>
+      {approved && warningsQ.data?.length ? (
+        <View nativeID="warnings" style={[v5Card, { backgroundColor: colors.destructiveTint }]}>
           <Text weight="heavy" style={{ color: colors.destructive }}>
             {t("proWarnings.title")}
           </Text>
@@ -152,107 +114,73 @@ export default function ProviderProfile() {
           ))}
         </View>
       ) : null}
-      {statsQ.data && provider?.is_verified ? (
-        <ProviderPerformanceCard stats={statsQ.data} />
+      {approved && statsQ.data && provider?.is_verified ? <ProviderPerformanceCard stats={statsQ.data} /> : null}
+      {editable ? (
+        <View style={v5Card}>
+          <Text weight="heavy">{t("proHome.canEditNow")}</Text>
+          {model.flaggedHref ? (
+            <ChevronRow label={t("proHome.complete")} onPress={() => go(flaggedRoute)} />
+          ) : null}
+          {model.editable.includes("photo") ? <ChevronRow label={t("proHome.photoRow")} onPress={() => go("/pro-profile-edit")} /> : null}
+          {model.editable.includes("about") ? <ChevronRow label={t("proHome.aboutRow")} onPress={() => go("/pro-profile-edit")} /> : null}
+          {model.editable.includes("hours") ? <ChevronRow testID="pro-row-hours" label={t("proHome.hoursRow")} onPress={() => go("/schedule")} /> : null}
+          {approved ? <ChevronRow label={t("proHome.vacationRow")} onPress={() => go("/schedule")} /> : null}
+          {model.editable.includes("services") ? <ChevronRow
+            testID="pro-row-services"
+            label={t("proHome.servicesRow")}
+            value={servicesQ.data?.length ? customerNumber(servicesQ.data.length, lang) : undefined}
+            onPress={() => go("/pro-services")}
+          /> : null}
+        </View>
       ) : null}
-      <Row label={t("proReviews.title")} onPress={() => router.push("/pro-my-reviews")} />
-      <Row label={t("scheduleUi.hours")} onPress={() => router.push("/schedule")} />
-      <Row
-        label={t("pro.profile.onlineLessonsLink")}
-        onPress={() => router.push("/pro-online-lessons")}
-      />
-      <Text weight="bold" tone="muted" size="sm">
-        {t("pro.profile.about")}
-      </Text>
-      <View style={v4Card}>
-        <Text weight="bold" size="sm">
-          {t("pro.profile.bioAr")}
-        </Text>
-        <Text
-          style={{
-            backgroundColor: colors.surface2,
-            borderRadius: radius.card,
-            padding: space.lg,
-            minHeight: 72,
-          }}
-        >
-          {String((i18n.language.startsWith("ar") ? provider?.bio_ar : provider?.bio_en) || "")}
-        </Text>
-        {provider?.years_experience != null ? (
+      <View style={v5Card}>
+        <Text weight="heavy">{t("proHome.appData")}</Text>
+        {dataRows.map((r) =>
+          approved ? (
+            <ChevronRow key={r.key} label={r.label} value={r.value} onPress={() => go("/pro-help")} />
+          ) : (
+            <LockedRow key={r.key} label={r.label} value={r.value} />
+          ),
+        )}
+        {approved ? null : (
           <Text tone="muted" size="sm">
-            {t("pro.profile.yearsExperience")}:{" "}
-            {customerNumber(Number(provider.years_experience), i18n.language)}
+            {lockedNote}
           </Text>
-        ) : null}
-        {provider?.city ? (
-          <Text tone="muted" size="sm">
-            {String(provider.city)}
-          </Text>
-        ) : null}
-      </View>
-      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-        <Text weight="bold" tone="muted">
-          {t("mobile.servicesPrices")}
-        </Text>
-        {provider?.onboarding_status === "APPROVED" ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t("pro.serviceRequest.addServiceLink")}
-            onPress={() => router.push("/pro-profile-edit")}
-            style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: space.sm }}
-          >
-            <Text weight="bold" tone="brand" size="sm">
-              {t("pro.serviceRequest.addServiceLink")}
+        )}
+        {state === "changes" ? (
+          <Pressable accessibilityRole="link" accessibilityLabel={t("providerApply.submitted.changesAction")} onPress={() => go(flaggedRoute)} style={{ minHeight: 48, justifyContent: "center" }}>
+            <Text tone="brand" weight="heavy">
+              {t("providerApply.submitted.changesAction")}
             </Text>
           </Pressable>
         ) : null}
       </View>
-      <TutorTeachingDataBanner />
-      <QueryState query={servicesQ} empty={!servicesQ.data?.length} emptyKey="mobile.empty">
-        {servicesQ.data?.map((row) => {
-          const service = row.service as { name_ar?: string; name_en?: string } | null;
-          return (
-            <View key={row.service_id} style={v4Card}>
-              <Text weight="bold">{localized(service, i18n.language)}</Text>
-            </View>
-          );
-        })}
-      </QueryState>
-      <Row label={t("pro.profile.title")} onPress={() => router.push("/pro-profile-edit")} />
-      <Row label={t("providerDocuments.title")} onPress={() => router.push("/pro-documents")} />
-      <Row label={t("nav.messages")} onPress={() => router.push("/pro-messages")} />
-      <Row label={t("common.notifications")} onPress={() => router.push("/pro-notifications")} />
-      <Row
-        label={t("mobilePro.notificationPrefs")}
-        onPress={() => router.push("/pro-notification-preferences")}
-      />
-      <Row label={t("ugc.blockedUsersTitle")} onPress={() => router.push("/pro-blocked-users")} />
-      <Row label={t("profile.help")} onPress={() => router.push("/pro-help")} />
-      <Row
-        label={t("profile.terms")}
-        onPress={() => router.push({ pathname: "/content/[key]", params: { key: "terms" } })}
-      />
-      <Row
-        label={t("profile.privacy")}
-        onPress={() => router.push({ pathname: "/content/[key]", params: { key: "privacy" } })}
-      />
+      <View style={v5Card}>
+        {approved ? (
+          <ChevronRow label={t("proReviews.title")} onPress={() => go("/pro-my-reviews")} />
+        ) : null}
+        <ChevronRow label={t("proHome.docsRow")} onPress={() => go("/pro-documents")} />
+        <ChevronRow label={t("proHome.notifRow")} onPress={() => go("/pro-notification-preferences")} />
+        {approved ? <ChevronRow label={t("pro.profile.onlineLessonsLink")} onPress={() => go("/pro-online-lessons")} /> : null}
+        <ChevronRow label={t("profile.help")} onPress={() => go("/pro-help")} />
+        <ChevronRow label={t("ugc.blockedUsersTitle")} onPress={() => go("/pro-blocked-users")} />
+        <ChevronRow label={t("profile.terms")} onPress={() => router.push({ pathname: "/content/[key]", params: { key: "terms" } })} />
+        <ChevronRow label={t("profile.privacy")} onPress={() => router.push({ pathname: "/content/[key]", params: { key: "privacy" } })} />
+      </View>
       <ActionError error={actionError} />
-      <View style={{ gap: space.md, marginTop: space.lg }}>
-        <Button
-          variant="secondary"
-          label={`${t("profile.language")}: ${i18n.language === "en" ? t("common.english") : t("common.arabic")}`}
-          icon={<Globe size={18} color={colors.foreground} />}
+      <View style={v5Card}>
+        <ChevronRow
+          testID="pro-row-language"
+          label={t("proHome.languageRow")}
+          value={lang === "en" ? t("common.english") : t("common.arabic")}
           onPress={() => void switchLanguage().catch(() => setActionError(true))}
         />
-        <Button
-          variant="secondary"
-          label={t("accountDeletion.menuLabel")}
-          onPress={() => router.push("/pro-delete-account")}
-        />
-        <Button
-          variant="secondary"
-          label={t("pro.profile.signOut")}
-          icon={<LogOut size={18} color={colors.destructive} />}
+        <ChevronRow label={t("accountDeletion.menuLabel")} onPress={() => go("/pro-delete-account")} />
+        <Pressable
+          testID="pro-row-signout"
+          accessibilityRole="button"
+          accessibilityLabel={t("pro.profile.signOut")}
+          style={{ minHeight: 56, justifyContent: "center" }}
           onPress={async () => {
             const { error } = await signOutWithPushRevoke();
             if (error) {
@@ -261,7 +189,11 @@ export default function ProviderProfile() {
             }
             router.replace("/login");
           }}
-        />
+        >
+          <Text weight="heavy" tone="danger">
+            {t("pro.profile.signOut")}
+          </Text>
+        </Pressable>
       </View>
     </Page>
   );

@@ -5,7 +5,14 @@ export function providerCanUseNativeApp(
   hasProviderRow: boolean,
   onboardingStatus: string | null | undefined,
 ): boolean {
-  return hasProviderRow && onboardingStatus === "APPROVED";
+  // Everyone past the application opens the tabs (home + account); approval adds bookings and earnings.
+  return (
+    hasProviderRow &&
+    !!onboardingStatus &&
+    ["APPROVED", "SUBMITTED", "UNDER_REVIEW", "NEEDS_CHANGES", "REJECTED", "SUSPENDED"].includes(
+      onboardingStatus,
+    )
+  );
 }
 
 export function providerStatusNativePath(

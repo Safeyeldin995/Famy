@@ -7,6 +7,8 @@ import { useTranslation } from "react-i18next";
 import { Text } from "./Text";
 import { colors, radius, shadow, space } from "./theme";
 import { hapticLightImpact } from "./haptics";
+import { proNavKeys } from "@shared/provider/proHomeModel";
+import { useMyProvider } from "@/lib/provider/queries";
 
 const tabs = {
   dashboard: LayoutDashboard,
@@ -18,6 +20,8 @@ type BottomTabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>["tab
 export function ProviderBottomNav({ state, emitter, navigateToTab }: BottomTabBarProps) {
   const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
+  const status = (useMyProvider().data as { onboarding_status?: string } | null | undefined)?.onboarding_status;
+  const allowed = new Set<string>(proNavKeys(status));
   return (
     <View
       style={[
@@ -29,7 +33,7 @@ export function ProviderBottomNav({ state, emitter, navigateToTab }: BottomTabBa
       ]}
     >
       {state.routes
-        .filter((route) => route.name in tabs)
+        .filter((route) => route.name in tabs && allowed.has(route.name === "pro-profile" ? "profile" : route.name))
         .map((route) => {
           const name = route.name as keyof typeof tabs;
           const Icon = tabs[name];

@@ -397,9 +397,30 @@
   min-height: calc(100dvh - 5.5rem);
   flex: 1;
   overflow: hidden;
-  background: var(--surface);
+  background: #f7f5f8;
   padding-top: 14px;
 }
+.pending-review-card {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  background: #fff;
+  border-radius: 20px;
+  padding: 20px;
+}
+.pending-review-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--apply-brand-tint);
+  color: var(--brand);
+}
+.pending-review-card h2 { font-size: 18px; font-weight: 800; line-height: 1.4; }
+.pending-review-card p { margin-top: 6px; font-size: 16px; line-height: 1.6; }
+.pending-review-card .pending-review-later { font-size: 14px; color: var(--muted-foreground); }
 .apply-hello {
   display: flex;
   align-items: center;

@@ -37,6 +37,8 @@ export default function ProviderStack() {
       <Stack.Screen name="pro-setup-home" options={{ title: t("providerApply.checklist") }} />
       <Stack.Screen name="pro-setup/[item]" options={{ title: t("providerApply.checklist") }} />
       <Stack.Screen name="pro-profile-edit" options={{ title: t("pro.profile.title") }} />
+      <Stack.Screen name="pro-services" options={{ title: t("proHome.servicesRow") }} />
+      <Stack.Screen name="pro-service" options={{ title: t("proHome.servicesRow") }} />
       <Stack.Screen name="pro-my-reviews" options={{ title: t("proReviews.title") }} />
       <Stack.Screen
         name="pro-notification-preferences"

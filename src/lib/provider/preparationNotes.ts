@@ -10,3 +10,12 @@ export function normalizePreparationNotes(value: string | null | undefined): str
 export function preparationNotesForDisplay(value: string | null | undefined): string | null {
   return normalizePreparationNotes(value);
 }
+
+/** Placeholder key for the customer instructions field, by service category. */
+export function preparationPlaceholderKey(slug?: string | null) {
+  if (slug === "elderly-care") return "pro.profile.preparationNotesPlaceholderElder";
+  if (slug === "babysitting") return "pro.profile.preparationNotesPlaceholderBabysitting";
+  if (slug === "tutoring" || slug === "quran" || slug === "music" || slug === "languages")
+    return "pro.profile.preparationNotesPlaceholderTeaching";
+  return "pro.profile.preparationNotesPlaceholderGeneric";
+}

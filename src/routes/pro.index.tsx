@@ -1,379 +1,82 @@
-import { ProviderRequestCard } from "@/components/provider/ProviderRequestCard";
-import { WorkMoney } from "@/components/provider/WorkMoney";
-import { ProfileAvatar } from "@/components/provider/ProfileAvatar";
-import { formatDate, formatTime } from "@/lib/format";
 import { ProviderPendingHome } from "@/components/provider/ProviderPendingHome";
-import { TutorTeachingDataBanner } from "@/components/provider/TutorTeachingDataBanner";
-import { ApprovedProfileCompletion } from "@/components/provider/ApprovedProfileCompletion";
-import { TutorDemandList } from "@/components/provider/TutorDemandList";
+import { ProviderHomeStates } from "@/components/provider/ProviderHomeStates";
+import { proState, visibilityModel } from "@/lib/provider/proHomeModel";
 import { isPreviewRoute, PREVIEW_NOW_ISO } from "@/lib/preview/constants";
-import { createFileRoute, Link, useRouterState } from "@tanstack/react-router";
-import { useTranslation } from "react-i18next";
+import { createFileRoute, useRouterState } from "@tanstack/react-router";
+import { QueryError } from "@/components/famio/QueryError";
 import { ProviderShell } from "@/components/famio/ProviderShell";
-import { PageHeader } from "@/components/famio/PageHeader";
-import { ProviderSectionHeader } from "@/components/famio/ProviderSectionHeader";
-import { EmptyState } from "@/components/famio/ui";
 import { useLang } from "@/components/famio/LanguageToggle";
 import {
   useMyProvider,
   useProviderBookings,
   useProviderEarnings,
-  useProUnreadNotificationCount,
+  useMyMarketplaceEligibility,
+  useMyProviderZones,
 } from "@/lib/db/provider-queries";
-import { formatEGP, BOOKING_ACTIVE_STATUSES } from "@/lib/utils";
-import { earningsHeadlineKind } from "@/lib/earnings/aggregateProviderEarnings";
-import type { ReactNode } from "react";
-import { v5Card, v5EmptyDashed } from "@/lib/web/v5Classes";
-import { Bell, Star, Plane, AlertCircle } from "lucide-react";
-import { ICON_STROKE_BOLD } from "@/lib/icons/constants";
-import { useProPath } from "@/lib/provider/useProPath";
-import { HomeProviderActiveBookingCard } from "@/components/provider/HomeProviderActiveBookingCard";
-import { providerBookingValue } from "@/lib/earnings/aggregateProviderEarnings";
+import { dashboardUpcomingBookings } from "@/lib/provider/providerWorkHelpers";
+import { BOOKING_ACTIVE_STATUSES } from "@/lib/utils";
 
 export const Route = createFileRoute("/pro/")({ component: ProDashboard });
 
 function ProDashboard() {
-  const proPath = useProPath();
-  const { t } = useTranslation();
   const lang = useLang();
-  const dateLoc = lang === "ar" ? "ar-EG" : "en-US";
   const p = useMyProvider();
   const provider = p.data as any;
   const bookingsQ = useProviderBookings(provider?.id);
   const earningsQ = useProviderEarnings(provider?.id);
-  const unreadQ = useProUnreadNotificationCount();
-  const unread = unreadQ.data ?? 0;
-
-  const all = bookingsQ.data ?? [];
-  const pending = all.filter((b: any) => b.status === "pending");
+  const eligibilityQ = useMyMarketplaceEligibility(provider?.id);
+  const zonesQ = useMyProviderZones(provider?.id);
   const preview = useRouterState({ select: (state) => isPreviewRoute(state.location.pathname) });
-  const today = preview ? new Date(PREVIEW_NOW_ISO) : new Date();
-  const upcoming = all
-    .filter(
-      (b: any) =>
-        BOOKING_ACTIVE_STATUSES.includes(b.status) &&
-        new Date(b.start_at) >= new Date(today.toDateString()),
-    )
-    .sort((a: any, b: any) => +new Date(a.start_at) - +new Date(b.start_at))
-    .slice(0, 3);
+  const state = preview && !provider ? "approved" : proState(provider?.onboarding_status);
 
-  const mtdNet = earningsQ.data?.mtd.net ?? 0;
-  const mtdBookingValue = earningsQ.data?.mtd.bookingValue ?? 0;
-  const mtdKind = earningsHeadlineKind(mtdNet > 0, mtdBookingValue > 0);
-  const rating = provider?.ratings?.[0]?.rating_avg ?? provider?.ratings?.rating_avg;
-
-  if (
-    !isPreviewRoute() &&
-    ["SUBMITTED", "UNDER_REVIEW", "NEEDS_CHANGES"].includes(provider?.onboarding_status)
-  ) {
+  if (!preview && (state === "review" || state === "changes")) {
     return (
       <ProviderShell>
         <ProviderPendingHome
           providerId={provider?.id}
-          changesRequested={provider?.onboarding_status === "NEEDS_CHANGES"}
+          changesRequested={state === "changes"}
           reviewReason={provider?.review_reason_public}
+          reviewCode={provider?.review_reason_code}
         />
       </ProviderShell>
     );
   }
 
+  const all = (bookingsQ.data ?? []) as any[];
+  const today = preview ? new Date(PREVIEW_NOW_ISO) : new Date();
+  const upcoming = dashboardUpcomingBookings(all.filter((x) => BOOKING_ACTIVE_STATUSES.includes(x.status)), today, 2);
+  const request = all
+    .filter((b) => b.status === "pending")
+    .sort((a, b) => +new Date(b.created_at ?? b.start_at) - +new Date(a.created_at ?? a.start_at))[0];
+  const model = visibilityModel((eligibilityQ.data ?? []) as any[], {
+    zoneCount: zonesQ.data?.length ?? 0,
+    vacation: !!provider?.vacation_mode,
+    lang,
+  });
+  const name = provider?.profile?.full_name || provider?.name || "";
+  const loadError = state === "approved" && eligibilityQ.isError;
+  const ready = !p.isLoading && (state !== "approved" || eligibilityQ.isSuccess);
   return (
     <ProviderShell>
-      <PageHeader
-        title={t("proWork.hello", {
-          name: (provider?.profile?.full_name || provider?.name || t("pro.common.customer"))
-            .trim()
-            .split(/\s+/)[0],
-        })}
-        right={
-          <div className="flex items-center gap-2">
-            <ProfileAvatar
-              src={provider?.profile?.avatar_url}
-              avatarStyle={provider?.profile?.avatar_style}
-              name={provider?.profile?.full_name || provider?.name || ""}
-              className="h-11 w-11 rounded-full"
-            />
-            <Link
-              to={proPath("/pro/notifications") as "/pro/notifications"}
-              aria-label={t("notifs.title")}
-              className="focus-ring relative grid h-11 w-11 place-items-center rounded-full bg-[var(--site-soft)] text-brand"
-            >
-              <Bell className="h-5 w-5" strokeWidth={ICON_STROKE_BOLD} aria-hidden="true" />
-              {unread > 0 ? (
-                <span className="absolute end-2 top-2 h-2 w-2 rounded-full bg-white ring-2 ring-brand" />
-              ) : null}
-            </Link>
-          </div>
-        }
-      />
-
-      <div className="pro-cols grid gap-3 px-5">
-        <TutorTeachingDataBanner />
-        <ApprovedProfileCompletion providerId={provider?.id} />
-      </div>
-
-      {bookingsQ.data ? (
-        <HomeProviderActiveBookingCard bookings={all} pendingCount={pending.length} />
+      {loadError ? (
+        <div className="px-5 pt-5"><QueryError onRetry={() => void eligibilityQ.refetch()} /></div>
+      ) : ready ? (
+        <ProviderHomeStates
+          state={state === "review" || state === "changes" ? "approved" : state}
+          name={name}
+          avatarUrl={provider?.profile?.avatar_url}
+          visibleCount={model.visibleCount}
+          groups={model.groups}
+          request={request}
+          upcoming={upcoming}
+          bookingsError={bookingsQ.isError}
+          onRetry={() => void bookingsQ.refetch()}
+          monthNet={earningsQ.data?.mtd.net ?? 0}
+          lang={lang}
+          reason={provider?.review_reason_public}
+          vacation={!!provider?.vacation_mode}
+        />
       ) : null}
-
-      <div className="pro-cols space-y-3 px-5">
-        <p className="text-pro-14 text-muted-foreground">
-          <b className="text-foreground">{t("proWork.today")}</b> ·{" "}
-          {upcoming[0] ? (
-            <Link
-              className="font-bold text-brand"
-              to={proPath("/pro/booking/$id") as "/pro/booking/$id"}
-              params={{ id: upcoming[0].id }}
-            >
-              {t("proWork.nextJob")}:{" "}
-              {formatDate(new Date(upcoming[0].start_at), { day: "numeric", month: "short" }, lang)}{" "}
-              · {formatTime(new Date(upcoming[0].start_at), lang)}
-            </Link>
-          ) : (
-            t("proWork.noJobToday")
-          )}
-        </p>
-        <div className="grid grid-cols-2 gap-3">
-          <Link
-            to={proPath("/pro/earnings") as "/pro/earnings"}
-            className="focus-ring block min-w-0 rounded-2xl bg-brand p-3 text-brand-foreground"
-          >
-            <div className="whitespace-nowrap text-pro-12 font-bold">
-              {mtdKind === "bookingValue" ? t("proWork.monthValue") : t("proWork.monthNet")}
-            </div>
-            <div className="mt-2">
-              <WorkMoney amount={mtdKind === "bookingValue" ? mtdBookingValue : mtdNet} />
-            </div>
-            {mtdKind === "mixed" && (
-              <p className="mt-1 text-pro-12">
-                {t("proWork.monthValue")}
-                <span className="block whitespace-nowrap">{formatEGP(mtdBookingValue)}</span>
-              </p>
-            )}
-          </Link>
-          <div className={`min-w-0 p-3 ${v5Card}`}>
-            <div className="whitespace-nowrap text-pro-12 font-bold text-muted-foreground">
-              {t("proWork.rating")}
-            </div>
-            <div className="mt-2 flex items-center gap-1 text-pro-22 font-extrabold">
-              <Star className="h-4 w-4 fill-warning text-warning" aria-hidden="true" />
-              {rating ? Number(rating).toFixed(2) : "—"}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="pro-cols mt-5 space-y-5 px-5 pb-28">
-        {provider?.vacation_mode ? (
-          <AlertBanner
-            icon={Plane}
-            title={t("pro.dashboard.vacationOn")}
-            body={t("pro.dashboard.vacationOnBody")}
-            action={
-              <Link
-                to={proPath("/pro/availability") as "/pro/availability"}
-                className="shrink-0 rounded-full bg-brand px-3 py-2 text-pro-12 font-extrabold text-brand-foreground"
-              >
-                {t("pro.dashboard.manage")}
-              </Link>
-            }
-          />
-        ) : null}
-
-        {!provider?.is_verified &&
-        provider?.onboarding_status &&
-        ["SUBMITTED", "UNDER_REVIEW"].includes(provider.onboarding_status) ? (
-          <AlertBanner
-            icon={AlertCircle}
-            tone="warning"
-            title={t("pro.onboardingWizard.status.UNDER_REVIEW")}
-            body={t("pro.onboardingWizard.statusBody.UNDER_REVIEW")}
-          />
-        ) : null}
-
-        {!provider?.is_verified && provider?.onboarding_status === "NEEDS_CHANGES" ? (
-          <AlertBanner
-            icon={AlertCircle}
-            tone="danger"
-            title={t("pro.onboardingWizard.status.NEEDS_CHANGES")}
-            body={provider.review_reason_public ?? t("pro.onboardingWizard.changesRequired")}
-            action={
-              <Link
-                to={proPath("/pro/apply") as "/pro/apply"}
-                className="shrink-0 rounded-full bg-destructive px-3 py-2 text-pro-12 font-extrabold text-destructive-foreground"
-              >
-                {t("pro.dashboard.manage")}
-              </Link>
-            }
-          />
-        ) : null}
-
-        {!provider?.is_verified &&
-        (!provider?.onboarding_status || provider?.onboarding_status === "DRAFT") ? (
-          <AlertBanner
-            icon={AlertCircle}
-            tone="warning"
-            title={t("pro.dashboard.verifyPending")}
-            body={t("pro.dashboard.verifyBody")}
-            action={
-              <Link
-                to={proPath("/pro/apply") as "/pro/apply"}
-                className="shrink-0 rounded-full bg-warning px-3 py-2 text-pro-12 font-extrabold text-warning-foreground"
-              >
-                {t("pro.dashboard.upload")}
-              </Link>
-            }
-          />
-        ) : null}
-
-        <section>
-          <ProviderSectionHeader
-            title={t("pro.dashboard.newRequests")}
-            action={
-              pending.length > 0 ? (
-                <Link
-                  to={proPath("/pro/bookings") as "/pro/bookings"}
-                  className="text-xs font-extrabold text-brand"
-                >
-                  {t("pro.common.seeAll")}
-                </Link>
-              ) : null
-            }
-          />
-          {bookingsQ.isLoading ? (
-            <div className="h-24 animate-pulse rounded-[1.25rem] bg-surface-2" />
-          ) : bookingsQ.isError ? (
-            <EmptyState
-              icon="alert"
-              title={t("common.errorTitle", "Something went wrong")}
-              body={t("common.tryAgain", "Please try again.")}
-            />
-          ) : pending.length === 0 ? (
-            <p className={v5EmptyDashed}>{t("pro.dashboard.noRequestsBody")}</p>
-          ) : (
-            <div className="space-y-2.5">
-              {pending.slice(0, 3).map((b: any) => (
-                <BookingRow key={b.id} b={b} request lang={lang} dateLoc={dateLoc} t={t} />
-              ))}
-            </div>
-          )}
-        </section>
-
-        <section>
-          <ProviderSectionHeader
-            title={t("pro.dashboard.upcoming")}
-            action={
-              <Link
-                to={proPath("/pro/bookings") as "/pro/bookings"}
-                className="text-xs font-extrabold text-brand"
-              >
-                {t("pro.common.seeAll")}
-              </Link>
-            }
-          />
-          {upcoming.length === 0 ? (
-            <p className={v5EmptyDashed}>{t("pro.dashboard.noUpcoming")}</p>
-          ) : (
-            <div className="space-y-2.5">
-              {upcoming.map((b: any) => (
-                <BookingRow key={b.id} b={b} lang={lang} dateLoc={dateLoc} t={t} />
-              ))}
-            </div>
-          )}
-        </section>
-
-        <TutorDemandList limit={3} />
-      </div>
     </ProviderShell>
-  );
-}
-
-function AlertBanner({
-  icon: Icon,
-  title,
-  body,
-  action,
-  tone = "default",
-}: {
-  icon: typeof Plane;
-  title: string;
-  body: string;
-  action?: ReactNode;
-  tone?: "default" | "warning" | "danger";
-}) {
-  const toneClass =
-    tone === "danger"
-      ? "border-destructive/25 bg-destructive/[0.06]"
-      : tone === "warning"
-        ? "border-warning/30 bg-warning/10"
-        : "border-[var(--site-line)] bg-[var(--site-soft)]";
-
-  return (
-    <div className={`flex items-start gap-3 rounded-[1.25rem] border p-4 ${toneClass}`}>
-      <Icon
-        className="mt-0.5 h-5 w-5 shrink-0 text-brand"
-        strokeWidth={ICON_STROKE_BOLD}
-        aria-hidden="true"
-      />
-      <div className="min-w-0 flex-1">
-        <p className="text-sm font-extrabold text-foreground">{title}</p>
-        <p className="mt-0.5 text-xs font-medium text-muted-foreground">{body}</p>
-      </div>
-      {action}
-    </div>
-  );
-}
-
-function BookingRow({
-  b,
-  request,
-  lang,
-  dateLoc,
-  t,
-}: {
-  b: any;
-  request?: boolean;
-  lang: "ar" | "en";
-  dateLoc: string;
-  t: any;
-}) {
-  const proPath = useProPath();
-  if (request) return <ProviderRequestCard booking={b} />;
-  const start = new Date(b.start_at);
-  const name = b.customer?.full_name || t("pro.common.customer");
-  const serviceName =
-    lang === "ar"
-      ? (b.service?.name_ar ?? b.service?.name_en)
-      : (b.service?.name_en ?? b.service?.name_ar);
-
-  return (
-    <article className={`overflow-hidden ${v5Card}`}>
-      <Link
-        to={proPath("/pro/booking/$id") as "/pro/booking/$id"}
-        params={{ id: b.id }}
-        className="focus-ring tap-scale block p-3"
-      >
-        <div className="flex items-center gap-3">
-          <ProfileAvatar
-            src={b.customer?.avatar_url}
-            avatarStyle={b.customer?.avatar_style}
-            name={name}
-            className="h-12 w-12 shrink-0 rounded-xl"
-          />
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center justify-between gap-2">
-              <p className="truncate text-sm font-extrabold text-foreground">{name}</p>
-              <p className="shrink-0 whitespace-nowrap text-sm font-black text-brand">
-                {formatEGP(providerBookingValue(b))}
-              </p>
-            </div>
-            <p className="mt-0.5 truncate text-xs font-medium text-muted-foreground">
-              {serviceName} ·{" "}
-              {formatDate(start, { weekday: "short", day: "numeric", month: "short" }, dateLoc)}
-            </p>
-          </div>
-        </div>
-      </Link>
-    </article>
   );
 }

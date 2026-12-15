@@ -700,6 +700,7 @@ export function CancelBookingDialog({
   const reasonsQ = useCancellationReasons(actorType);
   const [reasonId, setReasonId] = useState("");
   const [note, setNote] = useState("");
+  const { t } = useTranslation();
   const isAr = currentLang() === "ar";
   if (!open) return null;
 
@@ -727,7 +728,7 @@ export function CancelBookingDialog({
               className="mt-1 h-11 w-full rounded-2xl border border-border bg-surface-2 px-3 text-sm outline-none"
             >
               <option value="" disabled>
-                {reasonLabel}
+                {t("pro.booking.chooseReason")}
               </option>
               {reasons.map((r) => (
                 <option key={r.id} value={r.id}>
@@ -748,6 +749,7 @@ export function CancelBookingDialog({
           />
         )}
 
+        {(!reasonId || (selected?.requires_note && !note.trim())) && !pending ? <p className="mt-3 text-xs text-muted-foreground">{t("pro.booking.chooseReason")}</p> : null}
         <div className="mt-4 flex gap-2">
           <button
             onClick={onCancel}
