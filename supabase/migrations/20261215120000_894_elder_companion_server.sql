@@ -209,8 +209,8 @@ BEGIN
       ('public.provider_request_service(uuid,jsonb,uuid)', 'v_service.minimum_price', '(public.provider_price_bounds(v_provider.id, p_service_id)).min_price'),
       ('public.provider_request_service(uuid,jsonb,uuid)', 'v_service.maximum_price', '(public.provider_price_bounds(v_provider.id, p_service_id)).max_price'),
       ('public.provider_request_price_change(uuid,numeric)',
-       E'  IF v_service.minimum_price IS NOT NULL AND v_price < v_service.minimum_price THEN\n',
-       E'  IF public.provider_is_companion_priced(v_provider.id, p_service_id)\n'
+       'IF v_service.minimum_price IS NOT NULL AND v_price < v_service.minimum_price THEN',
+       E'IF public.provider_is_companion_priced(v_provider.id, p_service_id)\n'
        || E'     AND (v_price < (public.elder_care_companion_price_range()).min_price\n'
        || E'          OR v_price > (public.elder_care_companion_price_range()).max_price) THEN\n'
        || E'    RAISE EXCEPTION ''ELDER_CARE_COMPANION_PRICE_OUT_OF_RANGE: min=% max=%'',\n'
@@ -218,7 +218,7 @@ BEGIN
        || E'      trim_scale((public.elder_care_companion_price_range()).max_price)\n'
        || E'      USING ERRCODE = ''23514'';\n'
        || E'  END IF;\n'
-       || E'  IF v_service.minimum_price IS NOT NULL AND v_price < v_service.minimum_price THEN\n'),
+       || E'  IF v_service.minimum_price IS NOT NULL AND v_price < v_service.minimum_price THEN'),
       ('public.provider_request_price_change(uuid,numeric)', 'v_service.minimum_price', '(public.provider_price_bounds(v_provider.id, p_service_id)).min_price'),
       ('public.provider_request_price_change(uuid,numeric)', 'v_service.maximum_price', '(public.provider_price_bounds(v_provider.id, p_service_id)).max_price'),
       ('public.admin_review_price_change(uuid,text,text)', 'v_service.minimum_price', '(public.provider_price_bounds(v_ps.provider_id, v_ps.service_id)).min_price'),
@@ -234,6 +234,13 @@ BEGIN
     ) AS t(fn, old_text, new_text)
   LOOP
     v_def := pg_get_functiondef(r.fn::regprocedure);
+    -- Some live bodies use CRLF line endings: match the anchor either way.
+    IF position(r.old_text IN v_def) = 0
+       AND position(E'\n' IN r.old_text) > 0
+       AND position(replace(r.old_text, E'\n', E'\r\n') IN v_def) > 0 THEN
+      r.old_text := replace(r.old_text, E'\n', E'\r\n');
+      r.new_text := replace(r.new_text, E'\n', E'\r\n');
+    END IF;
     IF position(r.old_text IN v_def) = 0 THEN
       IF position('provider_price_bounds' IN v_def) > 0 THEN
         CONTINUE; -- already patched (re-run)
@@ -272,6 +279,8 @@ BEGIN
   IF position('needs_nursing' IN v_def) > 0 THEN
     RETURN; -- already patched
   END IF;
+  -- Tolerate a CRLF live body: anchors below use LF.
+  v_def := replace(v_def, E'\r\n', E'\n');
   IF (length(v_def) - length(replace(v_def, v_keys_old, ''))) / length(v_keys_old) <> 1
      OR (length(v_def) - length(replace(v_def, v_check_old, ''))) / length(v_check_old) <> 1
      OR (length(v_def) - length(replace(v_def, v_out_old, ''))) / length(v_out_old) <> 1 THEN
