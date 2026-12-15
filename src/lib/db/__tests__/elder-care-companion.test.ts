@@ -137,14 +137,14 @@ async function needsNursingOf(result: { rows?: Record<string, unknown>[] }) {
 }
 
 describe("elder care companion price range (#894 B)", () => {
-  it("keeps companions off and stores a 100-200 range by default", async () => {
+  it("turns companions on (migration 20261215180000) and stores a 100-200 range by default", async () => {
     const rows = await queryRows<{ key: string; value: unknown }>(
       db,
       `SELECT key, value FROM public.settings
         WHERE key IN ('elder_care_allow_companions', 'elder_care_companion_price_range') ORDER BY key`,
     );
     expect(rows).toEqual([
-      { key: "elder_care_allow_companions", value: false },
+      { key: "elder_care_allow_companions", value: true },
       { key: "elder_care_companion_price_range", value: { min: 100, max: 200 } },
     ]);
   });

@@ -468,7 +468,10 @@ export function ProviderServiceRequestForm({
                 key={type}
                 type="button"
                 className={`min-h-11 rounded-xl border px-3 text-xs font-bold ${careType === type ? "border-brand bg-brand/10 text-brand" : "border-border"}`}
-                onClick={() => setCareType(type)}
+                onClick={() => {
+                  setCareType(type);
+                  setPrice(null);
+                }}
               >
                 {t(`providerSetup.elderCareTypes.${type}`)}
               </button>

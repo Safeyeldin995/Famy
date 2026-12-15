@@ -86,6 +86,11 @@ export default function ProRequestServiceScreen() {
     setCareType(careTypeFromSnapshot(snapshotProvider.care_type));
     setElderSkills(snapshotProvider.elder_care_skills ?? []);
   }, [snapshotProvider?.care_type, snapshotProvider?.elder_care_skills]);
+  // Any change to the form clears the old message.
+  useEffect(() => {
+    setErrorText("");
+    setError(false);
+  }, [price, careType, elderSkills, maxChildren, ageChips, teachingGroups]);
   const allowCompanionsQ = useElderCareAllowCompanions();
   const allowCompanions = allowCompanionsQ.data ?? false;
   const companionRangeQ = useElderCareCompanionPriceRange();
@@ -141,6 +146,7 @@ export default function ProRequestServiceScreen() {
 
   const submitRequest = async () => {
     if (!service || !providerId) return;
+    setErrorText("");
     if (elderCare) {
       if (!elderCareTermsInputValid(careType, { allowCompanions })) {
         setError(true);
@@ -289,7 +295,11 @@ export default function ProRequestServiceScreen() {
                       key={type}
                       variant={careType === type ? "primary" : "secondary"}
                       label={t(`providerSetup.elderCareTypes.${type}`)}
-                      onPress={() => setCareType(type)}
+                      onPress={() => {
+                        // The price range depends on the type, so the picked price starts again.
+                        setCareType(type);
+                        setPrice(null);
+                      }}
                     />
                   ))}
                 </View>
