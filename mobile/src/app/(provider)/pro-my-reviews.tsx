@@ -6,7 +6,7 @@ import { useProviderMyReviews } from "@/lib/provider/journeyQueries";
 import { Page, QueryState } from "@/ui/Page";
 import { ProviderHeader } from "@/ui/provider/ProviderHeader";
 import { Text } from "@/ui/Text";
-import { colors, radius, shadow, space } from "@/ui/theme";
+import { colors, radius, space } from "@/ui/theme";
 import { customerNumber } from "@/lib/customerFormat";
 
 function ratingBreakdown(reviews: { rating: number }[]) {
@@ -34,13 +34,13 @@ export default function ProviderMyReviews() {
       title={t("proReviews.title")}
       header={<ProviderHeader title={t("proReviews.title")} />}
       queries={[p, reviewsQ]}
+      backgroundColor={colors.surface2}
     >
       {reviews.length ? (
         <View
           style={{
-            borderRadius: radius.card,
+            borderRadius: 20,
             backgroundColor: colors.surface,
-            ...shadow.card,
             padding: space.lg,
             gap: space.md,
           }}
@@ -105,10 +105,9 @@ export default function ProviderMyReviews() {
             <View
               key={row.id}
               style={{
-                borderRadius: radius.card,
-                backgroundColor: colors.surface,
-                ...shadow.card,
-                padding: space.lg,
+                borderBottomWidth: 1,
+                borderBottomColor: colors.border,
+                paddingVertical: space.md,
                 gap: space.xs,
               }}
             >

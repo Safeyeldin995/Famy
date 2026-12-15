@@ -263,6 +263,7 @@ export function PendingHomeScreen({
         />
       }
       queries={queries}
+      backgroundColor={colors.surface2}
       contentStyle={{ paddingTop: space.sm }}
     >
       <QueryState query={gateQuery}>{ready ? body : null}</QueryState>

@@ -32,7 +32,7 @@ import { ServiceRequestTeachingDraft } from "@/ui/provider/ServiceRequestTeachin
 import { DocumentUploadCard } from "@/ui/provider/DocumentUploadCard";
 import { Button } from "@/ui/Button";
 import { Text } from "@/ui/Text";
-import { space } from "@/ui/theme";
+import { colors, space } from "@/ui/theme";
 import { ELDER_PROVIDER_SKILLS } from "@shared/booking/elderCareDetails";
 import {
   careTypeFromSnapshot,
@@ -205,6 +205,7 @@ export default function ProRequestServiceScreen() {
       title={t("pro.serviceRequest.pageTitle")}
       header={<ProviderHeader title={t("pro.serviceRequest.pageTitle")} />}
       queries={[providerQ, servicesQ]}
+      backgroundColor={colors.surface2}
       contentStyle={{ gap: space.lg }}
     >
       <QueryState query={providerQ}>

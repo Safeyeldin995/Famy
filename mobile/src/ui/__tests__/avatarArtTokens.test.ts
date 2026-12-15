@@ -29,6 +29,7 @@ describe("illustrated avatars", () => {
     sites.push(
       ...[
         "(provider)/pro-chat/[id].tsx",
+        "(provider)/(tabs)/dashboard.tsx",
         "(provider)/(tabs)/pro-profile.tsx",
         "(customer)/book/[providerId].tsx",
         "(customer)/provider/[id].tsx",
@@ -40,7 +41,7 @@ describe("illustrated avatars", () => {
     );
     for (const file of sites) {
       const source = readFileSync(file, "utf8");
-      const avatars = source.match(/<Avatar\b[^>]*>/gs) ?? [];
+      const avatars = source.match(/<(?:Letter)?Avatar\b[^>]*>/gs) ?? [];
       expect(avatars.length, file).toBeGreaterThan(0);
       for (const tag of avatars) expect(tag, file).toContain("avatarStyle=");
     }
