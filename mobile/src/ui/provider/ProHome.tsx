@@ -7,7 +7,7 @@ import { visibilityModel, type ProState } from "@shared/provider/proHomeModel";
 import { proWebPathToNative } from "@/lib/provider/proRoutes";
 import { Button } from "@/ui/Button";
 import { Text } from "@/ui/Text";
-import { changesHomeModel, submissionErrors } from "@shared/provider/changesHomeModel";
+import { changesHomeModel, flaggedSetupKeys, submissionErrors } from "@shared/provider/changesHomeModel";
 import { useProviderSubmittable } from "@/lib/provider/proHomeQueries";
 import { useSubmitOnboarding } from "@/lib/provider/onboardingQueries";
 import { onboardingMutationErrorMessage } from "@/lib/provider/onboardingErrors";
@@ -242,7 +242,9 @@ export function ChangesBlock({ provider }: { provider: Record<string, unknown> }
   const [failed, setFailed] = useState<string | null>(null);
   const model = changesHomeModel(EMPTY_DATA, q.data, errors, typeof provider.review_reason_code === "string" ? provider.review_reason_code : null);
   const flagged = model.applicationItems.filter((i) => i.highlighted);
-  const items = flagged.length ? flagged : model.applicationItems;
+  const reasonCode = typeof provider.review_reason_code === "string" ? provider.review_reason_code : null;
+  const setupKeys = flaggedSetupKeys(reasonCode);
+  const items = flagged.length ? flagged : setupKeys.length ? [] : model.applicationItems;
   const reason = provider.review_reason_public ? String(provider.review_reason_public) : t("providerChanges.reasonFallback");
   return (
     <View style={{ gap: space.lg }} testID="pro-home-changes">
@@ -260,15 +262,26 @@ export function ChangesBlock({ provider }: { provider: Record<string, unknown> }
             <Button variant="secondary" label={t("common.retry")} onPress={() => void q.refetch()} />
           </>
         ) : q.isLoading ? null : (
-          items.map((i) => (
-            <ChevronRow
-              key={i.key}
-              testID={`pro-fix-${i.key}`}
-              label={t(`providerChanges.${i.key}`)}
-              value={`${t("proHome.complete")} · ${t(i.highlighted ? "providerChanges.fixRow" : "providerChanges.editRow")}`}
-              onPress={() => router.push(`/pro-apply?step=${i.step}` as never)}
-            />
-          ))
+          <>
+            {items.map((i) => (
+              <ChevronRow
+                key={i.key}
+                testID={`pro-fix-${i.key}`}
+                label={t(`providerChanges.${i.key}`)}
+                value={`${t("proHome.complete")} · ${t(i.highlighted ? "providerChanges.fixRow" : "providerChanges.editRow")}`}
+                onPress={() => router.push(`/pro-apply?step=${i.step}` as never)}
+              />
+            ))}
+            {setupKeys.map((key) => (
+              <ChevronRow
+                key={key}
+                testID={`pro-fix-${key}`}
+                label={t(key === "hours" ? "providerSetup.titles.hours" : `providerApply.${key}`)}
+                value={`${t("proHome.complete")} · ${t("providerChanges.fixRow")}`}
+                onPress={() => router.push((key === "hours" ? "/schedule" : `/pro-setup/${key}`) as never)}
+              />
+            ))}
+          </>
         )}
       </View>
       {failed ? <Text tone="danger">{failed}</Text> : null}

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { changesHomeModel, flaggedSectionErrors } from "../changesHomeModel";
+import { changesHomeModel, flaggedSectionErrors, flaggedSetupKeys } from "../changesHomeModel";
 import { profileStateModel, visibilityModel } from "../proHomeModel";
+import { dashboardUpcomingBookings } from "../providerWorkHelpers";
 import ar from "@/lib/i18n/locales/ar";
 import en from "@/lib/i18n/locales/en";
 
@@ -55,5 +56,20 @@ describe("wording", () => {
   it("vacation group exists when vacation is on", () => {
     const v = visibilityModel([{ service_id: "a", is_eligible: false, failure_reasons: ["account_inactive"] }], { vacation: true, lang: "ar" });
     expect(v.visible).toBe(false);
+  });
+});
+
+describe("flagged setup rows and ongoing jobs", () => {
+  it("maps admin sections to setup editors", () => {
+    expect(flaggedSetupKeys("hours_zones")).toEqual(["hours"]);
+    expect(flaggedSetupKeys("babysitting_ages")).toEqual(["babysitting"]);
+    expect(flaggedSetupKeys("teaching_groups")).toEqual(["subjects"]);
+    expect(flaggedSetupKeys("references")).toEqual(["reference"]);
+    expect(flaggedSetupKeys("identity_documents")).toEqual([]);
+  });
+  it("keeps an in-progress job that started earlier on the home list", () => {
+    const now = new Date("2026-12-15T12:00:00Z");
+    const list = dashboardUpcomingBookings([{ status: "in_progress", start_at: "2026-12-14T18:00:00Z" }, { status: "confirmed", start_at: "2026-12-16T10:00:00Z" }], now, 2);
+    expect(list[0].status).toBe("in_progress");
   });
 });

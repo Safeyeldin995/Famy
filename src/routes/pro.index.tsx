@@ -13,6 +13,7 @@ import {
   useMyMarketplaceEligibility,
   useMyProviderZones,
 } from "@/lib/db/provider-queries";
+import { dashboardUpcomingBookings } from "@/lib/provider/providerWorkHelpers";
 import { BOOKING_ACTIVE_STATUSES } from "@/lib/utils";
 
 export const Route = createFileRoute("/pro/")({ component: ProDashboard });
@@ -43,10 +44,7 @@ function ProDashboard() {
 
   const all = (bookingsQ.data ?? []) as any[];
   const today = preview ? new Date(PREVIEW_NOW_ISO) : new Date();
-  const upcoming = all
-    .filter((b) => BOOKING_ACTIVE_STATUSES.includes(b.status) && new Date(b.start_at) >= new Date(today.toDateString()))
-    .sort((a, b) => +new Date(a.start_at) - +new Date(b.start_at))
-    .slice(0, 2);
+  const upcoming = dashboardUpcomingBookings(all.filter((x) => BOOKING_ACTIVE_STATUSES.includes(x.status)), today, 2);
   const request = all
     .filter((b) => b.status === "pending")
     .sort((a, b) => +new Date(b.created_at ?? b.start_at) - +new Date(a.created_at ?? a.start_at))[0];

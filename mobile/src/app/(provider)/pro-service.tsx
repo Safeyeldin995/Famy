@@ -94,6 +94,16 @@ export default function ProServiceScreen() {
           </View>
         ) : (
           <>
+            {tutoring ? (
+              <View style={v5Card}>
+                <Text>{t("proHome.subjectPricesNote")}</Text>
+                <Button variant="secondary" testID="pro-service-subject-prices" label={t("proHome.subjectPricesLink")} onPress={() => router.push("/pro-online-lessons")} />
+              </View>
+            ) : !service?.provider_pricing_allowed ? (
+              <View style={v5Card}>
+                <Text>{t("proHome.famyPriceNote")}</Text>
+              </View>
+            ) : (
             <View style={v5Card}>
               <Text weight="heavy">{label}</Text>
               {bounds.pending && !rangeFailed ? <Text tone="muted" size="sm">{t("proHome.rangeLoading")}</Text> : null}
@@ -123,6 +133,7 @@ export default function ProServiceScreen() {
               ) : null}
               <Button testID="pro-service-save" label={t("common.save")} disabled={!canSave} loading={setPrice.isPending || requestChange.isPending} onPress={save} />
             </View>
+            )}
             {row.status === "rejected" ? (
               <View style={v5Card}>
                 <Text tone="danger" weight="bold">{t("proHome.rejected.title")}</Text>

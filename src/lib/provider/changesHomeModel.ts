@@ -35,6 +35,10 @@ export function submissionErrors(error: unknown): Record<string, string> {
     ),
   );
 }
+/** Setup-editor rows (hours, babysitting, subjects, references, about) flagged by the admin section code. */
+export function flaggedSetupKeys(code?: string | null): string[] {
+  return (code && sectionRows[code] ? sectionRows[code] : []).filter((k) => !(k in applySteps));
+}
 export function changesHomeModel(
   data: PendingHomeData,
   completion?: SubmitCompletion,
