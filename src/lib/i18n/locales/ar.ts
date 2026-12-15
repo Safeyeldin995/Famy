@@ -852,13 +852,13 @@ const ar: Translation = {
     },
   },
   providerApply: {
+    "elder-care": "نوع رعاية كبار السن",
     doors: {
       lessons: "الدروس",
       quran: "تحفيظ قرآن",
       music: "موسيقى",
       languages: "لغات",
-      "elder-care": "نوع رعاية كبار السن",
-    babysitting: "جليسة أطفال",
+      babysitting: "جليسة أطفال",
     },
     doorsHint: "يمكنك الاختيار من أكثر من قسم، مثل تحفيظ القرآن واللغات",
     musicInPersonOnly: "الموسيقى في المنزل فقط حاليا",

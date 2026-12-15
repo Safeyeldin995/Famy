@@ -857,13 +857,13 @@ const en = {
     },
   },
   providerApply: {
+    "elder-care": "Your elder care type",
     doors: {
       lessons: "Lessons",
       quran: "Quran memorization",
       music: "Music",
       languages: "Languages",
-      "elder-care": "Your elder care type",
-    babysitting: "Babysitting",
+      babysitting: "Babysitting",
     },
     doorsHint: "You can pick more than one section, like Quran and languages",
     musicInPersonOnly: "Music is in-person only for now",

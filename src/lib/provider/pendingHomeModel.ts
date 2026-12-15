@@ -15,13 +15,14 @@ export type PendingHomeData = {
   audiencePending?: number;
 };
 
-// Required = the server's submit list (provider_onboarding_submittable): photo and the
-// elder care type. Birth date and area are asked in the application, and working hours
+// Required = what the server needs before approval: submit rules come from
+// provider_onboarding_submittable, approval rules from provider_onboarding_completion
+// (photo, babysitting age details, elder care type). Birth date and area are asked in the application, and working hours
 // default to every day, so the rest stay listed but never count as remaining steps.
 const tasks = [
   { key: "photo", optional: false },
   { key: "about", optional: true },
-  { key: "babysitting", optional: true },
+  { key: "babysitting", optional: false },
   { key: "elder-care", optional: false },
   { key: "subjects", optional: true },
   { key: "reference", optional: true },
@@ -38,6 +39,7 @@ export function pendingHomeModel(data: PendingHomeData) {
   const firstMissing = applicable.find(({ key, optional }) => {
     if (optional) return false;
     if (key === "elder-care") return !data.elderCare;
+    if (key === "babysitting") return !data.babysitting;
     return !data[key as keyof PendingHomeData];
   })?.key;
   const items = applicable.map((item) => ({

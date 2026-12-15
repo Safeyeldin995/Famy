@@ -25,13 +25,13 @@ describe("pending home model", () => {
 
   it("only photo and the elder care type are required (the server's list)", () => {
     const m = pendingHomeModel({ ...data, needsElderCare: true, photo: false });
-    expect(m.items.filter((i) => !i.optional).map((i) => i.key)).toEqual(["photo", "elder-care"]);
-    expect(m.remaining).toBe(2);
+    expect(m.items.filter((i) => !i.optional).map((i) => i.key)).toEqual(["photo", "babysitting", "elder-care"]);
+    expect(m.remaining).toBe(3);
     expect(m.items.filter((i) => i.next).map((i) => i.key)).toEqual(["photo"]);
   });
 
   it("has nothing remaining once the required items are done", () => {
-    const m = pendingHomeModel({ ...data, about: false, reference: false, hours: false });
+    const m = pendingHomeModel({ ...data, babysitting: true, about: false, reference: false, hours: false });
     expect(m.remaining).toBe(0);
     expect(m.items.some((i) => i.next)).toBe(false);
   });

@@ -64,12 +64,12 @@ const ORDER: CompletionKey[] = [
 export const COMPLETION_KEYS: readonly CompletionKey[] = ORDER;
 
 /**
- * «مطلوب» follows the server's submit list (provider_onboarding_submittable): photo,
- * and the elder care type for elder care providers. Working hours default to every day,
- * and birth date and area are asked in the application itself, so neither is listed here.
- * Everything else is optional.
+ * «مطلوب» follows what the server needs before approval: submit rules are in
+ * provider_onboarding_submittable, approval rules in provider_onboarding_completion
+ * (photo, babysitting age details, elder care type). Working hours default to every
+ * day and birth date is asked in the application, so neither is listed. The rest is optional.
  */
-const REQUIRED_STEPS = new Set<CompletionKey>(["photo", "elder-care"]);
+const REQUIRED_STEPS = new Set<CompletionKey>(["photo", "babysitting", "elder-care"]);
 
 export type CompletionItem = {
   key: CompletionKey;

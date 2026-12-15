@@ -207,13 +207,14 @@ describe("every completion and pending item has ar + en copy", () => {
     });
     it(`${name} pending checklist items`, () => {
       for (const key of pendingKeys) {
+        if (key !== "hours") expect(get(locale, `providerApply.${key}`), `providerApply.${key}`).toBeTruthy();
         if (key !== "hours") expect(get(locale, `providerApply.pending.items.${key}`), key).toBeTruthy();
       }
     });
   }
   it("required follows the server list, with no birth date or hours", () => {
-    const req = COMPLETION_KEYS.filter((k) => ["photo", "elder-care"].includes(k));
-    expect(req).toEqual(["photo", "elder-care"]);
+    const req = COMPLETION_KEYS.filter((k) => ["photo", "babysitting", "elder-care"].includes(k));
+    expect(req).toEqual(["photo", "babysitting", "elder-care"]);
     expect(pendingKeys).not.toContain("personal");
   });
 });
