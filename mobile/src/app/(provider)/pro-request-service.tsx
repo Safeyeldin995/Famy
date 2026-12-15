@@ -293,6 +293,15 @@ export default function ProRequestServiceScreen() {
                     />
                   ))}
                 </View>
+                {careType ? (
+                  <Text size="sm" tone="muted" testID="elder-care-type-hint">
+                    {t(
+                      careType === "nurse"
+                        ? "providerApply.wizard.careNurseHint"
+                        : "providerApply.wizard.careCompanionHint",
+                    )}
+                  </Text>
+                ) : null}
                 <Text weight="bold">{t("providerSetup.elderCareSkills")}</Text>
                 <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
                   {ELDER_PROVIDER_SKILLS.map((skill) => {
