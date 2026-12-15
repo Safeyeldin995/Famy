@@ -58,7 +58,7 @@ function BookingsTable({
           <th scope="col">{t("pro.bookings.colCustomer")}</th>
           <th scope="col">{t("pro.bookings.colService")}</th>
           <th scope="col">{t("pro.bookings.colStatus")}</th>
-          <th scope="col">{t("pro.bookings.colAmount")}</th>
+          <th scope="col">{t("pro.earnings.bookingValue")}</th>
         </tr>
       </thead>
       <tbody>
@@ -264,7 +264,14 @@ function ProBookings() {
 
       {!q.isLoading && !q.isError && tab !== "requests" && list.length > 0 ? (
         <div className="pro-bookings-table-wrap hidden px-8 pb-10 lg:block">
-          <BookingsTable list={list} lang={lang} dateLoc={dateLoc} proPath={proPath} t={t} />
+          <div
+            className="overflow-x-auto"
+            role="region"
+            aria-label={t("pro.bookings.title")}
+            tabIndex={0}
+          >
+            <BookingsTable list={list} lang={lang} dateLoc={dateLoc} proPath={proPath} t={t} />
+          </div>
         </div>
       ) : null}
       <div

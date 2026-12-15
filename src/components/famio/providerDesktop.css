@@ -32,10 +32,10 @@
   border-top: 1px solid #efe9ec;
   vertical-align: middle;
 }
-.pro-desktop-main .apply-input {
-  height: 48px;
-}
 @media (min-width: 1024px) {
+  .pro-desktop-main .apply-input {
+    height: 48px;
+  }
   .pro-cols {
     display: grid !important;
     grid-template-columns: repeat(2, minmax(0, 1fr));
