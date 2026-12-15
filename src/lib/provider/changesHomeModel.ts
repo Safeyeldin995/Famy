@@ -85,5 +85,8 @@ export function providerEntryRedirect(
   pathname: string,
 ) {
   if (pathname.startsWith("/pro/apply") || pathname.startsWith("/pro/onboarding")) return null;
+  if (pathname.startsWith("/pro/support")) return null;
+  // Same rule as the nav: bookings and earnings exist only for approved providers.
+  if (hasProvider && status && status !== "APPROVED" && status !== "DRAFT" && /^\/pro\/(bookings|earnings|booking)(\/|$)/.test(pathname)) return "/pro";
   return (!hasProvider && role === "provider") || status === "DRAFT" ? "/pro/apply" : null;
 }

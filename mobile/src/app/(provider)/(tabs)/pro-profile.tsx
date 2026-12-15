@@ -3,7 +3,7 @@ import { Pressable, View } from "react-native";
 import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { reloadAppAsync } from "expo";
-import { proState } from "@shared/provider/proHomeModel";
+import { proState, profileStateModel } from "@shared/provider/proHomeModel";
 import { applyDirection, saveLanguage } from "@/lib/i18n";
 import { useMyProvider } from "@/lib/provider/queries";
 import { useMyProviderServicesDetailed } from "@/lib/provider/profileQueries";
@@ -25,6 +25,7 @@ export default function ProviderProfile() {
   const providerId = provider?.id as string | undefined;
   const state = proState(provider?.onboarding_status as string | undefined);
   const approved = state === "approved";
+  const model = profileStateModel(provider?.onboarding_status as string | undefined, provider?.review_reason_code as string | undefined);
   const servicesQ = useMyProviderServicesDetailed(providerId);
   const eligibilityQ = useMyMarketplaceEligibility(approved ? providerId : undefined);
   const statsQ = useProviderPerformanceStats();
@@ -47,18 +48,16 @@ export default function ProviderProfile() {
   const status =
     state === "review"
       ? { tone: "wait" as const, label: t("proHome.reviewPill") }
-      : state === "changes"
-        ? { tone: "wait" as const, label: t("providerApply.submitted.changesTitle") }
-        : state === "suspended"
-          ? { tone: "wait" as const, label: t("proHome.suspendedTitle") }
-          : state === "rejected"
-            ? { tone: "wait" as const, label: t("proHome.rejectedTitle") }
+      : model.pillKey
+        ? { tone: "wait" as const, label: t(model.pillKey) }
             : eligibilityQ.isSuccess
               ? visible
                 ? { tone: "ok" as const, label: t("proHome.visibleTitle") }
                 : { tone: "wait" as const, label: t("proHome.notVisibleTitle") }
               : null;
-  const editable = state === "review" || approved || state === "changes";
+  const flaggedStep = model.flaggedHref?.match(/step=(\d)/)?.[1];
+  const flaggedRoute = model.flaggedHref?.startsWith("/pro/apply") ? `/pro-apply?step=${flaggedStep ?? 1}` : "/pro-setup-home";
+  const editable = model.editable.length > 0 || !!model.flaggedHref;
   const years =
     provider?.years_experience != null ? customerNumber(Number(provider.years_experience), lang) : "";
   const lockedNote =
@@ -118,16 +117,19 @@ export default function ProviderProfile() {
       {editable ? (
         <View style={v5Card}>
           <Text weight="heavy">{t("proHome.canEditNow")}</Text>
-          <ChevronRow label={t("proHome.photoRow")} onPress={() => go("/pro-profile-edit")} />
-          <ChevronRow label={t("proHome.aboutRow")} onPress={() => go("/pro-profile-edit")} />
-          <ChevronRow testID="pro-row-hours" label={t("proHome.hoursRow")} onPress={() => go("/schedule")} />
+          {model.flaggedHref ? (
+            <ChevronRow label={t("proHome.complete")} onPress={() => go(flaggedRoute)} />
+          ) : null}
+          {model.editable.includes("photo") ? <ChevronRow label={t("proHome.photoRow")} onPress={() => go("/pro-profile-edit")} /> : null}
+          {model.editable.includes("about") ? <ChevronRow label={t("proHome.aboutRow")} onPress={() => go("/pro-profile-edit")} /> : null}
+          {model.editable.includes("hours") ? <ChevronRow testID="pro-row-hours" label={t("proHome.hoursRow")} onPress={() => go("/schedule")} /> : null}
           {approved ? <ChevronRow label={t("proHome.vacationRow")} onPress={() => go("/schedule")} /> : null}
-          <ChevronRow
+          {model.editable.includes("services") ? <ChevronRow
             testID="pro-row-services"
             label={t("proHome.servicesRow")}
             value={servicesQ.data?.length ? customerNumber(servicesQ.data.length, lang) : undefined}
             onPress={() => go("/pro-services")}
-          />
+          /> : null}
         </View>
       ) : null}
       <View style={v5Card}>
@@ -145,7 +147,7 @@ export default function ProviderProfile() {
           </Text>
         )}
         {state === "changes" ? (
-          <Pressable accessibilityRole="link" accessibilityLabel={t("providerApply.submitted.changesAction")} onPress={() => go("/pro-apply?step=1")} style={{ minHeight: 48, justifyContent: "center" }}>
+          <Pressable accessibilityRole="link" accessibilityLabel={t("providerApply.submitted.changesAction")} onPress={() => go(flaggedRoute)} style={{ minHeight: 48, justifyContent: "center" }}>
             <Text tone="brand" weight="heavy">
               {t("providerApply.submitted.changesAction")}
             </Text>

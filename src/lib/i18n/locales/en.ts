@@ -3763,6 +3763,7 @@ const en = {
       reasonLabel: "Reason",
       reasonPlaceholder: "Add a reason (required)",
       irreversible: "This action cannot be undone and may affect your trust score.",
+      chooseReason: "Choose a reason",
       waitingArrivalConfirm: "Waiting for the customer to confirm your arrival.",
       waitingCompletionConfirm: "Waiting for the customer to confirm the job is done.",
       disputedNotice: "The customer disputed this job. Our team is reviewing it.",

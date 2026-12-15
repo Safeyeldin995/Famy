@@ -3686,6 +3686,7 @@ const ar: Translation = {
       reasonLabel: "السبب",
       reasonPlaceholder: "اكتب السبب (مطلوب)",
       irreversible: "لا يمكن التراجع عن هذا الإجراء، وقد يؤثر على درجة الثقة",
+      chooseReason: "اختر السبب",
       waitingArrivalConfirm: "بانتظار تأكيد العميل لوصولك",
       waitingCompletionConfirm: "بانتظار تأكيد العميل لانتهاء الحجز",
       disputedNotice: "اعترض العميل على هذا الحجز، ويراجعه فريقنا",
