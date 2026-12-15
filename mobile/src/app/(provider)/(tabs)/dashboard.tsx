@@ -353,6 +353,26 @@ export default function ProviderDashboard() {
       backgroundColor={colors.surface2}
       contentStyle={{ paddingTop: space.md, gap: sectionGap }}
     >
+      <View style={{ flexDirection: "row", justifyContent: "flex-end", gap: space.sm }}>
+        <Pressable
+          testID="pro-home-messages"
+          accessibilityRole="button"
+          accessibilityLabel={t("nav.messages")}
+          onPress={() => router.push("/pro-messages")}
+          style={{ width: 48, height: 48, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" }}
+        >
+          <MessageCircle size={22} color={colors.foreground} />
+        </Pressable>
+        <Pressable
+          testID="pro-home-notifications"
+          accessibilityRole="button"
+          accessibilityLabel={t("notifs.title")}
+          onPress={() => router.push("/pro-notifications")}
+          style={{ width: 48, height: 48, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" }}
+        >
+          <Bell size={22} color={colors.foreground} />
+        </Pressable>
+      </View>
       <ProStateHome
         state={state}
         provider={provider}

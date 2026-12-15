@@ -97,6 +97,7 @@ export default function ProServiceScreen() {
             <View style={v5Card}>
               <Text weight="heavy">{label}</Text>
               {bounds.pending && !rangeFailed ? <Text tone="muted" size="sm">{t("proHome.rangeLoading")}</Text> : null}
+              {rangeFailed ? <Text tone="danger" size="sm">{t("proHome.loadError")}</Text> : null}
               {rangeFailed ? (
                 <Button variant="secondary" label={t("common.retry")} onPress={() => { void care.refetch(); void rangeQ.refetch(); }} />
               ) : null}

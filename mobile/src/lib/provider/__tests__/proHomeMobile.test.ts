@@ -31,6 +31,10 @@ describe("web paths map to native routes", () => {
     expect(proWebPathToNative("/pro/availability")).toBe("/schedule");
     expect(proWebPathToNative("/pro/profile?page=services")).toBe("/pro-services");
     expect(proWebPathToNative("/pro/documents")).toBe("/pro-documents");
+    expect(proWebPathToNative("/pro/setup/subjects")).toBe("/pro-online-lessons");
+    expect(proWebPathToNative("/pro/setup/babysitting")).toBe("/pro-setup/babysitting");
+    expect(proWebPathToNative("/pro")).toBe("/dashboard");
+    expect(proWebPathToNative("/pro/unknown")).toBe("/dashboard");
   });
 });
 
