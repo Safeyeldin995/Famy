@@ -30,8 +30,13 @@ import { ProviderEmptyState } from "@/ui/ProviderEmptyState";
 import { ProviderNextActionStrip } from "@/ui/provider/ProviderNextActionStrip";
 import { LetterAvatar } from "@/ui/provider/v5";
 import { colors, radius, sectionGap, space } from "@/ui/theme";
+import { proState, visibilityModel } from "@shared/provider/proHomeModel";
+import { useMyMarketplaceEligibility, useMyProviderZones } from "@/lib/provider/proHomeQueries";
+import { ProStateHome, VisibilityBlock } from "@/ui/provider/ProHome";
+import { useProviderAvailability } from "@/lib/provider/queries";
+import { Button } from "@/ui/Button";
 
-export default function ProviderDashboard() {
+function ApprovedDashboard() {
   const { t, i18n } = useTranslation();
   const p = useMyProvider();
   const provider = p.data as Record<string, unknown> | null | undefined;
@@ -42,6 +47,13 @@ export default function ProviderDashboard() {
   const docsQ = useProviderDocuments(providerId);
   const unreadQ = useProUnreadNotificationCount();
   const conversationsQ = useConversations();
+  const eligibilityQ = useMyMarketplaceEligibility(providerId);
+  const zonesQ = useMyProviderZones(providerId);
+  const visibility = visibilityModel(eligibilityQ.data ?? [], {
+    zoneCount: zonesQ.data?.length ?? 0,
+    vacation: !!provider?.vacation_mode,
+    lang: i18n.language.startsWith("ar") ? "ar" : "en",
+  });
   const messageUnread = unreadConversationCount(conversationsQ.data);
   const profile = provider?.profile as
     { full_name?: string; avatar_url?: string; avatar_style?: string | null } | undefined;
@@ -211,10 +223,18 @@ export default function ProviderDashboard() {
       scrollHeader
       header={header}
       backgroundColor={colors.surface2}
-      queries={[p, bookingsQ, earningsQ]}
+      queries={[p, bookingsQ, earningsQ, eligibilityQ]}
       contentStyle={{ paddingTop: space.md, gap: sectionGap }}
     >
       <TutorTeachingDataBanner />
+      {eligibilityQ.isError ? (
+        <View style={{ backgroundColor: colors.surface, borderRadius: 20, padding: space.lg, gap: space.sm }}>
+          <Text>{t("proHome.loadError")}</Text>
+          <Button variant="secondary" label={t("common.retry")} onPress={() => void eligibilityQ.refetch()} />
+        </View>
+      ) : eligibilityQ.isSuccess ? (
+        <VisibilityBlock model={visibility} hasRequest={pending.length > 0} />
+      ) : null}
       <QueryState query={bookingsQ}>
         {newest ? <ProviderBookingCard booking={newest} request emphasize /> : null}
       </QueryState>
@@ -231,14 +251,6 @@ export default function ProviderDashboard() {
         </Pressable>
       ) : null}
       {showNextAction && nextAction ? <ProviderNextActionStrip action={nextAction} /> : null}
-      {provider?.vacation_mode ? (
-        <Text style={{ backgroundColor: colors.brandTint, borderRadius: 20, padding: space.md }}>
-          {joinUiParts(
-            [t("pro.dashboard.vacationOn"), t("pro.dashboard.vacationOnBody")],
-            i18n.language,
-          )}
-        </Text>
-      ) : null}
       {upcoming.length ? (
         <View>
           <Text weight="heavy" size="lg" style={{ minHeight: 44, textAlignVertical: "center" }}>
@@ -325,6 +337,30 @@ const statTile = {
   justifyContent: "center" as const,
   gap: space.xs,
 };
+
+export default function ProviderDashboard() {
+  const { t } = useTranslation();
+  const p = useMyProvider();
+  const provider = p.data as Record<string, unknown> | null | undefined;
+  const state = proState(provider?.onboarding_status as string | undefined);
+  const availability = useProviderAvailability(provider?.id as string | undefined);
+  if (!provider || state === "approved" || state === "draft") return <ApprovedDashboard />;
+  return (
+    <Page
+      tab
+      title={t("pro.nav.dashboard")}
+      queries={[p, availability]}
+      backgroundColor={colors.surface2}
+      contentStyle={{ paddingTop: space.md, gap: sectionGap }}
+    >
+      <ProStateHome
+        state={state}
+        provider={provider}
+        hoursMissing={availability.isSuccess && (availability.data ?? []).length === 0}
+      />
+    </Page>
+  );
+}
 
 // A crash on this screen shows a retry screen instead of closing the app (issue 673).
 export { ProviderErrorBoundary as ErrorBoundary } from "@/ui/AppErrorBoundary";

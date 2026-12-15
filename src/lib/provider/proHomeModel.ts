@@ -1,4 +1,4 @@
-import { dedupeEligibilityReasons } from "@/lib/provider/marketplaceEligibilityReasons";
+import { dedupeEligibilityReasons } from "./marketplaceEligibilityReasons";
 
 export type ProState = "draft" | "review" | "changes" | "approved" | "suspended" | "rejected";
 
