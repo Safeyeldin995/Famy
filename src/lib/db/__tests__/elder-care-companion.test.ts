@@ -1,6 +1,8 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { PGlite } from "@electric-sql/pglite";
 import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import {
   approveProviderApplication,
   asUser,
@@ -306,6 +308,45 @@ describe("care type change keeps the price valid (#894 B)", () => {
       [elderServiceId],
     );
     expect(res.ok).toBe(false);
+    expect(res.error).toMatch(/ELDER_CARE_COMPANION_PRICE_OUT_OF_RANGE: min=100 max=200/);
+  });
+});
+
+describe("migration anchors tolerate CRLF bodies (#894)", () => {
+  it("patches an unpatched CRLF provider_request_price_change", async () => {
+    const [{ def }] = await queryRows<{ def: string }>(
+      db,
+      `SELECT pg_get_functiondef('public.provider_request_price_change(uuid,numeric)'::regprocedure) AS def`,
+    );
+    // Rebuild the pre-#894 body (as on production) with CRLF line endings.
+    const unpatched = def
+      .replaceAll("(public.provider_price_bounds(v_provider.id, p_service_id)).min_price", "v_service.minimum_price")
+      .replaceAll("(public.provider_price_bounds(v_provider.id, p_service_id)).max_price", "v_service.maximum_price")
+      .replace(/IF public\.provider_is_companion_priced[\s\S]*?END IF;\n\s*(IF v_service)/, "$1");
+    expect(unpatched).not.toMatch(/provider_price_bounds|provider_is_companion_priced/);
+    await db.exec(unpatched.replace(/\r?\n/g, "\r\n"));
+
+    const migration = readFileSync(
+      path.resolve(process.cwd(), "supabase/migrations/20261215120000_894_elder_companion_server.sql"),
+      "utf8",
+    );
+    await db.exec(migration);
+
+    const [{ def: after }] = await queryRows<{ def: string }>(
+      db,
+      `SELECT pg_get_functiondef('public.provider_request_price_change(uuid,numeric)'::regprocedure) AS def`,
+    );
+    expect(after).toContain("provider_is_companion_priced(v_provider.id, p_service_id)");
+    expect(after).toContain("(public.provider_price_bounds(v_provider.id, p_service_id)).max_price");
+    expect(after).not.toMatch(/v_service\.(minimum|maximum)_price/);
+
+    await approveCompanion(150);
+    const res = await tryAsUser(
+      db,
+      IDS.providerUser,
+      `SELECT public.provider_request_price_change($1::uuid, 250)`,
+      [elderServiceId],
+    );
     expect(res.error).toMatch(/ELDER_CARE_COMPANION_PRICE_OUT_OF_RANGE: min=100 max=200/);
   });
 });
