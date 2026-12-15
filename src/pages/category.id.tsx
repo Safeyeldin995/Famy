@@ -11,7 +11,6 @@ import { ProviderCard } from "@/components/famio/ProviderCard";
 import { useElderCareProviderTypes } from "@/lib/db/elder-care-queries";
 import {
   filterProvidersByNursingNeed,
-  readNeedsNursing,
   writeNeedsNursing,
 } from "@/lib/booking/elderCareDetails";
 import { useCustomerPreviewPath } from "@/components/famio/useCustomerPreviewPath";
@@ -44,6 +43,7 @@ import { isHomeCategoryUnavailable } from "@/lib/catalog/homeCategories";
 import { defaultDoorServiceId } from "@/lib/catalog/defaultDoorService";
 
 
+const EMPTY_CARE_TYPES: Record<string, "nurse" | "companion" | null> = {};
 const routeApi = getRouteApi("/category/$id");
 export function CategoryPageContent({ categoryId }: { categoryId: string }) {
   const id = categoryId;
@@ -95,8 +95,12 @@ export function CategoryPageContent({ categoryId }: { categoryId: string }) {
   const capsQ = useApprovedTeachingCapabilitiesForProviders(isTutoring ? providerIds : []);
   const isElderCategory = id === "elderly-care";
   const careTypesQ = useElderCareProviderTypes(isElderCategory ? providerIds : []);
-  const careTypes = careTypesQ.data ?? {};
-  const [needsNursing, setNeedsNursing] = useState<boolean | null>(() => readNeedsNursing());
+  const careTypes = careTypesQ.data ?? EMPTY_CARE_TYPES;
+  const [needsNursing, setNeedsNursing] = useState<boolean | null>(null);
+  // A new visit starts with no answer, so an old one never filters or pre-fills.
+  useEffect(() => writeNeedsNursing(null), []);
+  const careTypesBlocking =
+    isElderCategory && needsNursing === true && (careTypesQ.isLoading || careTypesQ.isError);
   const chooseNeedsNursing = (value: boolean) => {
     setNeedsNursing(value);
     writeNeedsNursing(value);
@@ -287,12 +291,14 @@ export function CategoryPageContent({ categoryId }: { categoryId: string }) {
           </section>
         ) : null}
 
-        {provsQ.isLoading || waitingForMatch ? (
+        {provsQ.isLoading || waitingForMatch || (careTypesBlocking && careTypesQ.isLoading) ? (
           <div className="space-y-2.5">
             {Array.from({ length: 4 }).map((_, i) => (
               <div key={i} className="h-24 animate-pulse rounded-[2rem] bg-surface-2" />
             ))}
           </div>
+        ) : careTypesBlocking && careTypesQ.isError ? (
+          <QueryError onRetry={() => void careTypesQ.refetch()} />
         ) : provsQ.isError || (strictMatching && capsQ.isError) ? (
           <QueryError
             onRetry={() => {

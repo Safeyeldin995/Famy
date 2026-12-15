@@ -181,21 +181,27 @@ export function elderCareTypeLabelKey(
 }
 
 const NURSING_KEY = "famy.elderCare.needsNursing";
+/** The category page answer is handed to the next booking page only, and only for a short time. */
+export const NEEDS_NURSING_HANDOFF_MS = 15 * 60 * 1000;
 
-export function readNeedsNursing(): boolean | null {
+export function writeNeedsNursing(value: boolean | null, now: number = Date.now()) {
   try {
-    const v = sessionStorage.getItem(NURSING_KEY);
-    return v === "1" ? true : v === "0" ? false : null;
+    if (value === null) sessionStorage.removeItem(NURSING_KEY);
+    else sessionStorage.setItem(NURSING_KEY, `${value ? "1" : "0"}:${now}`);
   } catch {
-    return null;
+    // Storage can be blocked; the answer is then asked again at booking.
   }
 }
 
-export function writeNeedsNursing(value: boolean | null) {
+/** Reads the handed-off answer once and clears it, so it never pre-fills a later booking. */
+export function consumeNeedsNursing(now: number = Date.now()): boolean | null {
   try {
-    if (value === null) sessionStorage.removeItem(NURSING_KEY);
-    else sessionStorage.setItem(NURSING_KEY, value ? "1" : "0");
+    const raw = sessionStorage.getItem(NURSING_KEY);
+    sessionStorage.removeItem(NURSING_KEY);
+    const m = /^([01]):(\d+)$/.exec(raw ?? "");
+    if (!m || now - Number(m[2]) > NEEDS_NURSING_HANDOFF_MS) return null;
+    return m[1] === "1";
   } catch {
-    // Storage can be blocked; the answer is then asked again at booking.
+    return null;
   }
 }

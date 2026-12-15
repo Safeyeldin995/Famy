@@ -72,9 +72,12 @@ export function ProviderProfileContent({ providerId }: { providerId: string }) {
   const id = providerId;
   const addressQ = useDefaultAddress();
   const provQ = useProvider(id, addressQ.data?.id);
-  const elderTypesQ = useElderCareProviderTypes(id ? [id] : []);
   const curriculaQ = useCurriculaWithStyle();
   const servicesQ = useProviderServices(id);
+  const offersElderCare = (
+    (servicesQ.data ?? []) as { service?: { category?: { slug?: string | null } | null } | null }[]
+  ).some((row) => row.service?.category?.slug === "elderly-care");
+  const elderTypesQ = useElderCareProviderTypes(id ? [id] : [], offersElderCare);
   const bookableQ = useBookableServiceIds(id, addressQ.data?.id);
   const availQ = useProviderAvailability(id);
   const capsQ = useApprovedTeachingCapabilities(id);
@@ -242,7 +245,7 @@ export function ProviderProfileContent({ providerId }: { providerId: string }) {
           />
           <h1 className="mt-3 text-pro-22 font-extrabold leading-snug text-foreground">{name}</h1>
           <ElderCareTypeBadge
-            careType={elderTypesQ.data?.[p.id] ?? null}
+            careType={offersElderCare ? (elderTypesQ.data?.[p.id] ?? null) : null}
             gender={p.gender}
             className="mt-1"
           />

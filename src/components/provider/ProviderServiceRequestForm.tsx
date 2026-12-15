@@ -43,6 +43,7 @@ import {
   saveProviderElderCareTerms,
   selectableElderCareCareTypes,
 } from "@/lib/provider/elderCareTerms";
+import { QueryError } from "@/components/famio/QueryError";
 import {
   useElderCareAllowCompanions,
   useElderCareCompanionPriceRange,
@@ -125,12 +126,13 @@ export function ProviderServiceRequestForm({
   const allowCompanions = allowCompanionsQ.data ?? false;
   const companionRangeQ = useElderCareCompanionPriceRange();
   // Hourly elder care companions use the server companion range, never the service's nurse range.
-  const companionRange =
-    allowCompanions && careType === "companion" && service.slug !== "elderly-overnight-assistance"
-      ? (companionRangeQ.data ?? null)
-      : null;
-  const priceMin = companionRange?.min ?? service.minimum_price ?? null;
-  const priceMax = companionRange?.max ?? service.maximum_price ?? null;
+  const companionHourly =
+    allowCompanions && careType === "companion" && service.slug !== "elderly-overnight-assistance";
+  const companionRange = companionHourly ? (companionRangeQ.data ?? null) : null;
+  // A companion never falls back to the nurse or service range: wait for the server range.
+  const companionRangePending = companionHourly && !companionRange;
+  const priceMin = companionHourly ? (companionRange?.min ?? null) : (service.minimum_price ?? null);
+  const priceMax = companionHourly ? (companionRange?.max ?? null) : (service.maximum_price ?? null);
   const elderCareTypeOptions = selectableElderCareCareTypes(allowCompanions);
   useEffect(() => {
     if (!allowCompanions && careType === "companion") setCareType("");
@@ -233,7 +235,7 @@ export function ProviderServiceRequestForm({
       }
       payload.teaching_groups = teachingGroups;
     } else if (service.provider_pricing_allowed) {
-      if (!isPriceInRange(price, priceMin, priceMax)) {
+      if (companionRangePending || !isPriceInRange(price, priceMin, priceMax)) {
         toast.error(t("pricePicker.outOfRange"));
         return;
       }
@@ -434,6 +436,13 @@ export function ProviderServiceRequestForm({
       {!isTutoring && service.provider_pricing_allowed && (
         <section className="rounded-2xl border border-border p-4">
           <h3 className="mb-2 text-sm font-bold">{t("pro.serviceRequest.priceTitle")}</h3>
+          {companionRangePending ? (
+            companionRangeQ.isError ? (
+              <QueryError compact onRetry={() => void companionRangeQ.refetch()} />
+            ) : (
+              <div className="h-12 animate-pulse rounded-xl bg-surface-2" data-testid="companion-range-loading" />
+            )
+          ) : (
           <ServicePricePicker
             min={priceMin}
             max={priceMax}
@@ -444,6 +453,7 @@ export function ProviderServiceRequestForm({
               servicePriceUnit(service as Parameters<typeof servicePriceUnit>[0]).values,
             )}
           />
+          )}
         </section>
       )}
 

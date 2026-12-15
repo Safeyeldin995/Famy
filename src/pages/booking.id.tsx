@@ -158,10 +158,6 @@ export function BookingDetailContent({
   const realQ = useBooking(id);
   const real = realQ.data;
   const status: string | undefined = real?.status;
-  const bookingElderTypesQ = useElderCareProviderTypes(real?.provider_id ? [real.provider_id] : []);
-  const bookingCareType = real?.provider_id
-    ? (bookingElderTypesQ.data?.[real.provider_id] ?? null)
-    : null;
   const preparationQ = useProviderServicePreparationNotes(
     real?.provider_id,
     real?.service_id ?? (real?.service as { id?: string } | undefined)?.id,
@@ -169,6 +165,13 @@ export function BookingDetailContent({
   const isElderCareBooking =
     (real?.service as { category?: { slug?: string } } | null | undefined)?.category?.slug ===
     "elderly-care";
+  const bookingElderTypesQ = useElderCareProviderTypes(
+    real?.provider_id ? [real.provider_id] : [],
+    isElderCareBooking,
+  );
+  const bookingCareType = real?.provider_id
+    ? (bookingElderTypesQ.data?.[real.provider_id] ?? null)
+    : null;
   const lang = currentLang();
   const locale = formatLocale(lang);
   const expirySettings = useBookingExpirySettings();

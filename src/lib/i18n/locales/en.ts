@@ -5917,7 +5917,8 @@ const en = {
       companionPriceHint: "Minimum and maximum hourly price in EGP for companions",
       companionPriceMin: "Minimum",
       companionPriceMax: "Maximum",
-      companionPriceInvalid: "Enter two valid numbers, with the minimum below the maximum",
+      companionPriceInvalid: "Enter two valid numbers, with the minimum below the maximum and at most 100000",
+      companionPriceServerInvalid: "The range was rejected. The minimum must be below the maximum, and the maximum at most 100000",
       companionPriceSaveError: "Could not save the price range",
       elderCareAllowCompanionsHint:
         "When off, only licensed nurses appear for elder care. Customers still see nursing visits.",

@@ -1,6 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   buildElderCareDetails,
+  consumeNeedsNursing,
+  writeNeedsNursing,
+  NEEDS_NURSING_HANDOFF_MS,
   companionBlockedByNursing,
   elderCareTypeLabelKey,
   filterProvidersByNursingNeed,
@@ -125,5 +128,20 @@ describe("elderCareAddressAccessLines", () => {
       "elderCareBooking.elevatorLabel",
     ]);
     expect(lines[2].valueKey).toBe("elderCareBooking.elevatorNo");
+  });
+
+  it("hands the nursing answer to one booking only, and drops it when old", () => {
+    const store = new Map<string, string>();
+    vi.stubGlobal("sessionStorage", {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => void store.set(k, v),
+      removeItem: (k: string) => void store.delete(k),
+    });
+    writeNeedsNursing(false, 1000);
+    expect(consumeNeedsNursing(2000)).toBe(false);
+    expect(consumeNeedsNursing(2000)).toBeNull();
+    writeNeedsNursing(true, 1000);
+    expect(consumeNeedsNursing(1000 + NEEDS_NURSING_HANDOFF_MS + 1)).toBeNull();
+    vi.unstubAllGlobals();
   });
 });

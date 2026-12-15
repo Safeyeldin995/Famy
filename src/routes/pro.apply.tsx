@@ -241,11 +241,12 @@ function ProviderApplyRoute() {
   const computedStep =
     step ??
     resumeApplyStep({
-      basicsReady: applyStepReady(1, initial, serviceRows as ApplyService[]),
+      basicsReady: applyStepReady(1, initial, serviceRows as ApplyService[], companionRange),
       servicesReady: applyStepReady(
         2,
         initial,
         servicesForMode(serviceRows as ApplyService[], initial.mode),
+        companionRange,
       ),
     });
   if (!opening.current || opening.current.requested !== step)

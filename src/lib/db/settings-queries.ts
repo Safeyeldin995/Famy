@@ -248,11 +248,13 @@ export function useUpdateElderCareCompanionPriceRange() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (range: ElderCareCompanionRange) => {
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from("settings")
         .update({ value: { min: range.min, max: range.max } as unknown as Json })
-        .eq("key", "elder_care_companion_price_range");
+        .eq("key", "elder_care_companion_price_range")
+        .select("key");
       if (error) throw error;
+      if (!data?.length) throw new Error("COMPANION_RANGE_NOT_SAVED");
     },
     onSuccess: () =>
       qc.invalidateQueries({ queryKey: ["settings", "elder_care_companion_price_range"] }),

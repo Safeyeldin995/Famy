@@ -606,7 +606,7 @@ function ElderCareLaunchSettingsSection() {
   const saveRange = () => {
     const min = Number(minPrice);
     const max = Number(maxPrice);
-    if (!Number.isFinite(min) || !Number.isFinite(max) || min <= 0 || min >= max) {
+    if (!Number.isFinite(min) || !Number.isFinite(max) || min <= 0 || min >= max || max > 100000) {
       setRangeError(t("admin.settings.companionPriceInvalid"));
       return;
     }
@@ -617,7 +617,10 @@ function ElderCareLaunchSettingsSection() {
         onSuccess: () => toast.success(t("admin.settings.saved")),
         onError: (e) =>
           setRangeError(
-            (e as { message?: string })?.message || t("admin.settings.companionPriceSaveError"),
+            /min|max|range|price/i.test((e as { message?: string })?.message ?? "") &&
+              !/NOT_SAVED/.test((e as { message?: string })?.message ?? "")
+              ? t("admin.settings.companionPriceServerInvalid")
+              : t("admin.settings.companionPriceSaveError"),
           ),
       },
     );

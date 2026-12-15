@@ -123,7 +123,7 @@ import {
 import {
   buildElderCareDetails,
   companionBlockedByNursing,
-  readNeedsNursing,
+  consumeNeedsNursing,
   elderCareAnswersReady,
   EMPTY_ELDER_CARE_ANSWERS,
   type ElderCareAnswers,
@@ -258,10 +258,8 @@ function BookContentForm({
   const [forWhom, setForWhom] = useState(rebookInitial?.forWhom ?? "myself");
   const [ecAnswers, setEcAnswers] = useState<ElderCareAnswers>(() => ({
     ...EMPTY_ELDER_CARE_ANSWERS,
-    needsNursing: readNeedsNursing(),
+    needsNursing: consumeNeedsNursing(),
   }));
-  const elderTypesQ = useElderCareProviderTypes([providerId]);
-  const elderCareType = elderTypesQ.data?.[providerId] ?? null;
   const [supervisionMode, setSupervisionMode] = useState<SupervisionMode | "">(
     rebookInitial?.supervisionMode ?? "",
   );
@@ -379,6 +377,8 @@ function BookContentForm({
   );
   const isBabysitting = isBabysittingCategorySlug(activeService?.service?.category?.slug);
   const isElderCare = isElderCareCategorySlug(activeService?.service?.category?.slug);
+  const elderTypesQ = useElderCareProviderTypes([providerId], isElderCare);
+  const elderCareType = elderTypesQ.data?.[providerId] ?? null;
   const isTutoring = isTutoringCategorySlug(activeService?.service?.category?.slug);
   // «مين هيكون موجود مع الطفل؟» is for children only: an adult booking a lesson for themself
   // is not asked (create_booking applies the same rule).

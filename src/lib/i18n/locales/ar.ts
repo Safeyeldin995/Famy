@@ -5784,7 +5784,8 @@ const ar: Translation = {
       companionPriceHint: "الحد الأدنى والأعلى لسعر الساعة بالجنيه للمرافقين",
       companionPriceMin: "الحد الأدنى",
       companionPriceMax: "الحد الأعلى",
-      companionPriceInvalid: "أدخل حدين صحيحين، والأدنى أقل من الأعلى",
+      companionPriceInvalid: "أدخل حدين صحيحين، والأدنى أقل من الأعلى، ولا يزيد الأعلى على 100000",
+      companionPriceServerInvalid: "النطاق غير مقبول، اجعل الحد الأدنى أقل من الأعلى والأعلى لا يزيد على 100000",
       companionPriceSaveError: "تعذر حفظ نطاق السعر",
       elderCareAllowCompanionsHint:
         "عند الإيقاف يظهر للعملاء الممرضون المرخصون فقط في رعاية كبار السن",

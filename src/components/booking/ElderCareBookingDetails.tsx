@@ -5,7 +5,6 @@ import {
   HOME_PRESENCE,
   companionBlockedByNursing,
   elderTasksForService,
-  writeNeedsNursing,
   type ElderCareProviderType,
   toggleElderTask,
   type ElderCareAnswers,
@@ -47,7 +46,6 @@ export function ElderCareBookingDetails({
               key={String(value)}
               selected={answers.needsNursing === value}
               onClick={() => {
-                writeNeedsNursing(value);
                 onAnswers({ ...answers, needsNursing: value });
               }}
             >

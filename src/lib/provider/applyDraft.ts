@@ -67,7 +67,7 @@ export function withCareTypeRange(
 ): ApplyService[] {
   if (draft.careType !== "companion" || !companionOptionAvailable(range) || !range) return services;
   return services.map((s) =>
-    selectedIncludesElderCare([s], [s.id])
+    selectedIncludesElderCare([s], [s.id]) && s.slug !== "elderly-overnight-assistance"
       ? { ...s, minimum_price: range.min, maximum_price: range.max }
       : s,
   );
