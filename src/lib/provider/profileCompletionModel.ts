@@ -58,22 +58,18 @@ const ORDER: CompletionKey[] = [
   "education",
   "certificates",
   "reference",
-  "personal",
 ];
 
+/** Every key the card can show: each needs `items.<key>.title/.reason` in ar and en. */
+export const COMPLETION_KEYS: readonly CompletionKey[] = ORDER;
+
 /**
- * The required steps of the pending checklist (pendingHomeModel), so «فاضلك N
- * خطوات» and the «مطلوب» tags always agree. About (experience) and reference are
- * optional (PO, December 2026).
+ * «مطلوب» follows the server's submit list (provider_onboarding_submittable): photo,
+ * and the elder care type for elder care providers. Working hours default to every day,
+ * and birth date and area are asked in the application itself, so neither is listed here.
+ * Everything else is optional.
  */
-const EXISTING_STEPS = new Set<CompletionKey>([
-  "photo",
-  "babysitting",
-  "elder-care",
-  "subjects",
-  "personal",
-  "hours",
-]);
+const REQUIRED_STEPS = new Set<CompletionKey>(["photo", "elder-care"]);
 
 export type CompletionItem = {
   key: CompletionKey;
@@ -119,7 +115,7 @@ export function profileCompletionModel(
   const items: CompletionItem[] = all.map((i) => ({
     ...i,
     next: i.key === firstMissing,
-    required: EXISTING_STEPS.has(i.key),
+    required: REQUIRED_STEPS.has(i.key),
   }));
   const total = items.length;
   const doneCount = items.filter((i) => i.done).length;
@@ -127,6 +123,8 @@ export function profileCompletionModel(
   return {
     items,
     todo: items.filter((i) => !i.done),
+    requiredTodo: items.filter((i) => !i.done && i.required),
+    optionalTodo: items.filter((i) => !i.done && !i.required),
     done: items.filter((i) => i.done),
     doneCount,
     total,

@@ -31,7 +31,6 @@ it("keeps all setup rows plus the three application links in the changes variant
     "babysitting",
     "subjects",
     "reference",
-    "personal",
     "hours",
   ]);
   expect(model.canSubmit).toBe(true); // Deferred work never becomes a new submit gate.

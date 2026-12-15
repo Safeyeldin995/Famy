@@ -1,5 +1,7 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { LayoutDashboard, ClipboardList, CalendarRange, Wallet, User } from "lucide-react";
+import { LayoutDashboard, ClipboardList, CalendarRange, Wallet, User, LogOut } from "lucide-react";
+import { LanguageToggle } from "@/components/famio/LanguageToggle";
+import { useProviderSignOut } from "@/lib/provider/useProviderSignOut";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { FamyWordmark } from "@/components/famio/FamyWordmark";
@@ -105,14 +107,25 @@ function useProTabs() {
  */
 export function ProviderDesktopFrame({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
+  const signOut = useProviderSignOut();
   const { pathname, items } = useProTabs();
   const applying = /^\/(preview\/)?pro\/(apply|onboarding)/.test(pathname);
   return (
     <div className="pro-desktop">
-      <aside className="pro-side" aria-label={t("pro.nav.navAria")}>
-        <div className="pro-side-brand">
+      <header className="pro-topbar">
+        <a href="/" className="focus-ring pro-topbar-brand" aria-label={t("pro.shell.backToSite")}>
           <FamyWordmark size="compact" />
-        </div>
+        </a>
+        <LanguageToggle variant="inline" />
+        <button type="button" onClick={() => void signOut()} className="focus-ring pro-topbar-out" aria-label={t("pro.profile.signOut")}>
+          <LogOut size={20} aria-hidden="true" />
+          <span>{t("pro.profile.signOut")}</span>
+        </button>
+      </header>
+      <aside className="pro-side" aria-label={t("pro.nav.navAria")}>
+        <a href="/" className="pro-side-brand focus-ring" aria-label={t("pro.shell.backToSite")}>
+          <FamyWordmark size="compact" />
+        </a>
         {applying ? (
           <p className="pro-side-hint">{t("pro.shell.applyHint")}</p>
         ) : (
@@ -138,6 +151,13 @@ export function ProviderDesktopFrame({ children }: { children: ReactNode }) {
             })}
           </ul>
         )}
+        <div className="pro-side-foot">
+          <LanguageToggle variant="inline" />
+          <button type="button" onClick={() => void signOut()} className="pro-side-link focus-ring">
+            <LogOut className="h-5 w-5 shrink-0" aria-hidden="true" />
+            <span>{t("pro.profile.signOut")}</span>
+          </button>
+        </div>
       </aside>
       <div className="pro-desktop-main">
         <div className="pro-wrap">{children}</div>

@@ -33,6 +33,6 @@ it("keeps all pending-home tasks available for dedicated setup screens", () => {
     needsSubjects: true,
   });
   expect(model.items.map(({ key }) => `/pro/setup/${key}`)).toEqual([
-    "/pro/setup/photo", "/pro/setup/about", "/pro/setup/babysitting", "/pro/setup/subjects", "/pro/setup/reference", "/pro/setup/personal", "/pro/setup/hours",
+    "/pro/setup/photo", "/pro/setup/about", "/pro/setup/babysitting", "/pro/setup/subjects", "/pro/setup/reference", "/pro/setup/hours",
   ]);
 });

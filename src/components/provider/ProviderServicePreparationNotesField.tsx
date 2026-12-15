@@ -1,3 +1,4 @@
+import { preparationPlaceholderKey } from "@/lib/provider/preparationNotes";
 import {
   normalizePreparationNotes,
   PREPARATION_NOTES_MAX_LENGTH,
@@ -12,6 +13,7 @@ type Props = {
   savePending: boolean;
   errorMessage?: string;
   id?: string;
+  categorySlug?: string | null;
 };
 
 export function ProviderServicePreparationNotesField({
@@ -22,6 +24,7 @@ export function ProviderServicePreparationNotesField({
   savePending,
   errorMessage,
   id,
+  categorySlug,
 }: Props) {
   const { t } = useTranslation();
   const normalizedDraft = normalizePreparationNotes(draft) ?? "";
@@ -40,7 +43,7 @@ export function ProviderServicePreparationNotesField({
         value={draft}
         maxLength={PREPARATION_NOTES_MAX_LENGTH + 50}
         onChange={(e) => onDraftChange(e.target.value)}
-        placeholder={t("pro.profile.preparationNotesPlaceholder")}
+        placeholder={t(preparationPlaceholderKey(categorySlug))}
         className="w-full rounded-xl border border-border bg-surface p-3 text-sm leading-relaxed"
       />
       <p className="text-pro-12 text-muted-foreground">

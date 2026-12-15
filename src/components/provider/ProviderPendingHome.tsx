@@ -37,7 +37,6 @@ import { workingHoursState } from "@/lib/provider/setupHelpers";
 import { ProfileAvatar } from "./ProfileAvatar";
 import { pendingHomeModel, type PendingHomeData } from "@/lib/provider/pendingHomeModel";
 import { useMyCredentials } from "@/lib/db/credential-queries";
-import { ProfileCompletionCard } from "./ProfileCompletionCard";
 import "@/components/famio/providerApply.css";
 import { isTutoringCategorySlug } from "@/lib/tutoring/teachingCapabilities";
 
@@ -62,10 +61,8 @@ export function PendingHomeView({
   hoursWarning,
   hoursHint = "providerSetup.hoursHint",
   changes,
-  credentialCounts,
 }: {
   data: PendingHomeData;
-  credentialCounts?: { education: number; experience: number; certificates: number };
   fullName: string;
   avatarUrl?: string;
   hoursHint?: string;
@@ -76,12 +73,6 @@ export function PendingHomeView({
   const proPath = useProPath();
   const firstName = fullName.trim().split(/\s+/)[0];
   const model = pendingHomeModel(data);
-  const completionData = {
-    ...data,
-    educationCount: credentialCounts?.education ?? 0,
-    experienceCount: credentialCounts?.experience ?? 0,
-    certificateCount: credentialCounts?.certificates ?? 0,
-  };
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -105,23 +96,14 @@ export function PendingHomeView({
         <h2 className="text-base font-bold">{t("providerChanges.title")}</h2>
         <p className="mt-2 whitespace-pre-wrap break-words">{changes.reason || t("providerChanges.reasonFallback")}</p>
       </div> : null}
-      {!changes ? <>
-        <div className="apply-li apply-waiting" role="status">
-          <span className="apply-tile">
-            <ShieldCheck size={20} aria-hidden="true" />
-          </span>
-          <span className="apply-task-text">
-            <b>{t("providerApply.pending.review")}</b>
-            <small>{model.remaining ? t(model.titleKey, { remaining: model.remaining }) : t("providerComplete.message")}</small>
-          </span>
-          <span className="apply-tag apply-wait">{t("providerApply.pending.waiting")}</span>
+      {!changes ? <div className="pending-review-card" role="status">
+        <span className="pending-review-icon"><ShieldCheck size={24} aria-hidden="true" /></span>
+        <div>
+          <h2>{t("providerApply.pending.reviewTitle")}</h2>
+          <p>{t("providerApply.pending.reviewNext")}</p>
+          <p className="pending-review-later">{t("providerApply.pending.reviewLater")}</p>
         </div>
-        {model.remaining === 0 ? <div className="apply-note !block border border-success/30 bg-success/10 text-success" role="status">
-          <h2 className="text-lg font-bold">{t("providerComplete.title")}</h2>
-          <p className="mt-2">{t("providerComplete.message")}</p>
-        </div> : null}
-        <ProfileCompletionCard data={completionData} />
-      </> : null}
+      </div> : null}
       {changes ? <ul className="apply-list">
         {changes && changesModel.applicationItems.map(({ key, step, done, highlighted }) => {
           const Icon = icons[key];
@@ -213,11 +195,6 @@ function LivePendingHome({ providerId, changesRequested, reviewReason }: { provi
       hoursHint={hours.needsNight ? "providerSetup.nightHint" : hours.isDefault ? "providerSetup.defaultHoursHint" : "providerSetup.hoursHint"}
       fullName={data.profile?.full_name ?? ""}
       avatarUrl={data.profile?.avatar_url}
-      credentialCounts={{
-        education: credentials.data!.education.length,
-        experience: credentials.data!.experience.length,
-        certificates: credentials.data!.certificates.length,
-      }}
       data={{
         hours: hours.done,
         photo: !!data.profile?.avatar_url,

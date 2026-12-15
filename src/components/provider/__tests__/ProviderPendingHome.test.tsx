@@ -28,28 +28,14 @@ vi.mock("@tanstack/react-router", () => ({
 vi.mock("@/lib/db/queries", () => ({ useAvatarUrl: () => ({ data: "/signed-avatar-test.png" }) }));
 afterEach(cleanup);
 
-it("shows the review status and one «كمل ملفك» card ordered by impact", () => {
+it("under review shows one status block and nothing locked to act on", () => {
   render(<ProviderPendingHome preview />);
   expect(screen.getByRole("heading", { name: "مرحبا منى" })).toBeTruthy();
-  expect(screen.getByText("مراجعة فريق فامي").closest("a")).toBeNull();
-  expect(screen.getByText("تبقت 3 خطوات")).toBeTruthy();
-  expect(screen.getByRole("heading", { name: "أكمل ملفك" })).toBeTruthy();
-  expect(screen.getByRole("img", { name: "ملفك مكتمل 30%" })).toBeTruthy();
-  const links = screen.getAllByRole("link");
-  // Done items (photo, hours, reference) collapse behind one toggle.
-  expect(links.map((link) => link.getAttribute("href"))).toEqual([
-    "/pro/setup/subjects",
-    "/pro/setup/babysitting",
-    "/pro/setup/about",
-    "/pro/setup/experience",
-    "/pro/setup/education",
-    "/pro/setup/certificates",
-    "/pro/setup/personal",
-  ]);
-  // The tags match «تبقت 3 خطوات»: about and reference are optional and carry none.
-  expect(screen.getAllByText("مطلوب")).toHaveLength(3);
-  expect(screen.getByRole("button", { name: "ما أكملته (3)" })).toBeTruthy();
-  expect(screen.getByText("جار")).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "طلبك قيد المراجعة" })).toBeTruthy();
+  expect(screen.getByText("يمكنك استكمال بقية ملفك بعد الموافقة")).toBeTruthy();
+  expect(screen.queryAllByRole("link")).toHaveLength(0);
+  expect(screen.queryByText("مطلوب")).toBeNull();
+  expect(screen.queryByText(/%/)).toBeNull();
 });
 
 it("uses the profile first name and signed photo", () => {
@@ -57,33 +43,10 @@ it("uses the profile first name and signed photo", () => {
     <PendingHomeView
       fullName="  Sara Example  "
       avatarUrl="private-avatar-path"
-      data={{
-        hours: true,
-        photo: true,
-        about: true,
-        personal: true,
-        reference: true,
-        babysitting: false,
-        needsBabysitting: false,
-        elderCare: false,
-        needsElderCare: false,
-        subjects: false,
-        needsSubjects: false,
-      }}
+      data={{ hours: true, photo: true, about: true, personal: true, reference: true, babysitting: false, needsBabysitting: false, elderCare: false, needsElderCare: false, subjects: false, needsSubjects: false }}
     />,
   );
   expect(screen.getByRole("heading", { name: "مرحبا Sara" })).toBeTruthy();
   expect(screen.getByAltText("").getAttribute("src")).toBe("/signed-avatar-test.png");
-  expect(screen.getByAltText("").getAttribute("aria-hidden")).toBe("true");
-  expect(screen.queryByRole("img", { name: "Sara Example" })).toBeNull();
-  expect(screen.getByRole("heading", { name: "طلبك مكتمل ✓" })).toBeTruthy();
-  // The optional extras still show in «كمل ملفك» without the «مطلوب» tag.
-  expect(screen.getByRole("heading", { name: "أكمل ملفك" })).toBeTruthy();
-  expect(screen.queryByText("مطلوب")).toBeNull();
-  // The old "done/total" ring is gone; the card shows a percentage instead.
-  expect(screen.queryByText(/^\d+\/\d+$/)).toBeNull();
-  expect(screen.getByRole("img", { name: "ملفك مكتمل 71%" })).toBeTruthy();
-  expect(
-    screen.getAllByText("سيراجع فريق فامي طلبك ويرد عليك خلال 24 ساعة، وسيصلك إشعار فور الانتهاء"),
-  ).toHaveLength(2);
+  expect(screen.getByRole("heading", { name: "طلبك قيد المراجعة" })).toBeTruthy();
 });

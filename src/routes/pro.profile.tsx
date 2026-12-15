@@ -930,6 +930,7 @@ function ProProfile() {
                           {on ? (
                             <ProviderServicePreparationNotesField
                               id={`preparation-${s.id}`}
+                              categorySlug={(s as { category?: { slug?: string } }).category?.slug}
                               savedNotes={myPreparationNotes.get(s.id)}
                               draft={preparationDrafts[s.id] ?? myPreparationNotes.get(s.id) ?? ""}
                               onDraftChange={(value) =>

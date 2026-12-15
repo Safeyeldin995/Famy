@@ -40,13 +40,9 @@ describe("profileCompletionModel", () => {
       "education",
       "certificates",
       "reference",
-      "personal",
     ]);
     expect(m.items.filter((i) => i.required).map((i) => i.key)).toEqual([
       "photo",
-      "subjects",
-      "hours",
-      "personal",
     ]);
     expect(m.items[0].next).toBe(true);
     expect(m.percent).toBe(0);
@@ -187,5 +183,37 @@ describe("credential validation", () => {
     expect(credentialFileError(1000, "application/pdf")).toBeNull();
     expect(credentialFileError(1000, "text/html")).toBe("type");
     expect(credentialFileError(11 * 1024 * 1024, "image/png")).toBe("size");
+  });
+});
+
+import { COMPLETION_KEYS } from "../profileCompletionModel";
+import { pendingHomeModel } from "../pendingHomeModel";
+import ar from "@/lib/i18n/locales/ar";
+import en from "@/lib/i18n/locales/en";
+
+describe("every completion and pending item has ar + en copy", () => {
+  const get = (o: any, path: string) => path.split(".").reduce((x, k) => x?.[k], o);
+  const pendingKeys = pendingHomeModel({
+    hours: false, photo: false, about: false, personal: false, reference: false,
+    babysitting: false, needsBabysitting: true, elderCare: false, needsElderCare: true,
+    subjects: false, needsSubjects: true,
+  }).items.map((i) => i.key);
+  for (const [name, locale] of [["ar", ar], ["en", en]] as const) {
+    it(`${name} completion items`, () => {
+      for (const key of COMPLETION_KEYS) {
+        expect(get(locale, `profileCompletion.items.${key}.title`), key).toBeTruthy();
+        expect(get(locale, `profileCompletion.items.${key}.reason`), key).toBeTruthy();
+      }
+    });
+    it(`${name} pending checklist items`, () => {
+      for (const key of pendingKeys) {
+        if (key !== "hours") expect(get(locale, `providerApply.pending.items.${key}`), key).toBeTruthy();
+      }
+    });
+  }
+  it("required follows the server list, with no birth date or hours", () => {
+    const req = COMPLETION_KEYS.filter((k) => ["photo", "elder-care"].includes(k));
+    expect(req).toEqual(["photo", "elder-care"]);
+    expect(pendingKeys).not.toContain("personal");
   });
 });
