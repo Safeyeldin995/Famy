@@ -43,7 +43,7 @@ beforeEach(async () => {
       VALUES ('${provider}','1990-01-01',now());
     INSERT INTO public.services(id,category_id,slug,name_en,name_ar,provider_pricing_allowed,minimum_price,maximum_price)
       SELECT '${service}',id,'synthetic-894-service','Synthetic service','خدمة تجريبية',true,100,500 FROM public.categories WHERE slug='elderly-care';
-    INSERT INTO public.provider_services(provider_id,service_id,status,price_override) VALUES ('${provider}','${service}','pending',250);
+    INSERT INTO public.provider_services(provider_id,service_id,status,price_override) VALUES ('${provider}','${service}','pending',150);
     INSERT INTO public.zones(id,name_en,name_ar,center_lat,center_lng,radius_km) VALUES ('${zone}','Synthetic zone','منطقة تجريبية',30,31,5);
     INSERT INTO public.zone_providers(provider_id,zone_id) VALUES ('${provider}','${zone}');
     INSERT INTO public.provider_documents(provider_id,type,storage_path) VALUES ('${provider}','id_card_front','synthetic/front.jpg'), ('${provider}','id_card_back','synthetic/back.jpg');
@@ -109,8 +109,8 @@ describe("aligned list: each shared rule fails submit and approval with the same
       { services: "service_required" },
     ],
     [
-      "price outside the service range",
-      `UPDATE public.services SET maximum_price = 200 WHERE id = '${service}'`,
+      "price outside the companion range",
+      `UPDATE public.settings SET value = '{"min": 100, "max": 120}'::jsonb WHERE key = 'elder_care_companion_price_range'`,
       { services: "provider_price_invalid" },
     ],
     [
@@ -120,7 +120,7 @@ describe("aligned list: each shared rule fails submit and approval with the same
     ],
     [
       "governorate when online",
-      `UPDATE public.providers SET offering_mode = 'online' WHERE id = '${provider}'; UPDATE public.provider_services SET online_price_override = 250 WHERE provider_id = '${provider}'`,
+      `UPDATE public.providers SET offering_mode = 'online' WHERE id = '${provider}'; UPDATE public.provider_services SET online_price_override = 150 WHERE provider_id = '${provider}'`,
       { location: "governorate_required" },
     ],
     [
@@ -155,7 +155,7 @@ describe("aligned list: each shared rule fails submit and approval with the same
 
   it("governorate from either store satisfies the online rule in both", async () => {
     await db.exec(`UPDATE public.providers SET offering_mode = 'online', governorate = 'cairo' WHERE id = '${provider}';
-      UPDATE public.provider_services SET online_price_override = 250 WHERE provider_id = '${provider}';
+      UPDATE public.provider_services SET online_price_override = 150 WHERE provider_id = '${provider}';
       DELETE FROM public.zone_providers WHERE provider_id = '${provider}';`);
     let r = await both();
     expect(r.submit.errors).toEqual({});

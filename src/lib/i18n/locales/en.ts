@@ -1244,6 +1244,7 @@ const en = {
         "The extra child price is not valid. Choose a price within the allowed limit",
       elderCareTypeRequired: "Choose the care type: nurse or companion",
       elderCareSkillInvalid: "One of the selected skills is not valid. Choose your skills again",
+      elderCareCompanionPriceOutOfRange: "A companion price must be {{min}} to {{max}} EGP per hour",
       providerAuthRequired: "Sign in with a provider account to continue",
       openSupportRequest:
         "You already have an open support request in this category for this booking",
@@ -2973,6 +2974,7 @@ const en = {
       AUDIENCE_ADULTS_ONLY: "This tutor teaches adults only.",
       TOO_MANY_CHILDREN: "That's more children than this sitter takes.",
       CHILD_AGE_NOT_ACCEPTED: "This sitter doesn't take the age of one of the children you chose.",
+      NURSE_REQUIRED: "This case needs nursing care. Choose a nurse",
     },
     onlineBirthDatePrompt:
       "Add your date of birth so we can confirm you meet the age requirement for online lessons.",
