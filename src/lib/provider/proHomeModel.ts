@@ -1,11 +1,12 @@
 import { dedupeEligibilityReasons } from "@/lib/provider/marketplaceEligibilityReasons";
 
-export type ProState = "draft" | "review" | "changes" | "approved" | "suspended";
+export type ProState = "draft" | "review" | "changes" | "approved" | "suspended" | "rejected";
 
 export function proState(status?: string | null): ProState {
   if (status === "SUBMITTED" || status === "UNDER_REVIEW") return "review";
   if (status === "NEEDS_CHANGES") return "changes";
-  if (status === "SUSPENDED" || status === "REJECTED") return "suspended";
+  if (status === "SUSPENDED") return "suspended";
+  if (status === "REJECTED") return "rejected";
   if (status === "APPROVED") return "approved";
   return status ? "draft" : "draft";
 }
@@ -92,8 +93,8 @@ export function visibilityModel(
     groups: ordered.map((g, i) => ({
       ...g,
       services: g.services.length >= total && total > 1 ? [] : g.services,
-      button: i === firstOwned ? g.button : undefined,
-      chevron: g.owner === "provider" && i !== firstOwned,
+      button: g.owner === "provider" ? g.button : undefined,
+      primary: i === firstOwned,
     })),
   };
 }

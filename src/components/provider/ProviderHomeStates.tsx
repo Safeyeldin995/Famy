@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import { QueryError } from "@/components/famio/QueryError";
 import { ProviderRequestCard } from "@/components/provider/ProviderRequestCard";
 import { ProfileAvatar } from "@/components/provider/ProfileAvatar";
 import { HelpRow, HomeCard, ProHomeHello, VisibilityGroups, homeBtn } from "@/components/provider/ProviderHome";
@@ -15,7 +16,9 @@ export type ApprovedHomeProps = {
   name: string;
   avatarUrl?: string;
   visibleCount: number;
-  groups: Array<VisibilityGroup & { chevron?: boolean }>;
+  groups: Array<VisibilityGroup & { primary?: boolean }>;
+  bookingsError?: boolean;
+  onRetry?: () => void;
   request?: Booking & Record<string, unknown>;
   upcoming: Booking[];
   monthNet: number;
@@ -36,6 +39,16 @@ export function ProviderHomeStates(p: ApprovedHomeProps) {
         </HomeCard>
       </Wrap>
     );
+  if (p.state === "rejected")
+    return (
+      <Wrap name={p.name} avatarUrl={p.avatarUrl}>
+        <HomeCard>
+          <h2 role="status" className="text-[20px] font-extrabold">{t("proHome.rejectedTitle")}</h2>
+          <p className="mt-2 text-base">{t("proHome.rejectedBody")}</p>
+          <Link to={proPath("/pro/support") as "/pro"} className={`${homeBtn} mt-4`}>{t("proHome.contactSupport")}</Link>
+        </HomeCard>
+      </Wrap>
+    );
   if (p.state === "suspended")
     return (
       <Wrap name={p.name} avatarUrl={p.avatarUrl}>
@@ -47,31 +60,29 @@ export function ProviderHomeStates(p: ApprovedHomeProps) {
       </Wrap>
     );
   const visible = p.visibleCount > 0;
-  const hasOwnedButton = p.groups.some((g) => g.button);
-  const hasRequest = !!p.request && visible;
-  const countKey = p.visibleCount === 1 ? "visibleOne" : p.visibleCount === 2 ? "visibleTwo" : "visibleMany";
+  const hasRequest = !!p.request;
   return (
     <Wrap name={p.name} avatarUrl={p.avatarUrl}>
+      {p.bookingsError ? (
+        <QueryError compact onRetry={() => p.onRetry?.()} />
+      ) : hasRequest ? (
+        <ProviderRequestCard booking={p.request as never} />
+      ) : visible ? (
+        <HomeCard><p className="text-base font-bold">{t("proHome.noRequests")}</p></HomeCard>
+      ) : null}
       {!visible ? (
         <HomeCard>
           <h2 role="status" className="text-[20px] font-extrabold">{t("proHome.notVisibleTitle")}</h2>
-          <div className="mt-4"><VisibilityGroups groups={p.groups} /></div>
-          {!hasOwnedButton && !p.groups.length ? <p className="mt-2 text-base">{t("proHome.reviewingServices")}</p> : null}
+          <div className="mt-4"><VisibilityGroups groups={p.groups} soft={hasRequest} /></div>
+          {!p.groups.length ? <p className="mt-2 text-base">{t("proHome.reviewingServices")}</p> : null}
         </HomeCard>
       ) : (
-        <>
-          <HomeCard>
-            <h2 role="status" className="text-[18px] font-extrabold text-[#0d7a4d]">{t("proHome.visibleTitle")}</h2>
-            <p className="mt-1 text-[13px] text-muted-foreground">{t(`proHome.${countKey}`, { count: p.visibleCount })}</p>
-          </HomeCard>
-          {hasRequest ? (
-            <ProviderRequestCard booking={p.request as never} />
-          ) : (
-            <HomeCard><p className="text-base font-bold">{t("proHome.noRequests")}</p></HomeCard>
-          )}
-        </>
+        <div role="status">
+          <h2 className="text-[18px] font-extrabold text-[#0d7a4d]">{t("proHome.visibleTitle")}</h2>
+          <p className="mt-1 text-[13px] text-muted-foreground">{t("proHome.visibleCount", { count: p.visibleCount })}</p>
+        </div>
       )}
-      {visible ? (
+      {!p.bookingsError ? (
         <HomeCard label={t("proHome.upcoming")}>
           <h2 className="text-base font-extrabold">{t("proHome.upcoming")}</h2>
           {p.upcoming.length === 0 ? (
@@ -97,17 +108,15 @@ export function ProviderHomeStates(p: ApprovedHomeProps) {
               })}
             </ul>
           )}
-        </HomeCard>
-      ) : null}
-      {visible && p.monthNet > 0 ? (
-        <HomeCard label={t("proHome.monthEarnings")}>
-          <Link to={proPath("/pro/earnings") as "/pro/earnings"} className="focus-ring flex min-h-12 items-center justify-between gap-3">
-            <span>
-              <span className="block text-[13px] text-muted-foreground">{t("proHome.monthEarnings")}</span>
-              <span className="block text-[22px] font-extrabold">{formatEGP(p.monthNet)}</span>
-            </span>
-            <span className="text-[13px] font-bold">{t("proHome.seeEarnings")}</span>
-          </Link>
+          {p.monthNet > 0 ? (
+            <Link to={proPath("/pro/earnings") as "/pro/earnings"} className="focus-ring mt-2 flex min-h-12 items-center justify-between gap-3 border-t border-[#efe9ec] pt-3">
+              <span>
+                <span className="block text-[13px] text-muted-foreground">{t("proHome.monthEarnings")}</span>
+                <span className="block text-[20px] font-extrabold">{formatEGP(p.monthNet)}</span>
+              </span>
+              <span className="text-[13px] font-bold">{t("proHome.seeEarnings")}</span>
+            </Link>
+          ) : null}
         </HomeCard>
       ) : null}
       {!visible ? <HelpRow to={proPath("/pro/support")} /> : null}

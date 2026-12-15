@@ -47,13 +47,17 @@ it("not visible: one sentence per reason, services once, only the first owned re
   expect(screen.getAllByText("حدد مواعيد عملك لتظهر للعملاء")).toHaveLength(1);
   expect(screen.getAllByText("خدمة a")).toHaveLength(2);
   expect(screen.getAllByRole("link").map((a) => a.textContent)[0]).toBe("حدد مواعيد العمل");
-  expect(screen.getAllByRole("link").filter((a) => a.textContent === "حدد مواعيد العمل" || a.textContent === "ارفع المستند")).toHaveLength(1);
 });
 
 it("visible: request card, upcoming rows and real earnings only", () => {
   render(<ProviderHomeStates {...base} state="approved" visibleCount={2} request={{ id: "r", start_at: "2026-12-20T10:00:00Z" }} monthNet={500} />);
   expect(screen.getByText("ملفك ظاهر للعملاء")).toBeTruthy();
   expect(screen.getByText("تظهر للعملاء في خدمتين")).toBeTruthy();
+  cleanup();
+  render(<ProviderHomeStates {...base} state="approved" visibleCount={3} />);
+  expect(screen.getByText("تظهر للعملاء في 3 خدمات")).toBeTruthy();
+  cleanup();
+  render(<ProviderHomeStates {...base} state="approved" visibleCount={2} request={{ id: "r", start_at: "2026-12-20T10:00:00Z" }} monthNet={500} />);
   expect(screen.getByText("request-card")).toBeTruthy();
   expect(screen.getByText("أرباح هذا الشهر")).toBeTruthy();
 });
@@ -77,6 +81,34 @@ it("nav items per state", () => {
 });
 
 it("every proHome key exists in ar and en", () => {
-  const keys = (o: any, p = ""): string[] => Object.entries(o).flatMap(([k, v]) => (typeof v === "object" ? keys(v, p + k + ".") : [p + k]));
+  const keys = (o: any, p = ""): string[] => [...new Set(Object.entries(o).flatMap(([k, v]) => (typeof v === "object" ? keys(v, p + k + ".") : [p + k.replace(/_(zero|one|two|few|many|other)$/, "")])))];
   expect(keys((en as any).proHome).sort()).toEqual(keys((ar as any).proHome).sort());
+});
+
+it("a pending request shows in every approved state, even when not visible", () => {
+  render(<ProviderHomeStates {...base} state="approved" request={{ id: "r", start_at: "2026-12-20T10:00:00Z" }} upcoming={[{ id: "u", start_at: "2026-12-21T10:00:00Z" }]} />);
+  expect(screen.getByText("request-card")).toBeTruthy();
+  expect(screen.getByText("ملفك لم يظهر للعملاء بعد")).toBeTruthy();
+  expect(screen.getByText("مواعيدك القادمة")).toBeTruthy();
+});
+
+it("a bookings error never shows a false empty request", () => {
+  render(<ProviderHomeStates {...base} state="approved" visibleCount={1} bookingsError onRetry={() => {}} />);
+  expect(screen.queryByText("لا توجد طلبات جديدة")).toBeNull();
+  expect(screen.queryByText("مواعيدك القادمة")).toBeNull();
+});
+
+it("rejected has its own wording and support link", () => {
+  render(<ProviderHomeStates {...base} state="rejected" />);
+  expect(screen.getByText("لم نقبل طلبك")).toBeTruthy();
+  expect(screen.queryByText("حسابك متوقف مؤقتا")).toBeNull();
+  expect(screen.getAllByRole("link")).toHaveLength(1);
+});
+
+it("every provider-owned group has an action; only the first is the pink button", () => {
+  const m = visibilityModel([row("a", ["Provider has no valid availability", "Required evidence is missing or not approved"])], { lang: "ar" });
+  render(<ProviderHomeStates {...base} state="approved" groups={m.groups} />);
+  const links = screen.getAllByRole("link").map((a) => a.textContent);
+  expect(links).toContain("حدد مواعيد العمل");
+  expect(links).toContain("ارفع المستند");
 });

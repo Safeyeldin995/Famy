@@ -1120,6 +1120,16 @@ function ProProfile() {
             </h2>
             <Card className="apply-list">
               <ProRow
+                to={proPath("/pro/availability")}
+                icon={<Clock className="h-5 w-5" />}
+                label={t("proHome.hoursRow")}
+              />
+              <ProRow
+                to={proPath("/pro/availability")}
+                icon={<Clock className="h-5 w-5" />}
+                label={t("proHome.vacationRow")}
+              />
+              <ProRow
                 to={proPath("/pro/documents")}
                 icon={<FileText className="h-5 w-5" />}
                 label={t("pro.profile.documentsRow")}
@@ -1132,6 +1142,9 @@ function ProProfile() {
             </Card>
           </div>
 
+          <a href="/" className="apply-li focus-ring w-full">
+            {t("pro.shell.backToSite")}
+          </a>
           <button onClick={logout} className="apply-li w-full text-destructive">
             <LogOut className="h-4 w-4" /> {t("pro.profile.signOut")}
           </button>

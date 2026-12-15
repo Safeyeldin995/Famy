@@ -86,8 +86,9 @@ export function HelpRow({ to }: { to: string }) {
 }
 
 /** Approved but hidden: one sentence per grouped reason, services once as chips, one button. */
-export function VisibilityGroups({ groups }: { groups: Array<VisibilityGroup & { chevron?: boolean }> }) {
-  const { t } = useTranslation();
+export function VisibilityGroups({ soft, groups }: { groups: Array<VisibilityGroup & { primary?: boolean }>; soft?: boolean }) {
+  const { t, i18n } = useTranslation();
+  const Chev = i18n.dir() === "rtl" ? ChevronLeft : ChevronRight;
   const proPath = useProPath();
   return (
     <ul className="m-0 grid list-none gap-0 p-0">
@@ -105,9 +106,14 @@ export function VisibilityGroups({ groups }: { groups: Array<VisibilityGroup & {
               ))}
             </ul>
           ) : null}
-          {g.button ? (
+          {g.button && g.primary && !soft ? (
             <Link to={proPath(g.button.to) as "/pro"} className={`${homeBtn} mt-3`}>
               {t(g.button.labelKey)}
+            </Link>
+          ) : g.button ? (
+            <Link to={proPath(g.button.to) as "/pro"} className="focus-ring mt-2 flex min-h-12 items-center justify-between gap-3 text-base font-extrabold">
+              <span>{t(g.button.labelKey)}</span>
+              <Chev size={20} aria-hidden="true" />
             </Link>
           ) : null}
         </li>

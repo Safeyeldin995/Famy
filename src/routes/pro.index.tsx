@@ -3,6 +3,7 @@ import { ProviderHomeStates } from "@/components/provider/ProviderHomeStates";
 import { proState, visibilityModel } from "@/lib/provider/proHomeModel";
 import { isPreviewRoute, PREVIEW_NOW_ISO } from "@/lib/preview/constants";
 import { createFileRoute, useRouterState } from "@tanstack/react-router";
+import { QueryError } from "@/components/famio/QueryError";
 import { ProviderShell } from "@/components/famio/ProviderShell";
 import { useLang } from "@/components/famio/LanguageToggle";
 import {
@@ -54,10 +55,13 @@ function ProDashboard() {
     lang,
   });
   const name = provider?.profile?.full_name || provider?.name || "";
+  const loadError = state === "approved" && eligibilityQ.isError;
   const ready = !p.isLoading && (state !== "approved" || eligibilityQ.isSuccess);
   return (
     <ProviderShell>
-      {ready ? (
+      {loadError ? (
+        <div className="px-5 pt-5"><QueryError onRetry={() => void eligibilityQ.refetch()} /></div>
+      ) : ready ? (
         <ProviderHomeStates
           state={state === "review" || state === "changes" ? "approved" : state}
           name={name}
@@ -66,6 +70,8 @@ function ProDashboard() {
           groups={model.groups}
           request={request}
           upcoming={upcoming}
+          bookingsError={bookingsQ.isError}
+          onRetry={() => void bookingsQ.refetch()}
           monthNet={earningsQ.data?.mtd.net ?? 0}
           lang={lang}
         />
