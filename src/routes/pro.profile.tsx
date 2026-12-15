@@ -1,3 +1,4 @@
+import { formatEGP } from "@/lib/utils";
 import { ProfileWorkZones } from "@/components/provider/ProfileWorkZones";
 import { AutoGrowingBio } from "@/components/provider/AutoGrowingBio";
 import { ProfileAvatar } from "@/components/provider/ProfileAvatar";
@@ -47,6 +48,12 @@ import {
 } from "@/lib/db/provider-queries";
 import {
   FileText,
+  User,
+  Plane,
+  LifeBuoy,
+  ArrowRight,
+  ChevronLeft,
+  ChevronRight,
   ShieldCheck,
   LogOut,
   Camera,
@@ -77,12 +84,19 @@ import {
   type ProviderServiceRowStatus,
 } from "@/lib/provider/providerServiceGroups";
 
-export const Route = createFileRoute("/pro/profile")({ component: ProProfile });
+export const Route = createFileRoute("/pro/profile")({
+  component: ProProfile,
+  validateSearch: (search: Record<string, unknown>): { page?: "about" | "services" | "service"; id?: string } => ({
+    page: search.page === "about" || search.page === "services" || search.page === "service" ? search.page : undefined,
+    id: typeof search.id === "string" ? search.id : undefined,
+  }),
+});
 
 // Real city/area options now come from the shared useServiceAreasSettings()
 // source (also used by setup.tsx and pro.onboarding.tsx).
 
 function ProProfile() {
+  const search = Route.useSearch();
   const proPath = useProPath();
   const { t } = useTranslation();
   const lang = useLang();
@@ -466,17 +480,6 @@ function ProProfile() {
               <div className="apply-profile-name break-words leading-snug">
                 {provider.profile?.full_name || t("pro.profile.famioUser")}
               </div>
-              <div
-                className={`apply-tag apply-profile-verified mt-2 ${provider.is_verified ? "apply-success" : "apply-wait"}`}
-              >
-                {provider.is_verified ? (
-                  <>
-                    <ShieldCheck className="h-3 w-3 text-success" /> {t("pro.profile.verified")}
-                  </>
-                ) : (
-                  t("pro.profile.verificationPending")
-                )}
-              </div>
               <button
                 type="button"
                 onClick={() => fileRef.current?.click()}
@@ -488,180 +491,26 @@ function ProProfile() {
             </div>
           </Card>
 
-          <Card className="apply-list p-4">
-            <div>
-              <div className="text-sm font-extrabold">{t("providerProfileV3.visibility")}</div>
-              {eligibilityQ.isSuccess && providerZonesQ.isSuccess && eligibilityRows.length > 0 ? (
-                <p
-                  className={`mt-1 text-xs font-bold ${eligibilityStatus.visible ? "text-success" : "text-amber-700"}`}
-                >
-                  {t(
-                    eligibilityStatus.visible
-                      ? "providerProfileV3.visible"
-                      : "providerProfileV3.hidden",
-                  )}
-                  {!eligibilityStatus.visible && eligibilityStatus.stepsLeft > 0 && (
-                    <span>
-                      {" "}
-                      · {t("providerProfileV3.steps", { count: eligibilityStatus.stepsLeft })}
-                    </span>
-                  )}
-                </p>
-              ) : null}
-            </div>
-            {eligibilityQ.isSuccess &&
-              providerZonesQ.isSuccess &&
-              eligibilityRows.some((row) => !row.is_eligible) && (
-                <div className="mt-2 space-y-1 text-xs">
-                  {eligibilityRows.some((row) => row.is_eligible) && (
-                    <p>
-                      {t("providerProfileV3.visibleServices", {
-                        services: eligibilityRows
-                          .filter((row) => row.is_eligible)
-                          .map((row) => (lang === "ar" ? row.service_name_ar : row.service_name_en))
-                          .join("، "),
-                      })}
-                    </p>
-                  )}
-                  <p>
-                    {t("providerProfileV3.blockedServices", {
-                      services: eligibilityRows
-                        .filter((row) => !row.is_eligible)
-                        .map((row) => (lang === "ar" ? row.service_name_ar : row.service_name_en))
-                        .join("، "),
-                    })}
-                  </p>
-                </div>
-              )}
-            {eligibilityQ.isLoading || providerZonesQ.isLoading ? (
-              <div className="mt-2 h-10 animate-pulse rounded-xl bg-muted" />
-            ) : eligibilityQ.isError || providerZonesQ.isError ? (
-              <div className="mt-2">
-                <QueryError
-                  compact
-                  onRetry={() => {
-                    eligibilityQ.refetch();
-                    providerZonesQ.refetch();
-                  }}
-                />
-              </div>
-            ) : (
-              <div className="mt-2 space-y-2">
-                {(["provider", "famy"] as const).map((owner) => {
-                  const entries = dedupedReasons.filter((entry) => entry.mapped.owner === owner);
-                  if (!entries.length) return null;
-                  return (
-                    <section key={owner} className="apply-list">
-                      <h3 className="apply-label px-4 pt-4">
-                        {t(`providerProfileV3.${owner}Tasks`)}
-                      </h3>
-                      {owner === "famy" && (
-                        <p className="px-4 text-sm text-muted-foreground">
-                          {t("providerProfileV3.reviewHint")}
-                        </p>
-                      )}
-                      <ul>
-                        {entries.map((entry) => {
-                          const services = eligibilityRows.filter((row) =>
-                            entry.serviceIds.includes(row.service_id),
-                          );
-                          const action = entry.mapped.action;
-                          // Service-specific actions each retain their own full-row target.
-                          const targets =
-                            action.kind === "service" || action.kind === "requirements"
-                              ? services.map((row) => ({
-                                  mapped: {
-                                    ...entry.mapped,
-                                    action: { ...action, serviceId: row.service_id },
-                                  },
-                                  services: [row],
-                                }))
-                              : [{ mapped: entry.mapped, services }];
-                          return (
-                            <li key={entry.mapped.i18nKey}>
-                              {targets.map((target) => (
-                                <EligibilityReasonItem
-                                  key={target.services[0]?.service_id ?? entry.mapped.i18nKey}
-                                  mapped={target.mapped}
-                                  t={t}
-                                  onServiceFocus={focusPrice}
-                                  onRequirementsFocus={focusRequirements}
-                                  serviceNames={target.services.map((row) =>
-                                    lang === "ar" ? row.service_name_ar : row.service_name_en,
-                                  )}
-                                />
-                              ))}
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    </section>
-                  );
-                })}
-                {eligibilityRows.length > 0 ? (
-                  <button
-                    type="button"
-                    onClick={() => setEligibilityExpanded((v) => !v)}
-                    aria-expanded={eligibilityExpanded}
-                    className="flex w-full items-center justify-between rounded-xl border border-[var(--site-line)] px-2 py-2 text-pro-12 font-bold text-brand"
-                  >
-                    {t("pro.profile.eligibilityByService")}
-                    <ChevronDown
-                      className={`h-4 w-4 transition-transform ${eligibilityExpanded ? "rotate-180" : ""}`}
-                    />
-                  </button>
-                ) : null}
-                {eligibilityExpanded ? (
-                  <div className="space-y-2">
-                    {eligibilityRows.map((row) => (
-                      <div
-                        key={row.service_id}
-                        className="rounded-xl border border-[var(--site-line)] p-2 text-xs"
-                      >
-                        <div className="break-words font-bold">
-                          {lang === "ar" ? row.service_name_ar : row.service_name_en}
-                        </div>
-                        {row.is_eligible ? (
-                          <div className="mt-1 text-success">
-                            {t("pro.profile.eligibilityServiceReady")}
-                          </div>
-                        ) : (
-                          <ul className="mt-1 space-y-1 text-coral">
-                            {(row.failure_reasons ?? []).map((reason) => {
-                              const mapped = mapMarketplaceEligibilityFailureReason(
-                                reason,
-                                row.service_id,
-                                providerZonesQ.data?.length ?? 0,
-                                pendingTeachingServices.has(row.service_id),
-                              );
-                              return (
-                                <li key={reason}>
-                                  <EligibilityReasonItem
-                                    mapped={mapped}
-                                    t={t}
-                                    onServiceFocus={focusPrice}
-                                    onRequirementsFocus={focusRequirements}
-                                  />
-                                </li>
-                              );
-                            })}
-                          </ul>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                ) : null}
-                {!eligibilityQ.isLoading && eligibilityRows.length === 0 ? (
-                  <div className="text-xs text-coral">
-                    {t("pro.profile.eligibilityBlockedByData")}
-                  </div>
-                ) : null}
-              </div>
-            )}
-          </Card>
+          {!search.page ? (
+            <ProfileSummary
+              t={t}
+              lang={lang}
+              proPath={proPath}
+              provider={provider}
+              eligibilityVisible={eligibilityStatus.visible}
+              eligibilityReady={eligibilityQ.isSuccess}
+              serviceNames={profileServicesAll.filter((x: { id: string }) => myIds.has(x.id)).map((x: any) => (lang === "ar" ? (x.name_ar ?? x.name_en) : (x.name_en ?? x.name_ar)))}
+              years={years}
+              city={city}
+              hasAbout={!!(bioAr || bioEn)}
+              onPhoto={() => fileRef.current?.click()}
+              onLogout={logout}
+              zones={<ProfileWorkZones providerId={provider.id} applicationEditable={false} />}
+            />
+          ) : null}
 
           {/* About */}
-          <div>
+          {search.page === "about" ? <><BackRow t={t} proPath={proPath} /><div>
             <h2 className="mb-2 px-1 text-pro-13 font-bold text-muted-foreground">
               {t("pro.profile.about")}
             </h2>
@@ -727,8 +576,10 @@ function ProProfile() {
             </Card>
           </div>
 
+          </> : null}
+
           {/* Services */}
-          <div>
+          {search.page === "services" || search.page === "service" ? <div>
             <h2 className="mb-2 px-1 text-pro-13 font-bold text-muted-foreground">
               {t("providerProfileV3.services")}
             </h2>
@@ -742,7 +593,22 @@ function ProProfile() {
               />
             ) : (
               <div id="requirements" className="grid gap-3 scroll-mt-4">
-                {profileServicesSorted.map((s: any) => {
+                {search.page === "services" || !isApprovedProvider ? (
+                  <ServiceRows
+                    t={t}
+                    lang={lang}
+                    proPath={proPath}
+                    approved={isApprovedProvider}
+                    rows={profileServicesSorted.filter((x: any) => myIds.has(x.id)).map((x: any) => ({
+                      id: x.id,
+                      name: lang === "ar" ? (x.name_ar ?? x.name_en) : (x.name_en ?? x.name_ar),
+                      price: myPriceOverride.get(x.id) as number | null | undefined,
+                      unit: t(servicePriceUnit(x).key, servicePriceUnit(x).values),
+                      status: (myStatus.get(x.id) ?? "pending") as string,
+                    }))}
+                  />
+                ) : null}
+                {(search.page === "service" && isApprovedProvider ? profileServicesSorted.filter((x: any) => x.id === search.id) : []).map((s: any) => {
                   const on = myIds.has(s.id);
                   const sname = lang === "ar" ? (s.name_ar ?? s.name_en) : (s.name_en ?? s.name_ar);
                   const cname =
@@ -978,7 +844,7 @@ function ProProfile() {
                     </div>
                   );
                 })}
-                {rejectedServices.length > 0 ? (
+                {rejectedServices.length > 0 && search.page === "services" ? (
                   <section className="mt-2">
                     <button
                       type="button"
@@ -1021,7 +887,7 @@ function ProProfile() {
                 ) : null}
               </div>
             )}
-            {isApprovedProvider && !services.isError && !mine.isError ? (
+            {isApprovedProvider && search.page === "services" && !services.isError && !mine.isError ? (
               <div className="mt-4">
                 <h3 className="px-1 text-pro-13 font-bold text-foreground">
                   {t("pro.profile.addNewService")}
@@ -1080,6 +946,9 @@ function ProProfile() {
             ) : null}
           </div>
 
+          : null}
+
+          {search.page === "service" && isApprovedProvider ? <>
           <TutorTeachingDataBanner />
           {teachingQ.isError ? (
             <QueryError compact onRetry={() => teachingQ.refetch()} />
@@ -1094,63 +963,7 @@ function ProProfile() {
               )}
             />
           )}
-          <section className="apply-list">
-            <ProRow
-              to={proPath("/pro/setup/hours")}
-              icon={<Clock size={20} />}
-              label={t("providerProfileV3.hours")}
-            />
-            {hoursQ.isError ? (
-              <QueryError compact onRetry={() => hoursQ.refetch()} />
-            ) : (
-              <div className="px-4 pb-4 text-sm text-muted-foreground">
-                {(hoursQ.data ?? []).length
-                  ? workingHoursSummary(hoursQ.data ?? [], t).map((line) => (
-                      <p key={line}>{line}</p>
-                    ))
-                  : t("providerProfileV3.noHours")}
-              </div>
-            )}
-          </section>
-
-          {/* Links */}
-          <div>
-            <h2 className="mb-2 px-1 text-pro-13 font-bold text-muted-foreground">
-              {t("pro.profile.more")}
-            </h2>
-            <Card className="apply-list">
-              <ProRow
-                to={proPath("/pro/availability")}
-                icon={<Clock className="h-5 w-5" />}
-                label={t("proHome.hoursRow")}
-              />
-              <ProRow
-                to={proPath("/pro/availability")}
-                icon={<Clock className="h-5 w-5" />}
-                label={t("proHome.vacationRow")}
-              />
-              <ProRow
-                to={proPath("/pro/documents")}
-                icon={<FileText className="h-5 w-5" />}
-                label={t("pro.profile.documentsRow")}
-              />
-              <ProRow
-                to={proPath("/pro/notification-preferences")}
-                icon={<Bell className="h-5 w-5" />}
-                label={t("notifPrefs.title")}
-              />
-            </Card>
-          </div>
-
-          <a href="/" className="apply-li focus-ring w-full">
-            {t("pro.shell.backToSite")}
-          </a>
-          <button onClick={logout} className="apply-li w-full text-destructive">
-            <LogOut className="h-4 w-4" /> {t("pro.profile.signOut")}
-          </button>
-          <Link to={proPath("/pro/account/delete")} className="apply-li w-full text-destructive">
-            {t("accountDeletion.menuLabel")}
-          </Link>
+          </> : null}
         </div>
       </main>
     </ProviderShell>
@@ -1412,5 +1225,131 @@ function ProRow({ to, icon, label }: { to: string; icon: React.ReactNode; label:
         <b>{label}</b>
       </div>
     </Link>
+  );
+}
+
+type Tfn = (key: string, opts?: Record<string, unknown>) => string;
+
+function BackRow({ t, proPath }: { t: Tfn; proPath: (p: string) => string }) {
+  return (
+    <Link to={proPath("/pro/profile") as any} search={{} as any} className="focus-ring inline-flex min-h-12 items-center gap-2 px-1 text-base font-bold">
+      <ArrowRight className="h-5 w-5 rtl:rotate-180" aria-hidden="true" />
+      {t("proHome.back")}
+    </Link>
+  );
+}
+
+function SumRow({ to, search, icon, label, value, onClick }: { to?: string; search?: Record<string, string>; icon?: React.ReactNode; label: string; value?: string; onClick?: () => void }) {
+  const body = (
+    <>
+      {icon ? <span className="apply-tile">{icon}</span> : null}
+      <span className="min-w-0 flex-1">
+        <span className="block text-base font-bold">{label}</span>
+        {value ? <span className="block truncate text-[13px] text-muted-foreground">{value}</span> : null}
+      </span>
+      <ChevronLeft className="h-5 w-5 shrink-0 text-muted-foreground rtl:block ltr:hidden" aria-hidden="true" />
+      <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground rtl:hidden ltr:block" aria-hidden="true" />
+    </>
+  );
+  const cls = "apply-li focus-ring flex min-h-14 w-full items-center gap-3 text-start";
+  return onClick ? (
+    <button type="button" onClick={onClick} className={cls}>{body}</button>
+  ) : (
+    <Link to={to as any} search={search as any} className={cls}>{body}</Link>
+  );
+}
+
+function ReadRow({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="apply-li min-h-14">
+      <div className="min-w-0 flex-1">
+        <div className="text-[13px] text-muted-foreground">{label}</div>
+        <div className="text-base font-bold">{value}</div>
+      </div>
+    </div>
+  );
+}
+
+function ProfileSummary({ t, lang, proPath, provider, eligibilityVisible, eligibilityReady, serviceNames, years, city, hasAbout, onPhoto, zones, onLogout }: {
+  t: Tfn; lang: string; proPath: (p: string) => string; provider: any; eligibilityVisible: boolean; eligibilityReady: boolean;
+  serviceNames: string[]; years: number; city: string; hasAbout: boolean; onPhoto: () => void; zones: React.ReactNode; onLogout: () => void;
+}) {
+  const status = provider.onboarding_status as string;
+  const approved = status === "APPROVED";
+  const review = status === "SUBMITTED" || status === "UNDER_REVIEW";
+  const cityLabel = city
+    ? t(`providerSetup.governorates.${city.trim().toLowerCase().replace(/\s+/g, "_")}`, { defaultValue: city })
+    : t("pro.profile.cityUnset");
+  return (
+    <>
+      <p role="status" className="px-1 text-base font-bold">
+        {review
+          ? t("proHome.profileReviewLine")
+          : approved && eligibilityReady
+            ? t(eligibilityVisible ? "proHome.visibleTitle" : "proHome.notVisibleTitle")
+            : t("pro.profile.verificationPending")}
+        {approved && eligibilityReady && !eligibilityVisible ? (
+          <Link to={proPath("/pro") as any} className="focus-ring ms-2 text-brand underline">{t("proHome.seeWhy")}</Link>
+        ) : null}
+      </p>
+      <Card className="apply-list p-2">
+        <h2 className="px-3 pt-2 text-[13px] font-bold text-muted-foreground">{t("proHome.canEditNow")}</h2>
+        <SumRow onClick={onPhoto} icon={<Camera className="h-5 w-5" />} label={t("pro.profile.changePhoto")} />
+        <SumRow to={proPath("/pro/profile")} search={{ page: "about" }} icon={<User className="h-5 w-5" />} label={t("providerApply.about")} value={hasAbout ? undefined : t("proHome.notAdded")} />
+        {approved ? <SumRow to={proPath("/pro/availability")} icon={<Clock className="h-5 w-5" />} label={t("proHome.hoursRow")} /> : null}
+        {approved ? <SumRow to={proPath("/pro/availability")} icon={<Plane className="h-5 w-5" />} label={t("proHome.vacationRow")} /> : null}
+        <SumRow to={proPath("/pro/profile")} search={{ page: "services" }} icon={<BriefcaseBusiness className="h-5 w-5" />} label={t("proHome.servicesRow")} value={serviceNames.join(lang === "ar" ? "، " : ", ")} />
+      </Card>
+      <Card className="apply-list p-2">
+        <h2 className="px-3 pt-2 text-[13px] font-bold text-muted-foreground">{t("proHome.appData")}</h2>
+        <ReadRow label={t("pro.profile.yearsExperience")} value={String(years)} />
+        <ReadRow label={t("providerLocations.livesIn")} value={cityLabel} />
+        <dl className="apply-list">{zones}</dl>
+        <p className="px-3 pb-2 text-[13px] text-muted-foreground">{t(review ? "proHome.editAfterReview" : "proHome.changeViaSupport")}</p>
+        {!review ? <SumRow to={proPath("/pro/support")} icon={<LifeBuoy className="h-5 w-5" />} label={t("proHome.contactSupport")} /> : null}
+      </Card>
+      <Card className="apply-list p-2">
+        <SumRow to={proPath("/pro/documents")} icon={<FileText className="h-5 w-5" />} label={t("pro.profile.documentsRow")} />
+        <SumRow to={proPath("/pro/notification-preferences")} icon={<Bell className="h-5 w-5" />} label={t("notifPrefs.title")} />
+        <a href="/" className="apply-li focus-ring flex min-h-14 w-full items-center gap-3 font-bold">{t("pro.shell.backToSite")}</a>
+        <button type="button" onClick={onLogout} className="apply-li focus-ring flex min-h-14 w-full items-center gap-3 font-bold text-destructive">
+          <LogOut className="h-4 w-4" /> {t("pro.profile.signOut")}
+        </button>
+        <Link to={proPath("/pro/account/delete") as any} className="apply-li focus-ring flex min-h-14 w-full items-center text-destructive">{t("accountDeletion.menuLabel")}</Link>
+      </Card>
+    </>
+  );
+}
+
+function ServiceRows({ t, proPath, approved, rows }: {
+  t: Tfn; lang: string; proPath: (p: string) => string; approved: boolean;
+  rows: Array<{ id: string; name: string; price?: number | null; unit: string; status: string }>;
+}) {
+  return (
+    <Card className="apply-list p-2">
+      {!approved ? <p className="px-3 pt-2 text-[13px] text-muted-foreground">{t("proHome.servicesNote")}</p> : null}
+      {rows.map((r) => {
+        const line = r.price != null ? `${formatEGP(r.price)} ${r.unit}` : undefined;
+        const status = t(providerServiceStatusI18nKey(r.status as ProviderServiceRowStatus));
+        return approved ? (
+          <Link key={r.id} to={proPath("/pro/profile") as any} search={{ page: "service", id: r.id } as any} className="apply-li focus-ring flex min-h-14 items-center gap-3">
+            <span className="min-w-0 flex-1">
+              <span className="block text-base font-bold">{r.name}</span>
+              {line ? <span className="block text-[13px] text-muted-foreground">{line}</span> : null}
+            </span>
+            <span className="text-[13px] font-bold">{status}</span>
+            <ChevronLeft className="h-5 w-5 text-muted-foreground rtl:block ltr:hidden" aria-hidden="true" />
+            <ChevronRight className="h-5 w-5 text-muted-foreground rtl:hidden ltr:block" aria-hidden="true" />
+          </Link>
+        ) : (
+          <div key={r.id} className="apply-li min-h-14">
+            <div className="min-w-0 flex-1">
+              <div className="text-base font-bold">{r.name}</div>
+              {line ? <div className="text-[13px] text-muted-foreground">{line}</div> : null}
+            </div>
+          </div>
+        );
+      })}
+    </Card>
   );
 }

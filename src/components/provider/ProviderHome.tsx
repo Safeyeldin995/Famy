@@ -107,11 +107,11 @@ export function VisibilityGroups({ soft, groups }: { groups: Array<VisibilityGro
             </ul>
           ) : null}
           {g.button && g.primary && !soft ? (
-            <Link to={proPath(g.button.to) as "/pro"} className={`${homeBtn} mt-3`}>
+            <Link to={proPath(g.button.to.split("?")[0]) as "/pro"} search={(g.button.to.includes("?") ? Object.fromEntries(new URLSearchParams(g.button.to.split("?")[1])) : undefined) as never} className={`${homeBtn} mt-3`}>
               {t(g.button.labelKey)}
             </Link>
           ) : g.button ? (
-            <Link to={proPath(g.button.to) as "/pro"} className="focus-ring mt-2 flex min-h-12 items-center justify-between gap-3 text-base font-extrabold">
+            <Link to={proPath(g.button.to.split("?")[0]) as "/pro"} search={(g.button.to.includes("?") ? Object.fromEntries(new URLSearchParams(g.button.to.split("?")[1])) : undefined) as never} className="focus-ring mt-2 flex min-h-12 items-center justify-between gap-3 text-base font-extrabold">
               <span>{t(g.button.labelKey)}</span>
               <Chev size={20} aria-hidden="true" />
             </Link>

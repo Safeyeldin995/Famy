@@ -80,14 +80,22 @@ export function ProviderServicePricePanel({
           {t("pro.serviceLifecycle.priceResumeFirst")}
         </p>
       ) : null}
-      <ServicePricePicker
-        min={min}
-        max={max}
-        value={pickerValue}
-        onChange={onDraftChange}
-        unitLabel={unitLabel}
-        disabled={pendingPrice != null || priceLocked}
-      />
+      <label className="block">
+        <span className="block text-base font-bold">{unitLabel}</span>
+        <input
+          type="number"
+          inputMode="numeric"
+          min={min ?? undefined}
+          max={max ?? undefined}
+          value={pickerValue ? pickerValue : ""}
+          disabled={pendingPrice != null || priceLocked}
+          onChange={(e) => onDraftChange(Number(e.target.value) || 0)}
+          className="mt-1 min-h-12 w-full rounded-xl border border-border px-3 text-base"
+        />
+        {min != null && max != null ? (
+          <span className="mt-1 block text-[13px] text-muted-foreground">{t("proHome.priceHint", { min, max })}</span>
+        ) : null}
+      </label>
       {!priceLocked && needsReview ? (
         <>
           {pendingPrice != null ? (

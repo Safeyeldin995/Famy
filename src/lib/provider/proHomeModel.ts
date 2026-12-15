@@ -69,13 +69,13 @@ export function visibilityModel(
     else if (tail === "noAvailability")
       add({ id: "hours", owner: "provider", titleKey: "proHome.hours.title", button: { labelKey: "proHome.hours.btn", to: link ?? "/pro/setup/hours" } }, ids);
     else if (tail === "invalidPrice" || tail === "teachingPrice")
-      add({ id: "price", owner: "provider", titleKey: "proHome.price.title", button: { labelKey: "proHome.price.btn", to: link ?? "/pro/profile" } }, ids);
+      add({ id: "price", owner: "provider", titleKey: "proHome.price.title", button: { labelKey: "proHome.price.btn", to: link ?? "/pro/profile?page=services" } }, ids);
     else if (tail === "requirementsIncomplete" || tail === "babysittingUndeclared")
-      add({ id: "details", owner: "provider", titleKey: "proHome.details.title", button: { labelKey: "proHome.details.btn", to: link ?? "/pro/profile" } }, ids);
+      add({ id: "details", owner: "provider", titleKey: "proHome.details.title", button: { labelKey: "proHome.details.btn", to: link ?? "/pro/profile?page=services" } }, ids);
     else if (tail === "evidenceMissing")
       add({ id: "doc", owner: "provider", titleKey: "proHome.doc.title", button: { labelKey: "proHome.doc.btn", to: link ?? "/pro/documents" } }, ids);
     else if (tail === "serviceRejected")
-      add({ id: "rejected", owner: "provider", titleKey: "proHome.rejected.title", button: { labelKey: "proHome.rejected.btn", to: "/pro/profile" } }, ids);
+      add({ id: "rejected", owner: "provider", titleKey: "proHome.rejected.title", button: { labelKey: "proHome.rejected.btn", to: "/pro/profile?page=services" } }, ids);
     else if (tail === "zoneUnavailable" || tail === "coverageReview")
       add({ id: "zone", owner: "famy", titleKey: "proHome.zone.title", bodyKey: "proHome.zone.body" }, ids);
     else if (tail === "serviceInactive")
