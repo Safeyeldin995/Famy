@@ -1234,6 +1234,8 @@ const ar: Translation = {
       extraChildPriceInvalid: "سعر الطفل الإضافي غير صالح، اختر سعرا ضمن الحد المسموح",
       elderCareTypeRequired: "اختر نوع الرعاية: ممرض أو مرافق",
       elderCareSkillInvalid: "إحدى المهارات المختارة غير صالحة، أعد اختيار المهارات",
+      elderCareCompanionPriceOutOfRange: "سعر المرافق يجب أن يكون من {{min}} إلى {{max}} جنيه في الساعة",
+      elderCareTypePriceOutOfRange: "عدل سعر الساعة أولا ليكون من {{min}} إلى {{max}} جنيه، ثم غير نوع الرعاية",
       providerAuthRequired: "سجل الدخول بحساب مقدم خدمة للمتابعة",
       openSupportRequest: "لديك طلب دعم مفتوح في هذا التصنيف لهذا الحجز",
       bookingProgressed:
@@ -2912,6 +2914,7 @@ const ar: Translation = {
       AUDIENCE_ADULTS_ONLY: "هذا المدرس يدرس للكبار فقط",
       TOO_MANY_CHILDREN: "عدد الأطفال أكبر مما تقبله الجليسة",
       CHILD_AGE_NOT_ACCEPTED: "لا تقبل هذه الجليسة سن أحد الأطفال الذين اخترتهم",
+      NURSE_REQUIRED: "هذه الحالة تحتاج رعاية تمريضية، اختر ممرضا أو ممرضة",
     },
     onlineBirthDatePrompt: "أضف تاريخ ميلادك لنتأكد أنك في السن المسموح بها لحجز الحصص الأونلاين",
     stepLabel: "الخطوة {{current}} من {{total}}",

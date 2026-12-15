@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { rpcErrorKey } from "../rpcErrorMessage";
+import { rpcErrorKey, rpcErrorParams } from "../rpcErrorMessage";
 import ar from "../i18n/locales/ar";
 import en from "../i18n/locales/en";
 
@@ -63,5 +63,17 @@ describe("rpcErrorKey", () => {
       expect(typeof get(en, key)).toBe("string");
       expect(typeof get(ar, key)).toBe("string");
     }
+  });
+});
+
+describe("rpcErrorParams", () => {
+  it("reads the companion price range from the database message", () => {
+    const error = { message: "ELDER_CARE_COMPANION_PRICE_OUT_OF_RANGE: min=100 max=200" };
+    expect(rpcErrorKey(error)).toBe("common.rpcErrors.elderCareCompanionPriceOutOfRange");
+    expect(rpcErrorParams(error)).toEqual({ min: "100", max: "200" });
+    expect(rpcErrorParams({ message: "other" })).toEqual({});
+    const typeError = { message: "ELDER_CARE_TYPE_PRICE_OUT_OF_RANGE: min=220 max=800" };
+    expect(rpcErrorKey(typeError)).toBe("common.rpcErrors.elderCareTypePriceOutOfRange");
+    expect(rpcErrorParams(typeError)).toEqual({ min: "220", max: "800" });
   });
 });

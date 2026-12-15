@@ -343,6 +343,28 @@ describe("elder care part A", () => {
     expect(res.error).toMatch(/gender does not match/i);
   });
 
+  it("books a verified nurse when the case needs nursing (#894 B)", async () => {
+    await seedVerifiedNurseProvider("female");
+    const { first } = lifecycleBookingDates();
+    const res = await tryAsUser(db, IDS.customer, bookElderSql(), [
+      IDS.provider,
+      elderServiceId,
+      IDS.addressInZone,
+      first,
+      randomUUID(),
+      ELDER_MEMBER,
+      JSON.stringify({ ...ELDER_DETAILS, needs_nursing: true }),
+    ]);
+    expect(res.ok, res.error).toBe(true);
+    const bookingId = (res.rows?.[0]?.result as { booking_id: string }).booking_id;
+    const rows = await queryRows<{ needs_nursing: boolean | null }>(
+      db,
+      `SELECT needs_nursing FROM public.bookings WHERE id = $1`,
+      [bookingId],
+    );
+    expect(rows[0]?.needs_nursing).toBe(true);
+  });
+
   it("books elder care without supervision_mode", async () => {
     await seedVerifiedNurseProvider("female");
     const { first } = lifecycleBookingDates();
