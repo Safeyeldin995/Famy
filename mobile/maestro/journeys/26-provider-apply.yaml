@@ -61,6 +61,13 @@ name: Provider application, steps 1 to 3 (stops before submitting)
 - takeScreenshot: apply-step-2-arabic
 - tapOn:
     id: "apply-type-elder-care"
+# One question at a time: the work type collapses to the chosen card, then areas, then services.
+- assertNotVisible:
+    id: "apply-type-teacher"
+- assertNotVisible:
+    id: "apply-services"
+- tapOn:
+    id: "apply-zone-.*"
 - assertVisible:
     id: "apply-services"
 - tapOn:
@@ -69,7 +76,9 @@ name: Provider application, steps 1 to 3 (stops before submitting)
 # Only nurse shows until the companion price range is set.
 - assertNotVisible: ".*(مرافق / مرافقة|Companion).*"
 - takeScreenshot: apply-step-2-elder-care
-# Switching to teacher shows the mode question.
+# Switching to teacher: reopen the cards with «تغيير», then the mode question shows.
+- tapOn:
+    id: "apply-type-change"
 - tapOn:
     id: "apply-type-teacher"
 - tapOn:

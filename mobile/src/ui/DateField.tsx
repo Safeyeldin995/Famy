@@ -7,16 +7,22 @@ import { Text } from "./Text";
 export type DateFieldProps = {
   label: string;
   value: string;
+  /** Text shown on the button instead of the stored value. */
+  displayValue?: string;
   onChange: (value: string) => void;
   maximumDate?: Date;
 };
-export function DateField({ label, value, onChange, maximumDate }: DateFieldProps) {
+export function DateField({ label, value, onChange, maximumDate, displayValue }: DateFieldProps) {
   const [open, setOpen] = useState(false);
   const { i18n } = useTranslation();
   return (
     <View>
       <Text weight="bold">{label}</Text>
-      <Button variant="secondary" label={value || label} onPress={() => setOpen(true)} />
+      <Button
+        variant="secondary"
+        label={value ? (displayValue ?? value) : label}
+        onPress={() => setOpen(true)}
+      />
       {open && (
         <DateTimePicker
           value={value ? new Date(value + "T12:00:00") : new Date()}
