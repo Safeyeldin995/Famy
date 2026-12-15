@@ -1,9 +1,8 @@
 import { useEffect, useState } from "react";
 import { Linking, Pressable, View } from "react-native";
-import { Avatar } from "@/ui/ProviderCard";
 import { useLocalSearchParams, router } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { BookOpen, Calendar, Clock, MapPin, Navigation, Phone, User } from "lucide-react-native";
+import { Navigation, Phone } from "lucide-react-native";
 import { bookingMemberAgeTranslation } from "@shared/familyMemberAge";
 import { bookingTeachingSummary } from "@shared/tutoring/bookingTeachingSummary";
 import { shortBookingCode } from "@/lib/provider/constants";
@@ -41,7 +40,8 @@ import { DeclineSheet } from "@/ui/provider/DeclineSheet";
 import { ProviderPaymentBlock } from "@/ui/provider/ProviderPaymentBlock";
 import { ProviderCustomerNoShow } from "@/ui/provider/ProviderCustomerNoShow";
 import { ProviderHeader } from "@/ui/provider/ProviderHeader";
-import { BookingStatusCard } from "@/ui/provider/BookingStatusCard";
+import { KeyValueRow, LetterAvatar, v5Card } from "@/ui/provider/v5";
+import { providerNetValue } from "@/ui/provider/ProviderBookingCard";
 import { BabysittingDetailsCard } from "@/ui/provider/BabysittingDetailsCard";
 import { ElderCareDetailsCard } from "@/ui/provider/ElderCareDetailsCard";
 import { ElderVisitReportCard } from "@/ui/elder/ElderVisitReportCard";
@@ -49,7 +49,7 @@ import { proCard } from "@/ui/provider/cards";
 import { Page, QueryState, ActionError, moneyTextStyle } from "@/ui/Page";
 import { Button } from "@/ui/Button";
 import { Text } from "@/ui/Text";
-import { colors, space } from "@/ui/theme";
+import { colors, radius, space } from "@/ui/theme";
 import { supervisionModeProviderLabel, hasSupervisionNote } from "@shared/booking/supervisionMode";
 import { parseBookingElderEmbed } from "@shared/booking/elderBookingEmbed";
 import { useToast } from "@/ui/Toast";
@@ -225,30 +225,238 @@ export default function ProBookingDetail() {
     );
   };
 
+  const dock = b ? (
+    <>
+      {status === "pending" ? (
+        <View style={{ flexDirection: "row", gap: space.sm }}>
+          <Button
+            variant="secondary"
+            label={t("pro.booking.decline")}
+            onPress={() => setDialog("decline")}
+            style={{ flex: 1, minHeight: 50, borderRadius: radius.pill }}
+          />
+          <Button
+            label={t("pro.booking.accept")}
+            loading={mut.isPending}
+            onPress={() => run("confirmed")}
+            style={{ flex: 2, minHeight: 50, borderRadius: radius.pill }}
+          />
+        </View>
+      ) : null}
+      {status === "confirmed" ? (
+        <>
+          {!isOnline ? (
+            <View style={{ gap: space.xs }}>
+              <Button
+                label={t("pro.booking.steps.onTheWay")}
+                disabled={tooEarly || stepWindowClosed || mut.isPending}
+                onPress={() => setPendingStep("on_the_way")}
+              />
+              {tooEarly ? (
+                <Text size="sm" tone="muted" style={{ textAlign: "center" }}>
+                  {opensHint}
+                </Text>
+              ) : null}
+              {stepWindowClosed ? (
+                <View style={{ gap: space.sm, alignItems: "center" }}>
+                  <Text size="sm" tone="muted" style={{ textAlign: "center" }}>
+                    {t("pro.booking.bookingTimePassed")}
+                  </Text>
+                  <Pressable
+                    accessibilityRole="link"
+                    accessibilityLabel={t("pro.booking.openSupportTicket")}
+                    onPress={openSupport}
+                    style={{ minHeight: 48, justifyContent: "center" }}
+                  >
+                    <Text tone="brand" weight="bold">
+                      {t("pro.booking.openSupportTicket")}
+                    </Text>
+                  </Pressable>
+                </View>
+              ) : null}
+            </View>
+          ) : null}
+          <Button
+            variant="ghost"
+            label={t("pro.booking.cancelJob")}
+            disabled={mut.isPending}
+            onPress={() => setDialog("cancel")}
+          />
+        </>
+      ) : null}
+      {status === "on_the_way" && !isOnline ? (
+        <View style={{ gap: space.xs }}>
+          <Button
+            label={t("pro.booking.steps.arrived")}
+            loading={mut.isPending}
+            disabled={stepWindowClosed}
+            onPress={() => setPendingStep("arrived")}
+          />
+          {stepWindowClosed ? (
+            <Text size="sm" tone="muted" style={{ textAlign: "center" }}>
+              {t("pro.booking.bookingTimePassed")}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
+      {status === "arrived" && !isOnline ? (
+        <Text tone="muted" style={{ textAlign: "center" }}>
+          {t("pro.booking.waitingArrivalConfirm")}
+        </Text>
+      ) : null}
+      {!isOnline && ["on_the_way", "arrived", "no_show"].includes(status) ? (
+        <ProviderCustomerNoShow
+          bookingId={id!}
+          status={status}
+          serviceMode={(b as { service_mode?: string | null }).service_mode}
+          startAt={typeof b.start_at === "string" ? b.start_at : null}
+          nowMs={nowMs}
+        />
+      ) : null}
+      {status === "arrival_confirmed" && !isOnline ? (
+        <View style={{ gap: space.xs }}>
+          <Button
+            label={t(isLesson ? "pro.booking.steps.startLesson" : "pro.booking.steps.startService")}
+            disabled={tooEarly || stepWindowClosed || mut.isPending}
+            onPress={() => setPendingStep("in_progress")}
+          />
+          {tooEarly ? (
+            <Text size="sm" tone="muted" style={{ textAlign: "center" }}>
+              {opensHint}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
+      {status === "in_progress" ? (
+        <View style={{ gap: space.xs }}>
+          <Button
+            label={t(isLesson ? "pro.booking.steps.doneLesson" : "pro.booking.steps.done")}
+            disabled={completionTooEarly || mut.isPending}
+            onPress={() => setPendingStep("completion_requested")}
+          />
+          {completionTooEarly ? (
+            <Text size="sm" tone="muted" style={{ textAlign: "center" }}>
+              {t("pro.booking.completionWaitMinutes", { count: completionMinutesLeft })}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
+      {status === "completion_requested" ? (
+        <Text tone="muted" style={{ textAlign: "center" }}>
+          {t("pro.booking.waitingCompletionConfirm")}
+        </Text>
+      ) : null}
+      {["completed", "cancelled", "no_show", "disputed"].includes(status) ? (
+        <Button
+          variant="secondary"
+          label={t("pro.booking.backToJobs")}
+          onPress={() => router.back()}
+        />
+      ) : null}
+    </>
+  ) : undefined;
+  const stepKeys = isOnline
+    ? (["request", "accept", "lesson", "done"] as const)
+    : (["request", "accept", "way", "lesson", "done"] as const);
+  const stepIndexByStatus: Record<string, number> = isOnline
+    ? { pending: 0, confirmed: 1, in_progress: 2, completion_requested: 2, completed: 3 }
+    : {
+        pending: 0,
+        confirmed: 1,
+        on_the_way: 2,
+        arrived: 2,
+        arrival_confirmed: 2,
+        in_progress: 3,
+        completion_requested: 3,
+        completed: 4,
+      };
+  const stepIndex = stepIndexByStatus[status];
+  const headerTint =
+    status === "pending"
+      ? colors.warningTint
+      : ["cancelled", "no_show", "disputed"].includes(status)
+        ? colors.surface2
+        : colors.successTint;
+  const net = b ? providerNetValue(b as { price_provider_net?: number | null }) : null;
+
   return (
     <Page
       title={t("pro.booking.title")}
       header={<ProviderHeader title={t("pro.booking.title")} />}
+      backgroundColor={colors.surface2}
+      footer={dock}
       queries={[q]}
     >
       <QueryState query={q} skeleton="detail">
         {b ? (
           <>
             <View
-              style={[proCard.card, { flexDirection: "row", alignItems: "center", gap: space.md }]}
+              style={{
+                backgroundColor: headerTint,
+                borderRadius: 20,
+                padding: space.lg,
+                gap: space.md,
+              }}
             >
-              <Avatar
-                round
+              <Text weight="heavy" size="title" style={{ color: colors.ink }}>
+                {t(`pro.statuses.${status}`, status)}
+              </Text>
+              {status === "pending" && countdown ? (
+                <Text
+                  weight="bold"
+                  tone={countdown.kind === "overdue" || countdown.urgent ? "danger" : "default"}
+                  accessibilityLiveRegion="polite"
+                >
+                  {requestCountdownLabel(countdown, t)}
+                </Text>
+              ) : null}
+              {stepIndex != null ? (
+                <View
+                  accessible
+                  accessibilityRole="progressbar"
+                  accessibilityLabel={t("pro.booking.progress.label")}
+                  accessibilityValue={{
+                    min: 0,
+                    max: stepKeys.length,
+                    now: stepIndex + 1,
+                    text: t(`pro.booking.progress.${stepKeys[stepIndex] ?? "request"}`),
+                  }}
+                  style={{ flexDirection: "row", gap: space.xs }}
+                >
+                  {stepKeys.map((key, i) => (
+                    <View key={key} style={{ flex: 1, gap: space.xs }}>
+                      <View
+                        style={{
+                          height: 6,
+                          borderRadius: 3,
+                          backgroundColor: i <= stepIndex ? colors.ink : colors.border,
+                        }}
+                      />
+                      <Text
+                        size="sm"
+                        weight={i === stepIndex ? "heavy" : "regular"}
+                        tone={i <= stepIndex ? "default" : "muted"}
+                        numberOfLines={1}
+                      >
+                        {t(`pro.booking.progress.${key}`)}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+              ) : null}
+            </View>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
+              <LetterAvatar
+                name={name}
                 raw={party?.other_avatar_url}
                 avatarStyle={party?.other_avatar_style}
-                name={name}
-                size={44}
+                size={48}
               />
               <View style={{ flex: 1 }}>
                 <Text weight="heavy" size="lg">
                   {name}
                 </Text>
-                <Text tone="muted" size="xs" style={{ writingDirection: "ltr" }}>
+                <Text tone="muted" size="sm" style={{ writingDirection: "ltr" }}>
                   {t("customerDetail.code", {
                     id: `\u2066#${shortBookingCode(String(b.id))}\u2069`,
                   })}
@@ -261,13 +469,13 @@ export default function ProBookingDetail() {
                 disabled={conversation.isFetching}
                 onPress={() => void openBookingChat()}
                 style={{
-                  minHeight: 44,
-                  minWidth: 44,
+                  minHeight: 48,
+                  minWidth: 48,
                   alignItems: "center",
                   justifyContent: "center",
                 }}
               >
-                <Text size="sm" tone="brand" weight="bold">
+                <Text size="md" tone="brand" weight="bold">
                   {t("pro.booking.messageCustomer")}
                 </Text>
               </Pressable>
@@ -281,42 +489,17 @@ export default function ProBookingDetail() {
                 )}
               </Text>
             )}
-            <BookingStatusCard
-              bookingId={id!}
-              status={status}
-              booking={{
-                status,
-                session_started_at: (b.session_started_at as string | null) ?? null,
-                arrival_confirmed_at: (b.arrival_confirmed_at as string | null) ?? null,
-                completion_requested_at: (b.completion_requested_at as string | null) ?? null,
-                completed_at: (b.completed_at as string | null) ?? null,
-              }}
-            />
-            <View style={proCard.card}>
-              <View style={proCard.row}>
-                <User size={16} color={colors.brand} />
-                <Text tone="muted" size="sm" style={{ flex: 1 }}>
-                  {t("pro.booking.service")}
-                </Text>
-                <Text weight="bold" size="sm" style={{ flex: 1 }}>
-                  {localized(service, i18n.language)}
-                </Text>
-              </View>
-              <View style={proCard.row}>
-                <Calendar size={16} color={colors.brand} />
-                <Text tone="muted" size="sm" style={{ flex: 1 }}>
-                  {t("pro.booking.when")}
-                </Text>
-                <Text weight="bold" size="sm" style={{ flex: 1 }}>
+            <View style={v5Card}>
+              <KeyValueRow label={t("pro.booking.service")}>
+                <Text weight="bold">{localized(service, i18n.language)}</Text>
+              </KeyValueRow>
+              <KeyValueRow label={t("pro.booking.when")}>
+                <Text weight="bold">
                   {formatProviderBookingWhen(String(b.start_at), i18n.language)}
                 </Text>
-              </View>
-              <View style={proCard.row}>
-                <Clock size={16} color={colors.brand} />
-                <Text tone="muted" size="sm" style={{ flex: 1 }}>
-                  {t("pro.booking.duration")}
-                </Text>
-                <Text weight="bold" size="sm" style={{ flex: 1 }}>
+              </KeyValueRow>
+              <KeyValueRow label={t("pro.booking.duration")}>
+                <Text weight="bold">
                   {formatBookingDurationLabel(
                     String(b.start_at),
                     String(b.end_at),
@@ -324,14 +507,10 @@ export default function ProBookingDetail() {
                     t,
                   )}
                 </Text>
-              </View>
+              </KeyValueRow>
               {party?.member_first_name ? (
-                <View style={proCard.row}>
-                  <User size={16} color={colors.brand} />
-                  <Text tone="muted" size="sm" style={{ flex: 1 }}>
-                    {t("pro.booking.forWhom")}
-                  </Text>
-                  <Text weight="bold" size="sm" style={{ flex: 1 }}>
+                <KeyValueRow label={t("pro.booking.forWhom")}>
+                  <Text weight="bold">
                     {joinUiParts(
                       [
                         party.member_first_name,
@@ -342,29 +521,19 @@ export default function ProBookingDetail() {
                       i18n.language,
                     )}
                   </Text>
-                </View>
+                </KeyValueRow>
               ) : null}
               {bookingTeachingSummary(b, i18n.language) ? (
-                <View style={proCard.row}>
-                  <BookOpen size={16} color={colors.brand} />
-                  <Text tone="muted" size="sm" style={{ flex: 1 }}>
-                    {t("pro.booking.subject")}
-                  </Text>
-                  <Text weight="bold" size="sm" style={{ flex: 1 }}>
-                    {bookingTeachingSummary(b, i18n.language)}
-                  </Text>
-                </View>
+                <KeyValueRow label={t("pro.booking.subject")}>
+                  <Text weight="bold">{bookingTeachingSummary(b, i18n.language)}</Text>
+                </KeyValueRow>
               ) : null}
               {hasSupervisionNote(b.supervision_mode as string | null | undefined) ? (
-                <View style={proCard.row}>
-                  <User size={16} color={colors.brand} />
-                  <Text tone="muted" size="sm" style={{ flex: 1 }}>
-                    {t("bookFlow.supervision.label")}
-                  </Text>
-                  <Text weight="bold" size="sm" style={{ flex: 1 }}>
+                <KeyValueRow label={t("bookFlow.supervision.label")}>
+                  <Text weight="bold">
                     {supervisionModeProviderLabel(String(b.supervision_mode), t)}
                   </Text>
-                </View>
+                </KeyValueRow>
               ) : null}
               <BabysittingDetailsCard
                 details={(b as { babysitting_details?: unknown }).babysitting_details}
@@ -388,96 +557,75 @@ export default function ProBookingDetail() {
                 bookingNotes={typeof b.notes === "string" ? b.notes : null}
               />
               {!isOnline ? (
-                <>
-                  <View style={proCard.row}>
-                    <MapPin size={16} color={colors.brand} />
-                    <Text tone="muted" size="sm" style={{ flex: 1 }}>
-                      {t("pro.booking.address")}
-                    </Text>
-                    <Text weight="bold" size="sm" style={{ flex: 1 }}>
-                      {status !== "pending" && addr
-                        ? joinUiParts(
-                            [addr.street, addr.building, addr.area, addr.city].filter(
-                              (part): part is string => Boolean(part),
-                            ),
-                            i18n.language,
-                          )
-                        : zoneName
-                          ? t("pro.booking.areaOnly", { area: zoneName })
-                          : t("pro.booking.addressMissing")}
-                    </Text>
-                  </View>
-                  {mapUrl && !["completed", "cancelled", "no_show"].includes(status) ? (
-                    <Pressable
-                      accessibilityRole="link"
-                      accessibilityLabel={t("pro.booking.openMap")}
-                      onPress={() => openMap(mapUrl)}
-                      style={[proCard.row, { justifyContent: "flex-start", minHeight: 48 }]}
-                    >
-                      <Navigation size={18} color={colors.brand} />
-                      <Text weight="bold" tone="brand">
-                        {t("pro.booking.openMap")}
-                      </Text>
-                    </Pressable>
-                  ) : null}
-                </>
+                <KeyValueRow label={t("pro.booking.address")}>
+                  <Text weight="bold">
+                    {status !== "pending" && addr
+                      ? joinUiParts(
+                          [addr.street, addr.building, addr.area, addr.city].filter(
+                            (part): part is string => Boolean(part),
+                          ),
+                          i18n.language,
+                        )
+                      : zoneName
+                        ? t("pro.booking.areaOnly", { area: zoneName })
+                        : t("pro.booking.addressMissing")}
+                  </Text>
+                </KeyValueRow>
               ) : null}
-              {phone ? (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`${t("pro.booking.callCustomer")} ${phoneDisplay ?? ""}`}
-                  onPress={callCustomer}
-                  style={[proCard.row, { justifyContent: "flex-start", minHeight: 48 }]}
-                >
-                  <Phone size={18} color={colors.brand} />
-                  <View style={{ flex: 1 }}>
-                    <Text weight="bold" tone="brand">
-                      {t("pro.booking.callCustomer")}
-                    </Text>
-                    <Text
-                      size="sm"
-                      tone="muted"
-                      style={{ writingDirection: "ltr", alignSelf: "flex-start" }}
-                    >
-                      {phoneDisplay}
-                    </Text>
-                  </View>
-                </Pressable>
-              ) : null}
-            </View>
-            <View style={[proCard.card, { flexDirection: "row", justifyContent: "space-between" }]}>
-              <Text weight="bold">{t("pro.earnings.bookingValue")}</Text>
-              <Text weight="heavy" tone="brand" size="lg" style={moneyTextStyle(i18n.language)}>
-                {money(providerBookingValue(b), i18n.language)}
-              </Text>
-            </View>
-            {breakdown ? (
-              <View style={proCard.card}>
-                <View style={proCard.row}>
-                  <Text tone="muted" size="sm" style={{ flex: 1 }}>
-                    {t("pro.earnings.breakdownBookingValue")}
-                  </Text>
-                  <Text weight="bold" size="sm" style={moneyTextStyle(i18n.language)}>
-                    {money(breakdown.bookingValue, i18n.language)}
-                  </Text>
-                </View>
-                <View style={proCard.row}>
-                  <Text tone="muted" size="sm" style={{ flex: 1 }}>
-                    {t("pro.earnings.breakdownCommission")}
-                  </Text>
-                  <Text weight="bold" size="sm" style={moneyTextStyle(i18n.language)}>
+              <KeyValueRow label={t("pro.earnings.bookingValue")} last={!breakdown && net == null}>
+                <Text weight="bold" style={moneyTextStyle(i18n.language)}>
+                  {money(providerBookingValue(b), i18n.language)}
+                </Text>
+              </KeyValueRow>
+              {breakdown ? (
+                <KeyValueRow label={t("pro.earnings.breakdownCommission")} last={net == null}>
+                  <Text weight="bold" style={moneyTextStyle(i18n.language)}>
                     − {money(breakdown.commission, i18n.language)}
                   </Text>
-                </View>
-                <View style={proCard.row}>
-                  <Text weight="bold" size="sm" style={{ flex: 1 }}>
-                    {t("pro.earnings.breakdownNet")}
+                </KeyValueRow>
+              ) : null}
+              {net != null ? (
+                <KeyValueRow label={t("pro.bookings.yourEarning")} last>
+                  <Text weight="heavy" size="lg" style={moneyTextStyle(i18n.language)}>
+                    {money(net, i18n.language)}
                   </Text>
-                  <Text weight="heavy" tone="brand" style={moneyTextStyle(i18n.language)}>
-                    {money(breakdown.net, i18n.language)}
+                </KeyValueRow>
+              ) : null}
+            </View>
+            {mapUrl && !["completed", "cancelled", "no_show"].includes(status) ? (
+              <Pressable
+                accessibilityRole="link"
+                accessibilityLabel={t("pro.booking.openMap")}
+                onPress={() => openMap(mapUrl)}
+                style={[proCard.row, { justifyContent: "flex-start", minHeight: 48 }]}
+              >
+                <Navigation size={18} color={colors.brand} />
+                <Text weight="bold" tone="brand">
+                  {t("pro.booking.openMap")}
+                </Text>
+              </Pressable>
+            ) : null}
+            {phone ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`${t("pro.booking.callCustomer")} ${phoneDisplay ?? ""}`}
+                onPress={callCustomer}
+                style={[proCard.row, { justifyContent: "flex-start", minHeight: 48 }]}
+              >
+                <Phone size={18} color={colors.brand} />
+                <View style={{ flex: 1 }}>
+                  <Text weight="bold" tone="brand">
+                    {t("pro.booking.callCustomer")}
+                  </Text>
+                  <Text
+                    size="sm"
+                    tone="muted"
+                    style={{ writingDirection: "ltr", alignSelf: "flex-start" }}
+                  >
+                    {phoneDisplay}
                   </Text>
                 </View>
-              </View>
+              </Pressable>
             ) : null}
             {isOnline ? (
               <OnlineLessonTimeline
@@ -558,149 +706,6 @@ export default function ProBookingDetail() {
           </>
         ) : null}
       </QueryState>
-      {b ? (
-        <View style={proCard.dock}>
-          {status === "pending" && countdown ? (
-            <Text
-              size="sm"
-              weight="bold"
-              tone={countdown.kind === "overdue" || countdown.urgent ? "danger" : "brand"}
-              style={{ textAlign: "center" }}
-              accessibilityLiveRegion="polite"
-            >
-              {requestCountdownLabel(countdown, t)}
-            </Text>
-          ) : null}
-          {status === "pending" ? (
-            <View style={{ flexDirection: "row", gap: space.sm }}>
-              <Button
-                variant="secondary"
-                label={t("pro.booking.decline")}
-                onPress={() => setDialog("decline")}
-                style={{ flex: 1 }}
-              />
-              <Button
-                label={t("pro.booking.accept")}
-                loading={mut.isPending}
-                onPress={() => run("confirmed")}
-                style={{ flex: 1 }}
-              />
-            </View>
-          ) : null}
-          {status === "confirmed" ? (
-            <>
-              {!isOnline ? (
-                <View style={{ gap: space.xs }}>
-                  <Button
-                    label={t("pro.booking.steps.onTheWay")}
-                    disabled={tooEarly || stepWindowClosed || mut.isPending}
-                    onPress={() => setPendingStep("on_the_way")}
-                  />
-                  {tooEarly ? (
-                    <Text size="sm" tone="muted" style={{ textAlign: "center" }}>
-                      {opensHint}
-                    </Text>
-                  ) : null}
-                  {stepWindowClosed ? (
-                    <View style={{ gap: space.sm, alignItems: "center" }}>
-                      <Text size="sm" tone="muted" style={{ textAlign: "center" }}>
-                        {t("pro.booking.bookingTimePassed")}
-                      </Text>
-                      <Pressable
-                        accessibilityRole="link"
-                        accessibilityLabel={t("pro.booking.openSupportTicket")}
-                        onPress={openSupport}
-                        style={{ minHeight: 44, justifyContent: "center" }}
-                      >
-                        <Text tone="brand" weight="bold">
-                          {t("pro.booking.openSupportTicket")}
-                        </Text>
-                      </Pressable>
-                    </View>
-                  ) : null}
-                </View>
-              ) : null}
-              <Button
-                variant="ghost"
-                label={t("pro.booking.cancelJob")}
-                disabled={mut.isPending}
-                onPress={() => setDialog("cancel")}
-              />
-            </>
-          ) : null}
-          {status === "on_the_way" && !isOnline ? (
-            <View style={{ gap: space.xs }}>
-              <Button
-                label={t("pro.booking.steps.arrived")}
-                loading={mut.isPending}
-                disabled={stepWindowClosed}
-                onPress={() => setPendingStep("arrived")}
-              />
-              {stepWindowClosed ? (
-                <Text size="sm" tone="muted" style={{ textAlign: "center" }}>
-                  {t("pro.booking.bookingTimePassed")}
-                </Text>
-              ) : null}
-            </View>
-          ) : null}
-          {status === "arrived" && !isOnline ? (
-            <Text tone="muted" style={{ textAlign: "center" }}>
-              {t("pro.booking.waitingArrivalConfirm")}
-            </Text>
-          ) : null}
-          {!isOnline && ["on_the_way", "arrived", "no_show"].includes(status) ? (
-            <ProviderCustomerNoShow
-              bookingId={id!}
-              status={status}
-              serviceMode={(b as { service_mode?: string | null }).service_mode}
-              startAt={typeof b.start_at === "string" ? b.start_at : null}
-              nowMs={nowMs}
-            />
-          ) : null}
-          {status === "arrival_confirmed" && !isOnline ? (
-            <View style={{ gap: space.xs }}>
-              <Button
-                label={t(
-                  isLesson ? "pro.booking.steps.startLesson" : "pro.booking.steps.startService",
-                )}
-                disabled={tooEarly || stepWindowClosed || mut.isPending}
-                onPress={() => setPendingStep("in_progress")}
-              />
-              {tooEarly ? (
-                <Text size="sm" tone="muted" style={{ textAlign: "center" }}>
-                  {opensHint}
-                </Text>
-              ) : null}
-            </View>
-          ) : null}
-          {status === "in_progress" ? (
-            <View style={{ gap: space.xs }}>
-              <Button
-                label={t(isLesson ? "pro.booking.steps.doneLesson" : "pro.booking.steps.done")}
-                disabled={completionTooEarly || mut.isPending}
-                onPress={() => setPendingStep("completion_requested")}
-              />
-              {completionTooEarly ? (
-                <Text size="sm" tone="muted" style={{ textAlign: "center" }}>
-                  {t("pro.booking.completionWaitMinutes", { count: completionMinutesLeft })}
-                </Text>
-              ) : null}
-            </View>
-          ) : null}
-          {status === "completion_requested" ? (
-            <Text tone="muted" style={{ textAlign: "center" }}>
-              {t("pro.booking.waitingCompletionConfirm")}
-            </Text>
-          ) : null}
-          {["completed", "cancelled", "no_show", "disputed"].includes(status) ? (
-            <Button
-              variant="secondary"
-              label={t("pro.booking.backToJobs")}
-              onPress={() => router.back()}
-            />
-          ) : null}
-        </View>
-      ) : null}
       <ConfirmSheet
         visible={pendingStep !== ""}
         title={confirmTitleKey ? t(confirmTitleKey) : ""}
