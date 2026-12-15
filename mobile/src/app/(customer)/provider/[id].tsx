@@ -30,7 +30,8 @@ import { hapticLightImpact } from "@/ui/haptics";
 import { groupTeaching, teachingGroupPrice } from "@shared/provider/teachingGroups";
 import { useCurriculaWithStyle } from "@/lib/studentMatchQueries";
 import { ProviderTrustBadges, PublicProviderReviews } from "@/ui/provider/ProviderTrust";
-import { useBabysittingTerms } from "@/lib/bookingQueries";
+import { useBabysittingTerms, useElderCareTerms } from "@/lib/bookingQueries";
+import { ElderCareTypeLabel } from "@/ui/customer/ElderCareTypeLabel";
 import { ProviderCredentialsSection } from "@/ui/provider/ProviderCredentialsSection";
 import { Avatar } from "@/ui/ProviderCard";
 import { Page, QueryState, ActionError, ui } from "@/ui/Page";
@@ -182,6 +183,12 @@ export default function ProviderProfile() {
   );
   const care = available.filter((row) => !isTutoringCategorySlug(row.service.category?.slug));
   const offersBabysitting = available.some((row) => row.service.category?.slug === "babysitting");
+  // Type label only for providers who offer an elder-care service; the lookup is skipped otherwise.
+  const offersElderCare = available.some((row) => row.service.category?.slug === "elderly-care");
+  const elderTerms = useElderCareTerms(id ? [String(id)] : [], offersElderCare);
+  const elderCareType = offersElderCare
+    ? (elderTerms.data?.find((row) => row.provider_id === String(id))?.care_type ?? null)
+    : null;
   const sitterTerms = useBabysittingTerms(id ? [id] : [], offersBabysitting);
   const tutoringIds = new Set(
     available
@@ -390,6 +397,14 @@ export default function ProviderProfile() {
                   />
                 ) : null}
               </View>
+              <ElderCareTypeLabel
+                careType={elderCareType}
+                gender={
+                  (p as { gender?: string | null }).gender ??
+                  (p.profile as { gender?: string | null }).gender ??
+                  null
+                }
+              />
               <Text tone="muted">
                 {[
                   ...new Set(

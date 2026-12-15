@@ -35,6 +35,8 @@ import { OnlineLessonIssueReport } from "@/ui/OnlineLessonIssueReport";
 import { FirstLessonGuaranteeCard } from "@/ui/FirstLessonGuarantee";
 import { LessonReportCard } from "@/ui/lessons/LessonReportCard";
 import { ElderCareDetailsCard } from "@/ui/provider/ElderCareDetailsCard";
+import { CompanionCareNotice } from "@/ui/customer/ElderCareTypeLabel";
+import { useElderCareTerms } from "@/lib/bookingQueries";
 import { parseBookingElderEmbed } from "@shared/booking/elderBookingEmbed";
 import { ElderVisitReportCard } from "@/ui/elder/ElderVisitReportCard";
 import { CustomerPreparationNotesSection } from "@/ui/customer/CustomerPreparationNotesSection";
@@ -126,6 +128,15 @@ export default function BookingDetail() {
   const isOnline = (b as { service_mode?: string } | undefined)?.service_mode === "online";
   const categorySlug = (b as { service?: { category?: { slug?: string } } } | undefined)?.service
     ?.category?.slug;
+  const bookingElderTerms = useElderCareTerms(
+    b?.provider_id ? [String(b.provider_id)] : [],
+    categorySlug === "elderly-care",
+  );
+  const bookingCareType =
+    categorySlug === "elderly-care" && b?.provider_id
+      ? (bookingElderTerms.data?.find((row) => row.provider_id === String(b.provider_id))
+          ?.care_type ?? null)
+      : null;
   const careVisit = categorySlug === "elderly-care" || categorySlug === "babysitting";
   const info: BookingFileInfo | null = b
     ? {
@@ -574,6 +585,7 @@ export default function BookingDetail() {
                 cancelAsText
               />
             </View>
+            {bookingCareType === "companion" ? <CompanionCareNotice /> : null}
             <ElderCareDetailsCard
               details={(b as { elder_care_details?: unknown }).elder_care_details}
               caregiverGenderPreference={

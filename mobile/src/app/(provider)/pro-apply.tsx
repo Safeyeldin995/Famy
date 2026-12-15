@@ -5,6 +5,10 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { defaultWorkingHours } from "@shared/provider/setupHelpers";
 import { isEgyptGovernorateCode } from "@shared/geo/egyptGovernorates";
+import {
+  useElderCareAllowCompanions,
+  useElderCareCompanionPriceRange,
+} from "@/lib/settingsQueries";
 import { saveProviderElderCareTerms } from "@shared/provider/elderCareTerms";
 import {
   applyStepReady,
@@ -64,6 +68,15 @@ export default function ProApplyScreen() {
   const save = useSaveOnboardingSection();
   const submit = useSubmitOnboarding();
   const price = useSetProviderPrice();
+  const allowCompanionsQ = useElderCareAllowCompanions();
+  const companionRangeQ = useElderCareCompanionPriceRange();
+  const companionRange = allowCompanionsQ.data ? (companionRangeQ.data ?? null) : null;
+  const companionRangeStatus: "ready" | "loading" | "error" =
+    allowCompanionsQ.isError || (allowCompanionsQ.data && companionRangeQ.isError)
+      ? "error"
+      : allowCompanionsQ.isLoading || (allowCompanionsQ.data && companionRangeQ.isLoading)
+        ? "loading"
+        : "ready";
   const replaceAvailability = useReplaceAvailability();
   const upload = useSecureUploadDocument();
   const start = useStartOnboarding();
@@ -165,15 +178,7 @@ export default function ProApplyScreen() {
         });
         if (error) throw error;
       }
-      for (const service of serviceRows as import("@/lib/provider/applyDraft").ApplyService[]) {
-        if (draft.services.includes(service.id) && needsServicePrice(service)) {
-          await price.mutateAsync({
-            providerId,
-            serviceId: service.id,
-            price: draft.prices[service.id] ?? null,
-          });
-        }
-      }
+      // The care type comes first: the server checks the price against the range of that type.
       const withElderCare = selectedIncludesElderCare(
         serviceRows as import("@/lib/provider/applyDraft").ApplyService[],
         draft.services,
@@ -186,6 +191,15 @@ export default function ProApplyScreen() {
           care_type: draft.careType,
           skills: skills ?? [],
         });
+      }
+      for (const service of serviceRows as import("@/lib/provider/applyDraft").ApplyService[]) {
+        if (draft.services.includes(service.id) && needsServicePrice(service)) {
+          await price.mutateAsync({
+            providerId,
+            serviceId: service.id,
+            price: draft.prices[service.id] ?? null,
+          });
+        }
       }
       if (!quiet) await qc.invalidateQueries({ queryKey: ["provider-saved-selections"] });
     } else {
@@ -264,11 +278,12 @@ export default function ProApplyScreen() {
       requestedStep ??
       savedDraft?.step ??
       resumeApplyStep({
-        basicsReady: applyStepReady(1, merged, serviceRows as ApplyService[]),
+        basicsReady: applyStepReady(1, merged, serviceRows as ApplyService[], companionRange),
         servicesReady: applyStepReady(
           2,
           merged,
           servicesForMode(serviceRows as ApplyService[], merged.mode),
+          companionRange,
         ),
       });
     const pageTitle = t("providerApply.checklist");
@@ -283,6 +298,9 @@ export default function ProApplyScreen() {
           .filter((s: { status: string }) => s.status === "approved")
           .map((s: { service_id: string }) => s.service_id)}
         onSave={persist}
+        companionRange={companionRange}
+        companionRangeStatus={companionRangeStatus}
+        onRetryCompanionRange={() => void companionRangeQ.refetch()}
         onDraftChange={(draftStep, draft) =>
           void storeApplyDraft(provider!.id as string, draftStep, draft)
         }

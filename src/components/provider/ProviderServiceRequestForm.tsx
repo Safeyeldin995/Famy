@@ -474,6 +474,15 @@ export function ProviderServiceRequestForm({
               </button>
             ))}
           </div>
+          {careType ? (
+            <p className="text-xs text-muted-foreground" data-testid="elder-care-type-hint">
+              {t(
+                careType === "nurse"
+                  ? "providerApply.wizard.careNurseHint"
+                  : "providerApply.wizard.careCompanionHint",
+              )}
+            </p>
+          ) : null}
           <p className="apply-label">{t("providerSetup.elderCareSkills")}</p>
           <div className="flex flex-wrap gap-2">
             {ELDER_PROVIDER_SKILLS.map((skill) => {

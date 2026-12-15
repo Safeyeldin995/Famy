@@ -40,7 +40,11 @@ import {
   saveProviderElderCareTerms,
   selectableElderCareCareTypes,
 } from "@shared/provider/elderCareTerms";
-import { useElderCareAllowCompanions } from "@/lib/settingsQueries";
+import {
+  useElderCareAllowCompanions,
+  useElderCareCompanionPriceRange,
+} from "@/lib/settingsQueries";
+import { rpcErrorKey, rpcErrorParams } from "@shared/rpcErrorMessage";
 import { useOnboardingSnapshot } from "@/lib/provider/onboardingQueries";
 
 export default function ProRequestServiceScreen() {
@@ -67,6 +71,7 @@ export default function ProRequestServiceScreen() {
   const [idempotencyKey, setIdempotencyKey] = useState(() => randomUUID());
   const [error, setError] = useState(false);
   const [termsBusy, setTermsBusy] = useState(false);
+  const [errorText, setErrorText] = useState("");
   const snapshotQ = useOnboardingSnapshot();
   const snapshotProvider = snapshotQ.data?.provider as
     { care_type?: string | null; elder_care_skills?: string[] | null } | undefined;
@@ -83,6 +88,7 @@ export default function ProRequestServiceScreen() {
   }, [snapshotProvider?.care_type, snapshotProvider?.elder_care_skills]);
   const allowCompanionsQ = useElderCareAllowCompanions();
   const allowCompanions = allowCompanionsQ.data ?? false;
+  const companionRangeQ = useElderCareCompanionPriceRange();
   const elderCareTypeOptions = selectableElderCareCareTypes(allowCompanions);
   useEffect(() => {
     if (!allowCompanions && careType === "companion") setCareType("");
@@ -92,6 +98,17 @@ export default function ProRequestServiceScreen() {
     () => (servicesQ.data ?? []).find((row) => String(row.id) === serviceId),
     [servicesQ.data, serviceId],
   );
+  // Hourly companions use the server companion range, never the service (nurse) range.
+  const companionHourly =
+    allowCompanions && careType === "companion" && service?.slug !== "elderly-overnight-assistance";
+  const companionRange = companionHourly ? (companionRangeQ.data ?? null) : null;
+  const companionRangePending = companionHourly && !companionRange;
+  const priceMin = companionHourly
+    ? (companionRange?.min ?? null)
+    : ((service?.minimum_price as number | null | undefined) ?? null);
+  const priceMax = companionHourly
+    ? (companionRange?.max ?? null)
+    : ((service?.maximum_price as number | null | undefined) ?? null);
   const categorySlug = (service?.category as { slug?: string } | undefined)?.slug;
   // Teaching services are recognised by their linked subjects too, so Quran and
   // music keep the subject / grade step whatever category they sit in.
@@ -136,8 +153,10 @@ export default function ProRequestServiceScreen() {
           skills: elderSkills,
         });
         await qc.invalidateQueries({ queryKey: ["provider-onboarding-snapshot"] });
-      } catch {
-        setError(true);
+      } catch (e) {
+        const key = rpcErrorKey(e);
+        if (key !== "common.somethingWentWrong") setErrorText(t(key, rpcErrorParams(e)));
+        else setError(true);
         setTermsBusy(false);
         return;
       }
@@ -152,10 +171,10 @@ export default function ProRequestServiceScreen() {
       }
       payload.teaching_groups = teachingGroups;
     } else if (service.provider_pricing_allowed) {
-      const min = service.minimum_price as number | null;
-      const max = service.maximum_price as number | null;
+      const min = priceMin;
+      const max = priceMax;
       const value = price ?? min ?? 0;
-      if (!isPriceInRange(value, min, max)) {
+      if (companionRangePending || !isPriceInRange(value, min, max)) {
         setError(true);
         return;
       }
@@ -185,6 +204,7 @@ export default function ProRequestServiceScreen() {
     if (fulfillmentPayload.length) payload.requirement_fulfillments = fulfillmentPayload;
 
     setError(false);
+    setErrorText("");
     submit.mutate(
       {
         serviceId: String(service.id),
@@ -195,6 +215,10 @@ export default function ProRequestServiceScreen() {
         onSuccess: () => {
           setIdempotencyKey(randomUUID());
           router.back();
+        },
+        onError: (e) => {
+          const key = rpcErrorKey(e);
+          if (key !== "common.somethingWentWrong") setErrorText(t(key, rpcErrorParams(e)));
         },
       },
     );
@@ -230,12 +254,29 @@ export default function ProRequestServiceScreen() {
               />
             ) : null}
             {!tutoring && service.provider_pricing_allowed ? (
-              <ProviderPriceStepper
-                min={service.minimum_price as number | null}
-                max={service.maximum_price as number | null}
-                value={price ?? (service.minimum_price as number | null) ?? 0}
-                onChange={setPrice}
-              />
+              companionRangePending ? (
+                companionRangeQ.isError ? (
+                  <View style={{ gap: space.sm }} testID="companion-range-error">
+                    <Text tone="danger">{t("common.somethingWentWrong")}</Text>
+                    <Button
+                      variant="secondary"
+                      label={t("common.retry")}
+                      onPress={() => void companionRangeQ.refetch()}
+                    />
+                  </View>
+                ) : (
+                  <Text tone="muted" testID="companion-range-loading">
+                    {t("common.loading")}
+                  </Text>
+                )
+              ) : (
+                <ProviderPriceStepper
+                  min={priceMin}
+                  max={priceMax}
+                  value={price ?? priceMin ?? 0}
+                  onChange={setPrice}
+                />
+              )
             ) : null}
             {elderCare ? (
               <View style={{ gap: space.md }}>
@@ -252,6 +293,15 @@ export default function ProRequestServiceScreen() {
                     />
                   ))}
                 </View>
+                {careType ? (
+                  <Text size="sm" tone="muted" testID="elder-care-type-hint">
+                    {t(
+                      careType === "nurse"
+                        ? "providerApply.wizard.careNurseHint"
+                        : "providerApply.wizard.careCompanionHint",
+                    )}
+                  </Text>
+                ) : null}
                 <Text weight="bold">{t("providerSetup.elderCareSkills")}</Text>
                 <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
                   {ELDER_PROVIDER_SKILLS.map((skill) => {
@@ -334,7 +384,13 @@ export default function ProRequestServiceScreen() {
           </>
         )}
       </QueryState>
-      <ActionError error={error || submit.isError} />
+      {errorText ? (
+        <Text tone="danger" accessibilityLiveRegion="polite">
+          {errorText}
+        </Text>
+      ) : (
+        <ActionError error={error || submit.isError} />
+      )}
       <QueryState query={mineQ} />
     </Page>
   );

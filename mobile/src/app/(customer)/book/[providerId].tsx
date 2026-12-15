@@ -139,6 +139,7 @@ import {
 } from "@shared/booking/babysittingDetails";
 import {
   buildElderCareDetails,
+  companionBlockedByNursing,
   elderCareAnswersReady,
   EMPTY_ELDER_CARE_ANSWERS,
   type ElderCareAnswers,
@@ -497,6 +498,8 @@ function BookForm({
   const bsTermsQ = useBabysittingTerms([providerId], babysitting);
   const bsTerms = bsTermsQ.data?.find((row) => row.provider_id === providerId) ?? null;
   const ecTermsQ = useElderCareTerms([providerId], elderCare);
+  const elderCareType =
+    ecTermsQ.data?.find((row) => row.provider_id === providerId)?.care_type ?? null;
 
   useEffect(() => {
     if (!capability) return;
@@ -634,7 +637,9 @@ function BookForm({
   const recipientDetailsReady = babysitting
     ? babysittingAnswersReady(bsAnswers)
     : elderCare
-      ? elderCareAnswersReady(ecAnswers, service?.service.slug) && elderDurationReady
+      ? elderCareAnswersReady(ecAnswers, service?.service.slug) &&
+        elderDurationReady &&
+        !companionBlockedByNursing(elderCareType, ecAnswers.needsNursing)
       : true;
   const recipientReady = recipientMemberReady && recipientDetailsReady;
   const onlineLearnerAgeIssue = isOnlineBooking
@@ -1043,6 +1048,7 @@ function BookForm({
             serviceSlug={service?.service.slug}
             answers={ecAnswers}
             onAnswers={setEcAnswers}
+            providerCareType={elderCareType}
           />
         </>
       ) : babysitting ? (
