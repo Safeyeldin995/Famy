@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { space } from "@/ui/theme";
+import { colors, space } from "@/ui/theme";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { mergeExperiencePayload, type SetupSnapshot } from "@shared/provider/setupHelpers";
@@ -239,6 +239,7 @@ export default function ProSetupItemScreen() {
         />
       }
       queries={queries}
+      backgroundColor={colors.surface2}
       contentStyle={{ paddingTop: space.sm }}
     >
       <QueryState query={combineQueries(queries)}>{ready ? body : null}</QueryState>

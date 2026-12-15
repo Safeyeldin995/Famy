@@ -3784,7 +3784,7 @@ const en = {
       netLine: "Your net",
       commissionUnrecorded: "Commission is not recorded for this booking",
       fromCompleted: "From {{count}} completed jobs",
-      pendingSettlement: "Pending settlement",
+      completedBookings: "Completed bookings",
       thisMonth: "This month",
       thisMonthNet: "Net this month",
       thisMonthBookingValue: "Booking value this month",

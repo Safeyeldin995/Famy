@@ -3705,7 +3705,7 @@ const ar: Translation = {
       netLine: "صافي أرباحك",
       commissionUnrecorded: "العمولة غير مسجلة لهذا الحجز",
       fromCompleted: "من {{count}} حجز مكتمل",
-      pendingSettlement: "بانتظار التسوية",
+      completedBookings: "الحجوزات المكتملة",
       thisMonth: "هذا الشهر",
       thisMonthNet: "الصافي هذا الشهر",
       thisMonthBookingValue: "قيمة الحجز هذا الشهر",

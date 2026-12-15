@@ -22,7 +22,7 @@ import {
 import { Page, moneyTextStyle } from "@/ui/Page";
 import { KeyValueRow, LetterAvatar, v5Card } from "@/ui/provider/v5";
 import { Text } from "@/ui/Text";
-import { colors, sectionGap, space } from "@/ui/theme";
+import { colors, radius, sectionGap, space } from "@/ui/theme";
 
 function SplitAmounts({
   bucket,
@@ -83,10 +83,8 @@ export default function ProviderEarnings() {
     .filter((booking) => booking.status === "completed")
     .sort((a, b) => +new Date(String(b.start_at)) - +new Date(String(a.start_at)))
     .slice(0, 20);
-  // Completed work with no ledger entry yet: shown so no money information is lost.
-  const pendingSettlement = walletQ.data
-    ? completed.filter((booking) => !bookingRecordedInWallet(String(booking.id), walletQ.data))
-    : [];
+  // Recent completed bookings; the badge shows only when a ledger entry exists.
+  const recentCompleted = completed;
   const hasUnrecordedCommission = !!(
     e.data?.hasUnsnapshottedCaptured ||
     e.data?.hasUnsnapshottedUpcoming ||
@@ -133,13 +131,17 @@ export default function ProviderEarnings() {
                     hasBookingValue={(e.data?.last7.bookingValue ?? 0) > 0}
                   />
                 </KeyValueRow>
-                <KeyValueRow label={t("proWork.thisMonth")}>
+                <KeyValueRow label={t("proWork.thisMonth")} last>
                   <SplitAmounts
                     bucket={e.data?.mtd}
                     hasNet={(e.data?.mtd.net ?? 0) > 0}
                     hasBookingValue={(e.data?.mtd.bookingValue ?? 0) > 0}
                   />
                 </KeyValueRow>
+              </View>
+            ) : null}
+            {e.data?.hasSnapshottedUpcoming || e.data?.hasUnsnapshottedUpcoming ? (
+              <View style={v5Card}>
                 <KeyValueRow label={t("proRound2.upcomingWork")} last>
                   <SplitAmounts
                     bucket={e.data?.upcoming}
@@ -155,12 +157,12 @@ export default function ProviderEarnings() {
           </>
         }
       />
-      {pendingSettlement.length ? (
+      {recentCompleted.length ? (
         <View>
           <Text weight="heavy" size="lg" style={{ minHeight: 44 }}>
-            {t("pro.earnings.pendingSettlement")}
+            {t("pro.earnings.completedBookings")}
           </Text>
-          {pendingSettlement.map((booking) => {
+          {recentCompleted.map((booking) => {
             const customer = booking.customer as
               | { full_name?: string; avatar_url?: string | null; avatar_style?: string | null }
               | undefined;
@@ -195,6 +197,23 @@ export default function ProviderEarnings() {
                   {!snapshotted ? (
                     <Text tone="muted" size="sm">
                       {t("pro.earnings.commissionUnrecorded")}
+                    </Text>
+                  ) : null}
+                  {bookingRecordedInWallet(String(booking.id), walletQ.data) ? (
+                    <Text
+                      size="sm"
+                      weight="bold"
+                      tone="success"
+                      style={{
+                        alignSelf: "flex-start",
+                        backgroundColor: colors.successTint,
+                        borderRadius: radius.pill,
+                        paddingHorizontal: space.sm,
+                        height: 26,
+                        textAlignVertical: "center",
+                      }}
+                    >
+                      {t("pro.earnings.inWallet")}
                     </Text>
                   ) : null}
                   {breakdown ? (
