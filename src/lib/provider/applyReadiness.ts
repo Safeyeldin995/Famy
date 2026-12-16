@@ -26,13 +26,11 @@ export type ApplyReadinessDraft = {
   birthDate?: string | null;
   hasPhoto?: boolean;
   /**
-   * Babysitting only: the server requires a maximum number of children and at least one age
-   * group (provider_onboarding_requirements, babysitting_details_required). Leave undefined where
-   * the flow does not collect them.
+   * Babysitting details and the elder-care gender are collected by the wizard but checked only
+   * by the server (provider_onboarding_requirements): no client copy of those rules here.
    */
   maxChildren?: number | null;
   ageGroups?: string[];
-  /** Elder care only: "male" or "female" (provider_elder_care_nurse_verified needs it). */
   gender?: string;
 };
 
@@ -46,8 +44,6 @@ export type ApplyReadinessItem = {
     | "services"
     | "prices"
     | "careType"
-    | "babysittingDetails"
-    | "gender"
     | "idFront"
     | "idBack"
     | "nursingSyndicate"
@@ -99,25 +95,6 @@ export function buildApplyReadiness(
     });
   if (draft.careType !== undefined && selectedIncludesElderCare(visibleServices, draft.services))
     items.push({ id: "careType", step: 2, ok: !!draft.careType, targetId: "apply-care-type" });
-  if (draft.gender !== undefined && selectedIncludesElderCare(visibleServices, draft.services))
-    items.push({
-      id: "gender",
-      step: 2,
-      ok: draft.gender === "male" || draft.gender === "female",
-      targetId: "apply-gender",
-    });
-  if (
-    draft.ageGroups !== undefined &&
-    visibleServices.some(
-      (s) => draft.services.includes(s.id) && s.category?.slug === "babysitting",
-    )
-  )
-    items.push({
-      id: "babysittingDetails",
-      step: 2,
-      ok: (draft.maxChildren ?? 0) >= 1 && draft.ageGroups.length > 0,
-      targetId: "apply-babysitting",
-    });
   items.push(
     { id: "idFront", step: 3, ok: draft.front, targetId: "apply-id-front" },
     { id: "idBack", step: 3, ok: draft.back, targetId: "apply-id-back" },

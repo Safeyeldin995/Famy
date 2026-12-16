@@ -1,17 +1,20 @@
 /**
- * Journey (a): a new provider applies through the real wizard at /pro/apply,
+ * Journey (a): a new provider signs up through the real UI (/login?as=provider: phone, OTP,
+ * gender and password; the local stack's mock SMS code is replaced by a known one), applies
+ * through the real wizard at /pro/apply,
  * uploads the required documents and submits, then sees the under-review home.
  *
  * The wizard asks for ONE work type per application (src/lib/provider/applyWorkType.ts),
  * so the in-home service is applied for here through the UI; the mixed
  * in-home + teaching-group application is covered in journey (b).
  */
-import { test, expect, db, newProviderAccount, openAsProvider, providerIdFor, snap, applyViaWizard } from "./fixtures";
+import { test, expect, db, providerIdFor, snap, applyViaWizard, signUpProviderViaPhone } from "./fixtures";
 
 test("a. provider signs up, applies for an in-home service, uploads documents and submits", async ({ browser }) => {
   test.setTimeout(180_000);
-  const account = await newProviderAccount("a");
-  const { context, page } = await openAsProvider(browser, account);
+  // Real sign-up through the UI: phone, OTP, password (see signUpProviderViaPhone).
+  const { context, page, userId } = await signUpProviderViaPhone(browser);
+  const account = { userId, fullName: "مقدمة a تجربة" };
 
   await applyViaWizard(page, account.fullName);
 

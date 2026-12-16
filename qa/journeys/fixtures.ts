@@ -19,7 +19,7 @@ import { createClient, type Session, type SupabaseClient } from "@supabase/supab
 import { supabaseAuthStorageKey, LOCAL_CI_APP_PORT } from "../local-ci/env.mjs";
 import { LOCAL_CI_PASSWORD } from "../local-ci/fixtures.mjs";
 import { stubExternalNetwork } from "../local-ci/stub-network";
-import { test, expect, db, openAs, seed, authenticatedClient } from "../local-ci/tests/fixtures";
+import { test, expect, db, openAs, seed, authenticatedClient, setKnownOtp } from "../local-ci/tests/fixtures";
 
 export { test, expect, db, openAs, seed, authenticatedClient };
 
@@ -302,4 +302,45 @@ export async function applyViaWizard(page: Page, fullName: string, shot = "a") {
   await snap(page, `${shot}-step3-documents`);
   await page.getByRole("button", { name: "أرسل الطلب" }).click();
   await pwExpect(page.getByText(/نراجع طلبك|قيد المراجعة/).first()).toBeVisible({ timeout: 30_000 });
+}
+
+/**
+ * Real phone sign-up for a provider: /login?as=provider, phone, OTP, password.
+ * The local stack sends OTPs through the app's mock SMS provider, which never
+ * returns the code, so setKnownOtp stores a known code for the latest SIGNUP
+ * row, the way a person types the SMS they received (qa/local-ci/tests/fixtures.ts).
+ */
+export async function signUpProviderViaPhone(browser: Browser) {
+  const context = await browser.newContext({
+    storageState: path.resolve("qa/.auth/local-ci/anon.json"),
+  });
+  await stubExternalNetwork(context);
+  const page = await context.newPage();
+  const local = testPhone();
+  await page.goto("/login?as=provider");
+  // The page hydrates after first paint; type once the form is interactive.
+  await page.waitForLoadState("networkidle");
+  const phoneInput = page.getByLabel("رقم الهاتف");
+  await phoneInput.click();
+  await phoneInput.pressSequentially(local.slice(1));
+  const cont = page.getByRole("button", { name: "متابعة" });
+  await pwExpect(cont).toBeEnabled({ timeout: 15_000 });
+  await cont.click();
+  await pwExpect(page).toHaveURL(/\/otp/, { timeout: 30_000 });
+  const code = await setKnownOtp(`+2${local}`, "246810", "SIGNUP");
+  await page.getByTestId("otp-input").fill(code);
+  await pwExpect(page.getByLabel("تأكيد كلمة المرور")).toBeVisible({ timeout: 30_000 });
+  await page.getByRole("radio", { name: "أنثى" }).click();
+  const passwords = page.locator("input[type=password]");
+  await passwords.nth(0).fill(LOCAL_CI_PASSWORD);
+  await passwords.nth(1).fill(LOCAL_CI_PASSWORD);
+  await page.getByRole("button", { name: "حفظ" }).click();
+  await pwExpect(page).not.toHaveURL(/set-password/, { timeout: 30_000 });
+  const { data, error } = await db
+    .from("profiles")
+    .select("id")
+    .in("phone", [`2${local}`, `+2${local}`, local])
+    .single();
+  if (error) throw error;
+  return { context, page, userId: data.id as string, phone: local };
 }

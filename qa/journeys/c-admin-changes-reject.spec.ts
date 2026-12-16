@@ -12,6 +12,12 @@ test("c1. admin requests changes; provider sees the reason, edits and resubmits"
   const account = await newProviderAccount("c1");
   const app = await submitInHomeAndTeachingApplication(account);
   const reason = `صورة البطاقة غير واضحة ${Date.now() % 10_000}`;
+  // Saved experience details that a later partial save (the wizard's babysitting step) must keep.
+  const saved = await account.client.rpc("provider_save_onboarding_section", {
+    p_section: "experience",
+    p_payload: { previous_work: "رعاية أطفال الجيران ثلاث سنوات", languages: ["ar", "en"] },
+  });
+  expect(saved.error).toBeNull();
 
   const admin = await openAs(browser, "admin");
   await admin.page.goto(`/admin/provider/${app.providerId}`);
@@ -19,13 +25,13 @@ test("c1. admin requests changes; provider sees the reason, edits and resubmits"
   await admin.page.getByRole("button", { name: "طلب تعديل" }).first().click();
   await admin.page.getByRole("textbox").last().fill(reason);
   await admin.page.getByRole("button", { name: "تأكيد" }).last().click();
-  await expect(admin.page.getByText(/حالة|يحتاج|تعديل/).first()).toBeVisible();
+  await expect(admin.page.locator("header").getByText("تعديلات مطلوبة", { exact: true })).toBeVisible({ timeout: 30_000 });
   await snap(admin.page, "c1-admin-requested-changes");
   await admin.context.close();
 
   const provider = await openAsProvider(browser, account);
   await provider.page.goto("/pro");
-  await expect(provider.page.getByText(/يحتاج إلى تعديل|تعديل/).first()).toBeVisible({ timeout: 30_000 });
+  await expect(provider.page.getByText("يطلب منك فريق فامي تعديلا", { exact: true })).toBeVisible({ timeout: 30_000 });
   await expect(provider.page.getByText(reason)).toBeVisible();
   await snap(provider.page, "c1-provider-sees-reason");
 
@@ -35,12 +41,10 @@ test("c1. admin requests changes; provider sees the reason, edits and resubmits"
   await expect(provider.page.getByText("الخطوة 1 من 3")).toBeVisible({ timeout: 30_000 });
   // The edit: replace the profile photo the admin asked about.
   await provider.page.locator("#apply-photo input[type=file]").setInputFiles(jpegFile("photo-new.jpg"));
-  for (let i = 0; i < 3; i += 1) {
-    const submit = provider.page.getByRole("button", { name: "أرسل الطلب" });
-    if (await submit.isVisible().catch(() => false)) break;
-    await provider.page.getByRole("button", { name: "التالي" }).click();
-    await provider.page.waitForTimeout(1500);
-  }
+  await provider.page.getByRole("button", { name: "التالي" }).click();
+  await expect(provider.page.getByText("الخطوة 2 من 3")).toBeVisible({ timeout: 30_000 });
+  await provider.page.getByRole("button", { name: "التالي" }).click();
+  await expect(provider.page.getByText("الخطوة 3 من 3")).toBeVisible({ timeout: 30_000 });
   const agree = provider.page.locator("label:has(input[type=checkbox])").last();
   if (!(await agree.locator("input").isChecked())) await provider.page.getByText("تأكيد صحة البيانات").click();
   await provider.page.getByRole("button", { name: "أرسل الطلب" }).click();
@@ -48,6 +52,15 @@ test("c1. admin requests changes; provider sees the reason, edits and resubmits"
   await snap(provider.page, "c1-provider-resubmitted");
   const { data } = await db.from("providers").select("onboarding_status").eq("id", app.providerId).single();
   expect(data?.onboarding_status).toMatch(/SUBMITTED|UNDER_REVIEW/);
+  // The resubmit (which saves the babysitting details again) kept the other experience fields.
+  const { data: details } = await db
+    .from("provider_onboarding_details")
+    .select("previous_work")
+    .eq("provider_id", app.providerId)
+    .single();
+  expect(details?.previous_work).toBe("رعاية أطفال الجيران ثلاث سنوات");
+  const { data: langs } = await db.from("providers").select("languages").eq("id", app.providerId).single();
+  expect(langs?.languages).toEqual(["ar", "en"]);
   await provider.context.close();
 });
 

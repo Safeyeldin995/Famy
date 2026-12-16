@@ -5,7 +5,7 @@
  * provider did not apply for appears, and a customer sees exactly those services.
  */
 import {
-  test, expect, db, openAs, authenticatedClient, newProviderAccount, providerItems, snap,
+  test, expect, db, openAs, newProviderAccount, providerItems, snap,
   openAsProvider, applyViaWizard, serviceBySlug, providerIdFor,
 } from "./fixtures";
 
@@ -66,27 +66,8 @@ test("b. admin approves a provider application in one action; exactly the applie
   // ONE action: the approve-all button must be usable on a complete submitted application.
   const approveAll = page.getByRole("button", { name: "الموافقة على الطلب بالكامل" }).first();
   await expect(approveAll).toBeVisible();
-  await expect.soft(approveAll, "approve-all is enabled without first approving each document by hand").toBeEnabled({ timeout: 10_000 });
-  if (!(await approveAll.isEnabled())) {
-    // Record what the PO is forced into (approve each document first), then continue
-    // so the rest of the evidence is still gathered. The soft assertion keeps the test red.
-    await snap(page, "b-approve-all-disabled");
-    const adminClient = authenticatedClient("admin");
-    const { data: docs } = await db
-      .from("provider_documents")
-      .select("id")
-      .eq("provider_id", app.providerId)
-      .eq("status", "pending");
-    for (const doc of docs ?? []) {
-      const { error } = await adminClient.rpc("admin_review_provider_document", {
-        p_document_id: doc.id,
-        p_status: "approved",
-      });
-      expect(error).toBeNull();
-    }
-    await page.reload();
-    await expect(page.getByRole("heading", { name: account.fullName })).toBeVisible({ timeout: 30_000 });
-  }
+  // Documents still waiting for review are approved by the same action, so the button is usable.
+  await expect(approveAll).toBeEnabled({ timeout: 10_000 });
   await approveAll.click();
   await page.getByRole("dialog").getByRole("button", { name: "الموافقة على الطلب بالكامل" }).click();
   await expect(page.getByText("تمت الموافقة على الطلب والخدمات ومجموعات المواد")).toBeVisible({ timeout: 30_000 });
@@ -121,7 +102,9 @@ test("b. admin approves a provider application in one action; exactly the applie
   }
   for (const name of OTHER_SERVICE_NAMES) await expect(customer.page.getByText(name, { exact: true })).toHaveCount(0);
   await snap(customer.page, "b-customer-provider-profile");
-  const { data: elig } = await db.rpc("provider_marketplace_eligibility" as never, { p_provider_id: app.providerId } as never);
-  test.info().annotations.push({ type: "eligibility", description: JSON.stringify(elig ?? null).slice(0, 500) });
+  // Bookable: the page lists only services the customer can book, offers the booking button,
+  // and does not say the provider is unavailable.
+  await expect(customer.page.getByRole("button", { name: /احجز مع/ }).or(customer.page.getByRole("link", { name: /احجز مع/ })).first()).toBeVisible();
+  await expect(customer.page.getByText(/غير متاح للحجز الآن/)).toHaveCount(0);
   await customer.context.close();
 });

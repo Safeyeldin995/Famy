@@ -356,9 +356,7 @@ export function ProviderApplyFlow({
       ? "zones"
       : id === "services" ||
           id === "prices" ||
-          id === "careType" ||
-          id === "babysittingDetails" ||
-          id === "gender"
+          id === "careType"
         ? "services"
         : id.startsWith("id") || id.startsWith("nursing") || id === "agreement"
           ? id.startsWith("nursing")

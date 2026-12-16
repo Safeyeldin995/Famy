@@ -533,6 +533,28 @@ describe("approve-all on an elder-care applicant", () => {
     );
     expect(rows).toEqual([{ p: "APPROVED", s: "approved" }]);
   });
+  it("a rejected nursing document is a missing item, never PROVIDER_SERVICE_INELIGIBLE", async () => {
+    await setStatus("DRAFT");
+    await db.exec(`UPDATE public.providers SET care_type = 'nurse' WHERE id = '${provider}';
+      INSERT INTO public.provider_documents(provider_id,type,storage_path) VALUES
+        ('${provider}','nursing_syndicate_card','synthetic/syndicate.jpg'),
+        ('${provider}','nursing_qualification','synthetic/qualification.jpg');
+      SELECT set_config('request.jwt.claim.sub','${admin}',true);
+      UPDATE public.provider_documents SET status = 'rejected', rejected_reason = 'unclear'
+        WHERE provider_id = '${provider}' AND type = 'nursing_qualification';
+      SELECT set_config('request.jwt.claim.sub','',true);`);
+    await setStatus("SUBMITTED");
+    const { submit, approve } = await both();
+    expect(submit.errors).toEqual({ nursing: "nursing_documents_required" });
+    expect(approve.errors).toEqual(submit.errors);
+    const error = await approveAll().then(
+      () => null,
+      (e: { message: string; detail?: string; code?: string }) => e,
+    );
+    expect(error?.code).toBe("23514");
+    expect(error?.message).not.toMatch(/PROVIDER_SERVICE_INELIGIBLE/);
+    expect(error?.detail).toContain("nursing_documents_required");
+  });
   it("without a gender it names the missing item instead of PROVIDER_SERVICE_INELIGIBLE", async () => {
     await db.exec(`UPDATE public.provider_onboarding_details SET gender = NULL WHERE provider_id = '${provider}'`);
     const error = await approveAll().then(
@@ -543,5 +565,37 @@ describe("approve-all on an elder-care applicant", () => {
     expect(error?.message).toMatch(/Application is incomplete/);
     expect(error?.message).not.toMatch(/PROVIDER_SERVICE_INELIGIBLE/);
     expect(error?.detail).toContain("gender_required");
+  });
+});
+
+// provider_save_onboarding_section('experience') is key-based (20261217090000):
+// a partial save keeps the other fields; an explicit null or empty value clears them.
+describe("experience section saves only the keys it is sent", () => {
+  async function save(payload: Record<string, unknown>) {
+    await asUser(
+      `SELECT public.provider_save_onboarding_section('experience', '${JSON.stringify(payload)}'::jsonb) AS result`,
+    );
+  }
+  async function current() {
+    const { rows } = await db.query<{ previous_work: string | null; languages: string[] | null }>(
+      `SELECT d.previous_work, p.languages FROM public.providers p
+       JOIN public.provider_onboarding_details d ON d.provider_id = p.id WHERE p.id = '${provider}'`,
+    );
+    return rows[0];
+  }
+  beforeEach(async () => {
+    await save({ previous_work: "Synthetic previous work", languages: ["ar", "en"] });
+  });
+  it("a partial save (max children only) keeps previous_work and languages", async () => {
+    await save({ max_children_per_booking: 2 });
+    expect(await current()).toEqual({ previous_work: "Synthetic previous work", languages: ["ar", "en"] });
+  });
+  it("an explicit null clears previous_work and languages", async () => {
+    await save({ previous_work: null, languages: null });
+    expect(await current()).toEqual({ previous_work: null, languages: [] });
+  });
+  it("an empty value clears previous_work and languages", async () => {
+    await save({ previous_work: "", languages: [] });
+    expect(await current()).toEqual({ previous_work: null, languages: [] });
   });
 });
