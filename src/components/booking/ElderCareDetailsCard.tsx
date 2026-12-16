@@ -1,10 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { HeartHandshake } from "lucide-react";
 import { ElderCareSnapshotBody } from "@/components/booking/ElderCareSnapshotBody";
-import {
-  parseBookingElderEmbed,
-  type BookingElderEmbed,
-} from "@/lib/booking/elderBookingEmbed";
+import { parseBookingElderEmbed, type BookingElderEmbed } from "@/lib/booking/elderBookingEmbed";
 import { parseStoredElderCareDetails } from "@/lib/booking/elderCareDetails";
 
 export function ElderCareDetailsCard({

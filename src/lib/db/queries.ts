@@ -508,8 +508,10 @@ export function useBookableServiceIds(
   serviceMode: "in_person" | "online" = "in_person",
   enabled = true,
 ) {
+  // Signed-in only: a guest has no addresses and the RPC refuses them (401).
+  const { user } = useAuth();
   return useQuery({
-    enabled: enabled && !!providerId && !isPreviewRoute(),
+    enabled: enabled && !!user && !!providerId && !isPreviewRoute(),
     // Signed-out visitors and providers get a permission error; don't retry it.
     retry: false,
     queryKey: ['bookable-services', providerId, addressId ?? null, serviceMode],
@@ -614,8 +616,10 @@ export function useProviderBookingSettings(
   providerId: string | undefined,
   opts?: { serviceId?: string | null; addressId?: string | null },
 ) {
+  // Signed-in only: the RPC refuses guests (401), so a guest page does not call it.
+  const { user } = useAuth();
   return useQuery({
-    enabled: !!providerId,
+    enabled: !!user && !!providerId,
     queryKey: ['provider-booking-settings', providerId, opts?.serviceId ?? null, opts?.addressId ?? null],
     queryFn: async () => fetchProviderBookingSettings(providerId!, {
       serviceId: opts?.serviceId ?? undefined,
@@ -1400,6 +1404,23 @@ export function useFavoriteIds() {
         .eq('user_id', user.id);
       if (error) throw error;
       return (data ?? []).map((r) => r.provider_id);
+    },
+  });
+}
+
+/** Babysitting terms (max children, extra-child price, ages) for these sitters. */
+export function useBabysittingTerms(providerIds: string[], enabled = true) {
+  const ids = [...new Set(providerIds.filter(Boolean))].sort().slice(0, 200);
+  return useQuery({
+    enabled: enabled && ids.length > 0,
+    queryKey: ["babysitting-terms", ids],
+    staleTime: 60_000,
+    queryFn: async (): Promise<import("@/lib/booking/babysittingDetails").BabysittingTerms[]> => {
+      const { data, error } = await supabase.rpc("babysitting_provider_terms" as never, {
+        p_provider_ids: ids,
+      } as never);
+      if (error) throw error;
+      return (data ?? []) as import("@/lib/booking/babysittingDetails").BabysittingTerms[];
     },
   });
 }

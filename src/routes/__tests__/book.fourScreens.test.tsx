@@ -118,6 +118,7 @@ vi.mock("@/lib/db/elder-care-queries", () => ({
 }));
 
 vi.mock("@/lib/db/queries", () => ({
+  useBabysittingTerms: () => ({ data: [], isSuccess: true }),
   useProvider: () =>
     query({
       id: "p1",

@@ -21,7 +21,7 @@ export function BookingVisitRequirements({
   const ar = currentLang() === "ar";
   const supervision = supervisionRequired;
   const items = requirements
-  .filter((row) => row.required_during_booking && row.fulfillment_mode !== "either")
+    .filter((row) => row.required_during_booking && row.fulfillment_mode !== "either")
     .map((row) => (ar ? row.name_ar : row.name_en) || row.name_en);
   if (!items.length && !supervision) return null;
   return (

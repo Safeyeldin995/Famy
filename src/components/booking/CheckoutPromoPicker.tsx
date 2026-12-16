@@ -10,10 +10,7 @@ import {
   type FeaturedPromoCode,
   type PromoBookingMode,
 } from "@/lib/db/promo-codes-queries";
-import {
-  useCheckoutPromoCodes,
-  useCheckoutPromoHistory,
-} from "@/lib/promo/checkoutPromoQueries";
+import { useCheckoutPromoCodes, useCheckoutPromoHistory } from "@/lib/promo/checkoutPromoQueries";
 import { cairoDateLabel, famyDateLocale } from "@/lib/format/cairoTime";
 import { promoDescription, promoDiscountLabel } from "@/lib/promo/display";
 import { formatEGP } from "@/lib/format";
@@ -170,7 +167,9 @@ export function CheckoutPromoPicker({
               ) : promos.isError ? (
                 <p className="text-pro-13 text-muted-foreground">{t("common.tryAgain")}</p>
               ) : !offers.length ? (
-                <p className="text-pro-13 text-muted-foreground">{t("promoCodes.availableEmptyBody")}</p>
+                <p className="text-pro-13 text-muted-foreground">
+                  {t("promoCodes.availableEmptyBody")}
+                </p>
               ) : (
                 <div className={`overflow-hidden ${v5Card}`}>
                   {offers.map((offer, index) => (
@@ -195,7 +194,9 @@ export function CheckoutPromoPicker({
               ) : history.isError ? (
                 <p className="text-pro-13 text-muted-foreground">{t("common.tryAgain")}</p>
               ) : !history.data?.length ? (
-                <p className="text-pro-13 text-muted-foreground">{t("promoCodes.historyEmptyBody")}</p>
+                <p className="text-pro-13 text-muted-foreground">
+                  {t("promoCodes.historyEmptyBody")}
+                </p>
               ) : (
                 <div className="space-y-2 opacity-70">
                   {history.data.map((row) => (
@@ -279,24 +280,24 @@ function CheckoutPromoOfferCard({
   return (
     <>
       <div className="flex items-center gap-3 px-4 py-4">
-      <span className={`shrink-0 ${promoCodeBadge}`} dir="ltr">
-        {offer.code}
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="text-pro-14 font-extrabold text-brand">{discount}</p>
-        {description ? (
-          <p className="text-pro-13 text-muted-foreground">{latinCustomerText(description)}</p>
-        ) : null}
-        {expires ? <p className="text-pro-12 text-muted-foreground">{expires}</p> : null}
-      </div>
-      <button
-        type="button"
-        disabled={busy}
-        onClick={onUse}
-        className="focus-ring tap-scale inline-flex min-h-10 shrink-0 items-center rounded-full bg-brand px-4 text-pro-12 font-extrabold text-brand-foreground disabled:opacity-60"
-      >
-        {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : t("bookFlow.promoUse")}
-      </button>
+        <span className={`shrink-0 ${promoCodeBadge}`} dir="ltr">
+          {offer.code}
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-pro-14 font-extrabold text-brand">{discount}</p>
+          {description ? (
+            <p className="text-pro-13 text-muted-foreground">{latinCustomerText(description)}</p>
+          ) : null}
+          {expires ? <p className="text-pro-12 text-muted-foreground">{expires}</p> : null}
+        </div>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={onUse}
+          className="focus-ring tap-scale inline-flex min-h-10 shrink-0 items-center rounded-full bg-brand px-4 text-pro-12 font-extrabold text-brand-foreground disabled:opacity-60"
+        >
+          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : t("bookFlow.promoUse")}
+        </button>
       </div>
       {divider ? <hr className="border-0 border-t border-[var(--site-line)]" /> : null}
     </>

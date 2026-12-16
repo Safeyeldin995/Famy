@@ -24,6 +24,16 @@ import { StickyCta } from "@/components/famio/StickyCta";
 import { ServiceCard } from "@/components/famio/ServiceCard";
 import { NumberStepper } from "@/components/famio/NumberStepper";
 import { CheckChip } from "@/components/famio/CheckChip";
+import { BabysittingBookingDetails } from "@/components/booking/BabysittingBookingDetails";
+import {
+  EMPTY_BABYSITTING_ANSWERS,
+  babysittingAnswersReady,
+  buildBabysittingDetails,
+  childForSitter,
+  sitterMaxChildren,
+  type BabysittingAnswers,
+} from "@/lib/booking/babysittingDetails";
+import { useBabysittingTerms } from "@/lib/db/queries";
 import { TextField } from "@/components/famio/TextField";
 import { BookingWhen } from "@/components/booking/BookingWhen";
 import { BookingVisitRequirements } from "@/components/booking/BookingVisitRequirements";
@@ -104,14 +114,8 @@ import {
 } from "@/lib/booking/idempotency";
 import { planPostCreatePayment, stashPendingPayment } from "@/lib/booking/post-create-payment";
 import { useCustomerWalletBalances } from "@/lib/db/customer-wallet-queries";
-import {
-  resolveWalletOnlyPaymentMethod,
-  walletSplitView,
-} from "@/lib/booking/walletCheckout";
-import {
-  applyWalletAtCheckout,
-  walletCheckoutCaptured,
-} from "@/lib/booking/applyWalletAtCheckout";
+import { resolveWalletOnlyPaymentMethod, walletSplitView } from "@/lib/booking/walletCheckout";
+import { applyWalletAtCheckout, walletCheckoutCaptured } from "@/lib/booking/applyWalletAtCheckout";
 import { previewPath } from "@/lib/preview/previewPath";
 import {
   canContinueForWhom,
@@ -147,7 +151,10 @@ import { useApprovedTeachingCapabilities } from "@/lib/db/teaching-queries";
 import { isTutoringCategorySlug } from "@/lib/tutoring/teachingCapabilities";
 import { isLessonServiceSlug } from "@/lib/tutoring/lessonServices";
 import { markCustomerPushPromptPending } from "@/lib/push-prompt";
-import { educationValueFromIds, type EducationProfileValue } from "@/components/famio/EducationProfileFields";
+import {
+  educationValueFromIds,
+  type EducationProfileValue,
+} from "@/components/famio/EducationProfileFields";
 import { TutoringCapabilityCascadeFields } from "@/components/booking/TutoringCapabilityCascadeFields";
 import {
   capabilityPickFromCapability,
@@ -168,7 +175,6 @@ import type { RebookFormInitial } from "@/lib/booking/rebookFormBootstrap";
 import type { RebookPrefillNotice } from "@/lib/booking/rebookPrefill";
 import { useRebookSeedGuard } from "@/lib/booking/rebookSeedGuard";
 import { BookRebookGate } from "@/components/booking/BookRebookGate";
-
 
 const routeApi = getRouteApi("/book/$providerId");
 export function Book() {
@@ -256,6 +262,12 @@ function BookContentForm({
   const [selectedSlot, setSelectedSlot] = useState<{ start: Date; end: Date } | null>(null);
   const [addressId, setAddressId] = useState<string | null>(rebookInitial?.addressId ?? null);
   const [forWhom, setForWhom] = useState(rebookInitial?.forWhom ?? "myself");
+  // Babysitting: one or more children; the first one is also `forWhom`.
+  const [childIds, setChildIds] = useState<string[]>(() => {
+    const first = rebookInitial?.forWhom;
+    return first && first !== "myself" ? [first] : [];
+  });
+  const [bsAnswers, setBsAnswers] = useState<BabysittingAnswers>(EMPTY_BABYSITTING_ANSWERS);
   const [ecAnswers, setEcAnswers] = useState<ElderCareAnswers>(() => ({
     ...EMPTY_ELDER_CARE_ANSWERS,
     needsNursing: consumeNeedsNursing(),
@@ -463,6 +475,14 @@ function BookContentForm({
     }
   }, [isBabysitting, isElderCare, forWhom, guardDefault]);
 
+  // Babysitting keeps `forWhom` on the first chosen child.
+  useEffect(() => {
+    if (!isBabysitting) return;
+    setForWhom(childIds[0] ?? "");
+  }, [isBabysitting, childIds]);
+  const bsTermsQ = useBabysittingTerms([providerId], isBabysitting);
+  const bsTerms = bsTermsQ.data?.find((row) => row.provider_id === providerId) ?? null;
+
   useEffect(() => {
     if (guardDefault("supervisionMode")) return;
     setSupervisionMode("");
@@ -666,9 +686,14 @@ function BookContentForm({
       ? (familyMembersQ.data ?? []).find((m: any) => m.id === forWhom)
       : null;
   const forWhomLabel =
-    forWhom === "myself"
-      ? t("bookFlow.forWhomMyself", "Myself")
-      : (selectedFamilyMember?.full_name ?? t("bookFlow.dash"));
+    isBabysitting && childIds.length > 0
+      ? (familyMembersQ.data ?? [])
+          .filter((m: { id: string }) => childIds.includes(m.id))
+          .map((m: { full_name: string | null }) => m.full_name ?? "")
+          .join("، ")
+      : forWhom === "myself"
+        ? t("bookFlow.forWhomMyself", "Myself")
+        : (selectedFamilyMember?.full_name ?? t("bookFlow.dash"));
 
   if (needsPackageRate && (packageRateQ.isError || packageRateQ.data == null)) {
     return (
@@ -690,7 +715,17 @@ function BookContentForm({
   const eitherRequirements = bookingRequirements.filter(
     (r: any) => r.fulfillment_mode === "either",
   );
-  const { tutoringQuote, subtotal, fee, vat, extrasTotal, travelFee, total } = buildBookingQuote({
+  const {
+    tutoringQuote,
+    subtotal,
+    baseSubtotal,
+    extraChildrenTotal,
+    fee,
+    vat,
+    extrasTotal,
+    travelFee,
+    total,
+  } = buildBookingQuote({
     service: activeService?.service,
     rate: ratePerHour,
     hours,
@@ -701,6 +736,9 @@ function BookContentForm({
     requirementChoices,
     travelFee: Number(zoneQ.data?.travel_fee ?? 0),
     promoDiscount,
+    extraChildren: isBabysitting
+      ? { count: Math.max(childIds.length, 1), pricePerHour: bsTerms?.extra_child_price ?? 0 }
+      : null,
   });
   const carriedFees = feeDebtsQ.data?.total ?? 0;
   const amountDue = total + carriedFees;
@@ -711,25 +749,40 @@ function BookContentForm({
     balanceFetching: walletBalancesQ.isFetching,
     balanceOk: walletBalancesQ.isSuccess,
   });
-  const checkoutWalletSplit =
-    checkoutWalletView.kind === "split" ? checkoutWalletView : null;
+  const checkoutWalletSplit = checkoutWalletView.kind === "split" ? checkoutWalletView : null;
   const walletOnlyCheckout = checkoutWalletSplit?.walletOnly === true;
 
   const requirementsReady =
     requirementsQ.isSuccess && eitherRequirements.every((r: any) => !!requirementChoices[r.id]);
-  const recipientMemberReady = isElderCare
-    ? canContinueElderRecipient(forWhom, familyMembersQ.data ?? [])
-    : canContinueForWhom({
-        isBabysitting,
-        forWhom,
-        members: familyMembersQ.data ?? [],
-        startAt: selectedSlot?.start ?? null,
-      });
-  const recipientDetailsReady = isElderCare
-    ? elderCareAnswersReady(ecAnswers, activeService?.service?.slug) &&
-      elderDurationReady &&
-      !companionBlockedByNursing(elderCareType, ecAnswers.needsNursing)
-    : true;
+  const bsChildren = (familyMembersQ.data ?? []).filter((m) => childIds.includes(m.id));
+  const recipientMemberReady = isBabysitting
+    ? bsChildren.length > 0 &&
+      bsChildren.length === childIds.length &&
+      childIds.length <= sitterMaxChildren(bsTerms) &&
+      bsChildren.every(
+        (m) =>
+          canContinueForWhom({
+            isBabysitting,
+            forWhom: m.id,
+            members: familyMembersQ.data ?? [],
+            startAt: selectedSlot?.start ?? null,
+          }) && childForSitter(m, selectedSlot?.start ?? null, bsTerms).ok,
+      )
+    : isElderCare
+      ? canContinueElderRecipient(forWhom, familyMembersQ.data ?? [])
+      : canContinueForWhom({
+          isBabysitting,
+          forWhom,
+          members: familyMembersQ.data ?? [],
+          startAt: selectedSlot?.start ?? null,
+        });
+  const recipientDetailsReady = isBabysitting
+    ? babysittingAnswersReady(bsAnswers)
+    : isElderCare
+      ? elderCareAnswersReady(ecAnswers, activeService?.service?.slug) &&
+        elderDurationReady &&
+        !companionBlockedByNursing(elderCareType, ecAnswers.needsNursing)
+      : true;
   const recipientReady = recipientMemberReady && recipientDetailsReady;
   const supervisionReady = !supervisionRequired || !!supervisionMode;
   const addressReady = checkoutAddressReady({
@@ -892,6 +945,8 @@ function BookContentForm({
         selectedCapability,
         supervisionMode:
           supervisionRequired && isSupervisionMode(supervisionMode) ? supervisionMode : null,
+        children: isBabysitting ? childIds : null,
+        babysittingDetails: isBabysitting ? buildBabysittingDetails(bsAnswers, childIds) : null,
         elderCareDetails: isElderCare
           ? buildElderCareDetails(ecAnswers, activeService?.service?.slug ?? null)
           : null,
@@ -1089,54 +1144,78 @@ function BookContentForm({
     <Step
       title={t(isTutoring ? "bookFlow.forWhomTitle" : "customerBooking.who", { name: firstName })}
     >
-      <div className="apply-chips">
-        {!isBabysitting && !isElderCare && (
-          <CheckChip
-            selected={forWhom === "myself"}
-            onClick={() => {
-              touch("forWhom");
-              setForWhom("myself");
-            }}
-          >
-            {t("bookFlow.forWhomMyself")}
-          </CheckChip>
-        )}
-        {familyMembersQ.isError ? (
-          <QueryError onRetry={() => familyMembersQ.refetch()} />
-        ) : familyMembersQ.isLoading ? (
-          <p role="status">{t("common.loading")}</p>
-        ) : (
-          (familyMembersQ.data ?? []).map((member) => {
-            const selectable = isBabysitting
-              ? familyMemberSelectableForBabysitting(member, selectedSlot?.start ?? null)
-              : isElderCare
-                ? familyMemberSelectableForElderCare(member)
-                : { ok: true };
-            return (
-              <CheckChip
-                key={member.id}
-                selected={forWhom === member.id}
-                disabled={!selectable.ok}
-                onClick={() => {
-                  touch("forWhom");
-                  setForWhom(member.id);
-                }}
-              >
-                {member.full_name} ·{" "}
-                {t(memberAgeTranslation(member.date_of_birth).key, {
-                  count: memberAgeTranslation(member.date_of_birth).count,
-                })}
-                {!selectable.ok && (
-                  <span className="text-pro-12">{t("bookFlow.forWhomAgeOutOfRange")}</span>
-                )}
-              </CheckChip>
-            );
-          })
-        )}
+      {isBabysitting ? (
+        <BabysittingBookingDetails
+          members={familyMembersQ.data ?? []}
+          memberLabel={(member) => {
+            const age = memberAgeTranslation(member.date_of_birth ?? "");
+            return `${member.full_name ?? ""} · ${t(age.key, { count: age.count })}`;
+          }}
+          childIds={childIds}
+          onChildIds={(ids) => {
+            touch("forWhom");
+            setChildIds(ids);
+          }}
+          answers={bsAnswers}
+          onAnswers={setBsAnswers}
+          terms={bsTerms}
+          startAt={selectedSlot?.start ?? null}
+        />
+      ) : (
+        <div className="apply-chips">
+          {!isBabysitting && !isElderCare && (
+            <CheckChip
+              selected={forWhom === "myself"}
+              onClick={() => {
+                touch("forWhom");
+                setForWhom("myself");
+              }}
+            >
+              {t("bookFlow.forWhomMyself")}
+            </CheckChip>
+          )}
+          {familyMembersQ.isError ? (
+            <QueryError onRetry={() => familyMembersQ.refetch()} />
+          ) : familyMembersQ.isLoading ? (
+            <p role="status">{t("common.loading")}</p>
+          ) : (
+            (familyMembersQ.data ?? []).map((member) => {
+              const selectable = isBabysitting
+                ? familyMemberSelectableForBabysitting(member, selectedSlot?.start ?? null)
+                : isElderCare
+                  ? familyMemberSelectableForElderCare(member)
+                  : { ok: true };
+              return (
+                <CheckChip
+                  key={member.id}
+                  selected={forWhom === member.id}
+                  disabled={!selectable.ok}
+                  onClick={() => {
+                    touch("forWhom");
+                    setForWhom(member.id);
+                  }}
+                >
+                  {member.full_name} ·{" "}
+                  {t(memberAgeTranslation(member.date_of_birth).key, {
+                    count: memberAgeTranslation(member.date_of_birth).count,
+                  })}
+                  {!selectable.ok && (
+                    <span className="text-pro-12">{t("bookFlow.forWhomAgeOutOfRange")}</span>
+                  )}
+                </CheckChip>
+              );
+            })
+          )}
+          <button type="button" className="apply-chip" onClick={() => setDetailsSheet("member")}>
+            {t("customerBooking.addMember")}
+          </button>
+        </div>
+      )}
+      {isBabysitting && (
         <button type="button" className="apply-chip" onClick={() => setDetailsSheet("member")}>
           {t("customerBooking.addMember")}
         </button>
-      </div>
+      )}
       {!familyMembersQ.isLoading && (familyMembersQ.data ?? []).length === 0 && (
         <p className="text-pro-12 text-muted-foreground">
           {t(
@@ -1248,34 +1327,37 @@ function BookContentForm({
                         clearSlot();
                       }}
                     >
-                      {!teaching && !fixed && active ? (
-                        (() => {
-                          const elderStepper = isElderCareCategorySlug(s.service.category?.slug)
-                            ? elderCareHourlyStepperConfig(s.service.slug)
-                            : null;
-                          const stepper = elderStepper ?? { min: 2, max: 8, step: 2 };
-                          if (isElderCareCategorySlug(s.service.category?.slug) && !elderStepper) {
-                            return null;
-                          }
-                          return (
-                            <NumberStepper
-                              value={parseInt(duration, 10)}
-                              min={stepper.min}
-                              max={stepper.max}
-                              step={stepper.step}
-                              unitLabel={t("customerBooking.hours")}
-                              hint={t("customerBooking.hoursRange", {
-                                min: stepper.min,
-                                max: stepper.max,
-                              })}
-                              onChange={(nextHours) => {
-                                setDuration(`${nextHours}h`);
-                                clearSlot();
-                              }}
-                            />
-                          );
-                        })()
-                      ) : null}
+                      {!teaching && !fixed && active
+                        ? (() => {
+                            const elderStepper = isElderCareCategorySlug(s.service.category?.slug)
+                              ? elderCareHourlyStepperConfig(s.service.slug)
+                              : null;
+                            const stepper = elderStepper ?? { min: 2, max: 8, step: 2 };
+                            if (
+                              isElderCareCategorySlug(s.service.category?.slug) &&
+                              !elderStepper
+                            ) {
+                              return null;
+                            }
+                            return (
+                              <NumberStepper
+                                value={parseInt(duration, 10)}
+                                min={stepper.min}
+                                max={stepper.max}
+                                step={stepper.step}
+                                unitLabel={t("customerBooking.hours")}
+                                hint={t("customerBooking.hoursRange", {
+                                  min: stepper.min,
+                                  max: stepper.max,
+                                })}
+                                onChange={(nextHours) => {
+                                  setDuration(`${nextHours}h`);
+                                  clearSlot();
+                                }}
+                              />
+                            );
+                          })()
+                        : null}
                       {fixed && s.price_override == null && (
                         <b className="text-pro-14">
                           {formatEGP(active ? subtotal : Number(s.price_override ?? p.hourlyRate))}{" "}
@@ -1691,8 +1773,17 @@ function BookContentForm({
                             ...bookingHoursDurationParams(hours, lang),
                           })
                   }
-                  value={formatEGP(subtotal)}
+                  value={formatEGP(extraChildrenTotal > 0 ? baseSubtotal : subtotal)}
                 />
+                {extraChildrenTotal > 0 && (
+                  <Row
+                    label={t("babysittingBooking.extraChildrenLine", {
+                      price: formatEGP(Number(bsTerms?.extra_child_price ?? 0)),
+                      ...bookingHoursDurationParams(hours, lang),
+                    })}
+                    value={formatEGP(extraChildrenTotal)}
+                  />
+                )}
                 <Row label={t("bookFlow.serviceFee")} value={formatEGP(fee)} />
                 <Row label={t("customerRound2.vat")} value={formatEGP(vat)} />
                 {extrasTotal > 0 && (
@@ -1731,7 +1822,9 @@ function BookContentForm({
                   data-testid="pay-wallet"
                   className="flex items-center justify-between rounded-[1.375rem] bg-[var(--site-soft)] px-4 py-3 shadow-[var(--site-card-shadow)]"
                 >
-                  <span className="text-pro-14 font-extrabold">{t("bookFlow.walletBalanceLabel")}</span>
+                  <span className="text-pro-14 font-extrabold">
+                    {t("bookFlow.walletBalanceLabel")}
+                  </span>
                   <span className="text-pro-14 font-bold">
                     {t("bookFlow.walletAvailable", {
                       amount: formatEGP(walletBalancesQ.data?.available_amount ?? 0),
@@ -1863,9 +1956,7 @@ function BookContentForm({
             {t(`bookFlow.stepName.${missingStep}`)}
           </button>
         )}
-        {stepKey === "review" &&
-          (walletOnlyCheckout || paymentMethodId) &&
-          !methodsQ.isError && (
+        {stepKey === "review" && (walletOnlyCheckout || paymentMethodId) && !methodsQ.isError && (
           <p className="px-5 text-pro-12 text-muted-foreground">
             {walletOnlyCheckout ? t("payment.payWithWallet") : t(paymentCopy.next)}
           </p>
