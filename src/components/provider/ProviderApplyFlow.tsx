@@ -39,6 +39,7 @@ import {
 } from "@/lib/provider/applyElderCare";
 import { groupServicesByDoor } from "@/lib/provider/applyServiceDoors";
 import { needsServicePrice } from "@/lib/provider/priceOptions";
+import { isTutoringCategorySlug } from "@/lib/tutoring/teachingCapabilities";
 import { setupDateOfBirth } from "@/lib/provider/setupHelpers";
 import { governorateOptions, isEgyptGovernorateCode } from "@/lib/geo/egyptGovernorates";
 import { rpcErrorKey, rpcErrorParams } from "@/lib/rpcErrorMessage";
@@ -656,9 +657,18 @@ export function ProviderApplyFlow({
                             )}
                           </div>
                         ) : null}
-                        {selected && !needsServicePrice(service) ? (
+                        {selected &&
+                        !needsServicePrice(service) &&
+                        isTutoringCategorySlug(service.category?.slug) ? (
                           <p className="apply-hint" data-testid="apply-price-later">
                             {t("providerApply.teachingLater")}
+                          </p>
+                        ) : null}
+                        {selected &&
+                        !needsServicePrice(service) &&
+                        service.category?.slug === "babysitting" ? (
+                          <p className="apply-hint" data-testid="apply-price-famy">
+                            {t("proHome.famyPriceNote")}
                           </p>
                         ) : null}
                         {selected && needsServicePrice(service) ? (
