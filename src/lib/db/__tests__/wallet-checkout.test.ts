@@ -365,6 +365,113 @@ describe("wallet checkout database", { concurrent: false }, () => {
         );
       }
     });
+
+    // A booking that starts in `startsIn`, with its payment (not yet paid).
+    const inHomeBookingAt = async (startsIn: string) => {
+      const { bookingId } = await seedLifecycleBooking(db, { status: "confirmed" });
+      await db.query(
+        `UPDATE public.bookings SET start_at = now() + $2::interval,
+       end_at = now() + $2::interval + interval '4 hours' WHERE id = $1`,
+        [bookingId, startsIn],
+      );
+      const { paymobId } = await seedPaymentsForBooking(db, bookingId);
+      return { bookingId, paymobId };
+    };
+
+    // Marks the card payment as captured, the way the card gateway would.
+    const captureCard = (paymobId: string) =>
+      asServiceRole(db, () =>
+        db.exec(`
+          SELECT set_config('app.ledger_internal_capture', 'on', true);
+          UPDATE public.payments SET status = 'captured', captured_at = now() WHERE id = '${paymobId}';
+        `),
+      );
+
+    it("in-home card-only booking: free-window cancel does not credit the wallet", async () => {
+      const { bookingId, paymobId } = await inHomeBookingAt("7 days");
+      await captureCard(paymobId);
+      const before = await balance();
+
+      const cancel = await customerCancel(bookingId);
+      expect(cancel.error).toBeUndefined();
+      expect(await credits(bookingId)).toHaveLength(0);
+      expect(await balance()).toBeCloseTo(before, 2);
+      expect(await situation(paymobId)).toBe("refundDue");
+    });
+
+    it("in-home part-wallet, part-card booking: free-window cancel credits the full held amount", async () => {
+      const WALLET_PART = 40;
+      const { bookingId, paymobId } = await inHomeBookingAt("7 days");
+      // Drain the shared test wallet down to a small balance so the wallet
+      // covers only part of the booking; the card pays the rest.
+      const current = await balance();
+      expect(current).toBeGreaterThan(WALLET_PART);
+      await tryAsUser(
+        db,
+        IDS.adminUser,
+        "SELECT public.admin_adjust_customer_wallet($1, 'debit', $2, 'test drain to part-wallet balance', NULL, gen_random_uuid()::text)",
+        [IDS.customer, Number((current - WALLET_PART).toFixed(2))],
+      );
+      const applied = await tryAsUser(
+        db,
+        IDS.customer,
+        "SELECT public.customer_apply_wallet_at_checkout($1::uuid) AS payload",
+        [paymobId],
+      );
+      expect(applied.error).toBeUndefined();
+      const payload = applied.rows?.[0]?.payload as {
+        wallet_spent?: number;
+        paid_via_wallet_only?: boolean;
+      };
+      expect(payload.paid_via_wallet_only).toBe(false);
+      expect(Number(payload.wallet_spent)).toBeCloseTo(WALLET_PART, 2);
+      await captureCard(paymobId);
+      const afterApply = await balance();
+      const cardRows = await queryRows<{ amount: string }>(
+        db,
+        "SELECT amount::text AS amount FROM public.payments WHERE id = $1",
+        [paymobId],
+      );
+      const cardPart = Number(cardRows[0]?.amount);
+      expect(cardPart).toBeGreaterThan(0);
+
+      const cancel = await customerCancel(bookingId);
+      expect(cancel.error).toBeUndefined();
+      const rows = await credits(bookingId);
+      expect(rows).toHaveLength(1);
+      expect(rows[0]?.reason).toBe("customer_cancelled_refund");
+
+      const meta = await queryRows<{ portion: string | null; carried: string | null; settled: string | null }>(
+        db,
+        `SELECT metadata->>'wallet_refund_portion' AS portion,
+                metadata->>'carried_fees_settled' AS carried,
+                metadata->>'refund_settled_via_wallet' AS settled
+         FROM public.payments WHERE id = $1`,
+        [paymobId],
+      );
+      const carried = Number(meta[0]?.carried ?? 0);
+      // Wallet part plus card part, minus carried fees (no cancellation fee in the free window).
+      const fullHeld = WALLET_PART + cardPart - carried;
+      expect(Number(rows[0]?.amount)).toBeCloseTo(fullHeld, 2);
+      expect(Number(meta[0]?.portion)).toBeCloseTo(fullHeld, 2);
+      expect(meta[0]?.settled).toBe("true");
+      expect(await balance()).toBeCloseTo(afterApply + fullHeld, 2);
+      expect(await situation(paymobId)).toBe("refunded");
+    });
+
+    it("admin cannot record a second refund after the automatic in-home wallet refund", async () => {
+      const { bookingId, paymobId } = await walletPaidInHomeBooking("7 days");
+      const cancel = await customerCancel(bookingId);
+      expect(cancel.error).toBeUndefined();
+
+      const refund = await tryAsUser(
+        db,
+        IDS.adminUser,
+        "SELECT public.admin_record_payment_refund($1, 'REF-DUP-INHOME')",
+        [paymobId],
+      );
+      expect(refund.error).toMatch(/settled via customer wallet/);
+    });
   });
 
   describe("provider payout hold after lesson report", () => {
