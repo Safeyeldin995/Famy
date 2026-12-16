@@ -17,6 +17,11 @@ import { useCustomerPreviewPath } from "@/components/famio/useCustomerPreviewPat
 import { useLang } from "@/components/famio/LanguageToggle";
 import { GuestZonePicker } from "@/components/home/GuestZonePicker";
 import { useGuestZoneId } from "@/lib/catalog/guestZone";
+import {
+  defaultServicePickKey,
+  shouldAutoPickDefaultService,
+  type AutoServicePick,
+} from "@/lib/catalog/defaultServicePick";
 import { useAuth } from "@/lib/auth/useAuth";
 import { useActiveFamilyMembers, type FamilyMemberRow } from "@/lib/db/family-members-queries";
 import {
@@ -64,11 +69,35 @@ export function CategoryPageContent({ categoryId }: { categoryId: string }) {
   const guestZone = isGuest ? guestZoneId : null;
   const offeredQ = useProviders({ categorySlug: id, limit: 50, guestZoneId: guestZone });
   const offeredSettled = offeredQ.isSuccess || offeredQ.isError;
+  // Wait for a guest's area and its providers; pick again when the area changes.
+  const [autoPick, setAutoPick] = useState<AutoServicePick | null>(null);
   useEffect(() => {
-    if (serviceId || !servicesQ.data?.length || !offeredSettled) return;
+    const ready = shouldAutoPickDefaultService({
+      authLoading: auth.loading,
+      isGuest,
+      guestZoneId,
+      servicesReady: !!servicesQ.data?.length,
+      offeredSettled,
+      offeredFetching: offeredQ.isFetching,
+      serviceId,
+      autoPick,
+    });
+    if (!ready || !servicesQ.data) return;
     const pick = defaultDoorServiceId(servicesQ.data, offeredQ.data);
-    if (pick) setServiceId(pick);
-  }, [serviceId, servicesQ.data, offeredSettled, offeredQ.data]);
+    if (!pick) return;
+    setServiceId(pick);
+    setAutoPick({ key: defaultServicePickKey(isGuest, guestZoneId), id: pick });
+  }, [
+    auth.loading,
+    isGuest,
+    guestZoneId,
+    serviceId,
+    servicesQ.data,
+    offeredSettled,
+    offeredQ.isFetching,
+    offeredQ.data,
+    autoPick,
+  ]);
   const selectedServiceSlug = (servicesQ.data ?? []).find(
     (row: { id: string; slug?: string | null }) => row.id === serviceId,
   )?.slug;
