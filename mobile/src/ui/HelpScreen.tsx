@@ -8,6 +8,7 @@ import { useSupportContact } from "@/lib/queries";
 import { Page, QueryState, ActionError, ui } from "@/ui/Page";
 import { Text } from "@/ui/Text";
 import { Button } from "@/ui/Button";
+import { GeneralProblemForm } from "@/ui/GeneralProblemForm";
 import { CustomerPageHeader } from "@/ui/CustomerPageHeader";
 import { BrandGradientBand } from "@/ui/v2/BrandGradientBand";
 import { colors, radius, serviceAccentColors, serviceColors, shadow, space } from "@/ui/theme";
@@ -32,7 +33,7 @@ export function HelpScreen({
   const { t } = useTranslation();
   const q = useSupportContact();
   const [error, setError] = useState(false);
-  const [noContact, setNoContact] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
   const [expanded, setExpanded] = useState<number | null>(0);
   const open = async (url: string) => {
     try {
@@ -44,8 +45,6 @@ export function HelpScreen({
   };
   const phone = q.data?.phone?.replace(/[^\d+]/g, "");
   const whatsapp = q.data?.whatsapp?.replace(/\D/g, "");
-  // Only true once the query has settled with no contact saved (not while loading or errored before data).
-  const noContactSaved = !whatsapp && !phone && !q.isLoading && !q.isError;
   const faqs = t(audience === "provider" ? "helpC.providerFaqs" : "helpC.faqs", {
     returnObjects: true,
   }) as { q: string; a: string }[];
@@ -99,42 +98,17 @@ export function HelpScreen({
         contentStyle={{ paddingTop: 0, paddingHorizontal: space.xl, gap: space.lg }}
         footer={
           <View style={{ gap: space.md }}>
-            {noContact && noContactSaved ? (
-              <View style={{ gap: space.md }} accessibilityLiveRegion="polite">
-                <Text tone="muted" testID="help-report-no-contact">
-                  {t(
-                    audience === "provider"
-                      ? "helpC.reportNoContactProvider"
-                      : "helpC.reportNoContact",
-                  )}
-                </Text>
-                {audience === "customer" ? (
-                  <Button
-                    variant="secondary"
-                    label={t("helpC.openBookings")}
-                    onPress={() => router.push("/bookings")}
-                  />
-                ) : null}
-              </View>
-            ) : null}
-            <Button
-              testID="help-report-issue"
-              variant="secondary"
-              label={t("helpC.reportIssue")}
-              icon={<HelpCircle size={20} color={colors.ink} />}
-              disabled={q.isLoading}
-              onPress={() => {
-                if (whatsapp) {
-                  setNoContact(false);
-                  void open(
-                    `https://wa.me/${whatsapp}?text=${encodeURIComponent(t("helpC.urgentPrefill"))}`,
-                  );
-                } else if (phone) {
-                  setNoContact(false);
-                  void open(`tel:${phone}`);
-                } else setNoContact(true);
-              }}
-            />
+            {reportOpen ? (
+              <GeneralProblemForm onClose={() => setReportOpen(false)} />
+            ) : (
+              <Button
+                testID="help-report-issue"
+                variant="secondary"
+                label={t("helpC.reportIssue")}
+                icon={<HelpCircle size={20} color={colors.ink} />}
+                onPress={() => setReportOpen(true)}
+              />
+            )}
           </View>
         }
       >

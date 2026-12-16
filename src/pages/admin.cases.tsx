@@ -71,7 +71,7 @@ function BookingContext({ row }: { row: any }) {
   return (
     <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
       <bdi dir="ltr" className="font-mono">
-        {bookingCode(row.booking_id)}
+        {row.booking_id ? bookingCode(row.booking_id) : t("helpC.noBooking")}
       </bdi>
       {booking?.status && (
         <span className="rounded-full bg-muted px-2 py-1 text-xs font-bold">
