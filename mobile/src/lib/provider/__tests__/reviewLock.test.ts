@@ -9,7 +9,12 @@ describe("review lock", () => {
     expect(isUnderReview(undefined)).toBe(false);
   });
   it("keeps working hours editable", () => {
-    expect(isSetupItemLocked("UNDER_REVIEW", "about")).toBe(true);
+    expect(isSetupItemLocked("UNDER_REVIEW", "photo")).toBe(true);
+    expect(isSetupItemLocked("UNDER_REVIEW", "babysitting")).toBe(true);
+    expect(isSetupItemLocked("UNDER_REVIEW", "certificates")).toBe(true);
+    for (const item of ["about", "personal", "reference", "elder-care"]) {
+      expect(isSetupItemLocked("SUBMITTED", item)).toBe(false);
+    }
     expect(isSetupItemLocked("UNDER_REVIEW", "hours")).toBe(false);
     expect(isSetupItemLocked("APPROVED", "about")).toBe(false);
   });

@@ -4120,7 +4120,7 @@ const en = {
         phone_unverified:
           "Confirm your mobile number with the SMS code before sending your application.",
         legal_name_required: "Legal name is required.",
-        personal_details_incomplete: "Complete all personal details.",
+        personal_details_incomplete: "Add your date of birth in personal details.",
         profile_photo_required: "Profile photo is required.",
         service_required: "Select at least one service.",
         experience_incomplete: "Complete experience information.",
@@ -5094,6 +5094,7 @@ const en = {
         unknownErrorCode: "Missing requirement ({{code}})",
         sections: {
           personal: "Personal details",
+          elder_care: "Elder care",
           experience: "Experience",
           services: "Services",
           coverage: "Coverage zones",
@@ -6725,6 +6726,21 @@ Object.assign(en, {
   },
 });
 Object.assign(en, {
+  adminPassword: {
+    open: "Change password",
+    title: "Change password",
+    current: "Current password",
+    new: "New password",
+    confirm: "Repeat the new password",
+    rule: "At least {{min}} characters",
+    save: "Save password",
+    wrongCurrent: "The current password is wrong",
+    weak: "The password is too short, use at least {{min}} characters",
+    mismatch: "The passwords do not match",
+    same: "Choose a password different from the current one",
+    failed: "Could not change the password, try again",
+    done: "Password changed",
+  },
   adminMfa: {
     title: "Confirm admin identity",
     enrollBody:
@@ -7927,6 +7943,13 @@ Object.assign(en, {
     },
   },
   adminErrors: {
+    elderCareNotVerified:
+      "Elder care service cannot be approved yet. The provider must choose a care type (licensed nurse or companion) and set their gender in personal details, and the front and back ID card photos must be approved first.",
+    serviceInactive: "This service is not open to new providers right now",
+    serviceRequirementsMissing: "The provider has not completed the required items for this service yet",
+    tutoringSubjectsMissing: "The provider must add at least one subject and grade before approval",
+    elderCarePriceOutOfRange:
+      "The price is outside the allowed range ({{min}} to {{max}} EGP per hour). Ask the provider to change it, or reject the service with a reason",
     walletRefundTooHigh: "The amount is more than Famy holds for this booking",
     walletAlreadyRefunded: "This money was already refunded",
     walletBookingActive: "The booking is still active. Cancel it first",

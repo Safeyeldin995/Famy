@@ -302,7 +302,13 @@ function ProviderServices({ provider }: { provider: any }) {
                     onClick={() =>
                       review.mutate(
                         { providerServiceId: row.id, status: "approved" },
-                        { onError: () => toast.error(t("admin.provider.approveServiceError")) },
+                        {
+                          onError: (error) =>
+                            toast.error(
+                              adminErrorText(t, error, t("admin.provider.approveServiceError")),
+                              { duration: 10000 },
+                            ),
+                        },
                       )
                     }
                     className="focus-ring min-h-11 rounded-xl bg-brand px-3 text-sm font-bold text-brand-foreground disabled:opacity-50"
@@ -678,7 +684,7 @@ export function AdminProvider({ id }: { id: string }) {
   };
 
   return (
-    <main className="mx-auto max-w-4xl space-y-4 px-4 py-5 sm:px-6">
+    <main className="mx-auto max-w-4xl space-y-4 px-3 py-4 sm:px-6 sm:py-5">
       <Link
         to={"/admin/providers" as "/admin/providers"}
         className="focus-ring inline-flex min-h-11 items-center gap-2 rounded-xl px-2 text-sm font-bold"
@@ -726,7 +732,7 @@ export function AdminProvider({ id }: { id: string }) {
             type="button"
             disabled={!decision.canApprove || approveAll.isPending || onboarding.isLoading}
             onClick={() => setConfirmAll(true)}
-            className="focus-ring min-h-12 flex-1 rounded-xl bg-brand px-3 py-3 text-sm font-extrabold text-brand-foreground disabled:opacity-50"
+            className="focus-ring min-h-11 flex-1 rounded-xl bg-brand px-3 py-2 text-sm font-extrabold text-brand-foreground disabled:opacity-50 sm:flex-none sm:px-6"
           >
             {t("adminReview.approveAll")}
           </button>
