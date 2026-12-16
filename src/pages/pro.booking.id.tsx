@@ -1,3 +1,4 @@
+import { localizedPlaceLabel } from "@/components/famio/customerAreaLabel";
 import { providerEarningLabelKey } from "@/lib/support/generalTicket";
 import { PREVIEW_NOW_ISO } from "@/lib/preview/constants";
 import { bookingTeachingSummary } from "@/lib/tutoring/bookingTeachingSummary";
@@ -199,8 +200,8 @@ export function ProBookingDetail({ id, preview = false }: { id: string; preview?
         addr.floor && t("pro.booking.floor", { floor: addr.floor }),
         addr.apartment && t("pro.booking.apartment", { apartment: addr.apartment }),
         addr.compound,
-        addr.area,
-        addr.city,
+        addr.area && localizedPlaceLabel(addr.area, lang, t),
+        addr.city && localizedPlaceLabel(addr.city, lang, t),
       ]
         .filter(Boolean)
         .join("، ")

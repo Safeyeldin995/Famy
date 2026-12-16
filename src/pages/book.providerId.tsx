@@ -19,7 +19,7 @@ import {
   type BookingScreen,
 } from "@/lib/booking/bookingScreens";
 import { CustomerPageHeader } from "@/components/famio/CustomerPageHeader";
-import { customerAreaLabel } from "@/components/famio/customerAreaLabel";
+import { localizedPlaceLabel } from "@/components/famio/customerAreaLabel";
 import { StickyCta } from "@/components/famio/StickyCta";
 import { ServiceCard } from "@/components/famio/ServiceCard";
 import { NumberStepper } from "@/components/famio/NumberStepper";
@@ -350,7 +350,7 @@ function BookContentForm({
           area?: string;
         }[],
         slotAddressId,
-        (area) => (area ? customerAreaLabel(area, t) : null),
+        (area) => (area ? localizedPlaceLabel(area, currentLang(), t) : null),
       ),
     [bookableAddresses, slotAddressId, t],
   );
@@ -1256,9 +1256,31 @@ function BookContentForm({
                 <span className="booking-provider-text">
                   <b>{p.name}</b>
                   <small>
-                    <Star size={13} className="inline text-warning" /> {formatNumber(p.rating)} ·{" "}
-                    {t("customerBooking.jobs", { count: p.jobs, countLabel: formatNumber(p.jobs) })}{" "}
-                    · {p.areas.map((area) => customerAreaLabel(area, t)).join(" · ")}
+                    {/* New providers: no «0 · 0 حجز», only what is real. */}
+                    {[
+                      p.rating > 0 ? (
+                        <span key="rating">
+                          <Star size={13} className="inline text-warning" />{" "}
+                          {formatNumber(p.rating)}
+                        </span>
+                      ) : null,
+                      p.jobs > 0
+                        ? t("customerBooking.jobs", {
+                            count: p.jobs,
+                            countLabel: formatNumber(p.jobs),
+                          })
+                        : null,
+                      p.areas.length
+                        ? p.areas.map((area) => localizedPlaceLabel(area, lang, t)).join(" · ")
+                        : null,
+                    ]
+                      .filter(Boolean)
+                      .map((part, i) => (
+                        <span key={i}>
+                          {i > 0 ? " · " : null}
+                          {part}
+                        </span>
+                      ))}
                   </small>
                 </span>
               </div>
@@ -1535,7 +1557,7 @@ function BookContentForm({
                       a.street ?? a.line1,
                       a.building,
                       a.compound,
-                      a.area ? customerAreaLabel(a.area, t) : "",
+                      a.area ? localizedPlaceLabel(a.area, lang, t) : "",
                     ].filter(Boolean);
                     return (
                       <button

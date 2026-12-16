@@ -50,7 +50,7 @@ import { upcomingPolicyLine } from "@/lib/booking/upcomingNextSteps";
 import { useCancellationPolicyForMode } from "@/lib/db/useCancellationPolicyForMode";
 import { ProviderBookingDecision } from "@/components/booking/ProviderBookingDecision";
 import { v5BackCircle, v5Card } from "@/lib/web/v5Classes";
-
+import { localizedPlaceLabel } from "@/components/famio/customerAreaLabel";
 
 const routeApi = getRouteApi("/provider/$id");
 type ServiceRow = {
@@ -259,214 +259,219 @@ export function ProviderProfileContent({ providerId }: { providerId: string }) {
       </header>
 
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-6 lg:px-5">
-      <div className="px-5 pb-40 lg:px-0 lg:pb-10">
-        <section className="mt-2 flex flex-col items-center text-center">
-          <ProfileAvatar
-            src={p.avatar}
-            avatarStyle={p.avatarStyle}
-            name={name}
-            className="h-24 w-24 rounded-full text-3xl ring-4 ring-brand/10"
-          />
-          <h1 className="mt-3 text-pro-22 font-extrabold leading-snug text-foreground">{name}</h1>
-          <ElderCareTypeBadge
-            careType={offersElderCare ? (elderTypesQ.data?.[p.id] ?? null) : null}
-            gender={p.gender}
-            className="mt-1"
-          />
-          {services.length > 0 ? (
-            <p className="mt-1 text-pro-14 text-muted-foreground">
-              {customerRoleLabel(
-                services.map((row) => row.service.category?.slug ?? ""),
-                t,
-              ) || categories.join(" · ")}
+        <div className="px-5 pb-40 lg:px-0 lg:pb-10">
+          <section className="mt-2 flex flex-col items-center text-center">
+            <ProfileAvatar
+              src={p.avatar}
+              avatarStyle={p.avatarStyle}
+              name={name}
+              className="h-24 w-24 rounded-full text-3xl ring-4 ring-brand/10"
+            />
+            <h1 className="mt-3 text-pro-22 font-extrabold leading-snug text-foreground">{name}</h1>
+            <ElderCareTypeBadge
+              careType={offersElderCare ? (elderTypesQ.data?.[p.id] ?? null) : null}
+              gender={p.gender}
+              className="mt-1"
+            />
+            {services.length > 0 ? (
+              <p className="mt-1 text-pro-14 text-muted-foreground">
+                {customerRoleLabel(
+                  services.map((row) => row.service.category?.slug ?? ""),
+                  t,
+                ) || categories.join(" · ")}
+              </p>
+            ) : null}
+            <div className="mt-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-pro-13 font-semibold">
+              {p.reviews > 0 ? (
+                <span className="inline-flex items-center gap-1 text-foreground">
+                  <Star className="h-4 w-4 fill-warning text-warning" aria-hidden="true" />
+                  {formatNumber(Number(p.rating.toFixed(1)))}
+                  <span className="font-normal text-muted-foreground">
+                    ({t("providerPage.reviewCount", { count: p.reviews })})
+                  </span>
+                </span>
+              ) : (
+                <span className="text-muted-foreground">{t("providerPage.newOnFamy")}</span>
+              )}
+            </div>
+          </section>
+
+          <div className="mt-5">
+            <ProviderTrustBadges
+              providerId={p.id}
+              tutoring={onlyTutoring}
+              verifiedFallback={p.badges.includes("ID Verified")}
+            />
+          </div>
+
+          <dl
+            className={`mt-5 grid grid-cols-3 divide-x divide-[var(--site-line)] py-3 text-center rtl:divide-x-reverse ${v5Card}`}
+          >
+            <div>
+              <dt className="text-pro-12 text-muted-foreground">{t("providerPage.reviewsStat")}</dt>
+              <dd className="mt-0.5 text-pro-16 font-bold text-foreground">
+                {formatNumber(p.reviews)}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-pro-12 text-muted-foreground">{t("providerPage.experience")}</dt>
+              <dd className="mt-0.5 text-pro-16 font-bold text-foreground">
+                {t("providerPage.years", { count: p.yearsExp })}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-pro-12 text-muted-foreground">{t("providerPage.area")}</dt>
+              <dd className="mt-0.5 truncate px-2 text-pro-16 font-bold text-foreground">
+                {p.areas[0] ? localizedPlaceLabel(p.areas[0], lang, t) : "—"}
+              </dd>
+            </div>
+          </dl>
+
+          {careServices.length > 0 ? (
+            <Section title={t("providerPage.services")}>
+              <ul className="divide-y divide-border/60">
+                {careServices.map((row) => {
+                  const price = priceFor(row);
+                  const label = isFixedPackage(row.service) ? packageLabel(row.service) : null;
+                  return (
+                    <li key={row.service.id} className="space-y-2 py-3">
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="text-pro-14 font-bold text-foreground">
+                            {ar ? row.service.name_ar : row.service.name_en}
+                          </p>
+                          <p className="mt-0.5 text-pro-12 text-muted-foreground">
+                            {label
+                              ? label.key === "packages.fullDay"
+                                ? t("providerPage.fullDayHint")
+                                : label.key === "packages.overnight"
+                                  ? t("providerPage.overnightHint")
+                                  : t(label.key, label.values)
+                              : t("providerPage.hourlyHint")}
+                          </p>
+                        </div>
+                        {price ? (
+                          <span className="shrink-0 text-pro-14 font-bold text-brand">{price}</span>
+                        ) : null}
+                      </div>
+                      <CustomerPreparationNotesSection
+                        notes={row.preparation_notes}
+                        providerServiceId={row.id}
+                      />
+                    </li>
+                  );
+                })}
+              </ul>
+            </Section>
+          ) : null}
+
+          {groups.length > 0 ? (
+            <Section title={t("providerPage.teaches")}>
+              {caps.some((c) => c.subjectCode.startsWith("lang_")) ? (
+                <p className="mb-2 text-pro-13 font-semibold leading-relaxed text-muted-foreground">
+                  {t("languages.boundary")}
+                </p>
+              ) : null}
+              <ul className="space-y-2.5">
+                {groups.map((group) => (
+                  <li key={group.key} className="rounded-2xl bg-surface-2/70 p-3.5">
+                    <p className="text-pro-14 font-bold text-foreground">
+                      {group.curriculum ? `${group.subject} · ${group.curriculum}` : group.subject}
+                    </p>
+                    <p className="mt-1 text-pro-13 text-muted-foreground">
+                      {group.ranges
+                        .map((range) =>
+                          range.to
+                            ? t("providerPage.levelRange", { from: range.from, to: range.to })
+                            : range.from,
+                        )
+                        .join("، ")}
+                    </p>
+                    {teachingGroupPrice(group, t, (v) => formatEGP(v)) ? (
+                      <p className="mt-1.5 text-pro-13 font-bold text-brand">
+                        {teachingGroupPrice(group, t, (v) => formatEGP(v))}
+                      </p>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+              <FirstLessonGuaranteePromise
+                categorySlugs={providerServiceCategorySlugs(provQ.data)}
+                className="mt-3"
+              />
+            </Section>
+          ) : null}
+
+          {!canBook && !servicesQ.isLoading && !bookableQ.isLoading && !capsQ.isLoading ? (
+            <p className="mt-5 rounded-2xl bg-surface-2 p-4 text-center text-pro-14 text-muted-foreground">
+              {t("providerPage.notBookable", { name: firstName })}
             </p>
           ) : null}
-          <div className="mt-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-pro-13 font-semibold">
-            {p.reviews > 0 ? (
-              <span className="inline-flex items-center gap-1 text-foreground">
-                <Star className="h-4 w-4 fill-warning text-warning" aria-hidden="true" />
-                {formatNumber(Number(p.rating.toFixed(1)))}
-                <span className="font-normal text-muted-foreground">
-                  ({t("providerPage.reviewCount", { count: p.reviews })})
-                </span>
-              </span>
-            ) : (
-              <span className="text-muted-foreground">{t("providerPage.newOnFamy")}</span>
-            )}
-          </div>
-        </section>
 
-        <div className="mt-5">
-          <ProviderTrustBadges
-            providerId={p.id}
-            tutoring={onlyTutoring}
-            verifiedFallback={p.badges.includes("ID Verified")}
-          />
-        </div>
-
-        <dl
-          className={`mt-5 grid grid-cols-3 divide-x divide-[var(--site-line)] py-3 text-center rtl:divide-x-reverse ${v5Card}`}
-        >
-          <div>
-            <dt className="text-pro-12 text-muted-foreground">{t("providerPage.reviewsStat")}</dt>
-            <dd className="mt-0.5 text-pro-16 font-bold text-foreground">{formatNumber(p.reviews)}</dd>
-          </div>
-          <div>
-            <dt className="text-pro-12 text-muted-foreground">{t("providerPage.experience")}</dt>
-            <dd className="mt-0.5 text-pro-16 font-bold text-foreground">
-              {t("providerPage.years", { count: p.yearsExp })}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-pro-12 text-muted-foreground">{t("providerPage.area")}</dt>
-            <dd className="mt-0.5 truncate px-2 text-pro-16 font-bold text-foreground">
-              {p.areas[0] ?? "—"}
-            </dd>
-          </div>
-        </dl>
-
-        {careServices.length > 0 ? (
-          <Section title={t("providerPage.services")}>
-            <ul className="divide-y divide-border/60">
-              {careServices.map((row) => {
-                const price = priceFor(row);
-                const label = isFixedPackage(row.service) ? packageLabel(row.service) : null;
-                return (
-                  <li key={row.service.id} className="space-y-2 py-3">
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="text-pro-14 font-bold text-foreground">
-                          {ar ? row.service.name_ar : row.service.name_en}
-                        </p>
-                        <p className="mt-0.5 text-pro-12 text-muted-foreground">
-                          {label
-                            ? label.key === "packages.fullDay"
-                              ? t("providerPage.fullDayHint")
-                              : label.key === "packages.overnight"
-                                ? t("providerPage.overnightHint")
-                                : t(label.key, label.values)
-                            : t("providerPage.hourlyHint")}
-                        </p>
-                      </div>
-                      {price ? (
-                        <span className="shrink-0 text-pro-14 font-bold text-brand">{price}</span>
-                      ) : null}
-                    </div>
-                    <CustomerPreparationNotesSection notes={row.preparation_notes} providerServiceId={row.id} />
+          <Section title={t("providerPage.hours")}>
+            {availQ.isLoading ? (
+              <div className="h-10 animate-pulse rounded-xl bg-surface-2" />
+            ) : hours.length > 0 ? (
+              <ul className="space-y-1.5">
+                {hours.map((line) => (
+                  <li key={line} className="text-pro-14 text-foreground">
+                    {line}
                   </li>
-                );
-              })}
-            </ul>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-pro-14 text-muted-foreground">{t("providerPage.noHours")}</p>
+            )}
+            <p className="mt-2 text-pro-12 text-muted-foreground">{t("providerPage.hoursHint")}</p>
           </Section>
-        ) : null}
 
-        {groups.length > 0 ? (
-          <Section title={t("providerPage.teaches")}>
-            {caps.some((c) => c.subjectCode.startsWith("lang_")) ? (
-              <p className="mb-2 text-pro-13 font-semibold leading-relaxed text-muted-foreground">
-                {t("languages.boundary")}
-              </p>
-            ) : null}
-            <ul className="space-y-2.5">
-              {groups.map((group) => (
-                <li key={group.key} className="rounded-2xl bg-surface-2/70 p-3.5">
-                  <p className="text-pro-14 font-bold text-foreground">
-                    {group.curriculum ? `${group.subject} · ${group.curriculum}` : group.subject}
-                  </p>
-                  <p className="mt-1 text-pro-13 text-muted-foreground">
-                    {group.ranges
-                      .map((range) =>
-                        range.to
-                          ? t("providerPage.levelRange", { from: range.from, to: range.to })
-                          : range.from,
-                      )
-                      .join("، ")}
-                  </p>
-                  {teachingGroupPrice(group, t, (v) => formatEGP(v)) ? (
-                    <p className="mt-1.5 text-pro-13 font-bold text-brand">
-                      {teachingGroupPrice(group, t, (v) => formatEGP(v))}
-                    </p>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-            <FirstLessonGuaranteePromise
-              categorySlugs={providerServiceCategorySlugs(provQ.data)}
-              className="mt-3"
-            />
+          {p.bio || p.bioAr || p.bioEn ? (
+            <Section title={t("providerPage.about", { name: firstName })}>
+              <TranslatedText
+                authored={{ ar: p.bioAr, en: p.bioEn }}
+                translation={bioTranslations.data?.get(translationKey(p.id, "bio"))}
+                lang={lang}
+                className="whitespace-pre-line text-pro-14 leading-relaxed text-foreground/85"
+              />
+              {p.languages.length > 0 ? (
+                <p className="mt-3 text-pro-13 text-muted-foreground">
+                  {t("providerPage.languages")}: {p.languages.map(languageLabel).join("، ")}
+                </p>
+              ) : null}
+            </Section>
+          ) : null}
+
+          <ProviderCredentialsSection providerId={p.id} className="mt-6 space-y-4" />
+
+          <Section title={t("providerTrust.reviewsHeading")}>
+            <PublicProviderReviews providerId={p.id} emptyText={t("providerPage.noReviews")} />
           </Section>
-        ) : null}
-
-        {!canBook && !servicesQ.isLoading && !bookableQ.isLoading && !capsQ.isLoading ? (
-          <p className="mt-5 rounded-2xl bg-surface-2 p-4 text-center text-pro-14 text-muted-foreground">
-            {t("providerPage.notBookable", { name: firstName })}
-          </p>
-        ) : null}
-
-        <Section title={t("providerPage.hours")}>
-          {availQ.isLoading ? (
-            <div className="h-10 animate-pulse rounded-xl bg-surface-2" />
-          ) : hours.length > 0 ? (
-            <ul className="space-y-1.5">
-              {hours.map((line) => (
-                <li key={line} className="text-pro-14 text-foreground">
-                  {line}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-pro-14 text-muted-foreground">{t("providerPage.noHours")}</p>
-          )}
-          <p className="mt-2 text-pro-12 text-muted-foreground">{t("providerPage.hoursHint")}</p>
-        </Section>
-
-        {p.bio || p.bioAr || p.bioEn ? (
-          <Section title={t("providerPage.about", { name: firstName })}>
-            <TranslatedText
-              authored={{ ar: p.bioAr, en: p.bioEn }}
-              translation={bioTranslations.data?.get(translationKey(p.id, "bio"))}
-              lang={lang}
-              className="whitespace-pre-line text-pro-14 leading-relaxed text-foreground/85"
-            />
-            {p.languages.length > 0 ? (
-              <p className="mt-3 text-pro-13 text-muted-foreground">
-                {t("providerPage.languages")}: {p.languages.map(languageLabel).join("، ")}
-              </p>
-            ) : null}
-          </Section>
-        ) : null}
-
-        <ProviderCredentialsSection providerId={p.id} className="mt-6 space-y-4" />
-
-        <Section title={t("providerTrust.reviewsHeading")}>
-          <PublicProviderReviews providerId={p.id} emptyText={t("providerPage.noReviews")} />
-        </Section>
-      </div>
-
-      {canBook ? (
-        <div className="fixed inset-x-0 bottom-0 z-20 mx-auto w-full max-w-[430px] bg-background/95 px-5 pb-[max(env(safe-area-inset-bottom),1rem)] pt-3 backdrop-blur lg:sticky lg:inset-auto lg:top-6 lg:mt-4 lg:max-w-none lg:rounded-3xl lg:bg-white lg:p-5 lg:shadow-sm">
-          <ProviderBookingDecision
-            providerId={p.id}
-            services={services}
-            hourlyRate={p.hourlyRate}
-          />
-          <StickyCta
-            hint={cancelHint ? t(cancelHint.key, cancelHint.params) : undefined}
-            onClick={() => {
-              if (isGuest) {
-                // Log in first, then come back to this provider.
-                const back = `/provider/${p.id}`;
-                rememberCustomerReturnTo(back);
-                void nav({ to: "/login", search: { next: back } as never });
-                return;
-              }
-              void nav({ to: previewBookPath(p.id), search: { serviceId: undefined } });
-            }}
-          >
-            {t("providerProfile.bookWith", { name: firstName })}
-          </StickyCta>
         </div>
-      ) : null}
+
+        {canBook ? (
+          <div className="fixed inset-x-0 bottom-0 z-20 mx-auto w-full max-w-[430px] bg-background/95 px-5 pb-[max(env(safe-area-inset-bottom),1rem)] pt-3 backdrop-blur lg:sticky lg:inset-auto lg:top-6 lg:mt-4 lg:max-w-none lg:rounded-3xl lg:bg-white lg:p-5 lg:shadow-sm">
+            <ProviderBookingDecision
+              providerId={p.id}
+              services={services}
+              hourlyRate={p.hourlyRate}
+            />
+            <StickyCta
+              hint={cancelHint ? t(cancelHint.key, cancelHint.params) : undefined}
+              onClick={() => {
+                if (isGuest) {
+                  // Log in first, then come back to this provider.
+                  const back = `/provider/${p.id}`;
+                  rememberCustomerReturnTo(back);
+                  void nav({ to: "/login", search: { next: back } as never });
+                  return;
+                }
+                void nav({ to: previewBookPath(p.id), search: { serviceId: undefined } });
+              }}
+            >
+              {t("providerProfile.bookWith", { name: firstName })}
+            </StickyCta>
+          </div>
+        ) : null}
       </div>
     </PhoneFrame>
   );
