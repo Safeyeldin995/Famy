@@ -1,3 +1,4 @@
+import { providerEarningLabelKey } from "@/lib/support/generalTicket";
 import { PREVIEW_NOW_ISO } from "@/lib/preview/constants";
 import { bookingTeachingSummary } from "@/lib/tutoring/bookingTeachingSummary";
 import { memberAgeTranslation, bookingMemberAgeTranslation } from "@/lib/familyMemberAge";
@@ -495,6 +496,14 @@ export function ProBookingDetail({ id, preview = false }: { id: string; preview?
               {formatEGP(providerBookingValue(b))}
             </span>
           </div>
+          {b.price_provider_net != null && Number.isFinite(Number(b.price_provider_net)) ? (
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-pro-14 font-bold">{t(providerEarningLabelKey(b.status))}</span>
+              <span className="whitespace-nowrap text-pro-16 font-extrabold">
+                {formatEGP(Number(b.price_provider_net))}
+              </span>
+            </div>
+          ) : null}
           <PaymentBlock bookingId={b.id} viewer="provider" bookingStatus={b.status} embedded />
           <details>
             <summary className="flex min-h-11 cursor-pointer items-center text-pro-12 font-bold text-muted-foreground">

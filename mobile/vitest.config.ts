@@ -58,6 +58,7 @@ export default defineConfig({
       "src/lib/__tests__/homeFreezeDiagnostics.test.ts",
       "src/lib/__tests__/onlineSessionUi.test.ts",
       "src/lib/__tests__/customerCasesPure.test.ts",
+      "src/lib/support/__tests__/generalTicket.test.ts",
       "src/lib/__tests__/customerBookingsList.test.ts",
       "src/lib/__tests__/bookingPolling.test.ts",
       "src/lib/__tests__/adminAccountRouting.test.ts",

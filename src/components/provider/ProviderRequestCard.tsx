@@ -1,3 +1,4 @@
+import { providerEarningLabelKey } from "@/lib/support/generalTicket";
 import { Link } from "@tanstack/react-router";
 import { bookingMemberAgeTranslation } from "@/lib/familyMemberAge";
 import { useTranslation } from "react-i18next";
@@ -18,6 +19,8 @@ type RequestBooking = {
   price_subtotal?: number | null;
   price_extras_total?: number | null;
   price_travel_fee?: number | null;
+  /** Server-stored net, snapshotted when the request was created (never computed here). */
+  price_provider_net?: number | null;
   supervision_mode?: string | null;
   customer?: {
     full_name?: string | null;
@@ -62,6 +65,14 @@ export function ProviderRequestCard({ booking: b }: { booking: RequestBooking })
           </div>
         </div>
         <p className="text-pro-14 font-bold">{ar ? b.service?.name_ar : b.service?.name_en}</p>
+        {b.price_provider_net != null && Number.isFinite(Number(b.price_provider_net)) ? (
+          <p className="flex items-center justify-between gap-2 text-pro-13">
+            <span className="text-muted-foreground">{t(providerEarningLabelKey("pending"))}</span>
+            <span className="whitespace-nowrap font-extrabold">
+              {formatEGP(Number(b.price_provider_net), undefined, lang)}
+            </span>
+          </p>
+        ) : null}
         {(area || child || hasSupervisionNote(b.supervision_mode)) && (
           <p className="text-pro-13 text-muted-foreground">
             {[

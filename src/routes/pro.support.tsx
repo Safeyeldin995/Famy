@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { MessageSquare, Phone } from "lucide-react";
 import { PrimaryButton } from "@/components/famio/ui";
+import { GeneralProblemForm } from "@/components/support/GeneralProblemForm";
 import { ProviderShell } from "@/components/famio/ProviderShell";
 import { useSupportContact } from "@/lib/db/queries";
 import { useProPath } from "@/lib/provider/useProPath";
@@ -52,6 +53,7 @@ function ProSupportRoute() {
             <Phone className="h-4 w-4" />
             {t("pro.support.call")}
           </a>
+          <GeneralProblemForm />
           <Link
             to={proPath("/pro/profile") as "/pro/profile"}
             className="block text-center text-sm font-bold text-brand"

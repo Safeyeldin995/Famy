@@ -1,3 +1,4 @@
+import { providerEarningLabelKey } from "@/lib/support/generalTicket";
 import { useEffect, useState } from "react";
 import { Linking, Pressable, View } from "react-native";
 import { useLocalSearchParams, router } from "expo-router";
@@ -585,7 +586,7 @@ export default function ProBookingDetail() {
                 </KeyValueRow>
               ) : null}
               {net != null ? (
-                <KeyValueRow label={t("pro.bookings.yourEarning")} last>
+                <KeyValueRow label={t(providerEarningLabelKey(status))} last>
                   <Text weight="heavy" size="lg" style={moneyTextStyle(i18n.language)}>
                     {money(net, i18n.language)}
                   </Text>

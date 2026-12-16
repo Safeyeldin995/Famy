@@ -16,7 +16,7 @@ export type TicketCategory = 'payment' | 'service_quality' | 'provider_behavior'
 
 export type SupportTicketRow = {
   id: string;
-  booking_id: string;
+  booking_id: string | null;
   user_id: string;
   opened_by_role: 'customer' | 'provider';
   category: TicketCategory;
@@ -112,9 +112,10 @@ export function hasActiveTicket(tickets: SupportTicketRow[] | undefined, categor
 export function useCreateSupportTicket() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (input: { bookingId: string; category: TicketCategory; subject: string; description: string }) => {
+    mutationFn: async (input: { bookingId: string | null; category: TicketCategory; subject: string; description: string }) => {
       const { data, error } = await supabase.rpc('create_support_ticket', {
-        p_booking_id: input.bookingId,
+        // NULL opens a general ticket (no booking); the RPC limits its categories.
+        p_booking_id: input.bookingId as string,
         p_category: input.category,
         p_subject: input.subject,
         p_description: input.description,
@@ -122,7 +123,9 @@ export function useCreateSupportTicket() {
       if (error) throw error;
       return data as string;
     },
-    onSuccess: (_d, vars) => invalidateBookingCaseQueries(qc, vars.bookingId),
+    onSuccess: (_d, vars) => {
+      if (vars.bookingId) invalidateBookingCaseQueries(qc, vars.bookingId);
+    },
   });
 }
 
@@ -171,7 +174,19 @@ export function useAdminSupportTickets(filters?: { status?: TicketStatus; catego
       if (filters?.category) q = q.eq('category', filters.category);
       const { data, error } = await q;
       if (error) throw error;
-      return data ?? [];
+      const rows = (data ?? []) as any[];
+      // support_tickets.user_id references auth.users, not profiles, so the reporter is fetched separately.
+      const userIds = [...new Set(rows.map((r) => r.user_id).filter(Boolean))];
+      const reporters = new Map<string, { full_name: string | null; phone: string | null }>();
+      if (userIds.length) {
+        const { data: profs, error: pErr } = await supabase
+          .from('profiles')
+          .select('id, full_name, phone')
+          .in('id', userIds);
+        if (pErr) throw pErr;
+        for (const p of (profs ?? []) as any[]) reporters.set(p.id, { full_name: p.full_name, phone: p.phone });
+      }
+      return rows.map((r) => ({ ...r, reporter: reporters.get(r.user_id) ?? null }));
     },
   });
 }

@@ -1,3 +1,4 @@
+import { providerEarningLabelKey } from "@/lib/support/generalTicket";
 import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 import { bookingMemberAgeTranslation } from "@shared/familyMemberAge";
@@ -165,7 +166,7 @@ export function ProviderBookingCard({
               }}
             >
               <Text size="sm" tone="muted">
-                {t("pro.bookings.yourEarning")}
+                {t(providerEarningLabelKey(status))}
               </Text>
               <Text
                 weight="heavy"

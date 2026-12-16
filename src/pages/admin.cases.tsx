@@ -42,6 +42,7 @@ import { AdminBookingReadContext } from "@/components/admin/AdminBookingReadCont
 import { AdminConfirmModal } from "@/components/admin/AdminConfirmModal";
 import { adminErrorText } from "@/lib/admin/adminErrorText";
 import { formatEGP } from "@/lib/utils";
+import { supportTicketNumberMatches } from "@/lib/support/generalTicket";
 
 
 const routeApi = getRouteApi("/admin/cases");
@@ -71,8 +72,19 @@ function BookingContext({ row }: { row: any }) {
   return (
     <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
       <bdi dir="ltr" className="font-mono">
-        {bookingCode(row.booking_id)}
+        {row.booking_id ? bookingCode(row.booking_id) : t("helpC.noBooking")}
       </bdi>
+      {!row.booking_id && (row.reporter?.full_name || row.reporter?.phone) && (
+        <span className="inline-flex flex-wrap items-center gap-1">
+          <span>{t("helpC.reporter")}:</span>
+          {row.reporter?.full_name && <span className="font-bold text-foreground">{row.reporter.full_name}</span>}
+          {row.reporter?.phone && (
+            <bdi dir="ltr" className="font-mono">
+              {row.reporter.phone}
+            </bdi>
+          )}
+        </span>
+      )}
       {booking?.status && (
         <span className="rounded-full bg-muted px-2 py-1 text-xs font-bold">
           {t(`adminOps.status.${booking.status}`, { defaultValue: t("adminOps.unknown") })}
@@ -638,6 +650,7 @@ export function AdminCases({
         id.includes(needle) ||
         bookingId.includes(needle) ||
         bookingCode(r.booking_id).toLowerCase().includes(needle) ||
+        supportTicketNumberMatches(needle, r.id ?? "") ||
         customerName.includes(needle) ||
         providerName.includes(needle)
       );
