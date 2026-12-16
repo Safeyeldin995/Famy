@@ -101,7 +101,7 @@ export function ElderCareBookingDetails({
               selected={answers.homePresence === presence}
               onClick={() => onAnswers({ ...answers, homePresence: presence })}
             >
-              {t(`babysittingBooking.home.${presence}`)}
+              {t(`elderCareBooking.home.${presence}`)}
             </CheckChip>
           ))}
         </div>

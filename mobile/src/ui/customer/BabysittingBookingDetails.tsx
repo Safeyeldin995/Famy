@@ -175,7 +175,7 @@ export function BabysittingBookingDetails({
 
           <CustomerQuestionBlock title={t("babysittingBooking.specialTitle")}>
             {terms?.special_needs_experience ? (
-              <Text size="sm" tone="brand" weight="bold">
+              <Text size="sm" tone="success" weight="bold">
                 {t("babysittingBooking.specialExperienceBadge")}
               </Text>
             ) : null}

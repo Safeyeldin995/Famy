@@ -2,7 +2,7 @@ appId: com.famy.app
 name: Babysitting for two children shows the extra-child price and the questions
 ---
 # Seeded by qa/local-ci/emulator-seed.mjs: the sitter نهى (toddler, preschool
-# and school-age; +50 ج.م per extra child per hour; max 3) and the customer's
+# and school-age; 50 ج.م per extra child per hour; max 3) and the customer's
 # children سلمى (4) and آدم (2). Stops before confirming; never books.
 - runFlow: _customer-session.yaml
 - scrollUntilVisible:
@@ -103,7 +103,7 @@ name: Babysitting for two children shows the extra-child price and the questions
     centerElement: true
     timeout: 20000
 - extendedWaitUntil:
-    visible: ".*\\+50.*لكل طفل إضافي.*"
+    visible: ".*زيادة.*50.*لكل طفل إضافي.*"
     timeout: 20000
 - takeScreenshot: extra-child-price-line
 - back

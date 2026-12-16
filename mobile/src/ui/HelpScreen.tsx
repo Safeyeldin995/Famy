@@ -129,6 +129,9 @@ export function HelpScreen({
                   void open(
                     `https://wa.me/${whatsapp}?text=${encodeURIComponent(t("helpC.urgentPrefill"))}`,
                   );
+                } else if (phone) {
+                  setNoContact(false);
+                  void open(`tel:${phone}`);
                 } else setNoContact(true);
               }}
             />

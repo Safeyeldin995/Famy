@@ -148,7 +148,7 @@ export function ElderCareBookingDetails({
             <Chip
               key={presence}
               role="radio"
-              label={t(`babysittingBooking.home.${presence}`)}
+              label={t(`elderCareBooking.home.${presence}`)}
               selected={answers.homePresence === presence}
               onPress={() => onAnswers({ ...answers, homePresence: presence })}
             />

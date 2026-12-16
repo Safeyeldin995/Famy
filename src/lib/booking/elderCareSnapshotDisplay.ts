@@ -179,7 +179,7 @@ export function buildElderCareSnapshotDisplayRows(
   }
 
   const home = parsed?.home_presence
-    ? t(`babysittingBooking.home.${parsed.home_presence}`)
+    ? t(`elderCareBooking.home.${parsed.home_presence}`)
     : "";
   if (home) {
     rows.push({

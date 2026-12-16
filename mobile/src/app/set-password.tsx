@@ -5,11 +5,9 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { fetchMobileSetPasswordContext } from "@/lib/auth/mobileOtpApi";
 import { completePasswordSetup } from "@/lib/auth/passwordSetup";
-import type { AvatarStyle } from "@shared/avatar/avatarStyle";
 import { supabase } from "@/lib/supabase";
 import { KeyboardFormScreen } from "@/ui/KeyboardFormScreen";
 import { AuthLabeledField, AuthPasswordField } from "@/ui/auth/AuthFields";
-import { SignupGenderChoice } from "@/ui/auth/SignupGenderChoice";
 import { Button } from "@/ui/Button";
 import { Text } from "@/ui/Text";
 import { ErrorBanner } from "@/ui/ErrorBanner";
@@ -26,7 +24,6 @@ export default function SetPasswordScreen() {
   const [context, setContext] = useState<SetPasswordContext | null>(null);
   const [pw, setPw] = useState("");
   const [confirmPw, setConfirmPw] = useState("");
-  const [gender, setGender] = useState<AvatarStyle | null>(null);
   const [show, setShow] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -72,16 +69,16 @@ export default function SetPasswordScreen() {
 
   const longEnough = pw.length >= 8;
   const matches = pw.length > 0 && pw === confirmPw;
-  // Sign-up asks «النوع» (required); it picks the picture shown without a photo.
+  // Sign-up asks «النوع» (optional); when it is set it picks the picture shown without a photo.
   const isSignup = context?.purpose === "signup";
-  const valid = longEnough && matches && (!isSignup || gender !== null);
+  const valid = longEnough && matches;
 
   const submit = async () => {
     if (!valid || loading || submitLock.current || !context) return;
     submitLock.current = true;
     setError(null);
     setLoading(true);
-    const res = await completePasswordSetup(pw, isSignup ? (gender ?? undefined) : undefined);
+    const res = await completePasswordSetup(pw);
     setLoading(false);
     if (!res.ok) {
       submitLock.current = false;
@@ -180,10 +177,6 @@ export default function SetPasswordScreen() {
       <Text weight="heavy" style={styles.ltr}>
         {`\u2066${context.maskedPhone}\u2069`}
       </Text>
-
-      {isSignup ? (
-        <SignupGenderChoice value={gender} onChange={setGender} disabled={loading} />
-      ) : null}
 
       <AuthLabeledField label={t("auth.password")}>
         <AuthPasswordField

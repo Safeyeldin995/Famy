@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Platform, Pressable, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import {
@@ -19,6 +20,10 @@ export default function CustomerNotificationPreferences() {
   const toast = useToast();
   const prefs = useNotificationPreferences();
   const update = useUpdateNotificationPreferences();
+  // Push toggles are account-level preferences, so web never locks them.
+  // On native, dim them only when this device cannot get push at all.
+  const [pushUnsupported, setPushUnsupported] = useState(false);
+  const pushBlocked = Platform.OS !== "web" && pushUnsupported;
   const categories: [keyof NotificationPreferences, string][] = [
     ["booking_push", "bookingUpdates"],
     ["chat_push", "chatMessages"],
@@ -45,7 +50,7 @@ export default function CustomerNotificationPreferences() {
             {t("notifPrefs.pushUnsupported")}
           </Text>
         ) : (
-          <PushDeviceStatus />
+          <PushDeviceStatus onStateChange={(s) => setPushUnsupported(s === "unsupported")} />
         )}
       </View>
       <Text size="sm" weight="bold" tone="muted">
@@ -77,9 +82,9 @@ export default function CustomerNotificationPreferences() {
                 accessibilityLabel={t(`notifPrefs.${label}`)}
                 accessibilityState={{
                   checked: !!prefs.data?.[key],
-                  disabled: update.isPending || !prefs.data,
+                  disabled: update.isPending || !prefs.data || pushBlocked,
                 }}
-                disabled={update.isPending || !prefs.data}
+                disabled={update.isPending || !prefs.data || pushBlocked}
                 onPress={() =>
                   update.mutate(
                     { [key]: !prefs.data?.[key] },
@@ -95,7 +100,7 @@ export default function CustomerNotificationPreferences() {
                       : "providerNotificationPolish.off",
                   )}
                 </Text>
-                <SwitchTrack on={!!prefs.data?.[key]} />
+                <SwitchTrack on={!!prefs.data?.[key]} disabled={pushBlocked} />
               </Pressable>
             </View>
           ))}

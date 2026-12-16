@@ -128,7 +128,13 @@ export default function ProviderProfile() {
           {model.editable.includes("services") ? <ChevronRow
             testID="pro-row-services"
             label={t("proHome.servicesRow")}
-            value={servicesQ.data?.length ? customerNumber(servicesQ.data.length, lang) : undefined}
+            value={
+              servicesQ.data?.length
+                ? servicesQ.data.length === 1
+                  ? t("proHome.oneService")
+                  : customerNumber(servicesQ.data.length, lang)
+                : undefined
+            }
             onPress={() => go("/pro-services")}
           /> : null}
         </View>
