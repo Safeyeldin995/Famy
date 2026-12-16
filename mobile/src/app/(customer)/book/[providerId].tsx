@@ -1273,6 +1273,13 @@ function BookForm({
           setError("");
           if (missing || blocked) {
             if (missing) {
+              // One next action: the footer button takes the user to the missing step.
+              const target = BOOKING_SCREENS.indexOf(bookingScreenForStep(missing, tutoring));
+              if (target >= 0 && target !== step) {
+                setFieldHint(null);
+                setStep(target);
+                return;
+              }
               const hint = bookingFieldHintForStep(missing, tutoring, fieldHintContext);
               if (hint) revealBookingFieldHint(hint);
             }
@@ -2051,13 +2058,6 @@ function BookForm({
         <Text>{t("bookFlow.unavailableBody")}</Text>
       ) : null}
 
-      {missing && step > 0 && (
-        <Button
-          variant="secondary"
-          label={t("mobileBooking.editChoices")}
-          onPress={() => setStep(BOOKING_SCREENS.indexOf(bookingScreenForStep(missing, tutoring)))}
-        />
-      )}
       <BookingInlineForm
         kind={inlineForm}
         onClose={() => setInlineForm(null)}

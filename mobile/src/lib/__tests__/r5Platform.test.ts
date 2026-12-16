@@ -167,7 +167,7 @@ describe("push on this phone (#681)", () => {
 
   it("both settings screens show the device status", () => {
     expect(read("src/app/(customer)/notification-preferences.tsx")).toContain(
-      "<PushDeviceStatus />",
+      "<PushDeviceStatus onStateChange=",
     );
     expect(read("src/app/(provider)/pro-notification-preferences.tsx")).toContain(
       "<PushDeviceStatus />",

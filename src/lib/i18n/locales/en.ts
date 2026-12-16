@@ -1368,6 +1368,7 @@ const en = {
     canEditNow: "You can edit now",
     notAdded: "Not added",
     servicesRow: "Your services and prices",
+    oneService: "One service",
     appData: "Application details",
     editAfterReview: "Editable after the review ends",
     changeViaSupport: "To change these details, contact support",

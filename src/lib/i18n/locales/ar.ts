@@ -1355,6 +1355,7 @@ const ar: Translation = {
     canEditNow: "يمكنك تعديله الآن",
     notAdded: "غير مضافة",
     servicesRow: "خدماتك وأسعارك",
+    oneService: "خدمة واحدة",
     appData: "بيانات الطلب",
     editAfterReview: "تعدل بعد انتهاء المراجعة",
     changeViaSupport: "لتعديل هذه البيانات تواصل مع الدعم",

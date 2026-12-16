@@ -21,11 +21,18 @@ const MESSAGE_KEY: Record<PushDeviceState, string> = {
  * whether this phone really gets notifications, and turns them on again
  * after «مش دلوقتي» or an OS refusal (system settings when the OS won't ask).
  */
-export function PushDeviceStatus() {
+export function PushDeviceStatus({
+  onStateChange,
+}: {
+  onStateChange?: (state: PushDeviceState | null) => void;
+} = {}) {
   const { t } = useTranslation();
   const [state, setState] = useState<PushDeviceState | null>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    onStateChange?.(state);
+  }, [state, onStateChange]);
 
   const refresh = useCallback(async () => {
     try {
