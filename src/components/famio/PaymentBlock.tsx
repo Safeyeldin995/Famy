@@ -49,7 +49,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { instapayConfig } from "@/lib/payout/payoutMethods";
-import { refundOwed } from "@/lib/payments/refundOwed";
+import { refundedToWallet, refundOwed } from "@/lib/payments/refundOwed";
 
 export type ViewerRole = "customer" | "provider" | "admin";
 
@@ -333,12 +333,15 @@ export function PaymentBlock({
   const isManualTransfer = resolvedMethodType === "manual_transfer";
   const canConfirm = viewer === "admin" || viewer === "provider";
   // Paid (card captured, or InstaPay receipt sent) but the booking was cancelled: Famy sends it back.
-  const refundOnTheWay = refundOwed({
+  const refundInput = {
     paymentStatus: p.status,
     methodType: resolvedMethodType,
     proofPath: p.proof_path,
+    metadata: (p.metadata ?? null) as Record<string, unknown> | null,
     bookingStatus,
-  });
+  };
+  const refundOnTheWay = refundOwed(refundInput);
+  const refundInWallet = refundedToWallet(refundInput);
   const captureAllowed = bookingStatus === "completed";
   const canUpload = viewer === "customer" && isManualTransfer && p.status === "pending_review";
   const canPayOnline = viewer === "customer" && resolvedIsOnline && p.status === "pending";
@@ -463,6 +466,11 @@ export function PaymentBlock({
       {viewer === "customer" && refundOnTheWay && (
         <p className="rounded-2xl bg-surface-2 p-3 text-sm font-semibold">
           {t("payment.refundOnTheWay")}
+        </p>
+      )}
+      {viewer === "customer" && refundInWallet && (
+        <p className="rounded-2xl bg-surface-2 p-3 text-sm font-semibold">
+          {t("payment.refundedToWallet")}
         </p>
       )}
 

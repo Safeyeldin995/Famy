@@ -4407,6 +4407,8 @@ const en = {
     payWithWallet: "Famy wallet balance",
     refundOnTheWay:
       "The booking was cancelled after you paid. Famy will send the money back the same way you paid, minus the cancellation fee if you cancelled late",
+    refundedToWallet:
+      "The booking was cancelled and the amount you paid was added to your Famy wallet, minus the cancellation fee if there was one",
     openInstapay: "Open InstaPay to pay",
     cannotOpenInstapay: "Couldn't open InstaPay. Copy the address and pay from the app.",
     title: "Payment",
