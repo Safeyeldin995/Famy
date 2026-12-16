@@ -1017,11 +1017,13 @@ const en = {
       nursingQualification: "Nursing qualification",
       docDone: "Uploaded, tap to change",
       docEmpty: "Not uploaded yet",
-      missing: {
-        one: "One thing is missing from your application",
-        two: "Two things are missing from your application",
-        many: "{{count}} things are missing from your application",
-      },
+      missingCount: "{{count}} things are missing from your application",
+      missingCount_zero: "Nothing is missing from your application",
+      missingCount_one: "One thing is missing from your application",
+      missingCount_two: "Two things are missing from your application",
+      missingCount_few: "{{count}} things are missing from your application",
+      missingCount_many: "{{count}} things are missing from your application",
+      missingCount_other: "{{count}} things are missing from your application",
       agreement: "I confirm my details are correct and I agree to the provider terms",
     },
     submitted: {

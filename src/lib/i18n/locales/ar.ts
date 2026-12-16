@@ -1012,11 +1012,13 @@ const ar: Translation = {
       nursingQualification: "مؤهل التمريض",
       docDone: "تم الرفع، اضغط للتغيير",
       docEmpty: "لم ترفع بعد",
-      missing: {
-        one: "ينقص طلبك شيء واحد",
-        two: "ينقص طلبك شيئان",
-        many: "ينقص طلبك {{count}} عنصرا",
-      },
+      missingCount: "ينقص طلبك {{count}} عنصر",
+      missingCount_zero: "لا ينقص شيء",
+      missingCount_one: "ينقص طلبك شيء واحد",
+      missingCount_two: "ينقص طلبك شيئان",
+      missingCount_few: "ينقص طلبك {{count}} عناصر",
+      missingCount_many: "ينقص طلبك {{count}} عنصرا",
+      missingCount_other: "ينقص طلبك {{count}} عنصر",
       agreement: "أقر بأن البيانات صحيحة، وأوافق على شروط مقدمي الخدمة",
     },
     submitted: {

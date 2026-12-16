@@ -385,14 +385,7 @@ export function ProviderApplyFlow({
         }}
       >
         <Text weight="heavy" size="md">
-          {t(
-            shownMissing.length === 1
-              ? "providerApply.wizard.missing.one"
-              : shownMissing.length === 2
-                ? "providerApply.wizard.missing.two"
-                : "providerApply.wizard.missing.many",
-            { count: shownMissing.length },
-          )}
+          {t("providerApply.wizard.missingCount", { count: shownMissing.length })}
         </Text>
         {shownMissing.map((item) => (
           <Pressable
