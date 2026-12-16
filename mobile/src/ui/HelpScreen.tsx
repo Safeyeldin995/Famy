@@ -8,7 +8,11 @@ import { useSupportContact } from "@/lib/queries";
 import { Page, QueryState, ActionError, ui } from "@/ui/Page";
 import { Text } from "@/ui/Text";
 import { Button } from "@/ui/Button";
-import { GeneralProblemForm } from "@/ui/GeneralProblemForm";
+import {
+  GeneralProblemActions,
+  GeneralProblemFields,
+  useGeneralProblemForm,
+} from "@/ui/GeneralProblemForm";
 import { CustomerPageHeader } from "@/ui/CustomerPageHeader";
 import { BrandGradientBand } from "@/ui/v2/BrandGradientBand";
 import { colors, radius, serviceAccentColors, serviceColors, shadow, space } from "@/ui/theme";
@@ -34,6 +38,7 @@ export function HelpScreen({
   const q = useSupportContact();
   const [error, setError] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
+  const problem = useGeneralProblemForm();
   const [expanded, setExpanded] = useState<number | null>(0);
   const open = async (url: string) => {
     try {
@@ -99,7 +104,7 @@ export function HelpScreen({
         footer={
           <View style={{ gap: space.md }}>
             {reportOpen ? (
-              <GeneralProblemForm onClose={() => setReportOpen(false)} />
+              <GeneralProblemActions form={problem} onClose={() => setReportOpen(false)} />
             ) : (
               <Button
                 testID="help-report-issue"
@@ -204,6 +209,7 @@ export function HelpScreen({
               </Pressable>
             ))}
           </View>
+          {reportOpen ? <GeneralProblemFields form={problem} /> : null}
         </View>
       </Page>
     </View>

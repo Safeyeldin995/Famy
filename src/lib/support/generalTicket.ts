@@ -7,6 +7,16 @@ export function supportTicketNumber(id: string): string {
   return `#${id.replace(/-/g, "").slice(0, 6).toUpperCase()}`;
 }
 
+/**
+ * Admin search: true when the query matches the ticket number the reporter sees
+ * (case-insensitive, with or without the leading #). Empty input never matches.
+ */
+export function supportTicketNumberMatches(query: string, id: string): boolean {
+  const needle = query.trim().replace(/^#/, "").toLowerCase();
+  if (!needle || !id) return false;
+  return supportTicketNumber(id).slice(1).toLowerCase().includes(needle);
+}
+
 /** Maps a create_support_ticket error to a helpC message key. */
 export function generalTicketErrorKey(error: unknown): string {
   const message = String((error as { message?: unknown } | null)?.message ?? error ?? "");

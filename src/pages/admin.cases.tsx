@@ -42,6 +42,7 @@ import { AdminBookingReadContext } from "@/components/admin/AdminBookingReadCont
 import { AdminConfirmModal } from "@/components/admin/AdminConfirmModal";
 import { adminErrorText } from "@/lib/admin/adminErrorText";
 import { formatEGP } from "@/lib/utils";
+import { supportTicketNumberMatches } from "@/lib/support/generalTicket";
 
 
 const routeApi = getRouteApi("/admin/cases");
@@ -649,6 +650,7 @@ export function AdminCases({
         id.includes(needle) ||
         bookingId.includes(needle) ||
         bookingCode(r.booking_id).toLowerCase().includes(needle) ||
+        supportTicketNumberMatches(needle, r.id ?? "") ||
         customerName.includes(needle) ||
         providerName.includes(needle)
       );

@@ -4,6 +4,7 @@ import {
   generalTicketErrorKey,
   providerEarningLabelKey,
   supportTicketNumber,
+  supportTicketNumberMatches,
 } from "../generalTicket";
 
 describe("general support ticket helpers", () => {
@@ -40,5 +41,23 @@ describe("provider earning label", () => {
     expect(providerEarningLabelKey("confirmed")).toBe("pro.bookings.yourEarning");
     expect(providerEarningLabelKey("completed")).toBe("pro.bookings.yourEarning");
     expect(providerEarningLabelKey(undefined)).toBe("pro.bookings.yourEarning");
+  });
+});
+
+describe("support ticket number search", () => {
+  const id = "0a1b2c3d-4e5f-6789-abcd-ef0123456789";
+
+  it("matches the shown ticket code with or without the leading #, in any case", () => {
+    expect(supportTicketNumberMatches("#0A1B2C", id)).toBe(true);
+    expect(supportTicketNumberMatches("0a1b2c", id)).toBe(true);
+    expect(supportTicketNumberMatches("#0a1b", id)).toBe(true);
+    expect(supportTicketNumberMatches("  0A1B2C  ", id)).toBe(true);
+  });
+
+  it("does not match other codes or empty input", () => {
+    expect(supportTicketNumberMatches("#FFFFFF", id)).toBe(false);
+    expect(supportTicketNumberMatches("", id)).toBe(false);
+    expect(supportTicketNumberMatches("#", id)).toBe(false);
+    expect(supportTicketNumberMatches("0a1b2c", "")).toBe(false);
   });
 });

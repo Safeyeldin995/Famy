@@ -14,8 +14,8 @@ import { Field, ui } from "./Page";
 import { Text } from "./Text";
 import { colors, radius, space } from "./theme";
 
-/** «الإبلاغ عن مشكلة» without a booking: opens a general support ticket. */
-export function GeneralProblemForm({ onClose }: { onClose: () => void }) {
+/** State for «الإبلاغ عن مشكلة» without a booking. Shared by the fields (scrollable) and the actions (footer). */
+export function useGeneralProblemForm() {
   const { t } = useTranslation();
   const create = useCreateSupportTicket();
   const [category, setCategory] = useState<GeneralTicketCategory>("app_issue");
@@ -38,6 +38,25 @@ export function GeneralProblemForm({ onClose }: { onClose: () => void }) {
     }
   };
 
+  return {
+    category,
+    setCategory,
+    text,
+    setText,
+    error,
+    ticketNumber,
+    sending: create.isPending,
+    canSend: isCaseDescriptionValid(text),
+    send,
+  };
+}
+
+export type GeneralProblemFormState = ReturnType<typeof useGeneralProblemForm>;
+
+/** Scrollable part of the report form: category, details and status. Goes in the page children. */
+export function GeneralProblemFields({ form }: { form: GeneralProblemFormState }) {
+  const { t } = useTranslation();
+  const { category, setCategory, text, setText, error, ticketNumber } = form;
   return (
     <View testID="help-general-report" style={[ui.card, { gap: space.md }]}>
       <Text weight="bold">{t("helpC.reportIssue")}</Text>
@@ -85,13 +104,30 @@ export function GeneralProblemForm({ onClose }: { onClose: () => void }) {
             </Text>
           ) : null}
           {error ? <Text tone="danger">{error}</Text> : null}
-          <Button
-            label={t("helpC.reportSend")}
-            disabled={!isCaseDescriptionValid(text) || create.isPending}
-            loading={create.isPending}
-            onPress={() => void send()}
-          />
         </>
+      )}
+    </View>
+  );
+}
+
+/** Fixed footer part of the report form: send (until sent) and close. */
+export function GeneralProblemActions({
+  form,
+  onClose,
+}: {
+  form: GeneralProblemFormState;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <View style={{ gap: space.md }}>
+      {form.ticketNumber ? null : (
+        <Button
+          label={t("helpC.reportSend")}
+          disabled={!form.canSend || form.sending}
+          loading={form.sending}
+          onPress={() => void form.send()}
+        />
       )}
       <Button variant="secondary" label={t("helpC.reportClose")} onPress={onClose} />
     </View>
