@@ -34,6 +34,17 @@ async function uploadDocument(client: SupabaseClient, type: string) {
  * Path A: a new elder-care applicant can upload nursing credentials while the
  * application is SUBMITTED (before admin document review).
  */
+let restoreAllowCompanions: unknown = undefined;
+test.afterEach(async () => {
+  if (restoreAllowCompanions === undefined) return;
+  if (restoreAllowCompanions === null) {
+    await db.from("settings").delete().eq("key", "elder_care_allow_companions");
+  } else {
+    await db.from("settings").update({ value: restoreAllowCompanions }).eq("key", "elder_care_allow_companions");
+  }
+  restoreAllowCompanions = undefined;
+});
+
 test("path A: submitted applicant uploads nursing documents via RPC", async () => {
   const email = `elder-path-a-${randomUUID()}@famy-local-ci.test`;
   const password = LOCAL_CI_PASSWORD;
@@ -66,9 +77,10 @@ test("path A: submitted applicant uploads nursing documents via RPC", async () =
   expect(providerRow?.id).toBeTruthy();
   const providerId = providerRow!.id;
 
+  // Photo as the wizard stores it (profiles.avatar_url); required before submit.
   const { error: phoneErr } = await db
     .from("profiles")
-    .update({ phone: "01008887766" })
+    .update({ phone: "01008887766", avatar_url: `${userId}/avatar.jpg` })
     .eq("id", userId!);
   expect(phoneErr).toBeNull();
 
@@ -88,12 +100,42 @@ test("path A: submitted applicant uploads nursing documents via RPC", async () =
   expect(zoneErr).toBeNull();
   expect(zoneRow?.id).toBeTruthy();
 
-  await saveSection(client, "personal", { legal_name: "مقدم رعاية تجربة" });
+  // What the wizard sends for an elder-care applicant: birth date, gender and care type
+  // (one requirement list for submit and approval, 20261217090000). A companion submits
+  // without nursing documents; the nursing documents are uploaded after submit (path A).
+  await saveSection(client, "personal", {
+    legal_name: "مقدم رعاية تجربة",
+    date_of_birth: "1988-03-01",
+    gender: "female",
+  });
+  const { data: previousAllow } = await db
+    .from("settings")
+    .select("value")
+    .eq("key", "elder_care_allow_companions")
+    .maybeSingle();
+  test.info().annotations.push({ type: "restore", description: "elder_care_allow_companions" });
+  restoreAllowCompanions = previousAllow ? previousAllow.value : null;
+  const allowCompanions = await db
+    .from("settings")
+    .upsert({ key: "elder_care_allow_companions", value: true }, { onConflict: "key" });
+  expect(allowCompanions.error).toBeNull();
+  const terms = await client.rpc("provider_set_elder_care_terms", {
+    p_care_type: "companion",
+    p_skills: [],
+  });
+  expect(terms.error).toBeNull();
   await saveSection(client, "services", { service_ids: [elderService!.id] });
   await saveSection(client, "coverage", { zone_ids: [zoneRow!.id] });
   await saveSection(client, "review", { confirmed: true });
 
-  const price = Math.max(250, Number(elderService!.minimum_price ?? 220));
+  // Companion hourly price inside the server range (elder_care_companion_price_range).
+  const { data: range } = await db
+    .from("settings")
+    .select("value")
+    .eq("key", "elder_care_companion_price_range")
+    .maybeSingle();
+  const bounds = (range?.value ?? { min: 100, max: 200 }) as { min: number; max: number };
+  const price = Math.round((Number(bounds.min) + Number(bounds.max)) / 2);
   const { error: priceErr } = await db
     .from("provider_services")
     .update({ price_override: price })

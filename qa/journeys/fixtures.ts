@@ -266,7 +266,7 @@ export const jpegFile = (name: string) => ({ name, mimeType: "image/jpeg", buffe
  * applicant: personal details and photo, zone and service, ID front and back,
  * agreement, submit. Screenshots of each step go to the CI artifact.
  */
-export async function applyViaWizard(page: Page, fullName: string, shot = "a") {
+export async function applyViaWizard(page: Page, fullName: string, shot = "a", zoneName?: string) {
   await page.goto("/pro/apply");
   await pwExpect(page.getByText("الخطوة 1 من 3")).toBeVisible({ timeout: 30_000 });
 
@@ -282,7 +282,9 @@ export async function applyViaWizard(page: Page, fullName: string, shot = "a") {
   // Step 2: in-home work (babysitting), zone and service.
   await pwExpect(page.getByText("الخطوة 2 من 3")).toBeVisible({ timeout: 30_000 });
   await page.getByRole("radio", { name: /جليسة أطفال/ }).first().click();
-  await page.locator("#apply-zones").getByRole("button").first().click();
+  // One work area: the named one (journey b uses the customer's area), else the first offered.
+  const zoneChips = page.locator("#apply-zones").getByRole("button");
+  await (zoneName ? zoneChips.filter({ hasText: zoneName }) : zoneChips).first().click();
   const services = page.locator("#apply-services");
   await pwExpect(services).toBeVisible();
   const hourly = services.getByRole("checkbox", { name: /جليسة أطفال بالساعة/ });
@@ -343,4 +345,20 @@ export async function signUpProviderViaPhone(browser: Browser) {
     .single();
   if (error) throw error;
   return { context, page, userId: data.id as string, phone: local };
+}
+
+/**
+ * Arabic name of the zone that covers the seeded customer's default address. The emulator
+ * fixtures (run before the journeys in CI) move that address to another area.
+ */
+export async function customerZoneNameAr() {
+  const { data: customer } = await db.auth.admin.listUsers({ perPage: 200 });
+  const id = customer.users.find((u) => u.email === "parent@famy-local-ci.test")?.id;
+  const { data: addresses } = await db.from("addresses").select("*").eq("is_default", true);
+  const address = (addresses ?? []).find((a: Record<string, unknown>) =>
+    Object.values(a).includes(id),
+  ) as { area?: string | null } | undefined;
+  const { data: zones } = await db.from("zones").select("name_en, name_ar").eq("is_active", true);
+  const match = (zones ?? []).find((z) => z.name_en === address?.area);
+  return (match ?? (zones ?? []).find((z) => z.name_en === "Local CI Zone"))?.name_ar;
 }

@@ -6,7 +6,7 @@
  */
 import {
   test, expect, db, openAs, newProviderAccount, providerItems, snap,
-  openAsProvider, applyViaWizard, serviceBySlug, providerIdFor,
+  openAsProvider, applyViaWizard, serviceBySlug, providerIdFor, customerZoneNameAr,
 } from "./fixtures";
 
 const OTHER_SERVICE_NAMES = [
@@ -22,18 +22,18 @@ test("b. admin approves a provider application in one action; exactly the applie
   test.setTimeout(180_000);
   const account = await newProviderAccount("b");
   // Catalog precondition (admin setting, not provider data): babysitting is offered in the
-  // local zone, as the admin enables it in /admin/zones. The seed only enables tutoring there.
+  // active zones, as the admin enables it in /admin/zones. The seed only enables tutoring there.
   const sitting = await serviceBySlug("hourly-babysitting");
-  const { data: zone } = await db.from("zones").select("id").eq("name_en", "Local CI Zone").single();
+  const { data: zones } = await db.from("zones").select("id").eq("is_active", true);
   const zs = await db.from("zone_services").upsert(
-    { zone_id: zone!.id, service_id: sitting.id },
+    (zones ?? []).map((z) => ({ zone_id: z.id, service_id: sitting.id })),
     { onConflict: "zone_id,service_id", ignoreDuplicates: true },
   );
   expect(zs.error).toBeNull();
 
   // The applicant goes through the real wizard, the same path a real provider takes.
   const providerSide = await openAsProvider(browser, account);
-  await applyViaWizard(providerSide.page, account.fullName, "b");
+  await applyViaWizard(providerSide.page, account.fullName, "b", await customerZoneNameAr());
   await providerSide.context.close();
   const hourly = await serviceBySlug("hourly-babysitting");
   const app = {
