@@ -388,6 +388,8 @@ export function useProviders(opts: {
   addressId?: string;
   serviceMode?: "in_person" | "online";
   limit?: number;
+  /** Signed-out visitors: the area they picked (anon-safe guest search, public fields only). */
+  guestZoneId?: string | null;
 } = {}) {
   return useQuery({
     queryKey: ['providers', opts],
@@ -398,6 +400,17 @@ export function useProviders(opts: {
       if (opts.serviceId) args.p_service_id = opts.serviceId;
       if (opts.addressId && opts.serviceMode !== "online") args.p_address_id = opts.addressId;
       if (opts.serviceMode) args.p_service_mode = opts.serviceMode;
+      const { data: auth } = await supabase.auth.getSession();
+      if (!auth.session) {
+        // Guests never call the customer-only search; without an area there is nothing to show.
+        if (!opts.guestZoneId || opts.serviceMode === "online") return [];
+        const { data, error } = await supabase.rpc('guest_search_marketplace_providers' as never, {
+          p_zone_id: opts.guestZoneId,
+          p_service_id: opts.serviceId ?? null,
+        } as never);
+        if (error) throw error;
+        return marketplaceRowsWithPackages(selectMarketplaceProviderRows((data ?? []) as any[], opts));
+      }
       const { data, error } = await supabase.rpc('search_marketplace_providers', args as never);
       if (error) throw error;
       return marketplaceRowsWithPackages(selectMarketplaceProviderRows(data ?? [], opts));
@@ -409,10 +422,11 @@ export function useProvider(
   id: string | undefined,
   addressId?: string,
   serviceMode: "in_person" | "online" = "in_person",
+  guestZoneId?: string | null,
 ) {
   return useQuery({
     enabled: !!id,
-    queryKey: ['provider', id, addressId, serviceMode],
+    queryKey: ['provider', id, addressId, serviceMode, guestZoneId ?? null],
     refetchInterval: customerMarketplaceRefetchInterval,
     refetchIntervalInBackground: false,
     queryFn: async () => {
@@ -421,6 +435,17 @@ export function useProvider(
         p_service_mode: serviceMode,
       };
       if (addressId && serviceMode !== "online") args.p_address_id = addressId;
+      const { data: auth } = await supabase.auth.getSession();
+      if (!auth.session) {
+        if (!guestZoneId || serviceMode === "online") return null;
+        const { data, error } = await supabase.rpc('guest_marketplace_provider_details' as never, {
+          p_provider_id: id!,
+          p_zone_id: guestZoneId,
+        } as never);
+        if (error) throw error;
+        const rows = (data ?? []) as any[];
+        return rows[0] ? (await marketplaceRowsWithPackages([rows[0]]))[0] : null;
+      }
       const { data, error } = await supabase.rpc('marketplace_provider_details', args as never);
       if (error) throw error;
       return data?.[0] ? (await marketplaceRowsWithPackages([data[0]]))[0] : null;

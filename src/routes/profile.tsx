@@ -93,6 +93,19 @@ function Profile() {
         </div>
       </div>
 
+      <div className="grid grid-cols-2 gap-3 px-5 pt-4 lg:max-w-xl" data-testid="profile-account-actions">
+        <Link
+          to="/"
+          className="focus-ring flex h-12 items-center justify-center gap-2 rounded-full border border-[var(--site-line)] bg-white text-pro-14 font-extrabold text-foreground"
+        >
+          <House className="h-4 w-4" aria-hidden="true" />
+          {t("profile.backToSite")}
+        </Link>
+        <SecondaryButton className="w-full !h-12 !rounded-full !text-destructive" onClick={handleLogout}>
+          <LogOut className="h-4 w-4" aria-hidden="true" />
+          {t("profile.logout")}
+        </SecondaryButton>
+      </div>
       <div className="px-5 pb-6 pt-4">
         <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-6">
           <Section title={t("profile.myFamio")}>
@@ -180,18 +193,11 @@ function Profile() {
               icon={<Shield className="h-5 w-5" />}
               label={t("profile.privacy")}
             />
-            <Row to="/" icon={<House className="h-5 w-5" />} label={t("profile.backToSite")} />
+            
           </Section>
         </div>
 
         <div className="mt-6 space-y-2 lg:mx-auto lg:max-w-sm">
-          <SecondaryButton
-            className="w-full !h-12 !rounded-full !text-destructive"
-            onClick={handleLogout}
-          >
-            <LogOut className="h-4 w-4" aria-hidden="true" />
-            {t("profile.logout")}
-          </SecondaryButton>
           <Link
             to={previewPath("/account/delete")}
             className="focus-ring flex min-h-11 w-full items-center justify-center py-3 text-pro-12 font-semibold text-destructive"

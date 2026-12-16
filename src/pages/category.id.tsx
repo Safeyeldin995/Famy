@@ -15,6 +15,9 @@ import {
 } from "@/lib/booking/elderCareDetails";
 import { useCustomerPreviewPath } from "@/components/famio/useCustomerPreviewPath";
 import { useLang } from "@/components/famio/LanguageToggle";
+import { GuestZonePicker } from "@/components/home/GuestZonePicker";
+import { useGuestZoneId } from "@/lib/catalog/guestZone";
+import { useAuth } from "@/lib/auth/useAuth";
 import { useActiveFamilyMembers, type FamilyMemberRow } from "@/lib/db/family-members-queries";
 import {
   useCategories,
@@ -55,7 +58,11 @@ export function CategoryPageContent({ categoryId }: { categoryId: string }) {
   const [serviceId, setServiceId] = useState("");
   // Open on a service someone actually offers, not the first by name (babysitting opened on
   // «ليوم كامل» with no full-day sitters). Same query as the list before a service is picked.
-  const offeredQ = useProviders({ categorySlug: id, limit: 50 });
+  const auth = useAuth();
+  const isGuest = !auth.loading && !auth.isAuthenticated;
+  const [guestZoneId, setGuestZoneId] = useGuestZoneId();
+  const guestZone = isGuest ? guestZoneId : null;
+  const offeredQ = useProviders({ categorySlug: id, limit: 50, guestZoneId: guestZone });
   const offeredSettled = offeredQ.isSuccess || offeredQ.isError;
   useEffect(() => {
     if (serviceId || !servicesQ.data?.length || !offeredSettled) return;
@@ -67,7 +74,12 @@ export function CategoryPageContent({ categoryId }: { categoryId: string }) {
   )?.slug;
   // Quran and music match on a skill level picked at booking time (#536 PR 2), not on the school profile.
   const schoolMatching = id === "tutoring" && tutoringServiceKind(selectedServiceSlug) !== "skill";
-  const provsQ = useProviders({ categorySlug: id, serviceId: serviceId || undefined, limit: 50 });
+  const provsQ = useProviders({
+    categorySlug: id,
+    serviceId: serviceId || undefined,
+    limit: 50,
+    guestZoneId: guestZone,
+  });
   const familyMembersQ = useActiveFamilyMembers();
   const customerEducationQ = useCustomerEducationProfile();
   const myProfileQ = useMyProfile();
@@ -186,6 +198,8 @@ export function CategoryPageContent({ categoryId }: { categoryId: string }) {
       />
 
       <div className="px-5">
+        {isGuest ? <GuestZonePicker zoneId={guestZoneId} onChange={setGuestZoneId} /> : null}
+        {isGuest && !guestZoneId ? null : (
         <div className={`mt-4 p-4 ${v5Card}`}>
           <div className="flex items-center justify-between gap-3">
             <p className="text-pro-14 font-extrabold tracking-tight text-foreground">
@@ -231,6 +245,7 @@ export function CategoryPageContent({ categoryId }: { categoryId: string }) {
             </>
           )}
         </div>
+        )}
 
         {isTutoring ? (
           <div className="mt-3 space-y-2">
@@ -291,7 +306,7 @@ export function CategoryPageContent({ categoryId }: { categoryId: string }) {
           </section>
         ) : null}
 
-        {provsQ.isLoading || waitingForMatch || (careTypesBlocking && careTypesQ.isLoading) ? (
+        {isGuest && !guestZoneId ? null : provsQ.isLoading || waitingForMatch || (careTypesBlocking && careTypesQ.isLoading) ? (
           <div className="space-y-2.5">
             {Array.from({ length: 4 }).map((_, i) => (
               <div key={i} className="h-24 animate-pulse rounded-[2rem] bg-surface-2" />

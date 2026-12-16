@@ -6437,6 +6437,9 @@ const en = {
     sectionTitle: "Prepare before the session",
   },
   customerRound2: {
+    guestAreaTitle: "Choose your area to see the providers who serve it",
+    guestAreaLabel: "Area",
+    guestAreaPlaceholder: "Choose an area",
     emptyBookings: "No bookings here yet",
     emptyBookingsBody: "Choose a service and your booking will appear here.",
     emptyFamily: "No family members yet",

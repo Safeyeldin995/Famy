@@ -1035,6 +1035,20 @@ function BookContentForm({
         setEditingReview(false);
         setInlineError({ screen: hint.screen, message: t(hint.messageKey) });
         queueMicrotask(() => focusBookingField(hint.focusId));
+      } else {
+        // No field hint for this step: still show why and open the missing step.
+        const screen = bookingScreenForStep(missingStep, isTutoring);
+        const message =
+          disabledReason === "bookingUx.chooseRecipient"
+            ? t("customerBooking.chooseRecipient", { name: p.name.split(" ")[0] })
+            : disabledReason
+              ? t(disabledReason)
+              : t(`bookFlow.stepName.${missingStep}`);
+        if (screen !== stepKey) {
+          setRequestedStep(screen);
+          setEditingReview(false);
+        }
+        setInlineError({ screen, message });
       }
       return;
     }

@@ -6290,6 +6290,9 @@ const ar: Translation = {
     sectionTitle: "استعد قبل الحصة",
   },
   customerRound2: {
+    guestAreaTitle: "اختر منطقتك لعرض مقدمي الخدمة فيها",
+    guestAreaLabel: "المنطقة",
+    guestAreaPlaceholder: "اختر المنطقة",
     emptyBookings: "لا توجد حجوزات هنا بعد",
     emptyBookingsBody: "اختر الخدمة التي تحتاجها، وسيظهر حجزك هنا",
     emptyFamily: "لم تضف أحدا من العائلة بعد",

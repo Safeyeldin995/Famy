@@ -312,6 +312,13 @@ export function Login({ previewMode = false }: { previewMode?: boolean } = {}) {
                 {t("auth.email.continueWithEmail")}
               </button>
             ) : null}
+            <Link
+              to="/"
+              data-testid="login-back-to-site"
+              className="focus-ring flex min-h-12 w-full items-center justify-center text-pro-14 font-bold text-brand"
+            >
+              {t("profile.backToSite")}
+            </Link>
           </div>
         </div>
       ) : null}

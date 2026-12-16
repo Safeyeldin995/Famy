@@ -38,6 +38,7 @@ export function isCustomerEmailAuthWebPath(pathname: string): boolean {
  */
 const CUSTOMER_WEB_EXACT = new Set([
   "/home",
+  "/account",
   "/search",
   "/bookings",
   "/profile",

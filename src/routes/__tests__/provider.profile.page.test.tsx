@@ -102,6 +102,10 @@ vi.mock("@/components/famio/ui", () => ({
 vi.mock("@/components/provider/ProfileAvatar", () => ({
   ProfileAvatar: ({ name }: { name: string }) => <span>{name.slice(0, 1)}</span>,
 }));
+vi.mock("@/lib/auth/useAuth", () => ({
+  useAuth: () => ({ loading: false, isAuthenticated: true }),
+}));
+vi.mock("@/components/home/GuestZonePicker", () => ({ GuestZonePicker: () => null }));
 vi.mock("@/lib/auth/providerOnlyCustomerGuard", () => ({
   useProviderOnlyCustomerRedirect: () => ({ blocking: false }),
 }));

@@ -64,6 +64,7 @@ describe("isWebSurfacePathAllowed", () => {
   it("serves every customer service and the account pages", () => {
     for (const path of [
       "/home",
+      "/account",
       "/category/babysitting",
       "/category/elderly-care",
       "/category/music",

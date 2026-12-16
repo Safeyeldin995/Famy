@@ -3,7 +3,11 @@ import { useElderCareProviderTypes } from "@/lib/db/elder-care-queries";
 import { CustomerPreparationNotesSection } from "@/components/booking/CustomerPreparationNotesSection";
 import { providerServiceCategorySlugs } from "@/lib/offers/launchOffers";
 import { isFixedPackage, packageLabel } from "@/lib/pricing/servicePackages";
-import { Link, useNavigate, getRouteApi } from "@tanstack/react-router";
+import { Link, useNavigate, getRouteApi, useRouterState } from "@tanstack/react-router";
+import { GuestZonePicker } from "@/components/home/GuestZonePicker";
+import { useGuestZoneId } from "@/lib/catalog/guestZone";
+import { useAuth } from "@/lib/auth/useAuth";
+import { rememberCustomerReturnTo } from "@/lib/web/customerReturnTo";
 import { PhoneFrame, EmptyState } from "@/components/famio/ui";
 import { CustomerPageHero } from "@/components/famio/CustomerPageHero";
 import { StickyCta } from "@/components/famio/StickyCta";
@@ -71,7 +75,10 @@ export function ProviderProfileContent({ providerId }: { providerId: string }) {
   const { blocking } = useProviderOnlyCustomerRedirect();
   const id = providerId;
   const addressQ = useDefaultAddress();
-  const provQ = useProvider(id, addressQ.data?.id);
+  const auth = useAuth();
+  const isGuest = !auth.loading && !auth.isAuthenticated;
+  const [guestZoneId, setGuestZoneId] = useGuestZoneId();
+  const provQ = useProvider(id, addressQ.data?.id, "in_person", isGuest ? guestZoneId : null);
   const curriculaQ = useCurriculaWithStyle();
   const servicesQ = useProviderServices(id);
   const offersElderCare = (
@@ -101,6 +108,17 @@ export function ProviderProfileContent({ providerId }: { providerId: string }) {
   const bioTranslations = useTextTranslations("provider", [id], lang);
 
   if (blocking) return null;
+
+  // Guests pick an area first: providers are shown only where they serve.
+  if (isGuest && !guestZoneId) {
+    return (
+      <PhoneFrame bg="bg-background" wide>
+        <div className="safe-top px-5 pt-6">
+          <GuestZonePicker zoneId={guestZoneId} onChange={setGuestZoneId} />
+        </div>
+      </PhoneFrame>
+    );
+  }
 
   if (provQ.isLoading) {
     return (
@@ -181,7 +199,9 @@ export function ProviderProfileContent({ providerId }: { providerId: string }) {
   };
 
   const onShare = async () => {
-    const url = window.location.href;
+    const shareUrl = new URL(window.location.href);
+    shareUrl.searchParams.set("share", "1");
+    const url = shareUrl.toString();
     if (navigator.share) {
       try {
         await navigator.share({ title: name, url });
@@ -429,7 +449,16 @@ export function ProviderProfileContent({ providerId }: { providerId: string }) {
           />
           <StickyCta
             hint={cancelHint ? t(cancelHint.key, cancelHint.params) : undefined}
-            onClick={() => nav({ to: previewBookPath(p.id), search: { serviceId: undefined } })}
+            onClick={() => {
+              if (isGuest) {
+                // Log in first, then come back to this provider.
+                const back = `/provider/${p.id}`;
+                rememberCustomerReturnTo(back);
+                void nav({ to: "/login", search: { next: back } as never });
+                return;
+              }
+              void nav({ to: previewBookPath(p.id), search: { serviceId: undefined } });
+            }}
           >
             {t("providerProfile.bookWith", { name: firstName })}
           </StickyCta>
@@ -449,7 +478,12 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
+/** Browsing opens the full profile with «احجز»; only shared links (?share=1) open the share page. */
 export function ProviderProfile() {
   const { id } = routeApi.useParams();
-  return <ProviderWebShare providerId={id} />;
+  const shared = useRouterState({
+    select: (s) => (s.location.search as Record<string, unknown> | undefined)?.share,
+  });
+  if (String(shared ?? "") === "1") return <ProviderWebShare providerId={id} />;
+  return <ProviderProfileContent providerId={id} />;
 }
