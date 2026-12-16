@@ -13,7 +13,8 @@ describe("landing service destinations", () => {
   it("routes online-bookable doors to /online", () => {
     expect(landingDoorPath("quran")).toBe("/online");
     expect(landingDoorPath("languages")).toBe("/online");
-    expect(landingDoorPath("tutoring")).toBe("/online");
+    // Teaching opens the tutoring category (in-home); online lessons are on the hero CTA.
+    expect(landingDoorPath("tutoring")).toBe("/category/tutoring");
   });
 
   it("routes in-home doors to their category booking entry", () => {
@@ -36,7 +37,14 @@ describe("landing service destinations", () => {
     for (const path of [CUSTOMER_BOOKING_PATH, ...siteNavPaths, ...siteLegalPaths]) {
       expect(isWebSurfacePathAllowed(path, {}, productionFlags), path).toBe(true);
     }
-    for (const door of ["quran", "languages", "tutoring"] as const) {
+    for (const door of [
+      "quran",
+      "languages",
+      "tutoring",
+      "babysitting",
+      "elderly-care",
+      "music",
+    ] as const) {
       expect(isWebSurfacePathAllowed(landingDoorPath(door), {}, productionFlags)).toBe(true);
     }
   });

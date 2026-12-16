@@ -3,7 +3,11 @@ import { useElderCareProviderTypes } from "@/lib/db/elder-care-queries";
 import { CustomerPreparationNotesSection } from "@/components/booking/CustomerPreparationNotesSection";
 import { providerServiceCategorySlugs } from "@/lib/offers/launchOffers";
 import { isFixedPackage, packageLabel } from "@/lib/pricing/servicePackages";
-import { Link, useNavigate, getRouteApi } from "@tanstack/react-router";
+import { Link, useNavigate, getRouteApi, useRouterState } from "@tanstack/react-router";
+import { GuestZonePicker } from "@/components/home/GuestZonePicker";
+import { useGuestZoneId } from "@/lib/catalog/guestZone";
+import { useAuth } from "@/lib/auth/useAuth";
+import { rememberCustomerReturnTo } from "@/lib/web/customerReturnTo";
 import { PhoneFrame, EmptyState } from "@/components/famio/ui";
 import { CustomerPageHero } from "@/components/famio/CustomerPageHero";
 import { StickyCta } from "@/components/famio/StickyCta";
@@ -71,14 +75,20 @@ export function ProviderProfileContent({ providerId }: { providerId: string }) {
   const { blocking } = useProviderOnlyCustomerRedirect();
   const id = providerId;
   const addressQ = useDefaultAddress();
-  const provQ = useProvider(id, addressQ.data?.id);
+  const auth = useAuth();
+  const isGuest = !auth.loading && !auth.isAuthenticated;
+  const [guestZoneId, setGuestZoneId] = useGuestZoneId();
+  const provQ = useProvider(id, addressQ.data?.id, "in_person", isGuest ? guestZoneId : null);
   const curriculaQ = useCurriculaWithStyle();
   const servicesQ = useProviderServices(id);
   const offersElderCare = (
     (servicesQ.data ?? []) as { service?: { category?: { slug?: string | null } | null } | null }[]
   ).some((row) => row.service?.category?.slug === "elderly-care");
-  const elderTypesQ = useElderCareProviderTypes(id ? [id] : [], offersElderCare);
-  const bookableQ = useBookableServiceIds(id, addressQ.data?.id);
+  // Customer-only RPCs: guests skip them (all listed services show; eligibility is
+  // checked at booking after login).
+  const signedIn = !auth.loading && auth.isAuthenticated;
+  const elderTypesQ = useElderCareProviderTypes(id ? [id] : [], offersElderCare && signedIn);
+  const bookableQ = useBookableServiceIds(id, addressQ.data?.id, "in_person", signedIn);
   const availQ = useProviderAvailability(id);
   const capsQ = useApprovedTeachingCapabilities(id);
   const favIdsQ = useFavoriteIds();
@@ -87,7 +97,7 @@ export function ProviderProfileContent({ providerId }: { providerId: string }) {
   const nav = useNavigate();
   const ar = currentLang() === "ar";
   const lang = ar ? "ar" : "en";
-  const cancellationPolicy = useCancellationPolicyForMode("in_person");
+  const cancellationPolicy = useCancellationPolicyForMode("in_person", signedIn);
   const cancelHint = upcomingPolicyLine(
     cancellationPolicy.data
       ? {
@@ -102,9 +112,20 @@ export function ProviderProfileContent({ providerId }: { providerId: string }) {
 
   if (blocking) return null;
 
+  // Guests pick an area first: providers are shown only where they serve.
+  if (isGuest && !guestZoneId) {
+    return (
+      <PhoneFrame bg="bg-background" wide>
+        <div className="safe-top px-5 pt-6">
+          <GuestZonePicker zoneId={guestZoneId} onChange={setGuestZoneId} />
+        </div>
+      </PhoneFrame>
+    );
+  }
+
   if (provQ.isLoading) {
     return (
-      <PhoneFrame bg="bg-background">
+      <PhoneFrame bg="bg-background" wide>
         <div className="safe-top px-5 pt-16">
           <div className="mx-auto h-24 w-24 animate-pulse rounded-full bg-surface-2" />
           <div className="mx-auto mt-4 h-6 w-40 animate-pulse rounded-full bg-surface-2" />
@@ -115,7 +136,7 @@ export function ProviderProfileContent({ providerId }: { providerId: string }) {
   }
   if (provQ.isError) {
     return (
-      <PhoneFrame bg="bg-background">
+      <PhoneFrame bg="bg-background" wide>
         <CustomerPageHero title={t("common.errorTitle")} backTo="/home" />
         <QueryError onRetry={() => provQ.refetch()} />
       </PhoneFrame>
@@ -123,7 +144,7 @@ export function ProviderProfileContent({ providerId }: { providerId: string }) {
   }
   if (!provQ.data) {
     return (
-      <PhoneFrame bg="bg-background">
+      <PhoneFrame bg="bg-background" wide>
         <CustomerPageHero title={t("provider2.notFound")} backTo="/home" />
         <EmptyState icon="user-x" title={t("provider2.notFound")} />
       </PhoneFrame>
@@ -181,7 +202,9 @@ export function ProviderProfileContent({ providerId }: { providerId: string }) {
   };
 
   const onShare = async () => {
-    const url = window.location.href;
+    const shareUrl = new URL(window.location.href);
+    shareUrl.searchParams.set("share", "1");
+    const url = shareUrl.toString();
     if (navigator.share) {
       try {
         await navigator.share({ title: name, url });
@@ -202,7 +225,7 @@ export function ProviderProfileContent({ providerId }: { providerId: string }) {
     code === "ar" ? t("common.arabic") : code === "en" ? t("common.english") : code;
 
   return (
-    <PhoneFrame bg="bg-background">
+    <PhoneFrame bg="bg-background" wide>
       <header className="safe-top flex items-center justify-between px-4 pt-3">
         <Link
           to={previewPath("/home") as "/home"}
@@ -235,7 +258,8 @@ export function ProviderProfileContent({ providerId }: { providerId: string }) {
         </div>
       </header>
 
-      <div className="px-5 pb-40">
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-6 lg:px-5">
+      <div className="px-5 pb-40 lg:px-0 lg:pb-10">
         <section className="mt-2 flex flex-col items-center text-center">
           <ProfileAvatar
             src={p.avatar}
@@ -420,7 +444,7 @@ export function ProviderProfileContent({ providerId }: { providerId: string }) {
       </div>
 
       {canBook ? (
-        <div className="fixed inset-x-0 bottom-0 z-20 mx-auto w-full max-w-[430px] bg-background/95 px-5 pb-[max(env(safe-area-inset-bottom),1rem)] pt-3 backdrop-blur">
+        <div className="fixed inset-x-0 bottom-0 z-20 mx-auto w-full max-w-[430px] bg-background/95 px-5 pb-[max(env(safe-area-inset-bottom),1rem)] pt-3 backdrop-blur lg:sticky lg:inset-auto lg:top-6 lg:mt-4 lg:max-w-none lg:rounded-3xl lg:bg-white lg:p-5 lg:shadow-sm">
           <ProviderBookingDecision
             providerId={p.id}
             services={services}
@@ -428,12 +452,22 @@ export function ProviderProfileContent({ providerId }: { providerId: string }) {
           />
           <StickyCta
             hint={cancelHint ? t(cancelHint.key, cancelHint.params) : undefined}
-            onClick={() => nav({ to: previewBookPath(p.id), search: { serviceId: undefined } })}
+            onClick={() => {
+              if (isGuest) {
+                // Log in first, then come back to this provider.
+                const back = `/provider/${p.id}`;
+                rememberCustomerReturnTo(back);
+                void nav({ to: "/login", search: { next: back } as never });
+                return;
+              }
+              void nav({ to: previewBookPath(p.id), search: { serviceId: undefined } });
+            }}
           >
             {t("providerProfile.bookWith", { name: firstName })}
           </StickyCta>
         </div>
       ) : null}
+      </div>
     </PhoneFrame>
   );
 }
@@ -447,7 +481,12 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
+/** Browsing opens the full profile with «احجز»; only shared links (?share=1) open the share page. */
 export function ProviderProfile() {
   const { id } = routeApi.useParams();
-  return <ProviderWebShare providerId={id} />;
+  const shared = useRouterState({
+    select: (s) => (s.location.search as Record<string, unknown> | undefined)?.share,
+  });
+  if (String(shared ?? "") === "1") return <ProviderWebShare providerId={id} />;
+  return <ProviderProfileContent providerId={id} />;
 }

@@ -611,7 +611,7 @@ function BookContentForm({
   );
   if (provQ.isError || servicesQ.isError || bookingSettingsQ.isError) {
     return (
-      <PhoneFrame>
+      <PhoneFrame wide>
         <QueryError
           onRetry={() => {
             void provQ.refetch();
@@ -630,7 +630,7 @@ function BookContentForm({
     (needsPackageRate && packageRateQ.isLoading)
   ) {
     return (
-      <PhoneFrame>
+      <PhoneFrame wide>
         <div className="grid flex-1 place-items-center">
           <Loader2 className="h-6 w-6 animate-spin text-brand" />
         </div>
@@ -640,7 +640,7 @@ function BookContentForm({
   const p = provQ.data ? toUIProvider(provQ.data) : null;
   if (!p) {
     return (
-      <PhoneFrame>
+      <PhoneFrame wide>
         <EmptyState
           icon="ban"
           title={t("bookFlow.unavailable")}
@@ -672,7 +672,7 @@ function BookContentForm({
 
   if (needsPackageRate && (packageRateQ.isError || packageRateQ.data == null)) {
     return (
-      <PhoneFrame>
+      <PhoneFrame wide>
         <QueryError onRetry={() => packageRateQ.refetch()} />
       </PhoneFrame>
     );
@@ -1035,6 +1035,20 @@ function BookContentForm({
         setEditingReview(false);
         setInlineError({ screen: hint.screen, message: t(hint.messageKey) });
         queueMicrotask(() => focusBookingField(hint.focusId));
+      } else {
+        // No field hint for this step: still show why and open the missing step.
+        const screen = bookingScreenForStep(missingStep, isTutoring);
+        const message =
+          disabledReason === "bookingUx.chooseRecipient"
+            ? t("customerBooking.chooseRecipient", { name: p.name.split(" ")[0] })
+            : disabledReason
+              ? t(disabledReason)
+              : t(`bookFlow.stepName.${missingStep}`);
+        if (screen !== stepKey) {
+          setRequestedStep(screen);
+          setEditingReview(false);
+        }
+        setInlineError({ screen, message });
       }
       return;
     }
@@ -1138,7 +1152,7 @@ function BookContentForm({
   );
 
   return (
-    <PhoneFrame bg="bg-background">
+    <PhoneFrame bg="bg-background" wide>
       <main className="apply-ui apply-screen booking-screen" dir={lang === "ar" ? "rtl" : "ltr"}>
         <CustomerPageHeader
           title={t(`customerBooking.titles.${stepKey}`, { name: firstName })}

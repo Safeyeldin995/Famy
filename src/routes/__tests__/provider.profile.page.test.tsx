@@ -102,6 +102,10 @@ vi.mock("@/components/famio/ui", () => ({
 vi.mock("@/components/provider/ProfileAvatar", () => ({
   ProfileAvatar: ({ name }: { name: string }) => <span>{name.slice(0, 1)}</span>,
 }));
+const authState = { loading: false, isAuthenticated: true };
+const enabledCalls: { bookable: unknown[]; policy: unknown[] } = { bookable: [], policy: [] };
+vi.mock("@/lib/auth/useAuth", () => ({ useAuth: () => authState }));
+vi.mock("@/components/home/GuestZonePicker", () => ({ GuestZonePicker: () => null }));
 vi.mock("@/lib/auth/providerOnlyCustomerGuard", () => ({
   useProviderOnlyCustomerRedirect: () => ({ blocking: false }),
 }));
@@ -126,7 +130,10 @@ vi.mock("@/lib/db/queries", () => ({
     }),
   useProviderReviews: () => query([]),
   useProviderServices: () => query(services),
-  useBookableServiceIds: () => query(state.bookable),
+  useBookableServiceIds: (...args: unknown[]) => {
+    enabledCalls.bookable.push(args[3]);
+    return query(state.bookable);
+  },
   useProviderBookingSettings: () =>
     query({
       max_advance_days: 12,
@@ -169,8 +176,10 @@ vi.mock("@/lib/db/trust-queries", () => ({
   usePublicProviderReviews: () => ({ ...query({ pages: [[]] }), hasNextPage: false }),
 }));
 vi.mock("@/lib/db/useCancellationPolicyForMode", () => ({
-  useCancellationPolicyForMode: () =>
-    query({ fee_mode: "fixed", fee_value: 50, free_cancel_hours: 1 }),
+  useCancellationPolicyForMode: (...args: unknown[]) => {
+    enabledCalls.policy.push(args[1]);
+    return query({ fee_mode: "fixed", fee_value: 50, free_cancel_hours: 1 });
+  },
 }));
 vi.mock("@/lib/db/provider-queries", () => ({
   useProviderAvailability: () =>
@@ -182,6 +191,9 @@ const { ProviderProfileContent } = await import("@/pages/provider.id");
 beforeEach(async () => {
   state.bookable = null;
   state.verified = true;
+  authState.isAuthenticated = true;
+  enabledCalls.bookable = [];
+  enabledCalls.policy = [];
   await i18n.init({
     lng: "en",
     resources: { en: { translation: en } },
@@ -191,6 +203,16 @@ beforeEach(async () => {
 afterEach(cleanup);
 
 describe("customer provider page", () => {
+  it("does not call customer-only lookups for signed-out guests", () => {
+    authState.isAuthenticated = false;
+    render(<ProviderProfileContent providerId="p1" />);
+    expect(enabledCalls.bookable.length).toBeGreaterThan(0);
+    expect(enabledCalls.bookable.every((v) => v === false)).toBe(true);
+    expect(enabledCalls.policy.every((v) => v === false)).toBe(true);
+    // No area picked yet: the guest sees the area picker (mocked), not an error.
+    expect(screen.queryByText(/something went wrong/i)).toBeNull();
+  });
+
   it("never renders stock gallery photos or unverified badges", () => {
     const { container } = render(<ProviderProfileContent providerId="p1" />);
     expect(container.querySelector('img[src*="picsum"]')).toBeNull();

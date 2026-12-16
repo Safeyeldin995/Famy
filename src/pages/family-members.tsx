@@ -27,7 +27,7 @@ export function FamilyMembers() {
   const members = membersQ.data ?? [];
 
   return (
-    <PhoneFrame bg="bg-background">
+    <PhoneFrame bg="bg-background" wide>
       <CustomerPageHeader
         title={t("familyMembers.title", "Family Members")}
         subtitle={t("familyMembers.privacyNotice")}

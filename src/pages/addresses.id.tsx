@@ -45,7 +45,7 @@ export function EditAddress({ id }: { id: string }) {
 
   if (addressQ.isLoading) {
     return (
-      <PhoneFrame bg="bg-background">
+      <PhoneFrame bg="bg-background" wide="narrow">
         <CustomerPageHeader
           title={t("common.edit")}
           subtitle={t("addresses.subtitle")}
@@ -59,7 +59,7 @@ export function EditAddress({ id }: { id: string }) {
   }
   if (addressQ.isError) {
     return (
-      <PhoneFrame bg="bg-background">
+      <PhoneFrame bg="bg-background" wide="narrow">
         <CustomerPageHeader
           title={t("common.edit")}
           subtitle={t("addresses.subtitle")}
@@ -71,7 +71,7 @@ export function EditAddress({ id }: { id: string }) {
   }
   if (!addressQ.data) {
     return (
-      <PhoneFrame bg="bg-background">
+      <PhoneFrame bg="bg-background" wide="narrow">
         <CustomerPageHeader
           title={t("common.edit")}
           subtitle={t("addresses.subtitle")}
@@ -83,7 +83,7 @@ export function EditAddress({ id }: { id: string }) {
   }
 
   return (
-    <PhoneFrame bg="bg-background">
+    <PhoneFrame bg="bg-background" wide="narrow">
       <CustomerPageHeader
         title={t("common.edit")}
         subtitle={t("addresses.subtitle")}

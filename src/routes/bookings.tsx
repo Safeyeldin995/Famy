@@ -104,7 +104,7 @@ function Bookings() {
         </div>
       </div>
 
-      <div className="mt-5 space-y-2.5 px-5 pb-6">
+      <div className="mt-5 space-y-2.5 px-5 pb-6 lg:grid lg:grid-cols-2 lg:gap-3 lg:space-y-0">
         {q.isLoading ? (
           Array.from({ length: 3 }).map((_, i) => (
             <div key={i} className="h-[5.5rem] animate-pulse rounded-[1.75rem] bg-surface-2" />

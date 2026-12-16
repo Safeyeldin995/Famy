@@ -1932,6 +1932,7 @@ const en = {
     termsElderCare: "Elder care terms",
     privacyElderCare: "Elder care privacy",
     logout: "Log out",
+    backToSite: "Back to website",
     deleteAccount: "Delete account",
     version: "Famy · v1.0.0",
     about: "About Famy",
@@ -6436,6 +6437,9 @@ const en = {
     sectionTitle: "Prepare before the session",
   },
   customerRound2: {
+    guestAreaTitle: "Choose your area to see the providers who serve it",
+    guestAreaLabel: "Area",
+    guestAreaPlaceholder: "Choose an area",
     emptyBookings: "No bookings here yet",
     emptyBookingsBody: "Choose a service and your booking will appear here.",
     emptyFamily: "No family members yet",

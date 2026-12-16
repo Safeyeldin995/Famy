@@ -14,6 +14,8 @@ import {
 import { webEmailAuthEnabledFromEnv } from "@/lib/auth/emailAuthFlags";
 import { isWebSurfacePathAllowed, normalizeWebPathname } from "@/lib/web/webSurface";
 import { webPathForAppLink } from "@/lib/web/openInApp";
+import { useCustomerWebAuthGate } from "@/lib/web/useCustomerWebAuthGate";
+import { CustomerAreaRoleGuard } from "@/lib/web/CustomerAreaRoleGuard";
 
 /** True when the URL matched a page route (not only the root, which means "no such page"). */
 function matchesAppPage(matches: ReadonlyArray<{ routeId: string }>): boolean {
@@ -104,7 +106,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       })
     ) {
       // Links from emails and notifications (#717): bookings open the lesson page,
-      // the wallet opens /online/wallet and app-only screens open the app page.
+      // the wallet opens /online/wallet and the few app-only screens open the app page.
       const pathname = normalizeWebPathname(location.pathname);
       const target = webPathForAppLink(
         location.href.startsWith("/") ? location.href : pathname,
@@ -192,6 +194,11 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
+function CustomerWebAuthGate() {
+  useCustomerWebAuthGate();
+  return null;
+}
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const [identityEpoch, setIdentityEpoch] = useState(0);
@@ -207,7 +214,10 @@ function RootComponent() {
         <ProfileLocaleBridge />
         <ClientErrorMonitoringBridge />
         <SuppressHostedDevOverlays />
-        <Outlet />
+        <CustomerWebAuthGate />
+        <CustomerAreaRoleGuard>
+          <Outlet />
+        </CustomerAreaRoleGuard>
         <div id="firebase-recaptcha" className="hidden" aria-hidden="true" />
         <Toaster />
       </Fragment>

@@ -8,8 +8,12 @@ export type CancellationPolicyRow = {
 } | null;
 
 /** Live cancellation_policy_for() slice for customer-facing copy (web). */
-export function useCancellationPolicyForMode(serviceMode: "in_person" | "online" = "in_person") {
+export function useCancellationPolicyForMode(
+  serviceMode: "in_person" | "online" = "in_person",
+  enabled = true,
+) {
   return useQuery({
+    enabled,
     queryKey: ["cancellation-policy", serviceMode],
     staleTime: 10 * 60_000,
     queryFn: async (): Promise<CancellationPolicyRow> => {

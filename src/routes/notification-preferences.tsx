@@ -11,7 +11,7 @@ export const Route = createFileRoute("/notification-preferences")({
 function NotificationPreferencesRoute() {
   const { t } = useTranslation();
   return (
-    <PhoneFrame bg="bg-background">
+    <PhoneFrame bg="bg-background" wide>
       <CustomerPageHeader title={t("notifPrefs.title")} backTo="/profile" />
       <div className="px-5 pb-6 pt-4">
         <NotificationPreferencesPanel />

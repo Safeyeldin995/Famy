@@ -786,3 +786,15 @@
 .apply-wizard-back, .apply-link { min-height: 48px; font-weight: 800; color: var(--apply-brand-ink); font-size: 16px; }
 .apply-link { display: inline-flex; align-items: center; margin-top: 4px; }
 .apply-wizard .apply-agree { min-height: 48px; font-size: 16px; }
+
+/* Customer pages on a desktop screen (PhoneFrame wide): the action bar sits in its
+   card or under the content instead of a fixed phone bar. */
+@media (min-width: 1024px) {
+  .phone-wide .apply-bottom {
+    position: static;
+    max-width: none;
+    margin: 0;
+    padding: 12px 0 0;
+    background: transparent;
+  }
+}

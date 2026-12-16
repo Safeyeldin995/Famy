@@ -36,6 +36,7 @@ import { Route as SearchRouteImport } from './routes/search'
 import { Route as SetupRouteImport } from './routes/setup'
 import { Route as StaffRouteImport } from './routes/staff'
 import { Route as _qaMonitoringErrorRouteImport } from './routes/__qa.monitoring-error'
+import { Route as AccountIndexRouteImport } from './routes/account.index'
 import { Route as AccountDeleteRouteImport } from './routes/account.delete'
 import { Route as AccountStudentsRouteImport } from './routes/account.students'
 import { Route as AddressesIndexRouteImport } from './routes/addresses.index'
@@ -367,6 +368,11 @@ const StaffRoute = StaffRouteImport.update({
 const _qaMonitoringErrorRoute = _qaMonitoringErrorRouteImport.update({
   id: '/__qa/monitoring-error',
   path: '/monitoring-error',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AccountIndexRoute = AccountIndexRouteImport.update({
+  id: '/account/',
+  path: '/account/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AccountDeleteRoute = AccountDeleteRouteImport.update({
@@ -1504,6 +1510,7 @@ export interface FileRoutesByFullPath {
   '/pro/profile': typeof ProProfileRoute
   '/pro/support': typeof ProSupportRoute
   '/provider/$id': typeof ProviderIdRoute
+  '/account/': typeof AccountIndexRoute
   '/addresses/': typeof AddressesIndexRoute
   '/admin/': typeof AdminIndexRoute
   '/messages/': typeof MessagesIndexRoute
@@ -1718,6 +1725,7 @@ export interface FileRoutesByTo {
   '/pro/profile': typeof ProProfileRoute
   '/pro/support': typeof ProSupportRoute
   '/provider/$id': typeof ProviderIdRoute
+  '/account': typeof AccountIndexRoute
   '/addresses': typeof AddressesIndexRoute
   '/admin': typeof AdminIndexRoute
   '/messages': typeof MessagesIndexRoute
@@ -1942,6 +1950,7 @@ export interface FileRoutesById {
   '/pro/profile': typeof ProProfileRoute
   '/pro/support': typeof ProSupportRoute
   '/provider/$id': typeof ProviderIdRoute
+  '/account/': typeof AccountIndexRoute
   '/addresses/': typeof AddressesIndexRoute
   '/admin/': typeof AdminIndexRoute
   '/messages/': typeof MessagesIndexRoute
@@ -2170,6 +2179,7 @@ export interface FileRouteTypes {
     | '/pro/profile'
     | '/pro/support'
     | '/provider/$id'
+    | '/account/'
     | '/addresses/'
     | '/admin/'
     | '/messages/'
@@ -2384,6 +2394,7 @@ export interface FileRouteTypes {
     | '/pro/profile'
     | '/pro/support'
     | '/provider/$id'
+    | '/account'
     | '/addresses'
     | '/admin'
     | '/messages'
@@ -2607,6 +2618,7 @@ export interface FileRouteTypes {
     | '/pro/profile'
     | '/pro/support'
     | '/provider/$id'
+    | '/account/'
     | '/addresses/'
     | '/admin/'
     | '/messages/'
@@ -2757,6 +2769,7 @@ export interface RootRouteChildren {
   ParentGuardianFlagRoute: typeof ParentGuardianFlagRoute
   PayFeesReturnRoute: typeof PayFeesReturnRoute
   ProviderIdRoute: typeof ProviderIdRoute
+  AccountIndexRoute: typeof AccountIndexRoute
   ApiAccountDeleteRoute: typeof ApiAccountDeleteRoute
   ApiLivekitWebhookRoute: typeof ApiLivekitWebhookRoute
   ApiMobileDebtCheckoutRoute: typeof ApiMobileDebtCheckoutRoute
@@ -2972,6 +2985,13 @@ declare module '@tanstack/react-router' {
       path: '/monitoring-error'
       fullPath: '/monitoring-error'
       preLoaderRoute: typeof _qaMonitoringErrorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/account/': {
+      id: '/account/'
+      path: '/account'
+      fullPath: '/account/'
+      preLoaderRoute: typeof AccountIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/account/delete': {
@@ -4880,6 +4900,7 @@ const rootRouteChildren: RootRouteChildren = {
   ParentGuardianFlagRoute: ParentGuardianFlagRoute,
   PayFeesReturnRoute: PayFeesReturnRoute,
   ProviderIdRoute: ProviderIdRoute,
+  AccountIndexRoute: AccountIndexRoute,
   ApiAccountDeleteRoute: ApiAccountDeleteRoute,
   ApiLivekitWebhookRoute: ApiLivekitWebhookRoute,
   ApiMobileDebtCheckoutRoute: ApiMobileDebtCheckoutRoute,

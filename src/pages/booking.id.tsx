@@ -294,7 +294,7 @@ export function BookingDetailContent({
   // source of truth here. No fallback to another booking is ever shown.
   if (realQ.isLoading) {
     return (
-      <PhoneFrame>
+      <PhoneFrame wide="narrow">
         <div className="flex-1 space-y-4 px-6 pt-10">
           <div className="mx-auto h-28 w-28 animate-pulse rounded-full bg-surface-2" />
           <div className="h-40 animate-pulse rounded-3xl bg-surface-2" />
@@ -306,7 +306,7 @@ export function BookingDetailContent({
 
   if (realQ.isError) {
     return (
-      <PhoneFrame>
+      <PhoneFrame wide="narrow">
         <ErrorState onRetry={() => realQ.refetch()} />
       </PhoneFrame>
     );
@@ -314,7 +314,7 @@ export function BookingDetailContent({
 
   if (!real) {
     return (
-      <PhoneFrame>
+      <PhoneFrame wide="narrow">
         <EmptyState
           icon="search"
           title={t("bookingDetail.notFound")}
@@ -527,7 +527,7 @@ export function BookingDetailContent({
           ? t("bookingDetail.closedNoShowTitle")
           : t("bookingDetail.closedDisputedTitle");
     return (
-      <PhoneFrame bg="bg-white">
+      <PhoneFrame bg="bg-white" wide="narrow">
         {overview(title, justCreated)}
         <div className="flex-1 px-5 pt-4">
           {(reason || cancellation) && (
@@ -628,7 +628,7 @@ export function BookingDetailContent({
   if (view === "completed") {
     const existingReview = reviewQ.data;
     return (
-      <PhoneFrame bg="bg-white">
+      <PhoneFrame bg="bg-white" wide="narrow">
         {overview(t("bookingDetail.completedTitle"), justCreated)}
         <div className="flex-1 px-5 pt-4">
           <FirstLessonGuaranteeCard bookingId={real.id} />
@@ -777,7 +777,7 @@ export function BookingDetailContent({
               : t("bookingDetail.arrivingBody", { name: provider.name });
 
     return (
-      <PhoneFrame bg="bg-white">
+      <PhoneFrame bg="bg-white" wide="narrow">
         {overview(headline, justCreated)}
         <button
           type="button"
@@ -1000,7 +1000,7 @@ export function BookingDetailContent({
     : null;
 
   return (
-    <PhoneFrame bg="bg-white">
+    <PhoneFrame bg="bg-white" wide="narrow">
       {overview(
         status === "pending" ? t("customerDetail.pending") : t("bookingDetail.allSet"),
         justCreated,

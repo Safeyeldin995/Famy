@@ -37,7 +37,7 @@ function NewAddress() {
   };
 
   return (
-    <PhoneFrame bg="bg-background">
+    <PhoneFrame bg="bg-background" wide="narrow">
       <CustomerPageHeader
         title={t("addresses.addAddress", "Add address")}
         subtitle={t("addresses.subtitle")}
