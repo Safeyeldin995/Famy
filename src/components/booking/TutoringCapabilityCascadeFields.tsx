@@ -3,7 +3,10 @@ import { useTranslation } from "react-i18next";
 import { BottomSheetSelect } from "@/components/famio/BottomSheetSelect";
 import { CheckChip } from "@/components/famio/CheckChip";
 import type { TeachingCapabilityOption } from "@/lib/tutoring/teachingCapabilities";
-import { isLanguageServiceSlug, serviceRequiresTeachingCurriculum } from "@/lib/tutoring/lessonServices";
+import {
+  isLanguageServiceSlug,
+  serviceRequiresTeachingCurriculum,
+} from "@/lib/tutoring/lessonServices";
 import { currentLang } from "@/lib/i18n";
 import {
   approvedCapabilitiesForService,
@@ -41,22 +44,13 @@ export function TutoringCapabilityCascadeFields({
     () => approvedCapabilitiesForService(capabilities, serviceId),
     [capabilities, serviceId],
   );
-  const subjects = useMemo(
-    () => subjectOptionsFromCapabilities(approved, lang),
-    [approved, lang],
-  );
+  const subjects = useMemo(() => subjectOptionsFromCapabilities(approved, lang), [approved, lang]);
   const curricula = useMemo(
     () => curriculumOptionsFromCapabilities(approved, pick.subjectCode, lang),
     [approved, pick.subjectCode, lang],
   );
   const levels = useMemo(
-    () =>
-      levelOptionsFromCapabilities(
-        approved,
-        pick.subjectCode,
-        pick.curriculumId,
-        lang,
-      ),
+    () => levelOptionsFromCapabilities(approved, pick.subjectCode, pick.curriculumId, lang),
     [approved, pick.curriculumId, pick.subjectCode, lang],
   );
   const awaitingGrade = capabilityPickAwaitingGrade(pick, requiresCurriculum);
@@ -111,7 +105,9 @@ export function TutoringCapabilityCascadeFields({
         </p>
       ) : null}
       <BottomSheetSelect
-        label={t(isLanguageServiceSlug(serviceSlug) ? "languages.languageTitle" : "teaching.subject")}
+        label={t(
+          isLanguageServiceSlug(serviceSlug) ? "languages.languageTitle" : "teaching.subject",
+        )}
         value={pick.subjectCode}
         options={subjects}
         onChange={setSubject}

@@ -710,6 +710,9 @@ export function CancelBookingDialog({
   const reasonsQ = useCancellationReasons(actorType);
   const [reasonId, setReasonId] = useState("");
   const [note, setNote] = useState("");
+  // «تأكيد» stays pressable: pressing it without a reason shows why instead of
+  // doing nothing (a dimmed button gave no feedback and looked broken).
+  const [tried, setTried] = useState(false);
   const { t } = useTranslation();
   const isAr = currentLang() === "ar";
   if (!open) return null;
@@ -735,6 +738,8 @@ export function CancelBookingDialog({
             <select
               value={reasonId}
               onChange={(e) => setReasonId(e.target.value)}
+              aria-invalid={tried && !selected ? true : undefined}
+              aria-describedby="cancel-booking-reason-hint"
               className="mt-1 h-11 w-full rounded-2xl border border-border bg-surface-2 px-3 text-sm outline-none"
             >
               <option value="" disabled>
@@ -760,7 +765,13 @@ export function CancelBookingDialog({
         )}
 
         {(!reasonId || (selected?.requires_note && !note.trim())) && !pending ? (
-          <p className="mt-3 text-xs text-muted-foreground">{t("pro.booking.chooseReason")}</p>
+          <p
+            id="cancel-booking-reason-hint"
+            role={tried ? "alert" : undefined}
+            className={`mt-3 text-xs ${tried ? "font-bold text-destructive" : "text-muted-foreground"}`}
+          >
+            {t("pro.booking.chooseReason")}
+          </p>
         ) : null}
         <div className="mt-4 flex gap-2">
           <button
@@ -771,8 +782,16 @@ export function CancelBookingDialog({
             {cancelLabel}
           </button>
           <button
-            onClick={() => onConfirm(reasonId, note.trim())}
-            disabled={pending || !canConfirm}
+            type="button"
+            onClick={() => {
+              if (!canConfirm) {
+                setTried(true);
+                return;
+              }
+              onConfirm(reasonId, note.trim());
+            }}
+            disabled={pending}
+            aria-disabled={!canConfirm || undefined}
             className="h-12 flex-1 rounded-full bg-brand text-sm font-extrabold text-brand-foreground disabled:opacity-50"
           >
             {confirmLabel}

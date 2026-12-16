@@ -19,6 +19,7 @@ import {
   EmptyState,
 } from "@/components/famio/ui";
 import { PaymentBlock } from "@/components/famio/PaymentBlock";
+import { localizedPlaceLabel } from "@/components/famio/customerAreaLabel";
 import { StarRatingInput } from "@/components/famio/StarRatingInput";
 import { FirstLessonGuaranteeCard } from "@/components/booking/FirstLessonGuarantee";
 import { RescheduleSection } from "@/components/famio/RescheduleSection";
@@ -347,9 +348,14 @@ export function BookingDetailContent({
     time: formatTime(startAt),
     duration: formatBookingDurationLabel(real.start_at, real.end_at, currentLang(), t),
     address: real.location
-      ? [real.location.street, real.location.building, real.location.compound, real.location.city]
+      ? [
+          real.location.street,
+          real.location.building,
+          real.location.compound,
+          real.location.city ? localizedPlaceLabel(real.location.city, currentLang(), t) : null,
+        ]
           .filter(Boolean)
-          .join(", ")
+          .join(currentLang() === "ar" ? "، " : ", ")
       : t("bookingDetail.addressMissing"),
     // Includes earlier unpaid cancellation fees added to this booking.
     total: formatEGP(bookingAmountDue(real)),

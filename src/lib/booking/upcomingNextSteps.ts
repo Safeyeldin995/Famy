@@ -1,4 +1,5 @@
 import { cancellationHoursParams } from "@/lib/i18n/arabicHours";
+import { walletCheckoutInfo } from "@/lib/payments/walletCheckoutInfo";
 
 /**
  * #618: what the upcoming-booking page says about payment and cancelling,
@@ -9,6 +10,7 @@ export type NextStepPayment = {
   status?: string | null;
   payment_method_type?: string | null;
   amount?: number | string | null;
+  metadata?: unknown;
 } | null;
 
 export type NextStepPolicy = {
@@ -27,7 +29,14 @@ export function upcomingPaymentLine(
   const amount = Number(payment.amount ?? 0);
   const method = payment.payment_method_type ?? "";
   if (payment.status === "captured") {
-    if (method === "online") {
+    const wallet = walletCheckoutInfo(payment.metadata);
+    if (wallet?.walletOnly) {
+      return {
+        key: "bookingDetail.paidFromWallet",
+        params: { amount: formatMoney(wallet.walletSpent) },
+      };
+    }
+    if (method === "online" && !wallet) {
       return { key: "bookingDetail.paidByCard", params: { amount: formatMoney(amount) } };
     }
     if (method === "cash") return { key: "bookingDetail.payCashAfter", params: {} };

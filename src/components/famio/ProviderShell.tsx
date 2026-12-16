@@ -1,5 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { LayoutDashboard, ClipboardList, Wallet, User, LogOut } from "lucide-react";
+import { LayoutDashboard, ClipboardList, Wallet, User, Home, LogOut } from "lucide-react";
 import { useMyProvider } from "@/lib/db/provider-queries";
 import { proNavKeys } from "@/lib/provider/proHomeModel";
 import { LanguageToggle } from "@/components/famio/LanguageToggle";
@@ -128,6 +128,10 @@ export function ProviderDesktopFrame({ children }: { children: ReactNode }) {
           <FamyWordmark size="compact" />
         </a>
         <LanguageToggle variant="inline" />
+        <a href="/" className="focus-ring pro-topbar-out pro-topbar-home" data-testid="pro-back-to-site" aria-label={t("pro.shell.backToSite")}>
+          <Home size={20} aria-hidden="true" />
+          <span>{t("pro.shell.backToSite")}</span>
+        </a>
         <button type="button" onClick={() => void signOut()} className="focus-ring pro-topbar-out" aria-label={t("pro.profile.signOut")}>
           <LogOut size={20} aria-hidden="true" />
           <span>{t("pro.profile.signOut")}</span>
@@ -164,6 +168,10 @@ export function ProviderDesktopFrame({ children }: { children: ReactNode }) {
         )}
         <div className="pro-side-foot">
           <LanguageToggle variant="inline" />
+          <a href="/" className="pro-side-link focus-ring">
+            <Home className="h-5 w-5 shrink-0" aria-hidden="true" />
+            <span>{t("pro.shell.backToSite")}</span>
+          </a>
           <button type="button" onClick={() => void signOut()} className="pro-side-link focus-ring">
             <LogOut className="h-5 w-5 shrink-0" aria-hidden="true" />
             <span>{t("pro.profile.signOut")}</span>

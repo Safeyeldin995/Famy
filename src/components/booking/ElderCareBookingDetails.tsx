@@ -54,7 +54,11 @@ export function ElderCareBookingDetails({
           ))}
         </div>
         {companionBlockedByNursing(providerCareType, answers.needsNursing) ? (
-          <p className="apply-field-error mt-2" role="alert" data-testid="elder-care-nurse-required">
+          <p
+            className="apply-field-error mt-2"
+            role="alert"
+            data-testid="elder-care-nurse-required"
+          >
             {t("elderCareBooking.nurseRequired")}
           </p>
         ) : null}
@@ -67,9 +71,7 @@ export function ElderCareBookingDetails({
             <CheckChip
               key={task}
               selected={answers.tasks.includes(task)}
-              onClick={() =>
-                onAnswers({ ...answers, tasks: toggleElderTask(answers.tasks, task) })
-              }
+              onClick={() => onAnswers({ ...answers, tasks: toggleElderTask(answers.tasks, task) })}
             >
               {t(`elderCareBooking.tasks.${task}`)}
             </CheckChip>

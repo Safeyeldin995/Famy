@@ -9,10 +9,7 @@ import { CustomerPageHeader } from "@/components/famio/CustomerPageHeader";
 import { QueryError } from "@/components/famio/QueryError";
 import { ProviderCard } from "@/components/famio/ProviderCard";
 import { useElderCareProviderTypes } from "@/lib/db/elder-care-queries";
-import {
-  filterProvidersByNursingNeed,
-  writeNeedsNursing,
-} from "@/lib/booking/elderCareDetails";
+import { filterProvidersByNursingNeed, writeNeedsNursing } from "@/lib/booking/elderCareDetails";
 import { useCustomerPreviewPath } from "@/components/famio/useCustomerPreviewPath";
 import { useLang } from "@/components/famio/LanguageToggle";
 import { GuestZonePicker } from "@/components/home/GuestZonePicker";
@@ -49,7 +46,6 @@ import { LessonServiceTileRow } from "@/components/lessons/LessonServiceTileRow"
 import { isTutoringCategorySlug } from "@/lib/tutoring/teachingCapabilities";
 import { isHomeCategoryUnavailable } from "@/lib/catalog/homeCategories";
 import { defaultDoorServiceId } from "@/lib/catalog/defaultDoorService";
-
 
 const EMPTY_CARE_TYPES: Record<string, "nurse" | "companion" | null> = {};
 const routeApi = getRouteApi("/category/$id");
@@ -147,7 +143,9 @@ export function CategoryPageContent({ categoryId }: { categoryId: string }) {
     writeNeedsNursing(value);
   };
   const sorted = useMemo(() => {
-    const base = isElderCategory ? filterProvidersByNursingNeed(list, careTypes, needsNursing) : list;
+    const base = isElderCategory
+      ? filterProvidersByNursingNeed(list, careTypes, needsNursing)
+      : list;
     const compare = (a: (typeof list)[number], b: (typeof list)[number]) =>
       sort === "price"
         ? a.hourlyRate - b.hourlyRate
@@ -176,14 +174,21 @@ export function CategoryPageContent({ categoryId }: { categoryId: string }) {
     studentEducation.educationLevelId,
   ]);
   const matchBadge = tutoringMatchBadgeLabel(studentEducation.studentFirstName, t);
-  const strictMatching = schoolMatching && hasStudentEducation({
-    curriculumId: studentEducation.educationCurriculumId,
-    levelId: studentEducation.educationLevelId,
-  });
+  const strictMatching =
+    schoolMatching &&
+    hasStudentEducation({
+      curriculumId: studentEducation.educationCurriculumId,
+      levelId: studentEducation.educationLevelId,
+    });
   const waitingForMatch = strictMatching && capsQ.isLoading;
 
   // An old link or notification to a switched-off service (school tutoring at launch).
-  if (isHomeCategoryUnavailable(id, catsQ.data?.map((c: { slug: string }) => c.slug))) {
+  if (
+    isHomeCategoryUnavailable(
+      id,
+      catsQ.data?.map((c: { slug: string }) => c.slug),
+    )
+  ) {
     return (
       <PhoneFrame bg="bg-background" wide>
         <CustomerPageHeader title={t("category.unavailableTitle")} backTo="/home" />
@@ -229,51 +234,63 @@ export function CategoryPageContent({ categoryId }: { categoryId: string }) {
       <div className="px-5">
         {isGuest ? <GuestZonePicker zoneId={guestZoneId} onChange={setGuestZoneId} /> : null}
         {isGuest && !guestZoneId ? null : (
-        <div className={`mt-4 p-4 ${v5Card}`}>
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-pro-14 font-extrabold tracking-tight text-foreground">
-              {t("customerRound2.results", { countLabel: formatNumber(sorted.length) })}
-            </p>
-          </div>
-
-          {servicesQ.isLoading ? (
-            <div className="mt-3 h-12 animate-pulse rounded-full bg-surface-2" />
-          ) : servicesQ.isError ? (
-            <div className="mt-3">
-              <QueryError compact onRetry={() => servicesQ.refetch()} />
+          <div className={`mt-4 p-4 ${v5Card}`}>
+            <div className="flex items-center justify-between gap-3">
+              {/* No «متاح 0 مقدم خدمة»: the empty state below says it plainly. */}
+              {sorted.length > 0 ? (
+                <p className="text-pro-14 font-extrabold tracking-tight text-foreground">
+                  {t("customerRound2.results", { countLabel: formatNumber(sorted.length) })}
+                </p>
+              ) : null}
             </div>
-          ) : (
-            <>
-            {isTutoring ? (
+
+            {servicesQ.isLoading ? (
+              <div className="mt-3 h-12 animate-pulse rounded-full bg-surface-2" />
+            ) : servicesQ.isError ? (
               <div className="mt-3">
-                <LessonServiceTileRow
-                  services={(servicesQ.data ?? []) as { id: string; slug: string; name_en: string; name_ar?: string | null }[]}
-                  lang={lang === "ar" ? "ar" : "en"}
-                  selectedServiceId={serviceId}
-                  onSelectServiceId={setServiceId}
-                />
+                <QueryError compact onRetry={() => servicesQ.refetch()} />
               </div>
-            ) : null}
-            <CustomerFilterPicker
-              label={t("search2.service")}
-              value={serviceId}
-              onChange={setServiceId}
-              options={(servicesQ.data ?? []).map(
-                (service: { id: string; name_en: string; name_ar?: string } & PackageService) => ({
-                  value: service.id,
-                  label:
-                    (lang === "ar"
-                      ? service.name_ar || service.name_en
-                      : service.name_en || service.name_ar || "") +
-                    (isFixedPackage(service)
-                      ? ` · ${t(packageLabel(service).key, packageLabel(service).values)}`
-                      : ""),
-                }),
-              )}
-            />
-            </>
-          )}
-        </div>
+            ) : (
+              <>
+                {isTutoring ? (
+                  <div className="mt-3">
+                    <LessonServiceTileRow
+                      services={
+                        (servicesQ.data ?? []) as {
+                          id: string;
+                          slug: string;
+                          name_en: string;
+                          name_ar?: string | null;
+                        }[]
+                      }
+                      lang={lang === "ar" ? "ar" : "en"}
+                      selectedServiceId={serviceId}
+                      onSelectServiceId={setServiceId}
+                    />
+                  </div>
+                ) : null}
+                <CustomerFilterPicker
+                  label={t("search2.service")}
+                  value={serviceId}
+                  onChange={setServiceId}
+                  options={(servicesQ.data ?? []).map(
+                    (
+                      service: { id: string; name_en: string; name_ar?: string } & PackageService,
+                    ) => ({
+                      value: service.id,
+                      label:
+                        (lang === "ar"
+                          ? service.name_ar || service.name_en
+                          : service.name_en || service.name_ar || "") +
+                        (isFixedPackage(service)
+                          ? ` · ${t(packageLabel(service).key, packageLabel(service).values)}`
+                          : ""),
+                    }),
+                  )}
+                />
+              </>
+            )}
+          </div>
         )}
 
         {isTutoring ? (
@@ -314,7 +331,10 @@ export function CategoryPageContent({ categoryId }: { categoryId: string }) {
         </div>
 
         {isElderCategory ? (
-          <section className="mb-3 rounded-2xl border border-border bg-white p-4" data-testid="elder-needs-nursing">
+          <section
+            className="mb-3 rounded-2xl border border-border bg-white p-4"
+            data-testid="elder-needs-nursing"
+          >
             <p className="text-pro-14 font-bold">{t("elderCareBooking.needsNursingTitle")}</p>
             <p className="mt-1 text-pro-12 text-muted-foreground">
               {t("elderCareBooking.needsNursingHint")}
@@ -335,7 +355,9 @@ export function CategoryPageContent({ categoryId }: { categoryId: string }) {
           </section>
         ) : null}
 
-        {isGuest && !guestZoneId ? null : provsQ.isLoading || waitingForMatch || (careTypesBlocking && careTypesQ.isLoading) ? (
+        {isGuest && !guestZoneId ? null : provsQ.isLoading ||
+          waitingForMatch ||
+          (careTypesBlocking && careTypesQ.isLoading) ? (
           <div className="space-y-2.5">
             {Array.from({ length: 4 }).map((_, i) => (
               <div key={i} className="h-24 animate-pulse rounded-[2rem] bg-surface-2" />
@@ -388,7 +410,9 @@ export function CategoryPageContent({ categoryId }: { categoryId: string }) {
                     serviceId: serviceId || null,
                     curriculumId: studentEducation.educationCurriculumId,
                     levelId: studentEducation.educationLevelId,
-                  }) && <p className="mt-1 px-4 pb-2 text-pro-12 font-bold text-brand">{matchBadge}</p>}
+                  }) && (
+                    <p className="mt-1 px-4 pb-2 text-pro-12 font-bold text-brand">{matchBadge}</p>
+                  )}
               </div>
             ))}
           </div>

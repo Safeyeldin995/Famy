@@ -52,3 +52,10 @@ it.each([
   expect(items).toEqual(labels);
   expect(items).not.toContain("الجدول");
 });
+
+it("/pro shows a visible «العودة إلى موقع فامي» link next to sign-out", () => {
+  render(<ProviderDesktopFrame><p>x</p></ProviderDesktopFrame>);
+  const visible = screen.getAllByText("العودة إلى موقع فامي");
+  expect(visible.length).toBeGreaterThanOrEqual(2);
+  expect(visible.every((s) => s.closest("a")?.getAttribute("href") === "/")).toBe(true);
+});

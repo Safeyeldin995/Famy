@@ -23,6 +23,7 @@ import {
   mapPaymentInsertError,
 } from "@/lib/db/payment-queries";
 import { useActivePaymentMethods } from "@/lib/db/payment-methods-queries";
+import { walletCheckoutInfo } from "@/lib/payments/walletCheckoutInfo";
 import {
   clearPendingPayment,
   isPaymentEligibleBookingStatus,
@@ -288,8 +289,18 @@ export function PaymentBlock({
   const resolvedMethodType: string | null =
     p.payment_method_type ?? legacyFallback?.method_type ?? null;
   const resolvedIsOnline = resolvedMethodType === "online";
-  const nameEn = p.payment_method_name_en ?? legacyFallback?.name_en ?? t("bookFlow.payCash");
-  const nameAr = p.payment_method_name_ar ?? legacyFallback?.name_ar ?? nameEn;
+  const methodNameEn = p.payment_method_name_en ?? legacyFallback?.name_en ?? t("bookFlow.payCash");
+  const methodNameAr = p.payment_method_name_ar ?? legacyFallback?.name_ar ?? methodNameEn;
+  // The wallet may have paid all or part: show that, not only the method chosen.
+  const walletPaid = walletCheckoutInfo(p.metadata);
+  const nameFor = (methodName: string, lng: "ar" | "en") =>
+    !walletPaid
+      ? methodName
+      : walletPaid.walletOnly
+        ? t("payment.walletMethod", { lng })
+        : t("payment.walletPlusMethod", { method: methodName, lng });
+  const nameEn = nameFor(methodNameEn, "en");
+  const nameAr = nameFor(methodNameAr, "ar");
   const instructions = (() => {
     const snapshot = p.payment_method_snapshot as {
       instructions_en?: string | null;
