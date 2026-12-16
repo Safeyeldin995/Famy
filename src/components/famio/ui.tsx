@@ -68,10 +68,16 @@ export function PhoneFrame({
   children: ReactNode;
   bg?: string;
   className?: string;
-  /** Customer pages on a desktop screen: a 1120px content column instead of the phone column. */
-  wide?: boolean;
+  /** Customer pages on a desktop screen: a 1120px (or 720px "narrow") column instead of the phone column. */
+  wide?: boolean | "narrow";
 }) {
-  const width = wide ? "max-w-md lg:max-w-[1120px] lg:px-6" : "max-w-md";
+  // "narrow": forms and single-record pages, a readable 720px column on desktop.
+  const width =
+    wide === "narrow"
+      ? "phone-wide max-w-md lg:max-w-[720px] lg:px-6"
+      : wide
+        ? "phone-wide max-w-md lg:max-w-[1120px] lg:px-6"
+        : "max-w-md";
   return (
     <div
       className={`mx-auto flex min-h-dvh w-full min-w-0 ${width} flex-col overflow-x-hidden ${bg} ${className}`}

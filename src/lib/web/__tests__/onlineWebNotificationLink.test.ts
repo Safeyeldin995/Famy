@@ -20,7 +20,8 @@ describe("onlineWebNotificationHref", () => {
     // Customer services and bookings are served on the website too.
     expect(onlineWebNotificationHref("/bookings")).toBe("/bookings");
     expect(onlineWebNotificationHref("/category/music")).toBe("/category/music");
-    expect(onlineWebNotificationHref("/chat/c1")).toBe("/open-in-app?to=%2Fchat%2Fc1");
+    expect(onlineWebNotificationHref("/chat/c1")).toBe("/messages/c1");
+    expect(onlineWebNotificationHref("/progress/s1")).toBe("/open-in-app?to=%2Fprogress%2Fs1");
     expect(onlineWebNotificationHref("/admin/notifications")).toBe("/admin/notifications");
   });
   it("opens a linked student's progress under /online", () => {

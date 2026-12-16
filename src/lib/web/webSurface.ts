@@ -73,6 +73,22 @@ export function isCustomerSignedInWebPath(pathname: string): boolean {
   return !(path === "/home" || path === "/search" || path.startsWith("/category/"));
 }
 
+/**
+ * A safe page to return a customer to after login: same site only (starts with
+ * "/", not "//"), no backslashes, spaces, quotes or control characters, and a
+ * customer page served on the website (services, providers, booking, account).
+ * Returns null for anything else, so it can never become an open redirect.
+ */
+export function safeCustomerReturnTo(value: unknown): string | null {
+  if (typeof value !== "string" || value.length > 512) return null;
+  if (!value.startsWith("/") || value.startsWith("//")) return null;
+  // eslint-disable-next-line no-control-regex
+  if (/[\s"'<>\\\u0000-\u001f]/.test(value)) return null;
+  const path = normalizeWebPathname(value.split(/[?#]/)[0] ?? "");
+  if (!isCustomerWebPath(path) && !/^\/provider\/[^/]+$/.test(path)) return null;
+  return value;
+}
+
 export function normalizeWebPathname(pathname: string): string {
   if (!pathname || pathname === "/") return "/";
   return pathname.length > 1 && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;

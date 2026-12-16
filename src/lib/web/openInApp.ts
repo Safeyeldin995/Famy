@@ -10,14 +10,13 @@ export function isProviderAppOnlyPath(pathname: string): boolean {
 }
 
 /**
- * Customer screens that only exist in the app. Services, bookings, chat list and
+ * Customer screens that only exist in the app. Services, bookings, messages and
  * the account pages are served on the website; these have no web page yet.
  */
 export function isCustomerAppOnlyPath(pathname: string): boolean {
   return (
     pathname === "/students" ||
     pathname === "/student-parent-link" ||
-    pathname.startsWith("/chat/") ||
     pathname.startsWith("/progress/")
   );
 }
@@ -96,6 +95,9 @@ export function webPathForAppLink(deepLink: string | null | undefined): string |
   const booking = path.match(/^\/(?:pro\/)?booking\/([^/]+)$/);
   if (booking) return `/online/lessons/${booking[1]}`;
   if (path === "/wallet") return "/online/wallet";
+  // App chat threads are the web messages page.
+  const chat = path.match(/^\/chat\/([^/]+)$/);
+  if (chat) return `/messages/${chat[1]}`;
   if (path === "/account/students" || path.startsWith("/account/students/")) {
     return `/online/students${path.slice("/account/students".length)}${query}`;
   }

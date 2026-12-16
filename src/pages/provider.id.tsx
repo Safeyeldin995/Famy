@@ -104,7 +104,7 @@ export function ProviderProfileContent({ providerId }: { providerId: string }) {
 
   if (provQ.isLoading) {
     return (
-      <PhoneFrame bg="bg-background">
+      <PhoneFrame bg="bg-background" wide>
         <div className="safe-top px-5 pt-16">
           <div className="mx-auto h-24 w-24 animate-pulse rounded-full bg-surface-2" />
           <div className="mx-auto mt-4 h-6 w-40 animate-pulse rounded-full bg-surface-2" />
@@ -115,7 +115,7 @@ export function ProviderProfileContent({ providerId }: { providerId: string }) {
   }
   if (provQ.isError) {
     return (
-      <PhoneFrame bg="bg-background">
+      <PhoneFrame bg="bg-background" wide>
         <CustomerPageHero title={t("common.errorTitle")} backTo="/home" />
         <QueryError onRetry={() => provQ.refetch()} />
       </PhoneFrame>
@@ -123,7 +123,7 @@ export function ProviderProfileContent({ providerId }: { providerId: string }) {
   }
   if (!provQ.data) {
     return (
-      <PhoneFrame bg="bg-background">
+      <PhoneFrame bg="bg-background" wide>
         <CustomerPageHero title={t("provider2.notFound")} backTo="/home" />
         <EmptyState icon="user-x" title={t("provider2.notFound")} />
       </PhoneFrame>
@@ -202,7 +202,7 @@ export function ProviderProfileContent({ providerId }: { providerId: string }) {
     code === "ar" ? t("common.arabic") : code === "en" ? t("common.english") : code;
 
   return (
-    <PhoneFrame bg="bg-background">
+    <PhoneFrame bg="bg-background" wide>
       <header className="safe-top flex items-center justify-between px-4 pt-3">
         <Link
           to={previewPath("/home") as "/home"}
@@ -235,7 +235,8 @@ export function ProviderProfileContent({ providerId }: { providerId: string }) {
         </div>
       </header>
 
-      <div className="px-5 pb-40">
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-6 lg:px-5">
+      <div className="px-5 pb-40 lg:px-0 lg:pb-10">
         <section className="mt-2 flex flex-col items-center text-center">
           <ProfileAvatar
             src={p.avatar}
@@ -420,7 +421,7 @@ export function ProviderProfileContent({ providerId }: { providerId: string }) {
       </div>
 
       {canBook ? (
-        <div className="fixed inset-x-0 bottom-0 z-20 mx-auto w-full max-w-[430px] bg-background/95 px-5 pb-[max(env(safe-area-inset-bottom),1rem)] pt-3 backdrop-blur">
+        <div className="fixed inset-x-0 bottom-0 z-20 mx-auto w-full max-w-[430px] bg-background/95 px-5 pb-[max(env(safe-area-inset-bottom),1rem)] pt-3 backdrop-blur lg:sticky lg:inset-auto lg:top-6 lg:mt-4 lg:max-w-none lg:rounded-3xl lg:bg-white lg:p-5 lg:shadow-sm">
           <ProviderBookingDecision
             providerId={p.id}
             services={services}
@@ -434,6 +435,7 @@ export function ProviderProfileContent({ providerId }: { providerId: string }) {
           </StickyCta>
         </div>
       ) : null}
+      </div>
     </PhoneFrame>
   );
 }

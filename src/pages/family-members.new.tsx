@@ -26,7 +26,7 @@ export function NewFamilyMember() {
   };
 
   return (
-    <PhoneFrame bg="bg-background">
+    <PhoneFrame bg="bg-background" wide="narrow">
       <CustomerPageHeader
         title={t("familyMembers.addMember", "Add family member")}
         backTo="/family-members"

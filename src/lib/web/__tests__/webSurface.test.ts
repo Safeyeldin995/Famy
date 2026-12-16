@@ -5,6 +5,7 @@ import {
   ACCOUNT_DELETE_INTENT,
   isWebSurfacePathAllowed,
   normalizeWebPathname,
+  safeCustomerReturnTo,
 } from "../webSurface";
 
 const off = { previewRoutesEnabled: false, customerEmailAuthEnabled: false };
@@ -146,6 +147,29 @@ describe("provider sign-up path on the website (login to /pro/apply)", () => {
     ]) {
       expect(isWebSurfacePathAllowed(p, {}, emailAuthOn)).toBe(true);
       expect(isWebSurfacePathAllowed(p, {}, off)).toBe(true);
+    }
+  });
+
+  it("accepts only safe customer pages as the after-login return", () => {
+    expect(safeCustomerReturnTo("/book/p1?serviceId=s1")).toBe("/book/p1?serviceId=s1");
+    expect(safeCustomerReturnTo("/provider/p1")).toBe("/provider/p1");
+    expect(safeCustomerReturnTo("/profile")).toBe("/profile");
+    expect(safeCustomerReturnTo("/category/babysitting#top")).toBe("/category/babysitting#top");
+    for (const bad of [
+      "https://evil.com/book/p1",
+      "//evil.com/book/p1",
+      "/\\evil.com",
+      "/book/p1 x",
+      "javascript:alert(1)",
+      "/admin",
+      "/pro/bookings",
+      "/login",
+      "/",
+      "/provider/p1/extra",
+      42,
+      null,
+    ]) {
+      expect(safeCustomerReturnTo(bad), String(bad)).toBeNull();
     }
   });
 });

@@ -29,7 +29,8 @@ describe("provider links open the app (#594)", () => {
   });
 
   it("accepts only customer screens that have no web page", () => {
-    expect(safeAppTarget("/chat/c1")).toBe("/chat/c1");
+    expect(safeAppTarget("/progress/s1")).toBe("/progress/s1");
+    expect(safeAppTarget("/chat/c1")).toBeNull();
     expect(safeAppTarget("/students")).toBe("/students");
     expect(safeAppTarget("/bookings")).toBeNull();
     expect(safeAppTarget("/booking/b1")).toBeNull();
@@ -60,6 +61,8 @@ describe("provider links open the app (#594)", () => {
     expect(emailActionUrl("/wallet", origin)).toBe(`${origin}/online/wallet`);
     expect(emailActionUrl("/pro/onboarding", origin)).toBe(`${origin}/pro/onboarding`);
     expect(emailActionUrl("/bookings", origin)).toBe(`${origin}/bookings`);
-    expect(emailActionUrl("/chat/c1", origin)).toBe(`${origin}${openInAppUrl("/chat/c1")}`);
+    expect(emailActionUrl("/chat/c1", origin)).toBe(`${origin}/messages/c1`);
+    expect(emailActionUrl("/messages/c1", origin)).toBe(`${origin}/messages/c1`);
+    expect(emailActionUrl("/progress/s1", origin)).toBe(`${origin}${openInAppUrl("/progress/s1")}`);
   });
 });

@@ -98,7 +98,7 @@ function Setup() {
 
   if (myProfile.isLoading || existingAddresses.isLoading || areasQ.isLoading) {
     return (
-      <PhoneFrame bg="bg-background">
+      <PhoneFrame bg="bg-background" wide="narrow">
         <CustomerPageHeader title={t("setup.title")} backTo="/profile" />
         <div className="grid flex-1 place-items-center">
           <Loader2 className="h-6 w-6 animate-spin text-brand" />
@@ -109,7 +109,7 @@ function Setup() {
 
   if (myProfile.isError) {
     return (
-      <PhoneFrame bg="bg-background">
+      <PhoneFrame bg="bg-background" wide="narrow">
         <CustomerPageHeader title={t("setup.title")} backTo="/profile" />
         <QueryError onRetry={() => myProfile.refetch()} />
       </PhoneFrame>
@@ -118,7 +118,7 @@ function Setup() {
 
   if (existingAddresses.isError) {
     return (
-      <PhoneFrame bg="bg-background">
+      <PhoneFrame bg="bg-background" wide="narrow">
         <CustomerPageHeader title={t("setup.title")} backTo="/profile" />
         <QueryError onRetry={() => existingAddresses.refetch()} />
       </PhoneFrame>
@@ -174,7 +174,7 @@ function Setup() {
   };
 
   return (
-    <PhoneFrame bg="bg-background">
+    <PhoneFrame bg="bg-background" wide="narrow">
       <CustomerPageHeader title={t("setup.title")} backTo="/profile" />
       <div className="flex-1 space-y-5 px-6 pb-32 pt-2">
         <Field

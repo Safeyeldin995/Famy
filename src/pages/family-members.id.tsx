@@ -52,7 +52,7 @@ export function EditFamilyMemberContent({ id }: { id: string }) {
 
   if (memberQ.isLoading) {
     return (
-      <PhoneFrame bg="bg-background">
+      <PhoneFrame bg="bg-background" wide="narrow">
         <CustomerPageHeader title={t("common.edit")} backTo="/family-members" />
         <div className="grid flex-1 place-items-center">
           <Loader2 className="h-6 w-6 animate-spin text-brand" />
@@ -62,14 +62,14 @@ export function EditFamilyMemberContent({ id }: { id: string }) {
   }
   if (memberQ.isError)
     return (
-      <PhoneFrame>
+      <PhoneFrame wide="narrow">
         <CustomerPageHeader title={t("common.edit")} backTo="/family-members" />
         <QueryError onRetry={() => memberQ.refetch()} />
       </PhoneFrame>
     );
   if (!memberQ.data) {
     return (
-      <PhoneFrame bg="bg-background">
+      <PhoneFrame bg="bg-background" wide="narrow">
         <CustomerPageHeader title={t("common.edit")} backTo="/family-members" />
         <ErrorState title={t("familyMembers.notFound", "Family member not found")} />
       </PhoneFrame>
@@ -77,7 +77,7 @@ export function EditFamilyMemberContent({ id }: { id: string }) {
   }
 
   return (
-    <PhoneFrame bg="bg-background">
+    <PhoneFrame bg="bg-background" wide="narrow">
       <CustomerPageHeader title={t("common.edit")} backTo="/family-members" />
       <div className="flex-1 px-6 pb-10 pt-4">
         <FamilyMemberForm

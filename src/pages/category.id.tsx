@@ -144,7 +144,7 @@ export function CategoryPageContent({ categoryId }: { categoryId: string }) {
   // An old link or notification to a switched-off service (school tutoring at launch).
   if (isHomeCategoryUnavailable(id, catsQ.data?.map((c: { slug: string }) => c.slug))) {
     return (
-      <PhoneFrame bg="bg-background">
+      <PhoneFrame bg="bg-background" wide>
         <CustomerPageHeader title={t("category.unavailableTitle")} backTo="/home" />
         <div className="px-5 pt-6" data-testid="category-unavailable">
           <EmptyState
@@ -165,7 +165,7 @@ export function CategoryPageContent({ categoryId }: { categoryId: string }) {
   }
 
   return (
-    <PhoneFrame bg="bg-background">
+    <PhoneFrame bg="bg-background" wide>
       <CustomerPageHeader
         title={cat?.title ?? "—"}
         subtitle={cat?.description ?? cat?.subtitle ?? ""}
