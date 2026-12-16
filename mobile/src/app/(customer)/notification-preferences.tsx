@@ -20,9 +20,10 @@ export default function CustomerNotificationPreferences() {
   const toast = useToast();
   const prefs = useNotificationPreferences();
   const update = useUpdateNotificationPreferences();
-  // Push toggles do nothing on a device that cannot get push: show them dimmed.
+  // Push toggles are account-level preferences, so web never locks them.
+  // On native, dim them only when this device cannot get push at all.
   const [pushUnsupported, setPushUnsupported] = useState(false);
-  const pushBlocked = Platform.OS === "web" || pushUnsupported;
+  const pushBlocked = Platform.OS !== "web" && pushUnsupported;
   const categories: [keyof NotificationPreferences, string][] = [
     ["booking_push", "bookingUpdates"],
     ["chat_push", "chatMessages"],

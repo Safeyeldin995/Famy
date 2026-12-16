@@ -69,7 +69,7 @@ export default function SetPasswordScreen() {
 
   const longEnough = pw.length >= 8;
   const matches = pw.length > 0 && pw === confirmPw;
-  // Sign-up asks «النوع» (required); it picks the picture shown without a photo.
+  // Sign-up asks «النوع» (optional); when it is set it picks the picture shown without a photo.
   const isSignup = context?.purpose === "signup";
   const valid = longEnough && matches;
 

@@ -512,7 +512,7 @@ const en = {
     addAddress: "+ New address",
     addMember: "+ Add a family member",
     notes: "Notes for {{name}} (optional)",
-    recipient: "Who",
+    recipient: "Beneficiary",
     childrenLabel: "Children",
     chooseRecipient: "Choose who will be with {{name}}",
     tutoringPrice: "Price depends on the subject",
