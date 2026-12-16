@@ -724,6 +724,30 @@ export function ProviderApplyFlow({
                       : null}
                   </div>
                 ) : null}
+                {elderCare ? (
+                  <div id="apply-gender" tabIndex={-1} className={bad(!draft.gender)}>
+                    <span className="apply-label">{t("providerApply.wizard.gender")}</span>
+                    <div
+                      className="apply-chips apply-chips-ink"
+                      role="radiogroup"
+                      aria-label={t("providerApply.wizard.gender")}
+                    >
+                      {(["female", "male"] as const).map((gender) => (
+                        <CheckChip
+                          key={gender}
+                          selected={draft.gender === gender}
+                          disabled={busy}
+                          onClick={() => edit({ gender })}
+                        >
+                          {t(`pro.onboardingWizard.${gender}`)}
+                        </CheckChip>
+                      ))}
+                    </div>
+                    {attempted && !draft.gender
+                      ? err(t("providerApply.wizard.genderRequired"))
+                      : null}
+                  </div>
+                ) : null}
               </div>
             ) : null}
           </div>

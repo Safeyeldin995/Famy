@@ -22,6 +22,9 @@ const server: ApplyDraft = {
   careType: null,
   birthDate: "",
   hasPhoto: false,
+  maxChildren: null,
+  ageGroups: [],
+  gender: "",
 };
 
 const elder: ApplyService = {

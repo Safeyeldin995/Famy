@@ -139,7 +139,7 @@ function ProviderApplyRoute() {
     return <Navigate to="/pro" replace />;
   const snapshotData = snapshot.data as {
     profile?: { full_name?: string; avatar_url?: string | null };
-    details?: { accuracy_confirmed_at?: string; date_of_birth?: string };
+    details?: { accuracy_confirmed_at?: string; date_of_birth?: string; gender?: string | null };
     provider?: { elder_care_skills?: string[] | null; max_children_per_booking?: number | null };
     age_group_capabilities?: { code: string; years_experience?: number | null; note?: string | null }[];
   };
@@ -164,6 +164,7 @@ function ProviderApplyRoute() {
     hasPhoto: !!snapshotData.profile?.avatar_url,
     maxChildren: snapshotData.provider?.max_children_per_booking ?? null,
     ageGroups: (snapshotData.age_group_capabilities ?? []).map((row) => row.code),
+    gender: snapshotData.details?.gender ?? "",
     ...nursingCapturedFromDocuments(docs.data ?? []),
   };
   const persist = async (saveStep: number, draft: ApplyDraft, options?: { autosave?: boolean }) => {
@@ -213,6 +214,13 @@ function ProviderApplyRoute() {
         await saveProviderElderCareTerms(supabase, {
           care_type: draft.careType,
           skills: skills ?? [],
+        });
+      }
+      // Elder care: the gender is required before submit and approval (nurse verification).
+      if (selectedIncludesElderCare(serviceRows, draft.services) && draft.gender) {
+        await save.mutateAsync({
+          section: "personal",
+          payload: { legal_name: draft.name, gender: draft.gender },
         });
       }
       // Babysitting details: the server needs them before submit and approval.

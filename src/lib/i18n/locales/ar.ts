@@ -946,6 +946,7 @@ const ar: Translation = {
       items: {
         careType: "نوع الرعاية",
         babysittingDetails: "تفاصيل رعاية الأطفال",
+        gender: "النوع",
         birthDate: "تاريخ الميلاد",
         photo: "الصورة الشخصية",
         name: "الاسم الكامل",
@@ -964,6 +965,8 @@ const ar: Translation = {
       maxChildren: "أقصى عدد من الأطفال في الحجز الواحد",
       childAges: "أعمار الأطفال الذين ترعاهم",
       babysittingRequired: "اختر عدد الأطفال وعمرا واحدا على الأقل",
+      gender: "النوع",
+      genderRequired: "اختر النوع",
       header: "التقديم كمقدم خدمة",
       stepLabel: "الخطوة {{step}} من 3",
       back: "السابق",
@@ -4058,6 +4061,8 @@ const ar: Translation = {
         governorate_required: "اختر المحافظة",
         nursing_documents_required: "ارفع كارنيه نقابة التمريض وشهادة مؤهل التمريض",
         elder_care_type_required: "اختر نوع رعاية كبار السن: ممرضة مرخصة أو مرافقة",
+        gender_required: "حدد النوع: ذكر أو أنثى",
+        elder_care_companion_unavailable: "المرافقة غير متاحة الآن، اختر رعاية تمريضية",
       },
     },
     profile: {

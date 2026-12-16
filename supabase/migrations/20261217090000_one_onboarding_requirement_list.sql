@@ -6,6 +6,8 @@
 -- (max children + age groups), an elder-care type and distinct reference
 -- phones, so a provider could submit an application the admin could never
 -- approve (journey b: "babysitting_details_required" with approve-all disabled).
+-- Elder care also needs a gender and an allowed care type: without them the
+-- service approval inside approve-all raised PROVIDER_SERVICE_INELIGIBLE (#919).
 --
 -- Now both read public.provider_onboarding_requirements, the single list of
 -- PROVIDER-SIDE requirements. Submit and approval agree by construction.
@@ -207,6 +209,25 @@ BEGIN
   IF v_elder_care AND v_provider.care_type IS NULL THEN
     v_errors := v_errors || jsonb_build_object('elder_care', 'elder_care_type_required');
     v_missing := array_append(v_missing, 'elder_care_type_required');
+    v_complete := false;
+  END IF;
+  -- Elder care service approval runs tg_guard_provider_services, which raises
+  -- PROVIDER_SERVICE_INELIGIBLE unless provider_elder_care_nurse_verified()
+  -- holds (20261215120000). Its provider-side parts are listed here so they
+  -- show at submit and in the admin missing list instead of as a raw error:
+  -- a gender (male/female), and companions only while companions are allowed.
+  -- The approved-document parts are the admin's review, done by approve-all.
+  IF v_elder_care
+     AND COALESCE(NULLIF(btrim(v_details.gender), ''), '') NOT IN ('male', 'female') THEN
+    v_errors := v_errors || jsonb_build_object('gender', 'gender_required');
+    v_missing := array_append(v_missing, 'gender_required');
+    v_complete := false;
+  END IF;
+  IF v_elder_care
+     AND v_provider.care_type = 'companion'::public.provider_care_type
+     AND NOT public.elder_care_allow_companions() THEN
+    v_errors := v_errors || jsonb_build_object('elder_care', 'elder_care_companion_unavailable');
+    v_missing := array_append(v_missing, 'elder_care_companion_unavailable');
     v_complete := false;
   END IF;
 

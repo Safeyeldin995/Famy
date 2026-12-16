@@ -45,8 +45,10 @@ beforeEach(async () => {
     INSERT INTO auth.users (id, raw_user_meta_data) VALUES ('${user}', '{"signup_role":"provider","full_name":"Synthetic Applicant"}');
     UPDATE public.profiles SET phone = 'synthetic-phone', avatar_url = 'synthetic/avatar.jpg' WHERE id = '${user}';
     INSERT INTO public.providers(id,profile_id,hourly_rate,onboarding_status,offering_mode) VALUES ('${provider}','${user}',1,'DRAFT','in_person');
-    INSERT INTO public.provider_onboarding_details(provider_id,date_of_birth,accuracy_confirmed_at)
-      VALUES ('${provider}','1990-01-01',now());
+    INSERT INTO public.provider_onboarding_details(provider_id,date_of_birth,accuracy_confirmed_at,gender)
+      VALUES ('${provider}','1990-01-01',now(),'female');
+    INSERT INTO public.settings (key, value) VALUES ('elder_care_allow_companions', 'true'::jsonb)
+      ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value;
     INSERT INTO public.services(id,category_id,slug,name_en,name_ar,provider_pricing_allowed,minimum_price,maximum_price)
       SELECT '${service}',id,'synthetic-894-service','Synthetic service','خدمة تجريبية',true,100,500 FROM public.categories WHERE slug='elderly-care';
     INSERT INTO public.provider_services(provider_id,service_id,status,price_override) VALUES ('${provider}','${service}','pending',150);
@@ -241,6 +243,25 @@ describe("nursing documents only for nurses", () => {
   });
 });
 
+it("elder-care gender: both block with gender_required", async () => {
+  await db.exec(`UPDATE public.provider_onboarding_details SET gender = NULL WHERE provider_id = '${provider}'`);
+  const { submit, approve } = await both();
+  expect(submit.errors).toEqual({ gender: "gender_required" });
+  expect(approve.errors).toEqual(submit.errors);
+});
+it("elder-care companion while companions are off: both block", async () => {
+  await db.exec(`UPDATE public.settings SET value = 'false'::jsonb WHERE key = 'elder_care_allow_companions'`);
+  const { submit, approve } = await both();
+  expect(submit.errors).toEqual({ elder_care: "elder_care_companion_unavailable" });
+  expect(approve.errors).toEqual(submit.errors);
+});
+it("gender is not required without an elder-care service", async () => {
+  await db.exec(`UPDATE public.provider_onboarding_details SET gender = NULL WHERE provider_id = '${provider}';
+    UPDATE public.services SET category_id = (SELECT id FROM public.categories WHERE slug = 'tutoring') WHERE id = '${service}'`);
+  const { submit, approve } = await both();
+  expect(submit.errors).toEqual({});
+  expect(approve.errors).toEqual({});
+});
 it("elder-care type: both block with elder_care_type_required", async () => {
   await db.exec(`UPDATE public.providers SET care_type = NULL WHERE id = '${provider}'`);
   const { submit, approve } = await both();
@@ -471,5 +492,56 @@ describe("approve-all applies every pending item of the application at once", ()
       services: ["pending", "pending"],
       groups: ["pending"],
     });
+  });
+});
+
+// #919: approving an elder-care service runs the nurse-verification trigger
+// (PROVIDER_SERVICE_INELIGIBLE). approve-all must either pass or name the
+// missing provider-side item, never surface that raw error.
+describe("approve-all on an elder-care applicant", () => {
+  const admin = "00000000-0000-0000-0000-000000008949";
+  beforeEach(async () => {
+    await db.exec(`INSERT INTO auth.users (id, raw_user_meta_data) VALUES ('${admin}', '{"full_name":"Synthetic Admin"}')`);
+    await grantAdminOnlyRole(db, admin);
+    await setStatus("SUBMITTED");
+  });
+  async function approveAll() {
+    await db.exec("SAVEPOINT admin_call");
+    try {
+      await db.query(
+        "SELECT set_config('request.jwt.claims', json_build_object('sub',$1::text,'role','authenticated','aal','aal2')::text, true), set_config('request.jwt.claim.sub',$1,true), set_config('request.jwt.claim.aal','aal2',true)",
+        [admin],
+      );
+      await db.exec("SET LOCAL ROLE authenticated");
+      const { rows } = await db.query<{ r: Record<string, number> }>(
+        `SELECT public.admin_approve_provider_application_all('${provider}') AS r`,
+      );
+      await db.exec("RESET ROLE; RELEASE SAVEPOINT admin_call");
+      return rows[0].r;
+    } catch (error) {
+      await db.exec("ROLLBACK TO SAVEPOINT admin_call; RELEASE SAVEPOINT admin_call");
+      throw error;
+    } finally {
+      await db.query("SELECT set_config('request.jwt.claim.sub','',true)");
+    }
+  }
+  it("a complete companion applicant (with gender) is approved with the service", async () => {
+    expect(await approveAll()).toEqual({ approved_documents: 2, approved_services: 1, approved_teaching_groups: 0 });
+    const { rows } = await db.query<{ p: string; s: string }>(
+      `SELECT p.onboarding_status::text AS p, ps.status::text AS s FROM public.providers p
+       JOIN public.provider_services ps ON ps.provider_id = p.id WHERE p.id = '${provider}'`,
+    );
+    expect(rows).toEqual([{ p: "APPROVED", s: "approved" }]);
+  });
+  it("without a gender it names the missing item instead of PROVIDER_SERVICE_INELIGIBLE", async () => {
+    await db.exec(`UPDATE public.provider_onboarding_details SET gender = NULL WHERE provider_id = '${provider}'`);
+    const error = await approveAll().then(
+      () => null,
+      (e: { message: string; detail?: string; code?: string }) => e,
+    );
+    expect(error?.code).toBe("23514");
+    expect(error?.message).toMatch(/Application is incomplete/);
+    expect(error?.message).not.toMatch(/PROVIDER_SERVICE_INELIGIBLE/);
+    expect(error?.detail).toContain("gender_required");
   });
 });

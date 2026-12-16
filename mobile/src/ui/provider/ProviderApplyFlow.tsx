@@ -86,6 +86,7 @@ export function ProviderApplyFlow({
   lockedServices = [],
   companionRange = null,
   companionRangeStatus = "ready",
+  ageGroupOptions = [],
   onRetryCompanionRange,
   onSave,
   onDraftChange,
@@ -102,6 +103,8 @@ export function ProviderApplyFlow({
   companionRange?: { min: number; max: number } | null;
   /** While the range loads, or fails, a companion price cannot be picked. */
   companionRangeStatus?: "ready" | "loading" | "error";
+  /** Child age groups (child_age_groups), asked when babysitting is chosen. */
+  ageGroupOptions?: { code: string; name_ar: string; name_en: string }[];
   onRetryCompanionRange?: () => void;
   /** `autosave` saves the step quietly (no submit, no navigation). */
   onSave: (step: number, draft: ApplyDraft, options?: { autosave?: boolean }) => Promise<void>;
@@ -152,6 +155,10 @@ export function ProviderApplyFlow({
   const elderCare = selectedIncludesElderCare(services, draft.services);
   const choices = elderCareChoices(companionRange);
   const needsNursing = elderCare && draft.careType === "nurse";
+  const babysitting = services.some(
+    (s) => draft.services.includes(s.id) && s.category?.slug === "babysitting",
+  );
+  const babysittingMissing = (draft.maxChildren ?? 0) < 1 || draft.ageGroups.length === 0;
   const birthInvalid =
     !!draft.birthDate &&
     !setupDateOfBirth(
@@ -347,7 +354,11 @@ export function ProviderApplyFlow({
   const itemAnchor = (id: string) =>
     id === "area"
       ? "zones"
-      : id === "services" || id === "prices" || id === "careType"
+      : id === "services" ||
+          id === "prices" ||
+          id === "careType" ||
+          id === "babysittingDetails" ||
+          id === "gender"
         ? "services"
         : id.startsWith("id") || id.startsWith("nursing") || id === "agreement"
           ? id.startsWith("nursing")
@@ -841,6 +852,62 @@ export function ProviderApplyFlow({
             <Text tone="danger" size="sm">
               {t("providerApply.missingServices")}
             </Text>
+          ) : null}
+          {babysitting ? (
+            <View style={{ gap: space.sm }} testID="apply-babysitting">
+              <BottomSheetSelect
+                label={t("providerApply.wizard.maxChildren")}
+                value={String(draft.maxChildren ?? 1)}
+                options={[1, 2, 3, 4, 5, 6].map((n) => ({ value: String(n), label: String(n) }))}
+                onChange={(value) => edit({ maxChildren: Number(value) })}
+              />
+              <Text weight="bold">{t("providerApply.wizard.childAges")}</Text>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+                {ageGroupOptions.map((g) => {
+                  const picked = draft.ageGroups.includes(g.code);
+                  return (
+                    <Button
+                      key={g.code}
+                      testID={`apply-age-${g.code}`}
+                      variant={picked ? "primary" : "secondary"}
+                      label={i18n.language === "ar" ? g.name_ar : g.name_en}
+                      onPress={() =>
+                        edit((d) => ({
+                          ...d,
+                          maxChildren: d.maxChildren ?? 1,
+                          ageGroups: picked
+                            ? d.ageGroups.filter((c) => c !== g.code)
+                            : [...d.ageGroups, g.code],
+                        }))
+                      }
+                    />
+                  );
+                })}
+              </View>
+              {attempted && babysittingMissing ? (
+                <Text tone="danger" size="sm">
+                  {t("providerApply.wizard.babysittingRequired")}
+                </Text>
+              ) : null}
+            </View>
+          ) : null}
+          {elderCare ? (
+            <View style={{ gap: space.sm }} testID="apply-gender">
+              <Choices
+                label={t("providerApply.wizard.gender")}
+                value={draft.gender}
+                onChange={(gender) => edit({ gender })}
+                options={[
+                  { value: "female", label: t("pro.onboardingWizard.female") },
+                  { value: "male", label: t("pro.onboardingWizard.male") },
+                ]}
+              />
+              {attempted && !draft.gender ? (
+                <Text tone="danger" size="sm">
+                  {t("providerApply.wizard.genderRequired")}
+                </Text>
+              ) : null}
+            </View>
           ) : null}
         </>
       )}

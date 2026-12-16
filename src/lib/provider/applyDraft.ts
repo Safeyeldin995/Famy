@@ -51,6 +51,8 @@ export type ApplyDraft = {
   maxChildren: number | null;
   /** Babysitting only: child age group codes the applicant cares for. */
   ageGroups: string[];
+  /** Elder care only: "male" or "female", empty until chosen. */
+  gender: string;
 };
 
 /** Work areas are asked in step 2 (next to the work mode); every other item keeps its own step. */

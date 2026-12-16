@@ -54,6 +54,7 @@ const empty: ApplyDraft = {
   hasPhoto: false,
   maxChildren: null,
   ageGroups: [],
+  gender: "",
 };
 const props = {
   zones: [{ id: "z", name_en: "Zayed", name_ar: "زايد" }],

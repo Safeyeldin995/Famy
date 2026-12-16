@@ -75,7 +75,22 @@ name: Provider application, steps 1 to 3 (stops before submitting)
     optional: true
 # Only nurse shows until the companion price range is set.
 - assertNotVisible: ".*(مرافق / مرافقة|Companion).*"
+# Elder care asks the gender (the server needs it before submit and approval).
+- assertVisible:
+    id: "apply-gender"
 - takeScreenshot: apply-step-2-elder-care
+# Babysitting asks the most children per booking and the child ages.
+- tapOn:
+    id: "apply-type-change"
+- tapOn:
+    id: "apply-type-babysitting"
+- tapOn:
+    text: "(Confirm|Change|تغيير)"
+    optional: true
+- assertVisible:
+    id: "apply-babysitting"
+- assertVisible: ".*(أعمار الأطفال الذين ترعاهم|Ages of the children you care for).*"
+- takeScreenshot: apply-step-2-babysitting
 # Switching to teacher: reopen the cards with «تغيير», then the mode question shows.
 - tapOn:
     id: "apply-type-change"

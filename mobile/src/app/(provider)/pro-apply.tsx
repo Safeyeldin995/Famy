@@ -43,6 +43,7 @@ import {
   useSecureUploadDocument,
   useStartOnboarding,
   useSubmitOnboarding,
+  useChildAgeGroups,
 } from "@/lib/provider/onboardingQueries";
 import { useProviderDocuments, useSetProviderPrice } from "@/lib/provider/profileQueries";
 import { useMyProvider, useReplaceAvailability } from "@/lib/provider/queries";
@@ -99,7 +100,8 @@ export default function ProApplyScreen() {
     }
   }, [providerQ.isSuccess, provider, start]);
 
-  const bootstrapQueries = [providerQ, snapshot, services, zones, selections, docs];
+  const ageGroups = useChildAgeGroups();
+  const bootstrapQueries = [providerQ, snapshot, services, zones, selections, docs, ageGroups];
   const queries = bootstrapQueries;
   const status = provider?.onboarding_status as string | undefined;
   const dataReady =
@@ -201,6 +203,42 @@ export default function ProApplyScreen() {
           skills: skills ?? [],
         });
       }
+      // Same server rules as the web wizard (provider_onboarding_requirements): elder care
+      // needs a gender, babysitting needs max children and at least one age group.
+      if (withElderCare && draft.gender) {
+        await save.mutateAsync({
+          section: "personal",
+          payload: { legal_name: draft.name, gender: draft.gender },
+        });
+      }
+      const withBabysitting = (
+        serviceRows as import("@/lib/provider/applyDraft").ApplyService[]
+      ).some((s) => draft.services.includes(s.id) && s.category?.slug === "babysitting");
+      if (withBabysitting && draft.maxChildren && draft.ageGroups.length) {
+        const saved = (
+          snapshot.data as {
+            age_group_capabilities?: {
+              code: string;
+              years_experience?: number | null;
+              note?: string | null;
+            }[];
+          }
+        )?.age_group_capabilities;
+        await save.mutateAsync({
+          section: "experience",
+          payload: {
+            max_children_per_booking: draft.maxChildren,
+            age_group_capabilities: draft.ageGroups.map((code) => {
+              const row = saved?.find((r) => r.code === code);
+              return {
+                code,
+                years_experience: row?.years_experience ?? null,
+                note: row?.note ?? null,
+              };
+            }),
+          },
+        });
+      }
       for (const service of serviceRows as import("@/lib/provider/applyDraft").ApplyService[]) {
         if (draft.services.includes(service.id) && needsServicePrice(service)) {
           await price.mutateAsync({
@@ -239,8 +277,9 @@ export default function ProApplyScreen() {
   if (dataReady) {
     const snapshotData = snapshot.data as {
       profile?: { full_name?: string; avatar_url?: string | null };
-      details?: { accuracy_confirmed_at?: string; date_of_birth?: string };
-      provider?: { elder_care_skills?: string[] | null };
+      details?: { accuracy_confirmed_at?: string; date_of_birth?: string; gender?: string | null };
+      provider?: { elder_care_skills?: string[] | null; max_children_per_booking?: number | null };
+      age_group_capabilities?: { code: string }[];
     };
     const profile = provider!.profile as { full_name?: string } | undefined;
     const savedServices = selections.data!.services;
@@ -276,6 +315,9 @@ export default function ProApplyScreen() {
           : null,
       birthDate: snapshotData.details?.date_of_birth ?? "",
       hasPhoto: !!snapshotData.profile?.avatar_url,
+      maxChildren: snapshotData.provider?.max_children_per_booking ?? null,
+      ageGroups: (snapshotData.age_group_capabilities ?? []).map((row) => row.code),
+      gender: snapshotData.details?.gender ?? "",
       ...nursingCapturedFromDocuments(docs.data ?? []),
     };
     const merged = mergeSavedApplyDraft(initialServer, savedDraft ?? null, {
@@ -308,6 +350,7 @@ export default function ProApplyScreen() {
           .map((s: { service_id: string }) => s.service_id)}
         onSave={persist}
         companionRange={companionRange}
+        ageGroupOptions={ageGroups.data ?? []}
         companionRangeStatus={companionRangeStatus}
         onRetryCompanionRange={() => void companionRangeQ.refetch()}
         onDraftChange={(draftStep, draft) =>

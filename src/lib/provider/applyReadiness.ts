@@ -32,6 +32,8 @@ export type ApplyReadinessDraft = {
    */
   maxChildren?: number | null;
   ageGroups?: string[];
+  /** Elder care only: "male" or "female" (provider_elder_care_nurse_verified needs it). */
+  gender?: string;
 };
 
 export type ApplyReadinessItem = {
@@ -45,6 +47,7 @@ export type ApplyReadinessItem = {
     | "prices"
     | "careType"
     | "babysittingDetails"
+    | "gender"
     | "idFront"
     | "idBack"
     | "nursingSyndicate"
@@ -96,6 +99,13 @@ export function buildApplyReadiness(
     });
   if (draft.careType !== undefined && selectedIncludesElderCare(visibleServices, draft.services))
     items.push({ id: "careType", step: 2, ok: !!draft.careType, targetId: "apply-care-type" });
+  if (draft.gender !== undefined && selectedIncludesElderCare(visibleServices, draft.services))
+    items.push({
+      id: "gender",
+      step: 2,
+      ok: draft.gender === "male" || draft.gender === "female",
+      targetId: "apply-gender",
+    });
   if (
     draft.ageGroups !== undefined &&
     visibleServices.some(
