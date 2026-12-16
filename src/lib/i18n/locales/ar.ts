@@ -4038,7 +4038,7 @@ const ar: Translation = {
       errors: {
         phone_unverified: "أكد رقم هاتفك بالرمز أولا لتتمكن من إرسال طلبك",
         legal_name_required: "الاسم القانوني مطلوب",
-        personal_details_incomplete: "أكمل جميع البيانات الشخصية",
+        personal_details_incomplete: "أضف تاريخ الميلاد في البيانات الشخصية",
         profile_photo_required: "صورة الملف الشخصي مطلوبة",
         service_required: "اختر خدمة واحدة على الأقل",
         experience_incomplete: "أكمل معلومات الخبرة",
@@ -4978,6 +4978,7 @@ const ar: Translation = {
         unknownErrorCode: "متطلب ناقص ({{code}})",
         sections: {
           personal: "البيانات الشخصية",
+          elder_care: "رعاية كبار السن",
           experience: "الخبرة",
           services: "الخدمات",
           coverage: "مناطق التغطية",
@@ -6574,6 +6575,21 @@ Object.assign(ar, {
   },
 });
 Object.assign(ar, {
+  adminPassword: {
+    open: "تغيير كلمة المرور",
+    title: "تغيير كلمة المرور",
+    current: "كلمة المرور الحالية",
+    new: "كلمة المرور الجديدة",
+    confirm: "أعد كتابة كلمة المرور الجديدة",
+    rule: "{{min}} أحرف على الأقل",
+    save: "حفظ كلمة المرور",
+    wrongCurrent: "كلمة المرور الحالية غير صحيحة",
+    weak: "كلمة المرور قصيرة، استخدم {{min}} أحرف على الأقل",
+    mismatch: "كلمتا المرور غير متطابقتين",
+    same: "اختر كلمة مرور مختلفة عن الحالية",
+    failed: "تعذر تغيير كلمة المرور، حاول مرة أخرى",
+    done: "تم تغيير كلمة المرور",
+  },
   adminMfa: {
     title: "التحقق من هوية المشرف",
     enrollBody:
@@ -7756,6 +7772,13 @@ Object.assign(ar, {
     },
   },
   adminErrors: {
+    elderCareNotVerified:
+      "لا يمكن قبول خدمات رعاية كبار السن بعد، يجب أن يختار مقدم الخدمة نوع الرعاية (ممرضة أو مرافقة) ويحدد الجنس في بياناته الشخصية، ويجب قبول مستندات التمريض إذا اختار ممرضة",
+    serviceInactive: "هذه الخدمة غير متاحة لمقدمي خدمة جدد الآن",
+    serviceRequirementsMissing: "مقدم الخدمة لم يكمل المتطلبات الإلزامية لهذه الخدمة بعد",
+    tutoringSubjectsMissing: "يجب أن يضيف مقدم الخدمة مادة ومرحلة دراسية واحدة على الأقل قبل القبول",
+    elderCarePriceOutOfRange:
+      "السعر خارج النطاق المسموح ({{min}} إلى {{max}} جنيه في الساعة)، اطلب من مقدم الخدمة تعديل السعر أو ارفض الخدمة مع ذكر السبب",
     walletRefundTooHigh: "المبلغ أكبر من المحتجز لهذا الحجز",
     walletAlreadyRefunded: "أعيد هذا المبلغ من قبل",
     walletBookingActive: "الحجز ما زال نشطا، ألغه أولا",

@@ -32,6 +32,18 @@ function StaffSignIn() {
 
   const phoneValid = isValidEgyptMobile(phone);
 
+  // A saved session (localStorage) means the admin is already signed in:
+  // go straight to the role check instead of showing the form again.
+  useEffect(() => {
+    let alive = true;
+    void supabase.auth.getSession().then(({ data }) => {
+      if (alive && data.session?.user) setSignedIn(true);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
   useEffect(() => {
     if (signedIn && !role.isLoading && role.data === "admin") {
       void nav({ to: "/admin", replace: true });
@@ -46,7 +58,7 @@ function StaffSignIn() {
           <PrimaryButton
             className="mt-2 min-h-12 px-8"
             onClick={async () => {
-              await supabase.auth.signOut();
+              await supabase.auth.signOut({ scope: "local" });
               setSignedIn(false);
               setPassword("");
               setErrorMsg(null);

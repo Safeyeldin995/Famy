@@ -2,6 +2,7 @@ import { AdminPreviewContext, AdminLink as Link } from "@/components/admin/Admin
 import { AdminMfaGate } from "@/components/admin/AdminMfaGate";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { AdminChangePasswordButton } from "@/components/admin/AdminChangePassword";
 import { useTranslation } from "react-i18next";
 import { supabase } from "@/integrations/supabase/client";
 import { useMyRole } from "@/lib/db/provider-queries";
@@ -151,9 +152,9 @@ function AdminShellBody({
 
   const shell = (
     <AdminPreviewContext.Provider value={previewMode}>
-      <div className="min-h-dvh bg-background text-foreground">
+      <div className="min-h-dvh overflow-x-clip bg-background text-foreground">
         <header className="sticky top-0 z-30 border-b border-border/50 bg-surface/95 backdrop-blur-sm">
-          <div className="flex items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
+          <div className="flex items-center justify-between gap-2 px-3 py-2 sm:gap-3 sm:px-6 sm:py-2.5">
             <div className="flex min-w-0 items-center gap-3">
               <Link to="/" className="focus-ring shrink-0 rounded-md" aria-label={t("admin.layout.backToSite")}>
                 <img src={famyLogo} alt="Famy" className="h-6 w-auto object-contain" />
@@ -162,7 +163,7 @@ function AdminShellBody({
                 {t("admin.layout.badge")}
               </p>
             </div>
-            <div className="flex flex-1 items-center justify-end gap-2">
+            <div className="flex min-w-0 flex-1 items-center justify-end gap-1 sm:gap-2">
               <AdminGlobalSearch />
               <button
                 type="button"
@@ -188,16 +189,17 @@ function AdminShellBody({
               ) : null}
               <Link
                 to="/"
-                className="focus-ring inline-flex items-center gap-1 whitespace-nowrap rounded-lg px-2 py-1.5 text-xs font-bold text-brand hover:bg-brand/10"
+                className="focus-ring hidden items-center gap-1 whitespace-nowrap rounded-lg px-2 py-1.5 text-xs font-bold text-brand hover:bg-brand/10 sm:inline-flex"
               >
                 {t("admin.layout.backToSite")}
               </Link>
               <LanguageToggle variant="inline" />
+              {!previewMode ? <AdminChangePasswordButton /> : null}
               {!previewMode ? (
                 <button
                   type="button"
                   onClick={async () => {
-                    await supabase.auth.signOut();
+                    await supabase.auth.signOut({ scope: "local" });
                     nav({ to: "/staff", replace: true });
                   }}
                   className="focus-ring inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-bold text-muted-foreground hover:bg-surface-2 hover:text-foreground"
