@@ -61,6 +61,12 @@ export default function CustomerOnlineSessionScreen() {
           </Text>
           <Text>{t(`onlineSession.errors.${state.code}`, { defaultValue: state.code })}</Text>
           <Button label={t("onlineSession.joinFailed")} onPress={() => router.back()} />
+          <Button
+            variant="secondary"
+            label={t("onlineSession.contactSupport")}
+            onPress={() => router.push("/help")}
+            testID="online-session-contact-support"
+          />
         </View>
       ) : null}
       {state.status === "prejoin" ? (

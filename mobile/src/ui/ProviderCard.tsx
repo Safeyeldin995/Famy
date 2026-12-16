@@ -17,6 +17,7 @@ import { bioSnippet, cardCompletedCount, trustBadgeText } from "@shared/provider
 import { useProviderTrustStats } from "@/lib/trustQueries";
 import { Text } from "./Text";
 import { AvatarArt } from "./AvatarArt";
+import { localizedPlaceLabel } from "../../../src/components/famio/customerAreaLabel";
 import { colors, radius, serviceColorForCategory, space } from "./theme";
 import { ui } from "./Page";
 import {
@@ -73,7 +74,14 @@ export function Avatar({
           accessibilityRole={label ? "image" : undefined}
           accessibilityLabel={label}
         >
-          <AvatarArt kind={avatarArtKind(avatarStyle)} size={size} />
+          {!avatarStyle && label ? (
+            // No photo and no illustrated style: the first letter, like the provider app.
+            <Text weight="heavy" style={{ color: colors.ink, fontSize: Math.round(size * 0.42) }}>
+              {Array.from(label.trim())[0]}
+            </Text>
+          ) : (
+            <AvatarArt kind={avatarArtKind(avatarStyle)} size={size} />
+          )}
         </View>
       )}
     </View>
@@ -127,7 +135,7 @@ export function ProviderCard({
       localized(service, i18n.language));
   // Footer tags in lists: the provider's area, then the languages they speak.
   const tagChips = [
-    p.city?.trim() || "",
+    p.city?.trim() ? localizedPlaceLabel(p.city, i18n.language, t) : "",
     ...(p.languages ?? []).map((code) =>
       code === "ar" ? t("common.arabic") : code === "en" ? t("common.english") : "",
     ),
@@ -272,13 +280,13 @@ export function ProviderCard({
             <View
               style={{
                 alignSelf: "flex-start",
-                backgroundColor: colors.brandTint,
+                backgroundColor: colors.surface2,
                 borderRadius: radius.pill,
                 paddingHorizontal: space.md,
                 paddingVertical: space.xs,
               }}
             >
-              <Text size="caption" weight="bold" tone="brand">
+              <Text size="caption" weight="bold">
                 {t("providerPage.newOnFamy")}
               </Text>
             </View>

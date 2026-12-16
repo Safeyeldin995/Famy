@@ -447,7 +447,7 @@ export default function ProviderProfile() {
                       </Text>
                     </View>
                   ) : (
-                    <Text size="sm" weight="bold" tone="brand">
+                    <Text size="sm" weight="bold" tone="muted">
                       {t("providerPage.newOnFamy")}
                     </Text>
                   )
@@ -509,7 +509,7 @@ export default function ProviderProfile() {
               </View>
             ) : null}
             {sitterTerms.data?.[0]?.special_needs_experience ? (
-              <Text size="sm" tone="brand" weight="bold" testID="provider-special-needs-badge">
+              <Text size="sm" tone="success" weight="bold" testID="provider-special-needs-badge">
                 {t("babysittingBooking.specialExperienceBadge")}
               </Text>
             ) : null}

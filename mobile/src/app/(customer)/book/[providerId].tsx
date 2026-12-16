@@ -69,7 +69,10 @@ import {
   bookingScreenForStep,
 } from "@shared/booking/bookingScreens";
 import { bookingDisabledReason } from "@shared/booking/disabledReason";
-import { customerAreaLabel } from "../../../../../src/components/famio/customerAreaLabel";
+import {
+  customerAreaLabel,
+  localizedPlaceLabel,
+} from "../../../../../src/components/famio/customerAreaLabel";
 import {
   checkoutAddressOutsideArea,
   checkoutAddressReady,
@@ -390,8 +393,13 @@ function BookForm({
   const reviewAddressId = addressId || pinned.find((a) => a.is_default)?.id || pinned[0]?.id || "";
   const reviewAddressLine = useMemo(() => {
     const addr = pinned.find((a) => a.id === reviewAddressId);
-    return joinUiParts(savedAddressMobileUiParts(addr), lang);
-  }, [pinned, reviewAddressId, lang]);
+    const parts = savedAddressMobileUiParts(addr);
+    const area = addr?.area;
+    return joinUiParts(
+      area ? parts.map((part) => (part === area ? localizedPlaceLabel(part, lang, t) : part)) : parts,
+      lang,
+    );
+  }, [pinned, reviewAddressId, lang, t]);
   const zone = useResolveZone(selectedAddress?.lat, selectedAddress?.lng);
   const bookable = useBookableServiceIds(
     providerId,
@@ -490,6 +498,13 @@ function BookForm({
     if ((babysitting || elderCare) && recipient === "myself") setRecipient("");
     if (!babysitting && !elderCare && !recipient) setRecipient("myself");
   }, [babysitting, elderCare, recipient, guardDefault]);
+  // Elder care: one eligible family member is chosen for the customer.
+  useEffect(() => {
+    if (!elderCare || recipient) return;
+    const all = members.data ?? [];
+    const eligible = all.filter((m) => canContinueElderRecipient(m.id, all));
+    if (eligible.length === 1) setRecipient(eligible[0].id);
+  }, [elderCare, recipient, members.data]);
   // Babysitting keeps `recipient` on the first chosen child.
   useEffect(() => {
     if (!babysitting) return;
@@ -1239,7 +1254,7 @@ function BookForm({
         <BookingStepHeader
           step={step + 1}
           total={isOnlineBooking ? ONLINE_LESSON_BOOK_STEPS : 4}
-          color={serviceAccentForCategory(service?.service.category?.slug)}
+          color={colors.brand}
           onBack={goBackStep}
         />
       }
@@ -1773,9 +1788,17 @@ function BookForm({
                     },
                   ]),
               {
-                label: t("customerBooking.recipient"),
-                value:
-                  recipient === "myself"
+                label: babysitting
+                  ? t("customerBooking.childrenLabel")
+                  : t("customerBooking.recipient"),
+                value: babysitting
+                  ? joinUiParts(
+                      childIds
+                        .map((id) => members.data?.find((m) => m.id === id)?.full_name ?? "")
+                        .filter(Boolean),
+                      lang,
+                    )
+                  : recipient === "myself"
                     ? t("bookFlow.forWhomMyself")
                     : members.data?.find((m) => m.id === recipient)?.full_name,
                 step: tutoring ? 0 : 2,

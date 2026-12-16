@@ -51,9 +51,11 @@ describe("illustrated avatars", () => {
     const choice = readFileSync(join(uiRoot, "auth/SignupGenderChoice.tsx"), "utf8");
     expect(choice).toContain("testID={`signup-gender-${option}`}");
     expect(choice).toContain("selectionControl.selected");
-    for (const screen of ["set-password.tsx", "email-signup.tsx", "oauth-setup.tsx"]) {
+    for (const screen of ["email-signup.tsx", "oauth-setup.tsx"]) {
       expect(readFileSync(join(appRoot, screen), "utf8")).toContain("<SignupGenderChoice");
     }
+    // Asked once: the phone sign-up password step leaves it to «أكمل بياناتك».
+    expect(readFileSync(join(appRoot, "set-password.tsx"), "utf8")).not.toContain("<SignupGenderChoice");
     for (const screen of ["(customer)/(tabs)/profile.tsx", "(provider)/(tabs)/pro-profile.tsx"]) {
       expect(readFileSync(join(appRoot, screen), "utf8")).not.toContain("AvatarStyleSetting");
     }
