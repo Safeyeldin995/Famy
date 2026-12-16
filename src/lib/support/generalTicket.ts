@@ -10,6 +10,8 @@ export function supportTicketNumber(id: string): string {
 /** Maps a create_support_ticket error to a helpC message key. */
 export function generalTicketErrorKey(error: unknown): string {
   const message = String((error as { message?: unknown } | null)?.message ?? error ?? "");
+  const code = String((error as { code?: unknown } | null)?.code ?? "");
+  if (code === "23505" || /duplicate key/i.test(message)) return "helpC.reportAlreadyOpen";
   if (/already have an open support request/i.test(message)) return "helpC.reportAlreadyOpen";
   if (/authentication required|jwt|not authenticated/i.test(message)) return "helpC.reportSignIn";
   return "helpC.reportFailed";

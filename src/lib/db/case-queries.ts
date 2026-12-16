@@ -174,7 +174,19 @@ export function useAdminSupportTickets(filters?: { status?: TicketStatus; catego
       if (filters?.category) q = q.eq('category', filters.category);
       const { data, error } = await q;
       if (error) throw error;
-      return data ?? [];
+      const rows = (data ?? []) as any[];
+      // support_tickets.user_id references auth.users, not profiles, so the reporter is fetched separately.
+      const userIds = [...new Set(rows.map((r) => r.user_id).filter(Boolean))];
+      const reporters = new Map<string, { full_name: string | null; phone: string | null }>();
+      if (userIds.length) {
+        const { data: profs, error: pErr } = await supabase
+          .from('profiles')
+          .select('id, full_name, phone')
+          .in('id', userIds);
+        if (pErr) throw pErr;
+        for (const p of (profs ?? []) as any[]) reporters.set(p.id, { full_name: p.full_name, phone: p.phone });
+      }
+      return rows.map((r) => ({ ...r, reporter: reporters.get(r.user_id) ?? null }));
     },
   });
 }

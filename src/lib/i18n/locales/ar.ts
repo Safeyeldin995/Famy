@@ -2814,6 +2814,7 @@ const ar: Translation = {
     reportSignIn: "سجل الدخول أولا ثم أرسل البلاغ",
     reportClose: "إغلاق",
     noBooking: "بدون حجز",
+    reporter: "مقدم البلاغ",
     whatsappCardBody: "نرد خلال ساعات العمل",
     urgentPrefill: "عاجل: أحتاج مساعدة بخصوص مشكلة جدية",
     reportNoContact: "لإبلاغ فريق فامي بمشكلة في حجز، افتح الحجز واضغط «هل هناك مشكلة؟»",

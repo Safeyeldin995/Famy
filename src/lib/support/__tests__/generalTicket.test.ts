@@ -23,6 +23,15 @@ describe("general support ticket helpers", () => {
     expect(generalTicketErrorKey({ message: "network down" })).toBe("helpC.reportFailed");
     expect(generalTicketErrorKey(null)).toBe("helpC.reportFailed");
   });
+
+  it("maps a duplicate-key insert failure to the already-open message", () => {
+    expect(
+      generalTicketErrorKey({ code: "23505", message: "duplicate key value violates unique constraint" }),
+    ).toBe("helpC.reportAlreadyOpen");
+    expect(generalTicketErrorKey({ message: "duplicate key value violates unique constraint" })).toBe(
+      "helpC.reportAlreadyOpen",
+    );
+  });
 });
 
 describe("provider earning label", () => {

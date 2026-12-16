@@ -73,6 +73,17 @@ function BookingContext({ row }: { row: any }) {
       <bdi dir="ltr" className="font-mono">
         {row.booking_id ? bookingCode(row.booking_id) : t("helpC.noBooking")}
       </bdi>
+      {!row.booking_id && (row.reporter?.full_name || row.reporter?.phone) && (
+        <span className="inline-flex flex-wrap items-center gap-1">
+          <span>{t("helpC.reporter")}:</span>
+          {row.reporter?.full_name && <span className="font-bold text-foreground">{row.reporter.full_name}</span>}
+          {row.reporter?.phone && (
+            <bdi dir="ltr" className="font-mono">
+              {row.reporter.phone}
+            </bdi>
+          )}
+        </span>
+      )}
       {booking?.status && (
         <span className="rounded-full bg-muted px-2 py-1 text-xs font-bold">
           {t(`adminOps.status.${booking.status}`, { defaultValue: t("adminOps.unknown") })}

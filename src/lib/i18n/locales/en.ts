@@ -2861,6 +2861,7 @@ const en = {
     reportSignIn: "Sign in first, then send the report",
     reportClose: "Close",
     noBooking: "No booking",
+    reporter: "Reporter",
     whatsappCardBody: "We reply during working hours",
     urgentPrefill: "URGENT: I need help with a serious issue.",
     reportNoContact:
