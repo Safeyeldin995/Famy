@@ -84,8 +84,11 @@ export function ProviderProfileContent({ providerId }: { providerId: string }) {
   const offersElderCare = (
     (servicesQ.data ?? []) as { service?: { category?: { slug?: string | null } | null } | null }[]
   ).some((row) => row.service?.category?.slug === "elderly-care");
-  const elderTypesQ = useElderCareProviderTypes(id ? [id] : [], offersElderCare);
-  const bookableQ = useBookableServiceIds(id, addressQ.data?.id);
+  // Customer-only RPCs: guests skip them (all listed services show; eligibility is
+  // checked at booking after login).
+  const signedIn = !auth.loading && auth.isAuthenticated;
+  const elderTypesQ = useElderCareProviderTypes(id ? [id] : [], offersElderCare && signedIn);
+  const bookableQ = useBookableServiceIds(id, addressQ.data?.id, "in_person", signedIn);
   const availQ = useProviderAvailability(id);
   const capsQ = useApprovedTeachingCapabilities(id);
   const favIdsQ = useFavoriteIds();
@@ -94,7 +97,7 @@ export function ProviderProfileContent({ providerId }: { providerId: string }) {
   const nav = useNavigate();
   const ar = currentLang() === "ar";
   const lang = ar ? "ar" : "en";
-  const cancellationPolicy = useCancellationPolicyForMode("in_person");
+  const cancellationPolicy = useCancellationPolicyForMode("in_person", signedIn);
   const cancelHint = upcomingPolicyLine(
     cancellationPolicy.data
       ? {

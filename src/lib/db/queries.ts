@@ -506,9 +506,10 @@ export function useBookableServiceIds(
   providerId: string | undefined,
   addressId?: string,
   serviceMode: "in_person" | "online" = "in_person",
+  enabled = true,
 ) {
   return useQuery({
-    enabled: !!providerId && !isPreviewRoute(),
+    enabled: enabled && !!providerId && !isPreviewRoute(),
     // Signed-out visitors and providers get a permission error; don't retry it.
     retry: false,
     queryKey: ['bookable-services', providerId, addressId ?? null, serviceMode],
