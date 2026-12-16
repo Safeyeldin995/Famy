@@ -39,7 +39,11 @@ import { useCancelBooking, useBookingCancellation } from "@/lib/db/cancellation-
 import { useBookingCancellationFee, useBookingExpirySettings } from "@/lib/db/settings-queries";
 import { useBookingPayment } from "@/lib/db/payment-queries";
 import { useCancellationPolicyAdmin } from "@/lib/db/settings-queries";
-import { upcomingPaymentLine, upcomingPolicyLine } from "@/lib/booking/upcomingNextSteps";
+import {
+  upcomingHeadlineKey,
+  upcomingPaymentLine,
+  upcomingPolicyLine,
+} from "@/lib/booking/upcomingNextSteps";
 import { moneyHeld } from "@/lib/payments/refundOwed";
 import { autoCompleteClosesAt } from "@/lib/booking/completion-auto";
 import { formatDateTime } from "@/lib/format";
@@ -1018,7 +1022,7 @@ export function BookingDetailContent({
   return (
     <PhoneFrame bg="bg-white" wide="narrow">
       {overview(
-        status === "pending" ? t("customerDetail.pending") : t("bookingDetail.allSet"),
+        t(upcomingHeadlineKey(status, upcomingPayment.data ?? null)),
         justCreated,
       )}
       <div className="flex-1 px-5 pt-4">

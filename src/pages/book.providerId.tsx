@@ -1896,7 +1896,7 @@ function BookContentForm({
               {walletOnlyCheckout ? (
                 <p className="text-pro-13 font-semibold text-muted-foreground">
                   {t("payment.walletCoversAll", {
-                    wallet: formatEGP(checkoutWalletSplit?.walletPart ?? amountDue),
+                    wallet: formatEGP(walletBalancesQ.data?.available_amount ?? 0),
                   })}
                 </p>
               ) : methodsQ.isLoading ? (

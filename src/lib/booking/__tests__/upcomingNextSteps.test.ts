@@ -1,7 +1,37 @@
 import { describe, expect, it } from "vitest";
-import { upcomingPaymentLine, upcomingPolicyLine } from "../upcomingNextSteps";
+import { upcomingHeadlineKey, upcomingPaymentLine, upcomingPolicyLine } from "../upcomingNextSteps";
 
 const money = (n: number) => `${n} ج.م`;
+
+describe("upcoming booking headline (wallet-paid fix)", () => {
+  it("asks for payment only while the booking is pending", () => {
+    expect(upcomingHeadlineKey("pending", null)).toBe("customerDetail.pending");
+  });
+
+  it("says paid once the payment is captured", () => {
+    expect(
+      upcomingHeadlineKey("confirmed", { status: "captured", payment_method_type: "online" }),
+    ).toBe("bookingDetail.allSetPaid");
+  });
+
+  it("says paid for a booking fully paid from the wallet", () => {
+    expect(
+      upcomingHeadlineKey("confirmed", {
+        status: "pending",
+        metadata: {
+          wallet_checkout: { applied: true, wallet_spent: 1165, card_amount: 0, paid_via_wallet_only: true },
+        },
+      }),
+    ).toBe("bookingDetail.allSetPaid");
+  });
+
+  it("keeps the pay-to-secure subtitle for an unpaid confirmed booking", () => {
+    expect(upcomingHeadlineKey("confirmed", null)).toBe("bookingDetail.allSet");
+    expect(upcomingHeadlineKey("confirmed", { status: "pending", payment_method_type: "cash" })).toBe(
+      "bookingDetail.allSet",
+    );
+  });
+});
 
 describe("upcoming booking copy (#618)", () => {
   it("says the card was charged after a captured card payment", () => {
