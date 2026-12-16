@@ -166,6 +166,13 @@ describe("provider sign-up path on the website (login to /pro/apply)", () => {
       "/login",
       "/",
       "/provider/p1/extra",
+      "/book/../admin",
+      "/book/./p1",
+      "/profile/..",
+      "/book/%2e%2e/admin",
+      "/book/%2E%2E%2Fadmin",
+      "/book/p1%2fx",
+      "/book/p1%5Cx",
       42,
       null,
     ]) {

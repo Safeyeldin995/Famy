@@ -47,3 +47,26 @@ export function consumeCustomerReturnTo(now = Date.now()): string | null {
     return null;
   }
 }
+
+function isOwnStaffArea(pathname: string): boolean {
+  return (
+    pathname === "/pro" ||
+    pathname.startsWith("/pro/") ||
+    pathname === "/admin" ||
+    pathname.startsWith("/admin/")
+  );
+}
+
+/**
+ * After login, a signed-in user on `pathname`: on /home, the remembered customer
+ * page (consumed once); on the provider or admin area, the remembered page is
+ * cleared and null returned; anywhere else, nothing changes.
+ */
+export function resolvePostLoginReturn(pathname: string, now = Date.now()): string | null {
+  if (pathname === "/home") {
+    const target = consumeCustomerReturnTo(now);
+    return target && target !== "/home" ? target : null;
+  }
+  if (isOwnStaffArea(pathname)) consumeCustomerReturnTo(now);
+  return null;
+}

@@ -4,6 +4,7 @@ import {
   CUSTOMER_RETURN_TO_TTL_MS,
   consumeCustomerReturnTo,
   rememberCustomerReturnTo,
+  resolvePostLoginReturn,
 } from "../customerReturnTo";
 
 describe("customer return after login", () => {
@@ -29,6 +30,18 @@ describe("customer return after login", () => {
       "famy.customerReturnTo",
       JSON.stringify({ to: "https://evil.com", at: 1000 }),
     );
+    expect(consumeCustomerReturnTo(1000)).toBeNull();
+  });
+
+  it("returns to the saved page on /home and clears it in the provider or admin area", () => {
+    rememberCustomerReturnTo("/book/p1", 1000);
+    expect(resolvePostLoginReturn("/online", 1000)).toBeNull();
+    expect(resolvePostLoginReturn("/home", 1000)).toBe("/book/p1");
+    rememberCustomerReturnTo("/book/p1", 1000);
+    expect(resolvePostLoginReturn("/pro", 1000)).toBeNull();
+    expect(resolvePostLoginReturn("/home", 1000)).toBeNull();
+    rememberCustomerReturnTo("/profile", 1000);
+    expect(resolvePostLoginReturn("/admin/bookings", 1000)).toBeNull();
     expect(consumeCustomerReturnTo(1000)).toBeNull();
   });
 });

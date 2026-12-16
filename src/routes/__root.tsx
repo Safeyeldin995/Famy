@@ -15,6 +15,7 @@ import { webEmailAuthEnabledFromEnv } from "@/lib/auth/emailAuthFlags";
 import { isWebSurfacePathAllowed, normalizeWebPathname } from "@/lib/web/webSurface";
 import { webPathForAppLink } from "@/lib/web/openInApp";
 import { useCustomerWebAuthGate } from "@/lib/web/useCustomerWebAuthGate";
+import { CustomerAreaRoleGuard } from "@/lib/web/CustomerAreaRoleGuard";
 
 /** True when the URL matched a page route (not only the root, which means "no such page"). */
 function matchesAppPage(matches: ReadonlyArray<{ routeId: string }>): boolean {
@@ -214,7 +215,9 @@ function RootComponent() {
         <ClientErrorMonitoringBridge />
         <SuppressHostedDevOverlays />
         <CustomerWebAuthGate />
-        <Outlet />
+        <CustomerAreaRoleGuard>
+          <Outlet />
+        </CustomerAreaRoleGuard>
         <div id="firebase-recaptcha" className="hidden" aria-hidden="true" />
         <Toaster />
       </Fragment>

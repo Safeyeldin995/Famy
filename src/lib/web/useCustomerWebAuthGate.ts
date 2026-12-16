@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { useAuth } from "@/lib/auth/useAuth";
-import { consumeCustomerReturnTo, rememberCustomerReturnTo } from "./customerReturnTo";
+import { rememberCustomerReturnTo, resolvePostLoginReturn } from "./customerReturnTo";
 import { isCustomerSignedInWebPath } from "./webSurface";
 
 /**
@@ -31,8 +31,8 @@ export function useCustomerWebAuthGate(): void {
       void nav({ to: "/login", search: { next: href } as never, replace: true });
       return;
     }
-    if (pathname !== "/home") return;
-    const target = consumeCustomerReturnTo();
-    if (target && target !== "/home") void nav({ href: target, replace: true });
+    // Providers and admins land in their own area: the saved customer page is cleared.
+    const target = resolvePostLoginReturn(pathname);
+    if (target) void nav({ href: target, replace: true });
   }, [needsSession, loading, isAuthenticated, nav, href, pathname]);
 }
