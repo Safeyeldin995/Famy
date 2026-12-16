@@ -22,18 +22,27 @@ export function moneyHeld(p: PaymentLike): boolean {
   return p.paymentStatus === "pending_review" && type === "manual_transfer" && !!p.proofPath;
 }
 
-export function refundOwed(p: PaymentLike & { bookingStatus?: string | null }): boolean {
+function settledViaWallet(p: PaymentLike): boolean {
   const meta = p.metadata as
     | { refund_settled_via_wallet?: boolean; wallet_refund_settled?: boolean | string }
     | undefined
     | null;
-  const settled =
+  return (
     p.refundSettledViaWallet === true ||
     p.walletRefundSettled === true ||
     meta?.refund_settled_via_wallet === true ||
     meta?.wallet_refund_settled === true ||
-    meta?.wallet_refund_settled === "true";
-  if (settled) return false;
+    meta?.wallet_refund_settled === "true"
+  );
+}
+
+/** The booking closed without service and Famy already put the refund in the customer's wallet. */
+export function refundedToWallet(p: PaymentLike & { bookingStatus?: string | null }): boolean {
+  return CLOSED_WITHOUT_SERVICE.has(p.bookingStatus ?? "") && settledViaWallet(p);
+}
+
+export function refundOwed(p: PaymentLike & { bookingStatus?: string | null }): boolean {
+  if (settledViaWallet(p)) return false;
   if (p.paymentStatus === "refunded" || p.paymentStatus === "partially_refunded") return false;
   return CLOSED_WITHOUT_SERVICE.has(p.bookingStatus ?? "") && moneyHeld(p);
 }

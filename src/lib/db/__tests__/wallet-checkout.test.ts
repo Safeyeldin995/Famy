@@ -195,87 +195,160 @@ describe("wallet checkout database", { concurrent: false }, () => {
   });
 
   describe("in-home booking paid fully from the wallet", () => {
-    // KNOWN GAP (pending product decision): today cancel_booking only credits the wallet for
-    // online bookings. For in-home bookings no wallet credit is written, the payment stays
-    // `captured`, nothing is flagged, and an admin sees it only as the derived "refundDue"
-    // situation and must refund by hand. This test asserts that current behaviour.
-    it(
-      "known gap: in-home wallet-paid free-window cancel is not auto-refunded (stays captured)",
-      async () => {
-        const { bookingId } = await seedLifecycleBooking(db, { status: "confirmed" });
-        // A week ahead: well inside the free cancellation window.
-        await db.query(
-          `UPDATE public.bookings SET start_at = now() + interval '7 days',
-         end_at = now() + interval '7 days 4 hours' WHERE id = $1`,
-          [bookingId],
-        );
-        const mode = await queryRows<{ mode: string }>(
-          db,
-          "SELECT service_mode::text AS mode FROM public.bookings WHERE id = $1",
-          [bookingId],
-        );
-        expect(mode[0]?.mode).toBe("in_person");
+    const balance = async () =>
+      Number(
+        (
+          await tryAsUser(
+            db,
+            IDS.customer,
+            "SELECT available_amount::text AS available FROM public.customer_wallet_balances()",
+          )
+        ).rows?.[0]?.available,
+      );
+
+    const walletPaidInHomeBooking = async (startsIn: string) => {
+      const { bookingId } = await seedLifecycleBooking(db, { status: "confirmed" });
+      await db.query(
+        `UPDATE public.bookings SET start_at = now() + $2::interval,
+       end_at = now() + $2::interval + interval '4 hours' WHERE id = $1`,
+        [bookingId, startsIn],
+      );
+      const mode = await queryRows<{ mode: string }>(
+        db,
+        "SELECT service_mode::text AS mode FROM public.bookings WHERE id = $1",
+        [bookingId],
+      );
+      expect(mode[0]?.mode).toBe("in_person");
+      await tryAsUser(
+        db,
+        IDS.adminUser,
+        "SELECT public.admin_adjust_customer_wallet($1, 'credit', 5000, 'test top-up', NULL, gen_random_uuid()::text)",
+        [IDS.customer],
+      );
+      const before = await balance();
+      const { paymobId } = await seedPaymentsForBooking(db, bookingId);
+      const applied = await tryAsUser(
+        db,
+        IDS.customer,
+        "SELECT public.customer_apply_wallet_at_checkout($1::uuid) AS payload",
+        [paymobId],
+      );
+      expect(applied.error).toBeUndefined();
+      const payload = applied.rows?.[0]?.payload as {
+        wallet_spent?: number;
+        paid_via_wallet_only?: boolean;
+      };
+      expect(payload.paid_via_wallet_only).toBe(true);
+      const spent = Number(payload.wallet_spent);
+      expect(spent).toBeGreaterThan(0);
+      expect(await balance()).toBeCloseTo(before - spent, 2);
+      return { bookingId, paymobId, before, spent };
+    };
+
+    const customerCancel = async (bookingId: string) => {
+      const reason = await cancellationReasonFor(db, "customer", ["confirmed"]);
+      return tryAsUser(db, IDS.customer, "SELECT public.cancel_booking($1, $2, NULL)", [
+        bookingId,
+        reason,
+      ]);
+    };
+
+    const situation = async (paymobId: string) =>
+      (
         await tryAsUser(
           db,
           IDS.adminUser,
-          "SELECT public.admin_adjust_customer_wallet($1, 'credit', 5000, 'test top-up', NULL, gen_random_uuid()::text)",
-          [IDS.customer],
-        );
-        const balance = async () =>
-          Number(
-            (
-              await tryAsUser(
-                db,
-                IDS.customer,
-                "SELECT available_amount::text AS available FROM public.customer_wallet_balances()",
-              )
-            ).rows?.[0]?.available,
-          );
-        const before = await balance();
-        const { paymobId } = await seedPaymentsForBooking(db, bookingId);
-        const applied = await tryAsUser(
-          db,
-          IDS.customer,
-          "SELECT public.customer_apply_wallet_at_checkout($1::uuid) AS payload",
+          `SELECT public.admin_payment_situation(
+             p.status::text, p.payment_method_type, p.method::text, p.proof_path, b.status::text, false, p.metadata
+           ) AS s
+           FROM public.payments p JOIN public.bookings b ON b.id = p.booking_id
+           WHERE p.id = $1`,
           [paymobId],
-        );
-        expect(applied.error).toBeUndefined();
-        const payload = applied.rows?.[0]?.payload as {
-          wallet_spent?: number;
-          paid_via_wallet_only?: boolean;
-        };
-        expect(payload.paid_via_wallet_only).toBe(true);
-        const spent = Number(payload.wallet_spent);
-        expect(spent).toBeGreaterThan(0);
-        expect(await balance()).toBeCloseTo(before - spent, 2);
-        const captured = await queryRows<{ status: string }>(
-          db,
-          "SELECT status::text AS status FROM public.payments WHERE id = $1",
-          [paymobId],
-        );
-        expect(captured[0]?.status).toBe("captured");
+        )
+      ).rows?.[0]?.s;
 
-        const reason = await cancellationReasonFor(db, "customer", ["confirmed"]);
-        const cancel = await tryAsUser(
+    const credits = (bookingId: string) =>
+      queryRows<{ amount: string; reason: string }>(
+        db,
+        `SELECT amount::text AS amount, reason FROM public.customer_wallet_entries
+       WHERE booking_id = $1 AND direction = 'credit'`,
+        [bookingId],
+      );
+
+    it("free-window cancel refunds the wallet automatically, once", async () => {
+      // A week ahead: well inside the free cancellation window.
+      const { bookingId, paymobId, before } = await walletPaidInHomeBooking("7 days");
+
+      const cancel = await customerCancel(bookingId);
+      expect(cancel.error).toBeUndefined();
+      const booking = await queryRows<{ status: string }>(
+        db,
+        "SELECT status::text AS status FROM public.bookings WHERE id = $1",
+        [bookingId],
+      );
+      expect(booking[0]?.status).toBe("cancelled");
+
+      const rows = await credits(bookingId);
+      expect(rows).toHaveLength(1);
+      expect(rows[0]?.reason).toBe("customer_cancelled_refund");
+      expect(await balance()).toBeCloseTo(before, 2);
+
+      const paymentAfter = await queryRows<{ status: string; settled: string | null }>(
+        db,
+        `SELECT status::text AS status, metadata->>'refund_settled_via_wallet' AS settled
+         FROM public.payments WHERE id = $1`,
+        [paymobId],
+      );
+      expect(paymentAfter[0]?.settled).toBe("true");
+      const s = await situation(paymobId);
+      expect(s).not.toBe("refundDue");
+      expect(s).toBe("refunded");
+
+      // A second credit call (same customer context) must not credit again.
+      await db.exec("BEGIN");
+      try {
+        await db.query("SELECT set_config('request.jwt.claim.sub', $1, true)", [IDS.customer]);
+        await db.query("SELECT set_config('request.jwt.claim.role', 'service_role', true)");
+        await db.exec("SET LOCAL ROLE service_role");
+        await db.query("SELECT public.credit_customer_wallet_customer_cancelled($1::uuid)", [
+          bookingId,
+        ]);
+        await db.exec("COMMIT");
+      } catch (error) {
+        await db.exec("ROLLBACK");
+        throw error;
+      }
+      // And a second cancel is refused.
+      const again = await customerCancel(bookingId);
+      expect(again.error).toBeDefined();
+      expect(await credits(bookingId)).toHaveLength(1);
+      expect(await balance()).toBeCloseTo(before, 2);
+    });
+
+    it("late (fee) cancel keeps the admin refund path: no automatic wallet credit", async () => {
+      const prev = await queryRows<{ value: unknown }>(
+        db,
+        "SELECT value FROM public.settings WHERE key = 'cancellation_policy'",
+      );
+      await asServiceRole(db, () =>
+        db.query("UPDATE public.settings SET value = $1::jsonb WHERE key = 'cancellation_policy'", [
+          JSON.stringify({ fee_mode: "percent", fee_value: 10, free_cancel_hours: 24 }),
+        ]),
+      );
+      try {
+        // One hour ahead: outside the 24 hour free window.
+        const { bookingId, paymobId, before, spent } = await walletPaidInHomeBooking("1 hour");
+        const fee = await tryAsUser(
           db,
           IDS.customer,
-          "SELECT public.cancel_booking($1, $2, NULL)",
-          [bookingId, reason],
+          "SELECT public.booking_cancellation_fee($1)::text AS fee",
+          [bookingId],
         );
+        expect(Number(fee.rows?.[0]?.fee)).toBeGreaterThan(0);
+
+        const cancel = await customerCancel(bookingId);
         expect(cancel.error).toBeUndefined();
-        const booking = await queryRows<{ status: string }>(
-          db,
-          "SELECT status::text AS status FROM public.bookings WHERE id = $1",
-          [bookingId],
-        );
-        expect(booking[0]?.status).toBe("cancelled");
-        const credits = await queryRows<{ amount: string; reason: string }>(
-          db,
-          `SELECT amount::text AS amount, reason FROM public.customer_wallet_entries
-       WHERE booking_id = $1 AND direction = 'credit'`,
-          [bookingId],
-        );
-        expect(credits).toHaveLength(0);
+        expect(await credits(bookingId)).toHaveLength(0);
         expect(await balance()).toBeCloseTo(before - spent, 2);
         const paymentAfter = await queryRows<{ status: string }>(
           db,
@@ -283,8 +356,122 @@ describe("wallet checkout database", { concurrent: false }, () => {
           [paymobId],
         );
         expect(paymentAfter[0]?.status).toBe("captured");
-      },
-    );
+        expect(await situation(paymobId)).toBe("refundDue");
+      } finally {
+        await asServiceRole(db, () =>
+          db.query("UPDATE public.settings SET value = $1::jsonb WHERE key = 'cancellation_policy'", [
+            JSON.stringify(prev[0]?.value),
+          ]),
+        );
+      }
+    });
+
+    // A booking that starts in `startsIn`, with its payment (not yet paid).
+    const inHomeBookingAt = async (startsIn: string) => {
+      const { bookingId } = await seedLifecycleBooking(db, { status: "confirmed" });
+      await db.query(
+        `UPDATE public.bookings SET start_at = now() + $2::interval,
+       end_at = now() + $2::interval + interval '4 hours' WHERE id = $1`,
+        [bookingId, startsIn],
+      );
+      const { paymobId } = await seedPaymentsForBooking(db, bookingId);
+      return { bookingId, paymobId };
+    };
+
+    // Marks the card payment as captured, the way the card gateway would.
+    const captureCard = (paymobId: string) =>
+      asServiceRole(db, () =>
+        db.exec(`
+          SELECT set_config('app.ledger_internal_capture', 'on', true);
+          UPDATE public.payments SET status = 'captured', captured_at = now() WHERE id = '${paymobId}';
+        `),
+      );
+
+    it("in-home card-only booking: free-window cancel does not credit the wallet", async () => {
+      const { bookingId, paymobId } = await inHomeBookingAt("7 days");
+      await captureCard(paymobId);
+      const before = await balance();
+
+      const cancel = await customerCancel(bookingId);
+      expect(cancel.error).toBeUndefined();
+      expect(await credits(bookingId)).toHaveLength(0);
+      expect(await balance()).toBeCloseTo(before, 2);
+      expect(await situation(paymobId)).toBe("refundDue");
+    });
+
+    it("in-home part-wallet, part-card booking: free-window cancel credits the full held amount", async () => {
+      const WALLET_PART = 40;
+      const { bookingId, paymobId } = await inHomeBookingAt("7 days");
+      // Drain the shared test wallet down to a small balance so the wallet
+      // covers only part of the booking; the card pays the rest.
+      const current = await balance();
+      expect(current).toBeGreaterThan(WALLET_PART);
+      await tryAsUser(
+        db,
+        IDS.adminUser,
+        "SELECT public.admin_adjust_customer_wallet($1, 'debit', $2, 'test drain to part-wallet balance', NULL, gen_random_uuid()::text)",
+        [IDS.customer, Number((current - WALLET_PART).toFixed(2))],
+      );
+      const applied = await tryAsUser(
+        db,
+        IDS.customer,
+        "SELECT public.customer_apply_wallet_at_checkout($1::uuid) AS payload",
+        [paymobId],
+      );
+      expect(applied.error).toBeUndefined();
+      const payload = applied.rows?.[0]?.payload as {
+        wallet_spent?: number;
+        paid_via_wallet_only?: boolean;
+      };
+      expect(payload.paid_via_wallet_only).toBe(false);
+      expect(Number(payload.wallet_spent)).toBeCloseTo(WALLET_PART, 2);
+      await captureCard(paymobId);
+      const afterApply = await balance();
+      const cardRows = await queryRows<{ amount: string }>(
+        db,
+        "SELECT amount::text AS amount FROM public.payments WHERE id = $1",
+        [paymobId],
+      );
+      const cardPart = Number(cardRows[0]?.amount);
+      expect(cardPart).toBeGreaterThan(0);
+
+      const cancel = await customerCancel(bookingId);
+      expect(cancel.error).toBeUndefined();
+      const rows = await credits(bookingId);
+      expect(rows).toHaveLength(1);
+      expect(rows[0]?.reason).toBe("customer_cancelled_refund");
+
+      const meta = await queryRows<{ portion: string | null; carried: string | null; settled: string | null }>(
+        db,
+        `SELECT metadata->>'wallet_refund_portion' AS portion,
+                metadata->>'carried_fees_settled' AS carried,
+                metadata->>'refund_settled_via_wallet' AS settled
+         FROM public.payments WHERE id = $1`,
+        [paymobId],
+      );
+      const carried = Number(meta[0]?.carried ?? 0);
+      // Wallet part plus card part, minus carried fees (no cancellation fee in the free window).
+      const fullHeld = WALLET_PART + cardPart - carried;
+      expect(Number(rows[0]?.amount)).toBeCloseTo(fullHeld, 2);
+      expect(Number(meta[0]?.portion)).toBeCloseTo(fullHeld, 2);
+      expect(meta[0]?.settled).toBe("true");
+      expect(await balance()).toBeCloseTo(afterApply + fullHeld, 2);
+      expect(await situation(paymobId)).toBe("refunded");
+    });
+
+    it("admin cannot record a second refund after the automatic in-home wallet refund", async () => {
+      const { bookingId, paymobId } = await walletPaidInHomeBooking("7 days");
+      const cancel = await customerCancel(bookingId);
+      expect(cancel.error).toBeUndefined();
+
+      const refund = await tryAsUser(
+        db,
+        IDS.adminUser,
+        "SELECT public.admin_record_payment_refund($1, 'REF-DUP-INHOME')",
+        [paymobId],
+      );
+      expect(refund.error).toMatch(/settled via customer wallet/);
+    });
   });
 
   describe("provider payout hold after lesson report", () => {

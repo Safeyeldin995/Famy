@@ -3,7 +3,7 @@ import { runPaymobReturnPolling } from "@shared/paymob/paymobReturnPolling";
 import { useEffect, useState, useCallback, useRef } from "react";
 import { AppState, Linking, Pressable, View } from "react-native";
 import { instapayConfig } from "@shared/payout/payoutMethods";
-import { refundOwed } from "@shared/payments/refundOwed";
+import { refundedToWallet, refundOwed } from "@shared/payments/refundOwed";
 import * as Clipboard from "expo-clipboard";
 import * as ImagePicker from "expo-image-picker";
 import { useTranslation } from "react-i18next";
@@ -135,12 +135,15 @@ export function PaymentBlock({
   const handle = snap.handle || live.handle;
   const note = snap.note || live.note;
   // Only InstaPay gets the "Open InstaPay" button.
-  const refundOnTheWay = refundOwed({
+  const refundInput = {
     paymentStatus: p?.status,
     methodType: type,
     proofPath: p?.proof_path,
+    metadata: (p?.metadata ?? null) as Record<string, unknown> | null,
     bookingStatus: status,
-  });
+  };
+  const refundOnTheWay = refundOwed(refundInput);
+  const refundInWallet = refundedToWallet(refundInput);
   const payLink = p?.method === "instapay" ? snap.payLink || live.payLink : "";
   const paymobChannel = paymobChannelForPaymentBlock({ payment: p, selection });
   // The Paymob checkout route spends the wallet balance first (server side);
@@ -362,6 +365,7 @@ export function PaymentBlock({
             <Text tone="muted">{t("payment.closedBooking")}</Text>
           )}
           {refundOnTheWay && <Text weight="bold">{t("payment.refundOnTheWay")}</Text>}
+          {refundInWallet && <Text weight="bold">{t("payment.refundedToWallet")}</Text>}
           <Text style={moneyTextStyle(i18n.language)}>{money(p.amount, i18n.language)}</Text>
           <Text>
             {(i18n.language === "ar" ? snapshot?.instructions_ar : snapshot?.instructions_en) ??
