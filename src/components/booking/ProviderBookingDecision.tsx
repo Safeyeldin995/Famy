@@ -68,7 +68,7 @@ export function ProviderBookingDecision({
   const slotsQ = useAvailableSlots(providerId, settingsQ.isSuccess ? scanDate : null, duration, {
     serviceId: row?.service.id,
     addressId: addressQ.data?.id ?? null,
-    cairoTime: fixed,
+    cairoTime: true,
     fixedStartTime: fixed ? row?.service.fixed_start_time : null,
   });
   const slots = useMemo(
@@ -104,7 +104,7 @@ export function ProviderBookingDecision({
     settingsErrored: settingsQ.isError,
     slotsErrored: slotsQ.isError,
     language: lang,
-    cairoTime: fixed,
+    cairoTime: true,
     t,
   });
 

@@ -1,4 +1,9 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { FamilyMembers } from "@/pages/family-members";
+import { createFileRoute, Outlet } from "@tanstack/react-router";
 
-export const Route = createFileRoute("/family-members")({ component: FamilyMembers });
+export const Route = createFileRoute("/family-members")({
+  component: FamilyMembersLayout,
+});
+
+function FamilyMembersLayout() {
+  return <Outlet />;
+}

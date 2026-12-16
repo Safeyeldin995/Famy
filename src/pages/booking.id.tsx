@@ -1,4 +1,6 @@
 import { cairoDateTimeLabel } from "@/lib/format/cairoTime";
+import { refundedToWallet } from "@/lib/payments/refundOwed";
+import { supportTicketNumber } from "@/lib/support/generalTicket";
 import { PaymobAppReturn } from "@/components/site/PaymobAppReturn";
 import { CustomerPageHeader } from "@/components/famio/CustomerPageHeader";
 import { ProfileAvatar } from "@/components/provider/ProfileAvatar";
@@ -239,6 +241,10 @@ export function BookingDetailContent({
   const openDispute = useOpenDispute();
   const reportNoShowMut = useReportNoShow();
   const createTicket = useCreateSupportTicket();
+  const [supportTicket, setSupportTicket] = useState<string | null>(null);
+  useEffect(() => {
+    if (dialog !== "support") setSupportTicket(null);
+  }, [dialog]);
   const pendingPaymentSelection = peekPendingPayment(id);
 
   const submitNoShow = async (reason: string, evidenceFile?: File) => {
@@ -268,9 +274,8 @@ export function BookingDetailContent({
   const submitSupport = async (category: TicketCategory, subject: string, description: string) => {
     if (!real) return;
     try {
-      await createTicket.mutateAsync({ bookingId: real.id, category, subject, description });
-      setDialog("");
-      toast.success(t("bookingDetail.caseSubmitted"));
+      const ticketId = await createTicket.mutateAsync({ bookingId: real.id, category, subject, description });
+      setSupportTicket(supportTicketNumber(ticketId));
     } catch (e: any) {
       toast.error(t(rpcErrorKey(e)));
     }
@@ -564,6 +569,8 @@ export function BookingDetailContent({
             </Card>
           )}
 
+          <ClosedBookingWalletRefund bookingId={real.id} bookingStatus={status} />
+
           {status ? (
             <LessonReportSection
               bookingId={id}
@@ -608,6 +615,7 @@ export function BookingDetailContent({
         <CaseDialog
           key={`support-closed-${dialog}`}
           open={dialog === "support"}
+        successTicketNumber={supportTicket}
           title={t("bookingDetail.supportDialogTitle")}
           body={t("bookingDetail.supportDialogBody")}
           categoryOptions={SUPPORT_CATEGORIES.map((c) => ({
@@ -747,6 +755,7 @@ export function BookingDetailContent({
         <CaseDialog
           key={`support-completed-${dialog}`}
           open={dialog === "support"}
+        successTicketNumber={supportTicket}
           title={t("bookingDetail.supportDialogTitle")}
           body={t("bookingDetail.supportDialogBody")}
           categoryOptions={SUPPORT_CATEGORIES.map((c) => ({
@@ -972,6 +981,7 @@ export function BookingDetailContent({
         <CaseDialog
           key={`support-${dialog}`}
           open={dialog === "support"}
+        successTicketNumber={supportTicket}
           title={t("bookingDetail.supportDialogTitle")}
           body={t("bookingDetail.supportDialogBody")}
           categoryOptions={SUPPORT_CATEGORIES.map((c) => ({
@@ -1191,6 +1201,7 @@ export function BookingDetailContent({
       <CaseDialog
         key={`support-upcoming-${dialog}`}
         open={dialog === "support"}
+        successTicketNumber={supportTicket}
         title={t("bookingDetail.supportDialogTitle")}
         body={t("bookingDetail.supportDialogBody")}
         categoryOptions={SUPPORT_CATEGORIES.map((c) => ({
@@ -1336,5 +1347,26 @@ function NextStep({ icon, title, body }: { icon: React.ReactNode; title: string;
         <div className="text-pro-12 text-muted-foreground">{body}</div>
       </div>
     </li>
+  );
+}
+
+/** Closed booking (no payment actions): say when Famy already returned the amount to the wallet. */
+function ClosedBookingWalletRefund({ bookingId, bookingStatus }: { bookingId: string; bookingStatus?: string }) {
+  const { t } = useTranslation();
+  const q = useBookingPayment(bookingId);
+  const p = q.data;
+  if (!p) return null;
+  const inWallet = refundedToWallet({
+    paymentStatus: p.status,
+    metadata: ("metadata" in p ? (p.metadata ?? null) : null) as Record<string, unknown> | null,
+    bookingStatus,
+  });
+  if (!inWallet) return null;
+  return (
+    <Card className="mt-4 p-4" data-testid="closed-booking-wallet-refund">
+      <p role="status" className="text-sm font-bold text-foreground">
+        {t("payment.refundedToWallet")}
+      </p>
+    </Card>
   );
 }

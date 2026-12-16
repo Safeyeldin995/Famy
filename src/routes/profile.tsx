@@ -1,4 +1,5 @@
 import { customerAreaLabel } from "@/components/famio/customerAreaLabel";
+import { formatEgyptPhoneLocal } from "@/lib/otp/normalizePhone";
 import { CustomerProfilePhoto } from "@/components/famio/CustomerProfilePhoto";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
@@ -80,7 +81,7 @@ function Profile() {
                 className="mt-0.5 truncate text-pro-14 font-bold text-muted-foreground"
                 dir="ltr"
               >
-                {profileQ.data?.phone || "—"}
+                {profileQ.data?.phone ? formatEgyptPhoneLocal(profileQ.data.phone) : "—"}
               </div>
               <Link
                 to={previewPath("/setup")}
@@ -140,7 +141,7 @@ function Profile() {
               to={previewPath("/account/students")}
               icon={<GraduationCap className="h-5 w-5" />}
               label={t("studentMatch.page.title")}
-              sub={t("studentMatch.page.lead")}
+              sub={t("profile.studentsSub")}
             />
           </Section>
 

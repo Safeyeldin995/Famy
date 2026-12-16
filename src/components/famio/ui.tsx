@@ -18,6 +18,7 @@ import { AvatarArt } from "@/components/avatar/AvatarArt";
 import { avatarArtKind } from "@/lib/avatar/avatarStyle";
 import { useCancellationReasons, type CancellationReasonRow } from "@/lib/db/cancellation-queries";
 import { currentLang } from "@/lib/i18n";
+import { SupportTicketNumber } from "@/components/support/SupportTicketNumber";
 import { BOOKING_TIMELINE_STEPS } from "@/lib/utils";
 import { EMPTY_STATE_ICONS, type EmptyStateIconName } from "@/lib/icons/emptyStateIcons";
 import { ICON_STROKE, ICON_STROKE_BOLD } from "@/lib/icons/constants";
@@ -827,6 +828,7 @@ export function CaseDialog({
   confirmLabel,
   cancelLabel,
   pending = false,
+  successTicketNumber = null,
   onCancel,
   onConfirm,
 }: {
@@ -846,6 +848,8 @@ export function CaseDialog({
   confirmLabel: string;
   cancelLabel: string;
   pending?: boolean;
+  /** After a support ticket is sent: show «رقم البلاغ» with copy instead of the form. */
+  successTicketNumber?: string | null;
   onCancel: () => void;
   onConfirm: (payload: {
     category?: string;
@@ -860,6 +864,8 @@ export function CaseDialog({
   const [reason, setReason] = useState("");
   const [description, setDescription] = useState("");
   const [evidenceFile, setEvidenceFile] = useState<File | undefined>(undefined);
+  const [tried, setTried] = useState(false);
+  const { t } = useTranslation();
   if (!open) return null;
 
   const requiresSubject = !!subjectLabel;
@@ -869,6 +875,35 @@ export function CaseDialog({
     (!requiresReason || reason.trim().length > 0) &&
     (!requiresSubject || subject.trim().length > 0) &&
     (!requiresDescription || description.trim().length >= 10);
+  // Same pattern as CancelBookingDialog: the button stays pressable and says what is missing.
+  const missingHint =
+    requiresSubject && !subject.trim()
+      ? t("bookingDetail.subjectMissing")
+      : requiresReason && !reason.trim()
+        ? t("bookingDetail.reasonMissing")
+        : requiresDescription && description.trim().length < 10
+          ? t("helpC.reportMinLength")
+          : null;
+
+  if (successTicketNumber) {
+    return (
+      <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 px-6" onClick={onCancel}>
+        <Card className="w-full max-w-sm p-5" onClick={(e) => e.stopPropagation()}>
+          <div className="text-base font-extrabold">{title}</div>
+          <div className="mt-3">
+            <SupportTicketNumber ticketNumber={successTicketNumber} />
+          </div>
+          <button
+            type="button"
+            onClick={onCancel}
+            className="mt-4 h-12 w-full rounded-full border border-border bg-surface text-sm font-extrabold"
+          >
+            {t("helpC.reportClose")}
+          </button>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 px-6" onClick={onCancel}>
@@ -937,6 +972,15 @@ export function CaseDialog({
           </label>
         )}
 
+        {missingHint && !pending ? (
+          <p
+            id="case-dialog-missing-hint"
+            role={tried ? "alert" : undefined}
+            className={`mt-3 text-xs ${tried ? "font-bold text-destructive" : "text-muted-foreground"}`}
+          >
+            {missingHint}
+          </p>
+        ) : null}
         <div className="mt-4 flex gap-2">
           <button
             onClick={onCancel}
@@ -946,16 +990,23 @@ export function CaseDialog({
             {cancelLabel}
           </button>
           <button
-            onClick={() =>
+            type="button"
+            onClick={() => {
+              if (!canConfirm) {
+                setTried(true);
+                return;
+              }
               onConfirm({
                 category: categoryOptions ? category : undefined,
                 subject: requiresSubject ? subject.trim() : undefined,
                 reason: reason.trim(),
                 description: requiresDescription ? description.trim() : undefined,
                 evidenceFile,
-              })
-            }
-            disabled={pending || !canConfirm}
+              });
+            }}
+            disabled={pending}
+            aria-disabled={!canConfirm || undefined}
+            aria-describedby={missingHint ? "case-dialog-missing-hint" : undefined}
             className="h-12 flex-1 rounded-full bg-brand text-sm font-extrabold text-brand-foreground disabled:opacity-50"
           >
             {confirmLabel}

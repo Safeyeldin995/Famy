@@ -52,7 +52,7 @@ import {
 } from "@/lib/booking/supervisionMode";
 import "@/components/booking/customerBooking.css";
 import { bookingHoursDurationParams } from "@/lib/i18n/arabicHours";
-import { isFixedPackage, filterFixedStartSlots, packageLabel } from "@/lib/pricing/servicePackages";
+import { cairoWallTime, isFixedPackage, filterFixedStartSlots, packageLabel } from "@/lib/pricing/servicePackages";
 import { Link, useNavigate, getRouteApi } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PhoneFrame, Card, EmptyState } from "@/components/famio/ui";
@@ -451,7 +451,9 @@ function BookContentForm({
     {
       serviceId: activeService?.service?.id ?? serviceId,
       addressId: slotAddressId,
-      cairoTime: fixedPackage,
+      // Provider hours are Cairo wall time: always build and show slots in Africa/Cairo,
+      // whatever the device timezone (same as the mobile app).
+      cairoTime: true,
       fixedStartTime: fixedStart,
     },
   );
@@ -783,7 +785,6 @@ function BookContentForm({
         elderDurationReady &&
         !companionBlockedByNursing(elderCareType, ecAnswers.needsNursing)
       : true;
-  const recipientReady = recipientMemberReady && recipientDetailsReady;
   const supervisionReady = !supervisionRequired || !!supervisionMode;
   const addressReady = checkoutAddressReady({
     addressId: slotAddressId,
@@ -841,7 +842,9 @@ function BookContentForm({
     hasSlots: packageSlots.length > 0,
     hasAddress: !!addressId,
     addressOutside,
-    hasRecipient: recipientReady,
+    hasRecipient: recipientMemberReady,
+    hasRecipientDetails: recipientDetailsReady,
+    babysittingDetails: isBabysitting,
     hasSupervision: supervisionReady,
     supervisionRequired,
     lessonService: isLessonService,
@@ -899,8 +902,7 @@ function BookContentForm({
       const [hh, mm, ampm] = time.match(/(\d+):(\d+)\s*(\w+)/)!.slice(1);
       let h = parseInt(hh);
       if (ampm.toUpperCase() === "PM" && h !== 12) h += 12;
-      start = new Date(date);
-      start.setHours(h, parseInt(mm), 0, 0);
+      start = cairoWallTime(date, `${h}:${parseInt(mm)}`);
       end = new Date(start.getTime() + hours * 60 * 60 * 1000);
     }
     try {
@@ -1078,7 +1080,9 @@ function BookContentForm({
   const next = () => {
     if (!canNext() && missingStep) {
       const hint = bookingFieldHintForStep(missingStep, isTutoring, {
-        recipientReady,
+        recipientReady: recipientMemberReady,
+        recipientDetailsReady,
+        babysittingDetails: isBabysitting,
         supervisionRequired,
         supervisionReady,
       });
@@ -1130,7 +1134,7 @@ function BookContentForm({
     date && selectedSlot
       ? t(
           "customerBooking.whenSummary",
-          bookingWhenValues(date, selectedSlot, locale, fixedPackage),
+          bookingWhenValues(date, selectedSlot, locale, true),
         )
       : t("bookFlow.dash");
 
@@ -1481,7 +1485,7 @@ function BookContentForm({
                   service={activeService?.service ?? {}}
                   durationMinutes={selectedCapability?.durationMin || hours * 60 || 120}
                   maxAdvanceDays={bookingSettingsQ.data?.max_advance_days ?? 12}
-                  cairoTime={fixedPackage}
+                  cairoTime
                   locale={locale}
                   date={date}
                   time={time}

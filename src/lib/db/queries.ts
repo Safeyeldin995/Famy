@@ -909,6 +909,9 @@ export type CreateBookingInput = {
   teaching_level_code?: string | null;
   supervision_mode?: string | null;
   service_mode?: "in_person" | "online";
+  /** Babysitting: every chosen child (the first is also family_member_id). */
+  children?: string[] | null;
+  babysitting_details?: unknown;
   elder_care_details?: Tables['bookings']['Insert']['elder_care_details'];
 };
 
@@ -937,6 +940,9 @@ export function buildCreateBookingRpcArgs(input: CreateBookingInput) {
     p_teaching_level_code: input.teaching_level_code ?? undefined,
     p_supervision_mode: input.supervision_mode ?? undefined,
     p_service_mode: input.service_mode ?? "in_person",
+    // Same arguments as the mobile app: sent only for babysitting bookings.
+    ...(input.children?.length ? { p_children: input.children } : {}),
+    ...(input.babysitting_details ? { p_babysitting_details: input.babysitting_details as never } : {}),
     ...(input.elder_care_details !== undefined
       ? { p_elder_care_details: input.elder_care_details as never }
       : {}),

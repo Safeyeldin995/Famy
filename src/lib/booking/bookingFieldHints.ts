@@ -10,6 +10,9 @@ export type BookingFieldHint = {
 
 export type BookingFieldHintContext = {
   recipientReady?: boolean;
+  /** Person chosen but the required questions are not answered yet. */
+  recipientDetailsReady?: boolean;
+  babysittingDetails?: boolean;
   supervisionRequired?: boolean;
   supervisionReady?: boolean;
 };
@@ -23,6 +26,15 @@ export function bookingFieldHintForStep(
   if (step === "forWhom") {
     if (ctx?.recipientReady === false) {
       return { screen, messageKey: "bookingUx.chooseRecipient", focusId: "booking-recipient" };
+    }
+    if (ctx?.recipientDetailsReady === false) {
+      return {
+        screen,
+        messageKey: ctx.babysittingDetails
+          ? "bookingUx.answerBabysittingDetails"
+          : "bookingUx.chooseRecipientDetails",
+        focusId: "booking-recipient",
+      };
     }
     if (ctx?.supervisionRequired && ctx?.supervisionReady === false) {
       return { screen, messageKey: "bookingUx.chooseSupervision", focusId: "booking-supervision" };
