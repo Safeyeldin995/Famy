@@ -1,5 +1,5 @@
 import { localizedPlaceLabel } from "@/components/famio/customerAreaLabel";
-import { providerEarningLabelKey } from "@/lib/support/generalTicket";
+import { providerEarningLabelKey, providerEarningKind, type ProviderEarningBooking } from "@/lib/support/generalTicket";
 import { PREVIEW_NOW_ISO } from "@/lib/preview/constants";
 import { bookingTeachingSummary } from "@/lib/tutoring/bookingTeachingSummary";
 import { memberAgeTranslation, bookingMemberAgeTranslation } from "@/lib/familyMemberAge";
@@ -499,7 +499,7 @@ export function ProBookingDetail({ id, preview = false }: { id: string; preview?
           </div>
           {b.price_provider_net != null && Number.isFinite(Number(b.price_provider_net)) ? (
             <div className="flex items-center justify-between gap-2">
-              <span className="text-pro-14 font-bold">{t(providerEarningLabelKey(b.status))}</span>
+              <span className="text-pro-14 font-bold">{t(providerEarningLabelKey(b.status, providerEarningKind(b as ProviderEarningBooking)))}</span>
               <span className="whitespace-nowrap text-pro-16 font-extrabold">
                 {formatEGP(Number(b.price_provider_net))}
               </span>

@@ -792,7 +792,7 @@ export function CancelBookingDialog({
               onConfirm(reasonId, note.trim());
             }}
             disabled={pending}
-            aria-disabled={!canConfirm || undefined}
+            aria-describedby={!canConfirm && !pending ? "cancel-booking-reason-hint" : undefined}
             className="h-12 flex-1 rounded-full bg-brand text-sm font-extrabold text-brand-foreground disabled:opacity-50"
           >
             {confirmLabel}
@@ -1005,8 +1005,7 @@ export function CaseDialog({
               });
             }}
             disabled={pending}
-            aria-disabled={!canConfirm || undefined}
-            aria-describedby={missingHint ? "case-dialog-missing-hint" : undefined}
+            aria-describedby={missingHint && !pending ? "case-dialog-missing-hint" : undefined}
             className="h-12 flex-1 rounded-full bg-brand text-sm font-extrabold text-brand-foreground disabled:opacity-50"
           >
             {confirmLabel}

@@ -1,4 +1,4 @@
-import { providerEarningLabelKey } from "@/lib/support/generalTicket";
+import { providerEarningLabelKey, providerEarningKind, type ProviderEarningBooking } from "@/lib/support/generalTicket";
 import { Link } from "@tanstack/react-router";
 import { bookingMemberAgeTranslation } from "@/lib/familyMemberAge";
 import { useTranslation } from "react-i18next";
@@ -67,7 +67,7 @@ export function ProviderRequestCard({ booking: b }: { booking: RequestBooking })
         <p className="text-pro-14 font-bold">{ar ? b.service?.name_ar : b.service?.name_en}</p>
         {b.price_provider_net != null && Number.isFinite(Number(b.price_provider_net)) ? (
           <p className="flex items-center justify-between gap-2 text-pro-13">
-            <span className="text-muted-foreground">{t(providerEarningLabelKey("pending"))}</span>
+            <span className="text-muted-foreground">{t(providerEarningLabelKey("pending", providerEarningKind(b as ProviderEarningBooking)))}</span>
             <span className="whitespace-nowrap font-extrabold">
               {formatEGP(Number(b.price_provider_net), undefined, lang)}
             </span>

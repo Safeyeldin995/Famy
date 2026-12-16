@@ -1,5 +1,5 @@
 import { cairoDateTimeLabel } from "@/lib/format/cairoTime";
-import { refundedToWallet } from "@/lib/payments/refundOwed";
+import { ClosedBookingWalletRefund } from "@/components/booking/ClosedBookingWalletRefund";
 import { supportTicketNumber } from "@/lib/support/generalTicket";
 import { PaymobAppReturn } from "@/components/site/PaymobAppReturn";
 import { CustomerPageHeader } from "@/components/famio/CustomerPageHeader";
@@ -615,7 +615,7 @@ export function BookingDetailContent({
         <CaseDialog
           key={`support-closed-${dialog}`}
           open={dialog === "support"}
-        successTicketNumber={supportTicket}
+          successTicketNumber={supportTicket}
           title={t("bookingDetail.supportDialogTitle")}
           body={t("bookingDetail.supportDialogBody")}
           categoryOptions={SUPPORT_CATEGORIES.map((c) => ({
@@ -755,7 +755,7 @@ export function BookingDetailContent({
         <CaseDialog
           key={`support-completed-${dialog}`}
           open={dialog === "support"}
-        successTicketNumber={supportTicket}
+          successTicketNumber={supportTicket}
           title={t("bookingDetail.supportDialogTitle")}
           body={t("bookingDetail.supportDialogBody")}
           categoryOptions={SUPPORT_CATEGORIES.map((c) => ({
@@ -981,7 +981,7 @@ export function BookingDetailContent({
         <CaseDialog
           key={`support-${dialog}`}
           open={dialog === "support"}
-        successTicketNumber={supportTicket}
+          successTicketNumber={supportTicket}
           title={t("bookingDetail.supportDialogTitle")}
           body={t("bookingDetail.supportDialogBody")}
           categoryOptions={SUPPORT_CATEGORIES.map((c) => ({
@@ -1350,23 +1350,3 @@ function NextStep({ icon, title, body }: { icon: React.ReactNode; title: string;
   );
 }
 
-/** Closed booking (no payment actions): say when Famy already returned the amount to the wallet. */
-function ClosedBookingWalletRefund({ bookingId, bookingStatus }: { bookingId: string; bookingStatus?: string }) {
-  const { t } = useTranslation();
-  const q = useBookingPayment(bookingId);
-  const p = q.data;
-  if (!p) return null;
-  const inWallet = refundedToWallet({
-    paymentStatus: p.status,
-    metadata: ("metadata" in p ? (p.metadata ?? null) : null) as Record<string, unknown> | null,
-    bookingStatus,
-  });
-  if (!inWallet) return null;
-  return (
-    <Card className="mt-4 p-4" data-testid="closed-booking-wallet-refund">
-      <p role="status" className="text-sm font-bold text-foreground">
-        {t("payment.refundedToWallet")}
-      </p>
-    </Card>
-  );
-}

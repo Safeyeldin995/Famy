@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  providerEarningKind,
   GENERAL_TICKET_CATEGORIES,
   generalTicketErrorKey,
   providerEarningLabelKey,
@@ -59,5 +60,17 @@ describe("support ticket number search", () => {
     expect(supportTicketNumberMatches("", id)).toBe(false);
     expect(supportTicketNumberMatches("#", id)).toBe(false);
     expect(supportTicketNumberMatches("0a1b2c", "")).toBe(false);
+  });
+});
+
+describe("providerEarningKind", () => {
+  it("says «الحصة» only for lessons and «الزيارة» for other services", () => {
+    expect(providerEarningKind({ teaching_subject_code: "math" })).toBe("lesson");
+    expect(providerEarningKind({ service_mode: "online" })).toBe("lesson");
+    expect(providerEarningKind({ service: { slug: "quran-lessons" } })).toBe("lesson");
+    expect(providerEarningKind({ service: { slug: "babysitting" } })).toBe("visit");
+    expect(providerEarningKind({ service: { slug: null } })).toBeUndefined();
+    expect(providerEarningLabelKey("pending", "lesson")).toBe("pro.bookings.expectedEarningLesson");
+    expect(providerEarningLabelKey("confirmed", "visit")).toBe("pro.bookings.yourEarningVisit");
   });
 });
