@@ -1,0 +1,282 @@
+/**
+ * Shared fixture for the launch journeys (Phase 1 safety net).
+ *
+ * Journeys run on REAL routes of the production build against the local
+ * Supabase stack from qa/local-ci (loopback-only guard in qa/local-ci/env.mjs).
+ * Every journey asserts what the person sees on screen; database reads are
+ * extra checks on top, never the only proof.
+ *
+ * Users: each test creates its own fresh provider account, so journeys never
+ * share state. The admin reuses the aal2 session that global setup created by
+ * passing the real TOTP screen (qa/local-ci/global-setup.ts).
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { randomUUID } from "node:crypto";
+import type { Browser, Page } from "@playwright/test";
+import { expect as pwExpect } from "@playwright/test";
+import { createClient, type Session, type SupabaseClient } from "@supabase/supabase-js";
+import { supabaseAuthStorageKey, LOCAL_CI_APP_PORT } from "../local-ci/env.mjs";
+import { LOCAL_CI_PASSWORD } from "../local-ci/fixtures.mjs";
+import { stubExternalNetwork } from "../local-ci/stub-network";
+import { test, expect, db, openAs, seed, authenticatedClient } from "../local-ci/tests/fixtures";
+
+export { test, expect, db, openAs, seed, authenticatedClient };
+
+const SUPABASE_URL = () => process.env.LOCAL_SUPABASE_URL!;
+const PUBLISHABLE_KEY = () => process.env.LOCAL_SUPABASE_PUBLISHABLE_KEY!;
+
+export const SCREENSHOT_DIR = path.resolve("qa/report/journeys-screens");
+
+/** Full-page screenshot of a key screen; uploaded as a CI artifact. */
+export async function snap(page: Page, name: string) {
+  fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
+  await page.screenshot({ path: path.join(SCREENSHOT_DIR, `${name}.png`), fullPage: true });
+}
+
+export type ProviderAccount = {
+  email: string;
+  userId: string;
+  fullName: string;
+  client: SupabaseClient;
+  session: Session;
+};
+
+let phoneCounter = 0;
+/** Test-only numbers in the 0100 000 xxxx range, unique per run. */
+function testPhone() {
+  phoneCounter += 1;
+  const tail = (Date.now() % 100_000) * 10 + (phoneCounter % 10);
+  return `0100${String(tail).padStart(7, "0").slice(-7)}`;
+}
+
+/** A brand-new provider account (signup_role=provider), signed in with a password session. */
+export async function newProviderAccount(label: string): Promise<ProviderAccount> {
+  const email = `journey-${label}-${randomUUID()}@famy-local-ci.test`;
+  const fullName = `مقدم ${label} تجربة`;
+  const created = await db.auth.admin.createUser({
+    email,
+    email_confirm: true,
+    password: LOCAL_CI_PASSWORD,
+    user_metadata: { signup_role: "provider", full_name: fullName },
+  });
+  if (created.error || !created.data.user) throw created.error ?? new Error("createUser failed");
+  const userId = created.data.user.id;
+  const phone = await db.from("profiles").update({ phone: testPhone() }).eq("id", userId);
+  if (phone.error) throw phone.error;
+
+  const client = createClient(SUPABASE_URL(), PUBLISHABLE_KEY(), {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
+  const signIn = await client.auth.signInWithPassword({ email, password: LOCAL_CI_PASSWORD });
+  if (signIn.error || !signIn.data.session) throw signIn.error ?? new Error("sign-in failed");
+  return { email, userId, fullName, client, session: signIn.data.session };
+}
+
+/** A browser page signed in as this provider, external hosts stubbed. */
+export async function openAsProvider(browser: Browser, account: ProviderAccount) {
+  const baseURL = `http://127.0.0.1:${LOCAL_CI_APP_PORT}`;
+  const origin = new URL(baseURL).origin;
+  const context = await browser.newContext({
+    storageState: {
+      cookies: [
+        {
+          name: "famio_lang",
+          value: "ar",
+          domain: "127.0.0.1",
+          path: "/",
+          expires: -1,
+          httpOnly: false,
+          secure: false,
+          sameSite: "Lax",
+        },
+      ],
+      origins: [
+        {
+          origin,
+          localStorage: [
+            { name: "famio.lang", value: "ar" },
+            { name: supabaseAuthStorageKey(SUPABASE_URL()), value: JSON.stringify(account.session) },
+          ],
+        },
+      ],
+    },
+  });
+  await stubExternalNetwork(context);
+  const page = await context.newPage();
+  return { context, page };
+}
+
+async function rpc(client: SupabaseClient, fn: string, args: Record<string, unknown> = {}) {
+  const { data, error } = await client.rpc(fn, args);
+  if (error) throw new Error(`${fn}: ${error.message}`);
+  return data;
+}
+
+export async function serviceBySlug(slug: string) {
+  const { data, error } = await db
+    .from("services")
+    .select("id, slug, name_ar, minimum_price, maximum_price")
+    .eq("slug", slug)
+    .single();
+  if (error) throw error;
+  return data as { id: string; slug: string; name_ar: string; minimum_price: number | null; maximum_price: number | null };
+}
+
+export async function localZoneId() {
+  const { data, error } = await db.from("zones").select("id").eq("name_en", "Local CI Zone").single();
+  if (error) throw error;
+  return data.id as string;
+}
+
+async function teachingIds() {
+  const [subject, curriculum, level] = await Promise.all([
+    db.from("teaching_subjects").select("id").eq("code", "math").single(),
+    db.from("teaching_curricula").select("id").eq("code", "eg_national_lang").single(),
+    db.from("teaching_levels").select("id").eq("code", "g7").single(),
+  ]);
+  for (const r of [subject, curriculum, level]) if (r.error) throw r.error;
+  return { subjectId: subject.data!.id, curriculumId: curriculum.data!.id, levelId: level.data!.id };
+}
+
+export async function providerIdFor(userId: string) {
+  const { data, error } = await db.from("providers").select("id").eq("profile_id", userId).single();
+  if (error) throw error;
+  return data.id as string;
+}
+
+export async function uploadDocument(client: SupabaseClient, type: string) {
+  const prepared = (await rpc(client, "provider_prepare_document_upload", {
+    p_type: type,
+    p_content_type: "image/jpeg",
+    p_size_bytes: 512,
+  })) as { path: string };
+  await rpc(client, "provider_finalize_document_upload", { p_path: prepared.path, p_type: type });
+}
+
+export type Application = {
+  providerId: string;
+  /** Service names the provider applied for, as the admin and customer screens show them. */
+  serviceNames: string[];
+  serviceIds: string[];
+  teachingGroups: number;
+};
+
+/**
+ * Builds and submits an application through the same RPCs the apply wizard
+ * calls (src/routes/pro.apply.tsx), for journeys whose subject is the admin
+ * decision rather than the wizard itself. Journey (a) drives the wizard UI.
+ *
+ * Applies for one in-home service (hourly babysitting) and one teaching
+ * service with one teaching group (school subjects, math, grade 7).
+ */
+export async function submitInHomeAndTeachingApplication(account: ProviderAccount): Promise<Application> {
+  const c = account.client;
+  await rpc(c, "provider_start_onboarding");
+  const providerId = await providerIdFor(account.userId);
+  const babysitting = await serviceBySlug("hourly-babysitting");
+  const tutoring = await serviceBySlug("school-subject-tutoring");
+  const zoneId = await localZoneId();
+
+  await rpc(c, "provider_save_onboarding_section", {
+    p_section: "personal",
+    p_payload: { legal_name: account.fullName, date_of_birth: "1990-05-01" },
+  });
+  await rpc(c, "set_my_governorate", { p_governorate: "cairo" });
+  await rpc(c, "provider_update_offering_mode", { p_offering_mode: "both" });
+  await rpc(c, "provider_save_onboarding_section", {
+    p_section: "coverage",
+    p_payload: { zone_ids: [zoneId] },
+  });
+  await rpc(c, "provider_save_onboarding_section", {
+    p_section: "services",
+    p_payload: { service_ids: [babysitting.id, tutoring.id] },
+  });
+  // Babysitting is priced by Famy, not the provider (the wizard shows no price stepper for it).
+  const t = await teachingIds();
+  await rpc(c, "provider_save_teaching_group", {
+    p_service_id: tutoring.id,
+    p_subject_id: t.subjectId,
+    p_curriculum_id: t.curriculumId,
+    p_level_ids: [t.levelId],
+    p_session_duration_min: 60,
+    p_session_price: 400,
+  });
+
+  for (const type of ["id_card_front", "id_card_back", "profile_photo"]) {
+    await uploadDocument(c, type);
+  }
+  await rpc(c, "provider_save_onboarding_section", { p_section: "review", p_payload: { confirmed: true } });
+
+  const submittable = (await rpc(c, "provider_onboarding_submittable", { p_provider_id: providerId })) as {
+    complete: boolean;
+    missing?: unknown;
+  };
+  if (!submittable.complete) {
+    throw new Error(`application not submittable: ${JSON.stringify(submittable)}`);
+  }
+  await rpc(c, "provider_submit_onboarding");
+  return {
+    providerId,
+    serviceNames: [babysitting.name_ar, tutoring.name_ar],
+    serviceIds: [babysitting.id, tutoring.id],
+    teachingGroups: 1,
+  };
+}
+
+/** The provider_services and teaching-group rows the server holds for this provider. */
+export async function providerItems(providerId: string) {
+  const [services, groups] = await Promise.all([
+    db.from("provider_services").select("service_id, status").eq("provider_id", providerId),
+    db.from("provider_teaching_capabilities").select("service_id, status").eq("provider_id", providerId),
+  ]);
+  if (services.error) throw services.error;
+  if (groups.error) throw groups.error;
+  return { services: services.data ?? [], groups: groups.data ?? [] };
+}
+
+// Smallest valid JPEG (1x1), so the upload path runs on a real image.
+export const JPEG = Buffer.from(
+  "/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=",
+  "base64",
+);
+export const jpegFile = (name: string) => ({ name, mimeType: "image/jpeg", buffer: JPEG });
+
+/**
+ * Drives the real apply wizard at /pro/apply as an in-home (hourly babysitting)
+ * applicant: personal details and photo, zone and service, ID front and back,
+ * agreement, submit. Screenshots of each step go to the CI artifact.
+ */
+export async function applyViaWizard(page: Page, fullName: string, shot = "a") {
+  await page.goto("/pro/apply");
+  await pwExpect(page.getByText("الخطوة 1 من 3")).toBeVisible({ timeout: 30_000 });
+
+  // Step 1: personal details and photo.
+  await page.getByLabel("الاسم كما في البطاقة").fill(fullName);
+  await page.locator("#apply-birth-date").fill("1990-05-01");
+  await page.getByRole("button", { name: "المحافظة" }).click();
+  await page.getByRole("option", { name: "القاهرة" }).or(page.getByRole("button", { name: "القاهرة" })).first().click();
+  await page.locator("#apply-photo input[type=file]").setInputFiles(jpegFile("photo.jpg"));
+  await snap(page, `${shot}-step1-personal`);
+  await page.getByRole("button", { name: "التالي" }).click();
+
+  // Step 2: in-home work (babysitting), zone and service.
+  await pwExpect(page.getByText("الخطوة 2 من 3")).toBeVisible({ timeout: 30_000 });
+  await page.getByRole("radio", { name: /جليسة أطفال/ }).first().click();
+  await page.locator("#apply-zones").getByRole("button").first().click();
+  const services = page.locator("#apply-services");
+  await pwExpect(services).toBeVisible();
+  const hourly = services.getByRole("checkbox", { name: /جليسة أطفال بالساعة/ });
+  if ((await hourly.getAttribute("aria-checked")) !== "true") await hourly.click();
+  await snap(page, `${shot}-step2-services`);
+  await page.getByRole("button", { name: "التالي" }).click();
+
+  // Step 3: ID documents and agreement, then submit.
+  await pwExpect(page.getByText("الخطوة 3 من 3")).toBeVisible({ timeout: 30_000 });
+  await page.locator("#apply-id-front input[type=file]").setInputFiles(jpegFile("front.jpg"));
+  await page.locator("#apply-id-back input[type=file]").setInputFiles(jpegFile("back.jpg"));
+  await page.getByText("تأكيد صحة البيانات").or(page.locator("label:has(input[type=checkbox])").last()).first().click();
+  await snap(page, `${shot}-step3-documents`);
+  await page.getByRole("button", { name: "أرسل الطلب" }).click();
+  await pwExpect(page.getByText(/نراجع طلبك|قيد المراجعة/).first()).toBeVisible({ timeout: 30_000 });
+}

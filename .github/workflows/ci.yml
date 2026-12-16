@@ -177,6 +177,23 @@ jobs:
       - name: Emulator fixtures apply cleanly
         run: node qa/local-ci/emulator-seed.mjs
 
+      # Launch journeys (Phase 1 safety net): real routes, fresh users per test,
+      # every journey asserts what the user sees. Runs after the fixtures step so
+      # the counts that step relies on stay as seed.mjs left them.
+      - name: Launch journeys (provider apply, admin approve, changes and reject)
+        if: success() || failure()
+        run: npm run test:e2e:journeys
+
+      - name: Upload journey screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: journeys-screenshots
+          path: |
+            qa/report/journeys-screens/
+            qa/report/journeys-results/
+          retention-days: 14
+
       - name: Upload report on failure
         if: failure()
         uses: actions/upload-artifact@v4
