@@ -28,7 +28,7 @@ function Addresses() {
   const hasAddresses = addresses.length > 0;
 
   return (
-    <PhoneFrame bg="bg-background">
+    <PhoneFrame bg="bg-background" wide>
       <CustomerPageHeader
         title={t("addresses.title", "Saved Addresses")}
         subtitle={hasAddresses ? t("addresses.subtitle") : t("customerRound2.emptyAddressesBody")}

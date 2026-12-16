@@ -63,14 +63,18 @@ export function PhoneFrame({
   children,
   bg = "bg-surface-2",
   className = "",
+  wide = false,
 }: {
   children: ReactNode;
   bg?: string;
   className?: string;
+  /** Customer pages on a desktop screen: a 1120px content column instead of the phone column. */
+  wide?: boolean;
 }) {
+  const width = wide ? "max-w-md lg:max-w-[1120px] lg:px-6" : "max-w-md";
   return (
     <div
-      className={`mx-auto flex min-h-dvh w-full min-w-0 max-w-md flex-col overflow-x-hidden ${bg} ${className}`}
+      className={`mx-auto flex min-h-dvh w-full min-w-0 ${width} flex-col overflow-x-hidden ${bg} ${className}`}
     >
       {children}
     </div>
@@ -87,7 +91,7 @@ export function AppShell({
   bg?: string;
 }) {
   return (
-    <PhoneFrame bg={bg}>
+    <PhoneFrame bg={bg} wide>
       <main className={`flex-1 ${hideNav ? "" : "pb-24"}`}>{children}</main>
       {!hideNav && <BottomNav />}
     </PhoneFrame>
@@ -749,7 +753,9 @@ export function CancelBookingDialog({
           />
         )}
 
-        {(!reasonId || (selected?.requires_note && !note.trim())) && !pending ? <p className="mt-3 text-xs text-muted-foreground">{t("pro.booking.chooseReason")}</p> : null}
+        {(!reasonId || (selected?.requires_note && !note.trim())) && !pending ? (
+          <p className="mt-3 text-xs text-muted-foreground">{t("pro.booking.chooseReason")}</p>
+        ) : null}
         <div className="mt-4 flex gap-2">
           <button
             onClick={onCancel}

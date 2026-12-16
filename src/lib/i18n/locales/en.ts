@@ -1932,6 +1932,7 @@ const en = {
     termsElderCare: "Elder care terms",
     privacyElderCare: "Elder care privacy",
     logout: "Log out",
+    backToSite: "Back to website",
     deleteAccount: "Delete account",
     version: "Famy · v1.0.0",
     about: "About Famy",

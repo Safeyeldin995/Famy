@@ -1,4 +1,4 @@
-/** Public web allowlist: landing, legal, admin staff entry, app-deeplink helpers, online lessons, APIs. */
+/** Public web allowlist: landing, legal, admin staff entry, customer services and account, provider area, online lessons, APIs. */
 
 import { isOnlineWebSurfacePath } from "./onlineWebSurface";
 
@@ -29,6 +29,48 @@ export const CUSTOMER_EMAIL_AUTH_WEB_PATHS = [
 export function isCustomerEmailAuthWebPath(pathname: string): boolean {
   const path = normalizeWebPathname(pathname);
   return (CUSTOMER_EMAIL_AUTH_WEB_PATHS as readonly string[]).includes(path);
+}
+
+/**
+ * Customer area served on the website: every service (online and at home), booking,
+ * and the account pages behind «حسابي». Signed-out visitors may browse services and
+ * providers; the rest needs a session (see {@link isCustomerSignedInWebPath}).
+ */
+const CUSTOMER_WEB_EXACT = new Set([
+  "/home",
+  "/search",
+  "/bookings",
+  "/profile",
+  "/family-members",
+  "/addresses",
+  "/notification-preferences",
+  "/favorites",
+  "/promo-codes",
+  "/messages",
+  "/notifications",
+]);
+const CUSTOMER_WEB_PREFIXES = [
+  "/category/",
+  "/book/",
+  "/booking/",
+  "/family-members/",
+  "/addresses/",
+  "/messages/",
+] as const;
+
+export function isCustomerWebPath(pathname: string): boolean {
+  const path = normalizeWebPathname(pathname);
+  if (CUSTOMER_WEB_EXACT.has(path)) return true;
+  return CUSTOMER_WEB_PREFIXES.some(
+    (prefix) => path.startsWith(prefix) && path.length > prefix.length,
+  );
+}
+
+/** Customer web pages that need a signed-in customer (browsing services does not). */
+export function isCustomerSignedInWebPath(pathname: string): boolean {
+  const path = normalizeWebPathname(pathname);
+  if (!isCustomerWebPath(path)) return false;
+  return !(path === "/home" || path === "/search" || path.startsWith("/category/"));
 }
 
 export function normalizeWebPathname(pathname: string): string {
@@ -116,9 +158,8 @@ export function isWebSurfacePathAllowed(
 
   if (isOnlineWebSurfacePath(path)) return true;
 
-  if (path.startsWith("/booking/")) {
-    return params.get("paymob_return") === "1";
-  }
+  // All services and the customer account work on the website (#913).
+  if (isCustomerWebPath(path)) return true;
 
   if (path.startsWith("/online/lessons/") && params.get("paymob_return") === "1") {
     return true;

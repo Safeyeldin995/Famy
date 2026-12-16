@@ -1909,6 +1909,7 @@ const ar: Translation = {
     termsElderCare: "شروط رعاية كبار السن",
     privacyElderCare: "خصوصية رعاية كبار السن",
     logout: "تسجيل الخروج",
+    backToSite: "العودة إلى الموقع",
     deleteAccount: "حذف الحساب",
     version: "فامي، الإصدار 1.0.0",
     about: "عن فامي",

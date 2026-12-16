@@ -25,6 +25,7 @@ import {
   Heart,
   Tag,
   GraduationCap,
+  House,
 } from "lucide-react";
 import { ICON_STROKE } from "@/lib/icons/constants";
 import { v5Card } from "@/lib/web/v5Classes";
@@ -93,94 +94,97 @@ function Profile() {
       </div>
 
       <div className="px-5 pb-6 pt-4">
-        <Section title={t("profile.myFamio")}>
-          <Row
-            to={previewPath("/favorites")}
-            icon={<Heart className="h-5 w-5" />}
-            label={t("profile.favorites")}
-          />
-          <Row
-            to={previewPath("/promo-codes")}
-            icon={<Tag className="h-5 w-5" />}
-            label={t("profile.promoCodes")}
-            sub={t("profile.promoCodesSub")}
-          />
-          <Row
-            to={previewPath("/addresses")}
-            icon={<MapPin className="h-5 w-5" />}
-            label={t("profile.addresses")}
-            sub={
-              addressQ.data?.area
-                ? customerAreaLabel(addressQ.data.area, t)
-                : t("profile.addAddress")
-            }
-          />
-          <Row
-            to={previewPath("/family-members")}
-            icon={<Users className="h-5 w-5" />}
-            label={t("profile.family")}
-            sub={t("profile.familySub")}
-          />
-          <Row
-            to={previewPath("/account/students")}
-            icon={<GraduationCap className="h-5 w-5" />}
-            label={t("studentMatch.page.title")}
-            sub={t("studentMatch.page.lead")}
-          />
-        </Section>
+        <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-6">
+          <Section title={t("profile.myFamio")}>
+            <Row
+              to={previewPath("/favorites")}
+              icon={<Heart className="h-5 w-5" />}
+              label={t("profile.favorites")}
+            />
+            <Row
+              to={previewPath("/promo-codes")}
+              icon={<Tag className="h-5 w-5" />}
+              label={t("profile.promoCodes")}
+              sub={t("profile.promoCodesSub")}
+            />
+            <Row
+              to={previewPath("/addresses")}
+              icon={<MapPin className="h-5 w-5" />}
+              label={t("profile.addresses")}
+              sub={
+                addressQ.data?.area
+                  ? customerAreaLabel(addressQ.data.area, t)
+                  : t("profile.addAddress")
+              }
+            />
+            <Row
+              to={previewPath("/family-members")}
+              icon={<Users className="h-5 w-5" />}
+              label={t("profile.family")}
+              sub={t("profile.familySub")}
+            />
+            <Row
+              to={previewPath("/account/students")}
+              icon={<GraduationCap className="h-5 w-5" />}
+              label={t("studentMatch.page.title")}
+              sub={t("studentMatch.page.lead")}
+            />
+          </Section>
 
-        <Section title={t("profile.preferences")}>
-          <Row
-            to={previewPath("/notification-preferences")}
-            icon={<Bell className="h-5 w-5" />}
-            label={t("common.notifications")}
-            sub={t("notifPrefs.title")}
-          />
-          <button
-            type="button"
-            onClick={() => setLanguage(lang === "ar" ? "en" : "ar")}
-            className="w-full text-start"
-          >
-            <div className="flex items-center gap-4 px-5 py-4 active:bg-surface-2">
-              <div className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-brand/8 text-brand">
-                <Globe className="h-5 w-5" aria-hidden="true" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-pro-16 font-extrabold text-foreground">
-                  {t("profile.language")}
+          <Section title={t("profile.preferences")}>
+            <Row
+              to={previewPath("/notification-preferences")}
+              icon={<Bell className="h-5 w-5" />}
+              label={t("common.notifications")}
+              sub={t("notifPrefs.title")}
+            />
+            <button
+              type="button"
+              onClick={() => setLanguage(lang === "ar" ? "en" : "ar")}
+              className="w-full text-start"
+            >
+              <div className="flex items-center gap-4 px-5 py-4 active:bg-surface-2">
+                <div className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-brand/8 text-brand">
+                  <Globe className="h-5 w-5" aria-hidden="true" />
                 </div>
-                <div className="mt-0.5 truncate text-pro-12 font-bold text-muted-foreground">
-                  {lang === "ar" ? t("common.arabic") : t("common.english")}
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-pro-16 font-extrabold text-foreground">
+                    {t("profile.language")}
+                  </div>
+                  <div className="mt-0.5 truncate text-pro-12 font-bold text-muted-foreground">
+                    {lang === "ar" ? t("common.arabic") : t("common.english")}
+                  </div>
                 </div>
+                <ChevronRight
+                  className="h-4 w-4 text-muted-foreground rtl-flip"
+                  strokeWidth={ICON_STROKE}
+                  aria-hidden="true"
+                />
               </div>
-              <ChevronRight
-                className="h-4 w-4 text-muted-foreground rtl-flip"
-                strokeWidth={ICON_STROKE}
-                aria-hidden="true"
-              />
-            </div>
-          </button>
-        </Section>
+            </button>
+          </Section>
 
-        <Section title={t("profile.support")}>
-          <Row
-            to={previewPath("/help")}
-            icon={<HelpCircle className="h-5 w-5" />}
-            label={t("profile.help")}
-          />
-          <Row
-            to="/content/terms"
-            icon={<FileText className="h-5 w-5" />}
-            label={t("profile.terms")}
-          />
-          <Row
-            to="/content/privacy"
-            icon={<Shield className="h-5 w-5" />}
-            label={t("profile.privacy")}
-          />
-        </Section>
+          <Section title={t("profile.support")}>
+            <Row
+              to={previewPath("/help")}
+              icon={<HelpCircle className="h-5 w-5" />}
+              label={t("profile.help")}
+            />
+            <Row
+              to="/content/terms"
+              icon={<FileText className="h-5 w-5" />}
+              label={t("profile.terms")}
+            />
+            <Row
+              to="/content/privacy"
+              icon={<Shield className="h-5 w-5" />}
+              label={t("profile.privacy")}
+            />
+            <Row to="/" icon={<House className="h-5 w-5" />} label={t("profile.backToSite")} />
+          </Section>
+        </div>
 
-        <div className="mt-6 space-y-2">
+        <div className="mt-6 space-y-2 lg:mx-auto lg:max-w-sm">
           <SecondaryButton
             className="w-full !h-12 !rounded-full !text-destructive"
             onClick={handleLogout}

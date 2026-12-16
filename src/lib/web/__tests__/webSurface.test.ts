@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  isCustomerSignedInWebPath,
+  isCustomerWebPath,
   ACCOUNT_DELETE_INTENT,
   isWebSurfacePathAllowed,
   normalizeWebPathname,
@@ -58,15 +60,51 @@ describe("isWebSurfacePathAllowed", () => {
     expect(isWebSurfacePathAllowed("/auth/forgot", {}, off)).toBe(true);
   });
 
-  it("allows booking only with paymob_return=1", () => {
-    expect(isWebSurfacePathAllowed("/booking/book-1", {}, off)).toBe(false);
+  it("serves every customer service and the account pages", () => {
+    for (const path of [
+      "/home",
+      "/category/babysitting",
+      "/category/elderly-care",
+      "/category/music",
+      "/category/tutoring",
+      "/provider/p1",
+      "/book/provider-1",
+      "/booking/book-1",
+      "/bookings",
+      "/profile",
+      "/family-members",
+      "/family-members/new",
+      "/addresses",
+      "/addresses/new",
+      "/addresses/a1",
+      "/notification-preferences",
+      "/favorites",
+      "/promo-codes",
+      "/messages",
+      "/messages/c1",
+      "/notifications",
+    ]) {
+      expect(isWebSurfacePathAllowed(path, {}, off), path).toBe(true);
+    }
     expect(isWebSurfacePathAllowed("/booking/book-1", { paymob_return: "1" }, off)).toBe(true);
-    expect(isWebSurfacePathAllowed("/booking/book-1", "?paymob_return=1", off)).toBe(true);
+  });
+
+  it("needs a session for account and booking pages, not for browsing", () => {
+    expect(isCustomerSignedInWebPath("/home")).toBe(false);
+    expect(isCustomerSignedInWebPath("/category/babysitting")).toBe(false);
+    expect(isCustomerSignedInWebPath("/book/provider-1")).toBe(true);
+    expect(isCustomerSignedInWebPath("/booking/b1")).toBe(true);
+    expect(isCustomerSignedInWebPath("/profile/")).toBe(true);
+    expect(isCustomerSignedInWebPath("/addresses/new")).toBe(true);
+    expect(isCustomerSignedInWebPath("/online/tutors")).toBe(false);
+    expect(isCustomerSignedInWebPath("/pro/bookings")).toBe(false);
   });
 
   it("blocks legacy app routes", () => {
     expect(isWebSurfacePathAllowed("/app", {}, off)).toBe(false);
-    expect(isWebSurfacePathAllowed("/book/provider-1", {}, off)).toBe(false);
+    expect(isWebSurfacePathAllowed("/category/", {}, off)).toBe(false);
+    expect(isWebSurfacePathAllowed("/chat/c1", {}, off)).toBe(false);
+    expect(isCustomerWebPath("/bookingsx")).toBe(false);
   });
 
   it("allows account-deletion auth only with intent", () => {

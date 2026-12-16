@@ -83,7 +83,7 @@ function Home() {
           {categories.isError ? (
             <QueryError compact onRetry={() => categories.refetch()} />
           ) : categories.isLoading ? (
-            <div className="grid grid-cols-2 gap-3" aria-busy="true">
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-3" aria-busy="true">
               {[0, 1, 2, 3].map((i) => (
                 <div key={i} className="h-40 animate-pulse rounded-3xl bg-surface-2" />
               ))}
@@ -93,7 +93,7 @@ function Home() {
               {t("home.doors.empty")}
             </p>
           ) : (
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
               {doors.map((id, index) => {
                 const door = DOORS[id];
                 // With an odd number of doors (3 at launch) the last one spans the row.

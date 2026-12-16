@@ -17,8 +17,10 @@ describe("onlineWebNotificationHref", () => {
     // The provider area is served on the website, so its links open there.
     expect(onlineWebNotificationHref("/pro/onboarding")).toBe("/pro/onboarding");
     expect(onlineWebNotificationHref("/pro/profile#price-1")).toBe("/pro/profile");
-    expect(onlineWebNotificationHref("/bookings")).toBe("/open-in-app?to=%2Fbookings");
-    expect(onlineWebNotificationHref("/category/music")).toBe("/open-in-app?to=%2Fcategory%2Fmusic");
+    // Customer services and bookings are served on the website too.
+    expect(onlineWebNotificationHref("/bookings")).toBe("/bookings");
+    expect(onlineWebNotificationHref("/category/music")).toBe("/category/music");
+    expect(onlineWebNotificationHref("/chat/c1")).toBe("/open-in-app?to=%2Fchat%2Fc1");
     expect(onlineWebNotificationHref("/admin/notifications")).toBe("/admin/notifications");
   });
   it("opens a linked student's progress under /online", () => {

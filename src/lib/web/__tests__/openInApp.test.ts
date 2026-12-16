@@ -28,9 +28,12 @@ describe("provider links open the app (#594)", () => {
     expect(safeProviderTarget(42)).toBeNull();
   });
 
-  it("accepts customer app-only targets and opens them in the customer app (#717)", () => {
-    expect(safeAppTarget("/bookings")).toBe("/bookings");
-    expect(safeAppTarget("/booking/b1")).toBe("/booking/b1");
+  it("accepts only customer screens that have no web page", () => {
+    expect(safeAppTarget("/chat/c1")).toBe("/chat/c1");
+    expect(safeAppTarget("/students")).toBe("/students");
+    expect(safeAppTarget("/bookings")).toBeNull();
+    expect(safeAppTarget("/booking/b1")).toBeNull();
+    expect(safeAppTarget("/category/babysitting")).toBeNull();
     expect(safeAppTarget("/online/tutors")).toBeNull();
     expect(safeAppTarget("//evil.com/booking/b1")).toBeNull();
     expect(appDeepLink("/booking/b1")).toBe("famy://booking/b1");
@@ -56,6 +59,7 @@ describe("provider links open the app (#594)", () => {
     expect(emailActionUrl("/booking/b1", origin)).toBe(`${origin}/online/lessons/b1`);
     expect(emailActionUrl("/wallet", origin)).toBe(`${origin}/online/wallet`);
     expect(emailActionUrl("/pro/onboarding", origin)).toBe(`${origin}/pro/onboarding`);
-    expect(emailActionUrl("/bookings", origin)).toBe(`${origin}${openInAppUrl("/bookings")}`);
+    expect(emailActionUrl("/bookings", origin)).toBe(`${origin}/bookings`);
+    expect(emailActionUrl("/chat/c1", origin)).toBe(`${origin}${openInAppUrl("/chat/c1")}`);
   });
 });
