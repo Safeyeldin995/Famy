@@ -135,6 +135,9 @@ export function SetupItemForm({
   const [year, month, day] = (snapshot.details?.date_of_birth ?? "").split("-");
   const [birth, setBirth] = useState({ year: year ?? "", month: month ?? "", day: day ?? "" });
   const [governorate, setGovernorate] = useState(snapshot.details?.governorate ?? "");
+  const [gender, setGender] = useState(snapshot.details?.gender ?? "");
+  // Elder care approval checks the provider's gender (provider_elder_care_nurse_verified).
+  const genderRequired = needsElderCare;
   const [area, setArea] = useState(snapshot.details?.area ?? "");
   const [address, setAddress] = useState(snapshot.details?.full_address ?? "");
   const [editorRules, setEditorRules] = useState<WorkingRule[]>(
@@ -262,7 +265,13 @@ export function SetupItemForm({
         return;
       }
       if (item === "personal") {
-        if (!dob || !governorate.trim() || !area.trim() || !address.trim()) {
+        if (
+          !dob ||
+          !governorate.trim() ||
+          !area.trim() ||
+          !address.trim() ||
+          (genderRequired && gender !== "male" && gender !== "female")
+        ) {
           setError(t("providerSetup.missing.personal"));
           return;
         }
@@ -272,6 +281,7 @@ export function SetupItemForm({
             governorate,
             area,
             full_address: address,
+            ...(gender ? { gender } : {}),
           },
         });
         return;
@@ -493,6 +503,15 @@ export function SetupItemForm({
               onChange={(day) => setBirth((b) => ({ ...b, day }))}
             />
           </View>
+          <BottomSheetSelect
+            label={t("pro.onboardingWizard.gender")}
+            value={gender}
+            onChange={setGender}
+            options={[
+              { value: "female", label: t("pro.onboardingWizard.female") },
+              { value: "male", label: t("pro.onboardingWizard.male") },
+            ]}
+          />
           <BottomSheetSelect
             label={t("pro.onboardingWizard.governorate")}
             value={governorate}
