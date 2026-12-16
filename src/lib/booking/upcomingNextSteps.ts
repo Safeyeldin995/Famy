@@ -49,6 +49,20 @@ export function upcomingPaymentLine(
   return null;
 }
 
+/**
+ * Headline under the booking title. A pending booking asks for the customer's action;
+ * once the payment is captured (card, InstaPay or wallet-only) the booking is paid.
+ */
+export function upcomingHeadlineKey(
+  status: string | null | undefined,
+  payment: NextStepPayment,
+): "customerDetail.pending" | "bookingDetail.allSetPaid" | "bookingDetail.allSet" {
+  if (status === "pending") return "customerDetail.pending";
+  const paid =
+    payment?.status === "captured" || walletCheckoutInfo(payment?.metadata)?.walletOnly === true;
+  return paid ? "bookingDetail.allSetPaid" : "bookingDetail.allSet";
+}
+
 export function upcomingPolicyLine(
   policy: NextStepPolicy,
   formatMoney: (amount: number) => string,

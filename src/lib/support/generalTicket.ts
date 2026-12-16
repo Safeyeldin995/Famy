@@ -27,11 +27,37 @@ export function generalTicketErrorKey(error: unknown): string {
   return "helpC.reportFailed";
 }
 
+/** The booking fields that tell a lesson from a home visit. */
+export type ProviderEarningBooking = {
+  service_mode?: string | null;
+  teaching_subject_code?: string | null;
+  teaching_capability_id?: string | null;
+  service?: { slug?: string | null } | null;
+} | null | undefined;
+
+const LESSON_SLUGS = new Set(["quran-lessons", "music-lessons", "language-learning"]);
+
+/**
+ * «الحصة» means a lesson: only teaching bookings use it. Other services are a visit.
+ * Unknown when the row does not carry enough to tell (the label then has no suffix).
+ */
+export function providerEarningKind(b: ProviderEarningBooking): "lesson" | "visit" | undefined {
+  if (!b) return undefined;
+  if (b.service_mode === "online" || b.teaching_subject_code || b.teaching_capability_id) return "lesson";
+  const slug = b.service?.slug;
+  if (!slug) return undefined;
+  return LESSON_SLUGS.has(slug) ? "lesson" : "visit";
+}
+
 /**
  * Label for the provider's server-stored net (price_provider_net). It is
  * snapshotted when the request is created, so a pending request shows it as
  * the expected earning; after acceptance it is the earning.
  */
-export function providerEarningLabelKey(status: string | null | undefined): string {
-  return status === "pending" ? "pro.bookings.expectedEarning" : "pro.bookings.yourEarning";
+export function providerEarningLabelKey(
+  status: string | null | undefined,
+  kind?: "lesson" | "visit",
+): string {
+  const base = status === "pending" ? "pro.bookings.expectedEarning" : "pro.bookings.yourEarning";
+  return kind === "lesson" ? `${base}Lesson` : kind === "visit" ? `${base}Visit` : base;
 }

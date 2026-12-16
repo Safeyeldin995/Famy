@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCreateSupportTicket } from "@/lib/db/case-queries";
+import { SupportTicketNumber } from "./SupportTicketNumber";
 import {
   GENERAL_TICKET_CATEGORIES,
   generalTicketErrorKey,
@@ -20,7 +21,6 @@ export function GeneralProblemForm() {
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [ticketNumber, setTicketNumber] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
   const valid = text.trim().length >= MIN_DESCRIPTION;
 
   if (!open) {
@@ -40,7 +40,6 @@ export function GeneralProblemForm() {
     setText("");
     setError(null);
     setTicketNumber(null);
-    setCopied(false);
   };
 
   return (
@@ -65,29 +64,7 @@ export function GeneralProblemForm() {
     >
       <h2 className="text-pro-18 font-extrabold">{t("helpC.reportIssue")}</h2>
       {ticketNumber ? (
-        <div role="status" className="space-y-2 rounded-xl bg-[var(--site-soft,#f4f6f8)] p-4">
-          <p className="text-pro-14 font-bold">{t("helpC.reportSent")}</p>
-          <p className="text-pro-16 font-extrabold">
-            {t("helpC.reportNumberLabel")}{" "}
-            <span dir="ltr" data-testid="support-ticket-number" className="tabular-nums">
-              {ticketNumber}
-            </span>
-          </p>
-          <button
-            type="button"
-            onClick={async () => {
-              try {
-                await navigator.clipboard.writeText(ticketNumber);
-                setCopied(true);
-              } catch {
-                setCopied(false);
-              }
-            }}
-            className="focus-ring inline-flex min-h-11 items-center rounded-full border border-[var(--site-line)] bg-white px-4 text-pro-14 font-bold"
-          >
-            {copied ? t("helpC.reportCopied") : t("helpC.reportCopy")}
-          </button>
-        </div>
+        <SupportTicketNumber ticketNumber={ticketNumber} />
       ) : (
         <>
           <p className="text-pro-14 text-muted-foreground">{t("helpC.reportHint")}</p>

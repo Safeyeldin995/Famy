@@ -110,3 +110,9 @@ export function formatEgyptPhoneInternationalDisplay(raw: string): string {
   const national = e164.slice(3);
   return `+20 ${formatEgyptPhoneDisplay(national)}`;
 }
+
+/** Egyptian mobile in local form for display: "201000000101" / "+201000000101" → "01000000101". Other numbers stay as stored. */
+export function formatEgyptPhoneLocal(raw: string): string {
+  const national = egyptMobileNationalDigits(raw);
+  return national ? `0${national}` : raw;
+}

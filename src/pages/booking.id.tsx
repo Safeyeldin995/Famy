@@ -1,4 +1,6 @@
 import { cairoDateTimeLabel } from "@/lib/format/cairoTime";
+import { ClosedBookingWalletRefund } from "@/components/booking/ClosedBookingWalletRefund";
+import { supportTicketNumber } from "@/lib/support/generalTicket";
 import { PaymobAppReturn } from "@/components/site/PaymobAppReturn";
 import { CustomerPageHeader } from "@/components/famio/CustomerPageHeader";
 import { ProfileAvatar } from "@/components/provider/ProfileAvatar";
@@ -37,7 +39,11 @@ import { useCancelBooking, useBookingCancellation } from "@/lib/db/cancellation-
 import { useBookingCancellationFee, useBookingExpirySettings } from "@/lib/db/settings-queries";
 import { useBookingPayment } from "@/lib/db/payment-queries";
 import { useCancellationPolicyAdmin } from "@/lib/db/settings-queries";
-import { upcomingPaymentLine, upcomingPolicyLine } from "@/lib/booking/upcomingNextSteps";
+import {
+  upcomingHeadlineKey,
+  upcomingPaymentLine,
+  upcomingPolicyLine,
+} from "@/lib/booking/upcomingNextSteps";
 import { moneyHeld } from "@/lib/payments/refundOwed";
 import { autoCompleteClosesAt } from "@/lib/booking/completion-auto";
 import { formatDateTime } from "@/lib/format";
@@ -239,6 +245,10 @@ export function BookingDetailContent({
   const openDispute = useOpenDispute();
   const reportNoShowMut = useReportNoShow();
   const createTicket = useCreateSupportTicket();
+  const [supportTicket, setSupportTicket] = useState<string | null>(null);
+  useEffect(() => {
+    if (dialog !== "support") setSupportTicket(null);
+  }, [dialog]);
   const pendingPaymentSelection = peekPendingPayment(id);
 
   const submitNoShow = async (reason: string, evidenceFile?: File) => {
@@ -268,9 +278,8 @@ export function BookingDetailContent({
   const submitSupport = async (category: TicketCategory, subject: string, description: string) => {
     if (!real) return;
     try {
-      await createTicket.mutateAsync({ bookingId: real.id, category, subject, description });
-      setDialog("");
-      toast.success(t("bookingDetail.caseSubmitted"));
+      const ticketId = await createTicket.mutateAsync({ bookingId: real.id, category, subject, description });
+      setSupportTicket(supportTicketNumber(ticketId));
     } catch (e: any) {
       toast.error(t(rpcErrorKey(e)));
     }
@@ -564,6 +573,8 @@ export function BookingDetailContent({
             </Card>
           )}
 
+          <ClosedBookingWalletRefund bookingId={real.id} bookingStatus={status} />
+
           {status ? (
             <LessonReportSection
               bookingId={id}
@@ -608,6 +619,7 @@ export function BookingDetailContent({
         <CaseDialog
           key={`support-closed-${dialog}`}
           open={dialog === "support"}
+          successTicketNumber={supportTicket}
           title={t("bookingDetail.supportDialogTitle")}
           body={t("bookingDetail.supportDialogBody")}
           categoryOptions={SUPPORT_CATEGORIES.map((c) => ({
@@ -747,6 +759,7 @@ export function BookingDetailContent({
         <CaseDialog
           key={`support-completed-${dialog}`}
           open={dialog === "support"}
+          successTicketNumber={supportTicket}
           title={t("bookingDetail.supportDialogTitle")}
           body={t("bookingDetail.supportDialogBody")}
           categoryOptions={SUPPORT_CATEGORIES.map((c) => ({
@@ -972,6 +985,7 @@ export function BookingDetailContent({
         <CaseDialog
           key={`support-${dialog}`}
           open={dialog === "support"}
+          successTicketNumber={supportTicket}
           title={t("bookingDetail.supportDialogTitle")}
           body={t("bookingDetail.supportDialogBody")}
           categoryOptions={SUPPORT_CATEGORIES.map((c) => ({
@@ -1008,7 +1022,7 @@ export function BookingDetailContent({
   return (
     <PhoneFrame bg="bg-white" wide="narrow">
       {overview(
-        status === "pending" ? t("customerDetail.pending") : t("bookingDetail.allSet"),
+        t(upcomingHeadlineKey(status, upcomingPayment.data ?? null)),
         justCreated,
       )}
       <div className="flex-1 px-5 pt-4">
@@ -1191,6 +1205,7 @@ export function BookingDetailContent({
       <CaseDialog
         key={`support-upcoming-${dialog}`}
         open={dialog === "support"}
+        successTicketNumber={supportTicket}
         title={t("bookingDetail.supportDialogTitle")}
         body={t("bookingDetail.supportDialogBody")}
         categoryOptions={SUPPORT_CATEGORIES.map((c) => ({
@@ -1338,3 +1353,4 @@ function NextStep({ icon, title, body }: { icon: React.ReactNode; title: string;
     </li>
   );
 }
+

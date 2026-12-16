@@ -191,7 +191,10 @@
 
 .pro-bn.on { background: #ffe3ef; box-shadow: inset 0 0 0 2px var(--brand); border-radius: 14px; color: #1f1720; }
 
-/* Narrow phones: «العودة إلى الموقع» keeps its icon and accessible name, the text hides so the bar fits. */
-@media (max-width: 420px) {
-  .pro-topbar-home span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* Narrow phones: «العودة إلى الموقع» and «تسجيل الخروج» keep their icons and accessible names
+   (aria-label), the text hides so the bar fits from 360px without horizontal scroll. */
+@media (max-width: 520px) {
+  .pro-topbar { gap: 4px; padding-inline: 12px; }
+  .pro-topbar-out { position: relative; min-width: 48px; justify-content: center; padding-inline: 4px; }
+  .pro-topbar-out span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }

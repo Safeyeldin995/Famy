@@ -83,6 +83,7 @@ import { Route as BookProviderIdRouteImport } from './routes/book.$providerId'
 import { Route as BookingIdRouteImport } from './routes/booking.$id'
 import { Route as CategoryIdRouteImport } from './routes/category.$id'
 import { Route as ContentKeyRouteImport } from './routes/content.$key'
+import { Route as FamilyMembersIndexRouteImport } from './routes/family-members.index'
 import { Route as FamilyMembersIdRouteImport } from './routes/family-members.$id'
 import { Route as FamilyMembersNewRouteImport } from './routes/family-members.new'
 import { Route as MessagesIndexRouteImport } from './routes/messages.index'
@@ -606,6 +607,11 @@ const ContentKeyRoute = ContentKeyRouteImport.update({
   id: '/content/$key',
   path: '/content/$key',
   getParentRoute: () => rootRouteImport,
+} as any)
+const FamilyMembersIndexRoute = FamilyMembersIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => FamilyMembersRoute,
 } as any)
 const FamilyMembersIdRoute = FamilyMembersIdRouteImport.update({
   id: '/$id',
@@ -1513,6 +1519,7 @@ export interface FileRoutesByFullPath {
   '/account/': typeof AccountIndexRoute
   '/addresses/': typeof AddressesIndexRoute
   '/admin/': typeof AdminIndexRoute
+  '/family-members/': typeof FamilyMembersIndexRoute
   '/messages/': typeof MessagesIndexRoute
   '/online/': typeof OnlineIndexRoute
   '/preview/': typeof PreviewIndexRoute
@@ -1620,7 +1627,6 @@ export interface FileRoutesByTo {
   '/app': typeof AppRoute
   '/bookings': typeof BookingsRoute
   '/contact': typeof ContactRoute
-  '/family-members': typeof FamilyMembersRouteWithChildren
   '/favorites': typeof FavoritesRoute
   '/help': typeof HelpRoute
   '/home': typeof HomeRoute
@@ -1728,6 +1734,7 @@ export interface FileRoutesByTo {
   '/account': typeof AccountIndexRoute
   '/addresses': typeof AddressesIndexRoute
   '/admin': typeof AdminIndexRoute
+  '/family-members': typeof FamilyMembersIndexRoute
   '/messages': typeof MessagesIndexRoute
   '/online': typeof OnlineIndexRoute
   '/preview': typeof PreviewIndexRoute
@@ -1953,6 +1960,7 @@ export interface FileRoutesById {
   '/account/': typeof AccountIndexRoute
   '/addresses/': typeof AddressesIndexRoute
   '/admin/': typeof AdminIndexRoute
+  '/family-members/': typeof FamilyMembersIndexRoute
   '/messages/': typeof MessagesIndexRoute
   '/online/': typeof OnlineIndexRoute
   '/preview/': typeof PreviewIndexRoute
@@ -2182,6 +2190,7 @@ export interface FileRouteTypes {
     | '/account/'
     | '/addresses/'
     | '/admin/'
+    | '/family-members/'
     | '/messages/'
     | '/online/'
     | '/preview/'
@@ -2289,7 +2298,6 @@ export interface FileRouteTypes {
     | '/app'
     | '/bookings'
     | '/contact'
-    | '/family-members'
     | '/favorites'
     | '/help'
     | '/home'
@@ -2397,6 +2405,7 @@ export interface FileRouteTypes {
     | '/account'
     | '/addresses'
     | '/admin'
+    | '/family-members'
     | '/messages'
     | '/online'
     | '/preview'
@@ -2621,6 +2630,7 @@ export interface FileRouteTypes {
     | '/account/'
     | '/addresses/'
     | '/admin/'
+    | '/family-members/'
     | '/messages/'
     | '/online/'
     | '/preview/'
@@ -3315,6 +3325,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/content/$key'
       preLoaderRoute: typeof ContentKeyRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/family-members/': {
+      id: '/family-members/'
+      path: '/'
+      fullPath: '/family-members/'
+      preLoaderRoute: typeof FamilyMembersIndexRouteImport
+      parentRoute: typeof FamilyMembersRoute
     }
     '/family-members/$id': {
       id: '/family-members/$id'
@@ -4485,11 +4502,13 @@ const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
 interface FamilyMembersRouteChildren {
   FamilyMembersIdRoute: typeof FamilyMembersIdRoute
   FamilyMembersNewRoute: typeof FamilyMembersNewRoute
+  FamilyMembersIndexRoute: typeof FamilyMembersIndexRoute
 }
 
 const FamilyMembersRouteChildren: FamilyMembersRouteChildren = {
   FamilyMembersIdRoute: FamilyMembersIdRoute,
   FamilyMembersNewRoute: FamilyMembersNewRoute,
+  FamilyMembersIndexRoute: FamilyMembersIndexRoute,
 }
 
 const FamilyMembersRouteWithChildren = FamilyMembersRoute._addFileChildren(
