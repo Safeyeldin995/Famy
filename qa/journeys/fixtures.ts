@@ -193,6 +193,19 @@ export async function submitInHomeAndTeachingApplication(account: ProviderAccoun
     p_payload: { service_ids: [babysitting.id, tutoring.id] },
   });
   // Babysitting is priced by Famy, not the provider (the wizard shows no price stepper for it).
+  // Its details (max children and an age group) are required before submit, as in the wizard.
+  const { data: ageGroup, error: ageError } = await db
+    .from("child_age_groups")
+    .select("code")
+    .eq("is_active", true)
+    .order("sort_order")
+    .limit(1)
+    .single();
+  if (ageError) throw ageError;
+  await rpc(c, "provider_save_onboarding_section", {
+    p_section: "experience",
+    p_payload: { max_children_per_booking: 2, age_group_capabilities: [{ code: ageGroup.code }] },
+  });
   const t = await teachingIds();
   await rpc(c, "provider_save_teaching_group", {
     p_service_id: tutoring.id,
@@ -206,6 +219,12 @@ export async function submitInHomeAndTeachingApplication(account: ProviderAccoun
   for (const type of ["id_card_front", "id_card_back", "profile_photo"]) {
     await uploadDocument(c, type);
   }
+  // The wizard stores the photo as the profile avatar (src/routes/pro.apply.tsx onPhoto).
+  const avatar = await db
+    .from("profiles")
+    .update({ avatar_url: `${account.userId}/avatar.jpg` })
+    .eq("id", account.userId);
+  if (avatar.error) throw avatar.error;
   await rpc(c, "provider_save_onboarding_section", { p_section: "review", p_payload: { confirmed: true } });
 
   const submittable = (await rpc(c, "provider_onboarding_submittable", { p_provider_id: providerId })) as {
@@ -268,6 +287,10 @@ export async function applyViaWizard(page: Page, fullName: string, shot = "a") {
   await pwExpect(services).toBeVisible();
   const hourly = services.getByRole("checkbox", { name: /جليسة أطفال بالساعة/ });
   if ((await hourly.getAttribute("aria-checked")) !== "true") await hourly.click();
+  // Babysitting details the server needs before submit and approval: max children and ages.
+  const babysitting = page.locator("#apply-babysitting");
+  await pwExpect(babysitting.getByText("أقصى عدد من الأطفال في الحجز الواحد")).toBeVisible();
+  await babysitting.getByRole("group").getByRole("button").first().click();
   await snap(page, `${shot}-step2-services`);
   await page.getByRole("button", { name: "التالي" }).click();
 

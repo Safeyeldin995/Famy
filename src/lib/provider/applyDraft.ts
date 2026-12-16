@@ -47,6 +47,10 @@ export type ApplyDraft = {
   /** Date of birth as YYYY-MM-DD, empty until chosen. */
   birthDate: string;
   hasPhoto: boolean;
+  /** Babysitting only: most children in one booking (1 to 6). */
+  maxChildren: number | null;
+  /** Babysitting only: child age group codes the applicant cares for. */
+  ageGroups: string[];
 };
 
 /** Work areas are asked in step 2 (next to the work mode); every other item keeps its own step. */

@@ -5,9 +5,14 @@ import {
   readMigrationFile,
   replayAllMigrations,
   sanitizeMigrationForPglite,
+  grantAdminOnlyRole,
 } from "./migration-replay.harness";
 
-// Issue #894 section C: submit and approval check the same requirement list.
+// Contract for public.provider_onboarding_requirements (20261217090000): the ONE
+// provider-side requirement list. provider_onboarding_submittable (submit) and
+// provider_onboarding_completion (approval) both return it, so every rule below
+// must block submit and approval with the same error. A migration that redefines
+// any of these functions must keep this file green.
 const MIGRATION = "20261214120000_894_onboarding_requirements_aligned.sql";
 const user = "00000000-0000-0000-0000-000000008941";
 const provider = "00000000-0000-0000-0000-000000008942";
@@ -15,7 +20,8 @@ const service = "00000000-0000-0000-0000-000000008943";
 const zone = "00000000-0000-0000-0000-000000008944";
 let db: PGlite;
 
-type Check = { ok: boolean; complete: boolean; errors: Record<string, string> };
+type Check = { ok: boolean; complete: boolean; errors: Record<string, string>; missing?: string[] };
+const plain = (c: Check) => ({ ok: c.ok, complete: c.complete, errors: c.errors });
 
 beforeAll(async () => {
   db = await createMigrationReplayDb();
@@ -87,8 +93,8 @@ async function setStatus(status: string) {
 
 it("the complete fixture passes both checks", async () => {
   const { submit, approve } = await both();
-  expect(submit).toEqual({ ok: true, complete: true, errors: {} });
-  expect(approve).toEqual({ ok: true, complete: true, errors: {} });
+  expect(plain(submit)).toEqual({ ok: true, complete: true, errors: {} });
+  expect(plain(approve)).toEqual({ ok: true, complete: true, errors: {} });
 });
 
 describe("aligned list: each shared rule fails submit and approval with the same error", () => {
@@ -167,13 +173,48 @@ describe("aligned list: each shared rule fails submit and approval with the same
     expect(r.approve.errors).toEqual({});
   });
 
-  it("photo and birth date stay approval-only (current apply flow does not collect them)", async () => {
-    await db.exec(`UPDATE public.profiles SET avatar_url = NULL WHERE id = '${user}';
-      UPDATE public.provider_onboarding_details SET date_of_birth = NULL WHERE provider_id = '${provider}';`);
+  it("photo: both block with profile_photo_required", async () => {
+    await db.exec(`UPDATE public.profiles SET avatar_url = NULL WHERE id = '${user}'`);
     const { submit, approve } = await both();
-    expect(submit).toEqual({ ok: true, complete: true, errors: {} });
-    expect(approve.complete).toBe(false);
-    expect(approve.errors.personal).toMatch(/profile_photo_required|personal_details_incomplete/);
+    expect(submit.errors).toEqual({ personal: "profile_photo_required" });
+    expect(approve.errors).toEqual(submit.errors);
+    expect(submit.missing).toEqual(["profile_photo_required"]);
+  });
+  it("birth date: both block with personal_details_incomplete", async () => {
+    await db.exec(`UPDATE public.provider_onboarding_details SET date_of_birth = NULL WHERE provider_id = '${provider}'`);
+    const { submit, approve } = await both();
+    expect(submit.errors).toEqual({ personal: "personal_details_incomplete" });
+    expect(approve.errors).toEqual(submit.errors);
+  });
+  it("negative experience: both block with experience_incomplete", async () => {
+    await db.exec(`SELECT set_config('app.onboarding_internal_call','1',true); UPDATE public.providers SET years_experience = -1 WHERE id = '${provider}'`);
+    const { submit, approve } = await both();
+    expect(submit.errors).toEqual({ experience: "experience_incomplete" });
+    expect(approve.errors).toEqual(submit.errors);
+  });
+  it("duplicate reference phones: both block", async () => {
+    await db.exec(`INSERT INTO public.provider_references(provider_id,full_name,relationship,phone,sort_order)
+      VALUES ('${provider}','A','friend','01011111111',1), ('${provider}','B','friend','01011111111',2)`);
+    const { submit, approve } = await both();
+    expect(submit.errors).toEqual({ references: "duplicate_reference_phones" });
+    expect(approve.errors).toEqual(submit.errors);
+  });
+  it.each([
+    ["no max children and no age group", "", false],
+    ["max children only", "max", false],
+    ["age group only", "age", false],
+    ["max children and an age group", "both", true],
+  ])("babysitting details (%s): submit and approval agree", async (_label, has, complete) => {
+    await db.exec(`UPDATE public.services SET category_id = (SELECT id FROM public.categories WHERE slug = 'babysitting'), provider_pricing_allowed = false WHERE id = '${service}'`);
+    if (has === "max" || has === "both")
+      await db.exec(`SELECT set_config('app.onboarding_internal_call','1',true); UPDATE public.providers SET max_children_per_booking = 2 WHERE id = '${provider}'`);
+    if (has === "age" || has === "both")
+      await db.exec(`INSERT INTO public.provider_age_group_capabilities(provider_id, age_group_code) SELECT '${provider}', code FROM public.child_age_groups WHERE is_active ORDER BY sort_order LIMIT 1`);
+    const { submit, approve } = await both();
+    expect(submit.complete).toBe(complete);
+    expect(approve.complete).toBe(complete);
+    expect(submit.errors).toEqual(complete ? {} : { experience: "babysitting_details_required" });
+    expect(approve.errors).toEqual(submit.errors);
   });
 });
 
@@ -200,12 +241,11 @@ describe("nursing documents only for nurses", () => {
   });
 });
 
-it("approval requires an elder-care type; submit does not (apply does not ask it)", async () => {
+it("elder-care type: both block with elder_care_type_required", async () => {
   await db.exec(`UPDATE public.providers SET care_type = NULL WHERE id = '${provider}'`);
   const { submit, approve } = await both();
-  expect(submit).toEqual({ ok: true, complete: true, errors: {} });
-  expect(approve.complete).toBe(false);
-  expect(approve.errors).toEqual({ elder_care: "elder_care_type_required" });
+  expect(submit.errors).toEqual({ elder_care: "elder_care_type_required" });
+  expect(approve.errors).toEqual(submit.errors);
 });
 
 it("mode both returns zone_required and governorate_required together", async () => {
@@ -223,7 +263,7 @@ it("area and full address are not required for approval", async () => {
   );
   expect(rows).toEqual([{ area: null, full_address: null }]);
   const { approve } = await both();
-  expect(approve).toEqual({ ok: true, complete: true, errors: {} });
+  expect(plain(approve)).toEqual({ ok: true, complete: true, errors: {} });
 });
 
 it("re-running the migration keeps SUBMITTED and UNDER_REVIEW providers in place", async () => {
@@ -285,8 +325,8 @@ describe("nursing rule follows the selected elder-care service", () => {
   it("nurse with no elder-care service and no nursing documents passes submit and approval", async () => {
     await db.exec(`UPDATE public.providers SET care_type = 'nurse' WHERE id = '${provider}'; ${leaveElderCare};`);
     const { submit, approve } = await both();
-    expect(submit).toEqual({ ok: true, complete: true, errors: {} });
-    expect(approve).toEqual({ ok: true, complete: true, errors: {} });
+    expect(plain(submit)).toEqual({ ok: true, complete: true, errors: {} });
+    expect(plain(approve)).toEqual({ ok: true, complete: true, errors: {} });
   });
 
   it("nurse with an elder-care service and no nursing documents is blocked", async () => {
@@ -308,7 +348,7 @@ describe("nursing rule follows the selected elder-care service", () => {
   it("care_type NULL without an elder-care service passes approval", async () => {
     await db.exec(`UPDATE public.providers SET care_type = NULL WHERE id = '${provider}'; ${leaveElderCare};`);
     const { approve } = await both();
-    expect(approve).toEqual({ ok: true, complete: true, errors: {} });
+    expect(plain(approve)).toEqual({ ok: true, complete: true, errors: {} });
   });
 
   it("re-running the migration keeps the rule and changes no data", async () => {
@@ -321,5 +361,115 @@ describe("nursing rule follows the selected elder-care service", () => {
     const { submit, approve } = await both();
     expect(submit.errors).toEqual({});
     expect(approve.errors).toEqual({});
+  });
+});
+
+// admin_approve_provider_application_all (20261217090000): one atomic decision.
+describe("approve-all applies every pending item of the application at once", () => {
+  const admin = "00000000-0000-0000-0000-000000008945";
+  const other = "00000000-0000-0000-0000-000000008946";
+  const otherProvider = "00000000-0000-0000-0000-000000008947";
+  const tutoring = "00000000-0000-0000-0000-000000008948";
+
+  beforeEach(async () => {
+    // An in-home babysitting application with its details, plus a teaching group.
+    await db.exec(`
+      UPDATE public.provider_services SET price_override = NULL WHERE service_id = '${service}';
+      UPDATE public.services SET category_id = (SELECT id FROM public.categories WHERE slug = 'babysitting'), provider_pricing_allowed = false WHERE id = '${service}';
+      SELECT set_config('app.onboarding_internal_call','1',true);
+      UPDATE public.providers SET max_children_per_booking = 2 WHERE id = '${provider}';
+      INSERT INTO public.provider_age_group_capabilities(provider_id, age_group_code) SELECT '${provider}', code FROM public.child_age_groups WHERE is_active ORDER BY sort_order LIMIT 1;
+      INSERT INTO auth.users (id, raw_user_meta_data) VALUES ('${admin}', '{"full_name":"Synthetic Admin"}'),
+        ('${other}', '{"signup_role":"provider","full_name":"Other Applicant"}');
+      INSERT INTO public.providers(id,profile_id,hourly_rate,onboarding_status,offering_mode) VALUES ('${otherProvider}','${other}',1,'DRAFT','in_person');
+      INSERT INTO public.provider_services(provider_id,service_id,status) VALUES ('${otherProvider}','${service}','pending');
+      INSERT INTO public.provider_documents(provider_id,type,storage_path) VALUES ('${otherProvider}','id_card_front','synthetic/other-front.jpg');
+      INSERT INTO public.services(id,category_id,slug,name_en,name_ar)
+        SELECT '${tutoring}',id,'synthetic-894-tutoring','Synthetic tutoring','دروس تجريبية' FROM public.categories WHERE slug='tutoring';
+      INSERT INTO public.provider_services(provider_id,service_id,status) VALUES ('${provider}','${tutoring}','pending');
+      INSERT INTO public.provider_teaching_capabilities(provider_id,service_id,subject_id,curriculum_id,level_id,session_duration_min,session_price,status)
+        SELECT '${provider}','${tutoring}',(SELECT id FROM public.teaching_subjects ORDER BY code LIMIT 1),
+          (SELECT id FROM public.teaching_curricula ORDER BY code LIMIT 1),(SELECT id FROM public.teaching_levels ORDER BY code LIMIT 1),60,400,'pending';
+    `);
+    await grantAdminOnlyRole(db, admin);
+    await setStatus("SUBMITTED");
+  });
+
+  async function approveAll() {
+    await db.exec("SAVEPOINT admin_call");
+    try {
+      await db.query("SELECT set_config('request.jwt.claim.sub',$1,true)", [admin]);
+      await db.query("SELECT set_config('request.jwt.claim.aal','aal2',true)");
+      await db.query(
+        "SELECT set_config('request.jwt.claims', json_build_object('sub',$1::text,'role','authenticated','aal','aal2')::text, true)",
+        [admin],
+      );
+      await db.exec("SET LOCAL ROLE authenticated");
+      const { rows } = await db.query<{ r: Record<string, number> }>(
+        `SELECT public.admin_approve_provider_application_all('${provider}') AS r`,
+      );
+      await db.exec("RESET ROLE; RELEASE SAVEPOINT admin_call");
+      return rows[0].r;
+    } catch (error) {
+      await db.exec("ROLLBACK TO SAVEPOINT admin_call; RELEASE SAVEPOINT admin_call");
+      throw error;
+    } finally {
+      await db.query("SELECT set_config('request.jwt.claim.sub','',true)");
+    }
+  }
+
+  async function statuses(providerId: string) {
+    const q = async (sql: string) =>
+      (await db.query<{ status: string }>(sql)).rows.map((r) => String(r.status)).sort();
+    return {
+      provider: (await db.query<{ s: string }>(`SELECT onboarding_status::text AS s FROM public.providers WHERE id='${providerId}'`)).rows[0].s,
+      documents: await q(`SELECT status::text AS status FROM public.provider_documents WHERE provider_id='${providerId}'`),
+      services: await q(`SELECT status::text AS status FROM public.provider_services WHERE provider_id='${providerId}'`),
+      groups: await q(`SELECT status::text AS status FROM public.provider_teaching_capabilities WHERE provider_id='${providerId}'`),
+    };
+  }
+
+  it("approves the provider, documents, services and teaching groups in one call", async () => {
+    const result = await approveAll();
+    expect(result).toEqual({ approved_documents: 2, approved_services: 2, approved_teaching_groups: 1 });
+    expect(await statuses(provider)).toEqual({
+      provider: "APPROVED",
+      documents: ["approved", "approved"],
+      services: ["approved", "approved"],
+      groups: ["approved"],
+    });
+    const { rows } = await db.query<{ n: number }>(
+      `SELECT count(*)::int AS n FROM public.provider_onboarding_events WHERE provider_id='${provider}' AND action='document_approved'`,
+    );
+    expect(rows[0].n).toBe(2);
+  });
+
+  it("approves nothing the provider did not submit", async () => {
+    await approveAll();
+    expect(await statuses(otherProvider)).toEqual({
+      provider: "DRAFT",
+      documents: ["pending"],
+      services: ["pending"],
+      groups: [],
+    });
+    const { rows } = await db.query<{ n: number }>(
+      `SELECT count(*)::int AS n FROM public.provider_services WHERE provider_id='${provider}'`,
+    );
+    expect(rows[0].n).toBe(2);
+  });
+
+  it("refuses with onboarding_incomplete and changes nothing when a provider-side item is missing", async () => {
+    await db.exec(`UPDATE public.profiles SET avatar_url = NULL WHERE id = '${user}'`);
+    await expect(approveAll()).rejects.toMatchObject({
+      code: "23514",
+      message: expect.stringMatching(/Application is incomplete/),
+      detail: expect.stringContaining("profile_photo_required"),
+    });
+    expect(await statuses(provider)).toEqual({
+      provider: "SUBMITTED",
+      documents: ["pending", "pending"],
+      services: ["pending", "pending"],
+      groups: ["pending"],
+    });
   });
 });

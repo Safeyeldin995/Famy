@@ -52,6 +52,8 @@ const empty: ApplyDraft = {
   careType: null,
   birthDate: "",
   hasPhoto: false,
+  maxChildren: null,
+  ageGroups: [],
 };
 const props = {
   zones: [{ id: "z", name_en: "Zayed", name_ar: "زايد" }],

@@ -5,6 +5,7 @@ import { AlertCircle, Check, LockKeyhole } from "lucide-react";
 import { CheckChip } from "@/components/famio/CheckChip";
 import { TextField } from "@/components/famio/TextField";
 import { PriceStepper } from "@/components/famio/PriceStepper";
+import { NumberStepper } from "@/components/famio/NumberStepper";
 import { IdCaptureCard } from "@/components/famio/IdCaptureCard";
 import { BottomSheetSelect } from "@/components/famio/BottomSheetSelect";
 import { ProviderApplyLayout } from "@/components/provider/ProviderApplyLayout";
@@ -63,7 +64,10 @@ export function ProviderApplyFlow({
   onCapture,
   onPhoto,
   companionRange = null,
+  ageGroupOptions = [],
 }: {
+  /** Child age groups (child_age_groups), asked when babysitting is chosen. */
+  ageGroupOptions?: { code: string; name_ar: string; name_en: string }[];
   initial: ApplyDraft;
   initialStep?: Step;
   zones: { id: string; name_en: string; name_ar: string }[];
@@ -111,6 +115,10 @@ export function ProviderApplyFlow({
   const elderCare = selectedIncludesElderCare(services, draft.services);
   const choices = elderCareChoices(companionRange);
   const needsNursing = elderCare && draft.careType === "nurse";
+  const babysitting = services.some(
+    (s) => draft.services.includes(s.id) && s.category?.slug === "babysitting",
+  );
+  const babysittingMissing = (draft.maxChildren ?? 0) < 1 || draft.ageGroups.length === 0;
   const birthInvalid =
     !!draft.birthDate &&
     !setupDateOfBirth(
@@ -672,6 +680,50 @@ export function ProviderApplyFlow({
                 {attempted && !draft.services.length
                   ? err(t("providerApply.missingServices"))
                   : null}
+                {babysitting ? (
+                  <div
+                    id="apply-babysitting"
+                    tabIndex={-1}
+                    className={`apply-wizard-stack ${bad(babysittingMissing)}`}
+                  >
+                    <span className="apply-label">{t("providerApply.wizard.maxChildren")}</span>
+                    <NumberStepper
+                      value={draft.maxChildren ?? 1}
+                      min={1}
+                      max={6}
+                      unitLabel={t("providerSetup.children")}
+                      onChange={(maxChildren) => edit({ maxChildren })}
+                    />
+                    <span className="apply-label">{t("providerApply.wizard.childAges")}</span>
+                    <div
+                      className="apply-chips apply-chips-ink"
+                      role="group"
+                      aria-label={t("providerApply.wizard.childAges")}
+                    >
+                      {ageGroupOptions.map((row) => (
+                        <CheckChip
+                          key={row.code}
+                          selected={draft.ageGroups.includes(row.code)}
+                          disabled={busy}
+                          onClick={() =>
+                            edit((d) => ({
+                              ...d,
+                              maxChildren: d.maxChildren ?? 1,
+                              ageGroups: d.ageGroups.includes(row.code)
+                                ? d.ageGroups.filter((c) => c !== row.code)
+                                : [...d.ageGroups, row.code],
+                            }))
+                          }
+                        >
+                          {ar ? row.name_ar : row.name_en}
+                        </CheckChip>
+                      ))}
+                    </div>
+                    {attempted && babysittingMissing
+                      ? err(t("providerApply.wizard.babysittingRequired"))
+                      : null}
+                  </div>
+                ) : null}
               </div>
             ) : null}
           </div>

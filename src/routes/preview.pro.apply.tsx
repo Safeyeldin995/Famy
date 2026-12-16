@@ -30,6 +30,8 @@ function PreviewProviderApply() {
         careType: null,
         birthDate: "",
         hasPhoto: false,
+        maxChildren: null,
+        ageGroups: [],
       }}
       zones={[
         { id: "zayed", name_ar: "الشيخ زايد", name_en: "Sheikh Zayed" },

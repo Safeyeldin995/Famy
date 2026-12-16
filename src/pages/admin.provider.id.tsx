@@ -275,10 +275,18 @@ function ProviderServices({ provider }: { provider: any }) {
             ? service?.name_ar || service?.name_en
             : service?.name_en || service?.name_ar;
         const tutoring = isTutoringCategorySlug(service?.category?.slug);
-        const amount = row.price_override ?? service?.base_price ?? provider.hourly_rate;
+        // Famy-priced services (babysitting) have no provider price: price_override is NULL and
+        // the catalog base_price is 0, and providers.hourly_rate is only a placeholder (1). Never
+        // show those as a price.
+        const famyPriced = service?.provider_pricing_allowed === false;
+        const amount = Number(row.price_override ?? service?.base_price ?? 0);
         const priceLabel = tutoring
           ? t("adminReview.tutoringPriceBySubject")
-          : t(
+          : famyPriced
+            ? t("proHome.famyPriceNote")
+            : !(amount > 0)
+              ? t("adminReview.unavailable")
+              : t(
               service?.pricing_model === "hourly"
                 ? "adminReview.price"
                 : "adminReview.sessionPrice",

@@ -30,8 +30,9 @@ test("c1. admin requests changes; provider sees the reason, edits and resubmits"
   await snap(provider.page, "c1-provider-sees-reason");
 
   // Edit and resubmit through the real wizard.
-  await provider.page.goto("/pro/apply");
-  await expect(provider.page.getByText(/الخطوة \d من 3/)).toBeVisible({ timeout: 30_000 });
+  // The admin asked about the photo, so the provider opens step 1 (the link the home screen uses).
+  await provider.page.goto("/pro/apply?step=1");
+  await expect(provider.page.getByText("الخطوة 1 من 3")).toBeVisible({ timeout: 30_000 });
   // The edit: replace the profile photo the admin asked about.
   await provider.page.locator("#apply-photo input[type=file]").setInputFiles(jpegFile("photo-new.jpg"));
   for (let i = 0; i < 3; i += 1) {

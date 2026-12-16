@@ -950,6 +950,7 @@ const en = {
       submitMissing: "Cannot submit yet. Missing: {{items}}",
       items: {
         careType: "Type of care",
+        babysittingDetails: "Babysitting details",
         birthDate: "Date of birth",
         photo: "Profile photo",
         name: "Full name",
@@ -965,6 +966,9 @@ const en = {
       },
     },
     wizard: {
+      maxChildren: "Most children in one booking",
+      childAges: "Ages of the children you care for",
+      babysittingRequired: "Choose the number of children and at least one age group",
       header: "Apply as a provider",
       stepLabel: "Step {{step}} of 3",
       back: "Back",

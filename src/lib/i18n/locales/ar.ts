@@ -945,6 +945,7 @@ const ar: Translation = {
       submitMissing: "لا يمكن الإرسال بعد، ينقص: {{items}}",
       items: {
         careType: "نوع الرعاية",
+        babysittingDetails: "تفاصيل رعاية الأطفال",
         birthDate: "تاريخ الميلاد",
         photo: "الصورة الشخصية",
         name: "الاسم الكامل",
@@ -960,6 +961,9 @@ const ar: Translation = {
       },
     },
     wizard: {
+      maxChildren: "أقصى عدد من الأطفال في الحجز الواحد",
+      childAges: "أعمار الأطفال الذين ترعاهم",
+      babysittingRequired: "اختر عدد الأطفال وعمرا واحدا على الأقل",
       header: "التقديم كمقدم خدمة",
       stepLabel: "الخطوة {{step}} من 3",
       back: "السابق",

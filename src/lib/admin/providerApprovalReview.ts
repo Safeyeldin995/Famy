@@ -265,7 +265,12 @@ export function deriveAdminApprovalDecision(input: {
   const { blockers: documentBlockers, counts: documentCounts } = documentBlockersFromReview(
     input.reviewDocuments,
   );
-  const documentsReady = documentBlockers.length === 0;
+  // Documents waiting for review do not block approve-all: the server approves them in the same
+  // transaction (admin_approve_provider_application_all, 20261217090000). Missing or rejected
+  // required documents still block, because only the provider can fix those.
+  const documentsReady = documentBlockers.every(
+    (blocker) => blocker.errorCode === "document_pending_review",
+  );
 
   const inReviewFlow = status === "SUBMITTED" || status === "UNDER_REVIEW";
   const canStartReview = status === "SUBMITTED";

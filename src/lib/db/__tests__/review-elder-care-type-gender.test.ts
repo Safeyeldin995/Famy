@@ -65,6 +65,9 @@ describe("review-time elder care type and gender", () => {
       ON CONFLICT DO NOTHING;
       UPDATE public.providers SET hourly_rate = 250 WHERE id = '${IDS.provider}';
       UPDATE public.provider_onboarding_details SET gender = NULL WHERE provider_id = '${IDS.provider}';
+      -- The apply wizard asks the care type before submit (one requirement list, 20261217090000).
+      SELECT set_config('app.onboarding_internal_call','1',true);
+      UPDATE public.providers SET care_type = 'companion' WHERE id = '${IDS.provider}';
     `);
       await fillOnboardingSections(db, IDS.zone, elderId);
       const submitted = await submitOnboarding(db);

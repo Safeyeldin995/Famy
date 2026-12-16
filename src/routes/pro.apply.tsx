@@ -37,6 +37,7 @@ import {
   useSaveOnboardingSection,
   useSubmitOnboarding,
   useSecureUploadDocument,
+  useChildAgeGroups,
 } from "@/lib/provider/onboarding-queries";
 import { needsServicePrice } from "@/lib/provider/priceOptions";
 import { defaultWorkingHours } from "@/lib/provider/setupHelpers";
@@ -109,7 +110,8 @@ function ProviderApplyRoute() {
       start.mutate();
     }
   }, [provider.isSuccess, provider.data, start.mutate]);
-  const bootstrapQueries = [provider, snapshot, services, zones, selections, docs];
+  const ageGroups = useChildAgeGroups();
+  const bootstrapQueries = [provider, snapshot, services, zones, selections, docs, ageGroups];
   const queries = [...bootstrapQueries, applyRequirements];
   if (start.isError || companionError || queries.some((q) => q.isError))
     return (
@@ -138,7 +140,8 @@ function ProviderApplyRoute() {
   const snapshotData = snapshot.data as {
     profile?: { full_name?: string; avatar_url?: string | null };
     details?: { accuracy_confirmed_at?: string; date_of_birth?: string };
-    provider?: { elder_care_skills?: string[] | null };
+    provider?: { elder_care_skills?: string[] | null; max_children_per_booking?: number | null };
+    age_group_capabilities?: { code: string; years_experience?: number | null; note?: string | null }[];
   };
   const savedServices = selections.data!.services;
   const serviceRows = services.data!;
@@ -159,6 +162,8 @@ function ProviderApplyRoute() {
     careType: careType.data === "nurse" || careType.data === "companion" ? careType.data : null,
     birthDate: snapshotData.details?.date_of_birth ?? "",
     hasPhoto: !!snapshotData.profile?.avatar_url,
+    maxChildren: snapshotData.provider?.max_children_per_booking ?? null,
+    ageGroups: (snapshotData.age_group_capabilities ?? []).map((row) => row.code),
     ...nursingCapturedFromDocuments(docs.data ?? []),
   };
   const persist = async (saveStep: number, draft: ApplyDraft, options?: { autosave?: boolean }) => {
@@ -208,6 +213,26 @@ function ProviderApplyRoute() {
         await saveProviderElderCareTerms(supabase, {
           care_type: draft.careType,
           skills: skills ?? [],
+        });
+      }
+      // Babysitting details: the server needs them before submit and approval.
+      const withBabysitting = serviceRows.some(
+        (s) => draft.services.includes(s.id) && (s as ApplyService).category?.slug === "babysitting",
+      );
+      if (withBabysitting && draft.maxChildren && draft.ageGroups.length) {
+        await save.mutateAsync({
+          section: "experience",
+          payload: {
+            max_children_per_booking: draft.maxChildren,
+            age_group_capabilities: draft.ageGroups.map((code) => {
+              const saved = snapshotData.age_group_capabilities?.find((row) => row.code === code);
+              return {
+                code,
+                years_experience: saved?.years_experience ?? null,
+                note: saved?.note ?? null,
+              };
+            }),
+          },
         });
       }
       for (const service of serviceRows) {
@@ -271,6 +296,7 @@ function ProviderApplyRoute() {
       lockedServices={savedServices.filter((s) => s.status === "approved").map((s) => s.service_id)}
       onSave={persist}
       companionRange={companionRange}
+      ageGroupOptions={ageGroups.data ?? []}
       onCapture={async (type, file) => {
         await upload.mutateAsync({ type, file });
       }}

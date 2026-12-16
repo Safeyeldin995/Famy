@@ -25,6 +25,13 @@ export type ApplyReadinessDraft = {
   /** The mobile apply flow collects these; leave undefined where the flow does not. */
   birthDate?: string | null;
   hasPhoto?: boolean;
+  /**
+   * Babysitting only: the server requires a maximum number of children and at least one age
+   * group (provider_onboarding_requirements, babysitting_details_required). Leave undefined where
+   * the flow does not collect them.
+   */
+  maxChildren?: number | null;
+  ageGroups?: string[];
 };
 
 export type ApplyReadinessItem = {
@@ -37,6 +44,7 @@ export type ApplyReadinessItem = {
     | "services"
     | "prices"
     | "careType"
+    | "babysittingDetails"
     | "idFront"
     | "idBack"
     | "nursingSyndicate"
@@ -88,6 +96,18 @@ export function buildApplyReadiness(
     });
   if (draft.careType !== undefined && selectedIncludesElderCare(visibleServices, draft.services))
     items.push({ id: "careType", step: 2, ok: !!draft.careType, targetId: "apply-care-type" });
+  if (
+    draft.ageGroups !== undefined &&
+    visibleServices.some(
+      (s) => draft.services.includes(s.id) && s.category?.slug === "babysitting",
+    )
+  )
+    items.push({
+      id: "babysittingDetails",
+      step: 2,
+      ok: (draft.maxChildren ?? 0) >= 1 && draft.ageGroups.length > 0,
+      targetId: "apply-babysitting",
+    });
   items.push(
     { id: "idFront", step: 3, ok: draft.front, targetId: "apply-id-front" },
     { id: "idBack", step: 3, ok: draft.back, targetId: "apply-id-back" },
