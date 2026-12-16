@@ -4,31 +4,57 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { authEmailForPhone } from "@/lib/auth/authEmail";
 import { EMAIL_PASSWORD_MIN_LENGTH } from "@/lib/auth/emailAuthCore";
 
 /**
- * Checks the current password on a throwaway client that never touches the
- * admin's stored session, so the aal2 (MFA) session stays as it is. The
- * temporary session is revoked right after the check.
+ * The email that password sign-in uses for this account. Phone logins are
+ * off: phone accounts sign in with their alias email, the same way
+ * OtpService.signInWithPassword does. The account email comes first.
+ */
+export function reauthEmailFor(user: { email?: string | null; phone?: string | null }): string | null {
+  const email = user.email?.trim();
+  if (email) return email;
+  const phone = user.phone?.trim();
+  return phone ? authEmailForPhone(phone) : null;
+}
+
+/**
+ * Checks the current password on a separate in-memory client, so the admin's
+ * stored aal2 (MFA) session is not replaced. The extra session that the check
+ * creates is then signed out (scope "local" ends only that session).
  */
 async function currentPasswordIsCorrect(password: string): Promise<boolean> {
   const { data } = await supabase.auth.getUser();
-  const user = data.user;
-  if (!user) return false;
+  const email = data.user ? reauthEmailFor(data.user) : null;
+  if (!email) return false;
   const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
   const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
   if (!url || !key) return false;
   const check = createClient(url, key, {
-    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+      // Own key and in-memory storage: no clash with the main client's storage
+      // ("Multiple GoTrueClient instances" warning).
+      storageKey: "famy-admin-password-check",
+      storage: memoryStorage(),
+    },
   });
-  const res = user.phone
-    ? await check.auth.signInWithPassword({ phone: user.phone, password })
-    : user.email
-      ? await check.auth.signInWithPassword({ email: user.email, password })
-      : null;
-  if (!res || res.error || !res.data.session) return false;
+  const res = await check.auth.signInWithPassword({ email, password });
+  if (res.error || !res.data.session) return false;
   await check.auth.signOut({ scope: "local" }).catch(() => {});
   return true;
+}
+
+function memoryStorage() {
+  const items = new Map<string, string>();
+  return {
+    getItem: (k: string) => items.get(k) ?? null,
+    setItem: (k: string, v: string) => void items.set(k, v),
+    removeItem: (k: string) => void items.delete(k),
+  };
 }
 
 export function AdminChangePasswordButton() {
