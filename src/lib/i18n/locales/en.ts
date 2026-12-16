@@ -7944,7 +7944,7 @@ Object.assign(en, {
   },
   adminErrors: {
     elderCareNotVerified:
-      "Elder care services cannot be approved yet. The provider must choose a care type (nurse or companion) and set their gender in personal details, and nursing documents must be approved for a nurse",
+      "Elder care service cannot be approved yet. The provider must choose a care type (licensed nurse or companion) and set their gender in personal details, and the front and back ID card photos must be approved first.",
     serviceInactive: "This service is not open to new providers right now",
     serviceRequirementsMissing: "The provider has not completed the required items for this service yet",
     tutoringSubjectsMissing: "The provider must add at least one subject and grade before approval",
