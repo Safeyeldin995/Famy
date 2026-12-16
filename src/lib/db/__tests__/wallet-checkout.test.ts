@@ -195,11 +195,12 @@ describe("wallet checkout database", { concurrent: false }, () => {
   });
 
   describe("in-home booking paid fully from the wallet", () => {
-    // KNOWN GAP (reported, not changed here): credit_customer_wallet_customer_cancelled only
-    // refunds online lessons; an in-home booking paid from the wallet is flagged for admin
-    // instead of being refunded. `it.fails` turns red once the refund path covers in-home.
-    it.fails(
-      "customer cancel inside the free window refunds the whole amount to the wallet",
+    // KNOWN GAP (pending product decision): today cancel_booking only credits the wallet for
+    // online bookings. For in-home bookings no wallet credit is written, the payment stays
+    // `captured`, nothing is flagged, and an admin sees it only as the derived "refundDue"
+    // situation and must refund by hand. This test asserts that current behaviour.
+    it(
+      "known gap: in-home wallet-paid free-window cancel is not auto-refunded (stays captured)",
       async () => {
         const { bookingId } = await seedLifecycleBooking(db, { status: "confirmed" });
         // A week ahead: well inside the free cancellation window.
@@ -274,8 +275,14 @@ describe("wallet checkout database", { concurrent: false }, () => {
        WHERE booking_id = $1 AND direction = 'credit'`,
           [bookingId],
         );
-        expect(credits.reduce((sum, c) => sum + Number(c.amount), 0)).toBeCloseTo(spent, 2);
-        expect(await balance()).toBeCloseTo(before, 2);
+        expect(credits).toHaveLength(0);
+        expect(await balance()).toBeCloseTo(before - spent, 2);
+        const paymentAfter = await queryRows<{ status: string }>(
+          db,
+          "SELECT status::text AS status FROM public.payments WHERE id = $1",
+          [paymobId],
+        );
+        expect(paymentAfter[0]?.status).toBe("captured");
       },
     );
   });
