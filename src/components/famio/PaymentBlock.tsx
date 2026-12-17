@@ -49,6 +49,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { instapayConfig } from "@/lib/payout/payoutMethods";
+import { cashToCollect } from "@/lib/payments/cashToCollect";
 import { refundedToWallet, refundOwed } from "@/lib/payments/refundOwed";
 
 export type ViewerRole = "customer" | "provider" | "admin";

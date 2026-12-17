@@ -4369,6 +4369,8 @@ const ar: Translation = {
     famyReviewingTransfer: "تراجع فامي إيصال التحويل",
     waitingForCompletion: "ستستلم أرباحك بعد انتهاء الحجز",
     cashToCollect: "المبلغ الذي تستلمه من العميل نقدا",
+    completedCashDue: "ادفع المبلغ نقدا لمقدم الخدمة الآن بعد انتهاء الزيارة",
+    completedAwaiting: "لم يكتمل الدفع بعد، تواصل مع الدعم إن احتجت مساعدة",
     cashToCollectHint: "يشمل رسوم خدمة فامي والضريبة، وهو غير ربحك من الزيارة",
     reject: "رفض",
     confirmed: "تم تأكيد الدفع",

@@ -4462,6 +4462,8 @@ const en = {
     famyReviewingTransfer: "Famy is reviewing the transfer receipt.",
     waitingForCompletion: "Payment can be captured once the booking is completed.",
     cashToCollect: "Cash to collect from the customer",
+    completedCashDue: "Pay the provider in cash now that the visit has ended.",
+    completedAwaiting: "Payment is not complete yet. Contact support if you need help.",
     cashToCollectHint: "Includes Famy's service fee and VAT. This is not your earnings from the visit.",
     reject: "Reject",
     confirmed: "Payment confirmed",

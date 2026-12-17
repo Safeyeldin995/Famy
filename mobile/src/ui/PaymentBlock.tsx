@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback, useRef } from "react";
 import { AppState, Linking, Pressable, View } from "react-native";
 import { instapayConfig } from "@shared/payout/payoutMethods";
 import { refundedToWallet, refundOwed } from "@shared/payments/refundOwed";
+import { COMPLETED_PAYMENT_KEY, completedPaymentState } from "@shared/payments/completedPaymentState";
 import * as Clipboard from "expo-clipboard";
 import * as ImagePicker from "expo-image-picker";
 import { useTranslation } from "react-i18next";
@@ -57,7 +58,10 @@ export function PaymentBlock({
 }) {
   const { t, i18n } = useTranslation();
   const toast = useToast();
-  const q = useBookingPayment(bookingId);
+  // Closed bookings also load a refunded attempt, so the wallet-refund notice can show.
+  const q = useBookingPayment(bookingId, {
+    includeRefunded: status === "cancelled" || status === "no_show",
+  });
   const methods = useActivePaymentMethods();
   const create = useCreatePayment();
   const wallet = useWalletBalances();
@@ -361,8 +365,15 @@ export function PaymentBlock({
               : p.payment_method_name_en || legacy?.name_en) || t("payment.title")}
           </Text>
           <Text>{t(`payment.status.${p.status}`)}</Text>
-          {!paymentEligible && (p.status === "pending" || p.status === "pending_review") && (
-            <Text tone="muted">{t("payment.closedBooking")}</Text>
+          {status === "completed" && completedPaymentState(p) ? (
+            <Text tone={completedPaymentState(p) === "confirmed" ? "brand" : "muted"} weight="bold">
+              {t(COMPLETED_PAYMENT_KEY[completedPaymentState(p)!])}
+            </Text>
+          ) : (
+            !paymentEligible &&
+            (p.status === "pending" || p.status === "pending_review") && (
+              <Text tone="muted">{t("payment.closedBooking")}</Text>
+            )
           )}
           {refundOnTheWay && <Text weight="bold">{t("payment.refundOnTheWay")}</Text>}
           {refundInWallet && <Text weight="bold">{t("payment.refundedToWallet")}</Text>}

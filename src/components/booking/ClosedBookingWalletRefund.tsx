@@ -30,7 +30,7 @@ export function ClosedBookingWalletRefund({
   bookingStatus?: string;
 }) {
   const { t } = useTranslation();
-  const q = useBookingPayment(bookingId);
+  const q = useBookingPayment(bookingId, { includeRefunded: true });
   const payment = q.data as PaymentForNotice;
   if (!closedBookingRefundedToWallet(payment, bookingStatus)) return null;
   return (

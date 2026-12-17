@@ -10,7 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { bookingAmountDue } from "@/lib/payments/amountDue";
 import {
   BOOKING_PAYMENT_QUERY_LIMIT,
-  BOOKING_PAYMENT_QUERY_STATUSES,
+  bookingPaymentQueryStatuses,
   pickBookingPaymentRow,
 } from "@/lib/payments/bookingPaymentVisibility";
 
@@ -38,11 +38,16 @@ export type ProviderBookingPayment = {
 
 export function useBookingPayment(
   bookingId: string | undefined,
-  options?: { providerSafe?: boolean },
+  options?: { providerSafe?: boolean; includeRefunded?: boolean },
 ) {
   return useQuery({
     enabled: !!bookingId,
-    queryKey: ["payment", bookingId, options?.providerSafe ? "provider" : "full"],
+    queryKey: [
+      "payment",
+      bookingId,
+      options?.providerSafe ? "provider" : "full",
+      ...(options?.includeRefunded ? ["with-refunded"] : []),
+    ],
     queryFn: async () => {
       if (options?.providerSafe) {
         const { data, error } = await (supabase.rpc as any)("provider_booking_payment", {
@@ -55,7 +60,7 @@ export function useBookingPayment(
         .from("payments")
         .select("*")
         .eq("booking_id", bookingId!)
-        .in("status", [...BOOKING_PAYMENT_QUERY_STATUSES])
+        .in("status", bookingPaymentQueryStatuses({ includeRefunded: options?.includeRefunded }))
         .order("created_at", { ascending: false })
         .limit(BOOKING_PAYMENT_QUERY_LIMIT);
       if (error) throw error;
