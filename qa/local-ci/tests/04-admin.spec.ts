@@ -66,11 +66,11 @@ test.describe.serial("admin", () => {
 
     // An upcoming paid lesson cannot be refunded while it is still on.
     const upcomingCard = await openBookingMoney(page, upcoming);
-    await expect(upcomingCard.getByRole("button", { name: "إعادة ثمن الحصة إلى المحفظة" })).toBeDisabled();
+    await expect(upcomingCard.getByRole("button", { name: "إعادة المبلغ إلى محفظة العميل" })).toBeDisabled();
     await expect(upcomingCard.getByText("الحجز ما زال نشطا، ألغه أولا")).toBeVisible();
 
     const card = await openBookingMoney(page, held);
-    await card.getByRole("button", { name: "إعادة ثمن الحصة إلى المحفظة" }).click();
+    await card.getByRole("button", { name: "إعادة المبلغ إلى محفظة العميل" }).click();
     const amount = page.getByLabel("المبلغ");
     await expect(amount).toHaveValue(String(price));
     await page.getByLabel("السبب").fill("العميل اشتكى من الحصة");
@@ -79,7 +79,7 @@ test.describe.serial("admin", () => {
 
     await expect.poll(() => walletBalance(seed.users.customer)).toBeCloseTo(before + price, 2);
     // Everything held is back with the customer: the action is now blocked.
-    await expect(card.getByRole("button", { name: "إعادة ثمن الحصة إلى المحفظة" })).toBeDisabled();
+    await expect(card.getByRole("button", { name: "إعادة المبلغ إلى محفظة العميل" })).toBeDisabled();
     const { data: entries } = await db
       .from("customer_wallet_entries")
       .select("direction, amount, admin_id")
