@@ -148,6 +148,16 @@ export function buildOvernightSlots(input: {
 
   const start = input.atTime(Math.floor(startMin / 60), startMin % 60);
   const end = new Date(+start + input.slotMinutes * 60000);
+  // check_booking_slot requires both the elapsed length and the Cairo wall-clock end
+  // (e.g. 06:00). On a DST night 720 minutes from 18:00 ends at 07:00 or 05:00 Cairo:
+  // the server refuses it, so it is never offered.
+  const cairoEnd = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Africa/Cairo",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(end);
+  if (cairoEnd !== endTime) return [];
   const overlaps = (e: BlockedWindow, from: number, to: number) =>
     !e.start_time ||
     !e.end_time ||

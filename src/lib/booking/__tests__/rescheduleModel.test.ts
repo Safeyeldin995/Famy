@@ -204,6 +204,37 @@ describe("reschedule rules (shared by web and app)", () => {
       expect(night("UTC", { booked: [morning], bufferMs: 31 * 60000, includeUnavailable: true })[0]!.available).toBe(false);
     });
 
+    it("Cairo DST nights: 720 min from 18:00 does not end at 06:00, so no slot (server rule)", () => {
+      const onNight = (y: number, m: number, d: number) => {
+        process.env.TZ = "UTC";
+        return buildOvernightSlots({
+          fixedStartTime: "18:00:00",
+          slotMinutes: 720,
+          dayRules: [{ start_time: "08:00:00", end_time: "24:00:00" }],
+          nextDayRules: [{ start_time: "00:00:00", end_time: "08:00:00" }],
+          dayExceptions: [],
+          nextDayExceptions: [],
+          nextDayVacation: false,
+          booked: [],
+          atTime: slotClock(new Date(y, m, d), true),
+          atTimeNext: slotClock(new Date(y, m, d + 1), true),
+          earliestAllowed: new Date("2027-01-01T00:00:00Z"),
+          latestAllowed: new Date("2027-12-31T00:00:00Z"),
+          bufferMs: 0,
+          cairoTime: true,
+          includeUnavailable: true,
+        });
+      };
+      // Spring forward at midnight 29 -> 30 Apr 2027: 18:00 + 720 min = 07:00 Cairo.
+      expect(onNight(2027, 3, 29)).toEqual([]);
+      // Fall back at midnight 28 -> 29 Oct 2027: 18:00 + 720 min = 05:00 Cairo.
+      expect(onNight(2027, 9, 28)).toEqual([]);
+      // A normal night (15 Jun 2027, summer time): 18:00 -> 06:00 Cairo.
+      const normal = onNight(2027, 5, 15);
+      expect(normal.map((s) => [cairoHourMinute(s.start), cairoHourMinute(s.end)])).toEqual([["18:00", "06:00"]]);
+      expect(+normal[0]!.end - +normal[0]!.start).toBe(720 * 60000);
+    });
+
     it("respects min notice and max advance on the start", () => {
       expect(night("UTC", { earliestAllowed: new Date("2026-12-20T16:00:01Z") })).toEqual([]);
       expect(night("UTC", { latestAllowed: new Date("2026-12-20T15:59:59Z") })).toEqual([]);
