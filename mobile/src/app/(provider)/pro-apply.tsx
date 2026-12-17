@@ -12,12 +12,11 @@ import {
 import { companionGateStatus } from "@shared/provider/companionGate";
 import { saveProviderElderCareTerms } from "@shared/provider/elderCareTerms";
 import {
-  applyStepReady,
+  applyBabysittingPayload,
+  applyPersonalPayload,
   needsServicePrice,
   normalizeApplyWorkMode,
-  servicesForMode,
   type ApplyDraft,
-  type ApplyService,
   servicesToRemove,
 } from "@/lib/provider/applyDraft";
 import {
@@ -32,7 +31,12 @@ import {
   type SavedApplyDraft,
 } from "@/lib/provider/applyAutosave";
 import { uploadAvatar } from "@/lib/provider/documentUpload";
-import { resumeApplyStep } from "@shared/provider/applyServiceDoors";
+import {
+  applyResumeStep,
+  fetchProviderSubmittable,
+  requirementCodes,
+} from "@shared/provider/applyServerMissing";
+import { useProviderSubmittable } from "@/lib/provider/proHomeQueries";
 import { ProviderApplyFlow } from "@/ui/provider/ProviderApplyFlow";
 import {
   useActiveZones,
@@ -101,7 +105,18 @@ export default function ProApplyScreen() {
   }, [providerQ.isSuccess, provider, start]);
 
   const ageGroups = useChildAgeGroups();
-  const bootstrapQueries = [providerQ, snapshot, services, zones, selections, docs, ageGroups];
+  // What the server still misses (provider_onboarding_requirements): the opening step.
+  const submittable = useProviderSubmittable(providerId, !!providerId);
+  const bootstrapQueries = [
+    providerQ,
+    snapshot,
+    services,
+    zones,
+    selections,
+    docs,
+    ageGroups,
+    submittable,
+  ];
   const queries = bootstrapQueries;
   const status = provider?.onboarding_status as string | undefined;
   const dataReady =
@@ -154,10 +169,7 @@ export default function ProApplyScreen() {
     if (saveStep === 1) {
       await save.mutateAsync({
         section: "personal",
-        payload: {
-          legal_name: draft.name,
-          ...(draft.birthDate ? { date_of_birth: draft.birthDate } : {}),
-        },
+        payload: applyPersonalPayload(draft),
       });
       if (isEgyptGovernorateCode(draft.governorate)) {
         const gov = await supabase.rpc(
@@ -214,35 +226,22 @@ export default function ProApplyScreen() {
       const withBabysitting = (
         serviceRows as import("@/lib/provider/applyDraft").ApplyService[]
       ).some((s) => draft.services.includes(s.id) && s.category?.slug === "babysitting");
-      // Always save what is chosen when babysitting is picked (max children at least); the
-      // ages are sent only when there is one, since Next is blocked until one is chosen.
+      // Save what is on screen, also no age group: the server then reports it missing.
       if (withBabysitting) {
-        const saved = (
-          snapshot.data as {
-            age_group_capabilities?: {
-              code: string;
-              years_experience?: number | null;
-              note?: string | null;
-            }[];
-          }
-        )?.age_group_capabilities;
         await save.mutateAsync({
           section: "experience",
-          payload: {
-            max_children_per_booking: draft.maxChildren ?? 1,
-            ...(draft.ageGroups.length === 0
-              ? {}
-              : {
-                  age_group_capabilities: draft.ageGroups.map((code) => {
-                    const row = saved?.find((r) => r.code === code);
-                    return {
-                      code,
-                      years_experience: row?.years_experience ?? null,
-                      note: row?.note ?? null,
-                    };
-                  }),
-                }),
-          },
+          payload: applyBabysittingPayload(
+            draft,
+            (
+              snapshot.data as {
+                age_group_capabilities?: {
+                  code: string;
+                  years_experience?: number | null;
+                  note?: string | null;
+                }[];
+              }
+            )?.age_group_capabilities,
+          ),
         });
       }
       for (const service of serviceRows as import("@/lib/provider/applyDraft").ApplyService[]) {
@@ -331,18 +330,8 @@ export default function ProApplyScreen() {
       zones: zones.data!.map((z: { id: string }) => z.id),
     });
     // A returning applicant continues where they stopped, unless a link asks for a step.
-    const step =
-      requestedStep ??
-      savedDraft?.step ??
-      resumeApplyStep({
-        basicsReady: applyStepReady(1, merged, serviceRows as ApplyService[], companionRange),
-        servicesReady: applyStepReady(
-          2,
-          merged,
-          servicesForMode(serviceRows as ApplyService[], merged.mode),
-          companionRange,
-        ),
-      });
+    const missingAtOpen = requirementCodes(submittable.data);
+    const step = requestedStep ?? savedDraft?.step ?? applyResumeStep(missingAtOpen);
     const pageTitle = t("providerApply.checklist");
     flow = (
       <ProviderApplyFlow
@@ -355,6 +344,10 @@ export default function ProApplyScreen() {
           .filter((s: { status: string }) => s.status === "approved")
           .map((s: { service_id: string }) => s.service_id)}
         onSave={persist}
+        initialMissing={missingAtOpen}
+        loadMissing={async () =>
+          requirementCodes(await fetchProviderSubmittable(supabase, provider!.id as string))
+        }
         companionRange={companionRange}
         ageGroupOptions={ageGroups.data ?? []}
         companionRangeStatus={companionRangeStatus}

@@ -6,7 +6,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { ProviderApplyFlow } from "@/components/provider/ProviderApplyFlow";
 import {
-  applyStepReady,
+  applyBabysittingPayload,
+  applyPersonalPayload,
   servicesToRemove,
   type ApplyDraft,
   type ApplyService,
@@ -14,12 +15,16 @@ import {
 import { isEgyptGovernorateCode } from "@/lib/geo/egyptGovernorates";
 import { saveProviderElderCareTerms } from "@/lib/provider/elderCareTerms";
 import { selectedIncludesElderCare } from "@/lib/provider/applyElderCare";
-import { resumeApplyStep } from "@/lib/provider/applyServiceDoors";
+import {
+  applyResumeStep,
+  fetchProviderSubmittable,
+  requirementCodes,
+} from "@/lib/provider/applyServerMissing";
+import { useProviderSubmittable } from "@/lib/provider/useProviderSubmittable";
 import {
   useElderCareAllowCompanions,
   useElderCareCompanionPriceRange,
 } from "@/lib/db/settings-queries";
-import { servicesForMode } from "@/lib/provider/applyWorkMode";
 import { companionGateStatus } from "@/lib/provider/companionGate";
 import { QueryError } from "@/components/famio/QueryError";
 import {
@@ -111,7 +116,18 @@ function ProviderApplyRoute() {
     }
   }, [provider.isSuccess, provider.data, start.mutate]);
   const ageGroups = useChildAgeGroups();
-  const bootstrapQueries = [provider, snapshot, services, zones, selections, docs, ageGroups];
+  // What the server still misses (provider_onboarding_requirements): the opening step.
+  const submittable = useProviderSubmittable(provider.data?.id ?? "", !!provider.data?.id);
+  const bootstrapQueries = [
+    provider,
+    snapshot,
+    services,
+    zones,
+    selections,
+    docs,
+    ageGroups,
+    submittable,
+  ];
   const queries = [...bootstrapQueries, applyRequirements];
   if (start.isError || companionError || queries.some((q) => q.isError))
     return (
@@ -177,10 +193,7 @@ function ProviderApplyRoute() {
     if (saveStep === 1) {
       await save.mutateAsync({
         section: "personal",
-        payload: {
-          legal_name: draft.name,
-          ...(draft.birthDate ? { date_of_birth: draft.birthDate } : {}),
-        },
+        payload: applyPersonalPayload(draft),
       });
       if (isEgyptGovernorateCode(draft.governorate)) {
         const gov = await supabase.rpc(
@@ -232,28 +245,11 @@ function ProviderApplyRoute() {
         (s) =>
           draft.services.includes(s.id) && (s as ApplyService).category?.slug === "babysitting",
       );
-      // Always save what is chosen when babysitting is picked (max children at least); the
-      // ages are sent only when there is one, since Next is blocked until one is chosen.
+      // Save what is on screen, also no age group: the server then reports it missing.
       if (withBabysitting) {
         await save.mutateAsync({
           section: "experience",
-          payload: {
-            max_children_per_booking: draft.maxChildren ?? 1,
-            ...(draft.ageGroups.length === 0
-              ? {}
-              : {
-                  age_group_capabilities: draft.ageGroups.map((code) => {
-                    const saved = snapshotData.age_group_capabilities?.find(
-                      (row) => row.code === code,
-                    );
-                    return {
-                      code,
-                      years_experience: saved?.years_experience ?? null,
-                      note: saved?.note ?? null,
-                    };
-                  }),
-                }),
-          },
+          payload: applyBabysittingPayload(draft, snapshotData.age_group_capabilities),
         });
       }
       for (const service of serviceRows) {
@@ -293,17 +289,7 @@ function ProviderApplyRoute() {
     }
   };
   // A returning applicant continues where they stopped, unless a link asks for a step.
-  const computedStep =
-    step ??
-    resumeApplyStep({
-      basicsReady: applyStepReady(1, initial, serviceRows as ApplyService[], companionRange),
-      servicesReady: applyStepReady(
-        2,
-        initial,
-        servicesForMode(serviceRows as ApplyService[], initial.mode),
-        companionRange,
-      ),
-    });
+  const computedStep = step ?? applyResumeStep(requirementCodes(submittable.data));
   if (!opening.current || opening.current.requested !== step)
     opening.current = { requested: step, step: computedStep };
   const startStep = opening.current.step;
@@ -316,6 +302,10 @@ function ProviderApplyRoute() {
       zones={zones.data!}
       lockedServices={savedServices.filter((s) => s.status === "approved").map((s) => s.service_id)}
       onSave={persist}
+      initialMissing={requirementCodes(submittable.data)}
+      loadMissing={async () =>
+        requirementCodes(await fetchProviderSubmittable(supabase, provider.data!.id))
+      }
       companionRange={companionRange}
       ageGroupOptions={ageGroups.data ?? []}
       onCapture={async (type, file) => {

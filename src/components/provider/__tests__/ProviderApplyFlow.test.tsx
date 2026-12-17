@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { ProviderApplyFlow } from "../ProviderApplyFlow";
-import { applyReadinessFor, applyStepReady, type ApplyDraft } from "@/lib/provider/applyDraft";
+import type { ApplyDraft } from "@/lib/provider/applyDraft";
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
     t: (key: string) => key,
@@ -61,29 +61,85 @@ const props = {
   services,
   onCapture: vi.fn(),
   onPhoto: vi.fn(),
+  loadMissing: vi.fn().mockResolvedValue([]),
 };
 
-it("asks for the governorate of every provider, also an online teacher", () => {
-  const draft = {
-    ...empty,
-    mode: "online" as const,
-    name: "A",
-    birthDate: "1990-01-01",
-    hasPhoto: true,
-  };
-  const items = applyReadinessFor(draft, services);
-  expect(items.find((i) => i.id === "governorate")?.ok).toBe(false);
-  expect(applyStepReady(1, draft, services)).toBe(false);
-  expect(applyStepReady(1, { ...draft, governorate: "cairo" }, services)).toBe(true);
-});
-
-it("does not save step 1 while items are missing and lists them", async () => {
-  const onSave = vi.fn();
-  render(<ProviderApplyFlow {...props} initial={empty} onSave={onSave} />);
+it("saves step 1, then stays and lists what the server still misses in this step", async () => {
+  // The server is the only source of readiness (provider_onboarding_requirements).
+  const onSave = vi.fn().mockResolvedValue(undefined);
+  const loadMissing = vi.fn().mockResolvedValue(["governorate_required", "service_required"]);
+  const draft = { ...empty, mode: "online" as const, name: "A", birthDate: "1990-01-01" };
+  render(
+    <ProviderApplyFlow {...props} initial={draft} onSave={onSave} loadMissing={loadMissing} />,
+  );
   fireEvent.click(screen.getByText("providerApply.next"));
   await waitFor(() => expect(screen.getByTestId("apply-missing")).toBeTruthy());
-  expect(onSave).not.toHaveBeenCalled();
-  expect(screen.getByText("providerApply.readiness.items.birthDate")).toBeTruthy();
+  expect(onSave).toHaveBeenCalledWith(1, expect.objectContaining({ name: "A" }));
+  expect(screen.getByText("pro.onboardingWizard.errors.governorate_required")).toBeTruthy();
+  // A step 2 item does not stop step 1.
+  expect(screen.queryByText("pro.onboardingWizard.errors.service_required")).toBeNull();
+  expect(screen.getByText("providerApply.wizard.governorateRequired")).toBeTruthy();
+  expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
+    "providerApply.wizard.step1Title",
+  );
+});
+
+it("moves on when the server misses nothing in this step, whatever the client thinks", async () => {
+  const onSave = vi.fn().mockResolvedValue(undefined);
+  // An in-person applicant without a governorate: the server does not require one.
+  const loadMissing = vi.fn().mockResolvedValue(["service_required"]);
+  render(
+    <ProviderApplyFlow
+      {...props}
+      initial={{ ...empty, name: "A", birthDate: "1990-01-01", hasPhoto: true }}
+      onSave={onSave}
+      loadMissing={loadMissing}
+    />,
+  );
+  fireEvent.click(screen.getByText("providerApply.next"));
+  await waitFor(() =>
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
+      "providerApply.wizard.step2Title",
+    ),
+  );
+  expect(loadMissing).toHaveBeenCalled();
+  expect(screen.queryByTestId("apply-missing")).toBeNull();
+});
+
+it("hides an item once the applicant fills it in, until the server answers again", async () => {
+  const loadMissing = vi.fn().mockResolvedValue(["legal_name_required"]);
+  render(
+    <ProviderApplyFlow
+      {...props}
+      initial={empty}
+      onSave={vi.fn().mockResolvedValue(undefined)}
+      loadMissing={loadMissing}
+    />,
+  );
+  fireEvent.click(screen.getByText("providerApply.next"));
+  await waitFor(() =>
+    expect(screen.getByText("pro.onboardingWizard.errors.legal_name_required")).toBeTruthy(),
+  );
+  fireEvent.change(screen.getByLabelText("providerApply.wizard.name"), {
+    target: { value: "A" },
+  });
+  expect(screen.queryByText("pro.onboardingWizard.errors.legal_name_required")).toBeNull();
+});
+
+it("opens the last step with the server's list of what is still missing", () => {
+  render(
+    <ProviderApplyFlow
+      {...props}
+      initial={empty}
+      initialStep={3}
+      onSave={vi.fn()}
+      initialMissing={["national_id_required", "accuracy_confirmation_required"]}
+    />,
+  );
+  expect(screen.getByTestId("apply-missing")).toBeTruthy();
+  expect(screen.getByText("pro.onboardingWizard.errors.national_id_required")).toBeTruthy();
+  // Field messages wait for an attempt.
+  expect(screen.queryByText("proRound2.agreementRequired")).toBeNull();
 });
 
 it("asks for the work mode only for teachers; babysitting is in-home only", () => {
@@ -154,38 +210,53 @@ it("a refused submit shows the server's missing items and opens the step that as
     completionErrors: { experience: "babysitting_details_required" },
   });
   const onSave = vi.fn().mockRejectedValue(refused);
-  render(<ProviderApplyFlow {...props} initial={readyBabysitter} initialStep={3} onSave={onSave} />);
+  render(
+    <ProviderApplyFlow {...props} initial={readyBabysitter} initialStep={3} onSave={onSave} />,
+  );
   fireEvent.click(screen.getByText("providerApply.wizard.submit"));
-  await waitFor(() => expect(screen.getByTestId("apply-server-missing")).toBeTruthy());
-  expect(
-    screen.getByText("pro.onboardingWizard.errors.babysitting_details_required"),
-  ).toBeTruthy();
+  await waitFor(() => expect(screen.getByTestId("apply-missing")).toBeTruthy());
+  expect(screen.getByText("pro.onboardingWizard.errors.babysitting_details_required")).toBeTruthy();
   // The wizard moved to step 2, where the babysitting details are asked.
   expect(screen.getByText("providerApply.wizard.maxChildren")).toBeTruthy();
   expect(screen.queryByText("providerApply.saveError")).toBeNull();
 });
 
-it("babysitting without an age group blocks Next with a message but still saves the step", async () => {
+it("babysitting without an age group: the step is saved as shown and the server's answer blocks Next", async () => {
   const onSave = vi.fn().mockResolvedValue(undefined);
+  const loadMissing = vi.fn().mockResolvedValue(["babysitting_details_required"]);
   render(
     <ProviderApplyFlow
       {...props}
       initial={{ ...readyBabysitter, ageGroups: [], maxChildren: 3 }}
       initialStep={2}
       onSave={onSave}
+      loadMissing={loadMissing}
     />,
   );
   fireEvent.click(screen.getByText("providerApply.next"));
   await waitFor(() =>
-    expect(screen.getByText("providerApply.wizard.ageGroupRequired")).toBeTruthy(),
+    expect(
+      screen.getByText("pro.onboardingWizard.errors.babysitting_details_required"),
+    ).toBeTruthy(),
   );
+  // The emptied age list is saved, so the server judges what is on screen.
   expect(onSave).toHaveBeenCalledWith(
     2,
     expect.objectContaining({ maxChildren: 3, ageGroups: [] }),
-    { autosave: true },
   );
+  expect(screen.getByText("providerApply.wizard.babysittingRequired")).toBeTruthy();
   // Still on step 2.
   expect(screen.getByText("providerApply.wizard.maxChildren")).toBeTruthy();
+});
+
+it("submit saves every step as shown before the server judges the application", async () => {
+  const onSave = vi.fn().mockResolvedValue(undefined);
+  render(
+    <ProviderApplyFlow {...props} initial={readyBabysitter} initialStep={3} onSave={onSave} />,
+  );
+  fireEvent.click(screen.getByText("providerApply.wizard.submit"));
+  await waitFor(() => expect(onSave).toHaveBeenCalledTimes(3));
+  expect(onSave.mock.calls.map((call) => call[0])).toEqual([1, 2, 3]);
 });
 
 it("shows every missing item the server lists, also two from the same section", async () => {
@@ -195,9 +266,11 @@ it("shows every missing item the server lists, also two from the same section", 
     completionMissing: ["personal_details_incomplete", "profile_photo_required"],
   });
   const onSave = vi.fn().mockRejectedValue(refused);
-  render(<ProviderApplyFlow {...props} initial={readyBabysitter} initialStep={3} onSave={onSave} />);
+  render(
+    <ProviderApplyFlow {...props} initial={readyBabysitter} initialStep={3} onSave={onSave} />,
+  );
   fireEvent.click(screen.getByText("providerApply.wizard.submit"));
-  await waitFor(() => expect(screen.getByTestId("apply-server-missing")).toBeTruthy());
+  await waitFor(() => expect(screen.getByTestId("apply-missing")).toBeTruthy());
   expect(screen.getByText("pro.onboardingWizard.errors.personal_details_incomplete")).toBeTruthy();
   expect(screen.getByText("pro.onboardingWizard.errors.profile_photo_required")).toBeTruthy();
 });

@@ -1,3 +1,5 @@
+import { proState, type ProState } from "@shared/provider/proHomeModel";
+
 /** Native routes for providers who cannot use the main tabs yet. */
 export type ProviderNativePath = "/pro-apply" | "/pro-documents" | "/pro-setup-home";
 
@@ -25,38 +27,42 @@ export function providerStatusNativePath(
   return "/pro-setup-home";
 }
 
+// Status groups come from the shared proState (web /pro uses the same one), so a status
+// reads the same on the website and in the app.
+const STATUS_TITLE_KEYS: Record<ProState, string> = {
+  draft: "pro.gateway.title",
+  review: "pro.onboardingWizard.status.UNDER_REVIEW",
+  changes: "pro.onboardingWizard.status.NEEDS_CHANGES",
+  rejected: "pro.onboardingWizard.status.REJECTED",
+  suspended: "pro.onboardingWizard.status.SUSPENDED",
+  approved: "mobilePro.finishOnWeb",
+};
+const STATUS_BODY_KEYS: Record<ProState, string> = {
+  draft: "pro.gateway.body",
+  review: "pro.onboardingWizard.statusBody.UNDER_REVIEW",
+  changes: "pro.onboardingWizard.changesRequired",
+  rejected: "pro.onboardingWizard.statusBody.REJECTED",
+  suspended: "pro.onboardingWizard.statusBody.SUSPENDED",
+  approved: "mobilePro.finishOnWebBody",
+};
+
 export function providerStatusTitleKey(
   hasProviderRow: boolean,
   onboardingStatus: string | null | undefined,
 ): string {
-  if (!hasProviderRow) return "pro.gateway.title";
-  if (!onboardingStatus || onboardingStatus === "DRAFT") return "pro.gateway.title";
-  if (onboardingStatus === "NEEDS_CHANGES") return "pro.onboardingWizard.status.NEEDS_CHANGES";
-  if (onboardingStatus === "SUBMITTED" || onboardingStatus === "UNDER_REVIEW") {
-    return "pro.onboardingWizard.status.UNDER_REVIEW";
-  }
-  if (onboardingStatus === "REJECTED") return "pro.onboardingWizard.status.REJECTED";
-  if (onboardingStatus === "SUSPENDED") return "pro.onboardingWizard.status.SUSPENDED";
-  return "mobilePro.finishOnWeb";
+  return STATUS_TITLE_KEYS[hasProviderRow ? proState(onboardingStatus) : "draft"];
 }
 
 export function providerOnboardingTerminal(
   onboardingStatus: string | null | undefined,
 ): onboardingStatus is "REJECTED" | "SUSPENDED" {
-  return onboardingStatus === "REJECTED" || onboardingStatus === "SUSPENDED";
+  const state = proState(onboardingStatus);
+  return state === "rejected" || state === "suspended";
 }
 
 export function providerStatusBodyKey(
   hasProviderRow: boolean,
   onboardingStatus: string | null | undefined,
 ): string {
-  if (!hasProviderRow) return "pro.gateway.body";
-  if (!onboardingStatus || onboardingStatus === "DRAFT") return "pro.gateway.body";
-  if (onboardingStatus === "NEEDS_CHANGES") return "pro.onboardingWizard.changesRequired";
-  if (onboardingStatus === "SUBMITTED" || onboardingStatus === "UNDER_REVIEW") {
-    return "pro.onboardingWizard.statusBody.UNDER_REVIEW";
-  }
-  if (onboardingStatus === "REJECTED") return "pro.onboardingWizard.statusBody.REJECTED";
-  if (onboardingStatus === "SUSPENDED") return "pro.onboardingWizard.statusBody.SUSPENDED";
-  return "mobilePro.finishOnWebBody";
+  return STATUS_BODY_KEYS[hasProviderRow ? proState(onboardingStatus) : "draft"];
 }

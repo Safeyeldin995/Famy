@@ -41,6 +41,16 @@ test("c1. admin requests changes; provider sees the reason, edits and resubmits"
   await expect(provider.page.getByText("الخطوة 1 من 3")).toBeVisible({ timeout: 30_000 });
   // The edit: replace the profile photo the admin asked about.
   await provider.page.locator("#apply-photo input[type=file]").setInputFiles(jpegFile("photo-new.jpg"));
+  // A cleared birth date is saved as cleared: the server reports it and Next stays on step 1.
+  const birthDate = provider.page.locator("#apply-birth-date");
+  const savedBirthDate = (await birthDate.inputValue()) || "1990-05-01";
+  await birthDate.fill("");
+  await provider.page.getByRole("button", { name: "التالي" }).click();
+  await expect(
+    provider.page.getByTestId("apply-missing").getByText("أضف تاريخ الميلاد في البيانات الشخصية"),
+  ).toBeVisible({ timeout: 30_000 });
+  await expect(provider.page.getByText("الخطوة 1 من 3")).toBeVisible();
+  await birthDate.fill(savedBirthDate);
   await provider.page.getByRole("button", { name: "التالي" }).click();
   await expect(provider.page.getByText("الخطوة 2 من 3")).toBeVisible({ timeout: 30_000 });
   await provider.page.getByRole("button", { name: "التالي" }).click();

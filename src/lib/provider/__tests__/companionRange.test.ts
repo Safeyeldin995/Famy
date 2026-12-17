@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyStepReady, withCareTypeRange, type ApplyService } from "../applyDraft";
+import { withCareTypeRange, type ApplyService } from "../applyDraft";
 
 const range = { min: 100, max: 200 };
 const hourly = {
@@ -28,10 +28,5 @@ describe("companion price range", () => {
   it("keeps the service range for nurses", () => {
     const [h] = withCareTypeRange([hourly], { careType: "nurse", services: ["h"] }, range);
     expect(h!.minimum_price).toBe(220);
-  });
-
-  it("passes the server range into the step check", () => {
-    expect(typeof applyStepReady).toBe("function");
-    expect(applyStepReady.length).toBeGreaterThanOrEqual(3);
   });
 });

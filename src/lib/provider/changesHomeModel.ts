@@ -1,6 +1,12 @@
 import { pendingHomeModel, type PendingHomeData } from "./pendingHomeModel";
 
-export type SubmitCompletion = { ok: boolean; complete?: boolean; errors?: Record<string, string> };
+export type SubmitCompletion = {
+  ok: boolean;
+  complete?: boolean;
+  errors?: Record<string, string>;
+  /** Every missing item (provider_onboarding_requirements), not one per section. */
+  missing?: string[];
+};
 export const applySteps = { basics: 1, services: 2, identity: 3 } as const;
 export type ApplicationItem = keyof typeof applySteps;
 const sectionRows: Record<string, string[]> = {

@@ -1,11 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { mergeSavedApplyDraft, parseSavedApplyDraft, serializeApplyDraft } from "../applyAutosave";
-import {
-  applyStepReady,
-  elderCareChoices,
-  type ApplyDraft,
-  type ApplyService,
-} from "../applyDraft";
+import { elderCareChoices, type ApplyDraft } from "../applyDraft";
 
 const server: ApplyDraft = {
   name: "",
@@ -25,14 +20,6 @@ const server: ApplyDraft = {
   maxChildren: null,
   ageGroups: [],
   gender: "",
-};
-
-const elder: ApplyService = {
-  id: "elder",
-  name_en: "Elder care",
-  name_ar: "رعاية كبار السن",
-  category: { slug: "elderly-care" },
-  provider_pricing_allowed: false,
 };
 
 describe("apply autosave", () => {
@@ -62,22 +49,6 @@ describe("elder care in apply", () => {
   it("hides the companion option until the price range is set", () => {
     expect(elderCareChoices(null)).toEqual(["nurse"]);
     expect(elderCareChoices({ min: 1, max: 2 })).toEqual(["companion", "nurse"]);
-  });
-  it("asks for the care type, and for nursing documents only from nurses", () => {
-    const base = {
-      ...server,
-      services: ["elder"],
-      name: "x",
-      birthDate: "1990-01-01",
-      hasPhoto: true,
-      back: true,
-      agreed: true,
-    };
-    expect(applyStepReady(2, base, [elder])).toBe(false);
-    const companion = { ...base, careType: "companion" as const };
-    expect(applyStepReady(2, companion, [elder])).toBe(true);
-    expect(applyStepReady(3, companion, [elder])).toBe(true);
-    expect(applyStepReady(3, { ...base, careType: "nurse" as const }, [elder])).toBe(false);
   });
 });
 

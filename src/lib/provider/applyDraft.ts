@@ -11,7 +11,6 @@ import {
   selectedIncludesElderCare,
   type ApplyCareType,
 } from "./applyElderCare";
-import { buildApplyReadiness, type ApplyReadinessItem } from "./applyReadiness";
 
 export type ApplyService = {
   id: string;
@@ -55,11 +54,6 @@ export type ApplyDraft = {
   gender: string;
 };
 
-/** Work areas are asked in step 2 (next to the work mode); every other item keeps its own step. */
-export function applyItemStep(item: ApplyReadinessItem): 1 | 2 | 3 {
-  return item.id === "area" ? 2 : item.step;
-}
-
 /** The choices shown for elder care. The companion option stays hidden until its price range is set. */
 export function elderCareChoices(range = COMPANION_PRICE_RANGE): ApplyCareType[] {
   return companionOptionAvailable(range) ? ["companion", "nurse"] : ["nurse"];
@@ -79,23 +73,29 @@ export function withCareTypeRange(
   );
 }
 
-export function applyReadinessFor(
-  draft: ApplyDraft,
-  services: ApplyService[],
-  range: { min: number; max: number } | null = COMPANION_PRICE_RANGE,
-) {
-  return buildApplyReadiness(draft, withCareTypeRange(services, draft, range));
+/**
+ * The saves send what is on screen, also an emptied field, so the server's readiness check
+ * (provider_onboarding_requirements) judges the same draft the applicant sees. A cleared birth
+ * date is sent as null (provider_save_onboarding_section clears it), never left out.
+ */
+export function applyPersonalPayload(draft: Pick<ApplyDraft, "name" | "birthDate">) {
+  return { legal_name: draft.name, date_of_birth: draft.birthDate || null };
 }
 
-export function applyStepReady(
-  step: number,
-  draft: ApplyDraft,
-  services: ApplyService[],
-  range: { min: number; max: number } | null = COMPANION_PRICE_RANGE,
+type SavedAgeGroup = { code: string; years_experience?: number | null; note?: string | null };
+
+/** Babysitting details as shown: max children and every chosen age group, also none. */
+export function applyBabysittingPayload(
+  draft: Pick<ApplyDraft, "maxChildren" | "ageGroups">,
+  saved: SavedAgeGroup[] = [],
 ) {
-  return applyReadinessFor(draft, services, range)
-    .filter((item) => applyItemStep(item) === step)
-    .every((item) => item.ok);
+  return {
+    max_children_per_booking: draft.maxChildren ?? 1,
+    age_group_capabilities: draft.ageGroups.map((code) => {
+      const row = saved.find((r) => r.code === code);
+      return { code, years_experience: row?.years_experience ?? null, note: row?.note ?? null };
+    }),
+  };
 }
 
 /** Saved services that are no longer in the draft (approved ones stay; only the admin removes them). */

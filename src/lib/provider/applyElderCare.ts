@@ -33,36 +33,6 @@ export function selectedIncludesElderCare(
   return services.some((s) => selected.has(s.id) && s.category?.slug === "elderly-care");
 }
 
-/**
- * Nursing documents are needed only for nurses. A draft without `careType` (the web flow before it
- * asks the question) keeps the older rule: every elder care applicant uploads them.
- */
-export function applyNursingDocsRequired(
-  services: ApplyServiceCategory[],
-  selectedServiceIds: string[],
-  careType?: ApplyCareType | null,
-): boolean {
-  if (!selectedIncludesElderCare(services, selectedServiceIds)) return false;
-  return careType === undefined ? true : careType === "nurse";
-}
-
-export function applyIdentityStepReady(
-  draft: {
-    front: boolean;
-    back: boolean;
-    agreed: boolean;
-    nursingSyndicate: boolean;
-    nursingQualification: boolean;
-    careType?: ApplyCareType | null;
-  },
-  services: ApplyServiceCategory[],
-  selectedServiceIds: string[],
-): boolean {
-  if (!draft.front || !draft.back || !draft.agreed) return false;
-  if (!applyNursingDocsRequired(services, selectedServiceIds, draft.careType)) return true;
-  return draft.nursingSyndicate && draft.nursingQualification;
-}
-
 export function nursingCapturedFromDocuments(documents: { type: string; status: string }[]): {
   nursingSyndicate: boolean;
   nursingQualification: boolean;
