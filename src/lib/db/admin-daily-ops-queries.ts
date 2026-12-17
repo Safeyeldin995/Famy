@@ -112,6 +112,9 @@ export function useAdminPaymentQueue(
   return useQuery({
     enabled,
     queryKey: ["admin", "payment-queue", tab, q, page, pageSize],
+    // Same as useAdminPaymentsList: keep cards mounted while a new search or page of the
+    // same tab loads. Another tab's cards are never shown in place of this tab's.
+    placeholderData: (prev, prevQuery) => (prevQuery?.queryKey[2] === tab ? prev : undefined),
     queryFn: async () => {
       const { data, error } = await supabase.rpc("admin_payment_queue", {
         p_tab: tab,
