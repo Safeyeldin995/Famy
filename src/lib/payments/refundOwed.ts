@@ -24,10 +24,18 @@ export function moneyHeld(p: PaymentLike): boolean {
 
 function settledViaWallet(p: PaymentLike): boolean {
   const meta = p.metadata as
-    | { refund_settled_via_wallet?: boolean; wallet_refund_settled?: boolean | string }
+    | {
+        refund_settled_via_wallet?: boolean;
+        wallet_refund_settled?: boolean | string;
+        refund?: { channel?: string } | null;
+      }
     | undefined
     | null;
+  // Provider cancellations and admin wallet refunds record the refund as
+  // metadata.refund = { channel: "customer_wallet", ... } with status "refunded".
+  const refundToWallet = p.paymentStatus === "refunded" && meta?.refund?.channel === "customer_wallet";
   return (
+    refundToWallet ||
     p.refundSettledViaWallet === true ||
     p.walletRefundSettled === true ||
     meta?.refund_settled_via_wallet === true ||
@@ -41,8 +49,29 @@ export function refundedToWallet(p: PaymentLike & { bookingStatus?: string | nul
   return CLOSED_WITHOUT_SERVICE.has(p.bookingStatus ?? "") && settledViaWallet(p);
 }
 
+/**
+ * Money Famy has CONFIRMED receiving: a captured card or transfer. An uploaded InstaPay
+ * receipt that nobody confirmed yet is not confirmed money, so it is never refunded
+ * (policy: never refund money Famy has not confirmed receiving). moneyHeld() above stays
+ * as the customer's "I paid" signal on open bookings (receipt sent counts as paid there).
+ */
+export function moneyConfirmed(p: PaymentLike): boolean {
+  const type = p.methodType ?? "";
+  return p.paymentStatus === "captured" && (type === "online" || type === "manual_transfer");
+}
+
+/** A cancelled / no-show booking with an InstaPay receipt Famy has not confirmed yet. */
+export function transferAwaitingConfirmation(p: PaymentLike & { bookingStatus?: string | null }): boolean {
+  return (
+    CLOSED_WITHOUT_SERVICE.has(p.bookingStatus ?? "") &&
+    p.paymentStatus === "pending_review" &&
+    p.methodType === "manual_transfer" &&
+    !!p.proofPath
+  );
+}
+
 export function refundOwed(p: PaymentLike & { bookingStatus?: string | null }): boolean {
   if (settledViaWallet(p)) return false;
   if (p.paymentStatus === "refunded" || p.paymentStatus === "partially_refunded") return false;
-  return CLOSED_WITHOUT_SERVICE.has(p.bookingStatus ?? "") && moneyHeld(p);
+  return CLOSED_WITHOUT_SERVICE.has(p.bookingStatus ?? "") && moneyConfirmed(p);
 }

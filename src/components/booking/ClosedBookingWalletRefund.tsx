@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { transferAwaitingConfirmation } from "@/lib/payments/refundOwed";
 import { useBookingPayment } from "@/lib/db/payment-queries";
 import { refundedToWallet } from "@/lib/payments/refundOwed";
 
@@ -30,8 +31,29 @@ export function ClosedBookingWalletRefund({
   bookingStatus?: string;
 }) {
   const { t } = useTranslation();
-  const q = useBookingPayment(bookingId);
+  const q = useBookingPayment(bookingId, { includeRefunded: true });
   const payment = q.data as PaymentForNotice;
+  const row = payment as { status?: string; payment_method_type?: string; proof_path?: string | null } | null;
+  // A receipt Famy has not confirmed yet: no refund is promised as done (policy: never
+  // refund unconfirmed money); the customer is told it is being checked.
+  if (
+    transferAwaitingConfirmation({
+      paymentStatus: row?.status,
+      methodType: row?.payment_method_type,
+      proofPath: row?.proof_path,
+      bookingStatus,
+    })
+  ) {
+    return (
+      <div
+        data-testid="closed-booking-transfer-unconfirmed"
+        role="status"
+        className="mt-4 rounded-[1.75rem] border border-border/50 bg-surface-elevated p-4 shadow-sm"
+      >
+        <p className="text-sm font-bold text-foreground">{t("payment.cancelledTransferUnderReview")}</p>
+      </div>
+    );
+  }
   if (!closedBookingRefundedToWallet(payment, bookingStatus)) return null;
   return (
     <div

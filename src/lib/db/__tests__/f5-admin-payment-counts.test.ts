@@ -115,7 +115,9 @@ describe("F5 admin payment counts", () => {
            public.admin_payment_situation('pending_review', 'manual_transfer', 'instapay', 'r.jpg', 'cancelled', false, '{}'::jsonb) AS closed`,
       ),
     );
-    expect(rows[0]).toEqual({ before: "reviewAfterLesson", done: "review", closed: "refundDue" });
+    // PR #924 policy: an unconfirmed receipt on a cancelled booking is confirmed (then
+    // refunded) or rejected first; it is never a refund due on its own.
+    expect(rows[0]).toEqual({ before: "reviewAfterLesson", done: "review", closed: "transferToConfirm" });
   });
 
   it("non-admins still cannot read the counts", async () => {

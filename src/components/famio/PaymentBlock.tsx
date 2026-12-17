@@ -49,7 +49,8 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { instapayConfig } from "@/lib/payout/payoutMethods";
-import { refundedToWallet, refundOwed } from "@/lib/payments/refundOwed";
+import { cashToCollect } from "@/lib/payments/cashToCollect";
+import { refundedToWallet, refundOwed, transferAwaitingConfirmation } from "@/lib/payments/refundOwed";
 
 export type ViewerRole = "customer" | "provider" | "admin";
 
@@ -341,9 +342,15 @@ export function PaymentBlock({
     bookingStatus,
   };
   const refundOnTheWay = refundOwed(refundInput);
+  const transferUnconfirmed = transferAwaitingConfirmation(refundInput);
   const refundInWallet = refundedToWallet(refundInput);
   const captureAllowed = bookingStatus === "completed";
-  const canUpload = viewer === "customer" && isManualTransfer && p.status === "pending_review";
+  const collectCash = cashToCollect(
+    { methodType: resolvedMethodType, paymentStatus: p.status, paymentAmount: p.amount },
+    bookingStatus,
+  );
+  const canUpload =
+    viewer === "customer" && isManualTransfer && p.status === "pending_review" && !transferUnconfirmed;
   const canPayOnline = viewer === "customer" && resolvedIsOnline && p.status === "pending";
 
   const onStartPaymob = async () => {
@@ -434,6 +441,15 @@ export function PaymentBlock({
         <Badge tone={statusTone(p.status)}>{paymentStatusLabel(p.status, t)}</Badge>
       </div>
 
+      {viewer === "provider" && collectCash != null && (
+        <div className="rounded-2xl bg-surface-2 px-3 py-2" data-testid="cash-to-collect">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-pro-13 font-bold">{t("payment.cashToCollect")}</span>
+            <span className="whitespace-nowrap text-pro-16 font-extrabold">{formatEGP(collectCash)}</span>
+          </div>
+          <p className="mt-1 text-pro-12 text-muted-foreground">{t("payment.cashToCollectHint")}</p>
+        </div>
+      )}
       {viewer === "customer" && (isCash || isManualTransfer) && p.status !== "captured" && (
         <p className="text-xs text-muted-foreground">
           {t(paymentPresentation(resolvedMethodType).next)}
@@ -463,6 +479,11 @@ export function PaymentBlock({
         </div>
       )}
 
+      {viewer === "customer" && transferUnconfirmed && (
+        <p className="rounded-2xl bg-surface-2 px-3 py-2 text-xs font-semibold" data-testid="transfer-unconfirmed">
+          {t("payment.cancelledTransferUnderReview")}
+        </p>
+      )}
       {viewer === "customer" && refundOnTheWay && (
         <p className="rounded-2xl bg-surface-2 p-3 text-sm font-semibold">
           {t("payment.refundOnTheWay")}

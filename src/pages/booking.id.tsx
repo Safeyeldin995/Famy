@@ -22,6 +22,7 @@ import {
 } from "@/components/famio/ui";
 import { PaymentBlock } from "@/components/famio/PaymentBlock";
 import { localizedPlaceLabel } from "@/components/famio/customerAreaLabel";
+import { CompletedBookingPaymentStatus } from "@/components/booking/CompletedBookingPaymentStatus";
 import { StarRatingInput } from "@/components/famio/StarRatingInput";
 import { FirstLessonGuaranteeCard } from "@/components/booking/FirstLessonGuarantee";
 import { RescheduleSection } from "@/components/famio/RescheduleSection";
@@ -650,6 +651,7 @@ export function BookingDetailContent({
         {overview(t("bookingDetail.completedTitle"), justCreated)}
         <div className="flex-1 px-5 pt-4">
           <FirstLessonGuaranteeCard bookingId={real.id} />
+          <CompletedBookingPaymentStatus bookingId={real.id} />
           <Card className="mt-4 p-4">
             {existingReview ? (
               <>

@@ -23,6 +23,7 @@ import {
 import {
   BOOKING_PAYMENT_QUERY_LIMIT,
   BOOKING_PAYMENT_QUERY_STATUSES,
+  bookingPaymentQueryStatuses,
   pickBookingPaymentRow,
 } from "@shared/payments/bookingPaymentVisibility";
 const customerMarketplaceRefetchInterval = 5_000;
@@ -746,16 +747,19 @@ export function useLatestRejectedReceiptAt(bookingId: string | undefined) {
 }
 
 // Source: src/lib/db/payment-queries.ts
-export function useBookingPayment(bookingId: string | undefined) {
+export function useBookingPayment(
+  bookingId: string | undefined,
+  options?: { includeRefunded?: boolean },
+) {
   return useQuery({
     enabled: !!bookingId,
-    queryKey: ["payment", bookingId],
+    queryKey: ["payment", bookingId, ...(options?.includeRefunded ? ["with-refunded"] : [])],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("payments")
         .select("*")
         .eq("booking_id", bookingId!)
-        .in("status", [...BOOKING_PAYMENT_QUERY_STATUSES])
+        .in("status", bookingPaymentQueryStatuses({ includeRefunded: options?.includeRefunded }))
         .order("created_at", { ascending: false })
         .limit(BOOKING_PAYMENT_QUERY_LIMIT);
       if (error) throw error;

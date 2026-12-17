@@ -69,7 +69,7 @@ describe("admin_record_payment_refund", () => {
     expect(again.error).toMatch(/no money to refund/);
   });
 
-  it("refunds an InstaPay transfer only when the customer uploaded a receipt", async () => {
+  it("refunds an InstaPay transfer only after an admin confirmed the receipt (PR #924)", async () => {
     const methods = await queryRows<{ id: string }>(
       db,
       "SELECT id FROM public.payment_methods WHERE code = 'instapay'",
@@ -99,6 +99,18 @@ describe("admin_record_payment_refund", () => {
       tryAsUser(db, IDS.adminUser, `SELECT public.admin_record_payment_refund('${id}', 'IP-77')`);
 
     const withReceipt = await addTransfer("yes");
+    // Unconfirmed money is never refunded: the receipt is confirmed (captured) first.
+    const early = await call(withReceipt);
+    expect(early.ok).toBe(false);
+    expect(early.error).toMatch(/no money to refund/);
+    expect(await paymentStatus(db, withReceipt)).toBe("pending_review");
+    const confirmed = await tryAsUser(
+      db,
+      IDS.adminUser,
+      `SELECT public.provider_review_manual_payment('${withReceipt}'::uuid, 'capture')`,
+    );
+    expect(confirmed.error).toBeUndefined();
+    expect(await paymentStatus(db, withReceipt)).toBe("captured");
     expect((await call(withReceipt)).error).toBeUndefined();
     expect(await paymentStatus(db, withReceipt)).toBe("refunded");
 

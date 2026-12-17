@@ -7,6 +7,19 @@ export const BOOKING_PAYMENT_QUERY_STATUSES = [
   "rejected",
 ] as const;
 
+/**
+ * Statuses to load for one booking. Closed (cancelled / no-show) booking views opt in to
+ * "refunded" so they can say the money went back to the wallet; open booking views keep
+ * the shared list, so a refunded attempt never drives pay or upload buttons there.
+ */
+export function bookingPaymentQueryStatuses(
+  opts: { includeRefunded?: boolean } = {},
+): Array<(typeof BOOKING_PAYMENT_QUERY_STATUSES)[number] | "refunded"> {
+  return opts.includeRefunded
+    ? [...BOOKING_PAYMENT_QUERY_STATUSES, "refunded"]
+    : [...BOOKING_PAYMENT_QUERY_STATUSES];
+}
+
 /** How many recent attempts to load before choosing the one to show. */
 export const BOOKING_PAYMENT_QUERY_LIMIT = 20;
 
