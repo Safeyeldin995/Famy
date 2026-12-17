@@ -46,6 +46,7 @@ import {
 } from "@/lib/booking/upcomingNextSteps";
 import { moneyHeld } from "@/lib/payments/refundOwed";
 import { autoCompleteClosesAt } from "@/lib/booking/completion-auto";
+import { cancelFeeState } from "@/lib/booking/cancelConfirm";
 import { formatDateTime } from "@/lib/format";
 import {
   useBookingDisputes,
@@ -497,6 +498,16 @@ export function BookingDetailContent({
       confirmLabel={t("bookingDetail.confirmAction")}
       cancelLabel={t("bookingDetail.keep")}
       pending={cancelBooking.isPending}
+      feeState={cancelFeeState({
+        status: status ?? "",
+        feeLoading: cancelFee.isLoading || cancelPayment.isLoading,
+        feeError: cancelFee.isError || cancelPayment.isError,
+        feeLoaded: cancelFee.isSuccess && cancelPayment.isSuccess,
+      })}
+      onRetryFee={() => {
+        void cancelFee.refetch();
+        void cancelPayment.refetch();
+      }}
       onCancel={() => setDialog("")}
       onConfirm={(reasonId, note) =>
         cancelBooking.mutate(
