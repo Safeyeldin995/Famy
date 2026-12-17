@@ -6,7 +6,9 @@
 -- (max children + age groups), an elder-care type and distinct reference
 -- phones, so a provider could submit an application the admin could never
 -- approve (journey b: "babysitting_details_required" with approve-all disabled).
--- A rejected document does not count as present: the provider must upload a
+-- A provider-priced service needs its own price (price_override, or the online
+-- override for online work) inside the service range; the hourly_rate
+-- placeholder no longer counts. A rejected document does not count as present: the provider must upload a
 -- new one (otherwise approve-all hit PROVIDER_SERVICE_INELIGIBLE on a rejected
 -- nursing card). Elder care also needs a gender and an allowed care type: without them the
 -- service approval inside approve-all raised PROVIDER_SERVICE_INELIGIBLE (#919).
@@ -109,7 +111,10 @@ BEGIN
       SELECT CASE
         WHEN v_provider.offering_mode = 'online'
           THEN COALESCE(ps.online_price_override, ps.price_override)
-        ELSE COALESCE(ps.price_override, v_provider.hourly_rate)
+        -- The provider's own price only: providers.hourly_rate is a placeholder
+        -- (1) on Production, and booking falls back to it when price_override
+        -- is NULL, so a provider-priced service needs a real price_override.
+        ELSE ps.price_override
       END AS price
     ) eff
     WHERE ps.provider_id = p_provider_id

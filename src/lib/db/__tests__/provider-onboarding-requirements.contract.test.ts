@@ -243,6 +243,12 @@ describe("nursing documents only for nurses", () => {
   });
 });
 
+it("a provider-priced service without its own price blocks both (hourly_rate is a placeholder)", async () => {
+  await db.exec(`UPDATE public.provider_services SET price_override = NULL WHERE provider_id = '${provider}'`);
+  const { submit, approve } = await both();
+  expect(submit.errors).toEqual({ services: "provider_price_invalid" });
+  expect(approve.errors).toEqual(submit.errors);
+});
 it("elder-care gender: both block with gender_required", async () => {
   await db.exec(`UPDATE public.provider_onboarding_details SET gender = NULL WHERE provider_id = '${provider}'`);
   const { submit, approve } = await both();

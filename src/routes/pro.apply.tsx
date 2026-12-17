@@ -141,7 +141,11 @@ function ProviderApplyRoute() {
     profile?: { full_name?: string; avatar_url?: string | null };
     details?: { accuracy_confirmed_at?: string; date_of_birth?: string; gender?: string | null };
     provider?: { elder_care_skills?: string[] | null; max_children_per_booking?: number | null };
-    age_group_capabilities?: { code: string; years_experience?: number | null; note?: string | null }[];
+    age_group_capabilities?: {
+      code: string;
+      years_experience?: number | null;
+      note?: string | null;
+    }[];
   };
   const savedServices = selections.data!.services;
   const serviceRows = services.data!;
@@ -225,21 +229,30 @@ function ProviderApplyRoute() {
       }
       // Babysitting details: the server needs them before submit and approval.
       const withBabysitting = serviceRows.some(
-        (s) => draft.services.includes(s.id) && (s as ApplyService).category?.slug === "babysitting",
+        (s) =>
+          draft.services.includes(s.id) && (s as ApplyService).category?.slug === "babysitting",
       );
-      if (withBabysitting && draft.maxChildren && draft.ageGroups.length) {
+      // Always save what is chosen when babysitting is picked (max children at least); the
+      // ages are sent only when there is one, since Next is blocked until one is chosen.
+      if (withBabysitting) {
         await save.mutateAsync({
           section: "experience",
           payload: {
-            max_children_per_booking: draft.maxChildren,
-            age_group_capabilities: draft.ageGroups.map((code) => {
-              const saved = snapshotData.age_group_capabilities?.find((row) => row.code === code);
-              return {
-                code,
-                years_experience: saved?.years_experience ?? null,
-                note: saved?.note ?? null,
-              };
-            }),
+            max_children_per_booking: draft.maxChildren ?? 1,
+            ...(draft.ageGroups.length === 0
+              ? {}
+              : {
+                  age_group_capabilities: draft.ageGroups.map((code) => {
+                    const saved = snapshotData.age_group_capabilities?.find(
+                      (row) => row.code === code,
+                    );
+                    return {
+                      code,
+                      years_experience: saved?.years_experience ?? null,
+                      note: saved?.note ?? null,
+                    };
+                  }),
+                }),
           },
         });
       }

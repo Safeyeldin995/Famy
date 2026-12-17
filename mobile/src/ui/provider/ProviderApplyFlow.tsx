@@ -37,6 +37,12 @@ import {
 import { groupServicesByDoor } from "@shared/provider/applyServiceDoors";
 import { rpcErrorKey, rpcErrorParams } from "@shared/rpcErrorMessage";
 import { onboardingMutationErrorMessage } from "@/lib/provider/onboardingErrors";
+import {
+  readCompletionErrors,
+  serverMissingItems,
+  serverMissingLabelKey,
+  type ServerMissingItem,
+} from "@shared/provider/applyServerMissing";
 import type { PickedFile } from "@/lib/provider/documentUpload";
 import { localized } from "@/lib/presentation";
 import { BottomSheetSelect } from "./BottomSheetSelect";
@@ -128,6 +134,8 @@ export function ProviderApplyFlow({
   const [attempted, setAttempted] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  // Items the server refused the submit for (provider_onboarding_requirements).
+  const [serverMissing, setServerMissing] = useState<ServerMissingItem[]>([]);
   const [saved, setSaved] = useState(false);
   const [workType, setWorkType] = useState<ApplyWorkType | null>(() =>
     inferApplyWorkType(services, initial.services),
@@ -203,9 +211,35 @@ export function ProviderApplyFlow({
     setStep(target);
   };
 
+  const scrollToAnchor = (key: string) => {
+    setTimeout(() => {
+      const y = key === "top" ? 0 : (sectionY.current[key] ?? 0);
+      scrollRef.current?.scrollTo({ y: Math.max(0, y - 8), animated: true });
+    }, 180);
+  };
+  const openServerItem = (item: ServerMissingItem) => {
+    setAttempted(true);
+    if (item.step !== step) goTo(item.step);
+    scrollToAnchor(item.anchor);
+  };
+
   const advance = async () => {
     if (busy) return;
     setAttempted(true);
+    setServerMissing([]);
+    // Babysitting: at least one age group before Next. The other details (max children)
+    // are still saved, so a change is not lost.
+    if (step === 2 && babysitting && draft.ageGroups.length === 0) {
+      setError(t("providerApply.wizard.ageGroupRequired"));
+      scrollToAnchor("services");
+      try {
+        await queue.current;
+        await onSave(step, draft, { autosave: true });
+      } catch {
+        // The message above already tells the applicant what to do.
+      }
+      return;
+    }
     const blocking = missingItems.filter((item) =>
       step === 3 ? true : applyItemStep(item) === step,
     );
@@ -227,6 +261,13 @@ export function ProviderApplyFlow({
         goTo((step + 1) as Step);
       }
     } catch (e) {
+      const missing = serverMissingItems(readCompletionErrors(e));
+      if (missing.length > 0) {
+        // The server's own list: show each item and open the first one.
+        setServerMissing(missing);
+        openServerItem(missing[0]);
+        return;
+      }
       const key = rpcErrorKey(e);
       setError(
         key === "common.somethingWentWrong"
@@ -1015,6 +1056,47 @@ export function ProviderApplyFlow({
 
       {step < 3 ? missingBox : null}
 
+      {serverMissing.length > 0 ? (
+        <View
+          testID="apply-server-missing"
+          accessibilityRole="summary"
+          accessibilityLiveRegion="polite"
+          style={{
+            backgroundColor: colors.warningTint,
+            borderRadius: radius.md,
+            padding: space.md,
+            gap: space.xs,
+          }}
+        >
+          <Text weight="heavy" size="md">
+            {t("providerApply.wizard.missingCount", { count: serverMissing.length })}
+          </Text>
+          {serverMissing.map((item) => (
+            <Pressable
+              key={item.code}
+              testID={`apply-server-missing-${item.code}`}
+              accessibilityRole="button"
+              accessibilityLabel={[
+                t(serverMissingLabelKey(item.code)),
+                t("providerApply.wizard.complete"),
+              ].join(" - ")}
+              onPress={() => openServerItem(item)}
+              style={{
+                minHeight: 48,
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: space.md,
+              }}
+            >
+              <Text style={{ flex: 1 }}>{t(serverMissingLabelKey(item.code))}</Text>
+              <Text weight="heavy" tone="brand">
+                {t("providerApply.wizard.complete")}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
       {error ? (
         <Text tone="danger" accessibilityLiveRegion="polite">
           {error}

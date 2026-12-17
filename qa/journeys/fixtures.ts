@@ -192,7 +192,14 @@ export async function submitInHomeAndTeachingApplication(account: ProviderAccoun
     p_section: "services",
     p_payload: { service_ids: [babysitting.id, tutoring.id] },
   });
-  // Babysitting is priced by Famy, not the provider (the wizard shows no price stepper for it).
+  // Babysitting is priced by the provider on Production (and in the local seed): the wizard's
+  // price stepper writes provider_services.price_override, as here, inside the service range.
+  const sitterPrice = await account.client
+    .from("provider_services")
+    .update({ price_override: 250 })
+    .eq("provider_id", providerId)
+    .eq("service_id", babysitting.id);
+  if (sitterPrice.error) throw sitterPrice.error;
   // Its details (max children and an age group) are required before submit, as in the wizard.
   const { data: ageGroup, error: ageError } = await db
     .from("child_age_groups")

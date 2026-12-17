@@ -969,6 +969,7 @@ const en = {
     wizard: {
       maxChildren: "Most children in one booking",
       childAges: "Ages of the children you care for",
+      ageGroupRequired: "Choose at least one age group",
       babysittingRequired: "Choose the number of children and at least one age group",
       gender: "Gender",
       genderRequired: "Choose your gender",

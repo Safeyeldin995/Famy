@@ -60,3 +60,36 @@ describe("servicesToRemove", () => {
   });
 });
 
+
+import {
+  readCompletionErrors,
+  serverMissingItems,
+  serverMissingLabelKey,
+} from "@shared/provider/applyServerMissing";
+import { describe as describeServer, expect as expectServer, it as itServer } from "vitest";
+
+// The app wizard shows the server's missing list after a refused submit and opens the step
+// and section that ask for each item (no client copy of the rules).
+describeServer("server missing items in the app wizard", () => {
+  itServer("reads completionErrors from the refused submit and orders them by step", () => {
+    const error = Object.assign(new Error("submission_incomplete"), {
+      completionErrors: {
+        review: "accuracy_confirmation_required",
+        gender: "gender_required",
+        experience: "babysitting_details_required",
+      },
+    });
+    const items = serverMissingItems(readCompletionErrors(error));
+    expectServer(items.map((i) => [i.code, i.step, i.anchor])).toEqual([
+      ["gender_required", 2, "services"],
+      ["babysitting_details_required", 2, "services"],
+      ["accuracy_confirmation_required", 3, "agreement"],
+    ]);
+    expectServer(serverMissingLabelKey("gender_required")).toBe(
+      "pro.onboardingWizard.errors.gender_required",
+    );
+  });
+  itServer("an error without completionErrors gives no items", () => {
+    expectServer(serverMissingItems(readCompletionErrors(new Error("x")))).toEqual([]);
+  });
+});

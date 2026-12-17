@@ -964,6 +964,7 @@ const ar: Translation = {
     wizard: {
       maxChildren: "أقصى عدد من الأطفال في الحجز الواحد",
       childAges: "أعمار الأطفال الذين ترعاهم",
+      ageGroupRequired: "اختر فئة عمرية واحدة على الأقل",
       babysittingRequired: "اختر عدد الأطفال وعمرا واحدا على الأقل",
       gender: "النوع",
       genderRequired: "اختر النوع",

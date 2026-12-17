@@ -214,7 +214,9 @@ export default function ProApplyScreen() {
       const withBabysitting = (
         serviceRows as import("@/lib/provider/applyDraft").ApplyService[]
       ).some((s) => draft.services.includes(s.id) && s.category?.slug === "babysitting");
-      if (withBabysitting && draft.maxChildren && draft.ageGroups.length) {
+      // Always save what is chosen when babysitting is picked (max children at least); the
+      // ages are sent only when there is one, since Next is blocked until one is chosen.
+      if (withBabysitting) {
         const saved = (
           snapshot.data as {
             age_group_capabilities?: {
@@ -227,15 +229,19 @@ export default function ProApplyScreen() {
         await save.mutateAsync({
           section: "experience",
           payload: {
-            max_children_per_booking: draft.maxChildren,
-            age_group_capabilities: draft.ageGroups.map((code) => {
-              const row = saved?.find((r) => r.code === code);
-              return {
-                code,
-                years_experience: row?.years_experience ?? null,
-                note: row?.note ?? null,
-              };
-            }),
+            max_children_per_booking: draft.maxChildren ?? 1,
+            ...(draft.ageGroups.length === 0
+              ? {}
+              : {
+                  age_group_capabilities: draft.ageGroups.map((code) => {
+                    const row = saved?.find((r) => r.code === code);
+                    return {
+                      code,
+                      years_experience: row?.years_experience ?? null,
+                      note: row?.note ?? null,
+                    };
+                  }),
+                }),
           },
         });
       }

@@ -131,3 +131,59 @@ it("a successful autosave keeps the applicant on the same step", async () => {
     vi.useRealTimers();
   }
 });
+
+const readyBabysitter = {
+  ...empty,
+  name: "A",
+  birthDate: "1990-01-01",
+  governorate: "cairo",
+  hasPhoto: true,
+  zones: ["z"],
+  services: ["baby"],
+  prices: { baby: 200 },
+  front: true,
+  back: true,
+  agreed: true,
+  maxChildren: 2,
+  ageGroups: ["toddler"],
+};
+
+it("a refused submit shows the server's missing items and opens the step that asks for them", async () => {
+  // provider_submit_onboarding refused: useSubmitOnboarding attaches the server list.
+  const refused = Object.assign(new Error("submission_incomplete"), {
+    completionErrors: { experience: "babysitting_details_required" },
+  });
+  const onSave = vi.fn().mockRejectedValue(refused);
+  render(<ProviderApplyFlow {...props} initial={readyBabysitter} initialStep={3} onSave={onSave} />);
+  fireEvent.click(screen.getByText("providerApply.wizard.submit"));
+  await waitFor(() => expect(screen.getByTestId("apply-server-missing")).toBeTruthy());
+  expect(
+    screen.getByText("pro.onboardingWizard.errors.babysitting_details_required"),
+  ).toBeTruthy();
+  // The wizard moved to step 2, where the babysitting details are asked.
+  expect(screen.getByText("providerApply.wizard.maxChildren")).toBeTruthy();
+  expect(screen.queryByText("providerApply.saveError")).toBeNull();
+});
+
+it("babysitting without an age group blocks Next with a message but still saves the step", async () => {
+  const onSave = vi.fn().mockResolvedValue(undefined);
+  render(
+    <ProviderApplyFlow
+      {...props}
+      initial={{ ...readyBabysitter, ageGroups: [], maxChildren: 3 }}
+      initialStep={2}
+      onSave={onSave}
+    />,
+  );
+  fireEvent.click(screen.getByText("providerApply.next"));
+  await waitFor(() =>
+    expect(screen.getByText("providerApply.wizard.ageGroupRequired")).toBeTruthy(),
+  );
+  expect(onSave).toHaveBeenCalledWith(
+    2,
+    expect.objectContaining({ maxChildren: 3, ageGroups: [] }),
+    { autosave: true },
+  );
+  // Still on step 2.
+  expect(screen.getByText("providerApply.wizard.maxChildren")).toBeTruthy();
+});
