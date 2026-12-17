@@ -78,8 +78,17 @@ name: Provider application, steps 1 to 3 (stops before submitting)
 - tapOn:
     id: "apply-service-elderly-companionship"
 # Companions are allowed with a price range (seed matches Production), so both care types show.
+# The care-type cards open under the selected service card, below the fold on a phone.
+- scrollUntilVisible:
+    element:
+      id: "apply-care-companion"
+    direction: DOWN
 - assertVisible:
     id: "apply-care-companion"
+- scrollUntilVisible:
+    element:
+      id: "apply-care-nurse"
+    direction: DOWN
 - assertVisible:
     id: "apply-care-nurse"
 # Elder care asks the gender (the server needs it before submit and approval).
