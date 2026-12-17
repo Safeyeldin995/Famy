@@ -7,8 +7,9 @@ export type CustomerWalletBalances = {
   available_amount: number;
 };
 
-export function useCustomerWalletBalances() {
+export function useCustomerWalletBalances(options?: { enabled?: boolean }) {
   return useQuery({
+    enabled: options?.enabled ?? true,
     queryKey: ["customer-wallet-balances"],
     queryFn: async (): Promise<CustomerWalletBalances> => {
       const { data, error } = await (supabase.rpc as any)("customer_wallet_balances");
