@@ -18,7 +18,15 @@ const draft = {
 describe("apply readiness (shared with web)", () => {
   it("lists ID front/back and agreement, never other service documents", () => {
     const ids = buildApplyReadiness(draft, []).map((i) => i.id);
-    expect(ids).toEqual(["name", "area", "governorate", "services", "idFront", "idBack", "agreement"]);
+    expect(ids).toEqual([
+      "name",
+      "area",
+      "governorate",
+      "services",
+      "idFront",
+      "idBack",
+      "agreement",
+    ]);
   });
   it("marks completed items", () => {
     const items = buildApplyReadiness({ ...draft, name: "x", front: true }, []);
@@ -60,7 +68,6 @@ describe("servicesToRemove", () => {
   });
 });
 
-
 import {
   readMissingCodes,
   serverMissingItems,
@@ -101,5 +108,47 @@ describeServer("server missing items in the app wizard", () => {
   });
   itServer("an error without completionErrors gives no items", () => {
     expectServer(serverMissingItems(readMissingCodes(new Error("x")))).toEqual([]);
+  });
+});
+
+import {
+  parseSavedApplyDraft as parseStoredDraft,
+  serializeApplyDraft as serializeStoredDraft,
+} from "@/lib/provider/applyDraftStorage";
+
+// Interrupted session (app closed before a server save): the new wizard fields come back.
+describeServer("stored apply draft keeps babysitting details and gender", () => {
+  itServer("round-trips maxChildren, ageGroups and gender; ignores bad values", () => {
+    const raw = serializeStoredDraft(2, {
+      name: "A",
+      mode: "in_person",
+      governorate: "cairo",
+      zones: [],
+      services: [],
+      prices: {},
+      front: false,
+      back: false,
+      agreed: false,
+      nursingSyndicate: false,
+      nursingQualification: false,
+      careType: null,
+      birthDate: "",
+      hasPhoto: false,
+      maxChildren: 3,
+      ageGroups: ["toddler"],
+      gender: "female",
+    });
+    const parsed = parseStoredDraft(raw);
+    expectServer(parsed?.draft).toMatchObject({
+      maxChildren: 3,
+      ageGroups: ["toddler"],
+      gender: "female",
+    });
+    const bad = parseStoredDraft(
+      JSON.stringify({ step: 2, draft: { maxChildren: "x", ageGroups: [1], gender: "robot" } }),
+    );
+    expectServer(bad?.draft.maxChildren).toBeUndefined();
+    expectServer(bad?.draft.ageGroups).toEqual([]);
+    expectServer(bad?.draft.gender).toBeUndefined();
   });
 });
