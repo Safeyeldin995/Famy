@@ -2,6 +2,8 @@
  * Contract (migration 20261217180000_admin_queue_counts_match_lists.sql): every provider
  * «مطلوب منك» badge (admin_work_queue_counts) equals the number of rows its list shows
  * (admin_work_queue_provider_ids), and deleted accounts are in neither.
+ * 20261217200000: the certificates badge and list also leave out deleted accounts, rejected
+ * providers and certificates whose provider is not a provider identity (orphan).
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { PGlite } from "@electric-sql/pglite";
@@ -47,7 +49,29 @@ const PROVIDER_QUEUES = [
   "pending_documents",
   "pending_certificates",
   "documents_expiring_soon",
+  "tutors_missing_teaching_data",
 ];
+
+async function certificateQueue(): Promise<{ badge: number; list: string[] }> {
+  const counts = await tryAsUser(db, IDS.adminUser, `SELECT item_count::int AS n FROM public.admin_work_queue_counts() WHERE queue = 'pending_certificates'`);
+  const list = await tryAsUser(db, IDS.adminUser, `SELECT provider_id FROM public.admin_work_queue_provider_ids('pending_certificates')`);
+  expect(counts.error).toBeUndefined();
+  expect(list.error).toBeUndefined();
+  return {
+    badge: (counts.rows?.[0] as { n: number }).n,
+    list: (list.rows as { provider_id: string }[]).map((r) => r.provider_id),
+  };
+}
+
+async function addPendingCertificate(providerId: string) {
+  // Owner connection: provider_certificates has no service-role grant in the harness.
+  await (async () => {
+    await db.exec(`
+      INSERT INTO public.provider_certificates (provider_id, title, issuer, issued_year, file_path, status)
+      VALUES ('${providerId}', 'TEFL', 'British Council', 2016, '${providerId}/certificate/x.png', 'pending');
+    `);
+  })();
+}
 
 describe("admin badge counts equal their lists", () => {
   it("each provider queue badge equals admin_work_queue_provider_ids for that queue", async () => {
@@ -67,5 +91,44 @@ describe("admin badge counts equal their lists", () => {
     expect((list.rows as { provider_id: string }[]).map((r) => r.provider_id)).not.toContain(IDS.otherProvider);
     const rows = await queryRows<{ deleted: boolean }>(db, `SELECT deleted_at IS NOT NULL AS deleted FROM public.providers WHERE id = $1`, [IDS.otherProvider]);
     expect(rows[0]?.deleted).toBe(true);
+  });
+
+  it("certificates: badge equals list for an approved provider", async () => {
+    await addPendingCertificate(IDS.provider);
+    const q = await certificateQueue();
+    expect(q.list).toContain(IDS.provider);
+    expect(q.badge).toBe(q.list.length);
+  });
+
+  it("certificates: a deleted provider is in neither the badge nor the list", async () => {
+    await addPendingCertificate(IDS.otherProvider);
+    const q = await certificateQueue();
+    expect(q.list).not.toContain(IDS.otherProvider);
+    expect(q.badge).toBe(q.list.length);
+  });
+
+  it("certificates: a rejected provider is in neither the badge nor the list", async () => {
+    await asServiceRole(db, async () => {
+      await db.exec(`
+        SELECT set_config('app.onboarding_status_transition', '1', true);
+        UPDATE public.providers SET onboarding_status = 'REJECTED', deleted_at = NULL WHERE id = '${IDS.otherProvider}';
+      `);
+    });
+    const q = await certificateQueue();
+    expect(q.list).not.toContain(IDS.otherProvider);
+    expect(q.badge).toBe(q.list.length);
+  });
+
+  it("certificates: an orphan certificate (provider without the provider role) is in neither", async () => {
+    await asServiceRole(db, async () => {
+      await db.exec(`
+        SELECT set_config('app.onboarding_status_transition', '1', true);
+        UPDATE public.providers SET onboarding_status = 'APPROVED' WHERE id = '${IDS.otherProvider}';
+        DELETE FROM public.user_roles WHERE user_id = '${IDS.otherProviderUser}' AND role = 'provider';
+      `);
+    });
+    const q = await certificateQueue();
+    expect(q.list).not.toContain(IDS.otherProvider);
+    expect(q.badge).toBe(q.list.length);
   });
 });
