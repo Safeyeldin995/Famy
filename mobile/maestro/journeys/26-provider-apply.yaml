@@ -92,13 +92,16 @@ name: Provider application, steps 1 to 3 (stops before submitting)
 - assertVisible:
     id: "apply-care-nurse"
 # Elder care asks the gender (the server needs it before submit and approval).
-# It sits below the services list, so scroll to it first.
+# It sits below the services list. Maestro counts a block as fully visible when
+# only its top edge shows (it measures the on-screen part), so scroll to the
+# answer buttons at the bottom of the block, not to the block itself.
 - scrollUntilVisible:
     element:
-      id: "apply-gender"
+      text: "(أنثى|Female)"
     direction: DOWN
 - assertVisible:
     id: "apply-gender"
+- assertVisible: "(ذكر|Male)"
 - takeScreenshot: apply-step-2-elder-care
 # Babysitting asks the most children per booking and the child ages.
 # The type cards are at the top of step 2.
@@ -114,9 +117,11 @@ name: Provider application, steps 1 to 3 (stops before submitting)
     text: "(Confirm|Change|تغيير)"
     optional: true
 # One active babysitting service is picked for the applicant; its details sit below it.
+# Scroll to the age buttons, which close the block: the block id alone passes
+# when only its first row (the most children) is on screen.
 - scrollUntilVisible:
     element:
-      id: "apply-babysitting"
+      id: "apply-age-.*"
     direction: DOWN
 - assertVisible:
     id: "apply-babysitting"

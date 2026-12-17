@@ -3084,6 +3084,8 @@ const ar: Translation = {
     scheduleTitle: "اختر التاريخ والوقت",
     scheduleSub: "الأيام الخضراء بها مواعيد متاحة، اختر الوقت أدناه",
     datesLabel: "التاريخ",
+    earlierDays: "أيام أقرب",
+    laterDays: "أيام أبعد",
     timesLabel: "الوقت",
     selectDate: "اختر تاريخا",
     selectTime: "اختر وقتا",

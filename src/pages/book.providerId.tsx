@@ -1,4 +1,5 @@
 import { bookingWhenValues } from "@/lib/booking/bookingLabels";
+import { cairoPickerToday } from "@/lib/booking/bookingDayWindow";
 import { memberAgeTranslation } from "@/lib/familyMemberAge";
 import { ProfileAvatar } from "@/components/provider/ProfileAvatar";
 import { applyServiceSubtitle } from "@/lib/provider/applyServiceSubtitle";
@@ -577,7 +578,7 @@ function BookContentForm({
       return;
     }
     if (!date) {
-      const d = new Date();
+      const d = cairoPickerToday();
       d.setHours(0, 0, 0, 0);
       setDate(d);
       return;
@@ -597,7 +598,7 @@ function BookContentForm({
     }
 
     const maxDays = Math.min(14, bookingSettingsQ.data?.max_advance_days ?? 12);
-    const today = new Date();
+    const today = cairoPickerToday();
     today.setHours(0, 0, 0, 0);
     const dayIndex = Math.round((date.getTime() - today.getTime()) / 86400000);
     if (dayIndex + 1 < maxDays) {
@@ -1483,7 +1484,7 @@ function BookContentForm({
                   addressId={slotAddressId}
                   service={activeService?.service ?? {}}
                   durationMinutes={selectedCapability?.durationMin || hours * 60 || 120}
-                  maxAdvanceDays={bookingSettingsQ.data?.max_advance_days ?? 12}
+                  maxAdvanceDays={bookingSettingsQ.data?.max_advance_days}
                   cairoTime
                   locale={locale}
                   date={date}

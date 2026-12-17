@@ -4,15 +4,42 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { CalendarClock, Check, X, RefreshCw } from "lucide-react";
 import { Card, ReasonDialog } from "@/components/famio/ui";
-import { useRescheduleRequests, useRequestReschedule, useRespondReschedule, useCancelRescheduleRequest } from "@/lib/db/queries";
+import { BookingWhen } from "@/components/booking/BookingWhen";
+import "@/components/booking/customerBooking.css";
+import {
+  useAvailableSlots,
+  useBookingSchedulingSettings,
+  useCancelRescheduleRequest,
+  useRequestReschedule,
+  useRescheduleRequests,
+  useRespondReschedule,
+} from "@/lib/db/queries";
+import { currentLang } from "@/lib/i18n";
+import { cairoYmd } from "@/lib/online/onlineWebCairoTime";
+import { cairoPickerToday } from "@/lib/booking/bookingDayWindow";
+import { timeChoiceLabel } from "@/lib/provider/scheduleDate";
+import type { PackageService } from "@/lib/pricing/servicePackages";
+import {
+  cairoHourMinute,
+  cairoSlotStart,
+  canReschedule,
+  checkRescheduleStart,
+  rescheduleCounterTimes,
+  rescheduleOfferedSlots,
+  rescheduleNoticePolicy,
+  rescheduleProposal,
+  rescheduleSlotRule,
+} from "@/lib/booking/rescheduleModel";
 import { rescheduleErrorKey } from "@/lib/rpcErrorMessage";
 
-function toLocalInputValue(iso: string) {
-  const d = new Date(iso);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
+type PickedSlot = { label: string; start: Date; end: Date };
 
+
+/**
+ * Reschedule block. Times are Cairo wall times whatever the device time zone (D6).
+ * The customer picks one of the provider's free slots, like when booking; the provider
+ * proposes another time from a fixed list of Cairo times. Rules: @/lib/booking/rescheduleModel.
+ */
 export function RescheduleSection({
   bookingId,
   viewer,
@@ -20,6 +47,11 @@ export function RescheduleSection({
   status,
   currentStart,
   currentEnd,
+  providerId,
+  serviceId,
+  addressId,
+  serviceMode,
+  service,
   compact = false,
 }: {
   bookingId: string;
@@ -28,27 +60,65 @@ export function RescheduleSection({
   status: string;
   currentStart: string;
   currentEnd: string;
+  providerId?: string | null;
+  serviceId?: string | null;
+  addressId?: string | null;
+  serviceMode?: string | null;
+  /** The booked service row: pricing_model / duration_min / fixed_start_time (fixed packages). */
+  service?: PackageService | null;
   compact?: boolean;
 }) {
   const { t } = useTranslation();
+  const lang = currentLang();
+  const locale = lang === "ar" ? "ar-EG-u-nu-latn" : "en-GB";
   const reqQ = useRescheduleRequests(bookingId);
   const requestReschedule = useRequestReschedule();
   const respond = useRespondReschedule();
   const cancelReq = useCancelRescheduleRequest();
 
-  const sessionMs = +new Date(currentEnd) - +new Date(currentStart);
+  // Offer exactly what booking this service would offer (length, fixed start, mode).
+  const rule = rescheduleSlotRule({ startAt: currentStart, endAt: currentEnd, serviceMode, service });
+  const { sessionMs, online } = rule;
+  const slotSource = viewer === "customer" && !!providerId;
+  // A confirmed booking needs only the provider's notice; a pending one keeps the creation floor.
+  const noticePolicy = rescheduleNoticePolicy(status);
+  const slotOpts = {
+    serviceId: serviceId ?? null,
+    addressId: online ? null : (addressId ?? null),
+    serviceMode: rule.serviceMode,
+  };
   const [showRequestForm, setShowRequestForm] = useState(false);
-  const [proposedStart, setProposedStart] = useState(() => toLocalInputValue(currentStart));
+  const [pickDay, setPickDay] = useState<Date>(() => cairoPickerToday());
+  const [pickSlot, setPickSlot] = useState<PickedSlot | null>(null);
   const [reason, setReason] = useState("");
+  // This booking's settings, even if the provider no longer passes today's marketplace checks.
+  const bookingSettings = useBookingSchedulingSettings(
+    slotSource && showRequestForm ? bookingId : undefined,
+  );
+  const freeSlots = useAvailableSlots(
+    slotSource && showRequestForm ? providerId! : undefined,
+    pickDay,
+    rule.slotMinutes,
+    { ...slotOpts, cairoTime: true, fixedStartTime: rule.fixedStartTime, rescheduleBookingId: bookingId, noticePolicy },
+  );
+  const choices = rescheduleOfferedSlots(freeSlots.data ?? [], currentStart, rule.service);
+  const requestOk =
+    checkRescheduleStart(pickSlot?.start, {
+      currentStartAt: currentStart,
+      sessionMs,
+      freeSlots: choices,
+    }) === "ok";
 
   const [counterOpen, setCounterOpen] = useState(false);
-  const [counterStart, setCounterStart] = useState(() => toLocalInputValue(currentStart));
+  const [counterDate, setCounterDate] = useState(() => cairoYmd(new Date(currentStart)));
+  const [counterTime, setCounterTime] = useState(() => cairoHourMinute(new Date(currentStart)));
   const [counterReason, setCounterReason] = useState("");
+  const counter = rescheduleProposal(cairoSlotStart(counterDate, counterTime), sessionMs);
 
   const [rejectOpen, setRejectOpen] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
 
-  const reschedulable = status === "pending" || status === "confirmed";
+  const reschedulable = canReschedule(status);
   const rows = reqQ.data ?? [];
   const open = rows.find((r: any) => r.status === "pending");
   const requestedByCustomer = open ? open.requested_by === customerId : false;
@@ -61,12 +131,12 @@ export function RescheduleSection({
   }
 
   const submitRequest = () => {
-    const start = new Date(proposedStart);
-    const end = new Date(start.getTime() + sessionMs);
+    const proposal = requestOk ? rescheduleProposal(pickSlot?.start, sessionMs) : null;
+    if (!proposal) return;
     requestReschedule.mutate(
-      { bookingId, proposedStart: start.toISOString(), proposedEnd: end.toISOString(), reason: reason || undefined },
+      { bookingId, proposedStart: proposal.start, proposedEnd: proposal.end, reason: reason || undefined },
       {
-        onSuccess: () => { setShowRequestForm(false); setReason(""); toast.success(t("reschedule.requested", "Reschedule requested")); },
+        onSuccess: () => { setShowRequestForm(false); setPickSlot(null); setReason(""); toast.success(t("reschedule.requested", "Reschedule requested")); },
         onError: (e: any) => toast.error(t(rescheduleErrorKey(e))),
       },
     );
@@ -95,11 +165,9 @@ export function RescheduleSection({
   };
 
   const submitCounter = () => {
-    if (!open) return;
-    const start = new Date(counterStart);
-    const end = new Date(start.getTime() + sessionMs);
+    if (!open || !counter) return;
     respond.mutate(
-      { requestId: open.id, bookingId, action: "counter", reason: counterReason || undefined, counterStart: start.toISOString(), counterEnd: end.toISOString() },
+      { requestId: open.id, bookingId, action: "counter", reason: counterReason || undefined, counterStart: counter.start, counterEnd: counter.end },
       {
         onSuccess: () => { setCounterOpen(false); setCounterReason(""); toast.success(t("reschedule.counterSent", "Alternative time proposed")); },
         onError: (e: any) => toast.error(t(rescheduleErrorKey(e))),
@@ -118,8 +186,7 @@ export function RescheduleSection({
     );
   };
 
-  const locale = "en-US";
-  const fmt = (iso: string) => formatDateTime(new Date(iso), locale);
+  const fmt = (iso: string) => formatDateTime(new Date(iso), lang, "Africa/Cairo");
 
   return (
     <Card className="mt-4 p-5">
@@ -160,11 +227,20 @@ export function RescheduleSection({
 
           {counterOpen && viewer === "provider" && (
             <div className="mt-3 space-y-2 border-t border-border pt-3">
-              <input type="datetime-local" value={counterStart} onChange={(e) => setCounterStart(e.target.value)}
-                className="h-10 w-full rounded-xl border border-border bg-surface px-2 text-sm" />
+              <div className="flex gap-2">
+                <input type="date" aria-label={t("reschedule.proposedTime", "Proposed time")} value={counterDate} min={cairoYmd(new Date())}
+                  onChange={(e) => setCounterDate(e.target.value)}
+                  className="h-10 flex-1 rounded-xl border border-border bg-surface px-2 text-sm" />
+                <select aria-label={t("pro.schedule.start")} value={counterTime} onChange={(e) => setCounterTime(e.target.value)}
+                  className="h-10 flex-1 rounded-xl border border-border bg-surface px-2 text-sm">
+                  {rescheduleCounterTimes(counterTime, rule.service).map((value) => (
+                    <option key={value} value={value}>{timeChoiceLabel(value, lang)}</option>
+                  ))}
+                </select>
+              </div>
               <input value={counterReason} onChange={(e) => setCounterReason(e.target.value)} placeholder={t("reschedule.reasonOptional", "Reason (optional)")}
                 className="h-10 w-full rounded-xl border border-border bg-surface px-2 text-sm" />
-              <button onClick={submitCounter} disabled={respond.isPending} className="h-10 w-full rounded-full bg-brand text-sm font-extrabold text-brand-foreground disabled:opacity-50">
+              <button onClick={submitCounter} disabled={respond.isPending || !counter} className="h-10 w-full rounded-full bg-brand text-sm font-extrabold text-brand-foreground disabled:opacity-50">
                 {respond.isPending ? t("common.saving") : t("reschedule.sendProposal", "Send proposal")}
               </button>
             </div>
@@ -173,12 +249,40 @@ export function RescheduleSection({
       ) : reschedulable ? (
         showRequestForm ? (
           <div className="space-y-2">
-            <input type="datetime-local" value={proposedStart} onChange={(e) => setProposedStart(e.target.value)}
-              className="h-10 w-full rounded-xl border border-border bg-surface px-2 text-sm" />
+            <div className="text-sm font-bold">{t("reschedule.pickNewTime", "Pick a new time")}</div>
+            {slotSource ? (
+              <BookingWhen
+                providerId={providerId!}
+                serviceId={serviceId ?? ""}
+                addressId={online ? null : (addressId ?? null)}
+                service={rule.service}
+                durationMinutes={rule.slotMinutes}
+                maxAdvanceDays={bookingSettings.data?.max_advance_days}
+                cairoTime
+                serviceMode={rule.serviceMode}
+                rescheduleBookingId={bookingId}
+                noticePolicy={noticePolicy}
+                locale={locale}
+                date={pickDay}
+                time={pickSlot?.label ?? null}
+                slots={choices}
+                loading={freeSlots.isLoading || freeSlots.isFetching}
+                error={freeSlots.isError}
+                onRetry={() => void freeSlots.refetch()}
+                onDateChange={(day) => { setPickDay(day); setPickSlot(null); }}
+                onTimeChange={(slot) => setPickSlot(slot)}
+              />
+            ) : null}
+            {pickSlot ? (
+              <p className="text-xs font-semibold" data-testid="reschedule-picked">
+                {formatDateTime(pickSlot.start, lang, "Africa/Cairo")}
+              </p>
+            ) : null}
+            <p className="text-xs text-muted-foreground">{t("reschedule.needsApproval", "The provider must approve it")}</p>
             <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t("reschedule.reasonOptional", "Reason (optional)")}
               className="h-10 w-full rounded-xl border border-border bg-surface px-2 text-sm" />
             <div className="flex gap-2">
-              <button onClick={submitRequest} disabled={requestReschedule.isPending} className="h-10 flex-1 rounded-full bg-brand text-sm font-extrabold text-brand-foreground disabled:opacity-50">
+              <button onClick={submitRequest} disabled={requestReschedule.isPending || !requestOk} className="h-10 flex-1 rounded-full bg-brand text-sm font-extrabold text-brand-foreground disabled:opacity-50">
                 {requestReschedule.isPending ? t("common.saving") : t("reschedule.sendRequest", "Send request")}
               </button>
               <button onClick={() => setShowRequestForm(false)} className="h-10 rounded-xl border border-border px-4 text-sm font-bold">{t("common.cancel")}</button>

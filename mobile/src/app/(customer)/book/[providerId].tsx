@@ -5,6 +5,7 @@ import { memberAgeTranslation } from "@shared/familyMemberAge";
 import { CustomerBookingWhen } from "@/ui/customer/BookingWhen";
 import { useBookingBackGuard } from "@/ui/customer/useBookingBackGuard";
 import { bookingSummaryDateTime } from "@shared/booking/bookingLabels";
+import { cairoPickerToday } from "@shared/booking/bookingDayWindow";
 import { bookingScreenPrimaryCtaKey } from "@shared/booking/bookingStepCta";
 import { bookingFieldHintForStep, type BookingFieldHint } from "@shared/booking/bookingFieldHints";
 import { BookingVisitRequirements } from "@/ui/customer/BookingVisitRequirements";
@@ -318,7 +319,7 @@ function BookForm({
   const [capId, setCapId] = useState(rebookInitial?.capabilityId ?? initialCap ?? "");
   const [hours, setHours] = useState(rebookInitial?.durationHours ?? 4);
   const [date, setDate] = useState(() => {
-    const d = new Date();
+    const d = cairoPickerToday();
     d.setHours(0, 0, 0, 0);
     return d;
   });
@@ -571,7 +572,7 @@ function BookForm({
   useEffect(() => {
     if (step !== 1 || userDate.current || slots.isFetching || slots.isError || available.length)
       return;
-    const today = new Date();
+    const today = cairoPickerToday();
     today.setHours(0, 0, 0, 0);
     const n = Math.round((+date - +today) / 86400000);
     if (n + 1 < Math.min(14, settings.data?.max_advance_days ?? 12)) {
@@ -1595,7 +1596,7 @@ function BookForm({
               addressId={isOnlineBooking ? "" : addressId}
               service={service?.service ?? {}}
               durationMinutes={duration || 120}
-              maxAdvanceDays={settings.data?.max_advance_days ?? 12}
+              maxAdvanceDays={settings.data?.max_advance_days}
               cairoTime
               locale={locale}
               date={date}
