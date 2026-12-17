@@ -34,6 +34,12 @@ export const CONTRACTS = {
   request_reschedule: `${DIR}/reschedule.contract.test.ts`,
   respond_reschedule: `${DIR}/reschedule.contract.test.ts`,
   assert_reschedule_slot: `${DIR}/reschedule.contract.test.ts`,
+  booking_payment_block_reason: `${DIR}/pay-after-accept.contract.test.ts`,
+  booking_can_accept_payment: `${DIR}/pay-after-accept.contract.test.ts`,
+  assert_booking_can_accept_payment: `${DIR}/pay-after-accept.contract.test.ts`,
+  tg_guard_payment_writes: `${DIR}/pay-after-accept.contract.test.ts`,
+  customer_apply_wallet_at_checkout: `${DIR}/pay-after-accept.contract.test.ts`,
+  paymob_reserve_checkout: `${DIR}/pay-after-accept.contract.test.ts`,
 };
 
 export function redefinedFunctions(sql) {

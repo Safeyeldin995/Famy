@@ -4,6 +4,7 @@
  * Payment method selection is validated and snapshotted server-side — see
  * tg_snapshot_payment_method in 20260714120000_configurable_payment_methods.sql.
  */
+import { paymentBlockMessage } from "@/lib/booking/paymentBlockMessage";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { invalidateAdminPaymentQueue } from "@/lib/db/admin-payment-invalidation";
 import { supabase } from "@/integrations/supabase/client";
@@ -103,6 +104,9 @@ const GENERIC_PAYMENT_INSERT_ERROR = "Could not record payment method";
 /** Maps payment insert failures to user-safe text. Logs unknown technical details internally. */
 export function mapPaymentInsertError(error: unknown): string {
   const message = error instanceof Error ? error.message : String(error ?? "");
+  // BOOKING_NOT_PAYABLE_YET / BOOKING_CLOSED (booking_can_accept_payment): shared copy.
+  const blocked = paymentBlockMessage(error);
+  if (blocked) return blocked;
   if (message.includes("Payment amount must match the booking total")) {
     return "Payment amount does not match the booking total.";
   }
