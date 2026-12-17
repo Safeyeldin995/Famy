@@ -217,6 +217,8 @@ BEGIN
     RAISE EXCEPTION 'This booking is no longer payable.' USING ERRCODE = '23514';
   END IF;
   -- Pay after accept: no wallet spend on an online lesson the teacher has not accepted.
+  -- Adds no lock: the booking row is already locked just above (existing payment -> booking
+  -- order, unchanged), so this only reads it.
   PERFORM public.assert_booking_can_accept_payment(v_booking.id);
 
   PERFORM public.lock_customer_debts(v_uid);
@@ -362,7 +364,11 @@ BEGIN
     RAISE EXCEPTION 'Payment is not pending checkout' USING ERRCODE = '42501';
   END IF;
   -- Pay after accept: no Paymob checkout on an online lesson the teacher has not accepted.
-  PERFORM 1 FROM public.bookings WHERE id = v_payment.booking_id FOR UPDATE;
+  -- Read-only check, no booking lock on purpose: this function already holds the payment
+  -- row lock, and cancel / accept lock the booking first and then its payments. Taking a
+  -- booking lock here (even FOR SHARE, which conflicts with their UPDATE) would invert that
+  -- order and could deadlock. A booking that changes right after this check is still safe:
+  -- the webhook already handles a booking cancelled after checkout (wallet credit).
   PERFORM public.assert_booking_can_accept_payment(v_payment.booking_id);
 
   v_metadata := COALESCE(v_payment.metadata, '{}'::jsonb);

@@ -59,6 +59,7 @@ export async function startPaymob(
   if (!response.ok || !result.ok) {
     // The teacher has not accepted this online lesson yet (server rule booking_can_accept_payment).
     if (result?.error === "booking_not_payable_yet") throw new Error("BOOKING_NOT_PAYABLE_YET");
+    if (result?.error === "booking_closed") throw new Error("BOOKING_CLOSED");
     throw new Error("checkout failed");
   }
 

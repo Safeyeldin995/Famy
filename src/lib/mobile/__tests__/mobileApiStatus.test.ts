@@ -71,3 +71,12 @@ describe("mapPaymobCheckoutApiFailure pay after accept", () => {
     });
   });
 });
+
+describe("mapPaymobCheckoutApiFailure closed booking", () => {
+  it("maps a closed booking to booking_closed", () => {
+    expect(mapPaymobCheckoutApiFailure(new Error("This booking is closed."))).toEqual({
+      status: 409,
+      error: "booking_closed",
+    });
+  });
+});
