@@ -50,12 +50,6 @@ export async function createBookingLifecycleDb(): Promise<PGlite> {
   await db.exec(
     "ALTER TABLE auth.users ADD COLUMN IF NOT EXISTS raw_user_meta_data jsonb DEFAULT '{}'::jsonb",
   );
-  // Bookings need the commission setting (20261217200000); same values as Production and qa/local-ci/seed.sql.
-  await db.exec(`
-    UPDATE public.settings
-    SET value = value || '{"commission_percent": 15, "commission_percent_online": 10}'::jsonb
-    WHERE key = 'billing' AND (value->'commission_percent') IS NULL;
-  `);
   return db;
 }
 

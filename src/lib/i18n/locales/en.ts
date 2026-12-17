@@ -6010,6 +6010,7 @@ const en = {
       platformFee: "Fixed service fee (EGP)",
       commissionPercent: "At-home lessons commission",
       commissionPercentOnline: "Online lessons commission (%)",
+      commissionRequired: "Commission is required: enter a number from 0 to 50 for home bookings and online lessons.",
       commissionPercentHint:
         "Leave empty if not set. Changing this does not affect existing bookings.",
       commissionPercentInvalid:

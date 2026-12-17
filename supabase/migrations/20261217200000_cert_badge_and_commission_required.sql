@@ -7,6 +7,10 @@
 --    Full body = the live definition (20261128130000 as patched in place up to
 --    20261212200000_round7_wallet_cash_promo.sql; md5 of pg_get_functiondef matched Production
 --    before this change). Only the commission block and one DECLARE line change.
+-- 3. tg_validate_billing_settings: commission_percent and commission_percent_online are now
+--    required (missing or null is refused, as are text, negative, over-50 or >2 decimals), with an
+--    Arabic message, so an admin save can never leave bookings without a commission.
+--    Full body from 20261123170000_online_sessions_phase1.sql; the 0-50 range is kept.
 
 CREATE OR REPLACE FUNCTION public.admin_work_queue_counts()
  RETURNS TABLE(queue text, item_count bigint)
@@ -802,3 +806,53 @@ END;
 $function$;
 
 REVOKE EXECUTE ON FUNCTION public.tg_validate_booking_service() FROM PUBLIC, anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.tg_validate_billing_settings()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = public
+AS $$
+DECLARE
+  v_key text;
+  v_raw jsonb;
+  v_percent numeric;
+BEGIN
+  IF NEW.key IS DISTINCT FROM 'billing' THEN
+    RETURN NEW;
+  END IF;
+
+  FOREACH v_key IN ARRAY ARRAY['commission_percent', 'commission_percent_online'] LOOP
+    v_raw := NEW.value->v_key;
+
+    -- Required: every new booking stores its commission (tg_validate_booking_service).
+    IF v_raw IS NULL OR v_raw = 'null'::jsonb OR jsonb_typeof(v_raw) IS DISTINCT FROM 'number' THEN
+      RAISE EXCEPTION
+        'BILLING_INVALID_COMMISSION: نسبة العمولة (%) مطلوبة، ويجب أن تكون رقما من 0 إلى 50 بحد أقصى رقمين بعد العلامة العشرية.',
+        v_key
+        USING ERRCODE = '23514';
+    END IF;
+
+    BEGIN
+      v_percent := (NEW.value->>v_key)::numeric;
+    EXCEPTION
+      WHEN OTHERS THEN
+        RAISE EXCEPTION
+          'BILLING_INVALID_COMMISSION: نسبة العمولة (%) مطلوبة، ويجب أن تكون رقما من 0 إلى 50 بحد أقصى رقمين بعد العلامة العشرية.',
+          v_key
+          USING ERRCODE = '23514';
+    END;
+
+    IF v_percent < 0 OR v_percent > 50 OR v_percent <> round(v_percent, 2) THEN
+      RAISE EXCEPTION
+        'BILLING_INVALID_COMMISSION: نسبة العمولة (%) مطلوبة، ويجب أن تكون رقما من 0 إلى 50 بحد أقصى رقمين بعد العلامة العشرية.',
+        v_key
+        USING ERRCODE = '23514';
+    END IF;
+  END LOOP;
+
+  RETURN NEW;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.tg_validate_billing_settings()
+  FROM PUBLIC, anon, authenticated;

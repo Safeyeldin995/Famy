@@ -5884,6 +5884,7 @@ const ar: Translation = {
       platformFee: "رسوم الخدمة الثابتة (ج.م)",
       commissionPercent: "عمولة الحصص في المنزل",
       commissionPercentOnline: "عمولة الحصص الأونلاين (%)",
+      commissionRequired: "نسبة العمولة مطلوبة، اكتب رقما من 0 إلى 50 للحجوزات في البيت وللحصص الأونلاين",
       commissionPercentHint:
         "اتركه فارغا إن لم تحدد نسبة، تغيير هذه القيمة لا يؤثر على الحجوزات الحالية",
       commissionPercentInvalid: "أدخل رقما من 0 إلى 50 بحد أقصى خانتين عشريتين، أو اتركه فارغا",
