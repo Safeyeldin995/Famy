@@ -1119,6 +1119,10 @@ export function BookingDetailContent({
             status={status!}
             currentStart={real.start_at}
             currentEnd={real.end_at}
+            providerId={real.provider_id}
+            serviceId={real.service_id}
+            addressId={(real as { address_id?: string | null }).address_id ?? null}
+            serviceMode={(real as { service_mode?: string | null }).service_mode ?? null}
           />
         </div>
 

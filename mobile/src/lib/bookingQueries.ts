@@ -7,9 +7,9 @@ import {
 } from "./cacheInvalidation";
 import { logFamyEvent } from "@/lib/analytics";
 import { supabase } from "./supabase";
-import { cairoWallTime, packageRuleStart } from "@shared/pricing/servicePackages";
 import { slotLookupCalendar } from "../../../src/components/famio/customerDates";
 import { creationMinHours, parseBookingExpirySettings } from "@shared/booking/pending-expiry";
+import { buildCandidateSlots, slotClock } from "@shared/booking/freeSlots";
 import { mapBookingRpcError } from "@shared/booking/errors";
 import {
   fetchRequirementsForServiceIds,
@@ -228,12 +228,7 @@ export function useAvailableSlots(
       dayStart.setHours(0, 0, 0, 0);
       const dayEnd = new Date(d);
       dayEnd.setHours(23, 59, 59, 999);
-      const atTime = (hour: number, minute: number) => {
-        if (opts?.cairoTime) return cairoWallTime(d, `${hour}:${minute}`);
-        const value = new Date(d);
-        value.setHours(hour, minute, 0, 0);
-        return value;
-      };
+      const atTime = slotClock(d, !!opts?.cairoTime);
       const queryStart = opts?.cairoTime ? atTime(0, 0) : dayStart;
       const queryEnd = opts?.cairoTime ? new Date(+atTime(24, 0) - 1) : dayEnd;
 
@@ -293,50 +288,19 @@ export function useAvailableSlots(
 
       const rules = rulesRes.data ?? [];
       const booked = (bookingsRes.data ?? []) as { start_at: string; end_at: string }[];
-      const slots: { label: string; start: Date; end: Date; available?: boolean }[] = [];
-
-      for (const rule of rules) {
-        const alignedStart = packageRuleStart(rule.start_time, opts?.fixedStartTime);
-        if (!alignedStart) continue;
-        const [sh, sm] = alignedStart.split(":").map(Number);
-        const [eh, em] = rule.end_time.split(":").map(Number);
-        let cursor = atTime(sh, sm);
-        const ruleEnd = atTime(eh, em);
-
-        while (+cursor + slotMinutes * 60000 <= +ruleEnd) {
-          const slotEnd = new Date(+cursor + slotMinutes * 60000);
-          const withinWindow = cursor >= earliestAllowed && cursor <= latestAllowed;
-          const overlapsBooking = booked.some((b) => {
-            const bs = new Date(+new Date(b.start_at) - bufferMs),
-              be = new Date(+new Date(b.end_at) + bufferMs);
-            return +cursor < +be && +slotEnd > +bs;
-          });
-          const overlapsException = exceptions.some((e) => {
-            if (!e.start_time || !e.end_time) return true;
-            const [xsh, xsm] = e.start_time.split(":").map(Number);
-            const [xeh, xem] = e.end_time.split(":").map(Number);
-            const xs = atTime(xsh, xsm);
-            const xe = atTime(xeh, xem);
-            return +cursor < +xe && +slotEnd > +xs;
-          });
-          const available = withinWindow && !overlapsBooking && !overlapsException;
-          // Opt-in presentation only: the normal booking query still returns available slots only.
-          if (available || opts?.includeUnavailable) {
-            slots.push({
-              label: cursor.toLocaleTimeString([], {
-                hour: "numeric",
-                minute: "2-digit",
-                ...(opts?.cairoTime ? { timeZone: "Africa/Cairo" } : {}),
-              }),
-              start: new Date(cursor),
-              end: slotEnd,
-              ...(opts?.includeUnavailable ? { available } : {}),
-            });
-          }
-          cursor = new Date(+cursor + slotMinutes * 60000);
-        }
-      }
-      return slots;
+      return buildCandidateSlots({
+        rules,
+        exceptions,
+        booked,
+        atTime,
+        slotMinutes,
+        earliestAllowed,
+        latestAllowed,
+        bufferMs,
+        fixedStartTime: opts?.fixedStartTime,
+        includeUnavailable: opts?.includeUnavailable,
+        cairoTime: opts?.cairoTime,
+      });
     },
   });
 }
