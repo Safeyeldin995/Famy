@@ -12,6 +12,7 @@ import {
   tryAsAnon,
   tryAsUser,
 } from "./booking-lifecycle.harness";
+import { readMigrationFile, sanitizeMigrationForPglite } from "./migration-replay.harness";
 
 /**
  * Launch offers (20261128160000_launch_offers):
@@ -602,6 +603,48 @@ describe("launch commission", () => {
       commission_percent: 15,
       commission_percent_online: 15,
     });
+  });
+
+  it("PO turn-off migration: only enabled changes, booked commissions stay, new bookings pay the regular rate", async () => {
+    await approvedAt("1 day");
+    await setSetting("launch_commission", OFFER);
+    const launch = (await seedLifecycleBooking(db)).bookingId;
+    const before = await commission(launch);
+    expect(before.pct).toBe("7.50");
+    expect(before.regular).toBe("15.00");
+
+    const sql = sanitizeMigrationForPglite(
+      readMigrationFile("20261218030000_po_launch_offer_off_remove_review_account.sql"),
+    );
+    await db.exec(sql);
+    const stored = await queryRows<{ value: Record<string, unknown> }>(
+      db,
+      `SELECT value FROM public.settings WHERE key = 'launch_commission'`,
+    );
+    expect(stored[0]?.value).toEqual({ ...OFFER, enabled: false });
+    const audit = await queryRows<{ reason: string | null }>(
+      db,
+      `SELECT reason FROM public.audit_logs
+        WHERE entity = 'settings' AND new_values->>'key' = 'launch_commission'
+        ORDER BY created_at DESC LIMIT 1`,
+    );
+    expect(audit[0]?.reason).toBe("PO decision: launch commission offer turned off");
+
+    // Re-running changes nothing.
+    await db.exec(sql);
+    expect(
+      (
+        await queryRows<{ value: Record<string, unknown> }>(
+          db,
+          `SELECT value FROM public.settings WHERE key = 'launch_commission'`,
+        )
+      )[0]?.value,
+    ).toEqual({ ...OFFER, enabled: false });
+
+    expect(await commission(launch)).toEqual(before);
+    const after = (await seedLifecycleBooking(db)).bookingId;
+    expect((await commission(after)).pct).toBe("15.00");
+    expect((await commission(after)).regular).toBeNull();
   });
 
   it("skips categories outside the offer and never raises the commission", async () => {
