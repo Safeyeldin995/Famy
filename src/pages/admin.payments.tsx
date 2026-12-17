@@ -518,7 +518,11 @@ function PaymentCard({ payment: p, cashRecorded }: { payment: any; cashRecorded:
           <div className="flex gap-2">
             <button
               className={adminControl}
-              disabled={busy || p.booking?.status !== "completed" || !p.proof_path}
+              disabled={
+                busy ||
+                (p.booking?.status !== "completed" && situation !== "transferToConfirm") ||
+                !p.proof_path
+              }
               onClick={() =>
                 capture.mutate(
                   { paymentId: p.id, bookingId: p.booking_id },

@@ -71,7 +71,7 @@ test.describe.serial("admin", () => {
 
     const card = await openBookingMoney(page, held);
     await card.getByRole("button", { name: "إعادة المبلغ إلى محفظة العميل" }).click();
-    const amount = page.getByLabel("المبلغ");
+    const amount = page.getByRole("dialog").getByLabel("المبلغ", { exact: true });
     await expect(amount).toHaveValue(String(price));
     await page.getByLabel("السبب").fill("العميل اشتكى من الحصة");
     await page.getByRole("button", { name: /^إعادة \d/ }).click();

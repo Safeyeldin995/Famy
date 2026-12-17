@@ -12,12 +12,6 @@
  *     customer's wallet page shows the new balance and both moves.
  *  h3 every «مطلوب منك» badge on /admin equals the number of items in the list it opens.
  *
- * Known red (kept red on purpose):
- *  - h1-A: confirming the receipt fails on the server: provider_review_manual_payment
- *    (supabase/migrations/20261125140300_audit_security_money_batch.sql) raises «Payment
- *    cannot be captured until the booking is completed.» for any booking not completed, so
- *    a cancelled booking's receipt can only be rejected. Server change proposed in PR #924.
- *
  * Setup without a product UI: sitter and customer fixtures (inhome-helpers.ts header).
  */
 import fs from "node:fs";
@@ -77,7 +71,9 @@ test("h1-A. cancelled InstaPay receipt: «تحويل بانتظار التأكي
   await expect(card.getByText("يلزم رد المبلغ")).toHaveCount(0);
   await snap(admin.page, "h1a-admin-transfer-to-confirm");
   await card.getByRole("button", { name: "تأكيد استلام المبلغ" }).click();
-  await admin.page.getByRole("button", { name: "تأكيد", exact: true }).click();
+  const confirmBox = card.getByRole("group", { name: "هل وصل المبلغ إلى حساب فامي؟" });
+  await expect(confirmBox).toBeVisible();
+  await confirmBox.getByRole("button", { name: "تأكيد", exact: true }).click();
   await expect
     .poll(async () => (await db.from("payments").select("status").eq("booking_id", bookingId).order("created_at", { ascending: false }).limit(1).single()).data?.status, { timeout: 30_000 })
     .toBe("captured");
