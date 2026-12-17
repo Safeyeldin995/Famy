@@ -17,6 +17,37 @@
 SET client_min_messages = warning;
 
 -- ---------------------------------------------------------------------------
+-- 0a. Catalog pricing as on Production (read-only SELECT on Production,
+--     17 Dec 2026; catalog config only, no user data). Babysitting and elder
+--     care are priced by the provider within these ranges; the migrations
+--     alone leave babysitting Famy-priced, which Production is not.
+--     Tutoring stays active here: the seeded tutor journeys use it.
+-- ---------------------------------------------------------------------------
+UPDATE public.services s SET
+  provider_pricing_allowed = v.provider_pricing_allowed,
+  base_price = v.base_price,
+  is_active = v.is_active,
+  minimum_price = v.minimum_price,
+  maximum_price = v.maximum_price
+FROM (VALUES
+  ('hourly-babysitting', true, 0.00, true, 150.00, 500.00),
+  ('overnight-babysitting', true, 0.00, false, 500.00, 2000.00),
+  ('full-day-babysitting', true, 0.00, false, NULL::numeric, NULL::numeric),
+  ('elderly-companionship', true, 0.00, true, 220.00, 800.00),
+  ('elderly-daily-assistance', true, 0.00, true, 280.00, 1200.00),
+  ('elderly-doctor-escort', true, 0.00, true, 220.00, 800.00),
+  ('elderly-overnight-assistance', true, 0.00, true, 900.00, 3500.00),
+  ('language-learning', false, 0.00, true, 150.00, 500.00),
+  ('quran-lessons', false, 0.00, true, 150.00, 500.00),
+  ('music-lessons', false, 0.00, true, 300.00, 1000.00)
+) AS v(slug, provider_pricing_allowed, base_price, is_active, minimum_price, maximum_price)
+WHERE s.slug = v.slug;
+INSERT INTO public.settings (key, value) VALUES
+  ('elder_care_allow_companions', 'true'::jsonb),
+  ('elder_care_companion_price_range', '{"min": 100, "max": 200}'::jsonb)
+ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value;
+
+-- ---------------------------------------------------------------------------
 -- 0. Environment: nothing scheduled, nothing leaves the runner.
 -- ---------------------------------------------------------------------------
 -- pg_cron jobs would expire/auto-complete fixtures mid-run and the presence

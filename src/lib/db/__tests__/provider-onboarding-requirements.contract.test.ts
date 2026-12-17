@@ -243,6 +243,23 @@ describe("nursing documents only for nurses", () => {
   });
 });
 
+it("a refused submit returns every missing item, also two from the same section", async () => {
+  await db.exec(`UPDATE public.profiles SET avatar_url = NULL WHERE id = '${user}';
+    UPDATE public.provider_onboarding_details SET date_of_birth = NULL WHERE provider_id = '${provider}'`);
+  const [{ result }] = await asUser<{
+    result: { ok: boolean; errors: Record<string, string>; missing: string[] };
+  }>("SELECT public.provider_submit_onboarding() AS result");
+  expect(result.ok).toBe(false);
+  // errors keeps one code per section; missing has both.
+  expect(Object.keys(result.errors)).toEqual(["personal"]);
+  expect(result.missing).toEqual(["personal_details_incomplete", "profile_photo_required"]);
+});
+it("a provider-priced service without its own price blocks both (hourly_rate is a placeholder)", async () => {
+  await db.exec(`UPDATE public.provider_services SET price_override = NULL WHERE provider_id = '${provider}'`);
+  const { submit, approve } = await both();
+  expect(submit.errors).toEqual({ services: "provider_price_invalid" });
+  expect(approve.errors).toEqual(submit.errors);
+});
 it("elder-care gender: both block with gender_required", async () => {
   await db.exec(`UPDATE public.provider_onboarding_details SET gender = NULL WHERE provider_id = '${provider}'`);
   const { submit, approve } = await both();

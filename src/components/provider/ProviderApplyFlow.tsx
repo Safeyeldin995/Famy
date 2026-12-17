@@ -43,6 +43,12 @@ import { isTutoringCategorySlug } from "@/lib/tutoring/teachingCapabilities";
 import { setupDateOfBirth } from "@/lib/provider/setupHelpers";
 import { governorateOptions, isEgyptGovernorateCode } from "@/lib/geo/egyptGovernorates";
 import { rpcErrorKey, rpcErrorParams } from "@/lib/rpcErrorMessage";
+import {
+  readMissingCodes,
+  serverMissingItems,
+  serverMissingLabelKey,
+  type ServerMissingItem,
+} from "@/lib/provider/applyServerMissing";
 
 export { applyStepReady };
 export type { ApplyDraft, ApplyService };
@@ -91,6 +97,8 @@ export function ProviderApplyFlow({
   const [attempted, setAttempted] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  // Items the server refused the submit for (provider_onboarding_requirements).
+  const [serverMissing, setServerMissing] = useState<ServerMissingItem[]>([]);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [workType, setWorkType] = useState<ApplyWorkType | null>(() =>
@@ -180,9 +188,29 @@ export function ProviderApplyFlow({
     setFocusTarget(item.targetId);
   };
 
+  const openServerItem = (item: ServerMissingItem) => {
+    setAttempted(true);
+    if (item.step !== step) goTo(item.step);
+    setFocusTarget(item.targetId);
+  };
+
   const advance = async () => {
     if (busy) return;
     setAttempted(true);
+    setServerMissing([]);
+    // Babysitting: at least one age group before Next. The other details (max children)
+    // are still saved, so a change is not lost.
+    if (step === 2 && babysitting && draft.ageGroups.length === 0) {
+      setError(t("providerApply.wizard.ageGroupRequired"));
+      setFocusTarget("apply-babysitting");
+      try {
+        await queue.current;
+        await onSave(step, draft, { autosave: true });
+      } catch {
+        // The message above already tells the applicant what to do.
+      }
+      return;
+    }
     const blocking = step === 3 ? missingItems : stepMissing;
     if (blocking.length > 0 || birthInvalid) {
       // Submitting needs the earlier steps too: send the applicant to the first one missing.
@@ -203,6 +231,13 @@ export function ProviderApplyFlow({
         goTo((step + 1) as Step);
       }
     } catch (e) {
+      const missing = serverMissingItems(readMissingCodes(e));
+      if (missing.length > 0) {
+        // The server's own list: show each item and open the first one.
+        setServerMissing(missing);
+        openServerItem(missing[0]);
+        return;
+      }
       const key = rpcErrorKey(e);
       setError(
         t(key === "common.somethingWentWrong" ? "providerApply.saveError" : key, rpcErrorParams(e)),
@@ -666,7 +701,7 @@ export function ProviderApplyFlow({
                         ) : null}
                         {selected &&
                         !needsServicePrice(service) &&
-                        service.category?.slug === "babysitting" ? (
+                        service.provider_pricing_allowed === false ? (
                           <p className="apply-hint" data-testid="apply-price-famy">
                             {t("proHome.famyPriceNote")}
                           </p>
@@ -821,6 +856,28 @@ export function ProviderApplyFlow({
         )}
 
         {missingBox}
+        {serverMissing.length > 0 ? (
+          <section
+            className="apply-readiness"
+            aria-labelledby="apply-server-missing-title"
+            data-testid="apply-server-missing"
+          >
+            <h2 id="apply-server-missing-title">{t("providerApply.readiness.title")}</h2>
+            <ul>
+              {serverMissing.map((item) => (
+                <li key={item.code} className="missing">
+                  <span className="state" aria-hidden="true">
+                    <AlertCircle size={13} />
+                  </span>
+                  <span>{t(serverMissingLabelKey(item.code))}</span>
+                  <button type="button" disabled={busy} onClick={() => openServerItem(item)}>
+                    {t("providerApply.wizard.complete")}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
         {error ? err(error) : null}
 
         <div className="apply-wizard-cta">

@@ -165,7 +165,11 @@ jobs:
           npm run build
 
       - name: Install Playwright browser
-        run: npx playwright install chromium --with-deps
+        # The runner's Microsoft apt source can fail signature checks (403, "no longer
+        # signed") and break apt-get update; Playwright does not need it.
+        run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list* || true
+          npx playwright install chromium --with-deps
 
       - name: Journeys (guest, email auth, online booking, admin)
         run: npm run test:e2e:local
@@ -261,7 +265,11 @@ jobs:
 
       - name: Install Playwright browser
         if: steps.qa_secrets.outputs.ready == 'true'
-        run: npx playwright install chromium --with-deps
+        # The runner's Microsoft apt source can fail signature checks (403, "no longer
+        # signed") and break apt-get update; Playwright does not need it.
+        run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list* || true
+          npx playwright install chromium --with-deps
 
       - name: Materialize QA env (fail closed)
         if: steps.qa_secrets.outputs.ready == 'true'

@@ -53,7 +53,6 @@ import {
 import { currentLang } from "@/lib/i18n";
 import { isTutoringCategorySlug } from "@/lib/tutoring/teachingCapabilities";
 
-
 const routeApi = getRouteApi("/admin/provider/$id");
 type ReviewPayload = {
   completion?: OnboardingCompletionPayload;
@@ -76,7 +75,10 @@ type ReviewPayload = {
 };
 
 /** «12 سنة خبرة» with the right Arabic plural (#792). */
-function experienceLabel(t: (key: string, options?: Record<string, unknown>) => string, value: unknown) {
+function experienceLabel(
+  t: (key: string, options?: Record<string, unknown>) => string,
+  value: unknown,
+) {
   const years = Number(value);
   if (!Number.isFinite(years)) return "—";
   return t("adminReview.yearsExperience", { count: Math.round(years) });
@@ -129,7 +131,9 @@ function IdentityDocuments({
                       )}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  {String(t("admin.provider.documentStatus." + document.status, t("adminOps.unknown")))}
+                  {String(
+                    t("admin.provider.documentStatus." + document.status, t("adminOps.unknown")),
+                  )}
                 </p>
               </div>
               <button
@@ -275,28 +279,30 @@ function ProviderServices({ provider }: { provider: any }) {
             ? service?.name_ar || service?.name_en
             : service?.name_en || service?.name_ar;
         const tutoring = isTutoringCategorySlug(service?.category?.slug);
-        // Same effective price as the server (provider_onboarding_requirements): only
-        // provider-priced services (services.provider_pricing_allowed) have a provider price,
-        // price_override first, then the provider's hourly_rate; online work uses the online
-        // override. Famy-priced services (babysitting) show the Famy price note.
+        // The provider's own price, as the server checks it (provider_onboarding_requirements):
+        // price_override, or the online override for online work. providers.hourly_rate is
+        // only a placeholder and is never shown. Services with provider_pricing_allowed = false
+        // are priced by Famy; on Production babysitting and elder care are provider-priced.
         const famyPriced = service?.provider_pricing_allowed === false;
-        const amount = Number(
-          (provider.offering_mode === "online"
+        const own =
+          provider.offering_mode === "online"
             ? (row.online_price_override ?? row.price_override)
-            : (row.price_override ?? provider.hourly_rate)) ?? 0,
-        );
+            : row.price_override;
+        const amount = own == null ? null : Number(own);
         const priceLabel = tutoring
           ? t("adminReview.tutoringPriceBySubject")
           : famyPriced
             ? t("proHome.famyPriceNote")
-            : !(amount > 0)
-              ? t("adminReview.unavailable")
+            : amount == null || !(amount > 0)
+              ? t("adminReview.priceNotSet")
               : t(
-              service?.pricing_model === "hourly"
-                ? "adminReview.price"
-                : "adminReview.sessionPrice",
-              { amount: latin(amount) },
-            );
+                  service?.pricing_model === "hourly"
+                    ? "adminReview.price"
+                    : "adminReview.sessionPrice",
+                  {
+                    amount: latin(amount),
+                  },
+                );
         return (
           <li key={row.id} className="rounded-xl border border-border p-3">
             <div className="flex flex-wrap justify-between gap-2">
@@ -793,13 +799,12 @@ export function AdminProvider({ id }: { id: string }) {
           {[
             [t("admin.provider.city"), adminLocationLabel(p.city, currentLang(), t, payload.zones)],
             [t("admin.provider.rate"), t("adminReview.price", { amount: latin(p.hourly_rate) })],
-            [
-              t("admin.provider.experience"),
-              experienceLabel(t, p.years_experience),
-            ],
+            [t("admin.provider.experience"), experienceLabel(t, p.years_experience)],
             [
               t("adminReview.birthDate"),
-              details?.date_of_birth ? adminDate(details.date_of_birth, currentLang(), false) : null,
+              details?.date_of_birth
+                ? adminDate(details.date_of_birth, currentLang(), false)
+                : null,
             ],
             [
               t("adminReview.governorate"),
@@ -934,8 +939,7 @@ export function AdminProvider({ id }: { id: string }) {
                 {adminLabel(event.action, i18n.language)} ·{" "}
                 {adminLabel(event.new_status, i18n.language)}
                 {event.created_at ? <> · {adminDate(event.created_at, i18n.language)}</> : null}
-                {event.actor_role &&
-                ["admin", "provider", "system"].includes(event.actor_role) ? (
+                {event.actor_role && ["admin", "provider", "system"].includes(event.actor_role) ? (
                   <> · {t(`adminReview.actorRole.${event.actor_role}`)}</>
                 ) : null}
               </li>
