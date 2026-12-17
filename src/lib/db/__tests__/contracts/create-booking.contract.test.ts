@@ -7,7 +7,8 @@
  *                                 patched in place (regprocedure text rewrite) by
  *                                 20261201220000_supervision_children_only.sql and
  *                                 20261206130000_elder_care_part_a.sql:725 (19-arg signature)
- *   tg_validate_booking_service . 20261212200000_round7_wallet_cash_promo.sql
+ *   tg_validate_booking_service . 20261217200000_cert_badge_and_commission_required.sql
+ *                                 (full body; commission now required)
  *
  * Rule inventory (rule -> test name below):
  *  R1  caller must be signed in ......................... "rule: unauthenticated caller is refused"
@@ -49,6 +50,10 @@
  *  R37 client-priced direct insert refused .............. "rule: a direct insert with a client price is refused"
  *  R38 commission snapshot (percent, amount, net) ....... "rule: commission snapshot is stored and consistent"
  *  R39 new bookings start pending ....................... "rule: a new booking is pending"
+ *  R40 missing commission setting refuses the booking .... "rule: a missing commission setting refuses the booking"
+ *  R41 null / invalid commission refuses the booking ..... "rule: a null or invalid commission setting refuses the booking"
+ *  R42 settings write path refuses a commission that ..... "rule: the billing settings refuse a missing, null or out-of-range commission"
+ *      would stop bookings (tg_validate_billing_settings, Arabic BILLING_INVALID_COMMISSION)
  */
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -501,5 +506,71 @@ describe("create_booking contract: price and commission", () => {
     const commission = Math.round(base * Number(row.pct)) / 100;
     expect(Number(row.commission)).toBeCloseTo(commission, 2);
     expect(Number(row.net)).toBeCloseTo(base + Number(row.travel) - Number(row.commission), 2);
+  });
+
+  // R40-R42 (20261217200000). forceBilling writes past the settings guard to reach states
+  // that older data or a bad write could leave; the original value is restored after each.
+  async function billingValue(): Promise<string> {
+    const rows = await queryRows<{ v: string }>(db, `SELECT value::text AS v FROM public.settings WHERE key = 'billing'`);
+    return rows[0]!.v;
+  }
+  async function forceBilling(sql: string) {
+    await db.exec(`
+      SET session_replication_role = replica;
+      UPDATE public.settings SET value = ${sql} WHERE key = 'billing';
+      SET session_replication_role = origin;
+    `);
+  }
+  async function bookingsCount(): Promise<number> {
+    const rows = await queryRows<{ n: number }>(db, `SELECT count(*)::int AS n FROM public.bookings`);
+    return rows[0]?.n ?? 0;
+  }
+
+  it("rule: a missing commission setting refuses the booking", async () => {
+    const original = await billingValue();
+    await forceBilling(`value - 'commission_percent' - 'commission_percent_online'`);
+    const before = await bookingsCount();
+    const r = await book();
+    expect(r.ok).toBe(false);
+    expect(r.error).toMatch(/BOOKING_COMMISSION_SETTING_INVALID/);
+    expect(await bookingsCount()).toBe(before);
+    await forceBilling(`'${original}'::jsonb`);
+  });
+
+  it("rule: a null or invalid commission setting refuses the booking", async () => {
+    const original = await billingValue();
+    for (const bad of [`'null'`, `'"abc"'`, `'150'`, `'-5'`]) {
+      await forceBilling(`jsonb_set(value, '{commission_percent}', ${bad}::jsonb)`);
+      const r = await book();
+      expect(r.ok, `commission ${bad}`).toBe(false);
+      expect(r.error, `commission ${bad}`).toMatch(/BOOKING_COMMISSION_SETTING_INVALID/);
+    }
+    await forceBilling(`'${original}'::jsonb`);
+  });
+
+  it("rule: the billing settings refuse a missing, null or out-of-range commission", async () => {
+    const original = await billingValue();
+    const cases = [
+      `value - 'commission_percent'`,
+      `value - 'commission_percent_online'`,
+      `jsonb_set(value, '{commission_percent}', 'null')`,
+      `jsonb_set(value, '{commission_percent_online}', 'null')`,
+      `jsonb_set(value, '{commission_percent}', '-1')`,
+      `jsonb_set(value, '{commission_percent}', '120')`,
+      `jsonb_set(value, '{commission_percent_online}', '51')`,
+      `jsonb_set(value, '{commission_percent}', '"15"')`,
+    ];
+    for (const sql of cases) {
+      let err: string | undefined;
+      try {
+        await db.exec(`UPDATE public.settings SET value = ${sql} WHERE key = 'billing';`);
+      } catch (e) {
+        err = (e as Error).message;
+      }
+      expect(err, sql).toMatch(/BILLING_INVALID_COMMISSION/);
+      expect(err, sql).toMatch(/نسبة العمولة/);
+    }
+    await db.exec(`UPDATE public.settings SET value = value || '{"commission_percent": 12.5, "commission_percent_online": 0}'::jsonb WHERE key = 'billing';`);
+    await forceBilling(`'${original}'::jsonb`);
   });
 });
