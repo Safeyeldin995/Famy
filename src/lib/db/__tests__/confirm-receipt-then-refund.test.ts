@@ -5,7 +5,11 @@
  *    customer may not;
  *  - a receipt on an active, not-completed booking still cannot be captured (#788);
  *  - capture, then the wallet refund, moves the exact amount once (idempotent);
- *  - the SQL situation is 'transferToConfirm' before capture and 'refundDue' after.
+ *  - the SQL situation is 'transferToConfirm' before capture and 'refundDue' after;
+ *  - no receipt, or a payment not typed manual_transfer: an admin cannot capture it;
+ *  - that capture never tells anyone the booking is "paid / ready": the customer gets one
+ *    honest message, the provider nothing; active bookings keep the normal messages;
+ *  - admin_record_payment_refund refunds captured money only.
  */
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -14,6 +18,7 @@ import {
   asServiceRole,
   createBookingLifecycleDb,
   IDS,
+  paymentStatus,
   queryRows,
   seedLifecycleBooking,
   setBookingStatusAsSystem,
@@ -30,9 +35,12 @@ afterAll(async () => {
   await db?.close();
 });
 
-async function receiptOn(status: "cancelled" | "confirmed") {
+async function receiptOn(
+  status: "cancelled" | "no_show" | "confirmed" | "completed",
+  opts: { proof?: boolean } = {},
+) {
   const { bookingId } = await seedLifecycleBooking(db, { status: "confirmed" });
-  if (status === "cancelled") await setBookingStatusAsSystem(db, bookingId, "cancelled");
+  if (status !== "confirmed") await setBookingStatusAsSystem(db, bookingId, status);
   const amount = (
     await queryRows<{ total: string }>(db, `SELECT price_total::text AS total FROM public.bookings WHERE id = $1`, [bookingId])
   )[0]!.total;
@@ -40,9 +48,10 @@ async function receiptOn(status: "cancelled" | "confirmed") {
   await asServiceRole(db, () =>
     db.query(
       `INSERT INTO public.payments (id, booking_id, customer_id, amount, status, payment_method_id, proof_path, metadata)
-       SELECT $1::uuid, $2::uuid, $3::uuid, $4::numeric, 'pending_review', m.id, 'receipts/' || $1 || '.jpg', '{}'::jsonb
+       SELECT $1::uuid, $2::uuid, $3::uuid, $4::numeric, 'pending_review', m.id,
+              CASE WHEN $5::boolean THEN 'receipts/' || $1 || '.jpg' END, '{}'::jsonb
        FROM public.payment_methods m WHERE m.code = 'instapay'`,
-      [paymentId, bookingId, IDS.customer, amount],
+      [paymentId, bookingId, IDS.customer, amount, opts.proof !== false],
     ),
   );
   return { bookingId, paymentId, amount: Number(amount) };
@@ -105,5 +114,74 @@ describe("confirm a receipt on a cancelled booking, then refund it", () => {
     expect(await walletBalance()).toBe(before + amount);
     await refund();
     expect(await walletBalance(), "a repeated refund never pays twice").toBe(before + amount);
+  });
+
+  it("refuses an admin capture on a cancelled booking without a receipt", async () => {
+    const { paymentId } = await receiptOn("cancelled", { proof: false });
+    expect((await capture(IDS.adminUser, paymentId)).error).toMatch(/cannot be captured/);
+    expect(await paymentStatus(db, paymentId)).toBe("pending_review");
+  });
+
+  it("uses the strict manual_transfer type in capture and in the situation", async () => {
+    const { paymentId } = await receiptOn("cancelled");
+    // A row whose stored type is not manual_transfer (triggers off: test setup only).
+    await db.exec(
+      `ALTER TABLE public.payments DISABLE TRIGGER USER;
+       UPDATE public.payments SET payment_method_type = 'cash' WHERE id = '${paymentId}';
+       ALTER TABLE public.payments ENABLE TRIGGER USER;`,
+    );
+    const row = await queryRows<{ t: string; code: string | null }>(
+      db,
+      `SELECT payment_method_type AS t, payment_method_code AS code FROM public.payments WHERE id = $1`,
+      [paymentId],
+    );
+    expect(row[0]!.t).toBe("cash");
+    expect(await situation(paymentId)).not.toBe("transferToConfirm");
+    expect((await capture(IDS.adminUser, paymentId)).error).toMatch(/cannot be captured/);
+  });
+
+  it("a capture on a cancelled or no-show booking never says paid / ready", async () => {
+    for (const status of ["cancelled", "no_show"] as const) {
+      const { bookingId, paymentId } = await receiptOn(status);
+      expect((await capture(IDS.adminUser, paymentId)).error).toBeUndefined();
+      const notes = await queryRows<{ user_id: string; type: string; body_ar: string }>(
+        db,
+        `SELECT user_id::text, type, body_ar FROM public.notifications
+          WHERE booking_id = $1 AND payload->>'payment_id' = $2`,
+        [bookingId, paymentId],
+      );
+      expect(notes.filter((n) => n.type === "payment_received")).toEqual([]);
+      expect(notes.filter((n) => n.user_id === IDS.providerUser)).toEqual([]);
+      const mine = notes.filter((n) => n.user_id === IDS.customer);
+      expect(mine).toHaveLength(1);
+      expect(mine[0]!.type).toBe("transfer_received_refund_due");
+      expect(mine[0]!.body_ar).toBe("استلمنا تحويلك، وسنعيد المبلغ إلى محفظتك");
+    }
+  });
+
+  it("an active (completed) booking still gets the normal paid messages", async () => {
+    const { bookingId, paymentId } = await receiptOn("completed");
+    expect((await capture(IDS.adminUser, paymentId)).error).toBeUndefined();
+    const notes = await queryRows<{ user_id: string; type: string }>(
+      db,
+      `SELECT user_id::text, type FROM public.notifications
+        WHERE booking_id = $1 AND payload->>'payment_id' = $2`,
+      [bookingId, paymentId],
+    );
+    expect(notes.filter((n) => n.type === "payment_received").map((n) => n.user_id).sort()).toEqual(
+      [IDS.customer, IDS.providerUser].sort(),
+    );
+    expect(notes.some((n) => n.type === "transfer_received_refund_due")).toBe(false);
+  });
+
+  it("admin_record_payment_refund refuses an unconfirmed receipt, then refunds once captured", async () => {
+    const { paymentId } = await receiptOn("cancelled");
+    const record = () =>
+      tryAsUser(db, IDS.adminUser, `SELECT public.admin_record_payment_refund($1::uuid, 'IP-924')`, [paymentId]);
+    expect((await record()).error).toMatch(/no money to refund/);
+    expect(await paymentStatus(db, paymentId)).toBe("pending_review");
+    expect((await capture(IDS.adminUser, paymentId)).error).toBeUndefined();
+    expect((await record()).error).toBeUndefined();
+    expect(await paymentStatus(db, paymentId)).toBe("refunded");
   });
 });

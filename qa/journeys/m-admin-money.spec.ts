@@ -58,7 +58,7 @@ test("h1-A. cancelled InstaPay receipt: «تحويل بانتظار التأكي
   await expect.poll(async () => (await db.from("bookings").select("status").eq("id", bookingId).single()).data?.status, { timeout: 30_000 }).toBe("cancelled");
   // Honest copy: Famy has not confirmed the money yet, so no refund is promised as done.
   await page.goto(`/booking/${bookingId}`);
-  await expect(page.getByText("ألغي الحجز، وتراجع فامي إيصال التحويل").first(), "customer: receipt still being checked").toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("تم إلغاء الحجز، وتراجع فامي إيصال التحويل").first(), "customer: receipt still being checked").toBeVisible({ timeout: 30_000 });
   await snap(page, "h1a-customer-cancelled-receipt");
   const before = await walletAvailable(customer.userId);
 
