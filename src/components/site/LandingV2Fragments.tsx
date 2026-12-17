@@ -206,11 +206,8 @@ export function LandingV2TimelineFragment({ className = "" }: { className?: stri
   );
 }
 
-const EXAMPLE_PROVIDERS = [
-  { nameKey: "site.landingMock.name1", Avatar: SampleAvatarPinkHijab, rating: "4.9", reviews: 32, price: 200 },
-  { nameKey: "site.landingMock.name2", Avatar: SampleAvatarDarkHair, rating: "4.8", reviews: 21, price: 180 },
-  { nameKey: "site.landingMock.name3", Avatar: SampleAvatarTealHijabGlasses, rating: "5.0", reviews: 9, price: 220 },
-];
+// Neutral placeholder rows: only avatars and generic labels, no invented names, ratings or prices.
+const EXAMPLE_AVATARS = [SampleAvatarPinkHijab, SampleAvatarDarkHair, SampleAvatarTealHijabGlasses];
 
 export function LandingV2ProviderListFragment({ className = "" }: { className?: string }) {
   const { t } = useTranslation();
@@ -231,19 +228,19 @@ export function LandingV2ProviderListFragment({ className = "" }: { className?: 
         </div>
       </div>
       <div className="mx-5 -mt-2 flex flex-col gap-3 pb-5 pt-2">
-        {EXAMPLE_PROVIDERS.map((p) => (
+        {EXAMPLE_AVATARS.map((Avatar, i) => (
           <div
-            key={p.nameKey}
+            key={i}
             className="rounded-[1.375rem] bg-white p-3.5 shadow-[var(--site-card-shadow)]"
           >
             <div className="flex items-center gap-3">
-              <p.Avatar
+              <Avatar
                 background={fill}
                 className="h-12 w-12 shrink-0 rounded-full"
               />
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5">
-                  <p className="truncate text-base font-bold text-[var(--site-ink)]">{t(p.nameKey)}.</p>
+                  <p className="truncate text-base font-bold text-[var(--site-ink)]">{t("site.landingMock.providerName")}</p>
                   <BadgeCheck
                     className="h-4 w-4 shrink-0 text-[var(--site-pink)]"
                     aria-hidden="true"
@@ -257,11 +254,11 @@ export function LandingV2ProviderListFragment({ className = "" }: { className?: 
                       aria-hidden="true"
                     />
                     <span>
-                      {p.rating} ({t("site.landingMock.reviews", { n: p.reviews })})
+                      {t("site.landingMock.rating")}
                     </span>
                   </span>
                   <span className="whitespace-nowrap text-xs font-bold text-[var(--site-ink)]">
-                    {t("site.landingMock.pricePerHour", { price: p.price })}
+                    {t("site.landingMock.priceLabel")}
                   </span>
                 </div>
               </div>
