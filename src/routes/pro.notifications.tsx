@@ -1,10 +1,9 @@
 import { formatNotificationDay } from "@/lib/provider/notificationDay";
 import { groupProviderNotifications } from "@/lib/provider/journeyPresentation";
 import { notificationText } from "@/lib/provider/notificationText";
-import { isPreviewRoute, PREVIEW_NOW_ISO } from "@/lib/preview/constants";
 import { notificationRowNavigation } from "@/lib/provider/workScreenPresentation";
 import { formatTime } from "@/lib/format";
-import { createFileRoute, useNavigate, useRouterState } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { ProviderShell } from "@/components/famio/ProviderShell";
 import { PageHeader } from "@/components/famio/PageHeader";
@@ -13,7 +12,7 @@ import { useMarkNotificationRead, useMarkAllNotificationsRead } from "@/lib/db/q
 import { useProNotifications } from "@/lib/db/provider-queries";
 import { useLang } from "@/components/famio/LanguageToggle";
 import { Bell } from "lucide-react";
-import { proPath } from "@/lib/preview/previewPath";
+import { proPath } from "@/lib/provider/proPath";
 
 export const Route = createFileRoute("/pro/notifications")({ component: NotificationsPage });
 
@@ -21,7 +20,6 @@ function NotificationsPage() {
   const { t } = useTranslation();
   const lang = useLang();
   const nav = useNavigate();
-  const preview = useRouterState({ select: (state) => isPreviewRoute(state.location.pathname) });
   const q = useProNotifications();
   const mark = useMarkNotificationRead();
   const markAll = useMarkAllNotificationsRead();
@@ -78,7 +76,7 @@ function NotificationsPage() {
                 <h2 className="mb-2 text-pro-14 font-extrabold">
                   {formatNotificationDay(
                     group.date,
-                    preview ? new Date(PREVIEW_NOW_ISO) : new Date(),
+                    new Date(),
                     lang,
                     t,
                   )}

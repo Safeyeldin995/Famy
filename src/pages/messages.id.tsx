@@ -16,7 +16,6 @@ import {
   containsContactInfo,
   chatPhaseForStatus,
 } from "@/lib/db/messaging";
-import { isPreviewRoute, PREVIEW_USER_ID } from "@/lib/preview/constants";
 
 
 const routeApi = getRouteApi("/messages/$id");
@@ -41,10 +40,6 @@ export function ChatContent({ conversationId }: { conversationId: string }) {
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (isPreviewRoute()) {
-      setMeId(PREVIEW_USER_ID);
-      return;
-    }
     supabase.auth
       .getUser()
       .then(({ data }) => setMeId(data.user?.id ?? null))

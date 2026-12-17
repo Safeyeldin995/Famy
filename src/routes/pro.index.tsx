@@ -1,8 +1,7 @@
 import { ProviderPendingHome } from "@/components/provider/ProviderPendingHome";
 import { ProviderHomeStates } from "@/components/provider/ProviderHomeStates";
 import { proState, visibilityModel } from "@/lib/provider/proHomeModel";
-import { isPreviewRoute, PREVIEW_NOW_ISO } from "@/lib/preview/constants";
-import { createFileRoute, useRouterState } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { QueryError } from "@/components/famio/QueryError";
 import { ProviderShell } from "@/components/famio/ProviderShell";
 import { useLang } from "@/components/famio/LanguageToggle";
@@ -26,10 +25,9 @@ function ProDashboard() {
   const earningsQ = useProviderEarnings(provider?.id);
   const eligibilityQ = useMyMarketplaceEligibility(provider?.id);
   const zonesQ = useMyProviderZones(provider?.id);
-  const preview = useRouterState({ select: (state) => isPreviewRoute(state.location.pathname) });
-  const state = preview && !provider ? "approved" : proState(provider?.onboarding_status);
+  const state = proState(provider?.onboarding_status);
 
-  if (!preview && (state === "review" || state === "changes")) {
+  if ((state === "review" || state === "changes")) {
     return (
       <ProviderShell>
         <ProviderPendingHome
@@ -43,7 +41,7 @@ function ProDashboard() {
   }
 
   const all = (bookingsQ.data ?? []) as any[];
-  const today = preview ? new Date(PREVIEW_NOW_ISO) : new Date();
+  const today = new Date();
   const upcoming = dashboardUpcomingBookings(all.filter((x) => BOOKING_ACTIVE_STATUSES.includes(x.status)), today, 2);
   const request = all
     .filter((b) => b.status === "pending")
@@ -62,7 +60,7 @@ function ProDashboard() {
         <div className="px-5 pt-5"><QueryError onRetry={() => void eligibilityQ.refetch()} /></div>
       ) : ready ? (
         <ProviderHomeStates
-          state={state === "review" || state === "changes" ? "approved" : state}
+          state={state}
           name={name}
           avatarUrl={provider?.profile?.avatar_url}
           visibleCount={model.visibleCount}

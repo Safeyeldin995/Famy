@@ -8,9 +8,8 @@ import {
   safeCustomerReturnTo,
 } from "../webSurface";
 
-const off = { previewRoutesEnabled: false, customerEmailAuthEnabled: false };
-const previewOn = { previewRoutesEnabled: true, customerEmailAuthEnabled: false };
-const emailAuthOn = { previewRoutesEnabled: false, customerEmailAuthEnabled: true };
+const off = { customerEmailAuthEnabled: false };
+const emailAuthOn = { customerEmailAuthEnabled: true };
 
 describe("normalizeWebPathname", () => {
   it("strips trailing slashes", () => {
@@ -116,9 +115,9 @@ describe("isWebSurfacePathAllowed", () => {
     expect(isWebSurfacePathAllowed("/auth/forgot", intent, off)).toBe(true);
   });
 
-  it("allows preview tree only when preview routes are enabled", () => {
+  it("never allows the removed /preview tree", () => {
     expect(isWebSurfacePathAllowed("/preview/login", {}, off)).toBe(false);
-    expect(isWebSurfacePathAllowed("/preview/login", {}, previewOn)).toBe(true);
+    expect(isWebSurfacePathAllowed("/preview", {}, off)).toBe(false);
   });
 
   it("allows customer email auth web paths only when the flag is on", () => {

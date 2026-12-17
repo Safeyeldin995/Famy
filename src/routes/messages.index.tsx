@@ -1,5 +1,4 @@
 import { formatDate, formatTime as clockTime } from "@/lib/format";
-import { isPreviewRoute } from "@/lib/preview/constants";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AppShell, EmptyState } from "@/components/famio/ui";
 import { CustomerPageHeader as CustomerPageHero } from "@/components/famio/CustomerPageHeader";
@@ -51,7 +50,7 @@ function Messages() {
             {convs.map((c) => (
               <li key={c.id}>
                 <Link
-                  to={isPreviewRoute() ? "/preview/chat/$id" : "/messages/$id"}
+                  to={"/messages/$id"}
                   params={{ id: c.id }}
                   className={`focus-ring tap-scale flex items-center gap-3.5 p-3.5 ${v5Card}`}
                 >

@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import type { BookingParty } from "@/lib/db/booking-parties";
 import { useBookingExpirySettings } from "@/lib/db/settings-queries";
 import { formatDate, formatTime, formatEGP } from "@/lib/format";
-import { useProPath } from "@/lib/provider/useProPath";
+import { proPath } from "@/lib/provider/proPath";
 import { BookingRequestActions } from "./BookingRequestActions";
 import { BookingCountdown } from "./BookingCountdown";
 import { ProfileAvatar } from "./ProfileAvatar";
@@ -33,7 +33,6 @@ type RequestBooking = {
 
 /** Uses only the area and age already returned by the party-checked query. */
 export function ProviderRequestCard({ booking: b }: { booking: RequestBooking }) {
-  const proPath = useProPath();
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
   const ar = lang.startsWith("ar");

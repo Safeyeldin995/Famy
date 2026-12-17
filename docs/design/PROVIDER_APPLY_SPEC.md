@@ -60,7 +60,7 @@ Type scale: **only these sizes**.
    - the captured state uses the success tint, "تمام" and a check.
    - Uses the existing secure document upload.
 
-## Phase 1 screens (route `/pro/apply`, plus `/preview/pro/apply` with mock data)
+## Phase 1 screens (route `/pro/apply`)
 1. **"أهلا بيك في فامي"**
    - Name `TextField`, prefilled from the profile.
    - "بتشتغل في أنهي مناطق؟" with active zones as `CheckChip`s (multi-select), plus the hint "تقدر تختار أكتر من منطقة".

@@ -4,7 +4,6 @@ import type { Provider } from "@/lib/mock/data";
 import { useTranslation } from "react-i18next";
 import { ProfileAvatar } from "@/components/provider/ProfileAvatar";
 import { ProviderRatingMeta } from "./ProviderListRow";
-import { useCustomerPreviewMode } from "./useCustomerPreviewPath";
 import { formatEGP } from "@/lib/format";
 import { customerRoleLabel } from "./customerProviders";
 import { ElderCareTypeBadge } from "@/components/booking/ElderCareTypeBadge";
@@ -28,10 +27,9 @@ export function ProviderCard({
   /** Elder care only: nurse or companion. */
   careType?: ElderCareProviderType | null;
 }) {
-  const preview = useCustomerPreviewMode();
   const { t } = useTranslation();
   const destination = linkTo ?? {
-    to: preview ? "/preview/provider/$id" : "/provider/$id",
+    to: "/provider/$id",
     params: { id: p.id },
   };
   return (

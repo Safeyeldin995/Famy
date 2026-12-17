@@ -101,7 +101,7 @@ describe("OtpScreen countdown copy", () => {
 
   it("shows Arabic resend timer without English unit suffix", async () => {
     await i18n.changeLanguage("ar");
-    render(<OtpScreen otpContext={baseContext} previewMode />);
+    render(<OtpScreen otpContext={baseContext} />);
     expect(screen.getByText(/يمكنك طلب رمز جديد بعد/i)).toBeTruthy();
     expect(screen.getByText(/25 ثانية/)).toBeTruthy();
     expect(screen.queryByText(/25s/)).toBeNull();
@@ -109,7 +109,7 @@ describe("OtpScreen countdown copy", () => {
 
   it("updates timer copy after language switch while countdown is active", async () => {
     await i18n.changeLanguage("en");
-    render(<OtpScreen otpContext={baseContext} previewMode />);
+    render(<OtpScreen otpContext={baseContext} />);
     expect(screen.getByText(/25 seconds/)).toBeTruthy();
     await i18n.changeLanguage("ar");
     expect(screen.getByText(/25 ثانية/)).toBeTruthy();
@@ -118,7 +118,7 @@ describe("OtpScreen countdown copy", () => {
   it("shows resend action when cooldown reaches zero", async () => {
     const user = userEvent.setup();
     await i18n.changeLanguage("en");
-    render(<OtpScreen otpContext={{ ...baseContext, resendAvailableIn: 0 }} previewMode />);
+    render(<OtpScreen otpContext={{ ...baseContext, resendAvailableIn: 0 }} />);
     await user.click(screen.getByRole("button", { name: /Resend code/i }));
   });
 });

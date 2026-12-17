@@ -21,7 +21,7 @@ const TRUST_POINTS = [
 /** The online-lessons area already has its own site header, so auth screens there stay a plain card. */
 function useEmbeddedInOnlineWeb(): boolean {
   const path = useRouterState({ select: (s) => s.location?.pathname ?? "" });
-  return path === "/online" || path.startsWith("/online/") || path.startsWith("/preview/online");
+  return path === "/online" || path.startsWith("/online/");
 }
 
 /** Shared white card used by every auth form (v5 card: 22px radius, soft shadow). */

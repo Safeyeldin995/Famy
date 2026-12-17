@@ -15,37 +15,14 @@ export type OnlineWebNavTab = {
     | "onlineWeb.nav.providerSettings";
 };
 
-function isOnlineWalkthroughPath(): boolean {
-  if (typeof window === "undefined") return false;
-  const path = window.location.pathname;
-  return path === "/preview/online/walkthrough" || path.startsWith("/preview/online/walkthrough/");
-}
-
 export function useOnlineWebNavTabs(): OnlineWebNavTab[] {
-  const walkthrough = isOnlineWalkthroughPath();
   // Follow the live auth state (a cached session check went stale after sign-in).
   const { isAuthenticated } = useAuth();
   const providerQ = useMyProvider();
 
   return useMemo(() => {
-    const signedIn = walkthrough || isAuthenticated;
-    const isProvider = walkthrough || (isAuthenticated && Boolean(providerQ.data?.id));
-
-    if (walkthrough) {
-      return [
-        { to: ONLINE_WEB_ROUTE_IDS.tutors, key: "onlineWeb.nav.tutors" },
-        { to: ONLINE_WEB_ROUTE_IDS.lessons, key: "onlineWeb.nav.lessons" },
-        { to: ONLINE_WEB_ROUTE_IDS.wallet, key: "onlineWeb.nav.wallet" },
-        {
-          to: ONLINE_WEB_ROUTE_IDS.providerRequests,
-          key: "onlineWeb.nav.providerRequests",
-        },
-        {
-          to: ONLINE_WEB_ROUTE_IDS.providerLessons,
-          key: "onlineWeb.nav.providerLessons",
-        },
-      ];
-    }
+    const signedIn = isAuthenticated;
+    const isProvider = isAuthenticated && Boolean(providerQ.data?.id);
 
     if (isProvider) {
       return [
@@ -77,5 +54,5 @@ export function useOnlineWebNavTabs(): OnlineWebNavTab[] {
       );
     }
     return tabs;
-  }, [walkthrough, isAuthenticated, providerQ.data?.id]);
+  }, [isAuthenticated, providerQ.data?.id]);
 }

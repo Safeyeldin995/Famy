@@ -6,7 +6,7 @@
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { GraduationCap } from "lucide-react";
-import { useProPath } from "@/lib/provider/useProPath";
+import { proPath } from "@/lib/provider/proPath";
 import { useMyProvider, useMyProviderServices } from "@/lib/db/provider-queries";
 import { useMyTeachingCapabilities } from "@/lib/db/teaching-queries";
 import { isTutoringCategorySlug } from "@/lib/tutoring/teachingCapabilities";
@@ -35,7 +35,6 @@ export function useTutorMissingTeachingData(): boolean {
 export function TutorTeachingDataBanner() {
   const { t } = useTranslation();
   const missing = useTutorMissingTeachingData();
-  const proPath = useProPath();
   if (!missing) return null;
   return (
     <div

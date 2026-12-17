@@ -10,7 +10,6 @@ import { QueryError } from "@/components/famio/QueryError";
 import { ProviderCard } from "@/components/famio/ProviderCard";
 import { useElderCareProviderTypes } from "@/lib/db/elder-care-queries";
 import { filterProvidersByNursingNeed, writeNeedsNursing } from "@/lib/booking/elderCareDetails";
-import { useCustomerPreviewPath } from "@/components/famio/useCustomerPreviewPath";
 import { useLang } from "@/components/famio/LanguageToggle";
 import { GuestZonePicker } from "@/components/home/GuestZonePicker";
 import { useGuestZoneId } from "@/lib/catalog/guestZone";
@@ -53,7 +52,6 @@ const routeApi = getRouteApi("/category/$id");
 export function CategoryPageContent({ categoryId }: { categoryId: string }) {
   const id = categoryId;
   const { t } = useTranslation();
-  const previewPath = useCustomerPreviewPath();
   const lang = useLang();
   const catsQ = useCategories();
   const servicesQ = useMarketplaceServices(id);
@@ -202,7 +200,7 @@ export function CategoryPageContent({ categoryId }: { categoryId: string }) {
             body={t("category.unavailableBody")}
             action={
               <Link
-                to={previewPath("/home")}
+                to={"/home"}
                 className="focus-ring inline-flex min-h-11 items-center rounded-2xl bg-brand px-5 text-pro-14 font-extrabold text-white"
               >
                 {t("category.unavailableCta")}
@@ -222,7 +220,7 @@ export function CategoryPageContent({ categoryId }: { categoryId: string }) {
         backTo="/home"
         right={
           <Link
-            to={previewPath("/search")}
+            to={"/search"}
             className="focus-ring tap-scale inline-flex items-center gap-1.5 rounded-full border border-[var(--site-line)] bg-white px-3.5 min-h-11 text-pro-12 font-bold text-brand shadow-[var(--site-card-shadow)]"
           >
             <SlidersHorizontal
@@ -376,7 +374,7 @@ export function CategoryPageContent({ categoryId }: { categoryId: string }) {
             body={t("category.addAddressBody")}
             action={
               <Link
-                to={previewPath("/addresses/new") as "/addresses/new"}
+                to={"/addresses/new" as "/addresses/new"}
                 className="focus-ring inline-flex min-h-11 items-center rounded-full bg-brand px-5 text-pro-14 font-bold text-white"
               >
                 {t("category.addAddressCta")}
@@ -405,7 +403,7 @@ export function CategoryPageContent({ categoryId }: { categoryId: string }) {
             }
             action={
               <Link
-                to={previewPath("/search")}
+                to={"/search"}
                 className="focus-ring inline-flex min-h-11 items-center rounded-full bg-brand px-5 text-pro-14 font-bold text-white"
               >
                 {t("category.filters")}

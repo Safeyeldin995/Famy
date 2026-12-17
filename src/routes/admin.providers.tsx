@@ -1,4 +1,4 @@
-import { AdminLink as Link, AdminPreviewContext, adminHref } from "@/components/admin/AdminNavigation";
+import { AdminLink as Link } from "@/components/admin/AdminNavigation";
 import { createFileRoute, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useContext, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -46,7 +46,6 @@ const FILTER_KEYS: { key: AdminProviderFilter; labelKey: string }[] = [
 
 function ProviderManagement() {
   const nav = useNavigate();
-  const previewAdmin = useContext(AdminPreviewContext);
   const { t } = useTranslation();
   const queueParam = useRouterState({
     select: (state) => (state.location.search as Record<string, unknown>).queue,
@@ -222,7 +221,7 @@ function ProviderManagement() {
                   onClick={(e) => {
                     // The whole row opens the application; real links and buttons keep their own handling.
                     if ((e.target as HTMLElement).closest("a,button")) return;
-                    void nav({ to: adminHref("/admin/provider/$id", previewAdmin) as never, params: { id: p.id } as never });
+                    void nav({ to: "/admin/provider/$id" as never, params: { id: p.id } as never });
                   }}
                 >
                   <Link

@@ -10,7 +10,6 @@ import {
 } from "@/lib/home/activeHomeBookings";
 import { formatCustomerBookingListWhen } from "@/lib/format";
 import { currentLang } from "@/lib/i18n";
-import { previewPath } from "@/lib/preview/previewPath";
 import { ICON_STROKE } from "@/lib/icons/constants";
 import { v5Card } from "@/lib/web/v5Classes";
 
@@ -59,7 +58,7 @@ export function HomeActiveBookingCard({ bookings }: { bookings: HomeBookingRow[]
         <span>{when}</span>
       </p>
       <Link
-        to={previewPath("/booking/$id")}
+        to={"/booking/$id"}
         params={{ id: focus.id }}
         className="focus-ring tap-scale mt-4 flex min-h-12 w-full items-center justify-center rounded-full bg-brand px-5 text-pro-14 font-extrabold text-brand-foreground"
       >
@@ -67,7 +66,7 @@ export function HomeActiveBookingCard({ bookings }: { bookings: HomeBookingRow[]
       </Link>
       {activeCount > 1 ? (
         <Link
-          to={previewPath("/bookings")}
+          to={"/bookings"}
           className="focus-ring mt-2 inline-flex min-h-11 items-center text-pro-13 font-bold text-brand"
         >
           {t("customerHome.viewAllBookings")} ({activeCount})

@@ -1,4 +1,4 @@
-import { AdminPreviewContext, AdminLink as Link } from "@/components/admin/AdminNavigation";
+import { AdminLink as Link } from "@/components/admin/AdminNavigation";
 import { AdminMfaGate } from "@/components/admin/AdminMfaGate";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -7,7 +7,6 @@ import { useTranslation } from "react-i18next";
 import { supabase } from "@/integrations/supabase/client";
 import { useMyRole } from "@/lib/db/provider-queries";
 import { LanguageToggle } from "@/components/famio/LanguageToggle";
-import { normalizeAdminPathname } from "@/lib/preview/previewPath";
 import { PanelLeftClose, PanelLeft, LogOut, Menu, X, ShieldCheck } from "lucide-react";
 import { useAdminWorkQueueCounts } from "@/lib/db/admin-queries";
 import { adminNavBadgeCount, adminNavBadgeUrgentCount } from "@/lib/admin/adminNavBadges";
@@ -22,13 +21,11 @@ import { AdminGlobalSearch } from "@/components/admin/AdminGlobalSearch";
 
 export function AdminShell({
   children,
-  previewMode = false,
 }: {
   children: ReactNode;
-  previewMode?: boolean;
 }) {
   return (
-    <AdminShellBody previewMode={previewMode} mfaPassed={false}>
+    <AdminShellBody mfaPassed={false}>
       {children}
     </AdminShellBody>
   );
@@ -36,11 +33,9 @@ export function AdminShell({
 
 function AdminShellBody({
   children,
-  previewMode,
   mfaPassed,
 }: {
   children: ReactNode;
-  previewMode: boolean;
   mfaPassed: boolean;
 }) {
   const { t } = useTranslation();
@@ -48,7 +43,7 @@ function AdminShellBody({
   const role = useMyRole();
   const rawPathname = useRouterState({ select: (s) => s.location.pathname });
   const isStatementPrint = /\/statement\/print\/?$/.test(rawPathname);
-  const pathname = normalizeAdminPathname(rawPathname)
+  const pathname = rawPathname
     .replace(/^\/admin\/provider\//, "/admin/providers/")
     .replace(/^\/admin\/customer\//, "/admin/customers/")
     .replace(/^\/admin\/price-change\//, "/admin/price-change-requests/")
@@ -56,7 +51,7 @@ function AdminShellBody({
   const [collapsed, setCollapsed] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   // Admin RPCs 403 until the session is aal2, so the counts wait for the MFA gate.
-  const countsEnabled = previewMode || mfaPassed;
+  const countsEnabled = mfaPassed;
   const queue = useAdminWorkQueueCounts({ enabled: countsEnabled });
   const studentParentFlags = useAdminStudentParentFlagCount({ enabled: countsEnabled });
   // Finance (pending settlements, providers at the cash limit) is counted by
@@ -84,14 +79,13 @@ function AdminShellBody({
   }, [rawPathname]);
 
   useEffect(() => {
-    if (previewMode) return;
     (async () => {
       const { data } = await supabase.auth.getSession();
       if (!data.session?.user) nav({ to: "/staff", replace: true });
     })();
-  }, [nav, previewMode]);
+  }, [nav]);
 
-  if (!previewMode && role.isLoading) {
+  if (role.isLoading) {
     return (
       <div
         className="grid min-h-dvh place-items-center bg-background"
@@ -104,7 +98,7 @@ function AdminShellBody({
     );
   }
 
-  if (!previewMode && role.data !== "admin") {
+  if (role.data !== "admin") {
     return (
       <div className="flex min-h-dvh flex-col items-center justify-center gap-3 bg-background px-8 text-center">
         <ShieldCheck className="h-10 w-10 text-brand" />
@@ -119,13 +113,13 @@ function AdminShellBody({
 
   if (isStatementPrint) {
     const printBody = (
-      <AdminPreviewContext.Provider value={previewMode}>{children}</AdminPreviewContext.Provider>
+      <>{children}</>
     );
-    return previewMode || mfaPassed ? (
+    return mfaPassed ? (
       printBody
     ) : (
       <AdminMfaGate>
-        <AdminShellBody previewMode={previewMode} mfaPassed>
+        <AdminShellBody mfaPassed>
           {children}
         </AdminShellBody>
       </AdminMfaGate>
@@ -151,7 +145,7 @@ function AdminShellBody({
     ) : null;
 
   const shell = (
-    <AdminPreviewContext.Provider value={previewMode}>
+    <>
       <div className="min-h-dvh overflow-x-clip bg-background text-foreground">
         <header className="sticky top-0 z-30 border-b border-border/50 bg-surface/95 backdrop-blur-sm">
           <div className="flex items-center justify-between gap-2 px-3 py-2 sm:gap-3 sm:px-6 sm:py-2.5">
@@ -179,14 +173,7 @@ function AdminShellBody({
               >
                 {mobileNavOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
               </button>
-              {previewMode ? (
-                <Link
-                  to="/preview"
-                  className="focus-ring rounded-lg px-2 py-1.5 text-xs font-bold text-brand hover:bg-brand/10"
-                >
-                  {t("adminFinal.allScreens", "All screens")}
-                </Link>
-              ) : null}
+              {null}
               <Link
                 to="/"
                 className="focus-ring hidden items-center gap-1 whitespace-nowrap rounded-lg px-2 py-1.5 text-xs font-bold text-brand hover:bg-brand/10 sm:inline-flex"
@@ -194,9 +181,8 @@ function AdminShellBody({
                 {t("admin.layout.backToSite")}
               </Link>
               <LanguageToggle variant="inline" />
-              {!previewMode ? <AdminChangePasswordButton /> : null}
-              {!previewMode ? (
-                <button
+              <AdminChangePasswordButton />
+                              <button
                   type="button"
                   onClick={async () => {
                     await supabase.auth.signOut({ scope: "local" });
@@ -208,7 +194,6 @@ function AdminShellBody({
                   <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
                   <span className="hidden sm:inline">{t("admin.layout.signOut")}</span>
                 </button>
-              ) : null}
             </div>
           </div>
         </header>
@@ -365,13 +350,13 @@ function AdminShellBody({
           </main>
         </div>
       </div>
-    </AdminPreviewContext.Provider>
+    </>
   );
-  return previewMode || mfaPassed ? (
+  return mfaPassed ? (
     shell
   ) : (
     <AdminMfaGate>
-      <AdminShellBody previewMode={previewMode} mfaPassed>
+      <AdminShellBody mfaPassed>
         {children}
       </AdminShellBody>
     </AdminMfaGate>

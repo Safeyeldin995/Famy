@@ -29,7 +29,7 @@ import {
 } from "@/lib/provider/onboarding-queries";
 import { useMyTeachingCapabilities } from "@/lib/db/teaching-queries";
 import { languagesNeedingAudience } from "@/lib/tutoring/teachingAudience";
-import { useProPath } from "@/lib/provider/useProPath";
+import { proPath } from "@/lib/provider/proPath";
 import { QueryError } from "@/components/famio/QueryError";
 import { useProviderAvailability } from "@/lib/db/provider-queries";
 import { workingHoursState } from "@/lib/provider/setupHelpers";
@@ -70,7 +70,6 @@ export function PendingHomeView({
   changes?: { reason?: string | null; reasonCode?: string | null; completion?: SubmitCompletion; onSubmit: () => Promise<void> };
 }) {
   const { t, i18n } = useTranslation();
-  const proPath = useProPath();
   const firstName = fullName.trim().split(/\s+/)[0];
   const model = pendingHomeModel(data);
   const [busy, setBusy] = useState(false);
@@ -147,7 +146,6 @@ export function PendingHomeView({
 }
 function LivePendingHome({ providerId, changesRequested, reviewReason, reviewCode }: { providerId: string; changesRequested: boolean; reviewReason?: string | null; reviewCode?: string | null }) {
   const { t, i18n } = useTranslation();
-  const proPath = useProPath();
   const completion = useProviderSubmittable(providerId, changesRequested);
   const submit = useSubmitOnboarding();
   const snapshot = useOnboardingSnapshot();

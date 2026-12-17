@@ -22,7 +22,6 @@ import { SupportTicketNumber } from "@/components/support/SupportTicketNumber";
 import { BOOKING_TIMELINE_STEPS } from "@/lib/utils";
 import { EMPTY_STATE_ICONS, type EmptyStateIconName } from "@/lib/icons/emptyStateIcons";
 import { ICON_STROKE, ICON_STROKE_BOLD } from "@/lib/icons/constants";
-import { isPreviewRoute } from "@/lib/preview/constants";
 import { v5SegmentedTab, v5SegmentedTrack } from "@/lib/web/v5Classes";
 
 /**
@@ -121,7 +120,7 @@ export function BottomNav() {
         <div className="safe-bottom mx-3 mb-3 rounded-[1.75rem] border border-border/50 bg-surface/85 shadow-float backdrop-blur-2xl">
           <ul className="grid grid-cols-4">
             {tabs.map((tab) => {
-              const to = isPreviewRoute() ? `/preview${tab.to}` : tab.to;
+              const to = tab.to;
               const active = pathname === to || pathname.startsWith(to + "/");
               const Icon = tab.icon;
               const label = t(tab.labelKey);

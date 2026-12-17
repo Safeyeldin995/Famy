@@ -15,7 +15,6 @@ import {
   notificationText,
   groupCustomerNotifications,
 } from "@/components/famio/customerNotifications";
-import { previewPath } from "@/lib/preview/previewPath";
 
 export const Route = createFileRoute("/notifications")({ component: Notifications });
 
@@ -31,7 +30,7 @@ function Notifications() {
 
   const openNotification = (n: (typeof items)[number]) => {
     if (!n.read_at) markRead.mutate(n.id);
-    if (n.deep_link) nav({ to: previewPath(n.deep_link) });
+    if (n.deep_link) nav({ to: n.deep_link });
   };
 
   return (
@@ -67,7 +66,7 @@ function Notifications() {
             body={t("customerRound2.notificationsEmptyBody")}
             action={
               <Link
-                to={previewPath("/home")}
+                to={"/home"}
                 className="focus-ring inline-flex min-h-11 items-center rounded-full bg-brand px-5 text-pro-14 font-bold text-white"
               >
                 {t("customerRound2.browse")}

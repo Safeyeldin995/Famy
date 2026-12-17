@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { QueryError } from "@/components/famio/QueryError";
-import { useProPath } from "@/lib/provider/useProPath";
+import { proPath } from "@/lib/provider/proPath";
 import {
   useProviderUpdateServiceZones,
   useZoneCombinationsCatalog,
@@ -23,7 +23,6 @@ export function ProfileWorkZones({
   readOnly?: boolean;
 }) {
   const { t, i18n } = useTranslation();
-  const proPath = useProPath();
   const combinationsQ = useZoneCombinationsCatalog();
   const updateZones = useProviderUpdateServiceZones();
   const [pickSecondId, setPickSecondId] = useState<string | null>(null);

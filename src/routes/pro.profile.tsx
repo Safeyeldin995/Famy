@@ -69,8 +69,7 @@ import {
   BriefcaseBusiness,
 } from "lucide-react";
 import { LanguageToggle, useLang } from "@/components/famio/LanguageToggle";
-import { customerPath } from "@/lib/preview/previewPath";
-import { useProPath } from "@/lib/provider/useProPath";
+import { proPath } from "@/lib/provider/proPath";
 
 import { isTutoringCategorySlug } from "@/lib/tutoring/teachingCapabilities";
 import { TutorTeachingDataBanner } from "@/components/provider/TutorTeachingDataBanner";
@@ -103,7 +102,6 @@ function ProProfile() {
   const allowCompanionsQ = useElderCareAllowCompanions();
   const companionRangeQ = useElderCareCompanionPriceRange();
   const careSnapshotQ = useOnboardingSnapshot();
-  const proPath = useProPath();
   const { t } = useTranslation();
   const lang = useLang();
   const p = useMyProvider();
@@ -448,7 +446,7 @@ function ProProfile() {
     await qc.cancelQueries();
     qc.clear();
     await supabase.auth.signOut();
-    nav({ to: customerPath("/") as "/", replace: true });
+    nav({ to: "/" as "/", replace: true });
   };
 
   return (
@@ -1079,7 +1077,6 @@ function EligibilityReasonItem({
   onRequirementsFocus: (serviceId: string) => void;
   serviceNames?: string[];
 }) {
-  const proPath = useProPath();
   const row = serviceNames !== undefined;
   const waiting = mapped.owner === "famy";
   const className = row

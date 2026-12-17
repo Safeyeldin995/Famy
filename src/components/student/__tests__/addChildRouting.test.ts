@@ -5,7 +5,7 @@ import { isWebSurfacePathAllowed } from "@/lib/web/webSurface";
 import { onlineWebNotificationHref } from "@/lib/web/onlineWebNotificationLink";
 import { ONLINE_WEB_ROUTE_IDS } from "@/lib/web/onlineWebSurface";
 
-const off = { previewRoutesEnabled: false };
+const off = {};
 const src = (path: string) => readFileSync(resolve(process.cwd(), path), "utf8");
 
 describe("«ضيف ابن» on the website", () => {

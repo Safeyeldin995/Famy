@@ -24,10 +24,6 @@ vi.mock("@tanstack/react-router", () => ({
   Link: ({ children, to }: { children: string; to: string }) => <a href={to}>{children}</a>,
 }));
 
-vi.mock("@/lib/preview/previewPath", () => ({
-  previewPath: (path: string) => path,
-}));
-
 describe("pending expiry UI states", () => {
   afterEach(() => cleanup());
 

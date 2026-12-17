@@ -22,12 +22,6 @@ function matchesAppPage(matches: ReadonlyArray<{ routeId: string }>): boolean {
   return matches.some((match) => match.routeId !== rootRouteId);
 }
 
-function previewRoutesEnabledForWebSurface(): boolean {
-  if (import.meta.env.SSR) {
-    return process.env.PREVIEW_ROUTES_ENABLED === "true";
-  }
-  return import.meta.env.VITE_PREVIEW_ROUTES_ENABLED === "true";
-}
 import { useEffect, useState, useCallback, Fragment, type ReactNode } from "react";
 import { createSessionQueryIsolation } from "@/lib/auth/sessionQueryIsolation";
 
@@ -97,11 +91,9 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   beforeLoad: ({ location, matches }) => {
-    const previewRoutesEnabled = previewRoutesEnabledForWebSurface();
     const customerEmailAuthEnabled = webEmailAuthEnabledFromEnv();
     if (
       !isWebSurfacePathAllowed(location.pathname, location.search, {
-        previewRoutesEnabled,
         customerEmailAuthEnabled,
       })
     ) {

@@ -5,7 +5,6 @@ import { renderToString } from "react-dom/server";
 import { adminDate, adminLabel, adminActor, adminErrorSummary } from "../adminPresentation";
 import { AdminCustomerCard } from "../AdminCustomerCard";
 import { AdminRelativeTime } from "../AdminRelativeTime";
-import { adminHref } from "../AdminNavigation";
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string) => key, i18n: { language: "ar" } }),
@@ -50,12 +49,6 @@ describe("admin presentation", () => {
     expect(adminErrorSummary("Push token expired")).toContain("انتهت صلاحية الرمز");
     expect(adminErrorSummary("Webhook timeout")).toBe("تأخرت الخدمة في الرد");
     expect(adminErrorSummary("sensitive unknown payload")).not.toContain("payload");
-  });
-  it("uses explicit preview context, not window state", () => {
-    expect(adminHref("/admin/cases", true)).toBe("/preview/admin/cases");
-    expect(adminHref("/preview/admin/cases", true)).toBe("/preview/admin/cases");
-    expect(adminHref("/admin/cases", false)).toBe("/admin/cases");
-    expect(adminHref("/home", true)).toBe("/home");
   });
   it("renders deterministic initial relative-time HTML", () => {
     const first = renderToString(<AdminRelativeTime value="2026-09-01T07:00:00Z" />);

@@ -29,7 +29,7 @@ describe("landing service destinations", () => {
   });
 
   it("keeps primary site booking CTAs on allowed public web paths", () => {
-    const productionFlags = { previewRoutesEnabled: false };
+    const productionFlags = {};
     const siteNavPaths = ["/", "/online", "/about", "/help", "/contact"] as const;
     const siteLegalPaths = ["/content/terms", "/content/privacy", "/account/delete"] as const;
 

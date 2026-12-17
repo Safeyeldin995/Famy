@@ -46,7 +46,7 @@ import {
   type OnboardingSection,
 } from "@/lib/provider/onboarding-queries";
 import { supabase } from "@/integrations/supabase/client";
-import { proPath } from "@/lib/preview/previewPath";
+import { proPath } from "@/lib/provider/proPath";
 import { ICON_STROKE_BOLD } from "@/lib/icons/constants";
 import { buildReferencesPayload, showSecondReference } from "@/lib/provider/onboardingReferences";
 import {
@@ -114,30 +114,8 @@ function removeOnboardingServiceErrorMessage(
   return t("pro.onboardingWizard.removeServiceErrors.generic");
 }
 
-const PREVIEW_DEFAULTS = {
-  legalName: "Mona Adel",
-  dob: "1990-04-18",
-  gender: "female",
-  governorate: "Cairo",
-  area: "Maadi",
-  address: "Road 9, Degla, Giza",
-  years: 5,
-  bioEn:
-    "Experienced home cleaning professional serving Cairo families with care and attention to detail.",
-  bioAr: "محترفة تنظيف منازل بخبرة تخدم العائلات في القاهرة بعناية واهتمام بالتفاصيل.",
-  previousWork: "Private homes in Maadi and Zamalek for 4 years.",
-  selectedServices: ["svc-clean"],
-  selectedZones: ["zone-maadi", "zone-zayed"],
-  ref1: {
-    full_name: "Nadia Kamal",
-    relationship: "former_client",
-    phone: "+201011122233",
-    notes: "Weekly clean for 6 months",
-  },
-  ref2: { full_name: "Layla Hassan", relationship: "neighbor", phone: "+201022233344", notes: "" },
-};
 
-export function ProviderOnboardingFlow({ previewMode = false, initialSection }: { previewMode?: boolean; initialSection?: OnboardingSection }) {
+export function ProviderOnboardingFlow({ initialSection }: { initialSection?: OnboardingSection }) {
   const { t } = useTranslation();
   const lang = useLang();
   const nav = useNavigate();
@@ -154,12 +132,10 @@ export function ProviderOnboardingFlow({ previewMode = false, initialSection }: 
 
   const provider = providerQ.data as any;
   const snapshot = snapshotQ.data as any;
-  const status = previewMode
-    ? "DRAFT"
-    : ((provider?.onboarding_status ?? snapshot?.provider?.onboarding_status) as
+  const status = ((provider?.onboarding_status ?? snapshot?.provider?.onboarding_status) as
         string | undefined);
   const deferred = status === "SUBMITTED" || status === "UNDER_REVIEW";
-  const editable = previewMode || onboardingEditable(status as any) || deferred;
+  const editable = onboardingEditable(status as any) || deferred;
   const profile = snapshot?.profile ?? provider?.profile ?? {};
   const details = snapshot?.details ?? {};
   const completion = snapshot?.completion ?? {};
@@ -169,12 +145,10 @@ export function ProviderOnboardingFlow({ previewMode = false, initialSection }: 
   const refsQ = useMyReferences(providerId);
   const savedSelectionsQ = useMySavedSelections(providerId);
   const docsQ = useProviderDocuments(providerId);
-  const selectionsLoadState = previewMode ? "ready" : savedSelectionLoadState(savedSelectionsQ);
-  const zonesCatalogLoadState = previewMode ? "ready" : savedSelectionLoadState(zonesQ);
-  const coverageLoadState = previewMode
-    ? "ready"
-    : combineSavedSelectionLoadState(selectionsLoadState, zonesCatalogLoadState);
-  const referencesLoadState = previewMode ? "ready" : savedSelectionLoadState(refsQ);
+  const selectionsLoadState = savedSelectionLoadState(savedSelectionsQ);
+  const zonesCatalogLoadState = savedSelectionLoadState(zonesQ);
+  const coverageLoadState = combineSavedSelectionLoadState(selectionsLoadState, zonesCatalogLoadState);
+  const referencesLoadState = savedSelectionLoadState(refsQ);
   const savedServiceIds = mapSavedServiceIds(savedSelectionsQ.data?.services);
   const savedServices = savedSelectionsQ.data?.services ?? [];
   const qc = useQueryClient();
@@ -199,34 +173,34 @@ export function ProviderOnboardingFlow({ previewMode = false, initialSection }: 
     return () => cancelAnimationFrame(frame);
   }, [step, focusTarget]);
   const [secondReferenceExpanded, setSecondReferenceExpanded] = useState(false);
-  const [legalName, setLegalName] = useState(previewMode ? PREVIEW_DEFAULTS.legalName : "");
-  const [dob, setDob] = useState(previewMode ? PREVIEW_DEFAULTS.dob : "");
-  const [gender, setGender] = useState(previewMode ? PREVIEW_DEFAULTS.gender : "");
-  const [governorate, setGovernorate] = useState(previewMode ? PREVIEW_DEFAULTS.governorate : "");
-  const [area, setArea] = useState(previewMode ? PREVIEW_DEFAULTS.area : "");
-  const [address, setAddress] = useState(previewMode ? PREVIEW_DEFAULTS.address : "");
-  const [years, setYears] = useState(previewMode ? PREVIEW_DEFAULTS.years : 1);
-  const [bioEn, setBioEn] = useState(previewMode ? PREVIEW_DEFAULTS.bioEn : "");
-  const [bioAr, setBioAr] = useState(previewMode ? PREVIEW_DEFAULTS.bioAr : "");
+  const [legalName, setLegalName] = useState("");
+  const [dob, setDob] = useState("");
+  const [gender, setGender] = useState("");
+  const [governorate, setGovernorate] = useState("");
+  const [area, setArea] = useState("");
+  const [address, setAddress] = useState("");
+  const [years, setYears] = useState(1);
+  const [bioEn, setBioEn] = useState("");
+  const [bioAr, setBioAr] = useState("");
   const [previousWork, setPreviousWork] = useState(
-    previewMode ? PREVIEW_DEFAULTS.previousWork : "",
+    "",
   );
   const [langs, setLangs] = useState<string[]>(["arabic"]);
   const [childGroups, setChildGroups] = useState<string[]>([]);
   const [capabilityForms, setCapabilityForms] = useState<AgeGroupCapabilityForm[]>([]);
   const [babysittingYears, setBabysittingYears] = useState<number | "">("");
   const [babysittingNote, setBabysittingNote] = useState("");
-  const [maxChildren, setMaxChildren] = useState<number | "">(previewMode ? 2 : "");
+  const [maxChildren, setMaxChildren] = useState<number | "">("");
   const [newborn, setNewborn] = useState(false);
   const [firstAid, setFirstAid] = useState(false);
   const [selectedServices, setSelectedServices] = useState<string[]>(
-    previewMode ? PREVIEW_DEFAULTS.selectedServices : [],
+    [],
   );
   const [primaryZoneId, setPrimaryZoneId] = useState<string | null>(
-    previewMode ? (PREVIEW_DEFAULTS.selectedZones[0] ?? null) : null,
+    null,
   );
   const [secondaryZoneId, setSecondaryZoneId] = useState<string | null>(
-    previewMode ? (PREVIEW_DEFAULTS.selectedZones[1] ?? null) : null,
+    null,
   );
   const combinationsQ = useZoneCombinationsCatalog();
   const selectedZones = useMemo(
@@ -241,24 +215,24 @@ export function ProviderOnboardingFlow({ previewMode = false, initialSection }: 
     return (zonesQ.data ?? []).filter((z: any) => partnerIds.has(z.id) && z.is_active);
   }, [primaryZoneId, combinationsQ.data, zonesQ.data]);
   const [ref1, setRef1] = useState(
-    previewMode ? PREVIEW_DEFAULTS.ref1 : { full_name: "", relationship: "", phone: "", notes: "" },
+    { full_name: "", relationship: "", phone: "", notes: "" },
   );
   const [ref2, setRef2] = useState(
-    previewMode ? PREVIEW_DEFAULTS.ref2 : { full_name: "", relationship: "", phone: "", notes: "" },
+    { full_name: "", relationship: "", phone: "", notes: "" },
   );
   const [confirmed, setConfirmed] = useState(false);
   const [uploadedDocs, setUploadedDocs] = useState<Record<string, boolean>>({});
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [avatarPath, setAvatarPath] = useState<string | null>(null);
-  const formHydrated = useRef(previewMode);
-  const servicesHydrated = useRef(previewMode);
-  const zonesHydrated = useRef(previewMode);
-  const refsHydrated = useRef(previewMode);
+  const formHydrated = useRef(false);
+  const servicesHydrated = useRef(false);
+  const zonesHydrated = useRef(false);
+  const refsHydrated = useRef(false);
   const signedAvatar = useAvatarUrl(avatarPath ?? (profile.avatar_url as string | undefined));
   const shownPhoto = photoPreview || signedAvatar.data;
 
   useEffect(() => {
-    if (previewMode || !snapshot?.exists || formHydrated.current) return;
+    if (!snapshot?.exists || formHydrated.current) return;
     const hydrated = mapSnapshotToOnboardingFormState(snapshot);
     setLegalName(hydrated.legalName);
     setDob(hydrated.dob);
@@ -285,10 +259,10 @@ export function ProviderOnboardingFlow({ previewMode = false, initialSection }: 
     setConfirmed(hydrated.confirmed);
     setAvatarPath(hydrated.avatarPath);
     formHydrated.current = true;
-  }, [previewMode, snapshot]);
+  }, [snapshot]);
 
   useEffect(() => {
-    if (previewMode || servicesHydrated.current || !savedSelectionsQ.isSuccess) return;
+    if (servicesHydrated.current || !savedSelectionsQ.isSuccess) return;
     setSelectedServices(mapSavedServiceIds(savedSelectionsQ.data?.services));
     setServicePrices(
       Object.fromEntries(
@@ -296,10 +270,10 @@ export function ProviderOnboardingFlow({ previewMode = false, initialSection }: 
       ),
     );
     servicesHydrated.current = true;
-  }, [previewMode, savedSelectionsQ.isSuccess, savedSelectionsQ.data]);
+  }, [savedSelectionsQ.isSuccess, savedSelectionsQ.data]);
 
   useEffect(() => {
-    if (previewMode || zonesHydrated.current || !savedSelectionsQ.isSuccess) return;
+    if (zonesHydrated.current || !savedSelectionsQ.isSuccess) return;
     const saved = mapSavedZoneIds(savedSelectionsQ.data?.zones);
     const zones = zonesQ.data ?? [];
     const picked = suggestInitialZoneSelection(zones, area, governorate, saved);
@@ -307,8 +281,7 @@ export function ProviderOnboardingFlow({ previewMode = false, initialSection }: 
     setSecondaryZoneId(picked[1] ?? null);
     zonesHydrated.current = true;
   }, [
-    previewMode,
-    savedSelectionsQ.isSuccess,
+        savedSelectionsQ.isSuccess,
     savedSelectionsQ.data,
     zonesQ.data,
     area,
@@ -316,14 +289,14 @@ export function ProviderOnboardingFlow({ previewMode = false, initialSection }: 
   ]);
 
   useEffect(() => {
-    if (previewMode || !zonesHydrated.current || !zonesQ.isSuccess) return;
+    if (!zonesHydrated.current || !zonesQ.isSuccess) return;
     const zones = zonesQ.data ?? [];
     if (zones.length !== 1) return;
     const onlyId = zones[0]?.id;
     if (!onlyId) return;
     setPrimaryZoneId((current) => (current === onlyId ? current : onlyId));
     setSecondaryZoneId(null);
-  }, [previewMode, zonesQ.isSuccess, zonesQ.data]);
+  }, [zonesQ.isSuccess, zonesQ.data]);
 
   useEffect(() => {
     if (!secondaryZoneId) return;
@@ -333,12 +306,12 @@ export function ProviderOnboardingFlow({ previewMode = false, initialSection }: 
   }, [primaryZoneId, secondaryPartnerZones, secondaryZoneId]);
 
   useEffect(() => {
-    if (previewMode || refsHydrated.current || !refsQ.isSuccess) return;
+    if (refsHydrated.current || !refsQ.isSuccess) return;
     const hydratedRefs = mapSavedReferences(refsQ.data);
     setRef1(hydratedRefs.ref1);
     setRef2(hydratedRefs.ref2);
     refsHydrated.current = true;
-  }, [previewMode, refsQ.isSuccess, refsQ.data]);
+  }, [refsQ.isSuccess, refsQ.data]);
 
   useEffect(() => {
     return () => {
@@ -354,7 +327,7 @@ export function ProviderOnboardingFlow({ previewMode = false, initialSection }: 
     servicePrices,
   );
   const sectionSaveBlocked =
-    !previewMode &&
+    !false &&
     ((current === "services" && selectionsLoadState !== "ready") ||
       (current === "coverage" && coverageLoadState !== "ready") ||
       (current === "references" && referencesLoadState !== "ready"));
@@ -415,17 +388,6 @@ export function ProviderOnboardingFlow({ previewMode = false, initialSection }: 
       return;
     }
     try {
-      if (previewMode) {
-        if (current === "review") {
-          toast.success(
-            t("pro.onboardingWizard.submitSuccess", "Application submitted for review"),
-          );
-          nav({ to: proPath("/pro") as "/pro", replace: true });
-          return;
-        }
-        if (step < STEPS.length - 1) setStep(step + 1);
-        return;
-      }
 
       if (current === "personal") {
         await saveSection.mutateAsync({
@@ -570,10 +532,6 @@ export function ProviderOnboardingFlow({ previewMode = false, initialSection }: 
   };
 
   const uploadAvatar = async (file: File) => {
-    if (previewMode) {
-      toast.message(t("preview.banner", "Design preview — sample data only, no sign-in required"));
-      return;
-    }
     setErr("");
     if (current === "services" && !pricesReady) return;
     try {
@@ -610,16 +568,11 @@ export function ProviderOnboardingFlow({ previewMode = false, initialSection }: 
   };
 
   const handleDocUpload = async (type: string, file: File) => {
-    if (previewMode) {
-      setUploadedDocs((d) => ({ ...d, [type]: true }));
-      toast.success(t("pro.onboardingWizard.uploaded", "Document uploaded"));
-      return;
-    }
     await uploadDoc.mutateAsync({ type: type as any, file });
     docsQ.refetch();
   };
 
-  if (!previewMode && (!editable || (deferred && current === "review")) && status && status !== "DRAFT") {
+  if ((!editable || (deferred && current === "review")) && status && status !== "DRAFT") {
     const submittedRefs = refsQ.data ?? [];
     return (
       <div className="pro-surface flex min-h-dvh w-full min-w-0 flex-col overflow-x-hidden bg-white">
@@ -1328,8 +1281,7 @@ export function ProviderOnboardingFlow({ previewMode = false, initialSection }: 
             disabled={
               (deferred && !["personal", "experience", "references"].includes(current)) ||
               (current === "services" && (!pricesReady || savingPrices)) ||
-              (!previewMode &&
-                (sectionSaveBlocked ||
+              (                (sectionSaveBlocked ||
                   saveSection.isPending ||
                   submit.isPending ||
                   uploadDoc.isPending))
