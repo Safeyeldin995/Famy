@@ -7373,6 +7373,8 @@ Object.assign(ar, {
       providerTitle: "إلغاء هذه الحصة؟",
       providerBody: "سيسترد العميل المبلغ كاملا في محفظته على فامي، اختر السبب حتى نخبره به",
       providerDone: "ألغيت الحصة، واسترد العميل المبلغ كاملا",
+      providerBodyUnpaid: "لم يدفع العميل بعد، لذا لن يخصم منه شيء، اختر السبب حتى نخبره به",
+      providerDoneUnpaid: "ألغيت الحصة، ولم يخصم من العميل شيء",
       lessonAction: "إلغاء الحصة",
       requestTitle: "إلغاء الطلب؟",
       lessonTitle: "إلغاء الحصة؟",

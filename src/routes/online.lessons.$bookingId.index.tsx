@@ -24,6 +24,7 @@ import { ONLINE_WEB_TIME_ZONE } from "@/lib/online/onlineWebCairoTime";
 import {
   onlineLessonDetailGuidance,
   onlineLessonPaymobReturnState,
+  providerCancelCopyKeys,
 } from "@/lib/online/onlineLessonDetailUx";
 import { useOnlinePaymentDeadlineSettings } from "@/lib/online/useOnlinePaymentDeadlineSettings";
 import { currentLang } from "@/lib/i18n";
@@ -421,7 +422,11 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
         bookingStatus={String(booking.status)}
         title={isProvider ? t("onlineWeb.cancel.providerTitle") : cancelDialog.title}
         // cancel_booking records no fee when the provider cancels: the customer is refunded in full.
-        body={isProvider ? t("onlineWeb.cancel.providerBody") : cancelDialog.body}
+        body={
+          isProvider
+            ? t(providerCancelCopyKeys(captured || paid).body)
+            : cancelDialog.body
+        }
         reasonLabel={t("bookingDetail.cancelReasonLabel")}
         notePlaceholder={t("bookingDetail.cancelReasonPlaceholder")}
         confirmLabel={t("bookingDetail.confirmAction")}
@@ -435,7 +440,7 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
               onSuccess: () => {
                 setCancelOpen(false);
                 toast.success(
-                  isProvider ? t("onlineWeb.cancel.providerDone") : cancelSuccessCopy({
+                  isProvider ? t(providerCancelCopyKeys(captured || paid).done) : cancelSuccessCopy({
                     pending: isPendingRequest,
                     fee: cancelFee ?? null,
                     formatAmount: (n) => formatEGP(n, undefined, lang),
