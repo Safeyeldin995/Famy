@@ -3145,6 +3145,8 @@ const en = {
     scheduleTitle: "Pick date & time",
     scheduleSub: "Green days have open slots. Pick a time below.",
     datesLabel: "Date",
+    earlierDays: "Earlier days",
+    laterDays: "Later days",
     timesLabel: "Time",
     selectDate: "Select a date",
     selectTime: "Select a time",

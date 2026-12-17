@@ -10,7 +10,7 @@
  * n2 runs the same flow for a customer with a saved home address (online slots must
  * still be looked up as online).
  */
-import { test, expect, snap } from "./fixtures";
+import { test, expect, snap, db } from "./fixtures";
 import {
   newCustomerAccount, openAsCustomer, requestLanguageLesson, tutorAccepts, openAsLangTutor, bookingRow,
 } from "./payments-helpers";
@@ -46,6 +46,23 @@ async function rescheduleOnlineLesson(
   const times = page.locator(".booking-times button:enabled");
   const noSlots = page.getByText("لا توجد مواعيد", { exact: false });
   await expect(days.first()).toBeVisible({ timeout: 30_000 });
+  // PR #932 review: the strip reaches the provider's whole booking window (max_advance_days),
+  // 14 days per page, not only the next 14 days.
+  const { data: b } = await db.from("bookings").select("provider_id").eq("id", bookingId).single();
+  const { data: pr } = await db.from("providers").select("max_advance_days").eq("id", b!.provider_id).single();
+  const windowDays = Number(pr!.max_advance_days);
+  if (windowDays > 14) {
+    const pager = page.getByTestId("booking-date-pages");
+    await expect(pager, "a window longer than 14 days has later pages").toBeVisible();
+    const firstLabel = await days.first().getAttribute("aria-label");
+    await pager.getByRole("button", { name: "الأيام التالية" }).click();
+    await expect(days.first()).not.toHaveAttribute("aria-label", firstLabel!);
+    await snap(page, `${shot}-later-days`);
+    await pager.getByRole("button", { name: "الأيام السابقة" }).click();
+    await expect(days.first()).toHaveAttribute("aria-label", firstLabel!);
+  } else {
+    await expect(page.getByTestId("booking-date-pages")).toHaveCount(0);
+  }
   let slotLabel = "";
   const dayCount = await days.count();
   for (let i = 1; i < dayCount && !slotLabel; i += 1) {

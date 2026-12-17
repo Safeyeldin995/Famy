@@ -1,9 +1,16 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { Clock } from "lucide-react-native";
 import { useAvailableSlots } from "@/lib/bookingQueries";
 import { filterFixedStartSlots, type PackageService } from "@shared/pricing/servicePackages";
+import {
+  bookingDayCount,
+  bookingDayPage,
+  bookingDayPageCount,
+  bookingDayPageOf,
+  bookingDayWindow,
+} from "@shared/booking/bookingDayWindow";
 import {
   bookingTimeLabel,
   bookingWhenValues,
@@ -19,7 +26,8 @@ type Props = {
   addressId: string;
   service: PackageService;
   durationMinutes: number;
-  maxAdvanceDays: number;
+  /** Provider's max_advance_days; 14 days while unknown (bookingDayWindow). */
+  maxAdvanceDays?: number | null;
   cairoTime: boolean;
   locale: string;
   date: Date;
@@ -45,7 +53,7 @@ function Day({ day, index, ...props }: Props & { day: Date; index: number }) {
     excludeBookingId: props.excludeBookingId,
   });
   const disabled =
-    index >= props.maxAdvanceDays ||
+    index >= bookingDayCount(props.maxAdvanceDays) ||
     (slots.isSuccess &&
       !slots.isFetching &&
       !filterFixedStartSlots(slots.data ?? [], props.service).length);
@@ -83,16 +91,11 @@ function Day({ day, index, ...props }: Props & { day: Date; index: number }) {
 }
 export function CustomerBookingWhen(props: Props) {
   const { t } = useTranslation();
-  const days = useMemo(
-    () =>
-      Array.from({ length: 14 }, (_, index) => {
-        const day = new Date();
-        day.setHours(0, 0, 0, 0);
-        day.setDate(day.getDate() + index);
-        return day;
-      }),
-    [],
-  );
+  // The whole window up to max_advance_days, shown 14 days at a time (same rule as web).
+  const days = useMemo(() => bookingDayWindow(props.maxAdvanceDays), [props.maxAdvanceDays]);
+  const pageCount = bookingDayPageCount(days.length);
+  const [page, setPage] = useState(() => bookingDayPageOf(days, props.date));
+  const visible = bookingDayPage(days, page);
   const candidates = useAvailableSlots(props.providerId, props.date, props.durationMinutes, {
     serviceId: props.serviceId,
     addressId: props.addressId,
@@ -116,10 +119,32 @@ export function CustomerBookingWhen(props: Props) {
         contentContainerStyle={{ gap: space.sm }}
         accessibilityLabel={t("bookFlow.datesLabel")}
       >
-        {days.map((day, index) => (
+        {visible.map(({ day, index }) => (
           <Day key={day.toDateString()} {...props} day={day} index={index} />
         ))}
       </ScrollView>
+      {pageCount > 1 ? (
+        <View style={{ flexDirection: "row", justifyContent: "space-between", gap: space.sm }}>
+          {[
+            { key: "bookFlow.earlierDays", step: -1, off: page <= 0 },
+            { key: "bookFlow.laterDays", step: 1, off: page >= pageCount - 1 },
+          ].map((b) => (
+            <Pressable
+              key={b.key}
+              accessibilityRole="button"
+              accessibilityLabel={t(b.key)}
+              accessibilityState={{ disabled: b.off }}
+              disabled={b.off}
+              style={{ minHeight: 44, justifyContent: "center", opacity: b.off ? 0.4 : 1 }}
+              onPress={() => setPage((p) => Math.min(pageCount - 1, Math.max(0, p + b.step)))}
+            >
+              <Text tone="brand" weight="heavy">
+                {t(b.key)}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
       <Text size="sm" weight="bold">
         {t("bookFlow.timesLabel")}
       </Text>

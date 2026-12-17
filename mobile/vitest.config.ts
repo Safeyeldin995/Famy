@@ -24,6 +24,7 @@ export default defineConfig({
       "src/lib/__tests__/cancelConfirm.test.ts",
       "src/lib/__tests__/canPayNow.test.ts",
       "src/lib/__tests__/rescheduleModel.test.ts",
+      "src/lib/__tests__/bookingDayWindow.test.ts",
       "src/lib/__tests__/pushTapQueue.test.ts",
       "src/lib/__tests__/combineQueries.test.ts",
       "src/lib/__tests__/setupNameOnly.test.ts",

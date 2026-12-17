@@ -253,7 +253,7 @@ export function RescheduleSection({
                 addressId={online ? null : (addressId ?? null)}
                 service={{}}
                 durationMinutes={rescheduleSlotMinutes(sessionMs)}
-                maxAdvanceDays={providerSettings.data?.max_advance_days ?? 12}
+                maxAdvanceDays={providerSettings.data?.max_advance_days}
                 cairoTime
                 serviceMode={online ? "online" : "in_person"}
                 excludeBookingId={bookingId}
