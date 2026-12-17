@@ -12,6 +12,7 @@ import {
 } from "@/lib/account/deleteAccountActions";
 import type { AccountDeletionCheck } from "@/lib/account/accountDeletion.types";
 import { currentLang } from "@/lib/i18n";
+import { formatEGP } from "@/lib/format";
 
 export function AccountDeletionScreen({ backTo }: { backTo: string }) {
   const { t } = useTranslation();
@@ -164,7 +165,7 @@ export function AccountDeletionScreen({ backTo }: { backTo: string }) {
           >
             <p className="text-pro-13 font-semibold text-foreground">
               {t("accountDeletion.walletForfeitWarning", {
-                amount: walletForfeitAmount.toFixed(2),
+                amount: formatEGP(walletForfeitAmount, undefined, currentLang()),
               })}
             </p>
             <label className="flex cursor-pointer items-start gap-3 text-pro-13 font-medium text-foreground">

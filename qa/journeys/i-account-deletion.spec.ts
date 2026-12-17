@@ -13,9 +13,10 @@
  *     anonymised the profile and deleted the children and addresses.
  *  i2 a provider who applied: deletes from /pro/account/delete; documents are removed, the
  *     provider row is inactive and marked deleted, the profile is anonymised, sign-in fails.
- *  i3 active bookings block deletion for both sides (account_deletion_has_active_bookings):
- *     a customer with an open lesson request and the tutor it was sent to both see
- *     «أنه حجوزاتك القادمة أولا أو ألغها» and cannot press delete.
+ *  i3 open bookings block deletion (account_deletion_has_active_bookings): a customer with an
+ *     open lesson request sees «أنه حجوزاتك القادمة أولا أو ألغها» and cannot press delete.
+ *     The tutor it was sent to is blocked too; account_deletion_check tests money owed to the
+ *     provider before open bookings, so a tutor with earnings sees «لديك مستحقات لدى فامي».
  *
  * Setup without a product UI: fresh customer + child and wallet credit (payments-helpers.ts);
  * the provider application is submitted through the wizard's RPCs (fixtures.ts, journey a
@@ -125,7 +126,11 @@ test("i3. an open booking blocks deletion for the customer and for the tutor", a
 
   const tutor = await openAsLangTutor(browser);
   await tutor.page.goto("/pro/account/delete");
-  await expect(tutor.page.getByRole("alert").filter({ hasText: "أنه حجوزاتك القادمة أولا أو ألغها" })).toBeVisible({ timeout: 30_000 });
+  await expect(
+    tutor.page.getByRole("alert").filter({ hasText: /أنه حجوزاتك القادمة أولا أو ألغها|لديك مستحقات لدى فامي بصفتك مقدم خدمة/ }),
+    "the tutor with an open request is blocked",
+  ).toBeVisible({ timeout: 30_000 });
+  await expect(tutor.page.locator("#delete-confirm")).toHaveCount(0);
   await expect(tutor.page.getByRole("button", { name: DELETE_BUTTON })).toBeDisabled();
   await snap(tutor.page, "i3-tutor-blocked");
   await tutor.context.close();

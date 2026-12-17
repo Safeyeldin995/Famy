@@ -5,7 +5,8 @@
  *  f1 customer requests an English lesson (real /online/tutors flow), the tutor accepts on the
  *     lesson page, the customer pays from the wallet on the lesson page; the lesson takes place
  *     and is completed; both see «مكتملة»; the tutor's /pro/earnings shows this lesson with
- *     the server's price_provider_net, and net = total - commission.
+ *     the server's price_provider_net, and net = lesson price - commission
+ *     (the customer's service fee and VAT in price_total are not the tutor's).
  *  f2 the customer rates the completed lesson on its page; the rating and comment appear on
  *     the tutor's public page (/online/tutors/<id>).
  *
@@ -94,14 +95,16 @@ test.describe.serial("f. online lesson lifecycle", () => {
 
     const { data: money_, error } = await db
       .from("bookings")
-      .select("provider_id, price_total, price_commission_amount, price_provider_net")
+      .select("provider_id, price_subtotal, price_extras_total, price_travel_fee, price_commission_amount, price_provider_net")
       .eq("id", bookingId)
       .single();
     if (error) throw error;
     providerId = money_.provider_id as string;
     const net = Number(money_.price_provider_net);
     expect(net, "the server stored the tutor's net").toBeGreaterThan(0);
-    expect(net).toBeCloseTo(Number(money_.price_total) - Number(money_.price_commission_amount), 2);
+    const lessonValue =
+      Number(money_.price_subtotal) + Number(money_.price_extras_total ?? 0) + Number(money_.price_travel_fee ?? 0);
+    expect(net, "net = lesson price - commission").toBeCloseTo(lessonValue - Number(money_.price_commission_amount), 2);
 
     const tutor = await openAsLangTutor(browser);
     await tutor.page.goto(`/online/lessons/${bookingId}`);
@@ -124,7 +127,7 @@ test.describe.serial("f. online lesson lifecycle", () => {
     await page.goto(`/online/lessons/${bookingId}`);
     const card = page.getByTestId("lesson-rating");
     await expect(card.getByText("تقييمك"), "a completed lesson offers a rating").toBeVisible({ timeout: 30_000 });
-    await card.getByRole("button", { name: "ممتاز" }).click();
+    await card.getByRole("button", { name: "5 من 5 نجوم" }).click();
     await card.locator("textarea").fill(comment);
     await card.getByRole("button", { name: "إرسال التقييم" }).click();
     await expect(card.getByText("شكرا لتقييمك")).toBeVisible({ timeout: 30_000 });
