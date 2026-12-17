@@ -11,7 +11,7 @@
  *    function (CREATE [OR REPLACE] FUNCTION, DROP FUNCTION, or an in-place
  *    'public.<name>(' regprocedure patch), the function's contract file must be
  *    changed in the same diff. Base: origin/$GITHUB_BASE_REF on pull requests,
- *    HEAD~1 otherwise. CONTRACT_CHANGED_FILES (newline-separated) overrides the
+ *    HEAD~1 otherwise (CI fails when that base is missing). CONTRACT_CHANGED_FILES (newline-separated) overrides the
  *    diff for local runs and tests.
  */
 import { execFileSync } from "node:child_process";
@@ -45,23 +45,38 @@ export function redefinedFunctions(sql) {
   return [...found];
 }
 
-function git(args) {
+function realGit(args) {
   return execFileSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
 }
 
-function changedFiles() {
-  if (process.env.CONTRACT_CHANGED_FILES !== undefined) {
-    return process.env.CONTRACT_CHANGED_FILES.split("\n").map((s) => s.trim()).filter(Boolean);
+/**
+ * Files changed in this diff, or null when there is no diff base.
+ * In CI (env.CI set) a missing base is an error: enforcement must never be
+ * skipped silently. Locally it is a warning and only the list check runs.
+ */
+export function changedFiles(env = process.env, git = realGit) {
+  if (env.CONTRACT_CHANGED_FILES !== undefined) {
+    return env.CONTRACT_CHANGED_FILES.split("\n").map((s) => s.trim()).filter(Boolean);
   }
+  const base = env.GITHUB_BASE_REF;
   try {
-    const base = process.env.GITHUB_BASE_REF;
+    let range;
     if (base) {
       git(["fetch", "--quiet", "--depth=1", "origin", base]);
-      return git(["diff", "--name-only", "--diff-filter=AMR", "FETCH_HEAD", "HEAD"]).split("\n").filter(Boolean);
+      range = ["FETCH_HEAD", "HEAD"];
+    } else {
+      git(["rev-parse", "--verify", "--quiet", "HEAD~1"]);
+      range = ["HEAD~1", "HEAD"];
     }
-    return git(["diff", "--name-only", "--diff-filter=AMR", "HEAD~1", "HEAD"]).split("\n").filter(Boolean);
+    return git(["diff", "--name-only", "--diff-filter=AMR", ...range]).split("\n").filter(Boolean);
   } catch (error) {
-    console.warn(`contract guard: no diff base (${error.message.split("\n")[0]}); list check only.`);
+    const why = `no diff base (${base ? `origin/${base}` : "HEAD~1"}): ${String(error?.message ?? error).split("\n")[0]}`;
+    if (env.CI) {
+      throw new Error(
+        `contract guard: ${why}. CI must give the checkout enough history (fetch-depth: 2) so the guard can run.`,
+      );
+    }
+    console.warn(`contract guard: ${why}; list check only.`);
     return null;
   }
 }
@@ -73,7 +88,13 @@ function main() {
     else if (!readFileSync(file, "utf8").includes(fn)) errors.push(`${fn}: ${file} does not name it in its rule inventory`);
   }
 
-  const files = changedFiles();
+  let files;
+  try {
+    files = changedFiles();
+  } catch (error) {
+    console.error(error.message);
+    process.exit(1);
+  }
   if (files) {
     const touched = new Set(files);
     for (const f of files.filter((p) => /^supabase\/migrations\/.+\.sql$/.test(p))) {

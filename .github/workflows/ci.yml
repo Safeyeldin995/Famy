@@ -21,6 +21,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          # The SQL contract guard diffs HEAD~1 on pushes (PRs fetch the base ref).
+          fetch-depth: 2
 
       - name: Setup Node
         uses: actions/setup-node@v7
