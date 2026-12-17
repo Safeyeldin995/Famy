@@ -94,8 +94,16 @@ async function credits(bookingId: string) {
   );
 }
 
-async function bookingStartingIn(interval: string, status: BookingStatus = "confirmed"): Promise<string> {
+let farDay = 200;
+
+/**
+ * "free" = well outside the free-cancel window, on a day of its own (200+ days
+ * ahead) so it never overlaps the next slot seedLifecycleBooking picks (base
+ * date + booking count, 10:00-12:00 Cairo). "late" = starts in one hour.
+ */
+async function bookingStartingIn(when: "free" | "late", status: BookingStatus = "confirmed"): Promise<string> {
   const { bookingId } = await seedLifecycleBooking(db, { status });
+  const interval = when === "late" ? "1 hour" : `${farDay++} days`;
   await db.query(
     "UPDATE public.bookings SET start_at = now() + $2::interval, end_at = now() + $2::interval + interval '2 hours' WHERE id = $1",
     [bookingId, interval],
@@ -179,7 +187,7 @@ const bankRefund = (paymentId: string, ref: string | null, user: string = IDS.ad
 
 describe("cancel_booking guards", () => {
   it("rule: cancel needs a signed-in caller", async () => {
-    const id = await bookingStartingIn("7 days");
+    const id = await bookingStartingIn("free");
     const reason = await cancellationReasonFor(db, "customer", ["confirmed"]);
     const r = await tryAsAnon(db, "SELECT public.cancel_booking($1::uuid, $2::uuid, NULL)", [id, reason]);
     expect(r.ok).toBe(false);
@@ -191,19 +199,19 @@ describe("cancel_booking guards", () => {
   });
 
   it("rule: a stranger cannot cancel", async () => {
-    const id = await bookingStartingIn("7 days");
+    const id = await bookingStartingIn("free");
     const reason = await cancellationReasonFor(db, "provider", ["confirmed"]);
     expect((await cancel(IDS.otherProviderUser, id, reason)).error).toMatch(/not authorized/);
   });
 
   it("rule: provider cannot cancel after setting off", async () => {
-    const id = await bookingStartingIn("7 days", "on_the_way");
+    const id = await bookingStartingIn("free", "on_the_way");
     const reason = await cancellationReasonFor(db, "provider", ["confirmed", "on_the_way"]);
     expect((await cancel(IDS.providerUser, id, reason)).error).toMatch(/already progressed/);
   });
 
   it("rule: reason must fit the role and the status", async () => {
-    const id = await bookingStartingIn("7 days");
+    const id = await bookingStartingIn("free");
     const providerOnly = await queryRows<{ id: string }>(
       db,
       "SELECT id FROM public.cancellation_reasons WHERE is_active AND actor_type = 'provider' LIMIT 1",
@@ -222,7 +230,7 @@ describe("cancel_booking guards", () => {
   });
 
   it("rule: a reason that needs a note is refused without one", async () => {
-    const id = await bookingStartingIn("7 days");
+    const id = await bookingStartingIn("free");
     const needsNote = await queryRows<{ id: string }>(
       db,
       `SELECT id FROM public.cancellation_reasons WHERE is_active AND requires_note
@@ -234,7 +242,7 @@ describe("cancel_booking guards", () => {
   });
 
   it("rule: cancellation is recorded with its fee", async () => {
-    const id = await bookingStartingIn("7 days");
+    const id = await bookingStartingIn("free");
     const reason = await cancellationReasonFor(db, "customer", ["confirmed"]);
     expect((await cancel(IDS.customer, id, reason)).error).toBeUndefined();
     const row = await queryRows<{ role: string; prev: string; fee: string }>(
@@ -250,7 +258,7 @@ describe("cancel_booking guards", () => {
 
 describe("refunds after a cancel", () => {
   it("rule: free-window customer cancel refunds the wallet once", async () => {
-    const id = await bookingStartingIn("7 days");
+    const id = await bookingStartingIn("free");
     const { spent, before } = await payFromWallet(id);
     const reason = await cancellationReasonFor(db, "customer", ["confirmed"]);
     expect((await cancel(IDS.customer, id, reason)).error).toBeUndefined();
@@ -264,7 +272,7 @@ describe("refunds after a cancel", () => {
   });
 
   it("rule: late in-home customer cancel keeps the fee and refunds nothing", async () => {
-    const id = await bookingStartingIn("1 hour");
+    const id = await bookingStartingIn("late");
     await payFromWallet(id);
     const reason = await cancellationReasonFor(db, "customer", ["confirmed"]);
     expect((await cancel(IDS.customer, id, reason)).error).toBeUndefined();
@@ -278,7 +286,7 @@ describe("refunds after a cancel", () => {
   });
 
   it("rule: provider cancel refunds the full card amount once", async () => {
-    const id = await bookingStartingIn("7 days");
+    const id = await bookingStartingIn("free");
     const { paymentId, amount } = await payByCard(id);
     const before = await balance();
     const reason = await cancellationReasonFor(db, "provider", ["confirmed"]);
@@ -295,7 +303,7 @@ describe("refunds after a cancel", () => {
   });
 
   it("rule: clients cannot call the wallet credit functions", async () => {
-    const id = await bookingStartingIn("7 days");
+    const id = await bookingStartingIn("free");
     for (const fn of ["credit_customer_wallet_customer_cancelled", "credit_customer_wallet_provider_cancelled"]) {
       const r = await tryAsUser(db, IDS.customer, `SELECT public.${fn}($1::uuid)`, [id]);
       expect(r.error, fn).toMatch(/permission denied/);
@@ -303,7 +311,7 @@ describe("refunds after a cancel", () => {
   });
 
   it("rule: no bank refund after a wallet refund", async () => {
-    const id = await bookingStartingIn("7 days");
+    const id = await bookingStartingIn("free");
     const { paymentId } = await payByCard(id);
     const reason = await cancellationReasonFor(db, "provider", ["confirmed"]);
     expect((await cancel(IDS.providerUser, id, reason)).error).toBeUndefined();
@@ -364,7 +372,7 @@ describe("admin_record_payment_refund", () => {
   });
 
   it("rule: bank refund only for cancelled bookings", async () => {
-    const id = await bookingStartingIn("7 days");
+    const id = await bookingStartingIn("free");
     const { paymentId } = await payByCard(id);
     expect((await bankRefund(paymentId, "REF")).error).toMatch(/only for cancelled or no-show/);
   });
