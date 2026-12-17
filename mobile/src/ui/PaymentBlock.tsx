@@ -3,7 +3,7 @@ import { runPaymobReturnPolling } from "@shared/paymob/paymobReturnPolling";
 import { useEffect, useState, useCallback, useRef } from "react";
 import { AppState, Linking, Pressable, View } from "react-native";
 import { instapayConfig } from "@shared/payout/payoutMethods";
-import { refundedToWallet, refundOwed } from "@shared/payments/refundOwed";
+import { refundedToWallet, refundOwed, transferAwaitingConfirmation } from "@shared/payments/refundOwed";
 import { COMPLETED_PAYMENT_KEY, completedPaymentState } from "@shared/payments/completedPaymentState";
 import * as Clipboard from "expo-clipboard";
 import * as ImagePicker from "expo-image-picker";
@@ -147,6 +147,7 @@ export function PaymentBlock({
     bookingStatus: status,
   };
   const refundOnTheWay = refundOwed(refundInput);
+  const transferUnconfirmed = transferAwaitingConfirmation(refundInput);
   const refundInWallet = refundedToWallet(refundInput);
   const payLink = p?.method === "instapay" ? snap.payLink || live.payLink : "";
   const paymobChannel = paymobChannelForPaymentBlock({ payment: p, selection });
@@ -376,6 +377,7 @@ export function PaymentBlock({
             )
           )}
           {refundOnTheWay && <Text weight="bold">{t("payment.refundOnTheWay")}</Text>}
+          {transferUnconfirmed && <Text weight="bold">{t("payment.cancelledTransferUnderReview")}</Text>}
           {refundInWallet && <Text weight="bold">{t("payment.refundedToWallet")}</Text>}
           <Text style={moneyTextStyle(i18n.language)}>{money(p.amount, i18n.language)}</Text>
           <Text>

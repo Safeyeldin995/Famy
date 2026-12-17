@@ -225,7 +225,9 @@ export function useCapturePayment() {
         .eq("id", bookingId)
         .single();
       if (bookingErr) throw bookingErr;
-      if (booking.status !== "completed") {
+      // A cancelled / no-show booking with a receipt: the admin confirms it first, then
+      // refunds it; the server stays the authority on whether that capture is allowed.
+      if (booking.status !== "completed" && booking.status !== "cancelled" && booking.status !== "no_show") {
         throw new Error("Payment cannot be captured until the booking is completed.");
       }
       const { error } = await (supabase.rpc as any)("provider_review_manual_payment", {

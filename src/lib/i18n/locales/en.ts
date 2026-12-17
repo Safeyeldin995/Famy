@@ -4438,6 +4438,7 @@ const en = {
     closedBooking: "This booking is closed — no payment is needed.",
     fileTooLarge: "File too large (max 10MB).",
     receiptUploaded: "Receipt uploaded — Famy will review it shortly.",
+    cancelledTransferUnderReview: "The booking was cancelled and Famy is checking your transfer receipt. Once we confirm the money arrived, we return it to your wallet.",
     transferStarted: "Payment method saved. Transfer the amount, then upload your receipt below.",
     methodSaved: "Payment method saved.",
     uploadFailed: "Upload failed",
@@ -4701,6 +4702,10 @@ const en = {
       overpayBlocksResolve: "Take the money first or choose «Close without taking it»",
       resolvePaymobHint:
         "Record what you did in Paymob (reconcile, refund, or map the order). This clears the queue only — it does not move money.",
+      transferToConfirm: {
+        label: "Transfer awaiting confirmation",
+        note: "The booking was cancelled after an unconfirmed transfer receipt. Confirm the money arrived, then refund it to the wallet, or reject the receipt with a reason",
+      },
       refundDue: {
         label: "Refund due",
         note: "The customer paid and the booking was cancelled. Send the money back and record it",
@@ -6588,6 +6593,7 @@ Object.assign(en, {
     proofError: "Could not open the proof. Please retry.",
     noProof: "No transfer proof uploaded",
     completedOnly: "You can confirm once the lesson is completed",
+    transferToConfirmHint: "Cancelled booking: confirm the money reached Famy, then refund it to the wallet, or reject the receipt",
     allPayments: "All payments",
     readOnlyPayment: "Read-only payment",
     booking: "Booking",
@@ -7778,7 +7784,7 @@ Object.assign(en, {
       cash: "Cash",
       unknown: "Other method",
     },
-    refundAction: "Refund lesson to wallet",
+    refundAction: "Refund to the customer's wallet",
     blocked: {
       no_held_money: "Famy holds no money for this booking",
       booking_active: "The booking is still active. Cancel it first",
@@ -7788,7 +7794,7 @@ Object.assign(en, {
       refunded_to_card: "The money went back to the card in Paymob",
       card_refund_unknown: "Paymob refunded the card without the amount. Check it in Paymob first",
     },
-    refundTitle: "Refund lesson to wallet",
+    refundTitle: "Refund to the customer's wallet",
     refundAmount: "Amount",
     refundMax: "Up to {{amount}}",
     refundFeeHint: "The {{amount}} cancellation fee goes to the provider",

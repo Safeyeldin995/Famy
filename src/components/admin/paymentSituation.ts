@@ -16,6 +16,7 @@ export type PaymentSituation =
   | "cashRecorded" // cash, completed, Famy's share is on the provider's account
   | "cashUnconfirmed" // cash, completed before the ledger, admin must confirm
   | "noPaymentDue" // booking cancelled / no-show before any payment
+  | "transferToConfirm" // cancelled / no-show with an unconfirmed receipt: confirm it (then refund) or reject it
   | "refundDue" // money received but the booking was cancelled / no-show: send it back
   | "paid"
   | "rejected"
@@ -34,7 +35,7 @@ export type PaymentSituationInput = {
   booking?: { status?: string | null } | null;
 };
 
-import { CLOSED_WITHOUT_SERVICE, refundOwed } from "@/lib/payments/refundOwed";
+import { CLOSED_WITHOUT_SERVICE, refundOwed, transferAwaitingConfirmation } from "@/lib/payments/refundOwed";
 import { normalizedPaymentProof } from "@/lib/payments/paymentProof";
 
 function methodType(p: PaymentSituationInput) {
@@ -90,6 +91,15 @@ export function paymentSituation(
   const withProof = { ...p, proof_path: proofPath };
 
   const closed = CLOSED_WITHOUT_SERVICE.has(booking);
+  if (
+    transferAwaitingConfirmation({
+      paymentStatus: status,
+      methodType: type,
+      proofPath,
+      bookingStatus: booking,
+    })
+  )
+    return "transferToConfirm";
   // Money already with Famy on a booking that will not happen: it goes back to the customer.
   if (
     refundOwed({
@@ -133,6 +143,7 @@ export function situationTone(s: PaymentSituation): SituationTone {
     case "review":
     case "cashUnconfirmed":
     case "refundDue":
+    case "transferToConfirm":
     case "paymobNeedsAction":
       return "action";
     case "reviewAfterLesson":

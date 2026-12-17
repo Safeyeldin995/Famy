@@ -257,13 +257,15 @@ function PaymentCard({ payment: p, cashRecorded }: { payment: any; cashRecorded:
       ) : null}
       {reviewable ? (
         <div className="space-y-2">
-          {p.booking?.status !== "completed" ? (
+          {situation === "transferToConfirm" ? (
+            <p className="text-sm font-semibold">{t("adminOps.transferToConfirmHint")}</p>
+          ) : p.booking?.status !== "completed" ? (
             // #788: the server confirms a receipt only after the lesson; say so on
             // the button area instead of a faded button.
             <p className="text-sm font-semibold">{t("adminOps.completedOnly")}</p>
           ) : null}
           <div className="flex flex-wrap gap-2">
-            {p.booking?.status === "completed" ? (
+            {p.booking?.status === "completed" || situation === "transferToConfirm" ? (
               <button
                 className={`${adminControl} bg-brand text-brand-foreground`}
                 disabled={busy || !p.proof_path}

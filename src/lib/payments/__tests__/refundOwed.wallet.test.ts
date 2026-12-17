@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { refundOwed, refundedToWallet } from "@/lib/payments/refundOwed";
+import { refundOwed, refundedToWallet, transferAwaitingConfirmation } from "@/lib/payments/refundOwed";
 
 describe("refundOwed", () => {
   it("stops showing refund due after wallet settlement", () => {
@@ -21,5 +21,13 @@ describe("refundOwed", () => {
     expect(
       refundedToWallet({ bookingStatus: "cancelled", paymentStatus: "refunded", metadata: { refund: { channel: "paymob" } } }),
     ).toBe(false);
+  });
+
+  it("never owes a refund for a receipt Famy has not confirmed", () => {
+    const receipt = { bookingStatus: "cancelled", paymentStatus: "pending_review", methodType: "manual_transfer", proofPath: "r.jpg" };
+    expect(refundOwed(receipt)).toBe(false);
+    expect(transferAwaitingConfirmation(receipt)).toBe(true);
+    expect(refundOwed({ ...receipt, paymentStatus: "captured" })).toBe(true);
+    expect(transferAwaitingConfirmation({ ...receipt, bookingStatus: "confirmed" })).toBe(false);
   });
 });
