@@ -81,3 +81,22 @@ describe("the strip starts on Cairo's today, whatever the device's date", () => 
     });
   }
 });
+
+describe("day-page buttons are not mistaken for the booking step button", () => {
+  // The app's Maestro flows (mobile/maestro/journeys/24-elder-care-booking.yaml and others)
+  // move through booking steps by tapping the first button whose text matches this
+  // pattern. A day-page button called «الأيام التالية» matched «التالي», so the flow kept
+  // paging the dates instead of reaching the visit details. Users read it the same way.
+  const STEP_BUTTON = /(اختر الموعد|أكد موعد|أكد تفاصيل|أكمل|التالي|السابق|متابعة|Continue|Next|Back)/i;
+
+  it("uses labels outside the step vocabulary in Arabic and English", async () => {
+    const ar = (await import("../../i18n/locales/ar")).default;
+    const en = (await import("../../i18n/locales/en")).default;
+    for (const locale of [ar, en]) {
+      expect(locale.bookFlow.earlierDays).not.toMatch(STEP_BUTTON);
+      expect(locale.bookFlow.laterDays).not.toMatch(STEP_BUTTON);
+    }
+    expect(ar.bookFlow.laterDays).toBe("أيام أبعد");
+    expect(ar.bookFlow.earlierDays).toBe("أيام أقرب");
+  });
+});

@@ -55,10 +55,10 @@ async function rescheduleOnlineLesson(
     const pager = page.getByTestId("booking-date-pages");
     await expect(pager, "a window longer than 14 days has later pages").toBeVisible();
     const firstLabel = await days.first().getAttribute("aria-label");
-    await pager.getByRole("button", { name: "الأيام التالية" }).click();
+    await pager.getByRole("button", { name: "أيام أبعد" }).click();
     await expect(days.first()).not.toHaveAttribute("aria-label", firstLabel!);
     await snap(page, `${shot}-later-days`);
-    await pager.getByRole("button", { name: "الأيام السابقة" }).click();
+    await pager.getByRole("button", { name: "أيام أقرب" }).click();
     await expect(days.first()).toHaveAttribute("aria-label", firstLabel!);
   } else {
     await expect(page.getByTestId("booking-date-pages")).toHaveCount(0);
