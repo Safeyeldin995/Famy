@@ -1,38 +1,55 @@
 /**
  * Journey h: admin money, on the real admin screens, and what the customer then sees.
  *
- *  h1 refund: an in-home visit paid by InstaPay (receipt uploaded) is cancelled by the
- *     customer, so Famy holds money to return. The admin opens /admin/payments, tab
- *     «مبالغ مستحقة الإعادة», presses «إعادة المبلغ إلى محفظة العميل» and confirms; the
- *     customer's wallet shows the amount and the booking page says it went to the wallet.
+ *  h1-A an in-home InstaPay receipt on a cancelled booking: the customer sees honest copy
+ *       (receipt still being checked), the admin sees «تحويل بانتظار التأكيد» (not «يلزم رد
+ *       المبلغ»), confirms the receipt, then refunds it to the wallet from «مبالغ مستحقة
+ *       الإعادة»; the customer sees the refund. Policy: never refund unconfirmed money.
+ *  h1-B a captured card payment (online lesson, Paymob webhook simulated) on a booking the
+ *       tutor cancels is returned to the wallet (automatically, or by the admin's refund).
  *  h2 wallet adjust: on /admin/customer/<id> the admin adds credit («إضافة رصيد», reason
  *     «تعويض» + note) and deducts credit («خصم رصيد», reason «تصحيح خطأ» + note); the
  *     customer's wallet page shows the new balance and both moves.
  *  h3 every «مطلوب منك» badge on /admin equals the number of items in the list it opens.
  *
  * Known red (kept red on purpose):
- *  - h1: /admin/payments lists the cancelled InstaPay booking under «مبالغ مستحقة الإعادة»
- *    («يلزم رد المبلغ»: client moneyHeld() in src/lib/payments/refundOwed.ts counts a
- *    pending_review receipt as held), but «إعادة المبلغ إلى محفظة العميل» opens a blocked
- *    dialog «لا توجد مبالغ محتجزة لهذا الحجز» (server refund terms count only captured
- *    money; AdminRefundToWalletDialog in src/components/admin/AdminBookingMoneyCard.tsx).
- *    Client list and server terms disagree; needs a policy decision (confirm the transfer
- *    first, or refund an unconfirmed receipt).
- *  - h3: «مواد تحتاج موافقة» shows 2 but /admin/providers?queue=pending_teaching_groups lists 0.
+ *  - h1-A: confirming the receipt fails on the server: provider_review_manual_payment
+ *    (supabase/migrations/20261125140300_audit_security_money_batch.sql) raises «Payment
+ *    cannot be captured until the booking is completed.» for any booking not completed, so
+ *    a cancelled booking's receipt can only be rejected. Server change proposed in PR #924.
  *
  * Setup without a product UI: sitter and customer fixtures (inhome-helpers.ts header).
  */
 import fs from "node:fs";
 import { test, expect, db, openAs, snap, jpegFile } from "./fixtures";
-import { newCustomerAccount, openAsCustomer, walletAvailable, money } from "./payments-helpers";
+import {
+  newCustomerAccount, openAsCustomer, walletAvailable, money, requestLanguageLesson, tutorAccepts, bookingRow,
+  latestPayment, simulatePaymobCardCapture, openAsLangTutor,
+} from "./payments-helpers";
 import { approvedSitter, newInHomeCustomer, bookSitter, sitterAccepts } from "./inhome-helpers";
 
-test("h1. admin refunds a held InstaPay payment to the wallet; the customer sees it", async ({ browser }) => {
+async function adminRefundsToWallet(browser: import("@playwright/test").Browser, customerName: string) {
+  const admin = await openAs(browser, "admin");
+  await admin.page.goto("/admin/payments?tab=refunds_due");
+  const refund = admin.page.getByRole("button", { name: "إعادة المبلغ إلى محفظة العميل" });
+  const card = admin.page.getByRole("listitem").filter({ hasText: customerName }).filter({ has: refund }).first();
+  await expect(card, "the confirmed payment is in «مبالغ مستحقة الإعادة»").toBeVisible({ timeout: 30_000 });
+  await expect(card.getByText("يلزم رد المبلغ")).toBeVisible();
+  await card.getByRole("button", { name: "إعادة المبلغ إلى محفظة العميل" }).click();
+  const dialog = admin.page.getByRole("dialog");
+  await expect(dialog.locator("#wallet-refund-amount"), "the refund dialog lets the admin refund").toBeVisible({ timeout: 15_000 });
+  await dialog.locator("#wallet-refund-note").fill("رد مبلغ حجز ملغي");
+  await snap(admin.page, "h1-admin-refund-dialog");
+  await dialog.getByRole("button", { name: /^إعادة/ }).last().click();
+  return admin;
+}
+
+test("h1-A. cancelled InstaPay receipt: «تحويل بانتظار التأكيد», confirm receipt, then refund to the wallet", async ({ browser }) => {
   test.setTimeout(300_000);
-  const sitter = await approvedSitter(browser, "h1");
-  const customer = await newInHomeCustomer("h1");
+  const sitter = await approvedSitter(browser, "h1a");
+  const customer = await newInHomeCustomer("h1a");
   const { page, context } = await openAsCustomer(browser, customer);
-  const { bookingId, shownTotal } = await bookSitter(page, sitter.providerId, customer.kidName, "instapay", "h1");
+  const { bookingId, shownTotal } = await bookSitter(page, sitter.providerId, customer.kidName, "instapay", "h1a");
   const pro = await sitterAccepts(browser, sitter.account, bookingId);
   await pro.context.close();
   await page.goto(`/booking/${bookingId}`);
@@ -45,32 +62,68 @@ test("h1. admin refunds a held InstaPay payment to the wallet; the customer sees
   await select.selectOption((await select.locator("option:not([disabled])").first().getAttribute("value"))!);
   await dialog.getByRole("button", { name: /^تأكيد/ }).click();
   await expect.poll(async () => (await db.from("bookings").select("status").eq("id", bookingId).single()).data?.status, { timeout: 30_000 }).toBe("cancelled");
+  // Honest copy: Famy has not confirmed the money yet, so no refund is promised as done.
+  await page.goto(`/booking/${bookingId}`);
+  await expect(page.getByText("ألغي الحجز، وتراجع فامي إيصال التحويل").first(), "customer: receipt still being checked").toBeVisible({ timeout: 30_000 });
+  await snap(page, "h1a-customer-cancelled-receipt");
   const before = await walletAvailable(customer.userId);
 
+  // Admin: the unconfirmed receipt is a transfer to confirm, not a refund due.
   const admin = await openAs(browser, "admin");
-  await admin.page.goto("/admin/payments");
-  await admin.page.getByRole("link", { name: /^مبالغ مستحقة الإعادة/ }).click();
-  const refund = admin.page.getByRole("button", { name: "إعادة المبلغ إلى محفظة العميل" });
-  const card = admin.page.locator("article, li, section, div").filter({ hasText: customer.fullName }).filter({ has: refund }).last();
-  await expect(card, "the held payment is in the refunds list").toBeVisible({ timeout: 30_000 });
-  await snap(admin.page, "h1-admin-refund-due");
-  await card.getByRole("button", { name: "إعادة المبلغ إلى محفظة العميل" }).click();
-  const refundDialog = admin.page.getByRole("dialog");
-  await expect(refundDialog).toBeVisible();
-  await snap(admin.page, "h1-admin-refund-dialog");
-  // The list says the money must be returned, so the dialog must offer the refund amount.
-  await expect(refundDialog.locator("#wallet-refund-amount"), "the refund dialog lets the admin refund").toBeVisible({ timeout: 15_000 });
-  await refundDialog.locator("#wallet-refund-note").fill("إلغاء بعد تحويل إنستاباي");
-  await refundDialog.getByRole("button", { name: /^إعادة/ }).last().click();
-  await expect.poll(() => walletAvailable(customer.userId), { timeout: 30_000 }).toBe(before + shownTotal);
-  await snap(admin.page, "h1-admin-refunded");
+  await admin.page.goto("/admin/payments?tab=all");
+  await admin.page.getByRole("textbox", { name: "ابحث بالاسم أو رقم الحجز" }).fill(customer.fullName);
+  const card = admin.page.getByRole("listitem").filter({ hasText: customer.fullName }).filter({ hasText: "تحويل بانتظار التأكيد" }).first();
+  await expect(card, "admin sees «تحويل بانتظار التأكيد»").toBeVisible({ timeout: 30_000 });
+  await expect(card.getByText("يلزم رد المبلغ")).toHaveCount(0);
+  await snap(admin.page, "h1a-admin-transfer-to-confirm");
+  await card.getByRole("button", { name: "تأكيد استلام المبلغ" }).click();
+  await admin.page.getByRole("button", { name: "تأكيد", exact: true }).click();
+  await expect
+    .poll(async () => (await db.from("payments").select("status").eq("booking_id", bookingId).order("created_at", { ascending: false }).limit(1).single()).data?.status, { timeout: 30_000 })
+    .toBe("captured");
   await admin.context.close();
 
+  const refunder = await adminRefundsToWallet(browser, customer.fullName);
+  await expect.poll(() => walletAvailable(customer.userId), { timeout: 30_000 }).toBe(before + shownTotal);
+  await refunder.context.close();
   await page.goto(`/booking/${bookingId}`);
   await expect(page.getByText(/أضيف المبلغ الذي دفعته إلى محفظتك/).first(), "booking page: money went to the wallet").toBeVisible({ timeout: 30_000 });
+  await context.close();
+});
+
+test("h1-B. a captured card payment on a cancelled booking is refunded directly", async ({ browser }) => {
+  test.setTimeout(300_000);
+  const customer = await newCustomerAccount("h1b");
+  const { page, context } = await openAsCustomer(browser, customer);
+  const bookingId = await requestLanguageLesson(page, customer.childName);
+  await tutorAccepts(browser, bookingId);
+  const total = Number((await bookingRow(bookingId)).price_total);
+  await page.goto(`/online/lessons/${bookingId}`);
+  await expect(page.getByRole("heading", { name: "ادفع ثمن الحصة" })).toBeVisible({ timeout: 30_000 });
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("heading", { name: "ادفع ثمن الحصة" }).locator("xpath=..").getByRole("button", { name: /^(ادفع الآن|ادفع .*)$/ }).click();
+  await expect.poll(async () => (await latestPayment(bookingId))?.payment_method_type, { timeout: 30_000 }).toBe("online");
+  await simulatePaymobCardCapture((await latestPayment(bookingId))!.id, total);
+  await expect.poll(async () => (await latestPayment(bookingId))?.status, { timeout: 30_000 }).toBe("captured");
+  // The tutor cancels; a card payment is returned by Famy (wallet or outside), shown to admin as a refund due.
+  const tutor = await openAsLangTutor(browser);
+  await tutor.page.goto(`/online/lessons/${bookingId}`);
+  await tutor.page.getByRole("button", { name: "إلغاء هذه الحصة" }).click();
+  const tdialog = tutor.page.getByRole("dialog").or(tutor.page.locator("div.fixed.inset-0").filter({ has: tutor.page.getByRole("combobox") })).first();
+  const tsel = tdialog.getByRole("combobox");
+  if (await tsel.count()) await tsel.selectOption((await tsel.locator("option:not([disabled])").first().getAttribute("value"))!);
+  await tdialog.getByRole("button", { name: /تأكيد/ }).click();
+  await expect.poll(async () => (await bookingRow(bookingId)).status, { timeout: 30_000 }).toBe("cancelled");
+  await tutor.context.close();
+  const before = await walletAvailable(customer.userId);
+  if (before < total) {
+    const admin = await adminRefundsToWallet(browser, customer.fullName);
+    await admin.context.close();
+  }
+  await expect.poll(() => walletAvailable(customer.userId), { timeout: 30_000 }).toBe(total);
   await page.goto("/online/wallet");
-  await expect(page.getByText(money(before + shownTotal)).first(), "wallet page shows the refund").toBeVisible({ timeout: 30_000 });
-  await snap(page, "h1-customer-wallet");
+  await expect(page.getByText(money(total)).first(), "wallet page shows the refund").toBeVisible({ timeout: 30_000 });
+  await snap(page, "h1b-customer-wallet");
   await context.close();
 });
 
@@ -113,8 +166,9 @@ function itemsOf(page: import("@playwright/test").Page, href: string) {
   const main = page.getByRole("main");
   if (href.startsWith("/admin/payments")) return main.getByRole("listitem").filter({ has: page.getByRole("link", { name: /^الحجز #/ }) });
   if (href.startsWith("/admin/bookings#online-session-reviews")) return main.getByRole("button", { name: "تجاهل المراجعة" });
+  // Tutors with a pending subject group: one provider row each (the badge counts providers).
   if (href.startsWith("/admin/providers?queue=pending_teaching_groups") || href.startsWith("/admin/providers?queue=pending_services"))
-    return main.getByRole("link", { name: /مراجعة$/ });
+    return main.locator("ul.divide-y > li");
   if (href.startsWith("/admin/providers?queue=")) return main.getByRole("link", { name: "مراجعة الطلب" });
   if (href.startsWith("/admin/service-requests")) return main.getByRole("listitem").filter({ hasNot: page.getByRole("navigation") }).filter({ has: page.getByRole("link") }).filter({ hasNotText: /^المدرسون والجليسات|^طلبات|^مستندات/ });
   throw new Error(`no list rule for the «مطلوب منك» link ${href}: add one to itemsOf`);
