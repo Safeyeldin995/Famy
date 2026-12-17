@@ -30,6 +30,10 @@ type Props = {
   onRetry: () => unknown;
   onDateChange: (date: Date) => void;
   onTimeChange: (slot: Slot) => void;
+  /** Online lessons look up the tutor's online settings, not the saved address (D6). */
+  serviceMode?: "in_person" | "online";
+  /** Reschedule: the booking being moved does not block its own neighbouring slots. */
+  excludeBookingId?: string | null;
 };
 function Day({ day, index, ...props }: Props & { day: Date; index: number }) {
   const slots = useAvailableSlots(props.providerId, day, props.durationMinutes, {
@@ -37,6 +41,8 @@ function Day({ day, index, ...props }: Props & { day: Date; index: number }) {
     addressId: props.addressId,
     cairoTime: props.cairoTime,
     fixedStartTime: props.service.fixed_start_time,
+    serviceMode: props.serviceMode,
+    excludeBookingId: props.excludeBookingId,
   });
   const disabled =
     index >= props.maxAdvanceDays ||
@@ -92,6 +98,8 @@ export function CustomerBookingWhen(props: Props) {
     addressId: props.addressId,
     cairoTime: props.cairoTime,
     fixedStartTime: props.service.fixed_start_time,
+    serviceMode: props.serviceMode,
+    excludeBookingId: props.excludeBookingId,
     includeUnavailable: true,
   });
   const display = candidates.isSuccess

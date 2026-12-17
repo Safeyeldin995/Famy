@@ -72,6 +72,7 @@ export function RescheduleSection({
     {
       serviceId: booking.service_id ?? null,
       addressId: online ? null : (booking.address_id ?? null),
+      serviceMode: online ? "online" : "in_person",
     },
   );
   const freeSlots = useAvailableSlots(
@@ -81,7 +82,10 @@ export function RescheduleSection({
     {
       serviceId: booking.service_id ?? null,
       addressId: online ? null : (booking.address_id ?? null),
+      serviceMode: online ? "online" : "in_person",
       cairoTime: true,
+      // The booking being moved does not block its own neighbouring slots (as on accept).
+      excludeBookingId: booking.id,
     },
   );
   const [form, setForm] = useState<"" | "request" | "reject" | "withdraw" | "counter">("");
@@ -214,6 +218,8 @@ export function RescheduleSection({
               durationMinutes={rescheduleSlotMinutes(sessionMs)}
               maxAdvanceDays={providerSettings.data?.max_advance_days ?? 12}
               cairoTime
+              serviceMode={online ? "online" : "in_person"}
+              excludeBookingId={booking.id}
               locale={i18n.language === "ar" ? "ar-EG-u-nu-latn" : "en-GB"}
               date={pickDay}
               selected={pickSlot}

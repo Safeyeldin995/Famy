@@ -94,7 +94,7 @@ export function RescheduleSection({
     slotSource && showRequestForm ? providerId! : undefined,
     pickDay,
     rescheduleSlotMinutes(sessionMs),
-    { ...slotOpts, cairoTime: true },
+    { ...slotOpts, cairoTime: true, excludeBookingId: bookingId },
   );
   const choices = rescheduleChoices(freeSlots.data ?? [], currentStart);
   const requestOk =
@@ -254,6 +254,8 @@ export function RescheduleSection({
                 durationMinutes={rescheduleSlotMinutes(sessionMs)}
                 maxAdvanceDays={providerSettings.data?.max_advance_days ?? 12}
                 cairoTime
+                serviceMode={online ? "online" : "in_person"}
+                excludeBookingId={bookingId}
                 locale={locale}
                 date={pickDay}
                 time={pickSlot?.label ?? null}

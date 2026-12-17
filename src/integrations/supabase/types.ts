@@ -5301,6 +5301,7 @@ export type Database = {
       };
       provider_busy_ranges: {
         Args: {
+          p_exclude_booking_id?: string;
           p_from: string;
           p_provider_id: string;
           p_to: string;

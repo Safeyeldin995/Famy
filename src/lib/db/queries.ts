@@ -613,16 +613,17 @@ async function fetchProviderBookingSettings(
 
 export function useProviderBookingSettings(
   providerId: string | undefined,
-  opts?: { serviceId?: string | null; addressId?: string | null },
+  opts?: { serviceId?: string | null; addressId?: string | null; serviceMode?: 'in_person' | 'online' },
 ) {
   // Signed-in only: the RPC refuses guests (401), so a guest page does not call it.
   const { user } = useAuth();
   return useQuery({
     enabled: !!user && !!providerId,
-    queryKey: ['provider-booking-settings', providerId, opts?.serviceId ?? null, opts?.addressId ?? null],
+    queryKey: ['provider-booking-settings', providerId, opts?.serviceId ?? null, opts?.addressId ?? null, ...(opts?.serviceMode ? [opts.serviceMode] : [])],
     queryFn: async () => fetchProviderBookingSettings(providerId!, {
       serviceId: opts?.serviceId ?? undefined,
       addressId: opts?.addressId ?? undefined,
+      serviceMode: opts?.serviceMode,
     }),
   });
 }
@@ -641,11 +642,11 @@ export function useAvailableSlots(
   providerId: string | undefined,
   date: Date | null,
   slotMinutes = 120,
-  opts?: { serviceId?: string | null; addressId?: string | null; serviceMode?: 'in_person' | 'online'; cairoTime?: boolean; fixedStartTime?: string | null; includeUnavailable?: boolean },
+  opts?: { serviceId?: string | null; addressId?: string | null; serviceMode?: 'in_person' | 'online'; cairoTime?: boolean; fixedStartTime?: string | null; includeUnavailable?: boolean; excludeBookingId?: string | null },
 ) {
   return useQuery({
     enabled: !!providerId && !!date,
-    queryKey: ['available-slots', providerId, date?.toDateString(), slotMinutes, opts?.serviceId ?? null, opts?.addressId ?? null, opts?.serviceMode ?? 'in_person', opts?.cairoTime ?? false, opts?.fixedStartTime ?? null, ...(opts?.includeUnavailable ? ['include-unavailable'] : [])],
+    queryKey: ['available-slots', providerId, date?.toDateString(), slotMinutes, opts?.serviceId ?? null, opts?.addressId ?? null, opts?.serviceMode ?? 'in_person', opts?.cairoTime ?? false, opts?.fixedStartTime ?? null, ...(opts?.includeUnavailable ? ['include-unavailable'] : []), ...(opts?.excludeBookingId ? ['exclude', opts.excludeBookingId] : [])],
     queryFn: async () => {
       const d = date!;
       const cairoWallSlots = !!opts?.cairoTime;
@@ -672,6 +673,8 @@ export function useAvailableSlots(
           p_provider_id: providerId!,
           p_from: queryStart.toISOString(),
           p_to: queryEnd.toISOString(),
+          // Reschedule: the booking being moved is not busy for itself (same as accept).
+          ...(opts?.excludeBookingId ? { p_exclude_booking_id: opts.excludeBookingId } : {}),
         }),
         supabase.from('settings').select('value').eq('key', 'booking_expiry').maybeSingle(),
       ]);

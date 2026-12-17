@@ -7,20 +7,25 @@
  *    (no free-text time box), picks one and sends the request;
  *  - the tutor opens the same lesson page and taps «قبول»;
  *  - the customer's lesson page shows the new time.
+ * n2 runs the same flow for a customer with a saved home address (online slots must
+ * still be looked up as online).
  */
 import { test, expect, snap } from "./fixtures";
 import {
   newCustomerAccount, openAsCustomer, requestLanguageLesson, tutorAccepts, openAsLangTutor, bookingRow,
 } from "./payments-helpers";
+import { newInHomeCustomer } from "./inhome-helpers";
 
 const cairoHm = (iso: string) =>
   new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Cairo", hour: "numeric", minute: "2-digit", hourCycle: "h12" })
     .format(new Date(iso))
     .replace(/\s*(am|pm)$/i, "");
 
-test("n1. customer reschedules an online lesson to a free slot and the lesson page shows the new time", async ({ browser }) => {
-  test.setTimeout(300_000);
-  const customer = await newCustomerAccount("n1");
+async function rescheduleOnlineLesson(
+  browser: import("@playwright/test").Browser,
+  customer: Awaited<ReturnType<typeof newCustomerAccount>>,
+  shot: string,
+) {
   const { page, context } = await openAsCustomer(browser, customer);
   const bookingId = await requestLanguageLesson(page, customer.childName);
   await tutorAccepts(browser, bookingId);
@@ -54,15 +59,15 @@ test("n1. customer reschedules an online lesson to a free slot and the lesson pa
   }
   expect(slotLabel, "the tutor has a free slot in the days offered").not.toBe("");
   await expect(page.getByTestId("reschedule-picked")).toBeVisible();
-  await snap(page, "n1-customer-picks-free-slot");
+  await snap(page, `${shot}-customer-picks-free-slot`);
   await page.getByRole("button", { name: "إرسال الطلب" }).click();
   await expect(page.getByText("بانتظار الرد…")).toBeVisible({ timeout: 30_000 });
-  await snap(page, "n1-customer-waiting");
+  await snap(page, `${shot}-customer-waiting`);
 
   const tutor = await openAsLangTutor(browser);
   await tutor.page.goto(`/online/lessons/${bookingId}`);
   await expect(tutor.page.getByText("الموعد المقترح")).toBeVisible({ timeout: 30_000 });
-  await snap(tutor.page, "n1-tutor-sees-request");
+  await snap(tutor.page, `${shot}-tutor-sees-request`);
   await tutor.page.getByRole("button", { name: "قبول", exact: true }).click();
   await expect.poll(async () => (await bookingRow(bookingId)).start_at, { timeout: 30_000 }).not.toBe(before.start_at);
   await tutor.context.close();
@@ -79,6 +84,17 @@ test("n1. customer reschedules an online lesson to a free slot and the lesson pa
   const startText = new RegExp(`(^|[^\\d])${h}${m === "00" ? "(:00)?" : `:${m}`}\\s*(ص|م)`);
   expect(slotLabel).toMatch(startText);
   await expect(whenLine).toContainText(startText);
-  await snap(page, "n1-customer-sees-new-time");
+  await snap(page, `${shot}-customer-sees-new-time`);
   await context.close();
+}
+
+test("n1. customer reschedules an online lesson to a free slot and the lesson page shows the new time", async ({ browser }) => {
+  test.setTimeout(300_000);
+  await rescheduleOnlineLesson(browser, await newCustomerAccount("n1"), "n1");
+});
+
+test("n2. a customer with a saved home address still sees the tutor's free online slots", async ({ browser }) => {
+  test.setTimeout(300_000);
+  // PR #932 review (P1): online slots must not be looked up as in-person for the saved address.
+  await rescheduleOnlineLesson(browser, await newInHomeCustomer("n2"), "n2");
 });

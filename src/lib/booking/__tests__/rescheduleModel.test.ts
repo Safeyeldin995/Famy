@@ -72,6 +72,20 @@ describe("reschedule rules (shared by web and app)", () => {
     expect(marked.map((s) => s.available)).toEqual([true, false, true, true]);
   });
 
+  it("adjacent move: the booking's own buffer blocks 18:00 unless the booking is excluded", () => {
+    // Booking 16:00-17:00 Cairo, 15 min buffer. With itself in the busy list, 17:00 is hidden;
+    // the reschedule lookup excludes it (provider_busy_ranges p_exclude_booking_id).
+    const own = { start_at: "2026-12-20T14:00:00Z", end_at: "2026-12-20T15:00:00Z" };
+    const withSelf = daySlots("UTC", { booked: [own], bufferMs: 15 * 60000 });
+    expect(withSelf.map((s) => cairoHourMinute(s.start))).toEqual(["18:00", "19:00"]);
+    const excluded = daySlots("UTC", { booked: [], bufferMs: 15 * 60000 });
+    expect(rescheduleChoices(excluded, own.start_at).map((s) => cairoHourMinute(s.start))).toEqual([
+      "17:00",
+      "18:00",
+      "19:00",
+    ]);
+  });
+
   it("leaves out slots outside the notice and advance window", () => {
     const slots = daySlots("UTC", { earliestAllowed: new Date("2026-12-20T16:00:00Z") });
     expect(slots.map((s) => cairoHourMinute(s.start))).toEqual(["18:00", "19:00"]);

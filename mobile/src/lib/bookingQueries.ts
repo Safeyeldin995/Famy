@@ -153,13 +153,19 @@ type ProviderBookingSettings = {
 
 async function fetchProviderBookingSettings(
   providerId: string,
-  opts?: { serviceId?: string; addressId?: string },
+  opts?: { serviceId?: string; addressId?: string; serviceMode?: "in_person" | "online" },
 ): Promise<ProviderBookingSettings | null> {
-  const args: { p_provider_id: string; p_service_id?: string; p_address_id?: string } = {
+  const args: {
+    p_provider_id: string;
+    p_service_id?: string;
+    p_address_id?: string;
+    p_service_mode?: string;
+  } = {
     p_provider_id: providerId,
   };
   if (opts?.serviceId) args.p_service_id = opts.serviceId;
   if (opts?.addressId) args.p_address_id = opts.addressId;
+  if (opts?.serviceMode) args.p_service_mode = opts.serviceMode;
   const { data, error } = await supabase.rpc("marketplace_provider_booking_settings", args);
   if (error) throw error;
   return data?.[0] ?? null;
@@ -167,7 +173,11 @@ async function fetchProviderBookingSettings(
 
 export function useProviderBookingSettings(
   providerId: string | undefined,
-  opts?: { serviceId?: string | null; addressId?: string | null },
+  opts?: {
+    serviceId?: string | null;
+    addressId?: string | null;
+    serviceMode?: "in_person" | "online";
+  },
 ) {
   return useQuery({
     enabled: !!providerId,
@@ -176,11 +186,13 @@ export function useProviderBookingSettings(
       providerId,
       opts?.serviceId ?? null,
       opts?.addressId ?? null,
+      ...(opts?.serviceMode ? [opts.serviceMode] : []),
     ],
     queryFn: async () =>
       fetchProviderBookingSettings(providerId!, {
         serviceId: opts?.serviceId ?? undefined,
         addressId: opts?.addressId ?? undefined,
+        serviceMode: opts?.serviceMode,
       }),
   });
 }
@@ -205,6 +217,8 @@ export function useAvailableSlots(
     cairoTime?: boolean;
     fixedStartTime?: string | null;
     includeUnavailable?: boolean;
+    serviceMode?: "in_person" | "online";
+    excludeBookingId?: string | null;
   },
 ) {
   return useQuery({
@@ -219,6 +233,8 @@ export function useAvailableSlots(
       opts?.cairoTime ?? false,
       opts?.fixedStartTime ?? null,
       ...(opts?.includeUnavailable ? ["include-unavailable"] : []),
+      ...(opts?.serviceMode ? [opts.serviceMode] : []),
+      ...(opts?.excludeBookingId ? ["exclude", opts.excludeBookingId] : []),
     ],
     queryFn: async () => {
       const d = date!;
@@ -235,6 +251,7 @@ export function useAvailableSlots(
       const provider = await fetchProviderBookingSettings(providerId!, {
         serviceId: opts?.serviceId ?? undefined,
         addressId: opts?.addressId ?? undefined,
+        serviceMode: opts?.serviceMode,
       });
       if (!provider) return [];
 
@@ -259,6 +276,8 @@ export function useAvailableSlots(
           p_provider_id: providerId!,
           p_from: queryStart.toISOString(),
           p_to: queryEnd.toISOString(),
+          // Reschedule: the booking being moved is not busy for itself (same as accept).
+          ...(opts?.excludeBookingId ? { p_exclude_booking_id: opts.excludeBookingId } : {}),
         }),
         supabase.from("settings").select("value").eq("key", "booking_expiry").maybeSingle(),
       ]);
