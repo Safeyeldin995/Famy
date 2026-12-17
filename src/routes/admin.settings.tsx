@@ -199,7 +199,12 @@ function CommissionSection() {
       },
       {
         onSuccess: () => toast.success(t("admin.settings.saved", "Saved")),
-        onError: () => toast.error(t("common.somethingWentWrong")),
+        onError: (error) =>
+          toast.error(
+            String((error as { message?: string })?.message ?? "").includes("BILLING_INVALID_COMMISSION")
+              ? t("admin.settings.commissionRequired")
+              : t("common.somethingWentWrong"),
+          ),
       },
     );
   return (

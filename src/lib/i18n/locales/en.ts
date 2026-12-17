@@ -5959,7 +5959,7 @@ const en = {
       tabs: { money: "Money", booking: "Sections and booking", app: "App" },
       commissionTitle: "Famy commission",
       commissionSummary: "At home {{inPerson}} · Online {{online}}",
-      commissionOnlineHint: "Leave empty to use the at-home rate, 0 to 50",
+      commissionOnlineHint: "Required, 0 to 50",
       commissionOnlineInvalid: "Enter a number from 0 to 50, or leave it empty",
       commissionLaunchLink: "Lower commission for new tutors",
       billingSummary: "Tax {{vat}}% · Service fee {{fee}} EGP",
@@ -5970,10 +5970,11 @@ const en = {
       platformFee: "Fixed service fee (EGP)",
       commissionPercent: "At-home lessons commission",
       commissionPercentOnline: "Online lessons commission (%)",
+      commissionRequired: "Commission is required: enter a number from 0 to 50 for home bookings and online lessons.",
       commissionPercentHint:
-        "Leave empty if not set. Changing this does not affect existing bookings.",
+        "Required for home and online bookings. Changing this does not affect existing bookings.",
       commissionPercentInvalid:
-        "Enter a number from 0 to 50 with at most 2 decimal places, or leave empty.",
+        "Enter a number from 0 to 50 with at most 2 decimal places.",
       commissionPercentRange: "Commission must be between 0 and 50.",
       commissionPercentDecimals: "Use at most 2 decimal places.",
       billingSaveError: "Could not save billing settings",

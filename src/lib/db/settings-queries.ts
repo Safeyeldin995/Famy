@@ -78,11 +78,18 @@ export function useUpdateBillingSettings() {
     mutationFn: async (value: BillingSettings) => {
       const parsedCommission = parseCommissionPercent(value.commission_percent);
       if (!parsedCommission.ok) {
-        throw new Error("Commission percent is invalid.");
+        throw new Error("BILLING_INVALID_COMMISSION: commission_percent");
+      }
+      // Both rates are required: a missing one would stop every new booking (20261217200000).
+      if (parsedCommission.value == null) {
+        throw new Error("BILLING_INVALID_COMMISSION: commission_percent");
       }
       const parsedOnline = parseCommissionPercent(value.commission_percent_online);
       if (!parsedOnline.ok) {
-        throw new Error("Online commission percent is invalid.");
+        throw new Error("BILLING_INVALID_COMMISSION: commission_percent_online");
+      }
+      if (parsedOnline.value == null) {
+        throw new Error("BILLING_INVALID_COMMISSION: commission_percent_online");
       }
       const payload: BillingSettings = {
         vat_percent: value.vat_percent,

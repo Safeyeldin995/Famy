@@ -95,6 +95,9 @@ export function useReviewCertificate(providerId: string | undefined) {
       await qc.invalidateQueries({ queryKey: credentialKeys.admin(providerId) });
       await qc.invalidateQueries({ queryKey: credentialKeys.public(providerId) });
       await qc.invalidateQueries({ queryKey: ["admin-pending-certificates"] });
+      // The «مطلوب منك» badges and the queue lists change with the certificate status.
+      await qc.invalidateQueries({ queryKey: ["admin", "work-queue"] });
+      await qc.invalidateQueries({ queryKey: ["admin", "providers"] });
     },
   });
 }

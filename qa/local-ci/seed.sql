@@ -62,12 +62,12 @@ UPDATE public.settings
 SET value = jsonb_set(value, '{online_lessons_enabled}', 'true'::jsonb)
 WHERE key = 'release_features';
 UPDATE public.payment_methods SET is_active = true WHERE code = 'paymob';
--- Production commission is 15%; the local replay needs it so provider cards show
+-- Production commission is 15% (online 10%); both are required (20261217200000). The local replay needs it so provider cards show
 -- «ربحك المتوقع» and /admin/settings shows the commission. Local seed only.
 INSERT INTO public.settings (key, value)
-VALUES ('billing', '{"commission_percent": 15}'::jsonb)
+VALUES ('billing', '{"platform_fee": 25, "vat_percent": 14, "commission_percent": 15, "commission_percent_online": 10}'::jsonb)
 ON CONFLICT (key) DO UPDATE
-SET value = public.settings.value || '{"commission_percent": 15}'::jsonb;
+SET value = public.settings.value || '{"commission_percent": 15, "commission_percent_online": 10}'::jsonb;
 -- Production launched with school tutoring switched off (20261128220000). The
 -- journeys below book school tutoring, so the replay turns it back on;
 -- 06-launch-scope.spec.ts switches it off from the admin page and back on.

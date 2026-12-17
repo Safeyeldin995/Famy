@@ -17,11 +17,21 @@ export function AdminPendingCertificates() {
   const q = useQuery({
     queryKey: ["admin-pending-certificates"],
     queryFn: async () => {
+      // Same server rule as the «شهادات تحتاج مراجعة» badge (admin_work_queue_provider_ids):
+      // deleted accounts, rejected providers and non-provider identities are left out.
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const ids = await (supabase.rpc as any)("admin_work_queue_provider_ids", {
+        p_queue: "pending_certificates",
+      });
+      if (ids.error) throw ids.error;
+      const providerIds = ((ids.data ?? []) as { provider_id: string }[]).map((r) => r.provider_id);
+      if (providerIds.length === 0) return [] as PendingCertificate[];
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const { data, error } = await (supabase as any)
         .from("provider_certificates")
         .select("id, provider_id, title, provider:providers(profile:profiles(full_name))")
         .eq("status", "pending")
+        .in("provider_id", providerIds)
         .order("created_at", { ascending: true })
         .limit(50);
       if (error) throw error;

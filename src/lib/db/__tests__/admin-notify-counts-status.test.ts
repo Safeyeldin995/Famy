@@ -249,7 +249,8 @@ describe("provider work-queue counts", () => {
 
   it("skips applicants and counts approved providers' service requests once", async () => {
     const before = await counts();
-    expect(before.pending_services).toBe(0);
+    // 20261217200000: pending_services counts the providers its list shows (was hard-coded 0).
+    expect(before.pending_services).toBe((await queueProviders("pending_services")).length);
 
     // Applicant (DRAFT): a pending document and a pending service are not counted.
     await pendingDocument(APPLICANT);
@@ -266,7 +267,8 @@ describe("provider work-queue counts", () => {
     const afterApplicant = await counts();
     expect(afterApplicant.pending_documents).toBe(before.pending_documents);
     expect(afterApplicant.new_service_requests).toBe(before.new_service_requests);
-    expect(afterApplicant.pending_services).toBe(0);
+    // 20261217200000: pending_services counts the providers its list shows (was hard-coded 0).
+    expect(afterApplicant.pending_services).toBe((await queueProviders("pending_services")).length);
     expect(await queueProviders("pending_documents")).not.toContain(APPLICANT);
     expect(await queueProviders("pending_services")).not.toContain(APPLICANT);
 
@@ -282,7 +284,8 @@ describe("provider work-queue counts", () => {
     const afterApproved = await counts();
     expect(afterApproved.pending_documents).toBe(before.pending_documents + 1);
     expect(afterApproved.new_service_requests).toBe(before.new_service_requests + 1);
-    expect(afterApproved.pending_services).toBe(0);
+    // 20261217200000: pending_services counts the providers its list shows (was hard-coded 0).
+    expect(afterApproved.pending_services).toBe((await queueProviders("pending_services")).length);
     expect(await queueProviders("pending_documents")).toContain(IDS.provider);
     expect(await queueProviders("new_service_requests")).toEqual(
       await queueProviders("pending_services"),
