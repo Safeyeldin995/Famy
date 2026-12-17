@@ -16,6 +16,10 @@ export default defineConfig({
       "@shared": path.join(repoRoot, "src/lib"),
     },
   },
+  // The root is mobile/, but the setup file (qa/) and @shared (src/lib) sit in the repo root.
+  // jsdom tests load modules through the Vite server, which only serves files under its
+  // allowed folders, so a standalone run of this config needs the repo root allowed.
+  server: { fs: { allow: [repoRoot] } },
   test: {
     name: "mobile-unit",
     environment: "node",
