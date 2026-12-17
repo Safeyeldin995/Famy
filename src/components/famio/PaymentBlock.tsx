@@ -12,7 +12,6 @@ import { paymentPresentation } from "@/lib/booking/paymentPresentation";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { supabase } from "@/integrations/supabase/client";
-import { paymentStatusLabel } from "@/lib/settlement/moneyText";
 import {
   useBookingPayment,
   useUploadPaymentProof,
@@ -23,7 +22,15 @@ import {
   mapPaymentInsertError,
 } from "@/lib/db/payment-queries";
 import { useActivePaymentMethods } from "@/lib/db/payment-methods-queries";
-import { walletCheckoutInfo } from "@/lib/payments/walletCheckoutInfo";
+import {
+  checkoutButtonKey,
+  checkoutWalletSplit,
+  completedPaymentKey,
+  paidMethodLabel,
+  paymentStatusText,
+  walletSplitLine,
+} from "@/lib/payments/paymentBlockModel";
+import { useCustomerWalletBalances } from "@/lib/db/customer-wallet-queries";
 import {
   clearPendingPayment,
   type PendingPaymentSelection,
@@ -92,6 +99,8 @@ export function PaymentBlock({
   const q = useBookingPayment(bookingId, { providerSafe: viewer === "provider" });
   const createPayment = useCreatePayment();
   const activeMethodsQ = useActivePaymentMethods();
+  // D3: the card checkout spends the wallet first; show that split before paying (same as the app).
+  const walletQ = useCustomerWalletBalances({ enabled: viewer === "customer" });
   const upload = useUploadPaymentProof();
   const capture = useCapturePayment();
   const reject = useRejectPayment();
@@ -305,16 +314,9 @@ export function PaymentBlock({
   const resolvedIsOnline = resolvedMethodType === "online";
   const methodNameEn = p.payment_method_name_en ?? legacyFallback?.name_en ?? t("bookFlow.payCash");
   const methodNameAr = p.payment_method_name_ar ?? legacyFallback?.name_ar ?? methodNameEn;
-  // The wallet may have paid all or part: show that, not only the method chosen.
-  const walletPaid = walletCheckoutInfo(p.metadata);
-  const nameFor = (methodName: string, lng: "ar" | "en") =>
-    !walletPaid
-      ? methodName
-      : walletPaid.walletOnly
-        ? t("payment.walletMethod", { lng })
-        : t("payment.walletPlusMethod", { method: methodName, lng });
-  const nameEn = nameFor(methodNameEn, "en");
-  const nameAr = nameFor(methodNameAr, "ar");
+  // D4: the wallet may have paid all or part: one shared label with the app.
+  const nameEn = paidMethodLabel(methodNameEn, p.metadata, t, "en");
+  const nameAr = paidMethodLabel(methodNameAr, p.metadata, t, "ar");
   const instructions = (() => {
     const snapshot = p.payment_method_snapshot as {
       instructions_en?: string | null;
@@ -370,6 +372,18 @@ export function PaymentBlock({
     !transferUnconfirmed;
   const canPayOnline =
     viewer === "customer" && payNow && resolvedIsOnline && p.status === "pending";
+  const walletView = checkoutWalletSplit({
+    canPay: canPayOnline,
+    methodType: resolvedMethodType,
+    paymentStatus: p.status,
+    metadata: p.metadata,
+    total: p.amount ?? authoritativePriceTotal,
+    available: walletQ.data?.available_amount,
+    balanceFetching: walletQ.isFetching,
+    balanceOk: walletQ.isSuccess,
+  });
+  const walletLine = walletSplitLine(walletView, (n) => formatEGP(n));
+  const completedKey = viewer === "customer" ? completedPaymentKey(bookingStatus, p) : null;
 
   const onStartPaymob = async () => {
     setPaymobStarting(true);
@@ -456,8 +470,16 @@ export function PaymentBlock({
             )}
           </div>
         </div>
-        <Badge tone={statusTone(p.status)}>{paymentStatusLabel(p.status, t)}</Badge>
+        <Badge tone={statusTone(p.status)}>{paymentStatusText(p.status, t)}</Badge>
       </div>
+      {completedKey && (
+        <p
+          className={`text-sm font-bold ${completedKey === "payment.confirmed" ? "text-brand" : "text-muted-foreground"}`}
+          data-testid="payment-completed-state"
+        >
+          {t(completedKey)}
+        </p>
+      )}
 
       {viewer === "provider" && collectCash != null && (
         <div className="rounded-2xl bg-surface-2 px-3 py-2" data-testid="cash-to-collect">
@@ -481,6 +503,14 @@ export function PaymentBlock({
               ? t("payment.paymobConfirming")
               : t("payment.paymobInstructions")}
           </p>
+          {walletLine && (
+            <p
+              className={`text-sm ${walletView.kind === "split" ? "font-bold" : "text-muted-foreground"}`}
+              data-testid="payment-wallet-split"
+            >
+              {t(walletLine.key, walletLine.params)}
+            </p>
+          )}
           <button
             type="button"
             onClick={onStartPaymob}
@@ -492,7 +522,9 @@ export function PaymentBlock({
             ) : (
               <ExternalLink className="h-4 w-4" aria-hidden="true" />
             )}
-            {paymobStarting ? t("payment.paymobStarting") : t("payment.paymobContinue")}
+            {paymobStarting
+              ? t("payment.paymobStarting")
+              : t(checkoutButtonKey(walletView, "payment.paymobContinue"))}
           </button>
         </div>
       )}

@@ -4443,16 +4443,6 @@ const en = {
     paymobStartFailed: "Could not start online payment. Try again or contact support.",
     applePayLabel: "Apple Pay",
     googlePayLabel: "Google Pay",
-    status: {
-      pending: "Pending",
-      pending_review: "Pending",
-      captured: "Approved",
-      rejected: "Rejected",
-      authorized: "Amount on hold",
-      failed: "Payment failed",
-      refunded: "Refunded",
-      partially_refunded: "Partly refunded",
-    },
   },
   admin: {
     confirm: { busy: "One moment…" },
@@ -7076,8 +7066,8 @@ Object.assign(en, {
       captured: "Paid",
       rejected: "Transfer rejected",
       failed: "Payment failed",
-      refunded: "Refunded to the customer",
-      partially_refunded: "Partly refunded to the customer",
+      refunded: "Refunded",
+      partially_refunded: "Partly refunded",
     },
   },
 });
