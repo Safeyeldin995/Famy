@@ -14,6 +14,8 @@ export type OnlineLessonDetailGuidance = {
 
 export function onlineLessonDetailGuidance(input: {
   status: string;
+  /** Who reads the guidance: the tutor never sees the customer's "pay" or "waiting for the tutor" copy. */
+  viewer?: "customer" | "provider";
   paymentCaptured: boolean;
   paidHeld: boolean;
   /** When the tutor accepted: `bookings.status_changed_at` while status is confirmed. */
@@ -37,7 +39,16 @@ export function onlineLessonDetailGuidance(input: {
   );
 
   if (journey === 0) {
-    return { messageKey: "onlineLesson.journey.next.requested" };
+    return {
+      messageKey:
+        input.viewer === "provider"
+          ? "onlineLesson.journey.next.providerRequested"
+          : "onlineLesson.journey.next.requested",
+    };
+  }
+
+  if (journey === 1 && input.viewer === "provider") {
+    return { messageKey: "onlineLesson.journey.next.providerConfirmed" };
   }
 
   if (journey === 1 && input.confirmedAt) {
@@ -129,4 +140,14 @@ export function onlineLessonPaymobReturnState(input: {
   if (input.paymentLoading) return "checking";
   if (input.paymobSuccess === false) return "failed";
   return input.polling ? "checking" : "failed";
+}
+
+/**
+ * Copy for a tutor cancelling a lesson. cancel_booking records no fee for the provider and
+ * refunds what the customer paid; before payment nothing was charged, so no refund is promised.
+ */
+export function providerCancelCopyKeys(customerPaid: boolean): { body: string; done: string } {
+  return customerPaid
+    ? { body: "onlineWeb.cancel.providerBody", done: "onlineWeb.cancel.providerDone" }
+    : { body: "onlineWeb.cancel.providerBodyUnpaid", done: "onlineWeb.cancel.providerDoneUnpaid" };
 }

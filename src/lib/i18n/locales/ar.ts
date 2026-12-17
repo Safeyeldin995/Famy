@@ -2356,6 +2356,8 @@ const ar: Translation = {
       },
       next: {
         requested: "ننتظر تأكيد المدرس لطلبك",
+        providerRequested: "طلب جديد بانتظار ردك",
+        providerConfirmed: "قبلت الحصة، ننتظر دفع العميل",
         confirmed: "تم تأكيد الحجز، ادفع لتثبيته",
         paid: "تم، بانتظار موعد الحصة",
         startingSoon: "استعد، يمكنك الدخول قريبا",
@@ -2467,6 +2469,9 @@ const ar: Translation = {
     first_aid: "إسعافات أولية",
   },
   category: {
+    addAddressTitle: "أضف عنوانك أولا",
+    addAddressBody: "نعرض لك مقدمي الخدمة الذين يصلون إلى منطقتك",
+    addAddressCta: "أضف عنوانا",
     paused: "خدمة متوقفة حاليا",
     unavailableTitle: "هذه الخدمة غير متاحة الآن",
     unavailableBody: "تصفح الخدمات المتاحة من الصفحة الرئيسية",
@@ -7364,6 +7369,12 @@ Object.assign(ar, {
     },
     cancel: {
       requestAction: "إلغاء الطلب",
+      providerAction: "إلغاء هذه الحصة",
+      providerTitle: "إلغاء هذه الحصة؟",
+      providerBody: "سيسترد العميل المبلغ كاملا في محفظته على فامي، اختر السبب حتى نخبره به",
+      providerDone: "ألغيت الحصة، واسترد العميل المبلغ كاملا",
+      providerBodyUnpaid: "لم يدفع العميل بعد، لذا لن يخصم منه شيء، اختر السبب حتى نخبره به",
+      providerDoneUnpaid: "ألغيت الحصة، ولم يخصم من العميل شيء",
       lessonAction: "إلغاء الحصة",
       requestTitle: "إلغاء الطلب؟",
       lessonTitle: "إلغاء الحصة؟",

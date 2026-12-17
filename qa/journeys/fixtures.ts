@@ -170,13 +170,16 @@ export type Application = {
  * Applies for one in-home service (hourly babysitting) and one teaching
  * service with one teaching group (school subjects, math, grade 7).
  */
-export async function submitInHomeAndTeachingApplication(account: ProviderAccount): Promise<Application> {
+export async function submitInHomeAndTeachingApplication(
+  account: ProviderAccount,
+  opts: { zoneId?: string } = {},
+): Promise<Application> {
   const c = account.client;
   await rpc(c, "provider_start_onboarding");
   const providerId = await providerIdFor(account.userId);
   const babysitting = await serviceBySlug("hourly-babysitting");
   const tutoring = await serviceBySlug("school-subject-tutoring");
-  const zoneId = await localZoneId();
+  const zoneId = opts.zoneId ?? (await localZoneId());
 
   await rpc(c, "provider_save_onboarding_section", {
     p_section: "personal",
@@ -320,19 +323,28 @@ export async function applyViaWizard(page: Page, fullName: string, shot = "a", z
  * row, the way a person types the SMS they received (qa/local-ci/tests/fixtures.ts).
  */
 export async function signUpProviderViaPhone(browser: Browser) {
+  return signUpViaPhone(browser, "/login?as=provider");
+}
+
+/** Real phone sign-up for a customer: /login, phone, OTP, gender and password (see above). */
+export async function signUpCustomerViaPhone(browser: Browser) {
+  return signUpViaPhone(browser, "/login");
+}
+
+async function signUpViaPhone(browser: Browser, loginPath: string) {
   const context = await browser.newContext({
     storageState: path.resolve("qa/.auth/local-ci/anon.json"),
   });
   await stubExternalNetwork(context);
   const page = await context.newPage();
   const local = testPhone();
-  await page.goto("/login?as=provider");
+  await page.goto(loginPath);
   // The page hydrates after first paint; type once the form is interactive.
   await page.waitForLoadState("networkidle");
   const phoneInput = page.getByLabel("رقم الهاتف");
   await phoneInput.click();
   await phoneInput.pressSequentially(local.slice(1));
-  const cont = page.getByRole("button", { name: "متابعة" });
+  const cont = page.getByRole("button", { name: "متابعة", exact: true });
   await pwExpect(cont).toBeEnabled({ timeout: 15_000 });
   await cont.click();
   await pwExpect(page).toHaveURL(/\/otp/, { timeout: 30_000 });

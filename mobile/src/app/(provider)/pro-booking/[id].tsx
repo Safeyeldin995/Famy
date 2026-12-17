@@ -630,6 +630,7 @@ export default function ProBookingDetail() {
             ) : null}
             {isOnline ? (
               <OnlineLessonTimeline
+                viewer="provider"
                 status={status}
                 startAt={String(b.start_at)}
                 endAt={String(b.end_at)}

@@ -2389,6 +2389,8 @@ const en = {
       },
       next: {
         requested: "Waiting for the teacher to confirm your request.",
+        providerRequested: "A new request is waiting for your answer",
+        providerConfirmed: "You accepted the lesson. Waiting for the customer to pay",
         confirmed: "Pay now to lock your lesson.",
         paid: "You are all set until the lesson starts.",
         startingSoon: "Get ready — you can join soon.",
@@ -2503,6 +2505,9 @@ const en = {
     first_aid: "First Aid",
   },
   category: {
+    addAddressTitle: "Add your address first",
+    addAddressBody: "We show you the providers who serve your area.",
+    addAddressCta: "Add an address",
     paused: "Service paused for now",
     unavailableTitle: "This service isn't available right now",
     unavailableBody: "See the services that are available from the home page",
@@ -7539,6 +7544,12 @@ Object.assign(en, {
     },
     cancel: {
       requestAction: "Cancel request",
+      providerAction: "Cancel this lesson",
+      providerTitle: "Cancel this lesson?",
+      providerBody: "The customer gets a full refund to their Famy wallet. Choose the reason so we can tell them.",
+      providerDone: "Lesson cancelled. The customer was refunded in full",
+      providerBodyUnpaid: "The customer hasn't paid yet, so nothing is charged. Choose the reason so we can tell them.",
+      providerDoneUnpaid: "Lesson cancelled. Nothing was charged to the customer",
       lessonAction: "Cancel lesson",
       requestTitle: "Cancel this request?",
       lessonTitle: "Cancel this lesson?",
