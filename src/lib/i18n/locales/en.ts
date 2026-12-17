@@ -2503,6 +2503,9 @@ const en = {
     first_aid: "First Aid",
   },
   category: {
+    addAddressTitle: "Add your address first",
+    addAddressBody: "We show you the providers who serve your area.",
+    addAddressCta: "Add an address",
     paused: "Service paused for now",
     unavailableTitle: "This service isn't available right now",
     unavailableBody: "See the services that are available from the home page",

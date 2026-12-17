@@ -14,7 +14,9 @@
  *  - d2 babysitting at home: a provider applies (RPC fixture, the wizard itself is
  *    journey a) and the admin approves the whole application in the real admin UI
  *    (journey b's one action). The customer must then see this sitter in
- *    «جليسة أطفال» with Famy's babysitting price, never the 1 ج.م placeholder.
+ *    «جليسة أطفال» with a real price, never the 1 ج.م placeholder. An approved
+ *    provider is listed only with working hours (availability_valid), so the
+ *    sitter first follows her home's prompt and sets them in /pro/setup/hours.
  *  - d3 languages online: the seeded parent books an English lesson for her child
  *    through /online/tutors; card price, price before confirming, lesson page and
  *    bookings.price_total agree.
@@ -28,7 +30,7 @@
  */
 import {
   test, expect, db, openAs, seed, snap, serviceBySlug, newProviderAccount,
-  submitInHomeAndTeachingApplication, signUpCustomerViaPhone,
+  submitInHomeAndTeachingApplication, signUpCustomerViaPhone, openAsProvider, customerZoneNameAr,
 } from "./fixtures";
 import { LOCAL_CI_CHILD, LOCAL_CI_USERS } from "../local-ci/fixtures.mjs";
 import { pickFreeLessonTime } from "./payments-helpers";
@@ -62,7 +64,10 @@ test("d2. babysitting at home: the customer sees the approved sitter at Famy's p
   );
   expect(zs.error).toBeNull();
   const account = await newProviderAccount("d2");
-  const app = await submitInHomeAndTeachingApplication(account);
+  // The sitter works in the customer's area (the area she would pick in the wizard).
+  const zoneNameAr = await customerZoneNameAr();
+  const { data: zone } = await db.from("zones").select("id").eq("name_ar", zoneNameAr!).single();
+  const app = await submitInHomeAndTeachingApplication(account, { zoneId: zone!.id });
 
   const admin = await openAs(browser, "admin");
   await admin.page.goto(`/admin/provider/${app.providerId}`);
@@ -71,6 +76,24 @@ test("d2. babysitting at home: the customer sees the approved sitter at Famy's p
   await admin.page.getByRole("dialog").getByRole("button", { name: "الموافقة على الطلب بالكامل" }).click();
   await expect(admin.page.getByText("تمت الموافقة على الطلب والخدمات ومجموعات المواد")).toBeVisible({ timeout: 30_000 });
   await admin.context.close();
+
+  // An approved sitter is listed only once she has working hours (marketplace eligibility:
+  // availability_valid). Hours are set after approval, so her home tells her to set them;
+  // she does it through the real setup screen.
+  const pro = await openAsProvider(browser, account);
+  await pro.page.goto("/pro");
+  await expect(pro.page.getByText("حدد مواعيد عملك لتظهر للعملاء")).toBeVisible({ timeout: 30_000 });
+  await snap(pro.page, "d2-sitter-home-hours-prompt");
+  await pro.page.getByRole("link", { name: "حدد مواعيد العمل" }).or(pro.page.getByRole("button", { name: "حدد مواعيد العمل" })).first().click();
+  for (const day of ["سبت", "أحد", "اثنين", "ثلاثاء", "أربعاء", "خميس", "جمعة"]) {
+    await pro.page.getByRole("button", { name: day, exact: true }).click();
+  }
+  await pro.page.getByRole("button", { name: "حفظ", exact: true }).click();
+  await expect(pro.page).not.toHaveURL(/\/pro\/setup\/hours/, { timeout: 30_000 });
+  await pro.page.goto("/pro");
+  await expect(pro.page.getByText("حدد مواعيد عملك لتظهر للعملاء")).toHaveCount(0, { timeout: 30_000 });
+  await snap(pro.page, "d2-sitter-home-after-hours");
+  await pro.context.close();
 
   const { page, context } = await openAs(browser, "customer");
   await page.goto("/category/babysitting");

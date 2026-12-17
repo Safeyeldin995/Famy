@@ -22,6 +22,7 @@ import {
 import { useAuth } from "@/lib/auth/useAuth";
 import { useActiveFamilyMembers, type FamilyMemberRow } from "@/lib/db/family-members-queries";
 import {
+  useAddresses,
   useCategories,
   useMarketplaceServices,
   useMyProfile,
@@ -105,6 +106,10 @@ export function CategoryPageContent({ categoryId }: { categoryId: string }) {
     limit: 50,
     guestZoneId: guestZone,
   });
+  // In-home search needs the customer's area: a signed-in customer with no saved address is
+  // asked to add one (search_marketplace_providers requires a customer-owned address).
+  const addressesQ = useAddresses();
+  const needsAddress = !isGuest && addressesQ.isSuccess && (addressesQ.data ?? []).length === 0;
   const familyMembersQ = useActiveFamilyMembers();
   const customerEducationQ = useCustomerEducationProfile();
   const myProfileQ = useMyProfile();
@@ -365,6 +370,20 @@ export function CategoryPageContent({ categoryId }: { categoryId: string }) {
           </div>
         ) : careTypesBlocking && careTypesQ.isError ? (
           <QueryError onRetry={() => void careTypesQ.refetch()} />
+        ) : needsAddress ? (
+          <EmptyState
+            icon="search"
+            title={t("category.addAddressTitle")}
+            body={t("category.addAddressBody")}
+            action={
+              <Link
+                to={previewPath("/addresses/new") as "/addresses/new"}
+                className="focus-ring inline-flex min-h-11 items-center rounded-full bg-brand px-5 text-pro-14 font-bold text-white"
+              >
+                {t("category.addAddressCta")}
+              </Link>
+            }
+          />
         ) : provsQ.isError || (strictMatching && capsQ.isError) ? (
           <QueryError
             onRetry={() => {

@@ -170,13 +170,16 @@ export type Application = {
  * Applies for one in-home service (hourly babysitting) and one teaching
  * service with one teaching group (school subjects, math, grade 7).
  */
-export async function submitInHomeAndTeachingApplication(account: ProviderAccount): Promise<Application> {
+export async function submitInHomeAndTeachingApplication(
+  account: ProviderAccount,
+  opts: { zoneId?: string } = {},
+): Promise<Application> {
   const c = account.client;
   await rpc(c, "provider_start_onboarding");
   const providerId = await providerIdFor(account.userId);
   const babysitting = await serviceBySlug("hourly-babysitting");
   const tutoring = await serviceBySlug("school-subject-tutoring");
-  const zoneId = await localZoneId();
+  const zoneId = opts.zoneId ?? (await localZoneId());
 
   await rpc(c, "provider_save_onboarding_section", {
     p_section: "personal",

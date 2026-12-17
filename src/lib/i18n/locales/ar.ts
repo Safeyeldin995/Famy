@@ -2467,6 +2467,9 @@ const ar: Translation = {
     first_aid: "إسعافات أولية",
   },
   category: {
+    addAddressTitle: "أضف عنوانك أولا",
+    addAddressBody: "نعرض لك مقدمي الخدمة الذين يصلون إلى منطقتك",
+    addAddressCta: "أضف عنوانا",
     paused: "خدمة متوقفة حاليا",
     unavailableTitle: "هذه الخدمة غير متاحة الآن",
     unavailableBody: "تصفح الخدمات المتاحة من الصفحة الرئيسية",
