@@ -24,10 +24,18 @@ export function moneyHeld(p: PaymentLike): boolean {
 
 function settledViaWallet(p: PaymentLike): boolean {
   const meta = p.metadata as
-    | { refund_settled_via_wallet?: boolean; wallet_refund_settled?: boolean | string }
+    | {
+        refund_settled_via_wallet?: boolean;
+        wallet_refund_settled?: boolean | string;
+        refund?: { channel?: string } | null;
+      }
     | undefined
     | null;
+  // Provider cancellations and admin wallet refunds record the refund as
+  // metadata.refund = { channel: "customer_wallet", ... } with status "refunded".
+  const refundToWallet = p.paymentStatus === "refunded" && meta?.refund?.channel === "customer_wallet";
   return (
+    refundToWallet ||
     p.refundSettledViaWallet === true ||
     p.walletRefundSettled === true ||
     meta?.refund_settled_via_wallet === true ||
