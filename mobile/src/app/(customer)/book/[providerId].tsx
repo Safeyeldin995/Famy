@@ -1595,7 +1595,7 @@ function BookForm({
               addressId={isOnlineBooking ? "" : addressId}
               service={service?.service ?? {}}
               durationMinutes={duration || 120}
-              maxAdvanceDays={settings.data?.max_advance_days ?? 12}
+              maxAdvanceDays={settings.data?.max_advance_days}
               cairoTime
               locale={locale}
               date={date}

@@ -7,9 +7,14 @@ import {
 } from "./cacheInvalidation";
 import { logFamyEvent } from "@/lib/analytics";
 import { supabase } from "./supabase";
-import { cairoWallTime, packageRuleStart } from "@shared/pricing/servicePackages";
 import { slotLookupCalendar } from "../../../src/components/famio/customerDates";
 import { creationMinHours, parseBookingExpirySettings } from "@shared/booking/pending-expiry";
+import {
+  buildCandidateSlots,
+  buildOvernightSlots,
+  overnightEnd,
+  slotClock,
+} from "@shared/booking/freeSlots";
 import { mapBookingRpcError } from "@shared/booking/errors";
 import {
   fetchRequirementsForServiceIds,
@@ -153,13 +158,19 @@ type ProviderBookingSettings = {
 
 async function fetchProviderBookingSettings(
   providerId: string,
-  opts?: { serviceId?: string; addressId?: string },
+  opts?: { serviceId?: string; addressId?: string; serviceMode?: "in_person" | "online" },
 ): Promise<ProviderBookingSettings | null> {
-  const args: { p_provider_id: string; p_service_id?: string; p_address_id?: string } = {
+  const args: {
+    p_provider_id: string;
+    p_service_id?: string;
+    p_address_id?: string;
+    p_service_mode?: string;
+  } = {
     p_provider_id: providerId,
   };
   if (opts?.serviceId) args.p_service_id = opts.serviceId;
   if (opts?.addressId) args.p_address_id = opts.addressId;
+  if (opts?.serviceMode) args.p_service_mode = opts.serviceMode;
   const { data, error } = await supabase.rpc("marketplace_provider_booking_settings", args);
   if (error) throw error;
   return data?.[0] ?? null;
@@ -167,7 +178,11 @@ async function fetchProviderBookingSettings(
 
 export function useProviderBookingSettings(
   providerId: string | undefined,
-  opts?: { serviceId?: string | null; addressId?: string | null },
+  opts?: {
+    serviceId?: string | null;
+    addressId?: string | null;
+    serviceMode?: "in_person" | "online";
+  },
 ) {
   return useQuery({
     enabled: !!providerId,
@@ -176,11 +191,13 @@ export function useProviderBookingSettings(
       providerId,
       opts?.serviceId ?? null,
       opts?.addressId ?? null,
+      ...(opts?.serviceMode ? [opts.serviceMode] : []),
     ],
     queryFn: async () =>
       fetchProviderBookingSettings(providerId!, {
         serviceId: opts?.serviceId ?? undefined,
         addressId: opts?.addressId ?? undefined,
+        serviceMode: opts?.serviceMode,
       }),
   });
 }
@@ -205,6 +222,8 @@ export function useAvailableSlots(
     cairoTime?: boolean;
     fixedStartTime?: string | null;
     includeUnavailable?: boolean;
+    serviceMode?: "in_person" | "online";
+    excludeBookingId?: string | null;
   },
 ) {
   return useQuery({
@@ -219,6 +238,8 @@ export function useAvailableSlots(
       opts?.cairoTime ?? false,
       opts?.fixedStartTime ?? null,
       ...(opts?.includeUnavailable ? ["include-unavailable"] : []),
+      ...(opts?.serviceMode ? [opts.serviceMode] : []),
+      ...(opts?.excludeBookingId ? ["exclude", opts.excludeBookingId] : []),
     ],
     queryFn: async () => {
       const d = date!;
@@ -228,18 +249,22 @@ export function useAvailableSlots(
       dayStart.setHours(0, 0, 0, 0);
       const dayEnd = new Date(d);
       dayEnd.setHours(23, 59, 59, 999);
-      const atTime = (hour: number, minute: number) => {
-        if (opts?.cairoTime) return cairoWallTime(d, `${hour}:${minute}`);
-        const value = new Date(d);
-        value.setHours(hour, minute, 0, 0);
-        return value;
-      };
+      const atTime = slotClock(d, !!opts?.cairoTime);
       const queryStart = opts?.cairoTime ? atTime(0, 0) : dayStart;
       const queryEnd = opts?.cairoTime ? new Date(+atTime(24, 0) - 1) : dayEnd;
+      // A fixed start that runs past midnight (elder care 18:00-06:00) also needs the
+      // next day's hours, blocks and bookings, like check_booking_slot (same as web).
+      const nightEnd = overnightEnd(opts?.fixedStartTime, slotMinutes);
+      const nextDay = new Date(d);
+      nextDay.setDate(nextDay.getDate() + 1);
+      const nextCal = slotLookupCalendar(nextDay, cairoWallSlots);
+      const atTimeNext = slotClock(nextDay, !!opts?.cairoTime);
+      const busyTo = nightEnd ? new Date(+atTimeNext(24, 0) - 1) : queryEnd;
 
       const provider = await fetchProviderBookingSettings(providerId!, {
         serviceId: opts?.serviceId ?? undefined,
         addressId: opts?.addressId ?? undefined,
+        serviceMode: opts?.serviceMode,
       });
       if (!provider) return [];
 
@@ -259,14 +284,36 @@ export function useAvailableSlots(
           .from("availability_exceptions")
           .select("start_time, end_time, is_blocked, date, end_date")
           .eq("provider_id", providerId!)
-          .lte("date", dateStr),
+          .lte("date", nightEnd ? nextCal.dateStr : dateStr),
         supabase.rpc("provider_busy_ranges", {
           p_provider_id: providerId!,
           p_from: queryStart.toISOString(),
-          p_to: queryEnd.toISOString(),
+          p_to: busyTo.toISOString(),
+          // Reschedule: the booking being moved is not busy for itself (same as accept).
+          ...(opts?.excludeBookingId ? { p_exclude_booking_id: opts.excludeBookingId } : {}),
         }),
         supabase.from("settings").select("value").eq("key", "booking_expiry").maybeSingle(),
       ]);
+      const [nextRulesRes, nextVacRes] = nightEnd
+        ? await Promise.all([
+            supabase
+              .from("availability_rules")
+              .select("start_time, end_time")
+              .eq("provider_id", providerId!)
+              .eq("weekday", nextCal.weekday),
+            supabase
+              .from("provider_vacations")
+              .select("start_date, end_date")
+              .eq("provider_id", providerId!)
+              .lte("start_date", nextCal.dateStr)
+              .gte("end_date", nextCal.dateStr),
+          ])
+        : [
+            { data: [], error: null },
+            { data: [], error: null },
+          ];
+      if (nextRulesRes.error) throw nextRulesRes.error;
+      if (nextVacRes.error) throw nextVacRes.error;
       if (rulesRes.error) throw rulesRes.error;
       if (vacRes.error) throw vacRes.error;
       if (excRes.error) throw excRes.error;
@@ -277,9 +324,11 @@ export function useAvailableSlots(
       // Provider is on vacation this date — no slots at all.
       if ((vacRes.data ?? []).length > 0) return [];
 
-      const exceptions = (excRes.data ?? []).filter(
-        (e) => e.is_blocked && (e.end_date ?? e.date) >= dateStr,
-      );
+      const blockedOn = (day: string) =>
+        (excRes.data ?? []).filter(
+          (e) => e.is_blocked && e.date <= day && (e.end_date ?? e.date) >= day,
+        );
+      const exceptions = blockedOn(dateStr);
       // A full-day exception (no start/end time) blocks the whole date.
       if (exceptions.some((e) => !e.start_time || !e.end_time)) return [];
 
@@ -293,50 +342,38 @@ export function useAvailableSlots(
 
       const rules = rulesRes.data ?? [];
       const booked = (bookingsRes.data ?? []) as { start_at: string; end_at: string }[];
-      const slots: { label: string; start: Date; end: Date; available?: boolean }[] = [];
-
-      for (const rule of rules) {
-        const alignedStart = packageRuleStart(rule.start_time, opts?.fixedStartTime);
-        if (!alignedStart) continue;
-        const [sh, sm] = alignedStart.split(":").map(Number);
-        const [eh, em] = rule.end_time.split(":").map(Number);
-        let cursor = atTime(sh, sm);
-        const ruleEnd = atTime(eh, em);
-
-        while (+cursor + slotMinutes * 60000 <= +ruleEnd) {
-          const slotEnd = new Date(+cursor + slotMinutes * 60000);
-          const withinWindow = cursor >= earliestAllowed && cursor <= latestAllowed;
-          const overlapsBooking = booked.some((b) => {
-            const bs = new Date(+new Date(b.start_at) - bufferMs),
-              be = new Date(+new Date(b.end_at) + bufferMs);
-            return +cursor < +be && +slotEnd > +bs;
-          });
-          const overlapsException = exceptions.some((e) => {
-            if (!e.start_time || !e.end_time) return true;
-            const [xsh, xsm] = e.start_time.split(":").map(Number);
-            const [xeh, xem] = e.end_time.split(":").map(Number);
-            const xs = atTime(xsh, xsm);
-            const xe = atTime(xeh, xem);
-            return +cursor < +xe && +slotEnd > +xs;
-          });
-          const available = withinWindow && !overlapsBooking && !overlapsException;
-          // Opt-in presentation only: the normal booking query still returns available slots only.
-          if (available || opts?.includeUnavailable) {
-            slots.push({
-              label: cursor.toLocaleTimeString([], {
-                hour: "numeric",
-                minute: "2-digit",
-                ...(opts?.cairoTime ? { timeZone: "Africa/Cairo" } : {}),
-              }),
-              start: new Date(cursor),
-              end: slotEnd,
-              ...(opts?.includeUnavailable ? { available } : {}),
-            });
-          }
-          cursor = new Date(+cursor + slotMinutes * 60000);
-        }
+      if (nightEnd && opts?.fixedStartTime) {
+        return buildOvernightSlots({
+          fixedStartTime: opts.fixedStartTime,
+          slotMinutes,
+          dayRules: rules,
+          nextDayRules: (nextRulesRes.data ?? []) as { start_time: string; end_time: string }[],
+          dayExceptions: exceptions,
+          nextDayExceptions: blockedOn(nextCal.dateStr),
+          nextDayVacation: (nextVacRes.data ?? []).length > 0,
+          booked,
+          atTime,
+          atTimeNext,
+          earliestAllowed,
+          latestAllowed,
+          bufferMs,
+          includeUnavailable: opts?.includeUnavailable,
+          cairoTime: opts?.cairoTime,
+        });
       }
-      return slots;
+      return buildCandidateSlots({
+        rules,
+        exceptions,
+        booked,
+        atTime,
+        slotMinutes,
+        earliestAllowed,
+        latestAllowed,
+        bufferMs,
+        fixedStartTime: opts?.fixedStartTime,
+        includeUnavailable: opts?.includeUnavailable,
+        cairoTime: opts?.cairoTime,
+      });
     },
   });
 }
@@ -779,8 +816,7 @@ export function useActiveZones() {
 }
 
 export type AreaRequestInput =
-  | { lat: number; lng: number }
-  | { governorate: string; serviceId?: string | null };
+  { lat: number; lng: number } | { governorate: string; serviceId?: string | null };
 
 /**
  * "Bring Famy to my area": from a pin outside every service zone, or by
@@ -792,9 +828,12 @@ export function useRequestArea() {
   return useMutation({
     mutationFn: async (input: AreaRequestInput) => {
       if ("governorate" in input) {
-        const gov = await supabase.rpc("set_my_governorate" as never, {
-          p_governorate: input.governorate,
-        } as never);
+        const gov = await supabase.rpc(
+          "set_my_governorate" as never,
+          {
+            p_governorate: input.governorate,
+          } as never,
+        );
         if (gov.error) throw gov.error;
       }
       const row =
@@ -902,9 +941,12 @@ export function useElderCareTerms(providerIds: string[], enabled = true) {
     queryKey: ["elder-care-terms", ids],
     staleTime: 60_000,
     queryFn: async (): Promise<import("@shared/booking/elderCareDetails").ElderCareTerms[]> => {
-      const { data, error } = await supabase.rpc("elder_care_provider_terms" as never, {
-        p_provider_ids: ids,
-      } as never);
+      const { data, error } = await supabase.rpc(
+        "elder_care_provider_terms" as never,
+        {
+          p_provider_ids: ids,
+        } as never,
+      );
       if (error) throw error;
       return (data ?? []).map(
         (row: {
@@ -930,9 +972,12 @@ export function useBabysittingTerms(providerIds: string[], enabled = true) {
     queryKey: ["babysitting-terms", ids],
     staleTime: 60_000,
     queryFn: async (): Promise<import("@shared/booking/babysittingDetails").BabysittingTerms[]> => {
-      const { data, error } = await supabase.rpc("babysitting_provider_terms" as never, {
-        p_provider_ids: ids,
-      } as never);
+      const { data, error } = await supabase.rpc(
+        "babysitting_provider_terms" as never,
+        {
+          p_provider_ids: ids,
+        } as never,
+      );
       if (error) throw error;
       return (data ?? []) as import("@shared/booking/babysittingDetails").BabysittingTerms[];
     },

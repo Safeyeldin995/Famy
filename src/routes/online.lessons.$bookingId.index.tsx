@@ -50,6 +50,8 @@ import { useOnlineCancellationPolicySummary } from "@/lib/online/useOnlineCancel
 import { useBookingCancellationFee } from "@/lib/db/settings-queries";
 import { cancelFeeState } from "@/lib/booking/cancelConfirm";
 import { canPayBookingNow } from "@/lib/booking/canPayNow";
+import { RescheduleSection } from "@/components/famio/RescheduleSection";
+import { ProviderRescheduleSection } from "@/components/provider/ProviderRescheduleSection";
 
 export const Route = createFileRoute("/online/lessons/$bookingId/")({
   component: OnlineLessonDetail,
@@ -297,6 +299,26 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
         lang={lang}
         t={t}
       />
+
+      {isCustomer || isProvider ? (() => {
+        // D6: the same reschedule block as the in-home booking page, in Cairo time.
+        const rescheduleProps = {
+          bookingId,
+          customerId: String(booking.customer_id),
+          status: String(booking.status),
+          currentStart: String(booking.start_at),
+          currentEnd: String(booking.end_at),
+          providerId: booking.provider_id ? String(booking.provider_id) : null,
+          serviceId: booking.service_id ? String(booking.service_id) : null,
+          serviceMode: "online",
+          service: (booking.service as import("@/lib/pricing/servicePackages").PackageService | null | undefined) ?? null,
+        };
+        return isCustomer ? (
+          <RescheduleSection {...rescheduleProps} viewer="customer" />
+        ) : (
+          <ProviderRescheduleSection {...rescheduleProps} />
+        );
+      })() : null}
 
       {userId && (isCustomer || isProvider) ? (
         <LessonReportSection

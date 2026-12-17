@@ -31,6 +31,7 @@ export const CONTRACTS = {
   credit_customer_wallet_provider_cancelled: `${DIR}/wallet-refunds.contract.test.ts`,
   admin_refund_booking_to_wallet: `${DIR}/wallet-refunds.contract.test.ts`,
   admin_record_payment_refund: `${DIR}/wallet-refunds.contract.test.ts`,
+  provider_busy_ranges: `${DIR}/provider-busy-ranges.contract.test.ts`,
   request_reschedule: `${DIR}/reschedule.contract.test.ts`,
   respond_reschedule: `${DIR}/reschedule.contract.test.ts`,
   assert_reschedule_slot: `${DIR}/reschedule.contract.test.ts`,

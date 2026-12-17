@@ -10,35 +10,24 @@ import { Text } from "./Text";
 import { Button } from "./Button";
 import { DateField } from "./DateField";
 import { BottomSheetSelect } from "./provider/BottomSheetSelect";
-import { scheduleTimeChoices, timeChoiceLabel } from "@shared/provider/scheduleDate";
+import { timeChoiceLabel } from "@shared/provider/scheduleDate";
+import type { PackageService } from "@shared/pricing/servicePackages";
 import { formatBookingDurationLabel } from "@/lib/bookingDuration";
 import { rescheduleErrorKey } from "@/lib/serverErrorMessages";
 import { useAvailableSlots, useProviderBookingSettings } from "@/lib/bookingQueries";
 import { CustomerBookingWhen } from "./customer/BookingWhen";
-import { cairoWallTime } from "@shared/pricing/servicePackages";
 import { cairoYmd } from "@shared/online/onlineWebCairoTime";
-
-/** Cairo wall-clock "HH:MM" of an instant, whatever the device time zone. */
-function cairoHourMinute(instant: Date): string {
-  const parts = Object.fromEntries(
-    new Intl.DateTimeFormat("en-GB", {
-      timeZone: "Africa/Cairo",
-      hour: "2-digit",
-      minute: "2-digit",
-      hourCycle: "h23",
-    })
-      .formatToParts(instant)
-      .map((p) => [p.type, p.value]),
-  );
-  return `${parts.hour}:${parts.minute}`;
-}
-
-/** The instant of a Cairo calendar day ("YYYY-MM-DD") and wall time ("HH:MM"). */
-function cairoSlotStart(ymd: string, time: string): Date {
-  const [y, m, d] = ymd.split("-").map(Number);
-  if (!y || !m || !d || !/^\d{2}:\d{2}$/.test(time)) return new Date(NaN);
-  return cairoWallTime(new Date(y, m - 1, d), time);
-}
+import { cairoPickerToday } from "@shared/booking/bookingDayWindow";
+import {
+  cairoHourMinute,
+  cairoSlotStart,
+  canReschedule,
+  checkRescheduleStart,
+  rescheduleCounterTimes,
+  rescheduleOfferedSlots,
+  rescheduleProposal,
+  rescheduleSlotRule,
+} from "@shared/booking/rescheduleModel";
 
 function rescheduleErrorMessage(error: unknown, t: (key: string) => string) {
   return t(rescheduleErrorKey(error));
@@ -58,6 +47,8 @@ export function RescheduleSection({
     service_id?: string | null;
     address_id?: string | null;
     service_mode?: string | null;
+    /** The booked service row: pricing_model / duration_min / fixed_start_time. */
+    service?: PackageService | null;
   };
   viewer?: "customer" | "provider";
 }) {
@@ -65,36 +56,45 @@ export function RescheduleSection({
   const requests = useRescheduleRequests(booking.id);
   const action = useRescheduleAction(booking.id);
   // The server refuses any change in session length: a reschedule only moves the start.
-  const sessionMs = +new Date(booking.end_at) - +new Date(booking.start_at);
+  // Offer exactly what booking this service would offer (length, fixed start, mode).
+  const rule = rescheduleSlotRule({
+    startAt: booking.start_at,
+    endAt: booking.end_at,
+    serviceMode: booking.service_mode,
+    service: booking.service,
+  });
+  const sessionMs = rule.sessionMs;
   const initial = new Date(booking.start_at);
   // Booking times are Cairo times, like the customer's slots, even on a phone abroad.
   const [date, setDate] = useState(() => cairoYmd(initial));
   const [time, setTime] = useState(() => cairoHourMinute(initial));
   const [reason, setReason] = useState("");
   // The customer picks from the provider's real free times, like when booking (issue 748).
-  const [pickDay, setPickDay] = useState(() => {
-    const d = new Date();
-    d.setHours(0, 0, 0, 0);
-    return d;
-  });
+  // Cairo's today, whatever the device's calendar date (bookingDayWindow).
+  const [pickDay, setPickDay] = useState(() => cairoPickerToday());
   const [pickSlot, setPickSlot] = useState<{ start: Date; end: Date; label: string } | null>(null);
-  const online = booking.service_mode === "online";
+  const online = rule.online;
   const slotSource = viewer === "customer" && !!booking.provider_id;
   const providerSettings = useProviderBookingSettings(
     slotSource ? booking.provider_id! : undefined,
     {
       serviceId: booking.service_id ?? null,
       addressId: online ? null : (booking.address_id ?? null),
+      serviceMode: rule.serviceMode,
     },
   );
   const freeSlots = useAvailableSlots(
     slotSource ? booking.provider_id! : undefined,
     pickDay,
-    Math.max(30, Math.round((+new Date(booking.end_at) - +new Date(booking.start_at)) / 60000)),
+    rule.slotMinutes,
     {
       serviceId: booking.service_id ?? null,
       addressId: online ? null : (booking.address_id ?? null),
+      serviceMode: rule.serviceMode,
       cairoTime: true,
+      fixedStartTime: rule.fixedStartTime,
+      // The booking being moved does not block its own neighbouring slots (as on accept).
+      excludeBookingId: booking.id,
     },
   );
   const [form, setForm] = useState<"" | "request" | "reject" | "withdraw" | "counter">("");
@@ -107,9 +107,17 @@ export function RescheduleSection({
       : requestedByCustomer
     : false;
   const isMine = open ? !awaitingMe : false;
-  const eligible = ["pending", "confirmed"].includes(booking.status);
+  const eligible = canReschedule(booking.status);
   const start = cairoSlotStart(date, time);
-  const valid = Number.isFinite(+start) && sessionMs > 0;
+  const counter = rescheduleProposal(start, sessionMs);
+  const valid = !!counter;
+  const choices = rescheduleOfferedSlots(freeSlots.data ?? [], booking.start_at, rule.service);
+  const requestOk =
+    checkRescheduleStart(pickSlot?.start, {
+      currentStartAt: booking.start_at,
+      sessionMs,
+      freeSlots: choices,
+    }) === "ok";
   const durationLabel = formatBookingDurationLabel(
     booking.start_at,
     booking.end_at,
@@ -215,16 +223,16 @@ export function RescheduleSection({
               providerId={booking.provider_id!}
               serviceId={booking.service_id ?? ""}
               addressId={online ? "" : (booking.address_id ?? "")}
-              service={{}}
-              durationMinutes={Math.max(30, Math.round(sessionMs / 60000))}
-              maxAdvanceDays={providerSettings.data?.max_advance_days ?? 12}
+              service={rule.service}
+              durationMinutes={rule.slotMinutes}
+              maxAdvanceDays={providerSettings.data?.max_advance_days}
               cairoTime
+              serviceMode={rule.serviceMode}
+              excludeBookingId={booking.id}
               locale={i18n.language === "ar" ? "ar-EG-u-nu-latn" : "en-GB"}
               date={pickDay}
               selected={pickSlot}
-              slots={(freeSlots.data ?? []).filter(
-                (slot) => +slot.start !== +new Date(booking.start_at),
-              )}
+              slots={choices}
               loading={freeSlots.isLoading || freeSlots.isFetching}
               error={freeSlots.isError}
               onRetry={() => freeSlots.refetch()}
@@ -241,15 +249,10 @@ export function RescheduleSection({
             <Button
               label={t("reschedule.sendRequest")}
               loading={action.isPending}
-              disabled={!pickSlot || sessionMs <= 0}
+              disabled={!requestOk}
               onPress={() => {
-                if (pickSlot && sessionMs > 0)
-                  perform({
-                    type: "request",
-                    start: pickSlot.start.toISOString(),
-                    end: new Date(+pickSlot.start + sessionMs).toISOString(),
-                    reason,
-                  });
+                const proposal = requestOk ? rescheduleProposal(pickSlot?.start, sessionMs) : null;
+                if (proposal) perform({ type: "request", ...proposal, reason });
               }}
             />
           </>
@@ -260,7 +263,7 @@ export function RescheduleSection({
             <BottomSheetSelect
               label={t("pro.schedule.start")}
               value={time}
-              options={scheduleTimeChoices(time, false).map((value) => ({
+              options={rescheduleCounterTimes(time, rule.service).map((value) => ({
                 value,
                 label: timeChoiceLabel(value, i18n.language),
               }))}
@@ -275,14 +278,7 @@ export function RescheduleSection({
               disabled={!valid}
               loading={action.isPending}
               onPress={() => {
-                if (valid)
-                  perform({
-                    type: "counter",
-                    requestId: open.id,
-                    start: start.toISOString(),
-                    end: new Date(+start + sessionMs).toISOString(),
-                    reason,
-                  });
+                if (counter) perform({ type: "counter", requestId: open.id, ...counter, reason });
               }}
             />
           </>

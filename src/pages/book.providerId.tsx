@@ -1483,7 +1483,7 @@ function BookContentForm({
                   addressId={slotAddressId}
                   service={activeService?.service ?? {}}
                   durationMinutes={selectedCapability?.durationMin || hours * 60 || 120}
-                  maxAdvanceDays={bookingSettingsQ.data?.max_advance_days ?? 12}
+                  maxAdvanceDays={bookingSettingsQ.data?.max_advance_days}
                   cairoTime
                   locale={locale}
                   date={date}

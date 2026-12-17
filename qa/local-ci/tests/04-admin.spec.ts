@@ -75,7 +75,9 @@ test.describe.serial("admin", () => {
     await expect(amount).toHaveValue(String(price));
     await page.getByLabel("السبب").fill("العميل اشتكى من الحصة");
     await page.getByRole("button", { name: /^إعادة \d/ }).click();
-    await expect(page.getByText(/أعيد .* إلى محفظة العميل/)).toBeVisible();
+    // The success toast. Scoped to the toast: once the money section refetches it also
+    // shows a refunded note and the wallet line, and its text matches the same pattern.
+    await expect(page.locator("[data-sonner-toast]").getByText(/أعيد .* إلى محفظة العميل/)).toBeVisible();
 
     await expect.poll(() => walletBalance(seed.users.customer)).toBeCloseTo(before + price, 2);
     // Everything held is back with the customer: the action is now blocked.

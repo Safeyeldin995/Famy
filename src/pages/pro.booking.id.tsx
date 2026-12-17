@@ -486,6 +486,7 @@ export function ProBookingDetail({ id }: { id: string }) {
           status={b.status}
           currentStart={b.start_at}
           currentEnd={b.end_at}
+          service={(b as { service?: import("@/lib/pricing/servicePackages").PackageService | null }).service ?? null}
         />
 
         <Card className="space-y-3 p-4">
