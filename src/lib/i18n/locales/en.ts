@@ -2389,6 +2389,8 @@ const en = {
       },
       next: {
         requested: "Waiting for the teacher to confirm your request.",
+        providerRequested: "A new request is waiting for your answer",
+        providerConfirmed: "You accepted the lesson. Waiting for the customer to pay",
         confirmed: "Pay now to lock your lesson.",
         paid: "You are all set until the lesson starts.",
         startingSoon: "Get ready — you can join soon.",
@@ -7542,6 +7544,10 @@ Object.assign(en, {
     },
     cancel: {
       requestAction: "Cancel request",
+      providerAction: "Cancel this lesson",
+      providerTitle: "Cancel this lesson?",
+      providerBody: "The customer gets a full refund to their Famy wallet. Choose the reason so we can tell them.",
+      providerDone: "Lesson cancelled. The customer was refunded in full",
       lessonAction: "Cancel lesson",
       requestTitle: "Cancel this request?",
       lessonTitle: "Cancel this lesson?",

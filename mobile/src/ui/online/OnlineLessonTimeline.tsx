@@ -13,6 +13,8 @@ import { money } from "@/lib/presentation";
 import { isJoinWindowOpen } from "@/lib/onlineSessionUi";
 
 type Props = {
+  /** The tutor sees tutor copy, never the customer's "waiting for the tutor" or "pay now". */
+  viewer?: "customer" | "provider";
   status: string;
   startAt: string;
   endAt: string;
@@ -45,6 +47,7 @@ export function OnlineLessonTimeline({
   receiptRejectedAt,
   amountDue,
   headline,
+  viewer = "customer",
 }: Props) {
   const { t, i18n } = useTranslation();
   const [now, setNow] = useState(() => Date.now());
@@ -66,7 +69,11 @@ export function OnlineLessonTimeline({
     index >= 0
       ? joinOpen
         ? ("onlineLesson.journey.next.ready" as const)
-        : (`onlineLesson.journey.next.${ONLINE_LESSON_JOURNEY_STEPS[index]}` as const)
+        : viewer === "provider" && index === 0
+          ? ("onlineLesson.journey.next.providerRequested" as const)
+          : viewer === "provider" && index === 1
+            ? ("onlineLesson.journey.next.providerConfirmed" as const)
+            : (`onlineLesson.journey.next.${ONLINE_LESSON_JOURNEY_STEPS[index]}` as const)
       : null;
 
   return (
@@ -76,7 +83,7 @@ export function OnlineLessonTimeline({
           {t(nextKey)}
         </Text>
       ) : null}
-      {payMs != null && payMs > 0 ? (
+      {viewer !== "provider" && payMs != null && payMs > 0 ? (
         <Text size="sm" tone="brand" weight="bold">
           {t("onlineLesson.payCountdown", { time: formatCountdown(payMs, i18n.language) })}
           {amountDue != null ? ` · ${money(amountDue, i18n.language)}` : ""}

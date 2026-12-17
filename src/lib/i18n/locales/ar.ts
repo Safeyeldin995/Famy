@@ -2356,6 +2356,8 @@ const ar: Translation = {
       },
       next: {
         requested: "ننتظر تأكيد المدرس لطلبك",
+        providerRequested: "طلب جديد بانتظار ردك",
+        providerConfirmed: "قبلت الحصة، ننتظر دفع العميل",
         confirmed: "تم تأكيد الحجز، ادفع لتثبيته",
         paid: "تم، بانتظار موعد الحصة",
         startingSoon: "استعد، يمكنك الدخول قريبا",
@@ -7367,6 +7369,10 @@ Object.assign(ar, {
     },
     cancel: {
       requestAction: "إلغاء الطلب",
+      providerAction: "إلغاء هذه الحصة",
+      providerTitle: "إلغاء هذه الحصة؟",
+      providerBody: "سيسترد العميل المبلغ كاملا في محفظته على فامي، اختر السبب حتى نخبره به",
+      providerDone: "ألغيت الحصة، واسترد العميل المبلغ كاملا",
       lessonAction: "إلغاء الحصة",
       requestTitle: "إلغاء الطلب؟",
       lessonTitle: "إلغاء الحصة؟",

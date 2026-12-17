@@ -53,3 +53,24 @@ describe("onlineLessonDetailGuidance", () => {
     expect(guidance?.showJoinDisabled).toBeUndefined();
   });
 });
+describe("onlineLessonDetailGuidance for the tutor", () => {
+  const base = {
+    paymentCaptured: false,
+    paidHeld: false,
+    startAt: new Date(Date.now() + 86_400_000),
+    endAt: new Date(Date.now() + 90_000_000),
+    locale: "ar-EG",
+  };
+  it("shows tutor copy on a pending request, never the customer's", () => {
+    expect(onlineLessonDetailGuidance({ ...base, status: "pending", confirmedAt: null, viewer: "provider" })?.messageKey)
+      .toBe("onlineLesson.journey.next.providerRequested");
+    expect(onlineLessonDetailGuidance({ ...base, status: "pending", confirmedAt: null })?.messageKey)
+      .toBe("onlineLesson.journey.next.requested");
+  });
+  it("never asks the tutor to pay", () => {
+    expect(
+      onlineLessonDetailGuidance({ ...base, status: "confirmed", confirmedAt: new Date().toISOString(), viewer: "provider" })
+        ?.messageKey,
+    ).toBe("onlineLesson.journey.next.providerConfirmed");
+  });
+});

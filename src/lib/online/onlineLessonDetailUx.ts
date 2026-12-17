@@ -14,6 +14,8 @@ export type OnlineLessonDetailGuidance = {
 
 export function onlineLessonDetailGuidance(input: {
   status: string;
+  /** Who reads the guidance: the tutor never sees the customer's "pay" or "waiting for the tutor" copy. */
+  viewer?: "customer" | "provider";
   paymentCaptured: boolean;
   paidHeld: boolean;
   /** When the tutor accepted: `bookings.status_changed_at` while status is confirmed. */
@@ -37,7 +39,16 @@ export function onlineLessonDetailGuidance(input: {
   );
 
   if (journey === 0) {
-    return { messageKey: "onlineLesson.journey.next.requested" };
+    return {
+      messageKey:
+        input.viewer === "provider"
+          ? "onlineLesson.journey.next.providerRequested"
+          : "onlineLesson.journey.next.requested",
+    };
+  }
+
+  if (journey === 1 && input.viewer === "provider") {
+    return { messageKey: "onlineLesson.journey.next.providerConfirmed" };
   }
 
   if (journey === 1 && input.confirmedAt) {

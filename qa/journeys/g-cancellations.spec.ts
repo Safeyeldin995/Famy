@@ -107,14 +107,17 @@ test("g3. the tutor cancels a paid lesson: the customer sees it and gets the ful
   await expect(tutor.page).toHaveURL(new RegExp(`/online/lessons/${bookingId}`), { timeout: 30_000 });
   await expect(tutor.page.getByText("مؤكدة").first()).toBeVisible({ timeout: 30_000 });
   await snap(tutor.page, "g3-tutor-lesson-page");
-  await expect(
-    tutor.page.getByRole("button", { name: "إلغاء الحصة" }),
-    "the tutor can cancel a confirmed lesson",
-  ).toBeVisible({ timeout: 15_000 });
-  await tutor.page.getByRole("button", { name: "إلغاء الحصة" }).click();
+  // Provider copy, not the customer's «ننتظر تأكيد المدرس لطلبك» or «ادفع».
+  await expect(tutor.page.getByText("ننتظر تأكيد المدرس لطلبك")).toHaveCount(0);
+  const cancelBtn = tutor.page.getByRole("button", { name: "إلغاء هذه الحصة" });
+  await expect(cancelBtn, "the tutor can cancel a confirmed lesson").toBeVisible({ timeout: 15_000 });
+  await cancelBtn.click();
   const dialog = await chooseReason(tutor.page);
+  // cancel_booking records no fee when the provider cancels: the dialog says the refund is full.
+  await expect(dialog.getByText("سيسترد العميل المبلغ كاملا في محفظته على فامي", { exact: false })).toBeVisible();
   await snap(tutor.page, "g3-tutor-cancel-dialog");
   await dialog.getByRole("button", { name: /تأكيد/ }).click();
+  await expect(tutor.page.getByText("ألغيت الحصة، واسترد العميل المبلغ كاملا")).toBeVisible({ timeout: 30_000 });
   await expect.poll(async () => (await bookingRow(bookingId)).status, { timeout: 30_000 }).toBe("cancelled");
   await tutor.context.close();
 
@@ -123,5 +126,8 @@ test("g3. the tutor cancels a paid lesson: the customer sees it and gets the ful
   await expect(page.getByText("المدرس من ألغى")).toBeVisible();
   await snap(page, "g3-customer-sees-tutor-cancel");
   await expect.poll(() => walletAvailable(customer.userId), { timeout: 30_000 }).toBe(2000);
+  await page.goto("/online/wallet");
+  await expect(page.getByText(money(2000)).first(), "wallet page shows the full refund").toBeVisible({ timeout: 30_000 });
+  await snap(page, "g3-customer-wallet-refunded");
   await context.close();
 });

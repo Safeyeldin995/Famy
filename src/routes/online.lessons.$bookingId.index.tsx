@@ -245,6 +245,7 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
       : null;
   const guidance = onlineLessonDetailGuidance({
     status: String(booking.status),
+    viewer: isProvider ? "provider" : "customer",
     paymentCaptured: captured,
     paidHeld: paid,
     confirmedAt,
@@ -402,14 +403,25 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
         </button>
       ) : null}
 
-      <p className="text-pro-12 text-muted-foreground">{cancelPolicyBody}</p>
+      {isProvider && String(booking.status) === "confirmed" ? (
+        <button
+          type="button"
+          className="text-pro-13 font-bold text-coral underline-offset-2 hover:underline"
+          onClick={() => setCancelOpen(true)}
+        >
+          {t("onlineWeb.cancel.providerAction")}
+        </button>
+      ) : null}
+
+      {isCustomer ? <p className="text-pro-12 text-muted-foreground">{cancelPolicyBody}</p> : null}
 
       <CancelBookingDialog
         open={cancelOpen}
-        actorType="customer"
+        actorType={isProvider ? "provider" : "customer"}
         bookingStatus={String(booking.status)}
-        title={cancelDialog.title}
-        body={cancelDialog.body}
+        title={isProvider ? t("onlineWeb.cancel.providerTitle") : cancelDialog.title}
+        // cancel_booking records no fee when the provider cancels: the customer is refunded in full.
+        body={isProvider ? t("onlineWeb.cancel.providerBody") : cancelDialog.body}
         reasonLabel={t("bookingDetail.cancelReasonLabel")}
         notePlaceholder={t("bookingDetail.cancelReasonPlaceholder")}
         confirmLabel={t("bookingDetail.confirmAction")}
@@ -423,7 +435,7 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
               onSuccess: () => {
                 setCancelOpen(false);
                 toast.success(
-                  cancelSuccessCopy({
+                  isProvider ? t("onlineWeb.cancel.providerDone") : cancelSuccessCopy({
                     pending: isPendingRequest,
                     fee: cancelFee ?? null,
                     formatAmount: (n) => formatEGP(n, undefined, lang),
