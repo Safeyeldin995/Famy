@@ -38,7 +38,7 @@ import { groupServicesByDoor } from "@shared/provider/applyServiceDoors";
 import { rpcErrorKey, rpcErrorParams } from "@shared/rpcErrorMessage";
 import { onboardingMutationErrorMessage } from "@/lib/provider/onboardingErrors";
 import {
-  readCompletionErrors,
+  readMissingCodes,
   serverMissingItems,
   serverMissingLabelKey,
   type ServerMissingItem,
@@ -261,7 +261,7 @@ export function ProviderApplyFlow({
         goTo((step + 1) as Step);
       }
     } catch (e) {
-      const missing = serverMissingItems(readCompletionErrors(e));
+      const missing = serverMissingItems(readMissingCodes(e));
       if (missing.length > 0) {
         // The server's own list: show each item and open the first one.
         setServerMissing(missing);

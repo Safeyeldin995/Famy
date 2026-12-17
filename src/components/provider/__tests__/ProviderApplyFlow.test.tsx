@@ -187,3 +187,17 @@ it("babysitting without an age group blocks Next with a message but still saves 
   // Still on step 2.
   expect(screen.getByText("providerApply.wizard.maxChildren")).toBeTruthy();
 });
+
+it("shows every missing item the server lists, also two from the same section", async () => {
+  // errors keeps one code per section; the full list comes as completionMissing.
+  const refused = Object.assign(new Error("submission_incomplete"), {
+    completionErrors: { personal: "profile_photo_required" },
+    completionMissing: ["personal_details_incomplete", "profile_photo_required"],
+  });
+  const onSave = vi.fn().mockRejectedValue(refused);
+  render(<ProviderApplyFlow {...props} initial={readyBabysitter} initialStep={3} onSave={onSave} />);
+  fireEvent.click(screen.getByText("providerApply.wizard.submit"));
+  await waitFor(() => expect(screen.getByTestId("apply-server-missing")).toBeTruthy());
+  expect(screen.getByText("pro.onboardingWizard.errors.personal_details_incomplete")).toBeTruthy();
+  expect(screen.getByText("pro.onboardingWizard.errors.profile_photo_required")).toBeTruthy();
+});

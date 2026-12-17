@@ -1,6 +1,7 @@
 /**
  * The server's missing-items list (provider_onboarding_requirements, returned by
- * provider_submit_onboarding as `completionErrors`) mapped to where the apply wizard
+ * provider_submit_onboarding as `missing`, attached by useSubmitOnboarding as
+ * `completionMissing`) mapped to where the apply wizard
  * asks for each item. This only says WHERE to send the applicant; WHAT is required
  * stays on the server (no client copy of the rules).
  */
@@ -36,22 +37,28 @@ const PLACES: Record<string, [ApplyStepNumber, string, string]> = {
   accuracy_confirmation_required: [3, "apply-agree", "agreement"],
 };
 
-/** The `completionErrors` a refused submit carries (useSubmitOnboarding), or {}. */
-export function readCompletionErrors(error: unknown): Record<string, string> {
-  if (!error || typeof error !== "object" || !("completionErrors" in error)) return {};
-  const raw = (error as { completionErrors?: unknown }).completionErrors;
-  if (!raw || typeof raw !== "object") return {};
-  return Object.fromEntries(
-    Object.entries(raw as Record<string, unknown>).filter(
-      (entry): entry is [string, string] => typeof entry[1] === "string",
-    ),
-  );
+function stringList(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : [];
+}
+
+/**
+ * Every missing code a refused submit carries: the full `completionMissing` list when the
+ * server sent it, else the one-per-section `completionErrors` (older servers, or the phone
+ * check that raises before the list).
+ */
+export function readMissingCodes(error: unknown): string[] {
+  if (!error || typeof error !== "object") return [];
+  const e = error as { completionMissing?: unknown; completionErrors?: unknown };
+  const missing = stringList(e.completionMissing);
+  if (missing.length > 0) return missing;
+  const errors = e.completionErrors;
+  if (!errors || typeof errors !== "object") return [];
+  return stringList(Object.values(errors as Record<string, unknown>));
 }
 
 /** Each missing code once, in wizard order; unknown codes go to the last step. */
-export function serverMissingItems(errors: Record<string, string>): ServerMissingItem[] {
-  const codes = [...new Set(Object.values(errors))];
-  return codes
+export function serverMissingItems(codes: string[]): ServerMissingItem[] {
+  return [...new Set(codes)]
     .map((code) => {
       const [step, targetId, anchor] = PLACES[code] ?? [3, "apply-agree", "agreement"];
       return { code, step, targetId, anchor };

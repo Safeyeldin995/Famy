@@ -744,3 +744,51 @@ $$;
 
 REVOKE ALL ON FUNCTION public.provider_save_onboarding_section(text, jsonb) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.provider_save_onboarding_section(text, jsonb) TO authenticated;
+
+-- ---------------------------------------------------------------------------
+-- provider_submit_onboarding: latest full body (20261007100000) plus the full
+-- 'missing' list from provider_onboarding_requirements on a refused submit.
+-- 'errors' has one key per section, so a second missing item in the same
+-- section was lost. Grants unchanged.
+-- ---------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.provider_submit_onboarding()
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE
+  v_uid uuid := auth.uid();
+  v_provider public.providers;
+  v_completion jsonb;
+BEGIN
+  IF v_uid IS NULL OR NOT public.has_role(v_uid, 'provider') THEN
+    RAISE EXCEPTION 'Provider authorization required.' USING ERRCODE = '42501';
+  END IF;
+  SELECT * INTO v_provider FROM public.providers WHERE profile_id = v_uid FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Provider profile not found.' USING ERRCODE = '42501'; END IF;
+
+  IF v_provider.onboarding_status NOT IN ('DRAFT', 'NEEDS_CHANGES') THEN
+    IF v_provider.onboarding_status IN ('SUBMITTED', 'UNDER_REVIEW') THEN
+      RETURN jsonb_build_object('ok', true, 'already_submitted', true, 'status', v_provider.onboarding_status);
+    END IF;
+    RAISE EXCEPTION 'Application cannot be submitted in the current status.' USING ERRCODE = '42501';
+  END IF;
+
+  v_completion := public.provider_onboarding_submittable(v_provider.id);
+  IF NOT COALESCE((v_completion->>'complete')::boolean, false) THEN
+    -- 'errors' keeps one code per section (older clients); 'missing' lists
+    -- every missing item, so the wizards can show all of them at once.
+    RETURN jsonb_build_object(
+      'ok', false,
+      'errors', v_completion->'errors',
+      'missing', COALESCE(v_completion->'missing', '[]'::jsonb)
+    );
+  END IF;
+
+  PERFORM set_config('app.onboarding_internal_call', '1', true);
+  PERFORM public.apply_provider_onboarding_status(
+    v_provider.id, 'SUBMITTED', v_uid, 'provider', 'submitted', NULL, NULL, NULL, '{}'::jsonb
+  );
+
+  RETURN jsonb_build_object('ok', true, 'status', 'SUBMITTED');
+END;
+$$;
+REVOKE ALL ON FUNCTION public.provider_submit_onboarding() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.provider_submit_onboarding() TO authenticated;

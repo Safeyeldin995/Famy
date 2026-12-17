@@ -6346,6 +6346,7 @@ const en = {
     settlements_due: "Settlements this week",
   },
   adminReview: {
+    priceNotSet: "Price not set yet",
     actorRole: {
       admin: "Admin",
       provider: "Provider",

@@ -6207,6 +6207,7 @@ const ar: Translation = {
     settlements_due: "تسويات قيد التحصيل",
   },
   adminReview: {
+    priceNotSet: "لم يحدد السعر بعد",
     actorRole: {
       admin: "الإدارة",
       provider: "مقدم الخدمة",

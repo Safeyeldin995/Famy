@@ -62,7 +62,7 @@ describe("servicesToRemove", () => {
 
 
 import {
-  readCompletionErrors,
+  readMissingCodes,
   serverMissingItems,
   serverMissingLabelKey,
 } from "@shared/provider/applyServerMissing";
@@ -79,7 +79,7 @@ describeServer("server missing items in the app wizard", () => {
         experience: "babysitting_details_required",
       },
     });
-    const items = serverMissingItems(readCompletionErrors(error));
+    const items = serverMissingItems(readMissingCodes(error));
     expectServer(items.map((i) => [i.code, i.step, i.anchor])).toEqual([
       ["gender_required", 2, "services"],
       ["babysitting_details_required", 2, "services"],
@@ -89,7 +89,17 @@ describeServer("server missing items in the app wizard", () => {
       "pro.onboardingWizard.errors.gender_required",
     );
   });
+  itServer("prefers the full missing list: two items of one section both show", () => {
+    const error = Object.assign(new Error("submission_incomplete"), {
+      completionErrors: { personal: "profile_photo_required" },
+      completionMissing: ["personal_details_incomplete", "profile_photo_required"],
+    });
+    expectServer(serverMissingItems(readMissingCodes(error)).map((i) => i.code)).toEqual([
+      "personal_details_incomplete",
+      "profile_photo_required",
+    ]);
+  });
   itServer("an error without completionErrors gives no items", () => {
-    expectServer(serverMissingItems(readCompletionErrors(new Error("x")))).toEqual([]);
+    expectServer(serverMissingItems(readMissingCodes(new Error("x")))).toEqual([]);
   });
 });

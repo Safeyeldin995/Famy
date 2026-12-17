@@ -44,7 +44,7 @@ import { setupDateOfBirth } from "@/lib/provider/setupHelpers";
 import { governorateOptions, isEgyptGovernorateCode } from "@/lib/geo/egyptGovernorates";
 import { rpcErrorKey, rpcErrorParams } from "@/lib/rpcErrorMessage";
 import {
-  readCompletionErrors,
+  readMissingCodes,
   serverMissingItems,
   serverMissingLabelKey,
   type ServerMissingItem,
@@ -231,7 +231,7 @@ export function ProviderApplyFlow({
         goTo((step + 1) as Step);
       }
     } catch (e) {
-      const missing = serverMissingItems(readCompletionErrors(e));
+      const missing = serverMissingItems(readMissingCodes(e));
       if (missing.length > 0) {
         // The server's own list: show each item and open the first one.
         setServerMissing(missing);
