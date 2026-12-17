@@ -8,12 +8,14 @@ import {
   checkRescheduleStart,
   rescheduleChoices,
   rescheduleCounterTimes,
+  rescheduleNoticePolicy,
   rescheduleOfferedSlots,
   rescheduleSlotRule,
   rescheduleProposal,
   rescheduleSessionMs,
   rescheduleSlotMinutes,
 } from "../rescheduleModel";
+import { slotMinNoticeHours } from "../pending-expiry";
 
 const originalTz = process.env.TZ;
 const ZONES = ["UTC", "Africa/Cairo", "America/New_York"] as const;
@@ -274,5 +276,20 @@ describe("reschedule rules (shared by web and app)", () => {
     expect(canReschedule("confirmed")).toBe(true);
     expect(canReschedule("in_progress")).toBe(false);
     expect(canReschedule("cancelled")).toBe(false);
+  });
+});
+
+describe("reschedule notice policy (issue #934)", () => {
+  const expiry = { pending_ttl_hours: 12, min_hours_before_start: 2, auto_complete_hours: 6 };
+  it("a confirmed booking needs only the provider's min_notice_hours, like assert_reschedule_slot", () => {
+    expect(rescheduleNoticePolicy("confirmed")).toBe("reschedule");
+    expect(slotMinNoticeHours(rescheduleNoticePolicy("confirmed"), 0, expiry)).toBe(0);
+    expect(slotMinNoticeHours(rescheduleNoticePolicy("confirmed"), 1, expiry)).toBe(1);
+    expect(slotMinNoticeHours(rescheduleNoticePolicy("confirmed"), 6, expiry)).toBe(6);
+  });
+  it("a pending booking keeps the creation floor (expire_pending_bookings)", () => {
+    expect(rescheduleNoticePolicy("pending")).toBe("create");
+    expect(slotMinNoticeHours(rescheduleNoticePolicy("pending"), 0, expiry)).toBe(2);
+    expect(slotMinNoticeHours(rescheduleNoticePolicy("pending"), 6, expiry)).toBe(6);
   });
 });

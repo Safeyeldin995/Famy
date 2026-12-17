@@ -13,6 +13,7 @@ import {
 import { filterFixedStartSlots, type PackageService } from "@/lib/pricing/servicePackages";
 import { QueryError } from "@/components/famio/QueryError";
 import type { BookSlot } from "@/components/famio/BookScheduleStep";
+import type { SlotNoticePolicy } from "@/lib/booking/pending-expiry";
 
 type Props = {
   providerId: string;
@@ -34,8 +35,13 @@ type Props = {
   onTimeChange: (slot: BookSlot) => void;
   /** Online lessons look up the tutor's online settings, not the saved address (D6). */
   serviceMode?: "in_person" | "online";
-  /** Reschedule: the booking being moved does not block its own neighbouring slots. */
-  excludeBookingId?: string | null;
+  /**
+   * Reschedule: the booking being moved. Its own settings and notice rule apply, and it
+   * does not block its own neighbouring slots (useAvailableSlots).
+   */
+  rescheduleBookingId?: string | null;
+  /** Notice rule for the slots; new bookings use the default ("create"). */
+  noticePolicy?: SlotNoticePolicy;
 };
 
 function DatePill({ day, index, ...props }: Props & { day: Date; index: number }) {
@@ -45,7 +51,8 @@ function DatePill({ day, index, ...props }: Props & { day: Date; index: number }
     cairoTime: props.cairoTime,
     fixedStartTime: props.service.fixed_start_time,
     serviceMode: props.serviceMode,
-    excludeBookingId: props.excludeBookingId,
+    rescheduleBookingId: props.rescheduleBookingId,
+    noticePolicy: props.noticePolicy,
   });
   const unavailable =
     index >= bookingDayCount(props.maxAdvanceDays) ||
@@ -80,7 +87,8 @@ export function BookingWhen(props: Props) {
     cairoTime: props.cairoTime,
     fixedStartTime: props.service.fixed_start_time,
     serviceMode: props.serviceMode,
-    excludeBookingId: props.excludeBookingId,
+    rescheduleBookingId: props.rescheduleBookingId,
+    noticePolicy: props.noticePolicy,
     includeUnavailable: true,
   });
   const displaySlots = candidates.isSuccess

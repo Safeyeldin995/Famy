@@ -19,6 +19,7 @@ import {
 import { Text } from "../Text";
 import { colors, radius, selectionControl, space } from "../theme";
 import { QueryState } from "../Page";
+import type { SlotNoticePolicy } from "@shared/booking/pending-expiry";
 type Slot = { start: Date; end: Date; label: string };
 type Props = {
   providerId: string;
@@ -40,8 +41,13 @@ type Props = {
   onTimeChange: (slot: Slot) => void;
   /** Online lessons look up the tutor's online settings, not the saved address (D6). */
   serviceMode?: "in_person" | "online";
-  /** Reschedule: the booking being moved does not block its own neighbouring slots. */
-  excludeBookingId?: string | null;
+  /**
+   * Reschedule: the booking being moved. Its own settings and notice rule apply, and it
+   * does not block its own neighbouring slots (useAvailableSlots).
+   */
+  rescheduleBookingId?: string | null;
+  /** Notice rule for the slots; new bookings use the default ("create"). */
+  noticePolicy?: SlotNoticePolicy;
 };
 function Day({ day, index, ...props }: Props & { day: Date; index: number }) {
   const slots = useAvailableSlots(props.providerId, day, props.durationMinutes, {
@@ -50,7 +56,8 @@ function Day({ day, index, ...props }: Props & { day: Date; index: number }) {
     cairoTime: props.cairoTime,
     fixedStartTime: props.service.fixed_start_time,
     serviceMode: props.serviceMode,
-    excludeBookingId: props.excludeBookingId,
+    rescheduleBookingId: props.rescheduleBookingId,
+    noticePolicy: props.noticePolicy,
   });
   const disabled =
     index >= bookingDayCount(props.maxAdvanceDays) ||
@@ -104,7 +111,8 @@ export function CustomerBookingWhen(props: Props) {
     cairoTime: props.cairoTime,
     fixedStartTime: props.service.fixed_start_time,
     serviceMode: props.serviceMode,
-    excludeBookingId: props.excludeBookingId,
+    rescheduleBookingId: props.rescheduleBookingId,
+    noticePolicy: props.noticePolicy,
     includeUnavailable: true,
   });
   const display = candidates.isSuccess

@@ -1,11 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 // D6 / PR #932 review: the reschedule slot lookup sends the booking's service mode and
 // excludes the booking being moved, like respond_reschedule('accept') does.
+// Issue #934: the reschedule lookup reads the booking's own settings and applies only the
+// provider's min_notice_hours (assert_reschedule_slot), not the new-booking floor.
 const state = vi.hoisted(() => ({
   calls: [] as { name: string; args: Record<string, unknown> }[],
   own: { start_at: "", end_at: "" },
   rules: [{ start_time: "12:00", end_time: "18:00" }] as { start_time: string; end_time: string }[],
   queryFn: async (): Promise<{ start: Date; end: Date; label: string }[]> => [],
+  /** false: the provider no longer passes today's marketplace checks (no settings row). */
+  marketplaceEligible: true,
+  provider: { is_active: true, vacation_mode: false, min_notice_hours: 2, max_advance_days: 30, buffer_minutes: 15 },
 }));
 vi.mock("@tanstack/react-query", () => ({
   useQuery: (options: { queryFn: typeof state.queryFn }) => {
@@ -22,14 +27,18 @@ vi.mock("@/integrations/supabase/client", () => ({
         // Mirrors the SQL: the excluded booking is not returned to its own customer.
         return { data: args.p_exclude_booking_id === "booking-1" ? [] : [state.own], error: null };
       }
+      if (name === "booking_scheduling_settings") {
+        return { data: args.p_booking_id === "booking-1" ? [state.provider] : [], error: null };
+      }
+      if (name !== "marketplace_provider_booking_settings") throw new Error(`unexpected rpc ${name}`);
+      if (!state.marketplaceEligible) return { data: [], error: null };
       // An online-only tutor: in-person settings (with a saved address) have no row.
       if (args.p_service_mode !== "online" && args.p_address_id) return { data: [], error: null };
-      return {
-        data: [{ vacation_mode: false, min_notice_hours: 2, max_advance_days: 30, buffer_minutes: 15 }],
-        error: null,
-      };
+      const { is_active: _active, ...marketplaceRow } = state.provider;
+      return { data: [marketplaceRow], error: null };
     },
     from: (table: string) => {
+      state.calls.push({ name: `from:${table}`, args: {} });
       const rows: Record<string, unknown> = {
         availability_rules: state.rules,
       };
@@ -47,12 +56,21 @@ vi.mock("@/integrations/supabase/client", () => ({
   },
 }));
 import { useAvailableSlots } from "../queries";
-import { cairoHourMinute, cairoSlotStart, rescheduleChoices } from "@/lib/booking/rescheduleModel";
+import {
+  cairoHourMinute,
+  cairoSlotStart,
+  rescheduleChoices,
+  rescheduleNoticePolicy,
+} from "@/lib/booking/rescheduleModel";
 import { cairoYmd } from "@/lib/online/onlineWebCairoTime";
+import { slotMinNoticeHours } from "@/lib/booking/pending-expiry";
 
 let day: Date;
 beforeEach(() => {
+  vi.useRealTimers();
   state.calls = [];
+  state.marketplaceEligible = true;
+  state.provider = { is_active: true, vacation_mode: false, min_notice_hours: 2, max_advance_days: 30, buffer_minutes: 15 };
   state.rules = [{ start_time: "12:00", end_time: "18:00" }];
   day = new Date();
   day.setDate(day.getDate() + 3);
@@ -71,7 +89,6 @@ describe("reschedule slot lookup", () => {
       addressId: "saved-address",
       serviceMode: "online",
       cairoTime: true,
-      excludeBookingId: "booking-1",
     });
     const slots = await state.queryFn();
     const settings = state.calls.find((c) => c.name === "marketplace_provider_booking_settings");
@@ -79,8 +96,79 @@ describe("reschedule slot lookup", () => {
     expect(slots.length).toBeGreaterThan(0);
   });
 
+  it("a reschedule reads the booking's own settings, not the marketplace lookup", async () => {
+    useAvailableSlots("tutor", day, 120, {
+      serviceId: "lang",
+      addressId: "saved-address",
+      serviceMode: "online",
+      cairoTime: true,
+      rescheduleBookingId: "booking-1",
+    });
+    await state.queryFn();
+    const settings = state.calls.find((c) => c.name === "booking_scheduling_settings");
+    expect(settings?.args).toEqual({ p_booking_id: "booking-1" });
+    expect(state.calls.some((c) => c.name === "marketplace_provider_booking_settings")).toBe(false);
+  });
+
+  it("a provider no longer eligible in the marketplace still offers times for an existing booking", async () => {
+    state.marketplaceEligible = false;
+    useAvailableSlots("tutor", day, 120, { serviceMode: "online", cairoTime: true });
+    expect(await state.queryFn()).toEqual([]);
+    useAvailableSlots("tutor", day, 120, { serviceMode: "online", cairoTime: true, rescheduleBookingId: "booking-1" });
+    const slots = rescheduleChoices(await state.queryFn(), state.own.start_at);
+    expect(slots.map((s) => cairoHourMinute(s.start))).toEqual(["14:00", "16:00"]);
+  });
+
+  it("an inactive provider offers no reschedule times (check_booking_slot refuses them)", async () => {
+    state.provider = { ...state.provider, is_active: false };
+    useAvailableSlots("tutor", day, 120, { serviceMode: "online", cairoTime: true, rescheduleBookingId: "booking-1" });
+    expect(await state.queryFn()).toEqual([]);
+  });
+
+  it("a confirmed booking's reschedule applies the provider's notice only; a new booking keeps the 2-hour floor", async () => {
+    // Provider allows 0 hours' notice. Now is 11:00 Cairo on the picked day.
+    state.provider = { ...state.provider, min_notice_hours: 0, buffer_minutes: 0 };
+    const ymd = cairoYmd(new Date(+day + 12 * 3600000));
+    state.own = {
+      start_at: cairoSlotStart(ymd, "16:00").toISOString(),
+      end_at: cairoSlotStart(ymd, "18:00").toISOString(),
+    };
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(cairoSlotStart(ymd, "11:00"));
+
+    useAvailableSlots("tutor", day, 120, {
+      serviceMode: "online",
+      cairoTime: true,
+      rescheduleBookingId: "booking-1",
+      noticePolicy: rescheduleNoticePolicy("confirmed"),
+    });
+    const moved = await state.queryFn();
+    expect(moved.map((s) => cairoHourMinute(s.start))).toEqual(["12:00", "14:00", "16:00"]);
+    // The creation floor is not even loaded for a reschedule.
+    expect(state.calls.some((c) => c.name === "from:settings")).toBe(false);
+
+    state.calls = [];
+    useAvailableSlots("tutor", day, 120, { serviceMode: "online", cairoTime: true });
+    const created = await state.queryFn();
+    // 12:00 is inside the 2-hour floor; 16:00 is the booking itself (busy for a new booking).
+    expect(created.map((s) => cairoHourMinute(s.start))).toEqual(["14:00"]);
+    expect(state.calls.some((c) => c.name === "from:settings")).toBe(true);
+
+    // A pending booking keeps the creation floor (expire_pending_bookings would cancel it).
+    state.calls = [];
+    useAvailableSlots("tutor", day, 120, {
+      serviceMode: "online",
+      cairoTime: true,
+      rescheduleBookingId: "booking-1",
+      noticePolicy: rescheduleNoticePolicy("pending"),
+    });
+    const pending = await state.queryFn();
+    expect(pending.map((s) => cairoHourMinute(s.start))).toEqual(["14:00", "16:00"]);
+    expect(state.calls.some((c) => c.name === "from:settings")).toBe(true);
+  });
+
   it("moving 12:00-14:00 to 14:00-16:00 is offered: the booking does not block itself", async () => {
-    useAvailableSlots("tutor", day, 120, { serviceMode: "online", cairoTime: true, excludeBookingId: "booking-1" });
+    useAvailableSlots("tutor", day, 120, { serviceMode: "online", cairoTime: true, rescheduleBookingId: "booking-1" });
     const slots = await state.queryFn();
     const busy = state.calls.find((c) => c.name === "provider_busy_ranges");
     expect(busy?.args.p_exclude_booking_id).toBe("booking-1");
@@ -102,12 +190,30 @@ describe("reschedule slot lookup", () => {
       serviceMode: "in_person",
       cairoTime: true,
       fixedStartTime: "18:00:00",
-      excludeBookingId: "booking-1",
+      rescheduleBookingId: "booking-1",
     });
     const slots = await state.queryFn();
     expect(slots.map((s) => cairoHourMinute(s.start))).toEqual(["18:00"]);
     expect(+slots[0]!.end - +slots[0]!.start).toBe(720 * 60000);
     const busy = state.calls.find((c) => c.name === "provider_busy_ranges")!;
     expect(new Date(String(busy.args.p_to)) >= slots[0]!.end).toBe(true);
+  });
+});
+
+describe("slot notice policy", () => {
+  const expiry = { pending_ttl_hours: 12, min_hours_before_start: 2, auto_complete_hours: 6 };
+  it("a new booking uses the stricter of the creation floor and the provider's notice", () => {
+    expect(slotMinNoticeHours("create", 0, expiry)).toBe(2);
+    expect(slotMinNoticeHours("create", 5, expiry)).toBe(5);
+  });
+  it("a confirmed booking is rescheduled with the provider's notice; a pending one keeps the floor", () => {
+    expect(rescheduleNoticePolicy("confirmed")).toBe("reschedule");
+    expect(rescheduleNoticePolicy("pending")).toBe("create");
+  });
+  it("a reschedule uses the provider's notice only, like check_booking_slot", () => {
+    expect(slotMinNoticeHours("reschedule", 0, expiry)).toBe(0);
+    expect(slotMinNoticeHours("reschedule", 1, expiry)).toBe(1);
+    expect(slotMinNoticeHours("reschedule", 5, expiry)).toBe(5);
+    expect(slotMinNoticeHours("reschedule", -3, expiry)).toBe(0);
   });
 });
