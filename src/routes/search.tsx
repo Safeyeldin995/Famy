@@ -1,6 +1,5 @@
 import { useSchoolTutoringLive } from "@/lib/catalog/useSchoolTutoringLive";
 import { CustomerFilterPicker } from "@/components/famio/CustomerFilterPicker";
-import { useCustomerPreviewPath } from "@/components/famio/useCustomerPreviewPath";
 import { isFixedPackage, packageLabel, type PackageService } from "@/lib/pricing/servicePackages";
 import { createFileRoute, Link, useSearch } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
@@ -41,7 +40,6 @@ type Filter = "all" | "babysitting" | "tutoring" | "top";
 
 function SearchPage() {
   const { t } = useTranslation();
-  const previewPath = useCustomerPreviewPath();
   const lang = currentLang();
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
@@ -158,7 +156,7 @@ function SearchPage() {
         {t("bookingUx.changeArea")}
       </button>
       <Link
-        to={previewPath("/addresses/new") as "/addresses/new"}
+        to={"/addresses/new" as "/addresses/new"}
         className="inline-flex min-h-11 items-center px-3 font-bold text-brand"
       >
         {t("addresses.addAddress")}
@@ -276,7 +274,7 @@ function SearchPage() {
               body={t("customerHome.addressHint")}
               action={
                 <Link
-                  to={previewPath("/addresses/new")}
+                  to={"/addresses/new"}
                   className="focus-ring inline-flex min-h-11 items-center text-pro-14 font-bold text-brand"
                 >
                   {t("addresses.addAddress")}

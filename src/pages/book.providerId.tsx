@@ -116,7 +116,6 @@ import { planPostCreatePayment, stashPendingPayment } from "@/lib/booking/post-c
 import { useCustomerWalletBalances } from "@/lib/db/customer-wallet-queries";
 import { resolveWalletOnlyPaymentMethod, walletSplitView } from "@/lib/booking/walletCheckout";
 import { applyWalletAtCheckout, walletCheckoutCaptured } from "@/lib/booking/applyWalletAtCheckout";
-import { previewPath } from "@/lib/preview/previewPath";
 import {
   canContinueForWhom,
   defaultForWhom,
@@ -624,7 +623,7 @@ function BookContentForm({
 
   const otherProviders = (
     <Link
-      to={previewPath("/search") as "/search"}
+      to={"/search" as "/search"}
       search={{ serviceId: activeService?.service?.id ?? serviceId ?? undefined }}
       className="inline-flex min-h-11 items-center px-3 text-pro-14 font-bold text-brand underline"
     >
@@ -671,7 +670,7 @@ function BookContentForm({
             <div>
               {otherProviders}
               <Link
-                to={previewPath("/addresses/new") as "/addresses/new"}
+                to={"/addresses/new" as "/addresses/new"}
                 className="inline-flex min-h-11 items-center px-3 text-pro-14 font-bold text-brand"
               >
                 {t("addresses.addAddress")}
@@ -1140,7 +1139,7 @@ function BookContentForm({
 
   const handleBack = () => {
     if (step === 0)
-      nav({ to: previewPath("/provider/$id") as "/provider/$id", params: { id: p.id } });
+      nav({ to: "/provider/$id" as "/provider/$id", params: { id: p.id } });
     else setStep(step - 1);
   };
 
@@ -1923,7 +1922,7 @@ function BookContentForm({
                     {t("customerRound2.paymentEmpty")}
                   </p>
                   <Link
-                    to={previewPath("/help") as "/help"}
+                    to={"/help" as "/help"}
                     className="inline-flex min-h-11 items-center px-3 font-bold text-brand"
                   >
                     {t("bookingUx.contactSupport")}
@@ -1991,7 +1990,7 @@ function BookContentForm({
           onClick={
             stepKey === "review" && noPaymentMethods
               ? () => {
-                  void nav({ to: previewPath("/help") as "/help" });
+                  void nav({ to: "/help" as "/help" });
                 }
               : next
           }

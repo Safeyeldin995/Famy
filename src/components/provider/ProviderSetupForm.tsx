@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { proPath } from "@/lib/preview/previewPath";
+import { proPath } from "@/lib/provider/proPath";
 import { packageEndTime, type PackageService } from "@/lib/pricing/servicePackages";
 import { timeChoiceLabel } from "@/lib/provider/scheduleDate";
 import { workingHoursState, addPackageWorkingHours } from "@/lib/provider/setupHelpers";

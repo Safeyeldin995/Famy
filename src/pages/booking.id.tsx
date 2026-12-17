@@ -4,7 +4,6 @@ import { supportTicketNumber } from "@/lib/support/generalTicket";
 import { PaymobAppReturn } from "@/components/site/PaymobAppReturn";
 import { CustomerPageHeader } from "@/components/famio/CustomerPageHeader";
 import { ProfileAvatar } from "@/components/provider/ProfileAvatar";
-import { previewPath } from "@/lib/preview/previewPath";
 import { LessonReportSection } from "@/components/lessonReports/LessonReportSection";
 import { onlineWebStudentProgressPath } from "@/lib/web/onlineWebSurface";
 import { Link, useNavigate, getRouteApi } from "@tanstack/react-router";
@@ -332,7 +331,7 @@ export function BookingDetailContent({
           body={t("bookingDetail.notFoundBody")}
           action={
             <Link
-              to={previewPath("/home")}
+              to={"/home"}
               className="focus-ring tap-scale inline-flex items-center rounded-full bg-brand px-5 py-3 text-sm font-extrabold text-brand-foreground"
             >
               {t("bookingDetail.backHome")}
@@ -1195,7 +1194,7 @@ export function BookingDetailContent({
           </button>
         )}
         <Link
-          to={previewPath("/home")}
+          to={"/home"}
           className="block py-3 text-center text-sm font-semibold text-muted-foreground"
         >
           {t("bookingDetail.backHome")}

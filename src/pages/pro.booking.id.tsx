@@ -1,6 +1,5 @@
 import { localizedPlaceLabel } from "@/components/famio/customerAreaLabel";
 import { providerEarningLabelKey, providerEarningKind, type ProviderEarningBooking } from "@/lib/support/generalTicket";
-import { PREVIEW_NOW_ISO } from "@/lib/preview/constants";
 import { bookingTeachingSummary } from "@/lib/tutoring/bookingTeachingSummary";
 import { memberAgeTranslation, bookingMemberAgeTranslation } from "@/lib/familyMemberAge";
 import { BookingActionDock } from "@/components/provider/BookingActionDock";
@@ -64,7 +63,7 @@ import {
   LifeBuoy,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { proPath } from "@/lib/preview/previewPath";
+import { proPath } from "@/lib/provider/proPath";
 import { providerBookingValue } from "@/lib/earnings/aggregateProviderEarnings";
 import {
   ElderCareDetailsCard,
@@ -90,7 +89,7 @@ const SUPPORT_CATEGORIES: TicketCategory[] = [
 
 type DialogKind = "" | "decline" | "cancel" | "no_show" | "dispute" | "support";
 
-export function ProBookingDetail({ id, preview = false }: { id: string; preview?: boolean }) {
+export function ProBookingDetail({ id }: { id: string }) {
   const { t } = useTranslation();
   const lang = useLang();
   const dateLoc = lang === "ar" ? "ar-EG" : "en-US";
@@ -100,7 +99,7 @@ export function ProBookingDetail({ id, preview = false }: { id: string; preview?
   // Online lessons have their own page on the web (/online/lessons/<id>).
   useEffect(() => {
     if (
-      !preview &&
+      !false &&
       q.data &&
       String((q.data as { service_mode?: string }).service_mode) === "online"
     ) {
@@ -111,14 +110,13 @@ export function ProBookingDetail({ id, preview = false }: { id: string; preview?
         replace: true,
       });
     }
-  }, [preview, q.data, id, nav]);
+  }, [q.data, id, nav]);
   // Re-render on a clock so a time-locked step unlocks by itself.
-  const [nowMs, setNowMs] = useState(() => (preview ? +new Date(PREVIEW_NOW_ISO) : Date.now()));
+  const [nowMs, setNowMs] = useState(() => (Date.now()));
   useEffect(() => {
-    if (preview) return;
     const timer = window.setInterval(() => setNowMs(Date.now()), 30_000);
     return () => window.clearInterval(timer);
-  }, [preview]);
+  }, []);
   const mut = useProviderUpdateBookingStatus();
   const cancelBooking = useCancelBooking();
   const cancellationQ = useBookingCancellation(q.data?.status === "cancelled" ? id : undefined);

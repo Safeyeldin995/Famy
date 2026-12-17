@@ -11,7 +11,6 @@ import {
   emptyAddressFormValue,
 } from "@/components/famio/AddressForm";
 import { useAddresses, useCreateAddress } from "@/lib/db/queries";
-import { previewPath } from "@/lib/preview/previewPath";
 
 export const Route = createFileRoute("/addresses/new")({ component: NewAddress });
 
@@ -30,7 +29,7 @@ function NewAddress() {
         is_default: isFirst || value.isDefault,
       });
       toast.success(t("addresses.saved", "Address saved"));
-      nav({ to: previewPath("/addresses") as "/addresses" });
+      nav({ to: "/addresses" as "/addresses" });
     } catch {
       toast.error(t("setup.saveFailed"));
     }

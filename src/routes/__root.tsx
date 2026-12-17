@@ -12,7 +12,7 @@ import {
   rootRouteId,
 } from "@tanstack/react-router";
 import { webEmailAuthEnabledFromEnv } from "@/lib/auth/emailAuthFlags";
-import { isWebSurfacePathAllowed, normalizeWebPathname } from "@/lib/web/webSurface";
+import { isRetiredPreviewPath, isWebSurfacePathAllowed, normalizeWebPathname } from "@/lib/web/webSurface";
 import { webPathForAppLink } from "@/lib/web/openInApp";
 import { useCustomerWebAuthGate } from "@/lib/web/useCustomerWebAuthGate";
 import { CustomerAreaRoleGuard } from "@/lib/web/CustomerAreaRoleGuard";
@@ -22,12 +22,6 @@ function matchesAppPage(matches: ReadonlyArray<{ routeId: string }>): boolean {
   return matches.some((match) => match.routeId !== rootRouteId);
 }
 
-function previewRoutesEnabledForWebSurface(): boolean {
-  if (import.meta.env.SSR) {
-    return process.env.PREVIEW_ROUTES_ENABLED === "true";
-  }
-  return import.meta.env.VITE_PREVIEW_ROUTES_ENABLED === "true";
-}
 import { useEffect, useState, useCallback, Fragment, type ReactNode } from "react";
 import { createSessionQueryIsolation } from "@/lib/auth/sessionQueryIsolation";
 
@@ -97,11 +91,12 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   beforeLoad: ({ location, matches }) => {
-    const previewRoutesEnabled = previewRoutesEnabledForWebSurface();
+    if (isRetiredPreviewPath(location.pathname)) {
+      throw redirect({ to: "/", replace: true, statusCode: 302 });
+    }
     const customerEmailAuthEnabled = webEmailAuthEnabledFromEnv();
     if (
       !isWebSurfacePathAllowed(location.pathname, location.search, {
-        previewRoutesEnabled,
         customerEmailAuthEnabled,
       })
     ) {

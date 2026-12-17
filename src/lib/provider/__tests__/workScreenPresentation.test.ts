@@ -76,9 +76,9 @@ describe("notification row navigation", () => {
     expect(
       notificationRowNavigation(
         { id: "n1", deep_link: "/pro/booking/abc" },
-        (path) => `/preview${path}`,
+        (path) => `/app${path}`,
       ),
-    ).toEqual({ markReadId: "n1", to: "/preview/pro/booking/abc" });
+    ).toEqual({ markReadId: "n1", to: "/app/pro/booking/abc" });
   });
   it("still opens an already-read row without marking it again", () => {
     expect(

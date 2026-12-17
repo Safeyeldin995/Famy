@@ -9,7 +9,6 @@ import { useTranslation } from "react-i18next";
 import { FamyWordmark } from "@/components/famio/FamyWordmark";
 import "./providerDesktop.css";
 import { ICON_STROKE_BOLD } from "@/lib/icons/constants";
-import { normalizeProPathname } from "@/lib/preview/previewPath";
 
 export function ProviderShell({
   children,
@@ -49,7 +48,7 @@ export function ProviderBottomNav() {
   const { t } = useTranslation();
   const visibleTabs = useVisibleTabs();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const navPath = normalizeProPathname(pathname);
+  const navPath = pathname;
 
   return (
     <nav
@@ -68,9 +67,7 @@ export function ProviderBottomNav() {
               return (
                 <li key={tab.to}>
                   <Link
-                    to={
-                      (pathname.startsWith("/preview/pro") ? `/preview${tab.to}` : tab.to) as "/pro"
-                    }
+                    to={tab.to as "/pro"}
                     aria-current={active ? "page" : undefined}
                     className={`focus-ring pro-bn flex min-h-12 flex-col items-center justify-center gap-0.5 px-1 py-2 ${active ? "on" : ""}`}
                   >
@@ -97,14 +94,13 @@ export function ProviderBottomNav() {
 
 function useProTabs() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const preview = pathname.startsWith("/preview/pro");
-  const navPath = normalizeProPathname(pathname);
+  const navPath = pathname;
   const visibleTabs = useVisibleTabs();
   return {
     pathname,
     items: visibleTabs.map((tab) => ({
       ...tab,
-      href: (preview ? `/preview${tab.to}` : tab.to) as "/pro",
+      href: tab.to as "/pro",
       active:
         tab.to === "/pro" ? navPath === "/pro" || navPath === "/pro/" : navPath.startsWith(tab.to),
     })),

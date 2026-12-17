@@ -18,7 +18,7 @@ import {
 } from "@/lib/booking/timeWindow";
 import { formatCustomerBookingListWhen } from "@/lib/format";
 import { currentLang } from "@/lib/i18n";
-import { useProPath } from "@/lib/provider/useProPath";
+import { proPath } from "@/lib/provider/proPath";
 import { useProviderUpdateBookingStatus } from "@/lib/db/provider-queries";
 import { ICON_STROKE } from "@/lib/icons/constants";
 import { v5Card } from "@/lib/web/v5Classes";
@@ -50,7 +50,6 @@ export function HomeProviderActiveBookingCard({
   pendingCount: number;
 }) {
   const { t } = useTranslation();
-  const proPath = useProPath();
   const lang = currentLang();
   const mut = useProviderUpdateBookingStatus();
   const [nowMs, setNowMs] = useState(() => Date.now());

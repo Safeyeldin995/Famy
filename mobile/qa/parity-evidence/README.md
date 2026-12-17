@@ -1,5 +1,7 @@
 # Mobile/web parity — work in progress
 
+> The `/preview` routes and their mock data were removed (Phase 3), with the web capture scripts that used them. Evidence comes only from real routes and the emulator.
+
 **This branch does not complete screen-by-screen parity. Do not merge it as a completed parity release.**
 
 Current continuation base: `e974a84` (merged PR #246), branch `codex/mobile-web-parity-5`. **This is still a partial customer implementation, not closure of every No row.** Provider files and protected auth/session/LaunchGate/app.json files are unchanged. Older sections below are historical evidence.

@@ -27,8 +27,6 @@ import {
   type HomeDoorId,
 } from "@/lib/catalog/homeCategories";
 import { LessonIllustration } from "@/components/lessons/LessonIllustration";
-import { previewPath } from "@/lib/preview/previewPath";
-import { isPreviewRoute } from "@/lib/preview/constants";
 import { useProviderOnlyCustomerRedirect } from "@/lib/auth/providerOnlyCustomerGuard";
 
 export const Route = createFileRoute("/home")({ component: Home });
@@ -50,7 +48,7 @@ function Home() {
       <header className="relative overflow-hidden rounded-b-[2rem] bg-gradient-to-b from-brand/[0.12] via-brand/[0.05] to-white px-5 pb-6">
         <div className="safe-top flex items-center justify-between gap-3 pt-4">
           <Link
-            to={previewPath("/addresses")}
+            to={"/addresses"}
             className="focus-ring flex min-h-11 min-w-0 items-center gap-2 rounded-full bg-white px-3.5 py-2 text-pro-13 font-bold shadow-sm"
           >
             <MapPin className="h-4 w-4 shrink-0 text-brand" strokeWidth={ICON_STROKE_BOLD} />
@@ -58,7 +56,7 @@ function Home() {
             <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
           </Link>
           <Link
-            to={previewPath("/notifications")}
+            to={"/notifications"}
             aria-label={t("common.notifications")}
             className="focus-ring relative grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white shadow-sm"
           >
@@ -104,7 +102,7 @@ function Home() {
                   <Link
                     key={id}
                     data-testid={`home-door-${id}`}
-                    to={isPreviewRoute() ? "/preview/category/$id" : "/category/$id"}
+                    to={"/category/$id"}
                     params={{ id }}
                     className={`focus-ring tap-scale relative flex min-h-40 flex-col justify-between gap-3 overflow-hidden rounded-3xl p-4 ${door.surface} ${spanRow ? "col-span-2" : ""}`}
                   >
@@ -165,7 +163,7 @@ function Home() {
                 {t("customerHome.addressHint")}
               </p>
               <Link
-                to={previewPath("/addresses/new")}
+                to={"/addresses/new"}
                 className="focus-ring mt-1 inline-flex min-h-11 items-center text-pro-14 font-extrabold text-brand"
               >
                 {t("addresses.addAddress")}

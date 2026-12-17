@@ -1,4 +1,3 @@
-import { previewPath } from "@/lib/preview/previewPath";
 import { useNavigate, getRouteApi } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -44,7 +43,7 @@ export function EditFamilyMemberContent({ id }: { id: string }) {
     try {
       await updateMember.mutateAsync({ id, ...input });
       toast.success(t("familyMembers.saved", "Family member saved"));
-      nav({ to: previewPath("/family-members") });
+      nav({ to: "/family-members" });
     } catch {
       toast.error(t("common.somethingWentWrong"));
     }

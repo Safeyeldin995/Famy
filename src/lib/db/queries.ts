@@ -10,7 +10,6 @@ import { slotLookupCalendar } from "@/components/famio/customerDates";
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { creationMinHours, parseBookingExpirySettings } from '@/lib/booking/pending-expiry';
 import { supabase } from '@/integrations/supabase/client';
-import { isPreviewRoute } from '@/lib/preview/constants';
 import { CUSTOMER_MARKETPLACE_REFETCH_MS, customerMarketplaceRefetchInterval } from '@/lib/db/marketplace-cache';
 import { mapBookingRpcError } from '@/lib/booking/errors';
 import { completeCreateBookingResult, createBookingFetcher } from '@/lib/booking/create-booking-result';
@@ -511,7 +510,7 @@ export function useBookableServiceIds(
   // Signed-in only: a guest has no addresses and the RPC refuses them (401).
   const { user } = useAuth();
   return useQuery({
-    enabled: enabled && !!user && !!providerId && !isPreviewRoute(),
+    enabled: enabled && !!user && !!providerId,
     // Signed-out visitors and providers get a permission error; don't retry it.
     retry: false,
     queryKey: ['bookable-services', providerId, addressId ?? null, serviceMode],

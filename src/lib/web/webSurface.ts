@@ -7,7 +7,6 @@ export const ACCOUNT_DELETE_INTENT = "account-delete";
 export const ACCOUNT_DELETE_PATH = "/account/delete";
 
 export type WebSurfaceOptions = {
-  previewRoutesEnabled: boolean;
   /** When true, customer email/OAuth web auth routes and their post-login destinations are served. */
   customerEmailAuthEnabled?: boolean;
 };
@@ -137,6 +136,12 @@ export function isAccountDeletionAuthPath(pathname: string): boolean {
   );
 }
 
+/** The retired design-preview tree; old bookmarks go to the home page. */
+export function isRetiredPreviewPath(pathname: string): boolean {
+  const path = normalizeWebPathname(pathname);
+  return path === "/preview" || path.startsWith("/preview/");
+}
+
 /** True when this URL may load on the public website (not redirected to `/`). */
 export function isWebSurfacePathAllowed(
   pathname: string,
@@ -147,10 +152,6 @@ export function isWebSurfacePathAllowed(
   const params = webSurfaceSearchParams(search);
 
   if (path.startsWith("/api/")) return true;
-
-  if (options.previewRoutesEnabled && (path === "/preview" || path.startsWith("/preview/"))) {
-    return true;
-  }
 
   if (path === "/") return true;
   if (path === "/about" || path === "/contact" || path === "/help") return true;

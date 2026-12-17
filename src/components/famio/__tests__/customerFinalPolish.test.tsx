@@ -5,7 +5,6 @@ import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { useCustomerPreviewPath } from "../useCustomerPreviewPath";
 import { CustomerFilterPicker } from "../CustomerFilterPicker";
 import { latinCustomerText } from "../customerProviders";
 import { formatNumber } from "@/lib/format";
@@ -20,41 +19,11 @@ afterEach(() => {
 });
 
 describe("customer final polish", () => {
-  it.each([
-    "/preview/login",
-    "/preview/otp",
-    "/preview/favorites",
-    "/preview/promo-codes",
-    "/preview/help",
-  ])("hydrates stable link attributes on %s, then enables preview navigation", async (path) => {
-    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-    window.history.replaceState({}, "", path);
-    function Links() {
-      const previewPath = useCustomerPreviewPath();
-      return <a href={previewPath("/profile")}>Profile</a>;
-    }
-    const container = document.createElement("div");
-    container.innerHTML = renderToString(<Links />);
-    expect(container.querySelector("a")?.getAttribute("href")).toBe("/profile");
-    document.body.append(container);
-    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
-    const recoverable = vi.fn();
-    let root: ReturnType<typeof hydrateRoot>;
-    await act(async () => {
-      root = hydrateRoot(container, <Links />, { onRecoverableError: recoverable });
-    });
-    expect(container.querySelector("a")?.getAttribute("href")).toBe("/preview/profile");
-    expect(errors).not.toHaveBeenCalled();
-    expect(recoverable).not.toHaveBeenCalled();
-    await act(async () => root.unmount());
-    container.remove();
-  });
 
   it("keeps normal customer links unchanged", () => {
     window.history.replaceState({}, "", "/login");
     function Link() {
-      const path = useCustomerPreviewPath();
-      return <a href={path("/profile")}>Profile</a>;
+      return <a href={"/profile"}>Profile</a>;
     }
     render(<Link />);
     expect(screen.getByRole("link").getAttribute("href")).toBe("/profile");

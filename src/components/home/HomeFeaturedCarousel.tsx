@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { ProviderListRow, ProviderRatingMeta } from "@/components/famio/ProviderListRow";
 import { EmptyState } from "@/components/famio/ui";
-import type { Provider } from "@/lib/mock/data";
+import type { Provider } from "@/lib/types/provider";
 import { formatEGP } from "@/lib/utils";
 
 export function HomeFeaturedCarousel({ providers }: { providers: Provider[] }) {

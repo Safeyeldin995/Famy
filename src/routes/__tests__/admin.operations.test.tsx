@@ -15,7 +15,6 @@ vi.mock("@tanstack/react-router", () => ({
   createFileRoute: () => (v: unknown) => v,
   Link: ({ children }: any) => <a>{children}</a>,
 }));
-vi.mock("@/lib/preview/previewPath", () => ({ adminPath: (p: string) => p }));
 vi.mock("@/lib/i18n", () => ({ currentLang: () => "ar" }));
 vi.mock("@/lib/db/admin-queries", () => ({
   useAdminPaymentsList: () => ({

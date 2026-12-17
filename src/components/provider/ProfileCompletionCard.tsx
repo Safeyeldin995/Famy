@@ -24,7 +24,7 @@ import {
   type CompletionKey,
   type ProfileCompletionData,
 } from "@/lib/provider/profileCompletionModel";
-import { useProPath } from "@/lib/provider/useProPath";
+import { proPath } from "@/lib/provider/proPath";
 
 const icons: Record<CompletionKey, typeof User> = {
   photo: User,
@@ -53,7 +53,6 @@ export function ProfileCompletionCard({
   only?: readonly CompletionKey[];
 }) {
   const { t, i18n } = useTranslation();
-  const proPath = useProPath();
   const [showDone, setShowDone] = useState(false);
   const model = profileCompletionModel(data, only);
   if (model.complete) return null;

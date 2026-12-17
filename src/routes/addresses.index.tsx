@@ -9,7 +9,6 @@ import { CustomerPageHeader } from "@/components/famio/CustomerPageHeader";
 import { QueryError } from "@/components/famio/QueryError";
 import { useAddresses, useDeleteAddress, useSetDefaultAddress } from "@/lib/db/queries";
 import { addressDeleteErrorKey } from "@/lib/addressErrors";
-import { previewAddressPath, previewPath } from "@/lib/preview/previewPath";
 import { Home, Briefcase, Users, MapPin, Star, Pencil, Trash2, Plus } from "lucide-react";
 import { v5Card } from "@/lib/web/v5Classes";
 
@@ -48,7 +47,7 @@ function Addresses() {
                 </p>
               </div>
               <Link
-                to={previewPath("/addresses/new") as "/addresses/new"}
+                to={"/addresses/new" as "/addresses/new"}
                 className="focus-ring tap-scale inline-flex shrink-0 items-center gap-1.5 rounded-full bg-brand px-4 min-h-11 py-2.5 text-pro-12 font-extrabold text-brand-foreground"
               >
                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
@@ -73,7 +72,7 @@ function Addresses() {
             body={t("customerRound2.emptyAddressesBody")}
             action={
               <Link
-                to={previewPath("/addresses/new") as "/addresses/new"}
+                to={"/addresses/new" as "/addresses/new"}
                 className="focus-ring inline-flex min-h-11 items-center gap-2 rounded-full bg-brand px-6 text-pro-14 font-bold text-white"
               >
                 <Plus className="h-4 w-4" aria-hidden="true" />
@@ -143,7 +142,7 @@ function Addresses() {
                     </button>
                   ) : null}
                   <Link
-                    to={previewAddressPath(a.id) as any}
+                    to={`/addresses/${a.id}` as any}
                     className="focus-ring flex flex-1 items-center justify-center gap-1 rounded-full bg-surface-2 min-h-11 py-2.5 text-pro-12 font-extrabold"
                   >
                     <Pencil className="h-3 w-3" aria-hidden="true" />

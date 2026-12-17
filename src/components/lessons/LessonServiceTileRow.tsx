@@ -1,7 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { LessonIllustration } from "@/components/lessons/LessonIllustration";
 import { isLessonServiceSlug } from "@/lib/tutoring/lessonServices";
-import { isPreviewRoute } from "@/lib/preview/constants";
 import { lessonServiceCategorySlug } from "@/lib/catalog/homeCategories";
 
 type LessonService = {
@@ -60,7 +59,7 @@ export function LessonServiceTileRow({
           );
         }
 
-        const categoryTo = isPreviewRoute() ? "/preview/category/$id" : "/category/$id";
+        const categoryTo = "/category/$id";
 
         return (
           <Link

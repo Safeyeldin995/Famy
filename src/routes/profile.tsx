@@ -9,7 +9,6 @@ import { LanguageToggle } from "@/components/famio/LanguageToggle";
 import { useApp } from "@/lib/store";
 import { useMyProfile, useDefaultAddress } from "@/lib/db/queries";
 import { setLanguage, currentLang } from "@/lib/i18n";
-import { previewPath } from "@/lib/preview/previewPath";
 import { supabase } from "@/integrations/supabase/client";
 import { AuthGate } from "@/components/famio/AuthGate";
 import { useQueryClient } from "@tanstack/react-query";
@@ -84,7 +83,7 @@ function Profile() {
                 {profileQ.data?.phone ? formatEgyptPhoneLocal(profileQ.data.phone) : "—"}
               </div>
               <Link
-                to={previewPath("/setup")}
+                to={"/setup"}
                 className="focus-ring inline-flex min-h-11 items-center text-pro-13 font-bold text-brand"
               >
                 {t("customerHome.profileEdit")}
@@ -111,18 +110,18 @@ function Profile() {
         <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-6">
           <Section title={t("profile.myFamio")}>
             <Row
-              to={previewPath("/favorites")}
+              to={"/favorites"}
               icon={<Heart className="h-5 w-5" />}
               label={t("profile.favorites")}
             />
             <Row
-              to={previewPath("/promo-codes")}
+              to={"/promo-codes"}
               icon={<Tag className="h-5 w-5" />}
               label={t("profile.promoCodes")}
               sub={t("profile.promoCodesSub")}
             />
             <Row
-              to={previewPath("/addresses")}
+              to={"/addresses"}
               icon={<MapPin className="h-5 w-5" />}
               label={t("profile.addresses")}
               sub={
@@ -132,13 +131,13 @@ function Profile() {
               }
             />
             <Row
-              to={previewPath("/family-members")}
+              to={"/family-members"}
               icon={<Users className="h-5 w-5" />}
               label={t("profile.family")}
               sub={t("profile.familySub")}
             />
             <Row
-              to={previewPath("/account/students")}
+              to={"/account/students"}
               icon={<GraduationCap className="h-5 w-5" />}
               label={t("studentMatch.page.title")}
               sub={t("profile.studentsSub")}
@@ -147,7 +146,7 @@ function Profile() {
 
           <Section title={t("profile.preferences")}>
             <Row
-              to={previewPath("/notification-preferences")}
+              to={"/notification-preferences"}
               icon={<Bell className="h-5 w-5" />}
               label={t("common.notifications")}
               sub={t("notifPrefs.title")}
@@ -180,7 +179,7 @@ function Profile() {
 
           <Section title={t("profile.support")}>
             <Row
-              to={previewPath("/help")}
+              to={"/help"}
               icon={<HelpCircle className="h-5 w-5" />}
               label={t("profile.help")}
             />
@@ -200,7 +199,7 @@ function Profile() {
 
         <div className="mt-6 space-y-2 lg:mx-auto lg:max-w-sm">
           <Link
-            to={previewPath("/account/delete")}
+            to={"/account/delete"}
             className="focus-ring flex min-h-11 w-full items-center justify-center py-3 text-pro-12 font-semibold text-destructive"
           >
             {t("accountDeletion.menuLabel")}

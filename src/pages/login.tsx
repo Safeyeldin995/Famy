@@ -21,7 +21,6 @@ import {
   resolveRoleLandingForCurrentUser,
 } from "@/lib/auth/landing";
 import { ACCOUNT_DELETE_INTENT } from "@/lib/web/webSurface";
-import { useCustomerPreviewPath } from "@/components/famio/useCustomerPreviewPath";
 import { ICON_STROKE } from "@/lib/icons/constants";
 import { enabledWebOAuthProviders } from "@/lib/auth/oauth";
 import { webEmailAuthEnabledFromEnv } from "@/lib/auth/emailAuthFlags";
@@ -29,7 +28,7 @@ import { CustomerOAuthButtons } from "@/components/auth/CustomerOAuthButtons";
 
 type Step = "phone" | "password";
 
-export function Login({ previewMode = false }: { previewMode?: boolean } = {}) {
+export function Login() {
   const loginSearch = useRouterState({
     select: (s) => {
       const raw = s.location.search as {
@@ -51,7 +50,7 @@ export function Login({ previewMode = false }: { previewMode?: boolean } = {}) {
       };
     },
   });
-  const accountDeleteFlow = !previewMode && loginSearch.intent === ACCOUNT_DELETE_INTENT;
+  const accountDeleteFlow = loginSearch.intent === ACCOUNT_DELETE_INTENT;
   const [step, setStep] = useState<Step>("phone");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
@@ -64,7 +63,6 @@ export function Login({ previewMode = false }: { previewMode?: boolean } = {}) {
   const nav = useNavigate();
   const { setProfile, setAuthed } = useApp();
   const { t, i18n } = useTranslation();
-  const previewPath = useCustomerPreviewPath();
 
   useEffect(() => {
     if (loginSearch.as === "provider") setRole("provider");
@@ -164,7 +162,7 @@ export function Login({ previewMode = false }: { previewMode?: boolean } = {}) {
   };
 
   const submit = async () => {
-    if (previewMode || loading || !phoneValid) return;
+    if (loading || !phoneValid) return;
     setErrorMsg(null);
     if (step === "password") {
       await signInWithPassword();
@@ -239,7 +237,7 @@ export function Login({ previewMode = false }: { previewMode?: boolean } = {}) {
                 {t("auth.password")}
               </label>
               <Link
-                to={previewPath("/auth/forgot")}
+                to={"/auth/forgot"}
                 className="inline-flex min-h-11 items-center text-pro-13 font-extrabold text-[var(--site-pink)]"
               >
                 {t("auth.forgot")}
@@ -299,12 +297,12 @@ export function Login({ previewMode = false }: { previewMode?: boolean } = {}) {
             <span className="h-px flex-1 bg-border" />
           </div>
           <div className="mt-5 space-y-3">
-            <CustomerOAuthButtons disabled={loading} previewMode={previewMode} />
+            <CustomerOAuthButtons disabled={loading} />
             {emailAuthEnabled ? (
               <button
                 type="button"
                 data-testid="auth-email"
-                disabled={previewMode || loading}
+                disabled={loading}
                 onClick={() => nav({ to: "/auth/email-login" })}
                 className="focus-ring tap-scale flex h-[54px] w-full items-center justify-center gap-3 rounded-full border border-[var(--site-line)] bg-white text-pro-14 font-extrabold text-foreground disabled:opacity-60"
               >
