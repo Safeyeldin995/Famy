@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { ICON_STROKE } from "@/lib/icons/constants";
 import type { FeaturedPromoCode } from "@/lib/db/promo-codes-queries";
+import { currentLang } from "@/lib/i18n";
 import { promoDescription, promoDiscountLabel } from "@/lib/promo/display";
 
 async function copyPromoCode(code: string, t: ReturnType<typeof useTranslation>["t"]) {
@@ -17,7 +18,7 @@ async function copyPromoCode(code: string, t: ReturnType<typeof useTranslation>[
 export function HomePromoStrip({ offer }: { offer: FeaturedPromoCode }) {
   const { t, i18n } = useTranslation();
   const description = promoDescription(offer, i18n.language);
-  const title = promoDiscountLabel(offer, t);
+  const title = promoDiscountLabel(offer, t, currentLang() as string);
 
   return (
     <div className="home-ink-panel relative isolate w-[17rem] shrink-0 snap-start overflow-hidden rounded-[1.75rem] px-5 py-5 shadow-card">

@@ -8,7 +8,7 @@ import {
   hasSharedWorkingHours,
   setSharedWorkingHours,
   type WorkingRule,
-} from "@/lib/provider/availabilityHelpers";
+} from "@shared/provider/setupHelpers";
 
 import { Text } from "@/ui/Text";
 import { ConfirmSheet } from "@/ui/ConfirmSheet";

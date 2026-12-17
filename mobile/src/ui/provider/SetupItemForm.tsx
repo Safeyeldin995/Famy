@@ -5,10 +5,12 @@ import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
 import {
   extraChildPriceMax,
+  hasSharedWorkingHours,
   mergeExperiencePayload,
   mergeReferencesPayload,
   setupDateOfBirth,
   type SetupSnapshot,
+  type WorkingRule,
 } from "@shared/provider/setupHelpers";
 import { ELDER_PROVIDER_SKILLS } from "@shared/booking/elderCareDetails";
 import {
@@ -24,7 +26,6 @@ import {
 } from "@shared/provider/onboardingReferences";
 import type { PickedFile } from "@/lib/provider/documentUpload";
 import { WeeklyHoursEditor } from "@/ui/provider/WeeklyHoursEditor";
-import { hasSharedWorkingHours, type WorkingRule } from "@/lib/provider/availabilityHelpers";
 import { Field, ui } from "@/ui/Page";
 import { Button } from "@/ui/Button";
 import { Text } from "@/ui/Text";

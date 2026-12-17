@@ -5,7 +5,7 @@ import { usePreventRemove } from "expo-router";
 import { scheduleRuleLabel } from "@/lib/provider/scheduleRuleLabel";
 import { ConfirmSheet } from "@/ui/ConfirmSheet";
 import { Trash2 } from "lucide-react-native";
-import { hasSharedWorkingHours, type WorkingRule } from "@/lib/provider/availabilityHelpers";
+import { hasSharedWorkingHours, type WorkingRule } from "@shared/provider/setupHelpers";
 import {
   useMyProvider,
   useProviderAvailability,

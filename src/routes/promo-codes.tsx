@@ -12,7 +12,9 @@ import {
   type FeaturedPromoCode,
   type PromoRedemptionRow,
 } from "@/lib/db/promo-codes-queries";
-import { promoDescription, promoDiscountLabel, promoExpiryLabel } from "@/lib/promo/display";
+import { currentLang } from "@/lib/i18n";
+import { promoDescription, promoDiscountLabel } from "@/lib/promo/display";
+import { promoExpiryLabel } from "@/lib/promo/expiry";
 import { formatDate, formatEGP } from "@/lib/utils";
 import { v5Card, v5PromoOfferCard } from "@/lib/web/v5Classes";
 
@@ -30,8 +32,8 @@ async function copyPromoCode(code: string, t: ReturnType<typeof useTranslation>[
 function AvailablePromoCard({ offer }: { offer: FeaturedPromoCode }) {
   const { t, i18n } = useTranslation();
   const description = promoDescription(offer, i18n.language);
-  const discount = promoDiscountLabel(offer, t);
-  const expiry = promoExpiryLabel(offer.expires_at, t);
+  const discount = promoDiscountLabel(offer, t, currentLang() as string);
+  const expiry = promoExpiryLabel(offer.expires_at, t, currentLang() as string);
 
   return (
     <div className={v5PromoOfferCard}>

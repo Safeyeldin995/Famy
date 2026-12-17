@@ -4,7 +4,7 @@ import { Copy, Tag } from "lucide-react-native";
 import * as Clipboard from "expo-clipboard";
 import { useTranslation } from "react-i18next";
 import type { FeaturedPromoCode } from "@/lib/queries";
-import { money } from "@/lib/presentation";
+import { promoDescription, promoDiscountLabel } from "@shared/promo/display";
 import { Text } from "./Text";
 import { colors, space } from "./theme";
 
@@ -12,10 +12,8 @@ import { colors, space } from "./theme";
 export function HomePromoStrip({ offer }: { offer: FeaturedPromoCode }) {
   const { t, i18n } = useTranslation();
   const [feedback, setFeedback] = useState<string | null>(null);
-  const description =
-    i18n.language === "ar"
-      ? offer.description_ar || offer.description_en
-      : offer.description_en || offer.description_ar;
+  const description = promoDescription(offer, i18n.language);
+  const title = promoDiscountLabel(offer, t, i18n.language);
   return (
     <View style={styles.panel}>
       <View style={styles.badge}>
@@ -25,9 +23,7 @@ export function HomePromoStrip({ offer }: { offer: FeaturedPromoCode }) {
         </Text>
       </View>
       <Text size="xxl" weight="heavy" tone="inverse" style={{ marginTop: space.md }}>
-        {offer.discount_type === "percentage"
-          ? t("promoCodes.discountPercent", { value: offer.discount_value })
-          : t("promoCodes.discountFixed", { amount: money(offer.discount_value, i18n.language) })}
+        {title}
       </Text>
       {description ? (
         <Text size="xs" tone="inverse" numberOfLines={2} style={{ opacity: 0.75, marginTop: space.sm }}>
