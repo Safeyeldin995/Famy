@@ -26,6 +26,7 @@ import {
   type CapabilityPickValue,
 } from "@shared/tutoring/providerCapabilityCascade";
 import { planPostCreatePayment } from "@/lib/bookingPure";
+import { paymentBlockMessage } from "@shared/booking/paymentBlockMessage";
 import { hapticSuccess } from "@/ui/haptics";
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -956,6 +957,8 @@ function BookForm({
         }
       }
       let paymentWarning = false;
+      // Server refusal code (teacher has not accepted yet / booking closed), shown as is.
+      let paymentBlockedCode: string | null = null;
       if (checkoutMethod) {
         const walletChannel = paymobChannelForUiMethodId(methodId);
         const method = checkoutMethod;
@@ -992,6 +995,12 @@ function BookForm({
             if (!cancelled) {
               captureMobileSentryException(paymentError, { stage: "booking_checkout_payment" });
               paymentWarning = true;
+              if (paymentBlockMessage(paymentError)) {
+                const text = (paymentError as { message?: string } | null)?.message ?? "";
+                paymentBlockedCode = text.includes("BOOKING_NOT_PAYABLE_YET")
+                  ? "BOOKING_NOT_PAYABLE_YET"
+                  : "BOOKING_CLOSED";
+              }
             }
           }
         }
@@ -1003,7 +1012,7 @@ function BookForm({
           id: booking.id,
           created: "1",
           educationWarning: educationWarning ? "1" : "0",
-          paymentWarning: paymentWarning ? "1" : "0",
+          paymentWarning: paymentBlockedCode ?? (paymentWarning ? "1" : "0"),
         },
       });
     } catch (e) {
