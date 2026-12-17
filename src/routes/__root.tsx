@@ -12,7 +12,7 @@ import {
   rootRouteId,
 } from "@tanstack/react-router";
 import { webEmailAuthEnabledFromEnv } from "@/lib/auth/emailAuthFlags";
-import { isWebSurfacePathAllowed, normalizeWebPathname } from "@/lib/web/webSurface";
+import { isRetiredPreviewPath, isWebSurfacePathAllowed, normalizeWebPathname } from "@/lib/web/webSurface";
 import { webPathForAppLink } from "@/lib/web/openInApp";
 import { useCustomerWebAuthGate } from "@/lib/web/useCustomerWebAuthGate";
 import { CustomerAreaRoleGuard } from "@/lib/web/CustomerAreaRoleGuard";
@@ -91,6 +91,9 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   beforeLoad: ({ location, matches }) => {
+    if (isRetiredPreviewPath(location.pathname)) {
+      throw redirect({ to: "/", replace: true, statusCode: 302 });
+    }
     const customerEmailAuthEnabled = webEmailAuthEnabledFromEnv();
     if (
       !isWebSurfacePathAllowed(location.pathname, location.search, {

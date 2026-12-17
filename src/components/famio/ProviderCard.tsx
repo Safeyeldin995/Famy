@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { ShieldCheck } from "lucide-react";
-import type { Provider } from "@/lib/mock/data";
+import type { Provider } from "@/lib/types/provider";
 import { useTranslation } from "react-i18next";
 import { ProfileAvatar } from "@/components/provider/ProfileAvatar";
 import { ProviderRatingMeta } from "./ProviderListRow";

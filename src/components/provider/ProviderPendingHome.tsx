@@ -213,39 +213,16 @@ function LivePendingHome({ providerId, changesRequested, reviewReason, reviewCod
 }
 export function ProviderPendingHome({
   providerId,
-  preview = false,
   changesRequested = false,
   reviewReason,
   reviewCode,
 }: {
   providerId?: string;
-  preview?: boolean;
   changesRequested?: boolean;
   reviewReason?: string | null;
   reviewCode?: string | null;
 }) {
-  const { t } = useTranslation();
-  const [previewSubmitted, setPreviewSubmitted] = useState(false);
-  return preview ? (
-    <PendingHomeView
-      changes={changesRequested && !previewSubmitted ? { reason: t("providerChanges.previewReason"), completion: { ok: true, complete: true, errors: {} }, onSubmit: async () => { setPreviewSubmitted(true); } } : undefined}
-      fullName="منى عادل"
-      hoursHint="providerSetup.defaultHoursHint"
-      data={{
-        hours: true,
-        photo: true,
-        about: false,
-        personal: false,
-        reference: true,
-        babysitting: false,
-        needsBabysitting: true,
-        needsElderCare: false,
-        elderCare: false,
-        subjects: false,
-        needsSubjects: true,
-      }}
-    />
-  ) : providerId ? (
+  return providerId ? (
     <LivePendingHome providerId={providerId} changesRequested={changesRequested} reviewReason={reviewReason} reviewCode={reviewCode} />
   ) : null;
 }

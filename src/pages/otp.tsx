@@ -77,7 +77,7 @@ export function OtpScreen({
       toast.error(t("auth.sessionExpired", "Your verification session expired. Start again."));
       nav({ to: otpContext.purpose === "reset" ? forgotPath : loginPath, replace: true });
     });
-  }, [forgotPath, loginPath, nav, otpContext.purpose, otpExpiresIn, false, t]);
+  }, [forgotPath, loginPath, nav, otpContext.purpose, otpExpiresIn, t]);
 
   const verify = async (value: string) => {
     if (value.length !== 6 || loading || verifyLock.current) return;

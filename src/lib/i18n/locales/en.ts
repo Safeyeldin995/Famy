@@ -64,7 +64,7 @@ const en = {
       stepConfirmed: "Confirmed",
       chooseProvider: "Choose the right provider",
       name1: "Sara M",
-      name2: "Mona A",
+      name2: "Reem A",
       name3: "Huda K",
       reviews: "{{n}} reviews",
       pricePerHour: "EGP {{price}} / hour",
@@ -549,8 +549,6 @@ const en = {
     resubmit: "Send my application again",
     fixRow: "Review this section and complete the missing details",
     editRow: "Open and edit your details",
-    previewReason:
-      "The back of your ID is unclear. Upload a clearer photo and review your details.",
   },
   providerProfileV3: {
     visibleServices: "Visible in: {{services}}",
@@ -1904,25 +1902,6 @@ const en = {
     send: "Send",
     sendFailed: "Failed to send",
     closedTag: "Closed",
-    preview: {
-      m1: "I'll be there at 10 sharp",
-      m2: "Thank you! See you Friday.",
-      m3: "All cleaned. Hope you love it!",
-    },
-    time: {
-      m1: "9:42 AM",
-      m2: "Yesterday",
-      m3: "Mon",
-    },
-  },
-  providerNames: {
-    p1: "Mariam Hassan",
-    p2: "Nadia Ibrahim",
-    p3: "Amira Saleh",
-    p4: "Heba Mostafa",
-    k1: "Salma Ahmed",
-    k2: "Yasmin Adel",
-    k3: "Layla Farouk",
   },
   profile: {
     nameSaved: "Name saved",
@@ -2701,23 +2680,6 @@ const en = {
     empty: "You're all caught up",
     emptyBody: "You're up to date.",
     markAllRead: "Mark all read",
-    items: {
-      n1: {
-        title: "Mariam is on the way",
-        body: "Your professional will arrive in 15 minutes.",
-        time: "Just now",
-      },
-      n2: {
-        title: "20% off your next clean",
-        body: "Use code FAMY20 at checkout.",
-        time: "2h ago",
-      },
-      n3: {
-        title: "Booking confirmed",
-        body: "FM-2031 with Mariam Hassan is confirmed.",
-        time: "Yesterday",
-      },
-    },
   },
   notifPrefs: {
     title: "Notification Preferences",

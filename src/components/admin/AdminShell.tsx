@@ -173,7 +173,6 @@ function AdminShellBody({
               >
                 {mobileNavOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
               </button>
-              {null}
               <Link
                 to="/"
                 className="focus-ring hidden items-center gap-1 whitespace-nowrap rounded-lg px-2 py-1.5 text-xs font-bold text-brand hover:bg-brand/10 sm:inline-flex"
@@ -182,18 +181,18 @@ function AdminShellBody({
               </Link>
               <LanguageToggle variant="inline" />
               <AdminChangePasswordButton />
-                              <button
-                  type="button"
-                  onClick={async () => {
-                    await supabase.auth.signOut({ scope: "local" });
-                    nav({ to: "/staff", replace: true });
-                  }}
-                  className="focus-ring inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-bold text-muted-foreground hover:bg-surface-2 hover:text-foreground"
-                  aria-label={t("admin.layout.signOut")}
+              <button
+              type="button"
+              onClick={async () => {
+                await supabase.auth.signOut({ scope: "local" });
+                nav({ to: "/staff", replace: true });
+              }}
+              className="focus-ring inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-bold text-muted-foreground hover:bg-surface-2 hover:text-foreground"
+              aria-label={t("admin.layout.signOut")}
                 >
-                  <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span className="hidden sm:inline">{t("admin.layout.signOut")}</span>
-                </button>
+              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="hidden sm:inline">{t("admin.layout.signOut")}</span>
+              </button>
             </div>
           </div>
         </header>

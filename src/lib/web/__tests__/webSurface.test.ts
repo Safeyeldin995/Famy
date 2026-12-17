@@ -3,6 +3,7 @@ import {
   isCustomerSignedInWebPath,
   isCustomerWebPath,
   ACCOUNT_DELETE_INTENT,
+  isRetiredPreviewPath,
   isWebSurfacePathAllowed,
   normalizeWebPathname,
   safeCustomerReturnTo,
@@ -115,9 +116,12 @@ describe("isWebSurfacePathAllowed", () => {
     expect(isWebSurfacePathAllowed("/auth/forgot", intent, off)).toBe(true);
   });
 
-  it("never allows the removed /preview tree", () => {
+  it("sends retired /preview bookmarks to the home page", () => {
     expect(isWebSurfacePathAllowed("/preview/login", {}, off)).toBe(false);
-    expect(isWebSurfacePathAllowed("/preview", {}, off)).toBe(false);
+    expect(isRetiredPreviewPath("/preview")).toBe(true);
+    expect(isRetiredPreviewPath("/preview/pro/bookings")).toBe(true);
+    expect(isRetiredPreviewPath("/previews")).toBe(false);
+    expect(isRetiredPreviewPath("/pro")).toBe(false);
   });
 
   it("allows customer email auth web paths only when the flag is on", () => {

@@ -327,10 +327,9 @@ export function ProviderOnboardingFlow({ initialSection }: { initialSection?: On
     servicePrices,
   );
   const sectionSaveBlocked =
-    !false &&
-    ((current === "services" && selectionsLoadState !== "ready") ||
+    (current === "services" && selectionsLoadState !== "ready") ||
       (current === "coverage" && coverageLoadState !== "ready") ||
-      (current === "references" && referencesLoadState !== "ready"));
+      (current === "references" && referencesLoadState !== "ready");
 
   const babysittingSelected = useMemo(() => {
     const services = servicesQ.data ?? [];

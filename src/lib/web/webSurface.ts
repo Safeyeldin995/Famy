@@ -136,6 +136,12 @@ export function isAccountDeletionAuthPath(pathname: string): boolean {
   );
 }
 
+/** The retired design-preview tree; old bookmarks go to the home page. */
+export function isRetiredPreviewPath(pathname: string): boolean {
+  const path = normalizeWebPathname(pathname);
+  return path === "/preview" || path.startsWith("/preview/");
+}
+
 /** True when this URL may load on the public website (not redirected to `/`). */
 export function isWebSurfacePathAllowed(
   pathname: string,
