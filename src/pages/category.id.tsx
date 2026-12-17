@@ -22,7 +22,6 @@ import {
 import { useAuth } from "@/lib/auth/useAuth";
 import { useActiveFamilyMembers, type FamilyMemberRow } from "@/lib/db/family-members-queries";
 import {
-  useAddresses,
   useCategories,
   useMarketplaceServices,
   useMyProfile,
@@ -47,6 +46,7 @@ import { LessonServiceTileRow } from "@/components/lessons/LessonServiceTileRow"
 import { isTutoringCategorySlug } from "@/lib/tutoring/teachingCapabilities";
 import { isHomeCategoryUnavailable } from "@/lib/catalog/homeCategories";
 import { defaultDoorServiceId } from "@/lib/catalog/defaultDoorService";
+import { isMissingAddressSearchError } from "@/lib/catalog/marketplaceSearchError";
 
 const EMPTY_CARE_TYPES: Record<string, "nurse" | "companion" | null> = {};
 const routeApi = getRouteApi("/category/$id");
@@ -106,10 +106,9 @@ export function CategoryPageContent({ categoryId }: { categoryId: string }) {
     limit: 50,
     guestZoneId: guestZone,
   });
-  // In-home search needs the customer's area: a signed-in customer with no saved address is
-  // asked to add one (search_marketplace_providers requires a customer-owned address).
-  const addressesQ = useAddresses();
-  const needsAddress = !isGuest && addressesQ.isSuccess && (addressesQ.data ?? []).length === 0;
+  // In-home search needs the customer's area: when search_marketplace_providers says there is
+  // no customer-owned address, the customer is asked to add one. Other errors show QueryError.
+  const needsAddress = !isGuest && provsQ.isError && isMissingAddressSearchError(provsQ.error);
   const familyMembersQ = useActiveFamilyMembers();
   const customerEducationQ = useCustomerEducationProfile();
   const myProfileQ = useMyProfile();

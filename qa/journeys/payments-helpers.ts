@@ -113,7 +113,9 @@ export async function pickFreeLessonTime(page: Page) {
   let picked = false;
   for (let i = 3; i < dayCount && !picked; i += 1) {
     await days.nth(i).click();
-    await page.waitForLoadState("networkidle");
+    // Wait until the day's slots (or the «no free times» line) have rendered before counting.
+    const noSlots = page.getByText("لا توجد مواعيد متاحة في هذا اليوم، جرب يوما آخر");
+    await pwExpect(slots.first().or(noSlots)).toBeVisible({ timeout: 15_000 });
     if ((await slots.count()) > 0) {
       await slots.first().click();
       picked = true;

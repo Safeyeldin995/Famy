@@ -13,10 +13,11 @@
  *     anonymised the profile and deleted the children and addresses.
  *  i2 a provider who applied: deletes from /pro/account/delete; documents are removed, the
  *     provider row is inactive and marked deleted, the profile is anonymised, sign-in fails.
- *  i3 open bookings block deletion (account_deletion_has_active_bookings): a customer with an
- *     open lesson request sees «أنه حجوزاتك القادمة أولا أو ألغها» and cannot press delete.
- *     The tutor it was sent to is blocked too; account_deletion_check tests money owed to the
- *     provider before open bookings, so a tutor with earnings sees «لديك مستحقات لدى فامي».
+ *  i3 an open booking blocks deletion (account_deletion_has_active_bookings): a fresh provider
+ *     (approved in the admin screen, no earnings owed) and the customer of an open online
+ *     request both see «أنه حجوزاتك القادمة أولا أو ألغها» and cannot press delete. The
+ *     customer then cancels the request on its page. Setup: the request is created with
+ *     create_booking as the customer, the same RPC the booking screen calls (journey d).
  *
  * Setup without a product UI: fresh customer + child and wallet credit (payments-helpers.ts);
  * the provider application is submitted through the wizard's RPCs (fixtures.ts, journey a
@@ -24,8 +25,8 @@
  */
 import { createClient } from "@supabase/supabase-js";
 import { LOCAL_CI_PASSWORD } from "../local-ci/fixtures.mjs";
-import { test, expect, snap, db, newProviderAccount, openAsProvider, submitInHomeAndTeachingApplication } from "./fixtures";
-import { newCustomerAccount, openAsCustomer, creditWallet, requestLanguageLesson, openAsLangTutor, money } from "./payments-helpers";
+import { test, expect, snap, db, openAs, newProviderAccount, openAsProvider, submitInHomeAndTeachingApplication } from "./fixtures";
+import { newCustomerAccount, openAsCustomer, creditWallet, money } from "./payments-helpers";
 
 const DELETE_BUTTON = "حذف حسابي نهائيا";
 
@@ -112,29 +113,83 @@ test("i2. provider deletes the account: documents removed, provider inactive, si
   expect(prov!.deleted_at).not.toBeNull();
 });
 
-test("i3. an open booking blocks deletion for the customer and for the tutor", async ({ browser }) => {
-  test.setTimeout(180_000);
+test("i3. an open booking blocks deletion for the customer and for the provider", async ({ browser }) => {
+  test.setTimeout(300_000);
+  // A fresh provider, approved in the admin screen, so no earnings are owed to them and the
+  // open booking is the only thing that can block deletion.
+  const account = await newProviderAccount("i3");
+  const app = await submitInHomeAndTeachingApplication(account);
+  const admin = await openAs(browser, "admin");
+  await admin.page.goto(`/admin/provider/${app.providerId}`);
+  await expect(admin.page.getByRole("heading", { name: account.fullName })).toBeVisible({ timeout: 30_000 });
+  await admin.page.getByRole("button", { name: "الموافقة على الطلب بالكامل" }).first().click();
+  await admin.page.getByRole("dialog").getByRole("button", { name: "الموافقة على الطلب بالكامل" }).click();
+  await expect(admin.page.getByText("تمت الموافقة على الطلب والخدمات ومجموعات المواد")).toBeVisible({ timeout: 30_000 });
+  await admin.context.close();
+  const pro = await openAsProvider(browser, account);
+  await pro.page.goto("/pro");
+  await pro.page.getByRole("link", { name: "حدد مواعيد العمل" }).or(pro.page.getByRole("button", { name: "حدد مواعيد العمل" })).first().click();
+  for (const day of ["سبت", "أحد", "اثنين", "ثلاثاء", "أربعاء", "خميس", "جمعة"]) {
+    await pro.page.getByRole("button", { name: day, exact: true }).click();
+  }
+  await pro.page.getByRole("button", { name: "حفظ", exact: true }).click();
+  await expect(pro.page).not.toHaveURL(/\/pro\/setup\/hours/, { timeout: 30_000 });
+
+  // The open request: create_booking as the customer, with the arguments the booking screen
+  // sends (src/lib/db/queries.ts buildCreateBookingRpcArgs). Booking through the UI is journey d.
   const customer = await newCustomerAccount("i3");
+  const { data: child } = await db.from("family_members").select("id").eq("customer_id", customer.userId).single();
+  const { data: cap } = await db.from("provider_teaching_capabilities").select("id, service_id").eq("provider_id", app.providerId).single();
+  const day = new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10);
+  const start = new Date(`${day}T12:00:00+02:00`);
+  const created = await customer.client.rpc("create_booking", {
+    p_provider_id: app.providerId,
+    p_service_id: cap!.service_id,
+    p_address_id: null,
+    p_start_at: start.toISOString(),
+    p_end_at: new Date(start.getTime() + 60 * 60_000).toISOString(),
+    p_idempotency_key: crypto.randomUUID(),
+    p_family_member_id: child!.id,
+    p_requirement_selections: [],
+    p_teaching_capability_id: cap!.id,
+    p_teaching_subject_code: "math",
+    p_teaching_curriculum_code: "eg_national_lang",
+    p_teaching_level_code: "g7",
+    p_service_mode: "online",
+  });
+  if (created.error) throw new Error(`create_booking: ${created.error.message}`);
+  const raw = created.data as unknown;
+  const bookingId = (typeof raw === "string" ? raw : (raw as { booking_id?: string; id?: string }).booking_id ?? (raw as { id: string }).id) as string;
+
+  const blocked = (page: import("@playwright/test").Page) => page.getByRole("alert").filter({ hasText: "أنه حجوزاتك القادمة أولا أو ألغها" });
+  await pro.page.goto("/pro/account/delete");
+  await expect(blocked(pro.page), "the provider sees that the open booking blocks deletion").toBeVisible({ timeout: 30_000 });
+  await expect(pro.page.getByText("لديك مستحقات لدى فامي")).toHaveCount(0);
+  await expect(pro.page.getByRole("button", { name: DELETE_BUTTON })).toBeDisabled();
+  await expect(pro.page.locator("#delete-confirm")).toHaveCount(0);
+  await snap(pro.page, "i3-provider-blocked");
+  await pro.context.close();
+
   const { page, context } = await openAsCustomer(browser, customer);
-  await requestLanguageLesson(page, customer.childName);
   await page.goto("/account/delete");
-  await expect(page.getByRole("alert").filter({ hasText: "أنه حجوزاتك القادمة أولا أو ألغها" })).toBeVisible({ timeout: 30_000 });
+  await expect(blocked(page), "the customer sees the same reason").toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole("button", { name: DELETE_BUTTON })).toBeDisabled();
   await expect(page.locator("#delete-confirm")).toHaveCount(0);
   await snap(page, "i3-customer-blocked");
+
+  // Clean up: the customer cancels the open request on its page.
+  await page.goto(`/online/lessons/${bookingId}`);
+  await page.getByRole("button", { name: /إلغاء (الحصة|الطلب)/ }).first().click();
+  const dialog = page.locator("div.fixed.inset-0").filter({ has: page.getByRole("combobox") });
+  const select = dialog.getByRole("combobox");
+  await expect(select.locator("option:not([disabled])").first()).toBeAttached({ timeout: 15_000 });
+  await select.selectOption((await select.locator("option:not([disabled])").first().getAttribute("value"))!);
+  await dialog.getByRole("button", { name: /تأكيد/ }).click();
+  await expect.poll(async () => (await db.from("bookings").select("status").eq("id", bookingId).single()).data?.status, { timeout: 30_000 }).toBe("cancelled");
   await context.close();
 
-  const tutor = await openAsLangTutor(browser);
-  await tutor.page.goto("/pro/account/delete");
-  await expect(
-    tutor.page.getByRole("alert").filter({ hasText: /أنه حجوزاتك القادمة أولا أو ألغها|لديك مستحقات لدى فامي بصفتك مقدم خدمة/ }),
-    "the tutor with an open request is blocked",
-  ).toBeVisible({ timeout: 30_000 });
-  await expect(tutor.page.locator("#delete-confirm")).toHaveCount(0);
-  await expect(tutor.page.getByRole("button", { name: DELETE_BUTTON })).toBeDisabled();
-  await snap(tutor.page, "i3-tutor-blocked");
-  await tutor.context.close();
-
-  const { data: still } = await db.from("profiles").select("deleted_at").eq("id", customer.userId).single();
-  expect(still!.deleted_at, "nothing was deleted").toBeNull();
+  for (const id of [customer.userId, account.userId]) {
+    const { data: still } = await db.from("profiles").select("deleted_at").eq("id", id).single();
+    expect(still!.deleted_at, "nothing was deleted").toBeNull();
+  }
 });

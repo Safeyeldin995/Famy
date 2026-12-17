@@ -4,8 +4,8 @@ import { Calendar, Loader2 } from "lucide-react";
 import { PrimaryButton, StatusPill, CancelBookingDialog } from "@/components/famio/ui";
 import { ProfileAvatar } from "@/components/provider/ProfileAvatar";
 import { OnlineWebLessonPaymentPanel } from "@/components/online/OnlineWebLessonPaymentPanel";
-import { useBooking, useBookingReview, useSubmitReview } from "@/lib/db/queries";
-import { StarRatingInput } from "@/components/famio/StarRatingInput";
+import { useBooking } from "@/lib/db/queries";
+import { OnlineLessonRatingCard } from "@/components/online/OnlineLessonRatingCard";
 import { isLessonId } from "@/lib/online/lessonId";
 import { toUIProvider } from "@/lib/db/adapters";
 import { useBookingCancellation, useCancelBooking } from "@/lib/db/cancellation-queries";
@@ -25,6 +25,7 @@ import { ONLINE_WEB_TIME_ZONE } from "@/lib/online/onlineWebCairoTime";
 import {
   onlineLessonDetailGuidance,
   onlineLessonPaymobReturnState,
+  providerCancelCopyKeys,
 } from "@/lib/online/onlineLessonDetailUx";
 import { useOnlinePaymentDeadlineSettings } from "@/lib/online/useOnlinePaymentDeadlineSettings";
 import { currentLang } from "@/lib/i18n";
@@ -313,7 +314,7 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
       ) : null}
 
       {isCustomer && String(booking.status) === "completed" && booking.provider_id ? (
-        <RateLessonCard bookingId={bookingId} providerId={String(booking.provider_id)} />
+        <OnlineLessonRatingCard bookingId={bookingId} providerId={String(booking.provider_id)} />
       ) : null}
 
       {guidance ? (
@@ -426,7 +427,11 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
         bookingStatus={String(booking.status)}
         title={isProvider ? t("onlineWeb.cancel.providerTitle") : cancelDialog.title}
         // cancel_booking records no fee when the provider cancels: the customer is refunded in full.
-        body={isProvider ? t("onlineWeb.cancel.providerBody") : cancelDialog.body}
+        body={
+          isProvider
+            ? t(providerCancelCopyKeys(captured || paid).body)
+            : cancelDialog.body
+        }
         reasonLabel={t("bookingDetail.cancelReasonLabel")}
         notePlaceholder={t("bookingDetail.cancelReasonPlaceholder")}
         confirmLabel={t("bookingDetail.confirmAction")}
@@ -440,7 +445,7 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
               onSuccess: () => {
                 setCancelOpen(false);
                 toast.success(
-                  isProvider ? t("onlineWeb.cancel.providerDone") : cancelSuccessCopy({
+                  isProvider ? t(providerCancelCopyKeys(captured || paid).done) : cancelSuccessCopy({
                     pending: isPendingRequest,
                     fee: cancelFee ?? null,
                     formatAmount: (n) => formatEGP(n, undefined, lang),
@@ -633,51 +638,3 @@ function LessonSteps({
   );
 }
 
-/** The customer rates a completed lesson (same review row as /booking/<id> for home visits). */
-function RateLessonCard({ bookingId, providerId }: { bookingId: string; providerId: string }) {
-  const { t } = useTranslation();
-  const reviewQ = useBookingReview(bookingId);
-  const submit = useSubmitReview();
-  const [rating, setRating] = useState(0);
-  const [comment, setComment] = useState("");
-  if (reviewQ.isLoading) return null;
-  const existing = reviewQ.data as { rating: number; comment: string | null } | null | undefined;
-  return (
-    <section className={`p-4 ${v5Card}`} data-testid="lesson-rating">
-      {existing ? (
-        <>
-          <StarRatingInput label={t("bookingDetail.yourRating")} value={existing.rating} readOnly />
-          {existing.comment ? (
-            <p className="mt-3 rounded-2xl bg-surface-2 p-3 text-pro-13 text-muted-foreground">
-              {existing.comment}
-            </p>
-          ) : null}
-          <p className="mt-3 text-pro-13 font-semibold text-success">{t("bookingDetail.reviewSubmitted")}</p>
-        </>
-      ) : (
-        <>
-          <StarRatingInput label={t("bookingDetail.yourRating")} value={rating} onChange={setRating} />
-          <textarea
-            rows={3}
-            value={comment}
-            onChange={(e) => setComment(e.target.value)}
-            placeholder={t("bookingDetail.reviewPlaceholder")}
-            className="mt-3 w-full resize-none rounded-2xl bg-surface-2 p-3 text-pro-14 outline-none"
-          />
-          <PrimaryButton
-            className="mt-3"
-            disabled={rating === 0 || submit.isPending}
-            onClick={() =>
-              submit.mutate(
-                { bookingId, providerId, rating, comment },
-                { onError: () => toast.error(t("bookingDetail.reviewFailed")) },
-              )
-            }
-          >
-            {t("bookingDetail.submitReview")}
-          </PrimaryButton>
-        </>
-      )}
-    </section>
-  );
-}
