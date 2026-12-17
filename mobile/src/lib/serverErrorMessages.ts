@@ -6,20 +6,6 @@
 
 type Rule = { match: RegExp; key: string };
 
-const RESCHEDULE_RULES: Rule[] = [
-  { match: /no longer open|already been resolved|cannot be cancelled/i, key: "reschedule.errors.notOpen" },
-  { match: /same session length/i, key: "reschedule.errors.sameLength" },
-  { match: /can no longer be rescheduled/i, key: "reschedule.errors.notReschedulable" },
-  { match: /reason is required/i, key: "reschedule.errors.reasonRequired" },
-  {
-    match:
-      /too close to another booking|unavailable during this time|unavailable on this date|outside the provider|does not meet the provider|too far in the future|span past midnight|SLOT_UNAVAILABLE|exclusion constraint/i,
-    key: "reschedule.errors.slotTaken",
-  },
-  { match: /invalid proposed time|valid counter-proposed time/i, key: "reschedule.errors.invalidTime" },
-  { match: /only the (customer|provider)|not found|permission denied|row-level security/i, key: "reschedule.errors.notAllowed" },
-];
-
 const PROVIDER_PAYMENT_RULES: Rule[] = [
   { match: /until the booking is completed/i, key: "payment.errors.notCompleted" },
   { match: /permission denied|row-level security|not allowed|admin only/i, key: "payment.errors.notAllowed" },
@@ -44,9 +30,8 @@ function keyFor(error: unknown, rules: Rule[], notAllowedKey: string): string {
   return "common.somethingWentWrong";
 }
 
-export function rescheduleErrorKey(error: unknown): string {
-  return keyFor(error, RESCHEDULE_RULES, "reschedule.errors.notAllowed");
-}
+/** Reschedule errors use the shared mapping (same keys on web and app). */
+export { rescheduleErrorKey } from "@shared/rpcErrorMessage";
 
 export function providerPaymentErrorKey(error: unknown): string {
   return keyFor(error, PROVIDER_PAYMENT_RULES, "payment.errors.notAllowed");

@@ -10,6 +10,9 @@ describe("rescheduleErrorKey", () => {
     ["This time is too close to another booking for this provider.", "reschedule.errors.slotTaken"],
     ["The provider is unavailable during this time.", "reschedule.errors.slotTaken"],
     ["Invalid proposed time range.", "reschedule.errors.invalidTime"],
+    ["RESCHEDULE_SLOT_OUT_OF_HOURS: This time is outside the provider's working hours.", "reschedule.errors.slotOutOfHours"],
+    ["RESCHEDULE_SLOT_BUSY: This time is too close to another booking for this provider.", "reschedule.errors.slotBusy"],
+    ["RESCHEDULE_SLOT_UNAVAILABLE: The provider is unavailable on this date.", "reschedule.errors.slotTaken"],
     ["Only the provider can respond to this request.", "reschedule.errors.notAllowed"],
   ])("maps %s", (message, key) => {
     expect(rescheduleErrorKey({ message })).toBe(key);

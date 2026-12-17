@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { CalendarClock, Check, X, RefreshCw } from "lucide-react";
 import { Card, ReasonDialog } from "@/components/famio/ui";
 import { useRescheduleRequests, useRequestReschedule, useRespondReschedule, useCancelRescheduleRequest } from "@/lib/db/queries";
+import { rescheduleErrorKey } from "@/lib/rpcErrorMessage";
 
 function toLocalInputValue(iso: string) {
   const d = new Date(iso);
@@ -66,7 +67,7 @@ export function RescheduleSection({
       { bookingId, proposedStart: start.toISOString(), proposedEnd: end.toISOString(), reason: reason || undefined },
       {
         onSuccess: () => { setShowRequestForm(false); setReason(""); toast.success(t("reschedule.requested", "Reschedule requested")); },
-        onError: (e: any) => toast.error(e?.message ?? t("common.somethingWentWrong")),
+        onError: (e: any) => toast.error(t(rescheduleErrorKey(e))),
       },
     );
   };
@@ -77,7 +78,7 @@ export function RescheduleSection({
       { requestId: open.id, bookingId, action: "accept" },
       {
         onSuccess: () => toast.success(t("reschedule.accepted", "Reschedule accepted")),
-        onError: (e: any) => toast.error(e?.message ?? t("common.somethingWentWrong")),
+        onError: (e: any) => toast.error(t(rescheduleErrorKey(e))),
       },
     );
   };
@@ -88,7 +89,7 @@ export function RescheduleSection({
       { requestId: open.id, bookingId, action: "reject", reason: r },
       {
         onSuccess: () => { setRejectOpen(false); toast.success(t("reschedule.declined", "Reschedule declined")); },
-        onError: (e: any) => toast.error(e?.message ?? t("common.somethingWentWrong")),
+        onError: (e: any) => toast.error(t(rescheduleErrorKey(e))),
       },
     );
   };
@@ -101,7 +102,7 @@ export function RescheduleSection({
       { requestId: open.id, bookingId, action: "counter", reason: counterReason || undefined, counterStart: start.toISOString(), counterEnd: end.toISOString() },
       {
         onSuccess: () => { setCounterOpen(false); setCounterReason(""); toast.success(t("reschedule.counterSent", "Alternative time proposed")); },
-        onError: (e: any) => toast.error(e?.message ?? t("common.somethingWentWrong")),
+        onError: (e: any) => toast.error(t(rescheduleErrorKey(e))),
       },
     );
   };
@@ -112,7 +113,7 @@ export function RescheduleSection({
       { requestId: open.id, bookingId },
       {
         onSuccess: () => { setCancelOpen(false); toast.success(t("reschedule.withdrawn", "Request withdrawn")); },
-        onError: (e: any) => toast.error(e?.message ?? t("common.somethingWentWrong")),
+        onError: (e: any) => toast.error(t(rescheduleErrorKey(e))),
       },
     );
   };
