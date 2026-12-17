@@ -1,5 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
+import { fetchProviderSubmittable } from "@shared/provider/applyServerMissing";
+import type { SubmitCompletion } from "@shared/provider/changesHomeModel";
 
 export type EligibilityRow = {
   service_id: string;
@@ -39,7 +41,7 @@ export function useMyProviderZones(providerId: string | undefined) {
   });
 }
 
-export type SubmitCompletion = { ok: boolean; complete?: boolean; errors?: Record<string, string> };
+export type { SubmitCompletion };
 
 /** Server check of what the application still misses; the admin-flagged items come from here. */
 export function useProviderSubmittable(providerId: string | undefined, enabled: boolean) {
@@ -48,13 +50,6 @@ export function useProviderSubmittable(providerId: string | undefined, enabled: 
     queryKey: ["provider-submittable", providerId],
     staleTime: 0,
     refetchOnMount: "always",
-    queryFn: async (): Promise<SubmitCompletion> => {
-      const { data, error } = await supabase.rpc(
-        "provider_onboarding_submittable" as never,
-        { p_provider_id: providerId } as never,
-      );
-      if (error) throw error;
-      return data as unknown as SubmitCompletion;
-    },
+    queryFn: () => fetchProviderSubmittable(supabase, providerId!),
   });
 }

@@ -51,10 +51,40 @@ describe("provider gate copy helpers", () => {
 
 describe("providerCanUseNativeApp", () => {
   it("opens the tabs for everyone past the application", () => {
-    for (const status of ["APPROVED", "SUBMITTED", "UNDER_REVIEW", "NEEDS_CHANGES", "REJECTED", "SUSPENDED"]) {
+    for (const status of [
+      "APPROVED",
+      "SUBMITTED",
+      "UNDER_REVIEW",
+      "NEEDS_CHANGES",
+      "REJECTED",
+      "SUSPENDED",
+    ]) {
       expect(providerCanUseNativeApp(true, status)).toBe(true);
     }
     expect(providerCanUseNativeApp(true, "DRAFT")).toBe(false);
     expect(providerCanUseNativeApp(false, "APPROVED")).toBe(false);
+  });
+});
+describe("status groups shared with web /pro (proState)", () => {
+  it("gives each web status group one title and body", async () => {
+    const { proState } = await import("@shared/provider/proHomeModel");
+    const statuses = [
+      "DRAFT",
+      "SUBMITTED",
+      "UNDER_REVIEW",
+      "NEEDS_CHANGES",
+      "REJECTED",
+      "SUSPENDED",
+    ];
+    for (const a of statuses)
+      for (const b of statuses) {
+        const same = proState(a) === proState(b);
+        expect(providerStatusTitleKey(true, a) === providerStatusTitleKey(true, b)).toBe(same);
+        expect(providerStatusBodyKey(true, a) === providerStatusBodyKey(true, b)).toBe(same);
+      }
+    expect(providerStatusTitleKey(false, "APPROVED")).toBe("pro.gateway.title");
+    expect(providerStatusBodyKey(true, "NEEDS_CHANGES")).toBe(
+      "pro.onboardingWizard.changesRequired",
+    );
   });
 });

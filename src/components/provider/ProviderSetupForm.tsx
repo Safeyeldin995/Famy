@@ -34,6 +34,7 @@ import {
 import { useElderCareAllowCompanions } from "@/lib/db/settings-queries";
 import { PhoneNumberField } from "@/components/famio/PhoneNumberField";
 import { rpcErrorKey } from "@/lib/rpcErrorMessage";
+import { isReviewEditableItem } from "@/lib/provider/reviewLock";
 export { setupItems, type SetupItem } from "@/lib/provider/setupItems";
 export type SetupEdits = {
   file?: File;
@@ -123,11 +124,8 @@ export function ProviderSetupForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [attempted, setAttempted] = useState(false);
-  // While the application is reviewed the server still accepts working hours,
-  // personal details, experience, references (deferred saves) and the elder
-  // care type (provider_set_elder_care_terms), which approval needs.
-  const locked =
-    readOnly && !["hours", "personal", "about", "reference", "elder-care"].includes(item);
+  // While the application is reviewed the server still accepts some items (shared list).
+  const locked = readOnly && !isReviewEditableItem(item);
   const [file, setFile] = useState<File>();
   const [photo, setPhoto] = useState(avatarUrl);
   useEffect(() => {

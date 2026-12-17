@@ -10,9 +10,6 @@ import {
   HeartHandshake,
 } from "lucide-react-native";
 import {
-  applyItemStep,
-  applyReadinessFor,
-  applyStepReady,
   elderCareChoices,
   initialStepperPrice,
   needsServicePrice,
@@ -23,7 +20,7 @@ import {
   type ApplyService,
   type ApplyWorkMode,
 } from "@/lib/provider/applyDraft";
-import { governorateOptions, isEgyptGovernorateCode } from "@shared/geo/egyptGovernorates";
+import { governorateOptions } from "@shared/geo/egyptGovernorates";
 import { selectedIncludesElderCare } from "@shared/provider/applyElderCare";
 import { setupDateOfBirth } from "@shared/provider/setupHelpers";
 import {
@@ -38,6 +35,8 @@ import { groupServicesByDoor } from "@shared/provider/applyServiceDoors";
 import { rpcErrorKey, rpcErrorParams } from "@shared/rpcErrorMessage";
 import { onboardingMutationErrorMessage } from "@/lib/provider/onboardingErrors";
 import {
+  applyBlockingItems,
+  applyShownItems,
   readMissingCodes,
   serverMissingItems,
   serverMissingLabelKey,
@@ -94,6 +93,8 @@ export function ProviderApplyFlow({
   companionRangeStatus = "ready",
   ageGroupOptions = [],
   onRetryCompanionRange,
+  initialMissing = [],
+  loadMissing,
   onSave,
   onDraftChange,
   onCapture,
@@ -112,6 +113,10 @@ export function ProviderApplyFlow({
   /** Child age groups (child_age_groups), asked when babysitting is chosen. */
   ageGroupOptions?: { code: string; name_ar: string; name_en: string }[];
   onRetryCompanionRange?: () => void;
+  /** The server's missing list when the wizard opened (provider_onboarding_submittable). */
+  initialMissing?: string[];
+  /** Reads the server's missing list again; called after each save. */
+  loadMissing: () => Promise<string[]>;
   /** `autosave` saves the step quietly (no submit, no navigation). */
   onSave: (step: number, draft: ApplyDraft, options?: { autosave?: boolean }) => Promise<void>;
   /** Called after every change so the phone keeps the draft, even when the app is killed. */
@@ -134,8 +139,13 @@ export function ProviderApplyFlow({
   const [attempted, setAttempted] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  // Items the server refused the submit for (provider_onboarding_requirements).
-  const [serverMissing, setServerMissing] = useState<ServerMissingItem[]>([]);
+  // What the server still misses (provider_onboarding_requirements). The server is the only
+  // source of readiness: no client copy of the rules (shared with the web wizard).
+  const [server, setServer] = useState<{ items: ServerMissingItem[]; draft: ApplyDraft }>(() => ({
+    items: serverMissingItems(initialMissing),
+    draft: initial,
+  }));
+  const listShown = useRef(false);
   const [saved, setSaved] = useState(false);
   const [workType, setWorkType] = useState<ApplyWorkType | null>(() =>
     inferApplyWorkType(services, initial.services),
@@ -157,9 +167,13 @@ export function ProviderApplyFlow({
   const typeServices = servicesForWorkType(visibleServices, workType);
   const modeFixed = workTypeFixesMode(workType);
   const priced = withCareTypeRange(visibleServices, draft, companionRange);
-  const readiness = applyReadinessFor(draft, visibleServices, companionRange);
-  const missingItems = readiness.filter((item) => !item.ok);
-  const itemLabel = (id: string) => t(`providerApply.readiness.items.${id}`);
+  // Listed after a Next or submit the server refused, and always on the last step.
+  const shownMissing =
+    attempted || step === 3 ? applyShownItems(step, server.items, draft, server.draft) : [];
+  listShown.current = attempted || step === 3;
+  const shownCodes = new Set(shownMissing.map((item) => item.code));
+  // A field the server reported missing after an attempt, until the applicant fills it in.
+  const need = (code: string) => attempted && shownCodes.has(code);
   const elderCare = selectedIncludesElderCare(services, draft.services);
   const choices = elderCareChoices(companionRange);
   const needsNursing = elderCare && draft.careType === "nurse";
@@ -181,12 +195,15 @@ export function ProviderApplyFlow({
     if (!changed.current) return;
     onDraftChange?.(step, draft);
     if (busy) return;
-    if (step < 3 && applyStepReady(step, draft, visibleServices, companionRange)) {
+    if (step < 3 && !birthInvalid) {
       timer.current = setTimeout(() => {
         timer.current = null;
         queue.current = queue.current
           .then(() => onSave(step, draft, { autosave: true }))
-          .then(() => setSaved(true))
+          .then(() => {
+            setSaved(true);
+            return refreshMissing(draft);
+          })
           .catch(() => undefined);
       }, AUTOSAVE_MS);
     } else {
@@ -199,10 +216,22 @@ export function ProviderApplyFlow({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draft, step]);
 
+  // After a quiet save or an upload, read the server list again while it is on screen.
+  async function refreshMissing(savedDraft: ApplyDraft) {
+    if (!listShown.current) return;
+    setServer({ items: serverMissingItems(await loadMissing()), draft: savedDraft });
+  }
+
   const edit = (patch: Partial<ApplyDraft> | ((d: ApplyDraft) => ApplyDraft)) => {
     changed.current = true;
     setSaved(false);
     setDraft((d) => (typeof patch === "function" ? patch(d) : { ...d, ...patch }));
+  };
+
+  // An upload is saved on the server at once: read the server list again.
+  const uploaded = (patch: Partial<ApplyDraft>) => {
+    edit(patch);
+    void refreshMissing({ ...draft, ...patch }).catch(() => undefined);
   };
 
   const goTo = (target: Step) => {
@@ -226,7 +255,6 @@ export function ProviderApplyFlow({
   const advance = async () => {
     if (busy) return;
     setAttempted(true);
-    setServerMissing([]);
     // Babysitting: at least one age group before Next. The other details (max children)
     // are still saved, so a change is not lost.
     if (step === 2 && babysitting && draft.ageGroups.length === 0) {
@@ -240,13 +268,8 @@ export function ProviderApplyFlow({
       }
       return;
     }
-    const blocking = missingItems.filter((item) =>
-      step === 3 ? true : applyItemStep(item) === step,
-    );
-    if (blocking.length > 0 || birthInvalid) {
-      // Submitting needs the earlier steps too: send the applicant to the first one missing.
-      if (step === 3 && blocking[0] && applyItemStep(blocking[0]) !== 3)
-        goTo(applyItemStep(blocking[0]));
+    if (birthInvalid) {
+      scrollToAnchor("top");
       return;
     }
     if (timer.current) clearTimeout(timer.current);
@@ -257,6 +280,14 @@ export function ProviderApplyFlow({
       await queue.current;
       await onSave(step, draft);
       if (step < 3) {
+        // The server decides: Next needs this step and the ones before it complete.
+        const items = serverMissingItems(await loadMissing());
+        setServer({ items, draft });
+        const blocking = applyBlockingItems(step, items);
+        if (blocking.length > 0) {
+          openServerItem(blocking[0]);
+          return;
+        }
         setAttempted(false);
         goTo((step + 1) as Step);
       }
@@ -264,7 +295,7 @@ export function ProviderApplyFlow({
       const missing = serverMissingItems(readMissingCodes(e));
       if (missing.length > 0) {
         // The server's own list: show each item and open the first one.
-        setServerMissing(missing);
+        setServer({ items: missing, draft });
         openServerItem(missing[0]);
         return;
       }
@@ -392,77 +423,6 @@ export function ProviderApplyFlow({
       sectionY.current[key] = e.nativeEvent.layout.y;
     },
   });
-  const itemAnchor = (id: string) =>
-    id === "area"
-      ? "zones"
-      : id === "services" ||
-          id === "prices" ||
-          id === "careType"
-        ? "services"
-        : id.startsWith("id") || id.startsWith("nursing") || id === "agreement"
-          ? id.startsWith("nursing")
-            ? "nursing"
-            : id
-          : "top";
-  const fixItem = (item: { id: string }, target: Step) => {
-    setAttempted(true);
-    setReopenTypes(false);
-    if (target !== step) goTo(target);
-    const key = itemAnchor(item.id);
-    setTimeout(() => {
-      const y = key === "top" ? 0 : (sectionY.current[key] ?? 0);
-      scrollRef.current?.scrollTo({ y: Math.max(0, y - 8), animated: true });
-    }, 180);
-  };
-
-  const shownMissing =
-    step === 3
-      ? missingItems
-      : attempted
-        ? missingItems.filter((item) => applyItemStep(item) === step)
-        : [];
-  const missingBox =
-    shownMissing.length > 0 ? (
-      <View
-        testID="apply-missing"
-        accessibilityRole="summary"
-        accessibilityLiveRegion="polite"
-        style={{
-          backgroundColor: colors.warningTint,
-          borderRadius: radius.md,
-          padding: space.md,
-          gap: space.xs,
-        }}
-      >
-        <Text weight="heavy" size="md">
-          {t("providerApply.wizard.missingCount", { count: shownMissing.length })}
-        </Text>
-        {shownMissing.map((item) => (
-          <Pressable
-            key={item.id}
-            testID={`apply-missing-${item.id}`}
-            accessibilityRole="button"
-            accessibilityLabel={[itemLabel(item.id), t("providerApply.wizard.complete")].join(
-              " - ",
-            )}
-            onPress={() => fixItem(item, applyItemStep(item))}
-            style={{
-              minHeight: 48,
-              flexDirection: "row",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: space.md,
-            }}
-          >
-            <Text style={{ flex: 1 }}>{itemLabel(item.id)}</Text>
-            <Text weight="heavy" tone="brand">
-              {t("providerApply.wizard.complete")}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
-    ) : null;
-
   const body = (
     <View style={{ gap: space.lg, paddingBottom: space.xl }}>
       <View style={{ gap: space.sm }}>
@@ -528,7 +488,7 @@ export function ProviderApplyFlow({
             editable={!busy}
             autoComplete="name"
           />
-          {attempted && !draft.name.trim() ? (
+          {need("legal_name_required") ? (
             <Text tone="danger" size="sm">
               {t("providerApply.missingBasics")}
             </Text>
@@ -553,7 +513,7 @@ export function ProviderApplyFlow({
               />
             </View>
           </View>
-          {birthInvalid || (attempted && !draft.birthDate) ? (
+          {birthInvalid || need("personal_details_incomplete") ? (
             <Text tone="danger" size="sm">
               {t(
                 birthInvalid
@@ -562,7 +522,7 @@ export function ProviderApplyFlow({
               )}
             </Text>
           ) : null}
-          {attempted && !isEgyptGovernorateCode(draft.governorate) ? (
+          {need("governorate_required") ? (
             <Text tone="danger" size="sm">
               {t("providerApply.wizard.governorateRequired")}
             </Text>
@@ -581,10 +541,10 @@ export function ProviderApplyFlow({
               }}
               onPick={async (file) => {
                 await onPhoto(file);
-                edit({ hasPhoto: true });
+                uploaded({ hasPhoto: true });
               }}
             />
-            {attempted && !draft.hasPhoto ? (
+            {need("profile_photo_required") ? (
               <Text tone="danger" size="sm">
                 {t("providerApply.wizard.photoRequired")}
               </Text>
@@ -655,7 +615,7 @@ export function ProviderApplyFlow({
                 </Text>
               </Pressable>
             ) : null}
-            {attempted && !workType ? (
+            {need("service_required") && !workType ? (
               <Text tone="danger">{t("providerApply.missingServices")}</Text>
             ) : null}
           </View>
@@ -741,7 +701,7 @@ export function ProviderApplyFlow({
                   );
                 })}
               </View>
-              {attempted && !draft.zones.length ? (
+              {need("zone_required") ? (
                 <Text tone="danger">{t("providerApply.missingBasics")}</Text>
               ) : null}
             </View>
@@ -887,7 +847,7 @@ export function ProviderApplyFlow({
               )}
             </View>
           ) : null}
-          {attempted && showServices && !draft.services.length ? (
+          {need("service_required") && showServices ? (
             <Text tone="danger" size="sm">
               {t("providerApply.missingServices")}
             </Text>
@@ -923,7 +883,9 @@ export function ProviderApplyFlow({
                   );
                 })}
               </View>
-              {attempted && babysittingMissing ? (
+              {babysittingMissing &&
+              (need("babysitting_details_required") ||
+                (attempted && step === 2 && draft.ageGroups.length === 0)) ? (
                 <Text tone="danger" size="sm">
                   {t("providerApply.wizard.babysittingRequired")}
                 </Text>
@@ -941,7 +903,7 @@ export function ProviderApplyFlow({
                   { value: "male", label: t("pro.onboardingWizard.male") },
                 ]}
               />
-              {attempted && !draft.gender ? (
+              {need("gender_required") ? (
                 <Text tone="danger" size="sm">
                   {t("providerApply.wizard.genderRequired")}
                 </Text>
@@ -966,7 +928,7 @@ export function ProviderApplyFlow({
               }}
               onPick={async (file) => {
                 await onCapture("id_card_front", file);
-                edit({ front: true });
+                uploaded({ front: true });
               }}
             />
           </View>
@@ -983,7 +945,7 @@ export function ProviderApplyFlow({
               }}
               onPick={async (file) => {
                 await onCapture("id_card_back", file);
-                edit({ back: true });
+                uploaded({ back: true });
               }}
             />
           </View>
@@ -1011,7 +973,7 @@ export function ProviderApplyFlow({
                       }}
                       onPick={async (file) => {
                         await onCapture(type, file);
-                        edit(
+                        uploaded(
                           type === "nursing_syndicate_card"
                             ? { nursingSyndicate: true }
                             : { nursingQualification: true },
@@ -1022,7 +984,6 @@ export function ProviderApplyFlow({
                 );
               })
             : null}
-          {missingBox}
           <Pressable
             testID="apply-agree"
             accessibilityRole="checkbox"
@@ -1054,11 +1015,9 @@ export function ProviderApplyFlow({
         </>
       )}
 
-      {step < 3 ? missingBox : null}
-
-      {serverMissing.length > 0 ? (
+      {shownMissing.length > 0 ? (
         <View
-          testID="apply-server-missing"
+          testID="apply-missing"
           accessibilityRole="summary"
           accessibilityLiveRegion="polite"
           style={{
@@ -1069,12 +1028,12 @@ export function ProviderApplyFlow({
           }}
         >
           <Text weight="heavy" size="md">
-            {t("providerApply.wizard.missingCount", { count: serverMissing.length })}
+            {t("providerApply.wizard.missingCount", { count: shownMissing.length })}
           </Text>
-          {serverMissing.map((item) => (
+          {shownMissing.map((item) => (
             <Pressable
               key={item.code}
-              testID={`apply-server-missing-${item.code}`}
+              testID={`apply-missing-${item.code}`}
               accessibilityRole="button"
               accessibilityLabel={[
                 t(serverMissingLabelKey(item.code)),

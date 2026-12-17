@@ -11,7 +11,6 @@ import {
   selectedIncludesElderCare,
   type ApplyCareType,
 } from "./applyElderCare";
-import { buildApplyReadiness, type ApplyReadinessItem } from "./applyReadiness";
 
 export type ApplyService = {
   id: string;
@@ -55,11 +54,6 @@ export type ApplyDraft = {
   gender: string;
 };
 
-/** Work areas are asked in step 2 (next to the work mode); every other item keeps its own step. */
-export function applyItemStep(item: ApplyReadinessItem): 1 | 2 | 3 {
-  return item.id === "area" ? 2 : item.step;
-}
-
 /** The choices shown for elder care. The companion option stays hidden until its price range is set. */
 export function elderCareChoices(range = COMPANION_PRICE_RANGE): ApplyCareType[] {
   return companionOptionAvailable(range) ? ["companion", "nurse"] : ["nurse"];
@@ -77,25 +71,6 @@ export function withCareTypeRange(
       ? { ...s, minimum_price: range.min, maximum_price: range.max }
       : s,
   );
-}
-
-export function applyReadinessFor(
-  draft: ApplyDraft,
-  services: ApplyService[],
-  range: { min: number; max: number } | null = COMPANION_PRICE_RANGE,
-) {
-  return buildApplyReadiness(draft, withCareTypeRange(services, draft, range));
-}
-
-export function applyStepReady(
-  step: number,
-  draft: ApplyDraft,
-  services: ApplyService[],
-  range: { min: number; max: number } | null = COMPANION_PRICE_RANGE,
-) {
-  return applyReadinessFor(draft, services, range)
-    .filter((item) => applyItemStep(item) === step)
-    .every((item) => item.ok);
 }
 
 /** Saved services that are no longer in the draft (approved ones stay; only the admin removes them). */

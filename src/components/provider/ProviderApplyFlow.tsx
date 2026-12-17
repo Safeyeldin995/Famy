@@ -10,9 +10,6 @@ import { IdCaptureCard } from "@/components/famio/IdCaptureCard";
 import { BottomSheetSelect } from "@/components/famio/BottomSheetSelect";
 import { ProviderApplyLayout } from "@/components/provider/ProviderApplyLayout";
 import {
-  applyItemStep,
-  applyReadinessFor,
-  applyStepReady,
   elderCareChoices,
   initialStepperPrice,
   withCareTypeRange,
@@ -41,16 +38,17 @@ import { groupServicesByDoor } from "@/lib/provider/applyServiceDoors";
 import { needsServicePrice } from "@/lib/provider/priceOptions";
 import { isTutoringCategorySlug } from "@/lib/tutoring/teachingCapabilities";
 import { setupDateOfBirth } from "@/lib/provider/setupHelpers";
-import { governorateOptions, isEgyptGovernorateCode } from "@/lib/geo/egyptGovernorates";
+import { governorateOptions } from "@/lib/geo/egyptGovernorates";
 import { rpcErrorKey, rpcErrorParams } from "@/lib/rpcErrorMessage";
 import {
+  applyBlockingItems,
+  applyShownItems,
   readMissingCodes,
   serverMissingItems,
   serverMissingLabelKey,
   type ServerMissingItem,
 } from "@/lib/provider/applyServerMissing";
 
-export { applyStepReady };
 export type { ApplyDraft, ApplyService };
 
 type Step = 1 | 2 | 3;
@@ -72,6 +70,8 @@ export function ProviderApplyFlow({
   onPhoto,
   companionRange = null,
   ageGroupOptions = [],
+  initialMissing = [],
+  loadMissing,
 }: {
   /** Child age groups (child_age_groups), asked when babysitting is chosen. */
   ageGroupOptions?: { code: string; name_ar: string; name_en: string }[];
@@ -89,6 +89,10 @@ export function ProviderApplyFlow({
     file: File,
   ) => Promise<void>;
   onPhoto: (file: File) => Promise<void>;
+  /** The server's missing list when the wizard opened (provider_onboarding_submittable). */
+  initialMissing?: string[];
+  /** Reads the server's missing list again; called after each save. */
+  loadMissing: () => Promise<string[]>;
 }) {
   const { t, i18n } = useTranslation();
   const ar = i18n.language.startsWith("ar");
@@ -97,8 +101,13 @@ export function ProviderApplyFlow({
   const [attempted, setAttempted] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  // Items the server refused the submit for (provider_onboarding_requirements).
-  const [serverMissing, setServerMissing] = useState<ServerMissingItem[]>([]);
+  // What the server still misses (provider_onboarding_requirements). The server is the only
+  // source of readiness: no client copy of the rules.
+  const [server, setServer] = useState<{ items: ServerMissingItem[]; draft: ApplyDraft }>(() => ({
+    items: serverMissingItems(initialMissing),
+    draft: initial,
+  }));
+  const listShown = useRef(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [workType, setWorkType] = useState<ApplyWorkType | null>(() =>
@@ -117,10 +126,13 @@ export function ProviderApplyFlow({
   const typeServices = servicesForWorkType(visibleServices, workType);
   const modeFixed = workTypeFixesMode(workType);
   const priced = withCareTypeRange(visibleServices, draft, companionRange);
-  const readiness = applyReadinessFor(draft, visibleServices, companionRange);
-  const missingItems = readiness.filter((item) => !item.ok);
-  const stepMissing = missingItems.filter((item) => applyItemStep(item) === step);
-  const itemLabel = (id: string) => t(`providerApply.readiness.items.${id}`);
+  // Listed after a Next or submit the server refused, and always on the last step.
+  const shownMissing =
+    attempted || step === 3 ? applyShownItems(step, server.items, draft, server.draft) : [];
+  listShown.current = attempted || step === 3;
+  const shownCodes = new Set(shownMissing.map((item) => item.code));
+  // A field the server reported missing after an attempt, until the applicant fills it in.
+  const need = (code: string) => attempted && shownCodes.has(code);
   const elderCare = selectedIncludesElderCare(services, draft.services);
   const choices = elderCareChoices(companionRange);
   const needsNursing = elderCare && draft.careType === "nurse";
@@ -135,18 +147,39 @@ export function ProviderApplyFlow({
       draft.birthDate.slice(5, 7),
       draft.birthDate.slice(8, 10),
     );
-  const bad = (cond: boolean) => (attempted && cond ? "apply-invalid" : "");
+  const bad = (cond: boolean) => (cond ? "apply-invalid" : "");
+  const nameMissing = need("legal_name_required");
+  const birthMissing = need("personal_details_incomplete");
+  const governorateMissing = need("governorate_required");
+  const photoMissing = need("profile_photo_required");
+  const zonesMissing = need("zone_required");
+  const genderMissing = need("gender_required");
+  const agreementMissing = need("accuracy_confirmation_required");
+  // Ages are checked before Next too (see advance): an emptied list would keep the saved ages.
+  const babysittingHint =
+    babysittingMissing &&
+    (need("babysitting_details_required") ||
+      (attempted && step === 2 && draft.ageGroups.length === 0));
+
+  // After a quiet save or an upload, read the server list again while it is on screen.
+  const refreshMissing = async (savedDraft: ApplyDraft) => {
+    if (!listShown.current) return;
+    setServer({ items: serverMissingItems(await loadMissing()), draft: savedDraft });
+  };
 
   // Autosave: a finished step is saved quietly after a pause. Saves run one at a time, and Next
   // cancels the pending one and waits for the running one.
   useEffect(() => {
     if (!changed.current || busy) return;
-    if (step < 3 && applyStepReady(step, draft, visibleServices, companionRange) && !birthInvalid) {
+    if (step < 3 && !birthInvalid) {
       timer.current = setTimeout(() => {
         timer.current = null;
         queue.current = queue.current
           .then(() => onSave(step, draft, { autosave: true }))
-          .then(() => setSaved(true))
+          .then(() => {
+            setSaved(true);
+            return refreshMissing(draft);
+          })
           .catch(() => undefined);
       }, AUTOSAVE_MS);
     }
@@ -181,13 +214,6 @@ export function ProviderApplyFlow({
     setError("");
     setStep(target);
   };
-  const fixItem = (item: { targetId: string } & Parameters<typeof applyItemStep>[0]) => {
-    setAttempted(true);
-    const target = applyItemStep(item);
-    if (target !== step) goTo(target);
-    setFocusTarget(item.targetId);
-  };
-
   const openServerItem = (item: ServerMissingItem) => {
     setAttempted(true);
     if (item.step !== step) goTo(item.step);
@@ -197,7 +223,6 @@ export function ProviderApplyFlow({
   const advance = async () => {
     if (busy) return;
     setAttempted(true);
-    setServerMissing([]);
     // Babysitting: at least one age group before Next. The other details (max children)
     // are still saved, so a change is not lost.
     if (step === 2 && babysitting && draft.ageGroups.length === 0) {
@@ -211,11 +236,8 @@ export function ProviderApplyFlow({
       }
       return;
     }
-    const blocking = step === 3 ? missingItems : stepMissing;
-    if (blocking.length > 0 || birthInvalid) {
-      // Submitting needs the earlier steps too: send the applicant to the first one missing.
-      if (blocking[0]) fixItem(blocking[0]);
-      else if (birthInvalid) setFocusTarget("apply-birth-date");
+    if (birthInvalid) {
+      setFocusTarget("apply-birth-date");
       return;
     }
     if (timer.current) clearTimeout(timer.current);
@@ -227,6 +249,14 @@ export function ProviderApplyFlow({
       await onSave(step, draft);
       setSaved(true);
       if (step < 3) {
+        // The server decides: Next needs this step and the ones before it complete.
+        const items = serverMissingItems(await loadMissing());
+        setServer({ items, draft });
+        const blocking = applyBlockingItems(step, items);
+        if (blocking.length > 0) {
+          openServerItem(blocking[0]);
+          return;
+        }
         setAttempted(false);
         goTo((step + 1) as Step);
       }
@@ -234,7 +264,7 @@ export function ProviderApplyFlow({
       const missing = serverMissingItems(readMissingCodes(e));
       if (missing.length > 0) {
         // The server's own list: show each item and open the first one.
-        setServerMissing(missing);
+        setServer({ items: missing, draft });
         openServerItem(missing[0]);
         return;
       }
@@ -253,6 +283,7 @@ export function ProviderApplyFlow({
     try {
       await run();
       edit(patch);
+      await refreshMissing({ ...draft, ...patch }).catch(() => undefined);
     } catch {
       setUploadError(kind);
     } finally {
@@ -332,36 +363,41 @@ export function ProviderApplyFlow({
     captured: boolean,
     type: "id_card_front" | "id_card_back" | ApplyNursingDocumentType,
     required: string,
-  ) => (
-    <div key={id} className="grid gap-1">
-      <div id={id} tabIndex={-1} className={bad(!captured)}>
-        <IdCaptureCard
-          title={title}
-          captured={captured}
-          disabled={busy}
-          allowReplace
-          onCapture={(file) =>
-            void upload(
-              type,
-              () => onCapture(type, file),
-              type === "id_card_front"
-                ? { front: true }
-                : type === "id_card_back"
-                  ? { back: true }
-                  : type === "nursing_syndicate_card"
-                    ? { nursingSyndicate: true }
-                    : { nursingQualification: true },
-            )
-          }
-        />
+  ) => {
+    const missing =
+      !captured &&
+      need(
+        type === "id_card_front" || type === "id_card_back"
+          ? "national_id_required"
+          : "nursing_documents_required",
+      );
+    return (
+      <div key={id} className="grid gap-1">
+        <div id={id} tabIndex={-1} className={bad(missing)}>
+          <IdCaptureCard
+            title={title}
+            captured={captured}
+            disabled={busy}
+            allowReplace
+            onCapture={(file) =>
+              void upload(
+                type,
+                () => onCapture(type, file),
+                type === "id_card_front"
+                  ? { front: true }
+                  : type === "id_card_back"
+                    ? { back: true }
+                    : type === "nursing_syndicate_card"
+                      ? { nursingSyndicate: true }
+                      : { nursingQualification: true },
+              )
+            }
+          />
+        </div>
+        {uploadError === type ? err(t("proRound2.uploadError")) : missing ? err(required) : null}
       </div>
-      {uploadError === type
-        ? err(t("proRound2.uploadError"))
-        : attempted && !captured
-          ? err(required)
-          : null}
-    </div>
-  );
+    );
+  };
 
   const stepKey = `step${step}`;
   // Each section of step 2 shows once the one before it is answered (or after a failed Next).
@@ -370,30 +406,6 @@ export function ProviderApplyFlow({
   const showZones = !!workType && modeAnswered && draft.mode !== "online";
   const showServices =
     !!workType && modeAnswered && (draft.mode === "online" || draft.zones.length > 0 || attempted);
-  const missingBox =
-    (attempted || step === 3) && (step === 3 ? missingItems : stepMissing).length > 0 ? (
-      <section
-        className="apply-readiness"
-        aria-labelledby="apply-readiness-title"
-        data-testid="apply-missing"
-      >
-        <h2 id="apply-readiness-title">{t("providerApply.readiness.title")}</h2>
-        <ul>
-          {(step === 3 ? missingItems : stepMissing).map((item) => (
-            <li key={item.id} className="missing">
-              <span className="state" aria-hidden="true">
-                <AlertCircle size={13} />
-              </span>
-              <span>{itemLabel(item.id)}</span>
-              <button type="button" disabled={busy} onClick={() => fixItem(item)}>
-                {t("providerApply.wizard.complete")}
-              </button>
-            </li>
-          ))}
-        </ul>
-      </section>
-    ) : null;
-
   return (
     <ProviderApplyLayout step={step} saved={saved}>
       <main className="apply-ui apply-wizard" dir={ar ? "rtl" : "ltr"}>
@@ -430,16 +442,14 @@ export function ProviderApplyFlow({
               <TextField
                 id="apply-name"
                 autoComplete="name"
-                aria-invalid={attempted && !draft.name.trim() ? true : undefined}
-                aria-describedby={attempted && !draft.name.trim() ? "apply-name-error" : undefined}
+                aria-invalid={nameMissing ? true : undefined}
+                aria-describedby={nameMissing ? "apply-name-error" : undefined}
                 label={t("providerApply.wizard.name")}
                 value={draft.name}
                 disabled={busy}
                 onChange={(e) => edit({ name: e.target.value })}
               />
-              {attempted && !draft.name.trim()
-                ? err(t("proRound2.nameRequired"), "apply-name-error")
-                : null}
+              {nameMissing ? err(t("proRound2.nameRequired"), "apply-name-error") : null}
             </div>
             <div>
               <label className="apply-label" htmlFor="apply-birth-date">
@@ -452,20 +462,16 @@ export function ProviderApplyFlow({
                 dir="ltr"
                 value={draft.birthDate}
                 disabled={busy}
-                aria-invalid={(attempted && !draft.birthDate) || birthInvalid ? true : undefined}
+                aria-invalid={birthMissing || birthInvalid ? true : undefined}
                 onChange={(e) => edit({ birthDate: e.target.value })}
               />
               {birthInvalid
                 ? err(t("providerApply.wizard.birthDateInvalid"))
-                : attempted && !draft.birthDate
+                : birthMissing
                   ? err(t("providerApply.wizard.birthDateRequired"))
                   : null}
             </div>
-            <div
-              id="apply-governorate"
-              tabIndex={-1}
-              className={bad(!isEgyptGovernorateCode(draft.governorate))}
-            >
+            <div id="apply-governorate" tabIndex={-1} className={bad(governorateMissing)}>
               <BottomSheetSelect
                 label={t("providerApply.wizard.governorate")}
                 value={draft.governorate}
@@ -473,13 +479,11 @@ export function ProviderApplyFlow({
                 onChange={(governorate) => edit({ governorate })}
                 options={governorateOptions(i18n.language)}
               />
-              {attempted && !isEgyptGovernorateCode(draft.governorate)
-                ? err(t("providerApply.wizard.governorateRequired"))
-                : null}
+              {governorateMissing ? err(t("providerApply.wizard.governorateRequired")) : null}
             </div>
             <div className="apply-span">
               <span className="apply-label">{t("providerApply.wizard.photoLabel")}</span>
-              <div id="apply-photo" tabIndex={-1} className={bad(!draft.hasPhoto)}>
+              <div id="apply-photo" tabIndex={-1} className={bad(photoMissing)}>
                 <IdCaptureCard
                   title={t(
                     draft.hasPhoto
@@ -496,7 +500,7 @@ export function ProviderApplyFlow({
               </div>
               {uploadError === "photo" ? (
                 err(t("proRound2.uploadError"))
-              ) : attempted && !draft.hasPhoto ? (
+              ) : photoMissing ? (
                 err(t("providerApply.wizard.photoRequired"))
               ) : (
                 <p className="apply-hint">{t("providerApply.wizard.photoHint")}</p>
@@ -544,7 +548,9 @@ export function ProviderApplyFlow({
                   {t("providerApply.wizard.change")}
                 </button>
               ) : null}
-              {attempted && !workType ? err(t("providerApply.wizard.typeRequired")) : null}
+              {need("service_required") && !workType
+                ? err(t("providerApply.wizard.typeRequired"))
+                : null}
               {pendingType ? (
                 <div
                   className="apply-type-confirm"
@@ -599,7 +605,7 @@ export function ProviderApplyFlow({
                 <div
                   id="apply-zones"
                   tabIndex={-1}
-                  className={`apply-chips apply-chips-ink ${bad(draft.zones.length === 0)}`}
+                  className={`apply-chips apply-chips-ink ${bad(zonesMissing)}`}
                 >
                   {zones.map((zone) => (
                     <CheckChip
@@ -619,7 +625,7 @@ export function ProviderApplyFlow({
                     </CheckChip>
                   ))}
                 </div>
-                {attempted && draft.zones.length === 0 ? err(t("proRound2.zonesRequired")) : null}
+                {zonesMissing ? err(t("proRound2.zonesRequired")) : null}
                 <p className="apply-hint">{t("providerApply.zonesHint")}</p>
               </div>
             ) : null}
@@ -722,14 +728,14 @@ export function ProviderApplyFlow({
                     );
                   }),
                 )}
-                {attempted && !draft.services.length
+                {need("service_required") && !!workType
                   ? err(t("providerApply.missingServices"))
                   : null}
                 {babysitting ? (
                   <div
                     id="apply-babysitting"
                     tabIndex={-1}
-                    className={`apply-wizard-stack ${bad(babysittingMissing)}`}
+                    className={`apply-wizard-stack ${bad(babysittingHint)}`}
                   >
                     <span className="apply-label">{t("providerApply.wizard.maxChildren")}</span>
                     <NumberStepper
@@ -764,13 +770,11 @@ export function ProviderApplyFlow({
                         </CheckChip>
                       ))}
                     </div>
-                    {attempted && babysittingMissing
-                      ? err(t("providerApply.wizard.babysittingRequired"))
-                      : null}
+                    {babysittingHint ? err(t("providerApply.wizard.babysittingRequired")) : null}
                   </div>
                 ) : null}
                 {elderCare ? (
-                  <div id="apply-gender" tabIndex={-1} className={bad(!draft.gender)}>
+                  <div id="apply-gender" tabIndex={-1} className={bad(genderMissing)}>
                     <span className="apply-label">{t("providerApply.wizard.gender")}</span>
                     <div
                       className="apply-chips apply-chips-ink"
@@ -788,9 +792,7 @@ export function ProviderApplyFlow({
                         </CheckChip>
                       ))}
                     </div>
-                    {attempted && !draft.gender
-                      ? err(t("providerApply.wizard.genderRequired"))
-                      : null}
+                    {genderMissing ? err(t("providerApply.wizard.genderRequired")) : null}
                   </div>
                 ) : null}
               </div>
@@ -825,10 +827,8 @@ export function ProviderApplyFlow({
                       ? draft.nursingSyndicate
                       : draft.nursingQualification,
                     type,
-                    itemLabel(
-                      type === "nursing_syndicate_card"
-                        ? "nursingSyndicate"
-                        : "nursingQualification",
+                    t(
+                      `providerApply.readiness.items.${type === "nursing_syndicate_card" ? "nursingSyndicate" : "nursingQualification"}`,
                     ),
                   ),
                 )
@@ -837,7 +837,7 @@ export function ProviderApplyFlow({
               <LockKeyhole size={18} className="shrink-0" />
               {t("providerApply.privacy")}
             </p>
-            <label className={`apply-agree ${bad(!draft.agreed)}`}>
+            <label className={`apply-agree ${bad(agreementMissing)}`}>
               <input
                 id="apply-agree"
                 className="sr-only"
@@ -851,20 +851,19 @@ export function ProviderApplyFlow({
               </span>
               {t("providerApply.wizard.agreement")}
             </label>
-            {attempted && !draft.agreed ? err(t("proRound2.agreementRequired")) : null}
+            {agreementMissing ? err(t("proRound2.agreementRequired")) : null}
           </div>
         )}
 
-        {missingBox}
-        {serverMissing.length > 0 ? (
+        {shownMissing.length > 0 ? (
           <section
             className="apply-readiness"
-            aria-labelledby="apply-server-missing-title"
-            data-testid="apply-server-missing"
+            aria-labelledby="apply-missing-title"
+            data-testid="apply-missing"
           >
-            <h2 id="apply-server-missing-title">{t("providerApply.readiness.title")}</h2>
+            <h2 id="apply-missing-title">{t("providerApply.readiness.title")}</h2>
             <ul>
-              {serverMissing.map((item) => (
+              {shownMissing.map((item) => (
                 <li key={item.code} className="missing">
                   <span className="state" aria-hidden="true">
                     <AlertCircle size={13} />
