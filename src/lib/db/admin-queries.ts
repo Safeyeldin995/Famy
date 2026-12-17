@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { withoutQaCatalogServices } from '@/lib/catalog/qaCatalog';
 import { supabase } from '@/integrations/supabase/client';
 import { invalidateCustomerMarketplaceQueries } from '@/lib/db/marketplace-cache';
@@ -1032,6 +1032,9 @@ export function useAdminPaymentsList(query = "", status = "", page = 0) {
   const q = query.trim();
   return useQuery({
     queryKey: ['admin', 'payments', 'list', q, status, page],
+    // Keep the shown cards mounted while a new search or page loads, so an admin's open
+    // confirm/reject step on a card is not thrown away mid-action (#925 flake).
+    placeholderData: keepPreviousData,
     queryFn: async () => {
       const { data, error } = await (supabase.rpc as any)('admin_payments_list', {
         p_query: q,

@@ -25,6 +25,8 @@ import { approvedSitter, newInHomeCustomer, bookSitter, sitterAccepts } from "./
 async function adminRefundsToWallet(browser: import("@playwright/test").Browser, customerName: string) {
   const admin = await openAs(browser, "admin");
   await admin.page.goto("/admin/payments?tab=refunds_due");
+  await admin.page.getByRole("textbox", { name: "ابحث بالاسم أو رقم الحجز" }).fill(customerName);
+  await expect(admin.page.locator('ul[aria-busy="false"]'), "the search results are loaded").toBeVisible({ timeout: 30_000 });
   const refund = admin.page.getByRole("button", { name: "إعادة المبلغ إلى محفظة العميل" });
   const card = admin.page.getByRole("listitem").filter({ hasText: customerName }).filter({ has: refund }).first();
   await expect(card, "the confirmed payment is in «مبالغ مستحقة الإعادة»").toBeVisible({ timeout: 30_000 });
@@ -66,6 +68,8 @@ test("h1-A. cancelled InstaPay receipt: «تحويل بانتظار التأكي
   const admin = await openAs(browser, "admin");
   await admin.page.goto("/admin/payments?tab=all");
   await admin.page.getByRole("textbox", { name: "ابحث بالاسم أو رقم الحجز" }).fill(customer.fullName);
+  // Act only on the results for this search, not on the list shown before it.
+  await expect(admin.page.locator('ul[aria-busy="false"]'), "the search results are loaded").toBeVisible({ timeout: 30_000 });
   const card = admin.page.getByRole("listitem").filter({ hasText: customer.fullName }).filter({ hasText: "تحويل بانتظار التأكيد" }).first();
   await expect(card, "admin sees «تحويل بانتظار التأكيد»").toBeVisible({ timeout: 30_000 });
   await expect(card.getByText("يلزم رد المبلغ")).toHaveCount(0);

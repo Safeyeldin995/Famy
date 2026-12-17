@@ -639,6 +639,10 @@ export function AdminPayments({ search }: { search: { tab?: PaymentsTab; status?
   const ownPanel = tab === "fee_payments" || tab === "guarantee";
   const loading = tab === "all" ? allQ.isLoading : ownPanel ? counts.isLoading : queue.isLoading;
   const error = tab === "all" ? allQ.isError : ownPanel ? counts.isError : queue.isError;
+  // The cards on screen are not yet the results for what the admin typed or picked.
+  const stale =
+    query !== debouncedQuery ||
+    (tab === "all" ? allQ.isPlaceholderData : !ownPanel && queue.isPlaceholderData);
   const refetch =
     tab === "all"
       ? () => allQ.refetch()
@@ -721,7 +725,10 @@ export function AdminPayments({ search }: { search: { tab?: PaymentsTab; status?
         <p>{t("admin.payments.noResults")}</p>
       ) : (
         <>
-          <ul className="grid gap-4 lg:grid-cols-2">
+          <ul
+            aria-busy={stale}
+            className={`grid gap-4 lg:grid-cols-2 transition-opacity ${stale ? "opacity-60" : ""}`}
+          >
             {paymentRows.map((p: any) => (
               <PaymentCard key={p.id} payment={p} cashRecorded={recorded.has(p.booking_id)} />
             ))}
