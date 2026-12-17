@@ -176,10 +176,15 @@ export function useSubmitOnboarding() {
       const result = data as {
         ok: boolean;
         errors?: Record<string, string>;
+        /** Every missing item (provider_onboarding_requirements), not one per section. */
+        missing?: string[];
         already_submitted?: boolean;
       };
       if (!result.ok && !result.already_submitted) {
-        throw Object.assign(new Error("submission_incomplete"), { completionErrors: result.errors ?? {} });
+        throw Object.assign(new Error("submission_incomplete"), {
+          completionErrors: result.errors ?? {},
+          completionMissing: result.missing ?? [],
+        });
       }
       return result;
     },

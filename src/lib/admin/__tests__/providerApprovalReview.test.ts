@@ -71,7 +71,7 @@ describe("deriveAdminApprovalDecision", () => {
     );
   });
 
-  it("blocks approval when required documents are pending or rejected", () => {
+  it("pending documents leave approve-all enabled (approved in the same call); rejected ones block", () => {
     const pending = deriveAdminApprovalDecision({
       onboardingStatus: "UNDER_REVIEW",
       completion: { ok: true, complete: true, errors: {} },
@@ -83,7 +83,7 @@ describe("deriveAdminApprovalDecision", () => {
       isError: false,
     });
     expect(pending.summaryKind).toBe("documents_pending");
-    expect(pending.canApprove).toBe(false);
+    expect(pending.canApprove).toBe(true);
 
     const rejected = deriveAdminApprovalDecision({
       onboardingStatus: "UNDER_REVIEW",
@@ -158,7 +158,7 @@ describe("documentBlockersFromReview", () => {
       isLoading: false,
       isError: false,
     });
-    expect(decision.canApprove).toBe(false);
+    expect(decision.canApprove).toBe(true);
     expect(decision.summaryKind).toBe("documents_pending");
     expect(decision.documentBlockers.some((b) => b.documentType === "id_card_front")).toBe(true);
   });

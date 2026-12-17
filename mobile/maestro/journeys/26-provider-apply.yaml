@@ -70,13 +70,64 @@ name: Provider application, steps 1 to 3 (stops before submitting)
     id: "apply-zone-.*"
 - assertVisible:
     id: "apply-services"
+# Service toggles use the service slug (apply-service-<slug>), not the category.
+- scrollUntilVisible:
+    element:
+      id: "apply-service-elderly-companionship"
+    direction: DOWN
 - tapOn:
-    id: "apply-service-elderly-care"
-    optional: true
-# Only nurse shows until the companion price range is set.
-- assertNotVisible: ".*(مرافق / مرافقة|Companion).*"
+    id: "apply-service-elderly-companionship"
+# Companions are allowed with a price range (seed matches Production), so both care types show.
+# The care-type cards open under the selected service card, below the fold on a phone.
+- scrollUntilVisible:
+    element:
+      id: "apply-care-companion"
+    direction: DOWN
+- assertVisible:
+    id: "apply-care-companion"
+- scrollUntilVisible:
+    element:
+      id: "apply-care-nurse"
+    direction: DOWN
+- assertVisible:
+    id: "apply-care-nurse"
+# Elder care asks the gender (the server needs it before submit and approval).
+# It sits below the services list, so scroll to it first.
+- scrollUntilVisible:
+    element:
+      id: "apply-gender"
+    direction: DOWN
+- assertVisible:
+    id: "apply-gender"
 - takeScreenshot: apply-step-2-elder-care
+# Babysitting asks the most children per booking and the child ages.
+# The type cards are at the top of step 2.
+- scrollUntilVisible:
+    element:
+      id: "apply-type-change"
+    direction: UP
+- tapOn:
+    id: "apply-type-change"
+- tapOn:
+    id: "apply-type-babysitting"
+- tapOn:
+    text: "(Confirm|Change|تغيير)"
+    optional: true
+# One active babysitting service is picked for the applicant; its details sit below it.
+- scrollUntilVisible:
+    element:
+      id: "apply-babysitting"
+    direction: DOWN
+- assertVisible:
+    id: "apply-babysitting"
+- assertVisible: ".*(أعمار الأطفال الذين ترعاهم|Ages of the children you care for).*"
+- takeScreenshot: apply-step-2-babysitting
 # Switching to teacher: reopen the cards with «تغيير», then the mode question shows.
+# The type cards are at the top of step 2.
+- scrollUntilVisible:
+    element:
+      id: "apply-type-change"
+    direction: UP
 - tapOn:
     id: "apply-type-change"
 - tapOn:

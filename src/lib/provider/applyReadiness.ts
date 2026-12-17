@@ -25,6 +25,13 @@ export type ApplyReadinessDraft = {
   /** The mobile apply flow collects these; leave undefined where the flow does not. */
   birthDate?: string | null;
   hasPhoto?: boolean;
+  /**
+   * Babysitting details and the elder-care gender are collected by the wizard but checked only
+   * by the server (provider_onboarding_requirements): no client copy of those rules here.
+   */
+  maxChildren?: number | null;
+  ageGroups?: string[];
+  gender?: string;
 };
 
 export type ApplyReadinessItem = {

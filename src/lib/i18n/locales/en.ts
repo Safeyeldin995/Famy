@@ -950,6 +950,8 @@ const en = {
       submitMissing: "Cannot submit yet. Missing: {{items}}",
       items: {
         careType: "Type of care",
+        babysittingDetails: "Babysitting details",
+        gender: "Gender",
         birthDate: "Date of birth",
         photo: "Profile photo",
         name: "Full name",
@@ -965,6 +967,12 @@ const en = {
       },
     },
     wizard: {
+      maxChildren: "Most children in one booking",
+      childAges: "Ages of the children you care for",
+      ageGroupRequired: "Choose at least one age group",
+      babysittingRequired: "Choose the number of children and at least one age group",
+      gender: "Gender",
+      genderRequired: "Choose your gender",
       header: "Apply as a provider",
       stepLabel: "Step {{step}} of 3",
       back: "Back",
@@ -4136,6 +4144,8 @@ const en = {
         governorate_required: "Select your governorate.",
         nursing_documents_required: "Upload your nursing syndicate card and nursing qualification.",
         elder_care_type_required: "Choose your elder care type: licensed nurse or companion.",
+        gender_required: "Choose your gender: male or female.",
+        elder_care_companion_unavailable: "Companion care is not available now; choose nursing care.",
       },
     },
     profile: {
@@ -6336,6 +6346,7 @@ const en = {
     settlements_due: "Settlements this week",
   },
   adminReview: {
+    priceNotSet: "Price not set yet",
     actorRole: {
       admin: "Admin",
       provider: "Provider",

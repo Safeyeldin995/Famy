@@ -37,6 +37,12 @@ import {
 import { groupServicesByDoor } from "@shared/provider/applyServiceDoors";
 import { rpcErrorKey, rpcErrorParams } from "@shared/rpcErrorMessage";
 import { onboardingMutationErrorMessage } from "@/lib/provider/onboardingErrors";
+import {
+  readMissingCodes,
+  serverMissingItems,
+  serverMissingLabelKey,
+  type ServerMissingItem,
+} from "@shared/provider/applyServerMissing";
 import type { PickedFile } from "@/lib/provider/documentUpload";
 import { localized } from "@/lib/presentation";
 import { BottomSheetSelect } from "./BottomSheetSelect";
@@ -86,6 +92,7 @@ export function ProviderApplyFlow({
   lockedServices = [],
   companionRange = null,
   companionRangeStatus = "ready",
+  ageGroupOptions = [],
   onRetryCompanionRange,
   onSave,
   onDraftChange,
@@ -102,6 +109,8 @@ export function ProviderApplyFlow({
   companionRange?: { min: number; max: number } | null;
   /** While the range loads, or fails, a companion price cannot be picked. */
   companionRangeStatus?: "ready" | "loading" | "error";
+  /** Child age groups (child_age_groups), asked when babysitting is chosen. */
+  ageGroupOptions?: { code: string; name_ar: string; name_en: string }[];
   onRetryCompanionRange?: () => void;
   /** `autosave` saves the step quietly (no submit, no navigation). */
   onSave: (step: number, draft: ApplyDraft, options?: { autosave?: boolean }) => Promise<void>;
@@ -125,6 +134,8 @@ export function ProviderApplyFlow({
   const [attempted, setAttempted] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  // Items the server refused the submit for (provider_onboarding_requirements).
+  const [serverMissing, setServerMissing] = useState<ServerMissingItem[]>([]);
   const [saved, setSaved] = useState(false);
   const [workType, setWorkType] = useState<ApplyWorkType | null>(() =>
     inferApplyWorkType(services, initial.services),
@@ -152,6 +163,10 @@ export function ProviderApplyFlow({
   const elderCare = selectedIncludesElderCare(services, draft.services);
   const choices = elderCareChoices(companionRange);
   const needsNursing = elderCare && draft.careType === "nurse";
+  const babysitting = services.some(
+    (s) => draft.services.includes(s.id) && s.category?.slug === "babysitting",
+  );
+  const babysittingMissing = (draft.maxChildren ?? 0) < 1 || draft.ageGroups.length === 0;
   const birthInvalid =
     !!draft.birthDate &&
     !setupDateOfBirth(
@@ -196,9 +211,35 @@ export function ProviderApplyFlow({
     setStep(target);
   };
 
+  const scrollToAnchor = (key: string) => {
+    setTimeout(() => {
+      const y = key === "top" ? 0 : (sectionY.current[key] ?? 0);
+      scrollRef.current?.scrollTo({ y: Math.max(0, y - 8), animated: true });
+    }, 180);
+  };
+  const openServerItem = (item: ServerMissingItem) => {
+    setAttempted(true);
+    if (item.step !== step) goTo(item.step);
+    scrollToAnchor(item.anchor);
+  };
+
   const advance = async () => {
     if (busy) return;
     setAttempted(true);
+    setServerMissing([]);
+    // Babysitting: at least one age group before Next. The other details (max children)
+    // are still saved, so a change is not lost.
+    if (step === 2 && babysitting && draft.ageGroups.length === 0) {
+      setError(t("providerApply.wizard.ageGroupRequired"));
+      scrollToAnchor("services");
+      try {
+        await queue.current;
+        await onSave(step, draft, { autosave: true });
+      } catch {
+        // The message above already tells the applicant what to do.
+      }
+      return;
+    }
     const blocking = missingItems.filter((item) =>
       step === 3 ? true : applyItemStep(item) === step,
     );
@@ -220,6 +261,13 @@ export function ProviderApplyFlow({
         goTo((step + 1) as Step);
       }
     } catch (e) {
+      const missing = serverMissingItems(readMissingCodes(e));
+      if (missing.length > 0) {
+        // The server's own list: show each item and open the first one.
+        setServerMissing(missing);
+        openServerItem(missing[0]);
+        return;
+      }
       const key = rpcErrorKey(e);
       setError(
         key === "common.somethingWentWrong"
@@ -347,7 +395,9 @@ export function ProviderApplyFlow({
   const itemAnchor = (id: string) =>
     id === "area"
       ? "zones"
-      : id === "services" || id === "prices" || id === "careType"
+      : id === "services" ||
+          id === "prices" ||
+          id === "careType"
         ? "services"
         : id.startsWith("id") || id.startsWith("nursing") || id === "agreement"
           ? id.startsWith("nursing")
@@ -842,6 +892,62 @@ export function ProviderApplyFlow({
               {t("providerApply.missingServices")}
             </Text>
           ) : null}
+          {babysitting ? (
+            <View style={{ gap: space.sm }} testID="apply-babysitting">
+              <BottomSheetSelect
+                label={t("providerApply.wizard.maxChildren")}
+                value={String(draft.maxChildren ?? 1)}
+                options={[1, 2, 3, 4, 5, 6].map((n) => ({ value: String(n), label: String(n) }))}
+                onChange={(value) => edit({ maxChildren: Number(value) })}
+              />
+              <Text weight="bold">{t("providerApply.wizard.childAges")}</Text>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+                {ageGroupOptions.map((g) => {
+                  const picked = draft.ageGroups.includes(g.code);
+                  return (
+                    <Button
+                      key={g.code}
+                      testID={`apply-age-${g.code}`}
+                      variant={picked ? "primary" : "secondary"}
+                      label={i18n.language === "ar" ? g.name_ar : g.name_en}
+                      onPress={() =>
+                        edit((d) => ({
+                          ...d,
+                          maxChildren: d.maxChildren ?? 1,
+                          ageGroups: picked
+                            ? d.ageGroups.filter((c) => c !== g.code)
+                            : [...d.ageGroups, g.code],
+                        }))
+                      }
+                    />
+                  );
+                })}
+              </View>
+              {attempted && babysittingMissing ? (
+                <Text tone="danger" size="sm">
+                  {t("providerApply.wizard.babysittingRequired")}
+                </Text>
+              ) : null}
+            </View>
+          ) : null}
+          {elderCare ? (
+            <View style={{ gap: space.sm }} testID="apply-gender">
+              <Choices
+                label={t("providerApply.wizard.gender")}
+                value={draft.gender}
+                onChange={(gender) => edit({ gender })}
+                options={[
+                  { value: "female", label: t("pro.onboardingWizard.female") },
+                  { value: "male", label: t("pro.onboardingWizard.male") },
+                ]}
+              />
+              {attempted && !draft.gender ? (
+                <Text tone="danger" size="sm">
+                  {t("providerApply.wizard.genderRequired")}
+                </Text>
+              ) : null}
+            </View>
+          ) : null}
         </>
       )}
 
@@ -950,6 +1056,47 @@ export function ProviderApplyFlow({
 
       {step < 3 ? missingBox : null}
 
+      {serverMissing.length > 0 ? (
+        <View
+          testID="apply-server-missing"
+          accessibilityRole="summary"
+          accessibilityLiveRegion="polite"
+          style={{
+            backgroundColor: colors.warningTint,
+            borderRadius: radius.md,
+            padding: space.md,
+            gap: space.xs,
+          }}
+        >
+          <Text weight="heavy" size="md">
+            {t("providerApply.wizard.missingCount", { count: serverMissing.length })}
+          </Text>
+          {serverMissing.map((item) => (
+            <Pressable
+              key={item.code}
+              testID={`apply-server-missing-${item.code}`}
+              accessibilityRole="button"
+              accessibilityLabel={[
+                t(serverMissingLabelKey(item.code)),
+                t("providerApply.wizard.complete"),
+              ].join(" - ")}
+              onPress={() => openServerItem(item)}
+              style={{
+                minHeight: 48,
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: space.md,
+              }}
+            >
+              <Text style={{ flex: 1 }}>{t(serverMissingLabelKey(item.code))}</Text>
+              <Text weight="heavy" tone="brand">
+                {t("providerApply.wizard.complete")}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
       {error ? (
         <Text tone="danger" accessibilityLiveRegion="polite">
           {error}

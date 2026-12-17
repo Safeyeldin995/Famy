@@ -22,6 +22,9 @@ const server: ApplyDraft = {
   careType: null,
   birthDate: "",
   hasPhoto: false,
+  maxChildren: null,
+  ageGroups: [],
+  gender: "",
 };
 
 const elder: ApplyService = {
@@ -76,4 +79,24 @@ describe("elder care in apply", () => {
     expect(applyStepReady(3, companion, [elder])).toBe(true);
     expect(applyStepReady(3, { ...base, careType: "nurse" as const }, [elder])).toBe(false);
   });
+});
+
+it("keeps the babysitting details and gender through an interrupted session", () => {
+  const raw = serializeApplyDraft(2, {
+    ...server,
+    maxChildren: 3,
+    ageGroups: ["toddler", "school"],
+    gender: "female",
+  });
+  const parsed = parseSavedApplyDraft(raw);
+  expect(parsed?.draft.maxChildren).toBe(3);
+  expect(parsed?.draft.ageGroups).toEqual(["toddler", "school"]);
+  expect(parsed?.draft.gender).toBe("female");
+  // Bad stored values are ignored instead of breaking the form.
+  const bad = parseSavedApplyDraft(
+    JSON.stringify({ step: 2, draft: { maxChildren: "x", ageGroups: [1], gender: "robot" } }),
+  );
+  expect(bad?.draft.maxChildren).toBeUndefined();
+  expect(bad?.draft.ageGroups).toEqual([]);
+  expect(bad?.draft.gender).toBeUndefined();
 });

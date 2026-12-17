@@ -5,6 +5,7 @@ import { AlertCircle, Check, LockKeyhole } from "lucide-react";
 import { CheckChip } from "@/components/famio/CheckChip";
 import { TextField } from "@/components/famio/TextField";
 import { PriceStepper } from "@/components/famio/PriceStepper";
+import { NumberStepper } from "@/components/famio/NumberStepper";
 import { IdCaptureCard } from "@/components/famio/IdCaptureCard";
 import { BottomSheetSelect } from "@/components/famio/BottomSheetSelect";
 import { ProviderApplyLayout } from "@/components/provider/ProviderApplyLayout";
@@ -38,9 +39,16 @@ import {
 } from "@/lib/provider/applyElderCare";
 import { groupServicesByDoor } from "@/lib/provider/applyServiceDoors";
 import { needsServicePrice } from "@/lib/provider/priceOptions";
+import { isTutoringCategorySlug } from "@/lib/tutoring/teachingCapabilities";
 import { setupDateOfBirth } from "@/lib/provider/setupHelpers";
 import { governorateOptions, isEgyptGovernorateCode } from "@/lib/geo/egyptGovernorates";
 import { rpcErrorKey, rpcErrorParams } from "@/lib/rpcErrorMessage";
+import {
+  readMissingCodes,
+  serverMissingItems,
+  serverMissingLabelKey,
+  type ServerMissingItem,
+} from "@/lib/provider/applyServerMissing";
 
 export { applyStepReady };
 export type { ApplyDraft, ApplyService };
@@ -63,7 +71,10 @@ export function ProviderApplyFlow({
   onCapture,
   onPhoto,
   companionRange = null,
+  ageGroupOptions = [],
 }: {
+  /** Child age groups (child_age_groups), asked when babysitting is chosen. */
+  ageGroupOptions?: { code: string; name_ar: string; name_en: string }[];
   initial: ApplyDraft;
   initialStep?: Step;
   zones: { id: string; name_en: string; name_ar: string }[];
@@ -86,6 +97,8 @@ export function ProviderApplyFlow({
   const [attempted, setAttempted] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  // Items the server refused the submit for (provider_onboarding_requirements).
+  const [serverMissing, setServerMissing] = useState<ServerMissingItem[]>([]);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [workType, setWorkType] = useState<ApplyWorkType | null>(() =>
@@ -111,6 +124,10 @@ export function ProviderApplyFlow({
   const elderCare = selectedIncludesElderCare(services, draft.services);
   const choices = elderCareChoices(companionRange);
   const needsNursing = elderCare && draft.careType === "nurse";
+  const babysitting = services.some(
+    (s) => draft.services.includes(s.id) && s.category?.slug === "babysitting",
+  );
+  const babysittingMissing = (draft.maxChildren ?? 0) < 1 || draft.ageGroups.length === 0;
   const birthInvalid =
     !!draft.birthDate &&
     !setupDateOfBirth(
@@ -171,9 +188,29 @@ export function ProviderApplyFlow({
     setFocusTarget(item.targetId);
   };
 
+  const openServerItem = (item: ServerMissingItem) => {
+    setAttempted(true);
+    if (item.step !== step) goTo(item.step);
+    setFocusTarget(item.targetId);
+  };
+
   const advance = async () => {
     if (busy) return;
     setAttempted(true);
+    setServerMissing([]);
+    // Babysitting: at least one age group before Next. The other details (max children)
+    // are still saved, so a change is not lost.
+    if (step === 2 && babysitting && draft.ageGroups.length === 0) {
+      setError(t("providerApply.wizard.ageGroupRequired"));
+      setFocusTarget("apply-babysitting");
+      try {
+        await queue.current;
+        await onSave(step, draft, { autosave: true });
+      } catch {
+        // The message above already tells the applicant what to do.
+      }
+      return;
+    }
     const blocking = step === 3 ? missingItems : stepMissing;
     if (blocking.length > 0 || birthInvalid) {
       // Submitting needs the earlier steps too: send the applicant to the first one missing.
@@ -194,6 +231,13 @@ export function ProviderApplyFlow({
         goTo((step + 1) as Step);
       }
     } catch (e) {
+      const missing = serverMissingItems(readMissingCodes(e));
+      if (missing.length > 0) {
+        // The server's own list: show each item and open the first one.
+        setServerMissing(missing);
+        openServerItem(missing[0]);
+        return;
+      }
       const key = rpcErrorKey(e);
       setError(
         t(key === "common.somethingWentWrong" ? "providerApply.saveError" : key, rpcErrorParams(e)),
@@ -648,9 +692,18 @@ export function ProviderApplyFlow({
                             )}
                           </div>
                         ) : null}
-                        {selected && !needsServicePrice(service) ? (
+                        {selected &&
+                        !needsServicePrice(service) &&
+                        isTutoringCategorySlug(service.category?.slug) ? (
                           <p className="apply-hint" data-testid="apply-price-later">
                             {t("providerApply.teachingLater")}
+                          </p>
+                        ) : null}
+                        {selected &&
+                        !needsServicePrice(service) &&
+                        service.provider_pricing_allowed === false ? (
+                          <p className="apply-hint" data-testid="apply-price-famy">
+                            {t("proHome.famyPriceNote")}
                           </p>
                         ) : null}
                         {selected && needsServicePrice(service) ? (
@@ -672,6 +725,74 @@ export function ProviderApplyFlow({
                 {attempted && !draft.services.length
                   ? err(t("providerApply.missingServices"))
                   : null}
+                {babysitting ? (
+                  <div
+                    id="apply-babysitting"
+                    tabIndex={-1}
+                    className={`apply-wizard-stack ${bad(babysittingMissing)}`}
+                  >
+                    <span className="apply-label">{t("providerApply.wizard.maxChildren")}</span>
+                    <NumberStepper
+                      value={draft.maxChildren ?? 1}
+                      min={1}
+                      max={6}
+                      unitLabel={t("providerSetup.children")}
+                      onChange={(maxChildren) => edit({ maxChildren })}
+                    />
+                    <span className="apply-label">{t("providerApply.wizard.childAges")}</span>
+                    <div
+                      className="apply-chips apply-chips-ink"
+                      role="group"
+                      aria-label={t("providerApply.wizard.childAges")}
+                    >
+                      {ageGroupOptions.map((row) => (
+                        <CheckChip
+                          key={row.code}
+                          selected={draft.ageGroups.includes(row.code)}
+                          disabled={busy}
+                          onClick={() =>
+                            edit((d) => ({
+                              ...d,
+                              maxChildren: d.maxChildren ?? 1,
+                              ageGroups: d.ageGroups.includes(row.code)
+                                ? d.ageGroups.filter((c) => c !== row.code)
+                                : [...d.ageGroups, row.code],
+                            }))
+                          }
+                        >
+                          {ar ? row.name_ar : row.name_en}
+                        </CheckChip>
+                      ))}
+                    </div>
+                    {attempted && babysittingMissing
+                      ? err(t("providerApply.wizard.babysittingRequired"))
+                      : null}
+                  </div>
+                ) : null}
+                {elderCare ? (
+                  <div id="apply-gender" tabIndex={-1} className={bad(!draft.gender)}>
+                    <span className="apply-label">{t("providerApply.wizard.gender")}</span>
+                    <div
+                      className="apply-chips apply-chips-ink"
+                      role="radiogroup"
+                      aria-label={t("providerApply.wizard.gender")}
+                    >
+                      {(["female", "male"] as const).map((gender) => (
+                        <CheckChip
+                          key={gender}
+                          selected={draft.gender === gender}
+                          disabled={busy}
+                          onClick={() => edit({ gender })}
+                        >
+                          {t(`pro.onboardingWizard.${gender}`)}
+                        </CheckChip>
+                      ))}
+                    </div>
+                    {attempted && !draft.gender
+                      ? err(t("providerApply.wizard.genderRequired"))
+                      : null}
+                  </div>
+                ) : null}
               </div>
             ) : null}
           </div>
@@ -735,6 +856,28 @@ export function ProviderApplyFlow({
         )}
 
         {missingBox}
+        {serverMissing.length > 0 ? (
+          <section
+            className="apply-readiness"
+            aria-labelledby="apply-server-missing-title"
+            data-testid="apply-server-missing"
+          >
+            <h2 id="apply-server-missing-title">{t("providerApply.readiness.title")}</h2>
+            <ul>
+              {serverMissing.map((item) => (
+                <li key={item.code} className="missing">
+                  <span className="state" aria-hidden="true">
+                    <AlertCircle size={13} />
+                  </span>
+                  <span>{t(serverMissingLabelKey(item.code))}</span>
+                  <button type="button" disabled={busy} onClick={() => openServerItem(item)}>
+                    {t("providerApply.wizard.complete")}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
         {error ? err(error) : null}
 
         <div className="apply-wizard-cta">

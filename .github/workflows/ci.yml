@@ -165,7 +165,11 @@ jobs:
           npm run build
 
       - name: Install Playwright browser
-        run: npx playwright install chromium --with-deps
+        # The runner's Microsoft apt source can fail signature checks (403, "no longer
+        # signed") and break apt-get update; Playwright does not need it.
+        run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list* || true
+          npx playwright install chromium --with-deps
 
       - name: Journeys (guest, email auth, online booking, admin)
         run: npm run test:e2e:local
@@ -176,6 +180,23 @@ jobs:
       # their provider and booking counts stay exactly as seed.mjs leaves them.
       - name: Emulator fixtures apply cleanly
         run: node qa/local-ci/emulator-seed.mjs
+
+      # Launch journeys (Phase 1 safety net): real routes, fresh users per test,
+      # every journey asserts what the user sees. Runs after the fixtures step so
+      # the counts that step relies on stay as seed.mjs left them.
+      - name: Launch journeys (provider apply, admin approve, changes and reject)
+        if: success() || failure()
+        run: npm run test:e2e:journeys
+
+      - name: Upload journey screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: journeys-screenshots
+          path: |
+            qa/report/journeys-screens/
+            qa/report/journeys-results/
+          retention-days: 14
 
       - name: Upload report on failure
         if: failure()
@@ -244,7 +265,11 @@ jobs:
 
       - name: Install Playwright browser
         if: steps.qa_secrets.outputs.ready == 'true'
-        run: npx playwright install chromium --with-deps
+        # The runner's Microsoft apt source can fail signature checks (403, "no longer
+        # signed") and break apt-get update; Playwright does not need it.
+        run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list* || true
+          npx playwright install chromium --with-deps
 
       - name: Materialize QA env (fail closed)
         if: steps.qa_secrets.outputs.ready == 'true'
