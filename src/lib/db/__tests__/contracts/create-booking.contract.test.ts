@@ -539,12 +539,17 @@ describe("create_booking contract: price and commission", () => {
 
   it("rule: a null or invalid commission setting refuses the booking", async () => {
     const original = await billingValue();
-    for (const bad of [`'null'`, `'"abc"'`, `'150'`, `'-5'`]) {
+    for (const bad of [`'null'`, `'"abc"'`, `'150'`, `'-5'`, `'12.345'`]) {
       await forceBilling(`jsonb_set(value, '{commission_percent}', ${bad}::jsonb)`);
       const r = await book();
       expect(r.ok, `commission ${bad}`).toBe(false);
       expect(r.error, `commission ${bad}`).toMatch(/BOOKING_COMMISSION_SETTING_INVALID/);
     }
+    // A valid rate spelled with trailing zeros is accepted (checked by value, not spelling).
+    await forceBilling(`jsonb_set(value, '{commission_percent}', '12.500'::jsonb)`);
+    const ok = await book();
+    expect(ok.error).toBeUndefined();
+    expect(Number((await bookingRow(bookingIdOf(ok))).pct)).toBe(12.5);
     await forceBilling(`'${original}'::jsonb`);
   });
 

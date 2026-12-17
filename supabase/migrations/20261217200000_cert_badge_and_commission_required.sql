@@ -779,9 +779,11 @@ BEGIN
     ELSE NULLIF(btrim(v_billing->>'commission_percent'), '')
   END;
 
+  -- Checked by value, not spelling: JSONB keeps trailing zeros (12.500 is a valid 12.5).
   IF v_commission_text IS NULL
-     OR v_commission_text !~ '^[0-9]{1,3}(\.[0-9]{1,2})?$'
-     OR v_commission_text::numeric > 100 THEN
+     OR v_commission_text !~ '^[0-9]{1,3}(\.[0-9]+)?$'
+     OR v_commission_text::numeric > 100
+     OR v_commission_text::numeric <> round(v_commission_text::numeric, 2) THEN
     RAISE EXCEPTION
       'BOOKING_COMMISSION_SETTING_INVALID: The platform commission setting is missing or invalid.'
       USING ERRCODE = '55000';
