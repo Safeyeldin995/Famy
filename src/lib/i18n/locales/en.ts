@@ -3398,6 +3398,7 @@ const en = {
     savedFavorite: "Saved to favorites",
     submitBookAgain: "Submit & Book again",
     reviewFailed: "Could not send your review, try again",
+    reviewLoadFailed: "Could not load your rating. Try again.",
     submitReview: "Submit rating",
     reviewSubmitted: "Thanks for your feedback!",
     yourRating: "Your rating",

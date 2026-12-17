@@ -5,6 +5,7 @@ import { PrimaryButton, StatusPill, CancelBookingDialog } from "@/components/fam
 import { ProfileAvatar } from "@/components/provider/ProfileAvatar";
 import { OnlineWebLessonPaymentPanel } from "@/components/online/OnlineWebLessonPaymentPanel";
 import { useBooking } from "@/lib/db/queries";
+import { OnlineLessonRatingCard } from "@/components/online/OnlineLessonRatingCard";
 import { isLessonId } from "@/lib/online/lessonId";
 import { toUIProvider } from "@/lib/db/adapters";
 import { useBookingCancellation, useCancelBooking } from "@/lib/db/cancellation-queries";
@@ -310,6 +311,10 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
 
       {isCustomer && String(booking.status) === "completed" ? (
         <FirstLessonGuaranteeCard bookingId={bookingId} />
+      ) : null}
+
+      {isCustomer && String(booking.status) === "completed" && booking.provider_id ? (
+        <OnlineLessonRatingCard bookingId={bookingId} providerId={String(booking.provider_id)} />
       ) : null}
 
       {guidance ? (
@@ -632,3 +637,4 @@ function LessonSteps({
     </ol>
   );
 }
+
