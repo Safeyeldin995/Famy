@@ -9,7 +9,7 @@ import {
   catalogTime,
   packageEnd,
 } from "../CatalogControls";
-import { seedAdminCatalog } from "@/lib/preview/adminCatalog";
+import { seedAdminCatalog } from "@/test-fixtures/adminCatalog";
 
 vi.mock("react-i18next", async (importOriginal) => ({
   ...(await importOriginal<typeof import("react-i18next")>()),

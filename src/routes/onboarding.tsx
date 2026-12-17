@@ -6,7 +6,6 @@ import { PhoneFrame, PrimaryButton } from "@/components/famio/ui";
 import { LanguageToggle } from "@/components/famio/LanguageToggle";
 import { FamyWordmark } from "@/components/famio/FamyWordmark";
 import { useApp } from "@/lib/store";
-import { previewPath } from "@/lib/preview/previewPath";
 import slide1Img from "@/assets/onboarding/slide-1-trusted.png";
 import slide2Img from "@/assets/onboarding/slide-2-booking.png";
 import slide3Img from "@/assets/onboarding/slide-3-peace.png";
@@ -31,7 +30,7 @@ function Onboarding() {
 
   const finish = () => {
     setOnboarded(true);
-    nav({ to: previewPath("/login") });
+    nav({ to: "/login" });
   };
 
   return (

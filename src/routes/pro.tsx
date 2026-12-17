@@ -13,7 +13,6 @@ import { ProviderDesktopFrame } from "@/components/famio/ProviderShell";
 import { FamyWordmark } from "@/components/famio/FamyWordmark";
 import { Loader2 } from "lucide-react";
 import { useRequireAuth } from "@/lib/auth/useRequireAuth";
-import { customerPath } from "@/lib/preview/previewPath";
 
 export const Route = createFileRoute("/pro")({ component: ProviderLayout });
 
@@ -103,7 +102,7 @@ function ProviderLayout() {
         <div className="flex min-h-dvh flex-col items-center justify-center gap-5 px-8 text-center">
           <p className="text-sm font-bold text-foreground">{t("pro.gateway.customerAccount")}</p>
           <Link
-            to={customerPath("/home") as "/home"}
+            to={"/home" as "/home"}
             className="focus-ring inline-flex min-h-11 items-center text-sm font-extrabold text-brand"
           >
             {t("pro.gateway.backCustomer")}
@@ -129,7 +128,7 @@ function ProviderLayout() {
             {t("pro.gateway.become")}
           </Link>
           <Link
-            to={customerPath("/home") as "/home"}
+            to={"/home" as "/home"}
             className="text-xs font-semibold text-muted-foreground"
           >
             {t("pro.gateway.backCustomer")}

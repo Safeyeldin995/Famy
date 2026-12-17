@@ -5,7 +5,7 @@ import { PrimaryButton } from "@/components/famio/ui";
 import { GeneralProblemForm } from "@/components/support/GeneralProblemForm";
 import { ProviderShell } from "@/components/famio/ProviderShell";
 import { useSupportContact } from "@/lib/db/queries";
-import { useProPath } from "@/lib/provider/useProPath";
+import { proPath } from "@/lib/provider/proPath";
 import { v5Card } from "@/lib/web/v5Classes";
 
 const ZONE_CHANGE_PREFILL_AR = "طلب تعديل مناطق الخدمة";
@@ -24,7 +24,6 @@ function digits(v: string) {
 
 function ProSupportRoute() {
   const { t, i18n } = useTranslation();
-  const proPath = useProPath();
   const { subject } = Route.useSearch();
   const contact = useSupportContact();
   const prefill =

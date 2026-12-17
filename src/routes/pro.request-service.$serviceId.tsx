@@ -2,7 +2,7 @@ import { ProviderServiceRequestForm } from "@/components/provider/ProviderServic
 import { ProviderShell } from "@/components/famio/ProviderShell";
 import { QueryError } from "@/components/famio/QueryError";
 import { useAllServices, useMyProvider, useMyProviderServices } from "@/lib/db/provider-queries";
-import { useProPath } from "@/lib/provider/useProPath";
+import { proPath } from "@/lib/provider/proPath";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { readDemandPrefill, type DemandPrefill } from "@/lib/provider/tutorDemandInsights";
@@ -15,7 +15,6 @@ export const Route = createFileRoute("/pro/request-service/$serviceId")({
 function ProRequestServicePage() {
   const { serviceId } = Route.useParams();
   const prefill = Route.useSearch();
-  const proPath = useProPath();
   const nav = useNavigate();
   const { t } = useTranslation();
   const providerQ = useMyProvider();

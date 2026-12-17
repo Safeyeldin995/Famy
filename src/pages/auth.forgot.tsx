@@ -12,13 +12,11 @@ import { PhoneNumberField } from "@/components/famio/PhoneNumberField";
 import { startPhoneOtpFlow, phoneOtpFlowErrorMessage } from "@/lib/otp/phoneOtpFlow";
 
 export function Forgot({
-  previewMode = false,
   backPath = "/login",
   otpPath = "/otp",
   signupPath = "/login",
   initialPhone = "",
 }: {
-  previewMode?: boolean;
   /** Back arrow target (online web uses `/online/login`). */
   backPath?: string;
   /** Where the code is entered (online web uses `/online/otp`). */
@@ -37,7 +35,7 @@ export function Forgot({
   const valid = isValidEgyptMobile(phone);
 
   const submit = async () => {
-    if (previewMode || !valid || loading) return;
+    if (!valid || loading) return;
     setErrorMsg(null);
     setFlowMismatchSignup(false);
     const e164 = normalizePhone(phone);

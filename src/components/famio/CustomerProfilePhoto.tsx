@@ -5,7 +5,6 @@ import { Camera, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { ProfileAvatar } from "@/components/provider/ProfileAvatar";
 import { supabase } from "@/integrations/supabase/client";
-import { isPreviewRoute } from "@/lib/preview/constants";
 
 export function CustomerProfilePhoto({
   src,
@@ -21,7 +20,6 @@ export function CustomerProfilePhoto({
   const input = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const upload = async (file: File) => {
-    if (isPreviewRoute()) return;
     try {
       setUploading(true);
       const {

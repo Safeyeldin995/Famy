@@ -11,17 +11,16 @@ const OUTLINED_BTN =
 type Props = {
   disabled?: boolean;
   /** Preview routes disable navigation. */
-  previewMode?: boolean;
 };
 
-export function CustomerOAuthButtons({ disabled, previewMode }: Props) {
+export function CustomerOAuthButtons({ disabled }: Props) {
   const { t } = useTranslation();
   const [oauthLoading, setOauthLoading] = useState<OAuthProvider | null>(null);
   const providers = enabledWebOAuthProviders();
   const visible = (p: OAuthProvider) => showWebOAuthProvider(p, providers);
 
   const run = async (provider: OAuthProvider) => {
-    if (previewMode || disabled || oauthLoading) return;
+    if (disabled || oauthLoading) return;
     setOauthLoading(provider);
     const { error } = await signInWithOAuthProvider(provider);
     if (error) {
@@ -40,7 +39,7 @@ export function CustomerOAuthButtons({ disabled, previewMode }: Props) {
         <button
           type="button"
           data-testid="auth-google"
-          disabled={previewMode || disabled || oauthLoading !== null}
+          disabled={disabled || oauthLoading !== null}
           onClick={() => run("google")}
           className={OUTLINED_BTN}
         >
@@ -52,7 +51,7 @@ export function CustomerOAuthButtons({ disabled, previewMode }: Props) {
         <button
           type="button"
           data-testid="auth-facebook"
-          disabled={previewMode || disabled || oauthLoading !== null}
+          disabled={disabled || oauthLoading !== null}
           onClick={() => run("facebook")}
           className={OUTLINED_BTN}
         >
@@ -66,7 +65,7 @@ export function CustomerOAuthButtons({ disabled, previewMode }: Props) {
         <button
           type="button"
           data-testid="auth-apple"
-          disabled={previewMode || disabled || oauthLoading !== null}
+          disabled={disabled || oauthLoading !== null}
           onClick={() => run("apple")}
           className="focus-ring tap-scale flex h-[54px] w-full items-center justify-center gap-3 rounded-full bg-black text-pro-14 font-extrabold text-white disabled:opacity-60"
         >

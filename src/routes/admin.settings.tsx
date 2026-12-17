@@ -1891,7 +1891,6 @@ function PlatformContentSection() {
  */
 function AdminSettings() {
   const { t } = useTranslation();
-  // Not strict: the same page also renders under /preview/admin/settings.
   const search = useSearch({ strict: false }) as { tab?: unknown };
   const navigate = useNavigate();
   const tab: SettingsTab = SETTINGS_TABS.includes(search.tab as SettingsTab)

@@ -22,7 +22,7 @@ import {
   providerHomeActiveBookingStatusKey,
 } from "@/lib/home/activeHomeBookings";
 import { Loader2 } from "lucide-react";
-import { useProPath } from "@/lib/provider/useProPath";
+import { proPath } from "@/lib/provider/proPath";
 import { providerBookingValue } from "@/lib/earnings/aggregateProviderEarnings";
 import { v5Card } from "@/lib/web/v5Classes";
 
@@ -180,7 +180,6 @@ function UpcomingBookingCard({
 }
 
 function ProBookings() {
-  const proPath = useProPath();
   const { t } = useTranslation();
   const lang = useLang();
   const dateLoc = lang === "ar" ? "ar-EG" : "en-US";

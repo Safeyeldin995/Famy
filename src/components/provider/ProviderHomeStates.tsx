@@ -4,7 +4,7 @@ import { QueryError } from "@/components/famio/QueryError";
 import { ProviderRequestCard } from "@/components/provider/ProviderRequestCard";
 import { ProfileAvatar } from "@/components/provider/ProfileAvatar";
 import { HelpRow, HomeCard, ProHomeHello, VisibilityGroups, homeBtn } from "@/components/provider/ProviderHome";
-import { useProPath } from "@/lib/provider/useProPath";
+import { proPath } from "@/lib/provider/proPath";
 import { formatDate, formatTime } from "@/lib/format";
 import { formatEGP } from "@/lib/utils";
 import type { ProState, VisibilityGroup } from "@/lib/provider/proHomeModel";
@@ -31,7 +31,6 @@ export type ApprovedHomeProps = {
 /** Home for draft, approved (visible or not) and suspended providers. At most 3 cards, one pink button. */
 export function ProviderHomeStates(p: ApprovedHomeProps) {
   const { t } = useTranslation();
-  const proPath = useProPath();
   if (p.state === "draft")
     return (
       <Wrap name={p.name} avatarUrl={p.avatarUrl}>

@@ -3,7 +3,7 @@ import { ChevronRight, ChevronLeft } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { ReactNode } from "react";
 import { ProfileAvatar } from "@/components/provider/ProfileAvatar";
-import { useProPath } from "@/lib/provider/useProPath";
+import { proPath } from "@/lib/provider/proPath";
 import type { VisibilityGroup } from "@/lib/provider/proHomeModel";
 
 export const homeCard = "rounded-[20px] border border-[#efe9ec] bg-white p-5";
@@ -42,7 +42,6 @@ export function ProHomeHello({ name, avatarUrl }: { name: string; avatarUrl?: st
 /** Under review: one status block, nothing required, 3-step tracker, help row. */
 export function ReviewBlock() {
   const { t } = useTranslation();
-  const proPath = useProPath();
   const steps = ["trackSent", "trackReview", "trackStart"] as const;
   return (
     <>
@@ -98,7 +97,6 @@ export function HelpRow({ to }: { to: string }) {
 export function VisibilityGroups({ soft, groups }: { groups: Array<VisibilityGroup & { primary?: boolean }>; soft?: boolean }) {
   const { t, i18n } = useTranslation();
   const Chev = i18n.dir() === "rtl" ? ChevronLeft : ChevronRight;
-  const proPath = useProPath();
   return (
     <ul className="m-0 grid list-none gap-0 p-0">
       {groups.map((g) => (

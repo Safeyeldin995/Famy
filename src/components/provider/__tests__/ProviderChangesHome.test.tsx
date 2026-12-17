@@ -2,7 +2,8 @@ import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import i18n from "@/lib/i18n";
-import { PendingHomeView, ProviderPendingHome } from "../ProviderPendingHome";
+import { PendingHomeFixture } from "./fixtures/pendingHomeFixture";
+import { PendingHomeView } from "../ProviderPendingHome";
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: i18n.getFixedT("ar"), i18n: { dir: () => "rtl" } }),
   initReactI18next: { type: "3rdParty", init: () => {} },
@@ -45,7 +46,7 @@ const data = {
   needsSubjects: true,
 };
 it("shows the reason and only the requested items, and resubmits into the normal pending preview", async () => {
-  render(<ProviderPendingHome preview changesRequested />);
+  render(<PendingHomeFixture changesRequested />);
   expect(screen.getByRole("heading", { name: "يطلب منك فريق فامي تعديلا" })).toBeTruthy();
   const links = screen.getAllByRole("link");
   expect(links).toHaveLength(3);

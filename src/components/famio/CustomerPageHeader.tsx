@@ -2,7 +2,6 @@ import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft } from "lucide-react";
 import type { ReactNode } from "react";
-import { useCustomerPreviewPath } from "@/components/famio/useCustomerPreviewPath";
 import { v5BackCircle } from "@/lib/web/v5Classes";
 
 export function CustomerPageHeader({
@@ -19,7 +18,6 @@ export function CustomerPageHeader({
   right?: ReactNode;
 }) {
   const { t } = useTranslation();
-  const previewPath = useCustomerPreviewPath();
   return (
     <header className="safe-top border-b border-border/60 bg-white px-5 py-4">
       <div className="flex items-center gap-3">
@@ -34,7 +32,7 @@ export function CustomerPageHeader({
           </button>
         ) : backTo ? (
           <Link
-            to={previewPath(backTo)}
+            to={backTo}
             aria-label={t("common.back")}
             className={v5BackCircle}
           >

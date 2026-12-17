@@ -42,7 +42,6 @@ import { formatDate, formatEGP, formatNumber } from "@/lib/format";
 import { ArrowLeft, Heart, Share2, Star } from "lucide-react";
 import { toast } from "sonner";
 import { useProviderOnlyCustomerRedirect } from "@/lib/auth/providerOnlyCustomerGuard";
-import { previewBookPath, previewPath } from "@/lib/preview/previewPath";
 import { ProviderWebShare } from "@/components/site/ProviderWebShare";
 import { siteHead, siteLanguage } from "@/lib/site/seo";
 import { FirstLessonGuaranteePromise } from "@/components/booking/FirstLessonGuarantee";
@@ -228,7 +227,7 @@ export function ProviderProfileContent({ providerId }: { providerId: string }) {
     <PhoneFrame bg="bg-background" wide>
       <header className="safe-top flex items-center justify-between px-4 pt-3">
         <Link
-          to={previewPath("/home") as "/home"}
+          to={"/home" as "/home"}
           aria-label={t("common.back")}
           className={iconButton}
         >
@@ -465,7 +464,7 @@ export function ProviderProfileContent({ providerId }: { providerId: string }) {
                   void nav({ to: "/login", search: { next: back } as never });
                   return;
                 }
-                void nav({ to: previewBookPath(p.id), search: { serviceId: undefined } });
+                void nav({ to: `/book/${p.id}`, search: { serviceId: undefined } });
               }}
             >
               {t("providerProfile.bookWith", { name: firstName })}

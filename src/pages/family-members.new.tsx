@@ -1,4 +1,3 @@
-import { previewPath } from "@/lib/preview/previewPath";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -19,7 +18,7 @@ export function NewFamilyMember() {
     try {
       await createMember.mutateAsync(input);
       toast.success(t("familyMembers.saved", "Family member saved"));
-      nav({ to: previewPath("/family-members") });
+      nav({ to: "/family-members" });
     } catch (e: unknown) {
       toast.error(t(familyMemberErrorMessageKey(e)));
     }

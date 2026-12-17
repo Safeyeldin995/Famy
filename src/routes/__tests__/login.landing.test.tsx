@@ -92,7 +92,7 @@ vi.mock("@/components/famio/LanguageToggle", () => ({
 
 async function signIn(chooseProviderTab: boolean) {
   const user = userEvent.setup();
-  render(<Login previewMode={false} />);
+  render(<Login />);
   if (chooseProviderTab) {
     await user.click(
       screen.getByRole("button", { name: new RegExp(i18n.t("auth.providerSignupLink"), "i") }),

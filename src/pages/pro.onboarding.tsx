@@ -6,7 +6,7 @@ import { ProviderShell } from "@/components/famio/ProviderShell";
 import { PageHeader } from "@/components/famio/PageHeader";
 import { QueryError } from "@/components/famio/QueryError";
 import { useMyProvider } from "@/lib/db/provider-queries";
-import { proPath } from "@/lib/preview/previewPath";
+import { proPath } from "@/lib/provider/proPath";
 
 export function OnboardingRoute() {
   const { t } = useTranslation();

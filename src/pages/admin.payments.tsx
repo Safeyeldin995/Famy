@@ -45,7 +45,6 @@ import {
   operationDate,
   paymentStatuses,
 } from "@/components/admin/operations";
-import { isPreviewAdminRoute } from "@/lib/preview/constants";
 
 import { type AdminPaymentsTab as PaymentsTab } from "./admin.payments.search";
 
@@ -164,9 +163,7 @@ function PaymentCard({ payment: p, cashRecorded }: { payment: any; cashRecorded:
     let active = true;
     setProofBusy(true);
     const request =
-      isPreviewAdminRoute() && p.previewProofUrl
-        ? Promise.resolve(p.previewProofUrl as string)
-        : getSignedProofUrl(p.proof_path);
+      getSignedProofUrl(p.proof_path);
     request
       .then((url) => {
         if (active) setProof(url);
@@ -185,9 +182,7 @@ function PaymentCard({ payment: p, cashRecorded }: { payment: any; cashRecorded:
     setProofBusy(true);
     try {
       setProof(
-        isPreviewAdminRoute() && p.previewProofUrl
-          ? p.previewProofUrl
-          : await getSignedProofUrl(p.proof_path),
+        await getSignedProofUrl(p.proof_path),
       );
     } catch {
       toast.error(t("adminOps.proofError"));

@@ -9,7 +9,7 @@ import ar from "@/lib/i18n/locales/ar";
 import {
   bookingPreviewServices,
   bookingPreviewCapability,
-} from "@/lib/preview/customerBookingPreview";
+} from "@/test-fixtures/customerBooking";
 import { cairoWallTime } from "@/lib/pricing/servicePackages";
 
 const state = vi.hoisted(() => ({

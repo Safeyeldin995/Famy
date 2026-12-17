@@ -3,14 +3,14 @@ import {
   isCustomerSignedInWebPath,
   isCustomerWebPath,
   ACCOUNT_DELETE_INTENT,
+  isRetiredPreviewPath,
   isWebSurfacePathAllowed,
   normalizeWebPathname,
   safeCustomerReturnTo,
 } from "../webSurface";
 
-const off = { previewRoutesEnabled: false, customerEmailAuthEnabled: false };
-const previewOn = { previewRoutesEnabled: true, customerEmailAuthEnabled: false };
-const emailAuthOn = { previewRoutesEnabled: false, customerEmailAuthEnabled: true };
+const off = { customerEmailAuthEnabled: false };
+const emailAuthOn = { customerEmailAuthEnabled: true };
 
 describe("normalizeWebPathname", () => {
   it("strips trailing slashes", () => {
@@ -116,9 +116,12 @@ describe("isWebSurfacePathAllowed", () => {
     expect(isWebSurfacePathAllowed("/auth/forgot", intent, off)).toBe(true);
   });
 
-  it("allows preview tree only when preview routes are enabled", () => {
+  it("sends retired /preview bookmarks to the home page", () => {
     expect(isWebSurfacePathAllowed("/preview/login", {}, off)).toBe(false);
-    expect(isWebSurfacePathAllowed("/preview/login", {}, previewOn)).toBe(true);
+    expect(isRetiredPreviewPath("/preview")).toBe(true);
+    expect(isRetiredPreviewPath("/preview/pro/bookings")).toBe(true);
+    expect(isRetiredPreviewPath("/previews")).toBe(false);
+    expect(isRetiredPreviewPath("/pro")).toBe(false);
   });
 
   it("allows customer email auth web paths only when the flag is on", () => {

@@ -47,8 +47,8 @@ describe("provider links open the app (#594)", () => {
   });
 
   it("is reachable on the public website", () => {
-    expect(isWebSurfacePathAllowed("/open-in-app", "", { previewRoutesEnabled: false })).toBe(true);
-    expect(isWebSurfacePathAllowed("/pro/booking/b1", "", { previewRoutesEnabled: false })).toBe(
+    expect(isWebSurfacePathAllowed("/open-in-app", "", {})).toBe(true);
+    expect(isWebSurfacePathAllowed("/pro/booking/b1", "", {})).toBe(
       true,
     );
   });

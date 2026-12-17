@@ -1,4 +1,3 @@
-import { isPreviewRoute } from "@/lib/preview/constants";
 import { memberAgeTranslation } from "@/lib/familyMemberAge";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
@@ -47,8 +46,8 @@ export function FamilyMembers() {
             body={t("customerRound2.emptyFamilyBody")}
             action={
               <Link
-                to={isPreviewRoute() ? "/preview/family-members" : "/family-members/new"}
-                search={isPreviewRoute() ? { memberId: "new" } : {}}
+                to={"/family-members/new"}
+                search={{}}
                 className="focus-ring inline-flex items-center gap-1.5 rounded-2xl bg-brand px-5 py-3 text-pro-14 font-extrabold text-brand-foreground"
               >
                 <Plus className="h-4 w-4" /> {t("familyMembers.addMember", "Add family member")}
@@ -89,8 +88,8 @@ export function FamilyMembers() {
                 {m.is_active && (
                   <div className="mt-3 flex items-center gap-2 border-t border-border pt-3">
                     <Link
-                      to={isPreviewRoute() ? "/preview/family-members" : "/family-members/$id"}
-                      search={isPreviewRoute() ? { memberId: m.id } : {}}
+                      to={"/family-members/$id"}
+                      search={{}}
                       params={{ id: m.id }}
                       className="focus-ring flex flex-1 items-center justify-center gap-1 rounded-full bg-surface-2 min-h-11 py-2.5 text-pro-12 font-extrabold"
                     >
@@ -115,8 +114,8 @@ export function FamilyMembers() {
           <PrimaryButton
             onClick={() =>
               nav({
-                to: isPreviewRoute() ? "/preview/family-members" : "/family-members/new",
-                search: isPreviewRoute() ? { memberId: "new" } : {},
+                to: "/family-members/new",
+                search: {},
               })
             }
           >

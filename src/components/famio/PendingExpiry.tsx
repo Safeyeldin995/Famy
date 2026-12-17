@@ -1,12 +1,11 @@
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { respondWithinLabel, type BookingExpirySettings } from "@/lib/booking/pending-expiry";
-import { previewPath } from "@/lib/preview/previewPath";
 
 export function BookAnotherProviderLink({ className }: { className?: string }) {
   const { t } = useTranslation();
   return (
-    <Link to={previewPath("/home")} className={className} data-testid="book-another-provider">
+    <Link to={"/home"} className={className} data-testid="book-another-provider">
       {t("bookingDetail.bookAnotherProvider")}
     </Link>
   );

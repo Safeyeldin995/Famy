@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { proPath } from "@/lib/preview/previewPath";
+import { proPath } from "@/lib/provider/proPath";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";

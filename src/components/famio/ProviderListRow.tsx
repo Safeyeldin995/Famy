@@ -6,7 +6,6 @@ import { useTranslation } from "react-i18next";
 import { StatusPill } from "@/components/famio/ui";
 import { ICON_STROKE_BOLD } from "@/lib/icons/constants";
 import { formatNumber } from "@/lib/format";
-import { useCustomerPreviewMode } from "./useCustomerPreviewPath";
 
 export function ProviderListRow({
   to,
@@ -35,8 +34,7 @@ export function ProviderListRow({
   grouped?: boolean;
   className?: string;
 }) {
-  const preview = useCustomerPreviewMode();
-  const resolvedTo = preview && to === "/provider/$id" ? "/preview/provider/$id" : to;
+  const resolvedTo = false && to === "/provider/$id" ? "/false/provider/$id" : to;
 
   return (
     <Link

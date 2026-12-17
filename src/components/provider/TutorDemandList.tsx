@@ -8,7 +8,7 @@ import { MapPin, Monitor, Sparkles, Users } from "lucide-react";
 import { useMyProvider, useMyProviderServices } from "@/lib/db/provider-queries";
 import { useTeachingSubjectServices } from "@/lib/db/teaching-queries";
 import { useTutorDemandInsights } from "@/lib/db/tutor-demand-queries";
-import { useProPath } from "@/lib/provider/useProPath";
+import { proPath } from "@/lib/provider/proPath";
 import { ProviderSectionHeader } from "@/components/famio/ProviderSectionHeader";
 import {
   demandAction,
@@ -54,7 +54,6 @@ export function TutorDemandList({
   showHeader?: boolean;
 }) {
   const { t, i18n } = useTranslation();
-  const proPath = useProPath();
   const { tutor, statuses } = useIsApprovedTutor();
   const q = useTutorDemandInsights(tutor);
   if (!tutor) return null;
@@ -135,7 +134,6 @@ function DemandRow({
   serviceStatus: string | undefined;
 }) {
   const { t } = useTranslation();
-  const proPath = useProPath();
   const action = demandAction(row, serviceStatus);
   const fit = isGoodFit(row);
   const ModeIcon = row.service_mode === "online" ? Monitor : MapPin;

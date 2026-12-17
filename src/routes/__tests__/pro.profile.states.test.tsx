@@ -87,10 +87,6 @@ vi.mock("@/components/provider/ProviderServiceLifecycleActions", () => ({
   ProviderServiceLifecycleActions: () => null,
 }));
 vi.mock("@/lib/db/teaching-queries", () => ({ useMyTeachingCapabilities: () => ({ data: [] }) }));
-vi.mock("@/lib/preview/previewPath", () => ({
-  proPath: (path: string) => path,
-  customerPath: (path: string) => path,
-}));
 vi.mock("@/lib/db/queries", () => ({ useAvatarUrl: () => ({ data: null }) }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
 vi.mock("@/lib/db/settings-queries", () => ({

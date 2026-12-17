@@ -6,7 +6,7 @@ import {
   nextBookingScreen,
   groupBookingSubjects,
 } from "../bookingScreens";
-import { bookingPreviewCapability } from "@/lib/preview/customerBookingPreview";
+import { bookingPreviewCapability } from "@/test-fixtures/customerBooking";
 
 const ready = {
   service: true,
