@@ -62,3 +62,12 @@ describe("mapPaymobCheckoutApiFailure for lookup outages", () => {
     });
   });
 });
+
+describe("mapPaymobCheckoutApiFailure pay after accept", () => {
+  it("maps BOOKING_NOT_PAYABLE_YET to a clear 409 code", () => {
+    expect(mapPaymobCheckoutApiFailure(new Error("BOOKING_NOT_PAYABLE_YET"))).toEqual({
+      status: 409,
+      error: "booking_not_payable_yet",
+    });
+  });
+});

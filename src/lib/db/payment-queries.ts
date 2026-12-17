@@ -98,11 +98,18 @@ export function useLatestRejectedReceiptAt(
   });
 }
 
+/** Shown when the server refuses payment because the teacher has not accepted the online lesson yet. */
+export const BOOKING_NOT_PAYABLE_YET_MESSAGE =
+  "لا يمكن الدفع قبل أن يقبل المعلم الدرس. يمكنك الدفع بعد قبوله.";
+
 const GENERIC_PAYMENT_INSERT_ERROR = "Could not record payment method";
 
 /** Maps payment insert failures to user-safe text. Logs unknown technical details internally. */
 export function mapPaymentInsertError(error: unknown): string {
   const message = error instanceof Error ? error.message : String(error ?? "");
+  if (message.includes("BOOKING_NOT_PAYABLE_YET")) {
+    return BOOKING_NOT_PAYABLE_YET_MESSAGE;
+  }
   if (message.includes("Payment amount must match the booking total")) {
     return "Payment amount does not match the booking total.";
   }

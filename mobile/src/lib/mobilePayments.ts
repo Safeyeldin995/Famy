@@ -56,7 +56,11 @@ export async function startPaymob(
     },
   );
   const result = await response.json();
-  if (!response.ok || !result.ok) throw new Error("checkout failed");
+  if (!response.ok || !result.ok) {
+    // The teacher has not accepted this online lesson yet (server rule booking_can_accept_payment).
+    if (result?.error === "booking_not_payable_yet") throw new Error("BOOKING_NOT_PAYABLE_YET");
+    throw new Error("checkout failed");
+  }
 
   if (result.paidViaWallet) return;
 
