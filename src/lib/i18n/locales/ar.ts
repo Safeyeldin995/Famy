@@ -3334,6 +3334,7 @@ const ar: Translation = {
     savedFavorite: "تمت الإضافة إلى المفضلة",
     submitBookAgain: "أرسل واحجز مرة أخرى",
     reviewFailed: "تعذر إرسال تقييمك، حاول مرة أخرى",
+    reviewLoadFailed: "تعذر تحميل تقييمك، حاول مرة أخرى",
     submitReview: "إرسال التقييم",
     reviewSubmitted: "شكرا لتقييمك",
     yourRating: "تقييمك",
