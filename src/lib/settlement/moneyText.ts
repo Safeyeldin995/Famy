@@ -4,6 +4,7 @@
  * `cash_collected_platform_share`; every code maps to a short sentence here.
  */
 import type { SettlementTranslate } from "./settlementPresentation";
+import { paymentStatusText } from "../payments/paymentBlockModel";
 
 export type MoneyAudience = "admin" | "provider";
 
@@ -73,18 +74,7 @@ export function balanceSentence(
   return net > 0 ? t(`${ns}.famyOwes`, { amount }) : t(`${ns}.providerOwes`, { amount });
 }
 
-const PAYMENT_STATUSES = new Set([
-  "pending",
-  "pending_review",
-  "authorized",
-  "captured",
-  "rejected",
-  "failed",
-  "refunded",
-  "partially_refunded",
-]);
-
+/** One status label for admin, provider and customer (shared with the app). */
 export function paymentStatusLabel(status: string, t: SettlementTranslate): string {
-  const key = String(status ?? "").toLowerCase();
-  return PAYMENT_STATUSES.has(key) ? t(`money.paymentStatus.${key}`) : t("money.unknown");
+  return paymentStatusText(status, t);
 }

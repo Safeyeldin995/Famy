@@ -54,60 +54,13 @@ export async function completeCreateBookingResult(
   } as CompletedCreateBookingResult;
 }
 
-// Pure payment planning from src/lib/booking/post-create-payment.ts (browser sessionStorage omitted).
-export type PaymentMethodType = "cash" | "manual_transfer" | "online";
-
-export type PendingPaymentSelection = {
-  paymentMethodId: string;
-  methodType: PaymentMethodType;
-  /** Paymob wallet checkout (Apple Pay / Google Pay); card uses the hosted browser flow. */
-  paymobChannel?: "card" | "apple_pay" | "google_pay";
-};
-
-export type PostCreatePaymentPlan =
-  | {
-      action: "create_now";
-      paymentMethodId: string;
-      methodType: PaymentMethodType;
-    }
-  | {
-      action: "defer";
-      bookingId: string;
-      paymentMethodId: string;
-      methodType: PaymentMethodType;
-    };
-
-type BookingPaymentContext = {
-  id: string;
-  fetch_degraded?: boolean;
-  price_total?: number | null;
-};
-
-type SelectedPaymentMethod = {
-  id: string;
-  method_type: PaymentMethodType;
-};
-
-export function planPostCreatePayment(
-  booking: BookingPaymentContext,
-  selectedMethod: SelectedPaymentMethod,
-): PostCreatePaymentPlan {
-  if (booking.fetch_degraded) {
-    return {
-      action: "defer",
-      bookingId: booking.id,
-      paymentMethodId: selectedMethod.id,
-      methodType: selectedMethod.method_type,
-    };
-  }
-
-  return {
-    action: "create_now",
-    paymentMethodId: selectedMethod.id,
-    methodType: selectedMethod.method_type,
-  };
-}
-
-export function isPaymentEligibleBookingStatus(status: string | undefined): boolean {
-  return status === "pending" || status === "confirmed";
-}
+// Post-create payment planning is shared with the web (src/lib/booking/post-create-payment.ts).
+export {
+  isPaymentEligibleBookingStatus,
+  planPostCreatePayment,
+} from "@shared/booking/post-create-payment";
+export type {
+  PaymentMethodType,
+  PendingPaymentSelection,
+  PostCreatePaymentPlan,
+} from "@shared/booking/post-create-payment";

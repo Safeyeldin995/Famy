@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { paymentStatusText } from "@shared/payments/paymentBlockModel";
 import { View, Pressable, TextInput, Modal } from "react-native";
 import * as WebBrowser from "expo-web-browser";
 import { useTranslation } from "react-i18next";
@@ -76,7 +77,7 @@ export function ProviderPaymentBlock({
         </Text>
       </View>
       <Text tone="muted" size="sm">
-        {t(`payment.status.${String(p.status)}`, { defaultValue: "" })}
+        {paymentStatusText(p.status, t)}
       </Text>
       {collectCash != null ? (
         <View style={{ gap: space.xs }} testID="cash-to-collect">

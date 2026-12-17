@@ -4349,16 +4349,6 @@ const ar: Translation = {
     paymobStartFailed: "تعذر بدء الدفع بالبطاقة، حاول مرة أخرى أو تواصل مع الدعم",
     applePayLabel: "Apple Pay",
     googlePayLabel: "Google Pay",
-    status: {
-      pending: "بانتظار الدفع",
-      pending_review: "بانتظار مراجعة التحويل",
-      captured: "تم الدفع",
-      rejected: "رفض التحويل",
-      authorized: "تم حجز المبلغ مؤقتا",
-      failed: "فشل الدفع",
-      refunded: "تم رد المبلغ",
-      partially_refunded: "تم رد جزء من المبلغ",
-    },
   },
   admin: {
     confirm: { busy: "لحظة…" },
