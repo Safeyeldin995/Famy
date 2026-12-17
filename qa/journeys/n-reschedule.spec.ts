@@ -74,9 +74,11 @@ test("n1. customer reschedules an online lesson to a free slot and the lesson pa
   await expect(whenLine).toBeVisible({ timeout: 30_000 });
   await expect(whenLine, "the lesson page shows the new time").not.toHaveText(whenBefore);
   // The picked slot label and the lesson card both show the new start in Cairo time.
-  const hm = cairoHm(after.start_at);
-  expect(slotLabel.replace(/[^\d:]/g, "")).toContain(hm);
-  await expect(whenLine).toContainText(hm);
+  // The card drops ":00" on the hour («8 ص»), the slot chip may keep it («8:00 ص»).
+  const [h, m] = cairoHm(after.start_at).split(":");
+  const startText = new RegExp(`(^|[^\\d])${h}${m === "00" ? "(:00)?" : `:${m}`}\\s*(ص|م)`);
+  expect(slotLabel).toMatch(startText);
+  await expect(whenLine).toContainText(startText);
   await snap(page, "n1-customer-sees-new-time");
   await context.close();
 });
