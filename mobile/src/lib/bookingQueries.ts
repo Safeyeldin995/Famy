@@ -9,7 +9,12 @@ import { logFamyEvent } from "@/lib/analytics";
 import { supabase } from "./supabase";
 import { slotLookupCalendar } from "../../../src/components/famio/customerDates";
 import { creationMinHours, parseBookingExpirySettings } from "@shared/booking/pending-expiry";
-import { buildCandidateSlots, slotClock } from "@shared/booking/freeSlots";
+import {
+  buildCandidateSlots,
+  buildOvernightSlots,
+  overnightEnd,
+  slotClock,
+} from "@shared/booking/freeSlots";
 import { mapBookingRpcError } from "@shared/booking/errors";
 import {
   fetchRequirementsForServiceIds,
@@ -247,6 +252,14 @@ export function useAvailableSlots(
       const atTime = slotClock(d, !!opts?.cairoTime);
       const queryStart = opts?.cairoTime ? atTime(0, 0) : dayStart;
       const queryEnd = opts?.cairoTime ? new Date(+atTime(24, 0) - 1) : dayEnd;
+      // A fixed start that runs past midnight (elder care 18:00-06:00) also needs the
+      // next day's hours, blocks and bookings, like check_booking_slot (same as web).
+      const nightEnd = overnightEnd(opts?.fixedStartTime, slotMinutes);
+      const nextDay = new Date(d);
+      nextDay.setDate(nextDay.getDate() + 1);
+      const nextCal = slotLookupCalendar(nextDay, cairoWallSlots);
+      const atTimeNext = slotClock(nextDay, !!opts?.cairoTime);
+      const busyTo = nightEnd ? new Date(+atTimeNext(24, 0) - 1) : queryEnd;
 
       const provider = await fetchProviderBookingSettings(providerId!, {
         serviceId: opts?.serviceId ?? undefined,
@@ -271,16 +284,36 @@ export function useAvailableSlots(
           .from("availability_exceptions")
           .select("start_time, end_time, is_blocked, date, end_date")
           .eq("provider_id", providerId!)
-          .lte("date", dateStr),
+          .lte("date", nightEnd ? nextCal.dateStr : dateStr),
         supabase.rpc("provider_busy_ranges", {
           p_provider_id: providerId!,
           p_from: queryStart.toISOString(),
-          p_to: queryEnd.toISOString(),
+          p_to: busyTo.toISOString(),
           // Reschedule: the booking being moved is not busy for itself (same as accept).
           ...(opts?.excludeBookingId ? { p_exclude_booking_id: opts.excludeBookingId } : {}),
         }),
         supabase.from("settings").select("value").eq("key", "booking_expiry").maybeSingle(),
       ]);
+      const [nextRulesRes, nextVacRes] = nightEnd
+        ? await Promise.all([
+            supabase
+              .from("availability_rules")
+              .select("start_time, end_time")
+              .eq("provider_id", providerId!)
+              .eq("weekday", nextCal.weekday),
+            supabase
+              .from("provider_vacations")
+              .select("start_date, end_date")
+              .eq("provider_id", providerId!)
+              .lte("start_date", nextCal.dateStr)
+              .gte("end_date", nextCal.dateStr),
+          ])
+        : [
+            { data: [], error: null },
+            { data: [], error: null },
+          ];
+      if (nextRulesRes.error) throw nextRulesRes.error;
+      if (nextVacRes.error) throw nextVacRes.error;
       if (rulesRes.error) throw rulesRes.error;
       if (vacRes.error) throw vacRes.error;
       if (excRes.error) throw excRes.error;
@@ -291,9 +324,11 @@ export function useAvailableSlots(
       // Provider is on vacation this date — no slots at all.
       if ((vacRes.data ?? []).length > 0) return [];
 
-      const exceptions = (excRes.data ?? []).filter(
-        (e) => e.is_blocked && (e.end_date ?? e.date) >= dateStr,
-      );
+      const blockedOn = (day: string) =>
+        (excRes.data ?? []).filter(
+          (e) => e.is_blocked && e.date <= day && (e.end_date ?? e.date) >= day,
+        );
+      const exceptions = blockedOn(dateStr);
       // A full-day exception (no start/end time) blocks the whole date.
       if (exceptions.some((e) => !e.start_time || !e.end_time)) return [];
 
@@ -307,6 +342,25 @@ export function useAvailableSlots(
 
       const rules = rulesRes.data ?? [];
       const booked = (bookingsRes.data ?? []) as { start_at: string; end_at: string }[];
+      if (nightEnd && opts?.fixedStartTime) {
+        return buildOvernightSlots({
+          fixedStartTime: opts.fixedStartTime,
+          slotMinutes,
+          dayRules: rules,
+          nextDayRules: (nextRulesRes.data ?? []) as { start_time: string; end_time: string }[],
+          dayExceptions: exceptions,
+          nextDayExceptions: blockedOn(nextCal.dateStr),
+          nextDayVacation: (nextVacRes.data ?? []).length > 0,
+          booked,
+          atTime,
+          atTimeNext,
+          earliestAllowed,
+          latestAllowed,
+          bufferMs,
+          includeUnavailable: opts?.includeUnavailable,
+          cairoTime: opts?.cairoTime,
+        });
+      }
       return buildCandidateSlots({
         rules,
         exceptions,
@@ -762,8 +816,7 @@ export function useActiveZones() {
 }
 
 export type AreaRequestInput =
-  | { lat: number; lng: number }
-  | { governorate: string; serviceId?: string | null };
+  { lat: number; lng: number } | { governorate: string; serviceId?: string | null };
 
 /**
  * "Bring Famy to my area": from a pin outside every service zone, or by
@@ -775,9 +828,12 @@ export function useRequestArea() {
   return useMutation({
     mutationFn: async (input: AreaRequestInput) => {
       if ("governorate" in input) {
-        const gov = await supabase.rpc("set_my_governorate" as never, {
-          p_governorate: input.governorate,
-        } as never);
+        const gov = await supabase.rpc(
+          "set_my_governorate" as never,
+          {
+            p_governorate: input.governorate,
+          } as never,
+        );
         if (gov.error) throw gov.error;
       }
       const row =
@@ -885,9 +941,12 @@ export function useElderCareTerms(providerIds: string[], enabled = true) {
     queryKey: ["elder-care-terms", ids],
     staleTime: 60_000,
     queryFn: async (): Promise<import("@shared/booking/elderCareDetails").ElderCareTerms[]> => {
-      const { data, error } = await supabase.rpc("elder_care_provider_terms" as never, {
-        p_provider_ids: ids,
-      } as never);
+      const { data, error } = await supabase.rpc(
+        "elder_care_provider_terms" as never,
+        {
+          p_provider_ids: ids,
+        } as never,
+      );
       if (error) throw error;
       return (data ?? []).map(
         (row: {
@@ -913,9 +972,12 @@ export function useBabysittingTerms(providerIds: string[], enabled = true) {
     queryKey: ["babysitting-terms", ids],
     staleTime: 60_000,
     queryFn: async (): Promise<import("@shared/booking/babysittingDetails").BabysittingTerms[]> => {
-      const { data, error } = await supabase.rpc("babysitting_provider_terms" as never, {
-        p_provider_ids: ids,
-      } as never);
+      const { data, error } = await supabase.rpc(
+        "babysitting_provider_terms" as never,
+        {
+          p_provider_ids: ids,
+        } as never,
+      );
       if (error) throw error;
       return (data ?? []) as import("@shared/booking/babysittingDetails").BabysittingTerms[];
     },

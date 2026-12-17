@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 // Relative imports on purpose: the app's mobile-unit suite runs this same file (D6).
-import { buildCandidateSlots, slotClock } from "../freeSlots";
+import { buildCandidateSlots, buildOvernightSlots, overnightEnd, slotClock } from "../freeSlots";
 import {
   cairoHourMinute,
   cairoSlotStart,
@@ -132,6 +132,93 @@ describe("reschedule rules (shared by web and app)", () => {
     expect(offered.map((s) => cairoHourMinute(s.start))).toEqual(["18:00"]);
     expect(rescheduleOfferedSlots(grid, "2026-12-19T16:00:00Z", rule.service)).toEqual([]);
     expect(rescheduleCounterTimes("18:00", overnight)).toEqual(["18:00"]);
+  });
+
+  describe("overnight elder care (18:00 -> 06:00 Cairo, 720 min) uses both days like check_booking_slot", () => {
+    const night = (tz: string, extra: Partial<Parameters<typeof buildOvernightSlots>[0]> = {}) => {
+      process.env.TZ = tz;
+      const day = new Date(2026, 11, 20);
+      const next = new Date(2026, 11, 21);
+      return buildOvernightSlots({
+        fixedStartTime: "18:00:00",
+        slotMinutes: 720,
+        dayRules: [{ start_time: "08:00:00", end_time: "24:00:00" }],
+        nextDayRules: [{ start_time: "00:00:00", end_time: "08:00:00" }],
+        dayExceptions: [],
+        nextDayExceptions: [],
+        nextDayVacation: false,
+        booked: [],
+        atTime: slotClock(day, true),
+        atTimeNext: slotClock(next, true),
+        earliestAllowed: new Date("2026-12-01T00:00:00Z"),
+        latestAllowed: new Date("2027-01-31T00:00:00Z"),
+        bufferMs: 0,
+        cairoTime: true,
+        ...extra,
+      });
+    };
+
+    it("crosses midnight only past 24:00", () => {
+      expect(overnightEnd("18:00:00", 720)).toBe("06:00");
+      expect(overnightEnd("18:00", 360)).toBeNull(); // overnight babysitting ends at 24:00
+      expect(overnightEnd(null, 720)).toBeNull();
+    });
+
+    for (const tz of ZONES) {
+      it(`offers 18:00 -> 06:00 next day with TZ=${tz}`, () => {
+        const slots = night(tz);
+        expect(slots.map((s) => [s.start.toISOString(), s.end.toISOString()])).toEqual([
+          ["2026-12-20T16:00:00.000Z", "2026-12-21T04:00:00.000Z"],
+        ]);
+      });
+    }
+
+    it("the one-day builder can never offer it (the bug)", () => {
+      const grid = daySlots("UTC", {
+        rules: [{ start_time: "08:00:00", end_time: "24:00:00" }],
+        slotMinutes: 720,
+        fixedStartTime: "18:00:00",
+      });
+      expect(grid).toEqual([]);
+    });
+
+    it("needs a rule to 24:00 on the day and from 00:00 to the end on the next day", () => {
+      expect(night("UTC", { dayRules: [{ start_time: "08:00:00", end_time: "23:00:00" }] })).toEqual([]);
+      expect(night("UTC", { dayRules: [{ start_time: "19:00:00", end_time: "24:00:00" }] })).toEqual([]);
+      expect(night("UTC", { nextDayRules: [{ start_time: "00:00:00", end_time: "05:00:00" }] })).toEqual([]);
+      expect(night("UTC", { nextDayRules: [{ start_time: "01:00:00", end_time: "08:00:00" }] })).toEqual([]);
+      expect(night("UTC", { nextDayRules: [] })).toEqual([]);
+    });
+
+    it("next-day vacation, blocks on either part and bookings (with buffer) remove it", () => {
+      expect(night("UTC", { nextDayVacation: true })).toEqual([]);
+      expect(night("UTC", { dayExceptions: [{ start_time: "22:00:00", end_time: "23:00:00" }] })).toEqual([]);
+      expect(night("UTC", { dayExceptions: [{ start_time: "10:00:00", end_time: "12:00:00" }] })).toHaveLength(1);
+      expect(night("UTC", { nextDayExceptions: [{ start_time: "05:00:00", end_time: "07:00:00" }] })).toEqual([]);
+      expect(night("UTC", { nextDayExceptions: [{ start_time: "07:00:00", end_time: "09:00:00" }] })).toHaveLength(1);
+      expect(night("UTC", { nextDayExceptions: [{ start_time: null, end_time: null }] })).toEqual([]);
+      const morning = { start_at: "2026-12-21T04:30:00Z", end_at: "2026-12-21T06:00:00Z" };
+      // Touching ranges do not overlap ([) ranges, as in the server); 31 min of buffer does.
+      expect(night("UTC", { booked: [morning], bufferMs: 30 * 60000 })).toHaveLength(1);
+      expect(night("UTC", { booked: [morning], bufferMs: 31 * 60000 })).toEqual([]);
+      expect(night("UTC", { booked: [morning], bufferMs: 31 * 60000, includeUnavailable: true })[0]!.available).toBe(false);
+    });
+
+    it("respects min notice and max advance on the start", () => {
+      expect(night("UTC", { earliestAllowed: new Date("2026-12-20T16:00:01Z") })).toEqual([]);
+      expect(night("UTC", { latestAllowed: new Date("2026-12-20T15:59:59Z") })).toEqual([]);
+    });
+
+    it("reschedule keeps the 12 h session and offers only that start", () => {
+      const rule = rescheduleSlotRule({
+        startAt: "2026-12-19T16:00:00Z",
+        endAt: "2026-12-20T04:00:00Z",
+        service: { pricing_model: "fixed", duration_min: 720, fixed_start_time: "18:00:00" },
+      });
+      expect(rule).toMatchObject({ slotMinutes: 720, fixedStartTime: "18:00:00" });
+      const offered = rescheduleOfferedSlots(night("UTC"), "2026-12-19T16:00:00Z", rule.service);
+      expect(offered.map((s) => s.start.toISOString())).toEqual(["2026-12-20T16:00:00.000Z"]);
+    });
   });
 
   it("hourly and online services keep the usual grid and counter list", () => {

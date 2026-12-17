@@ -84,3 +84,96 @@ export function buildCandidateSlots(input: {
   }
   return slots;
 }
+
+/** "HH:MM[:SS]" -> minutes after midnight ("24:00" -> 1440). */
+function clockMinutes(value: string): number {
+  const [h, m] = value.split(":").map(Number);
+  return (h || 0) * 60 + (m || 0);
+}
+
+/**
+ * End wall time ("HH:MM") on the next day when a fixed start plus the session crosses
+ * midnight (elderly-overnight-assistance: 18:00 + 12 h -> "06:00"); null otherwise.
+ * A session ending exactly at 24:00 (overnight babysitting 18:00 + 6 h) does not cross.
+ */
+export function overnightEnd(
+  fixedStartTime: string | null | undefined,
+  slotMinutes: number,
+): string | null {
+  if (!fixedStartTime) return null;
+  const end = clockMinutes(fixedStartTime) + slotMinutes;
+  if (end <= 1440) return null;
+  const next = end - 1440;
+  return `${String(Math.floor(next / 60)).padStart(2, "0")}:${String(next % 60).padStart(2, "0")}`;
+}
+
+/**
+ * The one candidate slot of a fixed start that runs past midnight, with the server's
+ * rule (check_booking_slot, 20261206130000_elder_care_part_a.sql): a rule on the day
+ * from <= the start to 24:00, a rule on the next day from 00:00 to >= the end, no
+ * vacation or blocked exception on either part, no booking (with buffer) overlapping.
+ * The caller has already returned [] for a vacation or full-day block on the first day.
+ */
+export function buildOvernightSlots(input: {
+  fixedStartTime: string;
+  slotMinutes: number;
+  dayRules: readonly AvailabilityRule[];
+  nextDayRules: readonly AvailabilityRule[];
+  /** Blocked windows on the first day (partial). */
+  dayExceptions: readonly BlockedWindow[];
+  /** Blocked windows on the next day; a null start/end blocks the whole day. */
+  nextDayExceptions: readonly BlockedWindow[];
+  nextDayVacation: boolean;
+  booked: readonly BusyRange[];
+  atTime: (hour: number, minute: number) => Date;
+  atTimeNext: (hour: number, minute: number) => Date;
+  earliestAllowed: Date;
+  latestAllowed: Date;
+  bufferMs: number;
+  includeUnavailable?: boolean;
+  cairoTime?: boolean;
+}): FreeSlot[] {
+  const endTime = overnightEnd(input.fixedStartTime, input.slotMinutes);
+  if (!endTime) return [];
+  const startMin = clockMinutes(input.fixedStartTime);
+  const endMin = clockMinutes(endTime);
+  const valid = (r: AvailabilityRule) => clockMinutes(r.end_time) > clockMinutes(r.start_time);
+  const dayOk = input.dayRules.some(
+    (r) => valid(r) && clockMinutes(r.start_time) <= startMin && clockMinutes(r.end_time) >= 1440,
+  );
+  const nextOk = input.nextDayRules.some(
+    (r) => valid(r) && clockMinutes(r.start_time) <= 0 && clockMinutes(r.end_time) >= endMin,
+  );
+  if (!dayOk || !nextOk) return [];
+
+  const start = input.atTime(Math.floor(startMin / 60), startMin % 60);
+  const end = new Date(+start + input.slotMinutes * 60000);
+  const overlaps = (e: BlockedWindow, from: number, to: number) =>
+    !e.start_time ||
+    !e.end_time ||
+    (from < clockMinutes(e.end_time) && to > clockMinutes(e.start_time));
+  const blocked =
+    input.nextDayVacation ||
+    input.dayExceptions.some((e) => overlaps(e, startMin, 1440)) ||
+    input.nextDayExceptions.some((e) => overlaps(e, 0, endMin));
+  const busy = input.booked.some(
+    (b) =>
+      +start < +new Date(b.end_at) + input.bufferMs &&
+      +end > +new Date(b.start_at) - input.bufferMs,
+  );
+  const withinWindow = start >= input.earliestAllowed && start <= input.latestAllowed;
+  const available = withinWindow && !blocked && !busy;
+  if (!available && !input.includeUnavailable) return [];
+  return [
+    {
+      label: start.toLocaleTimeString([], {
+        hour: "numeric",
+        minute: "2-digit",
+        ...(input.cairoTime ? { timeZone: "Africa/Cairo" } : {}),
+      }),
+      start,
+      end,
+      ...(input.includeUnavailable ? { available } : {}),
+    },
+  ];
+}

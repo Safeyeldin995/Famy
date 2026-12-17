@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const state = vi.hoisted(() => ({
   calls: [] as { name: string; args: Record<string, unknown> }[],
   own: { start_at: "", end_at: "" },
+  rules: [{ start_time: "12:00", end_time: "18:00" }] as { start_time: string; end_time: string }[],
   queryFn: async (): Promise<{ start: Date; end: Date; label: string }[]> => [],
 }));
 vi.mock("@tanstack/react-query", () => ({
@@ -22,7 +23,7 @@ vi.mock("@/integrations/supabase/client", () => ({
         return { data: args.p_exclude_booking_id === "booking-1" ? [] : [state.own], error: null };
       }
       // An online-only tutor: in-person settings (with a saved address) have no row.
-      if (args.p_service_mode !== "online") return { data: [], error: null };
+      if (args.p_service_mode !== "online" && args.p_address_id) return { data: [], error: null };
       return {
         data: [{ vacation_mode: false, min_notice_hours: 2, max_advance_days: 30, buffer_minutes: 15 }],
         error: null,
@@ -30,7 +31,7 @@ vi.mock("@/integrations/supabase/client", () => ({
     },
     from: (table: string) => {
       const rows: Record<string, unknown> = {
-        availability_rules: [{ start_time: "12:00", end_time: "18:00" }],
+        availability_rules: state.rules,
       };
       const chain = {
         select: () => chain,
@@ -52,6 +53,7 @@ import { cairoYmd } from "@/lib/online/onlineWebCairoTime";
 let day: Date;
 beforeEach(() => {
   state.calls = [];
+  state.rules = [{ start_time: "12:00", end_time: "18:00" }];
   day = new Date();
   day.setDate(day.getDate() + 3);
   day.setHours(0, 0, 0, 0);
@@ -92,5 +94,20 @@ describe("reschedule slot lookup", () => {
     const busy = state.calls.find((c) => c.name === "provider_busy_ranges");
     expect(busy?.args).not.toHaveProperty("p_exclude_booking_id");
     expect(slots.map((s) => cairoHourMinute(s.start))).toEqual(["16:00"]);
+  });
+
+  it("overnight elder care (18:00 + 12 h) is offered using the next day's hours and bookings", async () => {
+    state.rules = [{ start_time: "08:00:00", end_time: "24:00:00" }, { start_time: "00:00:00", end_time: "07:00:00" }];
+    useAvailableSlots("carer", day, 720, {
+      serviceMode: "in_person",
+      cairoTime: true,
+      fixedStartTime: "18:00:00",
+      excludeBookingId: "booking-1",
+    });
+    const slots = await state.queryFn();
+    expect(slots.map((s) => cairoHourMinute(s.start))).toEqual(["18:00"]);
+    expect(+slots[0]!.end - +slots[0]!.start).toBe(720 * 60000);
+    const busy = state.calls.find((c) => c.name === "provider_busy_ranges")!;
+    expect(new Date(String(busy.args.p_to)) >= slots[0]!.end).toBe(true);
   });
 });

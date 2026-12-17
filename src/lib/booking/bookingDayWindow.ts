@@ -1,8 +1,9 @@
 /**
  * Which days the booking and reschedule date strips offer (web and app, via @shared).
  *
- * The window is the provider's max_advance_days (today counts as day 0), or 14 days
- * when the setting is not known yet. The strip shows one page of 14 days at a time,
+ * The window runs from today (day 0) through day max_advance_days (now + N days, the
+ * boundary day; later times that day are dropped per slot), or 14 days when the
+ * setting is not known yet. The strip shows one page of 14 days at a time,
  * so a 60-day window does not load 60 days of slots at once.
  */
 export const DEFAULT_BOOKING_DAYS = 14;
@@ -11,10 +12,16 @@ export const BOOKING_DAYS_PAGE = 14;
 export const MAX_BOOKING_DAYS = 366;
 
 export function bookingDayCount(maxAdvanceDays?: number | null): number {
-  if (typeof maxAdvanceDays !== "number" || !Number.isFinite(maxAdvanceDays) || maxAdvanceDays <= 0) {
+  if (
+    typeof maxAdvanceDays !== "number" ||
+    !Number.isFinite(maxAdvanceDays) ||
+    maxAdvanceDays <= 0
+  ) {
     return DEFAULT_BOOKING_DAYS;
   }
-  return Math.min(MAX_BOOKING_DAYS, Math.max(1, Math.ceil(maxAdvanceDays)));
+  // Today is day 0 and day N (now + N days) is still bookable before the deadline time:
+  // offer N + 1 days and let the per-slot latestAllowed check drop later times.
+  return Math.min(MAX_BOOKING_DAYS, Math.floor(maxAdvanceDays) + 1);
 }
 
 /** Local-midnight days from today, one per day of the window. */
