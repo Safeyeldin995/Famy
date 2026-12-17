@@ -31,6 +31,12 @@ export const CONTRACTS = {
   credit_customer_wallet_provider_cancelled: `${DIR}/wallet-refunds.contract.test.ts`,
   admin_refund_booking_to_wallet: `${DIR}/wallet-refunds.contract.test.ts`,
   admin_record_payment_refund: `${DIR}/wallet-refunds.contract.test.ts`,
+  booking_payment_block_reason: `${DIR}/pay-after-accept.contract.test.ts`,
+  booking_can_accept_payment: `${DIR}/pay-after-accept.contract.test.ts`,
+  assert_booking_can_accept_payment: `${DIR}/pay-after-accept.contract.test.ts`,
+  tg_guard_payment_writes: `${DIR}/pay-after-accept.contract.test.ts`,
+  customer_apply_wallet_at_checkout: `${DIR}/pay-after-accept.contract.test.ts`,
+  paymob_reserve_checkout: `${DIR}/pay-after-accept.contract.test.ts`,
 };
 
 export function redefinedFunctions(sql) {

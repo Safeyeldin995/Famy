@@ -1,4 +1,5 @@
 import { cairoDateLabel, cairoTimeLabel } from "@shared/format/cairoTime";
+import { paymentBlockMessage } from "@shared/booking/paymentBlockMessage";
 import { PaymentBlock } from "@/ui/PaymentBlock";
 import { formatBookingDurationLabel } from "@/lib/bookingDuration";
 import { BookingActions } from "@/ui/BookingActions";
@@ -250,6 +251,11 @@ export default function BookingDetail() {
       header={<CustomerPageHeader title={t("customerDetail.title")} backTo="/bookings" />}
     >
       {educationWarning === "1" && <Text tone="danger">{t("studentEducation.saveFailed")}</Text>}
+      {paymentBlockMessage(paymentWarning) ? (
+        <Text tone="danger" accessibilityLiveRegion="polite">
+          {paymentBlockMessage(paymentWarning)}
+        </Text>
+      ) : null}
       {paymentWarning === "1" &&
         !receiptAvailable &&
         payment.data?.payment_method_type !== "cash" && (

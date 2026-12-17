@@ -472,3 +472,56 @@ describe("createPaymobCheckoutForPayment verified phone", () => {
     ).rejects.toThrow("Verify your mobile number before paying.");
   });
 });
+
+describe("createPaymobCheckoutForPayment pay after the teacher accepts", () => {
+  const adminWithBooking = (status: string, serviceMode: string) => {
+    const rpcCalls: string[] = [];
+    const admin = {
+      from: (table: string) => {
+        const chain = {
+          select: () => chain,
+          eq: () => chain,
+          order: () => chain,
+          limit: () => chain,
+          // No verified phone: an allowed booking stops at the next check.
+          maybeSingle: async () => ({ data: null, error: null }),
+          single: async () =>
+            table === "bookings"
+              ? {
+                  data: { id: "b1", customer_id: "u1", status, service_mode: serviceMode, price_total: 200 },
+                  error: null,
+                }
+              : { data: null, error: null },
+        };
+        return chain;
+      },
+      rpc: async (fn: string) => {
+        rpcCalls.push(fn);
+        return { data: null, error: null };
+      },
+    } as unknown as SupabaseAdminClient;
+    return { admin, rpcCalls };
+  };
+  const run = (admin: SupabaseAdminClient) =>
+    createPaymobCheckoutForPayment({ supabaseAdmin: admin, userId: "u1", bookingId: "b1" } as never);
+
+  it("refuses an online lesson the teacher has not accepted, before any payment work", async () => {
+    const { admin, rpcCalls } = adminWithBooking("pending", "online");
+    await expect(run(admin)).rejects.toThrow("BOOKING_NOT_PAYABLE_YET");
+    expect(rpcCalls).toEqual([]);
+  });
+
+  it("allows an accepted online lesson and a pending home visit", async () => {
+    for (const [status, mode] of [
+      ["confirmed", "online"],
+      ["pending", "in_person"],
+      ["confirmed", "in_person"],
+    ]) {
+      await expect(run(adminWithBooking(status, mode).admin)).rejects.toThrow("Verify your mobile number before paying.");
+    }
+  });
+
+  it("refuses a closed booking", async () => {
+    await expect(run(adminWithBooking("cancelled", "online").admin)).rejects.toThrow("This booking is closed.");
+  });
+});
