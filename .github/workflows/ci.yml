@@ -64,6 +64,9 @@ jobs:
       - name: Report db-migrate incompatible migrations (inventory)
         run: node qa/report-migration-transaction-control.mjs
 
+      - name: SQL contract guard (redefined critical function needs its contract file)
+        run: node qa/check-contract-coverage.mjs
+
       - name: Guard single Firebase reCAPTCHA container
         run: node qa/check-firebase-recaptcha-container.mjs
 
