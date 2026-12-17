@@ -1,4 +1,5 @@
 import { createPaymobCheckoutFn } from "@/lib/paymob.functions";
+import { paymentBlockMessage } from "@/lib/booking/paymentBlockMessage";
 
 export type PaymobCheckoutRedirectOptions = {
   returnSurface?: "app" | "online_web";
@@ -25,6 +26,7 @@ export async function redirectToPaymobCheckout(
   } catch (error) {
     const message = error instanceof Error ? error.message : "Could not start Paymob checkout.";
     console.error("[paymob.checkout]", message);
-    return { ok: false, message };
+    // Server refusals (teacher has not accepted yet, booking closed) get customer copy.
+    return { ok: false, message: paymentBlockMessage(error) ?? message };
   }
 }

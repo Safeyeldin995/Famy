@@ -36,6 +36,7 @@ import { money } from "@/lib/presentation";
 import { useWalletBalances } from "@/lib/walletQueries";
 import { walletSplitView } from "@/lib/customerCasesPure";
 import { walletAlreadyApplied } from "@shared/booking/walletCheckout";
+import { paymentBlockMessage } from "@shared/booking/paymentBlockMessage";
 import {
   paymobChannelForPaymentBlock,
   resolvePaymobCheckoutChannelForPayment,
@@ -170,8 +171,8 @@ export function PaymentBlock({
       await startPaymob(bookingId, p?.id, paymobChannel);
       await refresh();
       setMessage(t("mobileBooking.paymentRefresh"));
-    } catch {
-      setError(t("payment.paymobStartFailed"));
+    } catch (e) {
+      setError(paymentBlockMessage(e) ?? t("payment.paymobStartFailed"));
     } finally {
       setBusy(false);
     }
@@ -229,8 +230,8 @@ export function PaymentBlock({
         );
         await refresh();
       }
-    } catch {
-      setError(t("bookFlow.paymentFailed"));
+    } catch (e) {
+      setError(paymentBlockMessage(e) ?? t("bookFlow.paymentFailed"));
     } finally {
       setBusy(false);
     }
