@@ -48,6 +48,8 @@ import { BookingRequestActions } from "@/components/provider/BookingRequestActio
 import { OnlineWebPushOffer } from "@/components/online/OnlineWebPushOffer";
 import { useOnlineCancellationPolicySummary } from "@/lib/online/useOnlineCancellationPolicy";
 import { useBookingCancellationFee } from "@/lib/db/settings-queries";
+import { cancelFeeState } from "@/lib/booking/cancelConfirm";
+import { canPayBookingNow } from "@/lib/booking/canPayNow";
 
 export const Route = createFileRoute("/online/lessons/$bookingId/")({
   component: OnlineLessonDetail,
@@ -355,7 +357,7 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
       ) : null}
 
       {isCustomer &&
-      String(booking.status) === "confirmed" &&
+      canPayBookingNow({ status: String(booking.status), serviceMode: "online" }) &&
       !paid &&
       paymobState !== "checking" ? (
         <OnlineWebLessonPaymentPanel
@@ -437,6 +439,17 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
         confirmLabel={t("bookingDetail.confirmAction")}
         cancelLabel={t("bookingDetail.keep")}
         pending={cancel.isPending}
+        feeState={
+          isProvider
+            ? undefined
+            : cancelFeeState({
+                status: String(booking.status),
+                feeLoading: cancelFeeQ.isLoading,
+                feeError: cancelFeeQ.isError,
+                feeLoaded: cancelFeeQ.isSuccess,
+              })
+        }
+        onRetryFee={() => void cancelFeeQ.refetch()}
         onCancel={() => setCancelOpen(false)}
         onConfirm={(reasonId, note) =>
           cancel.mutate(

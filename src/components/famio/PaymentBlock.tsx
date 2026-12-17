@@ -26,10 +26,10 @@ import { useActivePaymentMethods } from "@/lib/db/payment-methods-queries";
 import { walletCheckoutInfo } from "@/lib/payments/walletCheckoutInfo";
 import {
   clearPendingPayment,
-  isPaymentEligibleBookingStatus,
   type PendingPaymentSelection,
 } from "@/lib/booking/post-create-payment";
 import { redirectToPaymobCheckout } from "@/lib/paymob/paymobRedirect";
+import { bookingAwaitingTeacher, canPayBookingNow } from "@/lib/booking/canPayNow";
 import { runPaymobReturnPolling } from "@/lib/paymob/paymobReturnPolling";
 import type { Tables } from "@/integrations/supabase/types";
 import { Card, Badge } from "@/components/famio/ui";
@@ -106,6 +106,9 @@ export function PaymentBlock({
   const refetchPaymentRef = useRef(q.refetch);
   refetchPaymentRef.current = q.refetch;
 
+  // D2: one rule with the app. An online lesson is paid only after the teacher accepts.
+  const payNow = canPayBookingNow({ status: bookingStatus, serviceMode });
+  const awaitingTeacher = bookingAwaitingTeacher({ status: bookingStatus, serviceMode });
   const canRecoverDeferredPayment =
     viewer === "customer" &&
     !q.data &&
@@ -114,7 +117,7 @@ export function PaymentBlock({
     authoritativePriceTotal != null &&
     Number.isFinite(Number(authoritativePriceTotal)) &&
     Number(authoritativePriceTotal) > 0 &&
-    isPaymentEligibleBookingStatus(bookingStatus);
+    payNow;
 
   useEffect(() => {
     if (!canRecoverDeferredPayment || recoveryStartedRef.current || createPayment.isPending) return;
@@ -187,9 +190,19 @@ export function PaymentBlock({
     );
   }
 
+  if (viewer === "customer" && awaitingTeacher) {
+    return (
+      <Container className="space-y-1 p-4" data-testid="payment-awaiting-teacher">
+        <div className="text-sm font-extrabold">{t("payment.title")}</div>
+        <p className="text-sm font-bold">{t("onlineLesson.awaitingTeacher")}</p>
+        <p className="text-pro-12 text-muted-foreground">{t("onlineLesson.awaitingTeacherHint")}</p>
+      </Container>
+    );
+  }
+
   const canCustomerRepay =
     viewer === "customer" &&
-    isPaymentEligibleBookingStatus(bookingStatus) &&
+    payNow &&
     authoritativePriceTotal != null &&
     Number.isFinite(Number(authoritativePriceTotal)) &&
     Number(authoritativePriceTotal) > 0;
@@ -350,8 +363,13 @@ export function PaymentBlock({
     bookingStatus,
   );
   const canUpload =
-    viewer === "customer" && isManualTransfer && p.status === "pending_review" && !transferUnconfirmed;
-  const canPayOnline = viewer === "customer" && resolvedIsOnline && p.status === "pending";
+    viewer === "customer" &&
+    payNow &&
+    isManualTransfer &&
+    p.status === "pending_review" &&
+    !transferUnconfirmed;
+  const canPayOnline =
+    viewer === "customer" && payNow && resolvedIsOnline && p.status === "pending";
 
   const onStartPaymob = async () => {
     setPaymobStarting(true);

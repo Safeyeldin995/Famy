@@ -154,5 +154,17 @@ test("d3. languages online: card price, price before confirming, lesson page and
   // The lesson page shows the same total.
   await expect(page.getByText(new RegExp(`${Number(booking!.price_total)}\\s*ج\\.م`)).first()).toBeVisible({ timeout: 30_000 });
   await snap(page, "d3-languages-lesson-page");
+  // D2: an online lesson is paid only after the teacher accepts. While it is pending the
+  // customer sees no pay action, here or through the old booking link.
+  await expect(page.getByRole("heading", { name: "ادفع ثمن الحصة" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^ادفع/ })).toHaveCount(0);
+  await page.goto(`/booking/${bookingId}`);
+  await expect(page).toHaveURL(new RegExp(`/online/lessons/${bookingId}`), { timeout: 30_000 });
+  await expect(
+    page.getByText(new RegExp(`${Number(booking!.price_total)}\\s*ج\\.م`)).first(),
+  ).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("heading", { name: "ادفع ثمن الحصة" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^ادفع/ })).toHaveCount(0);
+  await snap(page, "d3-languages-pending-no-pay");
   await context.close();
 });
