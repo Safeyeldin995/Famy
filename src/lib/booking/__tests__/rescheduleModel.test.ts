@@ -7,6 +7,9 @@ import {
   canReschedule,
   checkRescheduleStart,
   rescheduleChoices,
+  rescheduleCounterTimes,
+  rescheduleOfferedSlots,
+  rescheduleSlotRule,
   rescheduleProposal,
   rescheduleSessionMs,
   rescheduleSlotMinutes,
@@ -107,6 +110,38 @@ describe("reschedule rules (shared by web and app)", () => {
     expect(checkRescheduleStart(null, base)).toBe("invalid");
     expect(checkRescheduleStart(new Date(NaN), base)).toBe("invalid");
     expect(checkRescheduleStart(new Date("2026-12-20T16:00:00Z"), { ...base, sessionMs: 0 })).toBe("invalid");
+  });
+
+  it("fixed-start package (overnight babysitting 18:00 Cairo, 6 h): offers 18:00, not the 08:00/14:00 grid", () => {
+    const overnight = { pricing_model: "fixed", duration_min: 360, fixed_start_time: "18:00:00" };
+    const rule = rescheduleSlotRule({
+      startAt: "2026-12-19T16:00:00Z",
+      endAt: "2026-12-19T22:00:00Z",
+      serviceMode: "in_person",
+      service: overnight,
+    });
+    expect(rule).toMatchObject({ slotMinutes: 360, fixedStartTime: "18:00:00", serviceMode: "in_person", online: false });
+    const grid = daySlots("UTC", { rules: [{ start_time: "08:00:00", end_time: "24:00:00" }], slotMinutes: 360 });
+    expect(grid.map((s) => cairoHourMinute(s.start))).toEqual(["08:00", "14:00"]);
+    const aligned = daySlots("UTC", {
+      rules: [{ start_time: "08:00:00", end_time: "24:00:00" }],
+      slotMinutes: rule.slotMinutes,
+      fixedStartTime: rule.fixedStartTime,
+    });
+    const offered = rescheduleOfferedSlots(aligned, "2026-12-19T16:00:00Z", rule.service);
+    expect(offered.map((s) => cairoHourMinute(s.start))).toEqual(["18:00"]);
+    expect(rescheduleOfferedSlots(grid, "2026-12-19T16:00:00Z", rule.service)).toEqual([]);
+    expect(rescheduleCounterTimes("18:00", overnight)).toEqual(["18:00"]);
+  });
+
+  it("hourly and online services keep the usual grid and counter list", () => {
+    const hourly = rescheduleSlotRule({ startAt: "2026-12-20T08:00:00Z", endAt: "2026-12-20T11:00:00Z", service: { pricing_model: "hourly" } });
+    expect(hourly).toMatchObject({ slotMinutes: 180, fixedStartTime: null, serviceMode: "in_person" });
+    const online = rescheduleSlotRule({ startAt: "2026-12-20T08:00:00Z", endAt: "2026-12-20T09:00:00Z", serviceMode: "online", service: null });
+    expect(online).toMatchObject({ slotMinutes: 60, fixedStartTime: null, serviceMode: "online", online: true });
+    expect(rescheduleCounterTimes("10:00", { pricing_model: "hourly" }).length).toBeGreaterThan(1);
+    const slots = daySlots("UTC");
+    expect(rescheduleOfferedSlots(slots, "2026-12-20T14:00:00Z", null).map((s) => cairoHourMinute(s.start))).toEqual(["17:00", "18:00", "19:00"]);
   });
 
   it("keeps the session length and only the pending/confirmed statuses", () => {

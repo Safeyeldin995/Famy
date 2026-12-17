@@ -77,7 +77,9 @@ function Day({ day, index, ...props }: Props & { day: Date; index: number }) {
         alignItems: "center",
         gap: space.xs,
         opacity: disabled ? 0.4 : 1,
-        ...(selected ? selectionControl.selected : { ...selectionControl.unselected, borderWidth: 0 }),
+        ...(selected
+          ? selectionControl.selected
+          : { ...selectionControl.unselected, borderWidth: 0 }),
       }}
     >
       <Text size="xs" weight="bold" tone={selected ? "brand" : "muted"}>

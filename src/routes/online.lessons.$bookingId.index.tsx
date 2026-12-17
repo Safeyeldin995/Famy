@@ -311,6 +311,7 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
           providerId: booking.provider_id ? String(booking.provider_id) : null,
           serviceId: booking.service_id ? String(booking.service_id) : null,
           serviceMode: "online",
+          service: (booking.service as import("@/lib/pricing/servicePackages").PackageService | null | undefined) ?? null,
         };
         return isCustomer ? (
           <RescheduleSection {...rescheduleProps} viewer="customer" />

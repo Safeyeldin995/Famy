@@ -1123,6 +1123,7 @@ export function BookingDetailContent({
             serviceId={real.service_id}
             addressId={(real as { address_id?: string | null }).address_id ?? null}
             serviceMode={(real as { service_mode?: string | null }).service_mode ?? null}
+            service={(real as { service?: import("@/lib/pricing/servicePackages").PackageService | null }).service ?? null}
           />
         </div>
 

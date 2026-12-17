@@ -16,16 +16,17 @@ import {
 } from "@/lib/db/queries";
 import { currentLang } from "@/lib/i18n";
 import { cairoYmd } from "@/lib/online/onlineWebCairoTime";
-import { scheduleTimeChoices, timeChoiceLabel } from "@/lib/provider/scheduleDate";
+import { timeChoiceLabel } from "@/lib/provider/scheduleDate";
+import type { PackageService } from "@/lib/pricing/servicePackages";
 import {
   cairoHourMinute,
   cairoSlotStart,
   canReschedule,
   checkRescheduleStart,
-  rescheduleChoices,
+  rescheduleCounterTimes,
+  rescheduleOfferedSlots,
   rescheduleProposal,
-  rescheduleSessionMs,
-  rescheduleSlotMinutes,
+  rescheduleSlotRule,
 } from "@/lib/booking/rescheduleModel";
 import { rescheduleErrorKey } from "@/lib/rpcErrorMessage";
 
@@ -53,6 +54,7 @@ export function RescheduleSection({
   serviceId,
   addressId,
   serviceMode,
+  service,
   compact = false,
 }: {
   bookingId: string;
@@ -65,6 +67,8 @@ export function RescheduleSection({
   serviceId?: string | null;
   addressId?: string | null;
   serviceMode?: string | null;
+  /** The booked service row: pricing_model / duration_min / fixed_start_time (fixed packages). */
+  service?: PackageService | null;
   compact?: boolean;
 }) {
   const { t } = useTranslation();
@@ -75,13 +79,14 @@ export function RescheduleSection({
   const respond = useRespondReschedule();
   const cancelReq = useCancelRescheduleRequest();
 
-  const sessionMs = rescheduleSessionMs(currentStart, currentEnd);
-  const online = serviceMode === "online";
+  // Offer exactly what booking this service would offer (length, fixed start, mode).
+  const rule = rescheduleSlotRule({ startAt: currentStart, endAt: currentEnd, serviceMode, service });
+  const { sessionMs, online } = rule;
   const slotSource = viewer === "customer" && !!providerId;
   const slotOpts = {
     serviceId: serviceId ?? null,
     addressId: online ? null : (addressId ?? null),
-    ...(online ? { serviceMode: "online" as const } : {}),
+    serviceMode: rule.serviceMode,
   };
   const [showRequestForm, setShowRequestForm] = useState(false);
   const [pickDay, setPickDay] = useState<Date>(todayLocalMidnight);
@@ -94,10 +99,10 @@ export function RescheduleSection({
   const freeSlots = useAvailableSlots(
     slotSource && showRequestForm ? providerId! : undefined,
     pickDay,
-    rescheduleSlotMinutes(sessionMs),
-    { ...slotOpts, cairoTime: true, excludeBookingId: bookingId },
+    rule.slotMinutes,
+    { ...slotOpts, cairoTime: true, fixedStartTime: rule.fixedStartTime, excludeBookingId: bookingId },
   );
-  const choices = rescheduleChoices(freeSlots.data ?? [], currentStart);
+  const choices = rescheduleOfferedSlots(freeSlots.data ?? [], currentStart, rule.service);
   const requestOk =
     checkRescheduleStart(pickSlot?.start, {
       currentStartAt: currentStart,
@@ -229,7 +234,7 @@ export function RescheduleSection({
                   className="h-10 flex-1 rounded-xl border border-border bg-surface px-2 text-sm" />
                 <select aria-label={t("pro.schedule.start")} value={counterTime} onChange={(e) => setCounterTime(e.target.value)}
                   className="h-10 flex-1 rounded-xl border border-border bg-surface px-2 text-sm">
-                  {scheduleTimeChoices(counterTime, false).map((value) => (
+                  {rescheduleCounterTimes(counterTime, rule.service).map((value) => (
                     <option key={value} value={value}>{timeChoiceLabel(value, lang)}</option>
                   ))}
                 </select>
@@ -251,11 +256,11 @@ export function RescheduleSection({
                 providerId={providerId!}
                 serviceId={serviceId ?? ""}
                 addressId={online ? null : (addressId ?? null)}
-                service={{}}
-                durationMinutes={rescheduleSlotMinutes(sessionMs)}
+                service={rule.service}
+                durationMinutes={rule.slotMinutes}
                 maxAdvanceDays={providerSettings.data?.max_advance_days}
                 cairoTime
-                serviceMode={online ? "online" : "in_person"}
+                serviceMode={rule.serviceMode}
                 excludeBookingId={bookingId}
                 locale={locale}
                 date={pickDay}

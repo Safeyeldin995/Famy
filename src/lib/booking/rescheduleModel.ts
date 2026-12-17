@@ -6,7 +6,13 @@
  * Server side: request_reschedule keeps the session length and the status rule;
  * respond_reschedule('accept') checks the provider's hours and other bookings.
  */
-import { cairoWallTime } from "../pricing/servicePackages";
+import {
+  cairoWallTime,
+  filterFixedStartSlots,
+  isFixedPackage,
+  type PackageService,
+} from "../pricing/servicePackages";
+import { scheduleTimeChoices } from "../provider/scheduleDate";
 import type { FreeSlot } from "./freeSlots";
 
 export const RESCHEDULABLE_STATUSES = ["pending", "confirmed"] as const;
@@ -76,4 +82,47 @@ export function rescheduleProposal(
 ): { start: string; end: string } | null {
   if (!start || !Number.isFinite(+start) || !(sessionMs > 0)) return null;
   return { start: start.toISOString(), end: new Date(+start + sessionMs).toISOString() };
+}
+
+/**
+ * What the slot lookup needs to offer exactly what booking this service would offer:
+ * the session length (unchanged by a reschedule), the fixed start of a fixed package
+ * (e.g. overnight babysitting at 18:00 Cairo), and online vs in-home.
+ * Mirrors the new-booking screens (useAvailableSlots + filterFixedStartSlots).
+ */
+export function rescheduleSlotRule(input: {
+  startAt: string;
+  endAt: string;
+  serviceMode?: string | null;
+  service?: PackageService | null;
+}) {
+  const sessionMs = rescheduleSessionMs(input.startAt, input.endAt);
+  const service: PackageService = input.service ?? {};
+  const fixedStartTime = isFixedPackage(service) ? (service.fixed_start_time ?? null) : null;
+  return {
+    sessionMs,
+    slotMinutes: rescheduleSlotMinutes(sessionMs),
+    online: input.serviceMode === "online",
+    serviceMode: (input.serviceMode === "online" ? "online" : "in_person") as "online" | "in_person",
+    fixedStartTime,
+    service,
+  };
+}
+
+/** The slots offered for a reschedule: free, not the current start, and the package's start only. */
+export function rescheduleOfferedSlots<T extends Pick<FreeSlot, "start"> & { available?: boolean }>(
+  slots: readonly T[],
+  currentStartAt: string,
+  service: PackageService | null | undefined,
+): T[] {
+  return filterFixedStartSlots(rescheduleChoices(slots, currentStartAt), service);
+}
+
+/** Times the provider may counter-propose: the package start only, else the usual list. */
+export function rescheduleCounterTimes(
+  current: string,
+  service: PackageService | null | undefined,
+): string[] {
+  if (isFixedPackage(service) && service?.fixed_start_time) return [service.fixed_start_time.slice(0, 5)];
+  return scheduleTimeChoices(current, false);
 }
