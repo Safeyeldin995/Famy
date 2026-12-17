@@ -2,7 +2,7 @@
  * Contract: provider_busy_ranges (the busy times the slot pickers hide).
  *
  * Latest definition:
- *   provider_busy_ranges .. 20261217230000_provider_busy_ranges_exclude_booking.sql:10
+ *   provider_busy_ranges .. 20261218010000_provider_busy_ranges_exclude_booking.sql:10
  *
  * Rule inventory (rule -> test):
  *  provider_busy_ranges

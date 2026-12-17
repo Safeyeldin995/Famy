@@ -2263,6 +2263,8 @@ const en = {
       notReschedulable: "This booking can no longer be rescheduled.",
       reasonRequired: "Add a reason for declining.",
       slotTaken: "This time isn't available. Pick another time.",
+      slotOutOfHours: "This time is outside the provider's working hours. Pick another time.",
+      slotBusy: "The provider has another booking at this time. Pick another time.",
       invalidTime: "The time you picked isn't valid.",
       notAllowed: "You're not allowed to do this.",
     },

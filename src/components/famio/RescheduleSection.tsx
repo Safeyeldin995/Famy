@@ -27,6 +27,7 @@ import {
   rescheduleSessionMs,
   rescheduleSlotMinutes,
 } from "@/lib/booking/rescheduleModel";
+import { rescheduleErrorKey } from "@/lib/rpcErrorMessage";
 
 type PickedSlot = { label: string; start: Date; end: Date };
 
@@ -132,7 +133,7 @@ export function RescheduleSection({
       { bookingId, proposedStart: proposal.start, proposedEnd: proposal.end, reason: reason || undefined },
       {
         onSuccess: () => { setShowRequestForm(false); setPickSlot(null); setReason(""); toast.success(t("reschedule.requested", "Reschedule requested")); },
-        onError: (e: any) => toast.error(e?.message ?? t("common.somethingWentWrong")),
+        onError: (e: any) => toast.error(t(rescheduleErrorKey(e))),
       },
     );
   };
@@ -143,7 +144,7 @@ export function RescheduleSection({
       { requestId: open.id, bookingId, action: "accept" },
       {
         onSuccess: () => toast.success(t("reschedule.accepted", "Reschedule accepted")),
-        onError: (e: any) => toast.error(e?.message ?? t("common.somethingWentWrong")),
+        onError: (e: any) => toast.error(t(rescheduleErrorKey(e))),
       },
     );
   };
@@ -154,7 +155,7 @@ export function RescheduleSection({
       { requestId: open.id, bookingId, action: "reject", reason: r },
       {
         onSuccess: () => { setRejectOpen(false); toast.success(t("reschedule.declined", "Reschedule declined")); },
-        onError: (e: any) => toast.error(e?.message ?? t("common.somethingWentWrong")),
+        onError: (e: any) => toast.error(t(rescheduleErrorKey(e))),
       },
     );
   };
@@ -165,7 +166,7 @@ export function RescheduleSection({
       { requestId: open.id, bookingId, action: "counter", reason: counterReason || undefined, counterStart: counter.start, counterEnd: counter.end },
       {
         onSuccess: () => { setCounterOpen(false); setCounterReason(""); toast.success(t("reschedule.counterSent", "Alternative time proposed")); },
-        onError: (e: any) => toast.error(e?.message ?? t("common.somethingWentWrong")),
+        onError: (e: any) => toast.error(t(rescheduleErrorKey(e))),
       },
     );
   };
@@ -176,7 +177,7 @@ export function RescheduleSection({
       { requestId: open.id, bookingId },
       {
         onSuccess: () => { setCancelOpen(false); toast.success(t("reschedule.withdrawn", "Request withdrawn")); },
-        onError: (e: any) => toast.error(e?.message ?? t("common.somethingWentWrong")),
+        onError: (e: any) => toast.error(t(rescheduleErrorKey(e))),
       },
     );
   };
