@@ -24,7 +24,8 @@ import {
   uploadProof,
   openProof,
 } from "@/lib/mobilePayments";
-import { isPaymentEligibleBookingStatus, type PendingPaymentSelection } from "@/lib/bookingPure";
+import { type PendingPaymentSelection } from "@/lib/bookingPure";
+import { bookingAwaitingTeacher, canPayBookingNow } from "@shared/booking/canPayNow";
 import { QueryState, moneyTextStyle, ui } from "./Page";
 import { space } from "./theme";
 import { Button } from "./Button";
@@ -74,8 +75,8 @@ export function PaymentBlock({
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   // An online lesson is paid only after the teacher accepts it.
-  const awaitingTeacher = serviceMode === "online" && status === "pending";
-  const paymentEligible = isPaymentEligibleBookingStatus(status) && !awaitingTeacher;
+  const awaitingTeacher = bookingAwaitingTeacher({ status, serviceMode });
+  const paymentEligible = canPayBookingNow({ status, serviceMode });
   useEffect(() => {
     let live = true;
     peekPayment(bookingId)

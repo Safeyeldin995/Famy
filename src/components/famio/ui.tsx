@@ -23,6 +23,7 @@ import { BOOKING_TIMELINE_STEPS } from "@/lib/utils";
 import { EMPTY_STATE_ICONS, type EmptyStateIconName } from "@/lib/icons/emptyStateIcons";
 import { ICON_STROKE, ICON_STROKE_BOLD } from "@/lib/icons/constants";
 import { v5SegmentedTab, v5SegmentedTrack } from "@/lib/web/v5Classes";
+import { cancelBlockReason, type CancelFeeState } from "@/lib/booking/cancelConfirm";
 
 /**
  * Single shared avatar renderer for the whole app (Issue #4 fix). Resolves
@@ -691,6 +692,8 @@ export function CancelBookingDialog({
   confirmLabel,
   cancelLabel,
   pending = false,
+  feeState,
+  onRetryFee,
   onCancel,
   onConfirm,
 }: {
@@ -704,6 +707,12 @@ export function CancelBookingDialog({
   confirmLabel: string;
   cancelLabel: string;
   pending?: boolean;
+  /**
+   * Customer cancel only (#741, D1): while the fee is loading or failed to load,
+   * «تأكيد» stays disabled. Omitted for provider/admin, where no fee is shown.
+   */
+  feeState?: CancelFeeState;
+  onRetryFee?: () => void;
   onCancel: () => void;
   onConfirm: (reasonId: string, note: string) => void;
 }) {
@@ -722,7 +731,14 @@ export function CancelBookingDialog({
       !bookingStatus || r.applicable_statuses.includes(bookingStatus as any),
   );
   const selected = reasons.find((r) => r.id === reasonId);
-  const canConfirm = !!selected && (!selected.requires_note || note.trim().length > 0);
+  const block = cancelBlockReason({
+    feeState: feeState ?? "free",
+    reasonSelected: !!selected,
+    requiresNote: !!selected?.requires_note,
+    note,
+  });
+  const feeBlocked = block === "fee";
+  const canConfirm = block === null;
 
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 px-6" onClick={onCancel}>
@@ -764,7 +780,33 @@ export function CancelBookingDialog({
           />
         )}
 
-        {(!reasonId || (selected?.requires_note && !note.trim())) && !pending ? (
+        {feeState === "loading" ? (
+          <p
+            data-testid="cancel-fee-loading"
+            role="status"
+            className="mt-3 animate-pulse text-xs text-muted-foreground"
+          >
+            {t("bookingDetail.cancelFeeLoading")}
+          </p>
+        ) : feeState === "error" ? (
+          <div
+            data-testid="cancel-fee-error"
+            role="alert"
+            className="mt-3 flex items-center justify-between gap-2 text-xs font-bold text-destructive"
+          >
+            <span>{t("bookingDetail.cancelFeeLoadFailed")}</span>
+            {onRetryFee ? (
+              <button
+                type="button"
+                onClick={onRetryFee}
+                className="shrink-0 rounded-full border border-border px-3 py-1 text-xs font-extrabold text-foreground"
+              >
+                {t("common.retry")}
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+        {(block === "reason" || block === "note") && !pending ? (
           <p
             id="cancel-booking-reason-hint"
             role={tried ? "alert" : undefined}
@@ -790,8 +832,13 @@ export function CancelBookingDialog({
               }
               onConfirm(reasonId, note.trim());
             }}
-            disabled={pending}
-            aria-describedby={!canConfirm && !pending ? "cancel-booking-reason-hint" : undefined}
+            disabled={pending || feeBlocked}
+            data-testid="cancel-booking-confirm"
+            aria-describedby={
+              (block === "reason" || block === "note") && !pending
+                ? "cancel-booking-reason-hint"
+                : undefined
+            }
             className="h-12 flex-1 rounded-full bg-brand text-sm font-extrabold text-brand-foreground disabled:opacity-50"
           >
             {confirmLabel}

@@ -81,12 +81,33 @@ test("g2. customer cancels outside the free window: fee shown and kept, rest bac
   const { customer, page, context, bookingId, total } = await paidLesson(browser, "g2");
   await shiftLessonStart(bookingId, 60);
   await page.reload();
+  // D1 (#741): hold the fee lookup. «تأكيد» must stay disabled until the fee is on screen.
+  let releaseFee!: () => void;
+  const feeHeld = new Promise<void>((resolve) => (releaseFee = resolve));
+  await page.route("**/rest/v1/rpc/booking_cancellation_fee*", async (route) => {
+    await feeHeld;
+    await route.continue();
+  });
   const dialog = await customerCancels(page);
+  await expect(
+    dialog.getByTestId("cancel-fee-loading"),
+    "the dialog says the fee is loading",
+  ).toBeVisible();
+  await expect(
+    dialog.getByTestId("cancel-booking-confirm"),
+    "confirm waits for the fee",
+  ).toBeDisabled();
+  await snap(page, "g2-cancel-dialog-fee-loading");
+  releaseFee();
   const feeText = dialog.getByText(/ج\.م/).first();
   await expect(feeText, "the dialog shows the late-cancel fee").toBeVisible({ timeout: 15_000 });
   const fee = egp(await feeText.innerText());
   expect(fee).toBeGreaterThan(0);
   expect(fee).toBeLessThanOrEqual(total);
+  await expect(
+    dialog.getByTestId("cancel-booking-confirm"),
+    "confirm opens once the fee is shown",
+  ).toBeEnabled();
   await snap(page, "g2-cancel-dialog-fee");
   await dialog.getByRole("button", { name: "تأكيد" }).click();
   await expect(page.getByText("تم إلغاء هذه الحصة")).toBeVisible({ timeout: 30_000 });
