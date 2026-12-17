@@ -6,6 +6,8 @@
  * setting is not known yet. The strip shows one page of 14 days at a time,
  * so a 60-day window does not load 60 days of slots at once.
  */
+import { cairoYmd } from "../online/onlineWebCairoTime";
+
 export const DEFAULT_BOOKING_DAYS = 14;
 export const BOOKING_DAYS_PAGE = 14;
 /** Upper bound so a bad setting cannot build an endless strip. */
@@ -24,12 +26,23 @@ export function bookingDayCount(maxAdvanceDays?: number | null): number {
   return Math.min(MAX_BOOKING_DAYS, Math.floor(maxAdvanceDays) + 1);
 }
 
-/** Local-midnight days from today, one per day of the window. */
+/**
+ * Cairo's today as a picker day: a local Date whose year/month/day are Cairo's calendar
+ * date (the format slotClock / cairoWallTime and slotLookupCalendar read). A device
+ * already on tomorrow (Tokyo) or still on yesterday (New York) starts on Cairo's today.
+ */
+export function cairoPickerToday(now: Date = new Date()): Date {
+  const [y, m, d] = cairoYmd(now).split("-").map(Number);
+  return new Date(y!, m! - 1, d!);
+}
+
+/** Picker days from Cairo's today, one per day of the window. */
 export function bookingDayWindow(maxAdvanceDays?: number | null, now: Date = new Date()): Date[] {
+  const today = cairoPickerToday(now);
   return Array.from({ length: bookingDayCount(maxAdvanceDays) }, (_, index) => {
-    const day = new Date(now);
-    day.setHours(0, 0, 0, 0);
+    const day = new Date(today);
     day.setDate(day.getDate() + index);
+    day.setHours(0, 0, 0, 0);
     return day;
   });
 }

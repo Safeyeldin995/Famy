@@ -17,6 +17,7 @@ import { rescheduleErrorKey } from "@/lib/serverErrorMessages";
 import { useAvailableSlots, useProviderBookingSettings } from "@/lib/bookingQueries";
 import { CustomerBookingWhen } from "./customer/BookingWhen";
 import { cairoYmd } from "@shared/online/onlineWebCairoTime";
+import { cairoPickerToday } from "@shared/booking/bookingDayWindow";
 import {
   cairoHourMinute,
   cairoSlotStart,
@@ -69,11 +70,8 @@ export function RescheduleSection({
   const [time, setTime] = useState(() => cairoHourMinute(initial));
   const [reason, setReason] = useState("");
   // The customer picks from the provider's real free times, like when booking (issue 748).
-  const [pickDay, setPickDay] = useState(() => {
-    const d = new Date();
-    d.setHours(0, 0, 0, 0);
-    return d;
-  });
+  // Cairo's today, whatever the device's calendar date (bookingDayWindow).
+  const [pickDay, setPickDay] = useState(() => cairoPickerToday());
   const [pickSlot, setPickSlot] = useState<{ start: Date; end: Date; label: string } | null>(null);
   const online = rule.online;
   const slotSource = viewer === "customer" && !!booking.provider_id;

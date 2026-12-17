@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 // Relative imports: the app's mobile-unit suite runs this same file.
 import {
   bookingDayCount,
@@ -6,7 +6,10 @@ import {
   bookingDayPageCount,
   bookingDayPageOf,
   bookingDayWindow,
+  cairoPickerToday,
 } from "../bookingDayWindow";
+import { slotLookupCalendar } from "../../../components/famio/customerDates";
+import { slotClock } from "../freeSlots";
 
 const now = new Date(2026, 11, 17, 15, 30);
 
@@ -45,4 +48,36 @@ describe("booking day window (booking and reschedule, web and app)", () => {
     expect(bookingDayPageOf(days, new Date(2030, 0, 1))).toBe(0);
     expect(bookingDayPageCount(bookingDayWindow(undefined, now).length)).toBe(1);
   });
+});
+
+describe("the strip starts on Cairo's today, whatever the device's date", () => {
+  const originalTz = process.env.TZ;
+  afterEach(() => {
+    process.env.TZ = originalTz;
+  });
+  const cases = [
+    // 18:00Z: Cairo 20:00 on 17 Dec, Tokyo already 03:00 on 18 Dec.
+    { tz: "Asia/Tokyo", now: "2026-12-17T18:00:00Z", cairo: "2026-12-17" },
+    // 23:30Z: Cairo 01:30 on 18 Dec, New York still 18:30 on 17 Dec.
+    { tz: "America/New_York", now: "2026-12-17T23:30:00Z", cairo: "2026-12-18" },
+    { tz: "UTC", now: "2026-12-17T23:30:00Z", cairo: "2026-12-18" },
+    { tz: "Africa/Cairo", now: "2026-12-17T18:00:00Z", cairo: "2026-12-17" },
+  ];
+  for (const c of cases) {
+    it(`TZ=${c.tz}: day 0 is Cairo's ${c.cairo} and its 21:00 slot is the Cairo instant`, () => {
+      process.env.TZ = c.tz;
+      const now = new Date(c.now);
+      const today = cairoPickerToday(now);
+      const days = bookingDayWindow(14, now);
+      expect(slotLookupCalendar(today, true).dateStr).toBe(c.cairo);
+      expect(slotLookupCalendar(days[0]!, true).dateStr).toBe(c.cairo);
+      expect(days[0]!.toDateString()).toBe(today.toDateString());
+      // The picker day feeds slotClock: 21:00 on Cairo's today.
+      const [y, m, d] = c.cairo.split("-").map(Number);
+      const expected = new Date(Date.UTC(y!, m! - 1, d!, 19, 0)).toISOString(); // Cairo UTC+2 in Dec
+      expect(slotClock(days[0]!, true)(21, 0).toISOString()).toBe(expected);
+      expect(slotLookupCalendar(days[1]!, true).dateStr).not.toBe(c.cairo);
+      expect(days).toHaveLength(15);
+    });
+  }
 });

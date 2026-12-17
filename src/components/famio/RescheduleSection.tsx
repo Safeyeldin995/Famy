@@ -16,6 +16,7 @@ import {
 } from "@/lib/db/queries";
 import { currentLang } from "@/lib/i18n";
 import { cairoYmd } from "@/lib/online/onlineWebCairoTime";
+import { cairoPickerToday } from "@/lib/booking/bookingDayWindow";
 import { timeChoiceLabel } from "@/lib/provider/scheduleDate";
 import type { PackageService } from "@/lib/pricing/servicePackages";
 import {
@@ -32,11 +33,6 @@ import { rescheduleErrorKey } from "@/lib/rpcErrorMessage";
 
 type PickedSlot = { label: string; start: Date; end: Date };
 
-function todayLocalMidnight() {
-  const d = new Date();
-  d.setHours(0, 0, 0, 0);
-  return d;
-}
 
 /**
  * Reschedule block. Times are Cairo wall times whatever the device time zone (D6).
@@ -89,7 +85,7 @@ export function RescheduleSection({
     serviceMode: rule.serviceMode,
   };
   const [showRequestForm, setShowRequestForm] = useState(false);
-  const [pickDay, setPickDay] = useState<Date>(todayLocalMidnight);
+  const [pickDay, setPickDay] = useState<Date>(() => cairoPickerToday());
   const [pickSlot, setPickSlot] = useState<PickedSlot | null>(null);
   const [reason, setReason] = useState("");
   const providerSettings = useProviderBookingSettings(
