@@ -36,3 +36,13 @@ describe("review lock is the shared copy", () => {
     expect(appLock.REVIEW_EDITABLE_ITEMS).toBe(sharedLock.REVIEW_EDITABLE_ITEMS);
   });
 });
+
+describe("app apply saves send what is on screen", () => {
+  it("clears the birth date and the age groups instead of leaving them out", async () => {
+    const { applyPersonalPayload, applyBabysittingPayload } = await import("../applyDraft");
+    expect(applyPersonalPayload({ name: "A", birthDate: "" }).date_of_birth).toBeNull();
+    expect(
+      applyBabysittingPayload({ maxChildren: 2, ageGroups: [] }).age_group_capabilities,
+    ).toEqual([]);
+  });
+});

@@ -110,6 +110,8 @@ export type ApplyFilledDraft = {
   zones: string[];
   services: string[];
   gender?: string;
+  maxChildren?: number | null;
+  ageGroups?: string[];
   front: boolean;
   back: boolean;
   nursingSyndicate: boolean;
@@ -138,6 +140,8 @@ export function applyItemFilled(code: string, draft: ApplyFilledDraft): boolean 
       return draft.services.length > 0;
     case "gender_required":
       return !!draft.gender;
+    case "babysitting_details_required":
+      return (draft.maxChildren ?? 1) >= 1 && (draft.ageGroups?.length ?? 0) > 0;
     case "national_id_required":
       return draft.front && draft.back;
     case "nursing_documents_required":

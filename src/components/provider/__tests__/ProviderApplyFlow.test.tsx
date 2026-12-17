@@ -221,27 +221,42 @@ it("a refused submit shows the server's missing items and opens the step that as
   expect(screen.queryByText("providerApply.saveError")).toBeNull();
 });
 
-it("babysitting without an age group blocks Next with a message but still saves the step", async () => {
+it("babysitting without an age group: the step is saved as shown and the server's answer blocks Next", async () => {
   const onSave = vi.fn().mockResolvedValue(undefined);
+  const loadMissing = vi.fn().mockResolvedValue(["babysitting_details_required"]);
   render(
     <ProviderApplyFlow
       {...props}
       initial={{ ...readyBabysitter, ageGroups: [], maxChildren: 3 }}
       initialStep={2}
       onSave={onSave}
+      loadMissing={loadMissing}
     />,
   );
   fireEvent.click(screen.getByText("providerApply.next"));
   await waitFor(() =>
-    expect(screen.getByText("providerApply.wizard.ageGroupRequired")).toBeTruthy(),
+    expect(
+      screen.getByText("pro.onboardingWizard.errors.babysitting_details_required"),
+    ).toBeTruthy(),
   );
+  // The emptied age list is saved, so the server judges what is on screen.
   expect(onSave).toHaveBeenCalledWith(
     2,
     expect.objectContaining({ maxChildren: 3, ageGroups: [] }),
-    { autosave: true },
   );
+  expect(screen.getByText("providerApply.wizard.babysittingRequired")).toBeTruthy();
   // Still on step 2.
   expect(screen.getByText("providerApply.wizard.maxChildren")).toBeTruthy();
+});
+
+it("submit saves every step as shown before the server judges the application", async () => {
+  const onSave = vi.fn().mockResolvedValue(undefined);
+  render(
+    <ProviderApplyFlow {...props} initial={readyBabysitter} initialStep={3} onSave={onSave} />,
+  );
+  fireEvent.click(screen.getByText("providerApply.wizard.submit"));
+  await waitFor(() => expect(onSave).toHaveBeenCalledTimes(3));
+  expect(onSave.mock.calls.map((call) => call[0])).toEqual([1, 2, 3]);
 });
 
 it("shows every missing item the server lists, also two from the same section", async () => {

@@ -139,7 +139,6 @@ export function ProviderApplyFlow({
   const babysitting = services.some(
     (s) => draft.services.includes(s.id) && s.category?.slug === "babysitting",
   );
-  const babysittingMissing = (draft.maxChildren ?? 0) < 1 || draft.ageGroups.length === 0;
   const birthInvalid =
     !!draft.birthDate &&
     !setupDateOfBirth(
@@ -155,11 +154,7 @@ export function ProviderApplyFlow({
   const zonesMissing = need("zone_required");
   const genderMissing = need("gender_required");
   const agreementMissing = need("accuracy_confirmation_required");
-  // Ages are checked before Next too (see advance): an emptied list would keep the saved ages.
-  const babysittingHint =
-    babysittingMissing &&
-    (need("babysitting_details_required") ||
-      (attempted && step === 2 && draft.ageGroups.length === 0));
+  const babysittingHint = need("babysitting_details_required");
 
   // After a quiet save or an upload, read the server list again while it is on screen.
   const refreshMissing = async (savedDraft: ApplyDraft) => {
@@ -223,19 +218,6 @@ export function ProviderApplyFlow({
   const advance = async () => {
     if (busy) return;
     setAttempted(true);
-    // Babysitting: at least one age group before Next. The other details (max children)
-    // are still saved, so a change is not lost.
-    if (step === 2 && babysitting && draft.ageGroups.length === 0) {
-      setError(t("providerApply.wizard.ageGroupRequired"));
-      setFocusTarget("apply-babysitting");
-      try {
-        await queue.current;
-        await onSave(step, draft, { autosave: true });
-      } catch {
-        // The message above already tells the applicant what to do.
-      }
-      return;
-    }
     if (birthInvalid) {
       setFocusTarget("apply-birth-date");
       return;
@@ -246,6 +228,12 @@ export function ProviderApplyFlow({
     setError("");
     try {
       await queue.current;
+      if (step === 3) {
+        // Submit judges the whole application: save every step as shown first, so the server
+        // never judges an older copy (for example a draft restored on this phone).
+        await onSave(1, draft, { autosave: true });
+        await onSave(2, draft, { autosave: true });
+      }
       await onSave(step, draft);
       setSaved(true);
       if (step < 3) {
@@ -315,7 +303,8 @@ export function ProviderApplyFlow({
       return {
         ...d,
         mode: modeForWorkType(type, d.mode),
-        careType: null,
+        // The care type stays as saved: the screen shows what the server holds (it cannot be
+        // cleared there), so the server never judges a choice the applicant does not see.
         services: auto ? [auto.id] : keep,
         prices: auto
           ? {

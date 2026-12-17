@@ -73,6 +73,31 @@ export function withCareTypeRange(
   );
 }
 
+/**
+ * The saves send what is on screen, also an emptied field, so the server's readiness check
+ * (provider_onboarding_requirements) judges the same draft the applicant sees. A cleared birth
+ * date is sent as null (provider_save_onboarding_section clears it), never left out.
+ */
+export function applyPersonalPayload(draft: Pick<ApplyDraft, "name" | "birthDate">) {
+  return { legal_name: draft.name, date_of_birth: draft.birthDate || null };
+}
+
+type SavedAgeGroup = { code: string; years_experience?: number | null; note?: string | null };
+
+/** Babysitting details as shown: max children and every chosen age group, also none. */
+export function applyBabysittingPayload(
+  draft: Pick<ApplyDraft, "maxChildren" | "ageGroups">,
+  saved: SavedAgeGroup[] = [],
+) {
+  return {
+    max_children_per_booking: draft.maxChildren ?? 1,
+    age_group_capabilities: draft.ageGroups.map((code) => {
+      const row = saved.find((r) => r.code === code);
+      return { code, years_experience: row?.years_experience ?? null, note: row?.note ?? null };
+    }),
+  };
+}
+
 /** Saved services that are no longer in the draft (approved ones stay; only the admin removes them). */
 export function servicesToRemove(
   saved: { service_id: string; status?: string | null }[],
