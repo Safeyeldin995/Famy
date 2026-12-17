@@ -273,8 +273,7 @@ const en = {
     yes: "Yes",
     no: "No",
     paymentRefresh: "Returned from checkout. Checking payment status.",
-    cashNext:
-      "Pay the provider in cash according to the booking instructions. Follow booking status here.",
+    cashNext: "Pay the provider in cash after the visit ends. Follow booking status here.",
     payOnline: "Pay online",
     refreshStatus: "Refresh payment status",
     locationDenied: "Allow location access in device settings to save this address.",
@@ -2949,7 +2948,7 @@ const en = {
   },
   bookingUx: {
     cashCta: "Confirm booking — pay cash on arrival",
-    cashNext: "Pay the provider cash on arrival. No online payment is taken.",
+    cashNext: "Pay the provider cash after the visit ends. No online payment is taken.",
     transferCta: "Confirm booking and continue to transfer",
     transferNext: "Famy confirms manually after you upload the receipt.",
     contactSupport: "Contact support",
@@ -4462,6 +4461,8 @@ const en = {
     markReceived: "Mark as received",
     famyReviewingTransfer: "Famy is reviewing the transfer receipt.",
     waitingForCompletion: "Payment can be captured once the booking is completed.",
+    cashToCollect: "Cash to collect from the customer",
+    cashToCollectHint: "Includes Famy's service fee and VAT. This is not your earnings from the visit.",
     reject: "Reject",
     confirmed: "Payment confirmed",
     rejectDialogTitle: "Reject this payment?",

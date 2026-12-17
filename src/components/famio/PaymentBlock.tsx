@@ -343,6 +343,10 @@ export function PaymentBlock({
   const refundOnTheWay = refundOwed(refundInput);
   const refundInWallet = refundedToWallet(refundInput);
   const captureAllowed = bookingStatus === "completed";
+  const collectCash = cashToCollect(
+    { methodType: resolvedMethodType, paymentStatus: p.status, paymentAmount: p.amount },
+    bookingStatus,
+  );
   const canUpload = viewer === "customer" && isManualTransfer && p.status === "pending_review";
   const canPayOnline = viewer === "customer" && resolvedIsOnline && p.status === "pending";
 
@@ -434,6 +438,15 @@ export function PaymentBlock({
         <Badge tone={statusTone(p.status)}>{paymentStatusLabel(p.status, t)}</Badge>
       </div>
 
+      {viewer === "provider" && collectCash != null && (
+        <div className="rounded-2xl bg-surface-2 px-3 py-2" data-testid="cash-to-collect">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-pro-13 font-bold">{t("payment.cashToCollect")}</span>
+            <span className="whitespace-nowrap text-pro-16 font-extrabold">{formatEGP(collectCash)}</span>
+          </div>
+          <p className="mt-1 text-pro-12 text-muted-foreground">{t("payment.cashToCollectHint")}</p>
+        </div>
+      )}
       {viewer === "customer" && (isCash || isManualTransfer) && p.status !== "captured" && (
         <p className="text-xs text-muted-foreground">
           {t(paymentPresentation(resolvedMethodType).next)}
