@@ -31,6 +31,7 @@ import {
   submitInHomeAndTeachingApplication, signUpCustomerViaPhone,
 } from "./fixtures";
 import { LOCAL_CI_CHILD, LOCAL_CI_USERS } from "../local-ci/fixtures.mjs";
+import { pickFreeLessonTime } from "./payments-helpers";
 
 /** "250 ج.م" → 250 (Latin or Arabic-Indic digits). */
 function egp(text: string): number {
@@ -106,8 +107,7 @@ test("d3. languages online: card price, price before confirming, lesson page and
   const forWhom = page.getByRole("group", { name: "لمن الحجز؟" });
   await forWhom.getByRole("button", { name: LOCAL_CI_CHILD.firstName }).click();
   await page.getByRole("button", { name: /60 دقيقة/ }).click();
-  await page.getByText("اختر اليوم").locator("xpath=..").getByRole("button").nth(9).click();
-  await page.getByText("اختر الموعد").locator("xpath=..").getByRole("button").first().click();
+  await pickFreeLessonTime(page);
   // Before confirming, the customer sees the lesson price from the card.
   await expect(page.getByText(new RegExp(`${cardPrice}\\s*ج\\.م`)).first()).toBeVisible();
   await snap(page, "d3-languages-review");
