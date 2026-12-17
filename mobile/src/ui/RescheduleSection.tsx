@@ -14,7 +14,7 @@ import { timeChoiceLabel } from "@shared/provider/scheduleDate";
 import type { PackageService } from "@shared/pricing/servicePackages";
 import { formatBookingDurationLabel } from "@/lib/bookingDuration";
 import { rescheduleErrorKey } from "@/lib/serverErrorMessages";
-import { useAvailableSlots, useProviderBookingSettings } from "@/lib/bookingQueries";
+import { useAvailableSlots, useBookingSchedulingSettings } from "@/lib/bookingQueries";
 import { CustomerBookingWhen } from "./customer/BookingWhen";
 import { cairoYmd } from "@shared/online/onlineWebCairoTime";
 import { cairoPickerToday } from "@shared/booking/bookingDayWindow";
@@ -25,6 +25,7 @@ import {
   checkRescheduleStart,
   rescheduleCounterTimes,
   rescheduleOfferedSlots,
+  rescheduleNoticePolicy,
   rescheduleProposal,
   rescheduleSlotRule,
 } from "@shared/booking/rescheduleModel";
@@ -75,14 +76,10 @@ export function RescheduleSection({
   const [pickSlot, setPickSlot] = useState<{ start: Date; end: Date; label: string } | null>(null);
   const online = rule.online;
   const slotSource = viewer === "customer" && !!booking.provider_id;
-  const providerSettings = useProviderBookingSettings(
-    slotSource ? booking.provider_id! : undefined,
-    {
-      serviceId: booking.service_id ?? null,
-      addressId: online ? null : (booking.address_id ?? null),
-      serviceMode: rule.serviceMode,
-    },
-  );
+  // A confirmed booking needs only the provider's notice; a pending one keeps the creation floor.
+  const noticePolicy = rescheduleNoticePolicy(booking.status);
+  // This booking's settings, even if the provider no longer passes today's marketplace checks.
+  const bookingSettings = useBookingSchedulingSettings(slotSource ? booking.id : undefined);
   const freeSlots = useAvailableSlots(
     slotSource ? booking.provider_id! : undefined,
     pickDay,
@@ -93,8 +90,10 @@ export function RescheduleSection({
       serviceMode: rule.serviceMode,
       cairoTime: true,
       fixedStartTime: rule.fixedStartTime,
-      // The booking being moved does not block its own neighbouring slots (as on accept).
-      excludeBookingId: booking.id,
+      // The booking's own settings and notice rule; it does not block its own neighbouring
+      // slots (as on accept).
+      rescheduleBookingId: booking.id,
+      noticePolicy,
     },
   );
   const [form, setForm] = useState<"" | "request" | "reject" | "withdraw" | "counter">("");
@@ -225,10 +224,11 @@ export function RescheduleSection({
               addressId={online ? "" : (booking.address_id ?? "")}
               service={rule.service}
               durationMinutes={rule.slotMinutes}
-              maxAdvanceDays={providerSettings.data?.max_advance_days}
+              maxAdvanceDays={bookingSettings.data?.max_advance_days}
               cairoTime
               serviceMode={rule.serviceMode}
-              excludeBookingId={booking.id}
+              rescheduleBookingId={booking.id}
+              noticePolicy={noticePolicy}
               locale={i18n.language === "ar" ? "ar-EG-u-nu-latn" : "en-GB"}
               date={pickDay}
               selected={pickSlot}

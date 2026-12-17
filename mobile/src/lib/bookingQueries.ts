@@ -8,7 +8,11 @@ import {
 import { logFamyEvent } from "@/lib/analytics";
 import { supabase } from "./supabase";
 import { slotLookupCalendar } from "../../../src/components/famio/customerDates";
-import { creationMinHours, parseBookingExpirySettings } from "@shared/booking/pending-expiry";
+import {
+  parseBookingExpirySettings,
+  slotMinNoticeHours,
+  type SlotNoticePolicy,
+} from "@shared/booking/pending-expiry";
 import {
   buildCandidateSlots,
   buildOvernightSlots,
@@ -150,6 +154,8 @@ const ACTIVE_BOOKING_STATUSES = [
 ] as const;
 
 type ProviderBookingSettings = {
+  /** Only booking_scheduling_settings returns it; the marketplace lookup has no row for an inactive provider. */
+  is_active?: boolean;
   vacation_mode: boolean;
   min_notice_hours: number;
   max_advance_days: number;
@@ -174,6 +180,29 @@ async function fetchProviderBookingSettings(
   const { data, error } = await supabase.rpc("marketplace_provider_booking_settings", args);
   if (error) throw error;
   return data?.[0] ?? null;
+}
+
+/**
+ * The scheduling settings check_booking_slot uses for an existing booking (issue #934).
+ * Only that booking's customer or provider may read them, and they do not depend on the
+ * provider still passing today's marketplace checks, so a reschedule still finds slots.
+ */
+async function fetchBookingSchedulingSettings(
+  bookingId: string,
+): Promise<ProviderBookingSettings | null> {
+  const { data, error } = await supabase.rpc("booking_scheduling_settings", {
+    p_booking_id: bookingId,
+  });
+  if (error) throw error;
+  return data?.[0] ?? null;
+}
+
+export function useBookingSchedulingSettings(bookingId: string | undefined) {
+  return useQuery({
+    enabled: !!bookingId,
+    queryKey: ["booking-scheduling-settings", bookingId],
+    queryFn: async () => fetchBookingSchedulingSettings(bookingId!),
+  });
 }
 
 export function useProviderBookingSettings(
@@ -212,6 +241,12 @@ export function useProviderBookingSettings(
 // The database's own exclusion constraint + BEFORE INSERT validation trigger
 // on `bookings` remain the final, authoritative safety net if two customers
 // race for the same slot — this function is a UX layer on top of that.
+//
+// `rescheduleBookingId` is the reschedule picker: settings come from that booking
+// (booking_scheduling_settings) and the booking does not block its own neighbouring
+// slots. `noticePolicy` picks the notice rule: "create" (default, new bookings) or
+// "reschedule" (the provider's min_notice_hours only, as assert_reschedule_slot);
+// see rescheduleNoticePolicy. Same as the web.
 export function useAvailableSlots(
   providerId: string | undefined,
   date: Date | null,
@@ -223,7 +258,8 @@ export function useAvailableSlots(
     fixedStartTime?: string | null;
     includeUnavailable?: boolean;
     serviceMode?: "in_person" | "online";
-    excludeBookingId?: string | null;
+    rescheduleBookingId?: string | null;
+    noticePolicy?: SlotNoticePolicy;
   },
 ) {
   return useQuery({
@@ -239,7 +275,8 @@ export function useAvailableSlots(
       opts?.fixedStartTime ?? null,
       ...(opts?.includeUnavailable ? ["include-unavailable"] : []),
       ...(opts?.serviceMode ? [opts.serviceMode] : []),
-      ...(opts?.excludeBookingId ? ["exclude", opts.excludeBookingId] : []),
+      ...(opts?.rescheduleBookingId ? ["reschedule", opts.rescheduleBookingId] : []),
+      ...(opts?.noticePolicy === "reschedule" ? ["notice", "reschedule"] : []),
     ],
     queryFn: async () => {
       const d = date!;
@@ -261,12 +298,17 @@ export function useAvailableSlots(
       const atTimeNext = slotClock(nextDay, !!opts?.cairoTime);
       const busyTo = nightEnd ? new Date(+atTimeNext(24, 0) - 1) : queryEnd;
 
-      const provider = await fetchProviderBookingSettings(providerId!, {
-        serviceId: opts?.serviceId ?? undefined,
-        addressId: opts?.addressId ?? undefined,
-        serviceMode: opts?.serviceMode,
-      });
-      if (!provider) return [];
+      const rescheduleBookingId = opts?.rescheduleBookingId ?? null;
+      const noticePolicy: SlotNoticePolicy = opts?.noticePolicy ?? "create";
+      const provider = rescheduleBookingId
+        ? await fetchBookingSchedulingSettings(rescheduleBookingId)
+        : await fetchProviderBookingSettings(providerId!, {
+            serviceId: opts?.serviceId ?? undefined,
+            addressId: opts?.addressId ?? undefined,
+            serviceMode: opts?.serviceMode,
+          });
+      // check_booking_slot refuses every time for an inactive provider.
+      if (!provider || provider.is_active === false) return [];
 
       const [rulesRes, vacRes, excRes, bookingsRes, expiryRes] = await Promise.all([
         supabase
@@ -290,9 +332,12 @@ export function useAvailableSlots(
           p_from: queryStart.toISOString(),
           p_to: busyTo.toISOString(),
           // Reschedule: the booking being moved is not busy for itself (same as accept).
-          ...(opts?.excludeBookingId ? { p_exclude_booking_id: opts.excludeBookingId } : {}),
+          ...(rescheduleBookingId ? { p_exclude_booking_id: rescheduleBookingId } : {}),
         }),
-        supabase.from("settings").select("value").eq("key", "booking_expiry").maybeSingle(),
+        // The creation floor applies to new bookings only.
+        noticePolicy === "create"
+          ? supabase.from("settings").select("value").eq("key", "booking_expiry").maybeSingle()
+          : Promise.resolve({ data: null, error: null }),
       ]);
       const [nextRulesRes, nextVacRes] = nightEnd
         ? await Promise.all([
@@ -335,7 +380,8 @@ export function useAvailableSlots(
       const now = new Date();
       const expiry = parseBookingExpirySettings(expiryRes.data?.value);
       const earliestAllowed = new Date(
-        now.getTime() + creationMinHours(provider.min_notice_hours, expiry) * 3600000,
+        now.getTime() +
+          slotMinNoticeHours(noticePolicy, provider.min_notice_hours, expiry) * 3600000,
       );
       const latestAllowed = new Date(now.getTime() + provider.max_advance_days * 86400000);
       const bufferMs = provider.buffer_minutes * 60000;

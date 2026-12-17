@@ -8,8 +8,8 @@ import { BookingWhen } from "@/components/booking/BookingWhen";
 import "@/components/booking/customerBooking.css";
 import {
   useAvailableSlots,
+  useBookingSchedulingSettings,
   useCancelRescheduleRequest,
-  useProviderBookingSettings,
   useRequestReschedule,
   useRescheduleRequests,
   useRespondReschedule,
@@ -26,6 +26,7 @@ import {
   checkRescheduleStart,
   rescheduleCounterTimes,
   rescheduleOfferedSlots,
+  rescheduleNoticePolicy,
   rescheduleProposal,
   rescheduleSlotRule,
 } from "@/lib/booking/rescheduleModel";
@@ -79,6 +80,8 @@ export function RescheduleSection({
   const rule = rescheduleSlotRule({ startAt: currentStart, endAt: currentEnd, serviceMode, service });
   const { sessionMs, online } = rule;
   const slotSource = viewer === "customer" && !!providerId;
+  // A confirmed booking needs only the provider's notice; a pending one keeps the creation floor.
+  const noticePolicy = rescheduleNoticePolicy(status);
   const slotOpts = {
     serviceId: serviceId ?? null,
     addressId: online ? null : (addressId ?? null),
@@ -88,15 +91,15 @@ export function RescheduleSection({
   const [pickDay, setPickDay] = useState<Date>(() => cairoPickerToday());
   const [pickSlot, setPickSlot] = useState<PickedSlot | null>(null);
   const [reason, setReason] = useState("");
-  const providerSettings = useProviderBookingSettings(
-    slotSource && showRequestForm ? providerId! : undefined,
-    slotOpts,
+  // This booking's settings, even if the provider no longer passes today's marketplace checks.
+  const bookingSettings = useBookingSchedulingSettings(
+    slotSource && showRequestForm ? bookingId : undefined,
   );
   const freeSlots = useAvailableSlots(
     slotSource && showRequestForm ? providerId! : undefined,
     pickDay,
     rule.slotMinutes,
-    { ...slotOpts, cairoTime: true, fixedStartTime: rule.fixedStartTime, excludeBookingId: bookingId },
+    { ...slotOpts, cairoTime: true, fixedStartTime: rule.fixedStartTime, rescheduleBookingId: bookingId, noticePolicy },
   );
   const choices = rescheduleOfferedSlots(freeSlots.data ?? [], currentStart, rule.service);
   const requestOk =
@@ -254,10 +257,11 @@ export function RescheduleSection({
                 addressId={online ? null : (addressId ?? null)}
                 service={rule.service}
                 durationMinutes={rule.slotMinutes}
-                maxAdvanceDays={providerSettings.data?.max_advance_days}
+                maxAdvanceDays={bookingSettings.data?.max_advance_days}
                 cairoTime
                 serviceMode={rule.serviceMode}
-                excludeBookingId={bookingId}
+                rescheduleBookingId={bookingId}
+                noticePolicy={noticePolicy}
                 locale={locale}
                 date={pickDay}
                 time={pickSlot?.label ?? null}

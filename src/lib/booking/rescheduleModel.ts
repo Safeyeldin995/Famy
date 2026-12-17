@@ -14,11 +14,23 @@ import {
 } from "../pricing/servicePackages";
 import { scheduleTimeChoices } from "../provider/scheduleDate";
 import type { FreeSlot } from "./freeSlots";
+import type { SlotNoticePolicy } from "./pending-expiry";
 
 export const RESCHEDULABLE_STATUSES = ["pending", "confirmed"] as const;
 
 export function canReschedule(status: string | null | undefined): boolean {
   return (RESCHEDULABLE_STATUSES as readonly string[]).includes(String(status ?? ""));
+}
+
+/**
+ * Notice rule for the reschedule picker (issue #934). A confirmed booking needs only the
+ * provider's min_notice_hours, which is what assert_reschedule_slot enforces. A pending
+ * booking keeps the creation floor: expire_pending_bookings cancels a pending booking once
+ * its start is closer than booking_expiry.min_hours_before_start, so an earlier time would
+ * be cancelled right after the move.
+ */
+export function rescheduleNoticePolicy(status: string | null | undefined): SlotNoticePolicy {
+  return String(status ?? "") === "pending" ? "create" : "reschedule";
 }
 
 /** Cairo wall-clock "HH:MM" of an instant, whatever the device time zone. */
