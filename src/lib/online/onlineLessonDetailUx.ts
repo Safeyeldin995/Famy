@@ -141,3 +141,13 @@ export function onlineLessonPaymobReturnState(input: {
   if (input.paymobSuccess === false) return "failed";
   return input.polling ? "checking" : "failed";
 }
+
+/**
+ * Copy for a tutor cancelling a lesson. cancel_booking records no fee for the provider and
+ * refunds what the customer paid; before payment nothing was charged, so no refund is promised.
+ */
+export function providerCancelCopyKeys(customerPaid: boolean): { body: string; done: string } {
+  return customerPaid
+    ? { body: "onlineWeb.cancel.providerBody", done: "onlineWeb.cancel.providerDone" }
+    : { body: "onlineWeb.cancel.providerBodyUnpaid", done: "onlineWeb.cancel.providerDoneUnpaid" };
+}

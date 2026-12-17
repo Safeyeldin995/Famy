@@ -7548,6 +7548,8 @@ Object.assign(en, {
       providerTitle: "Cancel this lesson?",
       providerBody: "The customer gets a full refund to their Famy wallet. Choose the reason so we can tell them.",
       providerDone: "Lesson cancelled. The customer was refunded in full",
+      providerBodyUnpaid: "The customer hasn't paid yet, so nothing is charged. Choose the reason so we can tell them.",
+      providerDoneUnpaid: "Lesson cancelled. Nothing was charged to the customer",
       lessonAction: "Cancel lesson",
       requestTitle: "Cancel this request?",
       lessonTitle: "Cancel this lesson?",

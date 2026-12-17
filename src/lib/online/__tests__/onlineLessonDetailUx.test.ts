@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { onlineLessonDetailGuidance } from "../onlineLessonDetailUx";
+import { onlineLessonDetailGuidance, providerCancelCopyKeys } from "../onlineLessonDetailUx";
 
 describe("onlineLessonDetailGuidance", () => {
   it("shows pay-by deadline for confirmed unpaid lessons", () => {
@@ -72,5 +72,18 @@ describe("onlineLessonDetailGuidance for the tutor", () => {
       onlineLessonDetailGuidance({ ...base, status: "confirmed", confirmedAt: new Date().toISOString(), viewer: "provider" })
         ?.messageKey,
     ).toBe("onlineLesson.journey.next.providerConfirmed");
+  });
+});
+
+describe("providerCancelCopyKeys", () => {
+  it("promises a full refund only when the customer has paid", () => {
+    expect(providerCancelCopyKeys(true)).toEqual({
+      body: "onlineWeb.cancel.providerBody",
+      done: "onlineWeb.cancel.providerDone",
+    });
+    expect(providerCancelCopyKeys(false)).toEqual({
+      body: "onlineWeb.cancel.providerBodyUnpaid",
+      done: "onlineWeb.cancel.providerDoneUnpaid",
+    });
   });
 });
