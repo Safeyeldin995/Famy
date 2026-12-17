@@ -1,5 +1,6 @@
 -- 1. Admin «شهادات تحتاج مراجعة» badge and its list use the same rule, and certificates of
---    deleted accounts or rejected providers are in neither (journey h3).
+--    deleted accounts or rejected providers are in neither (journey h3). pending_services now
+--    counts the providers its list shows (it was hard-coded 0).
 --    Full CREATE OR REPLACE of the latest bodies (20261217180000_admin_queue_counts_match_lists.sql);
 --    only the pending_certificates branches change. Grants kept.
 -- 2. tg_validate_booking_service: a missing or invalid settings.billing commission now refuses the
@@ -57,8 +58,12 @@ BEGIN
       )
       AND ps.provider_id IN (SELECT provider_id FROM public.admin_provider_identity_ids())
   UNION ALL
-  -- Counted once in new_service_requests; see the comment above the function.
-  SELECT 'pending_services'::text, 0::bigint
+  -- Same rule as admin_work_queue_provider_ids('pending_services'): providers with a pending
+  -- service (the card opens that provider list; it was hard-coded 0 while the list had rows).
+  SELECT 'pending_services'::text, count(DISTINCT ps.provider_id) FROM public.provider_services ps
+    JOIN public.providers p ON p.id = ps.provider_id
+    WHERE ps.status = 'pending' AND p.onboarding_status = 'APPROVED'
+      AND ps.provider_id IN (SELECT provider_id FROM public.admin_provider_identity_ids())
   UNION ALL
   SELECT 'pending_teaching_groups'::text, count(*) FROM (
     SELECT 1 FROM public.provider_teaching_capabilities c
@@ -827,8 +832,7 @@ BEGIN
     -- Required: every new booking stores its commission (tg_validate_booking_service).
     IF v_raw IS NULL OR v_raw = 'null'::jsonb OR jsonb_typeof(v_raw) IS DISTINCT FROM 'number' THEN
       RAISE EXCEPTION
-        'BILLING_INVALID_COMMISSION: نسبة العمولة (%) مطلوبة، ويجب أن تكون رقما من 0 إلى 50 بحد أقصى رقمين بعد العلامة العشرية.',
-        v_key
+        'BILLING_INVALID_COMMISSION: يجب تحديد نسبة العمولة للحجوزات في البيت والأونلاين، رقم من 0 إلى 50 بحد أقصى رقمين بعد العلامة العشرية'
         USING ERRCODE = '23514';
     END IF;
 
@@ -837,15 +841,13 @@ BEGIN
     EXCEPTION
       WHEN OTHERS THEN
         RAISE EXCEPTION
-          'BILLING_INVALID_COMMISSION: نسبة العمولة (%) مطلوبة، ويجب أن تكون رقما من 0 إلى 50 بحد أقصى رقمين بعد العلامة العشرية.',
-          v_key
+          'BILLING_INVALID_COMMISSION: يجب تحديد نسبة العمولة للحجوزات في البيت والأونلاين، رقم من 0 إلى 50 بحد أقصى رقمين بعد العلامة العشرية'
           USING ERRCODE = '23514';
     END;
 
     IF v_percent < 0 OR v_percent > 50 OR v_percent <> round(v_percent, 2) THEN
       RAISE EXCEPTION
-        'BILLING_INVALID_COMMISSION: نسبة العمولة (%) مطلوبة، ويجب أن تكون رقما من 0 إلى 50 بحد أقصى رقمين بعد العلامة العشرية.',
-        v_key
+        'BILLING_INVALID_COMMISSION: يجب تحديد نسبة العمولة للحجوزات في البيت والأونلاين، رقم من 0 إلى 50 بحد أقصى رقمين بعد العلامة العشرية'
         USING ERRCODE = '23514';
     END IF;
   END LOOP;
