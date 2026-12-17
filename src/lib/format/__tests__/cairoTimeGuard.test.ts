@@ -26,8 +26,6 @@ const ALLOWED: Record<string, number> = {
   "src/lib/booking/bookingLabels.ts": 1,
   // Date-only value parsed at local noon.
   "src/pages/admin.provider.id.tsx": 1,
-  // Month names only.
-  "mobile/src/ui/customer/CustomerBirthDateField.tsx": 1,
 };
 
 function unzonedDateCalls(file: string): number {

@@ -1,28 +1,25 @@
-import type { FeaturedPromoCode } from "@/lib/db/promo-codes-queries";
-import { formatEGP, formatDate, formatNumber } from "@/lib/format";
+import { formatEGP, formatNumber } from "../format/egp";
 
-export function promoDescription(
-  offer: Pick<FeaturedPromoCode, "description_en" | "description_ar">,
-  lang: string,
-) {
+// Pure helpers only: no "@/" imports, so the mobile app can import this file via @shared.
+// Callers pass the language explicitly (web: currentLang(), app: i18n.language).
+
+type PromoDescriptionOffer = { description_en: string | null; description_ar: string | null };
+type PromoDiscountOffer = { discount_type: string; discount_value: number };
+
+export function promoDescription(offer: PromoDescriptionOffer, lang: string) {
   if (lang === "ar") return offer.description_ar || offer.description_en;
   return offer.description_en || offer.description_ar;
 }
 
 export function promoDiscountLabel(
-  offer: Pick<FeaturedPromoCode, "discount_type" | "discount_value">,
+  offer: PromoDiscountOffer,
   t: (key: string, opts?: Record<string, unknown>) => string,
+  lang: string,
 ) {
   if (offer.discount_type === "percentage") {
-    return t("promoCodes.discountPercent", { value: formatNumber(offer.discount_value) });
+    return t("promoCodes.discountPercent", { value: formatNumber(offer.discount_value, lang) });
   }
-  return t("promoCodes.discountFixed", { amount: formatEGP(offer.discount_value) });
-}
-
-export function promoExpiryLabel(
-  expiresAt: string | null,
-  t: (key: string, opts?: Record<string, unknown>) => string,
-) {
-  if (!expiresAt) return null;
-  return t("promoCodes.expires", { date: formatDate(new Date(expiresAt), { day: "numeric", month: "short", year: "numeric" }) });
+  return t("promoCodes.discountFixed", {
+    amount: formatEGP(offer.discount_value, undefined, lang),
+  });
 }

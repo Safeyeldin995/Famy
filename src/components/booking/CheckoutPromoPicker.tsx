@@ -12,6 +12,7 @@ import {
 } from "@/lib/db/promo-codes-queries";
 import { useCheckoutPromoCodes, useCheckoutPromoHistory } from "@/lib/promo/checkoutPromoQueries";
 import { cairoDateLabel, famyDateLocale } from "@/lib/format/cairoTime";
+import { currentLang } from "@/lib/i18n";
 import { promoDescription, promoDiscountLabel } from "@/lib/promo/display";
 import { formatEGP } from "@/lib/format";
 import { v5BackCircle, v5Card } from "@/lib/web/v5Classes";
@@ -268,7 +269,7 @@ function CheckoutPromoOfferCard({
 }) {
   const { t, i18n } = useTranslation();
   const description = promoDescription(offer, i18n.language);
-  const discount = promoDiscountLabel(offer, t);
+  const discount = promoDiscountLabel(offer, t, currentLang() as string);
   const expires = offer.expires_at
     ? t("promoCodes.expires", {
         date: cairoDateLabel(offer.expires_at, famyDateLocale(i18n.language), {

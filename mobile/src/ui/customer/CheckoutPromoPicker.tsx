@@ -8,6 +8,7 @@ import { useCheckoutPromoCodes, useCheckoutPromoHistory } from "@/lib/checkoutPr
 import { cairoDateLabel, famyDateLocale } from "@shared/format/cairoTime";
 import { validatePromoCode } from "@/lib/bookingQueries";
 import { money } from "@/lib/presentation";
+import { promoDescription, promoDiscountLabel } from "@shared/promo/display";
 import { colors, fontSize, fonts, radius, shadow, space } from "@/ui/theme";
 import { bodyTextInputProps } from "@/ui/a11y";
 import { Text } from "@/ui/Text";
@@ -291,12 +292,8 @@ function CheckoutPromoOfferRow({
   divider: boolean;
 }) {
   const { t, i18n } = useTranslation();
-  const description =
-    (i18n.language === "ar" ? offer.description_ar : offer.description_en) || offer.description_en;
-  const discount =
-    offer.discount_type === "percentage"
-      ? t("promoCodes.discountPercent", { value: offer.discount_value })
-      : t("promoCodes.discountFixed", { amount: money(offer.discount_value, i18n.language) });
+  const description = promoDescription(offer, i18n.language);
+  const discount = promoDiscountLabel(offer, t, i18n.language);
   const expires = offer.expires_at
     ? t("promoCodes.expires", {
         date: cairoDateLabel(offer.expires_at, famyDateLocale(i18n.language), {
