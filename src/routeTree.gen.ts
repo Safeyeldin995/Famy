@@ -124,6 +124,7 @@ import { Route as AdminReportsOnlineRouteImport } from './routes/admin.reports.o
 import { Route as AdminServiceRequestIdRouteImport } from './routes/admin.service-request.$id'
 import { Route as ApiAccountDeleteRouteImport } from './routes/api.account.delete'
 import { Route as ApiLivekitWebhookRouteImport } from './routes/api.livekit.webhook'
+import { Route as ApiMobileAppleTokenRouteImport } from './routes/api.mobile.apple-token'
 import { Route as ApiMobileDebtCheckoutRouteImport } from './routes/api.mobile.debt-checkout'
 import { Route as ApiMobileParentGuardianEmailRouteImport } from './routes/api.mobile.parent-guardian-email'
 import { Route as ApiMobilePaymobCapabilitiesRouteImport } from './routes/api.mobile.paymob-capabilities'
@@ -743,6 +744,11 @@ const ApiLivekitWebhookRoute = ApiLivekitWebhookRouteImport.update({
   path: '/api/livekit/webhook',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiMobileAppleTokenRoute = ApiMobileAppleTokenRouteImport.update({
+  id: '/api/mobile/apple-token',
+  path: '/api/mobile/apple-token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiMobileDebtCheckoutRoute = ApiMobileDebtCheckoutRouteImport.update({
   id: '/api/mobile/debt-checkout',
   path: '/api/mobile/debt-checkout',
@@ -1073,6 +1079,7 @@ export interface FileRoutesByFullPath {
   '/admin/service-request/$id': typeof AdminServiceRequestIdRoute
   '/api/account/delete': typeof ApiAccountDeleteRoute
   '/api/livekit/webhook': typeof ApiLivekitWebhookRoute
+  '/api/mobile/apple-token': typeof ApiMobileAppleTokenRoute
   '/api/mobile/debt-checkout': typeof ApiMobileDebtCheckoutRoute
   '/api/mobile/parent-guardian-email': typeof ApiMobileParentGuardianEmailRoute
   '/api/mobile/paymob-capabilities': typeof ApiMobilePaymobCapabilitiesRoute
@@ -1221,6 +1228,7 @@ export interface FileRoutesByTo {
   '/admin/service-request/$id': typeof AdminServiceRequestIdRoute
   '/api/account/delete': typeof ApiAccountDeleteRoute
   '/api/livekit/webhook': typeof ApiLivekitWebhookRoute
+  '/api/mobile/apple-token': typeof ApiMobileAppleTokenRoute
   '/api/mobile/debt-checkout': typeof ApiMobileDebtCheckoutRoute
   '/api/mobile/parent-guardian-email': typeof ApiMobileParentGuardianEmailRoute
   '/api/mobile/paymob-capabilities': typeof ApiMobilePaymobCapabilitiesRoute
@@ -1377,6 +1385,7 @@ export interface FileRoutesById {
   '/admin/service-request/$id': typeof AdminServiceRequestIdRoute
   '/api/account/delete': typeof ApiAccountDeleteRoute
   '/api/livekit/webhook': typeof ApiLivekitWebhookRoute
+  '/api/mobile/apple-token': typeof ApiMobileAppleTokenRoute
   '/api/mobile/debt-checkout': typeof ApiMobileDebtCheckoutRoute
   '/api/mobile/parent-guardian-email': typeof ApiMobileParentGuardianEmailRoute
   '/api/mobile/paymob-capabilities': typeof ApiMobilePaymobCapabilitiesRoute
@@ -1536,6 +1545,7 @@ export interface FileRouteTypes {
     | '/admin/service-request/$id'
     | '/api/account/delete'
     | '/api/livekit/webhook'
+    | '/api/mobile/apple-token'
     | '/api/mobile/debt-checkout'
     | '/api/mobile/parent-guardian-email'
     | '/api/mobile/paymob-capabilities'
@@ -1684,6 +1694,7 @@ export interface FileRouteTypes {
     | '/admin/service-request/$id'
     | '/api/account/delete'
     | '/api/livekit/webhook'
+    | '/api/mobile/apple-token'
     | '/api/mobile/debt-checkout'
     | '/api/mobile/parent-guardian-email'
     | '/api/mobile/paymob-capabilities'
@@ -1839,6 +1850,7 @@ export interface FileRouteTypes {
     | '/admin/service-request/$id'
     | '/api/account/delete'
     | '/api/livekit/webhook'
+    | '/api/mobile/apple-token'
     | '/api/mobile/debt-checkout'
     | '/api/mobile/parent-guardian-email'
     | '/api/mobile/paymob-capabilities'
@@ -1930,6 +1942,7 @@ export interface RootRouteChildren {
   AccountIndexRoute: typeof AccountIndexRoute
   ApiAccountDeleteRoute: typeof ApiAccountDeleteRoute
   ApiLivekitWebhookRoute: typeof ApiLivekitWebhookRoute
+  ApiMobileAppleTokenRoute: typeof ApiMobileAppleTokenRoute
   ApiMobileDebtCheckoutRoute: typeof ApiMobileDebtCheckoutRoute
   ApiMobileParentGuardianEmailRoute: typeof ApiMobileParentGuardianEmailRoute
   ApiMobilePaymobCapabilitiesRoute: typeof ApiMobilePaymobCapabilitiesRoute
@@ -2761,6 +2774,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiLivekitWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/mobile/apple-token': {
+      id: '/api/mobile/apple-token'
+      path: '/api/mobile/apple-token'
+      fullPath: '/api/mobile/apple-token'
+      preLoaderRoute: typeof ApiMobileAppleTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/mobile/debt-checkout': {
       id: '/api/mobile/debt-checkout'
       path: '/api/mobile/debt-checkout'
@@ -3373,6 +3393,7 @@ const rootRouteChildren: RootRouteChildren = {
   AccountIndexRoute: AccountIndexRoute,
   ApiAccountDeleteRoute: ApiAccountDeleteRoute,
   ApiLivekitWebhookRoute: ApiLivekitWebhookRoute,
+  ApiMobileAppleTokenRoute: ApiMobileAppleTokenRoute,
   ApiMobileDebtCheckoutRoute: ApiMobileDebtCheckoutRoute,
   ApiMobileParentGuardianEmailRoute: ApiMobileParentGuardianEmailRoute,
   ApiMobilePaymobCapabilitiesRoute: ApiMobilePaymobCapabilitiesRoute,

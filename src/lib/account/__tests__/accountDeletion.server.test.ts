@@ -1,4 +1,7 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const appleRevoke = vi.hoisted(() => ({ revokeAppleTokenForUser: vi.fn(async () => "no_token") }));
+vi.mock("@/lib/auth/appleSignInTokens.server", () => appleRevoke);
 import {
   finalizeDeletedAuthUser,
   parseAnonymizeStoragePaths,
@@ -140,6 +143,72 @@ describe("runAccountDeletion", () => {
     expect(supabaseAdmin.rpc).toHaveBeenCalledWith("scrub_deleted_auth_identities", {
       p_user_id: "00000000-0000-0000-0000-000000000099",
     });
+  });
+});
+
+describe("runAccountDeletion: Sign in with Apple revoke (issue #509)", () => {
+  const USER = "00000000-0000-0000-0000-000000000077";
+
+  function successClients() {
+    const supabaseUser = { rpc: vi.fn(async () => ({ data: { ok: true }, error: null })) };
+    const supabaseAdmin = {
+      ...adminRoleClient(false),
+      rpc: vi.fn(async () => ({ data: { storage_paths: [] }, error: null })),
+      storage: { from: vi.fn(() => ({ remove: vi.fn(async () => ({ error: null })) })) },
+      auth: { admin: { updateUserById: vi.fn(async () => ({ error: null })) } },
+    };
+    return { supabaseUser, supabaseAdmin };
+  }
+
+  beforeEach(() => {
+    appleRevoke.revokeAppleTokenForUser.mockReset();
+    appleRevoke.revokeAppleTokenForUser.mockResolvedValue("no_token");
+  });
+
+  it("revokes the stored Apple token with the service client after every deletion step", async () => {
+    const { supabaseUser, supabaseAdmin } = successClients();
+    appleRevoke.revokeAppleTokenForUser.mockImplementation(async () => {
+      // Runs only after the account is anonymised, banned and scrubbed.
+      expect(supabaseAdmin.rpc).toHaveBeenCalledWith("scrub_deleted_auth_identities", { p_user_id: USER });
+      expect(supabaseAdmin.auth.admin.updateUserById).toHaveBeenCalled();
+      return "revoked";
+    });
+    const result = await runAccountDeletion({
+      supabaseUser: supabaseUser as never,
+      supabaseAdmin: supabaseAdmin as never,
+      userId: USER,
+    });
+    expect(result).toEqual({ ok: true });
+    expect(appleRevoke.revokeAppleTokenForUser).toHaveBeenCalledTimes(1);
+    expect(appleRevoke.revokeAppleTokenForUser).toHaveBeenCalledWith({ admin: supabaseAdmin, userId: USER });
+  });
+
+  it("deletion still succeeds when the Apple revoke fails", async () => {
+    const { supabaseUser, supabaseAdmin } = successClients();
+    appleRevoke.revokeAppleTokenForUser.mockResolvedValue("failed");
+    await expect(
+      runAccountDeletion({ supabaseUser: supabaseUser as never, supabaseAdmin: supabaseAdmin as never, userId: USER }),
+    ).resolves.toEqual({ ok: true });
+  });
+
+  it("deletion still succeeds when the Apple revoke step throws", async () => {
+    const { supabaseUser, supabaseAdmin } = successClients();
+    appleRevoke.revokeAppleTokenForUser.mockRejectedValue(new Error("apple down"));
+    await expect(
+      runAccountDeletion({ supabaseUser: supabaseUser as never, supabaseAdmin: supabaseAdmin as never, userId: USER }),
+    ).resolves.toEqual({ ok: true });
+  });
+
+  it("does not revoke when the deletion itself fails", async () => {
+    const { supabaseUser, supabaseAdmin } = successClients();
+    supabaseAdmin.rpc.mockImplementation(async () => ({ data: null, error: { message: "boom" } }) as never);
+    const result = await runAccountDeletion({
+      supabaseUser: supabaseUser as never,
+      supabaseAdmin: supabaseAdmin as never,
+      userId: USER,
+    });
+    expect(result).toEqual({ ok: false, error: "deletion_failed", status: 500 });
+    expect(appleRevoke.revokeAppleTokenForUser).not.toHaveBeenCalled();
   });
 });
 

@@ -160,5 +160,15 @@ export async function runAccountDeletion(params: {
     return { ok: false, error: "deletion_failed", status: 500 };
   }
 
+  // App Store 5.1.1(v): revoke the Sign in with Apple token once the account is
+  // deleted. Best effort only: a failure is logged to admin monitoring inside
+  // revokeAppleTokenForUser and never fails or interrupts the deletion.
+  try {
+    const { revokeAppleTokenForUser } = await import("@/lib/auth/appleSignInTokens.server");
+    await revokeAppleTokenForUser({ admin: params.supabaseAdmin, userId: params.userId });
+  } catch {
+    console.error("[account.delete] apple token revoke step failed");
+  }
+
   return { ok: true };
 }
