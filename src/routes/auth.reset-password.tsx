@@ -1,3 +1,4 @@
+import { passwordRuleErrorKey } from "@/lib/auth/passwordRule";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -7,7 +8,11 @@ import { PrimaryButton } from "@/components/famio/ui";
 import { AuthHeading, AuthLayout } from "@/components/auth/AuthLayout";
 import { OnlinePasswordField } from "@/components/online/OnlineWebAuthParts";
 import { supabase } from "@/integrations/supabase/client";
-import { customerEmailAuthErrorKey, EMAIL_PASSWORD_MIN_LENGTH, isPasswordValid } from "@/lib/auth/customerEmailAuth";
+import {
+  customerEmailAuthErrorKey,
+  EMAIL_PASSWORD_MIN_LENGTH,
+  isPasswordValid,
+} from "@/lib/auth/customerEmailAuth";
 import { emailAuthErrorCode } from "@/lib/auth/emailAuthCore";
 import { webEmailAuthEnabledFromEnv } from "@/lib/auth/emailAuthFlags";
 
@@ -106,6 +111,11 @@ function CustomerResetPassword() {
             autoComplete="new-password"
             hint={t("auth.email.passwordRule", { min: EMAIL_PASSWORD_MIN_LENGTH })}
           />
+          {passwordRuleErrorKey(password) ? (
+            <p role="alert" className="text-pro-13 font-bold text-destructive">
+              {t(passwordRuleErrorKey(password) as string)}
+            </p>
+          ) : null}
           <OnlinePasswordField
             id="customer-reset-password-confirm"
             label={t("auth.email.confirmPassword")}

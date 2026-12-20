@@ -1,3 +1,4 @@
+import { passwordRuleErrorKey } from "@/lib/auth/passwordRule";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -31,11 +32,13 @@ export const Route = createFileRoute("/online/signup")({
       {
         ar: {
           title: "إنشاء حساب طالب | حصص أونلاين | فامي",
-          description: "أنشئ حساب طالب أو ولي أمر على فامي واحجز حصص تحفيظ قرآن ولغات أونلاين من الموقع",
+          description:
+            "أنشئ حساب طالب أو ولي أمر على فامي واحجز حصص تحفيظ قرآن ولغات أونلاين من الموقع",
         },
         en: {
           title: "Student sign up | online lessons | Famy",
-          description: "Create a student or parent account on Famy to book online Quran and language lessons.",
+          description:
+            "Create a student or parent account on Famy to book online Quran and language lessons.",
         },
       },
       siteLanguage(matches),
@@ -184,6 +187,11 @@ function OnlineWebSignUp({ returnTo }: { returnTo: string }) {
           autoComplete="new-password"
           hint={t("onlineWeb.auth.passwordRule", { min: ONLINE_PASSWORD_MIN_LENGTH })}
         />
+        {passwordRuleErrorKey(password) ? (
+          <p role="alert" className="text-pro-13 font-bold text-destructive">
+            {t(passwordRuleErrorKey(password) as string)}
+          </p>
+        ) : null}
         <p className="text-pro-12 leading-6 text-muted-foreground">
           {t("auth.terms")}{" "}
           <Link

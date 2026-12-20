@@ -39,3 +39,16 @@ export function isPasswordValid(password: string): boolean {
 export function withRequiredPasswordCharacters(random: string): string {
   return `${random}a1`;
 }
+
+/**
+ * The i18n key explaining why a non-empty password fails the rule, or null when
+ * it passes (or is still empty). Screens show it whenever their button is
+ * disabled because of the rule.
+ */
+export function passwordRuleErrorKey(password: string): string | null {
+  if (password.length === 0) return null;
+  const c = checkPassword(password);
+  if (c.ok) return null;
+  if (!c.longEnough) return "auth.ruleLenStrong";
+  return "auth.ruleLettersDigits";
+}

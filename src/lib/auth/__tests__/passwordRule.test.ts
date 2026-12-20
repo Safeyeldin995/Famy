@@ -5,6 +5,7 @@ import {
   PASSWORD_MIN_LENGTH,
   PASSWORD_REQUIREMENTS,
   checkPassword,
+  passwordRuleErrorKey,
   isPasswordValid,
   withRequiredPasswordCharacters,
 } from "../passwordRule";
@@ -25,8 +26,16 @@ describe("shared password rule", () => {
   });
 
   it("rejects passwords without a digit or without an English letter", () => {
-    expect(checkPassword("abcdefgh")).toMatchObject({ hasLetter: true, hasDigit: false, ok: false });
-    expect(checkPassword("12345678")).toMatchObject({ hasLetter: false, hasDigit: true, ok: false });
+    expect(checkPassword("abcdefgh")).toMatchObject({
+      hasLetter: true,
+      hasDigit: false,
+      ok: false,
+    });
+    expect(checkPassword("12345678")).toMatchObject({
+      hasLetter: false,
+      hasDigit: true,
+      ok: false,
+    });
     expect(isPasswordValid("كلمةالمرور١٢٣٤")).toBe(false);
   });
 
@@ -41,7 +50,9 @@ describe("shared password rule", () => {
 
   it("matches the server settings in supabase/config.toml exactly", () => {
     const toml = read("supabase/config.toml");
-    expect(toml).toMatch(new RegExp(`^minimum_password_length\\s*=\\s*${PASSWORD_MIN_LENGTH}\\s*$`, "m"));
+    expect(toml).toMatch(
+      new RegExp(`^minimum_password_length\\s*=\\s*${PASSWORD_MIN_LENGTH}\\s*$`, "m"),
+    );
     expect(toml).toMatch(
       new RegExp(`^password_requirements\\s*=\\s*"${PASSWORD_REQUIREMENTS}"\\s*$`, "m"),
     );
@@ -52,5 +63,15 @@ describe("shared password rule", () => {
     expect(doc).toContain(`\`${PASSWORD_MIN_LENGTH}\``);
     expect(doc).toContain(PASSWORD_REQUIREMENTS);
     expect(doc).toMatch(/Pro/);
+  });
+});
+
+describe("passwordRuleErrorKey", () => {
+  it("explains why a password fails, and is silent when empty or valid", () => {
+    expect(passwordRuleErrorKey("")).toBeNull();
+    expect(passwordRuleErrorKey("abc1")).toBe("auth.ruleLenStrong");
+    expect(passwordRuleErrorKey("abcdefgh")).toBe("auth.ruleLettersDigits");
+    expect(passwordRuleErrorKey("12345678")).toBe("auth.ruleLettersDigits");
+    expect(passwordRuleErrorKey("abcd1234")).toBeNull();
   });
 });
