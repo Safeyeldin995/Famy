@@ -29,6 +29,31 @@ additional_redirect_urls = [
   "http://localhost:8099/auth/reset-password",
 ]
 
+# Local stack only. Production enforces the same password rule from the
+# dashboard (Authentication -> Sign In / Providers -> Email); the values are
+# listed in docs/launch/activation.md. src/lib/auth/passwordRule.ts is the
+# shared rule and a unit test keeps these two lines identical to it.
+minimum_password_length = 8
+password_requirements = "letters_digits"
+
 [auth.mfa.totp]
 enroll_enabled = true
 verify_enabled = true
+
+# Bilingual (Arabic first, then English) auth emails. Production pastes the same
+# files into Authentication -> Email Templates (see docs/launch/activation.md).
+[auth.email.template.confirmation]
+subject = "أكد بريدك في فامي | Confirm your email"
+content_path = "./supabase/templates/confirm-signup.html"
+
+[auth.email.template.recovery]
+subject = "إعادة تعيين كلمة المرور في فامي | Reset your password"
+content_path = "./supabase/templates/reset-password.html"
+
+[auth.email.template.magic_link]
+subject = "رابط الدخول إلى فامي | Your sign-in link"
+content_path = "./supabase/templates/magic-link.html"
+
+[auth.email.template.email_change]
+subject = "أكد بريدك الجديد في فامي | Confirm your new email"
+content_path = "./supabase/templates/change-email.html"

@@ -14,6 +14,7 @@ import {
   emailAuthErrorKey,
   isValidEmail,
   ONLINE_PASSWORD_MIN_LENGTH,
+  isPasswordValid,
   resendOnlineSignupConfirmation,
   signUpOnlineStudentWithEmail,
 } from "@/lib/auth/onlineWebAuth";
@@ -65,7 +66,7 @@ function OnlineWebSignUp({ returnTo }: { returnTo: string }) {
     fullName.trim().length > 1 &&
     gender !== null &&
     isValidEmail(email) &&
-    password.length >= ONLINE_PASSWORD_MIN_LENGTH;
+    isPasswordValid(password);
 
   const submit = async () => {
     if (!valid || loading || !gender) return;

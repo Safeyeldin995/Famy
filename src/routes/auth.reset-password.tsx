@@ -7,7 +7,7 @@ import { PrimaryButton } from "@/components/famio/ui";
 import { AuthHeading, AuthLayout } from "@/components/auth/AuthLayout";
 import { OnlinePasswordField } from "@/components/online/OnlineWebAuthParts";
 import { supabase } from "@/integrations/supabase/client";
-import { customerEmailAuthErrorKey, EMAIL_PASSWORD_MIN_LENGTH } from "@/lib/auth/customerEmailAuth";
+import { customerEmailAuthErrorKey, EMAIL_PASSWORD_MIN_LENGTH, isPasswordValid } from "@/lib/auth/customerEmailAuth";
 import { emailAuthErrorCode } from "@/lib/auth/emailAuthCore";
 import { webEmailAuthEnabledFromEnv } from "@/lib/auth/emailAuthFlags";
 
@@ -43,7 +43,7 @@ function CustomerResetPassword() {
     };
   }, []);
 
-  const valid = password.length >= EMAIL_PASSWORD_MIN_LENGTH && confirm === password;
+  const valid = isPasswordValid(password) && confirm === password;
 
   const submit = async () => {
     if (!valid || saving) return;

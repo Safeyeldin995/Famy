@@ -17,6 +17,7 @@ import { webEmailAuthEnabledFromEnv } from "@/lib/auth/emailAuthFlags";
 import {
   customerEmailAuthErrorKey,
   EMAIL_PASSWORD_MIN_LENGTH,
+  isPasswordValid,
   isValidEmail,
   resendCustomerSignupConfirmation,
   signUpCustomerWithEmail,
@@ -52,7 +53,7 @@ function CustomerEmailSignup() {
     fullName.trim().length > 1 &&
     gender !== null &&
     isValidEmail(email) &&
-    password.length >= EMAIL_PASSWORD_MIN_LENGTH;
+    isPasswordValid(password);
 
   const submit = async () => {
     if (!valid || loading || !gender) return;

@@ -6,7 +6,7 @@ import { Loader2 } from "lucide-react";
 import { PrimaryButton } from "@/components/famio/ui";
 import { OnlineAuthCard, OnlinePasswordField } from "@/components/online/OnlineWebAuthParts";
 import { supabase } from "@/integrations/supabase/client";
-import { emailAuthErrorCode, emailAuthErrorKey, ONLINE_PASSWORD_MIN_LENGTH } from "@/lib/auth/onlineWebAuth";
+import { emailAuthErrorCode, emailAuthErrorKey, ONLINE_PASSWORD_MIN_LENGTH, isPasswordValid } from "@/lib/auth/onlineWebAuth";
 import { ONLINE_WEB_ROUTE_IDS } from "@/lib/web/onlineWebSurface";
 
 export const Route = createFileRoute("/online/reset-password")({ component: OnlineResetPassword });
@@ -31,7 +31,7 @@ function OnlineResetPassword() {
   }, []);
 
   const mismatch = confirm.length > 0 && confirm !== password;
-  const valid = password.length >= ONLINE_PASSWORD_MIN_LENGTH && confirm === password;
+  const valid = isPasswordValid(password) && confirm === password;
 
   const submit = async () => {
     if (!valid || saving) return;

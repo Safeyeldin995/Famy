@@ -13,7 +13,8 @@ export const SIGNOUT_API_REQUIRES_JWT = true;
  * @returns {string}
  */
 export function generateSecureRandomPassword() {
-  return randomBytes(32).toString("base64url");
+  // Same rule the server enforces: a letter and a digit are always present.
+  return `${randomBytes(32).toString("base64url")}a1`;
 }
 
 /**

@@ -1,6 +1,11 @@
 /** Shared email/password auth helpers (customer app + online website). */
 
-export const EMAIL_PASSWORD_MIN_LENGTH = 8;
+import { PASSWORD_MIN_LENGTH } from "./passwordRule";
+
+export { PASSWORD_MIN_LENGTH, isPasswordValid, checkPassword } from "./passwordRule";
+
+/** @deprecated use PASSWORD_MIN_LENGTH from passwordRule */
+export const EMAIL_PASSWORD_MIN_LENGTH = PASSWORD_MIN_LENGTH;
 
 export function isValidEmail(raw: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(raw.trim());

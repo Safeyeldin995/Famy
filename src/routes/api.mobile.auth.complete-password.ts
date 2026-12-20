@@ -1,11 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
+import { isPasswordValid } from "@/lib/auth/passwordRule";
 import { AVATAR_STYLES } from "@/lib/avatar/avatarStyle";
 import { mobileJson, runWithMobileAuthCookies } from "@/lib/mobile/mobileJson.server";
 import { completePasswordSetupHandler } from "@/lib/otp/otpHandlers.server";
 
 const BodySchema = z.object({
-  password: z.string().min(8),
+  password: z.string().refine(isPasswordValid),
   /** «النوع» chosen at sign-up; optional so older app builds keep working. */
   avatarStyle: z.enum(AVATAR_STYLES).optional(),
 });
