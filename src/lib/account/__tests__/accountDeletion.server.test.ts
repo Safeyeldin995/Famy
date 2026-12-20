@@ -1,4 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { isPasswordValid } from "@/lib/auth/passwordRule";
+
+const cryptoMock = vi.hoisted(() => ({ digitless: false }));
+vi.mock("node:crypto", async (orig) => {
+  const actual = await orig<typeof import("node:crypto")>();
+  return {
+    ...actual,
+    randomBytes: (n: number) =>
+      cryptoMock.digitless ? Buffer.alloc(n, 0x41) : actual.randomBytes(n),
+  };
+});
 
 const appleRevoke = vi.hoisted(() => ({ revokeAppleTokenForUser: vi.fn(async () => "no_token") }));
 vi.mock("@/lib/auth/appleSignInTokens.server", () => appleRevoke);
@@ -169,7 +180,9 @@ describe("runAccountDeletion: Sign in with Apple revoke (issue #509)", () => {
     const { supabaseUser, supabaseAdmin } = successClients();
     appleRevoke.revokeAppleTokenForUser.mockImplementation(async () => {
       // Runs only after the account is anonymised, banned and scrubbed.
-      expect(supabaseAdmin.rpc).toHaveBeenCalledWith("scrub_deleted_auth_identities", { p_user_id: USER });
+      expect(supabaseAdmin.rpc).toHaveBeenCalledWith("scrub_deleted_auth_identities", {
+        p_user_id: USER,
+      });
       expect(supabaseAdmin.auth.admin.updateUserById).toHaveBeenCalled();
       return "revoked";
     });
@@ -180,14 +193,21 @@ describe("runAccountDeletion: Sign in with Apple revoke (issue #509)", () => {
     });
     expect(result).toEqual({ ok: true });
     expect(appleRevoke.revokeAppleTokenForUser).toHaveBeenCalledTimes(1);
-    expect(appleRevoke.revokeAppleTokenForUser).toHaveBeenCalledWith({ admin: supabaseAdmin, userId: USER });
+    expect(appleRevoke.revokeAppleTokenForUser).toHaveBeenCalledWith({
+      admin: supabaseAdmin,
+      userId: USER,
+    });
   });
 
   it("deletion still succeeds when the Apple revoke fails", async () => {
     const { supabaseUser, supabaseAdmin } = successClients();
     appleRevoke.revokeAppleTokenForUser.mockResolvedValue("failed");
     await expect(
-      runAccountDeletion({ supabaseUser: supabaseUser as never, supabaseAdmin: supabaseAdmin as never, userId: USER }),
+      runAccountDeletion({
+        supabaseUser: supabaseUser as never,
+        supabaseAdmin: supabaseAdmin as never,
+        userId: USER,
+      }),
     ).resolves.toEqual({ ok: true });
   });
 
@@ -195,13 +215,19 @@ describe("runAccountDeletion: Sign in with Apple revoke (issue #509)", () => {
     const { supabaseUser, supabaseAdmin } = successClients();
     appleRevoke.revokeAppleTokenForUser.mockRejectedValue(new Error("apple down"));
     await expect(
-      runAccountDeletion({ supabaseUser: supabaseUser as never, supabaseAdmin: supabaseAdmin as never, userId: USER }),
+      runAccountDeletion({
+        supabaseUser: supabaseUser as never,
+        supabaseAdmin: supabaseAdmin as never,
+        userId: USER,
+      }),
     ).resolves.toEqual({ ok: true });
   });
 
   it("does not revoke when the deletion itself fails", async () => {
     const { supabaseUser, supabaseAdmin } = successClients();
-    supabaseAdmin.rpc.mockImplementation(async () => ({ data: null, error: { message: "boom" } }) as never);
+    supabaseAdmin.rpc.mockImplementation(
+      async () => ({ data: null, error: { message: "boom" } }) as never,
+    );
     const result = await runAccountDeletion({
       supabaseUser: supabaseUser as never,
       supabaseAdmin: supabaseAdmin as never,
@@ -234,5 +260,18 @@ describe("storage helpers", () => {
       "abc",
       expect.objectContaining({ email: "deleted-abc@famio.local", ban_duration: "876000h" }),
     );
+  });
+
+  it("sets a password that follows the server password rule even when the random text has no digit", async () => {
+    cryptoMock.digitless = true;
+    try {
+      const updateUserById = vi.fn(async () => ({ error: null }));
+      await finalizeDeletedAuthUser({ auth: { admin: { updateUserById } } }, "abc");
+      const attrs = (updateUserById.mock.calls[0] as unknown as [string, { password: string }])[1];
+      expect(/[0-9]/.test(attrs.password.replace(/(a1)$/, ""))).toBe(false);
+      expect(isPasswordValid(attrs.password)).toBe(true);
+    } finally {
+      cryptoMock.digitless = false;
+    }
   });
 });
