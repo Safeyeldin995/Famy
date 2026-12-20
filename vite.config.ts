@@ -24,7 +24,12 @@ export default defineConfig({
   nitro: {
     preset: "vercel",
     // @ts-expect-error nitro vercel options exist at runtime but are missing from lovable types
-    vercel: { entryFormat: "node" },
+    // The account-deletion route may wait on Apple's token revoke (2 attempts x 5s + 0.5s back-off)
+    // after the database work, so give it an explicit 60s limit instead of relying on the plan default.
+    vercel: {
+      entryFormat: "node",
+      functionRules: { "/api/account/delete": { maxDuration: 60 } },
+    },
     traceDeps: ["firebase-admin*", "@firebase/app*", "@firebase/auth*"],
   },
 });

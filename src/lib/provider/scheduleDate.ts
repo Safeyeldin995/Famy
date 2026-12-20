@@ -81,3 +81,25 @@ export function validateScheduleRange(start: string | null, end: string | null, 
   if (end < start) return "endBeforeStart";
   return null;
 }
+
+export type ScheduleRangeError = NonNullable<ReturnType<typeof validateScheduleRange>>;
+
+/** Translation key of the error shown for a rejected date range (same on web and app). */
+export function scheduleRangeErrorKey(error: ScheduleRangeError) {
+  return `pro.schedule.${error}` as const;
+}
+
+/**
+ * Serializes and validates the chosen dates. Shared by the web and the app sheets so an
+ * invalid, past or reversed range is rejected identically on both.
+ */
+export function resolveScheduleRange(
+  start: { year: string; month: string; day: string },
+  end: { year: string; month: string; day: string },
+  range: boolean,
+  today: Date,
+): { start: string | null; end: string | null; error: ScheduleRangeError | null } {
+  const startDate = scheduleDate(start);
+  const endDate = range ? scheduleDate(end) : startDate;
+  return { start: startDate, end: endDate, error: validateScheduleRange(startDate, endDate, today) };
+}

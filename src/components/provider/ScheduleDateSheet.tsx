@@ -4,7 +4,7 @@ import { X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { BottomSheetSelect } from "@/components/famio/BottomSheetSelect";
 import { TextField } from "@/components/famio/TextField";
-import { scheduleDate, scheduleYears, scheduleToday, scheduleMonthDays, updateScheduleDate, validateScheduleRange } from "@/lib/provider/scheduleDate";
+import { resolveScheduleRange, scheduleRangeErrorKey, scheduleYears, scheduleToday, scheduleMonthDays, updateScheduleDate } from "@/lib/provider/scheduleDate";
 
 export function ScheduleDateSheet({
   range,
@@ -25,17 +25,19 @@ export function ScheduleDateSheet({
   const end = selectedEnd ?? start;
   const [submitted, setSubmitted] = useState(false);
   const [reason, setReason] = useState("");
-  const startDate = scheduleDate(start);
-  const endDate = range ? scheduleDate(end) : startDate;
+  const { start: startDate, end: endDate, error: validation } = resolveScheduleRange(
+    start,
+    end,
+    range,
+    new Date(),
+  );
   const numbers = (first: number, length: number) =>
     Array.from({ length }, (_, i) => ({ value: String(first + i), label: String(first + i) }));
   const options = {
     month: numbers(1, 12),
     year: scheduleYears(new Date()).map((year) => ({ value: String(year), label: String(year) })),
   };
-  const validation = validateScheduleRange(startDate, endDate, new Date());
-  const validationMessage = validation === "startPast" ? t("pro.schedule.startPast")
-    : validation === "endBeforeStart" ? t("pro.schedule.endBeforeStart") : t("pro.schedule.invalidDate");
+  const validationMessage = validation ? t(scheduleRangeErrorKey(validation)) : "";
   return (
     <Drawer.Root
       open
@@ -111,7 +113,7 @@ export function ScheduleDateSheet({
             disabled={busy || !startDate || !endDate}
             onClick={() => {
               setSubmitted(true);
-              if (!validateScheduleRange(startDate, endDate, new Date()) && startDate && endDate) onSave(startDate, endDate, reason);
+              if (!validation && startDate && endDate) onSave(startDate, endDate, reason);
             }}
           >
             {t(busy ? "pro.common.saving" : "pro.schedule.add")}

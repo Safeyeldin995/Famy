@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { generateKeyPairSync, verify } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -7,6 +8,7 @@ import {
   captureAppleSignInToken,
   createAppleClientSecret,
   readAppleSignInConfig,
+  REVOKE_MAX_ATTEMPTS,
   revokeAppleTokenForUser,
   type AppleSignInConfig,
 } from "../appleSignInTokens.server";
@@ -305,8 +307,7 @@ describe("revokeAppleTokenForUser", () => {
     const fetchImpl = vi
       .fn()
       .mockResolvedValueOnce(new Response("", { status: 503 }))
-      .mockRejectedValueOnce(new Error("socket hang up"))
-      .mockResolvedValueOnce(new Response("", { status: 503 }));
+      .mockRejectedValueOnce(new Error("socket hang up"));
     const logMonitoring = vi.fn(async () => {});
     const outcome = await revokeAppleTokenForUser({
       admin: admin as never,
@@ -317,9 +318,35 @@ describe("revokeAppleTokenForUser", () => {
       sleep: noSleep,
     });
     expect(outcome).toBe("failed");
-    expect(fetchImpl).toHaveBeenCalledTimes(3);
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
     expect(admin.rows.has(USER_ID)).toBe(true);
     expect(logMonitoring).toHaveBeenCalledTimes(1);
+  });
+
+  it("bounds the worst case: at most 2 attempts, each with a 5 second timeout", async () => {
+    expect(REVOKE_MAX_ATTEMPTS).toBe(2);
+    const admin = fakeAdmin({ rows: [stored] });
+    const timeout = vi.spyOn(AbortSignal, "timeout");
+    const fetchImpl = vi.fn(async () => new Response("", { status: 503 }));
+    await revokeAppleTokenForUser({
+      admin: admin as never,
+      userId: USER_ID,
+      config: CONFIG,
+      fetchImpl,
+      logMonitoring: vi.fn(async () => {}),
+      sleep: noSleep,
+    });
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    expect(timeout.mock.calls.map(([ms]) => ms)).toEqual([5_000, 5_000]);
+    timeout.mockRestore();
+  });
+
+  it("gives the account deletion route an explicit maxDuration above the revoke worst case", () => {
+    const config = readFileSync("vite.config.ts", "utf8");
+    const match = config.match(/"\/api\/account\/delete":\s*\{\s*maxDuration:\s*(\d+)/);
+    expect(match).not.toBeNull();
+    const worstCaseSeconds = REVOKE_MAX_ATTEMPTS * 5 + 0.5;
+    expect(Number(match![1])).toBeGreaterThanOrEqual(worstCaseSeconds * 3);
   });
 
   it("succeeds on a retry after a temporary Apple outage", async () => {
