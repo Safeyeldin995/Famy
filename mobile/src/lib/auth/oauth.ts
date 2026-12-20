@@ -14,7 +14,7 @@ import {
 import { formatAppleFullName } from "@shared/auth/appleFullName";
 import { oauthProviderQueryParams } from "@shared/auth/oauthProviderOptions";
 import { mobileAppleSignInConfiguredFromEnv } from "./mobileAppleSignIn";
-import { sendAppleAuthorizationCode } from "./appleTokenCapture";
+import { startAppleAuthorizationCodeCapture } from "./appleTokenCapture";
 import { appConfig, supabase } from "@/lib/supabase";
 
 type Extra = {
@@ -103,10 +103,11 @@ export async function signInWithAppleNative() {
   if (error) throw error;
 
   // Lets the server revoke this Apple sign-in when the account is deleted (issue #509).
+  // Runs in the background: sign-in never waits on it.
   const {
     data: { session },
   } = await supabase.auth.getSession();
-  await sendAppleAuthorizationCode({
+  startAppleAuthorizationCodeCapture({
     authorizationCode: credential.authorizationCode,
     accessToken: session?.access_token,
     webOrigin: appConfig.webOrigin,
