@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { isValidEmail } from "@shared/auth/emailAuthCore";
+import { isPasswordValid, isValidEmail } from "@shared/auth/emailAuthCore";
+import { passwordRuleErrorKey } from "@shared/auth/passwordRule";
 import {
   customerEmailAuthErrorKey,
   EMAIL_PASSWORD_MIN_LENGTH,
@@ -30,7 +31,7 @@ export default function EmailSignupScreen() {
     fullName.trim().length > 1 &&
     gender !== null &&
     isValidEmail(email) &&
-    password.length >= EMAIL_PASSWORD_MIN_LENGTH;
+    isPasswordValid(password);
 
   const submit = async () => {
     if (!valid || loading || !gender) return;
@@ -95,6 +96,14 @@ export default function EmailSignupScreen() {
           autoComplete="new-password"
         />
       </AuthLabeledField>
+      <Text size="sm" tone="muted">
+        {t("auth.email.passwordRule", { min: EMAIL_PASSWORD_MIN_LENGTH })}
+      </Text>
+      {passwordRuleErrorKey(password) ? (
+        <Text size="sm" weight="bold" tone="danger">
+          {t(passwordRuleErrorKey(password) as string)}
+        </Text>
+      ) : null}
       {error ? <ErrorBanner>{error}</ErrorBanner> : null}
     </KeyboardFormScreen>
   );

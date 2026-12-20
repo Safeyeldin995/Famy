@@ -2,12 +2,13 @@ import type { AvatarStyle } from "@/lib/avatar/avatarStyle";
 import { supabase } from "@/integrations/supabase/client";
 import {
   EMAIL_PASSWORD_MIN_LENGTH,
+  isPasswordValid,
   emailAuthErrorCode,
   isValidEmail,
 } from "@/lib/auth/emailAuthCore";
 import { oauthRedirectUrl } from "@/lib/auth/oauthShared";
 
-export { EMAIL_PASSWORD_MIN_LENGTH, isValidEmail, emailAuthErrorCode };
+export { EMAIL_PASSWORD_MIN_LENGTH, isPasswordValid, isValidEmail, emailAuthErrorCode };
 export type { EmailAuthError } from "@/lib/auth/emailAuthCore";
 
 export function customerEmailAuthErrorKey(code: import("@/lib/auth/emailAuthCore").EmailAuthError): string {

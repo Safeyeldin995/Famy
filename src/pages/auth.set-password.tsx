@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Eye, EyeOff, Check } from "lucide-react";
 import { PrimaryButton } from "@/components/famio/ui";
 import { AuthHeading, AuthLayout, authFieldClass } from "@/components/auth/AuthLayout";
+import { checkPassword } from "@/lib/auth/passwordRule";
 import { otpService } from "@/lib/otp/OtpService";
 import { supabase } from "@/integrations/supabase/client";
 import { SignupGenderChoice } from "@/components/auth/SignupGenderChoice";
@@ -95,11 +96,13 @@ export function SetPasswordScreen({
     );
   }
 
-  const longEnough = pw.length >= 8;
+  const pwCheck = checkPassword(pw);
+  const longEnough = pwCheck.longEnough;
+  const lettersDigits = pwCheck.hasLetter && pwCheck.hasDigit;
   const matches = pw.length > 0 && pw === confirmPw;
   // Sign-up asks «النوع» (required); it picks the picture shown without a photo.
   const isSignup = setPasswordContext.purpose === "signup";
-  const valid = longEnough && matches && (!isSignup || gender !== null);
+  const valid = pwCheck.ok && matches && (!isSignup || gender !== null);
 
   const submit = async () => {
     if (!valid || loading || submitLock.current) return;
@@ -282,6 +285,10 @@ export function SetPasswordScreen({
 
       <div className="mt-4 space-y-1.5">
         <Rule ok={longEnough} label={t("auth.ruleLenStrong", "At least 8 characters")} />
+        <Rule
+          ok={lettersDigits}
+          label={t("auth.ruleLettersDigits", "At least one English letter and one digit")}
+        />
         <Rule ok={matches} label={t("auth.passwordsMatch", "Passwords match")} />
       </div>
 

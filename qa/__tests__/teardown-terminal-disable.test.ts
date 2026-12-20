@@ -295,6 +295,9 @@ describe("terminal disable lifecycle", () => {
     const b = generateSecureRandomPassword();
     expect(a).not.toBe(b);
     expect(a.length).toBeGreaterThan(20);
+    // Must also satisfy the server password rule (a letter and a digit).
+    expect(a).toMatch(/[A-Za-z]/);
+    expect(a).toMatch(/[0-9]/);
   });
 
   it("classifies failed ban verification as failed, not terminal_disabled", async () => {

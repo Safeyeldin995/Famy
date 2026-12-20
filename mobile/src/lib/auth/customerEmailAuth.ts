@@ -1,6 +1,7 @@
 import type { AvatarStyle } from "@shared/avatar/avatarStyle";
 import {
   EMAIL_PASSWORD_MIN_LENGTH,
+  isPasswordValid,
   emailAuthErrorCode,
   isValidEmail,
 } from "@shared/auth/emailAuthCore";
@@ -8,7 +9,7 @@ import { oauthRedirectUrl } from "@shared/auth/oauthShared";
 import { supabase } from "@/lib/supabase";
 import Constants from "expo-constants";
 
-export { EMAIL_PASSWORD_MIN_LENGTH, isValidEmail, emailAuthErrorCode };
+export { EMAIL_PASSWORD_MIN_LENGTH, isPasswordValid, isValidEmail, emailAuthErrorCode };
 
 export function customerEmailAuthErrorKey(
   code: import("@shared/auth/emailAuthCore").EmailAuthError,

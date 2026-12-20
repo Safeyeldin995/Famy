@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { withRequiredPasswordCharacters } from "@/lib/auth/passwordRule";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import type { AccountDeletionCheck, StoragePathRef } from "@/lib/account/accountDeletion.types";
@@ -74,7 +75,7 @@ export async function finalizeDeletedAuthUser(
   supabaseAdmin: AdminAuthClient,
   userId: string,
 ): Promise<void> {
-  const password = randomBytes(32).toString("base64url");
+  const password = withRequiredPasswordCharacters(randomBytes(32).toString("base64url"));
   const { error } = await supabaseAdmin.auth.admin.updateUserById(userId, {
     email: `deleted-${userId}@famio.local`,
     phone: "",

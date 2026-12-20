@@ -7,6 +7,7 @@ import {
 } from "@/lib/otp/authIdentifierConflict";
 import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
+import { isPasswordValid, withRequiredPasswordCharacters } from "@/lib/auth/passwordRule";
 import { AVATAR_STYLES, type AvatarStyle } from "@/lib/avatar/avatarStyle";
 import {
   clearOtpPendingIntent,
@@ -46,7 +47,7 @@ const VerifyFirebaseSchema = z.object({
   idToken: z.string().min(20),
 });
 const PasswordSchema = z.object({
-  password: z.string().min(8),
+  password: z.string().refine(isPasswordValid),
   /** «النوع» chosen at sign-up; optional so older app builds keep working. */
   avatarStyle: z.enum(AVATAR_STYLES).optional(),
 });
@@ -148,7 +149,7 @@ type VerifiedAuthInput = {
 export async function completeVerifiedAuth(data: VerifiedAuthInput) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { randomBytes } = await import("crypto");
-  const interimPassword = randomBytes(32).toString("base64url");
+  const interimPassword = withRequiredPasswordCharacters(randomBytes(32).toString("base64url"));
   const authEmail = authEmailForPhone(data.phone);
 
   let userId = await findUserIdByPhone(data.phone);

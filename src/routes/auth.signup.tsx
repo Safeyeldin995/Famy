@@ -1,3 +1,4 @@
+import { passwordRuleErrorKey } from "@/lib/auth/passwordRule";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { resolvePostOAuthNavigationTarget } from "@/lib/auth/oauth";
 import { resolveRoleLandingForCurrentUser } from "@/lib/auth/landing";
@@ -17,6 +18,7 @@ import { webEmailAuthEnabledFromEnv } from "@/lib/auth/emailAuthFlags";
 import {
   customerEmailAuthErrorKey,
   EMAIL_PASSWORD_MIN_LENGTH,
+  isPasswordValid,
   isValidEmail,
   resendCustomerSignupConfirmation,
   signUpCustomerWithEmail,
@@ -52,7 +54,7 @@ function CustomerEmailSignup() {
     fullName.trim().length > 1 &&
     gender !== null &&
     isValidEmail(email) &&
-    password.length >= EMAIL_PASSWORD_MIN_LENGTH;
+    isPasswordValid(password);
 
   const submit = async () => {
     if (!valid || loading || !gender) return;
@@ -172,6 +174,11 @@ function CustomerEmailSignup() {
             autoComplete="new-password"
             hint={t("auth.email.passwordRule", { min: EMAIL_PASSWORD_MIN_LENGTH })}
           />
+          {passwordRuleErrorKey(password) ? (
+            <p role="alert" className="text-pro-13 font-bold text-destructive">
+              {t(passwordRuleErrorKey(password) as string)}
+            </p>
+          ) : null}
           {errorMsg ? <p className="text-pro-13 font-bold text-destructive">{errorMsg}</p> : null}
           <PrimaryButton
             type="submit"

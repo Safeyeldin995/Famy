@@ -5,6 +5,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { fetchMobileSetPasswordContext } from "@/lib/auth/mobileOtpApi";
 import { completePasswordSetup } from "@/lib/auth/passwordSetup";
+import { checkPassword } from "@shared/auth/passwordRule";
 import { supabase } from "@/lib/supabase";
 import { KeyboardFormScreen } from "@/ui/KeyboardFormScreen";
 import { AuthLabeledField, AuthPasswordField } from "@/ui/auth/AuthFields";
@@ -67,11 +68,13 @@ export default function SetPasswordScreen() {
     };
   }, [contextAttempt]);
 
-  const longEnough = pw.length >= 8;
+  const pwCheck = checkPassword(pw);
+  const longEnough = pwCheck.longEnough;
+  const lettersDigits = pwCheck.hasLetter && pwCheck.hasDigit;
   const matches = pw.length > 0 && pw === confirmPw;
   // Sign-up asks «النوع» (optional); when it is set it picks the picture shown without a photo.
   const isSignup = context?.purpose === "signup";
-  const valid = longEnough && matches;
+  const valid = pwCheck.ok && matches;
 
   const submit = async () => {
     if (!valid || loading || submitLock.current || !context) return;
@@ -206,6 +209,7 @@ export default function SetPasswordScreen() {
       </AuthLabeledField>
 
       <Rule ok={longEnough} label={t("auth.ruleLenStrong")} />
+      <Rule ok={lettersDigits} label={t("auth.ruleLettersDigits")} />
       <Rule ok={matches} label={t("auth.passwordsMatch")} />
 
       {error ? <ErrorBanner>{error}</ErrorBanner> : null}

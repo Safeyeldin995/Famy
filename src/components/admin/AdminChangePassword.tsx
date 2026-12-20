@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { authEmailForPhone } from "@/lib/auth/authEmail";
-import { EMAIL_PASSWORD_MIN_LENGTH } from "@/lib/auth/emailAuthCore";
+import { EMAIL_PASSWORD_MIN_LENGTH, checkPassword } from "@/lib/auth/emailAuthCore";
 
 /**
  * The email that password sign-in uses for this account. Phone logins are
@@ -84,12 +84,12 @@ function AdminChangePasswordDialog({ onClose }: { onClose: () => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const tooShort = next.length > 0 && next.length < EMAIL_PASSWORD_MIN_LENGTH;
+  const tooShort = next.length > 0 && !checkPassword(next).ok;
   const mismatch = confirm.length > 0 && confirm !== next;
   const sameAsOld = next.length > 0 && next === current;
   const valid =
     current.length > 0 &&
-    next.length >= EMAIL_PASSWORD_MIN_LENGTH &&
+    checkPassword(next).ok &&
     confirm === next &&
     !sameAsOld;
 
