@@ -111,13 +111,13 @@ describe("readAppleSignInConfig", () => {
       readAppleSignInConfig({
         APPLE_TEAM_ID: "T",
         APPLE_KEY_ID: "K",
-        APPLE_PRIVATE_KEY: "-----BEGIN PRIVATE KEY-----\\nabc\\n-----END PRIVATE KEY-----",
+        APPLE_PRIVATE_KEY: "line-one\\nline-two",
         APPLE_CLIENT_ID: "com.famy.app",
       }),
     ).toEqual({
       teamId: "T",
       keyId: "K",
-      privateKey: "-----BEGIN PRIVATE KEY-----\nabc\n-----END PRIVATE KEY-----",
+      privateKey: "line-one\nline-two",
       clientId: "com.famy.app",
     });
   });
