@@ -59,6 +59,7 @@ export default defineConfig({
       "src/lib/__tests__/paymobWalletMethods.test.ts",
       "src/lib/__tests__/paymobPaymentChannel.test.ts",
       "src/lib/auth/__tests__/oauthMobile.test.ts",
+      "src/lib/auth/__tests__/appleTokenCapture.test.ts",
       "src/ui/__tests__/homeFocusEvidence.test.ts",
       "src/ui/__tests__/themeTypeScale.test.ts",
       "src/ui/__tests__/avatarArtTokens.test.ts",
