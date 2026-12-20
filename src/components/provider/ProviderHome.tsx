@@ -6,7 +6,7 @@ import { ProfileAvatar } from "@/components/provider/ProfileAvatar";
 import { proPath } from "@/lib/provider/proPath";
 import type { VisibilityGroup } from "@/lib/provider/proHomeModel";
 
-export const homeCard = "rounded-[20px] border border-[#efe9ec] bg-white p-5";
+export const homeCard = "rounded-[20px] border border-border bg-white p-5";
 export const homeBtn =
   "focus-ring inline-flex min-h-12 w-full items-center justify-center rounded-full bg-brand px-5 text-base font-extrabold text-brand-foreground";
 
@@ -21,7 +21,7 @@ export function HomeCard({ children, label }: { children: ReactNode; label?: str
 export function Pill({ tone, children }: { tone: "wait" | "ok"; children: ReactNode }) {
   return (
     <span
-      className={`inline-flex min-h-7 items-center rounded-full px-3 text-[13px] font-bold ${tone === "ok" ? "bg-[#e8f7f0] text-[#0d7a4d]" : "bg-[#fff4e2] text-[#b46b00]"}`}
+      className={`inline-flex min-h-7 items-center rounded-full px-3 text-pro-13 font-bold ${tone === "ok" ? "bg-[#e8f7f0] text-[#0d7a4d]" : "bg-[#fff4e2] text-[#b46b00]"}`}
     >
       {children}
     </span>
@@ -33,7 +33,7 @@ export function ProHomeHello({ name, avatarUrl }: { name: string; avatarUrl?: st
   const first = name.trim().split(/\s+/)[0];
   return (
     <div className="flex items-center justify-between gap-3">
-      <h1 className="text-[22px] font-extrabold">{t("providerApply.pending.hello", { name: first })}</h1>
+      <h1 className="text-pro-22 font-extrabold">{t("providerApply.pending.hello", { name: first })}</h1>
       <ProfileAvatar src={avatarUrl} name={name} className="h-11 w-11 rounded-full" />
     </div>
   );
@@ -48,15 +48,15 @@ export function ReviewBlock() {
       <HomeCard>
         <div role="status">
           <Pill tone="wait">{t("proHome.reviewPill")}</Pill>
-          <h2 className="mt-3 text-[20px] font-extrabold">{t("proHome.reviewTitle")}</h2>
+          <h2 className="mt-3 text-pro-22 font-extrabold">{t("proHome.reviewTitle")}</h2>
           <p className="mt-2 text-base leading-relaxed">{t("proHome.reviewBody")}</p>
-          <p className="mt-2 text-[15px] font-bold text-[#0d7a4d]">{t("proHome.nothingNow")}</p>
+          <p className="mt-2 text-pro-16 font-bold text-[#0d7a4d]">{t("proHome.nothingNow")}</p>
         </div>
         <ol className="mt-5 grid grid-cols-3 gap-2" aria-label={t("proHome.reviewTitle")}>
           {steps.map((s, i) => (
             <li key={s} className="min-w-0 text-center" aria-current={i === 1 ? "step" : undefined}>
-              <div className={`h-1.5 rounded-full ${i <= 1 ? "bg-brand" : "bg-[#efe9ec]"}`} />
-              <span className={`mt-2 block text-[13px] ${i === 1 ? "font-extrabold" : "text-muted-foreground"}`}>
+              <div className={`h-1.5 rounded-full ${i <= 1 ? "bg-brand" : "bg-border"}`} />
+              <span className={`mt-2 block text-pro-13 ${i === 1 ? "font-extrabold" : "text-muted-foreground"}`}>
                 {t(`proHome.${s}`)}
               </span>
             </li>
@@ -67,9 +67,9 @@ export function ReviewBlock() {
         <Link to={proPath("/pro/setup/hours") as "/pro"} className="focus-ring flex min-h-14 items-center justify-between gap-3">
           <span>
             <span className="block text-base font-extrabold">{t("proHome.prepareTitle")}</span>
-            <span className="block text-[13px] text-muted-foreground">{t("proHome.prepareBody")}</span>
+            <span className="block text-pro-13 text-muted-foreground">{t("proHome.prepareBody")}</span>
           </span>
-          <span className="shrink-0 text-[13px] font-extrabold text-brand">{t("proHome.hoursRow")}</span>
+          <span className="shrink-0 text-pro-13 font-extrabold text-brand">{t("proHome.hoursRow")}</span>
         </Link>
       </HomeCard>
       <HelpRow to={proPath("/pro/support")} />
@@ -85,7 +85,7 @@ export function HelpRow({ to }: { to: string }) {
       <Link to={to as "/pro"} className="focus-ring flex min-h-14 items-center justify-between gap-3">
         <span>
           <span className="block text-base font-extrabold">{t("proHome.helpTitle")}</span>
-          <span className="block text-[13px] text-muted-foreground">{t("proHome.helpBody")}</span>
+          <span className="block text-pro-13 text-muted-foreground">{t("proHome.helpBody")}</span>
         </span>
         <Chev size={20} aria-hidden="true" />
       </Link>
@@ -100,16 +100,16 @@ export function VisibilityGroups({ soft, groups }: { groups: Array<VisibilityGro
   return (
     <ul className="m-0 grid list-none gap-0 p-0">
       {groups.map((g) => (
-        <li key={g.id} className="border-t border-[#efe9ec] py-4 first:border-t-0 first:pt-0">
+        <li key={g.id} className="border-t border-border py-4 first:border-t-0 first:pt-0">
           <p className="text-base font-bold">{t(g.titleKey)}</p>
-          {g.bodyKey ? <p className="mt-1 text-[13px] text-muted-foreground">{t(g.bodyKey)}</p> : null}
+          {g.bodyKey ? <p className="mt-1 text-pro-13 text-muted-foreground">{t(g.bodyKey)}</p> : null}
           {g.owner === "famy" && g.id !== "zone" && g.id !== "paused" ? (
             <p className="mt-1"><Pill tone="wait">{t("proHome.inReview")}</Pill></p>
           ) : null}
           {g.services.length ? (
             <ul className="m-0 mt-2 flex list-none flex-wrap gap-2 p-0">
               {g.services.map((s) => (
-                <li key={s} className="rounded-full bg-[#F7F5F8] px-3 py-1 text-[13px] font-bold">{s}</li>
+                <li key={s} className="rounded-full bg-surface-2 px-3 py-1 text-pro-13 font-bold">{s}</li>
               ))}
             </ul>
           ) : null}

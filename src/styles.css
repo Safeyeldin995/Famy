@@ -255,7 +255,7 @@
   --secondary: #f7f5f8;
   --secondary-foreground: #1a0f16;
   --muted: #f7f5f8;
-  --muted-foreground: #8f838a;
+  --muted-foreground: #6e6269;
   --accent: var(--brand);
   --accent-foreground: var(--brand-foreground);
   --destructive: oklch(0.55 0.22 27);
