@@ -28,6 +28,24 @@ Short steps for the Product Owner. **Never paste secrets into git** — use Supa
 | App flags | `extra.oauthProviders` includes `apple` **and** `extra.appleSignInReady` = true (or `EXPO_PUBLIC_APPLE_SIGNIN_READY=1`) |
 | Verify | iOS native Apple button; web/Android Apple redirect; first sign-in saves name when Apple shares it |
 
+### Revoke Apple sign-in on account deletion (App Store 5.1.1(v), issue #509)
+
+When a user who signed in with Apple on iOS deletes their account, the server revokes their Apple token. It needs the Sign in with Apple key on the **website server**. Add these in **Vercel → Project → Settings → Environment Variables** (Production and Preview). Server-only: never add a `VITE_` prefix, never paste them in chat or git.
+
+| Variable | Value |
+|---|---|
+| `APPLE_TEAM_ID` | Apple Developer Team ID (10 characters, top right of the developer account) |
+| `APPLE_KEY_ID` | Key ID of the Sign in with Apple key (Certificates, Identifiers & Profiles → Keys) |
+| `APPLE_PRIVATE_KEY` | Full contents of that key's `.p8` file, including the `BEGIN`/`END` lines (newlines may be written as `\n`) |
+| `APPLE_CLIENT_ID` | iOS bundle ID: `com.famy.app` |
+
+- Supabase does not need these four: no edge function uses them. The Supabase Apple provider settings above stay as they are.
+- Until all four are set, the app still signs in with Apple, but no token is stored, and deleting an account cannot revoke at Apple.
+- Tokens are kept in the private table `apple_sign_in_tokens` (server only; users cannot read it).
+- Only the native iOS Apple button stores a token. Web and Android Apple sign-in go through Supabase's browser flow and store none; the App Store rule concerns the iOS app.
+- If Apple refuses a revoke, the account is still deleted. **Admin → Monitoring** shows an error with the label `apple_token_revoke_failed`, and the token stays in the table so the revoke can be retried.
+- Verify: sign in on iOS with Apple, delete the account in the app, then check that Famy is gone from **Settings → Apple ID → Sign in with Apple** on the iPhone.
+
 ---
 
 ## Facebook | فيسبوك
