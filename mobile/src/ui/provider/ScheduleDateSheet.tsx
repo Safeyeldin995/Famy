@@ -9,14 +9,15 @@ import { Text } from "@/ui/Text";
 import { colors, fonts, radius, space } from "@/ui/theme";
 import { bodyTextInputProps } from "../a11y";
 import {
+  resolveScheduleRange,
   scheduleMonthDays,
+  scheduleRangeErrorKey,
   scheduleToday,
+  scheduleYears,
   updateScheduleDate,
 } from "@shared/provider/scheduleDate";
 
 type Parts = { year: string; month: string; day: string };
-const serialize = ({ year, month, day }: Parts) =>
-  `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
 const numbers = (first: number, length: number) =>
   Array.from({ length }, (_, index) => ({
     value: String(first + index),
@@ -43,7 +44,10 @@ export function ScheduleDateSheet({
   const end = chosenEnd ?? start;
   const [reason, setReason] = useState("");
   const [validation, setValidation] = useState("");
-  const year = new Date().getFullYear();
+  const years = scheduleYears(new Date()).map((year) => ({
+    value: String(year),
+    label: String(year),
+  }));
   const dateField = (side: "start" | "end") => {
     const parts = side === "start" ? start : end;
     return (
@@ -68,7 +72,7 @@ export function ScheduleDateSheet({
                   ? numbers(1, scheduleMonthDays(parts.year, parts.month))
                   : key === "month"
                     ? numbers(1, 12)
-                    : numbers(year, 2)
+                    : years
               }
               onChange={(value) =>
                 side === "start"
@@ -149,13 +153,11 @@ export function ScheduleDateSheet({
             label={t(busy ? "pro.common.saving" : "pro.schedule.add")}
             disabled={busy}
             onPress={() => {
-              const first = serialize(start);
-              const last = range ? serialize(end) : first;
-              const today = serialize(scheduleToday(new Date()));
-              if (first < today) return setValidation(t("pro.schedule.startPast"));
-              if (last < first) return setValidation(t("pro.schedule.endBeforeStart"));
+              const result = resolveScheduleRange(start, end, range, new Date());
+              if (result.error) return setValidation(t(scheduleRangeErrorKey(result.error)));
+              if (!result.start || !result.end) return;
               setValidation("");
-              onSave(first, last, reason.trim());
+              onSave(result.start, result.end, reason.trim());
             }}
           />
         </View>

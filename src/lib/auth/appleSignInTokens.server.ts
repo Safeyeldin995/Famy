@@ -19,7 +19,9 @@ import type { Database } from "@/integrations/supabase/types";
 export const APPLE_TOKEN_URL = "https://appleid.apple.com/auth/token";
 export const APPLE_REVOKE_URL = "https://appleid.apple.com/auth/revoke";
 const APPLE_AUDIENCE = "https://appleid.apple.com";
-const REQUEST_TIMEOUT_MS = 8_000;
+const REQUEST_TIMEOUT_MS = 5_000;
+/** Worst case for the revoke: 2 attempts x 5s timeout + 0.5s back-off = 10.5s. */
+export const REVOKE_MAX_ATTEMPTS = 2;
 
 export type AppleSignInConfig = {
   teamId: string;
@@ -260,7 +262,7 @@ export async function revokeAppleTokenForUser(params: {
     if (!config) return await reportFailure("Apple key settings are not configured");
 
     const fetchImpl = params.fetchImpl ?? (fetch as FetchLike);
-    const attempts = Math.max(1, params.attempts ?? 3);
+    const attempts = Math.max(1, params.attempts ?? REVOKE_MAX_ATTEMPTS);
     const sleep = params.sleep ?? ((ms: number) => new Promise((r) => setTimeout(r, ms)));
     let clientSecret: string;
     try {
