@@ -51,7 +51,7 @@ export function EditAddress({ id }: { id: string }) {
           backTo="/addresses"
         />
         <div className="grid flex-1 place-items-center">
-          <Loader2 className="h-6 w-6 animate-spin text-brand" />
+          <Loader2 className="h-6 w-6 animate-spin text-brand-text" />
         </div>
       </PhoneFrame>
     );

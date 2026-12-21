@@ -173,7 +173,7 @@ function OnlineTutorProfile() {
                 {summary.subjects.length ? (
                   <ul className="mt-3 flex flex-wrap gap-1.5">
                     {summary.subjects.map((s) => (
-                      <li key={s.code} className="rounded-full bg-brand/10 px-2.5 py-1 text-pro-12 font-bold text-brand">
+                      <li key={s.code} className="rounded-full bg-brand/10 px-2.5 py-1 text-pro-12 font-bold text-brand-text">
                         {lang === "ar" ? s.nameAr : s.nameEn}
                       </li>
                     ))}
@@ -221,7 +221,7 @@ function OnlineTutorProfile() {
                       {g.curriculum ? `${g.subject} · ${g.curriculum}` : g.subject}
                     </p>
                     {languageAudienceKey(caps, g.key) ? (
-                      <span className="inline-flex rounded-full bg-brand/10 px-2.5 py-0.5 text-pro-12 font-bold text-brand">
+                      <span className="inline-flex rounded-full bg-brand/10 px-2.5 py-0.5 text-pro-12 font-bold text-brand-text">
                         {t(languageAudienceKey(caps, g.key)!)}
                       </span>
                     ) : null}
@@ -231,7 +231,7 @@ function OnlineTutorProfile() {
                         .join("، ")}
                     </p>
                     {teachingGroupPrice(g, t, (v) => formatEGP(v)) ? (
-                      <p className="text-pro-14 font-bold text-brand">
+                      <p className="text-pro-14 font-bold text-brand-text">
                         {teachingGroupPrice(g, t, (v) => formatEGP(v))}
                       </p>
                     ) : null}
@@ -288,7 +288,7 @@ function OnlineProfileBackLink() {
   return (
     <Link
       to={ONLINE_WEB_ROUTE_IDS.tutors}
-      className="focus-ring inline-flex text-pro-14 font-bold text-brand"
+      className="focus-ring inline-flex text-pro-14 font-bold text-brand-text"
     >
       {t("common.back")}
     </Link>

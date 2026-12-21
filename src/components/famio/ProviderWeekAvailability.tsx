@@ -155,7 +155,7 @@ export function ProviderWeekAvailability({
             >
               {isToday ? (
                 <span
-                  className={`absolute -top-1 rounded-full px-1.5 py-0.5 text-[9px] font-extrabold uppercase leading-none ${
+                  className={`absolute -top-1 rounded-full px-1.5 py-0.5 text-xs font-extrabold uppercase leading-none ${
                     selected
                       ? "bg-white/20 text-white"
                       : open

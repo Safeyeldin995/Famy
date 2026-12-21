@@ -95,7 +95,7 @@ function AdminOnlineLessonIssues() {
               <Link
                 to="/admin/bookings"
                 search={{ booking: row.booking_id }}
-                className="font-mono text-brand hover:underline"
+                className="font-mono text-brand-text hover:underline"
               >
                 {bookingCode(row.booking_id)}
               </Link>
@@ -134,7 +134,7 @@ function AdminOnlineLessonIssues() {
               {row.reporter_role === "customer" ? (
                 <button
                   type="button"
-                  className="focus-ring rounded-lg border border-coral px-3 py-1.5 text-xs font-bold text-coral"
+                  className="focus-ring rounded-lg border border-coral px-3 py-1.5 text-xs font-bold text-brand-text"
                   onClick={() => setUpholdRow(row)}
                 >
                   {t("admin.onlineLessonIssues.uphold")}
@@ -263,7 +263,7 @@ function UpholdModal({
           <AdminQueryError message={t("common.error")} onRetry={() => money.refetch()} />
         </div>
       ) : !ready ? (
-        <p className="mt-3 text-sm font-semibold text-coral">
+        <p className="mt-3 text-sm font-semibold text-brand-text">
           {blockedKey ? t(blockedKey) : t("admin.onlineLessonIssues.upholdBlocked")}
         </p>
       ) : (
@@ -287,7 +287,7 @@ function UpholdModal({
           />
           <p
             id="uphold-amount-hint"
-            className={`text-xs ${invalidAmount ? "font-semibold text-coral" : "text-muted-foreground"}`}
+            className={`text-xs ${invalidAmount ? "font-semibold text-brand-text" : "text-muted-foreground"}`}
           >
             {badDecimals && amountText.trim() !== ""
               ? t("admin.onlineLessonIssues.upholdAmountDecimals")
@@ -329,7 +329,7 @@ function UpholdModal({
             className="rounded-lg border border-border bg-surface px-3 py-2 text-sm"
           />
           {missingNotes ? (
-            <p className="text-xs font-semibold text-coral">
+            <p className="text-xs font-semibold text-brand-text">
               {t("admin.onlineLessonIssues.upholdNotesRequired")}
             </p>
           ) : null}

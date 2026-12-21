@@ -183,6 +183,7 @@
   --color-coral-foreground: var(--coral-foreground);
   --color-brand: var(--brand);
   --color-brand-foreground: var(--brand-foreground);
+  --color-brand-text: var(--brand-text);
   --color-ink: var(--ink);
   --color-ink-foreground: var(--ink-foreground);
   --color-navy: var(--navy);
@@ -232,6 +233,8 @@
   --site-pink-tint: #ffe3ef;
   --brand: #f10e72;
   --brand-foreground: #ffffff;
+  /* Text-only brand colour: 6.1:1 on white. Use for text under 18px; keep --brand for fills. */
+  --brand-text: #c10b5b;
   --ink: #1a0f16;
   --ink-foreground: #ffffff;
   --navy: var(--site-plum);
@@ -260,7 +263,8 @@
   --accent-foreground: var(--brand-foreground);
   --destructive: oklch(0.55 0.22 27);
   --destructive-foreground: oklch(0.99 0.005 250);
-  --success: oklch(0.6 0.15 155);
+  /* Success: 5.4:1 on white, 4.9:1 on tinted success backgrounds, so it works as text and as fill. */
+  --success: #0d7a4d;
   --warning: oklch(0.72 0.16 75);
   --border: #efe9ec;
   --input: #f7f5f8;
@@ -268,6 +272,7 @@
 }
 
 .dark {
+  --brand-text: #ff7fb0;
   --background: oklch(0.18 0.03 265);
   --foreground: oklch(0.99 0.005 250);
   --surface: oklch(0.22 0.04 265);

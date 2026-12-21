@@ -43,7 +43,7 @@ function Notifications() {
             <button
               onClick={() => markAllRead.mutate()}
               disabled={markAllRead.isPending}
-              className="focus-ring shrink-0 min-h-11 rounded-full border border-[var(--site-line)] bg-white px-3.5 text-pro-12 font-bold text-brand disabled:opacity-50"
+              className="focus-ring shrink-0 min-h-11 rounded-full border border-[var(--site-line)] bg-white px-3.5 text-pro-12 font-bold text-brand-text disabled:opacity-50"
             >
               {t("notifs.markAllRead")}
             </button>
@@ -91,7 +91,7 @@ function Notifications() {
                           className={`focus-ring flex w-full min-h-11 text-start cursor-pointer items-start gap-3.5 rounded-[1.5rem] border p-4 transition-colors ${unread ? "border-brand/20 bg-surface-elevated shadow-sm" : "border-transparent bg-surface-2"}`}
                         >
                           <div
-                            className={`grid h-11 w-11 shrink-0 place-items-center rounded-full ${isOffer ? "bg-brand text-brand-foreground" : "bg-brand/8 text-brand"}`}
+                            className={`grid h-11 w-11 shrink-0 place-items-center rounded-full ${isOffer ? "bg-brand text-brand-foreground" : "bg-brand/8 text-brand-text"}`}
                           >
                             {isOffer ? (
                               <Sparkles className="h-5 w-5" />

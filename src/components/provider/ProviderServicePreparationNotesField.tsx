@@ -62,7 +62,7 @@ export function ProviderServicePreparationNotesField({
           {t("common.save")}
         </button>
       ) : null}
-      {errorMessage ? <p className="text-pro-12 font-semibold text-coral">{errorMessage}</p> : null}
+      {errorMessage ? <p className="text-pro-12 font-semibold text-brand-text">{errorMessage}</p> : null}
     </div>
   );
 }

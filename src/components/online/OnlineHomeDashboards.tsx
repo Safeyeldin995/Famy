@@ -97,7 +97,7 @@ function NextLessonCard({ lesson, now }: { lesson: Row | null; now: number }) {
     return (
       <Card className="flex flex-col justify-between gap-4">
         <div className="space-y-2">
-          <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-brand/10 text-brand">
+          <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-brand/10 text-brand-text">
             <CalendarClock className="h-5 w-5" strokeWidth={ICON_STROKE} aria-hidden />
           </span>
           <h2 className="text-pro-18 font-extrabold">{t("onlineWeb.hub.noNextLessonTitle")}</h2>
@@ -126,7 +126,7 @@ function NextLessonCard({ lesson, now }: { lesson: Row | null; now: number }) {
           <p className="mt-1 text-pro-14 text-muted-foreground">{lessonWhen(lesson.start_at)}</p>
         </div>
       </div>
-      <p className="flex items-center gap-2 rounded-2xl bg-brand/10 px-4 py-3 text-pro-15 font-bold text-brand">
+      <p className="flex items-center gap-2 rounded-2xl bg-brand/10 px-4 py-3 text-pro-15 font-bold text-brand-text">
         {live ? (
           <>
             <Video className="h-5 w-5" strokeWidth={ICON_STROKE} aria-hidden />
@@ -267,7 +267,7 @@ export function OnlineStudentHome() {
                 {currentLang() === "ar" ? ONLINE_WEB_WALLET_TERMS_AR : t("onlineWeb.walletTerms")}
               </p>
             ) : null}
-            <Link to={ONLINE_WEB_ROUTE_IDS.wallet} className="focus-ring inline-flex text-pro-13 font-bold text-brand">
+            <Link to={ONLINE_WEB_ROUTE_IDS.wallet} className="focus-ring inline-flex text-pro-13 font-bold text-brand-text">
               {t("onlineWeb.hub.walletOpen")}
             </Link>
           </Card>
@@ -278,14 +278,14 @@ export function OnlineStudentHome() {
                 to={ONLINE_WEB_ROUTE_IDS.tutors}
                 className="focus-ring flex items-center gap-2 rounded-2xl bg-surface-2 px-4 py-3 text-pro-14 font-bold"
               >
-                <Search className="h-4 w-4 text-brand" strokeWidth={ICON_STROKE} aria-hidden />
+                <Search className="h-4 w-4 text-brand-text" strokeWidth={ICON_STROKE} aria-hidden />
                 {t("onlineWeb.hub.bookNew")}
               </Link>
               <Link
                 to={ONLINE_WEB_ROUTE_IDS.lessons}
                 className="focus-ring flex items-center gap-2 rounded-2xl bg-surface-2 px-4 py-3 text-pro-14 font-bold"
               >
-                <BookOpen className="h-4 w-4 text-brand" strokeWidth={ICON_STROKE} aria-hidden />
+                <BookOpen className="h-4 w-4 text-brand-text" strokeWidth={ICON_STROKE} aria-hidden />
                 {upcoming.length
                   ? t("onlineWeb.hub.upcomingCount", { count: upcoming.length })
                   : t("onlineWeb.hub.allLessons")}
@@ -297,7 +297,7 @@ export function OnlineStudentHome() {
       {toPay.length || waiting.length ? (
         <Card className="space-y-3">
           <h2 className="flex items-center gap-2 text-pro-16 font-extrabold">
-            <AlertCircle className="h-5 w-5 text-brand" strokeWidth={ICON_STROKE} aria-hidden />
+            <AlertCircle className="h-5 w-5 text-brand-text" strokeWidth={ICON_STROKE} aria-hidden />
             {t("onlineWeb.hub.actionsTitle")}
           </h2>
           <ul className="space-y-2">
@@ -366,7 +366,7 @@ export function OnlineTutorHome({ providerId }: { providerId: string }) {
         <Card className="flex flex-col gap-3 border border-warning/30 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
             <p className="flex items-center gap-2 text-pro-16 font-extrabold">
-              <Sparkles className="h-5 w-5 text-brand" strokeWidth={ICON_STROKE} aria-hidden />
+              <Sparkles className="h-5 w-5 text-brand-text" strokeWidth={ICON_STROKE} aria-hidden />
               {t("onlineWeb.hub.profileIncompleteTitle")}
             </p>
             <p className="mt-1 text-pro-14 text-muted-foreground">{t("onlineWeb.hub.profileIncompleteBody")}</p>
@@ -376,7 +376,7 @@ export function OnlineTutorHome({ providerId }: { providerId: string }) {
       <div className="grid gap-4 lg:grid-cols-3">
         <Card className="flex flex-col justify-between gap-4">
           <div className="space-y-2">
-            <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-brand/10 text-brand">
+            <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-brand/10 text-brand-text">
               <Inbox className="h-5 w-5" strokeWidth={ICON_STROKE} aria-hidden />
             </span>
             <p className="text-pro-18 font-extrabold">
@@ -412,7 +412,7 @@ export function OnlineTutorHome({ providerId }: { providerId: string }) {
                     search={{ paymob_return: undefined }}
                     className="focus-ring flex items-center gap-3 rounded-2xl border border-border/60 bg-white px-4 py-3"
                   >
-                    <span className="rounded-xl bg-brand/10 px-3 py-1.5 text-pro-14 font-extrabold text-brand" dir="auto">
+                    <span className="rounded-xl bg-brand/10 px-3 py-1.5 text-pro-14 font-extrabold text-brand-text" dir="auto">
                       {formatTime(new Date(r.start_at), locale, ONLINE_WEB_TIME_ZONE)}
                     </span>
                     <span className="min-w-0 flex-1 truncate text-pro-14 font-bold">
@@ -425,7 +425,7 @@ export function OnlineTutorHome({ providerId }: { providerId: string }) {
             </ul>
           )}
           <div className="flex flex-wrap gap-4 pt-1">
-            <Link to={ONLINE_WEB_ROUTE_IDS.providerLessons} className="focus-ring text-pro-13 font-bold text-brand">
+            <Link to={ONLINE_WEB_ROUTE_IDS.providerLessons} className="focus-ring text-pro-13 font-bold text-brand-text">
               {t("onlineWeb.hub.openLessons")}
             </Link>
             <span className="text-pro-13 text-muted-foreground">{t("onlineWeb.hub.earningsInApp")}</span>

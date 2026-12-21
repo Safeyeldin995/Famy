@@ -42,7 +42,7 @@ export function SignupGenderChoice({
               onClick={() => onChange(option)}
               className={`focus-ring min-h-12 rounded-2xl border py-3 text-pro-14 font-bold transition-all disabled:opacity-60 ${
                 active
-                  ? "border-brand bg-brand/5 text-brand"
+                  ? "border-brand bg-brand/5 text-brand-text"
                   : "border-border bg-surface text-muted-foreground"
               }`}
             >

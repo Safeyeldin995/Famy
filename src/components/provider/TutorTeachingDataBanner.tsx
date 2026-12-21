@@ -41,7 +41,7 @@ export function TutorTeachingDataBanner() {
       className="flex flex-wrap items-center gap-3 rounded-3xl border border-brand/30 bg-brand/5 p-4"
       role="status"
     >
-      <GraduationCap className="h-6 w-6 shrink-0 text-brand" aria-hidden />
+      <GraduationCap className="h-6 w-6 shrink-0 text-brand-text" aria-hidden />
       <p className="min-w-0 flex-1 text-pro-14 font-bold">{t("studentMatch.tutorBanner.title")}</p>
       <Link
         to={proPath("/pro/setup/$item") as "/pro/setup/$item"}

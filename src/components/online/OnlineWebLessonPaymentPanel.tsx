@@ -141,7 +141,7 @@ export function OnlineWebLessonPaymentPanel({ bookingId, total, onPaid }: Props)
           <p className="text-pro-13 text-muted-foreground">{t("onlineWeb.wallet.balanceError")}</p>
           <button
             type="button"
-            className="text-pro-13 font-bold text-brand underline"
+            className="text-pro-13 font-bold text-brand-text underline"
             onClick={() => void balanceQ.refetch()}
           >
             {t("common.tryAgain")}

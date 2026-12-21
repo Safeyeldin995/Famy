@@ -6,7 +6,7 @@ const ARABIC_DIGITS = "٠١٢٣٤٥٦٧٨٩";
 
 function numberChipClass(selected: boolean) {
   return `min-h-11 rounded-xl border text-pro-14 font-bold transition-all ${
-    selected ? "border-brand bg-brand/5 text-brand" : "border-border bg-surface text-foreground"
+    selected ? "border-brand bg-brand/5 text-brand-text" : "border-border bg-surface text-foreground"
   }`;
 }
 

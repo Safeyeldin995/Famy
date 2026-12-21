@@ -88,7 +88,7 @@ function Help() {
         </div>
         <p className="mt-8 text-pro-14 text-muted-foreground">
           {t("helpC.moreHelp")}{" "}
-          <Link to="/contact" className="focus-ring font-bold text-brand">
+          <Link to="/contact" className="focus-ring font-bold text-brand-text">
             {t("site.nav.contact")}
           </Link>
         </p>

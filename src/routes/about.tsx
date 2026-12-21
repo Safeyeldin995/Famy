@@ -42,7 +42,7 @@ function About() {
           <ul className="space-y-3">
             {["site.about.value1", "site.about.value2", "site.about.value3"].map((key) => (
               <li key={key} className="flex items-center gap-3">
-                <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-brand/10 text-brand">
+                <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-brand/10 text-brand-text">
                   <Check className="h-4 w-4" aria-hidden="true" />
                 </span>
                 {t(key)}
@@ -59,7 +59,7 @@ function About() {
                   key={a}
                   className="inline-flex items-center gap-1.5 rounded-full bg-surface-2 px-3.5 py-1.5 text-pro-14 font-bold text-foreground"
                 >
-                  <MapPin className="h-4 w-4 text-brand" aria-hidden="true" />
+                  <MapPin className="h-4 w-4 text-brand-text" aria-hidden="true" />
                   {a}
                 </span>
               ))}

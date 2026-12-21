@@ -116,7 +116,7 @@ function AuthPhoneSetup() {
     return (
       <AuthLayout>
         <div className="grid place-items-center py-10">
-          <Loader2 className="h-6 w-6 animate-spin text-brand" aria-hidden />
+          <Loader2 className="h-6 w-6 animate-spin text-brand-text" aria-hidden />
         </div>
       </AuthLayout>
     );

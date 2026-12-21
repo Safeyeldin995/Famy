@@ -127,7 +127,7 @@ function CustomerManagement() {
                   <Link
                     to={"/admin/customer/$id" as "/admin/customer/$id"}
                     params={{ id: c.id }}
-                    className="focus-ring inline-flex items-center gap-1 text-xs font-semibold text-brand"
+                    className="focus-ring inline-flex items-center gap-1 text-xs font-semibold text-brand-text"
                   >
                     {t("admin.customers.view")} <ChevronRight className="rtl-flip h-3.5 w-3.5" />
                   </Link>

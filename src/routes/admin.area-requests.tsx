@@ -53,7 +53,7 @@ function AdminAreaRequests() {
                 href={`https://www.google.com/maps?q=${c.lat},${c.lng}`}
                 target="_blank"
                 rel="noreferrer"
-                className="text-xs font-bold text-brand"
+                className="text-xs font-bold text-brand-text"
               >
                 {t("adminAreaRequests.openMap")}
               </a>

@@ -626,7 +626,7 @@ function BookContentForm({
     <Link
       to={"/search" as "/search"}
       search={{ serviceId: activeService?.service?.id ?? serviceId ?? undefined }}
-      className="inline-flex min-h-11 items-center px-3 text-pro-14 font-bold text-brand underline"
+      className="inline-flex min-h-11 items-center px-3 text-pro-14 font-bold text-brand-text underline"
     >
       {t("bookingUx.otherProviders")}
     </Link>
@@ -654,7 +654,7 @@ function BookContentForm({
     return (
       <PhoneFrame wide>
         <div className="grid flex-1 place-items-center">
-          <Loader2 className="h-6 w-6 animate-spin text-brand" />
+          <Loader2 className="h-6 w-6 animate-spin text-brand-text" />
         </div>
       </PhoneFrame>
     );
@@ -672,7 +672,7 @@ function BookContentForm({
               {otherProviders}
               <Link
                 to={"/addresses/new" as "/addresses/new"}
-                className="inline-flex min-h-11 items-center px-3 text-pro-14 font-bold text-brand"
+                className="inline-flex min-h-11 items-center px-3 text-pro-14 font-bold text-brand-text"
               >
                 {t("addresses.addAddress")}
               </Link>
@@ -1592,7 +1592,7 @@ function BookContentForm({
                   <button
                     type="button"
                     onClick={() => setDetailsSheet("address")}
-                    className="focus-ring flex w-full items-center gap-2 rounded-[1.25rem] border border-dashed border-brand/40 p-3.5 text-pro-14 font-extrabold text-brand"
+                    className="focus-ring flex w-full items-center gap-2 rounded-[1.25rem] border border-dashed border-brand/40 p-3.5 text-pro-14 font-extrabold text-brand-text"
                   >
                     {t("customerBooking.addAddress")}
                   </button>
@@ -1605,7 +1605,7 @@ function BookContentForm({
                   ) : bookableQ.isLoading || bookableQ.isFetching ? (
                     <div className="h-10 animate-pulse rounded-xl bg-surface-2" />
                   ) : addressOutside ? (
-                    <div className="flex flex-wrap items-start gap-2 rounded-[1.25rem] bg-brand/8 px-3.5 py-2.5 text-pro-12 font-bold text-brand">
+                    <div className="flex flex-wrap items-start gap-2 rounded-[1.25rem] bg-brand/8 px-3.5 py-2.5 text-pro-12 font-bold text-brand-text">
                       <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                       {t("bookingUx.outsideArea")}
                       <button
@@ -1907,12 +1907,12 @@ function BookContentForm({
                 </div>
               ) : methodsQ.isError ? (
                 <div className="rounded-[1.25rem] bg-brand/8 p-4 text-center">
-                  <p className="text-pro-14 font-bold text-brand">
+                  <p className="text-pro-14 font-bold text-brand-text">
                     {t("customerRound2.paymentLoadError")}
                   </p>
                   <button
                     onClick={() => methodsQ.refetch()}
-                    className="mt-2 text-pro-12 font-extrabold text-brand underline"
+                    className="mt-2 text-pro-12 font-extrabold text-brand-text underline"
                   >
                     {t("common.retry")}
                   </button>
@@ -1924,7 +1924,7 @@ function BookContentForm({
                   </p>
                   <Link
                     to={"/help" as "/help"}
-                    className="inline-flex min-h-11 items-center px-3 font-bold text-brand"
+                    className="inline-flex min-h-11 items-center px-3 font-bold text-brand-text"
                   >
                     {t("bookingUx.contactSupport")}
                   </Link>
@@ -2069,7 +2069,7 @@ function PaymentMethodInstructions({
           <div className="text-pro-12 text-muted-foreground">
             {lang === "ar" ? method.name_ar : method.name_en}
           </div>
-          <div className="truncate text-pro-14 font-extrabold text-brand" dir="ltr">
+          <div className="truncate text-pro-14 font-extrabold text-brand-text" dir="ltr">
             {handle}
           </div>
         </div>

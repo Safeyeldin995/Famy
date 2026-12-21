@@ -134,7 +134,7 @@ export function ProviderApprovalDecisionSummary({
                       {blocker.href ? (
                         <a
                           href={blocker.href}
-                          className="focus-ring inline-flex min-h-11 items-center text-brand underline underline-offset-2"
+                          className="focus-ring inline-flex min-h-11 items-center text-brand-text underline underline-offset-2"
                         >
                           {label}
                         </a>
@@ -164,13 +164,13 @@ export function ProviderApprovalDecisionSummary({
           )}
 
           {decision.summaryKind === "error" && (
-            <p className="text-xs text-coral">{t("admin.provider.approvalReview.loadError")}</p>
+            <p className="text-xs text-brand-text">{t("admin.provider.approvalReview.loadError")}</p>
           )}
 
           {decision.phase === "idle" && status === "APPROVED" && (
             <p className="text-xs text-muted-foreground">
               {t("admin.provider.approvalReview.approvedHint")}{" "}
-              <a href="#marketplace-eligibility" className="font-semibold text-brand underline">
+              <a href="#marketplace-eligibility" className="font-semibold text-brand-text underline">
                 {t("admin.provider.eligibilityTitle")}
               </a>
             </p>

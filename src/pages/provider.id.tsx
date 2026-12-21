@@ -250,7 +250,7 @@ export function ProviderProfileContent({ providerId }: { providerId: string }) {
             className={iconButton}
           >
             <Heart
-              className={`h-5 w-5 ${isFav ? "fill-brand text-brand" : ""}`}
+              className={`h-5 w-5 ${isFav ? "fill-brand text-brand-text" : ""}`}
               aria-hidden="true"
             />
           </button>
@@ -350,7 +350,7 @@ export function ProviderProfileContent({ providerId }: { providerId: string }) {
                           </p>
                         </div>
                         {price ? (
-                          <span className="shrink-0 text-pro-14 font-bold text-brand">{price}</span>
+                          <span className="shrink-0 text-pro-14 font-bold text-brand-text">{price}</span>
                         ) : null}
                       </div>
                       <CustomerPreparationNotesSection
@@ -387,7 +387,7 @@ export function ProviderProfileContent({ providerId }: { providerId: string }) {
                         .join("، ")}
                     </p>
                     {teachingGroupPrice(group, t, (v) => formatEGP(v)) ? (
-                      <p className="mt-1.5 text-pro-13 font-bold text-brand">
+                      <p className="mt-1.5 text-pro-13 font-bold text-brand-text">
                         {teachingGroupPrice(group, t, (v) => formatEGP(v))}
                       </p>
                     ) : null}

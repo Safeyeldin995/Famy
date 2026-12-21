@@ -56,7 +56,7 @@ function TaxonomyNotice({
       {state === "error" && (
         <button
           type="button"
-          className="min-h-11 px-3 font-bold text-brand"
+          className="min-h-11 px-3 font-bold text-brand-text"
           onClick={() => void query.refetch()}
         >
           {t("common.retry")}
@@ -396,7 +396,7 @@ export function TeachingCapabilitiesEditor({
                 <button
                   type="button"
                   onClick={() => startEdit(row)}
-                  className="text-pro-12 font-bold text-brand"
+                  className="text-pro-12 font-bold text-brand-text"
                 >
                   {t("common.edit")}
                 </button>
@@ -410,7 +410,7 @@ export function TeachingCapabilitiesEditor({
                         ),
                     })
                   }
-                  className="text-pro-12 font-bold text-coral"
+                  className="text-pro-12 font-bold text-brand-text"
                 >
                   {t("common.delete")}
                 </button>

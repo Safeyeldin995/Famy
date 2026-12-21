@@ -51,7 +51,7 @@ function Home() {
             to={"/addresses"}
             className="focus-ring flex min-h-11 min-w-0 items-center gap-2 rounded-full bg-white px-3.5 py-2 text-pro-13 font-bold shadow-sm"
           >
-            <MapPin className="h-4 w-4 shrink-0 text-brand" strokeWidth={ICON_STROKE_BOLD} />
+            <MapPin className="h-4 w-4 shrink-0 text-brand-text" strokeWidth={ICON_STROKE_BOLD} />
             <span className="truncate">{address.data?.area ? customerAreaLabel(address.data.area, t) : t("customerHome.chooseArea")}</span>
             <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
           </Link>
@@ -154,7 +154,7 @@ function Home() {
           <QueryError onRetry={() => address.refetch()} />
         ) : !address.data ? (
           <section className="flex items-start gap-3 rounded-3xl bg-surface-2 p-4">
-            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-white text-brand">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-white text-brand-text">
               <MapPin className="h-5 w-5" strokeWidth={ICON_STROKE_BOLD} aria-hidden="true" />
             </span>
             <div className="min-w-0">
@@ -164,7 +164,7 @@ function Home() {
               </p>
               <Link
                 to={"/addresses/new"}
-                className="focus-ring mt-1 inline-flex min-h-11 items-center text-pro-14 font-extrabold text-brand"
+                className="focus-ring mt-1 inline-flex min-h-11 items-center text-pro-14 font-extrabold text-brand-text"
               >
                 {t("addresses.addAddress")}
               </Link>
@@ -197,7 +197,7 @@ const DOORS: Record<
   },
   quran: {
     surface: "bg-brand/[0.08]",
-    ink: "text-brand",
+    ink: "text-brand-text",
     titleKey: "home.doors.quranTitle",
     bodyKey: "home.doors.quranBody",
   },
@@ -223,7 +223,7 @@ const DOORS: Record<
   babysitting: {
     icon: Baby,
     surface: "bg-brand/[0.08]",
-    ink: "text-brand",
+    ink: "text-brand-text",
     titleKey: "home.doors.babysitterTitle",
     bodyKey: "home.doors.babysitterBody",
   },

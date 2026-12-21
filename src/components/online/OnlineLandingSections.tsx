@@ -60,7 +60,7 @@ export function OnlineCurriculaGrid({ signedIn }: { signedIn: boolean }) {
                   search={link.search as never}
                   className={`focus-ring group flex h-full items-center gap-3 p-4 transition-opacity hover:opacity-95 ${v5Card}`}
                 >
-                  <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--site-pink-tint)] text-[var(--site-pink)]">
+                  <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--site-pink-tint)] text-brand-text">
                     <GraduationCap className="h-5 w-5" strokeWidth={ICON_STROKE} aria-hidden />
                   </span>
                   <span className="min-w-0 text-pro-14 font-bold text-foreground">
@@ -109,7 +109,7 @@ export function OnlineCurriculaGrid({ signedIn }: { signedIn: boolean }) {
                   {t(`onlineWeb.hub.${body}`)}
                 </span>
               </span>
-              <span className="text-pro-13 font-bold text-[var(--site-pink)]">
+              <span className="text-pro-13 font-bold text-brand-text">
                 {t("onlineWeb.hub.seeTutors")}
               </span>
             </Link>
@@ -117,7 +117,7 @@ export function OnlineCurriculaGrid({ signedIn }: { signedIn: boolean }) {
         })}
       </div>
       <p className="flex items-center gap-2 rounded-2xl bg-[var(--site-soft)] px-4 py-3 text-pro-14 text-muted-foreground">
-        <MapPin className="h-4 w-4 shrink-0 text-[var(--site-pink)]" strokeWidth={ICON_STROKE} aria-hidden />
+        <MapPin className="h-4 w-4 shrink-0 text-brand-text" strokeWidth={ICON_STROKE} aria-hidden />
         <span>
           <strong className="font-bold text-foreground">
             {t("onlineWeb.hub.everywhereTitle")}
@@ -175,7 +175,7 @@ export function OnlineTutorRecruit() {
       <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
         <div className="min-w-0 space-y-2">
           <p className="flex items-center gap-2 text-pro-22 font-extrabold text-foreground">
-            <Sparkles className="h-6 w-6 text-[var(--site-pink)]" strokeWidth={ICON_STROKE} aria-hidden />
+            <Sparkles className="h-6 w-6 text-brand-text" strokeWidth={ICON_STROKE} aria-hidden />
             {t("onlineWeb.hub.recruitTitle")}
           </p>
           <p className="max-w-2xl text-pro-15 leading-relaxed text-muted-foreground">

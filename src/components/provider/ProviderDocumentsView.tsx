@@ -195,7 +195,7 @@ function Upload({
 }) {
   return (
     <label
-      className={`relative inline-flex min-h-11 items-center text-pro-13 font-bold text-brand ${disabled ? "opacity-50" : "cursor-pointer"}`}
+      className={`relative inline-flex min-h-11 items-center text-pro-13 font-bold text-brand-text ${disabled ? "opacity-50" : "cursor-pointer"}`}
     >
       {label}
       <input

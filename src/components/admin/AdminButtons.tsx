@@ -49,5 +49,5 @@ export function AdminDangerButton({
 }
 
 export function AdminLinkButton({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <span className={`text-xs font-bold text-brand ${className}`}>{children}</span>;
+  return <span className={`text-xs font-bold text-brand-text ${className}`}>{children}</span>;
 }

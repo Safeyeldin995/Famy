@@ -37,7 +37,7 @@ export function PaymobAppReturn({
           {t("site.paymobReturn.cta")}
         </PrimaryButton>
         {webFallback ? (
-          <a href={webFallback} className="text-sm font-bold text-brand underline">
+          <a href={webFallback} className="text-sm font-bold text-brand-text underline">
             {t("feeDebt.continueWeb")}
           </a>
         ) : null}

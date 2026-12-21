@@ -30,7 +30,7 @@ export function BookingVisitRequirements({
       className="rounded-2xl border border-border/60 bg-surface-2/70 p-3.5 text-pro-13"
     >
       <p className="font-extrabold text-foreground">{t("bookFlow.visitRequirementsTitle")}</p>
-      <ul className="mt-2 list-disc space-y-1 ps-5 text-muted-foreground marker:text-brand">
+      <ul className="mt-2 list-disc space-y-1 ps-5 text-muted-foreground marker:text-brand-text">
         {supervision ? <li>{t("bookFlow.visitRequirementSupervision")}</li> : null}
         {items.map((item) => (
           <li key={item}>{item}</li>

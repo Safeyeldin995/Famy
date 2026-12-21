@@ -56,7 +56,7 @@ export function AdminReviewSection({
       {canReview && (
         <div className="mt-3 border-t border-border pt-2">
           {reviews.isError && (
-            <p className="text-xs text-coral">{t("adminReview.approveAllUnavailable")}</p>
+            <p className="text-xs text-brand-text">{t("adminReview.approveAllUnavailable")}</p>
           )}
           <div className="flex items-center justify-between gap-2">
             <button
@@ -72,7 +72,7 @@ export function AdminReviewSection({
               type="button"
               disabled={disabled}
               onClick={() => setRequestingChanges(true)}
-              className="focus-ring min-h-11 rounded-lg px-2 text-sm font-semibold text-brand underline-offset-4 hover:underline disabled:opacity-50"
+              className="focus-ring min-h-11 rounded-lg px-2 text-sm font-semibold text-brand-text underline-offset-4 hover:underline disabled:opacity-50"
             >
               {t("adminReview.requestChanges")}
             </button>

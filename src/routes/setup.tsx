@@ -101,7 +101,7 @@ function Setup() {
       <PhoneFrame bg="bg-background" wide="narrow">
         <CustomerPageHeader title={t("setup.title")} backTo="/profile" />
         <div className="grid flex-1 place-items-center">
-          <Loader2 className="h-6 w-6 animate-spin text-brand" />
+          <Loader2 className="h-6 w-6 animate-spin text-brand-text" />
         </div>
       </PhoneFrame>
     );
@@ -213,7 +213,7 @@ function Setup() {
             {t("setup.address")}
           </label>
           <div className={`mt-2 flex items-start gap-3 px-4 py-3 focus-within:ring-2 focus-within:ring-brand/30 ${v5Card}`}>
-            <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-brand" />
+            <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-brand-text" />
             <textarea
               rows={2}
               placeholder={t("setup.addressPlaceholder")}
@@ -233,7 +233,7 @@ function Setup() {
           </Card>
           {!isValidLatLng(coords) && (
             <p className="mt-2 flex items-start gap-1.5 text-pro-12 font-semibold text-muted-foreground">
-              <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0 text-brand" />
+              <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0 text-brand-text" />
               {t(
                 "addresses.noCoordsWarning",
                 "Without a pinned location, this address can't be used to book a service.",

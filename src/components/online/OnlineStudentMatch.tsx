@@ -337,7 +337,7 @@ export function useOnlineStudentMatch(): OnlineStudentMatch {
             </p>
             <Link
               to={ONLINE_WEB_ROUTE_IDS.students}
-              className="focus-ring inline-flex min-h-11 items-center text-pro-13 font-bold text-brand"
+              className="focus-ring inline-flex min-h-11 items-center text-pro-13 font-bold text-brand-text"
             >
               {t("studentMatch.page.title")}
             </Link>
@@ -429,7 +429,7 @@ export function useOnlineStudentMatch(): OnlineStudentMatch {
         <>
           {learner?.curriculumId && kind !== "skill" ? (
             <div className="flex flex-wrap items-center gap-2 text-pro-13">
-              <span className="rounded-full bg-brand/10 px-3 py-1 font-bold text-brand">
+              <span className="rounded-full bg-brand/10 px-3 py-1 font-bold text-brand-text">
                 {[name(curriculum), gradeLabel(level, curriculum, lang)]
                   .filter(Boolean)
                   .join(" · ")}

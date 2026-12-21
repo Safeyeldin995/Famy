@@ -197,7 +197,7 @@ function AddressTestTool({ zone }: { zone: any }) {
         <LocationPicker value={point} onChange={run} />
       </div>
       {point && test.isSuccess && (
-        <p className={`mt-2 text-xs font-bold ${inside ? "text-emerald-600" : "text-coral"}`}>
+        <p className={`mt-2 text-xs font-bold ${inside ? "text-emerald-600" : "text-brand-text"}`}>
           {inside ? t("admin.zones.testResultInside") : t("admin.zones.testResultOutside")}
         </p>
       )}
@@ -279,7 +279,7 @@ function ZoneFormFields({
             className="mt-1 h-9 w-full rounded-lg border border-border bg-surface px-2 text-sm"
           />
           {errors.name_en && (
-            <p className="mt-1 text-xs font-semibold text-coral">{errors.name_en}</p>
+            <p className="mt-1 text-xs font-semibold text-brand-text">{errors.name_en}</p>
           )}
         </label>
         <label className="block">
@@ -293,7 +293,7 @@ function ZoneFormFields({
             className="mt-1 h-9 w-full rounded-lg border border-border bg-surface px-2 text-sm"
           />
           {errors.name_ar && (
-            <p className="mt-1 text-xs font-semibold text-coral">{errors.name_ar}</p>
+            <p className="mt-1 text-xs font-semibold text-brand-text">{errors.name_ar}</p>
           )}
         </label>
       </div>
@@ -329,7 +329,7 @@ function ZoneFormFields({
           className="mt-1 h-9 w-full rounded-lg border border-border bg-surface px-2 text-sm"
         />
         {errors.travel_fee && (
-          <p className="mt-1 text-xs font-semibold text-coral">{errors.travel_fee}</p>
+          <p className="mt-1 text-xs font-semibold text-brand-text">{errors.travel_fee}</p>
         )}
       </label>
 
@@ -341,7 +341,7 @@ function ZoneFormFields({
             otherZones={otherZones}
           />
           {errors.polygon && (
-            <p className="mt-1 text-xs font-semibold text-coral">{errors.polygon}</p>
+            <p className="mt-1 text-xs font-semibold text-brand-text">{errors.polygon}</p>
           )}
           <OverlapWarning polygon={form.polygon} excludeZoneId={excludeZoneId} />
         </div>
@@ -360,7 +360,7 @@ function ZoneFormFields({
               className="mt-1 h-9 w-full rounded-lg border border-border bg-surface px-2 text-sm"
             />
             {errors.radius_km && (
-              <p className="mt-1 text-xs font-semibold text-coral">{errors.radius_km}</p>
+              <p className="mt-1 text-xs font-semibold text-brand-text">{errors.radius_km}</p>
             )}
           </label>
           <div>
@@ -378,7 +378,7 @@ function ZoneFormFields({
               />
             </div>
             {errors.center && (
-              <p className="mt-1 text-xs font-semibold text-coral">{errors.center}</p>
+              <p className="mt-1 text-xs font-semibold text-brand-text">{errors.center}</p>
             )}
           </div>
         </>
@@ -769,7 +769,7 @@ function AdminZones() {
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <MapPin className="h-3.5 w-3.5 text-coral" />
+                        <MapPin className="h-3.5 w-3.5 text-brand-text" />
                         <p className="text-sm font-semibold">{catalogName(z, i18n.language)}</p>
                         {!z.is_active && (
                           <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs font-bold uppercase text-muted-foreground">
@@ -826,7 +826,7 @@ function AdminZones() {
                             { onError: (e: any) => toast.error(dbErrorMessage(e, t)) },
                           )
                         }
-                        className={`focus-ring rounded-lg px-3 py-1.5 text-xs font-bold disabled:opacity-50 ${z.is_active ? "border border-coral text-coral" : "bg-brand text-brand-foreground"}`}
+                        className={`focus-ring rounded-lg px-3 py-1.5 text-xs font-bold disabled:opacity-50 ${z.is_active ? "border border-coral text-brand-text" : "bg-brand text-brand-foreground"}`}
                       >
                         {z.is_active
                           ? t("admin.cancellationReasons.deactivate")

@@ -274,7 +274,7 @@ export function OnlineProviderLessonSettings({
 
       <div aria-live="polite">
         {success ? <p className="text-pro-14 font-bold text-success">{success}</p> : null}
-        {failed ? <p className="text-pro-14 font-bold text-coral">{t("common.error")}</p> : null}
+        {failed ? <p className="text-pro-14 font-bold text-brand-text">{t("common.error")}</p> : null}
       </div>
     </div>
   );

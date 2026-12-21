@@ -66,7 +66,7 @@ export function ProviderServiceLifecycleActions({
           <button
             type="button"
             disabled={busy}
-            className="min-h-11 rounded-lg border border-brand px-3 text-xs font-bold text-brand disabled:opacity-50"
+            className="min-h-11 rounded-lg border border-brand px-3 text-xs font-bold text-brand-text disabled:opacity-50"
             onClick={() =>
               setActive.mutate(
                 { serviceId, active: true },
@@ -83,7 +83,7 @@ export function ProviderServiceLifecycleActions({
         <button
           type="button"
           disabled={busy}
-          className="min-h-11 rounded-lg border border-coral px-3 text-xs font-bold text-coral disabled:opacity-50"
+          className="min-h-11 rounded-lg border border-coral px-3 text-xs font-bold text-brand-text disabled:opacity-50"
           onClick={() => setConfirm("remove")}
         >
           {t("pro.serviceLifecycle.remove")}

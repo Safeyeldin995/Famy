@@ -123,7 +123,7 @@ function PromoCodes() {
       <div className="flex-1 space-y-8 px-5 pb-10 pt-2">
         <section>
           <div className="mb-3 flex items-center gap-2">
-            <Tag className="h-4 w-4 text-brand" strokeWidth={ICON_STROKE} aria-hidden="true" />
+            <Tag className="h-4 w-4 text-brand-text" strokeWidth={ICON_STROKE} aria-hidden="true" />
             <h2 className="text-sm font-extrabold uppercase tracking-widest text-muted-foreground">
               {t("promoCodes.available")}
             </h2>

@@ -50,7 +50,7 @@ export function AdminDocumentViewer({
             href={viewer.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="focus-ring inline-flex min-h-11 items-center gap-2 self-start rounded-xl border border-border px-4 text-sm font-bold text-brand"
+            className="focus-ring inline-flex min-h-11 items-center gap-2 self-start rounded-xl border border-border px-4 text-sm font-bold text-brand-text"
           >
             <ExternalLink className="h-4 w-4" aria-hidden="true" />
             {t("adminReview.openInNewTab")}

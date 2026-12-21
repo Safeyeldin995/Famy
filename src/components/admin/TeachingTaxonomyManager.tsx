@@ -135,7 +135,7 @@ function TaxonomySection({
           <ConfirmCatalogButton
             description={impact}
             disabled={busy || !changed || !draft.name_en.trim() || !draft.name_ar.trim()}
-            className="text-xs font-bold text-brand disabled:opacity-40"
+            className="text-xs font-bold text-brand-text disabled:opacity-40"
             onConfirm={() =>
               run(
                 upsertTeachingTaxonomyRow(table, {

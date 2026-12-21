@@ -67,7 +67,7 @@ export function HomeActiveBookingCard({ bookings }: { bookings: HomeBookingRow[]
       {activeCount > 1 ? (
         <Link
           to={"/bookings"}
-          className="focus-ring mt-2 inline-flex min-h-11 items-center text-pro-13 font-bold text-brand"
+          className="focus-ring mt-2 inline-flex min-h-11 items-center text-pro-13 font-bold text-brand-text"
         >
           {t("customerHome.viewAllBookings")} ({activeCount})
         </Link>

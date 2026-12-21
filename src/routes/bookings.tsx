@@ -184,7 +184,7 @@ function Bookings() {
                     </div>
                     <div className="flex w-full items-center justify-between gap-3 border-t border-[var(--site-line)] pt-3 text-end">
                       <p
-                        className={`text-pro-14 font-extrabold ${isPast ? "text-foreground" : "text-brand"}`}
+                        className={`text-pro-14 font-extrabold ${isPast ? "text-foreground" : "text-brand-text"}`}
                       >
                         {formatEGP(bookingAmountDue(b))}
                       </p>

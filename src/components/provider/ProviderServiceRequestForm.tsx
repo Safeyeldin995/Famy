@@ -376,7 +376,7 @@ export function ProviderServiceRequestForm({
                   <button
                     key={level.id}
                     type="button"
-                    className={`min-h-11 rounded-xl border px-3 text-xs font-bold ${on ? "border-brand bg-brand/10 text-brand" : "border-border"}`}
+                    className={`min-h-11 rounded-xl border px-3 text-xs font-bold ${on ? "border-brand bg-brand/10 text-brand-text" : "border-border"}`}
                     onClick={() =>
                       setDraftLevels((ids) =>
                         on ? ids.filter((id) => id !== level.id) : [...ids, level.id],
@@ -411,7 +411,7 @@ export function ProviderServiceRequestForm({
             />
             <button
               type="button"
-              className="min-h-11 rounded-xl border border-brand px-3 text-sm font-bold text-brand"
+              className="min-h-11 rounded-xl border border-brand px-3 text-sm font-bold text-brand-text"
               onClick={addTeachingGroup}
             >
               {t("pro.serviceRequest.addTeachingGroup")}
@@ -467,7 +467,7 @@ export function ProviderServiceRequestForm({
               <button
                 key={type}
                 type="button"
-                className={`min-h-11 rounded-xl border px-3 text-xs font-bold ${careType === type ? "border-brand bg-brand/10 text-brand" : "border-border"}`}
+                className={`min-h-11 rounded-xl border px-3 text-xs font-bold ${careType === type ? "border-brand bg-brand/10 text-brand-text" : "border-border"}`}
                 onClick={() => {
                   setCareType(type);
                   setPrice(null);
@@ -494,7 +494,7 @@ export function ProviderServiceRequestForm({
                 <button
                   key={skill}
                   type="button"
-                  className={`min-h-11 rounded-xl border px-3 text-xs font-bold ${on ? "border-brand bg-brand/10 text-brand" : "border-border"}`}
+                  className={`min-h-11 rounded-xl border px-3 text-xs font-bold ${on ? "border-brand bg-brand/10 text-brand-text" : "border-border"}`}
                   onClick={() =>
                     setElderSkills((skills) =>
                       on ? skills.filter((s) => s !== skill) : [...skills, skill],

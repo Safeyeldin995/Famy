@@ -29,7 +29,7 @@ function OnlineTutorRequestRoute() {
       <Link
         to="/online/tutors/$providerId"
         params={{ providerId }}
-        className="text-pro-14 font-bold text-brand"
+        className="text-pro-14 font-bold text-brand-text"
       >
         {t("common.back")}
       </Link>

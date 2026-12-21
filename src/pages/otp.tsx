@@ -244,7 +244,7 @@ export function OtpScreen({
               type="button"
               onClick={resend}
               disabled={resending || loading}
-              className="min-h-11 px-3 py-3 font-extrabold text-[var(--site-pink)] disabled:opacity-50"
+              className="min-h-11 px-3 py-3 font-extrabold text-brand-text disabled:opacity-50"
             >
               {resending ? t("common.sending", "Sending...") : t("auth.resend")}
             </button>

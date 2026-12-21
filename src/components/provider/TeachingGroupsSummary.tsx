@@ -53,7 +53,7 @@ export function TeachingGroupsSummary({
       <Link
         to={proPath("/pro/setup/$item") as "/pro/setup/$item"}
         params={{ item: "subjects" }}
-        className="apply-li text-brand font-bold"
+        className="apply-li text-brand-text font-bold"
       >
         {t("providerProfileV3.addSubject")}
       </Link>

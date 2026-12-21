@@ -118,7 +118,7 @@ export function CheckoutPromoPicker({
           }}
           className={`focus-ring flex w-full min-h-14 items-center gap-3 rounded-[1.375rem] px-4 py-3 text-start ${v5Card}`}
         >
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[var(--site-pink-tint)] text-pro-14 font-extrabold text-brand">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[var(--site-pink-tint)] text-pro-14 font-extrabold text-brand-text">
             %
           </span>
           <span className="min-w-0 flex-1">
@@ -129,7 +129,7 @@ export function CheckoutPromoPicker({
                 : t("bookFlow.promoCardHint", { count: offers.length })}
             </span>
           </span>
-          <span className="shrink-0 text-pro-12 font-extrabold text-brand">
+          <span className="shrink-0 text-pro-12 font-extrabold text-brand-text">
             {t("bookFlow.promoShowCodes")}
           </span>
         </button>
@@ -285,7 +285,7 @@ function CheckoutPromoOfferCard({
           {offer.code}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-pro-14 font-extrabold text-brand">{discount}</p>
+          <p className="text-pro-14 font-extrabold text-brand-text">{discount}</p>
           {description ? (
             <p className="text-pro-13 text-muted-foreground">{latinCustomerText(description)}</p>
           ) : null}

@@ -108,7 +108,7 @@ export function AuthLayout({
           </Link>
           <Link
             to="/"
-            className="focus-ring hidden min-h-11 items-center gap-1 rounded-full px-2 text-sm font-bold text-[var(--site-text-2)] hover:text-[var(--site-pink)] lg:inline-flex"
+            className="focus-ring hidden min-h-11 items-center gap-1 rounded-full px-2 text-sm font-bold text-[var(--site-text-2)] hover:text-brand-text lg:inline-flex"
           >
             <ChevronLeft className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
             {t("auth.backHome")}
@@ -138,7 +138,7 @@ export function AuthHeading({
   return (
     <div className="space-y-2">
       {icon ? (
-        <div className="mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-[var(--site-pink-tint)] text-[var(--site-pink)]">
+        <div className="mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-[var(--site-pink-tint)] text-brand-text">
           {icon}
         </div>
       ) : null}
@@ -171,7 +171,7 @@ export function AuthRoleSwitch({
   const tab = (active: boolean) =>
     `focus-ring min-h-11 flex-1 rounded-full px-4 text-pro-14 font-bold transition-colors ${
       active
-        ? "bg-white text-[var(--site-pink)] shadow-sm"
+        ? "bg-white text-brand-text shadow-sm"
         : "text-[var(--site-text-2)] hover:text-[var(--site-ink)]"
     }`;
   return (

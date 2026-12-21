@@ -69,12 +69,12 @@ export function ProviderServicePricePanel({
         </p>
       )}
       {rejectionReason && !pendingPrice ? (
-        <p className="rounded-xl bg-coral/10 p-2 text-xs font-semibold text-coral">
+        <p className="rounded-xl bg-coral/10 p-2 text-xs font-semibold text-brand-text">
           {t("pro.profile.priceChangeRejected", { reason: rejectionReason })}
         </p>
       ) : null}
       {pendingPrice != null ? (
-        <p className="rounded-xl bg-brand/10 p-2 text-xs font-semibold text-brand">
+        <p className="rounded-xl bg-brand/10 p-2 text-xs font-semibold text-brand-text">
           {t("pro.profile.priceChangePending", {
             requested: pendingPrice,
             current: livePrice ?? "—",
@@ -143,7 +143,7 @@ export function ProviderServicePricePanel({
           {t("common.save")}
         </button>
       ) : null}
-      {errorMessage ? <p className="text-pro-12 font-semibold text-coral">{errorMessage}</p> : null}
+      {errorMessage ? <p className="text-pro-12 font-semibold text-brand-text">{errorMessage}</p> : null}
     </div>
   );
 }

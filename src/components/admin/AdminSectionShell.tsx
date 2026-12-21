@@ -30,7 +30,7 @@ export function AdminSectionShell({
       <div className="mb-3 flex items-center justify-between gap-2">
         <h2 className="text-sm font-extrabold text-foreground">{title}</h2>
         {count !== undefined ? (
-          <span className="rounded-md bg-brand/10 px-2 py-0.5 text-xs font-bold text-brand">
+          <span className="rounded-md bg-brand/10 px-2 py-0.5 text-xs font-bold text-brand-text">
             {count}
           </span>
         ) : null}

@@ -42,7 +42,7 @@ function NotificationsPage() {
             <button
               onClick={() => markAll.mutate()}
               disabled={markAll.isPending}
-              className="min-h-11 px-2 py-2 text-pro-12 font-extrabold text-brand disabled:opacity-50"
+              className="min-h-11 px-2 py-2 text-pro-12 font-extrabold text-brand-text disabled:opacity-50"
             >
               {t("notifs.markAllRead")}
             </button>
@@ -91,7 +91,7 @@ function NotificationsPage() {
                         className={`focus-ring block min-h-11 w-full p-4 text-start ${n.read_at ? "opacity-70" : ""}`}
                       >
                         <div className="flex items-start gap-3">
-                          <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand/10 text-brand">
+                          <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand/10 text-brand-text">
                             <Bell className="h-5 w-5" />
                           </div>
                           <div className="min-w-0 flex-1">

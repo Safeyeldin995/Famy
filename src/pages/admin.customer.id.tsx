@@ -94,7 +94,7 @@ export function AdminCustomer({ id }: { id: string }) {
             </p>
           </div>
           <span
-            className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-bold uppercase ${isSuspended ? "bg-coral/10 text-coral" : "bg-mint/20 text-success"}`}
+            className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-bold uppercase ${isSuspended ? "bg-coral/10 text-brand-text" : "bg-mint/20 text-success"}`}
           >
             {isSuspended ? t("admin.providers.suspended") : t("admin.customers.active")}
           </span>
@@ -103,7 +103,7 @@ export function AdminCustomer({ id }: { id: string }) {
           onClick={() => setShowConfirm(true)}
           disabled={setSuspended.isPending}
           className={`focus-ring mt-4 flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold disabled:opacity-50 ${
-            isSuspended ? "bg-brand text-brand-foreground" : "border border-coral text-coral"
+            isSuspended ? "bg-brand text-brand-foreground" : "border border-coral text-brand-text"
           }`}
         >
           <ShieldAlert className="h-4 w-4" />
@@ -121,7 +121,7 @@ export function AdminCustomer({ id }: { id: string }) {
               <Link
                 to="/admin/customer/$id"
                 params={{ id: parentLinkQ.data.parent_id }}
-                className="hover:text-brand"
+                className="hover:text-brand-text"
               >
                 {parentLinkQ.data.parent_name || t("admin.studentLinks.parent")}
               </Link>
@@ -148,7 +148,7 @@ export function AdminCustomer({ id }: { id: string }) {
           parentLinkQ.data.status === "flagged_not_my_child" ? (
             <button
               type="button"
-              className="focus-ring mt-3 rounded-xl border border-coral px-3 py-1.5 text-xs font-bold text-coral"
+              className="focus-ring mt-3 rounded-xl border border-coral px-3 py-1.5 text-xs font-bold text-brand-text"
               onClick={() => setRevokeLinkId(parentLinkQ.data!.link_id)}
             >
               {t("admin.studentLinks.revoke")}
@@ -168,7 +168,7 @@ export function AdminCustomer({ id }: { id: string }) {
                 <Link
                   to="/admin/customer/$id"
                   params={{ id: row.student_id }}
-                  className="font-semibold hover:text-brand"
+                  className="font-semibold hover:text-brand-text"
                 >
                   {row.student_name}
                 </Link>

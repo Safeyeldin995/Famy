@@ -110,7 +110,7 @@ export function AddChildSheet({
                 <span>{t("familyMembers.draftRestored")}</span>
                 <button
                   type="button"
-                  className="min-h-11 font-bold text-brand"
+                  className="min-h-11 font-bold text-brand-text"
                   onClick={() => {
                     clearFormDraft(draftKey);
                     setValue(emptyFamilyMemberFormValue());

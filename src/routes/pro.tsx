@@ -73,7 +73,7 @@ function ProviderLayout() {
     return (
       <div className="pro-surface min-h-dvh w-full bg-[#F7F5F8]">
         <div className="grid min-h-dvh place-items-center px-8">
-          <Loader2 className="h-8 w-8 animate-spin text-brand" aria-hidden="true" />
+          <Loader2 className="h-8 w-8 animate-spin text-brand-text" aria-hidden="true" />
         </div>
       </div>
     );
@@ -103,7 +103,7 @@ function ProviderLayout() {
           <p className="text-sm font-bold text-foreground">{t("pro.gateway.customerAccount")}</p>
           <Link
             to={"/home" as "/home"}
-            className="focus-ring inline-flex min-h-11 items-center text-sm font-extrabold text-brand"
+            className="focus-ring inline-flex min-h-11 items-center text-sm font-extrabold text-brand-text"
           >
             {t("pro.gateway.backCustomer")}
           </Link>

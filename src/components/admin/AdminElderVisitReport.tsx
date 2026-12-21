@@ -37,7 +37,7 @@ function ReportBody({ report }: { report: ElderVisitReport }) {
       className={`space-y-2 ${urgent ? "rounded-lg border-2 border-coral bg-coral/5 p-3" : ""}`}
     >
       {urgent ? (
-        <p className="text-sm font-bold text-coral">{t("elderVisitReport.conditions.needs_doctor")}</p>
+        <p className="text-sm font-bold text-brand-text">{t("elderVisitReport.conditions.needs_doctor")}</p>
       ) : null}
       {rows.map((row) => (
         <p key={row.label}>

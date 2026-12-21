@@ -58,7 +58,7 @@ export function ProviderListRow({
           {pill ? <StatusPill tone={pill.tone ?? "brand"}>{pill.label}</StatusPill> : null}
         </div>
         {subtitle ? (
-          <p className="mt-0.5 truncate text-pro-13 font-bold text-brand">{subtitle}</p>
+          <p className="mt-0.5 truncate text-pro-13 font-bold text-brand-text">{subtitle}</p>
         ) : null}
         {meta ? (
           <div className="mt-1.5 flex items-center gap-1 text-pro-13 font-bold text-muted-foreground">

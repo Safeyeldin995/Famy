@@ -51,7 +51,7 @@ export function AccountDeletionPublic() {
           <Link
             to="/login"
             search={{ intent: ACCOUNT_DELETE_INTENT }}
-            className="focus-ring text-pro-14 font-bold text-brand underline-offset-4 hover:underline"
+            className="focus-ring text-pro-14 font-bold text-brand-text underline-offset-4 hover:underline"
           >
             {t("accountDeletion.webSignInPhonePassword")}
           </Link>

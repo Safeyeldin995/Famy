@@ -133,7 +133,7 @@ function MethodFormFields({
             placeholder={t("admin.paymentMethods.codePlaceholder")}
             className="mt-1 h-9 w-full rounded-lg border border-border bg-surface px-2 text-sm disabled:opacity-60"
           />
-          {errors.code && <p className="mt-1 text-xs font-semibold text-coral">{errors.code}</p>}
+          {errors.code && <p className="mt-1 text-xs font-semibold text-brand-text">{errors.code}</p>}
         </label>
         <label className="block">
           <span className="text-xs font-semibold text-muted-foreground">
@@ -165,7 +165,7 @@ function MethodFormFields({
             className="mt-1 h-9 w-full rounded-lg border border-border bg-surface px-2 text-sm"
           />
           {errors.name_en && (
-            <p className="mt-1 text-xs font-semibold text-coral">{errors.name_en}</p>
+            <p className="mt-1 text-xs font-semibold text-brand-text">{errors.name_en}</p>
           )}
         </label>
         <label className="block">
@@ -179,7 +179,7 @@ function MethodFormFields({
             className="mt-1 h-9 w-full rounded-lg border border-border bg-surface px-2 text-sm"
           />
           {errors.name_ar && (
-            <p className="mt-1 text-xs font-semibold text-coral">{errors.name_ar}</p>
+            <p className="mt-1 text-xs font-semibold text-brand-text">{errors.name_ar}</p>
           )}
         </label>
       </div>
@@ -261,7 +261,7 @@ function MethodFormFields({
               {t("admin.paymentMethods.payLinkHint")}
             </span>
             {errors.payLink && (
-              <span className="mt-1 block text-xs font-semibold text-coral">{errors.payLink}</span>
+              <span className="mt-1 block text-xs font-semibold text-brand-text">{errors.payLink}</span>
             )}
           </label>
           <p className="sm:col-span-2 text-xs text-muted-foreground">
@@ -595,7 +595,7 @@ function AdminPaymentMethods() {
                             <ArrowDown className="h-3.5 w-3.5" />
                           </button>
                         </div>
-                        <Icon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-coral" />
+                        <Icon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-text" />
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-1.5">
                             <p className="text-sm font-semibold">{catalogName(m, i18n.language)}</p>
@@ -644,7 +644,7 @@ function AdminPaymentMethods() {
                           <button
                             disabled={setActive.isPending}
                             onClick={() => setConfirmDeactivateId(m.id)}
-                            className="focus-ring rounded-lg border border-coral px-3 py-1.5 text-xs font-bold text-coral disabled:opacity-50"
+                            className="focus-ring rounded-lg border border-coral px-3 py-1.5 text-xs font-bold text-brand-text disabled:opacity-50"
                           >
                             {t("admin.cancellationReasons.deactivate")}
                           </button>

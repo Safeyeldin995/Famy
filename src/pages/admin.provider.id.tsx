@@ -201,7 +201,7 @@ function IdentityDocuments({
                     setRejecting(document.id);
                     setReason("");
                   }}
-                  className="focus-ring min-h-11 rounded-xl border border-coral px-4 text-sm font-bold text-coral"
+                  className="focus-ring min-h-11 rounded-xl border border-coral px-4 text-sm font-bold text-brand-text"
                 >
                   {t("adminReview.reject")}
                 </button>
@@ -341,7 +341,7 @@ function ProviderServices({ provider }: { provider: any }) {
                       setRejecting(row.id);
                       setReason("");
                     }}
-                    className="focus-ring min-h-11 rounded-xl border border-coral px-3 text-sm font-bold text-coral"
+                    className="focus-ring min-h-11 rounded-xl border border-coral px-3 text-sm font-bold text-brand-text"
                   >
                     {t("adminReview.reject")}
                   </button>
@@ -759,7 +759,7 @@ export function AdminProvider({ id }: { id: string }) {
             type="button"
             disabled={action.isPending || approveAll.isPending}
             onClick={() => setConfirmReject(true)}
-            className="focus-ring min-h-11 rounded-xl px-3 text-sm font-bold text-coral disabled:opacity-50"
+            className="focus-ring min-h-11 rounded-xl px-3 text-sm font-bold text-brand-text disabled:opacity-50"
           >
             {t("adminReview.rejectApplication")}
           </button>
@@ -954,7 +954,7 @@ export function AdminProvider({ id }: { id: string }) {
         <button
           type="button"
           onClick={() => setConfirmSuspend(true)}
-          className="focus-ring inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-coral px-4 text-sm font-bold text-coral"
+          className="focus-ring inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-coral px-4 text-sm font-bold text-brand-text"
         >
           <ShieldCheck className="h-4 w-4" />
           {p.onboarding_status === "SUSPENDED"

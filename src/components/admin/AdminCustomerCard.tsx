@@ -54,7 +54,7 @@ export function AdminCustomerCard({ customer: c }: { customer: CustomerCardData 
       <AdminLink
         to="/admin/customer/$id"
         params={{ id: c.id }}
-        className="flex min-h-11 items-center justify-center rounded-xl border text-sm font-bold text-brand"
+        className="flex min-h-11 items-center justify-center rounded-xl border text-sm font-bold text-brand-text"
       >
         {t("admin.customers.view")}
       </AdminLink>

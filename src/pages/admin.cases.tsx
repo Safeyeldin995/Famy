@@ -94,7 +94,7 @@ function BookingContext({ row }: { row: any }) {
         <Link
           to={"/admin/customer/$id" as const}
           params={{ id: booking.customer_id }}
-          className="inline-flex min-h-11 items-center text-brand hover:underline"
+          className="inline-flex min-h-11 items-center text-brand-text hover:underline"
         >
           {booking.customer.full_name}
         </Link>
@@ -105,7 +105,7 @@ function BookingContext({ row }: { row: any }) {
           <Link
             to={"/admin/provider/$id" as const}
             params={{ id: booking.provider.id }}
-            className="inline-flex min-h-11 items-center text-brand hover:underline"
+            className="inline-flex min-h-11 items-center text-brand-text hover:underline"
           >
             {booking.provider.profile.full_name}
           </Link>
@@ -124,7 +124,7 @@ function EvidenceLinks({ paths }: { paths: string[] | undefined }) {
         <button
           key={p}
           onClick={() => openEvidence(p, t)}
-          className="focus-ring flex items-center gap-1 rounded-lg border border-border px-2 py-1 text-xs font-semibold text-brand"
+          className="focus-ring flex items-center gap-1 rounded-lg border border-border px-2 py-1 text-xs font-semibold text-brand-text"
         >
           <Paperclip className="h-3 w-3" /> {t("admin.cases.evidence", { n: i + 1 })}
         </button>
@@ -299,7 +299,7 @@ function DisputeDetail({ row }: { row: any }) {
         )
       ) : (
         <div className="space-y-2 rounded-xl border border-coral/30 bg-coral/5 p-3">
-          <p className="text-xs font-bold text-coral">{t("admin.cases.resolutionNotesRequired")}</p>
+          <p className="text-xs font-bold text-brand-text">{t("admin.cases.resolutionNotesRequired")}</p>
           <textarea
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
@@ -360,7 +360,7 @@ function DisputeDetail({ row }: { row: any }) {
             <button
               disabled={closeBlocked}
               onClick={() => setConfirmClose("rejected")}
-              className="focus-ring rounded-lg border border-coral px-3 py-1.5 text-xs font-bold text-coral disabled:opacity-50"
+              className="focus-ring rounded-lg border border-coral px-3 py-1.5 text-xs font-bold text-brand-text disabled:opacity-50"
             >
               {t("admin.providers.reject")}
             </button>
@@ -438,7 +438,7 @@ function NoShowDetail({ row }: { row: any }) {
         )
       ) : (
         <div className="space-y-2 rounded-xl border border-coral/30 bg-coral/5 p-3">
-          <p className="text-xs font-bold text-coral">{t("admin.cases.resolutionNotesRequired")}</p>
+          <p className="text-xs font-bold text-brand-text">{t("admin.cases.resolutionNotesRequired")}</p>
           <textarea
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
@@ -499,7 +499,7 @@ function NoShowDetail({ row }: { row: any }) {
             <button
               disabled={closeBlocked}
               onClick={() => setConfirmClose("rejected")}
-              className="focus-ring rounded-lg border border-coral px-3 py-1.5 text-xs font-bold text-coral disabled:opacity-50"
+              className="focus-ring rounded-lg border border-coral px-3 py-1.5 text-xs font-bold text-brand-text disabled:opacity-50"
             >
               {t("admin.providers.reject")}
             </button>

@@ -104,7 +104,7 @@ export function AdminWorkQueue({
               className="focus-ring flex min-h-16 items-center justify-between gap-3 rounded-2xl border border-border bg-surface px-4 py-3 shadow-sm hover:border-brand"
             >
               <span className="text-sm font-semibold">{t(`adminHome.queue.${item.key}`)}</span>
-              <span className="min-w-10 rounded-xl bg-brand/10 px-2 py-1 text-center text-lg font-extrabold tabular-nums text-brand">
+              <span className="min-w-10 rounded-xl bg-brand/10 px-2 py-1 text-center text-lg font-extrabold tabular-nums text-brand-text">
                 {counts[item.key].toLocaleString("en-US")}
               </span>
             </Link>
@@ -116,7 +116,7 @@ export function AdminWorkQueue({
               className="focus-ring flex min-h-16 items-center justify-between gap-3 rounded-2xl border border-border bg-surface px-4 py-3 shadow-sm hover:border-brand"
             >
               <span className="text-sm font-semibold">{item.label}</span>
-              <span className="min-w-10 rounded-xl bg-brand/10 px-2 py-1 text-center text-lg font-extrabold tabular-nums text-brand">
+              <span className="min-w-10 rounded-xl bg-brand/10 px-2 py-1 text-center text-lg font-extrabold tabular-nums text-brand-text">
                 {item.count.toLocaleString("en-US")}
               </span>
             </Link>

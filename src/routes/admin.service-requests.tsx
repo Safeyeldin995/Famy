@@ -42,7 +42,7 @@ function AdminServiceRequestsList() {
                     <p className="truncate text-sm font-bold">{name}</p>
                     <p className="truncate text-xs text-muted-foreground">{profile?.full_name}</p>
                   </div>
-                  <span className="text-xs font-bold text-brand">{t("adminServiceRequest.openReview")}</span>
+                  <span className="text-xs font-bold text-brand-text">{t("adminServiceRequest.openReview")}</span>
                 </Link>
               </li>
             );

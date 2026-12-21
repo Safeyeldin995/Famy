@@ -365,7 +365,7 @@ export function ProviderOnboardingFlow({ initialSection }: { initialSection?: On
   };
   const fieldHint = (field: GuidanceField) => {
     const item = localMissing.find(item => item.field === field);
-    return item && attemptedSections.has(item.section as OnboardingSection) ? <p id={`${field}-hint`} className="mt-1 text-xs font-medium text-coral">{itemText(item)}</p> : null;
+    return item && attemptedSections.has(item.section as OnboardingSection) ? <p id={`${field}-hint`} className="mt-1 text-xs font-medium text-brand-text">{itemText(item)}</p> : null;
   };
 
   const toggleAgeChip = (chipId: AgeGroupChipId) => {
@@ -670,7 +670,7 @@ export function ProviderOnboardingFlow({ initialSection }: { initialSection?: On
                     active
                       ? "bg-brand text-brand-foreground"
                       : done
-                        ? "bg-brand/10 text-brand"
+                        ? "bg-brand/10 text-brand-text"
                         : "bg-surface-2 text-muted-foreground"
                   }`}
                 >
@@ -690,14 +690,14 @@ export function ProviderOnboardingFlow({ initialSection }: { initialSection?: On
         {current === "personal" && (
           <Card className="space-y-4 rounded-[1.25rem] p-4">
             <label className="flex cursor-pointer flex-col items-center gap-2 rounded-2xl border border-dashed border-brand/30 bg-brand/[0.04] px-4 py-5">
-              <div className="grid h-20 w-20 place-items-center overflow-hidden rounded-2xl bg-brand/10 text-brand">
+              <div className="grid h-20 w-20 place-items-center overflow-hidden rounded-2xl bg-brand/10 text-brand-text">
                 {shownPhoto ? (
                   <ProfileAvatar preview={shownPhoto} name={legalName} className="h-20 w-20 rounded-full" />
                 ) : (
                   <Camera className="h-6 w-6" strokeWidth={ICON_STROKE_BOLD} aria-hidden="true" />
                 )}
               </div>
-              <span className="text-sm font-bold text-brand">
+              <span className="text-sm font-bold text-brand-text">
                 {t("pro.onboardingWizard.uploadPhoto")}
               </span>
               <span className="text-pro-12 font-medium text-muted-foreground">
@@ -796,7 +796,7 @@ export function ProviderOnboardingFlow({ initialSection }: { initialSection?: On
               </p>
             ) : null}
             {selectionsLoadState === "error" ? (
-              <p className="text-sm font-bold text-coral">
+              <p className="text-sm font-bold text-brand-text">
                 {t("pro.onboardingWizard.savedSelectionsError")}
               </p>
             ) : null}
@@ -836,7 +836,7 @@ export function ProviderOnboardingFlow({ initialSection }: { initialSection?: On
                     <div className="break-words text-sm font-bold text-foreground">
                       {lang === "ar" ? s.name_ar : s.name_en}
                     </div>
-                    {isFixedPackage(s) && <p className="mt-1 text-xs text-brand">{t(packageLabel(s).key, packageLabel(s).values)}</p>}
+                    {isFixedPackage(s) && <p className="mt-1 text-xs text-brand-text">{t(packageLabel(s).key, packageLabel(s).values)}</p>}
                     <div className="mt-0.5 break-words text-xs font-medium text-muted-foreground">
                       {lang === "ar" ? s.category?.name_ar : s.category?.name_en}
                     </div>
@@ -1040,7 +1040,7 @@ export function ProviderOnboardingFlow({ initialSection }: { initialSection?: On
               </p>
             ) : null}
             {coverageLoadState === "error" ? (
-              <p className="text-sm font-bold text-coral">
+              <p className="text-sm font-bold text-brand-text">
                 {t("pro.onboardingWizard.savedSelectionsError")}
               </p>
             ) : null}
@@ -1113,7 +1113,7 @@ export function ProviderOnboardingFlow({ initialSection }: { initialSection?: On
               </p>
             ) : null}
             {referencesLoadState === "error" ? (
-              <p className="text-sm font-bold text-coral">
+              <p className="text-sm font-bold text-brand-text">
                 {t("pro.onboardingWizard.savedSelectionsError")}
               </p>
             ) : null}
@@ -1128,7 +1128,7 @@ export function ProviderOnboardingFlow({ initialSection }: { initialSection?: On
             ].map((ref, idx) => (
               <Card key={idx} className="space-y-3 rounded-[1.25rem] p-4">
                 <div className="flex items-baseline justify-between gap-2">
-                  <div className="text-xs font-extrabold uppercase tracking-wider text-brand">
+                  <div className="text-xs font-extrabold uppercase tracking-wider text-brand-text">
                     {t("pro.onboardingWizard.reference", { n: idx + 1 })}
                   </div>
                   {idx === 1 ? (
@@ -1215,7 +1215,7 @@ export function ProviderOnboardingFlow({ initialSection }: { initialSection?: On
             <ul className="space-y-1 text-xs font-medium text-muted-foreground">
               {missingItems.map(item => (
                 <li key={item.field}>
-                  <button type="button" className="min-h-11 text-start text-coral underline" onClick={() => openMissing(item)}>
+                  <button type="button" className="min-h-11 text-start text-brand-text underline" onClick={() => openMissing(item)}>
                     {t(`pro.onboardingWizard.steps.${item.section}`)}: {itemText(item)}
                   </button>
                 </li>
@@ -1259,7 +1259,7 @@ export function ProviderOnboardingFlow({ initialSection }: { initialSection?: On
 
         <p role="status" aria-live="assertive" className="sr-only">{announcement}</p>
         {err && (
-          <div id="onboarding-error" tabIndex={-1} role="alert" className="rounded-2xl bg-coral/10 px-4 py-3 text-xs font-bold text-coral">
+          <div id="onboarding-error" tabIndex={-1} role="alert" className="rounded-2xl bg-coral/10 px-4 py-3 text-xs font-bold text-brand-text">
             {err}
           </div>
         )}

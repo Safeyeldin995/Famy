@@ -136,7 +136,7 @@ export function BookingChatPanel({ bookingId, status, viewer, compactUnavailable
         ) : msgsQ.isError ? (
           <div className="py-6 text-center">
             <p className="text-xs text-muted-foreground">{t("bookingChat.loadFailed", "Couldn't load messages.")}</p>
-            <button onClick={() => msgsQ.refetch()} className="mt-2 text-xs font-bold text-brand">{t("bookingChat.retry", "Retry")}</button>
+            <button onClick={() => msgsQ.refetch()} className="mt-2 text-xs font-bold text-brand-text">{t("bookingChat.retry", "Retry")}</button>
           </div>
         ) : messages.length === 0 ? (
           <div className="py-6 text-center">

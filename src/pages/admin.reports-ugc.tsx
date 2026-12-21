@@ -199,7 +199,7 @@ export function AdminReportsUgc() {
       {tab === "blocks" ? (
         <>
           {blocksQ.isLoading ? <p className="mt-6">{t("common.loading")}</p> : null}
-          {blocksQ.isError ? <p className="mt-6 text-coral">{t("common.error")}</p> : null}
+          {blocksQ.isError ? <p className="mt-6 text-brand-text">{t("common.error")}</p> : null}
           {!blocksQ.isLoading && !blocksQ.data?.length ? (
             <p className="mt-6 text-muted-foreground">{t("admin.reportsUgc.noBlocks")}</p>
           ) : null}
@@ -227,7 +227,7 @@ export function AdminReportsUgc() {
         </>
       ) : null}
       {tab === "reports" && q.isLoading ? <p className="mt-6">{t("common.loading")}</p> : null}
-      {tab === "reports" && q.isError ? <p className="mt-6 text-coral">{t("common.error")}</p> : null}
+      {tab === "reports" && q.isError ? <p className="mt-6 text-brand-text">{t("common.error")}</p> : null}
       {tab === "reports" && !q.isLoading && !q.data?.length ? (
         <p className="mt-6 text-muted-foreground">{t("admin.reportsUgc.noOpen")}</p>
       ) : null}
@@ -253,7 +253,7 @@ export function AdminReportsUgc() {
                 <Link
                   to="/admin/bookings"
                   search={{ booking: row.booking_id }}
-                  className="font-semibold text-brand hover:underline"
+                  className="font-semibold text-brand-text hover:underline"
                 >
                   {t("admin.reportsUgc.viewBooking")}
                 </Link>
@@ -262,7 +262,7 @@ export function AdminReportsUgc() {
                 <Link
                   to="/admin/provider/$id"
                   params={{ id: row.review.provider_id }}
-                  className="font-semibold text-brand hover:underline"
+                  className="font-semibold text-brand-text hover:underline"
                 >
                   {t("admin.reportsUgc.viewProvider")}
                 </Link>
@@ -315,7 +315,7 @@ export function AdminReportsUgc() {
               {row.review_id ? (
                 <button
                   type="button"
-                  className="focus-ring min-h-11 rounded-xl border border-coral/40 px-4 text-sm font-bold text-coral"
+                  className="focus-ring min-h-11 rounded-xl border border-coral/40 px-4 text-sm font-bold text-brand-text"
                   onClick={() =>
                     setSheet({ kind: "hide_review", reportId: row.id, reviewId: row.review_id! })
                   }

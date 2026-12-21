@@ -54,7 +54,7 @@ export function EditFamilyMemberContent({ id }: { id: string }) {
       <PhoneFrame bg="bg-background" wide="narrow">
         <CustomerPageHeader title={t("common.edit")} backTo="/family-members" />
         <div className="grid flex-1 place-items-center">
-          <Loader2 className="h-6 w-6 animate-spin text-brand" />
+          <Loader2 className="h-6 w-6 animate-spin text-brand-text" />
         </div>
       </PhoneFrame>
     );

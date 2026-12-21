@@ -104,7 +104,7 @@ export function Forgot({
                   }).toString()}`,
                 })
               }
-              className="focus-ring min-h-11 text-sm font-extrabold text-[var(--site-pink)]"
+              className="focus-ring min-h-11 text-sm font-extrabold text-brand-text"
             >
               {t("auth.signUp")}
             </button>

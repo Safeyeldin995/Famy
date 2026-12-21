@@ -97,7 +97,7 @@ export function FamilyMembers() {
                     </Link>
                     <button
                       onClick={() => setDeactivateId(m.id)}
-                      className="focus-ring flex flex-1 items-center justify-center gap-1 rounded-full bg-brand/8 min-h-11 py-2.5 text-pro-12 font-extrabold text-brand"
+                      className="focus-ring flex flex-1 items-center justify-center gap-1 rounded-full bg-brand/8 min-h-11 py-2.5 text-pro-12 font-extrabold text-brand-text"
                     >
                       <Trash2 className="h-3 w-3" /> {t("common.delete")}
                     </button>

@@ -62,8 +62,8 @@ export function SiteLayout({
                 key={item.to}
                 to={item.to}
                 activeOptions={{ exact: true }}
-                className="focus-ring inline-flex min-h-9 items-center rounded-full px-3 text-sm font-bold text-[var(--site-text-2)] transition-colors hover:text-[var(--site-ink)]"
-                activeProps={{ className: "!text-[var(--site-pink)]" }}
+                className="focus-ring inline-flex min-h-11 items-center rounded-full px-3 text-sm font-bold text-[var(--site-text-2)] transition-colors hover:text-[var(--site-ink)]"
+                activeProps={{ className: "!text-brand-text" }}
               >
                 {t(item.key)}
               </Link>
@@ -72,13 +72,13 @@ export function SiteLayout({
           <div className="ms-auto flex items-center gap-1">
             <Link
               to={CUSTOMER_BOOKING_PATH}
-              className="focus-ring hidden min-h-9 items-center rounded-full bg-[var(--site-pink)] px-4 text-sm font-bold text-white sm:inline-flex"
+              className="focus-ring hidden min-h-11 items-center rounded-full bg-[var(--site-pink)] px-4 text-sm font-bold text-white sm:inline-flex"
             >
               {t("site.hero.startBooking")}
             </Link>
             <Link
               to={accountTo}
-              className="focus-ring inline-flex min-h-9 items-center rounded-full border border-[var(--site-line)] px-3 text-sm font-bold text-[var(--site-ink)] transition-colors hover:text-[var(--site-pink)]"
+              className="focus-ring inline-flex min-h-11 items-center rounded-full border border-[var(--site-line)] px-3 text-sm font-bold text-[var(--site-ink)] transition-colors hover:text-brand-text"
             >
               {accountLabel}
             </Link>
@@ -88,7 +88,7 @@ export function SiteLayout({
               onClick={() => setOpen((v) => !v)}
               aria-expanded={open}
               aria-label={t("site.nav.menu")}
-              className="focus-ring grid h-9 w-9 place-items-center rounded-full md:hidden"
+              className="focus-ring grid h-11 w-11 place-items-center rounded-full md:hidden"
             >
               {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
@@ -106,7 +106,7 @@ export function SiteLayout({
                 onClick={() => setOpen(false)}
                 activeOptions={{ exact: true }}
                 className="focus-ring flex min-h-11 items-center rounded-2xl px-2 text-base font-bold"
-                activeProps={{ className: "text-[var(--site-pink)]" }}
+                activeProps={{ className: "text-brand-text" }}
               >
                 {t(item.key)}
               </Link>
@@ -156,7 +156,7 @@ export function SiteLayout({
                 <li key={item.to}>
                   <Link
                     to={item.to}
-                    className="focus-ring inline-flex min-h-10 items-center text-sm text-white/75 hover:text-white"
+                    className="focus-ring inline-flex min-h-11 items-center text-sm text-white/75 hover:text-white"
                   >
                     {t(item.key)}
                   </Link>
@@ -170,7 +170,7 @@ export function SiteLayout({
               <li>
                 <Link
                   to="/terms"
-                  className="focus-ring inline-flex min-h-10 items-center text-sm text-white/75 hover:text-white"
+                  className="focus-ring inline-flex min-h-11 items-center text-sm text-white/75 hover:text-white"
                 >
                   {t("profile.terms")}
                 </Link>
@@ -178,7 +178,7 @@ export function SiteLayout({
               <li>
                 <Link
                   to="/privacy"
-                  className="focus-ring inline-flex min-h-10 items-center text-sm text-white/75 hover:text-white"
+                  className="focus-ring inline-flex min-h-11 items-center text-sm text-white/75 hover:text-white"
                 >
                   {t("profile.privacy")}
                 </Link>
@@ -186,7 +186,7 @@ export function SiteLayout({
               <li>
                 <Link
                   to="/data-deletion"
-                  className="focus-ring inline-flex min-h-10 items-center text-sm text-white/75 hover:text-white"
+                  className="focus-ring inline-flex min-h-11 items-center text-sm text-white/75 hover:text-white"
                 >
                   {t("site.footer.dataDeletion")}
                 </Link>
@@ -194,7 +194,7 @@ export function SiteLayout({
               <li>
                 <Link
                   to="/account/delete"
-                  className="focus-ring inline-flex min-h-10 items-center text-sm text-white/75 hover:text-white"
+                  className="focus-ring inline-flex min-h-11 items-center text-sm text-white/75 hover:text-white"
                 >
                   {t("site.footer.deleteAccount")}
                 </Link>

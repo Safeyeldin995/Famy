@@ -46,7 +46,7 @@ export function AdminFinanceHomeStrip() {
             <span className="text-xs font-bold text-muted-foreground">
               {t("admin.finance.pendingSettlements")}
             </span>
-            <span className="text-lg font-extrabold tabular-nums text-brand">
+            <span className="text-lg font-extrabold tabular-nums text-brand-text">
               {pendingCount.toLocaleString("en-US")}
             </span>
             <span className="text-xs font-semibold text-muted-foreground">
@@ -68,7 +68,7 @@ export function AdminFinanceHomeStrip() {
           </Link>
           <Link
             to="/admin/finance"
-            className="focus-ring flex min-h-16 items-center justify-center rounded-2xl border border-dashed border-border bg-surface-2/40 px-4 py-3 text-sm font-bold text-brand hover:border-brand"
+            className="focus-ring flex min-h-16 items-center justify-center rounded-2xl border border-dashed border-border bg-surface-2/40 px-4 py-3 text-sm font-bold text-brand-text hover:border-brand"
           >
             {t("admin.finance.openDashboard")}
           </Link>

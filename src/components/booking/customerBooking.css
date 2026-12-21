@@ -159,7 +159,7 @@
   background: var(--brand);
 }
 .booking-add {
-  color: var(--brand);
+  color: var(--brand-text);
   font-weight: 800;
   font-size: 14px;
   min-height: 44px;
@@ -201,7 +201,7 @@
   overflow-wrap: anywhere;
 }
 .booking-edit {
-  color: var(--brand);
+  color: var(--brand-text);
   font-size: 13px;
   font-weight: 700;
   min-width: 44px;

@@ -101,10 +101,10 @@ function AdminShellBody({
   if (role.data !== "admin") {
     return (
       <div className="flex min-h-dvh flex-col items-center justify-center gap-3 bg-background px-8 text-center">
-        <ShieldCheck className="h-10 w-10 text-brand" />
+        <ShieldCheck className="h-10 w-10 text-brand-text" />
         <h1 className="text-xl font-extrabold">{t("admin.layout.adminOnlyTitle")}</h1>
         <p className="text-sm text-muted-foreground">{t("admin.layout.adminOnlyBody")}</p>
-        <Link to="/" className="focus-ring mt-2 text-sm font-semibold text-brand">
+        <Link to="/" className="focus-ring mt-2 text-sm font-semibold text-brand-text">
           {t("admin.layout.backToSite")}
         </Link>
       </div>
@@ -137,7 +137,7 @@ function AdminShellBody({
             ? "bg-coral text-white"
             : active
               ? "bg-brand-foreground/20 text-brand-foreground"
-              : "bg-brand/15 text-brand"
+              : "bg-brand/15 text-brand-text"
         }`}
       >
         {count > 99 ? "99+" : count.toLocaleString("en-US")}
@@ -161,7 +161,7 @@ function AdminShellBody({
               <AdminGlobalSearch />
               <button
                 type="button"
-                className="focus-ring grid h-9 w-9 place-items-center rounded-lg border border-border bg-surface text-foreground lg:hidden"
+                className="focus-ring grid h-11 w-11 place-items-center rounded-lg border border-border bg-surface text-foreground lg:hidden"
                 onClick={() => setMobileNavOpen((open) => !open)}
                 aria-expanded={mobileNavOpen}
                 aria-controls="admin-mobile-nav"
@@ -175,7 +175,7 @@ function AdminShellBody({
               </button>
               <Link
                 to="/"
-                className="focus-ring hidden items-center gap-1 whitespace-nowrap rounded-lg px-2 py-1.5 text-xs font-bold text-brand hover:bg-brand/10 sm:inline-flex"
+                className="focus-ring hidden items-center gap-1 whitespace-nowrap rounded-lg px-2 py-1.5 text-xs font-bold text-brand-text hover:bg-brand/10 sm:inline-flex"
               >
                 {t("admin.layout.backToSite")}
               </Link>
@@ -207,7 +207,7 @@ function AdminShellBody({
               <button
                 type="button"
                 onClick={() => setCollapsed((c) => !c)}
-                className="focus-ring grid h-8 w-8 place-items-center rounded-lg text-muted-foreground hover:bg-surface-2 hover:text-foreground"
+                className="focus-ring grid h-10 w-10 place-items-center rounded-lg text-muted-foreground hover:bg-surface-2 hover:text-foreground"
                 aria-label={
                   collapsed
                     ? t("admin.layout.expandSidebar", "Expand sidebar")

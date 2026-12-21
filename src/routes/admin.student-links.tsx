@@ -97,7 +97,7 @@ function AdminStudentLinks() {
                 <Link
                   to="/admin/customer/$id"
                   params={{ id: row.student_id }}
-                  className="font-semibold hover:text-brand"
+                  className="font-semibold hover:text-brand-text"
                 >
                   {row.student_name}
                 </Link>
@@ -106,7 +106,7 @@ function AdminStudentLinks() {
                     <Link
                       to="/admin/customer/$id"
                       params={{ id: row.parent_id }}
-                      className="hover:text-brand"
+                      className="hover:text-brand-text"
                     >
                       {row.parent_name || t("admin.studentLinks.parent")}
                     </Link>
@@ -130,14 +130,14 @@ function AdminStudentLinks() {
                   {t(`admin.studentLinks.status.${row.status}`)}
                 </span>
                 {row.removed_by_student ? (
-                  <span className="rounded-full bg-coral/10 px-2 py-0.5 text-xs font-bold text-coral">
+                  <span className="rounded-full bg-coral/10 px-2 py-0.5 text-xs font-bold text-brand-text">
                     {t("admin.studentLinks.removedByStudent")}
                   </span>
                 ) : null}
                 {REVOKABLE.includes(row.status) ? (
                   <button
                     type="button"
-                    className="focus-ring rounded-xl border border-coral px-3 py-1.5 text-xs font-bold text-coral"
+                    className="focus-ring rounded-xl border border-coral px-3 py-1.5 text-xs font-bold text-brand-text"
                     onClick={() => setRevokeId(row.link_id)}
                   >
                     {t("admin.studentLinks.revoke")}

@@ -140,7 +140,7 @@ function UpcomingBookingCard({
         />
         <div className="min-w-0 flex-1 truncate text-pro-16 font-extrabold">{name}</div>
         <div className="shrink-0 text-end">
-          <div className="whitespace-nowrap text-pro-16 font-extrabold text-brand">
+          <div className="whitespace-nowrap text-pro-16 font-extrabold text-brand-text">
             {formatEGP(providerBookingValue(booking))}
           </div>
           <div className="text-pro-12 font-medium text-muted-foreground">
@@ -158,7 +158,7 @@ function UpcomingBookingCard({
             </StatusPill>
           )}
           {nextStepKey ? (
-            <p className="text-pro-13 font-extrabold text-brand">{t(nextStepKey)}</p>
+            <p className="text-pro-13 font-extrabold text-brand-text">{t(nextStepKey)}</p>
           ) : null}
         </div>
       ) : null}
@@ -216,7 +216,7 @@ function ProBookings() {
     return (
       <ProviderShell>
         <div className="px-5 py-20">
-          <Loader2 className="h-8 w-8 animate-spin text-brand" />
+          <Loader2 className="h-8 w-8 animate-spin text-brand-text" />
         </div>
       </ProviderShell>
     );

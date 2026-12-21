@@ -94,7 +94,7 @@ function ContactCard({
       rel="noreferrer"
       className={`focus-ring flex items-center gap-5 p-6 transition-opacity hover:opacity-95 ${v5Card}`}
     >
-      <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-brand/10 text-brand">
+      <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-brand/10 text-brand-text">
         {icon}
       </span>
       <span>

@@ -672,7 +672,7 @@ export function AdminPayments({ search }: { search: { tab?: PaymentsTab; status?
         <Link
           to="/admin/payments"
           search={{ tab: "fee_payments" }}
-          className="block rounded-xl border border-border bg-surface px-3 py-2 text-sm font-bold text-brand hover:underline"
+          className="block rounded-xl border border-border bg-surface px-3 py-2 text-sm font-bold text-brand-text hover:underline"
         >
           {t("admin.paymentsQueue.feePaymentsWaiting", { count: feePayments })}
         </Link>

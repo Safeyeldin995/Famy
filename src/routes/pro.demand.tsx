@@ -26,7 +26,7 @@ function ProDemandPage() {
             <p className="text-sm font-bold text-foreground">{t("tutorDemand.empty")}</p>
             <Link
               to={proPath("/pro") as "/pro"}
-              className="mt-3 inline-flex min-h-11 items-center font-extrabold text-brand"
+              className="mt-3 inline-flex min-h-11 items-center font-extrabold text-brand-text"
             >
               {t("common.back")}
             </Link>

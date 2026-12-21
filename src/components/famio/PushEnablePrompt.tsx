@@ -62,7 +62,7 @@ export function PushEnablePrompt({ open, audience, onOpenChange }: Props) {
     <AlertDialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : handleDismiss())}>
       <AlertDialogContent className="max-w-sm rounded-3xl">
         <AlertDialogHeader>
-          <div className="mx-auto mb-2 grid h-12 w-12 place-items-center rounded-2xl bg-brand/10 text-brand">
+          <div className="mx-auto mb-2 grid h-12 w-12 place-items-center rounded-2xl bg-brand/10 text-brand-text">
             <Bell className="h-6 w-6" aria-hidden="true" />
           </div>
           <AlertDialogTitle className="text-center">{t("pushPrompt.title")}</AlertDialogTitle>

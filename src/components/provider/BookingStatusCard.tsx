@@ -23,7 +23,7 @@ export function BookingStatusCard({ status }: { status: string }) {
             <li
               key={key}
               aria-current={i === index ? "step" : undefined}
-              className={`flex items-center gap-2 text-pro-13 ${i <= index ? "font-bold text-brand" : "text-muted-foreground"}`}
+              className={`flex items-center gap-2 text-pro-13 ${i <= index ? "font-bold text-brand-text" : "text-muted-foreground"}`}
             >
               <span
                 className={`grid h-5 w-5 place-items-center rounded-full ${i <= index ? "bg-brand text-white" : "bg-surface-2"}`}

@@ -128,7 +128,7 @@ function AdminMonitoring() {
           ))}
         </div>
       ) : summaryQ.isError ? (
-        <div className="flex items-center gap-2 rounded-2xl border border-coral/30 bg-coral/5 p-4 text-sm text-coral">
+        <div className="flex items-center gap-2 rounded-2xl border border-coral/30 bg-coral/5 p-4 text-sm text-brand-text">
           <AlertTriangle className="h-4 w-4 shrink-0" />
           {t("admin.monitoring.summaryError")}
           <button
@@ -176,7 +176,7 @@ function AdminMonitoring() {
             {(errorLogsQ.data ?? []).map((row) => (
               <li key={row.id} className="rounded-xl border border-border/60 p-2 text-xs">
                 <div className="flex items-center gap-2">
-                  <span className="rounded-full bg-coral/10 px-2 py-0.5 text-xs font-bold uppercase text-coral">
+                  <span className="rounded-full bg-coral/10 px-2 py-0.5 text-xs font-bold uppercase text-brand-text">
                     {t("adminCatalog.systemError")}
                   </span>
                   <span className="text-xs text-muted-foreground">
@@ -219,7 +219,7 @@ function AdminMonitoring() {
                 className="flex items-center justify-between gap-2 rounded-xl border border-border/60 p-2 text-xs"
               >
                 <div>
-                  <span className="rounded-full bg-coral/10 px-2 py-0.5 text-xs font-bold uppercase text-coral">
+                  <span className="rounded-full bg-coral/10 px-2 py-0.5 text-xs font-bold uppercase text-brand-text">
                     {t(`adminCatalog.states.${row.status}`, {
                       defaultValue: t("adminCatalog.unknown"),
                     })}
@@ -237,7 +237,7 @@ function AdminMonitoring() {
                 <Link
                   to={"/admin/payments" as const}
                   search={{ tab: "all", status: row.status }}
-                  className="focus-ring inline-flex min-h-11 shrink-0 items-center rounded-lg border border-border px-3 font-semibold text-brand"
+                  className="focus-ring inline-flex min-h-11 shrink-0 items-center rounded-lg border border-border px-3 font-semibold text-brand-text"
                 >
                   {t("admin.monitoring.review")}
                 </Link>
@@ -261,7 +261,7 @@ function AdminMonitoring() {
               <li key={row.id} className="rounded-xl border border-border/60 p-2 text-xs">
                 <span
                   className={`rounded-full px-2 py-0.5 text-xs font-bold uppercase ${
-                    row.status === "dead" ? "bg-coral/10 text-coral" : "bg-amber-100 text-amber-700"
+                    row.status === "dead" ? "bg-coral/10 text-brand-text" : "bg-amber-100 text-amber-700"
                   }`}
                 >
                   {t(`adminCatalog.states.${row.status}`, {

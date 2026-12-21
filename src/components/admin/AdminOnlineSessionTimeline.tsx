@@ -24,7 +24,7 @@ export function AdminOnlineSessionTimeline({
   }
   if (eventsQ.isError) {
     return (
-      <p className="mt-3 text-xs text-coral">{t("admin.bookings.sessionTimelineError")}</p>
+      <p className="mt-3 text-xs text-brand-text">{t("admin.bookings.sessionTimelineError")}</p>
     );
   }
   const rows = eventsQ.data ?? [];
@@ -62,7 +62,7 @@ export function AdminOnlineSessionTimeline({
                 <span>{operationDate(ev.left_at, i18n.language)}</span>
               </>
             ) : (
-              <span className="text-brand">{t("admin.bookings.sessionInCall")}</span>
+              <span className="text-brand-text">{t("admin.bookings.sessionInCall")}</span>
             )}
           </li>
         ))}

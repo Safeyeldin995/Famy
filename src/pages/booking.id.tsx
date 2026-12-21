@@ -444,7 +444,7 @@ export function BookingDetailContent({
           )}
           <a
             href="#booking-chat"
-            className="focus-ring inline-flex min-h-11 min-w-11 items-center justify-center text-pro-13 font-bold text-brand"
+            className="focus-ring inline-flex min-h-11 min-w-11 items-center justify-center text-pro-13 font-bold text-brand-text"
           >
             {t("provider.message")}
           </a>
@@ -716,7 +716,7 @@ export function BookingDetailContent({
                   on: !(favIdsQ.data ?? []).includes(provider.id),
                 })
               }
-              className="mt-3 inline-flex min-h-11 items-center gap-2 text-sm font-extrabold text-brand"
+              className="mt-3 inline-flex min-h-11 items-center gap-2 text-sm font-extrabold text-brand-text"
             >
               <Star className="h-4 w-4" />{" "}
               {(favIdsQ.data ?? []).includes(provider.id)
@@ -851,7 +851,7 @@ export function BookingDetailContent({
             <button
               onClick={() => setDialog("no_show")}
               disabled={reportNoShowMut.isPending}
-              className="mt-4 w-full rounded-full py-3 text-sm font-extrabold text-brand disabled:opacity-50"
+              className="mt-4 w-full rounded-full py-3 text-sm font-extrabold text-brand-text disabled:opacity-50"
             >
               {t("bookingDetail.reportNoShow")}
             </button>
@@ -869,7 +869,7 @@ export function BookingDetailContent({
                 <button
                   onClick={() => setDialog("no_show")}
                   disabled={reportNoShowMut.isPending}
-                  className="min-h-11 w-full py-2 text-xs font-extrabold text-brand disabled:opacity-50"
+                  className="min-h-11 w-full py-2 text-xs font-extrabold text-brand-text disabled:opacity-50"
                 >
                   {t("bookingDetail.reportNoShow")}
                 </button>
@@ -908,7 +908,7 @@ export function BookingDetailContent({
             <button
               onClick={() => setDialog("dispute")}
               disabled={openDispute.isPending}
-              className="mt-2 min-h-11 w-full py-2 text-xs font-extrabold text-brand disabled:opacity-50"
+              className="mt-2 min-h-11 w-full py-2 text-xs font-extrabold text-brand-text disabled:opacity-50"
             >
               {t("bookingDetail.disputeCompletion")}
             </button>
@@ -1254,7 +1254,7 @@ export function BookingDetailContent({
 function Line({ icon, label }: { icon: React.ReactNode; label: string }) {
   return (
     <div className="flex items-start gap-3">
-      <div className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-brand/10 text-brand">
+      <div className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-brand/10 text-brand-text">
         {icon}
       </div>
       <span className="pt-1.5 font-medium">{label}</span>
@@ -1273,7 +1273,7 @@ function Action({
 }) {
   return (
     <button onClick={onClick} className={`focus-ring p-3 text-center active:scale-95 ${v5Card}`}>
-      <div className="mx-auto grid h-10 w-10 place-items-center rounded-full bg-brand/8 text-brand">
+      <div className="mx-auto grid h-10 w-10 place-items-center rounded-full bg-brand/8 text-brand-text">
         {icon}
       </div>
       <div className="mt-1.5 text-pro-12 font-extrabold">{label}</div>
@@ -1360,7 +1360,7 @@ function downloadIcs(b: {
 function NextStep({ icon, title, body }: { icon: React.ReactNode; title: string; body: string }) {
   return (
     <li className="flex items-start gap-3">
-      <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand/8 text-brand">
+      <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand/8 text-brand-text">
         {icon}
       </div>
       <div className="min-w-0">

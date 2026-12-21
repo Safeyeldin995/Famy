@@ -65,7 +65,7 @@ export function AdminChangePasswordButton() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="focus-ring inline-flex h-9 items-center gap-1 rounded-lg px-2 text-xs font-bold text-muted-foreground hover:bg-surface-2 hover:text-foreground"
+        className="focus-ring inline-flex h-11 items-center gap-1 rounded-lg px-2 text-xs font-bold text-muted-foreground hover:bg-surface-2 hover:text-foreground"
         aria-label={t("adminPassword.open")}
       >
         <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
@@ -141,7 +141,7 @@ function AdminChangePasswordDialog({ onClose }: { onClose: () => void }) {
           <button
             type="button"
             onClick={onClose}
-            className="focus-ring grid h-9 w-9 place-items-center rounded-lg"
+            className="focus-ring grid h-11 w-11 place-items-center rounded-lg"
             aria-label={t("common.cancel")}
           >
             <X className="h-4 w-4" aria-hidden="true" />
@@ -188,14 +188,14 @@ function AdminChangePasswordDialog({ onClose }: { onClose: () => void }) {
             />
           </label>
           {tooShort ? (
-            <p className="text-xs text-coral">
+            <p className="text-xs text-brand-text">
               {t("adminPassword.weak", { min: EMAIL_PASSWORD_MIN_LENGTH })}
             </p>
           ) : null}
-          {mismatch ? <p className="text-xs text-coral">{t("adminPassword.mismatch")}</p> : null}
-          {sameAsOld ? <p className="text-xs text-coral">{t("adminPassword.same")}</p> : null}
+          {mismatch ? <p className="text-xs text-brand-text">{t("adminPassword.mismatch")}</p> : null}
+          {sameAsOld ? <p className="text-xs text-brand-text">{t("adminPassword.same")}</p> : null}
           {error ? (
-            <p className="text-xs font-semibold text-coral" role="alert">
+            <p className="text-xs font-semibold text-brand-text" role="alert">
               {error}
             </p>
           ) : null}

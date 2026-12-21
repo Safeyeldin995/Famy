@@ -54,7 +54,7 @@ function AdminPriceChangeRequestsList() {
                       {row.liveAmount ?? "—"} → {row.pendingAmount} EGP
                     </p>
                   </div>
-                  <span className="text-xs font-bold text-brand">
+                  <span className="text-xs font-bold text-brand-text">
                     {t("adminPriceChange.openReview")}
                   </span>
                 </Link>

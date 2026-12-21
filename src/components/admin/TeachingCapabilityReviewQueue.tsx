@@ -185,7 +185,7 @@ export function TeachingCapabilityReviewQueue({ providerId }: { providerId: stri
                       if (rejecting === group.key) decide("rejected");
                       else setRejecting(group.key);
                     }}
-                    className="focus-ring min-h-11 rounded-xl border border-coral px-4 text-sm font-bold text-coral disabled:opacity-50"
+                    className="focus-ring min-h-11 rounded-xl border border-coral px-4 text-sm font-bold text-brand-text disabled:opacity-50"
                   >
                     {t(rejecting === group.key ? "common.confirm" : "adminReview.reject")}
                   </button>

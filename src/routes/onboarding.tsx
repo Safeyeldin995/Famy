@@ -40,7 +40,7 @@ function Onboarding() {
           <button
             type="button"
             onClick={finish}
-            className="focus-ring min-h-11 min-w-11 px-2 py-3 justify-self-start text-sm font-extrabold text-brand"
+            className="focus-ring min-h-11 min-w-11 px-2 py-3 justify-self-start text-sm font-extrabold text-brand-text"
           >
             {t("onboarding.skip")}
           </button>
