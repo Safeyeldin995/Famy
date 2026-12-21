@@ -26,7 +26,6 @@ import { resolveDisplayText } from "@/lib/translation/textLanguage";
 import { translationKey, useTextTranslations } from "@/lib/translation/useTextTranslations";
 import { useProviderTrustStats } from "@/lib/db/trust-queries";
 import {
-  DIRECTORY_TRACKS,
   NO_CURRICULUM_CODE,
   groupCapabilitiesByProvider,
   sortDirectoryTutors,
@@ -34,8 +33,8 @@ import {
   tutorMatchesFilter,
   type DirectoryCapability,
   type DirectorySort,
-  type DirectoryTrack,
 } from "@/lib/online/onlineTutorDirectory";
+import { DIRECTORY_TRACKS, type DirectoryTrack } from "@/lib/online/onlineTutorTracks";
 import { v5Card, v5Selection } from "@/lib/web/v5Classes";
 
 type TutorsSearch = { curriculum?: string; track?: DirectoryTrack };

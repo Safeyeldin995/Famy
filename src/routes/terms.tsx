@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { LegalPage } from "@/components/site/LegalPage";
-import { TERMS_DOC, LEGAL_HEAD } from "@/lib/site/legalContent";
+import { TERMS_DOC } from "@/lib/site/legalContent";
+import { LEGAL_HEAD } from "@/lib/site/legalHead";
 import { siteHead, siteLanguage } from "@/lib/site/seo";
 
 export const Route = createFileRoute("/terms")({

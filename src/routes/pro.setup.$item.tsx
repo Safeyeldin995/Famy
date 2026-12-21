@@ -9,7 +9,7 @@ import { ProviderSetupForm, type SetupEdits } from "@/components/provider/Provid
 import { setupItems, type SetupItem } from "@/lib/provider/setupItems";
 import { GroupedTeachingSetup } from "@/components/provider/GroupedTeachingSetup";
 import { CredentialsPage } from "@/components/provider/CredentialsEditor";
-import { credentialItems, type CredentialKind } from "@/lib/provider/credentials";
+import { credentialItems, type CredentialKind } from "@/lib/provider/credentialKinds";
 import { QueryError } from "@/components/famio/QueryError";
 import {
   useMyProvider,
@@ -42,7 +42,7 @@ import {
   type SetupSnapshot,
 } from "@/lib/provider/setupHelpers";
 import { supabase } from "@/integrations/supabase/client";
-import { readDemandPrefill, type DemandPrefill } from "@/lib/provider/tutorDemandInsights";
+import { readDemandPrefill, type DemandPrefill } from "@/lib/provider/demandPrefill";
 import { isTutoringCategorySlug } from "@/lib/tutoring/teachingCapabilities";
 export const Route = createFileRoute("/pro/setup/$item")({
   validateSearch: (search: Record<string, unknown>): DemandPrefill => readDemandPrefill(search),
