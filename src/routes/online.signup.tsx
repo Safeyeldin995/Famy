@@ -195,16 +195,14 @@ function OnlineWebSignUp({ returnTo }: { returnTo: string }) {
         <p className="text-pro-12 leading-6 text-muted-foreground">
           {t("auth.terms")}{" "}
           <Link
-            to="/content/$key"
-            params={{ key: "terms" }}
+            to="/terms"
             className="font-bold text-foreground underline underline-offset-4"
           >
             {t("auth.termsLink")}
           </Link>{" "}
           {t("auth.and")}{" "}
           <Link
-            to="/content/$key"
-            params={{ key: "privacy" }}
+            to="/privacy"
             className="font-bold text-foreground underline underline-offset-4"
           >
             {t("auth.privacyLink")}

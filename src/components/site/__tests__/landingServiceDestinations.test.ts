@@ -31,7 +31,7 @@ describe("landing service destinations", () => {
   it("keeps primary site booking CTAs on allowed public web paths", () => {
     const productionFlags = {};
     const siteNavPaths = ["/", "/online", "/about", "/help", "/contact"] as const;
-    const siteLegalPaths = ["/content/terms", "/content/privacy", "/account/delete"] as const;
+    const siteLegalPaths = ["/terms", "/privacy", "/data-deletion", "/account/delete"] as const;
 
     expect(CUSTOMER_BOOKING_PATH).toBe("/online");
     for (const path of [CUSTOMER_BOOKING_PATH, ...siteNavPaths, ...siteLegalPaths]) {

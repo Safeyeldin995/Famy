@@ -8,6 +8,7 @@ import {
   EMAIL_PASSWORD_MIN_LENGTH,
   signUpCustomerWithEmailMobile,
 } from "@/lib/auth/customerEmailAuth";
+import { openLegalPage } from "@/lib/legalLinks";
 import { AuthLabeledField, AuthPasswordField, AuthTextField } from "@/ui/auth/AuthFields";
 import { SignupGenderChoice } from "@/ui/auth/SignupGenderChoice";
 import type { AvatarStyle } from "@shared/avatar/avatarStyle";
@@ -17,7 +18,7 @@ import { KeyboardFormScreen } from "@/ui/KeyboardFormScreen";
 import { ErrorBanner } from "@/ui/ErrorBanner";
 
 export default function EmailSignupScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -104,6 +105,26 @@ export default function EmailSignupScreen() {
           {t(passwordRuleErrorKey(password) as string)}
         </Text>
       ) : null}
+      <Text size="xs" tone="muted">
+        {t("auth.terms")}{" "}
+        <Text
+          size="xs"
+          weight="heavy"
+          tone="brand"
+          onPress={() => openLegalPage("/terms", i18n.language)}
+        >
+          {t("auth.termsLink")}
+        </Text>{" "}
+        {t("auth.and")}{" "}
+        <Text
+          size="xs"
+          weight="heavy"
+          tone="brand"
+          onPress={() => openLegalPage("/privacy", i18n.language)}
+        >
+          {t("auth.privacyLink")}
+        </Text>
+      </Text>
       {error ? <ErrorBanner>{error}</ErrorBanner> : null}
     </KeyboardFormScreen>
   );

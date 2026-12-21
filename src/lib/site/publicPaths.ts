@@ -6,7 +6,8 @@ export const PUBLIC_STATIC_SITEMAP_PATHS = [
   "/about",
   "/help",
   "/contact",
-  "/content/terms",
-  "/content/privacy",
+  "/terms",
+  "/privacy",
+  "/data-deletion",
   "/account/delete",
 ] as const;

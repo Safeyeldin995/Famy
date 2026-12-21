@@ -4,6 +4,7 @@ import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { Globe, LogOut, MoreHorizontal } from "lucide-react-native";
 import { reloadAppAsync } from "expo";
+import { openLegalPage } from "@/lib/legalLinks";
 import { applyDirection, saveLanguage } from "@/lib/i18n";
 import { signOutWithPushRevoke } from "@/lib/push";
 import { ActionError, Row } from "@/ui/Page";
@@ -64,17 +65,11 @@ export function ProviderAccountMenu() {
             />
             <Row
               label={t("profile.terms")}
-              onPress={() =>
-                void (close(),
-                router.push({ pathname: "/content/[key]", params: { key: "terms" } }))
-              }
+              onPress={() => void (close(), openLegalPage("/terms", i18n.language))}
             />
             <Row
               label={t("profile.privacy")}
-              onPress={() =>
-                void (close(),
-                router.push({ pathname: "/content/[key]", params: { key: "privacy" } }))
-              }
+              onPress={() => void (close(), openLegalPage("/privacy", i18n.language))}
             />
             <Row
               label={t("accountDeletion.menuLabel")}

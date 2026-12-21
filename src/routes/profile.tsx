@@ -184,12 +184,12 @@ function Profile() {
               label={t("profile.help")}
             />
             <Row
-              to="/content/terms"
+              to="/terms"
               icon={<FileText className="h-5 w-5" />}
               label={t("profile.terms")}
             />
             <Row
-              to="/content/privacy"
+              to="/privacy"
               icon={<Shield className="h-5 w-5" />}
               label={t("profile.privacy")}
             />

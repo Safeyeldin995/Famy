@@ -20,7 +20,7 @@ describe("normalizeWebPathname", () => {
 
 describe("isWebSurfacePathAllowed", () => {
   it("allows the landing and static marketing pages", () => {
-    for (const path of ["/", "/about", "/contact", "/help", "/content/privacy"]) {
+    for (const path of ["/", "/about", "/contact", "/help", "/content/privacy", "/terms", "/privacy", "/data-deletion"]) {
       expect(isWebSurfacePathAllowed(path, {}, off)).toBe(true);
     }
   });
