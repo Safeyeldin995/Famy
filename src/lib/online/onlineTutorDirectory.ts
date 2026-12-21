@@ -20,14 +20,9 @@ export type DirectoryCapability = {
   price: number;
 };
 
-/** Tracks with no school curriculum, matched by subject code prefix. */
-export type DirectoryTrack = "quran" | "music" | "languages";
+import type { DirectoryTrack } from "./onlineTutorTracks";
 
-/**
- * Tracks offered online (29 Nov 2026): Quran and languages. Music is at home only,
- * so it is not an online track (its tutors are not online-eligible either).
- */
-export const DIRECTORY_TRACKS: readonly DirectoryTrack[] = ["quran", "languages"] as const;
+export { DIRECTORY_TRACKS, type DirectoryTrack } from "./onlineTutorTracks";
 
 /** Curriculum code used for subjects with no school curriculum. */
 export const NO_CURRICULUM_CODE = "na";

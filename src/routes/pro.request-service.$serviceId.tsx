@@ -5,7 +5,7 @@ import { useAllServices, useMyProvider, useMyProviderServices } from "@/lib/db/p
 import { proPath } from "@/lib/provider/proPath";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { readDemandPrefill, type DemandPrefill } from "@/lib/provider/tutorDemandInsights";
+import { readDemandPrefill, type DemandPrefill } from "@/lib/provider/demandPrefill";
 
 export const Route = createFileRoute("/pro/request-service/$serviceId")({
   validateSearch: (search: Record<string, unknown>): DemandPrefill => readDemandPrefill(search),

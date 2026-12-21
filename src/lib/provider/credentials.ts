@@ -59,12 +59,9 @@ export type PublicCredentials = {
   certificates: { id: string; title: string; issuer: string; issued_year: number | null }[];
 };
 
-export type CredentialKind = "education" | "experience" | "certificates";
-export const credentialItems: readonly CredentialKind[] = [
-  "education",
-  "experience",
-  "certificates",
-];
+import { credentialItems, type CredentialKind } from "./credentialKinds";
+
+export { credentialItems, type CredentialKind };
 
 export const CREDENTIALS_BUCKET = "provider-credentials";
 export const CREDENTIAL_MAX_ROWS = 15;

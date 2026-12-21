@@ -1,5 +1,5 @@
 import { toast } from "sonner";
-import { applyStepSearch } from "@/lib/provider/changesHomeModel";
+import { applyStepSearch } from "@/lib/provider/applyStepSearch";
 import { createFileRoute, Navigate, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
