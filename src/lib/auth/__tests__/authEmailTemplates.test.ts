@@ -31,9 +31,11 @@ describe("auth email templates", () => {
         expect(ar).toBeGreaterThan(-1);
         expect(en).toBeGreaterThan(ar);
         expect(html).toContain("#f10e72");
-        // Only the live site may be referenced (logo and footer link); no other hosts.
-        expect(html).not.toMatch(/https?:\/\/(?!www\.w3\.org|famyeg\.com)/);
+        // Only the live site (logo, footer link) and Google Fonts may be referenced.
+        expect(html).not.toMatch(/https?:\/\/(?!www\.w3\.org|famyeg\.com|fonts\.googleapis\.com|fonts\.gstatic\.com)/);
         expect(html).toContain("https://famyeg.com/email/famy-wordmark.png");
+        expect(html).toContain("fonts.googleapis.com/css2?family=Noto+Kufi+Arabic");
+        expect(html).toContain("'Noto Kufi Arabic','Segoe UI',Tahoma,'Geeza Pro'");
         expect(html).toContain('alt="فامي"');
         expect(html).toContain('name="color-scheme"');
         expect(html).toContain("prefers-color-scheme:dark");
