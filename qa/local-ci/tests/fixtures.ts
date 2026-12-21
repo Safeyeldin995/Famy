@@ -140,6 +140,15 @@ export async function openAs(browser: Browser, role: Role) {
   return { context, page, errors, stubbedHosts };
 }
 
+/**
+ * Wait until React has hydrated the page (the root component sets
+ * `data-hydrated` on <html>). Server-rendered forms accept typing before that,
+ * but a click on a hydration-only control is dropped, so forms are filled after.
+ */
+export async function waitForHydration(page: Page) {
+  await expect(page.locator("html[data-hydrated='true']")).toBeAttached({ timeout: 30_000 });
+}
+
 export function expectNoErrors(errors: ReturnType<typeof captureErrors>) {
   const { console: consoleErrors, network } = errors.readErrors();
   expect.soft(network, "no failed requests").toEqual([]);

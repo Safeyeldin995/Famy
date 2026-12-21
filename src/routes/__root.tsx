@@ -201,6 +201,10 @@ function RootComponent() {
   useEffect(() => {
     initSentryClient();
   }, []);
+  useEffect(() => {
+    // Marks the page as interactive once React owns it (child effects have run).
+    document.documentElement.dataset.hydrated = "true";
+  }, []);
   return (
     <QueryClientProvider client={queryClient}>
       <AuthCacheBridge onIdentityChange={remountForIdentity} />

@@ -19,9 +19,9 @@ import { createClient, type Session, type SupabaseClient } from "@supabase/supab
 import { supabaseAuthStorageKey, LOCAL_CI_APP_PORT } from "../local-ci/env.mjs";
 import { LOCAL_CI_PASSWORD } from "../local-ci/fixtures.mjs";
 import { stubExternalNetwork } from "../local-ci/stub-network";
-import { test, expect, db, openAs, seed, authenticatedClient, setKnownOtp } from "../local-ci/tests/fixtures";
+import { test, expect, db, openAs, seed, authenticatedClient, setKnownOtp, waitForHydration } from "../local-ci/tests/fixtures";
 
-export { test, expect, db, openAs, seed, authenticatedClient };
+export { test, expect, db, openAs, seed, authenticatedClient, waitForHydration };
 
 const SUPABASE_URL = () => process.env.LOCAL_SUPABASE_URL!;
 const PUBLISHABLE_KEY = () => process.env.LOCAL_SUPABASE_PUBLISHABLE_KEY!;
@@ -340,7 +340,7 @@ async function signUpViaPhone(browser: Browser, loginPath: string) {
   const local = testPhone();
   await page.goto(loginPath);
   // The page hydrates after first paint; type once the form is interactive.
-  await page.waitForLoadState("networkidle");
+  await waitForHydration(page);
   const phoneInput = page.getByLabel("رقم الهاتف");
   await phoneInput.click();
   await phoneInput.pressSequentially(local.slice(1));
