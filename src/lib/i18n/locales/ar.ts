@@ -1454,7 +1454,7 @@ const ar: Translation = {
     splash: "شاشة البداية",
     splashDesc: "شعار فامي المتحرك على الخلفية الوردية",
     onboarding: "التعريف بالتطبيق",
-    onboardingDesc: "مقدمة من ٣ خطوات مع رسوم توضيحية",
+    onboardingDesc: "مقدمة من 3 خطوات مع رسوم توضيحية",
     registration: "التسجيل",
     registrationDesc: "تسجيل الدخول وإنشاء حساب — تصميم جديد",
     homeDesc: "الصفحة الرئيسية — الفئات ومقدمو الخدمة المميزون",
@@ -4727,7 +4727,7 @@ const ar: Translation = {
     operations: {
       subtitle: "المهام التي تنتظر فريق الإدارة، وكل قائمة محدثة مباشرة",
       summaryError: "تعذر تحميل البيانات",
-      retry: "إعادة المحاولة",
+      retry: "حاول مرة أخرى",
       ageLessThanHour: "أقل من ساعة",
       ageHours: "{{count}} ساعة",
       ageDays: "{{count}} يوم",
@@ -4759,7 +4759,7 @@ const ar: Translation = {
     monitoring: {
       subtitle: "متابعة أخطاء التطبيق والمدفوعات والإشعارات التي لم تكتمل",
       summaryError: "تعذر تحميل البيانات",
-      retry: "إعادة المحاولة",
+      retry: "حاول مرة أخرى",
       queueError: "تعذر تحميل البيانات",
       queueEmpty: "لا توجد عناصر خلال آخر 7 أيام",
       recentErrors: "أخطاء التطبيق الأخيرة",
@@ -6253,7 +6253,7 @@ const ar: Translation = {
     deliveryOnline: "أونلاين",
     groupStatus: "حالة المجموعة: {{status}}",
     noTeachingGroups: "لا توجد مجموعات مواد مقدمة",
-    retry: "إعادة المحاولة",
+    retry: "حاول مرة أخرى",
     sectionChecked: "تمت مراجعة القسم",
     sectionApproveHint:
       "مراجعة الأقسام لا تعني الموافقة على الطلب، استخدم زر الموافقة الرئيسي بعد اكتمال المراجعة",
@@ -6585,7 +6585,7 @@ Object.assign(ar, {
     confirm: "تأكيد",
     wrongCode: "الرمز غير صحيح أو انتهت صلاحيته، أدخل الرمز الظاهر حاليا",
     loadError: "تعذر تجهيز خطوة التحقق، حاول مرة أخرى",
-    retry: "إعادة المحاولة",
+    retry: "حاول مرة أخرى",
   },
 });
 Object.assign(ar, {

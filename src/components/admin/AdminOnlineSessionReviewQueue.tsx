@@ -50,7 +50,7 @@ export function AdminOnlineSessionReviewQueue() {
             <div className="flex gap-1">
               <button
                 type="button"
-                className="focus-ring rounded-lg bg-brand px-2 py-1 text-[10px] font-bold text-brand-foreground"
+                className="focus-ring rounded-lg bg-brand px-2 py-1 text-xs font-bold text-brand-foreground"
                 disabled={resolve.isPending}
                 onClick={() =>
                   resolve.mutate(
@@ -66,7 +66,7 @@ export function AdminOnlineSessionReviewQueue() {
               </button>
               <button
                 type="button"
-                className="focus-ring rounded-lg border border-border px-2 py-1 text-[10px] font-bold"
+                className="focus-ring rounded-lg border border-border px-2 py-1 text-xs font-bold"
                 disabled={resolve.isPending}
                 onClick={() =>
                   resolve.mutate(

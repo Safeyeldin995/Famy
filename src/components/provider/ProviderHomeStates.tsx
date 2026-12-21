@@ -35,7 +35,7 @@ export function ProviderHomeStates(p: ApprovedHomeProps) {
     return (
       <Wrap name={p.name} avatarUrl={p.avatarUrl}>
         <HomeCard>
-          <h2 className="text-[20px] font-extrabold">{t("proHome.draftTitle")}</h2>
+          <h2 className="text-pro-22 font-extrabold">{t("proHome.draftTitle")}</h2>
           <p className="mt-3 text-base">{t("proHome.draftBody")}</p>
           <Link to={proPath("/pro/apply") as "/pro/apply"} className={`${homeBtn} mt-4`}>{t("proHome.draftBtn")}</Link>
         </HomeCard>
@@ -45,9 +45,9 @@ export function ProviderHomeStates(p: ApprovedHomeProps) {
     return (
       <Wrap name={p.name} avatarUrl={p.avatarUrl}>
         <HomeCard>
-          <h2 role="status" className="text-[20px] font-extrabold">{t("proHome.rejectedTitle")}</h2>
+          <h2 role="status" className="text-pro-22 font-extrabold">{t("proHome.rejectedTitle")}</h2>
           <p className="mt-2 text-base">{t(p.reason ? "proHome.rejectedBodyReason" : "proHome.rejectedBody")}</p>
-          {p.reason ? <p className="mt-3 rounded-xl bg-[#F7F5F8] p-3 text-base"><b className="block text-[13px] text-muted-foreground">{t("proHome.famyReason")}</b>{p.reason}</p> : null}
+          {p.reason ? <p className="mt-3 rounded-xl bg-surface-2 p-3 text-base"><b className="block text-pro-13 text-muted-foreground">{t("proHome.famyReason")}</b>{p.reason}</p> : null}
           <Link to={proPath("/pro/support") as "/pro"} className={`${homeBtn} mt-4`}>{t("proHome.contactSupport")}</Link>
         </HomeCard>
       </Wrap>
@@ -56,9 +56,9 @@ export function ProviderHomeStates(p: ApprovedHomeProps) {
     return (
       <Wrap name={p.name} avatarUrl={p.avatarUrl}>
         <HomeCard>
-          <h2 role="status" className="text-[20px] font-extrabold">{t("proHome.suspendedTitle")}</h2>
+          <h2 role="status" className="text-pro-22 font-extrabold">{t("proHome.suspendedTitle")}</h2>
           <p className="mt-2 text-base">{t(p.reason ? "proHome.suspendedBodyReason" : "proHome.suspendedBody")}</p>
-          {p.reason ? <p className="mt-3 rounded-xl bg-[#F7F5F8] p-3 text-base"><b className="block text-[13px] text-muted-foreground">{t("proHome.famyReason")}</b>{p.reason}</p> : null}
+          {p.reason ? <p className="mt-3 rounded-xl bg-surface-2 p-3 text-base"><b className="block text-pro-13 text-muted-foreground">{t("proHome.famyReason")}</b>{p.reason}</p> : null}
           <Link to={proPath("/pro/support") as "/pro"} className={`${homeBtn} mt-4`}>{t("proHome.contactSupport")}</Link>
         </HomeCard>
       </Wrap>
@@ -76,34 +76,34 @@ export function ProviderHomeStates(p: ApprovedHomeProps) {
       ) : null}
       {!visible ? (
         <HomeCard>
-          <h2 role="status" className="text-[20px] font-extrabold">{t(p.vacation ? "proHome.vacationTitle" : "proHome.notVisibleTitle")}</h2>
+          <h2 role="status" className="text-pro-22 font-extrabold">{t(p.vacation ? "proHome.vacationTitle" : "proHome.notVisibleTitle")}</h2>
           {p.vacation ? <p className="mt-2 text-base">{t("proHome.vacationBody")}</p> : null}
           <div className="mt-4"><VisibilityGroups groups={p.groups} soft={hasRequest} /></div>
           {!p.groups.length ? <p className="mt-2 text-base">{t("proHome.reviewingServices")}</p> : null}
         </HomeCard>
       ) : (
         <div role="status">
-          <h2 className="text-[18px] font-extrabold text-[#0d7a4d]">{t("proHome.visibleTitle")}</h2>
-          <p className="mt-1 text-[13px] text-muted-foreground">{t("proHome.visibleCount", { count: p.visibleCount })}</p>
+          <h2 className="text-pro-18 font-extrabold text-[#0d7a4d]">{t("proHome.visibleTitle")}</h2>
+          <p className="mt-1 text-pro-13 text-muted-foreground">{t("proHome.visibleCount", { count: p.visibleCount })}</p>
         </div>
       )}
       {!p.bookingsError ? (
         <HomeCard label={t("proHome.upcoming")}>
           <h2 className="text-base font-extrabold">{t("proHome.upcoming")}</h2>
           {p.upcoming.length === 0 ? (
-            <p className="mt-2 text-[13px] text-muted-foreground">{t("proHome.noUpcoming")}</p>
+            <p className="mt-2 text-pro-13 text-muted-foreground">{t("proHome.noUpcoming")}</p>
           ) : (
             <ul className="m-0 mt-2 list-none p-0">
               {p.upcoming.map((b) => {
                 const n = b.customer?.full_name || t("pro.common.customer");
                 const s = p.lang === "ar" ? (b.service?.name_ar ?? b.service?.name_en) : (b.service?.name_en ?? b.service?.name_ar);
                 return (
-                  <li key={b.id} className="border-t border-[#efe9ec] first:border-t-0">
+                  <li key={b.id} className="border-t border-border first:border-t-0">
                     <Link to={proPath("/pro/booking/$id") as "/pro/booking/$id"} params={{ id: b.id }} className="focus-ring flex min-h-14 items-center gap-3 py-2">
                       <ProfileAvatar src={b.customer?.avatar_url} name={n} className="h-10 w-10 shrink-0 rounded-full" />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-base font-bold">{n}</span>
-                        <span className="block truncate text-[13px] text-muted-foreground">
+                        <span className="block truncate text-pro-13 text-muted-foreground">
                           {s} · {formatDate(new Date(b.start_at), { weekday: "short", day: "numeric", month: "short" }, p.lang)} · {formatTime(new Date(b.start_at), p.lang)}
                         </span>
                       </span>
@@ -114,12 +114,12 @@ export function ProviderHomeStates(p: ApprovedHomeProps) {
             </ul>
           )}
           {p.monthNet > 0 ? (
-            <Link to={proPath("/pro/earnings") as "/pro/earnings"} className="focus-ring mt-2 flex min-h-12 items-center justify-between gap-3 border-t border-[#efe9ec] pt-3">
+            <Link to={proPath("/pro/earnings") as "/pro/earnings"} className="focus-ring mt-2 flex min-h-12 items-center justify-between gap-3 border-t border-border pt-3">
               <span>
-                <span className="block text-[13px] text-muted-foreground">{t("proHome.monthEarnings")}</span>
-                <span className="block text-[20px] font-extrabold">{formatEGP(p.monthNet)}</span>
+                <span className="block text-pro-13 text-muted-foreground">{t("proHome.monthEarnings")}</span>
+                <span className="block text-pro-22 font-extrabold">{formatEGP(p.monthNet)}</span>
               </span>
-              <span className="text-[13px] font-bold">{t("proHome.seeEarnings")}</span>
+              <span className="text-pro-13 font-bold">{t("proHome.seeEarnings")}</span>
             </Link>
           ) : null}
         </HomeCard>
@@ -131,7 +131,7 @@ export function ProviderHomeStates(p: ApprovedHomeProps) {
 
 function Wrap({ name, avatarUrl, children }: { name: string; avatarUrl?: string; children: React.ReactNode }) {
   return (
-    <section className="grid gap-4 bg-[#F7F5F8] px-5 pb-8 pt-5" data-pro-home>
+    <section className="grid grid-cols-[minmax(0,1fr)] gap-4 bg-surface-2 px-5 pb-8 pt-5" data-pro-home>
       <ProHomeHello name={name} avatarUrl={avatarUrl} />
       {children}
     </section>

@@ -132,7 +132,7 @@ function AdminShellBody({
   const badgePill = (count: number, urgent: number, active: boolean) =>
     count > 0 ? (
       <span
-        className={`min-w-[1.25rem] shrink-0 rounded-md px-1.5 py-0.5 text-center text-[11px] font-extrabold tabular-nums ${
+        className={`min-w-[1.25rem] shrink-0 rounded-md px-1.5 py-0.5 text-center text-xs font-extrabold tabular-nums ${
           urgent > 0
             ? "bg-coral text-white"
             : active

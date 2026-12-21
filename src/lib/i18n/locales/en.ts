@@ -3427,7 +3427,7 @@ const en = {
     backToMessages: "Back to messages",
     emptyTitle: "No messages yet",
     loadFailed: "Couldn't load messages.",
-    retry: "Retry",
+    retry: "Try again",
     placeholder: "Message…",
     send: "Send",
     sendFailed: "Couldn't send. Please try again.",
@@ -4836,7 +4836,7 @@ const en = {
     operations: {
       subtitle: "Real work waiting on Famy admins — every queue below reflects the live database.",
       summaryError: "Could not load the operations summary.",
-      retry: "Retry",
+      retry: "Try again",
       ageLessThanHour: "< 1h",
       ageHours: "{{count}}h",
       ageDays: "{{count}}d",
@@ -4869,7 +4869,7 @@ const en = {
       subtitle:
         "Closed-beta monitoring minimum — recent application errors, failed payments, and failed notifications.",
       summaryError: "Could not load the monitoring summary.",
-      retry: "Retry",
+      retry: "Try again",
       queueError: "Could not load this monitoring list. Please refresh.",
       queueEmpty: "Nothing here in the last 7 days.",
       recentErrors: "Recent application errors",
