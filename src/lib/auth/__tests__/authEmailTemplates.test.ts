@@ -41,6 +41,9 @@ describe("auth email templates", () => {
         expect(html).toContain("prefers-color-scheme:dark");
         expect(html).toContain("display:none");
         expect(html).not.toMatch(/<svg|data:image/i);
+        // The confirmation URL must only appear inside an href, never as visible text.
+        const visible = html.replace(/href="[^"]*"/g, 'href=""');
+        expect(visible).not.toContain("{{ .ConfirmationURL }}");
         // The only stylesheet link is Google Fonts.
         for (const m of html.matchAll(/<link[^>]+href="([^"]+)"/g)) expect(m[1]).toMatch(/^https:\/\/fonts\.googleapis\.com\//);
       });
