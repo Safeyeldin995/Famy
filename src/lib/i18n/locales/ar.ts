@@ -438,6 +438,10 @@ const ar: Translation = {
   },
   customerSetup: { arrivalDetails: "تفاصيل تساعد مقدم الخدمة على الوصول" },
   customerChat: { unavailable: "هذه المحادثة غير متاحة بعد" },
+  accountWorkspace: {
+    admin: "لوحة الإدارة",
+    provider: "لوحتي",
+  },
   customerOnlyBooking: {
     title: "الحجز متاح لحسابات العملاء فقط",
     body: "هذا الحساب لا يمكنه الحجز، سجل الخروج ثم ادخل بحساب عميل لتحجز",
@@ -7113,6 +7117,7 @@ Object.assign(ar, {
       noReviewsQuran: "لا توجد تقييمات لهذا المحفظ بعد",
       policyTitle: "سياسة الإلغاء",
       bookCardTitle: "احجز حصة أونلاين",
+      priceCardTitle: "سعر الحصة",
       bookCardBody: "اختر الموعد وأرسل الطلب، وتدفع بعد أن يقبل المدرس",
       bookCardBodyQuran: "اختر الموعد وأرسل الطلب، وتدفع بعد أن يقبل المحفظ",
       verified: "موثق",

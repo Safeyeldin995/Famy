@@ -3,7 +3,7 @@ import { Trans, useTranslation } from "react-i18next";
 import { Smartphone } from "lucide-react";
 import { SiteLayout, SiteSection } from "@/components/site/SiteLayout";
 import { StoreBadges } from "@/components/site/StoreBadges";
-import { CUSTOMER_BOOKING_PATH } from "@/components/site/landingServiceDestinations";
+import { BookingEntryLink } from "@/components/site/BookingEntryLink";
 import { hasStoreLinks, useStoreLinksSettings } from "@/lib/db/settings-queries";
 import { appDeepLink, safeAppTarget } from "@/lib/web/openInApp";
 import { siteHeadPrivate, siteLanguage } from "@/lib/site/seo";
@@ -57,12 +57,12 @@ function OpenInApp() {
                 />
               </p>
               <div className="mt-6 flex flex-col gap-3">
-                <Link
-                  to={CUSTOMER_BOOKING_PATH}
+                <BookingEntryLink
+                  workspace="hide"
                   className="site-btn-primary focus-ring min-h-[3.375rem] px-6"
                 >
                   {t("site.openInApp.soonBookOnline")}
-                </Link>
+                </BookingEntryLink>
                 <Link to="/" className="site-btn-secondary focus-ring min-h-[3.375rem] px-6">
                   {t("site.openInApp.soonHome")}
                 </Link>

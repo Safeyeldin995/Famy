@@ -441,6 +441,10 @@ const en = {
   },
   customerSetup: { arrivalDetails: "Details to help your provider find you" },
   customerChat: { unavailable: "This conversation is not available yet" },
+  accountWorkspace: {
+    admin: "Admin dashboard",
+    provider: "My dashboard",
+  },
   customerOnlyBooking: {
     title: "Booking is for customer accounts only",
     body: "This account can't book. Sign out, then sign in with a customer account to book.",
@@ -7275,6 +7279,7 @@ Object.assign(en, {
       noReviewsQuran: "No reviews for this Quran teacher yet",
       policyTitle: "Cancellation policy",
       bookCardTitle: "Book an online lesson",
+      priceCardTitle: "Lesson price",
       bookCardBody: "Pick a time and send the request. You pay after the tutor accepts",
       bookCardBodyQuran:
         "Pick a time and send the request. You pay after the Quran teacher accepts",
