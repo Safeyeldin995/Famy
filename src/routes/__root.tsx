@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
+import { Toaster } from "@/components/ui/sonner";
 import {
   Outlet,
   Link,
@@ -21,7 +22,7 @@ function matchesAppPage(matches: ReadonlyArray<{ routeId: string }>): boolean {
   return matches.some((match) => match.routeId !== rootRouteId);
 }
 
-import { lazy, Suspense, useEffect, useState, useCallback, Fragment, type ReactNode } from "react";
+import { useEffect, useState, useCallback, Fragment, type ReactNode } from "react";
 import { createSessionQueryIsolation } from "@/lib/auth/sessionQueryIsolation";
 
 import appCss from "../styles.css?url";
@@ -40,22 +41,6 @@ import { initSentryClient } from "../lib/sentry/client";
 
 import { useTranslation } from "react-i18next";
 import { SITE_SHARE_IMAGE } from "../lib/site/seo";
-
-// The toast layer is only needed once something shows a toast, so it loads after hydration
-// instead of travelling with the first page. sonner queues toasts raised before it mounts.
-const LazyToaster = lazy(() =>
-  import("@/components/ui/sonner").then((mod) => ({ default: mod.Toaster })),
-);
-
-function DeferredToaster() {
-  const [ready, setReady] = useState(false);
-  useEffect(() => setReady(true), []);
-  return ready ? (
-    <Suspense fallback={null}>
-      <LazyToaster />
-    </Suspense>
-  ) : null;
-}
 
 const ROOT_TITLE = "Famy | Quran, music, languages and babysitting in Egypt";
 const ROOT_DESCRIPTION =
@@ -233,7 +218,7 @@ function RootComponent() {
           <Outlet />
         </CustomerAreaRoleGuard>
         <div id="firebase-recaptcha" className="hidden" aria-hidden="true" />
-        <DeferredToaster />
+        <Toaster />
       </Fragment>
     </QueryClientProvider>
   );
