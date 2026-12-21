@@ -85,6 +85,21 @@ export type EmailLayoutInput = {
   unsubscribeUrl?: string | null;
 };
 
+export const PILL_TONES: Record<EmailStatusTone, { bg: string; fg: string }> = {
+  success: { bg: EMAIL_COLORS.successTint, fg: EMAIL_COLORS.success },
+  warning: { bg: EMAIL_COLORS.warningTint, fg: EMAIL_COLORS.warning },
+  neutral: { bg: EMAIL_COLORS.neutralTint, fg: EMAIL_COLORS.muted },
+  brand: { bg: EMAIL_COLORS.brandTint, fg: EMAIL_COLORS.brandDark },
+};
+
+/** Dark-mode pill colours: light text on a dark tint, at least 4.5:1. */
+export const PILL_TONES_DARK: Record<EmailStatusTone, { bg: string; fg: string }> = {
+  success: { bg: "#12301f", fg: "#7fe0ac" },
+  warning: { bg: "#33260a", fg: "#ffd27a" },
+  neutral: { bg: "#2a1d24", fg: "#d9ccd3" },
+  brand: { bg: "#3a1226", fg: "#ff8fbf" },
+};
+
 const STYLE_BLOCK = `
 @import url('${FONTS_URL}');
 :root{color-scheme:light dark;supported-color-schemes:light dark;}
@@ -107,7 +122,12 @@ a{text-decoration:none;}
 .fm-line{border-color:#33262d !important;}
 .fm-divider{border-top-color:#33262d !important;}
 .fm-soft{background:#2a1d24 !important;background-color:#2a1d24 !important;border-color:#33262d !important;}
-.fm-pill{background:#2a1d24 !important;background-color:#2a1d24 !important;}
+${Object.entries(PILL_TONES_DARK)
+  .map(
+    ([tone, t]) =>
+      `.fm-pill-${tone}{background:${t.bg} !important;background-color:${t.bg} !important;color:${t.fg} !important;}`,
+  )
+  .join("\n")}
 .fm-foot{background:#170f14 !important;background-color:#170f14 !important;border-top-color:#33262d !important;}
 .fm-link{color:#ff5fa6 !important;}
 }
@@ -117,13 +137,6 @@ a{text-decoration:none;}
 [data-ogsb] .fm-page{background:#120b10 !important;}
 [data-ogsb] .fm-card{background:#1e1419 !important;}
 `.trim();
-
-const PILL_TONES: Record<EmailStatusTone, { bg: string; fg: string }> = {
-  success: { bg: EMAIL_COLORS.successTint, fg: EMAIL_COLORS.success },
-  warning: { bg: EMAIL_COLORS.warningTint, fg: EMAIL_COLORS.warning },
-  neutral: { bg: EMAIL_COLORS.neutralTint, fg: EMAIL_COLORS.muted },
-  brand: { bg: EMAIL_COLORS.brandTint, fg: EMAIL_COLORS.brandDark },
-};
 
 export function renderEmailLayout(input: EmailLayoutInput): string {
   const c = EMAIL_COLORS;
@@ -143,7 +156,7 @@ export function renderEmailLayout(input: EmailLayoutInput): string {
 
   const pill = input.status
     ? `<table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto 14px;">
-            <tr><td class="fm-pill" bgcolor="${PILL_TONES[input.status.tone].bg}" style="background-color:${PILL_TONES[input.status.tone].bg};border-radius:999px;padding:5px 14px;font-family:${font};font-size:13px;line-height:1.6;font-weight:700;color:${PILL_TONES[input.status.tone].fg};${ls}">${escapeHtml(input.status.label)}</td></tr>
+            <tr><td class="fm-pill-${input.status.tone}" bgcolor="${PILL_TONES[input.status.tone].bg}" style="background-color:${PILL_TONES[input.status.tone].bg};border-radius:999px;padding:5px 14px;font-family:${font};font-size:13px;line-height:1.6;font-weight:700;color:${PILL_TONES[input.status.tone].fg};${ls}">${escapeHtml(input.status.label)}</td></tr>
           </table>`
     : "";
 
