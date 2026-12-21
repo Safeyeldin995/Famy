@@ -3,7 +3,7 @@ import type { Session } from "@supabase/supabase-js";
 import { useQueryClient } from "@tanstack/react-query";
 import { handleUserBannedSession, isUserBannedAuthError } from "@/lib/auth/bannedAccountSession";
 import { clearMobileAuthCookies } from "@/lib/auth/mobileAuthCookies";
-import { resolveWorkspace, type Workspace } from "./workspace";
+import { resolveWorkspace, stackRedirect, type Workspace, type WorkspaceStack } from "./workspace";
 import { logFamyEvent } from "@/lib/analytics";
 import { needsCustomerPhoneVerification } from "@shared/auth/oauthProfileCompletion";
 import { supabase } from "./supabase";
@@ -66,32 +66,45 @@ export function useSession() {
   return useContext(SessionContext);
 }
 
-/** True when the signed-in user is an admin-only account (no customer/provider tabs). */
-export function useAdminOnlyMobileBlock(): { ready: boolean; blocked: boolean } {
+/**
+ * Keeps each account in its own workspace (one account, one role): an admin goes
+ * to the web notice, a provider who opens a customer screen goes to the provider
+ * dashboard, and a customer who opens a provider screen goes to the customer home.
+ * `redirect` is null when the account belongs in this stack.
+ */
+export function useWorkspaceStackGate(stack: WorkspaceStack): {
+  ready: boolean;
+  redirect: ReturnType<typeof stackRedirect>;
+} {
   const { session, ready } = useSession();
-  const [blocked, setBlocked] = useState<boolean | null>(null);
+  // Keyed on the user, not the session object: a token refresh must not reload the stack.
+  const userId = session?.user.id ?? null;
+  const [result, setResult] = useState<{ redirect: ReturnType<typeof stackRedirect> } | null>(
+    null,
+  );
 
   useEffect(() => {
     if (!ready) return;
-    if (!session) {
-      setBlocked(false);
+    if (!userId) {
+      setResult({ redirect: null });
       return;
     }
     let cancelled = false;
-    resolveWorkspace(session.user.id)
+    setResult(null);
+    resolveWorkspace(userId)
       .then((r) => {
-        if (!cancelled) setBlocked(r.workspace === "admin");
+        if (!cancelled) setResult({ redirect: stackRedirect(stack, r.workspace) });
       })
       .catch(() => {
-        // Offline: do not block a signed-in user because the role lookup failed.
-        if (!cancelled) setBlocked(false);
+        // Offline: do not lock a signed-in user out because the role lookup failed.
+        if (!cancelled) setResult({ redirect: null });
       });
     return () => {
       cancelled = true;
     };
-  }, [ready, session]);
+  }, [ready, userId, stack]);
 
-  return { ready: ready && blocked !== null, blocked: blocked === true };
+  return { ready: ready && result !== null, redirect: result?.redirect ?? null };
 }
 
 export type { Workspace } from "./workspace";

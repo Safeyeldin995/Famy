@@ -12,6 +12,7 @@ import {
 import { ONLINE_WEB_ROUTE_IDS } from "@/lib/web/onlineWebSurface";
 import { ICON_STROKE } from "@/lib/icons/constants";
 import { useAuth } from "@/lib/auth/useAuth";
+import { useAccountState, useBookingEntry } from "@/lib/auth/accountRole";
 import { useMyProvider } from "@/lib/db/provider-queries";
 import { OnlineStudentHome, OnlineTutorHome } from "@/components/online/OnlineHomeDashboards";
 import {
@@ -19,7 +20,10 @@ import {
   OnlineLandingFaq,
   OnlineTutorRecruit,
 } from "@/components/online/OnlineLandingSections";
-import { LANDING_SERVICE_ACCENTS, LANDING_SERVICE_COLORS } from "@/components/site/landingServiceColors";
+import {
+  LANDING_SERVICE_ACCENTS,
+  LANDING_SERVICE_COLORS,
+} from "@/components/site/landingServiceColors";
 import { v5Card } from "@/lib/web/v5Classes";
 
 export const Route = createFileRoute("/online/")({
@@ -60,9 +64,16 @@ function OnlineHome() {
   const { t } = useTranslation();
   const cancelPolicyValues = useOnlineCancellationPolicyValues();
   const { isAuthenticated, loading } = useAuth();
+  const { state: account } = useAccountState();
+  const entry = useBookingEntry();
 
   const myProviderQ = useMyProvider();
   const isTutor = isAuthenticated && Boolean(myProviderQ.data?.id);
+  // One account, one role: an admin (or a provider without a tutor profile) reads this page
+  // without any booking button; its main button leads to the account's own area.
+  const cannotBook = entry.kind === "workspace" || entry.kind === "none";
+  // Signed in, roles not read yet: keep the booking sections out until we know who it is.
+  const hideBookingSections = cannotBook || entry.kind === "pending";
   // The primary action follows the session: browse (student and visitor) or
   // requests (tutor). Visitors browse tutors without an account and sign in only
   // when they ask for a lesson (#719).
@@ -96,22 +107,34 @@ function OnlineHome() {
           label: t("onlineWeb.home.tutorLessons"),
         }
       : { to: ONLINE_WEB_ROUTE_IDS.lessons, search: undefined, label: t("onlineWeb.nav.lessons") };
-  const sessionSettled = !loading && (!isAuthenticated || !myProviderQ.isLoading);
+  const sessionSettled =
+    !loading && (!isAuthenticated || (!myProviderQ.isLoading && account !== "loading"));
 
-  const primaryCta = sessionSettled ? (
-    <Link to={primary.to} search={primary.search as never} className="site-btn-primary">
-      {primary.label}
-    </Link>
-  ) : (
-    <button type="button" className="site-btn-primary opacity-50" disabled aria-busy="true">
-      {t("common.loading")}
-    </button>
-  );
+  const primaryCta =
+    sessionSettled && cannotBook ? (
+      entry.kind === "workspace" ? (
+        <Link
+          to={entry.workspace.to}
+          className="site-btn-primary"
+          data-testid="account-workspace-entry"
+        >
+          {t(entry.workspace.labelKey)}
+        </Link>
+      ) : null
+    ) : sessionSettled ? (
+      <Link to={primary.to} search={primary.search as never} className="site-btn-primary">
+        {primary.label}
+      </Link>
+    ) : (
+      <button type="button" className="site-btn-primary opacity-50" disabled aria-busy="true">
+        {t("common.loading")}
+      </button>
+    );
 
   const ctas = (
     <div className="flex flex-wrap gap-3">
       {primaryCta}
-      {sessionSettled ? (
+      {sessionSettled && !cannotBook ? (
         <Link to={secondary.to} search={secondary.search as never} className="site-btn-secondary">
           {secondary.label}
         </Link>
@@ -128,7 +151,7 @@ function OnlineHome() {
     );
   }
 
-  if (sessionSettled && isAuthenticated) {
+  if (sessionSettled && isAuthenticated && !cannotBook) {
     return (
       <div className="space-y-12 lg:space-y-14">
         <OnlineStudentHome />
@@ -203,40 +226,42 @@ function OnlineHome() {
         </div>
       </section>
 
-      <OnlineCurriculaGrid signedIn={false} />
+      {hideBookingSections ? null : <OnlineCurriculaGrid signedIn={false} />}
 
       <OnlineLandingFaq />
 
-      <OnlineTutorRecruit />
+      {hideBookingSections ? null : <OnlineTutorRecruit />}
 
-      <section className="rounded-[1.375rem] bg-[image:var(--site-brand-gradient)] p-6 text-white sm:p-10">
-        <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-          <div className="min-w-0 space-y-2">
-            <h2 className="text-pro-22 font-extrabold">{t("onlineWeb.home.ctaTitle")}</h2>
-            <p className="text-pro-16 opacity-90">{t("onlineWeb.home.ctaBody")}</p>
+      {hideBookingSections ? null : (
+        <section className="rounded-[1.375rem] bg-[image:var(--site-brand-gradient)] p-6 text-white sm:p-10">
+          <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+            <div className="min-w-0 space-y-2">
+              <h2 className="text-pro-22 font-extrabold">{t("onlineWeb.home.ctaTitle")}</h2>
+              <p className="text-pro-16 opacity-90">{t("onlineWeb.home.ctaBody")}</p>
+            </div>
+            <div className="shrink-0">
+              {sessionSettled ? (
+                <Link
+                  to={primary.to}
+                  search={primary.search as never}
+                  className="site-btn-secondary border-white"
+                >
+                  {primary.label}
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  disabled
+                  aria-busy="true"
+                  className="site-btn-secondary border-white opacity-50"
+                >
+                  {primary.label}
+                </button>
+              )}
+            </div>
           </div>
-          <div className="shrink-0">
-            {sessionSettled ? (
-              <Link
-                to={primary.to}
-                search={primary.search as never}
-                className="site-btn-secondary border-white"
-              >
-                {primary.label}
-              </Link>
-            ) : (
-              <button
-                type="button"
-                disabled
-                aria-busy="true"
-                className="site-btn-secondary border-white opacity-50"
-              >
-                {primary.label}
-              </button>
-            )}
-          </div>
-        </div>
-      </section>
+        </section>
+      )}
     </div>
   );
 }

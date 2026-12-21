@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { useAuth } from "@/lib/auth/useAuth";
+import { useBookingEntry } from "@/lib/auth/accountRole";
 import { useMyProvider } from "@/lib/db/provider-queries";
 import { ONLINE_WEB_ROUTE_IDS } from "./onlineWebSurface";
 
@@ -12,13 +13,16 @@ export type OnlineWebNavTab = {
     | "onlineWeb.nav.wallet"
     | "onlineWeb.nav.providerRequests"
     | "onlineWeb.nav.providerLessons"
-    | "onlineWeb.nav.providerSettings";
+    | "onlineWeb.nav.providerSettings"
+    | "accountWorkspace.admin"
+    | "accountWorkspace.provider";
 };
 
 export function useOnlineWebNavTabs(): OnlineWebNavTab[] {
   // Follow the live auth state (a cached session check went stale after sign-in).
   const { isAuthenticated } = useAuth();
   const providerQ = useMyProvider();
+  const entry = useBookingEntry();
 
   return useMemo(() => {
     const signedIn = isAuthenticated;
@@ -43,6 +47,18 @@ export function useOnlineWebNavTabs(): OnlineWebNavTab[] {
       ];
     }
 
+    // One account, one role: an admin (or a provider without a tutor profile) gets no
+    // booking, lessons or wallet tab, only a way back to their own area.
+    if (signedIn && entry.kind === "workspace") {
+      return [
+        { to: ONLINE_WEB_ROUTE_IDS.home, key: "onlineWeb.hub.navHome" },
+        { to: entry.workspace.to, key: entry.workspace.labelKey },
+      ];
+    }
+    if (signedIn && (entry.kind === "none" || entry.kind === "pending")) {
+      return [{ to: ONLINE_WEB_ROUTE_IDS.home, key: "onlineWeb.hub.navHome" }];
+    }
+
     const tabs: OnlineWebNavTab[] = [
       { to: ONLINE_WEB_ROUTE_IDS.home, key: "onlineWeb.hub.navHome" },
       { to: ONLINE_WEB_ROUTE_IDS.tutors, key: "onlineWeb.nav.tutors" },
@@ -54,5 +70,5 @@ export function useOnlineWebNavTabs(): OnlineWebNavTab[] {
       );
     }
     return tabs;
-  }, [isAuthenticated, providerQ.data?.id]);
+  }, [isAuthenticated, providerQ.data?.id, entry]);
 }

@@ -74,6 +74,37 @@ export function isCustomerSignedInWebPath(pathname: string): boolean {
 }
 
 /**
+ * Customer pages that visitors may open signed out (search, a category, the online
+ * tutor list): they render on the server for everyone, so they are hidden only
+ * once the account is known to be an admin or a provider.
+ */
+export function isCustomerBrowseWebPath(pathname: string): boolean {
+  const path = normalizeWebPathname(pathname);
+  return (
+    path === "/search" ||
+    (path.startsWith("/category/") && path.length > "/category/".length) ||
+    path === "/online/tutors"
+  );
+}
+
+/**
+ * Online pages that only a signed-in customer uses: asking for a lesson, the
+ * lessons list, the wallet and the children («أبنائي»). The lesson page itself
+ * (/online/lessons/<id>) is shared with the tutor and stays open.
+ */
+export function isOnlineCustomerWebPath(pathname: string): boolean {
+  const path = normalizeWebPathname(pathname);
+  return (
+    /^\/online\/tutors\/[^/]+\/request$/.test(path) ||
+    path === "/online/lessons" ||
+    path === "/online/wallet" ||
+    path === "/online/students" ||
+    path.startsWith("/online/students/") ||
+    path === "/setup"
+  );
+}
+
+/**
  * A safe page to return a customer to after login: same site only (starts with
  * "/", not "//"), no backslashes, spaces, quotes or control characters, no "."
  * or ".." segments or encoded dots and slashes, and a

@@ -1,35 +1,30 @@
 import { useEffect } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import type { Database } from "@/integrations/supabase/types";
-import { useAuth } from "@/lib/auth/useAuth";
+import { accountWorkspace, useAccountState, type AccountState } from "@/lib/auth/accountRole";
 
-type Role = Database["public"]["Enums"]["app_role"];
-
-export function isProviderOnlyCustomerPortalBlocked(roles: Role[]): boolean {
-  if (roles.includes("customer")) return false;
-  return roles.includes("provider");
+/**
+ * Where a non-customer account goes when it opens a customer page: admin →
+ * /admin, provider → /pro (also a provider that once had a customer role:
+ * one account, one role). Customers, guests, roles not known yet or not
+ * readable, and accounts with no role stay.
+ */
+export function customerPageRedirect(state: AccountState): "/admin" | "/pro" | null {
+  return accountWorkspace(state)?.to ?? null;
 }
 
 /**
- * Redirects provider-only accounts away from customer-app routes and sends
- * admin-only accounts to the staff portal. Dual customer+provider users keep both.
+ * Sends admin and provider accounts away from customer pages to their own area.
+ * `blocking` is true while the roles load (signed-in customer pages render
+ * nothing meanwhile) and while redirecting; `redirecting` only in the latter.
  */
-export function useProviderOnlyCustomerRedirect(): { blocking: boolean } {
-  const { loading, rolesLoading, rolesError, roles } = useAuth();
+export function useProviderOnlyCustomerRedirect(): { blocking: boolean; redirecting: boolean } {
+  const { state } = useAccountState();
   const nav = useNavigate();
-  const adminOnly = roles.includes("admin");
-  const providerOnly = isProviderOnlyCustomerPortalBlocked(roles);
-  const blocked = adminOnly || providerOnly;
-  const waitingForRoles = loading || rolesLoading;
+  const target = customerPageRedirect(state);
 
   useEffect(() => {
-    if (waitingForRoles || rolesError || !blocked) return;
-    void nav({ to: adminOnly ? "/admin" : "/pro", replace: true });
-  }, [waitingForRoles, rolesError, blocked, adminOnly, nav]);
+    if (target) void nav({ to: target, replace: true });
+  }, [target, nav]);
 
-  if (rolesError) {
-    return { blocking: false };
-  }
-
-  return { blocking: waitingForRoles || blocked };
+  return { blocking: state === "loading" || target !== null, redirecting: target !== null };
 }

@@ -9,10 +9,10 @@
  * and react-query retried and re-polled the refusal every 1–5 s.
  *
  * Covered here:
- *  - o1 admin: the landing entry leads to a clear «الحجز متاح لحسابات العملاء فقط»
- *    on the directory and on a tutor profile, no generic error, and the
- *    customer-only RPCs are never asked again and again (at most once each).
- *  - o2 tutor (provider) account: the tutor notice, no generic error, no loop.
+ *  - o1 admin: the tutor list sends them to the admin area and a tutor profile shows
+ *    the public profile (journey p, one account one role), no generic error, and the
+ *    customer-only RPCs are never asked again and again.
+ *  - o2 tutor (provider) account: the tutor list sends them to /pro, no error, no loop.
  *  - o3 customer whose search matches nobody: the real empty state, no error.
  *  - o4 guest: the public tutor list, and never a call to the customer-only RPC.
  */
@@ -41,43 +41,39 @@ function watchCustomerRpcs(page: Page) {
 /** Long enough for react-query's retries (1 s, 2 s, 4 s) and two 5 s polls. */
 const LOOP_WINDOW_MS = 12_000;
 
-test("o1. an admin who opens online booking sees that booking is for customers, with no request loop", async ({ browser }) => {
+test("o1. an admin who opens the online tutor list or a tutor profile gets no error and no request loop", async ({ browser }) => {
   test.setTimeout(120_000);
   const { context, page } = await openAs(browser, "admin");
   const rpcs = watchCustomerRpcs(page);
 
-  // The landing page's online entry, the way the Product Owner went.
-  await page.goto("/");
-  await page.getByRole("link", { name: "احجز حصة أونلاين" }).first().click();
-  await expect(page).toHaveURL(/\/online\/?$/);
-  await page.locator('a[href$="/online/tutors"]:visible').first().click();
-  await expect(page).toHaveURL(/\/online\/tutors/);
-
-  await page.waitForTimeout(LOOP_WINDOW_MS);
+  // One account, one role (journey p): the tutor list is a customer page, so an admin
+  // who opens it (bookmark, shared link) goes to the admin area.
+  await page.goto("/online/tutors");
+  await expect(page).toHaveURL(/\/admin(\/|\?|$)/, { timeout: 20_000 });
+  await page.waitForTimeout(LOOP_WINDOW_MS / 2);
   expect(rpcs.count("search_marketplace_providers"), JSON.stringify(rpcs.calls)).toBeLessThanOrEqual(1);
   await expect(page.getByText(GENERIC_ERROR)).toHaveCount(0);
-  await expect(page.getByText(CUSTOMER_ONLY)).toBeVisible();
-  await expect(page.getByRole("button", { name: "تسجيل الخروج" })).toBeVisible();
   await snap(page, "o1-admin-online-tutors");
 
-  // A tutor profile link (shared or bookmarked) says the same.
+  // A tutor profile link reads the public profile: never the customer-only RPC, no error.
   await page.goto(`/online/tutors/${seed.providerId}`);
   await page.waitForTimeout(LOOP_WINDOW_MS / 2);
-  expect(rpcs.count("marketplace_provider_details"), JSON.stringify(rpcs.calls)).toBeLessThanOrEqual(1);
+  expect(rpcs.count("marketplace_provider_details"), JSON.stringify(rpcs.calls)).toBe(0);
   await expect(page.getByText(GENERIC_ERROR)).toHaveCount(0);
-  await expect(page.getByText(CUSTOMER_ONLY)).toBeVisible();
+  await expect(page.getByText(CUSTOMER_ONLY)).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: new RegExp(LOCAL_CI_USERS.tutor.fullName) })).toBeVisible();
   await context.close();
 });
 
-test("o2. a tutor account on the online directory sees the tutor notice, not an error loop", async ({ browser }) => {
+test("o2. a tutor account that opens the online tutor list goes to its own area, no error loop", async ({ browser }) => {
   test.setTimeout(60_000);
   const { context, page } = await openAs(browser, "tutor");
   const rpcs = watchCustomerRpcs(page);
   await page.goto("/online/tutors");
-  await page.waitForTimeout(LOOP_WINDOW_MS);
+  await expect(page).toHaveURL(/\/pro(\/|\?|$)/, { timeout: 20_000 });
+  await page.waitForTimeout(LOOP_WINDOW_MS / 2);
   expect(rpcs.count("search_marketplace_providers"), JSON.stringify(rpcs.calls)).toBeLessThanOrEqual(1);
   await expect(page.getByText(GENERIC_ERROR)).toHaveCount(0);
-  await expect(page.getByText("أنت مسجل بحساب مدرس")).toBeVisible();
   await context.close();
 });
 

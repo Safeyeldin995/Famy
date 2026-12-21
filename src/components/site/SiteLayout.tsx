@@ -4,9 +4,9 @@ import { useTranslation } from "react-i18next";
 import { Menu, X } from "lucide-react";
 import wordmark from "@/assets/famy-wordmark-240.png";
 import i18n from "@/lib/i18n";
-import { useAuth } from "@/lib/auth/useAuth";
+import { accountHomePath, useAccountState, useBookingEntry } from "@/lib/auth/accountRole";
 import { LanguageToggle } from "@/components/famio/LanguageToggle";
-import { CUSTOMER_BOOKING_PATH } from "@/components/site/landingServiceColors";
+import { BookingEntryLink } from "@/components/site/BookingEntryLink";
 import "./siteMarketing.css";
 import { siteSectionY } from "./siteStyles";
 
@@ -18,7 +18,11 @@ const NAV = [
   { to: "/contact", key: "site.nav.contact" },
 ] as const;
 
-/** Public website shell (header, footer). The account link goes to /home, /pro or /admin by role. */
+/**
+ * Public website shell (header, footer). The account link goes to /home, /pro or /admin by role;
+ * for an admin or provider it is named after their area («لوحة الإدارة», «لوحتي») and the
+ * booking button is not shown (one account, one role).
+ */
 export function SiteLayout({
   children,
   reserveMobileBookBarSpace = false,
@@ -30,9 +34,14 @@ export function SiteLayout({
   const { t } = useTranslation();
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const { user, isAdmin, isProvider } = useAuth();
-  const accountTo = !user ? "/login" : isAdmin ? "/admin" : isProvider ? "/pro" : "/home";
-  const accountLabel = user ? t("site.nav.account") : t("site.nav.signIn");
+  const { state, signedIn } = useAccountState();
+  const entry = useBookingEntry();
+  const accountTo = accountHomePath(signedIn, state);
+  const accountLabel = !signedIn
+    ? t("site.nav.signIn")
+    : entry.kind === "workspace"
+      ? t(entry.workspace.labelKey)
+      : t("site.nav.account");
 
   useEffect(() => {
     const refreshHead = () => void router.invalidate();
@@ -70,14 +79,15 @@ export function SiteLayout({
             ))}
           </nav>
           <div className="ms-auto flex items-center gap-1">
-            <Link
-              to={CUSTOMER_BOOKING_PATH}
+            <BookingEntryLink
+              workspace="hide"
               className="focus-ring hidden min-h-11 items-center rounded-full bg-[var(--site-pink)] px-4 text-sm font-bold text-white sm:inline-flex"
             >
               {t("site.hero.startBooking")}
-            </Link>
+            </BookingEntryLink>
             <Link
               to={accountTo}
+              data-testid="site-account-link"
               className="focus-ring inline-flex min-h-11 items-center rounded-full border border-[var(--site-line)] px-3 text-sm font-bold text-[var(--site-ink)] transition-colors hover:text-brand-text"
             >
               {accountLabel}
@@ -118,13 +128,13 @@ export function SiteLayout({
             >
               {accountLabel}
             </Link>
-            <Link
-              to={CUSTOMER_BOOKING_PATH}
+            <BookingEntryLink
+              workspace="hide"
               onClick={() => setOpen(false)}
               className="focus-ring mt-2 flex min-h-11 items-center justify-center rounded-full bg-[var(--site-pink)] px-4 text-base font-bold text-white"
             >
               {t("site.hero.startBooking")}
-            </Link>
+            </BookingEntryLink>
           </nav>
         ) : null}
       </header>
