@@ -90,6 +90,16 @@ describe("public legal pages", () => {
     expect(LEGAL_TBD_AR).toBe("فامي (Famy)");
   });
 
+  it("has no trailing periods in the Arabic paragraphs and list items", () => {
+    for (const { doc } of pages) {
+      for (const section of doc.ar.sections) {
+        for (const text of [...(section.paragraphs ?? []), ...(section.items ?? [])]) {
+          expect(text, text).not.toMatch(/\.\s*$/);
+        }
+      }
+    }
+  });
+
   it("has no Arabic diacritics in the Arabic copy", () => {
     const arabic = JSON.stringify(pages.map((p) => p.doc.ar));
     expect(arabic).not.toMatch(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]/);
