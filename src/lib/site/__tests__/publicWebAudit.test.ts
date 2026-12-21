@@ -52,6 +52,8 @@ describe("public website crawl files", () => {
     expect(fb).toMatch(/^User-agent: Facebot$/m);
     expect(fb).toMatch(/^Allow: \/$/m);
     expect(fb).not.toMatch(/[$*]/);
+    // Longer Allow beats the /pro prefix Disallow so shared provider profiles stay reachable.
+    expect(fb).toMatch(/^Allow: \/provider\/$/m);
     for (const rule of ["/admin", "/app", "/api"]) {
       expect(fb).toContain(`Disallow: ${rule}`);
     }
