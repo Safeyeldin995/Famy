@@ -26,9 +26,6 @@ import { useEffect, useState, useCallback, Fragment, type ReactNode } from "reac
 import { createSessionQueryIsolation } from "@/lib/auth/sessionQueryIsolation";
 
 import appCss from "../styles.css?url";
-// The two Arabic faces above the fold (body text and extra-bold headings).
-import almaraiArabic400 from "../assets/fonts/almarai-400-arabic.woff2?url";
-import almaraiArabic800 from "../assets/fonts/almarai-800-arabic.woff2?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { LanguageProvider } from "../lib/i18n/LanguageProvider";
 import { getInitialLanguage } from "../lib/i18n/language.functions";
@@ -128,7 +125,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       data: { requested: (location.search as Record<string, unknown> | undefined)?.lang },
     }),
   }),
-  head: ({ loaderData }) => ({
+  head: () => ({
     meta: [
       { charSet: "utf-8" },
       // No maximum-scale: people must be able to pinch-zoom (WCAG 1.4.4). Inputs are
@@ -150,21 +147,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:description", content: ROOT_DESCRIPTION },
       { name: "twitter:image", content: SITE_SHARE_IMAGE },
     ],
-    // Fonts are self-hosted through styles.css (src/assets/fonts): same families and
-    // weights as before, so the first paint waits on one same-origin stylesheet
-    // instead of Google Fonts. On Arabic pages the critical files start at once.
-    links: [
-      ...(loaderData?.language === "en"
-        ? []
-        : [almaraiArabic400, almaraiArabic800].map((href) => ({
-            rel: "preload",
-            as: "font",
-            type: "font/woff2",
-            href,
-            crossOrigin: "anonymous" as const,
-          }))),
-      { rel: "stylesheet", href: appCss },
-    ],
+    // Fonts are self-hosted through styles.css (src/assets/fonts), so the first paint waits
+    // on same-origin stylesheets only. They are deliberately not preloaded (#725): a font
+    // preload is fetched at top priority in the same burst as the stylesheet and the page's
+    // module chunks, and measured slower on a throttled phone (the faces the page really
+    // uses are Noto Kufi Arabic and Manrope; the Almarai files that used to be preloaded here
+    // are only a fallback and were never rendered above the fold).
+    links: [{ rel: "stylesheet", href: appCss }],
   }),
   shellComponent: RootShell,
   component: RootComponent,
