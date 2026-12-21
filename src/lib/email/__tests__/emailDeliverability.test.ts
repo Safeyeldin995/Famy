@@ -14,6 +14,7 @@ import {
 } from "../unsubscribeToken.server";
 import { renderParentGuardianEmail } from "../parentGuardianEmail.server";
 
+const FONTS = "https://fonts.googleapis.com/css2?";
 const ORIGIN = "https://famyeg.com";
 const USER = "4b1d7f0e-2c3a-4f5e-9a8b-1c2d3e4f5a6b";
 const ENV = { AUTH_INTENT_SECRET: "test-secret-value" } as NodeJS.ProcessEnv;
@@ -78,7 +79,8 @@ describe("notification email content", () => {
     });
     const hrefs = [...email.html.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
     expect(hrefs.length).toBeGreaterThan(0);
-    for (const href of hrefs) expect(href.startsWith(`${ORIGIN}/`)).toBe(true);
+    for (const href of hrefs)
+      expect(href.startsWith(`${ORIGIN}/`) || href.startsWith(FONTS)).toBe(true);
   });
 
   it("drops an unsubscribe link that is not ours", () => {
@@ -198,7 +200,8 @@ describe("parent guardian email", () => {
     expect(email.text).toContain(`${ORIGIN}/parent-guardian/flag?token=t1`);
     expect(email.text).toContain(`${ORIGIN}/#download`);
     const hrefs = [...email.html.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
-    for (const href of hrefs) expect(href.startsWith(`${ORIGIN}/`)).toBe(true);
+    for (const href of hrefs)
+      expect(href.startsWith(`${ORIGIN}/`) || href.startsWith(FONTS)).toBe(true);
     // Arabic sentences end without a period.
     expect(
       email.text.split("\n").filter((l) => /[؀-ۿ]$/.test(l.replace(/\.$/, "")) && l.endsWith(".")),
