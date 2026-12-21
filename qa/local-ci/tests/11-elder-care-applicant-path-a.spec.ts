@@ -3,6 +3,12 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { test, expect, db } from "./fixtures";
 import { LOCAL_CI_PASSWORD } from "../fixtures.mjs";
 
+// Smallest valid JPEG (1x1), the same bytes the journeys upload.
+const AVATAR_JPEG = Buffer.from(
+  "/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=",
+  "base64",
+);
+
 async function saveSection(
   client: SupabaseClient,
   section: string,
@@ -77,7 +83,12 @@ test("path A: submitted applicant uploads nursing documents via RPC", async () =
   expect(providerRow?.id).toBeTruthy();
   const providerId = providerRow!.id;
 
-  // Photo as the wizard stores it (profiles.avatar_url); required before submit.
+  // Photo as the wizard stores it: the object in the avatars bucket, then its path in
+  // profiles.avatar_url (required before submit). A path with no object fails to sign later.
+  const { error: photoErr } = await db.storage
+    .from("avatars")
+    .upload(`${userId}/avatar.jpg`, AVATAR_JPEG, { contentType: "image/jpeg", upsert: true });
+  expect(photoErr).toBeNull();
   const { error: phoneErr } = await db
     .from("profiles")
     .update({ phone: "01008887766", avatar_url: `${userId}/avatar.jpg` })

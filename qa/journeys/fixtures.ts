@@ -229,10 +229,17 @@ export async function submitInHomeAndTeachingApplication(
   for (const type of ["id_card_front", "id_card_back", "profile_photo"]) {
     await uploadDocument(c, type);
   }
-  // The wizard stores the photo as the profile avatar (src/routes/pro.apply.tsx onPhoto).
+  // The wizard uploads the photo to the avatars bucket, then stores its path as the profile
+  // avatar (src/routes/pro.apply.tsx onPhoto). A path with no object behind it would make
+  // every screen that lists this provider fail to sign the avatar (400 on storage sign).
+  const avatarPath = `${account.userId}/avatar.jpg`;
+  const uploaded = await c.storage
+    .from("avatars")
+    .upload(avatarPath, JPEG, { contentType: "image/jpeg", upsert: false });
+  if (uploaded.error) throw uploaded.error;
   const avatar = await db
     .from("profiles")
-    .update({ avatar_url: `${account.userId}/avatar.jpg` })
+    .update({ avatar_url: avatarPath })
     .eq("id", account.userId);
   if (avatar.error) throw avatar.error;
   await rpc(c, "provider_save_onboarding_section", { p_section: "review", p_payload: { confirmed: true } });
