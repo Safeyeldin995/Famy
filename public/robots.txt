@@ -1,3 +1,16 @@
+User-agent: facebookexternalhit
+User-agent: Facebot
+Allow: /
+Disallow: /app
+Disallow: /admin
+Disallow: /staff
+Disallow: /pro
+Disallow: /preview
+Disallow: /api
+Disallow: /auth
+Disallow: /booking
+Disallow: /login
+
 User-agent: *
 Disallow: /
 Allow: /$

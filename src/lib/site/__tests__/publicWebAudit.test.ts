@@ -42,4 +42,22 @@ describe("public website crawl files", () => {
       expect(robots).toContain(rule);
     }
   });
+  it("has a dedicated Facebook crawler group that precedes the wildcard group", () => {
+    const groups = robots.split(/\n\s*\n/);
+    const fbIndex = groups.findIndex((g) => /^User-agent: facebookexternalhit$/m.test(g));
+    const wildcardIndex = groups.findIndex((g) => /^User-agent: \*$/m.test(g));
+    expect(fbIndex).toBeGreaterThanOrEqual(0);
+    expect(wildcardIndex).toBeGreaterThan(fbIndex);
+    const fb = groups[fbIndex];
+    expect(fb).toMatch(/^User-agent: Facebot$/m);
+    expect(fb).toMatch(/^Allow: \/$/m);
+    expect(fb).not.toMatch(/[$*]/);
+    for (const rule of ["/admin", "/app", "/api"]) {
+      expect(fb).toContain(`Disallow: ${rule}`);
+    }
+    // Public pages Meta must reach stay open: nothing in the group blocks them.
+    for (const path of ["/data-deletion", "/privacy", "/terms"]) {
+      expect(fb).not.toMatch(new RegExp(`^Disallow: ${path}`, "m"));
+    }
+  });
 });
