@@ -1,12 +1,13 @@
-import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { CUSTOMER_BOOKING_PATH } from "@/components/site/landingServiceColors";
+import { BookingEntryLink } from "@/components/site/BookingEntryLink";
+import { useBookingEntry } from "@/lib/auth/accountRole";
 
-/** Mobile sticky booking CTA after first scroll (56px + safe area). */
+/** Mobile sticky booking CTA after first scroll (56px + safe area). Not for admin or provider accounts. */
 export function SiteStickyBookBar() {
   const { t } = useTranslation();
   const [show, setShow] = useState(false);
+  const entryKind = useBookingEntry().kind;
 
   useEffect(() => {
     const onScroll = () => setShow(window.scrollY > 48);
@@ -14,6 +15,8 @@ export function SiteStickyBookBar() {
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
+
+  if (entryKind === "workspace" || entryKind === "none") return null;
 
   return (
     <div
@@ -25,9 +28,9 @@ export function SiteStickyBookBar() {
       aria-hidden={!show}
     >
       <div className="flex h-14 items-center px-4 pb-[env(safe-area-inset-bottom)]">
-        <Link to={CUSTOMER_BOOKING_PATH} className="site-btn-primary h-11 w-full text-sm">
+        <BookingEntryLink workspace="hide" className="site-btn-primary h-11 w-full text-sm">
           {t("site.hero.startBooking")}
-        </Link>
+        </BookingEntryLink>
       </div>
     </div>
   );

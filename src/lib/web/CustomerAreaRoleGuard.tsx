@@ -1,19 +1,32 @@
 import type { ReactNode } from "react";
 import { useRouterState } from "@tanstack/react-router";
 import { useProviderOnlyCustomerRedirect } from "@/lib/auth/providerOnlyCustomerGuard";
-import { isCustomerSignedInWebPath } from "./webSurface";
+import {
+  isCustomerBrowseWebPath,
+  isCustomerSignedInWebPath,
+  isOnlineCustomerWebPath,
+} from "./webSurface";
 
 function Guarded({ children }: { children: ReactNode }) {
   const { blocking } = useProviderOnlyCustomerRedirect();
   return blocking ? null : <>{children}</>;
 }
 
+function BrowseGuarded({ children }: { children: ReactNode }) {
+  const { redirecting } = useProviderOnlyCustomerRedirect();
+  return redirecting ? null : <>{children}</>;
+}
+
 /**
- * Customer account and booking pages on the website (profile, booking detail,
- * messages, addresses, family members, notification settings...): provider-only
- * and admin accounts go to their own area, as on /home, /book and /bookings.
+ * Customer pages on the website (booking, the account pages, family members,
+ * addresses, the wallet, the online lessons...): admin accounts go to /admin and
+ * provider accounts to /pro (one account, one role).
  */
 export function CustomerAreaRoleGuard({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  return isCustomerSignedInWebPath(pathname) ? <Guarded>{children}</Guarded> : <>{children}</>;
+  if (isCustomerSignedInWebPath(pathname) || isOnlineCustomerWebPath(pathname)) {
+    return <Guarded>{children}</Guarded>;
+  }
+  if (isCustomerBrowseWebPath(pathname)) return <BrowseGuarded>{children}</BrowseGuarded>;
+  return <>{children}</>;
 }

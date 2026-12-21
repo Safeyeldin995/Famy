@@ -17,3 +17,25 @@ export async function resolveWorkspace(
       : "customer";
   return { workspace, roles };
 }
+
+export type WorkspaceStack = "customer" | "provider";
+
+/** Where each workspace starts: customer home, provider dashboard, or the admin web notice. */
+export const WORKSPACE_HOME = {
+  customer: "/home",
+  provider: "/dashboard",
+  admin: "/workspace-on-web",
+} as const;
+
+/**
+ * One account, one role (Product Owner rule): a customer screen is only for a
+ * customer account and a provider screen only for a provider account. Returns
+ * where to send an account that opened the other role's stack (by a link, a
+ * notification or the back stack), or null when it belongs there.
+ */
+export function stackRedirect(
+  stack: WorkspaceStack,
+  workspace: Workspace,
+): (typeof WORKSPACE_HOME)[Workspace] | null {
+  return workspace === stack ? null : WORKSPACE_HOME[workspace];
+}
