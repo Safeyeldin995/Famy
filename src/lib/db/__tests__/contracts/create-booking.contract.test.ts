@@ -86,6 +86,9 @@ const KIDS = {
 } as const;
 const FAR_ADDRESS = "00000000-0000-0000-0000-00000000a512";
 const FOREIGN_ADDRESS = "00000000-0000-0000-0000-00000000a513";
+// Owner of the "someone else's" child and address: another pure customer
+// (customer-only rows may not belong to a provider, 20261221100000).
+const OTHER_CUSTOMER = "00000000-0000-0000-0000-00000000c6ff";
 
 type BookOpts = {
   user?: string;
@@ -187,6 +190,11 @@ beforeAll(async () => {
   tutoring = await serviceIdBySlug(db, "school-subject-tutoring");
   elder = await serviceIdBySlug(db, "elderly-companionship");
   const infantDob = cairoDatePlusDays(lifecycleBookingBaseDate(), -60);
+  await db.exec(`
+    INSERT INTO auth.users (id, raw_user_meta_data)
+    VALUES ('${OTHER_CUSTOMER}', '{"full_name":"Other Customer"}')
+    ON CONFLICT (id) DO NOTHING;
+  `);
   await asServiceRole(db, () =>
     db.exec(`
       INSERT INTO public.family_members (id, customer_id, full_name, relationship, date_of_birth, is_active) VALUES
@@ -194,11 +202,11 @@ beforeAll(async () => {
         ('${KIDS.third}', '${IDS.customer}', 'Third Child', 'son', DATE '2019-04-01', true),
         ('${KIDS.fourth}', '${IDS.customer}', 'Fourth Child', 'daughter', DATE '2019-05-01', true),
         ('${KIDS.infant}', '${IDS.customer}', 'Baby', 'daughter', DATE '${infantDob}', true),
-        ('${KIDS.foreign}', '${IDS.otherProviderUser}', 'Not Yours', 'son', DATE '2019-03-01', true)
+        ('${KIDS.foreign}', '${OTHER_CUSTOMER}', 'Not Yours', 'son', DATE '2019-03-01', true)
       ON CONFLICT (id) DO NOTHING;
       INSERT INTO public.addresses (id, user_id, label, line1, city, lat, lng, is_default) VALUES
         ('${FAR_ADDRESS}', '${IDS.customer}', 'other', 'Far away', 'Aswan', 24.09, 32.90, false),
-        ('${FOREIGN_ADDRESS}', '${IDS.otherProviderUser}', 'home', 'Someone else', 'Cairo', 30.05, 31.25, false)
+        ('${FOREIGN_ADDRESS}', '${OTHER_CUSTOMER}', 'home', 'Someone else', 'Cairo', 30.05, 31.25, false)
       ON CONFLICT (id) DO NOTHING;
     `),
   );

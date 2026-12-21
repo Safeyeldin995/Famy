@@ -18,6 +18,8 @@ import { cairoDatePlusDays } from "./cairo-stable-booking-date";
 // Online lessons for children under 12 booked by their parent (PO decision 26 Nov 2026).
 const TEEN_MEMBER_ID = "00000000-0000-0000-0000-000000000612";
 const OTHER_CUSTOMER_CHILD_ID = "00000000-0000-0000-0000-000000000613";
+// Another pure customer: customer-only rows may not belong to a provider (20261221100000).
+const OTHER_CUSTOMER_ID = "00000000-0000-0000-0000-000000000614";
 
 async function prepareOnlineTutoring(
   db: PGlite,
@@ -202,12 +204,17 @@ describe("online lessons: children under 12 booked by a parent", () => {
   });
 
   it("refuses another user's child", async () => {
+    await db.query(
+      `INSERT INTO auth.users (id, raw_user_meta_data) VALUES ($1, '{"full_name":"Other Customer"}')
+       ON CONFLICT (id) DO NOTHING`,
+      [OTHER_CUSTOMER_ID],
+    );
     await asServiceRole(db, () =>
       db.query(
         `INSERT INTO public.family_members (id, customer_id, full_name, relationship, date_of_birth, is_active)
          VALUES ($1, $2, 'Not Yours', 'son', DATE '2019-03-01', true)
          ON CONFLICT (id) DO NOTHING`,
-        [OTHER_CUSTOMER_CHILD_ID, IDS.otherProviderUser],
+        [OTHER_CUSTOMER_CHILD_ID, OTHER_CUSTOMER_ID],
       ),
     );
     const res = await bookOnline(IDS.customer, OTHER_CUSTOMER_CHILD_ID, "parent_online");
