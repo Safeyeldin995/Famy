@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { useHydrated } from "@/lib/useHydrated";
 import { AVATAR_STYLES, type AvatarStyle } from "@/lib/avatar/avatarStyle";
 
 /**
@@ -17,6 +18,8 @@ export function SignupGenderChoice({
   className?: string;
 }) {
   const { t } = useTranslation();
+  // A tap before hydration has no handler yet and would be lost, so wait.
+  const hydrated = useHydrated();
   return (
     <div className={className} role="radiogroup" aria-labelledby="signup-gender-label">
       <p
@@ -34,7 +37,7 @@ export function SignupGenderChoice({
               type="button"
               role="radio"
               aria-checked={active}
-              disabled={disabled}
+              disabled={disabled || !hydrated}
               data-testid={`signup-gender-${option}`}
               onClick={() => onChange(option)}
               className={`focus-ring min-h-12 rounded-2xl border py-3 text-pro-14 font-bold transition-all disabled:opacity-60 ${
