@@ -40,7 +40,9 @@ describe("auth email templates", () => {
         expect(html).toContain('name="color-scheme"');
         expect(html).toContain("prefers-color-scheme:dark");
         expect(html).toContain("display:none");
-        expect(html).not.toMatch(/<link[^>]+stylesheet|@import|<svg|data:image/i);
+        expect(html).not.toMatch(/<svg|data:image/i);
+        // The only stylesheet link is Google Fonts.
+        for (const m of html.matchAll(/<link[^>]+href="([^"]+)"/g)) expect(m[1]).toMatch(/^https:\/\/fonts\.googleapis\.com\//);
       });
     });
   }
