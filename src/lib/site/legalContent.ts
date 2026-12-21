@@ -6,12 +6,12 @@
  * placeholders below; do not replace them with invented values.
  */
 
-/** Operator / legal entity: there is no registered company yet (Product Owner to fill). */
-export const LEGAL_TBD_AR = "[يحدد لاحقا]";
-export const LEGAL_TBD_EN = "[To be determined]";
-/** Public contact email on famyeg.com (none exists in the code or config yet). */
-export const LEGAL_EMAIL_AR = "[بريد التواصل]";
-export const LEGAL_EMAIL_EN = "[Contact email]";
+/** Operator: the service name only; no company form or person is named (Product Owner decision). */
+export const LEGAL_TBD_AR = "فامي (Famy)";
+export const LEGAL_TBD_EN = "Famy";
+/** Public contact email on famyeg.com (Product Owner decision). */
+export const LEGAL_EMAIL_AR = "support@famyeg.com";
+export const LEGAL_EMAIL_EN = "support@famyeg.com";
 
 /** Last update date shown on every legal page. */
 export const LEGAL_UPDATED_AR = "21 ديسمبر 2026";
@@ -51,7 +51,6 @@ export const PRIVACY_DOC: LegalDoc = {
         paragraphs: [
           "فامي منصة تربط العائلات بمقدمي خدمات مستقلين: جليسات أطفال، ومحفظي قرآن، ومدرسي لغات وموسيقى ومواد دراسية، ومرافقين لكبار السن، في المنزل أو أونلاين. تنطبق هذه السياسة على الموقع famyeg.com وعلى تطبيق فامي.",
           operatorAr,
-          `العنوان: ${LEGAL_TBD_AR}`,
           `للتواصل بشأن الخصوصية: ${LEGAL_EMAIL_AR}`,
         ],
       },
@@ -156,7 +155,6 @@ export const PRIVACY_DOC: LegalDoc = {
         paragraphs: [
           "Famy is a platform that connects families with independent service providers: babysitters, Quran teachers, language, music and school tutors, and companions for older adults, at home or online. This policy covers the website famyeg.com and the Famy app.",
           operatorEn,
-          `Address: ${LEGAL_TBD_EN}`,
           `Privacy contact: ${LEGAL_EMAIL_EN}`,
         ],
       },
@@ -267,7 +265,6 @@ export const TERMS_DOC: LegalDoc = {
           "فامي منصة وسيطة تربط العملاء بمقدمي خدمات مستقلين: جليسات أطفال، ومحفظي قرآن، ومدرسي لغات وموسيقى ومواد دراسية، ومرافقين لكبار السن، في المنزل أو أونلاين. مقدمو الخدمة ليسوا موظفين لدى فامي.",
           "فامي ليست جهة طبية ولا تقدم خدمات طوارئ. في الحالات الطارئة اتصل بالإسعاف على الرقم 123.",
           operatorAr,
-          `العنوان: ${LEGAL_TBD_AR}`,
           `للتواصل: ${LEGAL_EMAIL_AR}`,
         ],
       },
@@ -364,7 +361,6 @@ export const TERMS_DOC: LegalDoc = {
           "Famy is a marketplace that connects customers with independent service providers: babysitters, Quran teachers, language, music and school tutors, and companions for older adults, at home or online. Providers are not Famy employees.",
           "Famy is not a medical provider and does not offer emergency services. In an emergency call the ambulance on 123.",
           operatorEn,
-          `Address: ${LEGAL_TBD_EN}`,
           `Contact: ${LEGAL_EMAIL_EN}`,
         ],
       },

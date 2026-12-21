@@ -4,7 +4,6 @@ import { LegalPage } from "../LegalPage";
 import {
   DATA_DELETION_DOC,
   LEGAL_DOCS,
-  LEGAL_EMAIL_AR,
   LEGAL_HEAD,
   LEGAL_TBD_AR,
   PRIVACY_DOC,
@@ -77,10 +76,18 @@ describe("public legal pages", () => {
     ).toHaveLength(2);
   });
 
-  it("keeps the Product Owner placeholders instead of invented company details", () => {
-    const text = JSON.stringify([PRIVACY_DOC, TERMS_DOC, DATA_DELETION_DOC]);
-    expect(text).toContain(LEGAL_TBD_AR);
-    expect(text).toContain(LEGAL_EMAIL_AR);
+  it("has no placeholders, no postal address line, and the support email", () => {
+    const text = [PRIVACY_DOC, TERMS_DOC, DATA_DELETION_DOC]
+      .flatMap((d) => [d.ar, d.en])
+      .flatMap((l) =>
+        l.sections.flatMap((s) => [s.heading, ...(s.paragraphs ?? []), ...(s.items ?? [])]),
+      )
+      .join("\n");
+    expect(text).not.toMatch(/[[\]]/);
+    expect(text).not.toContain("العنوان:");
+    expect(text).not.toContain("Address:");
+    expect(text).toContain("support@famyeg.com");
+    expect(LEGAL_TBD_AR).toBe("فامي (Famy)");
   });
 
   it("has no Arabic diacritics in the Arabic copy", () => {
