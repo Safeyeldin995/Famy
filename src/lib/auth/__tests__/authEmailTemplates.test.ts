@@ -22,7 +22,7 @@ describe("auth email templates", () => {
         expect(toml).toContain(`content_path = "./${path}"`);
       });
 
-      it("is bilingual, Arabic first, with the confirmation link", () => {
+      it("is bilingual, Arabic first, email-safe, with the confirmation link", () => {
         expect(existsSync(resolve(root, path))).toBe(true);
         const html = readFileSync(resolve(root, path), "utf8");
         expect(html).toContain("{{ .ConfirmationURL }}");
@@ -31,7 +31,14 @@ describe("auth email templates", () => {
         expect(ar).toBeGreaterThan(-1);
         expect(en).toBeGreaterThan(ar);
         expect(html).toContain("#f10e72");
-        expect(html).not.toMatch(/https?:\/\/(?!www\.w3\.org)/);
+        // Only the live site may be referenced (logo and footer link); no other hosts.
+        expect(html).not.toMatch(/https?:\/\/(?!www\.w3\.org|famyeg\.com)/);
+        expect(html).toContain("https://famyeg.com/email/famy-wordmark.png");
+        expect(html).toContain('alt="فامي"');
+        expect(html).toContain('name="color-scheme"');
+        expect(html).toContain("prefers-color-scheme:dark");
+        expect(html).toContain("display:none");
+        expect(html).not.toMatch(/<link[^>]+stylesheet|@import|<svg|data:image/i);
       });
     });
   }
