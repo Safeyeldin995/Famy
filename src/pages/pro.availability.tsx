@@ -105,12 +105,12 @@ export function AvailabilityPage() {
         </section>
         <Card className="p-4">
           <button type="button" aria-label={t("pro.schedule.vacationMode")} aria-pressed={!!provider.vacation_mode} disabled={updateProv.isPending} onClick={() => updateProv.mutate({ vacation_mode: !provider.vacation_mode })} className="flex min-h-11 w-full items-center justify-between gap-3 text-start">
-            <span className="font-bold">{t("scheduleUi.vacation")}</span><span className={`rounded-full px-3 py-2 text-sm font-bold ${provider.vacation_mode ? "bg-brand/10 text-brand" : "bg-surface-2 text-muted-foreground"}`}>{t(provider.vacation_mode ? "scheduleUi.on" : "scheduleUi.off")}</span>
+            <span className="font-bold">{t("scheduleUi.vacation")}</span><span className={`rounded-full px-3 py-2 text-sm font-bold ${provider.vacation_mode ? "bg-brand/10 text-brand-text" : "bg-surface-2 text-muted-foreground"}`}>{t(provider.vacation_mode ? "scheduleUi.on" : "scheduleUi.off")}</span>
           </button>
           <p className="text-xs text-muted-foreground">{t("pro.schedule.vacationSub")}</p>
         </Card>
         {(["vacation", "holiday"] as const).map(kind => <section key={kind}>
-          <div className="flex min-h-11 items-center justify-between gap-3"><h2 className="font-extrabold">{t(kind === "vacation" ? "scheduleUi.vacations" : "scheduleUi.holidays")}</h2><button type="button" className="min-h-11 px-3 font-bold text-brand" onClick={() => setDateSheet(kind)}>{t("scheduleUi.add")}</button></div>
+          <div className="flex min-h-11 items-center justify-between gap-3"><h2 className="font-extrabold">{t(kind === "vacation" ? "scheduleUi.vacations" : "scheduleUi.holidays")}</h2><button type="button" className="min-h-11 px-3 font-bold text-brand-text" onClick={() => setDateSheet(kind)}>{t("scheduleUi.add")}</button></div>
           {(kind === "vacation" ? vacQ : excQ).isError ? <QueryError compact onRetry={() => (kind === "vacation" ? vacQ : excQ).refetch()} /> : <Card className="divide-y divide-border/50 px-4">
             {(kind === "vacation" ? vacQ.data ?? [] : excQ.data ?? []).map(item => <div key={item.id} className="flex min-h-16 items-center justify-between gap-3 py-2">
               <div className="min-w-0 text-sm font-bold"><p>{"start_date" in item ? t("scheduleUi.dateRange", { start: scheduleDateLabel(item.start_date, i18n.language), end: scheduleDateLabel(item.end_date, i18n.language) }) : scheduleDateLabel(item.date, i18n.language, true)}</p>{item.reason && <p className="text-xs font-normal text-muted-foreground">{item.reason}</p>}</div>

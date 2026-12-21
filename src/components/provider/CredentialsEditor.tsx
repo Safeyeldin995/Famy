@@ -119,7 +119,7 @@ export function CredentialsEditor({
   return (
     <div className="grid gap-4">
       <div className="rounded-2xl bg-brand/10 p-4 text-sm">
-        <p className="font-bold text-brand">{t("providerCredentials.tipsTitle")}</p>
+        <p className="font-bold text-brand-text">{t("providerCredentials.tipsTitle")}</p>
         <p className="mt-1">{t(`providerCredentials.tips.${kind}`)}</p>
         {kind === "certificates" ? (
           <p className="mt-1 text-xs text-muted-foreground">
@@ -204,7 +204,7 @@ export function CredentialsEditor({
         <button
           type="button"
           onClick={() => setEditing("new")}
-          className="flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-dashed border-brand font-bold text-brand"
+          className="flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-dashed border-brand font-bold text-brand-text"
         >
           <Plus size={18} aria-hidden />
           {t(`providerCredentials.${kind}.add`)}

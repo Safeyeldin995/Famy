@@ -75,7 +75,7 @@ function OAuthCallback() {
           </div>
         ) : (
           <div className="flex flex-col items-center gap-3">
-            <Loader2 className="h-7 w-7 animate-spin text-brand" aria-hidden="true" />
+            <Loader2 className="h-7 w-7 animate-spin text-brand-text" aria-hidden="true" />
             <p className="text-pro-14 font-semibold text-muted-foreground">
               {t("oauth.signingIn")}
             </p>

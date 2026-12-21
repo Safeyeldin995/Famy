@@ -130,7 +130,7 @@ export function ZonePolygonEditor({
             onClick={() => onChange([])}
             disabled={polygon.length === 0}
             aria-label={t("admin.zones.clearPolygon", "Clear polygon")}
-            className="focus-ring grid h-10 w-10 place-items-center rounded-full bg-surface text-coral shadow-card active:scale-95 disabled:opacity-40"
+            className="focus-ring grid h-10 w-10 place-items-center rounded-full bg-surface text-brand-text shadow-card active:scale-95 disabled:opacity-40"
           >
             <Trash2 className="h-4 w-4" />
           </button>

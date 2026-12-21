@@ -264,7 +264,7 @@ export function FamilyMemberForm({
               aria-pressed={value.relationship === r}
               className={`min-h-11 rounded-2xl border py-3 text-pro-12 font-bold transition-all ${
                 value.relationship === r
-                  ? "border-brand bg-brand/5 text-brand"
+                  ? "border-brand bg-brand/5 text-brand-text"
                   : "border-border bg-surface text-muted-foreground"
               }`}
             >
@@ -317,7 +317,7 @@ export function FamilyMemberForm({
               aria-pressed={value.gender === g}
               className={`min-h-11 rounded-2xl border py-3 text-pro-14 font-bold transition-all ${
                 value.gender === g
-                  ? "border-brand bg-brand/5 text-brand"
+                  ? "border-brand bg-brand/5 text-brand-text"
                   : "border-border bg-surface text-muted-foreground"
               }`}
             >
@@ -429,7 +429,7 @@ export function FamilyMemberForm({
       </div>
 
       {touched && (!valid || consentMissing) ? (
-        <p role="alert" className="text-pro-14 font-bold text-brand">
+        <p role="alert" className="text-pro-14 font-bold text-brand-text">
           {t("familyMembers.fixMissing")}
         </p>
       ) : null}
@@ -451,7 +451,7 @@ export function hasFamilyMemberHealthNotes(v: FamilyMemberFormValue) {
 
 function ErrorText({ children }: { children: React.ReactNode }) {
   return (
-    <p data-form-error className="mt-1 text-pro-12 font-semibold text-brand">
+    <p data-form-error className="mt-1 text-pro-12 font-semibold text-brand-text">
       {children}
     </p>
   );

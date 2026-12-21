@@ -40,7 +40,7 @@ export function AdminOnlineSessionReviewQueue() {
             <Link
               to="/admin/bookings"
               search={{ booking: row.booking_id }}
-              className="font-mono text-brand hover:underline"
+              className="font-mono text-brand-text hover:underline"
             >
               {bookingCode(row.booking_id)}
             </Link>

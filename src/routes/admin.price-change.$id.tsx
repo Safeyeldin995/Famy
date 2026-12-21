@@ -87,7 +87,7 @@ function AdminPriceChangeReview() {
         </p>
         <p>
           {requestedLabel}:{" "}
-          <span className="font-bold tabular-nums text-brand">{pending}</span> EGP
+          <span className="font-bold tabular-nums text-brand-text">{pending}</span> EGP
         </p>
       </section>
 
@@ -122,7 +122,7 @@ function AdminPriceChangeReview() {
           <button
             type="button"
             disabled={!reason.trim() || review.isPending}
-            className="min-h-11 rounded-xl border border-coral px-4 text-sm font-bold text-coral disabled:opacity-50"
+            className="min-h-11 rounded-xl border border-coral px-4 text-sm font-bold text-brand-text disabled:opacity-50"
             onClick={() =>
               review.mutate(
                 { decision: "rejected", reason: reason.trim() },

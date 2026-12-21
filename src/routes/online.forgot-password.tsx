@@ -31,7 +31,7 @@ function OnlineForgotPassword() {
   return (
     <OnlineAuthCard>
       <div>
-        <Link to={ONLINE_WEB_ROUTE_IDS.login} className="focus-ring text-pro-14 font-bold text-brand">
+        <Link to={ONLINE_WEB_ROUTE_IDS.login} className="focus-ring text-pro-14 font-bold text-brand-text">
           {t("common.back")}
         </Link>
         <h1 className="mt-4 text-pro-24 font-extrabold">{t("onlineWeb.auth.forgotTitle")}</h1>
@@ -64,7 +64,7 @@ function OnlineForgotPassword() {
       ) : null}
       <p className="text-pro-13 text-muted-foreground">
         {t("onlineWeb.auth.phoneAccountReset")}{" "}
-        <Link to={ONLINE_WEB_ROUTE_IDS.forgotPhone} className="focus-ring font-extrabold text-brand">
+        <Link to={ONLINE_WEB_ROUTE_IDS.forgotPhone} className="focus-ring font-extrabold text-brand-text">
           {t("onlineWeb.auth.phoneAccountResetLink")}
         </Link>
       </p>

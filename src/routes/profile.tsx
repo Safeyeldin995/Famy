@@ -84,7 +84,7 @@ function Profile() {
               </div>
               <Link
                 to={"/setup"}
-                className="focus-ring inline-flex min-h-11 items-center text-pro-13 font-bold text-brand"
+                className="focus-ring inline-flex min-h-11 items-center text-pro-13 font-bold text-brand-text"
               >
                 {t("customerHome.profileEdit")}
               </Link>
@@ -157,7 +157,7 @@ function Profile() {
               className="w-full text-start"
             >
               <div className="flex items-center gap-4 px-5 py-4 active:bg-surface-2">
-                <div className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-brand/8 text-brand">
+                <div className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-brand/8 text-brand-text">
                   <Globe className="h-5 w-5" aria-hidden="true" />
                 </div>
                 <div className="min-w-0 flex-1">
@@ -236,7 +236,7 @@ function Row({
 }) {
   const inner = (
     <div className="focus-ring tap-scale flex items-center gap-4 px-5 py-4 transition-colors hover:bg-surface-2">
-      <div className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-brand/8 text-brand">
+      <div className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-brand/8 text-brand-text">
         {icon}
       </div>
       <div className="min-w-0 flex-1">

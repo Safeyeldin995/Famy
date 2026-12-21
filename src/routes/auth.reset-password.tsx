@@ -67,7 +67,7 @@ function CustomerResetPassword() {
     return (
       <AuthLayout>
         <div className="grid place-items-center py-10">
-          <Loader2 className="h-7 w-7 animate-spin text-brand" aria-hidden />
+          <Loader2 className="h-7 w-7 animate-spin text-brand-text" aria-hidden />
         </div>
       </AuthLayout>
     );
@@ -83,7 +83,7 @@ function CustomerResetPassword() {
           />
           <Link
             to="/auth/email-forgot"
-            className="focus-ring inline-flex min-h-11 items-center self-start text-pro-14 font-extrabold text-[var(--site-pink)]"
+            className="focus-ring inline-flex min-h-11 items-center self-start text-pro-14 font-extrabold text-brand-text"
           >
             {t("auth.email.sendResetLink")}
           </Link>

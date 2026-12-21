@@ -119,7 +119,7 @@ export function AdminWalletPanel({
                   <Link
                     to={"/admin/bookings" as const}
                     search={{ booking: e.booking_id } as never}
-                    className="mt-1 inline-block font-mono text-brand hover:underline"
+                    className="mt-1 inline-block font-mono text-brand-text hover:underline"
                   >
                     <bdi dir="ltr">{bookingCode(e.booking_id)}</bdi>
                   </Link>
@@ -184,7 +184,7 @@ export function AdminWalletPanel({
                         <Link
                           to={"/admin/bookings" as const}
                           search={{ booking: e.booking_id } as never}
-                          className="font-mono text-brand hover:underline"
+                          className="font-mono text-brand-text hover:underline"
                         >
                           <bdi dir="ltr">{bookingCode(e.booking_id)}</bdi>
                         </Link>
@@ -339,7 +339,7 @@ function WalletAdjustModal({
         />
         {direction === "debit" ? (
           <p
-            className={`text-xs ${Number.isFinite(value) && value > balance ? "text-coral" : "text-muted-foreground"}`}
+            className={`text-xs ${Number.isFinite(value) && value > balance ? "text-brand-text" : "text-muted-foreground"}`}
           >
             {t("adminWallet.balanceNow", { amount: egp(balance) })}
           </p>
@@ -358,7 +358,7 @@ function WalletAdjustModal({
               aria-checked={category === c}
               onClick={() => setCategory(c)}
               className={`focus-ring rounded-full border px-3 py-1.5 text-xs font-semibold ${
-                category === c ? "border-brand bg-brand/10 text-brand" : "border-border"
+                category === c ? "border-brand bg-brand/10 text-brand-text" : "border-border"
               }`}
             >
               {t(`adminWallet.category.${c}`)}
@@ -377,7 +377,7 @@ function WalletAdjustModal({
           className="rounded-lg border border-border bg-surface px-3 py-2 text-sm"
         />
         {blocker ? (
-          <p role="status" className="text-xs font-semibold text-coral">
+          <p role="status" className="text-xs font-semibold text-brand-text">
             {blocker}
           </p>
         ) : null}

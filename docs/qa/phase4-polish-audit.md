@@ -21,10 +21,10 @@ Severity follows `AGENTS.md`. Status: FIXED in this PR, or FOLLOW-UP.
 | 5 | MEDIUM | Type scale, admin | 10px and 11px text (online session review buttons, nav badge, taxonomy actions, section chip). Nothing below 12px is allowed. | FIXED (`text-xs`) |
 | 6 | MEDIUM | Copy, admin | The retry button read «إعادة المحاولة» in four admin places and «حاول مرة أخرى» everywhere else (10 places). English mixed "Retry" and "Try again". | FIXED (one wording in ar and en) |
 | 7 | MEDIUM | Digits | Eastern Arabic digits in the preview hub description (`preview.onboardingDesc`: «٣ خطوات»). Rule: Western digits. | FIXED |
-| 8 | LOW | Colour | Brand pink `#F10E72` as small text on white is 4.2:1. The app has `brandText` `#C10B5B` (6.1:1) but the web has no text-only brand token. | FOLLOW-UP (add `--brand-text` and use it for small link text) |
-| 9 | LOW | Tap targets | Marketing header buttons are 36px high (login, menu); footer link «تواصل معنا» is 19px high. Admin shell icon buttons are 36px. | FOLLOW-UP |
-| 10 | LOW | Type scale | Remaining arbitrary sizes in marketing and shared components (`text-[11px]` in lessons chips and home category tile, `text-[0.8rem]` in shadcn form and calendar, `text-[9px]` in availability week tags). | FOLLOW-UP |
-| 11 | LOW | Tokens | Hard-coded `#0d7a4d` (success text on `/pro` home). No success token reaches 4.5:1 on white (`--success` is 3.3:1). | FOLLOW-UP (darken `--success` token) |
+| 8 | LOW | Colour | Brand pink `#F10E72` as small text on white is 4.2:1. The app has `brandText` `#C10B5B` (6.1:1) but the web has no text-only brand token. | FIXED: new `--brand-text` token (`#C10B5B`, 6.1:1; light pink in dark) and Tailwind `text-brand-text`; every `text-brand` / `text-coral` / `text-[var(--site-pink)]` text use and brand-coloured CSS text now uses it. Fills keep `--brand`. |
+| 9 | LOW | Tap targets | Marketing header buttons are 36px high (login, menu); footer link «تواصل معنا» is 19px high. Admin shell icon buttons are 36px. | FIXED: header buttons and footer links are `min-h-11` (44px); admin shell, search and password buttons are 44px (sidebar toggle 40px). |
+| 10 | LOW | Type scale | Remaining arbitrary sizes in marketing and shared components (`text-[11px]` in lessons chips and home category tile, `text-[0.8rem]` in shadcn form and calendar, `text-[9px]` in availability week tags). | FIXED: all replaced with `text-xs` (12px). |
+| 11 | LOW | Tokens | Hard-coded `#0d7a4d` (success text on `/pro` home). No success token reaches 4.5:1 on white (`--success` is 3.3:1). | FIXED: `--success` is now `#0d7a4d` (5.4:1 on white, 4.9:1 on the tint); `/pro` home uses `text-success` instead of the hard-coded colour. |
 | 12 | LOW | Copy | Wizard step button is «السابق» while every other back action is «رجوع». Kept: it pairs with «التالي». | FOLLOW-UP (product call) |
 
 ## Checked and clean

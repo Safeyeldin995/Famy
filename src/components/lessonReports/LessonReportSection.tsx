@@ -41,10 +41,10 @@ export function LessonReportSection({
   if (q.isError) {
     return (
       <section className="space-y-2 rounded-2xl border border-border/60 bg-white p-4">
-        <p className="text-pro-13 text-coral">{t("lessonReport.loadError")}</p>
+        <p className="text-pro-13 text-brand-text">{t("lessonReport.loadError")}</p>
         <button
           type="button"
-          className="text-pro-13 font-bold text-brand underline"
+          className="text-pro-13 font-bold text-brand-text underline"
           onClick={() => void q.refetch()}
         >
           {t("common.tryAgain")}
@@ -69,13 +69,13 @@ export function LessonReportSection({
           id={`lesson-report-${bookingId}`}
           className="flex items-center gap-2 text-pro-16 font-extrabold"
         >
-          <ClipboardList className="h-5 w-5 text-brand" strokeWidth={ICON_STROKE} aria-hidden />
+          <ClipboardList className="h-5 w-5 text-brand-text" strokeWidth={ICON_STROKE} aria-hidden />
           {t(lessonReportTitleKey(ctx.kind, showForm ? (ctx.report ? "edit" : "write") : "view"))}
         </h2>
         {isTutor && ctx.report && ctx.can_write && !editing ? (
           <button
             type="button"
-            className="focus-ring inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-pro-13 font-bold text-brand"
+            className="focus-ring inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-pro-13 font-bold text-brand-text"
             onClick={() => setEditing(true)}
           >
             <Pencil className="h-4 w-4" strokeWidth={ICON_STROKE} aria-hidden />
@@ -103,7 +103,7 @@ export function LessonReportSection({
       {href ? (
         <Link
           to={href}
-          className="inline-block text-pro-13 font-bold text-brand underline-offset-2 hover:underline"
+          className="inline-block text-pro-13 font-bold text-brand-text underline-offset-2 hover:underline"
         >
           {ctx.learner_is_child && ctx.learner_name
             ? t("learnerProgress.linkLabel", { name: ctx.learner_name })

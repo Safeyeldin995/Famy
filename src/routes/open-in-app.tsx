@@ -44,7 +44,7 @@ function OpenInApp() {
     <SiteLayout>
       <SiteSection className="py-16 md:py-24">
         <div className={`mx-auto max-w-xl p-8 text-center ${v5Card}`}>
-          <Smartphone className="mx-auto h-10 w-10 text-brand" aria-hidden />
+          <Smartphone className="mx-auto h-10 w-10 text-brand-text" aria-hidden />
           {comingSoon ? (
             <>
               <h1 className="mt-4 text-pro-22 font-extrabold" data-testid="open-in-app-soon">
@@ -66,7 +66,7 @@ function OpenInApp() {
                 <Link to="/" className="site-btn-secondary focus-ring min-h-[3.375rem] px-6">
                   {t("site.openInApp.soonHome")}
                 </Link>
-                <a href={appLink} className="focus-ring min-h-11 text-pro-14 font-bold text-brand">
+                <a href={appLink} className="focus-ring min-h-11 text-pro-14 font-bold text-brand-text">
                   {t("site.openInApp.soonHaveApp")}
                 </a>
               </div>

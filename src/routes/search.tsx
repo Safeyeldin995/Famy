@@ -139,7 +139,7 @@ function SearchPage() {
     <div className="flex flex-wrap justify-center gap-2">
       <button
         type="button"
-        className="min-h-11 px-3 font-bold text-brand"
+        className="min-h-11 px-3 font-bold text-brand-text"
         onClick={() => {
           setQ("");
           setFilter("all");
@@ -150,14 +150,14 @@ function SearchPage() {
       </button>
       <button
         type="button"
-        className="min-h-11 px-3 font-bold text-brand"
+        className="min-h-11 px-3 font-bold text-brand-text"
         onClick={() => document.querySelector<HTMLButtonElement>("#search-address button")?.focus()}
       >
         {t("bookingUx.changeArea")}
       </button>
       <Link
         to={"/addresses/new" as "/addresses/new"}
-        className="inline-flex min-h-11 items-center px-3 font-bold text-brand"
+        className="inline-flex min-h-11 items-center px-3 font-bold text-brand-text"
       >
         {t("addresses.addAddress")}
       </Link>
@@ -275,7 +275,7 @@ function SearchPage() {
               action={
                 <Link
                   to={"/addresses/new"}
-                  className="focus-ring inline-flex min-h-11 items-center text-pro-14 font-bold text-brand"
+                  className="focus-ring inline-flex min-h-11 items-center text-pro-14 font-bold text-brand-text"
                 >
                   {t("addresses.addAddress")}
                 </Link>
@@ -294,7 +294,7 @@ function SearchPage() {
                 <div>
                   <button
                     type="button"
-                    className="min-h-11 px-4 font-bold text-brand"
+                    className="min-h-11 px-4 font-bold text-brand-text"
                     onClick={() => void provsQ.refetch()}
                   >
                     {t("common.retry")}

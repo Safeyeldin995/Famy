@@ -172,7 +172,7 @@ function AdminHome() {
                 >
                   <span className="flex items-center justify-between gap-3">
                     <span className="text-sm font-bold">{t(`adminHome.problem.${k}`)}</span>
-                    <span className="text-lg font-extrabold tabular-nums text-coral">
+                    <span className="text-lg font-extrabold tabular-nums text-brand-text">
                       {problems.data![k].toLocaleString("en-US")}
                     </span>
                   </span>

@@ -24,7 +24,7 @@ export function ElderCareDetailsCard({
   return (
     <div className="space-y-2 rounded-xl border border-border/60 bg-surface p-3 text-xs">
       <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">
-        <HeartHandshake className="h-4 w-4 text-brand" aria-hidden />
+        <HeartHandshake className="h-4 w-4 text-brand-text" aria-hidden />
         {t("elderCareBooking.detailsTitle")}
       </p>
       <ElderCareSnapshotBody

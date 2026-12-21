@@ -221,7 +221,7 @@ export function CategoryPageContent({ categoryId }: { categoryId: string }) {
         right={
           <Link
             to={"/search"}
-            className="focus-ring tap-scale inline-flex items-center gap-1.5 rounded-full border border-[var(--site-line)] bg-white px-3.5 min-h-11 text-pro-12 font-bold text-brand shadow-[var(--site-card-shadow)]"
+            className="focus-ring tap-scale inline-flex items-center gap-1.5 rounded-full border border-[var(--site-line)] bg-white px-3.5 min-h-11 text-pro-12 font-bold text-brand-text shadow-[var(--site-card-shadow)]"
           >
             <SlidersHorizontal
               className="h-3.5 w-3.5"
@@ -427,7 +427,7 @@ export function CategoryPageContent({ categoryId }: { categoryId: string }) {
                     curriculumId: studentEducation.educationCurriculumId,
                     levelId: studentEducation.educationLevelId,
                   }) && (
-                    <p className="mt-1 px-4 pb-2 text-pro-12 font-bold text-brand">{matchBadge}</p>
+                    <p className="mt-1 px-4 pb-2 text-pro-12 font-bold text-brand-text">{matchBadge}</p>
                   )}
               </div>
             ))}

@@ -57,7 +57,7 @@ export function ProviderRequestCard({ booking: b }: { booking: RequestBooking })
           />
           <h3 className="min-w-0 flex-1 break-words text-pro-16 font-extrabold">{name}</h3>
           <div className="shrink-0 text-end">
-            <p className="whitespace-nowrap text-pro-16 font-extrabold text-brand">
+            <p className="whitespace-nowrap text-pro-16 font-extrabold text-brand-text">
               {formatEGP(providerBookingValue(b), undefined, lang)}
             </p>
             <p className="text-pro-12 text-muted-foreground">{t("pro.earnings.bookingValue")}</p>

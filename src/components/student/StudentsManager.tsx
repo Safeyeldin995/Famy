@@ -220,7 +220,7 @@ export function StudentsManager({
                       {progressHref ? (
                         <Link
                           to={progressHref(learnerFamilyMemberId(l.id))}
-                          className="focus-ring mt-1.5 inline-flex min-h-11 items-center gap-1.5 text-pro-13 font-bold text-brand"
+                          className="focus-ring mt-1.5 inline-flex min-h-11 items-center gap-1.5 text-pro-13 font-bold text-brand-text"
                           data-testid="learner-progress-link"
                         >
                           <LineChart className="h-4 w-4" aria-hidden />
@@ -244,7 +244,7 @@ export function StudentsManager({
                       {l.kind === "child" ? (
                         <button
                           type="button"
-                          className="focus-ring inline-flex min-h-11 items-center gap-1 rounded-full bg-brand/8 px-3 text-pro-12 font-extrabold text-brand"
+                          className="focus-ring inline-flex min-h-11 items-center gap-1 rounded-full bg-brand/8 px-3 text-pro-12 font-extrabold text-brand-text"
                           onClick={() => setRemoveId(l.id)}
                           aria-label={`${t("studentMatch.page.remove")} ${displayName(l)}`}
                         >

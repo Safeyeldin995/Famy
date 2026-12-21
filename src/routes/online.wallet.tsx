@@ -93,10 +93,10 @@ function OnlineWallet() {
       <p className="text-pro-13 leading-relaxed text-muted-foreground">{terms}</p>
       {entriesQ.isError ? (
         <div className={`space-y-2 p-4 ${v5Card}`}>
-          <p className="text-pro-14 text-coral">{t("onlineWeb.wallet.entriesError")}</p>
+          <p className="text-pro-14 text-brand-text">{t("onlineWeb.wallet.entriesError")}</p>
           <button
             type="button"
-            className="text-pro-13 font-bold text-brand underline"
+            className="text-pro-13 font-bold text-brand-text underline"
             onClick={() => void entriesQ.refetch()}
           >
             {t("common.tryAgain")}
@@ -163,7 +163,7 @@ function WalletBalanceHeader({
       </p>
       {errored ? (
         <div className="mt-2 space-y-2">
-          <p className="text-pro-14 text-coral">{t("onlineWeb.wallet.balanceError")}</p>
+          <p className="text-pro-14 text-brand-text">{t("onlineWeb.wallet.balanceError")}</p>
           <PrimaryButton className="h-10" onClick={onRetry}>
             {t("common.tryAgain")}
           </PrimaryButton>

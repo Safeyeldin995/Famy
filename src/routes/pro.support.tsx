@@ -55,7 +55,7 @@ function ProSupportRoute() {
           <GeneralProblemForm />
           <Link
             to={proPath("/pro/profile") as "/pro/profile"}
-            className="block text-center text-sm font-bold text-brand"
+            className="block text-center text-sm font-bold text-brand-text"
           >
             {t("common.back")}
           </Link>

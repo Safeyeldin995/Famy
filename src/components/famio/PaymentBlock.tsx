@@ -454,7 +454,7 @@ export function PaymentBlock({
     <Container className={embedded ? "space-y-2" : "space-y-3 p-4"}>
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <div className="grid h-9 w-9 place-items-center rounded-full bg-brand/8 text-brand">
+          <div className="grid h-9 w-9 place-items-center rounded-full bg-brand/8 text-brand-text">
             {isCash ? (
               <Banknote className="h-4 w-4" />
             ) : (
@@ -474,7 +474,7 @@ export function PaymentBlock({
       </div>
       {completedKey && (
         <p
-          className={`text-sm font-bold ${completedKey === "payment.confirmed" ? "text-brand" : "text-muted-foreground"}`}
+          className={`text-sm font-bold ${completedKey === "payment.confirmed" ? "text-brand-text" : "text-muted-foreground"}`}
           data-testid="payment-completed-state"
         >
           {t(completedKey)}
@@ -575,7 +575,7 @@ export function PaymentBlock({
                     <div className="text-xs text-muted-foreground">
                       {lang === "ar" ? nameAr : nameEn}
                     </div>
-                    <div className="truncate text-sm font-extrabold text-brand" dir="ltr">
+                    <div className="truncate text-sm font-extrabold text-brand-text" dir="ltr">
                       {receiverHandle}
                     </div>
                   </div>
@@ -592,7 +592,7 @@ export function PaymentBlock({
                 {t("payment.handleNotConfigured")}
               </p>
             )}
-            <label className="flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-brand/30 bg-brand/5 text-sm font-extrabold text-brand active:scale-[0.98]">
+            <label className="flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-brand/30 bg-brand/5 text-sm font-extrabold text-brand-text active:scale-[0.98]">
               <Upload className="h-4 w-4" />{" "}
               {upload.isPending ? t("payment.uploading") : t("payment.uploadReceipt")}
               <input
@@ -626,7 +626,7 @@ export function PaymentBlock({
       {/* Rejected — show reason + retry for customer */}
       {p.status === "rejected" && (
         <div className="rounded-2xl bg-brand/8 p-3">
-          <div className="text-xs font-extrabold text-brand">{t("payment.rejectedTitle")}</div>
+          <div className="text-xs font-extrabold text-brand-text">{t("payment.rejectedTitle")}</div>
           {p.rejection_reason && (
             <p className="mt-1 text-pro-12 text-muted-foreground">{p.rejection_reason}</p>
           )}
@@ -674,7 +674,7 @@ export function PaymentBlock({
               {isManualTransfer && (
                 <button
                   onClick={() => setShowReject(true)}
-                  className="flex h-11 flex-1 items-center justify-center gap-2 rounded-full border border-brand text-sm font-extrabold text-brand active:scale-[0.98]"
+                  className="flex h-11 flex-1 items-center justify-center gap-2 rounded-full border border-brand text-sm font-extrabold text-brand-text active:scale-[0.98]"
                 >
                   <X className="h-4 w-4" /> {t("payment.reject")}
                 </button>

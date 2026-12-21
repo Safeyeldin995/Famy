@@ -192,7 +192,7 @@ function Landing() {
                 },
               ].map((item) => (
                 <li key={item.n} className="flex gap-5">
-                  <span className="text-4xl font-bold leading-none text-[var(--site-pink)] md:text-5xl">
+                  <span className="text-4xl font-bold leading-none text-brand-text md:text-5xl">
                     {item.n}
                   </span>
                   <div className="min-w-0 pt-0.5">
@@ -235,7 +235,7 @@ function Landing() {
             ].map((step) => (
               <li key={step.n} className="grid items-center gap-6 md:grid-cols-2 md:gap-10">
                 <div>
-                  <p className="text-3xl font-bold text-[var(--site-pink)] md:text-4xl">{step.n}</p>
+                  <p className="text-3xl font-bold text-brand-text md:text-4xl">{step.n}</p>
                   <h3 className="site-h3 mt-3">{t(step.title)}</h3>
                   <p className="site-body mt-3">{t(step.body)}</p>
                 </div>
@@ -271,7 +271,7 @@ function Landing() {
             )}
             <Link
               to={CUSTOMER_BOOKING_PATH}
-              className="focus-ring inline-flex min-h-12 items-center justify-center rounded-full bg-white px-7 text-base font-bold text-[var(--site-pink)]"
+              className="focus-ring inline-flex min-h-12 items-center justify-center rounded-full bg-white px-7 text-base font-bold text-brand-text"
             >
               {t("site.hero.startBooking")}
             </Link>

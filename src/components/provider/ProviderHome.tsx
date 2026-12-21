@@ -21,7 +21,7 @@ export function HomeCard({ children, label }: { children: ReactNode; label?: str
 export function Pill({ tone, children }: { tone: "wait" | "ok"; children: ReactNode }) {
   return (
     <span
-      className={`inline-flex min-h-7 items-center rounded-full px-3 text-pro-13 font-bold ${tone === "ok" ? "bg-[#e8f7f0] text-[#0d7a4d]" : "bg-[#fff4e2] text-[#b46b00]"}`}
+      className={`inline-flex min-h-7 items-center rounded-full px-3 text-pro-13 font-bold ${tone === "ok" ? "bg-[#e8f7f0] text-success" : "bg-[#fff4e2] text-[#b46b00]"}`}
     >
       {children}
     </span>
@@ -50,7 +50,7 @@ export function ReviewBlock() {
           <Pill tone="wait">{t("proHome.reviewPill")}</Pill>
           <h2 className="mt-3 text-pro-22 font-extrabold">{t("proHome.reviewTitle")}</h2>
           <p className="mt-2 text-base leading-relaxed">{t("proHome.reviewBody")}</p>
-          <p className="mt-2 text-pro-16 font-bold text-[#0d7a4d]">{t("proHome.nothingNow")}</p>
+          <p className="mt-2 text-pro-16 font-bold text-success">{t("proHome.nothingNow")}</p>
         </div>
         <ol className="mt-5 grid grid-cols-3 gap-2" aria-label={t("proHome.reviewTitle")}>
           {steps.map((s, i) => (
@@ -69,7 +69,7 @@ export function ReviewBlock() {
             <span className="block text-base font-extrabold">{t("proHome.prepareTitle")}</span>
             <span className="block text-pro-13 text-muted-foreground">{t("proHome.prepareBody")}</span>
           </span>
-          <span className="shrink-0 text-pro-13 font-extrabold text-brand">{t("proHome.hoursRow")}</span>
+          <span className="shrink-0 text-pro-13 font-extrabold text-brand-text">{t("proHome.hoursRow")}</span>
         </Link>
       </HomeCard>
       <HelpRow to={proPath("/pro/support")} />

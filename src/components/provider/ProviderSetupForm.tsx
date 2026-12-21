@@ -537,7 +537,7 @@ export function ProviderSetupForm({
             {!second && (
               <button
                 type="button"
-                className="min-h-11 text-start font-bold text-brand"
+                className="min-h-11 text-start font-bold text-brand-text"
                 onClick={() => setSecond(true)}
               >
                 {t("providerSetup.secondReference")}

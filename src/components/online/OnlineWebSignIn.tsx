@@ -208,11 +208,11 @@ export function OnlineWebSignIn({
       <div>
         <Link
           to={ONLINE_WEB_ROUTE_IDS.home}
-          className="focus-ring text-pro-14 font-bold text-brand"
+          className="focus-ring text-pro-14 font-bold text-brand-text"
         >
           {t("common.back")}
         </Link>
-        <span className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-brand/10 px-3 py-1 text-pro-12 font-bold text-brand">
+        <span className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-brand/10 px-3 py-1 text-pro-12 font-bold text-brand-text">
           {isTutor ? (
             <Presentation className="h-4 w-4" aria-hidden />
           ) : (
@@ -237,7 +237,7 @@ export function OnlineWebSignIn({
           {(["phone", "email"] as const).map((m) => {
             const tabClass = `focus-ring flex min-h-11 items-center justify-center text-pro-13 font-bold transition-colors ${
               method === m
-                ? "rounded-xl bg-white text-[var(--site-pink)] shadow-sm"
+                ? "rounded-xl bg-white text-brand-text shadow-sm"
                 : "rounded-xl text-[var(--site-text-2)]"
             }`;
             const label =
@@ -278,7 +278,7 @@ export function OnlineWebSignIn({
           {tutorNotRegistered ? (
             <a
               href="/#download"
-              className="focus-ring inline-flex min-h-11 items-center text-pro-13 font-extrabold text-brand"
+              className="focus-ring inline-flex min-h-11 items-center text-pro-13 font-extrabold text-brand-text"
             >
               {t("onlineWeb.auth.becomeTutor")}
             </a>
@@ -288,7 +288,7 @@ export function OnlineWebSignIn({
               type="button"
               disabled={loading}
               onClick={() => void resendConfirmation()}
-              className="focus-ring inline-flex min-h-11 items-center text-pro-13 font-extrabold text-brand"
+              className="focus-ring inline-flex min-h-11 items-center text-pro-13 font-extrabold text-brand-text"
             >
               {t("onlineWeb.auth.resendConfirmation")}
             </button>
@@ -332,14 +332,14 @@ export function OnlineWebSignIn({
                       setPassword("");
                       resetErrors();
                     }}
-                    className="focus-ring min-h-11 text-pro-13 font-bold text-brand"
+                    className="focus-ring min-h-11 text-pro-13 font-bold text-brand-text"
                   >
                     {t("auth.changePhone")}
                   </button>
                   <Link
                     to={ONLINE_WEB_ROUTE_IDS.forgotPhone}
                     search={{ phone: egyptPhoneInputDigits(phone) || undefined }}
-                    className="focus-ring inline-flex min-h-11 items-center text-pro-13 font-bold text-brand"
+                    className="focus-ring inline-flex min-h-11 items-center text-pro-13 font-bold text-brand-text"
                   >
                     {t("auth.forgot")}
                   </Link>
@@ -368,7 +368,7 @@ export function OnlineWebSignIn({
             />
             <Link
               to={ONLINE_WEB_ROUTE_IDS.forgotPassword}
-              className="focus-ring inline-flex min-h-11 items-center text-pro-13 font-bold text-brand"
+              className="focus-ring inline-flex min-h-11 items-center text-pro-13 font-bold text-brand-text"
             >
               {t("auth.forgot")}
             </Link>
@@ -388,7 +388,7 @@ export function OnlineWebSignIn({
             <Link
               to={ONLINE_WEB_ROUTE_IDS.signup}
               search={{ returnTo }}
-              className="focus-ring font-extrabold text-brand"
+              className="focus-ring font-extrabold text-brand-text"
             >
               {t("onlineWeb.auth.createAccount")}
             </Link>
@@ -403,7 +403,7 @@ export function OnlineWebSignIn({
         className="focus-ring flex min-h-14 items-center justify-between gap-3 rounded-2xl bg-[var(--site-soft)] px-4 py-3 text-pro-14 font-bold text-[var(--site-ink)]"
       >
         <span>{isTutor ? t("onlineWeb.auth.areYouStudent") : t("onlineWeb.auth.areYouTutor")}</span>
-        <span className="text-brand">{t("onlineWeb.auth.signInHere")}</span>
+        <span className="text-brand-text">{t("onlineWeb.auth.signInHere")}</span>
       </Link>
     </OnlineAuthCard>
   );

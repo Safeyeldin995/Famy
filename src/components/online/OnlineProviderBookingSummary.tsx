@@ -79,7 +79,7 @@ export function OnlineProviderBookingSummary({ booking, compact = false }: Props
         </p>
       ) : null}
       <p>
-        {netLabel}: <span className="font-bold text-brand">{formatEGP(net, undefined, lang)}</span>
+        {netLabel}: <span className="font-bold text-brand-text">{formatEGP(net, undefined, lang)}</span>
       </p>
       {notes ? (
         <p className={noteClamp}>

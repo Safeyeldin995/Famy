@@ -97,7 +97,7 @@ export function ProfileWorkZones({
               <Link
                 to={proPath("/pro/apply") as "/pro/apply"}
                 search={{ step: 1 }}
-                className="mt-1 flex min-h-12 items-center font-semibold text-brand underline"
+                className="mt-1 flex min-h-12 items-center font-semibold text-brand-text underline"
               >
                 {t("common.edit")}
               </Link>
@@ -131,7 +131,7 @@ export function ProfileWorkZones({
               <Link
                 to={proPath("/pro/support") as "/pro/support"}
                 search={{ subject: t("pro.support.zoneChangeSubject") }}
-                className="mt-1 flex min-h-12 items-center font-semibold text-brand underline"
+                className="mt-1 flex min-h-12 items-center font-semibold text-brand-text underline"
               >
                 {t("providerLocations.requestEdit")}
               </Link>

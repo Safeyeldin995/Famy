@@ -61,7 +61,7 @@ export function HomeCategoryGrid({
             <p className="mt-1 text-xs font-bold opacity-70">
               {t("common.from")} {formatEGP(lead.fromPrice, { perHour: true })}
             </p>
-            <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-brand px-3.5 py-2 text-[11px] font-extrabold text-brand-foreground">
+            <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-brand px-3.5 py-2 text-xs font-extrabold text-brand-foreground">
               {t("home.exploreServices")}
               <ArrowRight
                 className="h-3 w-3 rtl-flip"
@@ -89,7 +89,7 @@ export function HomeCategoryGrid({
             {category.title}
           </p>
           <div className="relative z-10 mt-1 flex items-end justify-between gap-2">
-            <p className="text-[11px] font-bold opacity-70">
+            <p className="text-xs font-bold opacity-70">
               {t("common.from")} {formatEGP(category.fromPrice, { perHour: true })}
             </p>
             <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-surface/85 shadow-xs">

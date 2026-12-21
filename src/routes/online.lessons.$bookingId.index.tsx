@@ -69,7 +69,7 @@ function LessonNotFound() {
     <div className="space-y-3 py-6" role="alert">
       <h1 className="text-pro-20 font-extrabold">{t("onlineWeb.lessonDetail.notFoundTitle")}</h1>
       <p className="text-pro-14 text-muted-foreground">{t("onlineWeb.lessonDetail.notFoundBody")}</p>
-      <Link to="/online/lessons" className="focus-ring inline-block text-pro-14 font-bold text-brand">
+      <Link to="/online/lessons" className="focus-ring inline-block text-pro-14 font-bold text-brand-text">
         {t("onlineWeb.lessonDetail.backToLessons")}
       </Link>
     </div>
@@ -144,7 +144,7 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
   if (bookingQ.isError) {
     return (
       <div className="space-y-3">
-        <p className="text-pro-14 text-coral">{t("onlineWeb.lessonDetail.loadError")}</p>
+        <p className="text-pro-14 text-brand-text">{t("onlineWeb.lessonDetail.loadError")}</p>
         <PrimaryButton className="h-10" onClick={() => void bookingQ.refetch()}>
           {t("common.tryAgain")}
         </PrimaryButton>
@@ -272,7 +272,7 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
 
   return (
     <div className="space-y-6">
-      <Link to={backTo} className="text-pro-14 font-bold text-brand">
+      <Link to={backTo} className="text-pro-14 font-bold text-brand-text">
         {t("common.back")}
       </Link>
 
@@ -356,21 +356,21 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
           className="flex items-center gap-2 rounded-2xl bg-muted/60 p-4 text-pro-14 font-bold text-foreground"
           data-testid="online-lesson-paymob-checking"
         >
-          <Loader2 className="h-4 w-4 animate-spin text-brand" aria-hidden />
+          <Loader2 className="h-4 w-4 animate-spin text-brand-text" aria-hidden />
           {t("onlineWeb.lessonDetail.paymobChecking")}
         </p>
       ) : paymobState === "failed" ? (
-        <p className="text-pro-14 font-bold text-coral">
+        <p className="text-pro-14 font-bold text-brand-text">
           {t("onlineWeb.lessonDetail.paymobFailed")}
         </p>
       ) : null}
 
       {paymentQ.isError ? (
         <div className="space-y-2">
-          <p className="text-pro-14 text-coral">{t("onlineWeb.lessonDetail.paymentLoadError")}</p>
+          <p className="text-pro-14 text-brand-text">{t("onlineWeb.lessonDetail.paymentLoadError")}</p>
           <button
             type="button"
-            className="text-pro-13 font-bold text-brand underline"
+            className="text-pro-13 font-bold text-brand-text underline"
             onClick={() => void paymentQ.refetch()}
           >
             {t("common.tryAgain")}
@@ -424,7 +424,7 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
       {isCustomer && ["pending", "confirmed"].includes(String(booking.status)) ? (
         <button
           type="button"
-          className="text-pro-13 font-bold text-coral underline-offset-2 hover:underline"
+          className="text-pro-13 font-bold text-brand-text underline-offset-2 hover:underline"
           onClick={() => setCancelOpen(true)}
         >
           {isPendingRequest
@@ -436,7 +436,7 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
       {isProvider && String(booking.status) === "confirmed" ? (
         <button
           type="button"
-          className="text-pro-13 font-bold text-coral underline-offset-2 hover:underline"
+          className="text-pro-13 font-bold text-brand-text underline-offset-2 hover:underline"
           onClick={() => setCancelOpen(true)}
         >
           {t("onlineWeb.cancel.providerAction")}

@@ -109,7 +109,7 @@ export function ProviderPayoutMethodsPanel({
                   <PayoutMethodLogo method={r.method} />
                   <span className="font-bold">{t(`payout.methods.${r.method}`)}</span>
                   {r.is_default ? (
-                    <span className="rounded-full bg-brand/10 px-2 py-0.5 text-xs font-bold text-brand">
+                    <span className="rounded-full bg-brand/10 px-2 py-0.5 text-xs font-bold text-brand-text">
                       {t(`${ns}.default`)}
                     </span>
                   ) : null}
@@ -133,7 +133,7 @@ export function ProviderPayoutMethodsPanel({
                         <button
                           type="button"
                           disabled={busy}
-                          className="focus-ring min-h-9 text-xs font-bold text-brand disabled:opacity-50"
+                          className="focus-ring min-h-9 text-xs font-bold text-brand-text disabled:opacity-50"
                           onClick={() =>
                             makeDefault.mutate(r, {
                               onError: () => toast.error(t("payout.pro.failed")),
@@ -175,7 +175,7 @@ export function ProviderPayoutMethodsPanel({
                   key={m}
                   className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border px-3 text-sm font-bold ${
                     draft.method === m
-                      ? "border-brand bg-brand/10 text-brand"
+                      ? "border-brand bg-brand/10 text-brand-text"
                       : "border-border bg-background"
                   }`}
                 >

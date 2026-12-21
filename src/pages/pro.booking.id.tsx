@@ -445,7 +445,7 @@ export function ProBookingDetail({ id }: { id: string }) {
                   b.family_member.emergency_contact_phone ? (
                     <a
                       href={`tel:${b.family_member.emergency_contact_phone}`}
-                      className="font-bold text-brand"
+                      className="font-bold text-brand-text"
                       dir="ltr"
                     >
                       {b.family_member.emergency_contact_name} ·{" "}
@@ -492,7 +492,7 @@ export function ProBookingDetail({ id }: { id: string }) {
         <Card className="space-y-3 p-4">
           <div className="flex items-center justify-between gap-2">
             <span className="text-pro-14 font-bold">{t("pro.earnings.bookingValue")}</span>
-            <span className="whitespace-nowrap text-pro-22 font-extrabold text-brand">
+            <span className="whitespace-nowrap text-pro-22 font-extrabold text-brand-text">
               {formatEGP(providerBookingValue(b))}
             </span>
           </div>
@@ -514,7 +514,7 @@ export function ProBookingDetail({ id }: { id: string }) {
               <span>{formatEGP(Number(b.price_subtotal ?? 0))}</span>
             </div>
             {Number(b.price_discount ?? 0) > 0 && (
-              <div className="flex justify-between text-pro-13 text-coral">
+              <div className="flex justify-between text-pro-13 text-brand-text">
                 <span>{t("pro.booking.discount")}</span>
                 <span>−{formatEGP(Number(b.price_discount))}</span>
               </div>
@@ -547,7 +547,7 @@ export function ProBookingDetail({ id }: { id: string }) {
             <button
               onClick={() => setDialog("decline")}
               disabled={mut.isPending || cancelBooking.isPending}
-              className="focus-ring h-14 flex-1 rounded-2xl border border-coral bg-surface text-sm font-bold text-coral active:scale-[0.98] disabled:opacity-50"
+              className="focus-ring h-14 flex-1 rounded-2xl border border-coral bg-surface text-sm font-bold text-brand-text active:scale-[0.98] disabled:opacity-50"
             >
               {t("pro.booking.decline")}
             </button>
@@ -602,7 +602,7 @@ export function ProBookingDetail({ id }: { id: string }) {
               <button
                 onClick={() => setDialog("no_show")}
                 disabled={reportNoShowMut.isPending}
-                className="w-full py-2 text-xs font-semibold text-coral disabled:opacity-50"
+                className="w-full py-2 text-xs font-semibold text-brand-text disabled:opacity-50"
               >
                 {t("pro.booking.reportNoShow")}
               </button>
@@ -619,7 +619,7 @@ export function ProBookingDetail({ id }: { id: string }) {
               <button
                 onClick={() => setDialog("no_show")}
                 disabled={reportNoShowMut.isPending}
-                className="w-full py-2 text-xs font-semibold text-coral disabled:opacity-50"
+                className="w-full py-2 text-xs font-semibold text-brand-text disabled:opacity-50"
               >
                 {t("pro.booking.reportNoShow")}
               </button>
@@ -664,7 +664,7 @@ export function ProBookingDetail({ id }: { id: string }) {
           <button
             onClick={() => setDialog("dispute")}
             disabled={openDispute.isPending}
-            className="mt-2 w-full py-2 text-xs font-semibold text-coral disabled:opacity-50"
+            className="mt-2 w-full py-2 text-xs font-semibold text-brand-text disabled:opacity-50"
           >
             {t("pro.booking.disputeAction")}
           </button>
@@ -789,7 +789,7 @@ function Row({
 }) {
   const content = (
     <>
-      <span className="shrink-0 text-brand">{icon}</span>
+      <span className="shrink-0 text-brand-text">{icon}</span>
       <span className="shrink-0 text-pro-12 text-muted-foreground">{label}</span>
       <span className="min-w-0 flex-1 whitespace-pre-wrap text-end text-pro-13 font-bold">
         {href ? <bdi dir="ltr">{value}</bdi> : value}
@@ -798,7 +798,7 @@ function Row({
   );
   const className = "flex min-h-11 items-center gap-2 py-2";
   return href ? (
-    <a href={href} className={className + " focus-ring text-brand"}>
+    <a href={href} className={className + " focus-ring text-brand-text"}>
       {content}
     </a>
   ) : (

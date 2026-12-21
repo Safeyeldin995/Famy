@@ -71,7 +71,7 @@ function formatValue(v: any): string {
 }
 
 function actionTone(action: string) {
-  if (action === "DELETE") return "bg-coral/10 text-coral";
+  if (action === "DELETE") return "bg-coral/10 text-brand-text";
   if (action === "INSERT") return "bg-mint/20 text-success";
   return "bg-amber-100 text-amber-700";
 }
@@ -189,7 +189,7 @@ function AuditRow({
             <Link
               to={"/admin/bookings" as "/admin/bookings"}
               search={{ status: row.booking.status }}
-              className="inline-flex min-h-11 items-center text-brand"
+              className="inline-flex min-h-11 items-center text-brand-text"
             >
               {t("admin.auditLog.booking")}
             </Link>
@@ -300,7 +300,7 @@ function AdminAuditLog() {
           ))}
         </div>
       ) : q.isError ? (
-        <div className="flex items-center gap-3 rounded-2xl border border-coral/30 bg-coral/5 p-4 text-sm text-coral">
+        <div className="flex items-center gap-3 rounded-2xl border border-coral/30 bg-coral/5 p-4 text-sm text-brand-text">
           {t("admin.auditLog.loadError")}
           <button
             onClick={() => q.refetch()}

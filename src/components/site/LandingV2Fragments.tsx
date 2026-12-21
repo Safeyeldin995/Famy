@@ -242,7 +242,7 @@ export function LandingV2ProviderListFragment({ className = "" }: { className?: 
                 <div className="flex items-center gap-1.5">
                   <p className="truncate text-base font-bold text-[var(--site-ink)]">{t("site.landingMock.providerName")}</p>
                   <BadgeCheck
-                    className="h-4 w-4 shrink-0 text-[var(--site-pink)]"
+                    className="h-4 w-4 shrink-0 text-brand-text"
                     aria-hidden="true"
                   />
                 </div>

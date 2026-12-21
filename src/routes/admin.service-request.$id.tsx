@@ -124,7 +124,7 @@ function AdminServiceRequestReview() {
                   {fulfillment?.evidence_storage_path && (
                     <button
                       type="button"
-                      className="mt-1 text-xs font-bold text-brand"
+                      className="mt-1 text-xs font-bold text-brand-text"
                       onClick={() => openEvidence(fulfillment.evidence_storage_path!)}
                     >
                       {t("adminServiceRequest.viewEvidence")}
@@ -169,7 +169,7 @@ function AdminServiceRequestReview() {
             <button
               type="button"
               disabled={!reason.trim() || review.isPending}
-              className="min-h-11 rounded-xl border border-coral px-4 text-sm font-bold text-coral disabled:opacity-50"
+              className="min-h-11 rounded-xl border border-coral px-4 text-sm font-bold text-brand-text disabled:opacity-50"
               onClick={() =>
                 review.mutate(
                   { status: "rejected", reason: reason.trim() },

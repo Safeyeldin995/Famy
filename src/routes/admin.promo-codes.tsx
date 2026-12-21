@@ -254,7 +254,7 @@ function PromoFormFields({
             placeholder={t("admin.promoCodes.codePlaceholder")}
             className="mt-1 h-9 w-full rounded-lg border border-border bg-surface px-2 text-sm font-mono disabled:opacity-60"
           />
-          {errors.code && <p className="mt-1 text-xs font-semibold text-coral">{errors.code}</p>}
+          {errors.code && <p className="mt-1 text-xs font-semibold text-brand-text">{errors.code}</p>}
         </label>
         <label className="block">
           <span className="text-xs font-semibold text-muted-foreground">
@@ -294,7 +294,7 @@ function PromoFormFields({
       >
         <summary className="cursor-pointer font-bold">{t("adminCatalog.promoAudience")}</summary>
         {errors.scope ? (
-          <p className="mt-2 text-xs font-semibold text-coral">{errors.scope}</p>
+          <p className="mt-2 text-xs font-semibold text-brand-text">{errors.scope}</p>
         ) : null}
         {form.applicable_scope === "categories" && (
           <div className="rounded-lg border border-border/60 bg-surface-2 p-3">
@@ -312,7 +312,7 @@ function PromoFormFields({
                 return (
                   <label
                     key={c.id}
-                    className={`flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${checked ? "border-brand bg-brand/10 text-brand" : "border-border text-muted-foreground"}`}
+                    className={`flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${checked ? "border-brand bg-brand/10 text-brand-text" : "border-border text-muted-foreground"}`}
                   >
                     <input
                       type="checkbox"
@@ -359,7 +359,7 @@ function PromoFormFields({
                     return (
                       <label
                         key={s.id}
-                        className={`flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${checked ? "border-brand bg-brand/10 text-brand" : "border-border text-muted-foreground"}`}
+                        className={`flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${checked ? "border-brand bg-brand/10 text-brand-text" : "border-border text-muted-foreground"}`}
                       >
                         <input
                           type="checkbox"
@@ -376,7 +376,7 @@ function PromoFormFields({
                         />
                         {catalogName(s, i18n.language)}
                         {s.online_allowed && mode !== "in_person" ? (
-                          <span className="rounded-full bg-brand/10 px-1.5 text-xs font-bold text-brand">
+                          <span className="rounded-full bg-brand/10 px-1.5 text-xs font-bold text-brand-text">
                             {t("admin.promoCodes.onlineBadge")}
                           </span>
                         ) : null}
@@ -446,7 +446,7 @@ function PromoFormFields({
             className="mt-1 h-9 w-full rounded-lg border border-border bg-surface px-2 text-sm"
           />
           {errors.discount_value && (
-            <p className="mt-1 text-xs font-semibold text-coral">{errors.discount_value}</p>
+            <p className="mt-1 text-xs font-semibold text-brand-text">{errors.discount_value}</p>
           )}
         </label>
         <label className="block">
@@ -462,7 +462,7 @@ function PromoFormFields({
             className="mt-1 h-9 w-full rounded-lg border border-border bg-surface px-2 text-sm"
           />
           {errors.maximum_discount && (
-            <p className="mt-1 text-xs font-semibold text-coral">{errors.maximum_discount}</p>
+            <p className="mt-1 text-xs font-semibold text-brand-text">{errors.maximum_discount}</p>
           )}
         </label>
       </div>
@@ -495,7 +495,7 @@ function PromoFormFields({
               className="mt-1 h-9 w-full rounded-lg border border-border bg-surface px-2 text-sm"
             />
             {errors.minimum_booking_amount && (
-              <p className="mt-1 text-xs font-semibold text-coral">
+              <p className="mt-1 text-xs font-semibold text-brand-text">
                 {errors.minimum_booking_amount}
               </p>
             )}
@@ -513,7 +513,7 @@ function PromoFormFields({
               className="mt-1 h-9 w-full rounded-lg border border-border bg-surface px-2 text-sm"
             />
             {errors.total_usage_limit && (
-              <p className="mt-1 text-xs font-semibold text-coral">{errors.total_usage_limit}</p>
+              <p className="mt-1 text-xs font-semibold text-brand-text">{errors.total_usage_limit}</p>
             )}
           </label>
           <label className="block">
@@ -529,7 +529,7 @@ function PromoFormFields({
               className="mt-1 h-9 w-full rounded-lg border border-border bg-surface px-2 text-sm"
             />
             {errors.usage_limit_per_customer && (
-              <p className="mt-1 text-xs font-semibold text-coral">
+              <p className="mt-1 text-xs font-semibold text-brand-text">
                 {errors.usage_limit_per_customer}
               </p>
             )}
@@ -559,7 +559,7 @@ function PromoFormFields({
               className="mt-1 h-9 w-full rounded-lg border border-border bg-surface px-2 text-sm"
             />
             {errors.expires_at && (
-              <p className="mt-1 text-xs font-semibold text-coral">{errors.expires_at}</p>
+              <p className="mt-1 text-xs font-semibold text-brand-text">{errors.expires_at}</p>
             )}
           </label>
           <div className="space-y-2">
@@ -967,7 +967,7 @@ function AdminPromoCodes() {
                   ) : (
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div className="flex min-w-0 items-start gap-2">
-                        <Tag className="mt-0.5 h-3.5 w-3.5 shrink-0 text-coral" />
+                        <Tag className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-text" />
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-1.5">
                             <span
@@ -997,7 +997,7 @@ function AdminPromoCodes() {
                               </span>
                             )}
                             {p.is_featured && (
-                              <span className="rounded-full bg-brand/10 px-2 py-0.5 text-xs font-bold uppercase text-brand">
+                              <span className="rounded-full bg-brand/10 px-2 py-0.5 text-xs font-bold uppercase text-brand-text">
                                 {t("admin.promoCodes.featured")}
                               </span>
                             )}
@@ -1043,7 +1043,7 @@ function AdminPromoCodes() {
                           <button
                             disabled={setActive.isPending}
                             onClick={() => setConfirmDeactivateId(p.id)}
-                            className="focus-ring rounded-lg border border-coral px-3 py-1.5 text-xs font-bold text-coral disabled:opacity-50"
+                            className="focus-ring rounded-lg border border-coral px-3 py-1.5 text-xs font-bold text-brand-text disabled:opacity-50"
                           >
                             {t("admin.cancellationReasons.deactivate")}
                           </button>

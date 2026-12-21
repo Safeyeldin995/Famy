@@ -36,7 +36,7 @@ function OnlineStudentProgress() {
   const learnerId = studentId === "me" ? null : UUID_RE.test(studentId) ? studentId : undefined;
   return (
     <div className="mx-auto max-w-2xl space-y-4">
-      <Link to={ONLINE_WEB_ROUTE_IDS.students} className="text-pro-14 font-bold text-brand">
+      <Link to={ONLINE_WEB_ROUTE_IDS.students} className="text-pro-14 font-bold text-brand-text">
         {t("common.back")}
       </Link>
       {learnerId === undefined ? (

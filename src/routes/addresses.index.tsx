@@ -100,7 +100,7 @@ function Addresses() {
               >
                 <div className="p-4">
                   <div className="flex items-start gap-3">
-                    <div className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-brand/8 text-brand">
+                    <div className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-brand/8 text-brand-text">
                       <Icon className="h-5 w-5" aria-hidden="true" />
                     </div>
                     <div className="min-w-0 flex-1">
@@ -109,7 +109,7 @@ function Addresses() {
                           {title}
                         </span>
                         {a.is_default ? (
-                          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-brand/8 px-2 py-0.5 text-pro-12 font-bold text-brand">
+                          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-brand/8 px-2 py-0.5 text-pro-12 font-bold text-brand-text">
                             <Star className="h-2.5 w-2.5 fill-brand" aria-hidden="true" />
                             {t("addresses.default", "Default")}
                           </span>
@@ -119,7 +119,7 @@ function Addresses() {
                         {lineParts.join(", ") || "—"}
                       </p>
                       {(a.lat == null || a.lng == null) && (
-                        <p className="mt-1 text-pro-12 font-semibold text-brand">
+                        <p className="mt-1 text-pro-12 font-semibold text-brand-text">
                           {t("addresses.missingLocation", "No location set")}
                         </p>
                       )}
@@ -151,7 +151,7 @@ function Addresses() {
                   <button
                     type="button"
                     onClick={() => setDeleteId(a.id)}
-                    className="focus-ring flex flex-1 items-center justify-center gap-1 rounded-full bg-brand/8 min-h-11 py-2.5 text-pro-12 font-extrabold text-brand"
+                    className="focus-ring flex flex-1 items-center justify-center gap-1 rounded-full bg-brand/8 min-h-11 py-2.5 text-pro-12 font-extrabold text-brand-text"
                   >
                     <Trash2 className="h-3 w-3" aria-hidden="true" />
                     {t("common.delete")}

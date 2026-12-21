@@ -207,7 +207,7 @@ export function RescheduleSection({
               <button onClick={submitAccept} disabled={respond.isPending} className="inline-flex items-center gap-1.5 rounded-full bg-brand px-3.5 py-2 text-xs font-extrabold text-brand-foreground disabled:opacity-50">
                 <Check className="h-3.5 w-3.5" /> {t("reschedule.accept", "Accept")}
               </button>
-              <button onClick={() => setRejectOpen(true)} disabled={respond.isPending} className="inline-flex items-center gap-1.5 rounded-full bg-brand/8 px-3.5 py-2 text-xs font-extrabold text-brand disabled:opacity-50">
+              <button onClick={() => setRejectOpen(true)} disabled={respond.isPending} className="inline-flex items-center gap-1.5 rounded-full bg-brand/8 px-3.5 py-2 text-xs font-extrabold text-brand-text disabled:opacity-50">
                 <X className="h-3.5 w-3.5" /> {t("reschedule.reject", "Decline")}
               </button>
               {viewer === "provider" && (
@@ -220,7 +220,7 @@ export function RescheduleSection({
             <div className="mt-3 flex items-center justify-between gap-2">
               <span className="text-xs font-semibold text-muted-foreground">{t("reschedule.waiting", "Waiting for a response…")}</span>
               {isMine && (
-                <button onClick={() => setCancelOpen(true)} className="text-xs font-bold text-coral">{t("reschedule.withdraw", "Withdraw")}</button>
+                <button onClick={() => setCancelOpen(true)} className="text-xs font-bold text-brand-text">{t("reschedule.withdraw", "Withdraw")}</button>
               )}
             </div>
           )}
@@ -289,7 +289,7 @@ export function RescheduleSection({
             </div>
           </div>
         ) : viewer === "customer" ? (
-          <button onClick={() => setShowRequestForm(true)} className="text-sm font-extrabold text-brand">{t("reschedule.requestButton", "Request a different time")}</button>
+          <button onClick={() => setShowRequestForm(true)} className="text-sm font-extrabold text-brand-text">{t("reschedule.requestButton", "Request a different time")}</button>
         ) : (
           <p className="text-xs text-muted-foreground">{t("reschedule.noneOpen", "No open reschedule request.")}</p>
         )

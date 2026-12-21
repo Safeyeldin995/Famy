@@ -32,7 +32,7 @@ export function BookingRequestActions({
           {t("proWork.accept")}
         </button>
         <button
-          className="focus-ring min-h-11 rounded-xl border border-coral bg-surface text-pro-14 font-bold text-coral disabled:opacity-50"
+          className="focus-ring min-h-11 rounded-xl border border-coral bg-surface text-pro-14 font-bold text-brand-text disabled:opacity-50"
           disabled={update.isPending || cancel.isPending}
           onClick={() => setDeclining(true)}
         >

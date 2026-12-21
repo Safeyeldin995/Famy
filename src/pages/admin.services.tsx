@@ -213,7 +213,7 @@ function ServiceFormFields({
             className="mt-1 h-9 w-full rounded-lg border border-border bg-surface px-2 text-sm"
           />
           {errors.name_en && (
-            <p className="mt-1 text-xs font-semibold text-coral">{errors.name_en}</p>
+            <p className="mt-1 text-xs font-semibold text-brand-text">{errors.name_en}</p>
           )}
         </label>
         <label className="block">
@@ -227,7 +227,7 @@ function ServiceFormFields({
             className="mt-1 h-9 w-full rounded-lg border border-border bg-surface px-2 text-sm"
           />
           {errors.name_ar && (
-            <p className="mt-1 text-xs font-semibold text-coral">{errors.name_ar}</p>
+            <p className="mt-1 text-xs font-semibold text-brand-text">{errors.name_ar}</p>
           )}
         </label>
       </div>
@@ -243,7 +243,7 @@ function ServiceFormFields({
             dir="ltr"
             className="mt-1 h-9 w-full rounded-lg border border-border bg-surface px-2 text-sm font-mono"
           />
-          {errors.slug && <p className="mt-1 text-xs font-semibold text-coral">{errors.slug}</p>}
+          {errors.slug && <p className="mt-1 text-xs font-semibold text-brand-text">{errors.slug}</p>}
         </label>
         <label className="block">
           <span className="text-xs font-semibold text-muted-foreground">
@@ -262,7 +262,7 @@ function ServiceFormFields({
             ))}
           </select>
           {errors.category_id && (
-            <p className="mt-1 text-xs font-semibold text-coral">{errors.category_id}</p>
+            <p className="mt-1 text-xs font-semibold text-brand-text">{errors.category_id}</p>
           )}
         </label>
       </div>
@@ -308,7 +308,7 @@ function ServiceFormFields({
             className="mt-1 h-9 w-full rounded-lg border border-border bg-surface px-2 text-sm"
           />
           {errors.base_price && (
-            <p className="mt-1 text-xs font-semibold text-coral">{errors.base_price}</p>
+            <p className="mt-1 text-xs font-semibold text-brand-text">{errors.base_price}</p>
           )}
         </label>
         <label className="block">
@@ -324,7 +324,7 @@ function ServiceFormFields({
             className="mt-1 h-9 w-full rounded-lg border border-border bg-surface px-2 text-sm"
           />
           {errors.duration_min && (
-            <p className="mt-1 text-xs font-semibold text-coral">{errors.duration_min}</p>
+            <p className="mt-1 text-xs font-semibold text-brand-text">{errors.duration_min}</p>
           )}
         </label>
         <label className="block">
@@ -392,7 +392,7 @@ function ServiceFormFields({
               className="mt-1 h-9 w-full rounded-lg border border-border bg-surface px-2 text-sm"
             />
             {errors.minimum_price && (
-              <p className="mt-1 text-xs font-semibold text-coral">{errors.minimum_price}</p>
+              <p className="mt-1 text-xs font-semibold text-brand-text">{errors.minimum_price}</p>
             )}
           </label>
           <label className="block">
@@ -408,7 +408,7 @@ function ServiceFormFields({
               className="mt-1 h-9 w-full rounded-lg border border-border bg-surface px-2 text-sm"
             />
             {errors.maximum_price && (
-              <p className="mt-1 text-xs font-semibold text-coral">{errors.maximum_price}</p>
+              <p className="mt-1 text-xs font-semibold text-brand-text">{errors.maximum_price}</p>
             )}
           </label>
           <label className="block">
@@ -424,7 +424,7 @@ function ServiceFormFields({
               className="mt-1 h-9 w-full rounded-lg border border-border bg-surface px-2 text-sm"
             />
             {errors.maximum_extras_total && (
-              <p className="mt-1 text-xs font-semibold text-coral">{errors.maximum_extras_total}</p>
+              <p className="mt-1 text-xs font-semibold text-brand-text">{errors.maximum_extras_total}</p>
             )}
           </label>
         </div>
@@ -452,7 +452,7 @@ function FlaggedProviders({ serviceId }: { serviceId: string }) {
             </span>
             <button
               onClick={() => clearFlag.mutate({ id: r.id, serviceId })}
-              className="focus-ring text-xs font-bold text-brand"
+              className="focus-ring text-xs font-bold text-brand-text"
             >
               {t("admin.services.clear")}
             </button>
@@ -528,7 +528,7 @@ function requirementFormFromRow(r: any): RequirementForm {
 const FULFILLMENT_STATUS_TONE: Record<string, string> = {
   pending: "bg-amber-100 text-amber-700",
   passed: "bg-mint/20 text-success",
-  failed: "bg-coral/10 text-coral",
+  failed: "bg-coral/10 text-brand-text",
   waived: "bg-muted text-muted-foreground",
 };
 
@@ -731,7 +731,7 @@ function RequirementsPanel({ serviceId }: { serviceId: string }) {
             setCreating((v) => !v);
             setEditingId(null);
           }}
-          className="focus-ring text-xs font-bold text-brand"
+          className="focus-ring text-xs font-bold text-brand-text"
         >
           {creating ? t("common.cancel") : t("admin.services.addRequirement")}
         </button>
@@ -865,7 +865,7 @@ function RequirementsPanel({ serviceId }: { serviceId: string }) {
                     onClick={() =>
                       update.mutate({ id: r.id, service_id: serviceId, is_active: !r.is_active })
                     }
-                    className={`focus-ring rounded-lg px-2 py-1 text-xs font-bold disabled:opacity-50 ${r.is_active ? "border border-coral text-coral" : "bg-brand text-brand-foreground"}`}
+                    className={`focus-ring rounded-lg px-2 py-1 text-xs font-bold disabled:opacity-50 ${r.is_active ? "border border-coral text-brand-text" : "bg-brand text-brand-foreground"}`}
                   >
                     {r.is_active
                       ? t("admin.cancellationReasons.deactivate")
@@ -1271,7 +1271,7 @@ export function AdminServices() {
                                     { onError: (e: any) => toast.error(dbErrorMessage(e, t)) },
                                   );
                               }}
-                              className={`focus-ring min-h-11 rounded-lg px-3 py-1.5 text-xs font-bold disabled:opacity-50 ${s.is_active ? "border border-coral text-coral" : "bg-brand text-brand-foreground"}`}
+                              className={`focus-ring min-h-11 rounded-lg px-3 py-1.5 text-xs font-bold disabled:opacity-50 ${s.is_active ? "border border-coral text-brand-text" : "bg-brand text-brand-foreground"}`}
                             >
                               {setActive.isPending
                                 ? t("admin.cancellationReasons.saving")
@@ -1285,7 +1285,7 @@ export function AdminServices() {
                               <button
                                 disabled={setActive.isPending}
                                 onClick={() => setConfirmDeactivateId(s.id)}
-                                className="focus-ring min-h-11 rounded-lg border border-coral px-3 py-1.5 text-xs font-bold text-coral disabled:opacity-50"
+                                className="focus-ring min-h-11 rounded-lg border border-coral px-3 py-1.5 text-xs font-bold text-brand-text disabled:opacity-50"
                               >
                                 {setActive.isPending
                                   ? t("admin.cancellationReasons.saving")

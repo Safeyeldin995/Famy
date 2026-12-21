@@ -83,7 +83,7 @@ export function ProviderHomeStates(p: ApprovedHomeProps) {
         </HomeCard>
       ) : (
         <div role="status">
-          <h2 className="text-pro-18 font-extrabold text-[#0d7a4d]">{t("proHome.visibleTitle")}</h2>
+          <h2 className="text-pro-18 font-extrabold text-success">{t("proHome.visibleTitle")}</h2>
           <p className="mt-1 text-pro-13 text-muted-foreground">{t("proHome.visibleCount", { count: p.visibleCount })}</p>
         </div>
       )}

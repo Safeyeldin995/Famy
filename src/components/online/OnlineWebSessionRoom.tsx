@@ -324,7 +324,7 @@ export function OnlineWebSessionRoom({ bookingId, displayName, startAt, endAt, o
         {phase === "connecting" ? <p>{t("common.loading")}</p> : null}
         {errorMessage ? (
           <div className="max-w-md space-y-3 text-center">
-            <p className="text-pro-14 text-coral">{errorMessage}</p>
+            <p className="text-pro-14 text-brand-text">{errorMessage}</p>
             {mediaRetry ? (
               <div className="flex flex-wrap justify-center gap-2">
                 <PrimaryButton

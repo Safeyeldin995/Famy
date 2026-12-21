@@ -59,14 +59,14 @@ function OnlineAuthCallback() {
           <p className="text-pro-14 text-muted-foreground">{t("onlineWeb.auth.callbackFailedBody")}</p>
           <Link
             to={ONLINE_WEB_ROUTE_IDS.login}
-            className="focus-ring inline-flex min-h-11 items-center text-pro-14 font-extrabold text-brand"
+            className="focus-ring inline-flex min-h-11 items-center text-pro-14 font-extrabold text-brand-text"
           >
             {t("onlineWeb.auth.backToSignIn")}
           </Link>
         </div>
       ) : (
         <div className="flex flex-col items-center gap-3 py-6">
-          <Loader2 className="h-7 w-7 animate-spin text-brand" aria-hidden="true" />
+          <Loader2 className="h-7 w-7 animate-spin text-brand-text" aria-hidden="true" />
           <p className="text-pro-14 font-semibold text-muted-foreground">{t("oauth.signingIn")}</p>
         </div>
       )}

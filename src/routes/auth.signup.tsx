@@ -119,7 +119,7 @@ function CustomerEmailSignup() {
               if (res.ok) toast.success(t("auth.email.confirmationResent"));
               else toast.error(t(customerEmailAuthErrorKey(res.error)));
             }}
-            className="focus-ring min-h-11 self-start text-pro-14 font-extrabold text-[var(--site-pink)]"
+            className="focus-ring min-h-11 self-start text-pro-14 font-extrabold text-brand-text"
           >
             {t("auth.email.resendConfirmation")}
           </button>

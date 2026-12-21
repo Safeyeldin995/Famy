@@ -56,7 +56,7 @@ function OnlineResetPassword() {
     return (
       <OnlineAuthCard>
         <div className="grid place-items-center py-6">
-          <Loader2 className="h-6 w-6 animate-spin text-brand" aria-hidden />
+          <Loader2 className="h-6 w-6 animate-spin text-brand-text" aria-hidden />
         </div>
       </OnlineAuthCard>
     );
@@ -69,7 +69,7 @@ function OnlineResetPassword() {
         <p className="text-pro-14 text-muted-foreground">{t("onlineWeb.auth.resetInvalidBody")}</p>
         <Link
           to={ONLINE_WEB_ROUTE_IDS.forgotPassword}
-          className="focus-ring inline-flex min-h-11 items-center text-pro-14 font-extrabold text-brand"
+          className="focus-ring inline-flex min-h-11 items-center text-pro-14 font-extrabold text-brand-text"
         >
           {t("onlineWeb.auth.sendResetLink")}
         </Link>

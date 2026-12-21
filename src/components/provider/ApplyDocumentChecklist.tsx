@@ -35,7 +35,7 @@ export function ApplyDocumentChecklist({ items }: { items: ApplyDocumentChecklis
               ) : null}
               <span className="apply-doc-checklist-status">{statusLabel}</span>
               {item.highlight && item.reason ? (
-                <p className="apply-doc-checklist-reason text-pro-12 text-coral">{item.reason}</p>
+                <p className="apply-doc-checklist-reason text-pro-12 text-brand-text">{item.reason}</p>
               ) : null}
             </li>
           );

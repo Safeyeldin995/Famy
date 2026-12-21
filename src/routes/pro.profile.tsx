@@ -500,7 +500,7 @@ function ProProfile() {
                 type="button"
                 onClick={() => fileRef.current?.click()}
                 disabled={uploading}
-                className="mt-1 block text-pro-12 font-bold text-brand disabled:opacity-60"
+                className="mt-1 block text-pro-12 font-bold text-brand-text disabled:opacity-60"
               >
                 {uploading ? t("pro.profile.uploading") : t("pro.profile.changePhoto")}
               </button>
@@ -685,7 +685,7 @@ function ProProfile() {
                               />
                               <button
                                 type="button"
-                                className="mt-2 min-h-11 rounded-lg border border-coral px-3 text-xs font-bold text-coral disabled:opacity-50"
+                                className="mt-2 min-h-11 rounded-lg border border-coral px-3 text-xs font-bold text-brand-text disabled:opacity-50"
                                 disabled={cancelRequest.isPending}
                                 onClick={() =>
                                   cancelRequest.mutate(s.id, {
@@ -722,14 +722,14 @@ function ProProfile() {
                                 <Link
                                   to={proPath("/pro/request-service/$serviceId")}
                                   params={{ serviceId: s.id }}
-                                  className="min-h-11 rounded-lg border border-brand px-3 text-xs font-bold text-brand inline-flex items-center"
+                                  className="min-h-11 rounded-lg border border-brand px-3 text-xs font-bold text-brand-text inline-flex items-center"
                                 >
                                   {t("pro.serviceRequest.editAndResubmit")}
                                 </Link>
                               ) : (
                                 <button
                                   type="button"
-                                  className="min-h-11 rounded-lg border border-brand px-3 text-xs font-bold text-brand disabled:opacity-50"
+                                  className="min-h-11 rounded-lg border border-brand px-3 text-xs font-bold text-brand-text disabled:opacity-50"
                                   disabled={resubmitService.isPending}
                                   onClick={() =>
                                     resubmitService.mutate(s.id, {
@@ -744,7 +744,7 @@ function ProProfile() {
                               )}
                               <button
                                 type="button"
-                                className="min-h-11 rounded-lg border border-coral px-3 text-xs font-bold text-coral disabled:opacity-50"
+                                className="min-h-11 rounded-lg border border-coral px-3 text-xs font-bold text-brand-text disabled:opacity-50"
                                 disabled={removeRejectedService.isPending}
                                 onClick={() =>
                                   removeRejectedService.mutate(s.id, {
@@ -760,7 +760,7 @@ function ProProfile() {
                           {on && isTutoringCategorySlug(s.category?.slug) ? (
                             <div className="mt-3 rounded-xl bg-[#F7F5F8] p-3 text-sm">
                               <p>{t("proHome.subjectPricesNote")}</p>
-                              <Link to={proPath("/pro/setup/$item") as any} params={{ item: "subjects" } as any} className="focus-ring mt-1 flex min-h-12 items-center font-bold text-brand underline">{t("proHome.subjectPricesLink")}</Link>
+                              <Link to={proPath("/pro/setup/$item") as any} params={{ item: "subjects" } as any} className="focus-ring mt-1 flex min-h-12 items-center font-bold text-brand-text underline">{t("proHome.subjectPricesLink")}</Link>
                             </div>
                           ) : null}
                           {on && !s.provider_pricing_allowed && !isTutoringCategorySlug(s.category?.slug) ? (
@@ -843,7 +843,7 @@ function ProProfile() {
                               }
                               aria-expanded={expandedReqService === s.id}
                               aria-controls={`requirements-${s.id}`}
-                              className="mt-2 flex min-h-11 w-full items-center justify-between gap-3 border-t border-[var(--site-line)] py-3 text-start text-pro-13 font-bold text-brand"
+                              className="mt-2 flex min-h-11 w-full items-center justify-between gap-3 border-t border-[var(--site-line)] py-3 text-start text-pro-13 font-bold text-brand-text"
                             >
                               {t("providerProfilePolish.requirements")}
                               <ChevronDown
@@ -863,7 +863,7 @@ function ProProfile() {
                             myStatus.get(s.id) === "approved" && (
                               <Link
                                 to={proPath("/pro/setup/subjects")}
-                                className="mt-2 inline-block text-xs font-bold text-brand underline-offset-2 hover:underline"
+                                className="mt-2 inline-block text-xs font-bold text-brand-text underline-offset-2 hover:underline"
                               >
                                 {t("pro.profile.addSubjectsForService")}
                               </Link>
@@ -881,7 +881,7 @@ function ProProfile() {
                           <div className="text-base font-bold">{lang === "ar" ? (x.name_ar ?? x.name_en) : (x.name_en ?? x.name_ar)}</div>
                           <div className="text-[13px] text-destructive">{myRejectionReason.get(x.id) || t("pro.serviceLifecycle.statusRejected")}</div>
                         </div>
-                        <Link to={proPath("/pro/request-service/$serviceId")} params={{ serviceId: x.id }} className="focus-ring inline-flex min-h-12 items-center rounded-full border border-brand px-4 text-sm font-bold text-brand">
+                        <Link to={proPath("/pro/request-service/$serviceId")} params={{ serviceId: x.id }} className="focus-ring inline-flex min-h-12 items-center rounded-full border border-brand px-4 text-sm font-bold text-brand-text">
                           {t("pro.serviceRequest.editAndResubmit")}
                         </Link>
                       </div>
@@ -940,7 +940,7 @@ function ProProfile() {
 const REQ_STATUS_TONE: Record<string, string> = {
   pending: "bg-amber-100 text-amber-700",
   passed: "bg-mint/20 text-success",
-  failed: "bg-coral/10 text-coral",
+  failed: "bg-coral/10 text-brand-text",
   waived: "bg-muted text-muted-foreground",
 };
 
@@ -972,7 +972,7 @@ function RequirementsChecklist({
         <button
           type="button"
           onClick={() => reqQ.refetch()}
-          className="min-h-11 rounded-lg border border-brand px-3 font-bold text-brand"
+          className="min-h-11 rounded-lg border border-brand px-3 font-bold text-brand-text"
         >
           {t("common.retry")}
         </button>
@@ -999,7 +999,7 @@ function RequirementsChecklist({
                   {lang === "ar" && r.name_ar ? r.name_ar : r.name_en}
                 </span>
                 {r.required_for_provider_approval && (
-                  <span className="ms-1 text-pro-12 text-coral">*</span>
+                  <span className="ms-1 text-pro-12 text-brand-text">*</span>
                 )}
               </div>
               <span
@@ -1081,7 +1081,7 @@ function EligibilityReasonItem({
   const waiting = mapped.owner === "famy";
   const className = row
     ? `apply-li apply-profile-action ${waiting ? "apply-waiting" : "apply-next focus-ring"}`
-    : "font-semibold text-brand underline-offset-2 hover:underline";
+    : "font-semibold text-brand-text underline-offset-2 hover:underline";
   const label = row ? (
     <>
       <span className="apply-tile" aria-hidden="true">
@@ -1258,7 +1258,7 @@ function ProfileSummary({ t, lang, proPath, provider, eligibilityVisible, eligib
             ? t(eligibilityVisible ? "proHome.visibleTitle" : "proHome.notVisibleTitle")
             : t("pro.profile.verificationPending")}
         {approved && eligibilityReady && !eligibilityVisible ? (
-          <Link to={proPath("/pro") as any} className="focus-ring ms-2 text-brand underline">{t("proHome.seeWhy")}</Link>
+          <Link to={proPath("/pro") as any} className="focus-ring ms-2 text-brand-text underline">{t("proHome.seeWhy")}</Link>
         ) : null}
       </p>
       {model.state === "changes" && provider.review_reason_public ? <p className="px-1 text-base">{String(provider.review_reason_public)}</p> : null}
@@ -1301,7 +1301,7 @@ function AddServiceEntry({ label, children }: { label: string; t: Tfn; children:
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="focus-ring mt-3 flex min-h-12 w-full items-center justify-center rounded-full border border-brand px-4 text-base font-extrabold text-brand">
+      <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="focus-ring mt-3 flex min-h-12 w-full items-center justify-center rounded-full border border-brand px-4 text-base font-extrabold text-brand-text">
         {label}
       </button>
       {open ? children : null}

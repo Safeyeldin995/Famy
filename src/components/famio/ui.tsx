@@ -135,14 +135,14 @@ export function BottomNav() {
                   >
                     <span
                       className={`relative grid h-9 w-14 place-items-center rounded-full transition-all duration-200 ${
-                        active ? "bg-brand/12 text-brand" : "text-muted-foreground"
+                        active ? "bg-brand/12 text-brand-text" : "text-muted-foreground"
                       }`}
                     >
                       <Icon className="h-5 w-5" strokeWidth={active ? 2.5 : 1.75} />
                     </span>
                     <span
                       className={`text-pro-12 font-extrabold tracking-wide ${
-                        active ? "text-brand" : "text-muted-foreground"
+                        active ? "text-brand-text" : "text-muted-foreground"
                       }`}
                     >
                       {label}
@@ -341,7 +341,7 @@ export function StatusPill({
   tone?: "brand" | "ink" | "success" | "warning" | "muted";
 }) {
   const map = {
-    brand: "bg-brand/10 text-brand",
+    brand: "bg-brand/10 text-brand-text",
     ink: "bg-ink/10 text-ink",
     success: "bg-success/15 text-success",
     warning: "bg-warning/15 text-warning",
@@ -419,7 +419,7 @@ export function RoleSelectCard({
       {Icon ? (
         <span
           className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${
-            active ? "bg-brand/10 text-brand" : "bg-surface-2 text-muted-foreground"
+            active ? "bg-brand/10 text-brand-text" : "bg-surface-2 text-muted-foreground"
           }`}
         >
           <Icon className="h-5 w-5" strokeWidth={ICON_STROKE_BOLD} aria-hidden="true" />
@@ -458,7 +458,7 @@ export function Badge({
 }) {
   const map = {
     navy: "bg-navy/10 text-navy",
-    coral: "bg-coral/10 text-coral",
+    coral: "bg-coral/10 text-brand-text",
     mint: "bg-mint/20 text-foreground",
     muted: "bg-muted text-muted-foreground",
   } as const;
@@ -519,7 +519,7 @@ export function EmptyState({
   const Icon = EMPTY_STATE_ICONS[icon];
   return (
     <div className="py-12 text-center animate-rise">
-      <div className="mx-auto grid h-20 w-20 place-items-center rounded-[1.75rem] bg-brand/8 text-brand">
+      <div className="mx-auto grid h-20 w-20 place-items-center rounded-[1.75rem] bg-brand/8 text-brand-text">
         <Icon className="h-9 w-9" strokeWidth={ICON_STROKE} aria-hidden="true" />
       </div>
       <div className="mt-4 text-lg font-extrabold tracking-tight text-foreground">{title}</div>
@@ -543,7 +543,7 @@ export function ErrorState({
   const { t } = useTranslation();
   return (
     <div className="py-16 px-6 text-center animate-rise">
-      <div className="mx-auto grid h-20 w-20 place-items-center rounded-[1.75rem] bg-brand/10 text-brand">
+      <div className="mx-auto grid h-20 w-20 place-items-center rounded-[1.75rem] bg-brand/10 text-brand-text">
         <AlertCircle className="h-9 w-9" />
       </div>
       <div className="mt-5 text-lg font-extrabold tracking-tight">

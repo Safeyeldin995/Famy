@@ -29,8 +29,8 @@ export function LessonSubjectChipRow({
           <button
             key={row.id}
             type="button"
-            className={`focus-ring flex min-h-11 min-w-[7rem] flex-col items-center gap-1 rounded-2xl border px-2 py-2 text-center text-[11px] font-bold ${
-              selected ? "border-brand bg-brand/[0.08] text-brand" : "border-border bg-surface"
+            className={`focus-ring flex min-h-11 min-w-[7rem] flex-col items-center gap-1 rounded-2xl border px-2 py-2 text-center text-xs font-bold ${
+              selected ? "border-brand bg-brand/[0.08] text-brand-text" : "border-border bg-surface"
             }`}
             aria-pressed={selected}
             onClick={() => onChange(row.id)}

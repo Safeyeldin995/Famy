@@ -16,7 +16,7 @@ export function ElderCareTypeBadge({
   return (
     <span
       data-testid="elder-care-type-badge"
-      className={`inline-flex items-center rounded-full bg-brand/10 px-2.5 py-0.5 text-pro-12 font-bold text-brand ${className}`}
+      className={`inline-flex items-center rounded-full bg-brand/10 px-2.5 py-0.5 text-pro-12 font-bold text-brand-text ${className}`}
     >
       {t(elderCareTypeLabelKey(careType, gender))}
     </span>

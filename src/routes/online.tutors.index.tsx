@@ -347,7 +347,7 @@ function OnlineTutorsIndex() {
                         ) : null}
                       </p>
                       {match.active && match.badge ? (
-                        <p className="mt-1 text-pro-12 font-bold text-brand">{match.badge}</p>
+                        <p className="mt-1 text-pro-12 font-bold text-brand-text">{match.badge}</p>
                       ) : null}
                       {p.reviews > 0 ? (
                         <p className="mt-1 flex items-center gap-1 text-pro-13 text-muted-foreground">
@@ -387,7 +387,7 @@ function OnlineTutorsIndex() {
                       {p.summary.subjects.slice(0, 4).map((s) => (
                         <li
                           key={s.code}
-                          className="rounded-full bg-brand/10 px-2.5 py-1 text-pro-12 font-bold text-brand"
+                          className="rounded-full bg-brand/10 px-2.5 py-1 text-pro-12 font-bold text-brand-text"
                         >
                           {lang === "ar" ? s.nameAr : s.nameEn}
                         </li>
@@ -430,7 +430,7 @@ function OnlineTutorsIndex() {
 
       <p className="text-pro-13 text-muted-foreground">
         {t("onlineWeb.tutors.inPersonCta")}{" "}
-        <a href="/" className="font-bold text-brand underline-offset-2 hover:underline">
+        <a href="/" className="font-bold text-brand-text underline-offset-2 hover:underline">
           {t("site.nav.home")}
         </a>
       </p>

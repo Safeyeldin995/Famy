@@ -63,7 +63,7 @@ export function OnlineWebAccountMenu() {
           </Link>
           <button
             type="button"
-            className="focus-ring flex w-full items-center gap-2 px-4 py-2 text-pro-13 font-semibold text-coral hover:bg-surface-2"
+            className="focus-ring flex w-full items-center gap-2 px-4 py-2 text-pro-13 font-semibold text-brand-text hover:bg-surface-2"
             onClick={() => void signOut()}
           >
             <LogOut className="h-4 w-4" aria-hidden />

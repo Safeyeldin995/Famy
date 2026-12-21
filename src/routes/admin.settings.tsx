@@ -267,7 +267,7 @@ function CommissionSection() {
                 const card = document.getElementById("launch-commission");
                 if (card instanceof HTMLDetailsElement) card.open = true;
               }}
-              className="focus-ring inline-flex min-h-11 items-center text-sm font-bold text-brand"
+              className="focus-ring inline-flex min-h-11 items-center text-sm font-bold text-brand-text"
             >
               {t("admin.settings.commissionLaunchLink")}
             </a>
@@ -379,7 +379,7 @@ function BillingSection() {
                 {error ? (
                   <span
                     id={`billing-${key}-error`}
-                    className="block text-pro-13 font-semibold text-coral"
+                    className="block text-pro-13 font-semibold text-brand-text"
                   >
                     {error}
                   </span>
@@ -521,7 +521,7 @@ function BookingExpirySection() {
             className="mt-1 h-10 w-full rounded-xl border border-border bg-surface px-3 text-sm"
           />
           {fieldErrors.ttl ? (
-            <p className="mt-1 text-xs font-semibold text-coral">{fieldErrors.ttl}</p>
+            <p className="mt-1 text-xs font-semibold text-brand-text">{fieldErrors.ttl}</p>
           ) : null}
         </label>
         <label className="block">
@@ -537,7 +537,7 @@ function BookingExpirySection() {
             className="mt-1 h-10 w-full rounded-xl border border-border bg-surface px-3 text-sm"
           />
           {fieldErrors.minBefore ? (
-            <p className="mt-1 text-xs font-semibold text-coral">{fieldErrors.minBefore}</p>
+            <p className="mt-1 text-xs font-semibold text-brand-text">{fieldErrors.minBefore}</p>
           ) : null}
         </label>
         <label className="block sm:col-span-1">
@@ -755,7 +755,7 @@ function CategoriesSection() {
                       className="h-9 w-full rounded-lg border border-border bg-surface px-2 text-sm"
                     />
                     {fieldErrors.name_en ? (
-                      <p className="mt-1 text-xs font-semibold text-coral">{fieldErrors.name_en}</p>
+                      <p className="mt-1 text-xs font-semibold text-brand-text">{fieldErrors.name_en}</p>
                     ) : null}
                   </div>
                   <div>
@@ -774,7 +774,7 @@ function CategoriesSection() {
                       className="h-9 w-full rounded-lg border border-border bg-surface px-2 text-sm"
                     />
                     {fieldErrors.name_ar ? (
-                      <p className="mt-1 text-xs font-semibold text-coral">{fieldErrors.name_ar}</p>
+                      <p className="mt-1 text-xs font-semibold text-brand-text">{fieldErrors.name_ar}</p>
                     ) : null}
                   </div>
                   <label className="block text-xs font-bold text-muted-foreground">
@@ -799,7 +799,7 @@ function CategoriesSection() {
                       className="mt-1 h-9 w-24 rounded-lg border border-border bg-surface px-2 text-sm"
                     />
                     {fieldErrors.sort_order ? (
-                      <p className="mt-1 text-xs font-semibold text-coral">
+                      <p className="mt-1 text-xs font-semibold text-brand-text">
                         {fieldErrors.sort_order}
                       </p>
                     ) : null}
@@ -926,7 +926,7 @@ function CategoriesSection() {
                           },
                         )
                       }
-                      className={`focus-ring rounded-lg px-3 py-1.5 text-xs font-bold disabled:opacity-50 ${c.is_active ? "border border-coral text-coral" : "bg-brand text-brand-foreground"}`}
+                      className={`focus-ring rounded-lg px-3 py-1.5 text-xs font-bold disabled:opacity-50 ${c.is_active ? "border border-coral text-brand-text" : "bg-brand text-brand-foreground"}`}
                     >
                       {c.is_active ? t("admin.settings.disable") : t("admin.settings.enable")}
                     </ConfirmCatalogButton>
@@ -998,7 +998,7 @@ function ServiceAreasSection() {
                 description={t("adminCatalog.settingsImpact")}
                 disabled={update.isPending}
                 onConfirm={() => toggle(a.name)}
-                className={`focus-ring rounded-lg px-3 py-1.5 text-xs font-bold disabled:opacity-50 ${a.enabled ? "border border-coral text-coral" : "bg-brand text-brand-foreground"}`}
+                className={`focus-ring rounded-lg px-3 py-1.5 text-xs font-bold disabled:opacity-50 ${a.enabled ? "border border-coral text-brand-text" : "bg-brand text-brand-foreground"}`}
               >
                 {a.enabled ? t("admin.settings.disable") : t("admin.settings.enable")}
               </ConfirmCatalogButton>
@@ -1068,7 +1068,7 @@ function ReminderRulesSection() {
                     },
                   )
                 }
-                className={`focus-ring rounded-lg px-3 py-1.5 text-xs font-bold disabled:opacity-50 ${r.is_active ? "border border-coral text-coral" : "bg-brand text-brand-foreground"}`}
+                className={`focus-ring rounded-lg px-3 py-1.5 text-xs font-bold disabled:opacity-50 ${r.is_active ? "border border-coral text-brand-text" : "bg-brand text-brand-foreground"}`}
               >
                 {r.is_active ? t("admin.settings.disable") : t("admin.settings.enable")}
               </ConfirmCatalogButton>

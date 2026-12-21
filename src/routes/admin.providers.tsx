@@ -157,7 +157,7 @@ function ProviderManagement() {
           className="rounded-2xl border border-coral/30 bg-coral/5 p-4"
           aria-label={t("adminReview.identityConflicts")}
         >
-          <h2 className="text-sm font-extrabold text-coral">
+          <h2 className="text-sm font-extrabold text-brand-text">
             {t("adminReview.identityConflicts")}
           </h2>
           <p className="mt-1 text-xs text-muted-foreground">
@@ -170,7 +170,7 @@ function ProviderManagement() {
                 className="rounded-xl bg-surface p-3 text-xs"
               >
                 <div className="font-bold">{conflict.full_name || conflict.user_id}</div>
-                <div className="font-semibold text-coral">
+                <div className="font-semibold text-brand-text">
                   {String(
                     t(
                       `adminReview.identityConflictTypes.${conflict.issue_code}`,
@@ -182,7 +182,7 @@ function ProviderManagement() {
                   <Link
                     to={"/admin/provider/$id" as const}
                     params={{ id: conflict.provider_id }}
-                    className="focus-ring mt-1 inline-flex min-h-11 items-center font-bold text-brand underline"
+                    className="focus-ring mt-1 inline-flex min-h-11 items-center font-bold text-brand-text underline"
                   >
                     {t("adminReview.reviewApplication")}
                   </Link>
@@ -259,7 +259,7 @@ function ProviderManagement() {
                       {p.profile?.phone}
                     </p>
                     <div className="mt-2 flex flex-wrap items-center gap-3 text-xs font-semibold">
-                      <span className="text-brand">
+                      <span className="text-brand-text">
                         {t("admin.providers.trust", {
                           score: Math.round(Number(p.trust?.score ?? 0)),
                         })}
@@ -286,7 +286,7 @@ function ProviderManagement() {
                           )}
                     </span>
                     {suspended && (
-                      <span className="rounded-full bg-coral/10 px-2 py-0.5 text-xs font-bold uppercase text-coral">
+                      <span className="rounded-full bg-coral/10 px-2 py-0.5 text-xs font-bold uppercase text-brand-text">
                         {t("admin.providers.suspended")}
                       </span>
                     )}
@@ -309,7 +309,7 @@ function ProviderManagement() {
                       className={`focus-ring inline-flex min-h-11 items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold disabled:opacity-50 ${
                         suspended
                           ? "bg-brand text-brand-foreground"
-                          : "border border-coral text-coral"
+                          : "border border-coral text-brand-text"
                       }`}
                     >
                       <ShieldCheck className="h-3.5 w-3.5" />

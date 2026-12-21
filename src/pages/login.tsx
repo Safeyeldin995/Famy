@@ -238,7 +238,7 @@ export function Login() {
               </label>
               <Link
                 to={"/auth/forgot"}
-                className="inline-flex min-h-11 items-center text-pro-13 font-extrabold text-[var(--site-pink)]"
+                className="inline-flex min-h-11 items-center text-pro-13 font-extrabold text-brand-text"
               >
                 {t("auth.forgot")}
               </Link>
@@ -313,7 +313,7 @@ export function Login() {
             <Link
               to="/"
               data-testid="login-back-to-site"
-              className="focus-ring flex min-h-12 w-full items-center justify-center text-pro-14 font-bold text-brand"
+              className="focus-ring flex min-h-12 w-full items-center justify-center text-pro-14 font-bold text-brand-text"
             >
               {t("profile.backToSite")}
             </Link>
@@ -332,7 +332,7 @@ export function Login() {
               setRole("provider");
               resetPhoneStep();
             }}
-            className="focus-ring flex min-h-11 w-full items-center justify-center text-pro-14 font-extrabold text-[var(--site-pink)]"
+            className="focus-ring flex min-h-11 w-full items-center justify-center text-pro-14 font-extrabold text-brand-text"
           >
             {t("auth.providerSignupLink")}
           </button>

@@ -5,7 +5,7 @@
   --border: #ece8ea;
   --surface: #fff;
   --surface-2: #f6f4f5;
-  --success: #12a06a;
+  --success: #0d7a4d;
   --apply-brand-tint: #fff0f6;
   --apply-brand-ink: #c20a5b;
   --apply-success-tint: #e8f7f0;
@@ -184,7 +184,7 @@
 }
 .apply-service.on .apply-tile {
   background: var(--apply-brand-tint);
-  color: var(--brand);
+  color: var(--brand-text);
 }
 .apply-service-text {
   flex: 1;
@@ -416,7 +416,7 @@
   height: 48px;
   border-radius: 50%;
   background: var(--apply-brand-tint);
-  color: var(--brand);
+  color: var(--brand-text);
 }
 .pending-review-card h2 { font-size: 18px; font-weight: 800; line-height: 1.4; }
 .pending-review-card p { margin-top: 6px; font-size: 16px; line-height: 1.6; }
@@ -437,7 +437,7 @@
   background: var(--apply-brand-tint);
   display: grid;
   place-items: center;
-  color: var(--brand);
+  color: var(--brand-text);
   font-weight: 800;
   flex-shrink: 0;
   overflow: hidden;
@@ -494,7 +494,7 @@
 }
 .apply-next .apply-tile {
   background: var(--apply-brand-tint);
-  color: var(--brand);
+  color: var(--brand-text);
 }
 .apply-task-text {
   flex: 1;

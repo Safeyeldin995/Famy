@@ -120,7 +120,7 @@ function ReasonFormFields({
             placeholder={t("admin.cancellationReasons.codePlaceholder")}
             className="mt-1 h-9 w-full rounded-lg border border-border bg-surface px-2 text-sm disabled:opacity-60"
           />
-          {errors.code && <p className="mt-1 text-xs font-semibold text-coral">{errors.code}</p>}
+          {errors.code && <p className="mt-1 text-xs font-semibold text-brand-text">{errors.code}</p>}
         </label>
         <label className="block">
           <span className="text-xs font-semibold text-muted-foreground">
@@ -154,7 +154,7 @@ function ReasonFormFields({
             className="mt-1 h-9 w-full rounded-lg border border-border bg-surface px-2 text-sm"
           />
           {errors.name_en && (
-            <p className="mt-1 text-xs font-semibold text-coral">{errors.name_en}</p>
+            <p className="mt-1 text-xs font-semibold text-brand-text">{errors.name_en}</p>
           )}
         </label>
         <label className="block">
@@ -168,7 +168,7 @@ function ReasonFormFields({
             className="mt-1 h-9 w-full rounded-lg border border-border bg-surface px-2 text-sm"
           />
           {errors.name_ar && (
-            <p className="mt-1 text-xs font-semibold text-coral">{errors.name_ar}</p>
+            <p className="mt-1 text-xs font-semibold text-brand-text">{errors.name_ar}</p>
           )}
         </label>
       </div>
@@ -514,7 +514,7 @@ function AdminCancellationReasons() {
                         <div className="flex flex-wrap items-center gap-1.5">
                           <p className="text-sm font-semibold">{catalogName(r, i18n.language)}</p>
 
-                          <span className="rounded-full bg-brand/10 px-2 py-0.5 text-xs font-bold uppercase text-brand">
+                          <span className="rounded-full bg-brand/10 px-2 py-0.5 text-xs font-bold uppercase text-brand-text">
                             {t(
                               ACTOR_TYPES.find((a) => a.value === r.actor_type)?.labelKey ??
                                 "adminCatalog.unknown",
@@ -544,7 +544,7 @@ function AdminCancellationReasons() {
                         <button
                           disabled={setActive.isPending}
                           onClick={() => setConfirmDeactivateId(r.id)}
-                          className="focus-ring rounded-lg border border-coral px-3 py-1.5 text-xs font-bold text-coral disabled:opacity-50"
+                          className="focus-ring rounded-lg border border-coral px-3 py-1.5 text-xs font-bold text-brand-text disabled:opacity-50"
                         >
                           {t("admin.cancellationReasons.deactivate")}
                         </button>

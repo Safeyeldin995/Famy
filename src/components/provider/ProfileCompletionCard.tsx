@@ -73,7 +73,7 @@ export function ProfileCompletionCard({
               done
                 ? "bg-success/10 text-success"
                 : next
-                  ? "bg-brand/10 text-brand"
+                  ? "bg-brand/10 text-brand-text"
                   : "bg-surface-2 text-muted-foreground"
             }`}
           >
@@ -97,7 +97,7 @@ export function ProfileCompletionCard({
           <Chevron
             size={18}
             aria-hidden
-            className={next ? "text-brand" : "text-muted-foreground"}
+            className={next ? "text-brand-text" : "text-muted-foreground"}
           />
         </Link>
       </li>
@@ -168,7 +168,7 @@ export function ProfileCompletionCard({
             type="button"
             aria-expanded={showDone}
             onClick={() => setShowDone((v) => !v)}
-            className="focus-ring min-h-11 w-fit text-sm font-bold text-brand"
+            className="focus-ring min-h-11 w-fit text-sm font-bold text-brand-text"
           >
             {t(showDone ? "profileCompletion.hideDone" : "profileCompletion.doneToggle", {
               count: model.done.length,

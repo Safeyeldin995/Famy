@@ -100,7 +100,7 @@ export function AddressForm({
               onClick={() => set("label", key)}
               className={`flex flex-col items-center gap-1.5 rounded-[1.25rem] border py-3 text-pro-12 font-bold transition-all ${
                 value.label === key
-                  ? "border-brand bg-brand/5 text-brand"
+                  ? "border-brand bg-brand/5 text-brand-text"
                   : "border-border/80 bg-surface text-muted-foreground"
               }`}
             >
@@ -118,7 +118,7 @@ export function AddressForm({
           />
         )}
         {touched && value.label === "other" && value.customLabel.trim().length === 0 && (
-          <p className="mt-1 text-pro-12 font-semibold text-brand">{t("validation.required")}</p>
+          <p className="mt-1 text-pro-12 font-semibold text-brand-text">{t("validation.required")}</p>
         )}
       </div>
 
@@ -134,7 +134,7 @@ export function AddressForm({
               onClick={() => set("area", a)}
               className={`h-14 rounded-2xl border text-pro-14 font-semibold transition-all ${
                 value.area === a
-                  ? "border-brand bg-brand/5 text-brand"
+                  ? "border-brand bg-brand/5 text-brand-text"
                   : "border-border/80 bg-surface text-muted-foreground"
               }`}
             >
@@ -143,7 +143,7 @@ export function AddressForm({
           ))}
         </div>
         {touched && !value.area && (
-          <p className="mt-1 text-pro-12 font-semibold text-brand">{t("validation.required")}</p>
+          <p className="mt-1 text-pro-12 font-semibold text-brand-text">{t("validation.required")}</p>
         )}
       </div>
 
@@ -154,7 +154,7 @@ export function AddressForm({
         placeholder={t("setup.addressPlaceholder")}
       />
       {touched && value.street.trim().length < 2 && (
-        <p className="-mt-3 text-pro-12 font-semibold text-brand">{t("validation.required")}</p>
+        <p className="-mt-3 text-pro-12 font-semibold text-brand-text">{t("validation.required")}</p>
       )}
 
       <div className="grid grid-cols-2 gap-3">
@@ -226,7 +226,7 @@ export function AddressForm({
         </Card>
         {!isValidLatLng({ lat: value.lat ?? NaN, lng: value.lng ?? NaN }) && (
           <p className="mt-2 flex items-start gap-1.5 text-pro-12 font-semibold text-muted-foreground">
-            <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0 text-brand" />
+            <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0 text-brand-text" />
             {t(
               "addresses.noCoordsWarning",
               "Without a pinned location, this address can't be used to book a service.",
@@ -243,7 +243,7 @@ export function AddressForm({
         >
           <span className="flex items-center gap-2 text-pro-14 font-bold">
             <Star
-              className={`h-4 w-4 ${value.isDefault ? "fill-brand text-brand" : "text-muted-foreground"}`}
+              className={`h-4 w-4 ${value.isDefault ? "fill-brand text-brand-text" : "text-muted-foreground"}`}
             />
             {t("addresses.setAsDefault", "Set as default address")}
           </span>
