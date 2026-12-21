@@ -16,6 +16,7 @@ import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AppRouteImport } from './routes/app'
 import { Route as BookingsRouteImport } from './routes/bookings'
 import { Route as ContactRouteImport } from './routes/contact'
+import { Route as DataDeletionRouteImport } from './routes/data-deletion'
 import { Route as FamilyMembersRouteImport } from './routes/family-members'
 import { Route as FavoritesRouteImport } from './routes/favorites'
 import { Route as HelpRouteImport } from './routes/help'
@@ -28,12 +29,14 @@ import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as OnlineRouteImport } from './routes/online'
 import { Route as OpenInAppRouteImport } from './routes/open-in-app'
 import { Route as OtpRouteImport } from './routes/otp'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ProRouteImport } from './routes/pro'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as PromoCodesRouteImport } from './routes/promo-codes'
 import { Route as SearchRouteImport } from './routes/search'
 import { Route as SetupRouteImport } from './routes/setup'
 import { Route as StaffRouteImport } from './routes/staff'
+import { Route as TermsRouteImport } from './routes/terms'
 import { Route as _qaMonitoringErrorRouteImport } from './routes/__qa.monitoring-error'
 import { Route as AccountIndexRouteImport } from './routes/account.index'
 import { Route as AccountDeleteRouteImport } from './routes/account.delete'
@@ -201,6 +204,11 @@ const ContactRoute = ContactRouteImport.update({
   path: '/contact',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DataDeletionRoute = DataDeletionRouteImport.update({
+  id: '/data-deletion',
+  path: '/data-deletion',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const FamilyMembersRoute = FamilyMembersRouteImport.update({
   id: '/family-members',
   path: '/family-members',
@@ -261,6 +269,11 @@ const OtpRoute = OtpRouteImport.update({
   path: '/otp',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProRoute = ProRouteImport.update({
   id: '/pro',
   path: '/pro',
@@ -289,6 +302,11 @@ const SetupRoute = SetupRouteImport.update({
 const StaffRoute = StaffRouteImport.update({
   id: '/staff',
   path: '/staff',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
 const _qaMonitoringErrorRoute = _qaMonitoringErrorRouteImport.update({
@@ -972,6 +990,7 @@ export interface FileRoutesByFullPath {
   '/app': typeof AppRoute
   '/bookings': typeof BookingsRoute
   '/contact': typeof ContactRoute
+  '/data-deletion': typeof DataDeletionRoute
   '/family-members': typeof FamilyMembersRouteWithChildren
   '/favorites': typeof FavoritesRoute
   '/help': typeof HelpRoute
@@ -984,12 +1003,14 @@ export interface FileRoutesByFullPath {
   '/online': typeof OnlineRouteWithChildren
   '/open-in-app': typeof OpenInAppRoute
   '/otp': typeof OtpRoute
+  '/privacy': typeof PrivacyRoute
   '/pro': typeof ProRouteWithChildren
   '/profile': typeof ProfileRoute
   '/promo-codes': typeof PromoCodesRoute
   '/search': typeof SearchRoute
   '/setup': typeof SetupRoute
   '/staff': typeof StaffRoute
+  '/terms': typeof TermsRoute
   '/monitoring-error': typeof _qaMonitoringErrorRoute
   '/account/delete': typeof AccountDeleteRoute
   '/account/students': typeof AccountStudentsRoute
@@ -1128,6 +1149,7 @@ export interface FileRoutesByTo {
   '/app': typeof AppRoute
   '/bookings': typeof BookingsRoute
   '/contact': typeof ContactRoute
+  '/data-deletion': typeof DataDeletionRoute
   '/favorites': typeof FavoritesRoute
   '/help': typeof HelpRoute
   '/home': typeof HomeRoute
@@ -1137,11 +1159,13 @@ export interface FileRoutesByTo {
   '/onboarding': typeof OnboardingRoute
   '/open-in-app': typeof OpenInAppRoute
   '/otp': typeof OtpRoute
+  '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
   '/promo-codes': typeof PromoCodesRoute
   '/search': typeof SearchRoute
   '/setup': typeof SetupRoute
   '/staff': typeof StaffRoute
+  '/terms': typeof TermsRoute
   '/monitoring-error': typeof _qaMonitoringErrorRoute
   '/account/delete': typeof AccountDeleteRoute
   '/account/students': typeof AccountStudentsRoute
@@ -1278,6 +1302,7 @@ export interface FileRoutesById {
   '/app': typeof AppRoute
   '/bookings': typeof BookingsRoute
   '/contact': typeof ContactRoute
+  '/data-deletion': typeof DataDeletionRoute
   '/family-members': typeof FamilyMembersRouteWithChildren
   '/favorites': typeof FavoritesRoute
   '/help': typeof HelpRoute
@@ -1290,12 +1315,14 @@ export interface FileRoutesById {
   '/online': typeof OnlineRouteWithChildren
   '/open-in-app': typeof OpenInAppRoute
   '/otp': typeof OtpRoute
+  '/privacy': typeof PrivacyRoute
   '/pro': typeof ProRouteWithChildren
   '/profile': typeof ProfileRoute
   '/promo-codes': typeof PromoCodesRoute
   '/search': typeof SearchRoute
   '/setup': typeof SetupRoute
   '/staff': typeof StaffRoute
+  '/terms': typeof TermsRoute
   '/__qa/monitoring-error': typeof _qaMonitoringErrorRoute
   '/account/delete': typeof AccountDeleteRoute
   '/account/students': typeof AccountStudentsRoute
@@ -1438,6 +1465,7 @@ export interface FileRouteTypes {
     | '/app'
     | '/bookings'
     | '/contact'
+    | '/data-deletion'
     | '/family-members'
     | '/favorites'
     | '/help'
@@ -1450,12 +1478,14 @@ export interface FileRouteTypes {
     | '/online'
     | '/open-in-app'
     | '/otp'
+    | '/privacy'
     | '/pro'
     | '/profile'
     | '/promo-codes'
     | '/search'
     | '/setup'
     | '/staff'
+    | '/terms'
     | '/monitoring-error'
     | '/account/delete'
     | '/account/students'
@@ -1594,6 +1624,7 @@ export interface FileRouteTypes {
     | '/app'
     | '/bookings'
     | '/contact'
+    | '/data-deletion'
     | '/favorites'
     | '/help'
     | '/home'
@@ -1603,11 +1634,13 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/open-in-app'
     | '/otp'
+    | '/privacy'
     | '/profile'
     | '/promo-codes'
     | '/search'
     | '/setup'
     | '/staff'
+    | '/terms'
     | '/monitoring-error'
     | '/account/delete'
     | '/account/students'
@@ -1743,6 +1776,7 @@ export interface FileRouteTypes {
     | '/app'
     | '/bookings'
     | '/contact'
+    | '/data-deletion'
     | '/family-members'
     | '/favorites'
     | '/help'
@@ -1755,12 +1789,14 @@ export interface FileRouteTypes {
     | '/online'
     | '/open-in-app'
     | '/otp'
+    | '/privacy'
     | '/pro'
     | '/profile'
     | '/promo-codes'
     | '/search'
     | '/setup'
     | '/staff'
+    | '/terms'
     | '/__qa/monitoring-error'
     | '/account/delete'
     | '/account/students'
@@ -1902,6 +1938,7 @@ export interface RootRouteChildren {
   AppRoute: typeof AppRoute
   BookingsRoute: typeof BookingsRoute
   ContactRoute: typeof ContactRoute
+  DataDeletionRoute: typeof DataDeletionRoute
   FamilyMembersRoute: typeof FamilyMembersRouteWithChildren
   FavoritesRoute: typeof FavoritesRoute
   HelpRoute: typeof HelpRoute
@@ -1914,12 +1951,14 @@ export interface RootRouteChildren {
   OnlineRoute: typeof OnlineRouteWithChildren
   OpenInAppRoute: typeof OpenInAppRoute
   OtpRoute: typeof OtpRoute
+  PrivacyRoute: typeof PrivacyRoute
   ProRoute: typeof ProRouteWithChildren
   ProfileRoute: typeof ProfileRoute
   PromoCodesRoute: typeof PromoCodesRoute
   SearchRoute: typeof SearchRoute
   SetupRoute: typeof SetupRoute
   StaffRoute: typeof StaffRoute
+  TermsRoute: typeof TermsRoute
   _qaMonitoringErrorRoute: typeof _qaMonitoringErrorRoute
   AccountDeleteRoute: typeof AccountDeleteRoute
   AccountStudentsRoute: typeof AccountStudentsRoute
@@ -2018,6 +2057,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ContactRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/data-deletion': {
+      id: '/data-deletion'
+      path: '/data-deletion'
+      fullPath: '/data-deletion'
+      preLoaderRoute: typeof DataDeletionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/family-members': {
       id: '/family-members'
       path: '/family-members'
@@ -2102,6 +2148,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OtpRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/pro': {
       id: '/pro'
       path: '/pro'
@@ -2142,6 +2195,13 @@ declare module '@tanstack/react-router' {
       path: '/staff'
       fullPath: '/staff'
       preLoaderRoute: typeof StaffRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/__qa/monitoring-error': {
@@ -3353,6 +3413,7 @@ const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRoute,
   BookingsRoute: BookingsRoute,
   ContactRoute: ContactRoute,
+  DataDeletionRoute: DataDeletionRoute,
   FamilyMembersRoute: FamilyMembersRouteWithChildren,
   FavoritesRoute: FavoritesRoute,
   HelpRoute: HelpRoute,
@@ -3365,12 +3426,14 @@ const rootRouteChildren: RootRouteChildren = {
   OnlineRoute: OnlineRouteWithChildren,
   OpenInAppRoute: OpenInAppRoute,
   OtpRoute: OtpRoute,
+  PrivacyRoute: PrivacyRoute,
   ProRoute: ProRouteWithChildren,
   ProfileRoute: ProfileRoute,
   PromoCodesRoute: PromoCodesRoute,
   SearchRoute: SearchRoute,
   SetupRoute: SetupRoute,
   StaffRoute: StaffRoute,
+  TermsRoute: TermsRoute,
   _qaMonitoringErrorRoute: _qaMonitoringErrorRoute,
   AccountDeleteRoute: AccountDeleteRoute,
   AccountStudentsRoute: AccountStudentsRoute,

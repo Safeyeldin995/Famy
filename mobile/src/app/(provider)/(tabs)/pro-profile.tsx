@@ -4,6 +4,7 @@ import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { reloadAppAsync } from "expo";
 import { proState, profileStateModel } from "@shared/provider/proHomeModel";
+import { openLegalPage } from "@/lib/legalLinks";
 import { applyDirection, saveLanguage } from "@/lib/i18n";
 import { useMyProvider } from "@/lib/provider/queries";
 import { useMyProviderServicesDetailed } from "@/lib/provider/profileQueries";
@@ -170,8 +171,9 @@ export default function ProviderProfile() {
         {approved ? <ChevronRow label={t("pro.profile.onlineLessonsLink")} onPress={() => go("/pro-online-lessons")} /> : null}
         <ChevronRow label={t("profile.help")} onPress={() => go("/pro-help")} />
         <ChevronRow label={t("ugc.blockedUsersTitle")} onPress={() => go("/pro-blocked-users")} />
-        <ChevronRow label={t("profile.terms")} onPress={() => router.push({ pathname: "/content/[key]", params: { key: "terms" } })} />
-        <ChevronRow label={t("profile.privacy")} onPress={() => router.push({ pathname: "/content/[key]", params: { key: "privacy" } })} />
+        <ChevronRow label={t("profile.terms")} onPress={() => openLegalPage("/terms", i18n.language)} />
+        <ChevronRow label={t("profile.privacy")} onPress={() => openLegalPage("/privacy", i18n.language)} />
+        <ChevronRow label={t("site.footer.dataDeletion")} onPress={() => openLegalPage("/data-deletion", i18n.language)} />
       </View>
       <ActionError error={actionError} />
       <View style={v5Card}>

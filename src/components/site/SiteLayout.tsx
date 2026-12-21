@@ -169,8 +169,7 @@ export function SiteLayout({
             <ul className="mt-3 space-y-1">
               <li>
                 <Link
-                  to="/content/$key"
-                  params={{ key: "terms" }}
+                  to="/terms"
                   className="focus-ring inline-flex min-h-10 items-center text-sm text-white/75 hover:text-white"
                 >
                   {t("profile.terms")}
@@ -178,11 +177,18 @@ export function SiteLayout({
               </li>
               <li>
                 <Link
-                  to="/content/$key"
-                  params={{ key: "privacy" }}
+                  to="/privacy"
                   className="focus-ring inline-flex min-h-10 items-center text-sm text-white/75 hover:text-white"
                 >
                   {t("profile.privacy")}
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/data-deletion"
+                  className="focus-ring inline-flex min-h-10 items-center text-sm text-white/75 hover:text-white"
+                >
+                  {t("site.footer.dataDeletion")}
                 </Link>
               </li>
               <li>

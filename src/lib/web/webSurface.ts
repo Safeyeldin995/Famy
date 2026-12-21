@@ -158,6 +158,7 @@ export function isWebSurfacePathAllowed(
   if (path === "/staff") return true;
   if (path.startsWith("/admin")) return true;
   if (path === "/account/delete") return true;
+  if (path === "/privacy" || path === "/terms" || path === "/data-deletion") return true;
   if (path.startsWith("/content/")) return true;
   if (path === "/auth/callback") return true;
   if (path === "/parent-guardian/flag") return true;

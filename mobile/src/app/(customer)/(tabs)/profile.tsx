@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { openLegalPage } from "@/lib/legalLinks";
 import { Page, QueryState, ActionError } from "@/ui/Page";
 import { Pressable, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -213,14 +214,14 @@ export default function Profile() {
             iconFill={menuTints.blue.fill}
             iconColor={menuTints.blue.color}
             label={t("profile.terms")}
-            onPress={() => router.push({ pathname: "/content/[key]", params: { key: "terms" } })}
+            onPress={() => openLegalPage("/terms", i18n.language)}
           />
           <CustomerMenuRow
             Icon={Shield}
             iconFill={menuTints.lilac.fill}
             iconColor={menuTints.lilac.color}
             label={t("profile.privacy")}
-            onPress={() => router.push({ pathname: "/content/[key]", params: { key: "privacy" } })}
+            onPress={() => openLegalPage("/privacy", i18n.language)}
             last
           />
         </CustomerMenuSection>

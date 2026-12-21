@@ -338,20 +338,18 @@ export function Login() {
           </button>
         </div>
       ) : null}
-      {providerMode && step === "phone" ? (
+      {!accountDeleteFlow && step === "phone" ? (
         <p className="mt-7 text-center text-pro-12 font-semibold leading-7 text-muted-foreground">
           {t("auth.terms")}{" "}
           <Link
-            to="/content/$key"
-            params={{ key: "terms" }}
+            to="/terms"
             className="inline-block !min-h-0 font-extrabold text-foreground underline decoration-border underline-offset-4"
           >
             {t("auth.termsLink")}
           </Link>{" "}
           {t("auth.and")}{" "}
           <Link
-            to="/content/$key"
-            params={{ key: "privacy" }}
+            to="/privacy"
             className="inline-block !min-h-0 font-extrabold text-foreground underline decoration-border underline-offset-4"
           >
             {t("auth.privacyLink")}
