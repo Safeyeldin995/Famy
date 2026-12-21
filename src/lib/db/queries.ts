@@ -15,6 +15,8 @@ import { mapBookingRpcError } from '@/lib/booking/errors';
 import { completeCreateBookingResult, createBookingFetcher } from '@/lib/booking/create-booking-result';
 import type { Database } from '@/integrations/supabase/types';
 import { useAuth } from '@/lib/auth/useAuth';
+import type { MarketplaceViewer } from '@/lib/auth/marketplaceViewer';
+import { marketplaceSearchRetry } from '@/lib/catalog/marketplaceSearchError';
 import {
   ADDRESSES_QUERY_ROOT,
   ADDRESS_QUERY_ROOT,
@@ -392,6 +394,7 @@ export function useProviders(opts: {
 } = {}) {
   return useQuery({
     queryKey: ['providers', opts],
+    retry: marketplaceSearchRetry,
     refetchInterval: customerMarketplaceRefetchInterval,
     refetchIntervalInBackground: false,
     queryFn: async () => {
@@ -426,6 +429,7 @@ export function useProvider(
   return useQuery({
     enabled: !!id,
     queryKey: ['provider', id, addressId, serviceMode, guestZoneId ?? null],
+    retry: marketplaceSearchRetry,
     refetchInterval: customerMarketplaceRefetchInterval,
     refetchIntervalInBackground: false,
     queryFn: async () => {
@@ -453,19 +457,29 @@ export function useProvider(
 }
 
 /**
- * Online tutors for the website directory. Signed-in customers use the customer search;
- * signed-out visitors use the anon-safe `guest_search_online_tutors` (read-only, #560),
- * so the page never sends an anonymous call to a customer-only RPC.
+ * Online tutors for the website directory. Customers use the customer search;
+ * signed-out visitors use the anon-safe `guest_search_online_tutors` (read-only, #560).
+ * Nothing is asked until the viewer is known, and never the customer-only RPC for an
+ * admin or provider account (it refuses them with 42501): the page shows a notice instead.
  */
-export function useOnlineTutors(limit = 80) {
-  const { isAuthenticated, loading } = useAuth();
+export function useOnlineTutors(
+  limit: number,
+  { viewer, userId }: { viewer: MarketplaceViewer; userId: string | null },
+) {
+  const audience = viewer === 'guest' ? 'guest' : 'customer';
   return useQuery({
-    enabled: !loading,
-    queryKey: ['online-tutors', isAuthenticated ? 'customer' : 'guest', limit],
+    // "unknown" (roles could not be read) lets the server decide; its 42501 shows the notice.
+    enabled: viewer === 'guest' || viewer === 'customer' || viewer === 'unknown',
+    queryKey: ['online-tutors', audience, userId, limit],
+    retry: marketplaceSearchRetry,
     refetchInterval: customerMarketplaceRefetchInterval,
     refetchIntervalInBackground: false,
     queryFn: async () => {
-      const { data, error } = isAuthenticated
+      // A request carries the client's session at call time, not React state: without one
+      // the customer RPC would go out with the anon key only, so read the public list instead.
+      const { data: auth } = await supabase.auth.getSession();
+      const asCustomer = audience === 'customer' && !!auth.session;
+      const { data, error } = asCustomer
         ? await supabase.rpc('search_marketplace_providers', { p_service_mode: 'online' } as never)
         : await supabase.rpc('guest_search_online_tutors' as never);
       if (error) throw error;
@@ -1237,6 +1251,7 @@ export function useFixedPackageRate(providerId: string, serviceId: string | unde
   return useQuery({
     enabled: !!serviceId,
     queryKey: ['fixed-package-rate', providerId, serviceId, addressId],
+    retry: marketplaceSearchRetry,
     queryFn: async () => {
       const { data, error } = await supabase.rpc('search_marketplace_providers', {
         p_service_id: serviceId!,

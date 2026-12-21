@@ -45,7 +45,11 @@ import { LessonServiceTileRow } from "@/components/lessons/LessonServiceTileRow"
 import { isTutoringCategorySlug } from "@/lib/tutoring/teachingCapabilities";
 import { isHomeCategoryUnavailable } from "@/lib/catalog/homeCategories";
 import { defaultDoorServiceId } from "@/lib/catalog/defaultDoorService";
-import { isMissingAddressSearchError } from "@/lib/catalog/marketplaceSearchError";
+import {
+  isCustomerOnlySearchError,
+  isMissingAddressSearchError,
+} from "@/lib/catalog/marketplaceSearchError";
+import { CustomerOnlyBookingNotice } from "@/components/famio/CustomerOnlyBookingNotice";
 
 const EMPTY_CARE_TYPES: Record<string, "nurse" | "companion" | null> = {};
 const routeApi = getRouteApi("/category/$id");
@@ -107,6 +111,8 @@ export function CategoryPageContent({ categoryId }: { categoryId: string }) {
   // In-home search needs the customer's area: when search_marketplace_providers says there is
   // no customer-owned address, the customer is asked to add one. Other errors show QueryError.
   const needsAddress = !isGuest && provsQ.isError && isMissingAddressSearchError(provsQ.error);
+  // An admin or provider account is refused by the customer search: say booking is for customers.
+  const customerOnly = !isGuest && provsQ.isError && isCustomerOnlySearchError(provsQ.error);
   const familyMembersQ = useActiveFamilyMembers();
   const customerEducationQ = useCustomerEducationProfile();
   const myProfileQ = useMyProfile();
@@ -367,6 +373,8 @@ export function CategoryPageContent({ categoryId }: { categoryId: string }) {
           </div>
         ) : careTypesBlocking && careTypesQ.isError ? (
           <QueryError onRetry={() => void careTypesQ.refetch()} />
+        ) : customerOnly ? (
+          <CustomerOnlyBookingNotice />
         ) : needsAddress ? (
           <EmptyState
             icon="search"

@@ -9,6 +9,10 @@ import { useTranslation } from "react-i18next";
 import { Clock, Search, ShieldCheck, Star } from "lucide-react";
 import { EmptyState, PrimaryButton, ProviderCardSkeleton } from "@/components/famio/ui";
 import { QueryError } from "@/components/famio/QueryError";
+import { CustomerOnlyBookingNotice } from "@/components/famio/CustomerOnlyBookingNotice";
+import { OnlineWebTutorAccountNotice } from "@/components/online/OnlineWebTutorAccountNotice";
+import { useMarketplaceViewer } from "@/lib/auth/marketplaceViewer";
+import { isCustomerOnlySearchError } from "@/lib/catalog/marketplaceSearchError";
 import { useOnlineStudentMatch } from "@/components/online/OnlineStudentMatch";
 import { customerProviders } from "@/components/famio/customerProviders";
 import { ProfileAvatar } from "@/components/provider/ProfileAvatar";
@@ -76,7 +80,12 @@ function OnlineTutorsIndex() {
   const navigate = useNavigate({ from: "/online/tutors/" });
   const [q, setQ] = useState("");
   const [sort, setSort] = useState<DirectorySort>("recommended");
-  const tutorsQ = useOnlineTutors(80);
+  // The tutor search is for customers; admin and tutor accounts get a notice, not a 403 error.
+  const marketplace = useMarketplaceViewer();
+  const tutorsQ = useOnlineTutors(80, marketplace);
+  const cannotBook =
+    marketplace.viewer === "notCustomer" ||
+    (tutorsQ.isError && isCustomerOnlySearchError(tutorsQ.error));
   // «الحجز لمين؟» → subject → only the tutors who teach that learner's system and grade (issue #536).
   const match = useOnlineStudentMatch();
   const curriculaQ = useTeachingCurricula();
@@ -259,9 +268,15 @@ function OnlineTutorsIndex() {
         )}
       </div>
 
-      {tutorsQ.isError ? (
+      {cannotBook ? (
+        marketplace.isProvider ? (
+          <OnlineWebTutorAccountNotice />
+        ) : (
+          <CustomerOnlyBookingNotice />
+        )
+      ) : tutorsQ.isError ? (
         <QueryError onRetry={() => void tutorsQ.refetch()} />
-      ) : tutorsQ.isLoading || match.loading || (base.length > 0 && capsQ.isLoading) ? (
+      ) : marketplace.viewer === "loading" || tutorsQ.isLoading || match.loading || (base.length > 0 && capsQ.isLoading) ? (
         <ul
           className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
           aria-busy="true"

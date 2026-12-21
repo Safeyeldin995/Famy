@@ -17,6 +17,9 @@ export function useAuth() {
   const [loading, setLoading] = useState(true);
   const [rolesLoading, setRolesLoading] = useState(false);
   const [rolesError, setRolesError] = useState(false);
+  // Whose roles `roles` holds: until it matches the signed-in user, the roles are not known yet
+  // (a fresh SIGNED_IN loads them on the next tick).
+  const [rolesUserId, setRolesUserId] = useState<string | null>(null);
 
   const loadRoles = useCallback(async (uid: string) => {
     setRolesLoading(true);
@@ -28,6 +31,7 @@ export function useAuth() {
     } else {
       setRoles((data ?? []).map((r) => r.role as Role));
     }
+    setRolesUserId(uid);
     setRolesLoading(false);
   }, []);
 
@@ -41,6 +45,7 @@ export function useAuth() {
         setTimeout(() => void loadRoles(s.user!.id), 0);
       } else {
         setRoles([]);
+        setRolesUserId(null);
         setRolesLoading(false);
         setRolesError(false);
       }
@@ -82,6 +87,7 @@ export function useAuth() {
     loading,
     rolesLoading,
     rolesError,
+    rolesUserId,
     isAuthenticated: !!session,
     isCustomer: roles.includes("customer"),
     isProvider: roles.includes("provider"),

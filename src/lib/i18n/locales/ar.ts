@@ -438,6 +438,11 @@ const ar: Translation = {
   },
   customerSetup: { arrivalDetails: "تفاصيل تساعد مقدم الخدمة على الوصول" },
   customerChat: { unavailable: "هذه المحادثة غير متاحة بعد" },
+  customerOnlyBooking: {
+    title: "الحجز متاح لحسابات العملاء فقط",
+    body: "هذا الحساب لا يمكنه الحجز، سجل الخروج ثم ادخل بحساب عميل لتحجز",
+    signOut: "تسجيل الخروج",
+  },
   customerSearch: {
     typeLabel: "النوع",
     sortLabel: "الترتيب",
