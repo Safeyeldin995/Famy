@@ -7,6 +7,9 @@ import { QueryError } from "@/components/famio/QueryError";
 import { useAuth } from "@/lib/auth/useAuth";
 import { useMyProvider } from "@/lib/db/provider-queries";
 import { OnlineWebTutorAccountNotice } from "@/components/online/OnlineWebTutorAccountNotice";
+import { CustomerOnlyBookingNotice } from "@/components/famio/CustomerOnlyBookingNotice";
+import { useMarketplaceViewer } from "@/lib/auth/marketplaceViewer";
+import { isCustomerOnlySearchError } from "@/lib/catalog/marketplaceSearchError";
 import { ProfileAvatar } from "@/components/provider/ProfileAvatar";
 import { useGuestOnlineTutor, useProvider } from "@/lib/db/queries";
 import { toUIProvider, providerPriceLabel } from "@/lib/db/adapters";
@@ -51,10 +54,14 @@ function OnlineTutorProfile() {
   // Tutor accounts can't book, and the customer-only profile RPC refuses them:
   // show a clear notice instead of an error.
   const isTutorAccount = isAuthenticated && Boolean(myProviderQ.data?.id);
-  const roleKnown = !authLoading && (!isAuthenticated || !myProviderQ.isLoading);
+  // Admin (or any non-customer) accounts are refused by the customer profile RPC too.
+  const { viewer } = useMarketplaceViewer();
+  const roleKnown =
+    !authLoading && (!isAuthenticated || (!myProviderQ.isLoading && viewer !== "loading"));
+  const askCustomerRpc = viewer === "customer" || viewer === "unknown";
   // Signed-out visitors read the anon-safe guest card; customers keep the full profile RPC.
   const customerProviderQ = useProvider(
-    roleKnown && isAuthenticated && !isTutorAccount ? providerId : undefined,
+    roleKnown && isAuthenticated && !isTutorAccount && askCustomerRpc ? providerId : undefined,
     undefined,
     "online",
   );
@@ -87,6 +94,19 @@ function OnlineTutorProfile() {
       <div className="space-y-6 rounded-3xl bg-white p-6 shadow-sm">
         <OnlineProfileBackLink />
         <OnlineWebTutorAccountNotice />
+      </div>
+    );
+  }
+
+  if (
+    isAuthenticated &&
+    (viewer === "notCustomer" ||
+      (customerProviderQ.isError && isCustomerOnlySearchError(customerProviderQ.error)))
+  ) {
+    return (
+      <div className="space-y-6 rounded-3xl bg-white p-6 shadow-sm">
+        <OnlineProfileBackLink />
+        <CustomerOnlyBookingNotice />
       </div>
     );
   }

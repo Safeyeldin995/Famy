@@ -441,6 +441,11 @@ const en = {
   },
   customerSetup: { arrivalDetails: "Details to help your provider find you" },
   customerChat: { unavailable: "This conversation is not available yet" },
+  customerOnlyBooking: {
+    title: "Booking is for customer accounts only",
+    body: "This account can't book. Sign out, then sign in with a customer account to book.",
+    signOut: "Sign out",
+  },
   customerSearch: {
     typeLabel: "Type",
     sortLabel: "Sort",

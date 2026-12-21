@@ -10,6 +10,8 @@ import { customerProviders } from "@/components/famio/customerProviders";
 import { QueryError } from "@/components/famio/QueryError";
 
 import { useAddresses, useMarketplaceServices, useProviders } from "@/lib/db/queries";
+import { isCustomerOnlySearchError } from "@/lib/catalog/marketplaceSearchError";
+import { CustomerOnlyBookingNotice } from "@/components/famio/CustomerOnlyBookingNotice";
 import { GuestZonePicker } from "@/components/home/GuestZonePicker";
 import { useGuestZoneId } from "@/lib/catalog/guestZone";
 import { useAuth } from "@/lib/auth/useAuth";
@@ -107,6 +109,10 @@ function SearchPage() {
     refetch: () =>
       Promise.all([tutorsQ.refetch(), quranQ.refetch(), musicQ.refetch(), languagesQ.refetch()]),
   };
+  // An admin or provider account is refused by the customer search: say booking is for customers.
+  const customerOnly = [babysittersQ, tutorsQ, quranQ, musicQ, languagesQ].some(
+    (q) => q.isError && isCustomerOnlySearchError(q.error),
+  );
   const provsQ = {
     isLoading: babysittersQ.isLoading || teachersQ.isLoading,
     isError: babysittersQ.isError || teachersQ.isError,
@@ -285,6 +291,8 @@ function SearchPage() {
             Array.from({ length: 4 }).map((_, i) => (
               <div key={i} className="h-24 animate-pulse rounded-[2rem] bg-surface-2" />
             ))
+          ) : customerOnly ? (
+            <CustomerOnlyBookingNotice />
           ) : provsQ.isError ? (
             <EmptyState
               icon="alert"
