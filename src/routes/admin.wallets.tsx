@@ -60,7 +60,7 @@ function AdminWalletsRoute() {
   const field = "min-h-11 min-w-0 rounded-xl border border-border bg-surface px-3 text-sm";
 
   return (
-    <div className="space-y-4 px-4 py-5 text-sm sm:px-6">
+    <div className="space-y-4 px-4 py-5 text-sm sm:px-7">
       <div className="flex flex-wrap items-end gap-3 rounded-[18px] bg-surface p-4">
         <label className="grid gap-1 text-[13px] font-semibold">
           {t("adminWallet.filters.from")}

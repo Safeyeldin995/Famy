@@ -160,7 +160,7 @@ export function AdminPayments({ search }: { search: { tab?: PaymentsTab; status?
   const total = (tab === "all" ? allQ.data?.total : queue.data?.total) ?? 0;
 
   return (
-    <div className="space-y-4 px-4 py-5 text-sm sm:px-6">
+    <div className="space-y-4 px-4 py-5 text-sm sm:px-7">
       <nav
         aria-label={t("admin.paymentsQueue.title")}
         className="flex gap-1 overflow-x-auto border-b border-border/60"
@@ -274,9 +274,7 @@ export function AdminPayments({ search }: { search: { tab?: PaymentsTab; status?
                     const d = describePayment(p, false);
                     return (
                       <>
-                        <span className="block text-[15px] font-bold">
-                          {d.customerName || "—"}
-                        </span>
+                        <span className="block text-[15px] font-bold">{d.customerName || "—"}</span>
                         {d.providerName ? (
                           <span className="block text-[13px] font-normal text-muted-foreground">
                             {t("adminMoney.withProvider", { name: d.providerName })}

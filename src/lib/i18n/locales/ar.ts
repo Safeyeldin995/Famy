@@ -7596,11 +7596,6 @@ Object.assign(ar, {
       recordCash: "تسجيل التحصيل النقدي",
       deductAmount: "خصم {{amount}} من المحفظة",
     },
-    sheet: {
-      name: "الاسم",
-      amount: "المبلغ",
-      result: "النتيجة",
-    },
     results: {
       confirmReceipt: "تصبح الدفعة مدفوعة، دون أي تغيير في الأسعار أو العمولات",
       confirmThenRefund: "يسجل وصول المبلغ، ثم يظهر ضمن الاسترداد المستحق لترده إلى العميل",

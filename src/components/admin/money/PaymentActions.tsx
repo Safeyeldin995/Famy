@@ -16,10 +16,7 @@ import {
   useAdminRecoverCardOverpay,
   useAdminResolvePaymobFlag,
 } from "@/lib/db/admin-daily-ops-queries";
-import {
-  paymentSituation,
-  type PaymentSituation,
-} from "@/components/admin/paymentSituation";
+import { paymentSituation, type PaymentSituation } from "@/components/admin/paymentSituation";
 import type { AdminTone } from "@/components/admin/statusTones";
 import { getSignedProofUrl, useCapturePayment, useRejectPayment } from "@/lib/db/payment-queries";
 import { useAdminRefundBreakdown } from "@/lib/db/debt-queries";
@@ -49,8 +46,7 @@ export function describePayment(p: any, cashRecorded: boolean) {
     // The queue RPC returns customer_id and booking.customer, not a top-level
     // customer object (#784).
     customerId: (p.customer_id ?? p.booking?.customer?.id ?? p.customer?.id ?? null) as
-      | string
-      | null,
+      string | null,
     customerName: (p.booking?.customer?.full_name ?? null) as string | null,
     providerName: (p.booking?.provider?.profile?.full_name ?? null) as string | null,
     situation,
@@ -69,20 +65,20 @@ export function describePayment(p: any, cashRecorded: boolean) {
 export function situationBadgeTone(s: PaymentSituation): AdminTone {
   switch (s) {
     case "refundDue":
-      return "brand";
+      return "money-due";
     case "paymobNeedsAction":
     case "rejected":
     case "failed":
-      return "danger";
+      return "problem";
     case "paid":
     case "cashRecorded":
     case "refunded":
     case "partiallyRefunded":
-      return "success";
+      return "ok";
     case "noPaymentDue":
       return "neutral";
     default:
-      return "warning";
+      return "waiting";
   }
 }
 
@@ -590,4 +586,3 @@ function RecoverOverpay({
     />
   );
 }
-

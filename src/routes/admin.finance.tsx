@@ -147,10 +147,10 @@ function AdminFinancePage() {
 
   const statusCell = (row: AdminFinanceProviderRow) => {
     if (row.at_limit) {
-      return <AdminStatusBadge tone="danger">{t("admin.finance.statusBlocked")}</AdminStatusBadge>;
+      return <AdminStatusBadge tone="problem">{t("admin.finance.statusBlocked")}</AdminStatusBadge>;
     }
     if (limit != null && providerCashDebtNearLimit(row.net, limit, warnPercent)) {
-      return <AdminStatusBadge tone="warning">{t("admin.finance.statusNearLimit")}</AdminStatusBadge>;
+      return <AdminStatusBadge tone="waiting">{t("admin.finance.statusNearLimit")}</AdminStatusBadge>;
     }
     return <AdminStatusBadge tone="neutral">{t("admin.finance.statusOk")}</AdminStatusBadge>;
   };
@@ -165,7 +165,7 @@ function AdminFinancePage() {
         : t("admin.finance.openAccount");
 
   return (
-    <div className="space-y-6 px-4 py-5 sm:px-6">
+    <div className="space-y-6 px-4 py-5 sm:px-7">
       <Sheet open={accountRow != null} onOpenChange={(o) => (!o ? setAccountRow(null) : null)}>
         <SheetContent
           side={lang === "ar" ? "left" : "right"}

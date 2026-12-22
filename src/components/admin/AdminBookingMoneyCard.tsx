@@ -7,7 +7,6 @@ import { adminErrorText } from "@/lib/admin/adminErrorText";
 import { adminDate } from "@/components/admin/adminPresentation";
 import { AdminConfirmModal } from "@/components/admin/AdminConfirmModal";
 import { AdminQueryError } from "@/components/admin/AdminQueryError";
-import { MoneySummary } from "@/components/admin/money/MoneyConfirmSheet";
 import {
   type AdminBookingMoneySummary,
   type AdminMoneyPayment,
@@ -328,17 +327,13 @@ function RefundToWalletModal({
     <AdminConfirmModal
       open
       title={t("adminMoney.refundTitle")}
-      body={
-        <MoneySummary
-          name={customerName || t("admin.paymentSituation.theCustomer")}
-          amount={invalidAmount ? "—" : egp(value)}
-          result={
-            customerName
-              ? t("adminMoney.refundTo", { name: customerName })
-              : t("adminMoney.refundToCustomer")
-          }
-        />
-      }
+      money={{
+        name: customerName || t("admin.paymentSituation.theCustomer"),
+        amount: invalidAmount ? "—" : egp(value),
+        result: customerName
+          ? t("adminMoney.refundTo", { name: customerName })
+          : t("adminMoney.refundToCustomer"),
+      }}
       confirmLabel={
         invalidAmount
           ? t("adminMoney.refundAction")
@@ -519,6 +514,11 @@ function ReverseGuaranteeModal({
     <AdminConfirmModal
       open
       title={t("firstLessonGuarantee.admin.reverse")}
+      money={{
+        name: customerName || t("admin.paymentSituation.theCustomer"),
+        amount: egp(claim.amount),
+        result: t("firstLessonGuarantee.admin.reverseConfirm", { amount: egp(claim.amount) }),
+      }}
       confirmLabel={t("firstLessonGuarantee.admin.reverse")}
       destructive
       confirmDisabled={note.trim().length === 0}
@@ -549,11 +549,6 @@ function ReverseGuaranteeModal({
       }
     >
       <div className="mt-3 grid gap-2">
-        <MoneySummary
-          name={customerName || t("admin.paymentSituation.theCustomer")}
-          amount={egp(claim.amount)}
-          result={t("firstLessonGuarantee.admin.reverseConfirm", { amount: egp(claim.amount) })}
-        />
         <label className="text-[13px] font-semibold" htmlFor="guarantee-reverse-note">
           {t("firstLessonGuarantee.admin.reverseNote")}
         </label>

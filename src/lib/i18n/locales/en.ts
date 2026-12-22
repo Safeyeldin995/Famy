@@ -7762,11 +7762,6 @@ Object.assign(en, {
       recordCash: "Record cash collection",
       deductAmount: "Deduct {{amount}} from wallet",
     },
-    sheet: {
-      name: "Name",
-      amount: "Amount",
-      result: "Result",
-    },
     results: {
       confirmReceipt: "The payment becomes paid, with no change to prices or commission",
       confirmThenRefund: "The money is recorded as received, then appears under refunds due",

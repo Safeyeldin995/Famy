@@ -26,7 +26,7 @@ export function MoneyConfirmSheet({
   name: string;
   /** Formatted money, or the words shown while it is being worked out. */
   amount: string;
-  result: ReactNode;
+  result: string;
   confirmLabel: string;
   reasonLabel?: string;
   destructive?: boolean;
@@ -42,6 +42,7 @@ export function MoneyConfirmSheet({
     <AdminConfirmModal
       open
       title={title}
+      money={{ name, amount, result }}
       destructive={destructive}
       busy={busy}
       confirmDisabled={disabled || (reasonLabel != null && !reason.trim())}
@@ -50,7 +51,6 @@ export function MoneyConfirmSheet({
       onCancel={onCancel}
       onConfirm={() => onConfirm(reason.trim())}
     >
-      <MoneySummary name={name} amount={amount} result={result} />
       {children}
       {reasonLabel != null ? (
         <label className="mt-3 block text-sm font-semibold">
@@ -64,34 +64,5 @@ export function MoneyConfirmSheet({
         </label>
       ) : null}
     </AdminConfirmModal>
-  );
-}
-
-/** Name, amount and result, the same three lines in every money sheet. */
-export function MoneySummary({
-  name,
-  amount,
-  result,
-}: {
-  name: string;
-  amount: string;
-  result: ReactNode;
-}) {
-  const { t } = useTranslation();
-  return (
-    <dl className="mt-3 grid gap-2 rounded-xl bg-surface-2 p-3 text-sm">
-      <div className="flex justify-between gap-3">
-        <dt className="shrink-0 text-muted-foreground">{t("adminMoney.sheet.name")}</dt>
-        <dd className="min-w-0 break-words text-end font-bold">{name}</dd>
-      </div>
-      <div className="flex justify-between gap-3">
-        <dt className="shrink-0 text-muted-foreground">{t("adminMoney.sheet.amount")}</dt>
-        <dd className="font-bold tabular-nums">{amount}</dd>
-      </div>
-      <div className="grid gap-1">
-        <dt className="text-muted-foreground">{t("adminMoney.sheet.result")}</dt>
-        <dd className="font-semibold">{result}</dd>
-      </div>
-    </dl>
   );
 }

@@ -6,7 +6,6 @@ import { adminErrorText } from "@/lib/admin/adminErrorText";
 import { adminDate } from "@/components/admin/adminPresentation";
 import { AdminConfirmModal } from "@/components/admin/AdminConfirmModal";
 import { AdminQueryError } from "@/components/admin/AdminQueryError";
-import { MoneySummary } from "@/components/admin/money/MoneyConfirmSheet";
 import { AdminLink as Link } from "@/components/admin/AdminNavigation";
 import { bookingCode } from "@/components/admin/operations";
 import {
@@ -295,6 +294,16 @@ function WalletAdjustModal({
             : t("adminWallet.deduct")
       }
       destructive={direction === "debit"}
+      money={{
+        name: customerName,
+        amount: amountOk ? egp(value) : "—",
+        result: amountOk
+          ? t("adminWallet.balanceAfterAdjust", {
+              balance: egp(balance),
+              after: egp(direction === "credit" ? balance + value : balance - value),
+            })
+          : t("adminWallet.balanceNow", { amount: egp(balance) }),
+      }}
       confirmDisabled={!ready}
       busy={adjust.isPending}
       onCancel={onClose}
@@ -322,18 +331,6 @@ function WalletAdjustModal({
         )
       }
     >
-      <MoneySummary
-        name={customerName}
-        amount={amountOk ? egp(value) : "—"}
-        result={
-          amountOk
-            ? t("adminWallet.balanceAfterAdjust", {
-                balance: egp(balance),
-                after: egp(direction === "credit" ? balance + value : balance - value),
-              })
-            : t("adminWallet.balanceNow", { amount: egp(balance) })
-        }
-      />
       <div className="mt-3 grid gap-2">
         <label className="text-[13px] font-semibold" htmlFor="wallet-adjust-amount">
           {t("adminWallet.amount")}
