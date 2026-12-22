@@ -4458,7 +4458,7 @@ const en = {
     googlePayLabel: "Google Pay",
   },
   admin: {
-    confirm: { busy: "One moment…" },
+    confirm: { busy: "One moment…", name: "Name", amount: "Amount", result: "Result" },
     reportsUgc: {
       title: "UGC reports",
       subtitle: "User reports on chat and public reviews. Oldest open first.",
@@ -4800,8 +4800,6 @@ const en = {
         studentLinks: "Student guardian links",
         onlineReports: "Online lessons",
       },
-      collapseSidebar: "Collapse sidebar",
-      expandSidebar: "Expand sidebar",
       navAria: "Admin navigation",
     },
     index: {
@@ -5444,7 +5442,7 @@ const en = {
       byStatus: "By payment status",
     },
     globalSearch: {
-      placeholder: "Search customers, tutors or bookings",
+      placeholder: "Search by phone, name or booking code",
       error: "Search failed, try again",
       empty: "No matches",
       customers: "Customers",
@@ -7568,18 +7566,18 @@ Object.assign(en, {
 Object.assign(en, {
   adminNav: {
     group: {
-      decide: "Needs a decision",
-      work: "Work",
+      decide: "Needs your decision",
+      work: "Operations",
       money: "Money",
       growth: "Growth",
       settings: "Settings",
     },
     section: {
-      providers: "Tutors and sitters",
-      complaints: "Complaints and reports",
-      settings: "Commission and settings",
-      catalog: "Services and zones",
-      paymentSetup: "Payment methods and cancellation",
+      join: "Join requests",
+      providers: "Providers",
+      complaints: "Complaints",
+      outreach: "Notifications and offers",
+      settings: "Settings",
       system: "System problems and log",
     },
     today: "Today",
@@ -7591,7 +7589,7 @@ Object.assign(en, {
     bookings: "Bookings",
     payments: "Payments",
     wallets: "Wallets",
-    finance: "Tutor accounts",
+    finance: "Finance",
     reports: "Reports",
     onlineReports: "Online",
     reportsGeneral: "General",
@@ -7605,7 +7603,7 @@ Object.assign(en, {
     documentsExpiring: "Documents expiring soon",
     studentLinks: "Students and parents",
     areaRequests: "Requested areas",
-    demand: "Demand",
+    demand: "Potential customers",
     tutorDemand: "Requested tutors",
     zones: "Zones",
     services: "Services",
@@ -7613,6 +7611,10 @@ Object.assign(en, {
     campaigns: "Campaigns",
     settings: "Settings",
     auditLog: "Change log",
+    joinApplications: "Applications",
+    allProviders: "All providers",
+    providerAccounts: "Provider accounts",
+    commission: "Commission and booking",
   },
   adminTutorDemand: {
     title: "What students are looking for",

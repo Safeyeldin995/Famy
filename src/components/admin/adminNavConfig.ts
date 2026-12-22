@@ -1,233 +1,169 @@
-import type { LucideIcon } from "lucide-react";
-import {
-  BellRing,
-  CircleDollarSign,
-  ClipboardList,
-  CreditCard,
-  FileText,
-  LayoutDashboard,
-  LifeBuoy,
-  Megaphone,
-  Radar,
-  Settings,
-  ShieldCheck,
-  Tag,
-  UserRound,
-  Wallet,
-  Layers,
-} from "lucide-react";
-
 /** One page reachable from the admin navigation. */
-export type AdminNavTab = { to: string; labelKey: string; exact?: boolean };
+export type AdminNavTab = {
+  to: string;
+  labelKey: string;
+  exact?: boolean;
+  /** Extra search params that make this a different view of the same route. */
+  search?: Record<string, string>;
+};
 
 /**
  * One sidebar item. Its first tab is where the item opens; the other tabs are
- * sibling pages shown as a tab strip under the page title (#765).
+ * sibling pages shown as a tab strip under the page title (#765). Never more
+ * than five tabs.
  */
-export type AdminNavSection = {
-  key: string;
-  labelKey: string;
-  icon: LucideIcon;
-  tabs: AdminNavTab[];
-};
+export type AdminNavSection = { key: string; labelKey: string; tabs: AdminNavTab[] };
 
 export type AdminNavGroup = { key: string; titleKey?: string; sections: AdminNavSection[] };
 
+const section = (key: string, labelKey: string, ...tabs: AdminNavTab[]): AdminNavSection => ({
+  key,
+  labelKey,
+  tabs,
+});
+const tab = (to: string, labelKey: string): AdminNavTab => ({ to, labelKey });
+
 /**
- * Six task-based groups, sixteen sidebar items (#765): everything that waits
- * for a decision is in one group, and Settings fits without scrolling.
+ * Six task-based groups. Everything that waits for a decision is in one group,
+ * and the whole list fits the sidebar without scrolling inside it.
  */
 export const ADMIN_NAV: AdminNavGroup[] = [
   {
     key: "today",
     sections: [
-      {
-        key: "today",
-        labelKey: "adminNav.today",
-        icon: LayoutDashboard,
-        tabs: [{ to: "/admin", labelKey: "adminNav.today", exact: true }],
-      },
+      section("today", "adminNav.today", { to: "/admin", labelKey: "adminNav.today", exact: true }),
     ],
   },
   {
     key: "decide",
     titleKey: "adminNav.group.decide",
     sections: [
-      {
-        key: "providers",
-        labelKey: "adminNav.section.providers",
-        icon: ShieldCheck,
-        tabs: [
-          { to: "/admin/providers", labelKey: "adminNav.providers" },
-          { to: "/admin/service-requests", labelKey: "adminNav.serviceRequests" },
-          { to: "/admin/price-change-requests", labelKey: "adminNav.priceChangeRequests" },
-          { to: "/admin/documents-expiring", labelKey: "adminNav.documentsExpiring" },
-        ],
-      },
-      {
-        key: "payments",
-        labelKey: "adminNav.payments",
-        icon: CreditCard,
-        tabs: [{ to: "/admin/payments", labelKey: "adminNav.payments" }],
-      },
-      {
-        key: "complaints",
-        labelKey: "adminNav.section.complaints",
-        icon: LifeBuoy,
-        tabs: [
-          { to: "/admin/cases", labelKey: "adminNav.cases" },
-          { to: "/admin/online-lesson-issues", labelKey: "adminNav.onlineLessonIssues" },
-          { to: "/admin/reports-ugc", labelKey: "adminNav.reportsUgc" },
-        ],
-      },
+      section(
+        "join",
+        "adminNav.section.join",
+        tab("/admin/providers", "adminNav.joinApplications"),
+        tab("/admin/service-requests", "adminNav.serviceRequests"),
+        tab("/admin/price-change-requests", "adminNav.priceChangeRequests"),
+      ),
+      section("payments", "adminNav.payments", tab("/admin/payments", "adminNav.payments")),
+      section(
+        "complaints",
+        "adminNav.section.complaints",
+        tab("/admin/cases", "adminNav.cases"),
+        tab("/admin/online-lesson-issues", "adminNav.onlineLessonIssues"),
+        tab("/admin/reports-ugc", "adminNav.reportsUgc"),
+      ),
     ],
   },
   {
     key: "work",
     titleKey: "adminNav.group.work",
     sections: [
-      {
-        key: "bookings",
-        labelKey: "adminNav.bookings",
-        icon: ClipboardList,
-        tabs: [{ to: "/admin/bookings", labelKey: "adminNav.bookings" }],
-      },
-      {
-        key: "customers",
-        labelKey: "adminNav.customers",
-        icon: UserRound,
-        tabs: [
-          { to: "/admin/customers", labelKey: "adminNav.customers" },
-          { to: "/admin/student-links", labelKey: "adminNav.studentLinks" },
-        ],
-      },
+      section("bookings", "adminNav.bookings", tab("/admin/bookings", "adminNav.bookings")),
+      section(
+        "providers",
+        "adminNav.section.providers",
+        { to: "/admin/providers", search: { view: "all" }, labelKey: "adminNav.allProviders" },
+        tab("/admin/documents-expiring", "adminNav.documentsExpiring"),
+      ),
+      section(
+        "customers",
+        "adminNav.customers",
+        tab("/admin/customers", "adminNav.customers"),
+        tab("/admin/student-links", "adminNav.studentLinks"),
+      ),
     ],
   },
   {
     key: "money",
     titleKey: "adminNav.group.money",
     sections: [
-      {
-        key: "finance",
-        labelKey: "adminNav.finance",
-        icon: CircleDollarSign,
-        tabs: [{ to: "/admin/finance", labelKey: "adminNav.finance" }],
-      },
-      {
-        key: "wallets",
-        labelKey: "adminNav.wallets",
-        icon: Wallet,
-        tabs: [{ to: "/admin/wallets", labelKey: "adminNav.wallets" }],
-      },
-      {
-        key: "reports",
-        labelKey: "adminNav.reports",
-        icon: FileText,
-        tabs: [
-          { to: "/admin/reports", labelKey: "adminNav.reportsGeneral" },
-          { to: "/admin/reports/online", labelKey: "adminNav.onlineReports" },
-          { to: "/admin/performance", labelKey: "adminNav.performance" },
-        ],
-      },
+      section(
+        "finance",
+        "adminNav.finance",
+        tab("/admin/finance", "adminNav.providerAccounts"),
+        tab("/admin/reports", "adminNav.reportsGeneral"),
+        tab("/admin/reports/online", "adminNav.onlineReports"),
+        tab("/admin/performance", "adminNav.performance"),
+      ),
+      section("wallets", "adminNav.wallets", tab("/admin/wallets", "adminNav.wallets")),
     ],
   },
   {
     key: "growth",
     titleKey: "adminNav.group.growth",
     sections: [
-      {
-        key: "leads",
-        labelKey: "adminNav.demand",
-        icon: BellRing,
-        tabs: [
-          { to: "/admin/area-requests", labelKey: "adminNav.areaRequests" },
-          { to: "/admin/tutor-demand", labelKey: "adminNav.tutorDemand" },
-        ],
-      },
-      {
-        key: "notifications",
-        labelKey: "adminNav.notifications",
-        icon: Megaphone,
-        tabs: [{ to: "/admin/notifications", labelKey: "adminNav.notifications" }],
-      },
-      {
-        key: "promo",
-        labelKey: "adminNav.promoCodes",
-        icon: Tag,
-        tabs: [{ to: "/admin/promo-codes", labelKey: "adminNav.promoCodes" }],
-      },
+      section(
+        "leads",
+        "adminNav.demand",
+        tab("/admin/area-requests", "adminNav.areaRequests"),
+        tab("/admin/tutor-demand", "adminNav.tutorDemand"),
+      ),
+      section(
+        "outreach",
+        "adminNav.section.outreach",
+        tab("/admin/notifications", "adminNav.notifications"),
+        tab("/admin/promo-codes", "adminNav.promoCodes"),
+      ),
     ],
   },
   {
     key: "settings",
     titleKey: "adminNav.group.settings",
     sections: [
-      {
-        key: "settings",
-        labelKey: "adminNav.section.settings",
-        icon: Settings,
-        tabs: [{ to: "/admin/settings", labelKey: "adminNav.section.settings" }],
-      },
-      {
-        key: "catalog",
-        labelKey: "adminNav.section.catalog",
-        icon: Layers,
-        tabs: [
-          { to: "/admin/services", labelKey: "adminNav.services" },
-          { to: "/admin/zones", labelKey: "adminNav.zones" },
-        ],
-      },
-      {
-        key: "paymentSetup",
-        labelKey: "adminNav.section.paymentSetup",
-        icon: CreditCard,
-        tabs: [
-          { to: "/admin/payment-methods", labelKey: "adminNav.paymentMethods" },
-          { to: "/admin/cancellation-reasons", labelKey: "adminNav.cancellationReasons" },
-        ],
-      },
-      {
-        key: "system",
-        labelKey: "adminNav.section.system",
-        icon: Radar,
-        tabs: [
-          { to: "/admin/monitoring", labelKey: "adminNav.monitoring" },
-          { to: "/admin/audit-log", labelKey: "adminNav.auditLog" },
-        ],
-      },
+      section(
+        "settings",
+        "adminNav.section.settings",
+        tab("/admin/settings", "adminNav.commission"),
+        tab("/admin/services", "adminNav.services"),
+        tab("/admin/zones", "adminNav.zones"),
+        tab("/admin/payment-methods", "adminNav.paymentMethods"),
+        tab("/admin/cancellation-reasons", "adminNav.cancellationReasons"),
+      ),
+      section(
+        "system",
+        "adminNav.section.system",
+        tab("/admin/monitoring", "adminNav.monitoring"),
+        tab("/admin/audit-log", "adminNav.auditLog"),
+      ),
     ],
   },
 ];
 
 const ALL_SECTIONS = ADMIN_NAV.flatMap((g) => g.sections);
 
-function tabMatches(tab: AdminNavTab, pathname: string) {
-  if (tab.exact) return pathname === tab.to;
-  return pathname === tab.to || pathname.startsWith(`${tab.to}/`);
+function matchScore(tab: AdminNavTab, pathname: string, search: Record<string, unknown>) {
+  const onPath = tab.exact
+    ? pathname === tab.to
+    : pathname === tab.to || pathname.startsWith(`${tab.to}/`);
+  if (!onPath) return 0;
+  const wanted = Object.entries(tab.search ?? {});
+  if (!wanted.every(([key, value]) => search[key] === value)) return 0;
+  // The longer path wins; on the same path, the view that names its search wins.
+  return tab.to.length * 10 + wanted.length + 1;
 }
 
 /**
- * The section and tab for a pathname. The most specific tab wins, so
+ * The section and tab for a location. The most specific tab wins, so
  * /admin/reports/online never lights up /admin/reports, and detail pages such
  * as /admin/providers/123 keep their list's sidebar item lit.
  */
-export function findAdminNavLocation(pathname: string): {
-  section: AdminNavSection;
-  tab: AdminNavTab;
-  isListPage: boolean;
-} | null {
-  let best: { section: AdminNavSection; tab: AdminNavTab } | null = null;
+export function findAdminNavLocation(
+  pathname: string,
+  search: Record<string, unknown> = {},
+): { section: AdminNavSection; tab: AdminNavTab; isListPage: boolean } | null {
+  let best: { section: AdminNavSection; tab: AdminNavTab; score: number } | null = null;
   for (const section of ALL_SECTIONS) {
     for (const tab of section.tabs) {
-      if (!tabMatches(tab, pathname)) continue;
-      if (!best || tab.to.length > best.tab.to.length) best = { section, tab };
+      const score = matchScore(tab, pathname, search);
+      if (score > (best?.score ?? 0)) best = { section, tab, score };
     }
   }
   if (!best) return null;
-  return { ...best, isListPage: pathname === best.tab.to };
+  return { section: best.section, tab: best.tab, isListPage: pathname === best.tab.to };
 }
 
-/** Every page the navigation can open, for tests and the preview index. */
+/** Every page the navigation can open, for tests. */
 export function allAdminNavTabs(): AdminNavTab[] {
   return ALL_SECTIONS.flatMap((s) => s.tabs);
 }
