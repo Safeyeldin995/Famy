@@ -16,7 +16,9 @@ export function AdminTable({
     // The table scrolls inside its own box, so the header row stays visible
     // while the owner scrolls a long list (#773).
     <div
-      className={`max-h-[75dvh] overflow-auto overscroll-x-contain rounded-[18px] bg-surface ${className}`}
+      // A long table scrolls in this box, so keyboard users must be able to focus it.
+      tabIndex={0}
+      className={`focus-ring max-h-[75dvh] overflow-auto overscroll-x-contain rounded-[18px] bg-surface ${className}`}
     >
       <table className="w-full min-w-[640px] border-collapse text-sm">{children}</table>
     </div>
