@@ -77,14 +77,13 @@ export function ZoneServiceMatrix() {
   const cells = cellsQ.data ?? new Set<string>();
 
   return (
-    <section className="rounded-2xl border border-border/60 bg-surface p-5 shadow-sm">
-      <h2 className="text-sm font-extrabold">{t("onlineNationwide.adminMatrixTitle")}</h2>
-      <p className="text-xs text-muted-foreground">{t("onlineNationwide.adminMatrixHint")}</p>
+    <section className="rounded-[18px] bg-surface p-5">
+      <h2 className="text-[17px] font-bold">{t("onlineNationwide.adminMatrixTitle")}</h2>
       {zones.length === 0 ? (
         <p className="mt-3 text-sm text-muted-foreground">{t("onlineNationwide.adminMatrixEmpty")}</p>
       ) : (
         <div className="mt-3 overflow-x-auto">
-          <table className="min-w-full border-separate border-spacing-0 text-xs">
+          <table className="min-w-full border-separate border-spacing-0 text-[13px]">
             <thead>
               <tr>
                 <th className="sticky start-0 bg-surface px-2 py-2 text-start font-bold">

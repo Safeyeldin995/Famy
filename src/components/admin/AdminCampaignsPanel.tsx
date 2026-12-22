@@ -1,7 +1,7 @@
 import { adminErrorText } from "@/lib/admin/adminErrorText";
 import { adminDate, adminLabel } from "@/components/admin/adminPresentation";
 import { AdminPicker } from "@/components/admin/AdminPicker";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
 import { Send, X } from "lucide-react";
@@ -16,6 +16,17 @@ import {
 } from "@/lib/db/admin-queries";
 import { AdminQueryError } from "@/components/admin/AdminQueryError";
 import { AdminConfirmModal } from "@/components/admin/AdminConfirmModal";
+import { AdminResponsiveTable } from "@/components/admin/AdminTable";
+import { AdminStatusBadge } from "@/components/admin/AdminStatusBadge";
+import { AdminEmptyState } from "@/components/admin/AdminEmptyState";
+import type { AdminTone } from "@/components/admin/statusTones";
+import {
+  ListSkeleton,
+  primaryButton,
+  rowDangerButton,
+  sectionTitle,
+  settingsCard,
+} from "@/components/admin/settings/ui";
 
 const CAMPAIGN_TARGETS: CampaignTarget[] = [
   "all",
@@ -27,12 +38,12 @@ const CAMPAIGN_TARGETS: CampaignTarget[] = [
   "providers_babysitting",
 ];
 
-const STATUS_TONE: Record<string, string> = {
-  draft: "bg-muted text-muted-foreground",
-  scheduled: "bg-amber-100 text-amber-700",
-  sending: "bg-amber-100 text-amber-700",
-  sent: "bg-mint/20 text-success",
-  cancelled: "bg-coral/10 text-brand-text",
+const STATUS_TONE: Record<string, AdminTone> = {
+  draft: "neutral",
+  scheduled: "waiting",
+  sending: "waiting",
+  sent: "ok",
+  cancelled: "problem",
 };
 
 function toDatetimeLocal(): string {
@@ -111,9 +122,8 @@ function CampaignForm({ onCreated }: { onCreated: () => void }) {
   };
 
   return (
-    <div className="rounded-2xl border border-border/60 bg-surface p-5 shadow-sm">
-      <h2 className="text-sm font-extrabold">{t("admin.campaigns.newCampaign")}</h2>
-      <p className="mt-0.5 text-xs text-muted-foreground">{t("admin.campaigns.draftsNote")}</p>
+    <div className={settingsCard}>
+      <h2 className={sectionTitle}>{t("admin.campaigns.newCampaign")}</h2>
 
       <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
         <input
@@ -153,7 +163,7 @@ function CampaignForm({ onCreated }: { onCreated: () => void }) {
           aria-label={t("admin.campaigns.target")}
           value={target}
           onChange={(e) => setTarget(e.target.value as CampaignTarget)}
-          className="focus-ring h-9 rounded-lg border border-border bg-surface px-2 text-xs font-semibold"
+          className="focus-ring h-9 rounded-lg border border-border bg-surface px-2 text-[13px] font-semibold"
         >
           {CAMPAIGN_TARGETS.map((value) => (
             <option key={value} value={value}>
@@ -161,7 +171,7 @@ function CampaignForm({ onCreated }: { onCreated: () => void }) {
             </option>
           ))}
         </AdminPicker>
-        <label className="flex min-h-11 items-center gap-2 text-xs font-semibold">
+        <label className="flex min-h-11 items-center gap-2 text-[13px] font-semibold">
           <input
             type="checkbox"
             className="h-5 w-5 accent-brand"
@@ -170,7 +180,7 @@ function CampaignForm({ onCreated }: { onCreated: () => void }) {
           />
           {t("admin.campaigns.alsoSendPush")}
         </label>
-        <label className="flex min-h-11 items-center gap-2 text-xs font-semibold">
+        <label className="flex min-h-11 items-center gap-2 text-[13px] font-semibold">
           <input
             type="checkbox"
             className="h-5 w-5 accent-brand"
@@ -184,19 +194,19 @@ function CampaignForm({ onCreated }: { onCreated: () => void }) {
             type="datetime-local"
             value={scheduledFor}
             onChange={(e) => setScheduledFor(e.target.value)}
-            className="h-9 rounded-lg border border-border bg-surface px-2 text-xs"
+            className="h-9 rounded-lg border border-border bg-surface px-2 text-[13px]"
           />
         )}
         <button
           onClick={handlePreview}
           disabled={preview.isPending}
-          className="focus-ring ms-auto rounded-lg border border-border px-3 py-1.5 text-xs font-bold disabled:opacity-50"
+          className="focus-ring ms-auto rounded-lg border border-border px-3 py-1.5 text-[13px] font-bold disabled:opacity-50"
         >
           {preview.isPending ? t("admin.campaigns.counting") : t("admin.campaigns.previewAudience")}
         </button>
       </div>
       {preview.data !== undefined && preview.isSuccess && (
-        <p className="mt-2 text-xs text-muted-foreground">
+        <p className="mt-2 text-[13px] text-muted-foreground">
           {t("admin.campaigns.estimatedRecipients")}{" "}
           <span className="font-bold text-foreground">{preview.data}</span>
         </p>
@@ -205,7 +215,7 @@ function CampaignForm({ onCreated }: { onCreated: () => void }) {
       <button
         onClick={handleCreate}
         disabled={create.isPending || !valid}
-        className="focus-ring mt-4 rounded-xl bg-brand px-4 py-2 text-xs font-bold text-brand-foreground disabled:opacity-50"
+        className={`${primaryButton} mt-4`}
       >
         {create.isPending ? t("admin.cancellationReasons.saving") : t("admin.campaigns.saveDraft")}
       </button>
@@ -213,14 +223,14 @@ function CampaignForm({ onCreated }: { onCreated: () => void }) {
   );
 }
 
-function CampaignRow({ c }: { c: any }) {
+function CampaignActions({ c }: { c: any }) {
   const { t, i18n } = useTranslation();
   const activate = useActivateCampaign();
   const cancel = useCancelCampaign();
   const preview = usePreviewCampaignAudience();
-  const deliveryQ = useAdminCampaignDeliveryCount(c.status === "sent" ? c.id : undefined);
   const [activateOpen, setActivateOpen] = useState(false);
   const [confirmText, setConfirmText] = useState("");
+  const inputId = useId();
   const confirmWord = t("admin.campaigns.activateConfirmWord");
   const confirmMatches = useMemo(
     () => confirmText.trim() === confirmWord,
@@ -245,58 +255,26 @@ function CampaignRow({ c }: { c: any }) {
   };
 
   return (
-    <li className="rounded-xl border border-border/60 p-3">
-      <div className="flex flex-col items-start justify-between gap-3 sm:flex-row">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <p className="text-sm font-semibold">
-              {i18n.language.startsWith("ar") ? c.title_ar || c.title_en : c.title_en}
-            </p>
-            <span
-              className={`rounded-full px-2 py-0.5 text-xs font-bold uppercase ${STATUS_TONE[c.status] ?? "bg-muted text-muted-foreground"}`}
-            >
-              {adminLabel(c.status, i18n.language)}
-            </span>
-          </div>
-          <p className="text-xs text-muted-foreground">
-            {i18n.language.startsWith("ar") ? c.body_ar || c.body_en : c.body_en}
-          </p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            {t("admin.campaigns.target")}: {adminLabel(c.target, i18n.language)} ·{" "}
-            {t("admin.campaigns.push")}:{" "}
-            {c.channel_push ? t("admin.campaigns.yes") : t("admin.campaigns.no")}
-            {c.scheduled_for &&
-              ` · ${t("admin.campaigns.scheduled")}: ${adminDate(c.scheduled_for, i18n.language)}`}
-            {c.status === "sent" &&
-              ` · ${t("admin.campaigns.delivered")}: ${deliveryQ.data ?? c.recipient_count ?? "…"}`}
-          </p>
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
-          {c.status === "draft" && (
-            <button
-              onClick={openActivate}
-              disabled={activate.isPending}
-              className="focus-ring inline-flex items-center gap-1 rounded-lg bg-brand px-3 py-1.5 text-xs font-bold text-brand-foreground disabled:opacity-50"
-            >
-              <Send className="h-3 w-3" /> {t("admin.campaigns.activate")}
-            </button>
-          )}
-          {(c.status === "draft" || c.status === "scheduled") && (
-            <button
-              onClick={() =>
-                cancel.mutate(c.id, {
-                  onError: (e: any) =>
-                    toast.error(adminErrorText(t, e, t("admin.campaigns.cancelError"))),
-                })
-              }
-              disabled={cancel.isPending}
-              className="focus-ring inline-flex items-center gap-1 rounded-lg border border-coral px-3 py-1.5 text-xs font-bold text-brand-text disabled:opacity-50"
-            >
-              <X className="h-3 w-3" /> {t("common.cancel")}
-            </button>
-          )}
-        </div>
-      </div>
+    <>
+      {c.status === "draft" && (
+        <button onClick={openActivate} disabled={activate.isPending} className={primaryButton}>
+          <Send className="h-3 w-3" /> {t("admin.campaigns.activate")}
+        </button>
+      )}
+      {(c.status === "draft" || c.status === "scheduled") && (
+        <button
+          onClick={() =>
+            cancel.mutate(c.id, {
+              onError: (e: any) =>
+                toast.error(adminErrorText(t, e, t("admin.campaigns.cancelError"))),
+            })
+          }
+          disabled={cancel.isPending}
+          className={rowDangerButton}
+        >
+          <X className="h-3 w-3" /> {t("common.cancel")}
+        </button>
+      )}
       <AdminConfirmModal
         open={activateOpen}
         title={t("admin.campaigns.activateConfirmTitle")}
@@ -311,56 +289,108 @@ function CampaignRow({ c }: { c: any }) {
         onCancel={() => setActivateOpen(false)}
         onConfirm={runActivate}
       >
-        <label className="mt-4 block text-xs font-semibold" htmlFor={`confirm-${c.id}`}>
+        <label className="mt-4 block text-[13px] font-semibold" htmlFor={inputId}>
           {t("admin.campaigns.activateTypeConfirm", { word: confirmWord })}
         </label>
         <input
-          id={`confirm-${c.id}`}
+          id={inputId}
           value={confirmText}
           onChange={(e) => setConfirmText(e.target.value)}
           className="mt-2 h-10 w-full rounded-xl border border-border bg-surface px-3 text-sm"
           autoComplete="off"
         />
-        <p className="mt-2 text-xs text-muted-foreground">
+        <p className="mt-2 text-[13px] text-muted-foreground">
           {preview.isPending
             ? t("admin.campaigns.counting")
             : t("admin.campaigns.estimatedRecipients")}{" "}
           <span className="font-bold text-foreground">{preview.data ?? "…"}</span>
         </p>
       </AdminConfirmModal>
-    </li>
+    </>
+  );
+}
+
+function CampaignDelivery({ c }: { c: any }) {
+  const { t, i18n } = useTranslation();
+  const deliveryQ = useAdminCampaignDeliveryCount(c.status === "sent" ? c.id : undefined);
+  return (
+    <>
+      {t("admin.campaigns.push")}:{" "}
+      {c.channel_push ? t("admin.campaigns.yes") : t("admin.campaigns.no")}
+      {c.scheduled_for &&
+        ` · ${t("admin.campaigns.scheduled")}: ${adminDate(c.scheduled_for, i18n.language)}`}
+      {c.status === "sent" &&
+        ` · ${t("admin.campaigns.delivered")}: ${deliveryQ.data ?? c.recipient_count ?? "…"}`}
+    </>
   );
 }
 
 /** «إشعار جماعي»: write in Arabic and English, pick who gets it, see the count, confirm. */
 export function AdminCampaignsPanel() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const ar = i18n.language.startsWith("ar");
   const q = useAdminCampaigns();
 
   return (
     <div className="space-y-4 [&_button]:min-h-11 [overflow-wrap:anywhere]">
       <CampaignForm onCreated={() => q.refetch()} />
 
-      <div className="rounded-2xl border border-border/60 bg-surface p-5 shadow-sm">
-        <h2 className="text-sm font-extrabold">{t("adminNotif.broadcast.history")}</h2>
+      <div className={`${settingsCard} space-y-3`}>
+        <h2 className={sectionTitle}>{t("adminNotif.broadcast.history")}</h2>
         {q.isLoading ? (
-          <div className="mt-3 h-16 animate-pulse rounded-xl bg-muted" />
+          <ListSkeleton />
         ) : q.isError ? (
-          <div className="mt-3">
-            <AdminQueryError
-              message={t("admin.campaigns.loadError")}
-              error={q.error}
-              onRetry={() => q.refetch()}
-            />
-          </div>
+          <AdminQueryError
+            message={t("admin.campaigns.loadError")}
+            error={q.error}
+            onRetry={() => q.refetch()}
+          />
         ) : (q.data ?? []).length === 0 ? (
-          <p className="mt-3 text-sm text-muted-foreground">{t("admin.campaigns.noCampaigns")}</p>
+          <AdminEmptyState title={t("admin.campaigns.noCampaigns")} />
         ) : (
-          <ul className="mt-3 space-y-2">
-            {q.data!.map((c: any) => (
-              <CampaignRow key={c.id} c={c} />
-            ))}
-          </ul>
+          <AdminResponsiveTable
+            rows={q.data! as any[]}
+            rowKey={(c) => c.id}
+            columns={[
+              {
+                key: "title",
+                primary: true,
+                header: t("adminNotif.col.notification"),
+                cell: (c) => (
+                  <>
+                    <span className="block">{ar ? c.title_ar || c.title_en : c.title_en}</span>
+                    <span className="block text-[13px] font-normal text-muted-foreground">
+                      {ar ? c.body_ar || c.body_en : c.body_en}
+                    </span>
+                  </>
+                ),
+              },
+              {
+                key: "status",
+                badge: true,
+                header: t("adminNotif.col.status"),
+                nowrap: true,
+                cell: (c) => (
+                  <AdminStatusBadge tone={STATUS_TONE[c.status] ?? "neutral"}>
+                    {adminLabel(c.status, i18n.language)}
+                  </AdminStatusBadge>
+                ),
+              },
+              {
+                key: "target",
+                header: t("admin.campaigns.target"),
+                cell: (c) => adminLabel(c.target, i18n.language),
+              },
+              {
+                key: "delivery",
+                header: t("adminNotif.col.channel"),
+                cell: (c) => <CampaignDelivery c={c} />,
+              },
+            ]}
+            actions={(c) =>
+              c.status === "draft" || c.status === "scheduled" ? <CampaignActions c={c} /> : null
+            }
+          />
         )}
       </div>
     </div>

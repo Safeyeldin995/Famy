@@ -37,7 +37,8 @@ test("requirement evidence review persists and is audited once", async ({ page }
   }).select().single();
 
   await page.goto("/admin/services");
-  const serviceCard = page.getByRole("listitem").filter({ hasText: service!.name_en }).first();
+  await page.getByRole("row").filter({ hasText: service!.name_en }).first().getByRole("button", { name: /^details/i }).click();
+  const serviceCard = page.getByRole("dialog");
   const requirementRow = serviceCard.getByRole("listitem").filter({ hasText: "QA_ evidence review" });
   await requirementRow.getByRole("button", { name: /^review$/i }).click();
   const passButton = requirementRow.getByRole("button", { name: "passed", exact: true });

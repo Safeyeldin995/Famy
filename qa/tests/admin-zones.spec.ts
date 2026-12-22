@@ -33,7 +33,7 @@ test("admin can create a polygon zone and it persists after refresh", async ({ p
   expect((zone!.polygon as any[]).length).toBeGreaterThanOrEqual(3);
 
   await page.reload();
-  await expect(page.getByText(nameEn)).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByRole("row").filter({ hasText: nameEn })).toBeVisible({ timeout: 10_000 });
 
   await supabaseAdmin.from("zones").delete().eq("id", zone!.id);
 });

@@ -37,9 +37,8 @@ export function OnlineGovernoratesPanel() {
   };
 
   return (
-    <section className="rounded-2xl border border-border/60 bg-surface p-5 shadow-sm">
-      <h2 className="text-sm font-extrabold">{t("onlineNationwide.adminOnlineTitle")}</h2>
-      <p className="text-xs text-muted-foreground">{t("onlineNationwide.adminOnlineHint")}</p>
+    <section className="rounded-[18px] bg-surface p-5">
+      <h2 className="text-[17px] font-bold">{t("onlineNationwide.adminOnlineTitle")}</h2>
       <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {EGYPT_GOVERNORATES.map((g) => {
           const label = governorateName(g.code, i18n.language);
@@ -49,7 +48,7 @@ export function OnlineGovernoratesPanel() {
               <label className="flex min-h-11 items-center justify-between gap-3 rounded-xl border border-border px-3 py-2 text-sm">
                 <span className="font-bold">{label}</span>
                 <span className="flex items-center gap-2">
-                  <span className={`text-xs ${open ? "text-success" : "text-destructive"}`}>
+                  <span className={`text-[13px] ${open ? "text-success" : "text-destructive"}`}>
                     {open ? t("onlineNationwide.adminOnlineOpen") : t("onlineNationwide.adminOnlineClosed")}
                   </span>
                   <input
