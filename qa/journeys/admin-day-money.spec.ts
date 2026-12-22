@@ -73,13 +73,16 @@ async function cancelledReceipt(browser: Browser, label: string) {
   return { customer, bookingId, total: shownTotal };
 }
 
-async function badgeCount(page: Page) {
-  const badge = page
+const paymentsBadge = (page: Page) =>
+  page
     .locator("aside")
     .getByRole("link", { name: /^المدفوعات/ })
     .locator("[data-admin-badge]");
-  if ((await badge.count()) === 0) return 0;
-  return Number((await badge.innerText()).replace(/\D/g, ""));
+
+async function badgeCount(page: Page) {
+  // allInnerTexts does not wait: at zero the badge is removed, possibly mid-read.
+  const [text = ""] = await paymentsBadge(page).allInnerTexts();
+  return Number(text.replace(/\D/g, "") || "0");
 }
 
 async function tabCount(page: Page, tab: RegExp) {
@@ -96,9 +99,7 @@ const NEEDS_YOU = /^تحتاج قرارك/;
 async function openPayments(browser: Browser, customerName: string) {
   const admin = await openAs(browser, "admin");
   await admin.page.goto("/admin/payments");
-  await expect(admin.page.locator("aside [data-admin-badge]").first()).toBeVisible({
-    timeout: 30_000,
-  });
+  await expect(paymentsBadge(admin.page)).toBeVisible({ timeout: 30_000 });
   await admin.page.getByRole("textbox", { name: "ابحث بالاسم أو رقم الحجز" }).fill(customerName);
   await expect(admin.page.locator('[data-testid="payment-list"][aria-busy="false"]')).toBeVisible({
     timeout: 30_000,
