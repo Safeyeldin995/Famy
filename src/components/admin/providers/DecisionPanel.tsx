@@ -61,7 +61,7 @@ export function DecisionPanel({
               <Row
                 key={kind}
                 label={label}
-                tone={rejected ? "danger" : pending ? "warning" : "success"}
+                tone={rejected ? "problem" : pending ? "waiting" : "ok"}
                 value={
                   rejected
                     ? t("adminReview.countRejected", { count: rejected })
@@ -74,7 +74,7 @@ export function DecisionPanel({
           })}
           <Row
             label={t("adminReview.requiredData")}
-            tone={complete ? "success" : "danger"}
+            tone={complete ? "ok" : "problem"}
             value={complete ? t("adminReview.dataComplete") : t("adminReview.dataIncomplete")}
           />
         </dl>

@@ -24,7 +24,7 @@ import { groupTeachingRows } from "@/lib/tutoring/teachingGroups";
 import { AdminQueryError } from "@/components/admin/AdminQueryError";
 import { AdminProviderCredentials } from "@/components/admin/AdminProviderCredentials";
 import { AdminReasonSheet } from "@/components/admin/AdminReasonSheet";
-import { AdminStatusBadge } from "@/components/admin/AdminStatusBadge";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { adminErrorText } from "@/lib/admin/adminErrorText";
 import { adminLocationLabel } from "@/components/admin/adminLocationLabel";
 import {
@@ -336,19 +336,21 @@ export function AdminProvider({ id }: { id: string }) {
 
   return (
     <div className="mx-auto w-full max-w-[72rem] space-y-4 px-3 py-4 sm:px-6 sm:py-5">
-      <header className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <header>
         <Link
           to={"/admin/providers" as "/admin/providers"}
           className="focus-ring inline-flex min-h-11 items-center gap-1 rounded-lg text-[13px] font-semibold text-muted-foreground"
         >
           <ChevronLeft className="rtl-flip h-4 w-4" aria-hidden="true" />
-          {t("adminReview.backToProviders")}
+          {canReview ? t("adminReview.backToApplications") : t("adminReview.backToProviders")}
         </Link>
-        <h1 className="min-w-0 break-words text-[26px] font-bold">{name}</h1>
-        <AdminStatusBadge tone={providerStatusTone(status)} className="text-[13px]">
-          {statusLabel}
-        </AdminStatusBadge>
-        {waiting ? <span className="text-[13px] text-muted-foreground">{waiting}</span> : null}
+        <AdminPageHeader
+          title={name}
+          status={{
+            tone: providerStatusTone(status),
+            label: waiting ? `${statusLabel} ${waiting}` : statusLabel,
+          }}
+        />
       </header>
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">

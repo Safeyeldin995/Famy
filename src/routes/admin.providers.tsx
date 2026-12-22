@@ -49,7 +49,8 @@ function ProviderManagement() {
   const queue = isProviderWorkQueueKey(queueParam) ? queueParam : undefined;
   // «مقدمو الخدمة» in the sidebar opens the whole directory, «طلبات الانضمام» the pending ones.
   const view = useRouterState({
-    select: (state) => (state.location.search as Record<string, unknown>).view as string | undefined,
+    select: (state) =>
+      (state.location.search as Record<string, unknown>).view as string | undefined,
   });
   const defaultFilter: AdminProviderFilter = view === "all" ? "all" : "pending";
   const [filter, setFilter] = useState<AdminProviderFilter>(defaultFilter);
@@ -200,7 +201,6 @@ function ProviderManagement() {
 
   return (
     <AdminPage>
-      <h1 className="text-[26px] font-bold">{t("adminReview.providersTitle")}</h1>
       {queue ? (
         <div className="flex flex-wrap items-center gap-2 text-[15px]">
           <span className="font-bold">{t("adminWorkQueue." + queue)}</span>
