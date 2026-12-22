@@ -121,7 +121,7 @@ export function OpsSelect({
 }
 
 export const opsButton =
-  "focus-ring inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-border bg-surface px-3 text-[14px] font-bold disabled:opacity-50";
+  "focus-ring inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-border py-1.5 text-center xl:whitespace-nowrap bg-surface px-3 text-[14px] font-bold disabled:opacity-50";
 export const opsPrimary = `${opsButton} !border-brand !bg-brand !text-brand-foreground`;
 export const opsDanger = `${opsButton} !border-destructive/40 !text-destructive`;
 export const opsInput =
@@ -217,7 +217,7 @@ export function OpsList<T>({
                   ))}
                   {actions ? (
                     <td className="block pt-2 md:table-cell md:px-4 md:py-3 md:align-top">
-                      <div className="flex flex-wrap gap-2 [&>*]:flex-1 md:flex-col md:items-stretch md:[&>*]:flex-none xl:flex-row xl:flex-wrap xl:items-center">
+                      <div className="flex flex-wrap gap-2 [&>*]:min-w-0 [&>*]:flex-1 md:flex-col md:items-stretch md:[&>*]:flex-none xl:flex-row xl:flex-wrap xl:items-center">
                         {actions(row)}
                       </div>
                     </td>
