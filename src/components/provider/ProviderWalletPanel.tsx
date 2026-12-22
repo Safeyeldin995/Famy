@@ -19,7 +19,7 @@ import {
 import { adminDate } from "@/components/admin/adminPresentation";
 import { bookingCode } from "@/components/admin/operations";
 import { AdminQueryError } from "@/components/admin/AdminQueryError";
-import { AdminConfirmModal } from "@/components/admin/AdminConfirmModal";
+import { MoneyConfirmSheet } from "@/components/admin/money/MoneyConfirmSheet";
 import { useLang } from "@/components/famio/LanguageToggle";
 import { InstapayLogo } from "@/components/famio/PaymentLogos";
 import { useFamyInstapay } from "@/lib/db/payout-queries";
@@ -54,9 +54,12 @@ function Signed({ value }: { value: number }) {
 export function ProviderWalletPanel({
   providerId,
   audience,
+  providerName,
 }: {
   providerId: string | undefined;
   audience: Audience;
+  /** Shown on the admin's confirm sheet. */
+  providerName?: string | null;
 }) {
   const { t } = useTranslation();
   const lang = useLang();
@@ -136,7 +139,7 @@ export function ProviderWalletPanel({
   return (
     <section
       id="provider-account"
-      className="scroll-mt-24 space-y-5 rounded-2xl border border-border bg-surface p-4"
+      className="scroll-mt-24 space-y-5 rounded-[18px] bg-surface p-4"
     >
       <h2 className="text-base font-extrabold">{t(`${ns}.title`)}</h2>
 
@@ -245,7 +248,7 @@ export function ProviderWalletPanel({
                 className="focus-ring min-h-11 rounded-xl bg-brand px-4 text-sm font-bold text-brand-foreground disabled:opacity-50"
                 onClick={() => setConfirming(true)}
               >
-                {t("wallet.admin.save")}
+                {t("wallet.admin.review")}
               </button>
               <button
                 type="button"
@@ -261,17 +264,21 @@ export function ProviderWalletPanel({
       </div>
 
       {audience === "admin" && form && confirming ? (
-        <AdminConfirmModal
-          open
+        <MoneyConfirmSheet
           title={t(
             form.direction === "received"
               ? "wallet.admin.confirmReceived"
               : "wallet.admin.confirmSent",
             { amount: formatEGP(amountValue) },
           )}
-          body={t("wallet.admin.confirmBody", { reference: reference.trim() })}
-          confirmLabel={t("wallet.admin.save")}
-          cancelLabel={t("common.back")}
+          name={providerName || t("wallet.admin.theProvider")}
+          amount={formatEGP(amountValue)}
+          result={t("wallet.admin.confirmBody", { reference: reference.trim() })}
+          confirmLabel={t(
+            form.direction === "received"
+              ? "wallet.admin.confirmReceiveButton"
+              : "wallet.admin.confirmPayButton",
+          )}
           busy={record.isPending}
           onCancel={() => setConfirming(false)}
           onConfirm={save}

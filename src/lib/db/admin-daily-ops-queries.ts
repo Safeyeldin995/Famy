@@ -1,3 +1,4 @@
+import { invalidateAdminPaymentQueue } from "@/lib/db/admin-payment-invalidation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { normalizeDigitsToWestern } from "@/lib/otp/normalizePhone";
@@ -176,8 +177,7 @@ export function useAdminResolvePaymobFlag() {
       if (error) throw error;
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["admin", "payment-queue"] });
-      qc.invalidateQueries({ queryKey: ["admin", "payment-queue-counts"] });
+      invalidateAdminPaymentQueue(qc);
       qc.invalidateQueries({ queryKey: ["admin", "payments"] });
     },
   });
@@ -197,7 +197,7 @@ export function useAdminRecoverCardOverpay() {
       return { recovered: Number(r.recovered ?? 0), outstanding: Number(r.outstanding ?? 0) };
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["admin", "payment-queue"] });
+      invalidateAdminPaymentQueue(qc);
       qc.invalidateQueries({ queryKey: ["admin", "payments"] });
       qc.invalidateQueries({ queryKey: ["admin", "booking-money"] });
       qc.invalidateQueries({ queryKey: ["admin", "wallet-ledger"] });

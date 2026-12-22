@@ -282,7 +282,11 @@ function BookingDetail({ b }: { b: any }) {
         childCount={(b as { child_count?: number | null }).child_count}
         children={(b as { children?: Parameters<typeof AdminBabysittingDetails>[0]["children"] }).children}
       />
-      <AdminBookingMoneyCard bookingId={b.id} customerId={b.customer_id} />
+      <AdminBookingMoneyCard
+        bookingId={b.id}
+        customerId={b.customer_id}
+        customerName={b.customer?.full_name}
+      />
       <AdminBookingLifecyclePanel booking={b} />
       <AdminOnlineSessionTimeline
         bookingId={b.id}
