@@ -8,36 +8,48 @@
  * reports are written straight to the local database (a copy of the seeded
  * completed lesson, moved to the past, for a fresh customer).
  */
+import { execFileSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
 import { test, expect, db, openAs, seed, snap } from "./fixtures";
 import { newCustomerAccount } from "./payments-helpers";
 
 const code = (id: string) => `#${id.replace(/-/g, "").slice(0, 6).toUpperCase()}`;
 
+/**
+ * A past booking in dispute or no-show has no app path (a booking cannot be made
+ * in the past), so the seeded completed lesson is copied in SQL with triggers off,
+ * as qa/local-ci/seed.sql does for its own past bookings. Loopback database only.
+ */
 async function copyBooking(customerId: string, status: "disputed" | "no_show", daysAgo: number) {
-  const { data: source, error } = await db
-    .from("bookings")
-    .select("*")
-    .eq("id", seed.bookings.completed_lesson.bookingId)
-    .single();
-  if (error) throw error;
-  const row: Record<string, unknown> = { ...source };
-  delete row.id;
-  delete row.created_at;
-  delete row.updated_at;
-  const start = Date.now() - daysAgo * 86_400_000;
   const child = await db.from("family_members").select("id").eq("customer_id", customerId).single();
   if (child.error) throw child.error;
-  Object.assign(row, {
+  const id = randomUUID();
+  const start = Date.now() - daysAgo * 86_400_000;
+  const changes = JSON.stringify({
+    id,
     customer_id: customerId,
     family_member_id: child.data.id,
     status,
     start_at: new Date(start).toISOString(),
     end_at: new Date(start + 3_600_000).toISOString(),
   });
-  const inserted = await db.from("bookings").insert(row).select("id").single();
-  if (inserted.error) throw inserted.error;
-  return inserted.data.id as string;
+  // Every value is generated here (uuids, a status, two timestamps): nothing to escape.
+  const sql = `SET session_replication_role = replica;
+    INSERT INTO public.bookings
+    SELECT (jsonb_populate_record(b, '${changes}'::jsonb)).*
+    FROM public.bookings b WHERE b.id = '${seed.bookings.completed_lesson.bookingId}';`;
+  execFileSync("psql", [
+    "--no-psqlrc",
+    "-X",
+    "-q",
+    "-v",
+    "ON_ERROR_STOP=1",
+    process.env.LOCAL_DB_URL!,
+    "-c",
+    sql,
+  ]);
+  return id;
 }
 
 /** The count on «الشكاوى» in the sidebar. */
