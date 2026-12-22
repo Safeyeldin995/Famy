@@ -1,11 +1,8 @@
 import { adminErrorText } from "@/lib/admin/adminErrorText";
 import { validateCategoryEdit } from "@/lib/admin/validateCategoryEdit";
 import { adminLabel } from "@/components/admin/adminPresentation";
-import {
-  ConfirmCatalogButton,
-  catalogScreen,
-  catalogName,
-} from "@/components/admin/CatalogControls";
+import { ConfirmCatalogButton, catalogName } from "@/components/admin/CatalogControls";
+import { settingsScreen } from "@/components/admin/settings/ui";
 import { adminLocationLabel } from "@/components/admin/adminLocationLabel";
 import { createFileRoute, useNavigate, useSearch } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -96,13 +93,13 @@ function SectionCard({
   return (
     <details
       open={defaultOpen || undefined}
-      className="group/settings rounded-2xl border border-border/60 bg-surface p-5 shadow-sm"
+      className="group/settings rounded-[18px] bg-surface p-5"
     >
       <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
         <span className="min-w-0">
-          <span className="block text-sm font-extrabold">{title}</span>
+          <span className="block text-[17px] font-bold">{title}</span>
           {summary ? (
-            <span className="mt-1 block text-xs font-semibold text-muted-foreground">
+            <span className="mt-1 block text-[13px] font-semibold text-muted-foreground">
               {summary}
             </span>
           ) : null}
@@ -135,7 +132,7 @@ function SaveButton({
       description={description ?? t("adminCatalog.settingsImpact")}
       onConfirm={onClick}
       disabled={pending}
-      className="focus-ring inline-flex items-center gap-2 rounded-xl bg-brand px-4 py-2 text-xs font-bold text-brand-foreground disabled:opacity-50"
+      className="focus-ring inline-flex items-center gap-2 rounded-xl bg-brand px-4 py-2 text-[13px] font-bold text-brand-foreground disabled:opacity-50"
     >
       {saved ? <Check className="h-3.5 w-3.5" /> : <Save className="h-3.5 w-3.5" />}
       {pending
@@ -237,7 +234,7 @@ function CommissionSection() {
                 {inPerson == null ? "—" : `${inPerson}%`}
               </bdi>
             </div>
-            <p className="text-xs text-muted-foreground">{t("adminCatalog.ownerDecision")}</p>
+            <p className="text-[13px] text-muted-foreground">{t("adminCatalog.ownerDecision")}</p>
           </div>
           <label className="block space-y-1">
             <span className="text-pro-13 font-semibold">
@@ -252,13 +249,11 @@ function CommissionSection() {
               aria-invalid={!onlineCommissionValid || undefined}
               className="min-h-11 w-full rounded-xl border bg-surface px-3 text-pro-14"
             />
-            <span
-              className={`block text-xs ${onlineCommissionValid ? "text-muted-foreground" : "font-semibold text-destructive"}`}
-            >
-              {onlineCommissionValid
-                ? t("admin.settings.commissionOnlineHint")
-                : t("admin.settings.invalidPercent50")}
-            </span>
+            {onlineCommissionValid ? null : (
+              <span className="block text-[13px] font-semibold text-destructive">
+                {t("admin.settings.invalidPercent50")}
+              </span>
+            )}
           </label>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <a
@@ -509,7 +504,7 @@ function BookingExpirySection() {
     >
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <label className="block">
-          <span className="text-xs font-semibold text-muted-foreground">
+          <span className="text-[13px] font-semibold text-muted-foreground">
             {t("admin.settings.pendingTtlHours")}
           </span>
           <input
@@ -521,11 +516,11 @@ function BookingExpirySection() {
             className="mt-1 h-10 w-full rounded-xl border border-border bg-surface px-3 text-sm"
           />
           {fieldErrors.ttl ? (
-            <p className="mt-1 text-xs font-semibold text-brand-text">{fieldErrors.ttl}</p>
+            <p className="mt-1 text-[13px] font-semibold text-brand-text">{fieldErrors.ttl}</p>
           ) : null}
         </label>
         <label className="block">
-          <span className="text-xs font-semibold text-muted-foreground">
+          <span className="text-[13px] font-semibold text-muted-foreground">
             {t("admin.settings.minHoursBeforeStart")}
           </span>
           <input
@@ -537,11 +532,11 @@ function BookingExpirySection() {
             className="mt-1 h-10 w-full rounded-xl border border-border bg-surface px-3 text-sm"
           />
           {fieldErrors.minBefore ? (
-            <p className="mt-1 text-xs font-semibold text-brand-text">{fieldErrors.minBefore}</p>
+            <p className="mt-1 text-[13px] font-semibold text-brand-text">{fieldErrors.minBefore}</p>
           ) : null}
         </label>
         <label className="block sm:col-span-1">
-          <span className="text-xs font-semibold text-muted-foreground">
+          <span className="text-[13px] font-semibold text-muted-foreground">
             {t("admin.settings.autoCompleteHours")}
           </span>
           <input
@@ -651,9 +646,6 @@ function ElderCareLaunchSettingsSection() {
             <span className="block text-sm font-semibold">
               {t("admin.settings.elderCareAllowCompanions")}
             </span>
-            <span className="mt-0.5 block text-xs text-muted-foreground">
-              {t("admin.settings.elderCareAllowCompanionsHint")}
-            </span>
           </span>
           <input
             type="checkbox"
@@ -673,11 +665,10 @@ function ElderCareLaunchSettingsSection() {
           })
         }
       />
-      <div className="mt-4 space-y-2 rounded-xl border border-border/60 p-3" data-testid="companion-price-range">
+      <div className="mt-4 space-y-2 rounded-xl bg-surface-2 p-3" data-testid="companion-price-range">
         <p className="text-sm font-semibold">{t("admin.settings.companionPriceTitle")}</p>
-        <p className="text-xs text-muted-foreground">{t("admin.settings.companionPriceHint")}</p>
         <div className="flex gap-3">
-          <label className="flex-1 text-xs">
+          <label className="flex-1 text-[13px]">
             {t("admin.settings.companionPriceMin")}
             <input
               inputMode="numeric"
@@ -686,7 +677,7 @@ function ElderCareLaunchSettingsSection() {
               className="mt-1 h-11 w-full rounded-xl border border-border px-3 text-sm"
             />
           </label>
-          <label className="flex-1 text-xs">
+          <label className="flex-1 text-[13px]">
             {t("admin.settings.companionPriceMax")}
             <input
               inputMode="numeric"
@@ -697,7 +688,7 @@ function ElderCareLaunchSettingsSection() {
           </label>
         </div>
         {rangeError ? (
-          <p role="alert" className="text-xs font-semibold text-destructive">
+          <p role="alert" className="text-[13px] font-semibold text-destructive">
             {rangeError}
           </p>
         ) : null}
@@ -736,7 +727,7 @@ function CategoriesSection() {
       ) : (
         <ul className="space-y-2">
           {(q.data ?? []).map((c: any) => (
-            <li key={c.id} className="rounded-xl border border-border/60 p-3">
+            <li key={c.id} className="rounded-xl bg-surface-2 p-3">
               {editing === c.id ? (
                 <div className="space-y-2">
                   <div>
@@ -755,7 +746,7 @@ function CategoriesSection() {
                       className="h-9 w-full rounded-lg border border-border bg-surface px-2 text-sm"
                     />
                     {fieldErrors.name_en ? (
-                      <p className="mt-1 text-xs font-semibold text-brand-text">{fieldErrors.name_en}</p>
+                      <p className="mt-1 text-[13px] font-semibold text-brand-text">{fieldErrors.name_en}</p>
                     ) : null}
                   </div>
                   <div>
@@ -774,10 +765,10 @@ function CategoriesSection() {
                       className="h-9 w-full rounded-lg border border-border bg-surface px-2 text-sm"
                     />
                     {fieldErrors.name_ar ? (
-                      <p className="mt-1 text-xs font-semibold text-brand-text">{fieldErrors.name_ar}</p>
+                      <p className="mt-1 text-[13px] font-semibold text-brand-text">{fieldErrors.name_ar}</p>
                     ) : null}
                   </div>
-                  <label className="block text-xs font-bold text-muted-foreground">
+                  <label className="block text-[13px] font-bold text-muted-foreground">
                     {t("adminCatalog.sortOrder")}
                     <input
                       type="number"
@@ -799,7 +790,7 @@ function CategoriesSection() {
                       className="mt-1 h-9 w-24 rounded-lg border border-border bg-surface px-2 text-sm"
                     />
                     {fieldErrors.sort_order ? (
-                      <p className="mt-1 text-xs font-semibold text-brand-text">
+                      <p className="mt-1 text-[13px] font-semibold text-brand-text">
                         {fieldErrors.sort_order}
                       </p>
                     ) : null}
@@ -844,7 +835,7 @@ function CategoriesSection() {
                           },
                         );
                       }}
-                      className="focus-ring rounded-lg bg-brand px-3 py-1.5 text-xs font-bold text-brand-foreground disabled:opacity-50"
+                      className="focus-ring rounded-lg bg-brand px-3 py-1.5 text-[13px] font-bold text-brand-foreground disabled:opacity-50"
                     >
                       {updateNames.isPending
                         ? t("admin.cancellationReasons.saving")
@@ -852,7 +843,7 @@ function CategoriesSection() {
                     </ConfirmCatalogButton>
                     <button
                       onClick={() => setEditing(null)}
-                      className="focus-ring rounded-lg border border-border px-3 py-1.5 text-xs font-bold"
+                      className="focus-ring rounded-lg border border-border px-3 py-1.5 text-[13px] font-bold"
                     >
                       {t("common.cancel")}
                     </button>
@@ -864,12 +855,12 @@ function CategoriesSection() {
                     <p className="flex items-center gap-2 text-sm font-semibold">
                       {catalogName(c, i18n.language)}
                       {c.is_active ? null : (
-                        <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-bold text-muted-foreground">
+                        <span className="rounded-full bg-muted px-2 py-0.5 text-[13px] font-bold text-muted-foreground">
                           {t("admin.settings.categoryOff")}
                         </span>
                       )}
                     </p>
-                    <p className="text-start text-xs text-muted-foreground">
+                    <p className="text-start text-[13px] text-muted-foreground">
                       {adminLabel(c.slug, i18n.language)}
                       {" · "}
                       {c.online_allowed
@@ -893,7 +884,7 @@ function CategoriesSection() {
                           },
                         )
                       }
-                      className="focus-ring rounded-lg border border-border px-3 py-1.5 text-xs font-bold disabled:opacity-50"
+                      className="focus-ring rounded-lg border border-border px-3 py-1.5 text-[13px] font-bold disabled:opacity-50"
                     >
                       {c.online_allowed
                         ? t("admin.settings.categoryOnlineDisable")
@@ -907,7 +898,7 @@ function CategoriesSection() {
                         setSortOrder(typeof c.sort_order === "number" ? c.sort_order : "");
                         setFieldErrors({});
                       }}
-                      className="focus-ring rounded-lg border border-border px-3 py-1.5 text-xs font-semibold"
+                      className="focus-ring rounded-lg border border-border px-3 py-1.5 text-[13px] font-semibold"
                     >
                       {t("common.edit")}
                     </button>
@@ -926,7 +917,7 @@ function CategoriesSection() {
                           },
                         )
                       }
-                      className={`focus-ring rounded-lg px-3 py-1.5 text-xs font-bold disabled:opacity-50 ${c.is_active ? "border border-coral text-brand-text" : "bg-brand text-brand-foreground"}`}
+                      className={`focus-ring rounded-lg px-3 py-1.5 text-[13px] font-bold disabled:opacity-50 ${c.is_active ? "border border-coral text-brand-text" : "bg-brand text-brand-foreground"}`}
                     >
                       {c.is_active ? t("admin.settings.disable") : t("admin.settings.enable")}
                     </ConfirmCatalogButton>
@@ -989,7 +980,7 @@ function ServiceAreasSection() {
           {areas.map((a) => (
             <li
               key={a.name}
-              className="flex flex-wrap items-center justify-between rounded-xl border border-border/60 p-3"
+              className="flex flex-wrap items-center justify-between rounded-xl bg-surface-2 p-3"
             >
               <span className="text-sm font-semibold">
                 {adminLocationLabel(a.name, i18n.language, t)}
@@ -998,7 +989,7 @@ function ServiceAreasSection() {
                 description={t("adminCatalog.settingsImpact")}
                 disabled={update.isPending}
                 onConfirm={() => toggle(a.name)}
-                className={`focus-ring rounded-lg px-3 py-1.5 text-xs font-bold disabled:opacity-50 ${a.enabled ? "border border-coral text-brand-text" : "bg-brand text-brand-foreground"}`}
+                className={`focus-ring rounded-lg px-3 py-1.5 text-[13px] font-bold disabled:opacity-50 ${a.enabled ? "border border-coral text-brand-text" : "bg-brand text-brand-foreground"}`}
               >
                 {a.enabled ? t("admin.settings.disable") : t("admin.settings.enable")}
               </ConfirmCatalogButton>
@@ -1006,7 +997,7 @@ function ServiceAreasSection() {
           ))}
         </ul>
       )}
-      {saved && <p className="text-xs font-semibold text-success">{t("admin.settings.saved")}</p>}
+      {saved && <p className="text-[13px] font-semibold text-success">{t("admin.settings.saved")}</p>}
     </SectionCard>
   );
 }
@@ -1051,7 +1042,7 @@ function ReminderRulesSection() {
           {q.data!.map((r: any) => (
             <li
               key={r.id}
-              className="flex flex-wrap items-center justify-between rounded-xl border border-border/60 p-3"
+              className="flex flex-wrap items-center justify-between rounded-xl bg-surface-2 p-3"
             >
               <span className="text-sm font-semibold">
                 {t("admin.settings.minutesBefore", { count: r.lead_minutes })}
@@ -1068,7 +1059,7 @@ function ReminderRulesSection() {
                     },
                   )
                 }
-                className={`focus-ring rounded-lg px-3 py-1.5 text-xs font-bold disabled:opacity-50 ${r.is_active ? "border border-coral text-brand-text" : "bg-brand text-brand-foreground"}`}
+                className={`focus-ring rounded-lg px-3 py-1.5 text-[13px] font-bold disabled:opacity-50 ${r.is_active ? "border border-coral text-brand-text" : "bg-brand text-brand-foreground"}`}
               >
                 {r.is_active ? t("admin.settings.disable") : t("admin.settings.enable")}
               </ConfirmCatalogButton>
@@ -1083,13 +1074,13 @@ function ReminderRulesSection() {
           type="number"
           min={1}
           placeholder={t("admin.settings.minutesBeforeStart")}
-          className="h-9 w-40 rounded-lg border border-border bg-surface px-2 text-xs"
+          className="h-9 w-40 rounded-lg border border-border bg-surface px-2 text-[13px]"
         />
         <ConfirmCatalogButton
           description={t("adminCatalog.settingsImpact")}
           onConfirm={handleAdd}
           disabled={create.isPending}
-          className="focus-ring rounded-lg bg-brand px-3 py-1.5 text-xs font-bold text-brand-foreground disabled:opacity-50"
+          className="focus-ring rounded-lg bg-brand px-3 py-1.5 text-[13px] font-bold text-brand-foreground disabled:opacity-50"
         >
           {t("admin.settings.addRule")}
         </ConfirmCatalogButton>
@@ -1160,7 +1151,7 @@ function ContentEditor({ contentKey, label }: { contentKey: PlatformContentKey; 
   }, [q.data, initialized]);
 
   return (
-    <div className="rounded-xl border border-border/60 p-3">
+    <div className="rounded-xl bg-surface-2 p-3">
       <p className="text-sm font-semibold">{label}</p>
       {q.isLoading ? (
         <div className="mt-2 h-24 animate-pulse rounded-lg bg-muted" />
@@ -1179,7 +1170,7 @@ function ContentEditor({ contentKey, label }: { contentKey: PlatformContentKey; 
             onChange={(e) => setEn(e.target.value)}
             rows={16}
             placeholder={t("admin.settings.englishContentPlaceholder")}
-            className="mt-2 w-full resize-y rounded-lg border border-border bg-surface p-2 text-xs"
+            className="mt-2 w-full resize-y rounded-lg border border-border bg-surface p-2 text-[13px]"
           />
           <textarea
             value={ar}
@@ -1187,33 +1178,33 @@ function ContentEditor({ contentKey, label }: { contentKey: PlatformContentKey; 
             rows={16}
             dir="rtl"
             placeholder={t("admin.settings.arabicContentPlaceholder")}
-            className="mt-2 w-full resize-y rounded-lg border border-border bg-surface p-2 text-xs"
+            className="mt-2 w-full resize-y rounded-lg border border-border bg-surface p-2 text-[13px]"
           />
         </>
       )}
       {!q.isError && (
         <div className="mt-2 space-y-2">
           {emptyError && (
-            <p role="alert" className="text-xs text-destructive">
+            <p role="alert" className="text-[13px] text-destructive">
               {t("admin.settings.contentBothLanguagesRequired")}
             </p>
           )}
           {confirming ? (
             <div role="alertdialog" className="rounded-lg border border-border bg-muted/40 p-2">
-              <p className="text-xs">{t("admin.settings.contentLegalConfirm")}</p>
+              <p className="text-[13px]">{t("admin.settings.contentLegalConfirm")}</p>
               <div className="mt-2 flex gap-2">
                 <button
                   type="button"
                   onClick={save}
                   disabled={update.isPending}
-                  className="rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground disabled:opacity-60"
+                  className="rounded-lg bg-primary px-3 py-1.5 text-[13px] font-semibold text-primary-foreground disabled:opacity-60"
                 >
                   {t("common.confirm")}
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirming(false)}
-                  className="rounded-lg border border-border px-3 py-1.5 text-xs"
+                  className="rounded-lg border border-border px-3 py-1.5 text-[13px]"
                 >
                   {t("common.cancel")}
                 </button>
@@ -1422,9 +1413,6 @@ function CancellationModeFields({
           className="min-h-11 w-full rounded-xl border bg-surface px-3 text-pro-14"
         />
       </label>
-      <p className="text-pro-12 text-muted-foreground">
-        {t("admin.settings.cancellationRule1", { hours: Number(draft.hours) || 0 })}
-      </p>
     </fieldset>
   );
 }
@@ -1477,11 +1465,6 @@ function CancellationPolicySection() {
             draft={online}
             onChange={setOnline}
           />
-          <ul className="list-disc space-y-1 ps-5 text-pro-12 text-muted-foreground">
-            <li>{t("admin.settings.cancellationRule2")}</li>
-            <li>{t("admin.settings.cancellationRule3")}</li>
-            <li>{t("admin.settings.cancellationRule4")}</li>
-          </ul>
           <SaveButton
             pending={update.isPending}
             saved={saved}
@@ -1523,7 +1506,7 @@ function ReleaseFeaturesSection() {
       subtitle={t("admin.settings.releaseFeaturesSubtitle")}
     >
       {q.isLoading ? (
-        <p className="text-xs text-muted-foreground">{t("common.loading")}</p>
+        <p className="text-[13px] text-muted-foreground">{t("common.loading")}</p>
       ) : q.isError ? (
         <AdminQueryError
           message={t("admin.settings.releaseFeaturesLoadError")}
@@ -1535,9 +1518,6 @@ function ReleaseFeaturesSection() {
           <span>
             <span className="block text-sm font-semibold">
               {t("admin.settings.onlineLessonsToggle")}
-            </span>
-            <span className="mt-0.5 block text-xs text-muted-foreground">
-              {t("admin.settings.onlineLessonsToggleHint")}
             </span>
           </span>
           <input
@@ -1636,7 +1616,7 @@ function AppReleaseSection() {
           aria-invalid={!!err}
           className="min-h-11 w-full rounded-xl border bg-surface px-3 text-pro-14"
         />
-        {err ? <span className="block text-xs text-destructive">{err}</span> : null}
+        {err ? <span className="block text-[13px] text-destructive">{err}</span> : null}
       </label>
     );
   };
@@ -1657,7 +1637,7 @@ function AppReleaseSection() {
           aria-invalid={!!err}
           className="w-full rounded-xl border bg-surface px-3 py-2 text-pro-14"
         />
-        {err ? <span className="block text-xs text-destructive">{err}</span> : null}
+        {err ? <span className="block text-[13px] text-destructive">{err}</span> : null}
       </label>
     );
   };
@@ -1668,7 +1648,7 @@ function AppReleaseSection() {
       subtitle={t("admin.settings.appReleaseSubtitle")}
     >
       {q.isLoading || storeQ.isLoading ? (
-        <p className="text-xs text-muted-foreground">{t("common.loading")}</p>
+        <p className="text-[13px] text-muted-foreground">{t("common.loading")}</p>
       ) : q.isError || storeQ.isError ? (
         <AdminQueryError
           message={t("admin.settings.appReleaseLoadError")}
@@ -1700,10 +1680,10 @@ function AppReleaseSection() {
                 className="min-h-11 w-full rounded-xl border bg-surface px-3 text-pro-14"
               />
               {storeUrlError("play_url") ? (
-                <span className="block text-xs text-destructive">{storeUrlError("play_url")}</span>
+                <span className="block text-[13px] text-destructive">{storeUrlError("play_url")}</span>
               ) : null}
               {errors.some((e) => e.field === "play_url") ? (
-                <span className="block text-xs text-destructive">
+                <span className="block text-[13px] text-destructive">
                   {t("admin.settings.appReleaseStoreLinkRequired")}
                 </span>
               ) : null}
@@ -1723,12 +1703,12 @@ function AppReleaseSection() {
                 className="min-h-11 w-full rounded-xl border bg-surface px-3 text-pro-14"
               />
               {storeUrlError("app_store_url") ? (
-                <span className="block text-xs text-destructive">
+                <span className="block text-[13px] text-destructive">
                   {storeUrlError("app_store_url")}
                 </span>
               ) : null}
               {errors.some((e) => e.field === "app_store_url") ? (
-                <span className="block text-xs text-destructive">
+                <span className="block text-[13px] text-destructive">
                   {t("admin.settings.appReleaseStoreLinkRequired")}
                 </span>
               ) : null}
@@ -1738,9 +1718,6 @@ function AppReleaseSection() {
             <span>
               <span className="block text-sm font-semibold">
                 {t("admin.settings.appReleaseMaintenance")}
-              </span>
-              <span className="mt-0.5 block text-xs text-muted-foreground">
-                {t("admin.settings.appReleaseMaintenanceHint")}
               </span>
             </span>
             <input
@@ -1820,7 +1797,7 @@ function SupportContactSection() {
         className="min-h-11 w-full rounded-xl border bg-surface px-3 text-pro-14"
       />
       {invalid ? (
-        <span className="block text-xs text-destructive">
+        <span className="block text-[13px] text-destructive">
           {t("admin.settings.supportContactInvalid")}
         </span>
       ) : null}
@@ -1832,7 +1809,7 @@ function SupportContactSection() {
       subtitle={t("admin.settings.supportContactSubtitle")}
     >
       {q.isLoading ? (
-        <p className="text-xs text-muted-foreground">{t("common.loading")}</p>
+        <p className="text-[13px] text-muted-foreground">{t("common.loading")}</p>
       ) : q.isError ? (
         <AdminQueryError
           compact
@@ -1897,7 +1874,7 @@ function AdminSettings() {
     ? (search.tab as SettingsTab)
     : "money";
   return (
-    <div className={catalogScreen}>
+    <div className={settingsScreen}>
       <div
         role="tablist"
         aria-label={t("adminNav.section.settings")}

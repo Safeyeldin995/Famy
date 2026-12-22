@@ -3,6 +3,9 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { QueryError } from "@/components/famio/QueryError";
 import { adminDate } from "@/components/admin/adminPresentation";
+import { AdminResponsiveTable } from "@/components/admin/AdminTable";
+import { AdminEmptyState } from "@/components/admin/AdminEmptyState";
+import { FilterMenu, settingsCard, settingsScreen } from "@/components/admin/settings/ui";
 import {
   filterTutorDemand,
   useAdminTutorDemand,
@@ -37,9 +40,20 @@ function AdminTutorDemand() {
   const selectClass =
     "focus-ring min-h-11 rounded-xl border border-border bg-surface px-3 text-sm font-semibold";
 
+  const activeCount = (filters.categoryId !== "all" ? 1 : 0) + (filters.mode !== "all" ? 1 : 0);
+  const details = (row: TutorDemandItem) =>
+    [
+      pick(ar, row.service_name_ar, row.service_name_en),
+      pick(ar, row.subject_name_ar, row.subject_name_en),
+      pick(ar, row.curriculum_name_ar, row.curriculum_name_en),
+      pick(ar, row.level_label_ar, row.level_label_en),
+    ]
+      .filter(Boolean)
+      .join(" · ");
+
   return (
-    <div className="space-y-4 px-4 py-5 sm:px-6">
-      <div className="flex flex-wrap gap-2">
+    <div className={settingsScreen}>
+      <FilterMenu activeCount={activeCount}>
         <select
           aria-label={t("adminTutorDemand.category")}
           className={selectClass}
@@ -65,51 +79,47 @@ function AdminTutorDemand() {
           <option value="online">{t("adminTutorDemand.online")}</option>
           <option value="in_person">{t("adminTutorDemand.inPerson")}</option>
         </select>
-      </div>
+      </FilterMenu>
       {rows.length === 0 ? (
-        <p className="rounded-2xl border border-border bg-surface p-5 text-center text-sm text-muted-foreground">
-          {t("adminTutorDemand.empty")}
-        </p>
+        <AdminEmptyState title={t("adminTutorDemand.empty")} />
       ) : (
-        <ul className="space-y-2">
-          {rows.map((row, index) => {
-            const details = [
-              pick(ar, row.subject_name_ar, row.subject_name_en),
-              pick(ar, row.curriculum_name_ar, row.curriculum_name_en),
-              pick(ar, row.level_label_ar, row.level_label_en),
-            ].filter(Boolean);
-            return (
-              <li
-                key={`${row.service_id}-${index}`}
-                className="flex min-h-14 flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-surface px-4 py-3"
-              >
-                <div className="min-w-0">
-                  <p className="text-sm font-bold">
-                    {pick(ar, row.service_name_ar, row.service_name_en)}
-                    {details.length ? ` · ${details.join(" · ")}` : ""}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {row.service_mode === "online"
-                      ? t("adminTutorDemand.online")
-                      : t("adminTutorDemand.inPerson")}
-                    {" · "}
-                    {t("adminTutorDemand.lastRequest", {
-                      date: adminDate(row.last_requested_at, i18n.language, false),
-                    })}
-                  </p>
-                </div>
-                <div className="text-end">
-                  <p className="text-base font-extrabold tabular-nums">
-                    {t("adminTutorDemand.customers", { count: row.customers })}
-                  </p>
-                  <p className="text-xs tabular-nums text-muted-foreground">
-                    {t("adminTutorDemand.requests", { count: row.open_requests })}
-                  </p>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+        <div className={settingsCard}>
+          <AdminResponsiveTable
+            rows={rows}
+            rowKey={(row) => `${row.service_id}-${rows.indexOf(row)}`}
+            columns={[
+              { key: "service", primary: true, header: t("adminSettingsUi.name"), cell: details },
+              {
+                key: "mode",
+                header: t("adminTutorDemand.mode"),
+                cell: (row) =>
+                  row.service_mode === "online"
+                    ? t("adminTutorDemand.online")
+                    : t("adminTutorDemand.inPerson"),
+              },
+              {
+                key: "customers",
+                header: t("onlineNationwide.adminWaitlistCustomers"),
+                nowrap: true,
+                cell: (row) => t("adminTutorDemand.customers", { count: row.customers }),
+              },
+              {
+                key: "requests",
+                header: t("adminSettingsUi.requests"),
+                nowrap: true,
+                cell: (row) => t("adminTutorDemand.requests", { count: row.open_requests }),
+              },
+              {
+                key: "latest",
+                header: t("onlineNationwide.adminWaitlistLatest"),
+                cell: (row) =>
+                  t("adminTutorDemand.lastRequest", {
+                    date: adminDate(row.last_requested_at, i18n.language, false),
+                  }),
+              },
+            ]}
+          />
+        </div>
       )}
     </div>
   );

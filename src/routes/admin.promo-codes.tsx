@@ -1,9 +1,25 @@
-import { catalogScreen, catalogName, catalogDate } from "@/components/admin/CatalogControls";
+import { catalogName, catalogDate } from "@/components/admin/CatalogControls";
+import { AdminResponsiveTable } from "@/components/admin/AdminTable";
+import { AdminStatusBadge } from "@/components/admin/AdminStatusBadge";
+import { AdminEmptyState } from "@/components/admin/AdminEmptyState";
+import { AdminSearchBar } from "@/components/admin/AdminSearchBar";
+import { AdminConfirmModal } from "@/components/admin/AdminConfirmModal";
+import {
+  EditorCard,
+  ListSkeleton,
+  PageActions,
+  StatusTabs,
+  primaryButton,
+  rowButton,
+  rowDangerButton,
+  settingsCard,
+  settingsScreen,
+} from "@/components/admin/settings/ui";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
-import { Plus, Search, Copy, Tag } from "lucide-react";
+import { Plus, Copy } from "lucide-react";
 import {
   useAdminPromoCodes,
   useCreatePromoCode,
@@ -243,7 +259,7 @@ function PromoFormFields({
     <div className="space-y-3">
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <label className="block">
-          <span className="text-xs font-semibold text-muted-foreground">
+          <span className="text-[13px] font-semibold text-muted-foreground">
             {t("admin.cancellationReasons.code")}
           </span>
           <input
@@ -254,10 +270,12 @@ function PromoFormFields({
             placeholder={t("admin.promoCodes.codePlaceholder")}
             className="mt-1 h-9 w-full rounded-lg border border-border bg-surface px-2 text-sm font-mono disabled:opacity-60"
           />
-          {errors.code && <p className="mt-1 text-xs font-semibold text-brand-text">{errors.code}</p>}
+          {errors.code && (
+            <p className="mt-1 text-[13px] font-semibold text-brand-text">{errors.code}</p>
+          )}
         </label>
         <label className="block">
-          <span className="text-xs font-semibold text-muted-foreground">
+          <span className="text-[13px] font-semibold text-muted-foreground">
             {t("admin.promoCodes.scope")}
           </span>
           <select
@@ -273,7 +291,7 @@ function PromoFormFields({
           </select>
         </label>
         <label className="block">
-          <span className="text-xs font-semibold text-muted-foreground">
+          <span className="text-[13px] font-semibold text-muted-foreground">
             {t("admin.promoCodes.mode")}
           </span>
           <select
@@ -294,15 +312,15 @@ function PromoFormFields({
       >
         <summary className="cursor-pointer font-bold">{t("adminCatalog.promoAudience")}</summary>
         {errors.scope ? (
-          <p className="mt-2 text-xs font-semibold text-brand-text">{errors.scope}</p>
+          <p className="mt-2 text-[13px] font-semibold text-brand-text">{errors.scope}</p>
         ) : null}
         {form.applicable_scope === "categories" && (
           <div className="rounded-lg border border-border/60 bg-surface-2 p-3">
-            <span className="text-xs font-semibold text-muted-foreground">
+            <span className="text-[13px] font-semibold text-muted-foreground">
               {t("admin.promoCodes.categories")}
             </span>
             {visibleCategories.length === 0 ? (
-              <p className="mt-2 text-xs text-muted-foreground">
+              <p className="mt-2 text-[13px] text-muted-foreground">
                 {t("admin.promoCodes.noCategoriesForMode")}
               </p>
             ) : null}
@@ -312,7 +330,7 @@ function PromoFormFields({
                 return (
                   <label
                     key={c.id}
-                    className={`flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${checked ? "border-brand bg-brand/10 text-brand-text" : "border-border text-muted-foreground"}`}
+                    className={`flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-[13px] font-semibold ${checked ? "border-brand bg-brand/10 text-brand-text" : "border-border text-muted-foreground"}`}
                   >
                     <input
                       type="checkbox"
@@ -337,17 +355,17 @@ function PromoFormFields({
         )}
         {form.applicable_scope === "services" && (
           <div className="rounded-lg border border-border/60 bg-surface-2 p-3">
-            <span className="text-xs font-semibold text-muted-foreground">
+            <span className="text-[13px] font-semibold text-muted-foreground">
               {t("admin.layout.nav.services")}
             </span>
             {serviceGroups.length === 0 ? (
-              <p className="mt-2 text-xs text-muted-foreground">
+              <p className="mt-2 text-[13px] text-muted-foreground">
                 {t("admin.promoCodes.noServicesForMode")}
               </p>
             ) : null}
             {serviceGroups.map((group) => (
               <div key={group.key} className="mt-3">
-                <p className="text-xs font-bold">
+                <p className="text-[13px] font-bold">
                   {group.category ? catalogName(group.category, i18n.language) : ""}
                   {group.category?.is_active === false
                     ? ` · ${t("admin.settings.categoryOff")}`
@@ -359,7 +377,7 @@ function PromoFormFields({
                     return (
                       <label
                         key={s.id}
-                        className={`flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${checked ? "border-brand bg-brand/10 text-brand-text" : "border-border text-muted-foreground"}`}
+                        className={`flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-[13px] font-semibold ${checked ? "border-brand bg-brand/10 text-brand-text" : "border-border text-muted-foreground"}`}
                       >
                         <input
                           type="checkbox"
@@ -376,7 +394,7 @@ function PromoFormFields({
                         />
                         {catalogName(s, i18n.language)}
                         {s.online_allowed && mode !== "in_person" ? (
-                          <span className="rounded-full bg-brand/10 px-1.5 text-xs font-bold text-brand-text">
+                          <span className="rounded-full bg-brand/10 px-1.5 text-[13px] font-bold text-brand-text">
                             {t("admin.promoCodes.onlineBadge")}
                           </span>
                         ) : null}
@@ -391,7 +409,7 @@ function PromoFormFields({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <label className="block">
-            <span className="text-xs font-semibold text-muted-foreground">
+            <span className="text-[13px] font-semibold text-muted-foreground">
               {t("admin.cancellationReasons.descEn")}
             </span>
             <textarea
@@ -399,11 +417,11 @@ function PromoFormFields({
               value={form.description_en}
               onChange={(e) => setForm({ ...form, description_en: e.target.value })}
               rows={2}
-              className="mt-1 w-full resize-none rounded-lg border border-border bg-surface p-2 text-xs"
+              className="mt-1 w-full resize-none rounded-lg border border-border bg-surface p-2 text-[13px]"
             />
           </label>
           <label className="block">
-            <span className="text-xs font-semibold text-muted-foreground">
+            <span className="text-[13px] font-semibold text-muted-foreground">
               {t("admin.cancellationReasons.descAr")}
             </span>
             <textarea
@@ -411,7 +429,7 @@ function PromoFormFields({
               onChange={(e) => setForm({ ...form, description_ar: e.target.value })}
               rows={2}
               dir="rtl"
-              className="mt-1 w-full resize-none rounded-lg border border-border bg-surface p-2 text-xs"
+              className="mt-1 w-full resize-none rounded-lg border border-border bg-surface p-2 text-[13px]"
             />
           </label>
         </div>
@@ -419,7 +437,7 @@ function PromoFormFields({
       <h3 className="font-bold">{t("adminCatalog.promoValue")}</h3>
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <label className="block">
-          <span className="text-xs font-semibold text-muted-foreground">
+          <span className="text-[13px] font-semibold text-muted-foreground">
             {t("admin.promoCodes.discountType")}
           </span>
           <select
@@ -432,7 +450,7 @@ function PromoFormFields({
           </select>
         </label>
         <label className="block">
-          <span className="text-xs font-semibold text-muted-foreground">
+          <span className="text-[13px] font-semibold text-muted-foreground">
             {form.discount_type === "percentage"
               ? t("admin.promoCodes.discountPercent")
               : t("admin.promoCodes.discountEgp")}
@@ -446,11 +464,13 @@ function PromoFormFields({
             className="mt-1 h-9 w-full rounded-lg border border-border bg-surface px-2 text-sm"
           />
           {errors.discount_value && (
-            <p className="mt-1 text-xs font-semibold text-brand-text">{errors.discount_value}</p>
+            <p className="mt-1 text-[13px] font-semibold text-brand-text">
+              {errors.discount_value}
+            </p>
           )}
         </label>
         <label className="block">
-          <span className="text-xs font-semibold text-muted-foreground">
+          <span className="text-[13px] font-semibold text-muted-foreground">
             {t("admin.promoCodes.maxDiscount")}
           </span>
           <input
@@ -462,7 +482,9 @@ function PromoFormFields({
             className="mt-1 h-9 w-full rounded-lg border border-border bg-surface px-2 text-sm"
           />
           {errors.maximum_discount && (
-            <p className="mt-1 text-xs font-semibold text-brand-text">{errors.maximum_discount}</p>
+            <p className="mt-1 text-[13px] font-semibold text-brand-text">
+              {errors.maximum_discount}
+            </p>
           )}
         </label>
       </div>
@@ -483,7 +505,7 @@ function PromoFormFields({
         <summary className="cursor-pointer font-bold">{t("adminCatalog.promoLimits")}</summary>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <label className="block">
-            <span className="text-xs font-semibold text-muted-foreground">
+            <span className="text-[13px] font-semibold text-muted-foreground">
               {t("admin.promoCodes.minBookingAmount")}
             </span>
             <input
@@ -495,13 +517,13 @@ function PromoFormFields({
               className="mt-1 h-9 w-full rounded-lg border border-border bg-surface px-2 text-sm"
             />
             {errors.minimum_booking_amount && (
-              <p className="mt-1 text-xs font-semibold text-brand-text">
+              <p className="mt-1 text-[13px] font-semibold text-brand-text">
                 {errors.minimum_booking_amount}
               </p>
             )}
           </label>
           <label className="block">
-            <span className="text-xs font-semibold text-muted-foreground">
+            <span className="text-[13px] font-semibold text-muted-foreground">
               {t("admin.promoCodes.totalUsageLimit")}
             </span>
             <input
@@ -513,11 +535,13 @@ function PromoFormFields({
               className="mt-1 h-9 w-full rounded-lg border border-border bg-surface px-2 text-sm"
             />
             {errors.total_usage_limit && (
-              <p className="mt-1 text-xs font-semibold text-brand-text">{errors.total_usage_limit}</p>
+              <p className="mt-1 text-[13px] font-semibold text-brand-text">
+                {errors.total_usage_limit}
+              </p>
             )}
           </label>
           <label className="block">
-            <span className="text-xs font-semibold text-muted-foreground">
+            <span className="text-[13px] font-semibold text-muted-foreground">
               {t("admin.promoCodes.perCustomerLimit")}
             </span>
             <input
@@ -529,7 +553,7 @@ function PromoFormFields({
               className="mt-1 h-9 w-full rounded-lg border border-border bg-surface px-2 text-sm"
             />
             {errors.usage_limit_per_customer && (
-              <p className="mt-1 text-xs font-semibold text-brand-text">
+              <p className="mt-1 text-[13px] font-semibold text-brand-text">
                 {errors.usage_limit_per_customer}
               </p>
             )}
@@ -538,7 +562,7 @@ function PromoFormFields({
 
         <div className="grid grid-cols-1 sm:grid-cols-3 items-end gap-3">
           <label className="block">
-            <span className="text-xs font-semibold text-muted-foreground">
+            <span className="text-[13px] font-semibold text-muted-foreground">
               {t("admin.promoCodes.startsAt")}
             </span>
             <input
@@ -549,7 +573,7 @@ function PromoFormFields({
             />
           </label>
           <label className="block">
-            <span className="text-xs font-semibold text-muted-foreground">
+            <span className="text-[13px] font-semibold text-muted-foreground">
               {t("admin.promoCodes.expiresAt")}
             </span>
             <input
@@ -559,7 +583,7 @@ function PromoFormFields({
               className="mt-1 h-9 w-full rounded-lg border border-border bg-surface px-2 text-sm"
             />
             {errors.expires_at && (
-              <p className="mt-1 text-xs font-semibold text-brand-text">{errors.expires_at}</p>
+              <p className="mt-1 text-[13px] font-semibold text-brand-text">{errors.expires_at}</p>
             )}
           </label>
           <div className="space-y-2">
@@ -569,7 +593,7 @@ function PromoFormFields({
                 checked={form.first_booking_only}
                 onChange={(e) => setForm({ ...form, first_booking_only: e.target.checked })}
               />
-              <span className="text-xs font-semibold text-muted-foreground">
+              <span className="text-[13px] font-semibold text-muted-foreground">
                 {t("admin.promoCodes.firstBookingOnly")}
               </span>
             </label>
@@ -579,62 +603,13 @@ function PromoFormFields({
                 checked={form.is_featured}
                 onChange={(e) => setForm({ ...form, is_featured: e.target.checked })}
               />
-              <span className="text-xs font-semibold text-muted-foreground">
+              <span className="text-[13px] font-semibold text-muted-foreground">
                 {t("admin.promoCodes.featured")}
               </span>
             </label>
           </div>
         </div>
       </details>
-    </div>
-  );
-}
-
-function ConfirmDialog({
-  title,
-  body,
-  confirmLabel,
-  pending,
-  onConfirm,
-  onCancel,
-}: {
-  title: string;
-  body: string;
-  confirmLabel: string;
-  pending: boolean;
-  onConfirm: () => void;
-  onCancel: () => void;
-}) {
-  const { t, i18n } = useTranslation();
-  return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 px-6" onClick={onCancel}>
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="promo-confirm-title"
-        className="w-full max-w-sm rounded-2xl bg-surface p-5"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div id="promo-confirm-title" className="text-base font-extrabold">
-          {title}
-        </div>
-        <p className="mt-1 text-xs text-muted-foreground">{body}</p>
-        <div className="mt-4 flex gap-2">
-          <button
-            onClick={onCancel}
-            className="focus-ring h-11 flex-1 rounded-xl border border-border text-sm font-bold"
-          >
-            {t("common.cancel")}
-          </button>
-          <button
-            onClick={onConfirm}
-            disabled={pending}
-            className="focus-ring h-11 flex-1 rounded-xl bg-brand text-sm font-bold text-brand-foreground disabled:opacity-50"
-          >
-            {pending ? t("admin.cancellationReasons.working") : confirmLabel}
-          </button>
-        </div>
-      </div>
     </div>
   );
 }
@@ -835,247 +810,229 @@ function AdminPromoCodes() {
     }
   };
 
-  return (
-    <div className={catalogScreen}>
-      <div className="flex items-start justify-end gap-3">
-        <button
-          onClick={startCreate}
-          className="focus-ring inline-flex items-center gap-1.5 rounded-xl bg-brand px-3 py-2 text-xs font-bold text-brand-foreground"
-        >
-          <Plus className="h-3.5 w-3.5" /> {t("admin.promoCodes.newPromo")}
-        </button>
-      </div>
+  const editing = promos.find((p) => p.id === editingId) ?? null;
 
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="flex h-10 min-w-[220px] flex-1 items-center gap-2 rounded-xl border border-border bg-surface px-3">
-          <Search className="h-4 w-4 text-muted-foreground" />
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={t("admin.promoCodes.searchPlaceholder")}
-            className="w-full bg-transparent text-sm outline-none"
-          />
-        </div>
-        <div className="flex gap-1 rounded-xl border border-border bg-surface p-1">
-          {[
-            { key: "all" as const, labelKey: "admin.providers.filterAll" },
-            { key: "active" as const, labelKey: "admin.customers.filterActive" },
-            { key: "inactive" as const, labelKey: "admin.cancellationReasons.inactive" },
-          ].map((f) => (
-            <button
-              key={f.key}
-              onClick={() => setStatusFilter(f.key)}
-              className={`focus-ring rounded-lg px-3 py-1.5 text-xs font-bold ${statusFilter === f.key ? "bg-brand text-brand-foreground" : "text-muted-foreground"}`}
-            >
-              {t(f.labelKey)}
-            </button>
-          ))}
-        </div>
-      </div>
+  return (
+    <div className={settingsScreen}>
+      <PageActions>
+        <button onClick={startCreate} className={primaryButton}>
+          <Plus className="h-4 w-4" aria-hidden="true" /> {t("admin.promoCodes.newPromo")}
+        </button>
+      </PageActions>
+
+      <StatusTabs value={statusFilter} onChange={setStatusFilter} rows={promos} />
+      <AdminSearchBar
+        value={query}
+        onChange={setQuery}
+        placeholder={t("admin.promoCodes.searchPlaceholder")}
+      />
 
       {creating && (
-        <section className="rounded-2xl border border-border/60 bg-surface p-5 shadow-sm">
-          <h2 className="text-sm font-extrabold">{t("admin.promoCodes.newPromoTitle")}</h2>
-          <div className="mt-4">
-            <PromoFormFields
-              form={createForm}
-              setForm={setCreateForm}
-              errors={createErrors}
-              categories={categories}
-              services={services}
-              scope={createScope}
-              setScope={setCreateScope}
-            />
-          </div>
-          <div className="mt-4 flex gap-2">
-            <button
-              onClick={submitCreate}
-              disabled={create.isPending}
-              className="focus-ring rounded-lg bg-brand px-4 py-2 text-xs font-bold text-brand-foreground disabled:opacity-50"
-            >
+        <EditorCard title={t("admin.promoCodes.newPromoTitle")}>
+          <PromoFormFields
+            form={createForm}
+            setForm={setCreateForm}
+            errors={createErrors}
+            categories={categories}
+            services={services}
+            scope={createScope}
+            setScope={setCreateScope}
+          />
+          <div className="flex gap-2">
+            <button onClick={submitCreate} disabled={create.isPending} className={primaryButton}>
               {create.isPending
                 ? t("admin.cancellationReasons.creating")
                 : t("admin.promoCodes.createPromo")}
             </button>
-            <button
-              onClick={() => setCreating(false)}
-              className="focus-ring rounded-lg border border-border px-4 py-2 text-xs font-bold"
-            >
+            <button onClick={() => setCreating(false)} className={rowButton}>
               {t("common.cancel")}
             </button>
           </div>
-        </section>
+        </EditorCard>
       )}
 
-      <section className="rounded-2xl border border-border/60 bg-surface p-5 shadow-sm">
-        {q.isLoading ? (
-          <div className="space-y-2">
-            {Array.from({ length: 3 }).map((_, i) => (
-              <div key={i} className="h-16 animate-pulse rounded-xl bg-muted" />
-            ))}
-          </div>
-        ) : q.isError ? (
-          <AdminQueryError
-            message={t("admin.promoCodes.loadError")}
-            error={q.error}
-            onRetry={() => q.refetch()}
+      {editing && (
+        <EditorCard key={editing.id} title={editing.code}>
+          <PromoFormFields
+            form={editForm}
+            setForm={setEditForm}
+            errors={editErrors}
+            categories={categories}
+            services={services}
+            scope={editScope}
+            setScope={(next) => {
+              setEditScopeTouched(true);
+              setEditScope(next);
+            }}
+            lockCode
           />
-        ) : rows.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t("admin.promoCodes.noResults")}</p>
-        ) : (
-          <ul className="space-y-2">
-            {rows.map((p) => {
-              const remaining =
-                p.total_usage_limit != null
-                  ? Math.max(0, p.total_usage_limit - p.usage_count)
-                  : null;
-              return (
-                <li key={p.id} className="rounded-xl border border-border/60 p-3">
-                  {editingId === p.id ? (
-                    <div className="space-y-3">
-                      <PromoFormFields
-                        form={editForm}
-                        setForm={setEditForm}
-                        errors={editErrors}
-                        categories={categories}
-                        services={services}
-                        scope={editScope}
-                        setScope={(next) => {
-                          setEditScopeTouched(true);
-                          setEditScope(next);
-                        }}
-                        lockCode
-                      />
-                      <div className="flex gap-2">
-                        <button
-                          onClick={() => submitEdit(p)}
-                          disabled={update.isPending}
-                          className="focus-ring rounded-lg bg-brand px-3 py-1.5 text-xs font-bold text-brand-foreground disabled:opacity-50"
-                        >
-                          {update.isPending
-                            ? t("admin.cancellationReasons.saving")
-                            : t("common.save")}
-                        </button>
-                        <button
-                          onClick={() => setEditingId(null)}
-                          className="focus-ring rounded-lg border border-border px-3 py-1.5 text-xs font-bold"
-                        >
-                          {t("common.cancel")}
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <div className="flex min-w-0 items-start gap-2">
-                        <Tag className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-text" />
-                        <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <span
-                              dir="ltr"
-                              className="rounded-full bg-muted px-2 py-0.5 font-mono text-xs font-bold"
-                            >
-                              {p.code}
-                            </span>
-                            <button
-                              onClick={() => copyCode(p.code)}
-                              className="focus-ring text-muted-foreground hover:text-foreground"
-                              aria-label={t("admin.promoCodes.copyCode")}
-                            >
-                              <Copy className="h-3 w-3" />
-                            </button>
-                            <span className="text-xs font-semibold text-muted-foreground">
-                              {t(
-                                p.discount_type === "percentage"
-                                  ? "adminCatalog.discountPercent"
-                                  : "adminCatalog.discountFixed",
-                                { value: p.discount_value },
-                              )}
-                            </span>
-                            {!p.is_active && (
-                              <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-bold uppercase text-muted-foreground">
-                                {t("admin.cancellationReasons.inactive")}
-                              </span>
-                            )}
-                            {p.is_featured && (
-                              <span className="rounded-full bg-brand/10 px-2 py-0.5 text-xs font-bold uppercase text-brand-text">
-                                {t("admin.promoCodes.featured")}
-                              </span>
-                            )}
-                          </div>
-                          <p className="text-xs text-muted-foreground">
-                            {i18n.language.startsWith("ar") ? p.description_ar : p.description_en}
-                          </p>
-                          <p className="mt-1 text-xs font-semibold">
-                            {t("admin.promoCodes.scope")}: {scopeSummary(p)}
-                          </p>
-                          <p className="mt-2 text-xs">
-                            {t("adminCatalog.ends", {
-                              date: p.expires_at
-                                ? catalogDate(p.expires_at, i18n.language)
-                                : t("adminCatalog.noExpiry"),
-                            })}
-                          </p>
-                          <p className="text-xs text-muted-foreground">
-                            {t("adminCatalog.usage", {
-                              used: p.usage_count,
-                              total: p.total_usage_limit ?? t("adminCatalog.unlimited"),
-                            })}
-                            {remaining != null
-                              ? ` · ${t("admin.promoCodes.remaining", { count: remaining })}`
-                              : ""}
-                            {p.usage_limit_per_customer != null
-                              ? ` · ${t("admin.promoCodes.perCustomer", { count: p.usage_limit_per_customer })}`
-                              : ""}
-                            {p.first_booking_only
-                              ? ` · ${t("admin.promoCodes.firstBookingOnly")}`
-                              : ""}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <button
-                          onClick={() => startEdit(p)}
-                          className="focus-ring rounded-lg border border-border px-3 py-1.5 text-xs font-semibold"
-                        >
-                          {t("common.edit")}
-                        </button>
-                        {p.is_active ? (
-                          <button
-                            disabled={setActive.isPending}
-                            onClick={() => setConfirmDeactivateId(p.id)}
-                            className="focus-ring rounded-lg border border-coral px-3 py-1.5 text-xs font-bold text-brand-text disabled:opacity-50"
-                          >
-                            {t("admin.cancellationReasons.deactivate")}
-                          </button>
-                        ) : (
-                          <button
-                            disabled={setActive.isPending}
-                            onClick={() => activate(p)}
-                            className="focus-ring rounded-lg bg-brand px-3 py-1.5 text-xs font-bold text-brand-foreground disabled:opacity-50"
-                          >
-                            {t("admin.cancellationReasons.activate")}
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
-
-      {confirmDeactivateId && (
-        <ConfirmDialog
-          title={t("admin.promoCodes.deactivateConfirmTitle")}
-          body={t("admin.promoCodes.deactivateConfirmBody")}
-          confirmLabel={t("admin.cancellationReasons.deactivate")}
-          pending={setActive.isPending}
-          onConfirm={confirmDeactivate}
-          onCancel={() => setConfirmDeactivateId(null)}
-        />
+          <div className="flex gap-2">
+            <button
+              onClick={() => submitEdit(editing)}
+              disabled={update.isPending}
+              className={primaryButton}
+            >
+              {update.isPending ? t("admin.cancellationReasons.saving") : t("common.save")}
+            </button>
+            <button onClick={() => setEditingId(null)} className={rowButton}>
+              {t("common.cancel")}
+            </button>
+          </div>
+        </EditorCard>
       )}
+
+      {q.isLoading ? (
+        <ListSkeleton />
+      ) : q.isError ? (
+        <AdminQueryError
+          message={t("admin.promoCodes.loadError")}
+          error={q.error}
+          onRetry={() => q.refetch()}
+        />
+      ) : rows.length === 0 ? (
+        <AdminEmptyState title={t("admin.promoCodes.noResults")} />
+      ) : (
+        <div className={settingsCard}>
+          <AdminResponsiveTable
+            rows={rows}
+            rowKey={(p) => p.id}
+            columns={[
+              {
+                key: "code",
+                primary: true,
+                header: t("admin.cancellationReasons.code"),
+                cell: (p) => (
+                  <>
+                    <span className="flex items-center gap-1">
+                      <span dir="ltr" className="font-mono font-bold">
+                        {p.code}
+                      </span>
+                      <button
+                        onClick={() => copyCode(p.code)}
+                        className="focus-ring text-muted-foreground"
+                        aria-label={t("admin.promoCodes.copyCode")}
+                      >
+                        <Copy className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </span>
+                    <span className="block text-[13px] font-normal text-muted-foreground">
+                      {i18n.language.startsWith("ar") ? p.description_ar : p.description_en}
+                    </span>
+                  </>
+                ),
+              },
+              {
+                key: "status",
+                badge: true,
+                header: t("adminSettingsUi.status"),
+                nowrap: true,
+                cell: (p) => (
+                  <span className="flex flex-wrap gap-1">
+                    <AdminStatusBadge tone={p.is_active ? "success" : "neutral"}>
+                      {p.is_active
+                        ? t("admin.customers.filterActive")
+                        : t("admin.cancellationReasons.inactive")}
+                    </AdminStatusBadge>
+                    {p.is_featured && (
+                      <AdminStatusBadge tone="info">
+                        {t("admin.promoCodes.featured")}
+                      </AdminStatusBadge>
+                    )}
+                  </span>
+                ),
+              },
+              {
+                key: "discount",
+                header: t("adminCatalog.promoValue"),
+                nowrap: true,
+                cell: (p) =>
+                  t(
+                    p.discount_type === "percentage"
+                      ? "adminCatalog.discountPercent"
+                      : "adminCatalog.discountFixed",
+                    { value: p.discount_value },
+                  ),
+              },
+              { key: "scope", header: t("admin.promoCodes.scope"), cell: (p) => scopeSummary(p) },
+              {
+                key: "ends",
+                header: t("admin.promoCodes.expiresAt"),
+                cell: (p) =>
+                  p.expires_at
+                    ? catalogDate(p.expires_at, i18n.language)
+                    : t("adminCatalog.noExpiry"),
+              },
+              {
+                key: "usage",
+                header: t("adminSettingsUi.usage"),
+                cell: (p) => (
+                  <>
+                    <span className="block">
+                      {t("adminCatalog.usage", {
+                        used: p.usage_count,
+                        total: p.total_usage_limit ?? t("adminCatalog.unlimited"),
+                      })}
+                    </span>
+                    <span className="block text-[13px] text-muted-foreground">
+                      {[
+                        p.total_usage_limit != null
+                          ? t("admin.promoCodes.remaining", {
+                              count: Math.max(0, p.total_usage_limit - p.usage_count),
+                            })
+                          : null,
+                        p.usage_limit_per_customer != null
+                          ? t("admin.promoCodes.perCustomer", {
+                              count: p.usage_limit_per_customer,
+                            })
+                          : null,
+                        p.first_booking_only ? t("admin.promoCodes.firstBookingOnly") : null,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
+                  </>
+                ),
+              },
+            ]}
+            actions={(p) => (
+              <>
+                <button onClick={() => startEdit(p)} className={rowButton}>
+                  {t("common.edit")}
+                </button>
+                {p.is_active ? (
+                  <button
+                    disabled={setActive.isPending}
+                    onClick={() => setConfirmDeactivateId(p.id)}
+                    className={rowDangerButton}
+                  >
+                    {t("admin.cancellationReasons.deactivate")}
+                  </button>
+                ) : (
+                  <button
+                    disabled={setActive.isPending}
+                    onClick={() => activate(p)}
+                    className={rowButton}
+                  >
+                    {t("admin.cancellationReasons.activate")}
+                  </button>
+                )}
+              </>
+            )}
+          />
+        </div>
+      )}
+
+      <AdminConfirmModal
+        open={!!confirmDeactivateId}
+        destructive
+        title={t("admin.promoCodes.deactivateConfirmTitle")}
+        body={t("admin.promoCodes.deactivateConfirmBody")}
+        confirmLabel={t("admin.cancellationReasons.deactivate")}
+        cancelLabel={t("common.cancel")}
+        busy={setActive.isPending}
+        onConfirm={confirmDeactivate}
+        onCancel={() => setConfirmDeactivateId(null)}
+      />
     </div>
   );
 }

@@ -89,7 +89,7 @@ function TaxonomySection({
       (includeMaxDuration && draft.max !== row.max_session_duration_min);
     return (
       <li key={row.id} className="rounded-xl border border-border/50 p-2">
-        <p className="text-xs font-bold uppercase text-muted-foreground">{row.code}</p>
+        <p className="text-[13px] font-bold uppercase text-muted-foreground">{row.code}</p>
         <div className="mt-1 grid gap-1 sm:grid-cols-2">
           <input
             value={draft.name_en}
@@ -99,7 +99,7 @@ function TaxonomySection({
                 [row.id]: { ...draft, name_en: e.target.value },
               }))
             }
-            className="h-9 rounded-lg border border-border px-2 text-xs"
+            className="h-9 rounded-lg border border-border px-2 text-[13px]"
           />
           <input
             dir="rtl"
@@ -110,7 +110,7 @@ function TaxonomySection({
                 [row.id]: { ...draft, name_ar: e.target.value },
               }))
             }
-            className="h-9 rounded-lg border border-border px-2 text-xs"
+            className="h-9 rounded-lg border border-border px-2 text-[13px]"
           />
         </div>
         {includeMaxDuration ? (
@@ -122,7 +122,7 @@ function TaxonomySection({
                 [row.id]: { ...draft, max: Number(e.target.value) },
               }))
             }
-            className="mt-1 h-9 rounded-lg border border-border px-2 text-xs"
+            className="mt-1 h-9 rounded-lg border border-border px-2 text-[13px]"
           >
             {SESSION_DURATIONS_MIN.map((value) => (
               <option key={value} value={value}>
@@ -135,7 +135,7 @@ function TaxonomySection({
           <ConfirmCatalogButton
             description={impact}
             disabled={busy || !changed || !draft.name_en.trim() || !draft.name_ar.trim()}
-            className="text-xs font-bold text-brand-text disabled:opacity-40"
+            className="text-[13px] font-bold text-brand-text disabled:opacity-40"
             onConfirm={() =>
               run(
                 upsertTeachingTaxonomyRow(table, {
@@ -152,7 +152,7 @@ function TaxonomySection({
           <ConfirmCatalogButton
             description={impact}
             disabled={busy}
-            className="text-xs font-bold disabled:opacity-40"
+            className="text-[13px] font-bold disabled:opacity-40"
             onConfirm={() =>
               run(
                 upsertTeachingTaxonomyRow(table, {
@@ -172,12 +172,12 @@ function TaxonomySection({
   };
 
   return (
-    <section className="rounded-2xl border border-border/60 bg-surface p-4">
-      <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">{title}</h3>
+    <section className="rounded-[18px] bg-surface p-5">
+      <h3 className="text-[13px] font-bold uppercase tracking-widest text-muted-foreground">{title}</h3>
       {groupByDoor ? (
         groupSubjectsByDoor(rows).map((group) => (
           <div key={group.door} className="mt-3">
-            <h4 className="text-xs font-extrabold">{t(`teaching.taxonomyDoor.${group.door}`)}</h4>
+            <h4 className="text-[13px] font-extrabold">{t(`teaching.taxonomyDoor.${group.door}`)}</h4>
             <ul className="mt-2 space-y-2">{group.rows.map(renderRow)}</ul>
           </div>
         ))
@@ -189,26 +189,26 @@ function TaxonomySection({
           value={code}
           onChange={(e) => setCode(e.target.value)}
           placeholder={t("teaching.code")}
-          className="h-9 rounded-lg border border-border px-2 text-xs"
+          className="h-9 rounded-lg border border-border px-2 text-[13px]"
         />
         <input
           value={nameEn}
           onChange={(e) => setNameEn(e.target.value)}
           placeholder={t("teaching.nameEn")}
-          className="h-9 rounded-lg border border-border px-2 text-xs"
+          className="h-9 rounded-lg border border-border px-2 text-[13px]"
         />
         <input
           dir="rtl"
           value={nameAr}
           onChange={(e) => setNameAr(e.target.value)}
           placeholder={t("teaching.nameAr")}
-          className="h-9 rounded-lg border border-border px-2 text-xs"
+          className="h-9 rounded-lg border border-border px-2 text-[13px]"
         />
         {includeMaxDuration ? (
           <select
             value={maxMin}
             onChange={(e) => setMaxMin(Number(e.target.value))}
-            className="h-9 rounded-lg border border-border px-2 text-xs"
+            className="h-9 rounded-lg border border-border px-2 text-[13px]"
           >
             {SESSION_DURATIONS_MIN.map((value) => (
               <option key={value} value={value}>
@@ -222,7 +222,7 @@ function TaxonomySection({
             value={serviceId}
             onChange={(e) => setServiceId(e.target.value)}
             aria-label={t("teaching.subjectService")}
-            className="h-9 rounded-lg border border-border px-2 text-xs"
+            className="h-9 rounded-lg border border-border px-2 text-[13px]"
           >
             <option value="">{t("teaching.subjectServicePlaceholder")}</option>
             {(services.data ?? []).map((service) => (
@@ -243,7 +243,7 @@ function TaxonomySection({
             !nameAr.trim() ||
             (includeMaxDuration && !serviceId)
           }
-          className="h-9 rounded-lg bg-brand text-xs font-extrabold text-brand-foreground disabled:opacity-50"
+          className="h-9 rounded-lg bg-brand text-[13px] font-extrabold text-brand-foreground disabled:opacity-50"
           onConfirm={() =>
             run(
               upsertTeachingTaxonomyRow(table, {
@@ -277,7 +277,7 @@ export function TeachingTaxonomyManager() {
   const subjects = useTeachingSubjects(true);
   return (
     <div className="mt-8 space-y-4">
-      <h2 className="text-sm font-extrabold">{t("teaching.taxonomyTitle")}</h2>
+      <h2 className="text-[17px] font-bold">{t("teaching.taxonomyTitle")}</h2>
       <TaxonomySection
         title={t("teaching.subjects")}
         table="teaching_subjects"

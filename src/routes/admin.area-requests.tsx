@@ -1,6 +1,13 @@
 import { AdminResponsiveTable } from "@/components/admin/AdminTable";
 import { QueryError } from "@/components/famio/QueryError";
 import { adminDate } from "@/components/admin/adminPresentation";
+import { AdminEmptyState } from "@/components/admin/AdminEmptyState";
+import {
+  rowButton,
+  sectionTitle,
+  settingsCard,
+  settingsScreen,
+} from "@/components/admin/settings/ui";
 import {
   useAdminAreaRequests,
   useAdminAreaRequestSummary,
@@ -24,42 +31,50 @@ function AdminAreaRequests() {
   const date = (iso: string) => adminDate(iso, i18n.language, false);
 
   return (
-    <div className="space-y-4 px-4 py-5 sm:px-6">
+    <div className={settingsScreen}>
       <AreaRequestSummary date={date} />
       {clusters.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t("adminAreaRequests.empty")}</p>
+        <AdminEmptyState title={t("adminAreaRequests.empty")} />
       ) : (
-        <ul className="space-y-2">
-          {clusters.map((c) => (
-            <li
-              key={c.key}
-              className="flex min-h-14 flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-surface px-4 py-3"
-            >
-              <div className="min-w-0">
-                <p className="text-sm font-bold">
-                  {t("adminAreaRequests.customers", { count: c.customers })}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  {t("adminAreaRequests.requestsLatest", {
+        <div className={settingsCard}>
+          <AdminResponsiveTable
+            rows={clusters}
+            rowKey={(c) => c.key}
+            columns={[
+              {
+                key: "customers",
+                primary: true,
+                header: t("onlineNationwide.adminWaitlistCustomers"),
+                cell: (c) => t("adminAreaRequests.customers", { count: c.customers }),
+              },
+              {
+                key: "requests",
+                header: t("onlineNationwide.adminWaitlistLatest"),
+                cell: (c) =>
+                  t("adminAreaRequests.requestsLatest", {
                     count: c.requests,
                     date: date(c.latestAt),
-                  })}
-                </p>
-                <p className="text-xs tabular-nums text-muted-foreground" dir="ltr">
-                  {c.lat.toFixed(4)}, {c.lng.toFixed(4)}
-                </p>
-              </div>
+                  }),
+              },
+              {
+                key: "point",
+                header: t("adminSettingsUi.location"),
+                nowrap: true,
+                cell: (c) => <bdi dir="ltr">{`${c.lat.toFixed(4)}, ${c.lng.toFixed(4)}`}</bdi>,
+              },
+            ]}
+            actions={(c) => (
               <a
                 href={`https://www.google.com/maps?q=${c.lat},${c.lng}`}
                 target="_blank"
                 rel="noreferrer"
-                className="text-xs font-bold text-brand-text"
+                className={rowButton}
               >
                 {t("adminAreaRequests.openMap")}
               </a>
-            </li>
-          ))}
-        </ul>
+            )}
+          />
+        </div>
       )}
     </div>
   );
@@ -76,13 +91,10 @@ function AreaRequestSummary({ date }: { date: (iso: string) => string }) {
   const rows = q.data ?? [];
 
   return (
-    <section className="space-y-2">
-      <div>
-        <h2 className="text-xl font-extrabold">{t("onlineNationwide.adminWaitlistTitle")}</h2>
-        <p className="text-sm text-muted-foreground">{t("onlineNationwide.adminWaitlistHint")}</p>
-      </div>
+    <section className={`${settingsCard} space-y-3`}>
+      <h2 className={sectionTitle}>{t("onlineNationwide.adminWaitlistTitle")}</h2>
       {rows.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t("onlineNationwide.adminWaitlistEmpty")}</p>
+        <AdminEmptyState title={t("onlineNationwide.adminWaitlistEmpty")} />
       ) : (
         <AdminResponsiveTable
           rows={rows}

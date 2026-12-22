@@ -2,7 +2,17 @@ import { adminActor } from "@/components/admin/adminPresentation";
 import { AdminPicker } from "@/components/admin/AdminPicker";
 import { AdminRelativeTime } from "@/components/admin/AdminRelativeTime";
 import { AdminLink as Link } from "@/components/admin/AdminNavigation";
-import { catalogScreen } from "@/components/admin/CatalogControls";
+import { CatalogSheet } from "@/components/admin/CatalogControls";
+import { AdminResponsiveTable } from "@/components/admin/AdminTable";
+import { AdminEmptyState } from "@/components/admin/AdminEmptyState";
+import { AdminQueryError } from "@/components/admin/AdminQueryError";
+import {
+  FilterMenu,
+  ListSkeleton,
+  rowButton,
+  settingsCard,
+  settingsScreen,
+} from "@/components/admin/settings/ui";
 import { operationDate } from "@/components/admin/operations";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
@@ -82,18 +92,20 @@ function AuditDetail({ row }: { row: AuditLogRow }) {
   const hasNew = row.new_values && Object.keys(row.new_values).length > 0;
 
   if (!hasOld && !hasNew) {
-    return <p className="mt-3 text-xs text-muted-foreground">{t("admin.auditLog.noDetail")}</p>;
+    return <p className="mt-3 text-[13px] text-muted-foreground">{t("admin.auditLog.noDetail")}</p>;
   }
 
   if (row.action === "UPDATE" && row.diff) {
     const changedKeys = sanitizedEntries(row.diff).map(([k]) => k);
     if (changedKeys.length === 0) {
-      return <p className="mt-3 text-xs text-muted-foreground">{t("admin.auditLog.noChanges")}</p>;
+      return (
+        <p className="mt-3 text-[13px] text-muted-foreground">{t("admin.auditLog.noChanges")}</p>
+      );
     }
     return (
       <div dir="ltr" className="mt-3 overflow-x-auto rounded-xl border border-border/60">
-        <table className="w-full text-left text-xs [&_thead]:hidden sm:[&_thead]:table-header-group [&_tbody]:block sm:[&_tbody]:table-row-group [&_tr]:block sm:[&_tr]:table-row [&_td]:block sm:[&_td]:table-cell [&_td]:break-all">
-          <thead className="bg-surface-2 text-xs font-bold uppercase text-muted-foreground">
+        <table className="w-full text-left text-[13px] [&_thead]:hidden sm:[&_thead]:table-header-group [&_tbody]:block sm:[&_tbody]:table-row-group [&_tr]:block sm:[&_tr]:table-row [&_td]:block sm:[&_td]:table-cell [&_td]:break-all">
+          <thead className="bg-surface-2 text-[13px] font-bold uppercase text-muted-foreground">
             <tr>
               <th className="px-3 py-2">{t("admin.auditLog.field")}</th>
               <th className="px-3 py-2">{t("admin.auditLog.before")}</th>
@@ -120,8 +132,8 @@ function AuditDetail({ row }: { row: AuditLogRow }) {
     row.action === "DELETE" ? sanitizedEntries(row.old_values) : sanitizedEntries(row.new_values);
   return (
     <div dir="ltr" className="mt-3 overflow-x-auto rounded-xl border border-border/60">
-      <table className="w-full text-left text-xs [&_thead]:hidden sm:[&_thead]:table-header-group [&_tbody]:block sm:[&_tbody]:table-row-group [&_tr]:block sm:[&_tr]:table-row [&_td]:block sm:[&_td]:table-cell [&_td]:break-all">
-        <thead className="bg-surface-2 text-xs font-bold uppercase text-muted-foreground">
+      <table className="w-full text-left text-[13px] [&_thead]:hidden sm:[&_thead]:table-header-group [&_tbody]:block sm:[&_tbody]:table-row-group [&_tr]:block sm:[&_tr]:table-row [&_td]:block sm:[&_td]:table-cell [&_td]:break-all">
+        <thead className="bg-surface-2 text-[13px] font-bold uppercase text-muted-foreground">
           <tr>
             <th className="px-3 py-2">{t("admin.auditLog.field")}</th>
             <th className="px-3 py-2">
@@ -144,60 +156,31 @@ function AuditDetail({ row }: { row: AuditLogRow }) {
   );
 }
 
-function AuditRow({
-  row,
-  isOpen,
-  onToggle,
-}: {
-  row: AuditLogRow;
-  isOpen: boolean;
-  onToggle: () => void;
-}) {
+function AuditDetailSheet({ row, onClose }: { row: AuditLogRow; onClose: () => void }) {
   const { t, i18n } = useTranslation();
   return (
-    <li className="p-4">
-      <p className="text-sm font-semibold">
-        {adminActor(row.actor_name, i18n.language)} ·{" "}
-        {t(`adminCatalog.auditActions.${row.action}`, {
-          defaultValue: t("adminCatalog.auditActions.other"),
-        })}{" "}
-        {t(`adminCatalog.entities.${row.entity}`, {
-          defaultValue: t("adminCatalog.entities.other"),
-        })}
-      </p>
-      <p
-        className="mt-1 text-xs text-muted-foreground"
-        title={operationDate(row.created_at, i18n.language)}
-      >
-        <AdminRelativeTime value={row.created_at} />
-      </p>
-      <button
-        onClick={onToggle}
-        aria-expanded={isOpen}
-        className="mt-2 min-h-11 rounded-xl border px-3 font-semibold"
-      >
-        {t("admin.auditLog.details")}
-      </button>
-      {isOpen && (
-        <div className="break-words">
-          <p className="text-xs">{operationDate(row.created_at, i18n.language)}</p>
-          <p dir="ltr" className="break-all text-xs">
-            {row.entity} · {row.entity_id}
-          </p>
-          {row.reason && <p>{row.reason}</p>}
-          {row.booking && (
-            <Link
-              to={"/admin/bookings" as "/admin/bookings"}
-              search={{ status: row.booking.status }}
-              className="inline-flex min-h-11 items-center text-brand-text"
-            >
-              {t("admin.auditLog.booking")}
-            </Link>
-          )}
-          <AuditDetail row={row} />
-        </div>
-      )}
-    </li>
+    <CatalogSheet
+      title={t("admin.auditLog.details")}
+      description={operationDate(row.created_at, i18n.language)}
+      onClose={onClose}
+    >
+      <div className="break-words">
+        <p dir="ltr" className="break-all text-[13px]">
+          {row.entity} · {row.entity_id}
+        </p>
+        {row.reason && <p>{row.reason}</p>}
+        {row.booking && (
+          <Link
+            to={"/admin/bookings" as "/admin/bookings"}
+            search={{ status: row.booking.status }}
+            className="inline-flex min-h-11 items-center text-brand-text"
+          >
+            {t("admin.auditLog.booking")}
+          </Link>
+        )}
+        <AuditDetail row={row} />
+      </div>
+    </CatalogSheet>
   );
 }
 
@@ -219,9 +202,18 @@ function AdminAuditLog() {
   const pageSize = q.data?.pageSize ?? 25;
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
+  const activeCount = Object.values(filters).filter(Boolean).length;
+  const openRow = q.data?.rows.find((row) => row.id === expanded) ?? null;
+  const action = (row: AuditLogRow) =>
+    `${t(`adminCatalog.auditActions.${row.action}`, {
+      defaultValue: t("adminCatalog.auditActions.other"),
+    })} ${t(`adminCatalog.entities.${row.entity}`, {
+      defaultValue: t("adminCatalog.entities.other"),
+    })}`;
+
   return (
-    <div className={catalogScreen}>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-6">
+    <div className={settingsScreen}>
+      <FilterMenu activeCount={activeCount}>
         <AdminPicker
           value={filters.action ?? ""}
           onChange={(e) => setFilter({ action: e.target.value || undefined })}
@@ -256,7 +248,7 @@ function AdminAuditLog() {
             onBlur={(e) => setFilter({ actorId: e.target.value.trim() || undefined })}
             placeholder={t("admin.auditLog.actorIdPlaceholder")}
             aria-label={t("admin.auditLog.actorIdPlaceholder")}
-            className="w-full bg-transparent text-xs outline-none"
+            className="w-full bg-transparent text-[13px] outline-none"
           />
         </div>
         <div className="flex h-10 items-center gap-1.5 rounded-xl border border-border bg-surface px-2">
@@ -267,7 +259,7 @@ function AdminAuditLog() {
             onBlur={(e) => setFilter({ bookingId: e.target.value.trim() || undefined })}
             placeholder={t("admin.auditLog.bookingIdPlaceholder")}
             aria-label={t("admin.auditLog.bookingIdPlaceholder")}
-            className="w-full bg-transparent text-xs outline-none"
+            className="w-full bg-transparent text-[13px] outline-none"
           />
         </div>
         <div className="flex h-10 items-center gap-1.5 rounded-xl border border-border bg-surface px-2">
@@ -278,7 +270,7 @@ function AdminAuditLog() {
             onBlur={(e) => setFilter({ entityId: e.target.value.trim() || undefined })}
             placeholder={t("admin.auditLog.entityIdPlaceholder")}
             aria-label={t("admin.auditLog.entityIdPlaceholder")}
-            className="w-full bg-transparent text-xs outline-none"
+            className="w-full bg-transparent text-[13px] outline-none"
           />
         </div>
         <input
@@ -291,39 +283,59 @@ function AdminAuditLog() {
           }
           className="focus-ring h-10 rounded-xl border border-border bg-surface px-3 text-sm"
         />
-      </div>
+      </FilterMenu>
 
       {q.isLoading ? (
-        <div className="space-y-2">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="h-16 animate-pulse rounded-2xl bg-muted" />
-          ))}
-        </div>
+        <ListSkeleton />
       ) : q.isError ? (
-        <div className="flex items-center gap-3 rounded-2xl border border-coral/30 bg-coral/5 p-4 text-sm text-brand-text">
-          {t("admin.auditLog.loadError")}
-          <button
-            onClick={() => q.refetch()}
-            className="focus-ring ms-auto rounded-lg border border-coral px-3 py-1 text-xs font-bold"
-          >
-            {t("admin.operations.retry")}
-          </button>
-        </div>
+        <AdminQueryError
+          message={t("admin.auditLog.loadError")}
+          error={q.error}
+          onRetry={() => q.refetch()}
+        />
       ) : (q.data?.rows.length ?? 0) === 0 ? (
-        <p className="text-sm text-muted-foreground">{t("admin.auditLog.noResults")}</p>
+        <AdminEmptyState title={t("admin.auditLog.noResults")} />
       ) : (
         <>
-          <ul className="divide-y divide-border/60 rounded-2xl border border-border/60 bg-surface shadow-sm">
-            {q.data!.rows.map((row) => (
-              <AuditRow
-                key={row.id}
-                row={row}
-                isOpen={expanded === row.id}
-                onToggle={() => setExpanded(expanded === row.id ? null : row.id)}
-              />
-            ))}
-          </ul>
-          <div className="flex items-center justify-between text-xs text-muted-foreground">
+          <div className={settingsCard}>
+            <AdminResponsiveTable
+              rows={q.data!.rows}
+              rowKey={(row) => row.id}
+              columns={[
+                {
+                  key: "action",
+                  primary: true,
+                  header: t("adminSettingsUi.action"),
+                  cell: (row) => action(row),
+                },
+                {
+                  key: "actor",
+                  header: t("adminSettingsUi.actor"),
+                  cell: (row) => adminActor(row.actor_name, i18n.language),
+                },
+                {
+                  key: "date",
+                  header: t("adminNotif.col.date"),
+                  nowrap: true,
+                  cell: (row) => (
+                    <span title={operationDate(row.created_at, i18n.language)}>
+                      <AdminRelativeTime value={row.created_at} />
+                    </span>
+                  ),
+                },
+              ]}
+              actions={(row) => (
+                <button
+                  onClick={() => setExpanded(row.id)}
+                  aria-haspopup="dialog"
+                  className={rowButton}
+                >
+                  {t("admin.auditLog.details")}
+                </button>
+              )}
+            />
+          </div>
+          <div className="flex items-center justify-between gap-3 text-[13px] text-muted-foreground">
             <span>{t("admin.auditLog.pageOf", { page: page + 1, totalPages, total })}</span>
             <div className="flex gap-2">
               <button
@@ -332,7 +344,7 @@ function AdminAuditLog() {
                   setPage((p) => Math.max(0, p - 1));
                   setExpanded(null);
                 }}
-                className="focus-ring inline-flex items-center gap-1 rounded-lg border border-border px-3 py-1.5 font-semibold disabled:opacity-40"
+                className={rowButton}
               >
                 <ChevronLeft className="rtl-flip h-3.5 w-3.5" /> {t("admin.auditLog.prev")}
               </button>
@@ -342,7 +354,7 @@ function AdminAuditLog() {
                   setPage((p) => p + 1);
                   setExpanded(null);
                 }}
-                className="focus-ring inline-flex items-center gap-1 rounded-lg border border-border px-3 py-1.5 font-semibold disabled:opacity-40"
+                className={rowButton}
               >
                 {t("admin.auditLog.next")} <ChevronRight className="rtl-flip h-3.5 w-3.5" />
               </button>
@@ -350,6 +362,7 @@ function AdminAuditLog() {
           </div>
         </>
       )}
+      {openRow && <AuditDetailSheet row={openRow} onClose={() => setExpanded(null)} />}
     </div>
   );
 }

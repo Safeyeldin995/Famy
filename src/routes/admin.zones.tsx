@@ -1,13 +1,25 @@
+import { ConfirmCatalogButton, catalogName } from "@/components/admin/CatalogControls";
+import { AdminResponsiveTable } from "@/components/admin/AdminTable";
+import { AdminStatusBadge } from "@/components/admin/AdminStatusBadge";
+import { AdminEmptyState } from "@/components/admin/AdminEmptyState";
+import { AdminSearchBar } from "@/components/admin/AdminSearchBar";
 import {
-  ConfirmCatalogButton,
-  catalogScreen,
-  catalogName,
-} from "@/components/admin/CatalogControls";
+  EditorCard,
+  ListSkeleton,
+  PageActions,
+  StatusTabs,
+  primaryButton,
+  rowButton,
+  rowDangerButton,
+  sectionTitle,
+  settingsCard,
+  settingsScreen,
+} from "@/components/admin/settings/ui";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
-import { Plus, Search, MapPin } from "lucide-react";
+import { Plus } from "lucide-react";
 import {
   useAdminZones,
   useCreateZone,
@@ -169,7 +181,7 @@ function OverlapWarning({ polygon, excludeZoneId }: { polygon: LatLng[]; exclude
   if (!check.data || check.data.length === 0) return null;
   const names = check.data.map((z: any) => z.name_en).join(", ");
   return (
-    <p className="rounded-lg bg-amber-100 px-3 py-2 text-xs font-semibold text-amber-800">
+    <p className="rounded-lg bg-amber-100 px-3 py-2 text-[13px] font-semibold text-amber-800">
       {t("admin.zones.overlapWarning", { names })}
     </p>
   );
@@ -189,15 +201,16 @@ function AddressTestTool({ zone }: { zone: any }) {
 
   return (
     <div className="mt-4 border-t border-border pt-4">
-      <h3 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+      <h3 className="text-[13px] font-bold uppercase tracking-wide text-muted-foreground">
         {t("admin.zones.testAddress")}
       </h3>
-      <p className="mt-1 text-xs text-muted-foreground">{t("admin.zones.testAddressHint")}</p>
       <div className="mt-2">
         <LocationPicker value={point} onChange={run} />
       </div>
       {point && test.isSuccess && (
-        <p className={`mt-2 text-xs font-bold ${inside ? "text-emerald-600" : "text-brand-text"}`}>
+        <p
+          className={`mt-2 text-[13px] font-bold ${inside ? "text-emerald-600" : "text-brand-text"}`}
+        >
           {inside ? t("admin.zones.testResultInside") : t("admin.zones.testResultOutside")}
         </p>
       )}
@@ -223,14 +236,15 @@ function ZoneCombinablePartnersField({
   if (candidates.length === 0) return null;
   return (
     <div>
-      <p className="text-xs font-semibold text-muted-foreground">{t("admin.zones.combinableWith")}</p>
-      <p className="mt-0.5 text-xs text-muted-foreground">{t("admin.zones.combinableHint")}</p>
+      <p className="text-[13px] font-semibold text-muted-foreground">
+        {t("admin.zones.combinableWith")}
+      </p>
       <ul className="mt-2 max-h-40 space-y-1 overflow-y-auto rounded-xl border border-border/60 p-2">
         {candidates.map((z) => {
           const on = selected.includes(z.id);
           return (
             <li key={z.id}>
-              <label className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs font-semibold hover:bg-surface-2">
+              <label className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-[13px] font-semibold hover:bg-surface-2">
                 <input
                   type="checkbox"
                   disabled={disabled}
@@ -269,7 +283,7 @@ function ZoneFormFields({
     <div className="space-y-3">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <label className="block">
-          <span className="text-xs font-semibold text-muted-foreground">
+          <span className="text-[13px] font-semibold text-muted-foreground">
             {t("admin.cancellationReasons.nameEn")}
           </span>
           <input
@@ -279,11 +293,11 @@ function ZoneFormFields({
             className="mt-1 h-9 w-full rounded-lg border border-border bg-surface px-2 text-sm"
           />
           {errors.name_en && (
-            <p className="mt-1 text-xs font-semibold text-brand-text">{errors.name_en}</p>
+            <p className="mt-1 text-[13px] font-semibold text-brand-text">{errors.name_en}</p>
           )}
         </label>
         <label className="block">
-          <span className="text-xs font-semibold text-muted-foreground">
+          <span className="text-[13px] font-semibold text-muted-foreground">
             {t("admin.cancellationReasons.nameAr")}
           </span>
           <input
@@ -293,13 +307,13 @@ function ZoneFormFields({
             className="mt-1 h-9 w-full rounded-lg border border-border bg-surface px-2 text-sm"
           />
           {errors.name_ar && (
-            <p className="mt-1 text-xs font-semibold text-brand-text">{errors.name_ar}</p>
+            <p className="mt-1 text-[13px] font-semibold text-brand-text">{errors.name_ar}</p>
           )}
         </label>
       </div>
 
       <div>
-        <span className="text-xs font-semibold text-muted-foreground">
+        <span className="text-[13px] font-semibold text-muted-foreground">
           {t("admin.zones.boundaryType")}
         </span>
         <div className="mt-1 flex gap-1 rounded-xl border border-border bg-surface p-1">
@@ -308,7 +322,7 @@ function ZoneFormFields({
               key={bt}
               type="button"
               onClick={() => setForm({ ...form, boundary_type: bt })}
-              className={`focus-ring flex-1 rounded-lg px-3 py-1.5 text-xs font-bold ${form.boundary_type === bt ? "bg-brand text-brand-foreground" : "text-muted-foreground"}`}
+              className={`focus-ring flex-1 rounded-lg px-3 py-1.5 text-[13px] font-bold ${form.boundary_type === bt ? "bg-brand text-brand-foreground" : "text-muted-foreground"}`}
             >
               {bt === "polygon" ? t("admin.zones.polygonMode") : t("admin.zones.circleMode")}
             </button>
@@ -317,7 +331,7 @@ function ZoneFormFields({
       </div>
 
       <label className="block max-w-[160px]">
-        <span className="text-xs font-semibold text-muted-foreground">
+        <span className="text-[13px] font-semibold text-muted-foreground">
           {t("admin.zones.travelFee")}
         </span>
         <input
@@ -329,7 +343,7 @@ function ZoneFormFields({
           className="mt-1 h-9 w-full rounded-lg border border-border bg-surface px-2 text-sm"
         />
         {errors.travel_fee && (
-          <p className="mt-1 text-xs font-semibold text-brand-text">{errors.travel_fee}</p>
+          <p className="mt-1 text-[13px] font-semibold text-brand-text">{errors.travel_fee}</p>
         )}
       </label>
 
@@ -341,14 +355,14 @@ function ZoneFormFields({
             otherZones={otherZones}
           />
           {errors.polygon && (
-            <p className="mt-1 text-xs font-semibold text-brand-text">{errors.polygon}</p>
+            <p className="mt-1 text-[13px] font-semibold text-brand-text">{errors.polygon}</p>
           )}
           <OverlapWarning polygon={form.polygon} excludeZoneId={excludeZoneId} />
         </div>
       ) : (
         <>
           <label className="block max-w-[160px]">
-            <span className="text-xs font-semibold text-muted-foreground">
+            <span className="text-[13px] font-semibold text-muted-foreground">
               {t("admin.zones.radiusKm")}
             </span>
             <input
@@ -360,11 +374,11 @@ function ZoneFormFields({
               className="mt-1 h-9 w-full rounded-lg border border-border bg-surface px-2 text-sm"
             />
             {errors.radius_km && (
-              <p className="mt-1 text-xs font-semibold text-brand-text">{errors.radius_km}</p>
+              <p className="mt-1 text-[13px] font-semibold text-brand-text">{errors.radius_km}</p>
             )}
           </label>
           <div>
-            <span className="text-xs font-semibold text-muted-foreground">
+            <span className="text-[13px] font-semibold text-muted-foreground">
               {t("admin.zones.zoneCenter")}
             </span>
             <div className="mt-1 rounded-lg border border-border bg-surface p-2">
@@ -378,7 +392,7 @@ function ZoneFormFields({
               />
             </div>
             {errors.center && (
-              <p className="mt-1 text-xs font-semibold text-brand-text">{errors.center}</p>
+              <p className="mt-1 text-[13px] font-semibold text-brand-text">{errors.center}</p>
             )}
           </div>
         </>
@@ -411,7 +425,7 @@ function ZoneCombinationsSummary({
   const label = combinationLabel(zoneId, combinations, nameFor);
   if (!label) return null;
   return (
-    <p className="text-xs text-muted-foreground">
+    <p className="text-[13px] text-muted-foreground">
       {t("admin.zones.combinableSummary", { names: label })}
     </p>
   );
@@ -455,13 +469,13 @@ function CoveragePanel({ zoneId }: { zoneId: string }) {
   return (
     <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4 border-t border-border pt-4">
       <div>
-        <h3 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+        <h3 className="text-[13px] font-bold uppercase tracking-wide text-muted-foreground">
           {t("admin.zones.servicesInZone")}
         </h3>
         <ul className="mt-2 max-h-56 space-y-1 overflow-y-auto">
           {(servicesQ.data ?? []).map((s: any) => (
             <li key={s.id}>
-              <label className="flex min-h-11 items-center gap-2 rounded-lg px-2 py-1.5 text-xs hover:bg-surface-2">
+              <label className="flex min-h-11 items-center gap-2 rounded-lg px-2 py-1.5 text-[13px] hover:bg-surface-2">
                 <input
                   type="checkbox"
                   checked={enabledServices.has(s.id)}
@@ -480,7 +494,7 @@ function CoveragePanel({ zoneId }: { zoneId: string }) {
         </ul>
       </div>
       <div>
-        <h3 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+        <h3 className="text-[13px] font-bold uppercase tracking-wide text-muted-foreground">
           {t("adminCatalog.linkProvider")}
         </h3>
         <input
@@ -492,23 +506,23 @@ function CoveragePanel({ zoneId }: { zoneId: string }) {
         />
         <ul className="mt-2 max-h-56 space-y-1 overflow-y-auto">
           {((providersQ.data?.items ?? []) as any[]).map((p: any) => (
-              <li key={p.id}>
-                <label className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs hover:bg-surface-2">
-                  <input
-                    type="checkbox"
-                    checked={coveredProviders.has(p.id)}
-                    disabled={setProvider.isPending}
-                    onChange={(e) =>
-                      setProvider.mutate(
-                        { zoneId, providerId: p.id, enabled: e.target.checked },
-                        { onError: (e2: any) => toast.error(dbErrorMessage(e2, t)) },
-                      )
-                    }
-                  />
-                  {p.profile?.full_name || t("adminCatalog.unnamedProvider")}
-                </label>
-              </li>
-            ))}
+            <li key={p.id}>
+              <label className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-[13px] hover:bg-surface-2">
+                <input
+                  type="checkbox"
+                  checked={coveredProviders.has(p.id)}
+                  disabled={setProvider.isPending}
+                  onChange={(e) =>
+                    setProvider.mutate(
+                      { zoneId, providerId: p.id, enabled: e.target.checked },
+                      { onError: (e2: any) => toast.error(dbErrorMessage(e2, t)) },
+                    )
+                  }
+                />
+                {p.profile?.full_name || t("adminCatalog.unnamedProvider")}
+              </label>
+            </li>
+          ))}
         </ul>
       </div>
     </div>
@@ -523,7 +537,7 @@ export function ZoneServicesWarning({ zoneId }: { zoneId: string }) {
   if (servicesQ.data.some((service) => service.is_active && coverageQ.data.has(service.id)))
     return null;
   return (
-    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800">
+    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[13px] font-bold text-amber-800">
       {t("admin.zones.noServicesEnabled")}
     </span>
   );
@@ -541,7 +555,7 @@ function ZoneCoverageSummary({ zoneId }: { zoneId: string }) {
     .filter((s: any) => services.data?.has(s.id))
     .map((s: any) => catalogName(s, i18n.language));
   return (
-    <p className="mt-2 text-xs text-muted-foreground">
+    <p className="mt-2 text-[13px] text-muted-foreground">
       {t("adminCatalog.providerCount", { total: providers.data?.size ?? 0 })} ·{" "}
       {names.join("، ") || t("adminCatalog.noCoverage")}
     </p>
@@ -648,204 +662,180 @@ function AdminZones() {
     );
   };
 
-  return (
-    <div className={catalogScreen}>
-      <div className="flex items-start justify-end gap-3">
-        <button
-          onClick={startCreate}
-          className="focus-ring inline-flex items-center gap-1.5 rounded-xl bg-brand px-3 py-2 text-xs font-bold text-brand-foreground"
-        >
-          <Plus className="h-3.5 w-3.5" /> {t("admin.zones.newZone")}
-        </button>
-      </div>
+  const editing = zones.find((z: any) => z.id === editingId) ?? null;
+  const coverageZone = zones.find((z: any) => z.id === coverageZoneId) ?? null;
 
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="flex h-10 min-w-[220px] flex-1 items-center gap-2 rounded-xl border border-border bg-surface px-3">
-          <Search className="h-4 w-4 text-muted-foreground" />
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={t("admin.zones.searchPlaceholder")}
-            className="w-full bg-transparent text-sm outline-none"
-          />
-        </div>
-        <div className="flex gap-1 rounded-xl border border-border bg-surface p-1">
-          {[
-            { key: "all" as const, labelKey: "admin.providers.filterAll" },
-            { key: "active" as const, labelKey: "admin.customers.filterActive" },
-            { key: "inactive" as const, labelKey: "admin.cancellationReasons.inactive" },
-          ].map((f) => (
-            <button
-              key={f.key}
-              onClick={() => setStatusFilter(f.key)}
-              className={`focus-ring rounded-lg px-3 py-1.5 text-xs font-bold ${statusFilter === f.key ? "bg-brand text-brand-foreground" : "text-muted-foreground"}`}
-            >
-              {t(f.labelKey)}
-            </button>
-          ))}
-        </div>
-      </div>
+  return (
+    <div className={settingsScreen}>
+      <PageActions>
+        <button onClick={startCreate} className={primaryButton}>
+          <Plus className="h-4 w-4" aria-hidden="true" /> {t("admin.zones.newZone")}
+        </button>
+      </PageActions>
+
+      <StatusTabs value={statusFilter} onChange={setStatusFilter} rows={zones} />
+      <AdminSearchBar
+        value={query}
+        onChange={setQuery}
+        placeholder={t("admin.zones.searchPlaceholder")}
+      />
 
       {creating && (
-        <section className="rounded-2xl border border-border/60 bg-surface p-5 shadow-sm">
-          <h2 className="text-sm font-extrabold">{t("admin.zones.newZoneTitle")}</h2>
-          <div className="mt-4">
-            <ZoneFormFields
-              form={createForm}
-              setForm={setCreateForm}
-              errors={createErrors}
-              otherZones={allOtherZones}
-              zoneOptions={zones}
-            />
-          </div>
-          <div className="mt-4 flex gap-2">
-            <button
-              onClick={submitCreate}
-              disabled={create.isPending}
-              className="focus-ring rounded-lg bg-brand px-4 py-2 text-xs font-bold text-brand-foreground disabled:opacity-50"
-            >
+        <EditorCard title={t("admin.zones.newZoneTitle")}>
+          <ZoneFormFields
+            form={createForm}
+            setForm={setCreateForm}
+            errors={createErrors}
+            otherZones={allOtherZones}
+            zoneOptions={zones}
+          />
+          <div className="flex gap-2">
+            <button onClick={submitCreate} disabled={create.isPending} className={primaryButton}>
               {create.isPending
                 ? t("admin.cancellationReasons.creating")
                 : t("admin.zones.createZone")}
             </button>
-            <button
-              onClick={() => setCreating(false)}
-              className="focus-ring rounded-lg border border-border px-4 py-2 text-xs font-bold"
-            >
+            <button onClick={() => setCreating(false)} className={rowButton}>
               {t("common.cancel")}
             </button>
           </div>
-        </section>
+        </EditorCard>
       )}
 
-      <section className="rounded-2xl border border-border/60 bg-surface p-5 shadow-sm">
-        {q.isLoading ? (
-          <div className="space-y-2">
-            {Array.from({ length: 3 }).map((_, i) => (
-              <div key={i} className="h-16 animate-pulse rounded-xl bg-muted" />
-            ))}
-          </div>
-        ) : q.isError ? (
-          <AdminQueryError
-            message={t("admin.zones.loadError")}
-            error={q.error}
-            onRetry={() => q.refetch()}
+      {editing && (
+        <EditorCard key={editing.id} title={catalogName(editing, i18n.language)}>
+          <ZoneFormFields
+            form={editForm}
+            setForm={setEditForm}
+            errors={editErrors}
+            otherZones={allOtherZones.filter((o) => o.id !== editing.id)}
+            excludeZoneId={editing.id}
+            zoneOptions={zones}
           />
-        ) : rows.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t("admin.zones.noResults")}</p>
-        ) : (
-          <ul className="space-y-2">
-            {rows.map((z: any) => (
-              <li key={z.id} className="rounded-xl border border-border/60 p-3">
-                {editingId === z.id ? (
-                  <div className="space-y-3">
-                    <ZoneFormFields
-                      form={editForm}
-                      setForm={setEditForm}
-                      errors={editErrors}
-                      otherZones={allOtherZones.filter((o) => o.id !== z.id)}
-                      excludeZoneId={z.id}
-                      zoneOptions={zones}
-                    />
-                    <div className="flex gap-2">
-                      <button
-                        onClick={() => submitEdit(z)}
-                        disabled={update.isPending}
-                        className="focus-ring rounded-lg bg-brand px-3 py-1.5 text-xs font-bold text-brand-foreground disabled:opacity-50"
-                      >
-                        {update.isPending
-                          ? t("admin.cancellationReasons.saving")
-                          : t("common.save")}
-                      </button>
-                      <button
-                        onClick={() => setEditingId(null)}
-                        className="focus-ring rounded-lg border border-border px-3 py-1.5 text-xs font-bold"
-                      >
-                        {t("common.cancel")}
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <MapPin className="h-3.5 w-3.5 text-brand-text" />
-                        <p className="text-sm font-semibold">{catalogName(z, i18n.language)}</p>
-                        {!z.is_active && (
-                          <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs font-bold uppercase text-muted-foreground">
-                            {t("admin.cancellationReasons.inactive")}
-                          </span>
-                        )}
-                        {z.is_active && (
-                          <>
-                            <span className="text-xs text-success">
-                              {t("admin.customers.filterActive")}
-                            </span>
-                            <ZoneServicesWarning zoneId={z.id} />
-                          </>
-                        )}
-                      </div>
-                      <ZoneCoverageSummary zoneId={z.id} />
-                      {combinationsQ.isSuccess ? (
-                        <ZoneCombinationsSummary
-                          zoneId={z.id}
-                          combinations={combinationsQ.data ?? []}
-                          zones={zones}
-                        />
-                      ) : null}
-                      <p className="text-xs text-muted-foreground">
-                        {z.boundary_type === "polygon"
-                          ? t("admin.zones.polygonMode")
-                          : t("admin.zones.radiusAndFee", {
-                              radius: z.radius_km,
-                              fee: z.travel_fee,
-                            })}
-                      </p>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <button
-                        onClick={() => setCoverageZoneId(coverageZoneId === z.id ? null : z.id)}
-                        className="focus-ring rounded-lg border border-border px-3 py-1.5 text-xs font-semibold"
-                      >
-                        {coverageZoneId === z.id
-                          ? t("admin.zones.hideCoverage")
-                          : t("admin.zones.coverage")}
-                      </button>
-                      <button
-                        onClick={() => startEdit(z)}
-                        className="focus-ring rounded-lg border border-border px-3 py-1.5 text-xs font-semibold"
-                      >
-                        {t("common.edit")}
-                      </button>
-                      <ConfirmCatalogButton
-                        description={t("adminCatalog.zoneImpact")}
-                        disabled={setActive.isPending}
-                        onConfirm={() =>
-                          setActive.mutate(
-                            { id: z.id, active: !z.is_active },
-                            { onError: (e: any) => toast.error(dbErrorMessage(e, t)) },
-                          )
-                        }
-                        className={`focus-ring rounded-lg px-3 py-1.5 text-xs font-bold disabled:opacity-50 ${z.is_active ? "border border-coral text-brand-text" : "bg-brand text-brand-foreground"}`}
-                      >
-                        {z.is_active
-                          ? t("admin.cancellationReasons.deactivate")
-                          : t("admin.cancellationReasons.activate")}
-                      </ConfirmCatalogButton>
-                    </div>
-                  </div>
-                )}
-                {coverageZoneId === z.id && (
+          <div className="flex gap-2">
+            <button
+              onClick={() => submitEdit(editing)}
+              disabled={update.isPending}
+              className={primaryButton}
+            >
+              {update.isPending ? t("admin.cancellationReasons.saving") : t("common.save")}
+            </button>
+            <button onClick={() => setEditingId(null)} className={rowButton}>
+              {t("common.cancel")}
+            </button>
+          </div>
+        </EditorCard>
+      )}
+
+      {coverageZone && !creating && !editingId && (
+        <EditorCard key={coverageZone.id} title={catalogName(coverageZone, i18n.language)}>
+          <CoveragePanel zoneId={coverageZone.id} />
+          <AddressTestTool zone={coverageZone} />
+          <button onClick={() => setCoverageZoneId(null)} className={rowButton}>
+            {t("admin.zones.hideCoverage")}
+          </button>
+        </EditorCard>
+      )}
+
+      {q.isLoading ? (
+        <ListSkeleton />
+      ) : q.isError ? (
+        <AdminQueryError
+          message={t("admin.zones.loadError")}
+          error={q.error}
+          onRetry={() => q.refetch()}
+        />
+      ) : rows.length === 0 ? (
+        <AdminEmptyState title={t("admin.zones.noResults")} />
+      ) : (
+        <div className={settingsCard}>
+          <AdminResponsiveTable
+            rows={rows}
+            rowKey={(z: any) => z.id}
+            columns={[
+              {
+                key: "name",
+                primary: true,
+                header: t("adminSettingsUi.name"),
+                cell: (z: any) => (
+                  <span className="flex flex-wrap items-center gap-1.5">
+                    <span>{catalogName(z, i18n.language)}</span>
+                    {z.is_active && <ZoneServicesWarning zoneId={z.id} />}
+                  </span>
+                ),
+              },
+              {
+                key: "status",
+                badge: true,
+                header: t("adminSettingsUi.status"),
+                nowrap: true,
+                cell: (z: any) => (
+                  <AdminStatusBadge tone={z.is_active ? "success" : "neutral"}>
+                    {z.is_active
+                      ? t("admin.customers.filterActive")
+                      : t("admin.cancellationReasons.inactive")}
+                  </AdminStatusBadge>
+                ),
+              },
+              {
+                key: "coverage",
+                header: t("admin.zones.coverage"),
+                cell: (z: any) => (
                   <>
-                    <CoveragePanel zoneId={z.id} />
-                    <AddressTestTool zone={z} />
+                    <ZoneCoverageSummary zoneId={z.id} />
+                    {combinationsQ.isSuccess ? (
+                      <ZoneCombinationsSummary
+                        zoneId={z.id}
+                        combinations={combinationsQ.data ?? []}
+                        zones={zones}
+                      />
+                    ) : null}
                   </>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+                ),
+              },
+              {
+                key: "boundary",
+                header: t("adminSettingsUi.boundary"),
+                cell: (z: any) =>
+                  z.boundary_type === "polygon"
+                    ? t("admin.zones.polygonMode")
+                    : t("admin.zones.radiusAndFee", { radius: z.radius_km, fee: z.travel_fee }),
+              },
+            ]}
+            actions={(z: any) => (
+              <>
+                <button
+                  onClick={() => setCoverageZoneId(coverageZoneId === z.id ? null : z.id)}
+                  aria-pressed={coverageZoneId === z.id}
+                  className={rowButton}
+                >
+                  {coverageZoneId === z.id
+                    ? t("admin.zones.hideCoverage")
+                    : t("admin.zones.coverage")}
+                </button>
+                <button onClick={() => startEdit(z)} className={rowButton}>
+                  {t("common.edit")}
+                </button>
+                <ConfirmCatalogButton
+                  description={t("adminCatalog.zoneImpact")}
+                  disabled={setActive.isPending}
+                  onConfirm={() =>
+                    setActive.mutate(
+                      { id: z.id, active: !z.is_active },
+                      { onError: (e: any) => toast.error(dbErrorMessage(e, t)) },
+                    )
+                  }
+                  className={z.is_active ? rowDangerButton : rowButton}
+                >
+                  {z.is_active
+                    ? t("admin.cancellationReasons.deactivate")
+                    : t("admin.cancellationReasons.activate")}
+                </ConfirmCatalogButton>
+              </>
+            )}
+          />
+        </div>
+      )}
       {!creating && !editingId && (
         <>
           <ZoneServiceMatrix />
@@ -853,9 +843,8 @@ function AdminZones() {
         </>
       )}
       {!creating && !editingId && allOtherZones.length > 0 && (
-        <section className="rounded-2xl border border-border/60 bg-surface p-5 shadow-sm">
-          <h2 className="text-sm font-extrabold">{t("admin.zones.overviewTitle")}</h2>
-          <p className="text-xs text-muted-foreground">{t("admin.zones.overviewHint")}</p>
+        <section className={settingsCard}>
+          <h2 className={sectionTitle}>{t("admin.zones.overviewTitle")}</h2>
           <div className="mt-3">
             <ZonePolygonEditor polygon={[]} onChange={() => {}} otherZones={allOtherZones} />
           </div>
