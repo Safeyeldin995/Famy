@@ -17,7 +17,7 @@ import type { Browser, Page } from "@playwright/test";
 import { expect as pwExpect } from "@playwright/test";
 import { createClient, type Session, type SupabaseClient } from "@supabase/supabase-js";
 import { supabaseAuthStorageKey, LOCAL_CI_APP_PORT } from "../local-ci/env.mjs";
-import { LOCAL_CI_PASSWORD } from "../local-ci/fixtures.mjs";
+import { LOCAL_CI_PASSWORD, generatedTestPhone, TEST_PHONE_PREFIX } from "../local-ci/fixtures.mjs";
 import { stubExternalNetwork } from "../local-ci/stub-network";
 import { test, expect, db, openAs, seed, authenticatedClient, setKnownOtp, waitForHydration } from "../local-ci/tests/fixtures";
 
@@ -43,11 +43,10 @@ export type ProviderAccount = {
 };
 
 let phoneCounter = 0;
-/** Test-only numbers in the 0100 000 xxxx range, unique per run. */
+/** Test-only numbers, unique per run and never one of the seeded fixture numbers. */
 function testPhone() {
   phoneCounter += 1;
-  const tail = (Date.now() % 100_000) * 10 + (phoneCounter % 10);
-  return `0100${String(tail).padStart(7, "0").slice(-7)}`;
+  return generatedTestPhone(TEST_PHONE_PREFIX.journeyAccount, phoneCounter);
 }
 
 /** A brand-new provider account (signup_role=provider), signed in with a password session. */
