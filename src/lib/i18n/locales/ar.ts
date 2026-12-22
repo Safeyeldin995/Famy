@@ -5256,6 +5256,32 @@ const ar: Translation = {
       reportRejected: "تم رفض بلاغ عدم الحضور",
       reportRejectError: "تعذر رفض البلاغ",
     },
+    ops: {
+      actions: "الإجراء",
+      amount: "المبلغ",
+      bookingsList: "قائمة الحجوزات",
+      case: "البلاغ",
+      category: "الخدمة",
+      clearFilter: "إزالة التصفية",
+      completedCancelled: "مكتملة {{completed}} · ملغاة {{cancelled}}",
+      confirmReject: "رفض البلاغ",
+      confirmResolve: "إغلاق البلاغ كمحلول",
+      content: "المحتوى",
+      elderVisitFilter: "تقارير تحتاج طبيبا",
+      filter: "تصفية",
+      from: "مقدم البلاغ",
+      groupBy: "تجميع حسب",
+      method: "طريقة الدفع",
+      opened: "تاريخ الفتح",
+      parties: "العميل ومقدم الخدمة",
+      paymentsList: "قائمة الدفعات",
+      period: "الفترة",
+      report: "البلاغ",
+      status: "الحالة",
+      student: "الطالب",
+      time: "الموعد",
+      timeAndAmount: "الموعد والمبلغ",
+    },
     cancellationReasons: {
       subtitle:
         "الأسباب التي تظهر عند إلغاء حجز معلق أو مؤكد، ويفضل تعطيل السبب بدلا من حذفه، مع الاحتفاظ بسجل الإلغاءات السابقة كما هو",
@@ -5370,8 +5396,6 @@ const ar: Translation = {
     reports: {
       title: "التقارير",
       subtitle: "ملخصات تشغيلية ومالية لفترة بتوقيت القاهرة",
-      dateBasisNote:
-        "تعتمد مؤشرات الحجوزات على تواريخ الحجز، وتعتمد المدفوعات المحصلة والاستردادات على تواريخ الدفع، ويتبع كل صف في التصدير قواعد قاعدة البيانات نفسها",
       basisLine: "{{basis}} · {{timestamp}}",
       customInvalid: "حدد فترة من وإلى صحيحة",
       basis: {
