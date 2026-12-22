@@ -66,9 +66,25 @@ Updates: the comment in `.env.qa.example` (points to `docs/QA_ENVIRONMENT.md`), 
 
 Updates: `require` paths in `mobile/qa/phase1-web.cjs` and `phase2a-web.cjs`; output paths in the parity scripts; the capture path in `mobile/qa/provider-online-lessons-fixture.md`. The parity README is a work-in-progress tracker that links the PNGs, so ask the Product Owner before dropping it. Note: `phase1-web.cjs` still requires `parity-evidence/matching-web.cjs`, which #926 removed, so that harness is already broken; drop the call in the same PR.
 
-### B4. Remove dead web source files (risk: medium)
+### B4. Remove dead web source files (done)
 
-Not imported anywhere in `src/`, `mobile/` (including `@shared/*`) or `qa/`: `src/components/famio/BookingSuccessIllustration.tsx`, `src/components/famio/ProviderWeekAvailability.tsx`, `src/components/home/HomeCategoryGrid.tsx`, `HomeFeaturedCarousel.tsx`, `HomeHeroPanel.tsx`, then `CategoryIcon.tsx` and `categoryTint.ts` once those are gone, `src/components/lessons/LessonSubjectIcon.tsx`, `src/components/provider/OnboardingWizard.tsx`, `src/lib/icons/categoryIcons.tsx`. Also review `src/components/famio/CustomerFloatingPanel.tsx`, `ProviderPageHero.tsx`, `StepHeader.tsx`: only test mocks or the issue68 fixture reference them, so remove those `vi.mock` lines in the same PR. Keep `src/components/ui/*` (shadcn kit used by Lovable), `src/integrations/supabase/*` (Lovable-managed) and `src/lib/db/admin-operations-queries.ts` (check with the admin work first). Run `tsc`, the full Vitest suite, the mobile typecheck and the bundle checks.
+Each file was checked again before deletion: no import, `@/…` alias, `@shared/*` alias, dynamic `import()` or exported name in `src/`, `mobile/`, `qa/`, `supabase/functions/` or `scripts/`.
+
+Deleted:
+
+- `src/components/famio/BookingSuccessIllustration.tsx`, `src/components/famio/ProviderWeekAvailability.tsx`
+- `src/components/home/HomeCategoryGrid.tsx`, `HomeFeaturedCarousel.tsx`, `HomeHeroPanel.tsx`, then `CategoryIcon.tsx` and `categoryTint.ts` (their only users were `HomeCategoryGrid.tsx` and each other)
+- `src/components/lessons/LessonSubjectIcon.tsx`
+- `src/components/provider/OnboardingWizard.tsx` (an unused re-export of `ProviderOnboardingFlow`)
+- `src/lib/icons/categoryIcons.tsx`
+- `src/components/famio/CustomerFloatingPanel.tsx` and `StepHeader.tsx`, with the dead `vi.mock` of `CustomerFloatingPanel` in `src/routes/__tests__/otp.screen.test.tsx`
+
+Kept:
+
+- `src/components/famio/ProviderPageHero.tsx`: the issue68 harness fixture `ProviderOnboardingFlow.pre68.tsx` imports it. Its `vi.mock` lines in three tests stay with it. Delete it, and those mocks, if the fixture stops using it.
+- `src/components/ui/*`: shadcn kit used by Lovable.
+- `src/integrations/supabase/*`: managed by Lovable.
+- `src/lib/db/admin-operations-queries.ts`: still not imported anywhere after the admin v5 work; the admin notifications page uses `admin-notification-queries.ts` instead. Kept until the admin owner decides whether to use or drop it.
 
 ### B5. Group the flat `qa/` root (risk: high, last)
 

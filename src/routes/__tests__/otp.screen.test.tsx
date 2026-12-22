@@ -70,10 +70,6 @@ vi.mock("@/components/famio/CustomerPageHero", () => ({
   CustomerPageHero: ({ title }: { title: string }) => <h1>{title}</h1>,
 }));
 
-vi.mock("@/components/famio/CustomerFloatingPanel", () => ({
-  CustomerFloatingPanel: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-}));
-
 vi.mock("@/components/auth/OtpCodeInput", () => ({
   OtpCodeInput: ({ onComplete }: { onComplete?: (v: string) => void }) => (
     <button type="button" data-testid="otp-code-input" onClick={() => onComplete?.("123456")} />
