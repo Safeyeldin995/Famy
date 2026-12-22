@@ -388,13 +388,25 @@ export async function customerZoneNameAr() {
   return (match ?? (zones ?? []).find((z) => z.name_en === "Local CI Zone"))?.name_ar;
 }
 
-/** Accept every submitted item still waiting on the provider review page, one by one. */
+/**
+ * Accept every submitted item still waiting on the provider review page, one by one.
+ * Teaching groups and certificates come from their own queries and are listed after the
+ * documents and services, so count only once the page says every item is loaded. Each click
+ * is confirmed by one more accepted item, which an item listed late cannot change.
+ */
 export async function acceptAllItems(page: Page) {
-  const open = page.getByTestId("review-item").getByRole("button", { name: "قبول", exact: true, pressed: false });
+  const accept = (pressed: boolean) =>
+    page.getByTestId("review-item").getByRole("button", { name: "قبول", exact: true, pressed });
+  await pwExpect(
+    page.locator('[data-testid="provider-review-items"][aria-busy="false"]'),
+    "every review item is loaded",
+  ).toBeVisible({ timeout: 30_000 });
   await pwExpect(page.getByTestId("review-item").first()).toBeVisible({ timeout: 30_000 });
-  for (let left = await open.count(); left > 0; left = await open.count()) {
+  const open = accept(false);
+  while ((await open.count()) > 0) {
+    const accepted = await accept(true).count();
     await open.first().click();
-    await pwExpect(open).toHaveCount(left - 1, { timeout: 30_000 });
+    await pwExpect(accept(true), "the clicked item is accepted").toHaveCount(accepted + 1, { timeout: 30_000 });
   }
 }
 
