@@ -26,8 +26,11 @@ async function copyBooking(customerId: string, status: "disputed" | "no_show", d
   delete row.created_at;
   delete row.updated_at;
   const start = Date.now() - daysAgo * 86_400_000;
+  const child = await db.from("family_members").select("id").eq("customer_id", customerId).single();
+  if (child.error) throw child.error;
   Object.assign(row, {
     customer_id: customerId,
+    family_member_id: child.data.id,
     status,
     start_at: new Date(start).toISOString(),
     end_at: new Date(start + 3_600_000).toISOString(),
