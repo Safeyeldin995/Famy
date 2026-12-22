@@ -197,7 +197,7 @@ function PaymentCard({ payment: p, cashRecorded }: { payment: any; cashRecorded:
   const failure = (error?: unknown) =>
     toast.error(t(adminMoneyErrorKey((error as { message?: string } | null)?.message)));
   return (
-    <li className="min-w-0 space-y-3 rounded-2xl border border-border bg-surface p-4">
+    <li data-testid="admin-row" className="min-w-0 space-y-3 rounded-2xl border border-border bg-surface p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <strong className="text-lg">{formatEGP(Number(p.amount ?? 0))}</strong>
         <span

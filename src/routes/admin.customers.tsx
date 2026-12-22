@@ -119,7 +119,7 @@ function CustomerManagement() {
                   {formatEGP(c.totalSpent)}
                 </AdminTableTd>
                 <AdminTableTd>
-                  <AdminStatusBadge tone={c.is_suspended ? "danger" : "success"}>
+                  <AdminStatusBadge tone={c.is_suspended ? "problem" : "ok"}>
                     {c.is_suspended ? t("admin.providers.suspended") : t("admin.customers.active")}
                   </AdminStatusBadge>
                 </AdminTableTd>

@@ -50,10 +50,10 @@ export function AdminPendingNursingDocuments() {
               hash="admin-provider-credentials"
               className="focus-ring flex min-h-11 items-center justify-between gap-2 rounded-xl px-2 text-sm hover:bg-surface-2"
             >
-              <span className="min-w-0 truncate font-semibold">
+              <span className="min-w-0 break-words font-semibold">
                 {doc.provider?.profile?.full_name || t("admin.provider.unnamed")}
               </span>
-              <span className="min-w-0 truncate text-muted-foreground">
+              <span className="min-w-0 break-words text-muted-foreground">
                 {t(`providerDocuments.${doc.type}`)}
               </span>
             </Link>

@@ -234,7 +234,7 @@ export function AdminReportsUgc() {
       {tab === "reports" ? (
       <ul className="mt-6 space-y-3">
         {(q.data ?? []).map((row) => (
-          <li key={row.id} className="rounded-2xl border border-border bg-surface p-4 shadow-sm">
+          <li key={row.id} data-testid="admin-row" className="rounded-2xl border border-border bg-surface p-4 shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-semibold">
                 {t(`admin.reportsUgc.subjectTypes.${row.subject_type}`)} ·{" "}

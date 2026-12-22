@@ -7,8 +7,10 @@ export function AdminSearchBar({
   placeholder,
   className = "",
   autoFocus = false,
+  inputClassName = "bg-surface",
 }: {
   autoFocus?: boolean;
+  inputClassName?: string;
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
@@ -25,7 +27,7 @@ export function AdminSearchBar({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder ?? t("common.search", "Search")}
-        className="focus-ring h-10 w-full rounded-lg border border-border/60 bg-surface py-2 ps-9 pe-3 text-base font-medium sm:text-sm"
+        className={`focus-ring h-[42px] w-full rounded-xl py-2 ps-9 pe-3 text-base sm:text-sm ${inputClassName}`}
       />
     </div>
   );

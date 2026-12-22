@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+/** White, radius 18, no border, no shadow. `padding={false}` for lists and tables. */
 export function AdminCard({
   children,
   className = "",
@@ -11,7 +12,7 @@ export function AdminCard({
 }) {
   return (
     <div
-      className={`rounded-xl border border-border/50 bg-surface shadow-sm ${padding ? "p-4" : ""} ${className}`}
+      className={`rounded-[18px] bg-surface ${padding ? "p-4 sm:p-5" : ""} ${className}`}
     >
       {children}
     </div>

@@ -15,7 +15,11 @@ function AdminProviderStatementPrintRoute() {
   const { id } = Route.useParams();
   const { from, to } = Route.useSearch();
   if (!from || !to) {
-    return <p className="p-6 text-sm">{t("admin.statement.printRangeRequired")}</p>;
+    return <main className="p-6 text-sm">{t("admin.statement.printRangeRequired")}</main>;
   }
-  return <AdminProviderStatementPrint providerId={id} from={from} to={to} />;
+  return (
+    <main>
+      <AdminProviderStatementPrint providerId={id} from={from} to={to} />
+    </main>
+  );
 }
