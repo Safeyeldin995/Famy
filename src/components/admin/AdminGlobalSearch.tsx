@@ -26,12 +26,12 @@ export function AdminGlobalSearch() {
 
   return (
     <>
-      <div className="hidden w-full max-w-md md:block">
+      <div className="hidden w-full max-w-[520px] md:block">
         <AdminGlobalSearchPanel />
       </div>
       <button
         type="button"
-        className="focus-ring grid h-11 w-11 place-items-center rounded-lg border border-border bg-surface text-foreground md:hidden"
+        className="focus-ring grid h-11 w-11 place-items-center rounded-xl bg-background text-foreground md:hidden"
         onClick={() => setSheetOpen(true)}
         aria-label={t("admin.globalSearch.open")}
       >
@@ -107,6 +107,7 @@ function AdminGlobalSearchPanel({
         }}
         placeholder={t("admin.globalSearch.placeholder")}
         className="w-full"
+        inputClassName="bg-background"
       />
       {open && debounced.trim().length >= 2 ? (
         <div className="absolute inset-x-0 top-full z-40 mt-1 max-h-[min(24rem,60vh)] overflow-y-auto rounded-xl border border-border bg-surface p-2 shadow-lg">

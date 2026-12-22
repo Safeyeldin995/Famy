@@ -643,3 +643,15 @@ html[data-hide-dev-overlays="1"] [class*="vercel-live-feedback"] {
     font-size: max(16px, 1em);
   }
 }
+
+/* Admin v5 surface. Scoped to pages inside the admin shell, portals included.
+   The pink is a shade deeper than the site's so white text on it meets AA, and
+   nothing in the admin is set smaller than 13px. */
+:root:has([data-admin-shell]) {
+  --background: #f6f3f5;
+  --brand: #d50b66;
+  --muted-foreground: #5b4e56;
+  --text-xs: 13px;
+  --text-xs--line-height: 1.5;
+  --text-pro-12: 13px;
+}

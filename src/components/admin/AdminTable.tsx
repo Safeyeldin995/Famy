@@ -1,3 +1,8 @@
+/**
+ * Tables: AdminTable + AdminTableHead/Th/Body/Row/Td build a custom table with a
+ * sticky header; AdminResponsiveTable (rows, columns, rowKey, actions) is a table
+ * on wide screens and cards on phones.
+ */
 import type { ReactNode } from "react";
 
 export function AdminTable({
@@ -11,7 +16,7 @@ export function AdminTable({
     // The table scrolls inside its own box, so the header row stays visible
     // while the owner scrolls a long list (#773).
     <div
-      className={`max-h-[75dvh] overflow-auto overscroll-x-contain rounded-xl border border-border/50 ${className}`}
+      className={`max-h-[75dvh] overflow-auto overscroll-x-contain rounded-[18px] bg-surface ${className}`}
     >
       <table className="w-full min-w-[640px] border-collapse text-sm">{children}</table>
     </div>
@@ -20,8 +25,8 @@ export function AdminTable({
 
 export function AdminTableHead({ children }: { children: ReactNode }) {
   return (
-    <thead className="sticky top-0 z-10 bg-surface-2">
-      <tr className="border-b border-border/60 text-start text-xs font-bold text-muted-foreground">
+    <thead className="sticky top-0 z-10 bg-[#fbf9fa]">
+      <tr className="border-b border-border text-start text-[13px] font-bold text-muted-foreground">
         {children}
       </tr>
     </thead>
@@ -35,11 +40,11 @@ export function AdminTableTh({
   children?: ReactNode;
   className?: string;
 }) {
-  return <th className={`whitespace-nowrap px-3 py-2.5 text-start font-bold ${className}`}>{children}</th>;
+  return <th className={`whitespace-nowrap px-4 py-3 text-start font-bold ${className}`}>{children}</th>;
 }
 
 export function AdminTableBody({ children }: { children: ReactNode }) {
-  return <tbody className="divide-y divide-border/40 bg-surface">{children}</tbody>;
+  return <tbody className="divide-y divide-border bg-surface">{children}</tbody>;
 }
 
 export function AdminTableRow({
@@ -70,7 +75,7 @@ export function AdminTableTd({
   children: ReactNode;
   className?: string;
 }) {
-  return <td className={`px-3 py-3 align-middle text-sm ${className}`}>{children}</td>;
+  return <td className={`px-4 py-3 align-middle text-sm ${className}`}>{children}</td>;
 }
 
 /** One column of {@link AdminResponsiveTable}. */
@@ -149,16 +154,16 @@ export function AdminResponsiveTable<T>({
       </div>
       <ul className="grid gap-2 md:hidden">
         {rows.map((row) => (
-          <li key={rowKey(row)} className="rounded-2xl border border-border bg-surface p-3">
+          <li key={rowKey(row)} className="rounded-[18px] bg-surface p-4">
             <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0 break-words text-sm font-bold">{primary.cell(row)}</div>
+              <div className="min-w-0 break-words text-[15px] font-bold">{primary.cell(row)}</div>
               {badge ? <div className="shrink-0">{badge.cell(row)}</div> : null}
             </div>
             {rest.length > 0 ? (
               <dl className="mt-2 grid gap-1 text-sm">
                 {rest.map((c) => (
                   <div key={c.key} className="flex min-w-0 items-baseline justify-between gap-3">
-                    <dt className="shrink-0 text-xs text-muted-foreground">{c.header}</dt>
+                    <dt className="shrink-0 text-[13px] text-muted-foreground">{c.header}</dt>
                     <dd
                       className={`min-w-0 text-end ${c.nowrap ? "whitespace-nowrap tabular-nums" : "break-words"}`}
                     >

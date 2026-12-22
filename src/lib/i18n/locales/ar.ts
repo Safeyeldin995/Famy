@@ -4366,7 +4366,7 @@ const ar: Translation = {
     googlePayLabel: "Google Pay",
   },
   admin: {
-    confirm: { busy: "لحظة…" },
+    confirm: { busy: "لحظة…", name: "الاسم", amount: "المبلغ", result: "النتيجة" },
     reportsUgc: {
       title: "بلاغات المحتوى",
       subtitle: "بلاغات المستخدمين عن المحادثات والتقييمات العامة، الأقدم أولا",
@@ -4718,8 +4718,6 @@ const ar: Translation = {
         studentLinks: "ربط الطلاب بأولياء الأمور",
         onlineReports: "حصص أونلاين",
       },
-      collapseSidebar: "طي القائمة الجانبية",
-      expandSidebar: "توسيع القائمة الجانبية",
       navAria: "تنقل لوحة الإدارة",
     },
     index: {
@@ -5348,7 +5346,7 @@ const ar: Translation = {
       loadMore: "عرض المزيد",
     },
     globalSearch: {
-      placeholder: "ابحث عن عميل أو مقدم خدمة أو حجز",
+      placeholder: "ابحث برقم الهاتف أو الاسم أو رقم الحجز",
       error: "تعذر البحث، حاول مرة أخرى",
       empty: "لا توجد نتائج",
       customers: "العملاء",
@@ -7428,18 +7426,18 @@ Object.assign(ar, {
 Object.assign(ar, {
   adminNav: {
     group: {
-      decide: "بانتظار قرارك",
-      work: "العمل",
-      money: "المالية",
+      decide: "يحتاج قرارك",
+      work: "التشغيل",
+      money: "المال",
       growth: "النمو",
       settings: "الإعدادات",
     },
     section: {
-      providers: "المدرسون والجليسات",
-      complaints: "الشكاوى والبلاغات",
-      settings: "العمولة والإعدادات",
-      catalog: "الخدمات والمناطق",
-      paymentSetup: "طرق الدفع والإلغاء",
+      join: "طلبات الانضمام",
+      providers: "مقدمو الخدمة",
+      complaints: "الشكاوى",
+      outreach: "الإشعارات والعروض",
+      settings: "الإعدادات",
       system: "أعطال النظام والسجل",
     },
     today: "اليوم",
@@ -7451,7 +7449,7 @@ Object.assign(ar, {
     bookings: "الحجوزات",
     payments: "المدفوعات",
     wallets: "المحافظ",
-    finance: "حسابات مقدمي الخدمة",
+    finance: "المالية",
     reports: "التقارير",
     onlineReports: "أونلاين",
     reportsGeneral: "عام",
@@ -7465,7 +7463,7 @@ Object.assign(ar, {
     documentsExpiring: "مستندات قاربت على الانتهاء",
     studentLinks: "الطلاب وأولياء الأمور",
     areaRequests: "مناطق مطلوبة",
-    demand: "طلبات العملاء",
+    demand: "العملاء المحتملون",
     tutorDemand: "مدرسون مطلوبون",
     zones: "المناطق",
     services: "الخدمات",
@@ -7473,6 +7471,10 @@ Object.assign(ar, {
     campaigns: "الحملات",
     settings: "الإعدادات",
     auditLog: "سجل التعديلات",
+    joinApplications: "طلبات الانضمام",
+    allProviders: "كل مقدمي الخدمة",
+    providerAccounts: "حسابات مقدمي الخدمة",
+    commission: "العمولة والحجز",
   },
   adminTutorDemand: {
     title: "ما يبحث عنه الطلاب",

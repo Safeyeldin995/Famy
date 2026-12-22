@@ -29,7 +29,7 @@ export function AdminCustomerCard({ customer: c }: { customer: CustomerCardData 
             {c.phone || "—"}
           </bdi>
         </div>
-        <AdminStatusBadge tone={c.is_suspended ? "danger" : "success"}>
+        <AdminStatusBadge tone={c.is_suspended ? "problem" : "ok"}>
           {c.is_suspended ? t("admin.providers.suspended") : t("admin.customers.active")}
         </AdminStatusBadge>
       </div>
