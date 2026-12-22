@@ -115,6 +115,16 @@ test("approve a full application, then suspend and unsuspend the provider", asyn
   await tab(page, "موثق").click();
   await expect(row(page, account)).toHaveCount(1, { timeout: 30_000 });
 
+  // Clicking anywhere on the row opens the provider, as before.
+  await row(page, account).locator("td").nth(2).click();
+  await expect(page.getByRole("heading", { level: 1, name: account.fullName })).toBeVisible({
+    timeout: 30_000,
+  });
+  await backToList(page);
+  await tab(page, "موثق").click();
+  await search(page, account);
+  await expect(row(page, account)).toHaveCount(1, { timeout: 30_000 });
+
   // Suspend from the row.
   const suspendedBefore = await tabCount(page, "موقوف");
   await row(page, account).getByRole("button", { name: "إيقاف", exact: true }).click();

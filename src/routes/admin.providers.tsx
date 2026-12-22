@@ -1,5 +1,5 @@
 import { AdminLink as Link } from "@/components/admin/AdminNavigation";
-import { createFileRoute, useRouterState } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -42,6 +42,7 @@ function useDebounced(value: string, ms: number) {
 }
 
 function ProviderManagement() {
+  const nav = useNavigate();
   const { t } = useTranslation();
   const queueParam = useRouterState({
     select: (state) => (state.location.search as Record<string, unknown>).queue,
@@ -267,6 +268,11 @@ function ProviderManagement() {
           columns={columns}
           rowKey={(p) => p.id}
           actions={rowActions}
+          rowTestId="admin-row"
+          // Opening a row by clicking anywhere on it, as the list always did.
+          onRowClick={(p) =>
+            void nav({ to: "/admin/provider/$id" as never, params: { id: p.id } as never })
+          }
         />
       )}
       {suspendTarget && !suspendTarget.active && (

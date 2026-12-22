@@ -42,8 +42,7 @@ export async function openAdmin(
 export async function settle(page: Page) {
   await waitForHydration(page);
   // A loaded machine can take a while to pass the role and two-factor checks.
-  // `first`: the provider review page still nests its own <main> inside the shell's.
-  await expect(page.getByRole("main").first()).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole("main")).toBeVisible({ timeout: 60_000 });
   await page.waitForLoadState("networkidle");
   await expect(page.locator(".animate-pulse, .animate-spin")).toHaveCount(0, { timeout: 30_000 });
   await expect(page.getByText(/^(جار التحميل…|Loading…)$/)).toHaveCount(0, { timeout: 30_000 });

@@ -167,7 +167,7 @@ function itemsOf(page: import("@playwright/test").Page, href: string) {
   if (href.startsWith("/admin/payments")) return main.getByRole("listitem").filter({ has: page.getByRole("link", { name: /^الحجز #/ }) });
   if (href.startsWith("/admin/bookings#online-session-reviews")) return main.getByRole("button", { name: "تجاهل المراجعة" });
   // One table row per provider (the badge counts providers).
-  if (href.startsWith("/admin/providers?queue=")) return main.locator("table tbody tr");
+  if (href.startsWith("/admin/providers?queue=")) return main.getByTestId("admin-row").filter({ visible: true });
   if (href.startsWith("/admin/service-requests")) return main.getByRole("listitem").filter({ hasNot: page.getByRole("navigation") }).filter({ has: page.getByRole("link") }).filter({ hasNotText: /^المدرسون والجليسات|^طلبات|^مستندات/ });
   if (href.startsWith("/admin/finance")) return main.getByTestId("admin-cash-blocked").filter({ visible: true });
   // Every other admin list marks its items the same way.
