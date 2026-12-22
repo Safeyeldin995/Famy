@@ -166,10 +166,8 @@ function itemsOf(page: import("@playwright/test").Page, href: string) {
   const main = page.getByRole("main");
   if (href.startsWith("/admin/payments")) return main.getByRole("listitem").filter({ has: page.getByRole("link", { name: /^الحجز #/ }) });
   if (href.startsWith("/admin/bookings#online-session-reviews")) return main.getByRole("button", { name: "تجاهل المراجعة" });
-  // Tutors with a pending subject group: one provider row each (the badge counts providers).
-  if (href.startsWith("/admin/providers?queue=pending_teaching_groups") || href.startsWith("/admin/providers?queue=pending_services"))
-    return main.locator("ul.divide-y > li");
-  if (href.startsWith("/admin/providers?queue=")) return main.getByRole("link", { name: "مراجعة الطلب" });
+  // One table row per provider (the badge counts providers).
+  if (href.startsWith("/admin/providers?queue=")) return main.locator("table tbody tr");
   if (href.startsWith("/admin/service-requests")) return main.getByRole("listitem").filter({ hasNot: page.getByRole("navigation") }).filter({ has: page.getByRole("link") }).filter({ hasNotText: /^المدرسون والجليسات|^طلبات|^مستندات/ });
   throw new Error(`no list rule for the «مطلوب منك» link ${href}: add one to itemsOf`);
 }

@@ -15,6 +15,7 @@ test("admin nurse verification queue shows pending nursing documents", async ({ 
 
   try {
     await page.goto("/admin/providers");
+    await page.getByTestId("admin-provider-alerts").getByRole("button").click();
     const queue = page.getByTestId("admin-nursing-doc-queue");
     await expect(queue).toBeVisible();
     await expect(queue.getByText(/كارنيه نقابة التمريض/)).toBeVisible();

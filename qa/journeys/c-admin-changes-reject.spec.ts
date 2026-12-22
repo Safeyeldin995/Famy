@@ -22,9 +22,16 @@ test("c1. admin requests changes; provider sees the reason, edits and resubmits"
   const admin = await openAs(browser, "admin");
   await admin.page.goto(`/admin/provider/${app.providerId}`);
   await expect(admin.page.getByRole("heading", { name: account.fullName })).toBeVisible({ timeout: 30_000 });
-  await admin.page.getByRole("button", { name: "طلب تعديل" }).first().click();
-  await admin.page.getByRole("textbox").last().fill(reason);
-  await admin.page.getByRole("button", { name: "تأكيد" }).last().click();
+  // Reject the one item that needs a change, then send it with «اطلب تعديل».
+  const photo = admin.page.getByTestId("review-item").filter({ hasText: "صورة الملف الشخصي" });
+  await photo.getByRole("button", { name: "رفض", exact: true }).click();
+  await photo.getByRole("textbox").fill(reason);
+  await photo.getByRole("button", { name: "تأكيد" }).click();
+  await expect(photo.getByRole("button", { name: "رفض", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(admin.page.getByRole("button", { name: "اعتماد الطلب" })).toBeDisabled();
+  await admin.page.getByRole("button", { name: "اطلب تعديل صورة الملف الشخصي" }).click();
+  await expect(admin.page.getByRole("dialog")).toContainText(`صورة الملف الشخصي: ${reason}`);
+  await admin.page.getByRole("dialog").getByRole("button", { name: "إرسال طلب التعديل" }).click();
   await expect(admin.page.locator("header").getByText("تعديلات مطلوبة", { exact: true })).toBeVisible({ timeout: 30_000 });
   await snap(admin.page, "c1-admin-requested-changes");
   await admin.context.close();
@@ -83,7 +90,7 @@ test("c2. admin rejects; provider sees the rejection reason", async ({ browser }
   const admin = await openAs(browser, "admin");
   await admin.page.goto(`/admin/provider/${app.providerId}`);
   await expect(admin.page.getByRole("heading", { name: account.fullName })).toBeVisible({ timeout: 30_000 });
-  await admin.page.getByRole("button", { name: "رفض الطلب" }).first().click();
+  await admin.page.getByRole("button", { name: "رفض الطلب نهائيا" }).click();
   await admin.page.getByRole("textbox").last().fill(reason);
   await admin.page.getByRole("button", { name: "تأكيد" }).last().click();
   await expect(admin.page.getByText("غير مقبول").or(admin.page.getByText("مرفوض")).first()).toBeVisible({ timeout: 30_000 });

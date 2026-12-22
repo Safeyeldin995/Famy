@@ -388,3 +388,23 @@ export async function customerZoneNameAr() {
   const match = (zones ?? []).find((z) => z.name_en === address?.area);
   return (match ?? (zones ?? []).find((z) => z.name_en === "Local CI Zone"))?.name_ar;
 }
+
+/** Accept every submitted item still waiting on the provider review page, one by one. */
+export async function acceptAllItems(page: Page) {
+  const open = page.getByTestId("review-item").getByRole("button", { name: "قبول", exact: true, pressed: false });
+  await pwExpect(page.getByTestId("review-item").first()).toBeVisible({ timeout: 30_000 });
+  for (let left = await open.count(); left > 0; left = await open.count()) {
+    await open.first().click();
+    await pwExpect(open).toHaveCount(left - 1, { timeout: 30_000 });
+  }
+}
+
+/** «اعتماد الطلب» after accepting each item: opens only when every required item is accepted. */
+export async function acceptAndApprove(page: Page) {
+  const approve = page.getByRole("button", { name: "اعتماد الطلب" });
+  await pwExpect(approve).toBeVisible({ timeout: 30_000 });
+  await acceptAllItems(page);
+  await pwExpect(approve).toBeEnabled({ timeout: 30_000 });
+  await approve.click();
+  await page.getByRole("dialog").getByRole("button", { name: "اعتماد الطلب" }).click();
+}
