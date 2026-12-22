@@ -172,17 +172,12 @@ test("dm1. confirm an InstaPay receipt, then refund it to the wallet", async ({ 
   // The same refund from the bookings page names the customer too; back out without refunding.
   const bookings = await context.newPage();
   await bookings.goto(`/admin/bookings?booking=${bookingId}`);
-  const item = bookings
-    .getByRole("listitem")
-    .filter({ hasText: `#${bookingId.replace(/-/g, "").slice(0, 6).toUpperCase()}` });
+  const code = `#${bookingId.replace(/-/g, "").slice(0, 6).toUpperCase()}`;
+  const item = bookings.getByTestId("admin-row").filter({ hasText: code });
+  await expect(item).toHaveCount(1, { timeout: 30_000 });
+  // A booking opened by its link shows its details already.
   const card = item.getByRole("region", { name: "المبالغ" });
-  // The list can re-render while it settles; retry the toggle until it is open.
-  await expect(async () => {
-    if (!(await item.getByRole("button", { name: "إخفاء التفاصيل" }).isVisible())) {
-      await item.getByRole("button", { name: "التفاصيل" }).click();
-    }
-    await expect(card).toBeVisible({ timeout: 2_000 });
-  }).toPass();
+  await expect(card).toBeVisible({ timeout: 30_000 });
   await card.getByRole("button", { name: "رد إلى المحفظة" }).click();
   const other = await expectSheet(
     bookings,
