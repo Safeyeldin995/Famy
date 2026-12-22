@@ -172,11 +172,11 @@ function itemsOf(page: import("@playwright/test").Page, href: string) {
   if (href.startsWith("/admin/providers?queue=pending_teaching_groups") || href.startsWith("/admin/providers?queue=pending_services"))
     return main.locator("ul.divide-y > li");
   if (href.startsWith("/admin/providers?queue=")) return main.getByRole("link", { name: "مراجعة الطلب" });
-  if (href.startsWith("/admin/finance"))
-    return main.getByTestId("admin-cash-blocked").filter({ visible: true });
-  if (/^\/admin\/(price-change-requests|bookings|cases|online-lesson-issues|reports-ugc|documents-expiring)/.test(href))
-    return main.getByTestId("admin-row").filter({ visible: true });
   if (href.startsWith("/admin/service-requests")) return main.getByRole("listitem").filter({ hasNot: page.getByRole("navigation") }).filter({ has: page.getByRole("link") }).filter({ hasNotText: /^المدرسون والجليسات|^طلبات|^مستندات/ });
+  if (href.startsWith("/admin/finance")) return main.getByTestId("admin-cash-blocked").filter({ visible: true });
+  // Every other admin list marks its items the same way.
+  if (/^\/admin\/(cases|bookings|price-change-requests|documents-expiring|online-lesson-issues|reports-ugc)\b/.test(href))
+    return main.getByTestId("admin-row");
   throw new Error(`no list rule for the «مطلوب منك» link ${href}: add one to itemsOf`);
 }
 

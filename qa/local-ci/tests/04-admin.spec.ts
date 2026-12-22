@@ -47,7 +47,7 @@ test.describe.serial("admin", () => {
 
   test("global search finds a customer by an international phone number", async ({ page, errors }) => {
     await page.goto("/admin");
-    const search = page.getByPlaceholder(/ابحث برقم الهاتف أو الاسم أو رقم الحجز/);
+    const search = page.getByPlaceholder("ابحث برقم الهاتف أو الاسم أو رقم الحجز");
     await search.fill(`+20${LOCAL_CI_USERS.customer.phone.slice(1)}`);
     const result = page.getByRole("button", { name: new RegExp(LOCAL_CI_USERS.customer.fullName) });
     await expect(result).toBeVisible();
@@ -138,7 +138,7 @@ test.describe.serial("admin", () => {
   });
   test("«الإشعارات»: test notification shows in the log; problems card opens failures", async ({ page, errors }) => {
     await page.goto("/admin/notifications?tab=setup");
-    await expect(page.getByRole("heading", { name: "الإشعارات", level: 1 })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "الإشعارات والعروض", level: 1 })).toBeVisible();
     await expect(page.getByText("الأجهزة التي تصلها الإشعارات")).toBeVisible();
     // #699: the test email goes to an address the admin types; the card shows each channel.
     await page.getByLabel("إرسال البريد إلى (اختياري)").fill("famy.e2e.test@example.com");
