@@ -41,34 +41,34 @@ export function AdminFinanceHomeStrip() {
         >
           <Link
             to="/admin/finance"
-            className="focus-ring flex min-h-16 flex-col justify-center gap-1 rounded-2xl border border-border bg-surface px-4 py-3 shadow-sm hover:border-brand"
+            className="focus-ring flex min-h-16 flex-col justify-center gap-1 rounded-[18px] bg-surface px-4 py-3"
           >
-            <span className="text-xs font-bold text-muted-foreground">
+            <span className="text-[13px] font-bold text-muted-foreground">
               {t("admin.finance.pendingSettlements")}
             </span>
-            <span className="text-lg font-extrabold tabular-nums text-brand-text">
+            <span className="text-[26px] font-bold tabular-nums text-brand-text">
               {pendingCount.toLocaleString("en-US")}
             </span>
-            <span className="text-xs font-semibold text-muted-foreground">
+            <span className="text-[13px] font-semibold text-muted-foreground">
               {formatEGP(pendingAmount)}
             </span>
           </Link>
           <Link
             to="/admin/finance"
-            className="focus-ring flex min-h-16 flex-col justify-center gap-1 rounded-2xl border border-border bg-surface px-4 py-3 shadow-sm hover:border-brand"
+            className="focus-ring flex min-h-16 flex-col justify-center gap-1 rounded-[18px] bg-surface px-4 py-3"
           >
-            <span className="text-xs font-bold text-muted-foreground">
+            <span className="text-[13px] font-bold text-muted-foreground">
               {t("adminWorkQueue.providers_at_cash_limit")}
             </span>
             <span
-              className={`text-lg font-extrabold tabular-nums ${atLimit > 0 ? "text-destructive" : "text-muted-foreground"}`}
+              className={`text-[26px] font-bold tabular-nums ${atLimit > 0 ? "text-destructive" : "text-muted-foreground"}`}
             >
               {atLimit.toLocaleString("en-US")}
             </span>
           </Link>
           <Link
             to="/admin/finance"
-            className="focus-ring flex min-h-16 items-center justify-center rounded-2xl border border-dashed border-border bg-surface-2/40 px-4 py-3 text-sm font-bold text-brand-text hover:border-brand"
+            className="focus-ring flex min-h-16 items-center justify-center rounded-[18px] bg-surface px-4 py-3 text-sm font-bold text-brand-text"
           >
             {t("admin.finance.openDashboard")}
           </Link>

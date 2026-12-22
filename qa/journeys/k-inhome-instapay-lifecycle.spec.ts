@@ -100,16 +100,16 @@ test("e-home InstaPay + f-home. receipt, visit to completed, admin confirms, rat
   // Admin confirms the InstaPay transfer after the visit.
   const admin = await openAs(browser, "admin");
   await admin.page.goto("/admin/payments");
-  // The tab reads «إيصالات» until the counts load, then «إيصالات (n)».
-  await admin.page.getByRole("link", { name: /^إيصالات( \(\d+\))?$/ }).click();
+  // The receipts list is in the payments filter menu.
+  await admin.page.getByRole("combobox", { name: "تصفية" }).selectOption("receipts_ready");
   await expect(admin.page).toHaveURL(/tab=receipts_ready/);
   // Find the receipt the way an admin does: search by the customer's name, wait for the results.
   await admin.page.getByRole("textbox", { name: "ابحث بالاسم أو رقم الحجز" }).fill(customer.fullName);
-  await expect(admin.page.locator('ul[aria-busy="false"]'), "the search results are loaded").toBeVisible({ timeout: 30_000 });
-  const card = admin.page.getByRole("listitem").filter({ hasText: customer.fullName }).first();
+  await expect(admin.page.locator('[data-testid="payment-list"][aria-busy="false"]'), "the search results are loaded").toBeVisible({ timeout: 30_000 });
+  const card = admin.page.getByRole("row").filter({ hasText: customer.fullName }).first();
   await expect(card, "the receipt is in the admin receipts list").toBeVisible({ timeout: 30_000 });
-  await card.getByRole("button", { name: "تأكيد استلام المبلغ" }).click();
-  await card.getByRole("group", { name: "هل وصل المبلغ إلى حساب فامي؟" }).getByRole("button", { name: "تأكيد", exact: true }).click();
+  await card.getByRole("button", { name: "تأكيد الاستلام" }).click();
+  await admin.page.getByRole("dialog").getByRole("button", { name: "تأكيد الاستلام", exact: true }).click();
   await expect(admin.page.getByText("تم الحفظ").or(admin.page.getByText(/تم/)).first()).toBeVisible({ timeout: 30_000 });
   await snap(admin.page, "ehome-admin-confirmed-instapay");
   await admin.context.close();

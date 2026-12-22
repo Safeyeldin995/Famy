@@ -6,6 +6,7 @@ import { adminErrorText } from "@/lib/admin/adminErrorText";
 import { adminDate } from "@/components/admin/adminPresentation";
 import { AdminConfirmModal } from "@/components/admin/AdminConfirmModal";
 import { AdminQueryError } from "@/components/admin/AdminQueryError";
+import { MoneySummary } from "@/components/admin/money/MoneyConfirmSheet";
 import { AdminLink as Link } from "@/components/admin/AdminNavigation";
 import { bookingCode } from "@/components/admin/operations";
 import {
@@ -33,13 +34,13 @@ export function AdminWalletPanel({
 
   return (
     <section
-      className="rounded-2xl border border-border/60 bg-surface p-4 shadow-sm"
+      className="rounded-[18px] bg-surface p-4"
       aria-label={t("adminWallet.title")}
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="text-sm font-extrabold">{t("adminWallet.title")}</h3>
-          <p className="text-xl font-extrabold tabular-nums">
+          <h3 className="text-[17px] font-bold">{t("adminWallet.title")}</h3>
+          <p className="text-[26px] font-bold tabular-nums">
             {q.data ? egp(q.data.balance) : "—"}
           </p>
         </div>
@@ -47,7 +48,7 @@ export function AdminWalletPanel({
           <button
             type="button"
             onClick={() => setDirection("credit")}
-            className="focus-ring rounded-lg bg-brand px-3 py-2 text-xs font-bold text-brand-foreground"
+            className="focus-ring min-h-11 rounded-full bg-brand px-4 text-sm font-bold text-brand-foreground"
           >
             {t("adminWallet.add")}
           </button>
@@ -55,16 +56,16 @@ export function AdminWalletPanel({
             type="button"
             onClick={() => setDirection("debit")}
             disabled={!q.data || q.data.balance <= 0}
-            className="focus-ring rounded-lg border border-border px-3 py-2 text-xs font-bold disabled:opacity-50"
+            className="focus-ring min-h-11 rounded-full border border-border px-4 text-sm font-bold disabled:opacity-50"
           >
             {t("adminWallet.deduct")}
           </button>
         </div>
       </div>
 
-      <h4 className="mt-4 text-xs font-bold text-muted-foreground">{t("adminWallet.history")}</h4>
+      <h4 className="mt-4 text-[13px] font-bold text-muted-foreground">{t("adminWallet.history")}</h4>
       {q.isLoading ? (
-        <p className="py-2 text-xs text-muted-foreground">{t("common.loading")}</p>
+        <p className="py-2 text-[13px] text-muted-foreground">{t("common.loading")}</p>
       ) : q.isError || !q.data ? (
         <AdminQueryError
           compact
@@ -73,13 +74,13 @@ export function AdminWalletPanel({
           onRetry={() => q.refetch()}
         />
       ) : q.data.items.length === 0 ? (
-        <p className="py-2 text-xs text-muted-foreground">{t("adminWallet.empty")}</p>
+        <p className="py-2 text-[13px] text-muted-foreground">{t("adminWallet.empty")}</p>
       ) : (
         <div className="mt-2">
           {/* #789: on a phone each move is a card, so an amount is never cut off. */}
           <ul className="space-y-2 sm:hidden">
             {q.data.items.map((e) => (
-              <li key={e.id} className="rounded-xl border border-border/60 p-3 text-xs">
+              <li key={e.id} className="rounded-xl border border-border/60 p-3 text-[13px]">
                 <div className="flex items-baseline justify-between gap-3">
                   <span className="min-w-0 font-semibold">
                     {t(`adminWallet.reason.${e.reason}`, {
@@ -128,7 +129,7 @@ export function AdminWalletPanel({
             ))}
           </ul>
           <div className="hidden overflow-x-auto sm:block">
-            <table className="w-full min-w-[640px] text-start text-xs">
+            <table className="w-full min-w-[640px] text-start text-[13px]">
               <thead className="text-muted-foreground">
                 <tr className="border-b border-border/60">
                   <th className="py-2 pe-2 text-start font-semibold">
@@ -198,12 +199,12 @@ export function AdminWalletPanel({
             </table>
           </div>
           {q.data.total > PAGE_SIZE ? (
-            <div className="mt-2 flex items-center justify-between text-xs">
+            <div className="mt-2 flex items-center justify-between text-[13px]">
               <button
                 type="button"
                 disabled={page === 0}
                 onClick={() => setPage((p) => Math.max(0, p - 1))}
-                className="focus-ring rounded-lg border border-border px-3 py-1.5 font-semibold disabled:opacity-50"
+                className="focus-ring min-h-11 rounded-xl border border-border px-4 font-semibold disabled:opacity-50"
               >
                 {t("adminWallet.newer")}
               </button>
@@ -215,7 +216,7 @@ export function AdminWalletPanel({
                 type="button"
                 disabled={(page + 1) * PAGE_SIZE >= q.data.total}
                 onClick={() => setPage((p) => p + 1)}
-                className="focus-ring rounded-lg border border-border px-3 py-1.5 font-semibold disabled:opacity-50"
+                className="focus-ring min-h-11 rounded-xl border border-border px-4 font-semibold disabled:opacity-50"
               >
                 {t("adminWallet.older")}
               </button>
@@ -321,8 +322,20 @@ function WalletAdjustModal({
         )
       }
     >
+      <MoneySummary
+        name={customerName}
+        amount={amountOk ? egp(value) : "—"}
+        result={
+          amountOk
+            ? t("adminWallet.balanceAfterAdjust", {
+                balance: egp(balance),
+                after: egp(direction === "credit" ? balance + value : balance - value),
+              })
+            : t("adminWallet.balanceNow", { amount: egp(balance) })
+        }
+      />
       <div className="mt-3 grid gap-2">
-        <label className="text-xs font-semibold" htmlFor="wallet-adjust-amount">
+        <label className="text-[13px] font-semibold" htmlFor="wallet-adjust-amount">
           {t("adminWallet.amount")}
         </label>
         <input
@@ -335,16 +348,9 @@ function WalletAdjustModal({
           value={amount}
           onChange={(e) => setAmount(e.target.value)}
           aria-invalid={amount.trim() !== "" && !amountOk}
-          className="h-10 rounded-lg border border-border bg-surface px-3 text-sm"
+          className="min-h-11 rounded-lg border border-border bg-surface px-3 text-sm"
         />
-        {direction === "debit" ? (
-          <p
-            className={`text-xs ${Number.isFinite(value) && value > balance ? "text-brand-text" : "text-muted-foreground"}`}
-          >
-            {t("adminWallet.balanceNow", { amount: egp(balance) })}
-          </p>
-        ) : null}
-        <span className="text-xs font-semibold">{t("adminWallet.categoryRequired")}</span>
+        <span className="text-[13px] font-semibold">{t("adminWallet.categoryRequired")}</span>
         <div
           className="flex flex-wrap gap-2"
           role="radiogroup"
@@ -357,7 +363,7 @@ function WalletAdjustModal({
               role="radio"
               aria-checked={category === c}
               onClick={() => setCategory(c)}
-              className={`focus-ring rounded-full border px-3 py-1.5 text-xs font-semibold ${
+              className={`focus-ring min-h-11 rounded-full border px-4 text-sm font-semibold ${
                 category === c ? "border-brand bg-brand/10 text-brand-text" : "border-border"
               }`}
             >
@@ -365,7 +371,7 @@ function WalletAdjustModal({
             </button>
           ))}
         </div>
-        <label className="text-xs font-semibold" htmlFor="wallet-adjust-note">
+        <label className="text-[13px] font-semibold" htmlFor="wallet-adjust-note">
           {category === "other" ? t("adminWallet.noteRequired") : t("adminWallet.note")}
         </label>
         <textarea
@@ -377,7 +383,7 @@ function WalletAdjustModal({
           className="rounded-lg border border-border bg-surface px-3 py-2 text-sm"
         />
         {blocker ? (
-          <p role="status" className="text-xs font-semibold text-brand-text">
+          <p role="status" className="text-[13px] font-semibold text-brand-text">
             {blocker}
           </p>
         ) : null}

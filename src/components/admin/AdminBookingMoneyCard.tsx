@@ -7,6 +7,7 @@ import { adminErrorText } from "@/lib/admin/adminErrorText";
 import { adminDate } from "@/components/admin/adminPresentation";
 import { AdminConfirmModal } from "@/components/admin/AdminConfirmModal";
 import { AdminQueryError } from "@/components/admin/AdminQueryError";
+import { MoneySummary } from "@/components/admin/money/MoneyConfirmSheet";
 import {
   type AdminBookingMoneySummary,
   type AdminMoneyPayment,
@@ -41,7 +42,7 @@ function Row({
           : "";
   return (
     <div className="flex items-baseline justify-between gap-3 py-1">
-      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dt className="text-[13px] text-muted-foreground">{label}</dt>
       <dd
         className={`text-sm tabular-nums ${strong ? "font-extrabold" : "font-semibold"} ${toneClass}`}
       >
@@ -62,16 +63,18 @@ export function methodLabel(t: (k: string) => string, p: Pick<AdminMoneyPayment,
 export function AdminBookingMoneyCard({
   bookingId,
   customerId,
+  customerName,
 }: {
   bookingId: string;
   customerId: string;
+  customerName?: string | null;
 }) {
   const { t, i18n } = useTranslation();
   const q = useAdminBookingMoney(bookingId);
   const egp = (n: number) => formatEGP(n, undefined, i18n.language);
 
   if (q.isLoading) {
-    return <p className="py-2 text-xs text-muted-foreground">{t("common.loading")}</p>;
+    return <p className="py-2 text-[13px] text-muted-foreground">{t("common.loading")}</p>;
   }
   if (q.isError || !q.data) {
     return (
@@ -83,16 +86,20 @@ export function AdminBookingMoneyCard({
       />
     );
   }
-  return <MoneyCardBody data={q.data} customerId={customerId} egp={egp} />;
+  return (
+    <MoneyCardBody data={q.data} customerId={customerId} customerName={customerName} egp={egp} />
+  );
 }
 
 function MoneyCardBody({
   data,
   customerId,
+  customerName,
   egp,
 }: {
   data: AdminBookingMoneySummary;
   customerId: string;
+  customerName?: string | null;
   egp: (n: number) => string;
 }) {
   const { t, i18n } = useTranslation();
@@ -103,16 +110,16 @@ function MoneyCardBody({
   return (
     <section
       aria-label={t("adminMoney.title")}
-      className="mt-3 rounded-xl border border-border/60 bg-surface p-3"
+      className="mt-3 rounded-[18px] bg-surface-2/50 p-3"
     >
       <div className="flex items-center justify-between gap-2">
         <h4 className="text-sm font-extrabold">{t("adminMoney.title")}</h4>
         {view.payment ? (
-          <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-bold">
+          <span className="rounded-full bg-muted px-2 py-0.5 text-[13px] font-bold">
             {methodLabel(t, view.payment)} · {paymentStatusLabel(view.payment.status, t)}
           </span>
         ) : (
-          <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-bold">
+          <span className="rounded-full bg-muted px-2 py-0.5 text-[13px] font-bold">
             {view.isCash ? t("adminMoney.method.cash") : t("adminMoney.notPaidYet")}
           </span>
         )}
@@ -177,10 +184,10 @@ function MoneyCardBody({
 
       {data.wallet_entries.length > 0 ? (
         <div className="mt-2">
-          <p className="text-xs font-bold text-muted-foreground">{t("adminMoney.walletMoves")}</p>
+          <p className="text-[13px] font-bold text-muted-foreground">{t("adminMoney.walletMoves")}</p>
           <ul className="mt-1 space-y-1">
             {data.wallet_entries.map((e) => (
-              <li key={e.id} className="flex items-baseline justify-between gap-2 text-xs">
+              <li key={e.id} className="flex items-baseline justify-between gap-2 text-[13px]">
                 <span className="min-w-0 truncate">
                   {t(`adminWallet.reason.${e.reason}`, {
                     defaultValue: t("adminWallet.reason.other"),
@@ -203,19 +210,24 @@ function MoneyCardBody({
         </div>
       ) : null}
 
-      <FirstLessonGuaranteeRow bookingId={data.booking_id} customerId={customerId} egp={egp} />
+      <FirstLessonGuaranteeRow
+        bookingId={data.booking_id}
+        customerId={customerId}
+        customerName={customerName}
+        egp={egp}
+      />
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <button
           type="button"
           disabled={!!terms.blocked}
           onClick={() => setOpen(true)}
-          className="focus-ring rounded-lg bg-brand px-3 py-1.5 text-xs font-bold text-brand-foreground disabled:cursor-not-allowed disabled:opacity-50"
+          className="focus-ring min-h-11 rounded-full bg-brand px-4 text-sm font-bold text-brand-foreground disabled:cursor-not-allowed disabled:opacity-50"
         >
           {t("adminMoney.refundAction")}
         </button>
         {terms.blocked ? (
-          <span className="text-xs text-muted-foreground">
+          <span className="text-[13px] text-muted-foreground">
             {t(`adminMoney.blocked.${terms.blocked}`, {
               defaultValue: t("adminMoney.blocked.no_held_money"),
             })}
@@ -227,6 +239,7 @@ function MoneyCardBody({
         <RefundToWalletModal
           data={data}
           customerId={customerId}
+          customerName={customerName}
           egp={egp}
           onClose={() => setOpen(false)}
         />
@@ -316,9 +329,15 @@ function RefundToWalletModal({
       open
       title={t("adminMoney.refundTitle")}
       body={
-        customerName
-          ? t("adminMoney.refundTo", { name: customerName })
-          : t("adminMoney.refundToCustomer")
+        <MoneySummary
+          name={customerName || t("admin.paymentSituation.theCustomer")}
+          amount={invalidAmount ? "—" : egp(value)}
+          result={
+            customerName
+              ? t("adminMoney.refundTo", { name: customerName })
+              : t("adminMoney.refundToCustomer")
+          }
+        />
       }
       confirmLabel={
         invalidAmount
@@ -348,7 +367,7 @@ function RefundToWalletModal({
       }
     >
       <div className="mt-3 grid gap-2">
-        <label className="text-xs font-semibold" htmlFor="wallet-refund-amount">
+        <label className="text-[13px] font-semibold" htmlFor="wallet-refund-amount">
           {t("adminMoney.refundAmount")}
         </label>
         <input
@@ -367,7 +386,7 @@ function RefundToWalletModal({
         />
         <p
           id="wallet-refund-amount-hint"
-          className={`text-xs ${invalidAmount ? "font-semibold text-brand-text" : "text-muted-foreground"}`}
+          className={`text-[13px] ${invalidAmount ? "font-semibold text-brand-text" : "text-muted-foreground"}`}
         >
           {invalidAmount
             ? t("adminMoney.refundAmountInvalid", { amount: egp(terms.max_refundable) })
@@ -377,7 +396,7 @@ function RefundToWalletModal({
             : ""}
           {terms.mode === "completed" ? ` · ${t("adminMoney.refundCompletedHint")}` : ""}
         </p>
-        <label className="text-xs font-semibold" htmlFor="wallet-refund-note">
+        <label className="text-[13px] font-semibold" htmlFor="wallet-refund-note">
           {t("adminMoney.refundNote")}
         </label>
         <textarea
@@ -390,7 +409,7 @@ function RefundToWalletModal({
           className="rounded-lg border border-border bg-surface px-3 py-2 text-sm"
         />
         {missingNote ? (
-          <p className="text-xs font-semibold text-brand-text">{t("adminMoney.refundNoteRequired")}</p>
+          <p className="text-[13px] font-semibold text-brand-text">{t("adminMoney.refundNoteRequired")}</p>
         ) : null}
       </div>
     </AdminConfirmModal>
@@ -401,10 +420,12 @@ function RefundToWalletModal({
 function FirstLessonGuaranteeRow({
   bookingId,
   customerId,
+  customerName,
   egp,
 }: {
   bookingId: string;
   customerId: string;
+  customerName?: string | null;
   egp: (n: number) => string;
 }) {
   const { t, i18n } = useTranslation();
@@ -425,12 +446,12 @@ function FirstLessonGuaranteeRow({
   return (
     <div className="mt-2 rounded-lg border border-border/60 bg-surface-2 p-2">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <p className="text-xs font-bold">{t("firstLessonGuarantee.admin.title")}</p>
-        <span className="text-xs text-muted-foreground">
+        <p className="text-[13px] font-bold">{t("firstLessonGuarantee.admin.title")}</p>
+        <span className="text-[13px] text-muted-foreground">
           {adminDate(claim.created_at, i18n.language)}
         </span>
       </div>
-      <p className="mt-1 text-xs">
+      <p className="mt-1 text-[13px]">
         {t("firstLessonGuarantee.admin.claimed", { amount: egp(claim.amount) })}
         {claim.status !== "claimed" ? (
           <span className="ms-2 rounded-full bg-muted px-2 py-0.5 font-bold">
@@ -443,12 +464,12 @@ function FirstLessonGuaranteeRow({
         ) : null}
       </p>
       {claim.feedback ? (
-        <p className="mt-1 text-xs text-muted-foreground">
+        <p className="mt-1 text-[13px] text-muted-foreground">
           {t("firstLessonGuarantee.admin.feedback")}: {claim.feedback}
         </p>
       ) : null}
       {claim.status === "reversed" && claim.reverse_note ? (
-        <p className="mt-1 text-xs text-muted-foreground">
+        <p className="mt-1 text-[13px] text-muted-foreground">
           {t("firstLessonGuarantee.admin.reverseNote")}: {claim.reverse_note}
         </p>
       ) : null}
@@ -456,7 +477,7 @@ function FirstLessonGuaranteeRow({
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="focus-ring mt-2 rounded-lg border border-border px-3 py-1.5 text-xs font-bold"
+          className="focus-ring mt-2 min-h-11 rounded-full border border-border px-4 text-sm font-bold"
         >
           {t("firstLessonGuarantee.admin.reverse")}
         </button>
@@ -466,6 +487,7 @@ function FirstLessonGuaranteeRow({
           claim={claim}
           bookingId={bookingId}
           customerId={customerId}
+          customerName={customerName}
           egp={egp}
           onClose={() => setOpen(false)}
         />
@@ -478,12 +500,14 @@ function ReverseGuaranteeModal({
   claim,
   bookingId,
   customerId,
+  customerName,
   egp,
   onClose,
 }: {
   claim: AdminGuaranteeClaim;
   bookingId: string;
   customerId: string;
+  customerName?: string | null;
   egp: (n: number) => string;
   onClose: () => void;
 }) {
@@ -496,6 +520,7 @@ function ReverseGuaranteeModal({
       open
       title={t("firstLessonGuarantee.admin.reverse")}
       confirmLabel={t("firstLessonGuarantee.admin.reverse")}
+      destructive
       confirmDisabled={note.trim().length === 0}
       busy={reverse.isPending}
       onCancel={onClose}
@@ -524,10 +549,12 @@ function ReverseGuaranteeModal({
       }
     >
       <div className="mt-3 grid gap-2">
-        <p className="text-xs text-muted-foreground">
-          {t("firstLessonGuarantee.admin.reverseConfirm", { amount: egp(claim.amount) })}
-        </p>
-        <label className="text-xs font-semibold" htmlFor="guarantee-reverse-note">
+        <MoneySummary
+          name={customerName || t("admin.paymentSituation.theCustomer")}
+          amount={egp(claim.amount)}
+          result={t("firstLessonGuarantee.admin.reverseConfirm", { amount: egp(claim.amount) })}
+        />
+        <label className="text-[13px] font-semibold" htmlFor="guarantee-reverse-note">
           {t("firstLessonGuarantee.admin.reverseNote")}
         </label>
         <textarea

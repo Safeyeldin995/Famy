@@ -26,17 +26,17 @@ async function adminRefundsToWallet(browser: import("@playwright/test").Browser,
   const admin = await openAs(browser, "admin");
   await admin.page.goto("/admin/payments?tab=refunds_due");
   await admin.page.getByRole("textbox", { name: "ابحث بالاسم أو رقم الحجز" }).fill(customerName);
-  await expect(admin.page.locator('ul[aria-busy="false"]'), "the search results are loaded").toBeVisible({ timeout: 30_000 });
-  const refund = admin.page.getByRole("button", { name: "إعادة المبلغ إلى محفظة العميل" });
-  const card = admin.page.getByRole("listitem").filter({ hasText: customerName }).filter({ has: refund }).first();
+  await expect(admin.page.locator('[data-testid="payment-list"][aria-busy="false"]'), "the search results are loaded").toBeVisible({ timeout: 30_000 });
+  const refund = admin.page.getByRole("button", { name: "رد إلى المحفظة" });
+  const card = admin.page.getByRole("row").filter({ hasText: customerName }).filter({ has: refund }).first();
   await expect(card, "the confirmed payment is in «مبالغ مستحقة الإعادة»").toBeVisible({ timeout: 30_000 });
   await expect(card.getByText("يلزم رد المبلغ")).toBeVisible();
-  await card.getByRole("button", { name: "إعادة المبلغ إلى محفظة العميل" }).click();
+  await card.getByRole("button", { name: "رد إلى المحفظة" }).click();
   const dialog = admin.page.getByRole("dialog");
   await expect(dialog.locator("#wallet-refund-amount"), "the refund dialog lets the admin refund").toBeVisible({ timeout: 15_000 });
   await dialog.locator("#wallet-refund-note").fill("رد مبلغ حجز ملغي");
   await snap(admin.page, "h1-admin-refund-dialog");
-  await dialog.getByRole("button", { name: /^إعادة/ }).last().click();
+  await dialog.getByRole("button", { name: /^رد .*إلى المحفظة$/ }).click();
   return admin;
 }
 
@@ -69,15 +69,17 @@ test("h1-A. cancelled InstaPay receipt: «تحويل بانتظار التأكي
   await admin.page.goto("/admin/payments?tab=all");
   await admin.page.getByRole("textbox", { name: "ابحث بالاسم أو رقم الحجز" }).fill(customer.fullName);
   // Act only on the results for this search, not on the list shown before it.
-  await expect(admin.page.locator('ul[aria-busy="false"]'), "the search results are loaded").toBeVisible({ timeout: 30_000 });
-  const card = admin.page.getByRole("listitem").filter({ hasText: customer.fullName }).filter({ hasText: "تحويل بانتظار التأكيد" }).first();
+  await expect(admin.page.locator('[data-testid="payment-list"][aria-busy="false"]'), "the search results are loaded").toBeVisible({ timeout: 30_000 });
+  const card = admin.page.getByRole("row").filter({ hasText: customer.fullName }).filter({ hasText: "تحويل بانتظار التأكيد" }).first();
   await expect(card, "admin sees «تحويل بانتظار التأكيد»").toBeVisible({ timeout: 30_000 });
   await expect(card.getByText("يلزم رد المبلغ")).toHaveCount(0);
   await snap(admin.page, "h1a-admin-transfer-to-confirm");
-  await card.getByRole("button", { name: "تأكيد استلام المبلغ" }).click();
-  const confirmBox = card.getByRole("group", { name: "هل وصل المبلغ إلى حساب فامي؟" });
+  await card.getByRole("button", { name: "تأكيد الاستلام" }).click();
+  const confirmBox = admin.page.getByRole("dialog");
   await expect(confirmBox).toBeVisible();
-  await confirmBox.getByRole("button", { name: "تأكيد", exact: true }).click();
+  await expect(confirmBox).toContainText(customer.fullName);
+  await expect(confirmBox).toContainText(money(shownTotal));
+  await confirmBox.getByRole("button", { name: "تأكيد الاستلام", exact: true }).click();
   await expect
     .poll(async () => (await db.from("payments").select("status").eq("booking_id", bookingId).order("created_at", { ascending: false }).limit(1).single()).data?.status, { timeout: 30_000 })
     .toBe("captured");
@@ -164,7 +166,7 @@ test("h2. admin adds and deducts wallet credit with a reason; the customer's wal
 /** The items of the list each «مطلوب منك» link opens (one rule per linked screen). */
 function itemsOf(page: import("@playwright/test").Page, href: string) {
   const main = page.getByRole("main");
-  if (href.startsWith("/admin/payments")) return main.getByRole("listitem").filter({ has: page.getByRole("link", { name: /^الحجز #/ }) });
+  if (href.startsWith("/admin/payments")) return main.getByRole("row").filter({ has: page.getByRole("link", { name: /^الحجز #/ }) });
   if (href.startsWith("/admin/bookings#online-session-reviews")) return main.getByRole("button", { name: "تجاهل المراجعة" });
   // Tutors with a pending subject group: one provider row each (the badge counts providers).
   if (href.startsWith("/admin/providers?queue=pending_teaching_groups") || href.startsWith("/admin/providers?queue=pending_services"))

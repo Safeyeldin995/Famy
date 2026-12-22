@@ -57,13 +57,12 @@ function AdminWalletsRoute() {
     fn();
     setPage(0);
   };
-  const field = "h-10 rounded-lg border border-border bg-surface px-3 text-sm";
+  const field = "min-h-11 min-w-0 rounded-xl border border-border bg-surface px-3 text-sm";
 
   return (
-    <div className="space-y-4 px-4 py-5 sm:px-6">
-
-      <div className="flex flex-wrap items-end gap-3">
-        <label className="grid gap-1 text-xs font-semibold">
+    <div className="space-y-4 px-4 py-5 text-sm sm:px-6">
+      <div className="flex flex-wrap items-end gap-3 rounded-[18px] bg-surface p-4">
+        <label className="grid gap-1 text-[13px] font-semibold">
           {t("adminWallet.filters.from")}
           <input
             type="date"
@@ -73,7 +72,7 @@ function AdminWalletsRoute() {
             className={field}
           />
         </label>
-        <label className="grid gap-1 text-xs font-semibold">
+        <label className="grid gap-1 text-[13px] font-semibold">
           {t("adminWallet.filters.to")}
           <input
             type="date"
@@ -83,7 +82,7 @@ function AdminWalletsRoute() {
             className={field}
           />
         </label>
-        <label className="grid gap-1 text-xs font-semibold">
+        <label className="grid gap-1 text-[13px] font-semibold">
           {t("adminWallet.filters.admin")}
           <select
             value={adminId}
@@ -98,7 +97,7 @@ function AdminWalletsRoute() {
             ))}
           </select>
         </label>
-        <label className="grid gap-1 text-xs font-semibold">
+        <label className="grid gap-1 text-[13px] font-semibold">
           {t("adminWallet.filters.reason")}
           <select
             value={reason}
@@ -133,7 +132,7 @@ function AdminWalletsRoute() {
             })}
           </p>
           {q.data.items.length === 0 ? (
-            <p className="rounded-2xl border border-border bg-surface p-5 text-center text-sm">
+            <p className="rounded-[18px] bg-surface p-5 text-center text-sm">
               {t("adminWallet.empty")}
             </p>
           ) : (
@@ -228,12 +227,12 @@ function AdminWalletsRoute() {
             />
           )}
           {q.data.total > PAGE_SIZE ? (
-            <div className="flex items-center justify-between text-xs">
+            <div className="flex items-center justify-between text-[13px]">
               <button
                 type="button"
                 disabled={page === 0}
                 onClick={() => setPage((p) => Math.max(0, p - 1))}
-                className="focus-ring rounded-lg border border-border px-3 py-1.5 font-semibold disabled:opacity-50"
+                className="focus-ring min-h-11 rounded-xl bg-surface px-4 font-semibold disabled:opacity-50"
               >
                 {t("adminWallet.newer")}
               </button>
@@ -245,7 +244,7 @@ function AdminWalletsRoute() {
                 type="button"
                 disabled={(page + 1) * PAGE_SIZE >= q.data.total}
                 onClick={() => setPage((p) => p + 1)}
-                className="focus-ring rounded-lg border border-border px-3 py-1.5 font-semibold disabled:opacity-50"
+                className="focus-ring min-h-11 rounded-xl bg-surface px-4 font-semibold disabled:opacity-50"
               >
                 {t("adminWallet.older")}
               </button>
