@@ -1,0 +1,90 @@
+# Repository structure
+
+A short map of the Famy repository, and the plan for making it clearer.
+
+## Top-level folders
+
+| Path | What it is |
+|---|---|
+| `src/` | The website and admin panel (TanStack Start + React). File routes live in `src/routes/` (`routeTree.gen.ts` is generated). `src/lib/` is also shared with the mobile app through the `@shared/*` alias (`mobile/metro.config.js`, `mobile/tsconfig.json`). |
+| `mobile/` | The Expo / React Native app for customers and providers. Expo Router screens in `mobile/src/app/`, Maestro flows in `mobile/maestro/`, store copy in `mobile/store/`, local web QA harnesses in `mobile/qa/`. Has its own `package.json` and `package-lock.json`. |
+| `supabase/` | Database and backend: `migrations/` (never delete or rename), `functions/` (edge functions), `templates/` (auth emails), `config.toml` (local stack). |
+| `qa/` | All web test tooling. `qa/local-ci/` builds the local Supabase stack and seed for CI, `qa/journeys/` holds the launch journeys, `qa/tests/` the Playwright specs for the hosted QA project, `qa/__tests__/` Vitest tests for the QA tooling, `qa/check-*.mjs` the static guards CI runs, and the `teardown-*`, `containment-*`, `baseline-repair-*`, `zone-deactivation-*` modules the safe QA data cleanup. |
+| `docs/` | Documentation. `design/` (screen specs and mockups), `qa/` (release checklist and QA evidence), `launch/`, `store/`, `ops/` (Production migration), plus older planning notes at the top level. |
+| `public/` | Static files served from the site root: `robots.txt`, `sitemap.xml`, `sw.js` (push service worker), `og-image.jpg`, `favicon.ico`, and `email/` images that sent emails link to by URL (keep them even when no code references them). |
+| `brand/` | Source SVGs for the Famy logo and app icon. |
+| `tools/` | Operator tools: `production-reset/` (guarded reset tool, with Vitest tests run by the root suite) and `generate-splash-assets.mjs` (rebuilds splash images from brand artwork). |
+| `.github/` | CI (`ci.yml`), APK build, Maestro emulator run, Production migration workflow and its script. |
+| `.claude/`, `.cursor/`, `.lovable/` | Agent and Lovable settings. `AGENTS.md` and `CLAUDE.md` at the root are the engineering contract. |
+
+Root files: `package.json` / `package-lock.json` (npm, used by CI and Vercel), `bun.lock` / `bunfig.toml` (used by Lovable, keep), `components.json` (shadcn/ui config for `src/components/ui`), `vite.config.ts`, `vitest.config.ts` (also runs the mobile Vitest project), `vitest.otp-integration.config.ts` (`npm run test:otp-integration`), `playwright.config.ts` (hosted QA), `playwright.local-ci.config.ts` and `playwright.journeys.config.ts` (CI), `playwright.issue68|issue70|splash.config.ts` (isolated mock harnesses, run by hand), `eslint.config.js` / `eslint.ci.config.js`, `vercel.json`, `.env.example` / `.env.qa.example`.
+
+## Phase A (done)
+
+Removed only files nothing references (repo search, workflows, package scripts, configs, open issues): old screenshot evidence from merged PRs (`docs/admin-audit/`, `docs/ADMIN_AUDIT.md`, `docs/customer-final-polish/`, `docs/customer-round-2/`, `mobile/qa/ui-polish-evidence/`, `mobile/qa/a11y-rtl-evidence/`, `mobile/qa/booking-crash-member-age/`, `qa/student-parent-link-evidence/`) and three one-off scripts (`scripts/probe-direct-insert.mjs`, `scripts/patch-types-6a.mjs`, `scripts/generate-rls-initplan-migration.ts`). Everything stays in git history.
+
+## Phase B plan (not executed)
+
+Each step is a separate PR, run through the full CI order. Paths are old → new.
+
+### B1. Group the one-off Playwright harnesses (risk: low)
+
+| Old | New |
+|---|---|
+| `playwright.issue68.config.ts` | `qa/harness/issue68/playwright.config.ts` |
+| `qa/issue68-dev-server.mjs` | `qa/harness/issue68/dev-server.mjs` |
+| `qa/issue68-host/` | `qa/harness/issue68/host/` |
+| `qa/tests/issue68/` | `qa/harness/issue68/tests/` |
+| `playwright.issue70.config.ts`, `qa/issue70-dev-server.mjs`, `qa/issue70-host/`, `qa/tests/issue70/` | same shape under `qa/harness/issue70/` |
+| `playwright.splash.config.ts`, `qa/splash-dev-server.mjs`, `qa/splash-host/`, `qa/tests/splash/` | same shape under `qa/harness/splash/` |
+
+Updates: `testDir` and `webServer.command` in each config; the config and dev-server names pinned in `qa/*-host/identity.mjs`; `hostDir`/`configPath` in each dev server; relative imports in the specs, `mock-supabase.mjs` and `mock-plugin.mjs` files. Side benefit: these specs leave `qa/tests/`, so the hosted `playwright.config.ts` stops picking them up. Open issue #83 names `playwright.issue68.config.ts` and `qa/tests/issue68/*`; add a comment there with the new paths.
+
+### B2. Archive old planning notes in `docs/` (risk: low)
+
+| Old | New |
+|---|---|
+| `docs/FAMY_ROADMAP.md` | `docs/archive/FAMY_ROADMAP.md` |
+| `docs/FAMY_PRODUCT_COMPLETION_MATRIX.md` | `docs/archive/FAMY_PRODUCT_COMPLETION_MATRIX.md` |
+| `docs/FAMY_PATCH_1_ADMIN_MATRIX.md` | `docs/archive/FAMY_PATCH_1_ADMIN_MATRIX.md` |
+| `docs/FAMY_PATCH_2_MARKETPLACE_MATRIX.md` | `docs/archive/FAMY_PATCH_2_MARKETPLACE_MATRIX.md` |
+| `docs/ux/UX_FRICTION_AUDIT_2026-10.md` | `docs/archive/UX_FRICTION_AUDIT_2026-10.md` |
+| `docs/PRODUCTION_DEPLOYMENT_RUNBOOK.md` | `docs/ops/production-deployment-runbook.md` |
+| `docs/SUPABASE_SECURITY_ADVISOR.md` | `docs/ops/supabase-security-advisor.md` |
+| `docs/env/release-quality-gate.md` | `docs/ops/release-quality-gate-env.md` |
+| `docs/QA_ENVIRONMENT.md` | `docs/qa/environment.md` |
+
+Updates: the comment in `.env.qa.example` (points to `docs/QA_ENVIRONMENT.md`), links inside the runbook and the matrices. Keep `docs/otp-providers.md` and `docs/ops/db-migrate.md` where they are: open issues #250 and #404 link to them.
+
+### B3. Separate harness code from screenshots in `mobile/qa/parity-evidence/` (risk: medium)
+
+| Old | New |
+|---|---|
+| `mobile/qa/parity-evidence/local-map.cjs` | `mobile/qa/lib/local-map.cjs` |
+| `mobile/qa/parity-evidence/*.mjs`, `provider/*.mjs` | `mobile/qa/parity/` |
+| `mobile/qa/parity-evidence/comparisons/`, `provider/{native,native2,web,pairs}/`, `provider-po-feedback/` (about 6 MB of PNGs) | delete |
+
+Updates: `require` paths in `mobile/qa/phase1-web.cjs` and `phase2a-web.cjs`; output paths in the parity scripts; the capture path in `mobile/qa/provider-online-lessons-fixture.md`. The parity README is a work-in-progress tracker that links the PNGs, so ask the Product Owner before dropping it. Note: `phase1-web.cjs` still requires `parity-evidence/matching-web.cjs`, which #926 removed, so that harness is already broken; drop the call in the same PR.
+
+### B4. Remove dead web source files (risk: medium)
+
+Not imported anywhere in `src/`, `mobile/` (including `@shared/*`) or `qa/`: `src/components/famio/BookingSuccessIllustration.tsx`, `src/components/famio/ProviderWeekAvailability.tsx`, `src/components/home/HomeCategoryGrid.tsx`, `HomeFeaturedCarousel.tsx`, `HomeHeroPanel.tsx`, then `CategoryIcon.tsx` and `categoryTint.ts` once those are gone, `src/components/lessons/LessonSubjectIcon.tsx`, `src/components/provider/OnboardingWizard.tsx`, `src/lib/icons/categoryIcons.tsx`. Also review `src/components/famio/CustomerFloatingPanel.tsx`, `ProviderPageHero.tsx`, `StepHeader.tsx`: only test mocks or the issue68 fixture reference them, so remove those `vi.mock` lines in the same PR. Keep `src/components/ui/*` (shadcn kit used by Lovable), `src/integrations/supabase/*` (Lovable-managed) and `src/lib/db/admin-operations-queries.ts` (check with the admin work first). Run `tsc`, the full Vitest suite, the mobile typecheck and the bundle checks.
+
+### B5. Group the flat `qa/` root (risk: high, last)
+
+| Old | New |
+|---|---|
+| `qa/check-*.mjs`, `qa/ar-*.mjs`, `qa/report-*.mjs` | `qa/checks/` |
+| `qa/teardown-*.mjs` | `qa/teardown/` |
+| `qa/containment*.mjs` | `qa/containment/` |
+| `qa/baseline-repair*.mjs` | `qa/baseline-repair/` |
+| `qa/zone-deactivation-*.mjs` | `qa/zone-deactivation/` |
+
+Updates: every path in `.github/workflows/ci.yml` and `mobile-maestro.yml`; `package.json` scripts; the filename registry in `qa/entrypoint-audit.mjs` and its tests; `src/lib/qa/*` and `qa/__tests__/*` imports; `AGENTS.md` (`qa/check-ar-dialect.mjs`). Many modules import each other with `./`, so do it with a scripted move plus `node --check` on every file. Only worth it if the team still finds `qa/` hard to read after B1.
+
+### Kept on purpose
+
+- `bun.lock` and `bunfig.toml`: CI and Vercel use npm (`package-lock.json`), but Lovable uses bun. Keep both unless Lovable is disconnected.
+- `public/email/*.png`: emails that were already sent link to these URLs.
+- `tools/generate-splash-assets.mjs`: the only way to rebuild splash images. It needs `sharp`, which is not a dependency, so install it one-off when you run it.
+- `qa/phase1-live-verify.mjs`, `qa/scripts/strip-ar-ui-periods.mjs`: manual read-only and fix-up tools that nothing calls. Move them in B5 or drop them then.
