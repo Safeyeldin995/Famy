@@ -1,7 +1,7 @@
 import { adminErrorSummary } from "@/components/admin/adminPresentation";
 import { AdminRelativeTime } from "@/components/admin/AdminRelativeTime";
 import { AdminLink as Link } from "@/components/admin/AdminNavigation";
-import { catalogScreen } from "@/components/admin/CatalogControls";
+import { settingsScreen } from "@/components/admin/settings/ui";
 import { createFileRoute, type LinkProps } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { AlertTriangle } from "lucide-react";
@@ -18,36 +18,31 @@ export const Route = createFileRoute("/admin/monitoring")({ component: AdminMoni
 
 function SummaryCard({
   title,
-  description,
   count,
   to,
   search,
 }: {
   title: string;
-  description: string;
   count: number;
   to?: LinkProps["to"];
   search?: LinkProps["search"];
 }) {
   const body = (
     <>
-      <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">{title}</p>
-      <p className="mt-1 text-2xl font-extrabold">{count}</p>
-      <p className="mt-1 text-xs text-muted-foreground">{description}</p>
+      <p className="text-[15px] font-bold text-muted-foreground">{title}</p>
+      <p className="mt-1 text-[26px] font-bold tabular-nums">{count}</p>
     </>
   );
 
   if (!to) {
-    return (
-      <div className="rounded-2xl border border-border/60 bg-surface p-4 shadow-sm">{body}</div>
-    );
+    return <div className="rounded-[18px] bg-surface p-5">{body}</div>;
   }
 
   return (
     <Link
       to={typeof to === "string" ? (to as typeof to) : to}
       search={search}
-      className="focus-ring rounded-2xl border border-border/60 bg-surface p-4 shadow-sm transition hover:border-brand/40"
+      className="focus-ring rounded-[18px] bg-surface p-5 transition hover:bg-surface-2"
     >
       {body}
     </Link>
@@ -77,15 +72,10 @@ function SectionShell({
 }) {
   const { t, i18n } = useTranslation();
   return (
-    <section
-      id={id}
-      className="scroll-mt-20 rounded-2xl border border-border/60 bg-surface p-4 shadow-sm"
-    >
+    <section id={id} className="scroll-mt-20 rounded-[18px] bg-surface p-5">
       <div className="flex items-center justify-between">
-        <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">
-          {title}
-        </h3>
-        <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-bold">{count}</span>
+        <h2 className="text-[17px] font-bold">{title}</h2>
+        <span className="rounded-full bg-muted px-2 py-0.5 text-[13px] font-bold">{count}</span>
       </div>
       <div className="mt-3">
         {isLoading ? (
@@ -102,7 +92,7 @@ function SectionShell({
             onRetry={onRetry}
           />
         ) : isEmpty ? (
-          <p className="text-xs text-muted-foreground">{t("admin.monitoring.queueEmpty")}</p>
+          <p className="text-[13px] text-muted-foreground">{t("admin.monitoring.queueEmpty")}</p>
         ) : (
           children
         )}
@@ -120,7 +110,7 @@ function AdminMonitoring() {
   const summary = summaryQ.data;
 
   return (
-    <div className={catalogScreen}>
+    <div className={settingsScreen}>
       {summaryQ.isLoading ? (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
           {Array.from({ length: 3 }).map((_, i) => (
@@ -133,7 +123,7 @@ function AdminMonitoring() {
           {t("admin.monitoring.summaryError")}
           <button
             onClick={() => summaryQ.refetch()}
-            className="focus-ring ms-auto rounded-lg border border-coral px-3 py-1 text-xs font-bold"
+            className="focus-ring ms-auto rounded-lg border border-coral px-3 py-1 text-[13px] font-bold"
           >
             {t("admin.monitoring.retry")}
           </button>
@@ -142,19 +132,16 @@ function AdminMonitoring() {
         <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
           <SummaryCard
             title={t("admin.monitoring.recentErrors")}
-            description={t("admin.monitoring.recentErrorsBody")}
             count={summary?.recent_errors ?? 0}
           />
           <SummaryCard
             title={t("admin.monitoring.failedPayments")}
-            description={t("admin.monitoring.failedPaymentsBody")}
             count={summary?.failed_payments ?? 0}
             to={"/admin/payments" as const}
             search={{ tab: "all", status: "failed" }}
           />
           <SummaryCard
             title={t("admin.monitoring.failedNotifications")}
-            description={t("admin.monitoring.failedNotificationsBody")}
             count={summary?.failed_notifications ?? 0}
             to={"/admin/operations" as const}
           />
@@ -172,14 +159,14 @@ function AdminMonitoring() {
           onRetry={() => errorLogsQ.refetch()}
           isEmpty={(errorLogsQ.data?.length ?? 0) === 0}
         >
-          <ul className="space-y-1.5">
+          <ul>
             {(errorLogsQ.data ?? []).map((row) => (
-              <li key={row.id} className="rounded-xl border border-border/60 p-2 text-xs">
+              <li key={row.id} className="border-b border-border/50 py-2 text-sm">
                 <div className="flex items-center gap-2">
-                  <span className="rounded-full bg-coral/10 px-2 py-0.5 text-xs font-bold uppercase text-brand-text">
+                  <span className="rounded-full bg-coral/10 px-2 py-0.5 text-[13px] font-bold uppercase text-brand-text">
                     {t("adminCatalog.systemError")}
                   </span>
-                  <span className="text-xs text-muted-foreground">
+                  <span className="text-[13px] text-muted-foreground">
                     <AdminRelativeTime value={row.created_at} />
                   </span>
                 </div>
@@ -192,7 +179,7 @@ function AdminMonitoring() {
                     {row.message_safe}
                   </p>
                   {(row.context_route || row.context_label) && (
-                    <p className="mt-0.5 break-words text-xs text-muted-foreground" dir="ltr">
+                    <p className="mt-0.5 break-words text-[13px] text-muted-foreground" dir="ltr">
                       {[row.context_label, row.context_route].filter(Boolean).join(" · ")}
                     </p>
                   )}
@@ -212,25 +199,25 @@ function AdminMonitoring() {
           onRetry={() => failedPaymentsQ.refetch()}
           isEmpty={(failedPaymentsQ.data?.length ?? 0) === 0}
         >
-          <ul className="space-y-1.5">
+          <ul>
             {(failedPaymentsQ.data ?? []).map((row) => (
               <li
                 key={row.id}
-                className="flex items-center justify-between gap-2 rounded-xl border border-border/60 p-2 text-xs"
+                className="flex items-center justify-between gap-2 border-b border-border/50 py-2 text-sm"
               >
                 <div>
-                  <span className="rounded-full bg-coral/10 px-2 py-0.5 text-xs font-bold uppercase text-brand-text">
+                  <span className="rounded-full bg-coral/10 px-2 py-0.5 text-[13px] font-bold uppercase text-brand-text">
                     {t(`adminCatalog.states.${row.status}`, {
                       defaultValue: t("adminCatalog.unknown"),
                     })}
                   </span>
                   <details>
                     <summary>{t("admin.auditLog.details")}</summary>
-                    <p dir="ltr" className="break-all text-xs">
+                    <p dir="ltr" className="break-all text-[13px]">
                       {row.id} · {row.booking_id}
                     </p>
                   </details>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-[13px] text-muted-foreground">
                     <AdminRelativeTime value={row.created_at} />
                   </p>
                 </div>
@@ -256,12 +243,14 @@ function AdminMonitoring() {
           onRetry={() => failedNotificationsQ.refetch()}
           isEmpty={(failedNotificationsQ.data?.length ?? 0) === 0}
         >
-          <ul className="space-y-1.5">
+          <ul>
             {(failedNotificationsQ.data ?? []).map((row: FailedNotificationRow) => (
-              <li key={row.id} className="rounded-xl border border-border/60 p-2 text-xs">
+              <li key={row.id} className="border-b border-border/50 py-2 text-sm">
                 <span
-                  className={`rounded-full px-2 py-0.5 text-xs font-bold uppercase ${
-                    row.status === "dead" ? "bg-coral/10 text-brand-text" : "bg-amber-100 text-amber-700"
+                  className={`rounded-full px-2 py-0.5 text-[13px] font-bold uppercase ${
+                    row.status === "dead"
+                      ? "bg-coral/10 text-brand-text"
+                      : "bg-amber-100 text-amber-700"
                   }`}
                 >
                   {t(`adminCatalog.states.${row.status}`, {
@@ -276,13 +265,13 @@ function AdminMonitoring() {
                     <p className="mt-2">{adminErrorSummary(row.last_error_safe, i18n.language)}</p>
                     <details>
                       <summary>{t("admin.auditLog.details")}</summary>
-                      <p className="mt-0.5 break-words text-xs text-muted-foreground" dir="ltr">
+                      <p className="mt-0.5 break-words text-[13px] text-muted-foreground" dir="ltr">
                         {row.last_error_safe}
                       </p>
                     </details>
                   </>
                 )}
-                <p className="text-xs text-muted-foreground">
+                <p className="text-[13px] text-muted-foreground">
                   <AdminRelativeTime value={row.created_at} />
                 </p>
               </li>

@@ -20,10 +20,10 @@ function Card({ title, id, children }: { title: string; id?: string; children: R
   return (
     <details
       id={id}
-      className="group/settings scroll-mt-24 rounded-2xl border border-border/60 bg-surface p-5 shadow-sm"
+      className="group/settings scroll-mt-24 rounded-[18px] bg-surface p-5"
     >
       <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
-        <span className="block text-sm font-extrabold">{title}</span>
+        <span className="block text-[17px] font-bold">{title}</span>
         <ChevronDown
           aria-hidden
           className="h-5 w-5 shrink-0 transition-transform group-open/settings:rotate-180"
@@ -62,12 +62,14 @@ function NumberField({
   value,
   onChange,
   hint,
+  error,
 }: {
   id: string;
   label: string;
   value: string;
   onChange: (v: string) => void;
   hint?: string;
+  error?: string | null;
 }) {
   return (
     <label htmlFor={id} className="block space-y-1">
@@ -78,9 +80,13 @@ function NumberField({
         dir="ltr"
         value={value}
         onChange={(e) => onChange(e.target.value)}
+        aria-invalid={error ? true : undefined}
         className="min-h-11 w-full rounded-xl border bg-surface px-3 text-pro-14"
       />
-      {hint ? <span className="block text-xs text-muted-foreground">{hint}</span> : null}
+      {error ? (
+        <span className="block text-[13px] font-semibold text-destructive">{error}</span>
+      ) : null}
+      {hint ? <span className="block text-[13px] text-muted-foreground">{hint}</span> : null}
     </label>
   );
 }
@@ -106,7 +112,7 @@ function CategoryPicker({ value, onChange }: { value: string[]; onChange: (v: st
               type="button"
               aria-pressed={on}
               onClick={() => onChange(on ? value.filter((s) => s !== slug) : [...value, slug])}
-              className={`focus-ring min-h-10 rounded-full border px-3 text-xs font-bold ${
+              className={`focus-ring min-h-10 rounded-full border px-3 text-[13px] font-bold ${
                 on ? "border-brand bg-brand text-brand-foreground" : "border-border bg-surface"
               }`}
             >
@@ -153,6 +159,8 @@ export function FirstLessonGuaranteeSettingsSection() {
       setCats(q.data.category_slugs);
     }
   }, [q.data]);
+  const rangeError = (value: string, min: number, max: number) =>
+    wholeIn(value, min, max) ? null : t("adminSettingsUi.wholeRange", { min, max });
   const valid =
     wholeIn(hours, 1, 168) &&
     wholeIn(cap, 1, 10) &&
@@ -164,7 +172,7 @@ export function FirstLessonGuaranteeSettingsSection() {
   return (
     <Card title={t("firstLessonGuarantee.settings.title")}>
       {q.isLoading ? (
-        <p className="text-xs text-muted-foreground">{t("common.loading")}</p>
+        <p className="text-[13px] text-muted-foreground">{t("common.loading")}</p>
       ) : q.isError ? (
         <AdminQueryError
           message={t("firstLessonGuarantee.settings.loadError")}
@@ -183,34 +191,44 @@ export function FirstLessonGuaranteeSettingsSection() {
               id="guarantee-window-hours"
               label={t("firstLessonGuarantee.settings.windowHours")}
               value={hours}
+              error={rangeError(hours, 1, 168)}
               onChange={setHours}
             />
             <NumberField
               id="guarantee-max-30"
               label={t("firstLessonGuarantee.settings.maxPer30Days")}
               value={cap}
+              error={rangeError(cap, 1, 10)}
               onChange={setCap}
             />
             <NumberField
               id="guarantee-max-tutor-30"
               label={t("firstLessonGuarantee.settings.maxPerTutor30Days")}
               value={tutorCap}
+              error={rangeError(tutorCap, 1, 50)}
               onChange={setTutorCap}
             />
             <NumberField
               id="guarantee-flag-percent"
               label={t("firstLessonGuarantee.settings.tutorFlagPercent")}
               value={flagPercent}
+              error={rangeError(flagPercent, 5, 100)}
               onChange={setFlagPercent}
             />
             <NumberField
               id="guarantee-flag-min"
               label={t("firstLessonGuarantee.settings.tutorFlagMin")}
               value={flagMin}
+              error={rangeError(flagMin, 1, 1000)}
               onChange={setFlagMin}
             />
           </div>
           <CategoryPicker value={cats} onChange={setCats} />
+          {cats.length === 0 ? (
+            <p className="text-[13px] font-semibold text-destructive">
+              {t("adminSettingsUi.pickCategory")}
+            </p>
+          ) : null}
           <ConfirmCatalogButton
             description={t("adminCatalog.settingsImpact")}
             disabled={!valid || update.isPending}
@@ -269,13 +287,15 @@ export function LaunchCommissionSettingsSection() {
     wholeIn(days, 1, 365) &&
     !!startIso &&
     cats.length > 0;
+  const percentError = (value: string) =>
+    percentOrEmpty(value) ? null : t("admin.settings.invalidPercent50");
   const regularIn = billing.data?.commission_percent ?? null;
   const regularOn = billing.data?.commission_percent_online ?? regularIn;
 
   return (
     <Card id="launch-commission" title={t("launchCommission.settings.title")}>
       {q.isLoading ? (
-        <p className="text-xs text-muted-foreground">{t("common.loading")}</p>
+        <p className="text-[13px] text-muted-foreground">{t("common.loading")}</p>
       ) : q.isError ? (
         <AdminQueryError
           message={t("launchCommission.settings.loadError")}
@@ -294,6 +314,7 @@ export function LaunchCommissionSettingsSection() {
               id="launch-percent-in-person"
               label={t("launchCommission.settings.percentInPerson")}
               value={inPerson}
+              error={percentError(inPerson)}
               onChange={setInPerson}
               hint={
                 regularIn != null
@@ -305,6 +326,7 @@ export function LaunchCommissionSettingsSection() {
               id="launch-percent-online"
               label={t("launchCommission.settings.percentOnline")}
               value={online}
+              error={percentError(online)}
               onChange={setOnline}
               hint={
                 regularOn != null
@@ -316,6 +338,7 @@ export function LaunchCommissionSettingsSection() {
               id="launch-duration-days"
               label={t("launchCommission.settings.durationDays")}
               value={days}
+              error={wholeIn(days, 1, 365) ? null : t("adminSettingsUi.wholeRange", { min: 1, max: 365 })}
               onChange={setDays}
             />
             <label htmlFor="launch-starts-at" className="block space-y-1">
@@ -333,6 +356,11 @@ export function LaunchCommissionSettingsSection() {
             </label>
           </div>
           <CategoryPicker value={cats} onChange={setCats} />
+          {cats.length === 0 ? (
+            <p className="text-[13px] font-semibold text-destructive">
+              {t("adminSettingsUi.pickCategory")}
+            </p>
+          ) : null}
           <ConfirmCatalogButton
             description={t("adminCatalog.settingsImpact")}
             disabled={!valid || update.isPending}
