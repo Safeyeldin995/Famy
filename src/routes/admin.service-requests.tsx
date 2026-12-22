@@ -32,15 +32,15 @@ function AdminServiceRequestsList() {
                 ? service?.name_ar ?? service?.name_en
                 : service?.name_en ?? service?.name_ar;
             return (
-              <li key={row.id}>
+              <li key={row.id} data-testid="admin-row">
                 <Link
                   to="/admin/service-request/$id"
                   params={{ id: row.id }}
                   className="flex min-h-14 items-center justify-between gap-3 rounded-2xl border border-border bg-surface px-4 py-3 hover:border-brand"
                 >
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-bold">{name}</p>
-                    <p className="truncate text-xs text-muted-foreground">{profile?.full_name}</p>
+                    <p className="break-words text-sm font-bold">{name}</p>
+                    <p className="break-words text-xs text-muted-foreground">{profile?.full_name}</p>
                   </div>
                   <span className="text-xs font-bold text-brand-text">{t("adminServiceRequest.openReview")}</span>
                 </Link>

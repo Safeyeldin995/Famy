@@ -82,7 +82,7 @@ export function FeeDebtsPanel() {
           <h3 className="text-[15px] font-bold">{t("admin.feeDebts.toReview")}</h3>
           <ul className={listClass}>
             {data.settlements.map((s) => (
-              <li key={s.id} className="space-y-2 py-3">
+              <li key={s.id} data-testid="admin-fee-row" className="space-y-2 py-3">
                 <p className="font-bold">
                   {t("admin.feeDebts.instapayLine", {
                     name: s.customer_name || "—",

@@ -608,7 +608,7 @@ function AdminPaymentMethods() {
                                 : catalogName(m, i18n.language)}
                             </span>
                             {m.is_default && (
-                              <span className="inline-flex items-center gap-0.5 rounded-full bg-mint/30 px-2 py-0.5 text-xs font-bold uppercase text-success">
+                              <span className="inline-flex items-center gap-0.5 rounded-full bg-[#e5f5ec] px-2 py-0.5 text-xs font-bold uppercase text-[#14734a]">
                                 <Star className="h-2.5 w-2.5" /> {t("admin.paymentMethods.default")}
                               </span>
                             )}

@@ -187,7 +187,7 @@ function MoneyCardBody({
           <ul className="mt-1 space-y-1">
             {data.wallet_entries.map((e) => (
               <li key={e.id} className="flex items-baseline justify-between gap-2 text-[13px]">
-                <span className="min-w-0 truncate">
+                <span className="min-w-0 break-words">
                   {t(`adminWallet.reason.${e.reason}`, {
                     defaultValue: t("adminWallet.reason.other"),
                   })}
