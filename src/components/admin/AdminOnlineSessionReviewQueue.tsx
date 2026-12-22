@@ -35,7 +35,7 @@ export function AdminOnlineSessionReviewQueue() {
       <p className="text-sm font-bold">{t("admin.bookings.onlineSessionReviewQueue")}</p>
       <ul className="space-y-2 text-xs">
         {q.data.map((row) => (
-          <li key={row.id} className="flex flex-wrap items-center justify-between gap-2">
+          <li key={row.id} data-testid="admin-review-row" className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-muted-foreground">{onlineSessionReviewReasonText(t, row)}</span>
             <Link
               to="/admin/bookings"
