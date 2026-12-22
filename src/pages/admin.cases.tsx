@@ -713,7 +713,7 @@ export function AdminCases({
               cell: ({ kind, row }) => (
                 <div className="min-w-0">
                   <p className="font-bold">{caseTitle(kind as Tab, row, t)}</p>
-                  <p className="line-clamp-2 break-words text-[13px] text-muted-foreground">
+                  <p className="break-words text-[13px] text-muted-foreground">
                     {row.reason || row.description}
                   </p>
                 </div>

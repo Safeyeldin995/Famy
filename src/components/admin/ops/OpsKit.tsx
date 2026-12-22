@@ -162,6 +162,7 @@ export function OpsList<T>({
   actions,
   detail,
   card,
+  rowAttrs,
   label,
 }: {
   rows: T[];
@@ -172,6 +173,8 @@ export function OpsList<T>({
   detail?: (row: T) => ReactNode;
   /** A page's own phone card; the default stacks the columns. */
   card?: (row: T) => ReactNode;
+  /** Extra data attributes for a row, e.g. what a sidebar badge counts. */
+  rowAttrs?: (row: T) => Record<`data-${string}`, string | boolean | undefined>;
   label: string;
 }) {
   const { t } = useTranslation();
@@ -182,7 +185,7 @@ export function OpsList<T>({
     return (
       <ul aria-label={label} className="grid gap-3">
         {rows.map((row) => (
-          <li key={rowKey(row)} data-testid="ops-item" className="min-w-0">
+          <li key={rowKey(row)} data-testid="admin-row" {...rowAttrs?.(row)} className="min-w-0">
             {card(row)}
           </li>
         ))}
@@ -195,7 +198,8 @@ export function OpsList<T>({
         {rows.map((row) => (
           <li
             key={rowKey(row)}
-            data-testid="ops-item"
+            data-testid="admin-row"
+            {...rowAttrs?.(row)}
             className="min-w-0 space-y-3 rounded-[18px] bg-surface p-4 [overflow-wrap:anywhere]"
           >
             {columns.map((c) => (
@@ -224,7 +228,12 @@ export function OpsList<T>({
       {rows.map((row) => {
         const open = details.get(rowKey(row));
         return (
-          <tbody key={rowKey(row)} data-testid="ops-item" className="border-t border-border">
+          <tbody
+            key={rowKey(row)}
+            data-testid="admin-row"
+            {...rowAttrs?.(row)}
+            className="border-t border-border"
+          >
             <tr>
               {columns.map((c) => (
                 <AdminTableTd key={c.key} className={`break-words !align-top ${c.className ?? ""}`}>

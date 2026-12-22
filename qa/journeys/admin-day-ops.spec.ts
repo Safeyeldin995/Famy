@@ -79,7 +79,7 @@ async function resolveReport(
   const tab = page.getByRole("button", { name: opts.tab });
   await expect(tab).toBeVisible({ timeout: 30_000 });
   await tab.click();
-  const item = page.getByTestId("ops-item").filter({ hasText: code(opts.bookingId) });
+  const item = page.getByTestId("admin-row").filter({ hasText: code(opts.bookingId) });
   await expect(item).toHaveCount(1, { timeout: 30_000 });
   await expect.poll(() => complaintsBadge(page)).toBeGreaterThan(0);
   const badgeBefore = await complaintsBadge(page);
@@ -179,9 +179,9 @@ test("open a booking found by its booking code", async ({ browser }) => {
   const { page } = admin;
   await page.goto("/admin/bookings");
   await page.getByRole("searchbox", { name: "ابحث بالاسم أو رقم الحجز" }).fill(code(bookingId));
-  const item = page.getByTestId("ops-item").filter({ hasText: code(bookingId) });
+  const item = page.getByTestId("admin-row").filter({ hasText: code(bookingId) });
   await expect(item).toHaveCount(1, { timeout: 30_000 });
-  await expect(page.getByTestId("ops-item")).toHaveCount(1);
+  await expect(page.getByTestId("admin-row")).toHaveCount(1);
   await item.getByRole("button", { name: "التفاصيل", exact: true }).click();
   await expect(item.getByRole("region", { name: "المبالغ" })).toBeVisible({ timeout: 30_000 });
   await expect(item.getByText("مراحل الحجز")).toBeVisible();

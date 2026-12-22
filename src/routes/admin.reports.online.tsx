@@ -351,7 +351,7 @@ function AdminOnlineLessonsReportPage() {
           </section>
 
           <section className="grid gap-4 lg:grid-cols-2">
-            <div className="overflow-x-auto min-w-0 rounded-[18px] bg-surface p-4 lg:col-span-1">
+            <div tabIndex={0} role="region" aria-label={t("admin.onlineReports.topTeachers")} className="focus-ring overflow-x-auto min-w-0 rounded-[18px] bg-surface p-4 lg:col-span-1">
               <h2 className="mb-3 text-[17px] font-bold">
                 {t("admin.onlineReports.topTeachers")}
               </h2>
@@ -414,7 +414,7 @@ function AdminOnlineLessonsReportPage() {
             </div>
           </section>
 
-          <section className="overflow-x-auto min-w-0 rounded-[18px] bg-surface p-4">
+          <section tabIndex={0} aria-label={t("admin.onlineReports.heatmapTitle")} className="focus-ring overflow-x-auto min-w-0 rounded-[18px] bg-surface p-4">
             <h2 className="mb-3 text-[17px] font-bold">{t("admin.onlineReports.heatmapTitle")}</h2>
             {(q.data.heatmap ?? []).length === 0 ? (
               <p className="text-[13px] text-muted-foreground">{t("admin.onlineReports.emptyTable")}</p>

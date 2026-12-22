@@ -39,7 +39,7 @@ function AdminPriceChangeRequestsList() {
                   ? t("adminPriceChange.kindOnline")
                   : t("adminPriceChange.kindInPerson");
             return (
-              <li key={`${row.id}-${row.kind}`}>
+              <li key={`${row.id}-${row.kind}`} data-testid="admin-row">
                 <Link
                   to="/admin/price-change/$id"
                   params={{ id: row.id }}
@@ -47,8 +47,8 @@ function AdminPriceChangeRequestsList() {
                   className="flex min-h-14 items-center justify-between gap-3 rounded-2xl border border-border bg-surface px-4 py-3 hover:border-brand"
                 >
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-bold">{name}</p>
-                    <p className="truncate text-xs text-muted-foreground">{profile?.full_name}</p>
+                    <p className="break-words text-sm font-bold">{name}</p>
+                    <p className="break-words text-xs text-muted-foreground">{profile?.full_name}</p>
                     <p className="text-xs font-semibold text-muted-foreground">{kindLabel}</p>
                     <p className="text-xs tabular-nums text-muted-foreground">
                       {row.liveAmount ?? "—"} → {row.pendingAmount} EGP

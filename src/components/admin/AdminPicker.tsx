@@ -46,7 +46,7 @@ export function AdminPicker({
         onClick={() => setOpen(true)}
         className={`flex min-h-11 min-w-0 items-center justify-between gap-2 text-start ${className ?? "rounded-xl border px-3 text-sm"}`}
       >
-        <span className="truncate">{selected?.label ?? "—"}</span>
+        <span className="min-w-0 break-words">{selected?.label ?? "—"}</span>
         <ChevronDown className="h-4 w-4 shrink-0" />
       </button>
       {open && (

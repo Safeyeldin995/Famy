@@ -163,7 +163,12 @@ function AdminReportsPage() {
             ))}
           </ul>
           <OpsCard className="!p-0">
-            <div className="max-h-[75dvh] overflow-auto rounded-[18px]">
+            <div
+              tabIndex={0}
+              role="region"
+              aria-label={t("adminNav.reports")}
+              className="focus-ring max-h-[75dvh] overflow-auto rounded-[18px]"
+            >
               <table className="w-full text-[14px]">
                 <thead className="sticky top-0 bg-surface-2">
                   <tr>

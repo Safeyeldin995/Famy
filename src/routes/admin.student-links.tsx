@@ -86,6 +86,10 @@ function AdminStudentLinks() {
           label={t("admin.studentLinks.title")}
           rows={rows}
           rowKey={(row) => row.link_id}
+          rowAttrs={(row) => ({
+            "data-flagged":
+              row.status === "flagged_not_my_child" || row.removed_by_student || undefined,
+          })}
           columns={[
             {
               key: "student",
