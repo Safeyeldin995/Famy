@@ -274,7 +274,9 @@ export function AdminPayments({ search }: { search: { tab?: PaymentsTab; status?
                     const d = describePayment(p, false);
                     return (
                       <>
-                        <span className="block text-[15px] font-bold">{d.customerName || "—"}</span>
+                        <span data-testid="admin-row" className="block text-[15px] font-bold">
+                          {d.customerName || "—"}
+                        </span>
                         {d.providerName ? (
                           <span className="block text-[13px] font-normal text-muted-foreground">
                             {t("adminMoney.withProvider", { name: d.providerName })}

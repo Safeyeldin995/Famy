@@ -147,7 +147,11 @@ function AdminFinancePage() {
 
   const statusCell = (row: AdminFinanceProviderRow) => {
     if (row.at_limit) {
-      return <AdminStatusBadge tone="problem">{t("admin.finance.statusBlocked")}</AdminStatusBadge>;
+      return (
+        <span data-testid="admin-cash-blocked">
+          <AdminStatusBadge tone="problem">{t("admin.finance.statusBlocked")}</AdminStatusBadge>
+        </span>
+      );
     }
     if (limit != null && providerCashDebtNearLimit(row.net, limit, warnPercent)) {
       return <AdminStatusBadge tone="waiting">{t("admin.finance.statusNearLimit")}</AdminStatusBadge>;
