@@ -29,37 +29,137 @@ describe("public website crawl files", () => {
     expect(sitemap).not.toContain("/join");
   });
 
-  it("allows each sitemap path in robots.txt", () => {
+  it("allows each sitemap path in robots.txt, in both languages", () => {
     for (const path of PUBLIC_STATIC_SITEMAP_PATHS) {
-      const suffix = path === "/" ? "/$" : `${path}$`;
-      expect(robots).toContain(`Allow: ${suffix}`);
-      expect(robots).toContain(`Allow: ${path === "/" ? "/" : path}?lang=en$`);
+      expect(isAllowed(path, "Googlebot"), path).toBe(true);
+      expect(isAllowed(`${path}?lang=en`, "Googlebot"), path).toBe(true);
     }
+  });
+});
+
+const PUBLIC_PATHS = [
+  ...PUBLIC_STATIC_SITEMAP_PATHS,
+  ...PUBLIC_STATIC_SITEMAP_PATHS.map((path) => `${path}?lang=en`),
+  "/online/tutors/0b6c1f9e",
+  "/online/tutors/0b6c1f9e?lang=en",
+  "/provider/0b6c1f9e",
+  "/p/0b6c1f9e",
+  "/assets/index.js",
+  "/og-image.jpg",
+  "/favicon.ico",
+  "/email/famy-wordmark.png",
+  "/robots.txt",
+  "/sitemap.xml",
+];
+
+const PRIVATE_PATHS = [
+  "/account",
+  "/account/students",
+  "/addresses",
+  "/addresses/new",
+  "/admin",
+  "/admin/finance",
+  "/api/session/token",
+  "/app",
+  "/auth/callback",
+  "/auth/signup",
+  "/book/0b6c1f9e",
+  "/booking/0b6c1f9e",
+  "/bookings",
+  "/category/0b6c1f9e",
+  "/content/about",
+  "/family-members",
+  "/family-members/new",
+  "/favorites",
+  "/home",
+  "/login",
+  "/messages",
+  "/messages/0b6c1f9e",
+  "/notification-preferences",
+  "/notifications",
+  "/onboarding",
+  "/online/auth/callback",
+  "/online/complete-profile",
+  "/online/forgot-password",
+  "/online/forgot-phone",
+  "/online/lessons",
+  "/online/lessons/0b6c1f9e/room",
+  "/online/login",
+  "/online/otp",
+  "/online/provider/requests",
+  "/online/reset-password",
+  "/online/set-password",
+  "/online/signup",
+  "/online/students",
+  "/online/students/me",
+  "/online/wallet",
+  "/open-in-app",
+  "/otp",
+  "/parent-guardian/flag",
+  "/pay/fees-return",
+  "/preview",
+  "/pro",
+  "/pro/bookings",
+  "/profile",
+  "/promo-codes",
+  "/search",
+  "/setup",
+  "/staff",
+];
+
+type Rule = { allow: boolean; prefix: string };
+
+/** Rules of the group naming this agent, else the `*` group. */
+function rulesFor(agent: string): Rule[] {
+  const groups: { agents: string[]; rules: Rule[] }[] = [];
+  let previousWasAgent = false;
+  for (const line of robots.split("\n")) {
+    const match = /^(User-agent|Allow|Disallow):\s*(\S+)/i.exec(line.trim());
+    if (!match) continue;
+    const [, field, value] = match;
+    const isAgent = field.toLowerCase() === "user-agent";
+    if (isAgent) {
+      if (!previousWasAgent) groups.push({ agents: [], rules: [] });
+      groups.at(-1)?.agents.push(value.toLowerCase());
+    } else {
+      groups.at(-1)?.rules.push({ allow: field.toLowerCase() === "allow", prefix: value });
+    }
+    previousWasAgent = isAgent;
+  }
+  const named = groups.find((group) => group.agents.includes(agent.toLowerCase()));
+  return (named ?? groups.find((group) => group.agents.includes("*")))?.rules ?? [];
+}
+
+/** Standard matching: plain prefixes, longest match wins, Allow wins ties. */
+function isAllowed(path: string, agent: string): boolean {
+  const [best] = rulesFor(agent)
+    .filter((rule) => path.startsWith(rule.prefix))
+    .sort((a, b) => b.prefix.length - a.prefix.length || Number(b.allow) - Number(a.allow));
+  return best?.allow ?? true;
+}
+
+/** Older parsers take the first matching line instead. */
+function isAllowedFirstMatch(path: string, agent: string): boolean {
+  return rulesFor(agent).find((rule) => path.startsWith(rule.prefix))?.allow ?? true;
+}
+
+describe.each(["Googlebot", "facebookexternalhit", "Facebot"])("robots.txt for %s", (agent) => {
+  it.each(PUBLIC_PATHS)("allows %s", (path) => {
+    expect(isAllowed(path, agent)).toBe(true);
+    expect(isAllowedFirstMatch(path, agent)).toBe(true);
   });
 
-  it("disallows app and admin paths in robots.txt", () => {
-    for (const rule of ["Disallow: /app", "Disallow: /admin", "Disallow: /login"]) {
-      expect(robots).toContain(rule);
-    }
+  it.each(PRIVATE_PATHS)("disallows %s", (path) => {
+    expect(isAllowed(path, agent)).toBe(false);
+    expect(isAllowedFirstMatch(path, agent)).toBe(false);
   });
-  it("has a dedicated Facebook crawler group that precedes the wildcard group", () => {
-    const groups = robots.split(/\n\s*\n/);
-    const fbIndex = groups.findIndex((g) => /^User-agent: facebookexternalhit$/m.test(g));
-    const wildcardIndex = groups.findIndex((g) => /^User-agent: \*$/m.test(g));
-    expect(fbIndex).toBeGreaterThanOrEqual(0);
-    expect(wildcardIndex).toBeGreaterThan(fbIndex);
-    const fb = groups[fbIndex];
-    expect(fb).toMatch(/^User-agent: Facebot$/m);
-    expect(fb).toMatch(/^Allow: \/$/m);
-    expect(fb).not.toMatch(/[$*]/);
-    // Longer Allow beats the /pro prefix Disallow so shared provider profiles stay reachable.
-    expect(fb).toMatch(/^Allow: \/provider\/$/m);
-    for (const rule of ["/admin", "/app", "/api"]) {
-      expect(fb).toContain(`Disallow: ${rule}`);
-    }
-    // Public pages Meta must reach stay open: nothing in the group blocks them.
-    for (const path of ["/data-deletion", "/privacy", "/terms"]) {
-      expect(fb).not.toMatch(new RegExp(`^Disallow: ${path}`, "m"));
-    }
+});
+
+describe("robots.txt form", () => {
+  it("uses only plain prefix rules that every crawler understands", () => {
+    expect(robots).not.toMatch(/[$*]\S|\S[$*]|\$/);
+    expect(robots).not.toMatch(/^Disallow:\s*\/\s*$/m);
+    expect(robots.match(/^User-agent:.*$/gm)).toEqual(["User-agent: *"]);
+    expect(robots).toContain(`Sitemap: ${SITE_ORIGIN}/sitemap.xml`);
   });
 });
