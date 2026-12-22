@@ -5,10 +5,10 @@ import { describe, expect, it } from "vitest";
 import i18n from "@/lib/i18n";
 import { formatAdminActionErrorMessage } from "@/lib/admin/providerApprovalReview";
 
-const source = readFileSync(
-  join(dirname(fileURLToPath(import.meta.url)), "../../pages/admin.provider.id.tsx"),
-  "utf8",
-);
+const read = (path: string) =>
+  readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../..", path), "utf8");
+const source = read("pages/admin.provider.id.tsx");
+const documentsSource = read("components/admin/providers/DocumentsReview.tsx");
 
 const POSTGREST_INCOMPLETE_APPROVE_ERROR = {
   message: "Application is incomplete and cannot be approved.",
@@ -25,8 +25,14 @@ describe("admin provider approval page (mocked)", () => {
   });
 
   it("keeps document review errors on the translated toast formatter", () => {
-    expect(source).toContain("formatAdminActionErrorMessage(t, error)");
-    expect(source).toContain("documentId: document.id");
+    expect(documentsSource).toContain("formatAdminActionErrorMessage(t, error)");
+    expect(documentsSource).toContain("documentId: document.id");
+  });
+
+  it("asks for changes through the existing section review, never a per-section approval", () => {
+    expect(source).toContain("useAdminReviewSection");
+    expect(source).toContain('decision: "request_changes"');
+    expect(source).not.toMatch(/decision: "approved" \| "clear"|checkedChip/);
   });
 
   it("translates approval wrapper reasons rather than losing the server cause", () => {

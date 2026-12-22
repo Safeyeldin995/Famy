@@ -46,11 +46,11 @@ beforeEach(() => vi.clearAllMocks());
 
 it("reviews one subject group at a time, not one row per grade", () => {
   render(<TeachingCapabilityReviewQueue providerId="provider" />);
-  expect(screen.getAllByRole("button", { name: "adminReview.approve" })).toHaveLength(2);
+  expect(screen.getAllByRole("button", { name: "adminReview.accept" })).toHaveLength(2);
   expect(screen.queryByRole("button", { name: "teaching.status.suspended" })).toBeNull();
 
   expect(screen.queryByRole("textbox")).toBeNull();
-  fireEvent.click(screen.getAllByRole("button", { name: "adminReview.approve" })[0]);
+  fireEvent.click(screen.getAllByRole("button", { name: "adminReview.accept" })[0]);
   expect(mocks.group).toHaveBeenCalledWith(
     { ids: ["first", "second"], status: "approved", note: undefined },
     expect.any(Object),

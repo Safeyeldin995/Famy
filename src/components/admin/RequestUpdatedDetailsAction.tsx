@@ -35,7 +35,7 @@ export function RequestUpdatedDetailsAction({
           setNotesInternal("");
           setOpen(true);
         }}
-        className="focus-ring flex-1 rounded-xl border border-border py-3 text-sm font-bold disabled:opacity-50"
+        className="focus-ring min-h-12 rounded-full border border-foreground px-4 text-[15px] font-bold disabled:opacity-50"
       >{t("admin.provider.requestUpdatedDetails")}</button>
       {open && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 px-6" onClick={() => setOpen(false)}>
