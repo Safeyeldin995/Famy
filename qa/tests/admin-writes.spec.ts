@@ -25,13 +25,13 @@ test("create/edit a payment method and it persists after refresh", async ({ page
   expect(created.name_en).toBe("QA_ payment method");
 
   await page.reload();
-  await expect(page.getByText("QA_ payment method")).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByRole("row").filter({ hasText: "QA_ payment method" })).toBeVisible({ timeout: 10_000 });
 
   // edit
-  await page.getByText("QA_ payment method").locator("xpath=ancestor::li[1]").getByRole("button", { name: /^edit$/i }).click();
+  await page.getByRole("row").filter({ hasText: "QA_ payment method" }).getByRole("button", { name: /^edit$/i }).click();
   await page.getByLabel(/^english name$/i).fill("QA_ payment method edited");
   await page.getByRole("button", { name: /^save$/i }).click();
-  await expect(page.getByText("QA_ payment method edited")).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByRole("row").filter({ hasText: "QA_ payment method edited" })).toBeVisible({ timeout: 10_000 });
 
   const { data: after } = await supabaseAdmin.from("payment_methods").select("*").eq("code", code).single();
   expect(after.name_en).toBe("QA_ payment method edited");
@@ -54,7 +54,7 @@ test("create/edit a service and it persists after refresh", async ({ page }) => 
   const newServiceBtn = page.getByRole("button", { name: /^new service$/i });
   await expect(newServiceBtn).toBeEnabled({ timeout: 20_000 });
   await newServiceBtn.click();
-  const form = page.locator("section", { has: page.getByRole("heading", { name: /^new service$/i }) });
+  const form = page.getByRole("dialog");
   await form.getByLabel(/^english name$/i).fill("QA_ service");
   await form.getByLabel(/^arabic name$/i).fill("QA_ خدمة");
   await form.getByLabel(/^slug$/i).fill(slug);
@@ -72,7 +72,7 @@ test("create/edit a service and it persists after refresh", async ({ page }) => 
   expect(created.category_id, "category should have been pre-selected and submitted").toBeTruthy();
 
   await page.reload();
-  await expect(page.getByRole("listitem").filter({ hasText: slug })).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByRole("row").filter({ hasText: created.name_en })).toBeVisible({ timeout: 10_000 });
 
   const { data: auditRow } = await supabaseAdmin.from("audit_logs").select("*").eq("entity", "services").eq("entity_id", created.id).order("created_at", { ascending: false }).limit(1).maybeSingle();
   expect(auditRow, "service write should be audited").toBeTruthy();
@@ -94,7 +94,7 @@ test("create a promo code and it validates", async ({ page }) => {
   expect(created.is_active).toBe(true);
 
   await page.reload();
-  await expect(page.getByText(code)).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByRole("row").filter({ hasText: code })).toBeVisible({ timeout: 10_000 });
 
   await supabaseAdmin.from("promo_codes").delete().eq("id", created.id);
 });
@@ -107,7 +107,7 @@ test("create a campaign draft and it persists", async ({ page }) => {
   await page.getByPlaceholder(/body \(english\)/i).fill("QA_ automated campaign body.");
   await page.getByPlaceholder(/body.*عربي|النص/i).fill("QA_ نص تلقائي.");
   await page.getByRole("button", { name: /save draft/i }).click();
-  await expect(page.getByText(titleEn)).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByRole("row").filter({ hasText: titleEn })).toBeVisible({ timeout: 10_000 });
 
   const { data: created } = await supabaseAdmin.from("notification_campaigns").select("*").eq("title_en", titleEn).single();
   expect(created.status).toBe("draft");
