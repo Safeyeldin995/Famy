@@ -1,21 +1,26 @@
 import type { ReactNode } from "react";
+import { AdminStatusBadge } from "./AdminStatusBadge";
+import type { AdminTone } from "./statusTones";
 
+/** The one page header: title, an optional status pill and one primary action. */
 export function AdminPageHeader({
   title,
-  subtitle,
-  actions,
+  status,
+  primaryAction,
 }: {
   title: string;
-  subtitle?: string;
-  actions?: ReactNode;
+  status?: { tone: AdminTone; label: string };
+  primaryAction?: ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border/50 pb-4">
-      <div className="min-w-0">
-        <h1 className="text-lg font-extrabold tracking-tight text-foreground">{title}</h1>
-        {subtitle ? <p className="mt-1 text-sm font-medium text-muted-foreground">{subtitle}</p> : null}
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex min-w-0 flex-wrap items-center gap-3">
+        <h1 className="min-w-0 break-words text-[26px] font-bold leading-snug text-foreground">
+          {title}
+        </h1>
+        {status ? <AdminStatusBadge tone={status.tone}>{status.label}</AdminStatusBadge> : null}
       </div>
-      {actions ? <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}
+      {primaryAction ? <div className="shrink-0">{primaryAction}</div> : null}
     </div>
   );
 }

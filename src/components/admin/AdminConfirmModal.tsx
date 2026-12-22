@@ -19,6 +19,7 @@ export function AdminConfirmModal({
   confirmDisabled = false,
   onConfirm,
   onCancel,
+  money,
   children,
 }: {
   open: boolean;
@@ -31,6 +32,8 @@ export function AdminConfirmModal({
   confirmDisabled?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
+  /** Money actions say who, how much and what happens before the admin agrees. */
+  money?: { name: string; amount: string; result: string };
   children?: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -46,7 +49,7 @@ export function AdminConfirmModal({
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-foreground/40" />
         <DialogPrimitive.Content
-          className="fixed inset-x-4 bottom-4 z-50 mx-auto max-h-[90dvh] w-auto max-w-md overflow-y-auto rounded-xl border border-border/60 bg-surface p-5 shadow-lg sm:inset-x-0 sm:top-1/2 sm:bottom-auto sm:-translate-y-1/2"
+          className="fixed inset-x-4 bottom-4 z-50 mx-auto max-h-[90dvh] w-auto max-w-md overflow-y-auto rounded-[18px] bg-surface p-5 shadow-lg sm:inset-x-0 sm:top-1/2 sm:bottom-auto sm:-translate-y-1/2"
           onOpenAutoFocus={(e) => {
             e.preventDefault();
             (e.currentTarget as HTMLElement)
@@ -60,16 +63,30 @@ export function AdminConfirmModal({
             if (busy) e.preventDefault();
           }}
         >
-          <DialogPrimitive.Title className="text-base font-extrabold text-foreground">
+          <DialogPrimitive.Title className="text-[17px] font-bold text-foreground">
             {title}
           </DialogPrimitive.Title>
           {body ? (
             <DialogPrimitive.Description asChild>
-              <div className="mt-2 text-sm font-medium text-muted-foreground">{body}</div>
+              <div className="mt-2 text-[15px] text-muted-foreground">{body}</div>
             </DialogPrimitive.Description>
           ) : (
             <DialogPrimitive.Description className="sr-only">{title}</DialogPrimitive.Description>
           )}
+          {money ? (
+            <dl className="mt-4 divide-y divide-border rounded-xl bg-[#f6f3f5] px-4">
+              {(["name", "amount", "result"] as const).map((field) => (
+                <div key={field} className="flex items-baseline justify-between gap-4 py-2.5">
+                  <dt className="shrink-0 text-[13px] text-muted-foreground">
+                    {t(`admin.confirm.${field}`)}
+                  </dt>
+                  <dd className="min-w-0 break-words text-end text-[15px] font-bold text-foreground">
+                    {money[field]}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          ) : null}
           {children}
           <div className="mt-5 flex flex-wrap justify-end gap-2">
             <AdminSecondaryButton

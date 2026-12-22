@@ -1,6 +1,6 @@
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import type { ButtonHTMLAttributes } from "react";
 
-const base = "focus-ring inline-flex items-center justify-center gap-1.5 rounded-lg text-xs font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-50";
+const base = "focus-ring inline-flex items-center justify-center gap-1.5 rounded-full text-sm font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-50";
 
 export function AdminPrimaryButton({
   children,
@@ -46,8 +46,4 @@ export function AdminDangerButton({
       {children}
     </button>
   );
-}
-
-export function AdminLinkButton({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <span className={`text-xs font-bold text-brand-text ${className}`}>{children}</span>;
 }
