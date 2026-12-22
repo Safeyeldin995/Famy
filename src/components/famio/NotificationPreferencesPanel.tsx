@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { proPath } from "@/lib/preview/previewPath";
+import { proPath } from "@/lib/provider/proPath";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -30,7 +30,7 @@ function Toggle({ on, onClick, disabled, label }: { on: boolean; onClick: () => 
       aria-label={label}
       className="relative flex min-h-11 shrink-0 items-center gap-2 disabled:opacity-50"
     >
-      <span className={`text-pro-12 font-bold ${on ? "text-brand" : "text-muted-foreground"}`}>{t(on ? "providerNotificationPolish.on" : "providerNotificationPolish.off")}</span>
+      <span className={`text-pro-12 font-bold ${on ? "text-brand-text" : "text-muted-foreground"}`}>{t(on ? "providerNotificationPolish.on" : "providerNotificationPolish.off")}</span>
       <span className={`relative h-7 w-12 rounded-full transition-colors ${on ? "bg-brand" : "bg-muted"}`}>
         <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow-soft transition-all ${on ? "start-[22px]" : "start-0.5"}`} />
       </span>
@@ -119,7 +119,7 @@ export function NotificationPreferencesPanel({ providerMode = false }: { provide
     return <Card className="space-y-3 p-4">
       <h2 className="text-sm font-bold">{t("providerPushUnavailable.title")}</h2>
       <p className="text-pro-13 text-muted-foreground">{t("providerPushUnavailable.body")}</p>
-      <Link to={proPath("/pro/notifications") as "/pro/notifications"} className="inline-flex min-h-11 items-center rounded-xl px-3 text-pro-13 font-bold text-brand">
+      <Link to={proPath("/pro/notifications") as "/pro/notifications"} className="inline-flex min-h-11 items-center rounded-xl px-3 text-pro-13 font-bold text-brand-text">
         {t("providerPushUnavailable.open")}
       </Link>
     </Card>;
@@ -135,14 +135,14 @@ export function NotificationPreferencesPanel({ providerMode = false }: { provide
               {availability === "unsupported" ? t("notifPrefs.pushUnsupported") : t("notifPrefs.pushUnavailable")}
             </p>
           ) : availability === "denied" ? (
-            <p className="text-xs text-brand">{t("notifPrefs.pushBlocked")}</p>
+            <p className="text-xs text-brand-text">{t("notifPrefs.pushBlocked")}</p>
           ) : availability === "granted" && (devicesQ.data ?? []).length > 0 ? (
             <div className="flex items-center justify-between gap-3">
               <p className="text-xs text-muted-foreground">{t("notifPrefs.pushOnThisDevice")}</p>
               <button
                 onClick={handleDisablePush}
                 disabled={enabling}
-                className="min-h-11 shrink-0 rounded-lg border border-brand px-3 py-1.5 text-xs font-bold text-brand disabled:opacity-50"
+                className="min-h-11 shrink-0 rounded-lg border border-brand px-3 py-1.5 text-xs font-bold text-brand-text disabled:opacity-50"
               >
                 {t("notifPrefs.disable")}
               </button>

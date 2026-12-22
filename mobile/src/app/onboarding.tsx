@@ -31,7 +31,6 @@ export default function Onboarding() {
   const [finishing, setFinishing] = useState(false);
   const ar = i18n.language === "ar";
   // Native layout direction comes from I18nManager; web follows the page `direction` style.
-  const rtlLayout = Platform.OS === "web" ? ar : I18nManager.isRTL;
   // Same locale/Latin-digit policy as the web formatter, without its web-only store import.
   const finish = async () => {
     if (finishing) return;
@@ -100,7 +99,7 @@ export default function Onboarding() {
               `direction` is not honoured on every native platform, so flip the
               row against the active layout direction instead. */}
           <View
-            style={[styles.dots, { flexDirection: rtlLayout ? "row-reverse" : "row" }]}
+            style={[styles.dots, { flexDirection: ar && (Platform.OS === "web" || !I18nManager.isRTL) ? "row-reverse" : "row" }]}
             accessible={false}
           >
             {Array.from({ length: SLIDE_COUNT }, (_, n) => (

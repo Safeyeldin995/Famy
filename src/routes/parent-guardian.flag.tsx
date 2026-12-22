@@ -33,7 +33,7 @@ function ParentGuardianFlagRoute() {
       {flag.isSuccess ? (
         <p className="text-pro-14 font-semibold text-success">{t("studentParentLink.flagSubmitted")}</p>
       ) : !validToken || flag.isError ? (
-        <p role="alert" className="text-pro-14 font-semibold text-coral">
+        <p role="alert" className="text-pro-14 font-semibold text-brand-text">
           {t("studentParentLink.flagInvalidLink")}
         </p>
       ) : (

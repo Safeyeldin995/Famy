@@ -77,6 +77,7 @@ UPDATE public.profiles SET phone = :'quran_phone', phone_verified = true WHERE i
 UPDATE public.profiles SET phone = :'music_phone', phone_verified = true WHERE id = :'music_id';
 UPDATE public.profiles SET phone = :'sitter_phone', phone_verified = true WHERE id = :'sitter_id';
 UPDATE public.profiles SET phone = :'nurse_phone', phone_verified = true WHERE id = :'nurse_id';
+UPDATE public.profiles SET phone = :'applicant_phone', phone_verified = true WHERE id = :'applicant_id';
 
 -- ---------------------------------------------------------------------------
 -- 3. One approved provider per door.
@@ -94,6 +95,17 @@ INSERT INTO public.providers (
    6, ARRAY['ar'], :sitter_hourly, 'Giza', true, 'DRAFT', 'in_person', 'giza', 0, 60, 0, :sitter_max),
   (:'nurse_id', 'ممرضة منزلية مرخصة، تجربة محلية.', 'Licensed home nurse (emulator fixture).',
    10, ARRAY['ar'], :nurse_hourly, 'Giza', true, 'DRAFT', 'in_person', 'giza', 0, 60, 0, NULL);
+
+-- The applicant (26-provider-apply) has birth date, governorate and a profile photo already,
+-- so apply step 1 is valid and the journey can move on without a camera. Still DRAFT.
+INSERT INTO public.providers (
+  profile_id, languages, hourly_rate, city, is_active, onboarding_status, offering_mode,
+  governorate, min_notice_hours, max_advance_days, buffer_minutes
+) VALUES (:'applicant_id', ARRAY['ar'], 0, 'Giza', true, 'DRAFT', 'in_person', 'giza', 0, 60, 0);
+INSERT INTO public.provider_onboarding_details (provider_id, date_of_birth, governorate)
+SELECT id, DATE '1990-05-10', 'giza' FROM public.providers WHERE profile_id = :'applicant_id'
+ON CONFLICT (provider_id) DO UPDATE SET date_of_birth = EXCLUDED.date_of_birth, governorate = EXCLUDED.governorate;
+UPDATE public.profiles SET avatar_url = :'applicant_id' || '/avatar-seed.jpg' WHERE id = :'applicant_id';
 
 CREATE TEMP TABLE efx AS
 SELECT

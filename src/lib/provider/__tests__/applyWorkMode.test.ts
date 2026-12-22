@@ -23,14 +23,15 @@ describe("applyWorkMode", () => {
     expect(serviceAllowedForMode(cleaning, "in_person")).toBe(true);
   });
 
-  it("needs zones for at-home work and a governorate for online work", () => {
-    const base = { name: "Mona", mode: "in_person" as const, governorate: "", zones: ["z"] };
+  it("needs zones for at-home work and a governorate for everyone", () => {
+    const base = { name: "Mona", mode: "in_person" as const, governorate: "cairo", zones: ["z"] };
     expect(applyBasicsReady(base)).toBe(true);
     expect(applyBasicsReady({ ...base, zones: [] })).toBe(false);
-    expect(applyBasicsReady({ ...base, mode: "online", zones: [] })).toBe(false);
+    expect(applyBasicsReady({ ...base, mode: "online", zones: [], governorate: "" })).toBe(false);
     expect(applyBasicsReady({ ...base, mode: "online", zones: [], governorate: "asyut" })).toBe(true);
     expect(applyBasicsReady({ ...base, mode: "both", governorate: "asyut", zones: [] })).toBe(false);
     expect(applyBasicsReady({ ...base, mode: "both", governorate: "asyut" })).toBe(true);
     expect(applyBasicsReady({ ...base, name: " " })).toBe(false);
+    expect(applyBasicsReady({ ...base, governorate: "" })).toBe(false);
   });
 });

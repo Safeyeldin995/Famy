@@ -15,7 +15,6 @@ import {
   notificationText,
   groupCustomerNotifications,
 } from "@/components/famio/customerNotifications";
-import { previewPath } from "@/lib/preview/previewPath";
 
 export const Route = createFileRoute("/notifications")({ component: Notifications });
 
@@ -31,7 +30,7 @@ function Notifications() {
 
   const openNotification = (n: (typeof items)[number]) => {
     if (!n.read_at) markRead.mutate(n.id);
-    if (n.deep_link) nav({ to: previewPath(n.deep_link) });
+    if (n.deep_link) nav({ to: n.deep_link });
   };
 
   return (
@@ -44,7 +43,7 @@ function Notifications() {
             <button
               onClick={() => markAllRead.mutate()}
               disabled={markAllRead.isPending}
-              className="focus-ring shrink-0 min-h-11 rounded-full border border-[var(--site-line)] bg-white px-3.5 text-pro-12 font-bold text-brand disabled:opacity-50"
+              className="focus-ring shrink-0 min-h-11 rounded-full border border-[var(--site-line)] bg-white px-3.5 text-pro-12 font-bold text-brand-text disabled:opacity-50"
             >
               {t("notifs.markAllRead")}
             </button>
@@ -67,7 +66,7 @@ function Notifications() {
             body={t("customerRound2.notificationsEmptyBody")}
             action={
               <Link
-                to={previewPath("/home")}
+                to={"/home"}
                 className="focus-ring inline-flex min-h-11 items-center rounded-full bg-brand px-5 text-pro-14 font-bold text-white"
               >
                 {t("customerRound2.browse")}
@@ -92,7 +91,7 @@ function Notifications() {
                           className={`focus-ring flex w-full min-h-11 text-start cursor-pointer items-start gap-3.5 rounded-[1.5rem] border p-4 transition-colors ${unread ? "border-brand/20 bg-surface-elevated shadow-sm" : "border-transparent bg-surface-2"}`}
                         >
                           <div
-                            className={`grid h-11 w-11 shrink-0 place-items-center rounded-full ${isOffer ? "bg-brand text-brand-foreground" : "bg-brand/8 text-brand"}`}
+                            className={`grid h-11 w-11 shrink-0 place-items-center rounded-full ${isOffer ? "bg-brand text-brand-foreground" : "bg-brand/8 text-brand-text"}`}
                           >
                             {isOffer ? (
                               <Sparkles className="h-5 w-5" />

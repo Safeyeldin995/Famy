@@ -12,27 +12,20 @@ import {
   rootRouteId,
 } from "@tanstack/react-router";
 import { webEmailAuthEnabledFromEnv } from "@/lib/auth/emailAuthFlags";
-import { isWebSurfacePathAllowed, normalizeWebPathname } from "@/lib/web/webSurface";
+import { isRetiredPreviewPath, isWebSurfacePathAllowed, normalizeWebPathname } from "@/lib/web/webSurface";
 import { webPathForAppLink } from "@/lib/web/openInApp";
+import { useCustomerWebAuthGate } from "@/lib/web/useCustomerWebAuthGate";
+import { CustomerAreaRoleGuard } from "@/lib/web/CustomerAreaRoleGuard";
 
 /** True when the URL matched a page route (not only the root, which means "no such page"). */
 function matchesAppPage(matches: ReadonlyArray<{ routeId: string }>): boolean {
   return matches.some((match) => match.routeId !== rootRouteId);
 }
 
-function previewRoutesEnabledForWebSurface(): boolean {
-  if (import.meta.env.SSR) {
-    return process.env.PREVIEW_ROUTES_ENABLED === "true";
-  }
-  return import.meta.env.VITE_PREVIEW_ROUTES_ENABLED === "true";
-}
 import { useEffect, useState, useCallback, Fragment, type ReactNode } from "react";
 import { createSessionQueryIsolation } from "@/lib/auth/sessionQueryIsolation";
 
 import appCss from "../styles.css?url";
-// The two Arabic faces above the fold (body text and extra-bold headings).
-import almaraiArabic400 from "../assets/fonts/almarai-400-arabic.woff2?url";
-import almaraiArabic800 from "../assets/fonts/almarai-800-arabic.woff2?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { LanguageProvider } from "../lib/i18n/LanguageProvider";
 import { getInitialLanguage } from "../lib/i18n/language.functions";
@@ -95,16 +88,17 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   beforeLoad: ({ location, matches }) => {
-    const previewRoutesEnabled = previewRoutesEnabledForWebSurface();
+    if (isRetiredPreviewPath(location.pathname)) {
+      throw redirect({ to: "/", replace: true, statusCode: 302 });
+    }
     const customerEmailAuthEnabled = webEmailAuthEnabledFromEnv();
     if (
       !isWebSurfacePathAllowed(location.pathname, location.search, {
-        previewRoutesEnabled,
         customerEmailAuthEnabled,
       })
     ) {
       // Links from emails and notifications (#717): bookings open the lesson page,
-      // the wallet opens /online/wallet and app-only screens open the app page.
+      // the wallet opens /online/wallet and the few app-only screens open the app page.
       const pathname = normalizeWebPathname(location.pathname);
       const target = webPathForAppLink(
         location.href.startsWith("/") ? location.href : pathname,
@@ -131,7 +125,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       data: { requested: (location.search as Record<string, unknown> | undefined)?.lang },
     }),
   }),
-  head: ({ loaderData }) => ({
+  head: () => ({
     meta: [
       { charSet: "utf-8" },
       // No maximum-scale: people must be able to pinch-zoom (WCAG 1.4.4). Inputs are
@@ -153,21 +147,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:description", content: ROOT_DESCRIPTION },
       { name: "twitter:image", content: SITE_SHARE_IMAGE },
     ],
-    // Fonts are self-hosted through styles.css (src/assets/fonts): same families and
-    // weights as before, so the first paint waits on one same-origin stylesheet
-    // instead of Google Fonts. On Arabic pages the critical files start at once.
-    links: [
-      ...(loaderData?.language === "en"
-        ? []
-        : [almaraiArabic400, almaraiArabic800].map((href) => ({
-            rel: "preload",
-            as: "font",
-            type: "font/woff2",
-            href,
-            crossOrigin: "anonymous" as const,
-          }))),
-      { rel: "stylesheet", href: appCss },
-    ],
+    // Fonts are self-hosted through styles.css (src/assets/fonts), so the first paint waits
+    // on same-origin stylesheets only. They are deliberately not preloaded (#725): a font
+    // preload is fetched at top priority in the same burst as the stylesheet and the page's
+    // module chunks, and measured slower on a throttled phone (the faces the page really
+    // uses are Noto Kufi Arabic and Manrope; the Almarai files that used to be preloaded here
+    // are only a fallback and were never rendered above the fold).
+    links: [{ rel: "stylesheet", href: appCss }],
   }),
   shellComponent: RootShell,
   component: RootComponent,
@@ -192,12 +178,21 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
+function CustomerWebAuthGate() {
+  useCustomerWebAuthGate();
+  return null;
+}
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const [identityEpoch, setIdentityEpoch] = useState(0);
   const remountForIdentity = useCallback(() => setIdentityEpoch((epoch) => epoch + 1), []);
   useEffect(() => {
     initSentryClient();
+  }, []);
+  useEffect(() => {
+    // Marks the page as interactive once React owns it (child effects have run).
+    document.documentElement.dataset.hydrated = "true";
   }, []);
   return (
     <QueryClientProvider client={queryClient}>
@@ -207,7 +202,10 @@ function RootComponent() {
         <ProfileLocaleBridge />
         <ClientErrorMonitoringBridge />
         <SuppressHostedDevOverlays />
-        <Outlet />
+        <CustomerWebAuthGate />
+        <CustomerAreaRoleGuard>
+          <Outlet />
+        </CustomerAreaRoleGuard>
         <div id="firebase-recaptcha" className="hidden" aria-hidden="true" />
         <Toaster />
       </Fragment>

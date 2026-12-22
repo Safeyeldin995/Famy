@@ -275,7 +275,7 @@ export function GroupedTeachingSetup({
                 <div className="flex gap-4">
                   <button
                     type="button"
-                    className="min-h-11 font-bold text-brand"
+                    className="min-h-11 font-bold text-brand-text"
                     onClick={() => {
                       setEditingGroupKey(group.key);
                       setAudience(null);

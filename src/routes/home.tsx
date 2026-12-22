@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { ArrowUpRight, Baby, Bell, ChevronDown, GraduationCap, HeartHandshake, MapPin } from "lucide-react";
 import { CategoryIllustration } from "@/components/home/CategoryIllustration";
 import { AppShell } from "@/components/famio/ui";
+import { customerAreaLabel } from "@/components/famio/customerAreaLabel";
 import { QueryError } from "@/components/famio/QueryError";
 import { latinCustomerText } from "@/components/famio/customerProviders";
 import { HomePromos } from "@/components/home/HomePromoStrip";
@@ -26,8 +27,6 @@ import {
   type HomeDoorId,
 } from "@/lib/catalog/homeCategories";
 import { LessonIllustration } from "@/components/lessons/LessonIllustration";
-import { previewPath } from "@/lib/preview/previewPath";
-import { isPreviewRoute } from "@/lib/preview/constants";
 import { useProviderOnlyCustomerRedirect } from "@/lib/auth/providerOnlyCustomerGuard";
 
 export const Route = createFileRoute("/home")({ component: Home });
@@ -49,15 +48,15 @@ function Home() {
       <header className="relative overflow-hidden rounded-b-[2rem] bg-gradient-to-b from-brand/[0.12] via-brand/[0.05] to-white px-5 pb-6">
         <div className="safe-top flex items-center justify-between gap-3 pt-4">
           <Link
-            to={previewPath("/addresses")}
+            to={"/addresses"}
             className="focus-ring flex min-h-11 min-w-0 items-center gap-2 rounded-full bg-white px-3.5 py-2 text-pro-13 font-bold shadow-sm"
           >
-            <MapPin className="h-4 w-4 shrink-0 text-brand" strokeWidth={ICON_STROKE_BOLD} />
-            <span className="truncate">{address.data?.area || t("customerHome.chooseArea")}</span>
+            <MapPin className="h-4 w-4 shrink-0 text-brand-text" strokeWidth={ICON_STROKE_BOLD} />
+            <span className="truncate">{address.data?.area ? customerAreaLabel(address.data.area, t) : t("customerHome.chooseArea")}</span>
             <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
           </Link>
           <Link
-            to={previewPath("/notifications")}
+            to={"/notifications"}
             aria-label={t("common.notifications")}
             className="focus-ring relative grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white shadow-sm"
           >
@@ -82,7 +81,7 @@ function Home() {
           {categories.isError ? (
             <QueryError compact onRetry={() => categories.refetch()} />
           ) : categories.isLoading ? (
-            <div className="grid grid-cols-2 gap-3" aria-busy="true">
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-3" aria-busy="true">
               {[0, 1, 2, 3].map((i) => (
                 <div key={i} className="h-40 animate-pulse rounded-3xl bg-surface-2" />
               ))}
@@ -92,7 +91,7 @@ function Home() {
               {t("home.doors.empty")}
             </p>
           ) : (
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
               {doors.map((id, index) => {
                 const door = DOORS[id];
                 // With an odd number of doors (3 at launch) the last one spans the row.
@@ -103,7 +102,7 @@ function Home() {
                   <Link
                     key={id}
                     data-testid={`home-door-${id}`}
-                    to={isPreviewRoute() ? "/preview/category/$id" : "/category/$id"}
+                    to={"/category/$id"}
                     params={{ id }}
                     className={`focus-ring tap-scale relative flex min-h-40 flex-col justify-between gap-3 overflow-hidden rounded-3xl p-4 ${door.surface} ${spanRow ? "col-span-2" : ""}`}
                   >
@@ -155,7 +154,7 @@ function Home() {
           <QueryError onRetry={() => address.refetch()} />
         ) : !address.data ? (
           <section className="flex items-start gap-3 rounded-3xl bg-surface-2 p-4">
-            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-white text-brand">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-white text-brand-text">
               <MapPin className="h-5 w-5" strokeWidth={ICON_STROKE_BOLD} aria-hidden="true" />
             </span>
             <div className="min-w-0">
@@ -164,8 +163,8 @@ function Home() {
                 {t("customerHome.addressHint")}
               </p>
               <Link
-                to={previewPath("/addresses/new")}
-                className="focus-ring mt-1 inline-flex min-h-11 items-center text-pro-14 font-extrabold text-brand"
+                to={"/addresses/new"}
+                className="focus-ring mt-1 inline-flex min-h-11 items-center text-pro-14 font-extrabold text-brand-text"
               >
                 {t("addresses.addAddress")}
               </Link>
@@ -198,7 +197,7 @@ const DOORS: Record<
   },
   quran: {
     surface: "bg-brand/[0.08]",
-    ink: "text-brand",
+    ink: "text-brand-text",
     titleKey: "home.doors.quranTitle",
     bodyKey: "home.doors.quranBody",
   },
@@ -224,7 +223,7 @@ const DOORS: Record<
   babysitting: {
     icon: Baby,
     surface: "bg-brand/[0.08]",
-    ink: "text-brand",
+    ink: "text-brand-text",
     titleKey: "home.doors.babysitterTitle",
     bodyKey: "home.doors.babysitterBody",
   },

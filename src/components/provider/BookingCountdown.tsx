@@ -1,9 +1,7 @@
 import { useEffect, useState } from "react";
-import { useRouterState } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import type { BookingExpirySettings } from "@/lib/booking/pending-expiry";
 import { bookingCountdownLabel } from "@/lib/provider/workScreenPresentation";
-import { isPreviewRoute, PREVIEW_NOW_ISO } from "@/lib/preview/constants";
 
 export function BookingCountdown({
   createdAt,
@@ -15,14 +13,13 @@ export function BookingCountdown({
   settings?: BookingExpirySettings;
 }) {
   const { t, i18n } = useTranslation();
-  const preview = useRouterState({ select: (state) => isPreviewRoute(state.location.pathname) });
   const [now, setNow] = useState<Date | null>(null);
   useEffect(() => {
-    const tick = () => setNow(preview ? new Date(PREVIEW_NOW_ISO) : new Date());
+    const tick = () => setNow(new Date());
     tick();
     const timer = window.setInterval(tick, 60_000);
     return () => window.clearInterval(timer);
-  }, [preview]);
+  }, []);
   const label = now
     ? bookingCountdownLabel(createdAt, startAt, settings, now, i18n.language, t)
     : null;

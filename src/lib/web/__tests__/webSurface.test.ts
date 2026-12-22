@@ -1,13 +1,16 @@
 import { describe, expect, it } from "vitest";
 import {
+  isCustomerSignedInWebPath,
+  isCustomerWebPath,
   ACCOUNT_DELETE_INTENT,
+  isRetiredPreviewPath,
   isWebSurfacePathAllowed,
   normalizeWebPathname,
+  safeCustomerReturnTo,
 } from "../webSurface";
 
-const off = { previewRoutesEnabled: false, customerEmailAuthEnabled: false };
-const previewOn = { previewRoutesEnabled: true, customerEmailAuthEnabled: false };
-const emailAuthOn = { previewRoutesEnabled: false, customerEmailAuthEnabled: true };
+const off = { customerEmailAuthEnabled: false };
+const emailAuthOn = { customerEmailAuthEnabled: true };
 
 describe("normalizeWebPathname", () => {
   it("strips trailing slashes", () => {
@@ -17,7 +20,7 @@ describe("normalizeWebPathname", () => {
 
 describe("isWebSurfacePathAllowed", () => {
   it("allows the landing and static marketing pages", () => {
-    for (const path of ["/", "/about", "/contact", "/help", "/content/privacy"]) {
+    for (const path of ["/", "/about", "/contact", "/help", "/content/privacy", "/terms", "/privacy", "/data-deletion"]) {
       expect(isWebSurfacePathAllowed(path, {}, off)).toBe(true);
     }
   });
@@ -58,15 +61,52 @@ describe("isWebSurfacePathAllowed", () => {
     expect(isWebSurfacePathAllowed("/auth/forgot", {}, off)).toBe(true);
   });
 
-  it("allows booking only with paymob_return=1", () => {
-    expect(isWebSurfacePathAllowed("/booking/book-1", {}, off)).toBe(false);
+  it("serves every customer service and the account pages", () => {
+    for (const path of [
+      "/home",
+      "/account",
+      "/category/babysitting",
+      "/category/elderly-care",
+      "/category/music",
+      "/category/tutoring",
+      "/provider/p1",
+      "/book/provider-1",
+      "/booking/book-1",
+      "/bookings",
+      "/profile",
+      "/family-members",
+      "/family-members/new",
+      "/addresses",
+      "/addresses/new",
+      "/addresses/a1",
+      "/notification-preferences",
+      "/favorites",
+      "/promo-codes",
+      "/messages",
+      "/messages/c1",
+      "/notifications",
+    ]) {
+      expect(isWebSurfacePathAllowed(path, {}, off), path).toBe(true);
+    }
     expect(isWebSurfacePathAllowed("/booking/book-1", { paymob_return: "1" }, off)).toBe(true);
-    expect(isWebSurfacePathAllowed("/booking/book-1", "?paymob_return=1", off)).toBe(true);
+  });
+
+  it("needs a session for account and booking pages, not for browsing", () => {
+    expect(isCustomerSignedInWebPath("/home")).toBe(false);
+    expect(isCustomerSignedInWebPath("/category/babysitting")).toBe(false);
+    expect(isCustomerSignedInWebPath("/book/provider-1")).toBe(true);
+    expect(isCustomerSignedInWebPath("/booking/b1")).toBe(true);
+    expect(isCustomerSignedInWebPath("/profile/")).toBe(true);
+    expect(isCustomerSignedInWebPath("/addresses/new")).toBe(true);
+    expect(isCustomerSignedInWebPath("/online/tutors")).toBe(false);
+    expect(isCustomerSignedInWebPath("/pro/bookings")).toBe(false);
   });
 
   it("blocks legacy app routes", () => {
     expect(isWebSurfacePathAllowed("/app", {}, off)).toBe(false);
-    expect(isWebSurfacePathAllowed("/book/provider-1", {}, off)).toBe(false);
+    expect(isWebSurfacePathAllowed("/category/", {}, off)).toBe(false);
+    expect(isWebSurfacePathAllowed("/chat/c1", {}, off)).toBe(false);
+    expect(isCustomerWebPath("/bookingsx")).toBe(false);
   });
 
   it("allows account-deletion auth only with intent", () => {
@@ -76,9 +116,12 @@ describe("isWebSurfacePathAllowed", () => {
     expect(isWebSurfacePathAllowed("/auth/forgot", intent, off)).toBe(true);
   });
 
-  it("allows preview tree only when preview routes are enabled", () => {
+  it("sends retired /preview bookmarks to the home page", () => {
     expect(isWebSurfacePathAllowed("/preview/login", {}, off)).toBe(false);
-    expect(isWebSurfacePathAllowed("/preview/login", {}, previewOn)).toBe(true);
+    expect(isRetiredPreviewPath("/preview")).toBe(true);
+    expect(isRetiredPreviewPath("/preview/pro/bookings")).toBe(true);
+    expect(isRetiredPreviewPath("/previews")).toBe(false);
+    expect(isRetiredPreviewPath("/pro")).toBe(false);
   });
 
   it("allows customer email auth web paths only when the flag is on", () => {
@@ -108,6 +151,36 @@ describe("provider sign-up path on the website (login to /pro/apply)", () => {
     ]) {
       expect(isWebSurfacePathAllowed(p, {}, emailAuthOn)).toBe(true);
       expect(isWebSurfacePathAllowed(p, {}, off)).toBe(true);
+    }
+  });
+
+  it("accepts only safe customer pages as the after-login return", () => {
+    expect(safeCustomerReturnTo("/book/p1?serviceId=s1")).toBe("/book/p1?serviceId=s1");
+    expect(safeCustomerReturnTo("/provider/p1")).toBe("/provider/p1");
+    expect(safeCustomerReturnTo("/profile")).toBe("/profile");
+    expect(safeCustomerReturnTo("/category/babysitting#top")).toBe("/category/babysitting#top");
+    for (const bad of [
+      "https://evil.com/book/p1",
+      "//evil.com/book/p1",
+      "/\\evil.com",
+      "/book/p1 x",
+      "javascript:alert(1)",
+      "/admin",
+      "/pro/bookings",
+      "/login",
+      "/",
+      "/provider/p1/extra",
+      "/book/../admin",
+      "/book/./p1",
+      "/profile/..",
+      "/book/%2e%2e/admin",
+      "/book/%2E%2E%2Fadmin",
+      "/book/p1%2fx",
+      "/book/p1%5Cx",
+      42,
+      null,
+    ]) {
+      expect(safeCustomerReturnTo(bad), String(bad)).toBeNull();
     }
   });
 });

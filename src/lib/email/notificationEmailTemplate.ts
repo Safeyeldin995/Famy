@@ -1,6 +1,7 @@
 import { webPathForAppLink } from "@/lib/web/openInApp";
 import {
   EMAIL_COLORS,
+  EMAIL_FONT_EN,
   escapeHtml,
   renderEmailLayout,
   type EmailDetailRow,
@@ -250,7 +251,14 @@ export function renderNotificationEmail(input: NotificationEmailInput): Rendered
   // Inbox preview line; hidden in the body so the preview is not the greeting.
   const preheader = (body || title).slice(0, 140);
 
-  const p = `margin:0 0 18px;font-size:16px;line-height:1.8;color:${EMAIL_COLORS.textSoft};`;
+  const p = `margin:0 0 12px;font-size:16px;line-height:1.7;color:${EMAIL_COLORS.textSoft};`;
+  // Compact English section under an Arabic email, only when English copy exists.
+  const enTitle = (input.titleEn ?? "").trim();
+  const enBody = (input.bodyEn ?? "").trim();
+  const english =
+    isAr && enTitle && !/[\u0600-\u06FF]/.test(enTitle + enBody)
+      ? { title: enTitle, body: enBody || null }
+      : null;
   const html = renderEmailLayout({
     locale: input.locale,
     siteOrigin: input.siteOrigin,
@@ -267,7 +275,12 @@ export function renderNotificationEmail(input: NotificationEmailInput): Rendered
     ctaLabel: action,
     ctaUrl: url,
     signoff: [...copy.signoff],
-    footerHtml: `<p class="fm-muted" style="margin:0;font-size:13px;line-height:1.8;color:${EMAIL_COLORS.muted};">${escapeHtml(copy.footer)}</p>`,
+    english,
+    footerHtml:
+      `<p class="fm-muted" dir="${isAr ? "rtl" : "ltr"}" style="margin:0 0 8px 0;font-size:12px;line-height:1.7;color:${EMAIL_COLORS.muted};">${escapeHtml(copy.footer)}</p>` +
+      (english
+        ? `<p class="fm-muted" dir="ltr" style="margin:0 0 4px 0;font-family:${EMAIL_FONT_EN};font-size:12px;line-height:1.6;color:${EMAIL_COLORS.muted};">${escapeHtml(COPY.en.footer)}</p>`
+        : ""),
     supportLabel: copy.support,
     supportUrl: `${input.siteOrigin.replace(/\/+$/, "")}/contact`,
     unsubscribeLabel: copy.unsubscribe,
@@ -288,6 +301,7 @@ export function renderNotificationEmail(input: NotificationEmailInput): Rendered
     copy.footer,
     `${copy.support}: ${input.siteOrigin.replace(/\/+$/, "")}/contact`,
     ...(unsubscribe ? [`${copy.unsubscribe}: ${unsubscribe}`] : []),
+    ...(english ? ["", english.title, english.body ?? "", `${COPY.en.footer}`] : []),
   ]
     .filter((line, i, all) => !(line === "" && all[i - 1] === ""))
     .join("\n");

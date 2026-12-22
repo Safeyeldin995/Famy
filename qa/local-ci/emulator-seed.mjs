@@ -61,6 +61,7 @@ const ids = {
   musicTutor: await ensureUser("musicTutor"),
   sitter: await ensureUser("sitter"),
   nurse: await ensureUser("nurse"),
+  applicant: await ensureUser("applicant"),
 };
 
 const [childA, childB] = LOCAL_CI_EMULATOR_CHILDREN;
@@ -73,10 +74,12 @@ const vars = {
   music_id: ids.musicTutor,
   sitter_id: ids.sitter,
   nurse_id: ids.nurse,
+  applicant_id: ids.applicant,
   quran_phone: LOCAL_CI_EMULATOR_USERS.quranTutor.phone,
   music_phone: LOCAL_CI_EMULATOR_USERS.musicTutor.phone,
   sitter_phone: LOCAL_CI_EMULATOR_USERS.sitter.phone,
   nurse_phone: LOCAL_CI_EMULATOR_USERS.nurse.phone,
+  applicant_phone: LOCAL_CI_EMULATOR_USERS.applicant.phone,
   tutor_phone: LOCAL_CI_USERS.tutor.phone,
   child_a_name: childA.fullName,
   child_a_rel: childA.relationship,

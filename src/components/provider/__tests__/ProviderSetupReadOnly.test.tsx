@@ -2,7 +2,6 @@ import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ProviderSetupForm } from "../ProviderSetupForm";
-import { buildApplyReadiness } from "@/lib/provider/applyReadiness";
 
 Object.defineProperty(window, "matchMedia", {
   writable: true,
@@ -65,30 +64,4 @@ it("keeps working hours editable while under review", () => {
     />,
   );
   expect(screen.queryByText("providerSetup.readOnlyBanner")).toBeNull();
-});
-
-it("lists every missing apply item with the step that fixes it", () => {
-  const items = buildApplyReadiness(
-    {
-      name: "",
-      mode: "in_person",
-      governorate: "",
-      zones: [],
-      services: [],
-      prices: {},
-      front: false,
-      back: true,
-      agreed: false,
-      nursingSyndicate: false,
-      nursingQualification: false,
-    },
-    [],
-  );
-  expect(items.filter((i) => !i.ok).map((i) => [i.id, i.step])).toEqual([
-    ["name", 1],
-    ["area", 1],
-    ["services", 2],
-    ["idFront", 3],
-    ["agreement", 3],
-  ]);
 });

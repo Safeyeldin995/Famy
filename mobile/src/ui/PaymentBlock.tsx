@@ -3,7 +3,15 @@ import { runPaymobReturnPolling } from "@shared/paymob/paymobReturnPolling";
 import { useEffect, useState, useCallback, useRef } from "react";
 import { AppState, Linking, Pressable, View } from "react-native";
 import { instapayConfig } from "@shared/payout/payoutMethods";
-import { refundOwed } from "@shared/payments/refundOwed";
+import { refundedToWallet, refundOwed, transferAwaitingConfirmation } from "@shared/payments/refundOwed";
+import {
+  checkoutButtonKey,
+  checkoutWalletSplit,
+  completedPaymentKey,
+  paidMethodLabel,
+  paymentStatusText,
+  walletSplitLine,
+} from "@shared/payments/paymentBlockModel";
 import * as Clipboard from "expo-clipboard";
 import * as ImagePicker from "expo-image-picker";
 import { useTranslation } from "react-i18next";
@@ -23,7 +31,8 @@ import {
   uploadProof,
   openProof,
 } from "@/lib/mobilePayments";
-import { isPaymentEligibleBookingStatus, type PendingPaymentSelection } from "@/lib/bookingPure";
+import { type PendingPaymentSelection } from "@/lib/bookingPure";
+import { bookingAwaitingTeacher, canPayBookingNow } from "@shared/booking/canPayNow";
 import { QueryState, moneyTextStyle, ui } from "./Page";
 import { space } from "./theme";
 import { Button } from "./Button";
@@ -32,8 +41,7 @@ import { useToast } from "./Toast";
 import { BrandLogo, PaymentLogos } from "./PaymentLogos";
 import { money } from "@/lib/presentation";
 import { useWalletBalances } from "@/lib/walletQueries";
-import { walletSplitView } from "@/lib/customerCasesPure";
-import { walletAlreadyApplied } from "@shared/booking/walletCheckout";
+import { paymentBlockMessage } from "@shared/booking/paymentBlockMessage";
 import {
   paymobChannelForPaymentBlock,
   resolvePaymobCheckoutChannelForPayment,
@@ -57,7 +65,10 @@ export function PaymentBlock({
 }) {
   const { t, i18n } = useTranslation();
   const toast = useToast();
-  const q = useBookingPayment(bookingId);
+  // Closed bookings also load a refunded attempt, so the wallet-refund notice can show.
+  const q = useBookingPayment(bookingId, {
+    includeRefunded: status === "cancelled" || status === "no_show",
+  });
   const methods = useActivePaymentMethods();
   const create = useCreatePayment();
   const wallet = useWalletBalances();
@@ -69,8 +80,8 @@ export function PaymentBlock({
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   // An online lesson is paid only after the teacher accepts it.
-  const awaitingTeacher = serviceMode === "online" && status === "pending";
-  const paymentEligible = isPaymentEligibleBookingStatus(status) && !awaitingTeacher;
+  const awaitingTeacher = bookingAwaitingTeacher({ status, serviceMode });
+  const paymentEligible = canPayBookingNow({ status, serviceMode });
   useEffect(() => {
     let live = true;
     peekPayment(bookingId)
@@ -135,25 +146,33 @@ export function PaymentBlock({
   const handle = snap.handle || live.handle;
   const note = snap.note || live.note;
   // Only InstaPay gets the "Open InstaPay" button.
-  const refundOnTheWay = refundOwed({
+  const refundInput = {
     paymentStatus: p?.status,
     methodType: type,
     proofPath: p?.proof_path,
+    metadata: (p?.metadata ?? null) as Record<string, unknown> | null,
     bookingStatus: status,
-  });
+  };
+  const refundOnTheWay = refundOwed(refundInput);
+  const transferUnconfirmed = transferAwaitingConfirmation(refundInput);
+  const refundInWallet = refundedToWallet(refundInput);
   const payLink = p?.method === "instapay" ? snap.payLink || live.payLink : "";
   const paymobChannel = paymobChannelForPaymentBlock({ payment: p, selection });
   // The Paymob checkout route spends the wallet balance first (server side);
   // show the customer that split before they pay.
-  const walletView = walletSplitView({
-    eligible: type === "online" && p?.status === "pending" && !walletAlreadyApplied(p?.metadata),
+  // D3: one shared rule with the web for the wallet + card split.
+  const walletView = checkoutWalletSplit({
+    canPay: paymentEligible,
+    methodType: type,
+    paymentStatus: p?.status,
+    metadata: p?.metadata,
     total: p?.amount ?? total,
     available: wallet.data?.available_amount,
     balanceFetching: wallet.isFetching,
     balanceOk: wallet.isSuccess,
   });
-  const split =
-    walletView.kind === "split" ? walletView : { walletPart: 0, cardPart: 0, walletOnly: false };
+  const walletLine = walletSplitLine(walletView, (n) => money(n, i18n.language));
+  const completedKey = completedPaymentKey(status, p);
   async function checkout() {
     setBusy(true);
     setError("");
@@ -161,8 +180,8 @@ export function PaymentBlock({
       await startPaymob(bookingId, p?.id, paymobChannel);
       await refresh();
       setMessage(t("mobileBooking.paymentRefresh"));
-    } catch {
-      setError(t("payment.paymobStartFailed"));
+    } catch (e) {
+      setError(paymentBlockMessage(e) ?? t("payment.paymobStartFailed"));
     } finally {
       setBusy(false);
     }
@@ -220,8 +239,8 @@ export function PaymentBlock({
         );
         await refresh();
       }
-    } catch {
-      setError(t("bookFlow.paymentFailed"));
+    } catch (e) {
+      setError(paymentBlockMessage(e) ?? t("bookFlow.paymentFailed"));
     } finally {
       setBusy(false);
     }
@@ -353,15 +372,28 @@ export function PaymentBlock({
       {p && (
         <>
           <Text>
-            {(i18n.language === "ar"
-              ? p.payment_method_name_ar || legacy?.name_ar
-              : p.payment_method_name_en || legacy?.name_en) || t("payment.title")}
+            {paidMethodLabel(
+              (i18n.language === "ar"
+                ? p.payment_method_name_ar || legacy?.name_ar
+                : p.payment_method_name_en || legacy?.name_en) || t("payment.title"),
+              p.metadata,
+              t,
+            )}
           </Text>
-          <Text>{t(`payment.status.${p.status}`)}</Text>
-          {!paymentEligible && (p.status === "pending" || p.status === "pending_review") && (
-            <Text tone="muted">{t("payment.closedBooking")}</Text>
+          <Text>{paymentStatusText(p.status, t)}</Text>
+          {completedKey ? (
+            <Text tone={completedKey === "payment.confirmed" ? "brand" : "muted"} weight="bold">
+              {t(completedKey)}
+            </Text>
+          ) : (
+            !paymentEligible &&
+            (p.status === "pending" || p.status === "pending_review") && (
+              <Text tone="muted">{t("payment.closedBooking")}</Text>
+            )
           )}
           {refundOnTheWay && <Text weight="bold">{t("payment.refundOnTheWay")}</Text>}
+          {transferUnconfirmed && <Text weight="bold">{t("payment.cancelledTransferUnderReview")}</Text>}
+          {refundInWallet && <Text weight="bold">{t("payment.refundedToWallet")}</Text>}
           <Text style={moneyTextStyle(i18n.language)}>{money(p.amount, i18n.language)}</Text>
           <Text>
             {(i18n.language === "ar" ? snapshot?.instructions_ar : snapshot?.instructions_en) ??
@@ -460,27 +492,20 @@ export function PaymentBlock({
           {type === "online" && (
             <>
               <PaymentLogos />
-              {paymentEligible && p.status === "pending" && walletView.kind === "checking" && (
+              {walletLine && walletView.kind === "checking" && (
                 <Text size="sm" tone="muted">
-                  {t("payment.walletChecking")}
+                  {t(walletLine.key, walletLine.params)}
                 </Text>
               )}
-              {paymentEligible && p.status === "pending" && walletView.kind === "split" && (
+              {walletLine && walletView.kind === "split" && (
                 <Text weight="bold" style={moneyTextStyle(i18n.language)}>
-                  {split.walletOnly
-                    ? t("payment.walletCoversAll", {
-                        wallet: money(split.walletPart, i18n.language),
-                      })
-                    : t("payment.walletWillCover", {
-                        wallet: money(split.walletPart, i18n.language),
-                        card: money(split.cardPart, i18n.language),
-                      })}
+                  {t(walletLine.key, walletLine.params)}
                 </Text>
               )}
               {paymentEligible && p.status === "pending" && (
                 <Button
                   testID="pay-wallet"
-                  label={t(split.walletOnly ? "payment.payWithWallet" : "mobileBooking.payOnline")}
+                  label={t(checkoutButtonKey(walletView, "mobileBooking.payOnline"))}
                   loading={busy}
                   onPress={() => void checkout()}
                 />

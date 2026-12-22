@@ -93,7 +93,7 @@ export function StudentProfileSteps({
                     }}
                     className={`focus-ring flex min-h-14 w-full items-center gap-3 rounded-2xl border p-3 text-start text-pro-14 font-bold transition-colors ${
                       active
-                        ? "border-brand bg-brand/10 text-brand"
+                        ? "border-brand bg-brand/10 text-brand-text"
                         : "border-border bg-white hover:border-brand/40"
                     }`}
                   >

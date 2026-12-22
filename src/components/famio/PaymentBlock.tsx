@@ -12,7 +12,6 @@ import { paymentPresentation } from "@/lib/booking/paymentPresentation";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { supabase } from "@/integrations/supabase/client";
-import { paymentStatusLabel } from "@/lib/settlement/moneyText";
 import {
   useBookingPayment,
   useUploadPaymentProof,
@@ -24,11 +23,20 @@ import {
 } from "@/lib/db/payment-queries";
 import { useActivePaymentMethods } from "@/lib/db/payment-methods-queries";
 import {
+  checkoutButtonKey,
+  checkoutWalletSplit,
+  completedPaymentKey,
+  paidMethodLabel,
+  paymentStatusText,
+  walletSplitLine,
+} from "@/lib/payments/paymentBlockModel";
+import { useCustomerWalletBalances } from "@/lib/db/customer-wallet-queries";
+import {
   clearPendingPayment,
-  isPaymentEligibleBookingStatus,
   type PendingPaymentSelection,
 } from "@/lib/booking/post-create-payment";
 import { redirectToPaymobCheckout } from "@/lib/paymob/paymobRedirect";
+import { bookingAwaitingTeacher, canPayBookingNow } from "@/lib/booking/canPayNow";
 import { runPaymobReturnPolling } from "@/lib/paymob/paymobReturnPolling";
 import type { Tables } from "@/integrations/supabase/types";
 import { Card, Badge } from "@/components/famio/ui";
@@ -48,7 +56,8 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { instapayConfig } from "@/lib/payout/payoutMethods";
-import { refundOwed } from "@/lib/payments/refundOwed";
+import { cashToCollect } from "@/lib/payments/cashToCollect";
+import { refundedToWallet, refundOwed, transferAwaitingConfirmation } from "@/lib/payments/refundOwed";
 
 export type ViewerRole = "customer" | "provider" | "admin";
 
@@ -90,6 +99,8 @@ export function PaymentBlock({
   const q = useBookingPayment(bookingId, { providerSafe: viewer === "provider" });
   const createPayment = useCreatePayment();
   const activeMethodsQ = useActivePaymentMethods();
+  // D3: the card checkout spends the wallet first; show that split before paying (same as the app).
+  const walletQ = useCustomerWalletBalances({ enabled: viewer === "customer" });
   const upload = useUploadPaymentProof();
   const capture = useCapturePayment();
   const reject = useRejectPayment();
@@ -104,6 +115,9 @@ export function PaymentBlock({
   const refetchPaymentRef = useRef(q.refetch);
   refetchPaymentRef.current = q.refetch;
 
+  // D2: one rule with the app. An online lesson is paid only after the teacher accepts.
+  const payNow = canPayBookingNow({ status: bookingStatus, serviceMode });
+  const awaitingTeacher = bookingAwaitingTeacher({ status: bookingStatus, serviceMode });
   const canRecoverDeferredPayment =
     viewer === "customer" &&
     !q.data &&
@@ -112,7 +126,7 @@ export function PaymentBlock({
     authoritativePriceTotal != null &&
     Number.isFinite(Number(authoritativePriceTotal)) &&
     Number(authoritativePriceTotal) > 0 &&
-    isPaymentEligibleBookingStatus(bookingStatus);
+    payNow;
 
   useEffect(() => {
     if (!canRecoverDeferredPayment || recoveryStartedRef.current || createPayment.isPending) return;
@@ -185,9 +199,19 @@ export function PaymentBlock({
     );
   }
 
+  if (viewer === "customer" && awaitingTeacher) {
+    return (
+      <Container className="space-y-1 p-4" data-testid="payment-awaiting-teacher">
+        <div className="text-sm font-extrabold">{t("payment.title")}</div>
+        <p className="text-sm font-bold">{t("onlineLesson.awaitingTeacher")}</p>
+        <p className="text-pro-12 text-muted-foreground">{t("onlineLesson.awaitingTeacherHint")}</p>
+      </Container>
+    );
+  }
+
   const canCustomerRepay =
     viewer === "customer" &&
-    isPaymentEligibleBookingStatus(bookingStatus) &&
+    payNow &&
     authoritativePriceTotal != null &&
     Number.isFinite(Number(authoritativePriceTotal)) &&
     Number(authoritativePriceTotal) > 0;
@@ -288,8 +312,11 @@ export function PaymentBlock({
   const resolvedMethodType: string | null =
     p.payment_method_type ?? legacyFallback?.method_type ?? null;
   const resolvedIsOnline = resolvedMethodType === "online";
-  const nameEn = p.payment_method_name_en ?? legacyFallback?.name_en ?? t("bookFlow.payCash");
-  const nameAr = p.payment_method_name_ar ?? legacyFallback?.name_ar ?? nameEn;
+  const methodNameEn = p.payment_method_name_en ?? legacyFallback?.name_en ?? t("bookFlow.payCash");
+  const methodNameAr = p.payment_method_name_ar ?? legacyFallback?.name_ar ?? methodNameEn;
+  // D4: the wallet may have paid all or part: one shared label with the app.
+  const nameEn = paidMethodLabel(methodNameEn, p.metadata, t, "en");
+  const nameAr = paidMethodLabel(methodNameAr, p.metadata, t, "ar");
   const instructions = (() => {
     const snapshot = p.payment_method_snapshot as {
       instructions_en?: string | null;
@@ -322,15 +349,41 @@ export function PaymentBlock({
   const isManualTransfer = resolvedMethodType === "manual_transfer";
   const canConfirm = viewer === "admin" || viewer === "provider";
   // Paid (card captured, or InstaPay receipt sent) but the booking was cancelled: Famy sends it back.
-  const refundOnTheWay = refundOwed({
+  const refundInput = {
     paymentStatus: p.status,
     methodType: resolvedMethodType,
     proofPath: p.proof_path,
+    metadata: (p.metadata ?? null) as Record<string, unknown> | null,
     bookingStatus,
-  });
+  };
+  const refundOnTheWay = refundOwed(refundInput);
+  const transferUnconfirmed = transferAwaitingConfirmation(refundInput);
+  const refundInWallet = refundedToWallet(refundInput);
   const captureAllowed = bookingStatus === "completed";
-  const canUpload = viewer === "customer" && isManualTransfer && p.status === "pending_review";
-  const canPayOnline = viewer === "customer" && resolvedIsOnline && p.status === "pending";
+  const collectCash = cashToCollect(
+    { methodType: resolvedMethodType, paymentStatus: p.status, paymentAmount: p.amount },
+    bookingStatus,
+  );
+  const canUpload =
+    viewer === "customer" &&
+    payNow &&
+    isManualTransfer &&
+    p.status === "pending_review" &&
+    !transferUnconfirmed;
+  const canPayOnline =
+    viewer === "customer" && payNow && resolvedIsOnline && p.status === "pending";
+  const walletView = checkoutWalletSplit({
+    canPay: canPayOnline,
+    methodType: resolvedMethodType,
+    paymentStatus: p.status,
+    metadata: p.metadata,
+    total: p.amount ?? authoritativePriceTotal,
+    available: walletQ.data?.available_amount,
+    balanceFetching: walletQ.isFetching,
+    balanceOk: walletQ.isSuccess,
+  });
+  const walletLine = walletSplitLine(walletView, (n) => formatEGP(n));
+  const completedKey = viewer === "customer" ? completedPaymentKey(bookingStatus, p) : null;
 
   const onStartPaymob = async () => {
     setPaymobStarting(true);
@@ -401,7 +454,7 @@ export function PaymentBlock({
     <Container className={embedded ? "space-y-2" : "space-y-3 p-4"}>
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <div className="grid h-9 w-9 place-items-center rounded-full bg-brand/8 text-brand">
+          <div className="grid h-9 w-9 place-items-center rounded-full bg-brand/8 text-brand-text">
             {isCash ? (
               <Banknote className="h-4 w-4" />
             ) : (
@@ -417,9 +470,26 @@ export function PaymentBlock({
             )}
           </div>
         </div>
-        <Badge tone={statusTone(p.status)}>{paymentStatusLabel(p.status, t)}</Badge>
+        <Badge tone={statusTone(p.status)}>{paymentStatusText(p.status, t)}</Badge>
       </div>
+      {completedKey && (
+        <p
+          className={`text-sm font-bold ${completedKey === "payment.confirmed" ? "text-brand-text" : "text-muted-foreground"}`}
+          data-testid="payment-completed-state"
+        >
+          {t(completedKey)}
+        </p>
+      )}
 
+      {viewer === "provider" && collectCash != null && (
+        <div className="rounded-2xl bg-surface-2 px-3 py-2" data-testid="cash-to-collect">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-pro-13 font-bold">{t("payment.cashToCollect")}</span>
+            <span className="whitespace-nowrap text-pro-16 font-extrabold">{formatEGP(collectCash)}</span>
+          </div>
+          <p className="mt-1 text-pro-12 text-muted-foreground">{t("payment.cashToCollectHint")}</p>
+        </div>
+      )}
       {viewer === "customer" && (isCash || isManualTransfer) && p.status !== "captured" && (
         <p className="text-xs text-muted-foreground">
           {t(paymentPresentation(resolvedMethodType).next)}
@@ -433,6 +503,14 @@ export function PaymentBlock({
               ? t("payment.paymobConfirming")
               : t("payment.paymobInstructions")}
           </p>
+          {walletLine && (
+            <p
+              className={`text-sm ${walletView.kind === "split" ? "font-bold" : "text-muted-foreground"}`}
+              data-testid="payment-wallet-split"
+            >
+              {t(walletLine.key, walletLine.params)}
+            </p>
+          )}
           <button
             type="button"
             onClick={onStartPaymob}
@@ -444,14 +522,26 @@ export function PaymentBlock({
             ) : (
               <ExternalLink className="h-4 w-4" aria-hidden="true" />
             )}
-            {paymobStarting ? t("payment.paymobStarting") : t("payment.paymobContinue")}
+            {paymobStarting
+              ? t("payment.paymobStarting")
+              : t(checkoutButtonKey(walletView, "payment.paymobContinue"))}
           </button>
         </div>
       )}
 
+      {viewer === "customer" && transferUnconfirmed && (
+        <p className="rounded-2xl bg-surface-2 px-3 py-2 text-xs font-semibold" data-testid="transfer-unconfirmed">
+          {t("payment.cancelledTransferUnderReview")}
+        </p>
+      )}
       {viewer === "customer" && refundOnTheWay && (
         <p className="rounded-2xl bg-surface-2 p-3 text-sm font-semibold">
           {t("payment.refundOnTheWay")}
+        </p>
+      )}
+      {viewer === "customer" && refundInWallet && (
+        <p className="rounded-2xl bg-surface-2 p-3 text-sm font-semibold">
+          {t("payment.refundedToWallet")}
         </p>
       )}
 
@@ -485,7 +575,7 @@ export function PaymentBlock({
                     <div className="text-xs text-muted-foreground">
                       {lang === "ar" ? nameAr : nameEn}
                     </div>
-                    <div className="truncate text-sm font-extrabold text-brand" dir="ltr">
+                    <div className="truncate text-sm font-extrabold text-brand-text" dir="ltr">
                       {receiverHandle}
                     </div>
                   </div>
@@ -502,7 +592,7 @@ export function PaymentBlock({
                 {t("payment.handleNotConfigured")}
               </p>
             )}
-            <label className="flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-brand/30 bg-brand/5 text-sm font-extrabold text-brand active:scale-[0.98]">
+            <label className="flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-brand/30 bg-brand/5 text-sm font-extrabold text-brand-text active:scale-[0.98]">
               <Upload className="h-4 w-4" />{" "}
               {upload.isPending ? t("payment.uploading") : t("payment.uploadReceipt")}
               <input
@@ -536,7 +626,7 @@ export function PaymentBlock({
       {/* Rejected — show reason + retry for customer */}
       {p.status === "rejected" && (
         <div className="rounded-2xl bg-brand/8 p-3">
-          <div className="text-xs font-extrabold text-brand">{t("payment.rejectedTitle")}</div>
+          <div className="text-xs font-extrabold text-brand-text">{t("payment.rejectedTitle")}</div>
           {p.rejection_reason && (
             <p className="mt-1 text-pro-12 text-muted-foreground">{p.rejection_reason}</p>
           )}
@@ -584,7 +674,7 @@ export function PaymentBlock({
               {isManualTransfer && (
                 <button
                   onClick={() => setShowReject(true)}
-                  className="flex h-11 flex-1 items-center justify-center gap-2 rounded-full border border-brand text-sm font-extrabold text-brand active:scale-[0.98]"
+                  className="flex h-11 flex-1 items-center justify-center gap-2 rounded-full border border-brand text-sm font-extrabold text-brand-text active:scale-[0.98]"
                 >
                   <X className="h-4 w-4" /> {t("payment.reject")}
                 </button>

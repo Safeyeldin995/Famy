@@ -1,6 +1,7 @@
 import { Pressable, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { Check } from "lucide-react-native";
+import { CompanionCareNotice } from "./ElderCareTypeLabel";
 import { Text } from "../Text";
 import { Field, ui } from "../Page";
 import { colors, radius, selectionControl, space } from "../theme";
@@ -9,10 +10,12 @@ import {
   HOME_PRESENCE,
   elderTasksForService,
   toggleElderTask,
+  companionBlockedByNursing,
   type ElderCareAnswers,
+  type ElderCareProviderType,
 } from "@shared/booking/elderCareDetails";
 
-function Chip({
+export function Chip({
   label,
   selected,
   role,
@@ -53,10 +56,13 @@ export function ElderCareBookingDetails({
   serviceSlug,
   answers,
   onAnswers,
+  providerCareType = null,
 }: {
   serviceSlug: string | null | undefined;
   answers: ElderCareAnswers;
   onAnswers: (next: ElderCareAnswers) => void;
+  /** The chosen provider type, to warn when a companion cannot take a nursing case. */
+  providerCareType?: ElderCareProviderType | null;
 }) {
   const { t } = useTranslation();
   const tasks = elderTasksForService(serviceSlug);
@@ -75,6 +81,36 @@ export function ElderCareBookingDetails({
           {t("elderCareBooking.emergencyDisclaimer")}
         </Text>
       </View>
+      <View style={{ gap: space.sm }} testID="elder-care-needs-nursing">
+        <Text weight="bold">{t("elderCareBooking.needsNursingTitle")}</Text>
+        <Text size="sm" tone="muted">
+          {t("elderCareBooking.needsNursingHint")}
+        </Text>
+        <View style={ui.wrap}>
+          {[true, false].map((value) => (
+            <Chip
+              key={String(value)}
+              role="radio"
+              selected={answers.needsNursing === value}
+              label={t(
+                value ? "elderCareBooking.needsNursingYes" : "elderCareBooking.needsNursingNo",
+              )}
+              onPress={() => onAnswers({ ...answers, needsNursing: value })}
+            />
+          ))}
+        </View>
+        {companionBlockedByNursing(providerCareType, answers.needsNursing) ? (
+          <Text
+            tone="danger"
+            size="sm"
+            testID="elder-care-nurse-required"
+            accessibilityLiveRegion="polite"
+          >
+            {t("elderCareBooking.nurseRequired")}
+          </Text>
+        ) : null}
+      </View>
+      {providerCareType === "companion" ? <CompanionCareNotice /> : null}
       <View style={{ gap: space.sm }}>
         <Text weight="bold">{t("elderCareBooking.tasksTitle")}</Text>
         <View style={ui.wrap}>
@@ -84,9 +120,7 @@ export function ElderCareBookingDetails({
               role="checkbox"
               label={t(`elderCareBooking.tasks.${task}`)}
               selected={answers.tasks.includes(task)}
-              onPress={() =>
-                onAnswers({ ...answers, tasks: toggleElderTask(answers.tasks, task) })
-              }
+              onPress={() => onAnswers({ ...answers, tasks: toggleElderTask(answers.tasks, task) })}
             />
           ))}
         </View>
@@ -114,7 +148,7 @@ export function ElderCareBookingDetails({
             <Chip
               key={presence}
               role="radio"
-              label={t(`babysittingBooking.home.${presence}`)}
+              label={t(`elderCareBooking.home.${presence}`)}
               selected={answers.homePresence === presence}
               onPress={() => onAnswers({ ...answers, homePresence: presence })}
             />

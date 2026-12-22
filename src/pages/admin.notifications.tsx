@@ -46,7 +46,7 @@ export function AdminNotificationsRoute() {
 const TONE: Record<ReturnType<typeof notificationStatusTone>, string> = {
   ok: "bg-success/15 text-success",
   warn: "bg-amber-500/15 text-amber-800 dark:text-amber-200",
-  bad: "bg-coral/15 text-coral",
+  bad: "bg-coral/15 text-brand-text",
   muted: "bg-muted text-muted-foreground",
 };
 
@@ -217,7 +217,7 @@ function LogTab({ search }: { search: Search }) {
                       <Link
                         to={"/admin/bookings" as const}
                         search={{ booking: row.booking_id } as never}
-                        className="text-xs text-brand hover:underline"
+                        className="text-xs text-brand-text hover:underline"
                       >
                         <bdi dir="ltr">{bookingCode(row.booking_id)}</bdi>
                       </Link>
@@ -428,7 +428,7 @@ function SetupTab() {
     <section className="grid gap-3 md:grid-cols-2">
       <div className={card}>
         <h2 className="mb-2 flex items-center gap-2 text-sm font-extrabold">
-          <Smartphone className="h-4 w-4 text-brand" aria-hidden />
+          <Smartphone className="h-4 w-4 text-brand-text" aria-hidden />
           {t("adminNotif.setup.devices")}
         </h2>
         {stat(t("adminNotif.setup.android"), o.devices.android)}
@@ -445,7 +445,7 @@ function SetupTab() {
 
       <div className={card}>
         <h2 className="mb-2 flex items-center gap-2 text-sm font-extrabold">
-          <Mail className="h-4 w-4 text-brand" aria-hidden />
+          <Mail className="h-4 w-4 text-brand-text" aria-hidden />
           {t("adminNotif.setup.email")}
         </h2>
         <p className="flex items-center gap-2 text-sm">
@@ -474,7 +474,7 @@ function SetupTab() {
 
       <div className={card}>
         <h2 className="mb-2 flex items-center gap-2 text-sm font-extrabold">
-          <BellRing className="h-4 w-4 text-brand" aria-hidden />
+          <BellRing className="h-4 w-4 text-brand-text" aria-hidden />
           {t("adminNotif.setup.week")}
         </h2>
         {stat(t("adminNotif.setup.pushSent"), o.push_7d.sent ?? 0)}
@@ -484,7 +484,7 @@ function SetupTab() {
         <Link
           to="/admin/notifications"
           search={{ tab: "log", status: "failures", days: 7 }}
-          className="mt-1 flex items-baseline justify-between gap-3 rounded-lg py-1 text-coral hover:underline"
+          className="mt-1 flex items-baseline justify-between gap-3 rounded-lg py-1 text-brand-text hover:underline"
         >
           <span className="text-sm font-semibold">{t("adminNotif.setup.failures")}</span>
           <span className="text-lg font-extrabold tabular-nums">{o.failures_7d}</span>
@@ -509,7 +509,7 @@ function SetupTab() {
           className="focus-ring mt-1 h-11 w-full rounded-xl border border-border bg-surface px-3 text-sm"
         />
         {!testEmailValid ? (
-          <p className="mt-1 text-xs font-semibold text-coral">
+          <p className="mt-1 text-xs font-semibold text-brand-text">
             {t("adminNotif.setup.testEmailInvalid")}
           </p>
         ) : null}
@@ -543,7 +543,7 @@ function SetupTab() {
         {testRun ? (
           <div className="mt-3 space-y-1" aria-live="polite">
             {testResult.isError ? (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-coral/10 px-3 py-2 text-sm font-semibold text-coral">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-coral/10 px-3 py-2 text-sm font-semibold text-brand-text">
                 <span>{t("adminNotif.setup.testResultError")}</span>
                 <button
                   type="button"
@@ -574,7 +574,7 @@ function SetupTab() {
         <Link
           to="/admin/notifications"
           search={{ tab: "log", days: 1 }}
-          className="mt-3 block text-sm font-semibold text-brand hover:underline"
+          className="mt-3 block text-sm font-semibold text-brand-text hover:underline"
         >
           {t("adminNotif.setup.testSeeResult")}
         </Link>

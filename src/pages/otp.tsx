@@ -39,13 +39,11 @@ export function Otp() {
 
 export function OtpScreen({
   otpContext,
-  previewMode = false,
   loginPath = "/login",
   setPasswordPath = "/auth/set-password",
   forgotPath = "/auth/forgot",
 }: {
   otpContext: OtpContextData;
-  previewMode?: boolean;
   /** Where to send the user when the flow is abandoned (e.g. online web login). */
   loginPath?: string;
   /** Successful signup verification continues here (online web uses `/online/set-password`). */
@@ -66,28 +64,22 @@ export function OtpScreen({
   const copy = purposeCopy(otpContext.purpose, t);
 
   useEffect(() => {
-    if (previewMode) return;
     const id = window.setInterval(() => {
       setOtpExpiresIn((value) => Math.max(0, value - 1));
       setResendAvailableIn((value) => Math.max(0, value - 1));
     }, 1000);
     return () => window.clearInterval(id);
-  }, [previewMode]);
+  }, []);
 
   useEffect(() => {
     if (otpExpiresIn !== 0) return;
-    if (previewMode) return;
     void otpService.abandonOtpFlow().then(() => {
       toast.error(t("auth.sessionExpired", "Your verification session expired. Start again."));
       nav({ to: otpContext.purpose === "reset" ? forgotPath : loginPath, replace: true });
     });
-  }, [forgotPath, loginPath, nav, otpContext.purpose, otpExpiresIn, previewMode, t]);
+  }, [forgotPath, loginPath, nav, otpContext.purpose, otpExpiresIn, t]);
 
   const verify = async (value: string) => {
-    if (previewMode) {
-      toast.message(t("preview.otpHint", "Preview only — OTP verification is disabled."));
-      return;
-    }
     if (value.length !== 6 || loading || verifyLock.current) return;
     verifyLock.current = true;
     setLoading(true);
@@ -139,10 +131,6 @@ export function OtpScreen({
   };
 
   const resend = async () => {
-    if (previewMode) {
-      toast.message(t("preview.otpHint", "Preview only — OTP verification is disabled."));
-      return;
-    }
     if (resendAvailableIn > 0 || resending || loading) return;
     if (otpContext.delivery === "firebase" && !profile.phone) {
       const msg = t("auth.sessionExpired", "Your verification session expired. Start again.");
@@ -194,10 +182,6 @@ export function OtpScreen({
   };
 
   const changePhone = async () => {
-    if (previewMode) {
-      nav({ to: "/preview/login", replace: true });
-      return;
-    }
     await otpService.abandonOtpFlow();
     nav({ to: otpContext.purpose === "reset" ? forgotPath : loginPath, replace: true });
   };
@@ -260,7 +244,7 @@ export function OtpScreen({
               type="button"
               onClick={resend}
               disabled={resending || loading}
-              className="min-h-11 px-3 py-3 font-extrabold text-[var(--site-pink)] disabled:opacity-50"
+              className="min-h-11 px-3 py-3 font-extrabold text-brand-text disabled:opacity-50"
             >
               {resending ? t("common.sending", "Sending...") : t("auth.resend")}
             </button>

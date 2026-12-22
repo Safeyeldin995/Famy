@@ -19,6 +19,8 @@ import {
   useUpdatePlatformContent,
   useElderCareAllowCompanions,
   useUpdateElderCareAllowCompanions,
+  useElderCareCompanionPriceRange,
+  useUpdateElderCareCompanionPriceRange,
   type PlatformContentKey,
   useBookingExpirySettings,
   useUpdateBookingExpirySettings,
@@ -197,7 +199,12 @@ function CommissionSection() {
       },
       {
         onSuccess: () => toast.success(t("admin.settings.saved", "Saved")),
-        onError: () => toast.error(t("common.somethingWentWrong")),
+        onError: (error) =>
+          toast.error(
+            String((error as { message?: string })?.message ?? "").includes("BILLING_INVALID_COMMISSION")
+              ? t("admin.settings.commissionRequired")
+              : t("common.somethingWentWrong"),
+          ),
       },
     );
   return (
@@ -260,7 +267,7 @@ function CommissionSection() {
                 const card = document.getElementById("launch-commission");
                 if (card instanceof HTMLDetailsElement) card.open = true;
               }}
-              className="focus-ring inline-flex min-h-11 items-center text-sm font-bold text-brand"
+              className="focus-ring inline-flex min-h-11 items-center text-sm font-bold text-brand-text"
             >
               {t("admin.settings.commissionLaunchLink")}
             </a>
@@ -372,7 +379,7 @@ function BillingSection() {
                 {error ? (
                   <span
                     id={`billing-${key}-error`}
-                    className="block text-pro-13 font-semibold text-coral"
+                    className="block text-pro-13 font-semibold text-brand-text"
                   >
                     {error}
                   </span>
@@ -514,7 +521,7 @@ function BookingExpirySection() {
             className="mt-1 h-10 w-full rounded-xl border border-border bg-surface px-3 text-sm"
           />
           {fieldErrors.ttl ? (
-            <p className="mt-1 text-xs font-semibold text-coral">{fieldErrors.ttl}</p>
+            <p className="mt-1 text-xs font-semibold text-brand-text">{fieldErrors.ttl}</p>
           ) : null}
         </label>
         <label className="block">
@@ -530,7 +537,7 @@ function BookingExpirySection() {
             className="mt-1 h-10 w-full rounded-xl border border-border bg-surface px-3 text-sm"
           />
           {fieldErrors.minBefore ? (
-            <p className="mt-1 text-xs font-semibold text-coral">{fieldErrors.minBefore}</p>
+            <p className="mt-1 text-xs font-semibold text-brand-text">{fieldErrors.minBefore}</p>
           ) : null}
         </label>
         <label className="block sm:col-span-1">
@@ -589,6 +596,40 @@ function ElderCareLaunchSettingsSection() {
     if (q.data !== undefined) setCompanions(q.data);
   }, [q.data]);
   const saved = useSavedFlash(update.isPending, update.isSuccess);
+  const rangeQ = useElderCareCompanionPriceRange();
+  const updateRange = useUpdateElderCareCompanionPriceRange();
+  const [minPrice, setMinPrice] = useState("");
+  const [maxPrice, setMaxPrice] = useState("");
+  const [rangeError, setRangeError] = useState("");
+  useEffect(() => {
+    if (rangeQ.data) {
+      setMinPrice(String(rangeQ.data.min));
+      setMaxPrice(String(rangeQ.data.max));
+    }
+  }, [rangeQ.data]);
+  const savedRange = useSavedFlash(updateRange.isPending, updateRange.isSuccess);
+  const saveRange = () => {
+    const min = Number(minPrice);
+    const max = Number(maxPrice);
+    if (!Number.isFinite(min) || !Number.isFinite(max) || min <= 0 || min >= max || max > 100000) {
+      setRangeError(t("admin.settings.companionPriceInvalid"));
+      return;
+    }
+    setRangeError("");
+    updateRange.mutate(
+      { min, max },
+      {
+        onSuccess: () => toast.success(t("admin.settings.saved")),
+        onError: (e) =>
+          setRangeError(
+            /min|max|range|price/i.test((e as { message?: string })?.message ?? "") &&
+              !/NOT_SAVED/.test((e as { message?: string })?.message ?? "")
+              ? t("admin.settings.companionPriceServerInvalid")
+              : t("admin.settings.companionPriceSaveError"),
+          ),
+      },
+    );
+  };
 
   return (
     <SectionCard
@@ -632,6 +673,36 @@ function ElderCareLaunchSettingsSection() {
           })
         }
       />
+      <div className="mt-4 space-y-2 rounded-xl border border-border/60 p-3" data-testid="companion-price-range">
+        <p className="text-sm font-semibold">{t("admin.settings.companionPriceTitle")}</p>
+        <p className="text-xs text-muted-foreground">{t("admin.settings.companionPriceHint")}</p>
+        <div className="flex gap-3">
+          <label className="flex-1 text-xs">
+            {t("admin.settings.companionPriceMin")}
+            <input
+              inputMode="numeric"
+              value={minPrice}
+              onChange={(e) => setMinPrice(e.target.value.replace(/\D/g, ""))}
+              className="mt-1 h-11 w-full rounded-xl border border-border px-3 text-sm"
+            />
+          </label>
+          <label className="flex-1 text-xs">
+            {t("admin.settings.companionPriceMax")}
+            <input
+              inputMode="numeric"
+              value={maxPrice}
+              onChange={(e) => setMaxPrice(e.target.value.replace(/\D/g, ""))}
+              className="mt-1 h-11 w-full rounded-xl border border-border px-3 text-sm"
+            />
+          </label>
+        </div>
+        {rangeError ? (
+          <p role="alert" className="text-xs font-semibold text-destructive">
+            {rangeError}
+          </p>
+        ) : null}
+        <SaveButton pending={updateRange.isPending} saved={savedRange} onClick={saveRange} />
+      </div>
     </SectionCard>
   );
 }
@@ -684,7 +755,7 @@ function CategoriesSection() {
                       className="h-9 w-full rounded-lg border border-border bg-surface px-2 text-sm"
                     />
                     {fieldErrors.name_en ? (
-                      <p className="mt-1 text-xs font-semibold text-coral">{fieldErrors.name_en}</p>
+                      <p className="mt-1 text-xs font-semibold text-brand-text">{fieldErrors.name_en}</p>
                     ) : null}
                   </div>
                   <div>
@@ -703,7 +774,7 @@ function CategoriesSection() {
                       className="h-9 w-full rounded-lg border border-border bg-surface px-2 text-sm"
                     />
                     {fieldErrors.name_ar ? (
-                      <p className="mt-1 text-xs font-semibold text-coral">{fieldErrors.name_ar}</p>
+                      <p className="mt-1 text-xs font-semibold text-brand-text">{fieldErrors.name_ar}</p>
                     ) : null}
                   </div>
                   <label className="block text-xs font-bold text-muted-foreground">
@@ -728,7 +799,7 @@ function CategoriesSection() {
                       className="mt-1 h-9 w-24 rounded-lg border border-border bg-surface px-2 text-sm"
                     />
                     {fieldErrors.sort_order ? (
-                      <p className="mt-1 text-xs font-semibold text-coral">
+                      <p className="mt-1 text-xs font-semibold text-brand-text">
                         {fieldErrors.sort_order}
                       </p>
                     ) : null}
@@ -855,7 +926,7 @@ function CategoriesSection() {
                           },
                         )
                       }
-                      className={`focus-ring rounded-lg px-3 py-1.5 text-xs font-bold disabled:opacity-50 ${c.is_active ? "border border-coral text-coral" : "bg-brand text-brand-foreground"}`}
+                      className={`focus-ring rounded-lg px-3 py-1.5 text-xs font-bold disabled:opacity-50 ${c.is_active ? "border border-coral text-brand-text" : "bg-brand text-brand-foreground"}`}
                     >
                       {c.is_active ? t("admin.settings.disable") : t("admin.settings.enable")}
                     </ConfirmCatalogButton>
@@ -927,7 +998,7 @@ function ServiceAreasSection() {
                 description={t("adminCatalog.settingsImpact")}
                 disabled={update.isPending}
                 onConfirm={() => toggle(a.name)}
-                className={`focus-ring rounded-lg px-3 py-1.5 text-xs font-bold disabled:opacity-50 ${a.enabled ? "border border-coral text-coral" : "bg-brand text-brand-foreground"}`}
+                className={`focus-ring rounded-lg px-3 py-1.5 text-xs font-bold disabled:opacity-50 ${a.enabled ? "border border-coral text-brand-text" : "bg-brand text-brand-foreground"}`}
               >
                 {a.enabled ? t("admin.settings.disable") : t("admin.settings.enable")}
               </ConfirmCatalogButton>
@@ -997,7 +1068,7 @@ function ReminderRulesSection() {
                     },
                   )
                 }
-                className={`focus-ring rounded-lg px-3 py-1.5 text-xs font-bold disabled:opacity-50 ${r.is_active ? "border border-coral text-coral" : "bg-brand text-brand-foreground"}`}
+                className={`focus-ring rounded-lg px-3 py-1.5 text-xs font-bold disabled:opacity-50 ${r.is_active ? "border border-coral text-brand-text" : "bg-brand text-brand-foreground"}`}
               >
                 {r.is_active ? t("admin.settings.disable") : t("admin.settings.enable")}
               </ConfirmCatalogButton>
@@ -1820,7 +1891,6 @@ function PlatformContentSection() {
  */
 function AdminSettings() {
   const { t } = useTranslation();
-  // Not strict: the same page also renders under /preview/admin/settings.
   const search = useSearch({ strict: false }) as { tab?: unknown };
   const navigate = useNavigate();
   const tab: SettingsTab = SETTINGS_TABS.includes(search.tab as SettingsTab)

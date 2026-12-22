@@ -9,6 +9,10 @@ import { useTranslation } from "react-i18next";
 import { Clock, Search, ShieldCheck, Star } from "lucide-react";
 import { EmptyState, PrimaryButton, ProviderCardSkeleton } from "@/components/famio/ui";
 import { QueryError } from "@/components/famio/QueryError";
+import { CustomerOnlyBookingNotice } from "@/components/famio/CustomerOnlyBookingNotice";
+import { OnlineWebTutorAccountNotice } from "@/components/online/OnlineWebTutorAccountNotice";
+import { useMarketplaceViewer } from "@/lib/auth/marketplaceViewer";
+import { isCustomerOnlySearchError } from "@/lib/catalog/marketplaceSearchError";
 import { useOnlineStudentMatch } from "@/components/online/OnlineStudentMatch";
 import { customerProviders } from "@/components/famio/customerProviders";
 import { ProfileAvatar } from "@/components/provider/ProfileAvatar";
@@ -26,7 +30,6 @@ import { resolveDisplayText } from "@/lib/translation/textLanguage";
 import { translationKey, useTextTranslations } from "@/lib/translation/useTextTranslations";
 import { useProviderTrustStats } from "@/lib/db/trust-queries";
 import {
-  DIRECTORY_TRACKS,
   NO_CURRICULUM_CODE,
   groupCapabilitiesByProvider,
   sortDirectoryTutors,
@@ -34,8 +37,8 @@ import {
   tutorMatchesFilter,
   type DirectoryCapability,
   type DirectorySort,
-  type DirectoryTrack,
 } from "@/lib/online/onlineTutorDirectory";
+import { DIRECTORY_TRACKS, type DirectoryTrack } from "@/lib/online/onlineTutorTracks";
 import { v5Card, v5Selection } from "@/lib/web/v5Classes";
 
 type TutorsSearch = { curriculum?: string; track?: DirectoryTrack };
@@ -77,7 +80,12 @@ function OnlineTutorsIndex() {
   const navigate = useNavigate({ from: "/online/tutors/" });
   const [q, setQ] = useState("");
   const [sort, setSort] = useState<DirectorySort>("recommended");
-  const tutorsQ = useOnlineTutors(80);
+  // The tutor search is for customers; admin and tutor accounts get a notice, not a 403 error.
+  const marketplace = useMarketplaceViewer();
+  const tutorsQ = useOnlineTutors(80, marketplace);
+  const cannotBook =
+    marketplace.viewer === "notCustomer" ||
+    (tutorsQ.isError && isCustomerOnlySearchError(tutorsQ.error));
   // «الحجز لمين؟» → subject → only the tutors who teach that learner's system and grade (issue #536).
   const match = useOnlineStudentMatch();
   const curriculaQ = useTeachingCurricula();
@@ -260,9 +268,15 @@ function OnlineTutorsIndex() {
         )}
       </div>
 
-      {tutorsQ.isError ? (
+      {cannotBook ? (
+        marketplace.isProvider ? (
+          <OnlineWebTutorAccountNotice />
+        ) : (
+          <CustomerOnlyBookingNotice />
+        )
+      ) : tutorsQ.isError ? (
         <QueryError onRetry={() => void tutorsQ.refetch()} />
-      ) : tutorsQ.isLoading || match.loading || (base.length > 0 && capsQ.isLoading) ? (
+      ) : marketplace.viewer === "loading" || tutorsQ.isLoading || match.loading || (base.length > 0 && capsQ.isLoading) ? (
         <ul
           className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
           aria-busy="true"
@@ -347,7 +361,7 @@ function OnlineTutorsIndex() {
                         ) : null}
                       </p>
                       {match.active && match.badge ? (
-                        <p className="mt-1 text-pro-12 font-bold text-brand">{match.badge}</p>
+                        <p className="mt-1 text-pro-12 font-bold text-brand-text">{match.badge}</p>
                       ) : null}
                       {p.reviews > 0 ? (
                         <p className="mt-1 flex items-center gap-1 text-pro-13 text-muted-foreground">
@@ -387,7 +401,7 @@ function OnlineTutorsIndex() {
                       {p.summary.subjects.slice(0, 4).map((s) => (
                         <li
                           key={s.code}
-                          className="rounded-full bg-brand/10 px-2.5 py-1 text-pro-12 font-bold text-brand"
+                          className="rounded-full bg-brand/10 px-2.5 py-1 text-pro-12 font-bold text-brand-text"
                         >
                           {lang === "ar" ? s.nameAr : s.nameEn}
                         </li>
@@ -430,7 +444,7 @@ function OnlineTutorsIndex() {
 
       <p className="text-pro-13 text-muted-foreground">
         {t("onlineWeb.tutors.inPersonCta")}{" "}
-        <a href="/" className="font-bold text-brand underline-offset-2 hover:underline">
+        <a href="/" className="font-bold text-brand-text underline-offset-2 hover:underline">
           {t("site.nav.home")}
         </a>
       </p>

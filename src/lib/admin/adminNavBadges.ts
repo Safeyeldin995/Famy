@@ -7,7 +7,7 @@ export const ADMIN_NAV_BADGE_ROUTES: Record<string, readonly AdminNavBadgeKey[]>
   "/admin/providers": [
     "new_applications",
     "resubmitted_applications",
-    "pending_services",
+    // pending_services is the same work as new_service_requests (its own nav item), so it is not added here.
     "pending_teaching_groups",
     "pending_documents",
     "pending_certificates",

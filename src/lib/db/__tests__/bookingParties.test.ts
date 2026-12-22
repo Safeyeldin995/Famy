@@ -2,7 +2,6 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 
 const rpc = vi.hoisted(() => vi.fn());
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc } }));
-vi.mock("@/lib/preview/constants", () => ({ isPreviewRoute: () => false }));
 
 const { fetchBookingParties } = await import("../booking-parties");
 

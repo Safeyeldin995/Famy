@@ -78,11 +78,18 @@ export function useUpdateBillingSettings() {
     mutationFn: async (value: BillingSettings) => {
       const parsedCommission = parseCommissionPercent(value.commission_percent);
       if (!parsedCommission.ok) {
-        throw new Error("Commission percent is invalid.");
+        throw new Error("BILLING_INVALID_COMMISSION: commission_percent");
+      }
+      // Both rates are required: a missing one would stop every new booking (20261217200000).
+      if (parsedCommission.value == null) {
+        throw new Error("BILLING_INVALID_COMMISSION: commission_percent");
       }
       const parsedOnline = parseCommissionPercent(value.commission_percent_online);
       if (!parsedOnline.ok) {
-        throw new Error("Online commission percent is invalid.");
+        throw new Error("BILLING_INVALID_COMMISSION: commission_percent_online");
+      }
+      if (parsedOnline.value == null) {
+        throw new Error("BILLING_INVALID_COMMISSION: commission_percent_online");
       }
       const payload: BillingSettings = {
         vat_percent: value.vat_percent,
@@ -219,6 +226,45 @@ export function useElderCareAllowCompanions() {
       if (error) throw error;
       return elderCareAllowCompanionsFromSetting(data?.value);
     },
+  });
+}
+
+export type ElderCareCompanionRange = { min: number; max: number };
+
+/** Companion hourly price range (EGP) from the server; null when unset. */
+export function useElderCareCompanionPriceRange() {
+  return useQuery({
+    queryKey: ["settings", "elder_care_companion_price_range"],
+    queryFn: async (): Promise<ElderCareCompanionRange | null> => {
+      const { data, error } = await supabase.rpc("elder_care_companion_price_range" as never);
+      if (error) throw error;
+      const row = (Array.isArray(data) ? data[0] : data) as
+        | { min_price?: number | string | null; max_price?: number | string | null }
+        | null
+        | undefined;
+      const min = Number(row?.min_price);
+      const max = Number(row?.max_price);
+      return Number.isFinite(min) && Number.isFinite(max) && min > 0 && max >= min
+        ? { min, max }
+        : null;
+    },
+  });
+}
+
+export function useUpdateElderCareCompanionPriceRange() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (range: ElderCareCompanionRange) => {
+      const { data, error } = await supabase
+        .from("settings")
+        .update({ value: { min: range.min, max: range.max } as unknown as Json })
+        .eq("key", "elder_care_companion_price_range")
+        .select("key");
+      if (error) throw error;
+      if (!data?.length) throw new Error("COMPANION_RANGE_NOT_SAVED");
+    },
+    onSuccess: () =>
+      qc.invalidateQueries({ queryKey: ["settings", "elder_care_companion_price_range"] }),
   });
 }
 

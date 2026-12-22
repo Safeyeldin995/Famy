@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { proPath } from "@/lib/preview/previewPath";
+import { proPath } from "@/lib/provider/proPath";
 import { packageEndTime, type PackageService } from "@/lib/pricing/servicePackages";
 import { timeChoiceLabel } from "@/lib/provider/scheduleDate";
 import { workingHoursState, addPackageWorkingHours } from "@/lib/provider/setupHelpers";
@@ -34,6 +34,7 @@ import {
 import { useElderCareAllowCompanions } from "@/lib/db/settings-queries";
 import { PhoneNumberField } from "@/components/famio/PhoneNumberField";
 import { rpcErrorKey } from "@/lib/rpcErrorMessage";
+import { isReviewEditableItem } from "@/lib/provider/reviewLock";
 export { setupItems, type SetupItem } from "@/lib/provider/setupItems";
 export type SetupEdits = {
   file?: File;
@@ -123,8 +124,8 @@ export function ProviderSetupForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [attempted, setAttempted] = useState(false);
-  // Working hours live in their own table and stay editable while the application is reviewed.
-  const locked = readOnly && item !== "hours";
+  // While the application is reviewed the server still accepts some items (shared list).
+  const locked = readOnly && !isReviewEditableItem(item);
   const [file, setFile] = useState<File>();
   const [photo, setPhoto] = useState(avatarUrl);
   useEffect(() => {
@@ -178,6 +179,9 @@ export function ProviderSetupForm({
   const [year, month, day] = (snapshot.details?.date_of_birth ?? "").split("-");
   const [birth, setBirth] = useState({ year: year ?? "", month: month ?? "", day: day ?? "" });
   const [governorate, setGovernorate] = useState(snapshot.details?.governorate ?? "");
+  const [gender, setGender] = useState(snapshot.details?.gender ?? "");
+  // Elder care approval checks the provider's gender (provider_elder_care_nurse_verified).
+  const genderRequired = !!snapshot.needsElderCare;
   const [area, setArea] = useState(snapshot.details?.area ?? "");
   const [address, setAddress] = useState(snapshot.details?.full_address ?? "");
   const [hours, setHours] = useState<WorkingRule[]>(
@@ -201,7 +205,11 @@ export function ProviderSetupForm({
             : item === "reference"
               ? buildReferencesPayload(refs[0], refs[1]).ok
               : item === "personal"
-                ? !!dob && !!governorate.trim() && !!area.trim() && !!address.trim()
+                ? !!dob &&
+                  !!governorate.trim() &&
+                  !!area.trim() &&
+                  !!address.trim() &&
+                  (!genderRequired || gender === "male" || gender === "female")
                 : hours.length > 0 && hours.every((r) => r.start_time < r.end_time);
   const save = async () => {
     if (locked || busy) return;
@@ -237,7 +245,15 @@ export function ProviderSetupForm({
               : item === "reference"
                 ? { references: refEdits }
                 : item === "personal"
-                  ? { personal: { date_of_birth: dob!, governorate, area, full_address: address } }
+                  ? {
+                      personal: {
+                        date_of_birth: dob!,
+                        governorate,
+                        area,
+                        full_address: address,
+                        ...(gender ? { gender } : {}),
+                      },
+                    }
                   : { rules: hours };
       await onSave(
         item === "babysitting"
@@ -521,7 +537,7 @@ export function ProviderSetupForm({
             {!second && (
               <button
                 type="button"
-                className="min-h-11 text-start font-bold text-brand"
+                className="min-h-11 text-start font-bold text-brand-text"
                 onClick={() => setSecond(true)}
               >
                 {t("providerSetup.secondReference")}
@@ -547,6 +563,22 @@ export function ProviderSetupForm({
               ))}
             </div>
             {fieldErr(!dob)}
+            <div
+              className={showErr(genderRequired && !gender) ? "apply-invalid" : ""}
+              data-setup-invalid={showErr(genderRequired && !gender) ? "" : undefined}
+              tabIndex={-1}
+            >
+              <BottomSheetSelect
+                label={t("pro.onboardingWizard.gender")}
+                value={gender}
+                options={[
+                  { value: "female", label: t("pro.onboardingWizard.female") },
+                  { value: "male", label: t("pro.onboardingWizard.male") },
+                ]}
+                onChange={setGender}
+              />
+            </div>
+            {fieldErr(genderRequired && !gender)}
             <div className={showErr(!governorate.trim()) ? "apply-invalid" : ""}>
               <BottomSheetSelect
                 label={t("pro.onboardingWizard.governorate")}

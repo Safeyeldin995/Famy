@@ -89,6 +89,7 @@ export default function ProNotifications() {
       title={t("notifs.title")}
       header={header}
       queries={[q]}
+      backgroundColor={colors.surface2}
       contentStyle={{ paddingTop: space.sm }}
     >
       <ActionError error={mark.error || all.error} />

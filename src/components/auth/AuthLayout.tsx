@@ -6,6 +6,12 @@ import { FamyWordmark } from "@/components/famio/FamyWordmark";
 import { LanguageToggle } from "@/components/famio/LanguageToggle";
 import "@/components/site/siteMarketing.css";
 
+const PROVIDER_POINTS = [
+  { icon: BadgeCheck, title: "auth.providerPanelOneTitle", body: "auth.providerPanelOneBody" },
+  { icon: ShieldCheck, title: "auth.providerPanelTwoTitle", body: "auth.providerPanelTwoBody" },
+  { icon: Headphones, title: "auth.providerPanelThreeTitle", body: "auth.providerPanelThreeBody" },
+] as const;
+
 const TRUST_POINTS = [
   { icon: BadgeCheck, title: "auth.brandTrustVerifiedTitle", body: "auth.brandTrustVerifiedBody" },
   { icon: ShieldCheck, title: "auth.brandTrustPaymentTitle", body: "auth.brandTrustPaymentBody" },
@@ -15,7 +21,7 @@ const TRUST_POINTS = [
 /** The online-lessons area already has its own site header, so auth screens there stay a plain card. */
 function useEmbeddedInOnlineWeb(): boolean {
   const path = useRouterState({ select: (s) => s.location?.pathname ?? "" });
-  return path === "/online" || path.startsWith("/online/") || path.startsWith("/preview/online");
+  return path === "/online" || path.startsWith("/online/");
 }
 
 /** Shared white card used by every auth form (v5 card: 22px radius, soft shadow). */
@@ -31,9 +37,11 @@ export const authCardClass =
 export function AuthLayout({
   children,
   className = "",
+  audience = "customer",
 }: {
   children: ReactNode;
   className?: string;
+  audience?: "customer" | "provider";
 }) {
   const { t } = useTranslation();
   const embedded = useEmbeddedInOnlineWeb();
@@ -66,20 +74,22 @@ export function AuthLayout({
 
         <div className="relative max-w-md">
           <h2 className="text-[2.25rem] font-bold leading-[1.25] text-balance">
-            {t("auth.brandTagline")}
+            {t(audience === "provider" ? "auth.providerPanelTagline" : "auth.brandTagline")}
           </h2>
           <ul className="mt-10 space-y-6">
-            {TRUST_POINTS.map(({ icon: Icon, title, body }) => (
-              <li key={title} className="flex items-start gap-4">
-                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white/10 text-[var(--site-pink-tint)] ring-1 ring-white/15">
-                  <Icon className="h-6 w-6" aria-hidden="true" />
-                </span>
-                <span className="block">
-                  <span className="block text-base font-bold">{t(title)}</span>
-                  <span className="mt-1 block text-sm leading-6 text-white/70">{t(body)}</span>
-                </span>
-              </li>
-            ))}
+            {(audience === "provider" ? PROVIDER_POINTS : TRUST_POINTS).map(
+              ({ icon: Icon, title, body }) => (
+                <li key={title} className="flex items-start gap-4">
+                  <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white/10 text-[var(--site-pink-tint)] ring-1 ring-white/15">
+                    <Icon className="h-6 w-6" aria-hidden="true" />
+                  </span>
+                  <span className="block">
+                    <span className="block text-base font-bold">{t(title)}</span>
+                    <span className="mt-1 block text-sm leading-6 text-white/70">{t(body)}</span>
+                  </span>
+                </li>
+              ),
+            )}
           </ul>
         </div>
 
@@ -98,7 +108,7 @@ export function AuthLayout({
           </Link>
           <Link
             to="/"
-            className="focus-ring hidden min-h-11 items-center gap-1 rounded-full px-2 text-sm font-bold text-[var(--site-text-2)] hover:text-[var(--site-pink)] lg:inline-flex"
+            className="focus-ring hidden min-h-11 items-center gap-1 rounded-full px-2 text-sm font-bold text-[var(--site-text-2)] hover:text-brand-text lg:inline-flex"
           >
             <ChevronLeft className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
             {t("auth.backHome")}
@@ -128,7 +138,7 @@ export function AuthHeading({
   return (
     <div className="space-y-2">
       {icon ? (
-        <div className="mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-[var(--site-pink-tint)] text-[var(--site-pink)]">
+        <div className="mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-[var(--site-pink-tint)] text-brand-text">
           {icon}
         </div>
       ) : null}
@@ -161,7 +171,7 @@ export function AuthRoleSwitch({
   const tab = (active: boolean) =>
     `focus-ring min-h-11 flex-1 rounded-full px-4 text-pro-14 font-bold transition-colors ${
       active
-        ? "bg-white text-[var(--site-pink)] shadow-sm"
+        ? "bg-white text-brand-text shadow-sm"
         : "text-[var(--site-text-2)] hover:text-[var(--site-ink)]"
     }`;
   return (

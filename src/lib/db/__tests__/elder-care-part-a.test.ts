@@ -273,6 +273,10 @@ describe("elder care part A", () => {
 
   it("refuses a non-nurse companion while companions are disabled", async () => {
     await seedDraftProvider(db);
+    // Companions are on after the #894 enable migration; this case needs the flag off.
+    await db.exec(
+      `UPDATE public.settings SET value = 'false'::jsonb WHERE key = 'elder_care_allow_companions'`,
+    );
     const bad = await tryAsUser(
       db,
       IDS.providerUser,
@@ -341,6 +345,28 @@ describe("elder care part A", () => {
     ]);
     expect(res.ok).toBe(false);
     expect(res.error).toMatch(/gender does not match/i);
+  });
+
+  it("books a verified nurse when the case needs nursing (#894 B)", async () => {
+    await seedVerifiedNurseProvider("female");
+    const { first } = lifecycleBookingDates();
+    const res = await tryAsUser(db, IDS.customer, bookElderSql(), [
+      IDS.provider,
+      elderServiceId,
+      IDS.addressInZone,
+      first,
+      randomUUID(),
+      ELDER_MEMBER,
+      JSON.stringify({ ...ELDER_DETAILS, needs_nursing: true }),
+    ]);
+    expect(res.ok, res.error).toBe(true);
+    const bookingId = (res.rows?.[0]?.result as { booking_id: string }).booking_id;
+    const rows = await queryRows<{ needs_nursing: boolean | null }>(
+      db,
+      `SELECT needs_nursing FROM public.bookings WHERE id = $1`,
+      [bookingId],
+    );
+    expect(rows[0]?.needs_nursing).toBe(true);
   });
 
   it("books elder care without supervision_mode", async () => {

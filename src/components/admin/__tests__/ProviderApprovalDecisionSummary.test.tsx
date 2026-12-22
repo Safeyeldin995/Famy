@@ -33,7 +33,8 @@ describe("ProviderApprovalDecisionSummary (mocked markup)", () => {
     );
     expect(html).toContain("مستندات بانتظار المراجعة: 2");
     expect(html).toContain("#admin-provider-documents");
-    expect(decision.canApprove).toBe(false);
+    // Pending documents are approved by approve-all itself (20261217090000).
+    expect(decision.canApprove).toBe(true);
   });
 
   it("renders English ready state and applicable approve action context", async () => {

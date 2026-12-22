@@ -26,7 +26,6 @@ export function renderParentGuardianEmail(input: {
   downloadLink: string;
 }): RenderedParentGuardianEmail {
   const student = escapeHtml(input.studentName);
-  const download = escapeHtml(input.downloadLink);
   const flag = escapeHtml(input.flagLink);
   const subject = `${input.studentName} سجلك وليا للأمر على فامي`;
   const preheader = `${input.studentName} سجلك وليا للأمر على فامي لتتابع حصصه`;
@@ -35,9 +34,8 @@ export function renderParentGuardianEmail(input: {
   const footerEn =
     "You got this one email because the student entered your address as their guardian. If this is not your child, use «This is not my child» and you will not hear from us again";
   const c = EMAIL_COLORS;
-  const pAr = `margin:0 0 18px;font-size:16px;line-height:1.8;color:${c.textSoft};`;
-  const pEn = `margin:0 0 10px;font-size:15px;line-height:1.7;color:${c.textSoft};`;
-  const linkStyle = `color:${c.brandDark};font-weight:700;text-decoration:underline;`;
+  const pAr = `margin:0 0 12px;font-size:16px;line-height:1.7;color:${c.textSoft};`;
+  const linkStyle = `color:${c.brand};font-weight:600;text-decoration:none;`;
   const origin = new URL(input.downloadLink).origin;
 
   const html = renderEmailLayout({
@@ -58,15 +56,16 @@ export function renderParentGuardianEmail(input: {
     secondaryLabel: "ليس ابني، أوقفوا هذه الرسائل",
     secondaryUrl: input.flagLink,
     signoff: ["مع أطيب التحيات", "فريق فامي"],
-    afterCtaHtml:
-      `<div dir="ltr" class="fm-soft" style="margin-top:28px;padding:20px 22px;background-color:${c.soft};border:1px solid ${c.border};border-radius:18px;text-align:left;font-family:${EMAIL_FONT_EN};">` +
-      `<p class="fm-text" style="${pEn}color:${c.text};font-weight:700;">Hello,</p>` +
-      `<p class="fm-text-soft" style="${pEn}"><strong>${student}</strong> listed your email as their guardian on Famy and books online lessons on the platform.</p>` +
-      `<p class="fm-text-soft" style="${pEn}">Download Famy to follow their lessons and payments: <a class="fm-link" href="${download}" style="${linkStyle}">famyeg.com</a></p>` +
-      `<p class="fm-text-soft" style="${pEn}margin-bottom:0;">If this is not your child: <a class="fm-link" href="${flag}" style="${linkStyle}">This is not my child</a></p></div>`,
+    english: {
+      title: "Follow your child's lessons on Famy",
+      body: null,
+      extraHtml:
+        `<p class="fm-muted" style="margin:0 0 6px 0;font-size:14px;line-height:1.7;color:${c.muted};font-family:${EMAIL_FONT_EN};"><strong class="fm-text" style="color:${c.text};">${student}</strong> listed your email as their guardian on Famy and books online lessons on the platform.</p>` +
+        `<p class="fm-muted" style="margin:0;font-size:14px;line-height:1.7;color:${c.muted};font-family:${EMAIL_FONT_EN};">If this is not your child: <a class="fm-link" href="${flag}" style="${linkStyle}">This is not my child</a></p>`,
+    },
     footerHtml:
-      `<p dir="rtl" class="fm-muted" style="margin:0 0 6px;font-size:13px;line-height:1.8;color:${c.muted};">${escapeHtml(footerAr)}</p>` +
-      `<p dir="ltr" class="fm-muted" style="margin:0;font-family:${EMAIL_FONT_EN};font-size:13px;line-height:1.7;color:${c.muted};">${escapeHtml(footerEn)}</p>`,
+      `<p dir="rtl" class="fm-muted" style="margin:0 0 8px;font-size:12px;line-height:1.7;color:${c.muted};">${escapeHtml(footerAr)}</p>` +
+      `<p dir="ltr" class="fm-muted" style="margin:0;font-family:${EMAIL_FONT_EN};font-size:12px;line-height:1.6;color:${c.muted};">${escapeHtml(footerEn)}</p>`,
     supportLabel: "تواصل مع الدعم",
     supportUrl: `${origin}/contact`,
   });

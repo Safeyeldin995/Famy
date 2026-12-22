@@ -52,11 +52,11 @@ describe("mobile app screen style guardrails", () => {
     expect(offenders).toEqual([]);
   });
 
-  it("blocks admin accounts from customer and provider stacks", () => {
+  it("keeps each account in its own stack (admin, provider, customer)", () => {
     const customerLayout = readFileSync(join(appRoot, "(customer)/_layout.tsx"), "utf8");
     const providerLayout = readFileSync(join(appRoot, "(provider)/_layout.tsx"), "utf8");
-    expect(customerLayout).toContain("useAdminOnlyMobileBlock");
-    expect(providerLayout).toContain("useAdminOnlyMobileBlock");
+    expect(customerLayout).toContain('useWorkspaceStackGate("customer")');
+    expect(providerLayout).toContain('useWorkspaceStackGate("provider")');
   });
 
   it("avoids physical left/right layout props in route screens", () => {

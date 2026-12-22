@@ -4,6 +4,8 @@ import { OnlineLessonRequestForm } from "@/components/online/OnlineLessonRequest
 import { requireOnlineWebSession } from "@/lib/web/onlineWebSession";
 import { useMyProvider } from "@/lib/db/provider-queries";
 import { OnlineWebTutorAccountNotice } from "@/components/online/OnlineWebTutorAccountNotice";
+import { CustomerOnlyBookingNotice } from "@/components/famio/CustomerOnlyBookingNotice";
+import { useMarketplaceViewer } from "@/lib/auth/marketplaceViewer";
 
 type RequestSearch = { learner?: string; cap?: string };
 
@@ -24,20 +26,24 @@ function OnlineTutorRequestRoute() {
   const { t } = useTranslation();
   const myProviderQ = useMyProvider();
   const isTutorAccount = Boolean(myProviderQ.data?.id);
+  // Only customers can request a lesson; an admin account gets a notice, not a failing form.
+  const { viewer } = useMarketplaceViewer();
   return (
     <div className="space-y-4 rounded-3xl bg-white p-6 shadow-sm">
       <Link
         to="/online/tutors/$providerId"
         params={{ providerId }}
-        className="text-pro-14 font-bold text-brand"
+        className="text-pro-14 font-bold text-brand-text"
       >
         {t("common.back")}
       </Link>
       <h1 className="text-pro-22 font-extrabold">{t("onlineWeb.request.title")}</h1>
-      {myProviderQ.isLoading ? (
+      {myProviderQ.isLoading || viewer === "loading" ? (
         <p className="text-pro-14 text-muted-foreground">{t("common.loading")}</p>
       ) : isTutorAccount ? (
         <OnlineWebTutorAccountNotice />
+      ) : viewer === "notCustomer" ? (
+        <CustomerOnlyBookingNotice />
       ) : (
         <OnlineLessonRequestForm
           providerId={providerId}

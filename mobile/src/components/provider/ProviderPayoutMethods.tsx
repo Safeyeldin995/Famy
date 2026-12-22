@@ -9,7 +9,7 @@ import { PhoneField } from "@/ui/PhoneField";
 import { ConfirmSheet } from "@/ui/ConfirmSheet";
 import { useToast } from "@/ui/Toast";
 import { BrandLogo, payoutBrand } from "@/ui/PaymentLogos";
-import { colors, radius, selectionControl, shadow, space } from "@/ui/theme";
+import { colors, radius, selectionControl, space } from "@/ui/theme";
 import {
   PAYOUT_METHODS,
   buildPayoutInsert,
@@ -48,6 +48,7 @@ export function ProviderPayoutMethods({ providerId }: { providerId: string | und
   const { t } = useTranslation();
   const list = usePayoutMethods(providerId);
   const { add, remove, makeDefault } = usePayoutMethodMutations(providerId);
+  const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<PayoutMethodDraft | null>(null);
   const [errors, setErrors] = useState<PayoutFieldError[]>([]);
   // Success is a toast; failures stay in the card in the danger colour.
@@ -60,12 +61,14 @@ export function ProviderPayoutMethods({ providerId }: { providerId: string | und
   const busy = add.isPending || remove.isPending || makeDefault.isPending;
 
   const card = {
-    borderRadius: radius.xl,
+    borderRadius: 20,
     backgroundColor: colors.surface,
-    padding: space.md,
+    padding: space.lg,
     gap: space.sm,
-    ...shadow.card,
   } as const;
+  // Collapsed: one row with the primary method and «تغيير».
+  const primary = rows.find((r) => r.is_default) ?? rows[0];
+  const collapsed = rows.length > 0 && !open && !draft;
 
   const set = (patch: Partial<PayoutMethodDraft>) => draft && setDraft({ ...draft, ...patch });
   const err = (f: PayoutFieldError) =>
@@ -110,10 +113,35 @@ export function ProviderPayoutMethods({ providerId }: { providerId: string | und
 
   return (
     <View style={card}>
-      <Text weight="heavy">{t("payout.pro.title")}</Text>
-      <Text tone="muted" size="sm">
-        {rows.length > 0 ? t("payout.pro.subtitleHas") : t("payout.pro.subtitle")}
+      <Text weight="heavy" size="lg">
+        {t("payout.pro.payoutMethodTitle")}
       </Text>
+      {collapsed ? null : (
+        <Text tone="muted" size="sm">
+          {rows.length > 0 ? t("payout.pro.subtitleHas") : t("payout.pro.subtitle")}
+        </Text>
+      )}
+      {collapsed && primary ? (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 48 }}>
+          <PayoutMethodIcon method={primary.method} />
+          <View style={{ flex: 1 }}>
+            <Text weight="bold">{t(`payout.methods.${primary.method}`)}</Text>
+            <Text size="sm" tone="muted" style={{ writingDirection: "ltr", textAlign: "left" }}>
+              {payoutDestination(primary)}
+            </Text>
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("payout.pro.change")}
+            onPress={() => setOpen(true)}
+            style={{ minHeight: 48, minWidth: 48, justifyContent: "center" }}
+          >
+            <Text weight="heavy" tone="brand">
+              {t("payout.pro.change")}
+            </Text>
+          </Pressable>
+        </View>
+      ) : null}
 
       {list.isLoading ? (
         <Text tone="muted" size="sm">
@@ -129,7 +157,7 @@ export function ProviderPayoutMethods({ providerId }: { providerId: string | und
         </Text>
       ) : null}
 
-      {rows.map((r) => (
+      {(collapsed ? [] : rows).map((r) => (
         <View
           key={r.id}
           style={{
@@ -304,15 +332,20 @@ export function ProviderPayoutMethods({ providerId }: { providerId: string | und
             }}
           />
         </View>
-      ) : (
-        <Button
-          variant="secondary"
-          label={t("payout.pro.add")}
-          onPress={() => {
-            setFailure("");
-            setDraft(emptyPayoutDraft());
-          }}
-        />
+      ) : collapsed ? null : (
+        <>
+          <Button
+            variant="secondary"
+            label={t("payout.pro.add")}
+            onPress={() => {
+              setFailure("");
+              setDraft(emptyPayoutDraft());
+            }}
+          />
+          {rows.length > 0 ? (
+            <Button variant="ghost" label={t("payout.pro.back")} onPress={() => setOpen(false)} />
+          ) : null}
+        </>
       )}
       {failure ? (
         <Text size="sm" tone="danger" accessibilityLiveRegion="polite">

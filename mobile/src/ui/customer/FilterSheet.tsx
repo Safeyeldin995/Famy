@@ -36,7 +36,7 @@ export function FilterChipRow({
       horizontal
       style={{ flexGrow: 0, minHeight: 44 }}
       showsHorizontalScrollIndicator={false}
-      contentContainerStyle={{ gap: space.sm }}
+      contentContainerStyle={{ gap: space.sm, paddingEnd: space.xl }}
     >
       <Pressable
         testID="category-filter-open"

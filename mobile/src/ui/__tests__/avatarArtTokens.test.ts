@@ -21,7 +21,7 @@ describe("illustrated avatars", () => {
   it("thread the avatar style through every Avatar call site", () => {
     const sites = [
       "customer/CustomerProfilePhoto.tsx",
-      "provider/ProviderBookingCard.tsx",
+      "provider/v5.tsx",
       "chat/ConversationRow.tsx",
       "chat/MessageBubble.tsx",
       "ProviderCard.tsx",
@@ -41,7 +41,7 @@ describe("illustrated avatars", () => {
     );
     for (const file of sites) {
       const source = readFileSync(file, "utf8");
-      const avatars = source.match(/<Avatar\b[^>]*>/gs) ?? [];
+      const avatars = source.match(/<(?:Letter)?Avatar\b[^>]*>/gs) ?? [];
       expect(avatars.length, file).toBeGreaterThan(0);
       for (const tag of avatars) expect(tag, file).toContain("avatarStyle=");
     }
@@ -51,9 +51,11 @@ describe("illustrated avatars", () => {
     const choice = readFileSync(join(uiRoot, "auth/SignupGenderChoice.tsx"), "utf8");
     expect(choice).toContain("testID={`signup-gender-${option}`}");
     expect(choice).toContain("selectionControl.selected");
-    for (const screen of ["set-password.tsx", "email-signup.tsx", "oauth-setup.tsx"]) {
+    for (const screen of ["email-signup.tsx", "oauth-setup.tsx"]) {
       expect(readFileSync(join(appRoot, screen), "utf8")).toContain("<SignupGenderChoice");
     }
+    // Asked once: the phone sign-up password step leaves it to «أكمل بياناتك».
+    expect(readFileSync(join(appRoot, "set-password.tsx"), "utf8")).not.toContain("<SignupGenderChoice");
     for (const screen of ["(customer)/(tabs)/profile.tsx", "(provider)/(tabs)/pro-profile.tsx"]) {
       expect(readFileSync(join(appRoot, screen), "utf8")).not.toContain("AvatarStyleSetting");
     }

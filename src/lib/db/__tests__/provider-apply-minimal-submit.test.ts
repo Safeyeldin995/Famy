@@ -55,25 +55,22 @@ async function asUser<
     throw error;
   }
 }
-it("replays all migrations and accepts minimal submission without weakening approval", async () => {
-  expect(
-    (await asUser(`SELECT public.provider_onboarding_submittable('${provider}') AS result`))[0]
-      .result.complete,
-  ).toBe(true);
-  expect((await asUser("SELECT public.provider_submit_onboarding() AS result"))[0].result.ok).toBe(
-    true,
+// Product decision (20261217090000): submit and approval use one requirement list, so a
+// minimal application that approval would refuse is refused at submit too.
+it("replays all migrations and refuses a submission that approval would refuse", async () => {
+  const [{ result: submit }] = await asUser(
+    `SELECT public.provider_onboarding_submittable('${provider}') AS result`,
   );
-  expect(
-    (await asUser(`SELECT public.provider_onboarding_completion('${provider}') AS result`))[0]
-      .result.complete,
-  ).toBe(false);
-  await expect(
-    asUser(`SELECT public.admin_provider_onboarding_action('${provider}','approve')`, [], admin),
-  ).rejects.toThrow(/incomplete/);
-  const { rows } = await db.query(
-    `SELECT onboarding_status,is_verified FROM public.providers WHERE id='${provider}'`,
+  const [{ result: approve }] = await asUser(
+    `SELECT public.provider_onboarding_completion('${provider}') AS result`,
   );
-  expect(rows).toEqual([{ onboarding_status: "SUBMITTED", is_verified: false }]);
+  expect(submit.complete).toBe(false);
+  expect(submit.errors).toEqual(approve.errors);
+  const attempt = await asUser("SELECT public.provider_submit_onboarding() AS result").then(
+    (rows) => rows[0].result.ok,
+    () => false,
+  );
+  expect(attempt).toBe(false);
 });
 it.each(["SUBMITTED", "UNDER_REVIEW"])(
   "allows only deferred sections and profile photos in %s",

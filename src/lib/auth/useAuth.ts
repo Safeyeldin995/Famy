@@ -6,19 +6,9 @@ import { useEffect, useState, useCallback } from "react";
 import type { Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
-import { isPreviewProRoute, isPreviewRoute, PREVIEW_USER_ID } from "@/lib/preview/constants";
 
 type Role = Database["public"]["Enums"]["app_role"];
 
-function previewUser(): User {
-  return {
-    id: PREVIEW_USER_ID,
-    app_metadata: {},
-    user_metadata: {},
-    aud: "authenticated",
-    created_at: "",
-  } as User;
-}
 
 export function useAuth() {
   const [session, setSession] = useState<Session | null>(null);
@@ -27,6 +17,9 @@ export function useAuth() {
   const [loading, setLoading] = useState(true);
   const [rolesLoading, setRolesLoading] = useState(false);
   const [rolesError, setRolesError] = useState(false);
+  // Whose roles `roles` holds: until it matches the signed-in user, the roles are not known yet
+  // (a fresh SIGNED_IN loads them on the next tick).
+  const [rolesUserId, setRolesUserId] = useState<string | null>(null);
 
   const loadRoles = useCallback(async (uid: string) => {
     setRolesLoading(true);
@@ -38,19 +31,11 @@ export function useAuth() {
     } else {
       setRoles((data ?? []).map((r) => r.role as Role));
     }
+    setRolesUserId(uid);
     setRolesLoading(false);
   }, []);
 
   useEffect(() => {
-    if (isPreviewRoute()) {
-      setSession({} as Session);
-      setUser(previewUser());
-      setRoles(isPreviewProRoute() ? ["provider"] : ["customer"]);
-      setLoading(false);
-      setRolesLoading(false);
-      setRolesError(false);
-      return;
-    }
     // 1) subscribe FIRST to avoid missing the SIGNED_IN event
     const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
       setSession(s);
@@ -60,6 +45,7 @@ export function useAuth() {
         setTimeout(() => void loadRoles(s.user!.id), 0);
       } else {
         setRoles([]);
+        setRolesUserId(null);
         setRolesLoading(false);
         setRolesError(false);
       }
@@ -101,6 +87,7 @@ export function useAuth() {
     loading,
     rolesLoading,
     rolesError,
+    rolesUserId,
     isAuthenticated: !!session,
     isCustomer: roles.includes("customer"),
     isProvider: roles.includes("provider"),

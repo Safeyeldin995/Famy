@@ -2,13 +2,17 @@ import { readPaymobConfig, readOptionalPaymobIntegrationIdForChannel } from "./p
 import { createPaymobIntention, PaymobIntentionIndeterminateError } from "./paymobApi.server";
 import { buildPaymobBookingReturnUrl, buildPaymobOnlineWebLessonReturnUrl } from "./paymobConfig.server";
 import type { PaymobCheckoutChannel } from "./paymobChannels";
-import { isPaymentEligibleBookingStatus } from "@/lib/booking/post-create-payment";
+import { bookingAwaitingTeacher, canPayBookingNow } from "@/lib/booking/canPayNow";
 import { bookingAmountDue } from "@/lib/payments/amountDue";
+
+/** Error code shared with the database (assert_booking_can_accept_payment). */
+export const BOOKING_NOT_PAYABLE_YET = "BOOKING_NOT_PAYABLE_YET";
 
 type BookingRow = {
   id: string;
   customer_id: string;
   status: string;
+  service_mode?: string | null;
   price_total: number | null;
   carried_fees_amount?: number | null;
   currency: string | null;
@@ -97,7 +101,7 @@ export async function createPaymobCheckoutForPayment(input: {
   const { data: booking, error: bookingErr } = await input.supabaseAdmin
     .from("bookings")
     .select(
-      "id, customer_id, status, price_total, carried_fees_amount, currency, service:services(name_en, name_ar)",
+      "id, customer_id, status, service_mode, price_total, carried_fees_amount, currency, service:services(name_en, name_ar)",
     )
     .eq("id", input.bookingId)
     .single();
@@ -110,7 +114,13 @@ export async function createPaymobCheckoutForPayment(input: {
   if (bookingRow.customer_id !== input.userId) {
     throw new Error("You cannot pay for this booking.");
   }
-  if (!isPaymentEligibleBookingStatus(bookingRow.status)) {
+  // Same rule as both apps (canPayBookingNow) and the database
+  // (booking_can_accept_payment): an online lesson is paid after the teacher accepts.
+  const payNow = { status: bookingRow.status, serviceMode: bookingRow.service_mode };
+  if (bookingAwaitingTeacher(payNow)) {
+    throw new Error(BOOKING_NOT_PAYABLE_YET);
+  }
+  if (!canPayBookingNow(payNow)) {
     throw new Error("This booking is closed.");
   }
 

@@ -16,12 +16,20 @@ export default defineConfig({
       "@shared": path.join(repoRoot, "src/lib"),
     },
   },
+  // The root is mobile/, but the setup file (qa/) and @shared (src/lib) sit in the repo root.
+  // jsdom tests load modules through the Vite server, which only serves files under its
+  // allowed folders, so a standalone run of this config needs the repo root allowed.
+  server: { fs: { allow: [repoRoot] } },
   test: {
     name: "mobile-unit",
     environment: "node",
     include: [
       "src/lib/auth/__tests__/firebasePhone.test.ts",
       "src/lib/__tests__/cancelConfirm.test.ts",
+      "src/lib/__tests__/canPayNow.test.ts",
+      "src/lib/__tests__/rescheduleModel.test.ts",
+      "src/lib/__tests__/bookingDayWindow.test.ts",
+      "src/lib/__tests__/paymentBlockModel.test.ts",
       "src/lib/__tests__/pushTapQueue.test.ts",
       "src/lib/__tests__/combineQueries.test.ts",
       "src/lib/__tests__/setupNameOnly.test.ts",
@@ -37,6 +45,8 @@ export default defineConfig({
       "src/ui/__tests__/customerPushDevices.test.ts",
       "src/ui/__tests__/workManagerRelease.test.ts",
       "src/lib/__tests__/familyMemberAge.test.ts",
+      "../src/lib/promo/__tests__/display.test.ts",
+      "../src/lib/provider/__tests__/scheduleDateRange.test.ts",
       "src/lib/__tests__/memberInvalidReason.test.ts",
       "src/lib/__tests__/bookingDuration.test.ts",
       "src/lib/__tests__/ugcReportErrors.test.ts",
@@ -50,6 +60,7 @@ export default defineConfig({
       "src/lib/__tests__/paymobWalletMethods.test.ts",
       "src/lib/__tests__/paymobPaymentChannel.test.ts",
       "src/lib/auth/__tests__/oauthMobile.test.ts",
+      "src/lib/auth/__tests__/appleTokenCapture.test.ts",
       "src/ui/__tests__/homeFocusEvidence.test.ts",
       "src/ui/__tests__/themeTypeScale.test.ts",
       "src/ui/__tests__/avatarArtTokens.test.ts",
@@ -58,6 +69,7 @@ export default defineConfig({
       "src/lib/__tests__/homeFreezeDiagnostics.test.ts",
       "src/lib/__tests__/onlineSessionUi.test.ts",
       "src/lib/__tests__/customerCasesPure.test.ts",
+      "src/lib/support/__tests__/generalTicket.test.ts",
       "src/lib/__tests__/customerBookingsList.test.ts",
       "src/lib/__tests__/bookingPolling.test.ts",
       "src/lib/__tests__/adminAccountRouting.test.ts",
@@ -68,6 +80,7 @@ export default defineConfig({
       "src/lib/provider/__tests__/onboardingErrors.test.ts",
       "src/lib/provider/__tests__/reviewLock.test.ts",
       "src/lib/provider/__tests__/applyReadinessShared.test.ts",
+      "src/lib/provider/__tests__/applyServerReadiness.test.ts",
       "src/lib/provider/__tests__/providerAccountBack.test.ts",
       "src/lib/provider/__tests__/providerHeaderBack.test.ts",
       "src/lib/provider/__tests__/pendingHomeTerminal.test.ts",

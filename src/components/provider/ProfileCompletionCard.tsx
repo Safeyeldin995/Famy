@@ -24,7 +24,7 @@ import {
   type CompletionKey,
   type ProfileCompletionData,
 } from "@/lib/provider/profileCompletionModel";
-import { useProPath } from "@/lib/provider/useProPath";
+import { proPath } from "@/lib/provider/proPath";
 
 const icons: Record<CompletionKey, typeof User> = {
   photo: User,
@@ -53,7 +53,6 @@ export function ProfileCompletionCard({
   only?: readonly CompletionKey[];
 }) {
   const { t, i18n } = useTranslation();
-  const proPath = useProPath();
   const [showDone, setShowDone] = useState(false);
   const model = profileCompletionModel(data, only);
   if (model.complete) return null;
@@ -74,7 +73,7 @@ export function ProfileCompletionCard({
               done
                 ? "bg-success/10 text-success"
                 : next
-                  ? "bg-brand/10 text-brand"
+                  ? "bg-brand/10 text-brand-text"
                   : "bg-surface-2 text-muted-foreground"
             }`}
           >
@@ -98,7 +97,7 @@ export function ProfileCompletionCard({
           <Chevron
             size={18}
             aria-hidden
-            className={next ? "text-brand" : "text-muted-foreground"}
+            className={next ? "text-brand-text" : "text-muted-foreground"}
           />
         </Link>
       </li>
@@ -169,7 +168,7 @@ export function ProfileCompletionCard({
             type="button"
             aria-expanded={showDone}
             onClick={() => setShowDone((v) => !v)}
-            className="focus-ring min-h-11 w-fit text-sm font-bold text-brand"
+            className="focus-ring min-h-11 w-fit text-sm font-bold text-brand-text"
           >
             {t(showDone ? "profileCompletion.hideDone" : "profileCompletion.doneToggle", {
               count: model.done.length,

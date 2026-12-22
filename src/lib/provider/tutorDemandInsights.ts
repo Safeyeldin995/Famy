@@ -137,31 +137,14 @@ export function demandAction(
   };
 }
 
-/** Search params carried to the add-subject screens (both apps read the same names). */
-export type DemandPrefill = {
-  service?: string;
-  subject?: string;
-  curriculum?: string;
-  level?: string;
-};
+import type { DemandPrefill } from "./demandPrefill";
+
+export { readDemandPrefill, type DemandPrefill } from "./demandPrefill";
 
 export function demandPrefillParams(action: Extract<DemandAction, { kind: "add" }>): DemandPrefill {
   const out: DemandPrefill = { service: action.serviceId };
   if (action.subjectId) out.subject = action.subjectId;
   if (action.curriculumId) out.curriculum = action.curriculumId;
   if (action.levelId) out.level = action.levelId;
-  return out;
-}
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-/** Reads prefill search params defensively: anything that isn't a uuid is dropped. */
-export function readDemandPrefill(raw: Record<string, unknown> | null | undefined): DemandPrefill {
-  const out: DemandPrefill = {};
-  for (const key of ["service", "subject", "curriculum", "level"] as const) {
-    const v = raw?.[key];
-    const s = Array.isArray(v) ? v[0] : v;
-    if (typeof s === "string" && UUID.test(s)) out[key] = s;
-  }
   return out;
 }

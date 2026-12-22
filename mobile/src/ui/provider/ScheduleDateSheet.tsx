@@ -8,25 +8,16 @@ import { Button } from "@/ui/Button";
 import { Text } from "@/ui/Text";
 import { colors, fonts, radius, space } from "@/ui/theme";
 import { bodyTextInputProps } from "../a11y";
+import {
+  resolveScheduleRange,
+  scheduleMonthDays,
+  scheduleRangeErrorKey,
+  scheduleToday,
+  scheduleYears,
+  updateScheduleDate,
+} from "@shared/provider/scheduleDate";
 
 type Parts = { year: string; month: string; day: string };
-const todayParts = (): Parts => {
-  const now = new Date();
-  return {
-    year: String(now.getFullYear()),
-    month: String(now.getMonth() + 1),
-    day: String(now.getDate()),
-  };
-};
-const daysInMonth = (parts: Parts) =>
-  new Date(Date.UTC(Number(parts.year), Number(parts.month), 0)).getUTCDate();
-const update = (parts: Parts, key: keyof Parts, value: string): Parts => {
-  const next = { ...parts, [key]: value };
-  next.day = String(Math.min(Number(next.day), daysInMonth(next)));
-  return next;
-};
-const serialize = ({ year, month, day }: Parts) =>
-  `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
 const numbers = (first: number, length: number) =>
   Array.from({ length }, (_, index) => ({
     value: String(first + index),
@@ -48,12 +39,15 @@ export function ScheduleDateSheet({
 }) {
   const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
-  const [start, setStart] = useState<Parts>(todayParts);
+  const [start, setStart] = useState<Parts>(() => scheduleToday(new Date()));
   const [chosenEnd, setEnd] = useState<Parts | null>(null);
   const end = chosenEnd ?? start;
   const [reason, setReason] = useState("");
   const [validation, setValidation] = useState("");
-  const year = new Date().getFullYear();
+  const years = scheduleYears(new Date()).map((year) => ({
+    value: String(year),
+    label: String(year),
+  }));
   const dateField = (side: "start" | "end") => {
     const parts = side === "start" ? start : end;
     return (
@@ -75,15 +69,15 @@ export function ScheduleDateSheet({
               value={parts[key]}
               options={
                 key === "day"
-                  ? numbers(1, daysInMonth(parts))
+                  ? numbers(1, scheduleMonthDays(parts.year, parts.month))
                   : key === "month"
                     ? numbers(1, 12)
-                    : numbers(year, 2)
+                    : years
               }
               onChange={(value) =>
                 side === "start"
-                  ? setStart((current) => update(current, key, value))
-                  : setEnd((current) => update(current ?? start, key, value))
+                  ? setStart((current) => updateScheduleDate(current, key, value))
+                  : setEnd((current) => updateScheduleDate(current ?? start, key, value))
               }
               disabled={busy}
             />
@@ -159,13 +153,11 @@ export function ScheduleDateSheet({
             label={t(busy ? "pro.common.saving" : "pro.schedule.add")}
             disabled={busy}
             onPress={() => {
-              const first = serialize(start);
-              const last = range ? serialize(end) : first;
-              const today = serialize(todayParts());
-              if (first < today) return setValidation(t("pro.schedule.startPast"));
-              if (last < first) return setValidation(t("pro.schedule.endBeforeStart"));
+              const result = resolveScheduleRange(start, end, range, new Date());
+              if (result.error) return setValidation(t(scheduleRangeErrorKey(result.error)));
+              if (!result.start || !result.end) return;
               setValidation("");
-              onSave(first, last, reason.trim());
+              onSave(result.start, result.end, reason.trim());
             }}
           />
         </View>

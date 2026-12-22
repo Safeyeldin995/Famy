@@ -15,7 +15,7 @@ export function HomeTrustLine() {
       <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
         {items.map(({ icon: Icon, label }) => (
           <span key={label} className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
-            <Icon className="h-3.5 w-3.5 text-brand" strokeWidth={ICON_STROKE} aria-hidden="true" />
+            <Icon className="h-3.5 w-3.5 text-brand-text" strokeWidth={ICON_STROKE} aria-hidden="true" />
             {label}
           </span>
         ))}

@@ -1,6 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { isPreviewRoute } from "@/lib/preview/constants";
 
 export type BookingParty = {
   booking_id: string;
@@ -46,7 +45,7 @@ export async function fetchBookingParties(
 export function useBookingParties(bookingIds: (string | null | undefined)[]) {
   const ids = [...new Set(bookingIds.filter((id): id is string => !!id))].sort();
   return useQuery({
-    enabled: ids.length > 0 && !isPreviewRoute(),
+    enabled: ids.length > 0,
     queryKey: ["booking-parties", ids],
     queryFn: () => fetchBookingParties(ids),
   });

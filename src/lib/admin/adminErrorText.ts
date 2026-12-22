@@ -22,6 +22,11 @@ const CODE_KEYS: Array<[RegExp, string]> = [
   [/WALLET_AMOUNT_INVALID|must be positive/i, "adminErrors.amountInvalid"],
   [/WALLET_IDEMPOTENCY_CONFLICT|LEDGER_IDEMPOTENCY_CONFLICT/, "adminErrors.duplicateSubmit"],
   [/WALLET_BOOKING_MISMATCH/, "adminErrors.bookingMismatch"],
+  [/PROVIDER_SERVICE_INELIGIBLE: Elder care/, "adminErrors.elderCareNotVerified"],
+  [/PROVIDER_SERVICE_INACTIVE/, "adminErrors.serviceInactive"],
+  [/not completed all mandatory requirements for this service/i, "adminErrors.serviceRequirementsMissing"],
+  [/Tutoring service requests require at least one subject/i, "adminErrors.tutoringSubjectsMissing"],
+  [/ELDER_CARE_(?:COMPANION|TYPE)_PRICE_OUT_OF_RANGE/, "adminErrors.elderCarePriceOutOfRange"],
   [/Admin required|42501|permission denied|not allowed/i, "adminErrors.notAllowed"],
   [/MFA|aal2/i, "adminErrors.mfaRequired"],
   [/not found|P0002/i, "adminErrors.notFound"],
@@ -59,5 +64,12 @@ export function adminErrorText(t: TFunction, error: unknown, fallback: string): 
     // Keep the raw error for whoever opens the console; the admin sees plain words.
     console.warn("[admin action failed]", error);
   }
-  return key ? t(key) : fallback;
+  if (!key) return fallback;
+  // Range errors carry their limits ("min=100 max=200"); show them as numbers.
+  const text =
+    typeof error === "object" && error && "message" in error
+      ? String((error as { message: unknown }).message)
+      : "";
+  const range = /min=([\d.]+)\s+max=([\d.]+)/.exec(text);
+  return range ? t(key, { min: range[1], max: range[2] }) : t(key, { min: "", max: "" });
 }

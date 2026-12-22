@@ -15,8 +15,7 @@ import {
   MapPin,
   MessageSquare,
   Phone,
-  ShieldCheck,
-  User,
+    User,
   BriefcaseBusiness,
   IdCard,
 } from "lucide-react";
@@ -30,14 +29,14 @@ import {
 } from "@/lib/provider/onboarding-queries";
 import { useMyTeachingCapabilities } from "@/lib/db/teaching-queries";
 import { languagesNeedingAudience } from "@/lib/tutoring/teachingAudience";
-import { useProPath } from "@/lib/provider/useProPath";
+import { proPath } from "@/lib/provider/proPath";
 import { QueryError } from "@/components/famio/QueryError";
 import { useProviderAvailability } from "@/lib/db/provider-queries";
 import { workingHoursState } from "@/lib/provider/setupHelpers";
 import { ProfileAvatar } from "./ProfileAvatar";
+import { ReviewBlock } from "./ProviderHome";
 import { pendingHomeModel, type PendingHomeData } from "@/lib/provider/pendingHomeModel";
 import { useMyCredentials } from "@/lib/db/credential-queries";
-import { ProfileCompletionCard } from "./ProfileCompletionCard";
 import "@/components/famio/providerApply.css";
 import { isTutoringCategorySlug } from "@/lib/tutoring/teachingCapabilities";
 
@@ -62,30 +61,21 @@ export function PendingHomeView({
   hoursWarning,
   hoursHint = "providerSetup.hoursHint",
   changes,
-  credentialCounts,
 }: {
   data: PendingHomeData;
-  credentialCounts?: { education: number; experience: number; certificates: number };
   fullName: string;
   avatarUrl?: string;
   hoursHint?: string;
   hoursWarning?: string;
-  changes?: { reason?: string | null; completion?: SubmitCompletion; onSubmit: () => Promise<void> };
+  changes?: { reason?: string | null; reasonCode?: string | null; completion?: SubmitCompletion; onSubmit: () => Promise<void> };
 }) {
   const { t, i18n } = useTranslation();
-  const proPath = useProPath();
   const firstName = fullName.trim().split(/\s+/)[0];
   const model = pendingHomeModel(data);
-  const completionData = {
-    ...data,
-    educationCount: credentialCounts?.education ?? 0,
-    experienceCount: credentialCounts?.experience ?? 0,
-    certificateCount: credentialCounts?.certificates ?? 0,
-  };
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const changesModel = changesHomeModel(data, changes?.completion, errors);
+  const changesModel = changesHomeModel(data, changes?.completion, errors, changes?.reasonCode);
   const resubmit = async () => {
     if (!changes || !changesModel.canSubmit || busy) return;
     setBusy(true);
@@ -105,35 +95,19 @@ export function PendingHomeView({
         <h2 className="text-base font-bold">{t("providerChanges.title")}</h2>
         <p className="mt-2 whitespace-pre-wrap break-words">{changes.reason || t("providerChanges.reasonFallback")}</p>
       </div> : null}
-      {!changes ? <>
-        <div className="apply-li apply-waiting" role="status">
-          <span className="apply-tile">
-            <ShieldCheck size={20} aria-hidden="true" />
-          </span>
-          <span className="apply-task-text">
-            <b>{t("providerApply.pending.review")}</b>
-            <small>{model.remaining ? t(model.titleKey, { remaining: model.remaining }) : t("providerComplete.message")}</small>
-          </span>
-          <span className="apply-tag apply-wait">{t("providerApply.pending.waiting")}</span>
-        </div>
-        {model.remaining === 0 ? <div className="apply-note !block border border-success/30 bg-success/10 text-success" role="status">
-          <h2 className="text-lg font-bold">{t("providerComplete.title")}</h2>
-          <p className="mt-2">{t("providerComplete.message")}</p>
-        </div> : null}
-        <ProfileCompletionCard data={completionData} />
-      </> : null}
+      {!changes ? <ReviewBlock /> : null}
       {changes ? <ul className="apply-list">
-        {changes && changesModel.applicationItems.map(({ key, step, done, highlighted }) => {
+        {changes && (changesModel.applicationItems.some((i) => i.highlighted) ? changesModel.applicationItems.filter((i) => i.highlighted) : changesModel.applicationItems).map(({ key, step, done, highlighted }) => {
           const Icon = icons[key];
           return <li key={key}>
             <Link to={proPath("/pro/apply") as "/pro/apply"} search={{ step }} className={`apply-li focus-ring ${highlighted ? "border-s-4 border-destructive" : done ? "apply-done" : ""}`}>
               <span className="apply-tile"><Icon size={20} aria-hidden="true" /></span>
               <span className="apply-task-text"><b>{t(`providerChanges.${key}`)}</b><small>{highlighted ? t("providerChanges.fixRow") : t("providerChanges.editRow")}</small></span>
-              {done && !highlighted ? <Check size={18} className="apply-done-check" aria-label={t("common.done")} /> : <span className="apply-tag apply-go">{t("common.edit")}</span>}
+              {done && !highlighted ? <Check size={18} className="apply-done-check" aria-label={t("common.done")} /> : <span className="apply-tag apply-go">{t("proHome.complete")}</span>}
             </Link>
           </li>;
         })}
-        {changes && model.items.map(({ key, done, next, optional }) => {
+        {changes && changesModel.setupItems.some((i) => i.highlighted) && model.items.filter(({ key }) => changesModel.setupItems.find((i) => i.key === key)?.highlighted).map(({ key, done, next, optional }) => {
           const Icon = icons[key];
           return (
             <li key={key}>
@@ -170,9 +144,8 @@ export function PendingHomeView({
     </section>
   );
 }
-function LivePendingHome({ providerId, changesRequested, reviewReason }: { providerId: string; changesRequested: boolean; reviewReason?: string | null }) {
+function LivePendingHome({ providerId, changesRequested, reviewReason, reviewCode }: { providerId: string; changesRequested: boolean; reviewReason?: string | null; reviewCode?: string | null }) {
   const { t, i18n } = useTranslation();
-  const proPath = useProPath();
   const completion = useProviderSubmittable(providerId, changesRequested);
   const submit = useSubmitOnboarding();
   const snapshot = useOnboardingSnapshot();
@@ -208,16 +181,11 @@ function LivePendingHome({ providerId, changesRequested, reviewReason }: { provi
   const hours = workingHoursState(availability.data!, selected);
   return (
     <PendingHomeView
-      changes={changesRequested ? { reason: reviewReason, completion: completion.data, onSubmit: async () => { await submit.mutateAsync(); } } : undefined}
+      changes={changesRequested ? { reason: reviewReason, reasonCode: reviewCode, completion: completion.data, onSubmit: async () => { await submit.mutateAsync(); } } : undefined}
       hoursWarning={hours.missingPackages.map(service => service.fixed_start_time?.slice(0, 5) === "18:00" && service.duration_min === 360 ? t("providerHoursFix.nightConflict") : t("providerHoursFix.packageConflict", { start: timeChoiceLabel(service.fixed_start_time!, i18n.language), end: timeChoiceLabel(packageEndTime(service), i18n.language) })).join(" · ")}
       hoursHint={hours.needsNight ? "providerSetup.nightHint" : hours.isDefault ? "providerSetup.defaultHoursHint" : "providerSetup.hoursHint"}
       fullName={data.profile?.full_name ?? ""}
       avatarUrl={data.profile?.avatar_url}
-      credentialCounts={{
-        education: credentials.data!.education.length,
-        experience: credentials.data!.experience.length,
-        certificates: credentials.data!.certificates.length,
-      }}
       data={{
         hours: hours.done,
         photo: !!data.profile?.avatar_url,
@@ -245,37 +213,16 @@ function LivePendingHome({ providerId, changesRequested, reviewReason }: { provi
 }
 export function ProviderPendingHome({
   providerId,
-  preview = false,
   changesRequested = false,
   reviewReason,
+  reviewCode,
 }: {
   providerId?: string;
-  preview?: boolean;
   changesRequested?: boolean;
   reviewReason?: string | null;
+  reviewCode?: string | null;
 }) {
-  const { t } = useTranslation();
-  const [previewSubmitted, setPreviewSubmitted] = useState(false);
-  return preview ? (
-    <PendingHomeView
-      changes={changesRequested && !previewSubmitted ? { reason: t("providerChanges.previewReason"), completion: { ok: true, complete: true, errors: {} }, onSubmit: async () => { setPreviewSubmitted(true); } } : undefined}
-      fullName="منى عادل"
-      hoursHint="providerSetup.defaultHoursHint"
-      data={{
-        hours: true,
-        photo: true,
-        about: false,
-        personal: false,
-        reference: true,
-        babysitting: false,
-        needsBabysitting: true,
-        needsElderCare: false,
-        elderCare: false,
-        subjects: false,
-        needsSubjects: true,
-      }}
-    />
-  ) : providerId ? (
-    <LivePendingHome providerId={providerId} changesRequested={changesRequested} reviewReason={reviewReason} />
+  return providerId ? (
+    <LivePendingHome providerId={providerId} changesRequested={changesRequested} reviewReason={reviewReason} reviewCode={reviewCode} />
   ) : null;
 }

@@ -1,4 +1,4 @@
-import { test, expect, db, expectNoErrors, setKnownOtp } from "./fixtures";
+import { test, expect, db, expectNoErrors, setKnownOtp, waitForHydration } from "./fixtures";
 import { LOCAL_CI_PASSWORD } from "../fixtures.mjs";
 
 // Unique per run so a re-run against the same stack still signs up fresh.
@@ -13,11 +13,21 @@ test.describe.serial("student email account on /online", () => {
   test("signs up with email (auto-confirmed locally) and completes the phone step", async ({ page, errors }) => {
     await page.goto("/online/signup?returnTo=/online/tutors");
     await expect(page.getByRole("heading", { name: "إنشاء حساب طالب" })).toBeVisible();
-    await page.getByLabel("الاسم").fill(student.name);
+    await waitForHydration(page);
+    const nameField = page.getByLabel("الاسم");
+    const emailField = page.getByRole("textbox", { name: "البريد الإلكتروني" });
+    const passwordField = page.getByRole("textbox", { name: "كلمة المرور", exact: true });
+    await nameField.fill(student.name);
     await page.getByTestId("signup-gender-female").click();
-    await page.getByRole("textbox", { name: "البريد الإلكتروني" }).fill(student.email);
-    await page.getByRole("textbox", { name: "كلمة المرور", exact: true }).fill(LOCAL_CI_PASSWORD);
-    await page.getByRole("button", { name: "إنشاء حساب" }).click();
+    await emailField.fill(student.email);
+    await passwordField.fill(LOCAL_CI_PASSWORD);
+    await expect(nameField).toHaveValue(student.name);
+    await expect(page.getByTestId("signup-gender-female")).toHaveAttribute("aria-checked", "true");
+    await expect(emailField).toHaveValue(student.email);
+    await expect(passwordField).toHaveValue(LOCAL_CI_PASSWORD);
+    const signUp = page.getByRole("button", { name: "إنشاء حساب" });
+    await expect(signUp).toBeEnabled();
+    await signUp.click();
 
     // Every account needs a verified mobile: a new student confirms it by SMS code first.
     await expect(page).toHaveURL(/\/online\/complete-profile/);
@@ -49,6 +59,7 @@ test.describe.serial("student email account on /online", () => {
   test("signs in again with email and password", async ({ page, errors }) => {
     await page.goto("/online/login?returnTo=/online/tutors");
     await expect(page.getByRole("heading", { name: "دخول الطلاب وأولياء الأمور" })).toBeVisible();
+    await waitForHydration(page);
     // The tab is a real link, so a click before hydration loads ?method=email
     // instead of being dropped. Either way the email tab ends up selected.
     const emailTab = page.getByRole("tab", { name: "البريد الإلكتروني" });

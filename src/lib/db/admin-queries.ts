@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { withoutQaCatalogServices } from '@/lib/catalog/qaCatalog';
 import { supabase } from '@/integrations/supabase/client';
 import { invalidateCustomerMarketplaceQueries } from '@/lib/db/marketplace-cache';
@@ -73,8 +73,9 @@ async function adminProvidersListWithCategory(
   return { total, items: pageItems };
 }
 
-export function useAdminWorkQueueCounts() {
+export function useAdminWorkQueueCounts(opts: { enabled?: boolean } = {}) {
   return useQuery({
+    enabled: opts.enabled ?? true,
     queryKey: ["admin", "work-queue"],
     queryFn: async () => {
       // New migration RPC; the generated Database types are updated after deployment.
@@ -231,7 +232,7 @@ export function useAdminProvider(id: string) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('providers')
-        .select('*, profile:profiles(*), documents:provider_documents(*), services:provider_services(id, status, price_override, rejection_reason, preparation_notes, service:services(id, name_en, name_ar, base_price, pricing_model, category:categories(slug, name_en, name_ar)))')
+        .select('*, profile:profiles(*), documents:provider_documents(*), services:provider_services(id, status, price_override, online_price_override, rejection_reason, preparation_notes, service:services(id, name_en, name_ar, base_price, pricing_model, provider_pricing_allowed, category:categories(slug, name_en, name_ar)))')
         .eq('id', id)
         .maybeSingle();
       if (error) throw error;
@@ -1031,6 +1032,9 @@ export function useAdminPaymentsList(query = "", status = "", page = 0) {
   const q = query.trim();
   return useQuery({
     queryKey: ['admin', 'payments', 'list', q, status, page],
+    // Keep the shown cards mounted while a new search or page loads, so an admin's open
+    // confirm/reject step on a card is not thrown away mid-action (#925 flake).
+    placeholderData: keepPreviousData,
     queryFn: async () => {
       const { data, error } = await (supabase.rpc as any)('admin_payments_list', {
         p_query: q,

@@ -6,7 +6,6 @@ import { PhoneFrame, PrimaryButton } from "@/components/famio/ui";
 import { LanguageToggle } from "@/components/famio/LanguageToggle";
 import { FamyWordmark } from "@/components/famio/FamyWordmark";
 import { useApp } from "@/lib/store";
-import { previewPath } from "@/lib/preview/previewPath";
 import slide1Img from "@/assets/onboarding/slide-1-trusted.png";
 import slide2Img from "@/assets/onboarding/slide-2-booking.png";
 import slide3Img from "@/assets/onboarding/slide-3-peace.png";
@@ -31,7 +30,7 @@ function Onboarding() {
 
   const finish = () => {
     setOnboarded(true);
-    nav({ to: previewPath("/login") });
+    nav({ to: "/login" });
   };
 
   return (
@@ -41,7 +40,7 @@ function Onboarding() {
           <button
             type="button"
             onClick={finish}
-            className="focus-ring min-h-11 min-w-11 px-2 py-3 justify-self-start text-sm font-extrabold text-brand"
+            className="focus-ring min-h-11 min-w-11 px-2 py-3 justify-self-start text-sm font-extrabold text-brand-text"
           >
             {t("onboarding.skip")}
           </button>

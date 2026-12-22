@@ -71,7 +71,8 @@ export const BASELINE_REPAIR_V4_ZONES = Object.freeze([
 
 /** @type {Record<string, unknown>} */
 export const CANONICAL_BASELINE_SETTINGS = {
-  billing: { vat_percent: 14, platform_fee: 25 },
+  // Both commission rates are required by the billing guard (20261217200000); Production values.
+  billing: { vat_percent: 14, platform_fee: 25, commission_percent: 15, commission_percent_online: 10 },
   service_areas: {
     areas: [
       { name: "Sheikh Zayed", enabled: true },

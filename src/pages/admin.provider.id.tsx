@@ -53,7 +53,6 @@ import {
 import { currentLang } from "@/lib/i18n";
 import { isTutoringCategorySlug } from "@/lib/tutoring/teachingCapabilities";
 
-
 const routeApi = getRouteApi("/admin/provider/$id");
 type ReviewPayload = {
   completion?: OnboardingCompletionPayload;
@@ -76,7 +75,10 @@ type ReviewPayload = {
 };
 
 /** «12 سنة خبرة» with the right Arabic plural (#792). */
-function experienceLabel(t: (key: string, options?: Record<string, unknown>) => string, value: unknown) {
+function experienceLabel(
+  t: (key: string, options?: Record<string, unknown>) => string,
+  value: unknown,
+) {
   const years = Number(value);
   if (!Number.isFinite(years)) return "—";
   return t("adminReview.yearsExperience", { count: Math.round(years) });
@@ -129,7 +131,9 @@ function IdentityDocuments({
                       )}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  {String(t("admin.provider.documentStatus." + document.status, t("adminOps.unknown")))}
+                  {String(
+                    t("admin.provider.documentStatus." + document.status, t("adminOps.unknown")),
+                  )}
                 </p>
               </div>
               <button
@@ -197,7 +201,7 @@ function IdentityDocuments({
                     setRejecting(document.id);
                     setReason("");
                   }}
-                  className="focus-ring min-h-11 rounded-xl border border-coral px-4 text-sm font-bold text-coral"
+                  className="focus-ring min-h-11 rounded-xl border border-coral px-4 text-sm font-bold text-brand-text"
                 >
                   {t("adminReview.reject")}
                 </button>
@@ -275,15 +279,30 @@ function ProviderServices({ provider }: { provider: any }) {
             ? service?.name_ar || service?.name_en
             : service?.name_en || service?.name_ar;
         const tutoring = isTutoringCategorySlug(service?.category?.slug);
-        const amount = row.price_override ?? service?.base_price ?? provider.hourly_rate;
+        // The provider's own price, as the server checks it (provider_onboarding_requirements):
+        // price_override, or the online override for online work. providers.hourly_rate is
+        // only a placeholder and is never shown. Services with provider_pricing_allowed = false
+        // are priced by Famy; on Production babysitting and elder care are provider-priced.
+        const famyPriced = service?.provider_pricing_allowed === false;
+        const own =
+          provider.offering_mode === "online"
+            ? (row.online_price_override ?? row.price_override)
+            : row.price_override;
+        const amount = own == null ? null : Number(own);
         const priceLabel = tutoring
           ? t("adminReview.tutoringPriceBySubject")
-          : t(
-              service?.pricing_model === "hourly"
-                ? "adminReview.price"
-                : "adminReview.sessionPrice",
-              { amount: latin(amount) },
-            );
+          : famyPriced
+            ? t("proHome.famyPriceNote")
+            : amount == null || !(amount > 0)
+              ? t("adminReview.priceNotSet")
+              : t(
+                  service?.pricing_model === "hourly"
+                    ? "adminReview.price"
+                    : "adminReview.sessionPrice",
+                  {
+                    amount: latin(amount),
+                  },
+                );
         return (
           <li key={row.id} className="rounded-xl border border-border p-3">
             <div className="flex flex-wrap justify-between gap-2">
@@ -302,7 +321,13 @@ function ProviderServices({ provider }: { provider: any }) {
                     onClick={() =>
                       review.mutate(
                         { providerServiceId: row.id, status: "approved" },
-                        { onError: () => toast.error(t("admin.provider.approveServiceError")) },
+                        {
+                          onError: (error) =>
+                            toast.error(
+                              adminErrorText(t, error, t("admin.provider.approveServiceError")),
+                              { duration: 10000 },
+                            ),
+                        },
                       )
                     }
                     className="focus-ring min-h-11 rounded-xl bg-brand px-3 text-sm font-bold text-brand-foreground disabled:opacity-50"
@@ -316,7 +341,7 @@ function ProviderServices({ provider }: { provider: any }) {
                       setRejecting(row.id);
                       setReason("");
                     }}
-                    className="focus-ring min-h-11 rounded-xl border border-coral px-3 text-sm font-bold text-coral"
+                    className="focus-ring min-h-11 rounded-xl border border-coral px-3 text-sm font-bold text-brand-text"
                   >
                     {t("adminReview.reject")}
                   </button>
@@ -678,7 +703,7 @@ export function AdminProvider({ id }: { id: string }) {
   };
 
   return (
-    <main className="mx-auto max-w-4xl space-y-4 px-4 py-5 sm:px-6">
+    <main className="mx-auto max-w-4xl space-y-4 px-3 py-4 sm:px-6 sm:py-5">
       <Link
         to={"/admin/providers" as "/admin/providers"}
         className="focus-ring inline-flex min-h-11 items-center gap-2 rounded-xl px-2 text-sm font-bold"
@@ -726,7 +751,7 @@ export function AdminProvider({ id }: { id: string }) {
             type="button"
             disabled={!decision.canApprove || approveAll.isPending || onboarding.isLoading}
             onClick={() => setConfirmAll(true)}
-            className="focus-ring min-h-12 flex-1 rounded-xl bg-brand px-3 py-3 text-sm font-extrabold text-brand-foreground disabled:opacity-50"
+            className="focus-ring min-h-11 flex-1 rounded-xl bg-brand px-3 py-2 text-sm font-extrabold text-brand-foreground disabled:opacity-50 sm:flex-none sm:px-6"
           >
             {t("adminReview.approveAll")}
           </button>
@@ -734,7 +759,7 @@ export function AdminProvider({ id }: { id: string }) {
             type="button"
             disabled={action.isPending || approveAll.isPending}
             onClick={() => setConfirmReject(true)}
-            className="focus-ring min-h-11 rounded-xl px-3 text-sm font-bold text-coral disabled:opacity-50"
+            className="focus-ring min-h-11 rounded-xl px-3 text-sm font-bold text-brand-text disabled:opacity-50"
           >
             {t("adminReview.rejectApplication")}
           </button>
@@ -774,13 +799,12 @@ export function AdminProvider({ id }: { id: string }) {
           {[
             [t("admin.provider.city"), adminLocationLabel(p.city, currentLang(), t, payload.zones)],
             [t("admin.provider.rate"), t("adminReview.price", { amount: latin(p.hourly_rate) })],
-            [
-              t("admin.provider.experience"),
-              experienceLabel(t, p.years_experience),
-            ],
+            [t("admin.provider.experience"), experienceLabel(t, p.years_experience)],
             [
               t("adminReview.birthDate"),
-              details?.date_of_birth ? adminDate(details.date_of_birth, currentLang(), false) : null,
+              details?.date_of_birth
+                ? adminDate(details.date_of_birth, currentLang(), false)
+                : null,
             ],
             [
               t("adminReview.governorate"),
@@ -915,8 +939,7 @@ export function AdminProvider({ id }: { id: string }) {
                 {adminLabel(event.action, i18n.language)} ·{" "}
                 {adminLabel(event.new_status, i18n.language)}
                 {event.created_at ? <> · {adminDate(event.created_at, i18n.language)}</> : null}
-                {event.actor_role &&
-                ["admin", "provider", "system"].includes(event.actor_role) ? (
+                {event.actor_role && ["admin", "provider", "system"].includes(event.actor_role) ? (
                   <> · {t(`adminReview.actorRole.${event.actor_role}`)}</>
                 ) : null}
               </li>
@@ -931,7 +954,7 @@ export function AdminProvider({ id }: { id: string }) {
         <button
           type="button"
           onClick={() => setConfirmSuspend(true)}
-          className="focus-ring inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-coral px-4 text-sm font-bold text-coral"
+          className="focus-ring inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-coral px-4 text-sm font-bold text-brand-text"
         >
           <ShieldCheck className="h-4 w-4" />
           {p.onboarding_status === "SUSPENDED"

@@ -18,7 +18,7 @@ export function QueryError({ title, body, error, onRetry, compact = false }: Que
   if (compact) {
     return (
       <div className="rounded-[1.5rem] border border-brand/20 bg-brand/5 px-4 py-4 text-center">
-        <p className="text-sm font-extrabold text-brand">{heading}</p>
+        <p className="text-sm font-extrabold text-brand-text">{heading}</p>
         <p className="mx-auto mt-1 max-w-xs text-xs text-muted-foreground">{body ?? t("common.tryAgain")}</p>
         {detail && detail !== heading && (
           <p className="mx-auto mt-1 max-w-xs break-words text-pro-12 text-muted-foreground" dir="ltr">
@@ -39,7 +39,7 @@ export function QueryError({ title, body, error, onRetry, compact = false }: Que
 
   return (
     <div className="py-12 text-center animate-rise">
-      <div className="mx-auto grid h-20 w-20 place-items-center rounded-[1.75rem] bg-brand/10 text-brand">
+      <div className="mx-auto grid h-20 w-20 place-items-center rounded-[1.75rem] bg-brand/10 text-brand-text">
         <AlertCircle className="h-9 w-9" strokeWidth={ICON_STROKE} aria-hidden="true" />
       </div>
       <div className="mt-4 text-lg font-extrabold tracking-tight text-foreground">{heading}</div>

@@ -1,4 +1,5 @@
 import { bookingWhenValues } from "@/lib/booking/bookingLabels";
+import { cairoPickerToday } from "@/lib/booking/bookingDayWindow";
 import { memberAgeTranslation } from "@/lib/familyMemberAge";
 import { ProfileAvatar } from "@/components/provider/ProfileAvatar";
 import { applyServiceSubtitle } from "@/lib/provider/applyServiceSubtitle";
@@ -19,11 +20,21 @@ import {
   type BookingScreen,
 } from "@/lib/booking/bookingScreens";
 import { CustomerPageHeader } from "@/components/famio/CustomerPageHeader";
-import { customerAreaLabel } from "@/components/famio/customerAreaLabel";
+import { localizedPlaceLabel } from "@/components/famio/customerAreaLabel";
 import { StickyCta } from "@/components/famio/StickyCta";
 import { ServiceCard } from "@/components/famio/ServiceCard";
 import { NumberStepper } from "@/components/famio/NumberStepper";
 import { CheckChip } from "@/components/famio/CheckChip";
+import { BabysittingBookingDetails } from "@/components/booking/BabysittingBookingDetails";
+import {
+  EMPTY_BABYSITTING_ANSWERS,
+  babysittingAnswersReady,
+  buildBabysittingDetails,
+  childForSitter,
+  sitterMaxChildren,
+  type BabysittingAnswers,
+} from "@/lib/booking/babysittingDetails";
+import { useBabysittingTerms } from "@/lib/db/queries";
 import { TextField } from "@/components/famio/TextField";
 import { BookingWhen } from "@/components/booking/BookingWhen";
 import { BookingVisitRequirements } from "@/components/booking/BookingVisitRequirements";
@@ -42,7 +53,7 @@ import {
 } from "@/lib/booking/supervisionMode";
 import "@/components/booking/customerBooking.css";
 import { bookingHoursDurationParams } from "@/lib/i18n/arabicHours";
-import { isFixedPackage, filterFixedStartSlots, packageLabel } from "@/lib/pricing/servicePackages";
+import { cairoWallTime, isFixedPackage, filterFixedStartSlots, packageLabel } from "@/lib/pricing/servicePackages";
 import { Link, useNavigate, getRouteApi } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PhoneFrame, Card, EmptyState } from "@/components/famio/ui";
@@ -104,15 +115,8 @@ import {
 } from "@/lib/booking/idempotency";
 import { planPostCreatePayment, stashPendingPayment } from "@/lib/booking/post-create-payment";
 import { useCustomerWalletBalances } from "@/lib/db/customer-wallet-queries";
-import {
-  resolveWalletOnlyPaymentMethod,
-  walletSplitView,
-} from "@/lib/booking/walletCheckout";
-import {
-  applyWalletAtCheckout,
-  walletCheckoutCaptured,
-} from "@/lib/booking/applyWalletAtCheckout";
-import { previewPath } from "@/lib/preview/previewPath";
+import { resolveWalletOnlyPaymentMethod, walletSplitView } from "@/lib/booking/walletCheckout";
+import { applyWalletAtCheckout, walletCheckoutCaptured } from "@/lib/booking/applyWalletAtCheckout";
 import {
   canContinueForWhom,
   defaultForWhom,
@@ -122,6 +126,8 @@ import {
 } from "@/lib/booking/babysittingRecipient";
 import {
   buildElderCareDetails,
+  companionBlockedByNursing,
+  consumeNeedsNursing,
   elderCareAnswersReady,
   EMPTY_ELDER_CARE_ANSWERS,
   type ElderCareAnswers,
@@ -138,13 +144,17 @@ import {
   familyMemberSelectableForElderCare,
   isElderCareCategorySlug,
 } from "@/lib/booking/elderCareRecipient";
+import { useElderCareProviderTypes } from "@/lib/db/elder-care-queries";
 import { ElderCareBookingDetails } from "@/components/booking/ElderCareBookingDetails";
 import { isClosedBetaCategorySlug } from "@/lib/catalog/closedBetaCategories";
 import { useApprovedTeachingCapabilities } from "@/lib/db/teaching-queries";
 import { isTutoringCategorySlug } from "@/lib/tutoring/teachingCapabilities";
 import { isLessonServiceSlug } from "@/lib/tutoring/lessonServices";
 import { markCustomerPushPromptPending } from "@/lib/push-prompt";
-import { educationValueFromIds, type EducationProfileValue } from "@/components/famio/EducationProfileFields";
+import {
+  educationValueFromIds,
+  type EducationProfileValue,
+} from "@/components/famio/EducationProfileFields";
 import { TutoringCapabilityCascadeFields } from "@/components/booking/TutoringCapabilityCascadeFields";
 import {
   capabilityPickFromCapability,
@@ -165,7 +175,6 @@ import type { RebookFormInitial } from "@/lib/booking/rebookFormBootstrap";
 import type { RebookPrefillNotice } from "@/lib/booking/rebookPrefill";
 import { useRebookSeedGuard } from "@/lib/booking/rebookSeedGuard";
 import { BookRebookGate } from "@/components/booking/BookRebookGate";
-
 
 const routeApi = getRouteApi("/book/$providerId");
 export function Book() {
@@ -253,7 +262,16 @@ function BookContentForm({
   const [selectedSlot, setSelectedSlot] = useState<{ start: Date; end: Date } | null>(null);
   const [addressId, setAddressId] = useState<string | null>(rebookInitial?.addressId ?? null);
   const [forWhom, setForWhom] = useState(rebookInitial?.forWhom ?? "myself");
-  const [ecAnswers, setEcAnswers] = useState<ElderCareAnswers>(EMPTY_ELDER_CARE_ANSWERS);
+  // Babysitting: one or more children; the first one is also `forWhom`.
+  const [childIds, setChildIds] = useState<string[]>(() => {
+    const first = rebookInitial?.forWhom;
+    return first && first !== "myself" ? [first] : [];
+  });
+  const [bsAnswers, setBsAnswers] = useState<BabysittingAnswers>(EMPTY_BABYSITTING_ANSWERS);
+  const [ecAnswers, setEcAnswers] = useState<ElderCareAnswers>(() => ({
+    ...EMPTY_ELDER_CARE_ANSWERS,
+    needsNursing: consumeNeedsNursing(),
+  }));
   const [supervisionMode, setSupervisionMode] = useState<SupervisionMode | "">(
     rebookInitial?.supervisionMode ?? "",
   );
@@ -332,7 +350,7 @@ function BookContentForm({
           area?: string;
         }[],
         slotAddressId,
-        (area) => (area ? customerAreaLabel(area, t) : null),
+        (area) => (area ? localizedPlaceLabel(area, currentLang(), t) : null),
       ),
     [bookableAddresses, slotAddressId, t],
   );
@@ -371,6 +389,8 @@ function BookContentForm({
   );
   const isBabysitting = isBabysittingCategorySlug(activeService?.service?.category?.slug);
   const isElderCare = isElderCareCategorySlug(activeService?.service?.category?.slug);
+  const elderTypesQ = useElderCareProviderTypes([providerId], isElderCare);
+  const elderCareType = elderTypesQ.data?.[providerId] ?? null;
   const isTutoring = isTutoringCategorySlug(activeService?.service?.category?.slug);
   // «مين هيكون موجود مع الطفل؟» is for children only: an adult booking a lesson for themself
   // is not asked (create_booking applies the same rule).
@@ -431,7 +451,9 @@ function BookContentForm({
     {
       serviceId: activeService?.service?.id ?? serviceId,
       addressId: slotAddressId,
-      cairoTime: fixedPackage,
+      // Provider hours are Cairo wall time: always build and show slots in Africa/Cairo,
+      // whatever the device timezone (same as the mobile app).
+      cairoTime: true,
       fixedStartTime: fixedStart,
     },
   );
@@ -454,6 +476,14 @@ function BookContentForm({
       setForWhom(defaultForWhom(false));
     }
   }, [isBabysitting, isElderCare, forWhom, guardDefault]);
+
+  // Babysitting keeps `forWhom` on the first chosen child.
+  useEffect(() => {
+    if (!isBabysitting) return;
+    setForWhom(childIds[0] ?? "");
+  }, [isBabysitting, childIds]);
+  const bsTermsQ = useBabysittingTerms([providerId], isBabysitting);
+  const bsTerms = bsTermsQ.data?.find((row) => row.provider_id === providerId) ?? null;
 
   useEffect(() => {
     if (guardDefault("supervisionMode")) return;
@@ -548,7 +578,7 @@ function BookContentForm({
       return;
     }
     if (!date) {
-      const d = new Date();
+      const d = cairoPickerToday();
       d.setHours(0, 0, 0, 0);
       setDate(d);
       return;
@@ -568,7 +598,7 @@ function BookContentForm({
     }
 
     const maxDays = Math.min(14, bookingSettingsQ.data?.max_advance_days ?? 12);
-    const today = new Date();
+    const today = cairoPickerToday();
     today.setHours(0, 0, 0, 0);
     const dayIndex = Math.round((date.getTime() - today.getTime()) / 86400000);
     if (dayIndex + 1 < maxDays) {
@@ -594,16 +624,16 @@ function BookContentForm({
 
   const otherProviders = (
     <Link
-      to={previewPath("/search") as "/search"}
+      to={"/search" as "/search"}
       search={{ serviceId: activeService?.service?.id ?? serviceId ?? undefined }}
-      className="inline-flex min-h-11 items-center px-3 text-pro-14 font-bold text-brand underline"
+      className="inline-flex min-h-11 items-center px-3 text-pro-14 font-bold text-brand-text underline"
     >
       {t("bookingUx.otherProviders")}
     </Link>
   );
   if (provQ.isError || servicesQ.isError || bookingSettingsQ.isError) {
     return (
-      <PhoneFrame>
+      <PhoneFrame wide>
         <QueryError
           onRetry={() => {
             void provQ.refetch();
@@ -622,9 +652,9 @@ function BookContentForm({
     (needsPackageRate && packageRateQ.isLoading)
   ) {
     return (
-      <PhoneFrame>
+      <PhoneFrame wide>
         <div className="grid flex-1 place-items-center">
-          <Loader2 className="h-6 w-6 animate-spin text-brand" />
+          <Loader2 className="h-6 w-6 animate-spin text-brand-text" />
         </div>
       </PhoneFrame>
     );
@@ -632,7 +662,7 @@ function BookContentForm({
   const p = provQ.data ? toUIProvider(provQ.data) : null;
   if (!p) {
     return (
-      <PhoneFrame>
+      <PhoneFrame wide>
         <EmptyState
           icon="ban"
           title={t("bookFlow.unavailable")}
@@ -641,8 +671,8 @@ function BookContentForm({
             <div>
               {otherProviders}
               <Link
-                to={previewPath("/addresses/new") as "/addresses/new"}
-                className="inline-flex min-h-11 items-center px-3 text-pro-14 font-bold text-brand"
+                to={"/addresses/new" as "/addresses/new"}
+                className="inline-flex min-h-11 items-center px-3 text-pro-14 font-bold text-brand-text"
               >
                 {t("addresses.addAddress")}
               </Link>
@@ -658,13 +688,18 @@ function BookContentForm({
       ? (familyMembersQ.data ?? []).find((m: any) => m.id === forWhom)
       : null;
   const forWhomLabel =
-    forWhom === "myself"
-      ? t("bookFlow.forWhomMyself", "Myself")
-      : (selectedFamilyMember?.full_name ?? t("bookFlow.dash"));
+    isBabysitting && childIds.length > 0
+      ? (familyMembersQ.data ?? [])
+          .filter((m: { id: string }) => childIds.includes(m.id))
+          .map((m: { full_name: string | null }) => m.full_name ?? "")
+          .join("، ")
+      : forWhom === "myself"
+        ? t("bookFlow.forWhomMyself", "Myself")
+        : (selectedFamilyMember?.full_name ?? t("bookFlow.dash"));
 
   if (needsPackageRate && (packageRateQ.isError || packageRateQ.data == null)) {
     return (
-      <PhoneFrame>
+      <PhoneFrame wide>
         <QueryError onRetry={() => packageRateQ.refetch()} />
       </PhoneFrame>
     );
@@ -682,7 +717,17 @@ function BookContentForm({
   const eitherRequirements = bookingRequirements.filter(
     (r: any) => r.fulfillment_mode === "either",
   );
-  const { tutoringQuote, subtotal, fee, vat, extrasTotal, travelFee, total } = buildBookingQuote({
+  const {
+    tutoringQuote,
+    subtotal,
+    baseSubtotal,
+    extraChildrenTotal,
+    fee,
+    vat,
+    extrasTotal,
+    travelFee,
+    total,
+  } = buildBookingQuote({
     service: activeService?.service,
     rate: ratePerHour,
     hours,
@@ -693,6 +738,9 @@ function BookContentForm({
     requirementChoices,
     travelFee: Number(zoneQ.data?.travel_fee ?? 0),
     promoDiscount,
+    extraChildren: isBabysitting
+      ? { count: Math.max(childIds.length, 1), pricePerHour: bsTerms?.extra_child_price ?? 0 }
+      : null,
   });
   const carriedFees = feeDebtsQ.data?.total ?? 0;
   const amountDue = total + carriedFees;
@@ -703,24 +751,40 @@ function BookContentForm({
     balanceFetching: walletBalancesQ.isFetching,
     balanceOk: walletBalancesQ.isSuccess,
   });
-  const checkoutWalletSplit =
-    checkoutWalletView.kind === "split" ? checkoutWalletView : null;
+  const checkoutWalletSplit = checkoutWalletView.kind === "split" ? checkoutWalletView : null;
   const walletOnlyCheckout = checkoutWalletSplit?.walletOnly === true;
 
   const requirementsReady =
     requirementsQ.isSuccess && eitherRequirements.every((r: any) => !!requirementChoices[r.id]);
-  const recipientMemberReady = isElderCare
-    ? canContinueElderRecipient(forWhom, familyMembersQ.data ?? [])
-    : canContinueForWhom({
-        isBabysitting,
-        forWhom,
-        members: familyMembersQ.data ?? [],
-        startAt: selectedSlot?.start ?? null,
-      });
-  const recipientDetailsReady = isElderCare
-    ? elderCareAnswersReady(ecAnswers, activeService?.service?.slug) && elderDurationReady
-    : true;
-  const recipientReady = recipientMemberReady && recipientDetailsReady;
+  const bsChildren = (familyMembersQ.data ?? []).filter((m) => childIds.includes(m.id));
+  const recipientMemberReady = isBabysitting
+    ? bsChildren.length > 0 &&
+      bsChildren.length === childIds.length &&
+      childIds.length <= sitterMaxChildren(bsTerms) &&
+      bsChildren.every(
+        (m) =>
+          canContinueForWhom({
+            isBabysitting,
+            forWhom: m.id,
+            members: familyMembersQ.data ?? [],
+            startAt: selectedSlot?.start ?? null,
+          }) && childForSitter(m, selectedSlot?.start ?? null, bsTerms).ok,
+      )
+    : isElderCare
+      ? canContinueElderRecipient(forWhom, familyMembersQ.data ?? [])
+      : canContinueForWhom({
+          isBabysitting,
+          forWhom,
+          members: familyMembersQ.data ?? [],
+          startAt: selectedSlot?.start ?? null,
+        });
+  const recipientDetailsReady = isBabysitting
+    ? babysittingAnswersReady(bsAnswers)
+    : isElderCare
+      ? elderCareAnswersReady(ecAnswers, activeService?.service?.slug) &&
+        elderDurationReady &&
+        !companionBlockedByNursing(elderCareType, ecAnswers.needsNursing)
+      : true;
   const supervisionReady = !supervisionRequired || !!supervisionMode;
   const addressReady = checkoutAddressReady({
     addressId: slotAddressId,
@@ -778,7 +842,9 @@ function BookContentForm({
     hasSlots: packageSlots.length > 0,
     hasAddress: !!addressId,
     addressOutside,
-    hasRecipient: recipientReady,
+    hasRecipient: recipientMemberReady,
+    hasRecipientDetails: recipientDetailsReady,
+    babysittingDetails: isBabysitting,
     hasSupervision: supervisionReady,
     supervisionRequired,
     lessonService: isLessonService,
@@ -836,8 +902,7 @@ function BookContentForm({
       const [hh, mm, ampm] = time.match(/(\d+):(\d+)\s*(\w+)/)!.slice(1);
       let h = parseInt(hh);
       if (ampm.toUpperCase() === "PM" && h !== 12) h += 12;
-      start = new Date(date);
-      start.setHours(h, parseInt(mm), 0, 0);
+      start = cairoWallTime(date, `${h}:${parseInt(mm)}`);
       end = new Date(start.getTime() + hours * 60 * 60 * 1000);
     }
     try {
@@ -882,6 +947,8 @@ function BookContentForm({
         selectedCapability,
         supervisionMode:
           supervisionRequired && isSupervisionMode(supervisionMode) ? supervisionMode : null,
+        children: isBabysitting ? childIds : null,
+        babysittingDetails: isBabysitting ? buildBabysittingDetails(bsAnswers, childIds) : null,
         elderCareDetails: isElderCare
           ? buildElderCareDetails(ecAnswers, activeService?.service?.slug ?? null)
           : null,
@@ -1013,7 +1080,9 @@ function BookContentForm({
   const next = () => {
     if (!canNext() && missingStep) {
       const hint = bookingFieldHintForStep(missingStep, isTutoring, {
-        recipientReady,
+        recipientReady: recipientMemberReady,
+        recipientDetailsReady,
+        babysittingDetails: isBabysitting,
         supervisionRequired,
         supervisionReady,
       });
@@ -1025,6 +1094,20 @@ function BookContentForm({
         setEditingReview(false);
         setInlineError({ screen: hint.screen, message: t(hint.messageKey) });
         queueMicrotask(() => focusBookingField(hint.focusId));
+      } else {
+        // No field hint for this step: still show why and open the missing step.
+        const screen = bookingScreenForStep(missingStep, isTutoring);
+        const message =
+          disabledReason === "bookingUx.chooseRecipient"
+            ? t("customerBooking.chooseRecipient", { name: p.name.split(" ")[0] })
+            : disabledReason
+              ? t(disabledReason)
+              : t(`bookFlow.stepName.${missingStep}`);
+        if (screen !== stepKey) {
+          setRequestedStep(screen);
+          setEditingReview(false);
+        }
+        setInlineError({ screen, message });
       }
       return;
     }
@@ -1051,13 +1134,13 @@ function BookContentForm({
     date && selectedSlot
       ? t(
           "customerBooking.whenSummary",
-          bookingWhenValues(date, selectedSlot, locale, fixedPackage),
+          bookingWhenValues(date, selectedSlot, locale, true),
         )
       : t("bookFlow.dash");
 
   const handleBack = () => {
     if (step === 0)
-      nav({ to: previewPath("/provider/$id") as "/provider/$id", params: { id: p.id } });
+      nav({ to: "/provider/$id" as "/provider/$id", params: { id: p.id } });
     else setStep(step - 1);
   };
 
@@ -1065,54 +1148,78 @@ function BookContentForm({
     <Step
       title={t(isTutoring ? "bookFlow.forWhomTitle" : "customerBooking.who", { name: firstName })}
     >
-      <div className="apply-chips">
-        {!isBabysitting && !isElderCare && (
-          <CheckChip
-            selected={forWhom === "myself"}
-            onClick={() => {
-              touch("forWhom");
-              setForWhom("myself");
-            }}
-          >
-            {t("bookFlow.forWhomMyself")}
-          </CheckChip>
-        )}
-        {familyMembersQ.isError ? (
-          <QueryError onRetry={() => familyMembersQ.refetch()} />
-        ) : familyMembersQ.isLoading ? (
-          <p role="status">{t("common.loading")}</p>
-        ) : (
-          (familyMembersQ.data ?? []).map((member) => {
-            const selectable = isBabysitting
-              ? familyMemberSelectableForBabysitting(member, selectedSlot?.start ?? null)
-              : isElderCare
-                ? familyMemberSelectableForElderCare(member)
-                : { ok: true };
-            return (
-              <CheckChip
-                key={member.id}
-                selected={forWhom === member.id}
-                disabled={!selectable.ok}
-                onClick={() => {
-                  touch("forWhom");
-                  setForWhom(member.id);
-                }}
-              >
-                {member.full_name} ·{" "}
-                {t(memberAgeTranslation(member.date_of_birth).key, {
-                  count: memberAgeTranslation(member.date_of_birth).count,
-                })}
-                {!selectable.ok && (
-                  <span className="text-pro-12">{t("bookFlow.forWhomAgeOutOfRange")}</span>
-                )}
-              </CheckChip>
-            );
-          })
-        )}
+      {isBabysitting ? (
+        <BabysittingBookingDetails
+          members={familyMembersQ.data ?? []}
+          memberLabel={(member) => {
+            const age = memberAgeTranslation(member.date_of_birth ?? "");
+            return `${member.full_name ?? ""} · ${t(age.key, { count: age.count })}`;
+          }}
+          childIds={childIds}
+          onChildIds={(ids) => {
+            touch("forWhom");
+            setChildIds(ids);
+          }}
+          answers={bsAnswers}
+          onAnswers={setBsAnswers}
+          terms={bsTerms}
+          startAt={selectedSlot?.start ?? null}
+        />
+      ) : (
+        <div className="apply-chips">
+          {!isBabysitting && !isElderCare && (
+            <CheckChip
+              selected={forWhom === "myself"}
+              onClick={() => {
+                touch("forWhom");
+                setForWhom("myself");
+              }}
+            >
+              {t("bookFlow.forWhomMyself")}
+            </CheckChip>
+          )}
+          {familyMembersQ.isError ? (
+            <QueryError onRetry={() => familyMembersQ.refetch()} />
+          ) : familyMembersQ.isLoading ? (
+            <p role="status">{t("common.loading")}</p>
+          ) : (
+            (familyMembersQ.data ?? []).map((member) => {
+              const selectable = isBabysitting
+                ? familyMemberSelectableForBabysitting(member, selectedSlot?.start ?? null)
+                : isElderCare
+                  ? familyMemberSelectableForElderCare(member)
+                  : { ok: true };
+              return (
+                <CheckChip
+                  key={member.id}
+                  selected={forWhom === member.id}
+                  disabled={!selectable.ok}
+                  onClick={() => {
+                    touch("forWhom");
+                    setForWhom(member.id);
+                  }}
+                >
+                  {member.full_name} ·{" "}
+                  {t(memberAgeTranslation(member.date_of_birth).key, {
+                    count: memberAgeTranslation(member.date_of_birth).count,
+                  })}
+                  {!selectable.ok && (
+                    <span className="text-pro-12">{t("bookFlow.forWhomAgeOutOfRange")}</span>
+                  )}
+                </CheckChip>
+              );
+            })
+          )}
+          <button type="button" className="apply-chip" onClick={() => setDetailsSheet("member")}>
+            {t("customerBooking.addMember")}
+          </button>
+        </div>
+      )}
+      {isBabysitting && (
         <button type="button" className="apply-chip" onClick={() => setDetailsSheet("member")}>
           {t("customerBooking.addMember")}
         </button>
-      </div>
+      )}
       {!familyMembersQ.isLoading && (familyMembersQ.data ?? []).length === 0 && (
         <p className="text-pro-12 text-muted-foreground">
           {t(
@@ -1128,7 +1235,7 @@ function BookContentForm({
   );
 
   return (
-    <PhoneFrame bg="bg-background">
+    <PhoneFrame bg="bg-background" wide>
       <main className="apply-ui apply-screen booking-screen" dir={lang === "ar" ? "rtl" : "ltr"}>
         <CustomerPageHeader
           title={t(`customerBooking.titles.${stepKey}`, { name: firstName })}
@@ -1153,9 +1260,31 @@ function BookContentForm({
                 <span className="booking-provider-text">
                   <b>{p.name}</b>
                   <small>
-                    <Star size={13} className="inline text-warning" /> {formatNumber(p.rating)} ·{" "}
-                    {t("customerBooking.jobs", { count: p.jobs, countLabel: formatNumber(p.jobs) })}{" "}
-                    · {p.areas.map((area) => customerAreaLabel(area, t)).join(" · ")}
+                    {/* New providers: no «0 · 0 حجز», only what is real. */}
+                    {[
+                      p.rating > 0 ? (
+                        <span key="rating">
+                          <Star size={13} className="inline text-warning" />{" "}
+                          {formatNumber(p.rating)}
+                        </span>
+                      ) : null,
+                      p.jobs > 0
+                        ? t("customerBooking.jobs", {
+                            count: p.jobs,
+                            countLabel: formatNumber(p.jobs),
+                          })
+                        : null,
+                      p.areas.length
+                        ? p.areas.map((area) => localizedPlaceLabel(area, lang, t)).join(" · ")
+                        : null,
+                    ]
+                      .filter(Boolean)
+                      .map((part, i) => (
+                        <span key={i}>
+                          {i > 0 ? " · " : null}
+                          {part}
+                        </span>
+                      ))}
                   </small>
                 </span>
               </div>
@@ -1224,34 +1353,37 @@ function BookContentForm({
                         clearSlot();
                       }}
                     >
-                      {!teaching && !fixed && active ? (
-                        (() => {
-                          const elderStepper = isElderCareCategorySlug(s.service.category?.slug)
-                            ? elderCareHourlyStepperConfig(s.service.slug)
-                            : null;
-                          const stepper = elderStepper ?? { min: 2, max: 8, step: 2 };
-                          if (isElderCareCategorySlug(s.service.category?.slug) && !elderStepper) {
-                            return null;
-                          }
-                          return (
-                            <NumberStepper
-                              value={parseInt(duration, 10)}
-                              min={stepper.min}
-                              max={stepper.max}
-                              step={stepper.step}
-                              unitLabel={t("customerBooking.hours")}
-                              hint={t("customerBooking.hoursRange", {
-                                min: stepper.min,
-                                max: stepper.max,
-                              })}
-                              onChange={(nextHours) => {
-                                setDuration(`${nextHours}h`);
-                                clearSlot();
-                              }}
-                            />
-                          );
-                        })()
-                      ) : null}
+                      {!teaching && !fixed && active
+                        ? (() => {
+                            const elderStepper = isElderCareCategorySlug(s.service.category?.slug)
+                              ? elderCareHourlyStepperConfig(s.service.slug)
+                              : null;
+                            const stepper = elderStepper ?? { min: 2, max: 8, step: 2 };
+                            if (
+                              isElderCareCategorySlug(s.service.category?.slug) &&
+                              !elderStepper
+                            ) {
+                              return null;
+                            }
+                            return (
+                              <NumberStepper
+                                value={parseInt(duration, 10)}
+                                min={stepper.min}
+                                max={stepper.max}
+                                step={stepper.step}
+                                unitLabel={t("customerBooking.hours")}
+                                hint={t("customerBooking.hoursRange", {
+                                  min: stepper.min,
+                                  max: stepper.max,
+                                })}
+                                onChange={(nextHours) => {
+                                  setDuration(`${nextHours}h`);
+                                  clearSlot();
+                                }}
+                              />
+                            );
+                          })()
+                        : null}
                       {fixed && s.price_override == null && (
                         <b className="text-pro-14">
                           {formatEGP(active ? subtotal : Number(s.price_override ?? p.hourlyRate))}{" "}
@@ -1352,8 +1484,8 @@ function BookContentForm({
                   addressId={slotAddressId}
                   service={activeService?.service ?? {}}
                   durationMinutes={selectedCapability?.durationMin || hours * 60 || 120}
-                  maxAdvanceDays={bookingSettingsQ.data?.max_advance_days ?? 12}
-                  cairoTime={fixedPackage}
+                  maxAdvanceDays={bookingSettingsQ.data?.max_advance_days}
+                  cairoTime
                   locale={locale}
                   date={date}
                   time={time}
@@ -1429,7 +1561,7 @@ function BookContentForm({
                       a.street ?? a.line1,
                       a.building,
                       a.compound,
-                      a.area ? customerAreaLabel(a.area, t) : "",
+                      a.area ? localizedPlaceLabel(a.area, lang, t) : "",
                     ].filter(Boolean);
                     return (
                       <button
@@ -1460,7 +1592,7 @@ function BookContentForm({
                   <button
                     type="button"
                     onClick={() => setDetailsSheet("address")}
-                    className="focus-ring flex w-full items-center gap-2 rounded-[1.25rem] border border-dashed border-brand/40 p-3.5 text-pro-14 font-extrabold text-brand"
+                    className="focus-ring flex w-full items-center gap-2 rounded-[1.25rem] border border-dashed border-brand/40 p-3.5 text-pro-14 font-extrabold text-brand-text"
                   >
                     {t("customerBooking.addAddress")}
                   </button>
@@ -1473,7 +1605,7 @@ function BookContentForm({
                   ) : bookableQ.isLoading || bookableQ.isFetching ? (
                     <div className="h-10 animate-pulse rounded-xl bg-surface-2" />
                   ) : addressOutside ? (
-                    <div className="flex flex-wrap items-start gap-2 rounded-[1.25rem] bg-brand/8 px-3.5 py-2.5 text-pro-12 font-bold text-brand">
+                    <div className="flex flex-wrap items-start gap-2 rounded-[1.25rem] bg-brand/8 px-3.5 py-2.5 text-pro-12 font-bold text-brand-text">
                       <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                       {t("bookingUx.outsideArea")}
                       <button
@@ -1512,6 +1644,7 @@ function BookContentForm({
           {stepKey === "whereWho" && !isTutoring && recipientFields}
           {stepKey === "whereWho" && isElderCare && (
             <ElderCareBookingDetails
+              providerCareType={elderCareType}
               serviceSlug={activeService?.service?.slug}
               answers={ecAnswers}
               onAnswers={setEcAnswers}
@@ -1666,8 +1799,17 @@ function BookContentForm({
                             ...bookingHoursDurationParams(hours, lang),
                           })
                   }
-                  value={formatEGP(subtotal)}
+                  value={formatEGP(extraChildrenTotal > 0 ? baseSubtotal : subtotal)}
                 />
+                {extraChildrenTotal > 0 && (
+                  <Row
+                    label={t("babysittingBooking.extraChildrenLine", {
+                      price: formatEGP(Number(bsTerms?.extra_child_price ?? 0)),
+                      ...bookingHoursDurationParams(hours, lang),
+                    })}
+                    value={formatEGP(extraChildrenTotal)}
+                  />
+                )}
                 <Row label={t("bookFlow.serviceFee")} value={formatEGP(fee)} />
                 <Row label={t("customerRound2.vat")} value={formatEGP(vat)} />
                 {extrasTotal > 0 && (
@@ -1706,7 +1848,9 @@ function BookContentForm({
                   data-testid="pay-wallet"
                   className="flex items-center justify-between rounded-[1.375rem] bg-[var(--site-soft)] px-4 py-3 shadow-[var(--site-card-shadow)]"
                 >
-                  <span className="text-pro-14 font-extrabold">{t("bookFlow.walletBalanceLabel")}</span>
+                  <span className="text-pro-14 font-extrabold">
+                    {t("bookFlow.walletBalanceLabel")}
+                  </span>
                   <span className="text-pro-14 font-bold">
                     {t("bookFlow.walletAvailable", {
                       amount: formatEGP(walletBalancesQ.data?.available_amount ?? 0),
@@ -1752,7 +1896,7 @@ function BookContentForm({
               {walletOnlyCheckout ? (
                 <p className="text-pro-13 font-semibold text-muted-foreground">
                   {t("payment.walletCoversAll", {
-                    wallet: formatEGP(checkoutWalletSplit?.walletPart ?? amountDue),
+                    wallet: formatEGP(walletBalancesQ.data?.available_amount ?? 0),
                   })}
                 </p>
               ) : methodsQ.isLoading ? (
@@ -1763,12 +1907,12 @@ function BookContentForm({
                 </div>
               ) : methodsQ.isError ? (
                 <div className="rounded-[1.25rem] bg-brand/8 p-4 text-center">
-                  <p className="text-pro-14 font-bold text-brand">
+                  <p className="text-pro-14 font-bold text-brand-text">
                     {t("customerRound2.paymentLoadError")}
                   </p>
                   <button
                     onClick={() => methodsQ.refetch()}
-                    className="mt-2 text-pro-12 font-extrabold text-brand underline"
+                    className="mt-2 text-pro-12 font-extrabold text-brand-text underline"
                   >
                     {t("common.retry")}
                   </button>
@@ -1779,8 +1923,8 @@ function BookContentForm({
                     {t("customerRound2.paymentEmpty")}
                   </p>
                   <Link
-                    to={previewPath("/help") as "/help"}
-                    className="inline-flex min-h-11 items-center px-3 font-bold text-brand"
+                    to={"/help" as "/help"}
+                    className="inline-flex min-h-11 items-center px-3 font-bold text-brand-text"
                   >
                     {t("bookingUx.contactSupport")}
                   </Link>
@@ -1838,9 +1982,7 @@ function BookContentForm({
             {t(`bookFlow.stepName.${missingStep}`)}
           </button>
         )}
-        {stepKey === "review" &&
-          (walletOnlyCheckout || paymentMethodId) &&
-          !methodsQ.isError && (
+        {stepKey === "review" && (walletOnlyCheckout || paymentMethodId) && !methodsQ.isError && (
           <p className="px-5 text-pro-12 text-muted-foreground">
             {walletOnlyCheckout ? t("payment.payWithWallet") : t(paymentCopy.next)}
           </p>
@@ -1849,7 +1991,7 @@ function BookContentForm({
           onClick={
             stepKey === "review" && noPaymentMethods
               ? () => {
-                  void nav({ to: previewPath("/help") as "/help" });
+                  void nav({ to: "/help" as "/help" });
                 }
               : next
           }
@@ -1927,7 +2069,7 @@ function PaymentMethodInstructions({
           <div className="text-pro-12 text-muted-foreground">
             {lang === "ar" ? method.name_ar : method.name_en}
           </div>
-          <div className="truncate text-pro-14 font-extrabold text-brand" dir="ltr">
+          <div className="truncate text-pro-14 font-extrabold text-brand-text" dir="ltr">
             {handle}
           </div>
         </div>

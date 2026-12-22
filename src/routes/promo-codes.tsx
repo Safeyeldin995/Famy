@@ -12,7 +12,9 @@ import {
   type FeaturedPromoCode,
   type PromoRedemptionRow,
 } from "@/lib/db/promo-codes-queries";
-import { promoDescription, promoDiscountLabel, promoExpiryLabel } from "@/lib/promo/display";
+import { currentLang } from "@/lib/i18n";
+import { promoDescription, promoDiscountLabel } from "@/lib/promo/display";
+import { promoExpiryLabel } from "@/lib/promo/expiry";
 import { formatDate, formatEGP } from "@/lib/utils";
 import { v5Card, v5PromoOfferCard } from "@/lib/web/v5Classes";
 
@@ -30,18 +32,22 @@ async function copyPromoCode(code: string, t: ReturnType<typeof useTranslation>[
 function AvailablePromoCard({ offer }: { offer: FeaturedPromoCode }) {
   const { t, i18n } = useTranslation();
   const description = promoDescription(offer, i18n.language);
-  const discount = promoDiscountLabel(offer, t);
-  const expiry = promoExpiryLabel(offer.expires_at, t);
+  const discount = promoDiscountLabel(offer, t, currentLang() as string);
+  const expiry = promoExpiryLabel(offer.expires_at, t, currentLang() as string);
 
   return (
     <div className={v5PromoOfferCard}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-lg font-black tracking-tight text-[var(--site-pink-dark)]">{discount}</p>
+          <p className="text-lg font-black tracking-tight text-[var(--site-pink-dark)]">
+            {discount}
+          </p>
           {description ? (
             <p className="mt-1 text-sm text-muted-foreground">{latinCustomerText(description)}</p>
           ) : null}
-          {expiry ? <p className="mt-2 text-xs font-semibold text-muted-foreground">{expiry}</p> : null}
+          {expiry ? (
+            <p className="mt-2 text-xs font-semibold text-muted-foreground">{expiry}</p>
+          ) : null}
           {offer.minimum_booking_amount > 0 ? (
             <p className="mt-1 text-xs font-semibold text-muted-foreground">
               {t("promoCodes.minSpend", { amount: formatEGP(offer.minimum_booking_amount) })}
@@ -117,7 +123,7 @@ function PromoCodes() {
       <div className="flex-1 space-y-8 px-5 pb-10 pt-2">
         <section>
           <div className="mb-3 flex items-center gap-2">
-            <Tag className="h-4 w-4 text-brand" strokeWidth={ICON_STROKE} aria-hidden="true" />
+            <Tag className="h-4 w-4 text-brand-text" strokeWidth={ICON_STROKE} aria-hidden="true" />
             <h2 className="text-sm font-extrabold uppercase tracking-widest text-muted-foreground">
               {t("promoCodes.available")}
             </h2>

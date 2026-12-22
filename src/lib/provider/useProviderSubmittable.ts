@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import type { SubmitCompletion } from "./changesHomeModel";
+import { fetchProviderSubmittable } from "./applyServerMissing";
 
 export function useProviderSubmittable(providerId: string, enabled: boolean) {
   return useQuery({
@@ -8,12 +8,6 @@ export function useProviderSubmittable(providerId: string, enabled: boolean) {
     enabled,
     staleTime: 0,
     refetchOnMount: "always",
-    queryFn: async () => {
-      const { data, error } = await supabase.rpc("provider_onboarding_submittable", {
-        p_provider_id: providerId,
-      });
-      if (error) throw error;
-      return data as SubmitCompletion;
-    },
+    queryFn: () => fetchProviderSubmittable(supabase, providerId),
   });
 }

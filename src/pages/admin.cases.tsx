@@ -42,6 +42,7 @@ import { AdminBookingReadContext } from "@/components/admin/AdminBookingReadCont
 import { AdminConfirmModal } from "@/components/admin/AdminConfirmModal";
 import { adminErrorText } from "@/lib/admin/adminErrorText";
 import { formatEGP } from "@/lib/utils";
+import { supportTicketNumberMatches } from "@/lib/support/generalTicket";
 
 
 const routeApi = getRouteApi("/admin/cases");
@@ -71,8 +72,19 @@ function BookingContext({ row }: { row: any }) {
   return (
     <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
       <bdi dir="ltr" className="font-mono">
-        {bookingCode(row.booking_id)}
+        {row.booking_id ? bookingCode(row.booking_id) : t("helpC.noBooking")}
       </bdi>
+      {!row.booking_id && (row.reporter?.full_name || row.reporter?.phone) && (
+        <span className="inline-flex flex-wrap items-center gap-1">
+          <span>{t("helpC.reporter")}:</span>
+          {row.reporter?.full_name && <span className="font-bold text-foreground">{row.reporter.full_name}</span>}
+          {row.reporter?.phone && (
+            <bdi dir="ltr" className="font-mono">
+              {row.reporter.phone}
+            </bdi>
+          )}
+        </span>
+      )}
       {booking?.status && (
         <span className="rounded-full bg-muted px-2 py-1 text-xs font-bold">
           {t(`adminOps.status.${booking.status}`, { defaultValue: t("adminOps.unknown") })}
@@ -82,7 +94,7 @@ function BookingContext({ row }: { row: any }) {
         <Link
           to={"/admin/customer/$id" as const}
           params={{ id: booking.customer_id }}
-          className="inline-flex min-h-11 items-center text-brand hover:underline"
+          className="inline-flex min-h-11 items-center text-brand-text hover:underline"
         >
           {booking.customer.full_name}
         </Link>
@@ -93,7 +105,7 @@ function BookingContext({ row }: { row: any }) {
           <Link
             to={"/admin/provider/$id" as const}
             params={{ id: booking.provider.id }}
-            className="inline-flex min-h-11 items-center text-brand hover:underline"
+            className="inline-flex min-h-11 items-center text-brand-text hover:underline"
           >
             {booking.provider.profile.full_name}
           </Link>
@@ -112,7 +124,7 @@ function EvidenceLinks({ paths }: { paths: string[] | undefined }) {
         <button
           key={p}
           onClick={() => openEvidence(p, t)}
-          className="focus-ring flex items-center gap-1 rounded-lg border border-border px-2 py-1 text-xs font-semibold text-brand"
+          className="focus-ring flex items-center gap-1 rounded-lg border border-border px-2 py-1 text-xs font-semibold text-brand-text"
         >
           <Paperclip className="h-3 w-3" /> {t("admin.cases.evidence", { n: i + 1 })}
         </button>
@@ -287,7 +299,7 @@ function DisputeDetail({ row }: { row: any }) {
         )
       ) : (
         <div className="space-y-2 rounded-xl border border-coral/30 bg-coral/5 p-3">
-          <p className="text-xs font-bold text-coral">{t("admin.cases.resolutionNotesRequired")}</p>
+          <p className="text-xs font-bold text-brand-text">{t("admin.cases.resolutionNotesRequired")}</p>
           <textarea
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
@@ -348,7 +360,7 @@ function DisputeDetail({ row }: { row: any }) {
             <button
               disabled={closeBlocked}
               onClick={() => setConfirmClose("rejected")}
-              className="focus-ring rounded-lg border border-coral px-3 py-1.5 text-xs font-bold text-coral disabled:opacity-50"
+              className="focus-ring rounded-lg border border-coral px-3 py-1.5 text-xs font-bold text-brand-text disabled:opacity-50"
             >
               {t("admin.providers.reject")}
             </button>
@@ -426,7 +438,7 @@ function NoShowDetail({ row }: { row: any }) {
         )
       ) : (
         <div className="space-y-2 rounded-xl border border-coral/30 bg-coral/5 p-3">
-          <p className="text-xs font-bold text-coral">{t("admin.cases.resolutionNotesRequired")}</p>
+          <p className="text-xs font-bold text-brand-text">{t("admin.cases.resolutionNotesRequired")}</p>
           <textarea
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
@@ -487,7 +499,7 @@ function NoShowDetail({ row }: { row: any }) {
             <button
               disabled={closeBlocked}
               onClick={() => setConfirmClose("rejected")}
-              className="focus-ring rounded-lg border border-coral px-3 py-1.5 text-xs font-bold text-coral disabled:opacity-50"
+              className="focus-ring rounded-lg border border-coral px-3 py-1.5 text-xs font-bold text-brand-text disabled:opacity-50"
             >
               {t("admin.providers.reject")}
             </button>
@@ -638,6 +650,7 @@ export function AdminCases({
         id.includes(needle) ||
         bookingId.includes(needle) ||
         bookingCode(r.booking_id).toLowerCase().includes(needle) ||
+        supportTicketNumberMatches(needle, r.id ?? "") ||
         customerName.includes(needle) ||
         providerName.includes(needle)
       );

@@ -1,3 +1,4 @@
+import { GeneralProblemForm } from "@/components/support/GeneralProblemForm";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { ChevronDown, MessageCircle, Phone } from "lucide-react";
@@ -82,9 +83,12 @@ function Help() {
             </details>
           ))}
         </div>
+        <div className="mt-8">
+          <GeneralProblemForm />
+        </div>
         <p className="mt-8 text-pro-14 text-muted-foreground">
           {t("helpC.moreHelp")}{" "}
-          <Link to="/contact" className="focus-ring font-bold text-brand">
+          <Link to="/contact" className="focus-ring font-bold text-brand-text">
             {t("site.nav.contact")}
           </Link>
         </p>

@@ -13,7 +13,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { createClient } from "@supabase/supabase-js";
 import { loadLocalCiEnv } from "./env.mjs";
-import { LOCAL_CI_STATE_DIR, LOCAL_CI_USERS } from "./fixtures.mjs";
+import { LOCAL_CI_EMULATOR_USERS, LOCAL_CI_STATE_DIR, LOCAL_CI_USERS } from "./fixtures.mjs";
 
 loadLocalCiEnv();
 
@@ -39,4 +39,18 @@ for (const key of ["customer", "tutor"]) {
   if (error) throw new Error(`[emulator] could not set the ${key} sign-in alias: ${error.message}`);
 }
 
-console.log("[emulator] customer and tutor can sign in with phone + password");
+// The seeded applicant (26-provider-apply) signs in the same way. emulator-seed.mjs creates it first.
+{
+  const spec = LOCAL_CI_EMULATOR_USERS.applicant;
+  const { data, error: listError } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
+  if (listError) throw new Error(`[emulator] could not list users: ${listError.message}`);
+  const applicant = data.users.find((u) => u.email === spec.email);
+  if (!applicant) throw new Error("[emulator] the applicant user is missing; run emulator-seed.mjs first");
+  const { error } = await admin.auth.admin.updateUserById(applicant.id, {
+    email: aliasEmailForLocalPhone(spec.phone),
+    email_confirm: true,
+  });
+  if (error) throw new Error(`[emulator] could not set the applicant sign-in alias: ${error.message}`);
+}
+
+console.log("[emulator] customer, tutor and applicant can sign in with phone + password");

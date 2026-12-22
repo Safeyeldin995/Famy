@@ -149,7 +149,7 @@ function AdminWalletsRoute() {
                     <Link
                       to="/admin/customer/$id"
                       params={{ id: e.customer_id }}
-                      className="font-semibold text-brand hover:underline"
+                      className="font-semibold text-brand-text hover:underline"
                     >
                       {e.customer_name ?? "—"}
                     </Link>
@@ -216,7 +216,7 @@ function AdminWalletsRoute() {
                       <Link
                         to={"/admin/bookings" as const}
                         search={{ booking: e.booking_id } as never}
-                        className="font-mono text-brand hover:underline"
+                        className="font-mono text-brand-text hover:underline"
                       >
                         <bdi dir="ltr">{bookingCode(e.booking_id)}</bdi>
                       </Link>

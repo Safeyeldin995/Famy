@@ -113,6 +113,7 @@ export default function ProNotificationPreferencesScreen() {
       title={t("notifPrefs.title")}
       header={<ProviderHeader title={t("notifPrefs.title")} />}
       queries={[prefsQ]}
+      backgroundColor={colors.surface2}
       contentStyle={{ paddingTop: space.sm }}
     >
       {/* Device side first (issue 681): the switches below are useless while push is off here. */}

@@ -22,6 +22,7 @@ export type SetupSnapshot = {
     first_aid_training?: boolean;
     date_of_birth?: string;
     governorate?: string;
+    gender?: string | null;
     area?: string;
     full_address?: string;
   };

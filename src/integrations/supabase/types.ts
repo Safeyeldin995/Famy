@@ -105,6 +105,30 @@ export type Database = {
         };
         Relationships: [];
       };
+      apple_sign_in_tokens: {
+        Row: {
+          client_id: string;
+          created_at: string;
+          refresh_token: string;
+          updated_at: string;
+          user_id: string;
+        };
+        Insert: {
+          client_id: string;
+          created_at?: string;
+          refresh_token: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          client_id?: string;
+          created_at?: string;
+          refresh_token?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       audit_logs: {
         Row: {
           action: string;
@@ -5032,6 +5056,16 @@ export type Database = {
           completion_auto_from: string;
         }[];
       };
+      booking_scheduling_settings: {
+        Args: { p_booking_id: string };
+        Returns: {
+          is_active: boolean;
+          vacation_mode: boolean;
+          min_notice_hours: number;
+          max_advance_days: number;
+          buffer_minutes: number;
+        }[];
+      };
       auto_complete_bookings: { Args: never; Returns: number };
       provider_finalize_document_upload: {
         Args: {
@@ -5301,6 +5335,7 @@ export type Database = {
       };
       provider_busy_ranges: {
         Args: {
+          p_exclude_booking_id?: string;
           p_from: string;
           p_provider_id: string;
           p_to: string;

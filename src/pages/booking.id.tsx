@@ -1,8 +1,9 @@
 import { cairoDateTimeLabel } from "@/lib/format/cairoTime";
+import { ClosedBookingWalletRefund } from "@/components/booking/ClosedBookingWalletRefund";
+import { supportTicketNumber } from "@/lib/support/generalTicket";
 import { PaymobAppReturn } from "@/components/site/PaymobAppReturn";
 import { CustomerPageHeader } from "@/components/famio/CustomerPageHeader";
 import { ProfileAvatar } from "@/components/provider/ProfileAvatar";
-import { previewPath } from "@/lib/preview/previewPath";
 import { LessonReportSection } from "@/components/lessonReports/LessonReportSection";
 import { onlineWebStudentProgressPath } from "@/lib/web/onlineWebSurface";
 import { Link, useNavigate, getRouteApi } from "@tanstack/react-router";
@@ -19,6 +20,8 @@ import {
   EmptyState,
 } from "@/components/famio/ui";
 import { PaymentBlock } from "@/components/famio/PaymentBlock";
+import { localizedPlaceLabel } from "@/components/famio/customerAreaLabel";
+import { CompletedBookingPaymentStatus } from "@/components/booking/CompletedBookingPaymentStatus";
 import { StarRatingInput } from "@/components/famio/StarRatingInput";
 import { FirstLessonGuaranteeCard } from "@/components/booking/FirstLessonGuarantee";
 import { RescheduleSection } from "@/components/famio/RescheduleSection";
@@ -36,9 +39,14 @@ import { useCancelBooking, useBookingCancellation } from "@/lib/db/cancellation-
 import { useBookingCancellationFee, useBookingExpirySettings } from "@/lib/db/settings-queries";
 import { useBookingPayment } from "@/lib/db/payment-queries";
 import { useCancellationPolicyAdmin } from "@/lib/db/settings-queries";
-import { upcomingPaymentLine, upcomingPolicyLine } from "@/lib/booking/upcomingNextSteps";
+import {
+  upcomingHeadlineKey,
+  upcomingPaymentLine,
+  upcomingPolicyLine,
+} from "@/lib/booking/upcomingNextSteps";
 import { moneyHeld } from "@/lib/payments/refundOwed";
 import { autoCompleteClosesAt } from "@/lib/booking/completion-auto";
+import { cancelFeeState } from "@/lib/booking/cancelConfirm";
 import { formatDateTime } from "@/lib/format";
 import {
   useBookingDisputes,
@@ -73,6 +81,8 @@ import {
   LifeBuoy,
 } from "lucide-react";
 import { CustomerPreparationNotesSection } from "@/components/booking/CustomerPreparationNotesSection";
+import { CompanionCareNotice } from "@/components/booking/ElderCareTypeBadge";
+import { useElderCareProviderTypes } from "@/lib/db/elder-care-queries";
 import {
   ElderCareDetailsCard,
   elderEmbedFromBooking,
@@ -163,6 +173,13 @@ export function BookingDetailContent({
   const isElderCareBooking =
     (real?.service as { category?: { slug?: string } } | null | undefined)?.category?.slug ===
     "elderly-care";
+  const bookingElderTypesQ = useElderCareProviderTypes(
+    real?.provider_id ? [real.provider_id] : [],
+    isElderCareBooking,
+  );
+  const bookingCareType = real?.provider_id
+    ? (bookingElderTypesQ.data?.[real.provider_id] ?? null)
+    : null;
   const lang = currentLang();
   const locale = formatLocale(lang);
   const expirySettings = useBookingExpirySettings();
@@ -229,6 +246,10 @@ export function BookingDetailContent({
   const openDispute = useOpenDispute();
   const reportNoShowMut = useReportNoShow();
   const createTicket = useCreateSupportTicket();
+  const [supportTicket, setSupportTicket] = useState<string | null>(null);
+  useEffect(() => {
+    if (dialog !== "support") setSupportTicket(null);
+  }, [dialog]);
   const pendingPaymentSelection = peekPendingPayment(id);
 
   const submitNoShow = async (reason: string, evidenceFile?: File) => {
@@ -258,9 +279,8 @@ export function BookingDetailContent({
   const submitSupport = async (category: TicketCategory, subject: string, description: string) => {
     if (!real) return;
     try {
-      await createTicket.mutateAsync({ bookingId: real.id, category, subject, description });
-      setDialog("");
-      toast.success(t("bookingDetail.caseSubmitted"));
+      const ticketId = await createTicket.mutateAsync({ bookingId: real.id, category, subject, description });
+      setSupportTicket(supportTicketNumber(ticketId));
     } catch (e: any) {
       toast.error(t(rpcErrorKey(e)));
     }
@@ -285,7 +305,7 @@ export function BookingDetailContent({
   // source of truth here. No fallback to another booking is ever shown.
   if (realQ.isLoading) {
     return (
-      <PhoneFrame>
+      <PhoneFrame wide="narrow">
         <div className="flex-1 space-y-4 px-6 pt-10">
           <div className="mx-auto h-28 w-28 animate-pulse rounded-full bg-surface-2" />
           <div className="h-40 animate-pulse rounded-3xl bg-surface-2" />
@@ -297,7 +317,7 @@ export function BookingDetailContent({
 
   if (realQ.isError) {
     return (
-      <PhoneFrame>
+      <PhoneFrame wide="narrow">
         <ErrorState onRetry={() => realQ.refetch()} />
       </PhoneFrame>
     );
@@ -305,14 +325,14 @@ export function BookingDetailContent({
 
   if (!real) {
     return (
-      <PhoneFrame>
+      <PhoneFrame wide="narrow">
         <EmptyState
           icon="search"
           title={t("bookingDetail.notFound")}
           body={t("bookingDetail.notFoundBody")}
           action={
             <Link
-              to={previewPath("/home")}
+              to={"/home"}
               className="focus-ring tap-scale inline-flex items-center rounded-full bg-brand px-5 py-3 text-sm font-extrabold text-brand-foreground"
             >
               {t("bookingDetail.backHome")}
@@ -338,9 +358,14 @@ export function BookingDetailContent({
     time: formatTime(startAt),
     duration: formatBookingDurationLabel(real.start_at, real.end_at, currentLang(), t),
     address: real.location
-      ? [real.location.street, real.location.building, real.location.compound, real.location.city]
+      ? [
+          real.location.street,
+          real.location.building,
+          real.location.compound,
+          real.location.city ? localizedPlaceLabel(real.location.city, currentLang(), t) : null,
+        ]
           .filter(Boolean)
-          .join(", ")
+          .join(currentLang() === "ar" ? "، " : ", ")
       : t("bookingDetail.addressMissing"),
     // Includes earlier unpaid cancellation fees added to this booking.
     total: formatEGP(bookingAmountDue(real)),
@@ -419,7 +444,7 @@ export function BookingDetailContent({
           )}
           <a
             href="#booking-chat"
-            className="focus-ring inline-flex min-h-11 min-w-11 items-center justify-center text-pro-13 font-bold text-brand"
+            className="focus-ring inline-flex min-h-11 min-w-11 items-center justify-center text-pro-13 font-bold text-brand-text"
           >
             {t("provider.message")}
           </a>
@@ -473,6 +498,16 @@ export function BookingDetailContent({
       confirmLabel={t("bookingDetail.confirmAction")}
       cancelLabel={t("bookingDetail.keep")}
       pending={cancelBooking.isPending}
+      feeState={cancelFeeState({
+        status: status ?? "",
+        feeLoading: cancelFee.isLoading || cancelPayment.isLoading,
+        feeError: cancelFee.isError || cancelPayment.isError,
+        feeLoaded: cancelFee.isSuccess && cancelPayment.isSuccess,
+      })}
+      onRetryFee={() => {
+        void cancelFee.refetch();
+        void cancelPayment.refetch();
+      }}
       onCancel={() => setDialog("")}
       onConfirm={(reasonId, note) =>
         cancelBooking.mutate(
@@ -518,7 +553,7 @@ export function BookingDetailContent({
           ? t("bookingDetail.closedNoShowTitle")
           : t("bookingDetail.closedDisputedTitle");
     return (
-      <PhoneFrame bg="bg-white">
+      <PhoneFrame bg="bg-white" wide="narrow">
         {overview(title, justCreated)}
         <div className="flex-1 px-5 pt-4">
           {(reason || cancellation) && (
@@ -548,6 +583,8 @@ export function BookingDetailContent({
               )}
             </Card>
           )}
+
+          <ClosedBookingWalletRefund bookingId={real.id} bookingStatus={status} />
 
           {status ? (
             <LessonReportSection
@@ -593,6 +630,7 @@ export function BookingDetailContent({
         <CaseDialog
           key={`support-closed-${dialog}`}
           open={dialog === "support"}
+          successTicketNumber={supportTicket}
           title={t("bookingDetail.supportDialogTitle")}
           body={t("bookingDetail.supportDialogBody")}
           categoryOptions={SUPPORT_CATEGORIES.map((c) => ({
@@ -619,10 +657,11 @@ export function BookingDetailContent({
   if (view === "completed") {
     const existingReview = reviewQ.data;
     return (
-      <PhoneFrame bg="bg-white">
+      <PhoneFrame bg="bg-white" wide="narrow">
         {overview(t("bookingDetail.completedTitle"), justCreated)}
         <div className="flex-1 px-5 pt-4">
           <FirstLessonGuaranteeCard bookingId={real.id} />
+          <CompletedBookingPaymentStatus bookingId={real.id} />
           <Card className="mt-4 p-4">
             {existingReview ? (
               <>
@@ -677,7 +716,7 @@ export function BookingDetailContent({
                   on: !(favIdsQ.data ?? []).includes(provider.id),
                 })
               }
-              className="mt-3 inline-flex min-h-11 items-center gap-2 text-sm font-extrabold text-brand"
+              className="mt-3 inline-flex min-h-11 items-center gap-2 text-sm font-extrabold text-brand-text"
             >
               <Star className="h-4 w-4" />{" "}
               {(favIdsQ.data ?? []).includes(provider.id)
@@ -732,6 +771,7 @@ export function BookingDetailContent({
         <CaseDialog
           key={`support-completed-${dialog}`}
           open={dialog === "support"}
+          successTicketNumber={supportTicket}
           title={t("bookingDetail.supportDialogTitle")}
           body={t("bookingDetail.supportDialogBody")}
           categoryOptions={SUPPORT_CATEGORIES.map((c) => ({
@@ -768,7 +808,7 @@ export function BookingDetailContent({
               : t("bookingDetail.arrivingBody", { name: provider.name });
 
     return (
-      <PhoneFrame bg="bg-white">
+      <PhoneFrame bg="bg-white" wide="narrow">
         {overview(headline, justCreated)}
         <button
           type="button"
@@ -811,7 +851,7 @@ export function BookingDetailContent({
             <button
               onClick={() => setDialog("no_show")}
               disabled={reportNoShowMut.isPending}
-              className="mt-4 w-full rounded-full py-3 text-sm font-extrabold text-brand disabled:opacity-50"
+              className="mt-4 w-full rounded-full py-3 text-sm font-extrabold text-brand-text disabled:opacity-50"
             >
               {t("bookingDetail.reportNoShow")}
             </button>
@@ -829,7 +869,7 @@ export function BookingDetailContent({
                 <button
                   onClick={() => setDialog("no_show")}
                   disabled={reportNoShowMut.isPending}
-                  className="min-h-11 w-full py-2 text-xs font-extrabold text-brand disabled:opacity-50"
+                  className="min-h-11 w-full py-2 text-xs font-extrabold text-brand-text disabled:opacity-50"
                 >
                   {t("bookingDetail.reportNoShow")}
                 </button>
@@ -868,7 +908,7 @@ export function BookingDetailContent({
             <button
               onClick={() => setDialog("dispute")}
               disabled={openDispute.isPending}
-              className="mt-2 min-h-11 w-full py-2 text-xs font-extrabold text-brand disabled:opacity-50"
+              className="mt-2 min-h-11 w-full py-2 text-xs font-extrabold text-brand-text disabled:opacity-50"
             >
               {t("bookingDetail.disputeCompletion")}
             </button>
@@ -957,6 +997,7 @@ export function BookingDetailContent({
         <CaseDialog
           key={`support-${dialog}`}
           open={dialog === "support"}
+          successTicketNumber={supportTicket}
           title={t("bookingDetail.supportDialogTitle")}
           body={t("bookingDetail.supportDialogBody")}
           categoryOptions={SUPPORT_CATEGORIES.map((c) => ({
@@ -991,9 +1032,9 @@ export function BookingDetailContent({
     : null;
 
   return (
-    <PhoneFrame bg="bg-white">
+    <PhoneFrame bg="bg-white" wide="narrow">
       {overview(
-        status === "pending" ? t("customerDetail.pending") : t("bookingDetail.allSet"),
+        t(upcomingHeadlineKey(status, upcomingPayment.data ?? null)),
         justCreated,
       )}
       <div className="flex-1 px-5 pt-4">
@@ -1042,7 +1083,8 @@ export function BookingDetailContent({
         />
 
         {isElderCareBooking ? (
-          <div className="mt-4">
+          <div className="mt-4 space-y-3">
+            {bookingCareType === "companion" ? <CompanionCareNotice /> : null}
             <ElderCareDetailsCard
               details={(real as { elder_care_details?: unknown }).elder_care_details}
               caregiverGenderPreference={
@@ -1077,6 +1119,11 @@ export function BookingDetailContent({
             status={status!}
             currentStart={real.start_at}
             currentEnd={real.end_at}
+            providerId={real.provider_id}
+            serviceId={real.service_id}
+            addressId={(real as { address_id?: string | null }).address_id ?? null}
+            serviceMode={(real as { service_mode?: string | null }).service_mode ?? null}
+            service={(real as { service?: import("@/lib/pricing/servicePackages").PackageService | null }).service ?? null}
           />
         </div>
 
@@ -1163,7 +1210,7 @@ export function BookingDetailContent({
           </button>
         )}
         <Link
-          to={previewPath("/home")}
+          to={"/home"}
           className="block py-3 text-center text-sm font-semibold text-muted-foreground"
         >
           {t("bookingDetail.backHome")}
@@ -1175,6 +1222,7 @@ export function BookingDetailContent({
       <CaseDialog
         key={`support-upcoming-${dialog}`}
         open={dialog === "support"}
+        successTicketNumber={supportTicket}
         title={t("bookingDetail.supportDialogTitle")}
         body={t("bookingDetail.supportDialogBody")}
         categoryOptions={SUPPORT_CATEGORIES.map((c) => ({
@@ -1206,7 +1254,7 @@ export function BookingDetailContent({
 function Line({ icon, label }: { icon: React.ReactNode; label: string }) {
   return (
     <div className="flex items-start gap-3">
-      <div className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-brand/10 text-brand">
+      <div className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-brand/10 text-brand-text">
         {icon}
       </div>
       <span className="pt-1.5 font-medium">{label}</span>
@@ -1225,7 +1273,7 @@ function Action({
 }) {
   return (
     <button onClick={onClick} className={`focus-ring p-3 text-center active:scale-95 ${v5Card}`}>
-      <div className="mx-auto grid h-10 w-10 place-items-center rounded-full bg-brand/8 text-brand">
+      <div className="mx-auto grid h-10 w-10 place-items-center rounded-full bg-brand/8 text-brand-text">
         {icon}
       </div>
       <div className="mt-1.5 text-pro-12 font-extrabold">{label}</div>
@@ -1312,7 +1360,7 @@ function downloadIcs(b: {
 function NextStep({ icon, title, body }: { icon: React.ReactNode; title: string; body: string }) {
   return (
     <li className="flex items-start gap-3">
-      <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand/8 text-brand">
+      <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand/8 text-brand-text">
         {icon}
       </div>
       <div className="min-w-0">
@@ -1322,3 +1370,4 @@ function NextStep({ icon, title, body }: { icon: React.ReactNode; title: string;
     </li>
   );
 }
+

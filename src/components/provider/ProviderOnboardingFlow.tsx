@@ -23,7 +23,7 @@ import {
   Users,
 } from "lucide-react";
 import { toast } from "sonner";
-import { PhoneFrame, Card, PrimaryButton, Badge } from "@/components/famio/ui";
+import { Card, PrimaryButton, Badge } from "@/components/famio/ui";
 import { PageHeader } from "@/components/famio/PageHeader";
 import { ProviderFloatingPanel } from "@/components/famio/ProviderFloatingPanel";
 import { useLang } from "@/components/famio/LanguageToggle";
@@ -46,7 +46,7 @@ import {
   type OnboardingSection,
 } from "@/lib/provider/onboarding-queries";
 import { supabase } from "@/integrations/supabase/client";
-import { proPath } from "@/lib/preview/previewPath";
+import { proPath } from "@/lib/provider/proPath";
 import { ICON_STROKE_BOLD } from "@/lib/icons/constants";
 import { buildReferencesPayload, showSecondReference } from "@/lib/provider/onboardingReferences";
 import {
@@ -114,30 +114,8 @@ function removeOnboardingServiceErrorMessage(
   return t("pro.onboardingWizard.removeServiceErrors.generic");
 }
 
-const PREVIEW_DEFAULTS = {
-  legalName: "Mona Adel",
-  dob: "1990-04-18",
-  gender: "female",
-  governorate: "Cairo",
-  area: "Maadi",
-  address: "Road 9, Degla, Giza",
-  years: 5,
-  bioEn:
-    "Experienced home cleaning professional serving Cairo families with care and attention to detail.",
-  bioAr: "محترفة تنظيف منازل بخبرة تخدم العائلات في القاهرة بعناية واهتمام بالتفاصيل.",
-  previousWork: "Private homes in Maadi and Zamalek for 4 years.",
-  selectedServices: ["svc-clean"],
-  selectedZones: ["zone-maadi", "zone-zayed"],
-  ref1: {
-    full_name: "Nadia Kamal",
-    relationship: "former_client",
-    phone: "+201011122233",
-    notes: "Weekly clean for 6 months",
-  },
-  ref2: { full_name: "Layla Hassan", relationship: "neighbor", phone: "+201022233344", notes: "" },
-};
 
-export function ProviderOnboardingFlow({ previewMode = false, initialSection }: { previewMode?: boolean; initialSection?: OnboardingSection }) {
+export function ProviderOnboardingFlow({ initialSection }: { initialSection?: OnboardingSection }) {
   const { t } = useTranslation();
   const lang = useLang();
   const nav = useNavigate();
@@ -154,12 +132,10 @@ export function ProviderOnboardingFlow({ previewMode = false, initialSection }: 
 
   const provider = providerQ.data as any;
   const snapshot = snapshotQ.data as any;
-  const status = previewMode
-    ? "DRAFT"
-    : ((provider?.onboarding_status ?? snapshot?.provider?.onboarding_status) as
+  const status = ((provider?.onboarding_status ?? snapshot?.provider?.onboarding_status) as
         string | undefined);
   const deferred = status === "SUBMITTED" || status === "UNDER_REVIEW";
-  const editable = previewMode || onboardingEditable(status as any) || deferred;
+  const editable = onboardingEditable(status as any) || deferred;
   const profile = snapshot?.profile ?? provider?.profile ?? {};
   const details = snapshot?.details ?? {};
   const completion = snapshot?.completion ?? {};
@@ -169,12 +145,10 @@ export function ProviderOnboardingFlow({ previewMode = false, initialSection }: 
   const refsQ = useMyReferences(providerId);
   const savedSelectionsQ = useMySavedSelections(providerId);
   const docsQ = useProviderDocuments(providerId);
-  const selectionsLoadState = previewMode ? "ready" : savedSelectionLoadState(savedSelectionsQ);
-  const zonesCatalogLoadState = previewMode ? "ready" : savedSelectionLoadState(zonesQ);
-  const coverageLoadState = previewMode
-    ? "ready"
-    : combineSavedSelectionLoadState(selectionsLoadState, zonesCatalogLoadState);
-  const referencesLoadState = previewMode ? "ready" : savedSelectionLoadState(refsQ);
+  const selectionsLoadState = savedSelectionLoadState(savedSelectionsQ);
+  const zonesCatalogLoadState = savedSelectionLoadState(zonesQ);
+  const coverageLoadState = combineSavedSelectionLoadState(selectionsLoadState, zonesCatalogLoadState);
+  const referencesLoadState = savedSelectionLoadState(refsQ);
   const savedServiceIds = mapSavedServiceIds(savedSelectionsQ.data?.services);
   const savedServices = savedSelectionsQ.data?.services ?? [];
   const qc = useQueryClient();
@@ -199,34 +173,34 @@ export function ProviderOnboardingFlow({ previewMode = false, initialSection }: 
     return () => cancelAnimationFrame(frame);
   }, [step, focusTarget]);
   const [secondReferenceExpanded, setSecondReferenceExpanded] = useState(false);
-  const [legalName, setLegalName] = useState(previewMode ? PREVIEW_DEFAULTS.legalName : "");
-  const [dob, setDob] = useState(previewMode ? PREVIEW_DEFAULTS.dob : "");
-  const [gender, setGender] = useState(previewMode ? PREVIEW_DEFAULTS.gender : "");
-  const [governorate, setGovernorate] = useState(previewMode ? PREVIEW_DEFAULTS.governorate : "");
-  const [area, setArea] = useState(previewMode ? PREVIEW_DEFAULTS.area : "");
-  const [address, setAddress] = useState(previewMode ? PREVIEW_DEFAULTS.address : "");
-  const [years, setYears] = useState(previewMode ? PREVIEW_DEFAULTS.years : 1);
-  const [bioEn, setBioEn] = useState(previewMode ? PREVIEW_DEFAULTS.bioEn : "");
-  const [bioAr, setBioAr] = useState(previewMode ? PREVIEW_DEFAULTS.bioAr : "");
+  const [legalName, setLegalName] = useState("");
+  const [dob, setDob] = useState("");
+  const [gender, setGender] = useState("");
+  const [governorate, setGovernorate] = useState("");
+  const [area, setArea] = useState("");
+  const [address, setAddress] = useState("");
+  const [years, setYears] = useState(1);
+  const [bioEn, setBioEn] = useState("");
+  const [bioAr, setBioAr] = useState("");
   const [previousWork, setPreviousWork] = useState(
-    previewMode ? PREVIEW_DEFAULTS.previousWork : "",
+    "",
   );
   const [langs, setLangs] = useState<string[]>(["arabic"]);
   const [childGroups, setChildGroups] = useState<string[]>([]);
   const [capabilityForms, setCapabilityForms] = useState<AgeGroupCapabilityForm[]>([]);
   const [babysittingYears, setBabysittingYears] = useState<number | "">("");
   const [babysittingNote, setBabysittingNote] = useState("");
-  const [maxChildren, setMaxChildren] = useState<number | "">(previewMode ? 2 : "");
+  const [maxChildren, setMaxChildren] = useState<number | "">("");
   const [newborn, setNewborn] = useState(false);
   const [firstAid, setFirstAid] = useState(false);
   const [selectedServices, setSelectedServices] = useState<string[]>(
-    previewMode ? PREVIEW_DEFAULTS.selectedServices : [],
+    [],
   );
   const [primaryZoneId, setPrimaryZoneId] = useState<string | null>(
-    previewMode ? (PREVIEW_DEFAULTS.selectedZones[0] ?? null) : null,
+    null,
   );
   const [secondaryZoneId, setSecondaryZoneId] = useState<string | null>(
-    previewMode ? (PREVIEW_DEFAULTS.selectedZones[1] ?? null) : null,
+    null,
   );
   const combinationsQ = useZoneCombinationsCatalog();
   const selectedZones = useMemo(
@@ -241,24 +215,24 @@ export function ProviderOnboardingFlow({ previewMode = false, initialSection }: 
     return (zonesQ.data ?? []).filter((z: any) => partnerIds.has(z.id) && z.is_active);
   }, [primaryZoneId, combinationsQ.data, zonesQ.data]);
   const [ref1, setRef1] = useState(
-    previewMode ? PREVIEW_DEFAULTS.ref1 : { full_name: "", relationship: "", phone: "", notes: "" },
+    { full_name: "", relationship: "", phone: "", notes: "" },
   );
   const [ref2, setRef2] = useState(
-    previewMode ? PREVIEW_DEFAULTS.ref2 : { full_name: "", relationship: "", phone: "", notes: "" },
+    { full_name: "", relationship: "", phone: "", notes: "" },
   );
   const [confirmed, setConfirmed] = useState(false);
   const [uploadedDocs, setUploadedDocs] = useState<Record<string, boolean>>({});
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [avatarPath, setAvatarPath] = useState<string | null>(null);
-  const formHydrated = useRef(previewMode);
-  const servicesHydrated = useRef(previewMode);
-  const zonesHydrated = useRef(previewMode);
-  const refsHydrated = useRef(previewMode);
+  const formHydrated = useRef(false);
+  const servicesHydrated = useRef(false);
+  const zonesHydrated = useRef(false);
+  const refsHydrated = useRef(false);
   const signedAvatar = useAvatarUrl(avatarPath ?? (profile.avatar_url as string | undefined));
   const shownPhoto = photoPreview || signedAvatar.data;
 
   useEffect(() => {
-    if (previewMode || !snapshot?.exists || formHydrated.current) return;
+    if (!snapshot?.exists || formHydrated.current) return;
     const hydrated = mapSnapshotToOnboardingFormState(snapshot);
     setLegalName(hydrated.legalName);
     setDob(hydrated.dob);
@@ -285,10 +259,10 @@ export function ProviderOnboardingFlow({ previewMode = false, initialSection }: 
     setConfirmed(hydrated.confirmed);
     setAvatarPath(hydrated.avatarPath);
     formHydrated.current = true;
-  }, [previewMode, snapshot]);
+  }, [snapshot]);
 
   useEffect(() => {
-    if (previewMode || servicesHydrated.current || !savedSelectionsQ.isSuccess) return;
+    if (servicesHydrated.current || !savedSelectionsQ.isSuccess) return;
     setSelectedServices(mapSavedServiceIds(savedSelectionsQ.data?.services));
     setServicePrices(
       Object.fromEntries(
@@ -296,10 +270,10 @@ export function ProviderOnboardingFlow({ previewMode = false, initialSection }: 
       ),
     );
     servicesHydrated.current = true;
-  }, [previewMode, savedSelectionsQ.isSuccess, savedSelectionsQ.data]);
+  }, [savedSelectionsQ.isSuccess, savedSelectionsQ.data]);
 
   useEffect(() => {
-    if (previewMode || zonesHydrated.current || !savedSelectionsQ.isSuccess) return;
+    if (zonesHydrated.current || !savedSelectionsQ.isSuccess) return;
     const saved = mapSavedZoneIds(savedSelectionsQ.data?.zones);
     const zones = zonesQ.data ?? [];
     const picked = suggestInitialZoneSelection(zones, area, governorate, saved);
@@ -307,8 +281,7 @@ export function ProviderOnboardingFlow({ previewMode = false, initialSection }: 
     setSecondaryZoneId(picked[1] ?? null);
     zonesHydrated.current = true;
   }, [
-    previewMode,
-    savedSelectionsQ.isSuccess,
+        savedSelectionsQ.isSuccess,
     savedSelectionsQ.data,
     zonesQ.data,
     area,
@@ -316,14 +289,14 @@ export function ProviderOnboardingFlow({ previewMode = false, initialSection }: 
   ]);
 
   useEffect(() => {
-    if (previewMode || !zonesHydrated.current || !zonesQ.isSuccess) return;
+    if (!zonesHydrated.current || !zonesQ.isSuccess) return;
     const zones = zonesQ.data ?? [];
     if (zones.length !== 1) return;
     const onlyId = zones[0]?.id;
     if (!onlyId) return;
     setPrimaryZoneId((current) => (current === onlyId ? current : onlyId));
     setSecondaryZoneId(null);
-  }, [previewMode, zonesQ.isSuccess, zonesQ.data]);
+  }, [zonesQ.isSuccess, zonesQ.data]);
 
   useEffect(() => {
     if (!secondaryZoneId) return;
@@ -333,12 +306,12 @@ export function ProviderOnboardingFlow({ previewMode = false, initialSection }: 
   }, [primaryZoneId, secondaryPartnerZones, secondaryZoneId]);
 
   useEffect(() => {
-    if (previewMode || refsHydrated.current || !refsQ.isSuccess) return;
+    if (refsHydrated.current || !refsQ.isSuccess) return;
     const hydratedRefs = mapSavedReferences(refsQ.data);
     setRef1(hydratedRefs.ref1);
     setRef2(hydratedRefs.ref2);
     refsHydrated.current = true;
-  }, [previewMode, refsQ.isSuccess, refsQ.data]);
+  }, [refsQ.isSuccess, refsQ.data]);
 
   useEffect(() => {
     return () => {
@@ -354,10 +327,9 @@ export function ProviderOnboardingFlow({ previewMode = false, initialSection }: 
     servicePrices,
   );
   const sectionSaveBlocked =
-    !previewMode &&
-    ((current === "services" && selectionsLoadState !== "ready") ||
+    (current === "services" && selectionsLoadState !== "ready") ||
       (current === "coverage" && coverageLoadState !== "ready") ||
-      (current === "references" && referencesLoadState !== "ready"));
+      (current === "references" && referencesLoadState !== "ready");
 
   const babysittingSelected = useMemo(() => {
     const services = servicesQ.data ?? [];
@@ -393,7 +365,7 @@ export function ProviderOnboardingFlow({ previewMode = false, initialSection }: 
   };
   const fieldHint = (field: GuidanceField) => {
     const item = localMissing.find(item => item.field === field);
-    return item && attemptedSections.has(item.section as OnboardingSection) ? <p id={`${field}-hint`} className="mt-1 text-xs font-medium text-coral">{itemText(item)}</p> : null;
+    return item && attemptedSections.has(item.section as OnboardingSection) ? <p id={`${field}-hint`} className="mt-1 text-xs font-medium text-brand-text">{itemText(item)}</p> : null;
   };
 
   const toggleAgeChip = (chipId: AgeGroupChipId) => {
@@ -415,17 +387,6 @@ export function ProviderOnboardingFlow({ previewMode = false, initialSection }: 
       return;
     }
     try {
-      if (previewMode) {
-        if (current === "review") {
-          toast.success(
-            t("pro.onboardingWizard.submitSuccess", "Application submitted for review"),
-          );
-          nav({ to: proPath("/pro") as "/pro", replace: true });
-          return;
-        }
-        if (step < STEPS.length - 1) setStep(step + 1);
-        return;
-      }
 
       if (current === "personal") {
         await saveSection.mutateAsync({
@@ -570,10 +531,6 @@ export function ProviderOnboardingFlow({ previewMode = false, initialSection }: 
   };
 
   const uploadAvatar = async (file: File) => {
-    if (previewMode) {
-      toast.message(t("preview.banner", "Design preview — sample data only, no sign-in required"));
-      return;
-    }
     setErr("");
     if (current === "services" && !pricesReady) return;
     try {
@@ -610,19 +567,14 @@ export function ProviderOnboardingFlow({ previewMode = false, initialSection }: 
   };
 
   const handleDocUpload = async (type: string, file: File) => {
-    if (previewMode) {
-      setUploadedDocs((d) => ({ ...d, [type]: true }));
-      toast.success(t("pro.onboardingWizard.uploaded", "Document uploaded"));
-      return;
-    }
     await uploadDoc.mutateAsync({ type: type as any, file });
     docsQ.refetch();
   };
 
-  if (!previewMode && (!editable || (deferred && current === "review")) && status && status !== "DRAFT") {
+  if ((!editable || (deferred && current === "review")) && status && status !== "DRAFT") {
     const submittedRefs = refsQ.data ?? [];
     return (
-      <PhoneFrame className="pro-surface" bg="bg-[#FEFAFC]">
+      <div className="pro-surface flex min-h-dvh w-full min-w-0 flex-col overflow-x-hidden bg-white">
         <PageHeader title={t("pro.onboardingWizard.title")} backTo="/pro" />
         <div className="space-y-4 px-5 pb-10" dir={lang === "ar" ? "rtl" : "ltr"}>
           <ProviderFloatingPanel className="!mt-0">
@@ -671,7 +623,7 @@ export function ProviderOnboardingFlow({ previewMode = false, initialSection }: 
             </Card>
           )}
         </div>
-      </PhoneFrame>
+      </div>
     );
   }
 
@@ -679,7 +631,7 @@ export function ProviderOnboardingFlow({ previewMode = false, initialSection }: 
     "h-12 w-full rounded-2xl border border-border/60 bg-surface px-4 text-sm font-medium text-foreground placeholder:text-muted-foreground/70";
 
   return (
-    <PhoneFrame className="pro-surface" bg="bg-[#FEFAFC]">
+    <div className="pro-surface flex min-h-dvh w-full min-w-0 flex-col overflow-x-hidden bg-white">
       <PageHeader
         title={t("pro.onboardingWizard.title")}
         subtitle={t(`pro.onboardingWizard.steps.${current}`)}
@@ -718,7 +670,7 @@ export function ProviderOnboardingFlow({ previewMode = false, initialSection }: 
                     active
                       ? "bg-brand text-brand-foreground"
                       : done
-                        ? "bg-brand/10 text-brand"
+                        ? "bg-brand/10 text-brand-text"
                         : "bg-surface-2 text-muted-foreground"
                   }`}
                 >
@@ -738,14 +690,14 @@ export function ProviderOnboardingFlow({ previewMode = false, initialSection }: 
         {current === "personal" && (
           <Card className="space-y-4 rounded-[1.25rem] p-4">
             <label className="flex cursor-pointer flex-col items-center gap-2 rounded-2xl border border-dashed border-brand/30 bg-brand/[0.04] px-4 py-5">
-              <div className="grid h-20 w-20 place-items-center overflow-hidden rounded-2xl bg-brand/10 text-brand">
+              <div className="grid h-20 w-20 place-items-center overflow-hidden rounded-2xl bg-brand/10 text-brand-text">
                 {shownPhoto ? (
                   <ProfileAvatar preview={shownPhoto} name={legalName} className="h-20 w-20 rounded-full" />
                 ) : (
                   <Camera className="h-6 w-6" strokeWidth={ICON_STROKE_BOLD} aria-hidden="true" />
                 )}
               </div>
-              <span className="text-sm font-bold text-brand">
+              <span className="text-sm font-bold text-brand-text">
                 {t("pro.onboardingWizard.uploadPhoto")}
               </span>
               <span className="text-pro-12 font-medium text-muted-foreground">
@@ -844,7 +796,7 @@ export function ProviderOnboardingFlow({ previewMode = false, initialSection }: 
               </p>
             ) : null}
             {selectionsLoadState === "error" ? (
-              <p className="text-sm font-bold text-coral">
+              <p className="text-sm font-bold text-brand-text">
                 {t("pro.onboardingWizard.savedSelectionsError")}
               </p>
             ) : null}
@@ -884,7 +836,7 @@ export function ProviderOnboardingFlow({ previewMode = false, initialSection }: 
                     <div className="break-words text-sm font-bold text-foreground">
                       {lang === "ar" ? s.name_ar : s.name_en}
                     </div>
-                    {isFixedPackage(s) && <p className="mt-1 text-xs text-brand">{t(packageLabel(s).key, packageLabel(s).values)}</p>}
+                    {isFixedPackage(s) && <p className="mt-1 text-xs text-brand-text">{t(packageLabel(s).key, packageLabel(s).values)}</p>}
                     <div className="mt-0.5 break-words text-xs font-medium text-muted-foreground">
                       {lang === "ar" ? s.category?.name_ar : s.category?.name_en}
                     </div>
@@ -1088,7 +1040,7 @@ export function ProviderOnboardingFlow({ previewMode = false, initialSection }: 
               </p>
             ) : null}
             {coverageLoadState === "error" ? (
-              <p className="text-sm font-bold text-coral">
+              <p className="text-sm font-bold text-brand-text">
                 {t("pro.onboardingWizard.savedSelectionsError")}
               </p>
             ) : null}
@@ -1161,7 +1113,7 @@ export function ProviderOnboardingFlow({ previewMode = false, initialSection }: 
               </p>
             ) : null}
             {referencesLoadState === "error" ? (
-              <p className="text-sm font-bold text-coral">
+              <p className="text-sm font-bold text-brand-text">
                 {t("pro.onboardingWizard.savedSelectionsError")}
               </p>
             ) : null}
@@ -1176,7 +1128,7 @@ export function ProviderOnboardingFlow({ previewMode = false, initialSection }: 
             ].map((ref, idx) => (
               <Card key={idx} className="space-y-3 rounded-[1.25rem] p-4">
                 <div className="flex items-baseline justify-between gap-2">
-                  <div className="text-xs font-extrabold uppercase tracking-wider text-brand">
+                  <div className="text-xs font-extrabold uppercase tracking-wider text-brand-text">
                     {t("pro.onboardingWizard.reference", { n: idx + 1 })}
                   </div>
                   {idx === 1 ? (
@@ -1263,7 +1215,7 @@ export function ProviderOnboardingFlow({ previewMode = false, initialSection }: 
             <ul className="space-y-1 text-xs font-medium text-muted-foreground">
               {missingItems.map(item => (
                 <li key={item.field}>
-                  <button type="button" className="min-h-11 text-start text-coral underline" onClick={() => openMissing(item)}>
+                  <button type="button" className="min-h-11 text-start text-brand-text underline" onClick={() => openMissing(item)}>
                     {t(`pro.onboardingWizard.steps.${item.section}`)}: {itemText(item)}
                   </button>
                 </li>
@@ -1307,7 +1259,7 @@ export function ProviderOnboardingFlow({ previewMode = false, initialSection }: 
 
         <p role="status" aria-live="assertive" className="sr-only">{announcement}</p>
         {err && (
-          <div id="onboarding-error" tabIndex={-1} role="alert" className="rounded-2xl bg-coral/10 px-4 py-3 text-xs font-bold text-coral">
+          <div id="onboarding-error" tabIndex={-1} role="alert" className="rounded-2xl bg-coral/10 px-4 py-3 text-xs font-bold text-brand-text">
             {err}
           </div>
         )}
@@ -1328,8 +1280,7 @@ export function ProviderOnboardingFlow({ previewMode = false, initialSection }: 
             disabled={
               (deferred && !["personal", "experience", "references"].includes(current)) ||
               (current === "services" && (!pricesReady || savingPrices)) ||
-              (!previewMode &&
-                (sectionSaveBlocked ||
+              (                (sectionSaveBlocked ||
                   saveSection.isPending ||
                   submit.isPending ||
                   uploadDoc.isPending))
@@ -1345,7 +1296,7 @@ export function ProviderOnboardingFlow({ previewMode = false, initialSection }: 
           </PrimaryButton>
         </div>
       </div>
-    </PhoneFrame>
+    </div>
   );
 }
 

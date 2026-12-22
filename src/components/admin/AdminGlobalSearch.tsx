@@ -31,7 +31,7 @@ export function AdminGlobalSearch() {
       </div>
       <button
         type="button"
-        className="focus-ring grid h-9 w-9 place-items-center rounded-lg border border-border bg-surface text-foreground md:hidden"
+        className="focus-ring grid h-11 w-11 place-items-center rounded-lg border border-border bg-surface text-foreground md:hidden"
         onClick={() => setSheetOpen(true)}
         aria-label={t("admin.globalSearch.open")}
       >

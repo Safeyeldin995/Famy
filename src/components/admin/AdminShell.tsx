@@ -1,12 +1,12 @@
-import { AdminPreviewContext, AdminLink as Link } from "@/components/admin/AdminNavigation";
+import { AdminLink as Link } from "@/components/admin/AdminNavigation";
 import { AdminMfaGate } from "@/components/admin/AdminMfaGate";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { AdminChangePasswordButton } from "@/components/admin/AdminChangePassword";
 import { useTranslation } from "react-i18next";
 import { supabase } from "@/integrations/supabase/client";
 import { useMyRole } from "@/lib/db/provider-queries";
 import { LanguageToggle } from "@/components/famio/LanguageToggle";
-import { normalizeAdminPathname } from "@/lib/preview/previewPath";
 import { PanelLeftClose, PanelLeft, LogOut, Menu, X, ShieldCheck } from "lucide-react";
 import { useAdminWorkQueueCounts } from "@/lib/db/admin-queries";
 import { adminNavBadgeCount, adminNavBadgeUrgentCount } from "@/lib/admin/adminNavBadges";
@@ -21,25 +21,39 @@ import { AdminGlobalSearch } from "@/components/admin/AdminGlobalSearch";
 
 export function AdminShell({
   children,
-  previewMode = false,
 }: {
   children: ReactNode;
-  previewMode?: boolean;
+}) {
+  return (
+    <AdminShellBody mfaPassed={false}>
+      {children}
+    </AdminShellBody>
+  );
+}
+
+function AdminShellBody({
+  children,
+  mfaPassed,
+}: {
+  children: ReactNode;
+  mfaPassed: boolean;
 }) {
   const { t } = useTranslation();
   const nav = useNavigate();
   const role = useMyRole();
   const rawPathname = useRouterState({ select: (s) => s.location.pathname });
   const isStatementPrint = /\/statement\/print\/?$/.test(rawPathname);
-  const pathname = normalizeAdminPathname(rawPathname)
+  const pathname = rawPathname
     .replace(/^\/admin\/provider\//, "/admin/providers/")
     .replace(/^\/admin\/customer\//, "/admin/customers/")
     .replace(/^\/admin\/price-change\//, "/admin/price-change-requests/")
     .replace(/^\/admin\/service-request\//, "/admin/service-requests/");
   const [collapsed, setCollapsed] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const queue = useAdminWorkQueueCounts();
-  const studentParentFlags = useAdminStudentParentFlagCount();
+  // Admin RPCs 403 until the session is aal2, so the counts wait for the MFA gate.
+  const countsEnabled = mfaPassed;
+  const queue = useAdminWorkQueueCounts({ enabled: countsEnabled });
+  const studentParentFlags = useAdminStudentParentFlagCount({ enabled: countsEnabled });
   // Finance (pending settlements, providers at the cash limit) is counted by
   // admin_work_queue_counts(); only the student-link flags come from elsewhere.
   const navBadgeExtras = {
@@ -65,14 +79,13 @@ export function AdminShell({
   }, [rawPathname]);
 
   useEffect(() => {
-    if (previewMode) return;
     (async () => {
       const { data } = await supabase.auth.getSession();
       if (!data.session?.user) nav({ to: "/staff", replace: true });
     })();
-  }, [nav, previewMode]);
+  }, [nav]);
 
-  if (!previewMode && role.isLoading) {
+  if (role.isLoading) {
     return (
       <div
         className="grid min-h-dvh place-items-center bg-background"
@@ -85,13 +98,13 @@ export function AdminShell({
     );
   }
 
-  if (!previewMode && role.data !== "admin") {
+  if (role.data !== "admin") {
     return (
       <div className="flex min-h-dvh flex-col items-center justify-center gap-3 bg-background px-8 text-center">
-        <ShieldCheck className="h-10 w-10 text-brand" />
+        <ShieldCheck className="h-10 w-10 text-brand-text" />
         <h1 className="text-xl font-extrabold">{t("admin.layout.adminOnlyTitle")}</h1>
         <p className="text-sm text-muted-foreground">{t("admin.layout.adminOnlyBody")}</p>
-        <Link to="/" className="focus-ring mt-2 text-sm font-semibold text-brand">
+        <Link to="/" className="focus-ring mt-2 text-sm font-semibold text-brand-text">
           {t("admin.layout.backToSite")}
         </Link>
       </div>
@@ -100,9 +113,17 @@ export function AdminShell({
 
   if (isStatementPrint) {
     const printBody = (
-      <AdminPreviewContext.Provider value={previewMode}>{children}</AdminPreviewContext.Provider>
+      <>{children}</>
     );
-    return previewMode ? printBody : <AdminMfaGate>{printBody}</AdminMfaGate>;
+    return mfaPassed ? (
+      printBody
+    ) : (
+      <AdminMfaGate>
+        <AdminShellBody mfaPassed>
+          {children}
+        </AdminShellBody>
+      </AdminMfaGate>
+    );
   }
 
   const location = findAdminNavLocation(pathname);
@@ -111,12 +132,12 @@ export function AdminShell({
   const badgePill = (count: number, urgent: number, active: boolean) =>
     count > 0 ? (
       <span
-        className={`min-w-[1.25rem] shrink-0 rounded-md px-1.5 py-0.5 text-center text-[11px] font-extrabold tabular-nums ${
+        className={`min-w-[1.25rem] shrink-0 rounded-md px-1.5 py-0.5 text-center text-xs font-extrabold tabular-nums ${
           urgent > 0
             ? "bg-coral text-white"
             : active
               ? "bg-brand-foreground/20 text-brand-foreground"
-              : "bg-brand/15 text-brand"
+              : "bg-brand/15 text-brand-text"
         }`}
       >
         {count > 99 ? "99+" : count.toLocaleString("en-US")}
@@ -124,21 +145,23 @@ export function AdminShell({
     ) : null;
 
   const shell = (
-    <AdminPreviewContext.Provider value={previewMode}>
-      <div className="min-h-dvh bg-background text-foreground">
+    <>
+      <div className="min-h-dvh overflow-x-clip bg-background text-foreground">
         <header className="sticky top-0 z-30 border-b border-border/50 bg-surface/95 backdrop-blur-sm">
-          <div className="flex items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
+          <div className="flex items-center justify-between gap-2 px-3 py-2 sm:gap-3 sm:px-6 sm:py-2.5">
             <div className="flex min-w-0 items-center gap-3">
-              <img src={famyLogo} alt="Famy" className="h-6 w-auto shrink-0 object-contain" />
+              <Link to="/" className="focus-ring shrink-0 rounded-md" aria-label={t("admin.layout.backToSite")}>
+                <img src={famyLogo} alt="Famy" className="h-6 w-auto object-contain" />
+              </Link>
               <p className="hidden truncate text-sm font-extrabold text-foreground sm:block">
                 {t("admin.layout.badge")}
               </p>
             </div>
-            <div className="flex flex-1 items-center justify-end gap-2">
+            <div className="flex min-w-0 flex-1 items-center justify-end gap-1 sm:gap-2">
               <AdminGlobalSearch />
               <button
                 type="button"
-                className="focus-ring grid h-9 w-9 place-items-center rounded-lg border border-border bg-surface text-foreground lg:hidden"
+                className="focus-ring grid h-11 w-11 place-items-center rounded-lg border border-border bg-surface text-foreground lg:hidden"
                 onClick={() => setMobileNavOpen((open) => !open)}
                 aria-expanded={mobileNavOpen}
                 aria-controls="admin-mobile-nav"
@@ -150,29 +173,26 @@ export function AdminShell({
               >
                 {mobileNavOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
               </button>
-              {previewMode ? (
-                <Link
-                  to="/preview"
-                  className="focus-ring rounded-lg px-2 py-1.5 text-xs font-bold text-brand hover:bg-brand/10"
-                >
-                  {t("adminFinal.allScreens", "All screens")}
-                </Link>
-              ) : null}
+              <Link
+                to="/"
+                className="focus-ring hidden items-center gap-1 whitespace-nowrap rounded-lg px-2 py-1.5 text-xs font-bold text-brand-text hover:bg-brand/10 sm:inline-flex"
+              >
+                {t("admin.layout.backToSite")}
+              </Link>
               <LanguageToggle variant="inline" />
-              {!previewMode ? (
-                <button
-                  type="button"
-                  onClick={async () => {
-                    await supabase.auth.signOut();
-                    nav({ to: "/staff", replace: true });
-                  }}
-                  className="focus-ring inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-bold text-muted-foreground hover:bg-surface-2 hover:text-foreground"
-                  aria-label={t("admin.layout.signOut")}
+              <AdminChangePasswordButton />
+              <button
+              type="button"
+              onClick={async () => {
+                await supabase.auth.signOut({ scope: "local" });
+                nav({ to: "/staff", replace: true });
+              }}
+              className="focus-ring inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-bold text-muted-foreground hover:bg-surface-2 hover:text-foreground"
+              aria-label={t("admin.layout.signOut")}
                 >
-                  <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span className="hidden sm:inline">{t("admin.layout.signOut")}</span>
-                </button>
-              ) : null}
+              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="hidden sm:inline">{t("admin.layout.signOut")}</span>
+              </button>
             </div>
           </div>
         </header>
@@ -187,7 +207,7 @@ export function AdminShell({
               <button
                 type="button"
                 onClick={() => setCollapsed((c) => !c)}
-                className="focus-ring grid h-8 w-8 place-items-center rounded-lg text-muted-foreground hover:bg-surface-2 hover:text-foreground"
+                className="focus-ring grid h-10 w-10 place-items-center rounded-lg text-muted-foreground hover:bg-surface-2 hover:text-foreground"
                 aria-label={
                   collapsed
                     ? t("admin.layout.expandSidebar", "Expand sidebar")
@@ -329,7 +349,15 @@ export function AdminShell({
           </main>
         </div>
       </div>
-    </AdminPreviewContext.Provider>
+    </>
   );
-  return previewMode ? shell : <AdminMfaGate>{shell}</AdminMfaGate>;
+  return mfaPassed ? (
+    shell
+  ) : (
+    <AdminMfaGate>
+      <AdminShellBody mfaPassed>
+        {children}
+      </AdminShellBody>
+    </AdminMfaGate>
+  );
 }

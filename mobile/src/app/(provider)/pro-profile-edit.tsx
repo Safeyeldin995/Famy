@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { space } from "@/ui/theme";
+import { colors, space } from "@/ui/theme";
 import { View } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { LessonIllustration } from "@/ui/lessons/LessonIllustration";
@@ -181,6 +181,7 @@ export default function ProProfileEditScreen() {
       title={t("pro.profile.title")}
       header={<ProviderHeader title={t("pro.profile.title")} />}
       queries={[p, servicesQ, mineQ]}
+      backgroundColor={colors.surface2}
       contentStyle={{ paddingTop: space.sm }}
     >
       <QueryState query={p}>
@@ -417,6 +418,7 @@ export default function ProProfileEditScreen() {
               ) : null}
               {on ? (
                 <ProviderServicePreparationNotesField
+                  categorySlug={(service.category as { slug?: string })?.slug}
                   savedNotes={(row?.preparation_notes as string | null) ?? null}
                   draft={preparationDrafts[id] ?? String(row?.preparation_notes ?? "")}
                   onDraftChange={(value) =>

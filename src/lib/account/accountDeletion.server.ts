@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { withRequiredPasswordCharacters } from "@/lib/auth/passwordRule";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import type { AccountDeletionCheck, StoragePathRef } from "@/lib/account/accountDeletion.types";
@@ -74,7 +75,7 @@ export async function finalizeDeletedAuthUser(
   supabaseAdmin: AdminAuthClient,
   userId: string,
 ): Promise<void> {
-  const password = randomBytes(32).toString("base64url");
+  const password = withRequiredPasswordCharacters(randomBytes(32).toString("base64url"));
   const { error } = await supabaseAdmin.auth.admin.updateUserById(userId, {
     email: `deleted-${userId}@famio.local`,
     phone: "",
@@ -158,6 +159,16 @@ export async function runAccountDeletion(params: {
   } catch {
     console.error("[account.delete] post-anonymize failed");
     return { ok: false, error: "deletion_failed", status: 500 };
+  }
+
+  // App Store 5.1.1(v): revoke the Sign in with Apple token once the account is
+  // deleted. Best effort only: a failure is logged to admin monitoring inside
+  // revokeAppleTokenForUser and never fails or interrupts the deletion.
+  try {
+    const { revokeAppleTokenForUser } = await import("@/lib/auth/appleSignInTokens.server");
+    await revokeAppleTokenForUser({ admin: params.supabaseAdmin, userId: params.userId });
+  } catch {
+    console.error("[account.delete] apple token revoke step failed");
   }
 
   return { ok: true };

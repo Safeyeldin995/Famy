@@ -5,6 +5,7 @@ import { memberAgeTranslation } from "@shared/familyMemberAge";
 import { CustomerBookingWhen } from "@/ui/customer/BookingWhen";
 import { useBookingBackGuard } from "@/ui/customer/useBookingBackGuard";
 import { bookingSummaryDateTime } from "@shared/booking/bookingLabels";
+import { cairoPickerToday } from "@shared/booking/bookingDayWindow";
 import { bookingScreenPrimaryCtaKey } from "@shared/booking/bookingStepCta";
 import { bookingFieldHintForStep, type BookingFieldHint } from "@shared/booking/bookingFieldHints";
 import { BookingVisitRequirements } from "@/ui/customer/BookingVisitRequirements";
@@ -26,6 +27,7 @@ import {
   type CapabilityPickValue,
 } from "@shared/tutoring/providerCapabilityCascade";
 import { planPostCreatePayment } from "@/lib/bookingPure";
+import { paymentBlockMessage } from "@shared/booking/paymentBlockMessage";
 import { hapticSuccess } from "@/ui/haptics";
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -69,7 +71,10 @@ import {
   bookingScreenForStep,
 } from "@shared/booking/bookingScreens";
 import { bookingDisabledReason } from "@shared/booking/disabledReason";
-import { customerAreaLabel } from "../../../../../src/components/famio/customerAreaLabel";
+import {
+  customerAreaLabel,
+  localizedPlaceLabel,
+} from "../../../../../src/components/famio/customerAreaLabel";
 import {
   checkoutAddressOutsideArea,
   checkoutAddressReady,
@@ -139,6 +144,7 @@ import {
 } from "@shared/booking/babysittingDetails";
 import {
   buildElderCareDetails,
+  companionBlockedByNursing,
   elderCareAnswersReady,
   EMPTY_ELDER_CARE_ANSWERS,
   type ElderCareAnswers,
@@ -313,7 +319,7 @@ function BookForm({
   const [capId, setCapId] = useState(rebookInitial?.capabilityId ?? initialCap ?? "");
   const [hours, setHours] = useState(rebookInitial?.durationHours ?? 4);
   const [date, setDate] = useState(() => {
-    const d = new Date();
+    const d = cairoPickerToday();
     d.setHours(0, 0, 0, 0);
     return d;
   });
@@ -389,8 +395,13 @@ function BookForm({
   const reviewAddressId = addressId || pinned.find((a) => a.is_default)?.id || pinned[0]?.id || "";
   const reviewAddressLine = useMemo(() => {
     const addr = pinned.find((a) => a.id === reviewAddressId);
-    return joinUiParts(savedAddressMobileUiParts(addr), lang);
-  }, [pinned, reviewAddressId, lang]);
+    const parts = savedAddressMobileUiParts(addr);
+    const area = addr?.area;
+    return joinUiParts(
+      area ? parts.map((part) => (part === area ? localizedPlaceLabel(part, lang, t) : part)) : parts,
+      lang,
+    );
+  }, [pinned, reviewAddressId, lang, t]);
   const zone = useResolveZone(selectedAddress?.lat, selectedAddress?.lng);
   const bookable = useBookableServiceIds(
     providerId,
@@ -489,6 +500,13 @@ function BookForm({
     if ((babysitting || elderCare) && recipient === "myself") setRecipient("");
     if (!babysitting && !elderCare && !recipient) setRecipient("myself");
   }, [babysitting, elderCare, recipient, guardDefault]);
+  // Elder care: one eligible family member is chosen for the customer.
+  useEffect(() => {
+    if (!elderCare || recipient) return;
+    const all = members.data ?? [];
+    const eligible = all.filter((m) => canContinueElderRecipient(m.id, all));
+    if (eligible.length === 1) setRecipient(eligible[0].id);
+  }, [elderCare, recipient, members.data]);
   // Babysitting keeps `recipient` on the first chosen child.
   useEffect(() => {
     if (!babysitting) return;
@@ -497,6 +515,8 @@ function BookForm({
   const bsTermsQ = useBabysittingTerms([providerId], babysitting);
   const bsTerms = bsTermsQ.data?.find((row) => row.provider_id === providerId) ?? null;
   const ecTermsQ = useElderCareTerms([providerId], elderCare);
+  const elderCareType =
+    ecTermsQ.data?.find((row) => row.provider_id === providerId)?.care_type ?? null;
 
   useEffect(() => {
     if (!capability) return;
@@ -552,7 +572,7 @@ function BookForm({
   useEffect(() => {
     if (step !== 1 || userDate.current || slots.isFetching || slots.isError || available.length)
       return;
-    const today = new Date();
+    const today = cairoPickerToday();
     today.setHours(0, 0, 0, 0);
     const n = Math.round((+date - +today) / 86400000);
     if (n + 1 < Math.min(14, settings.data?.max_advance_days ?? 12)) {
@@ -634,7 +654,9 @@ function BookForm({
   const recipientDetailsReady = babysitting
     ? babysittingAnswersReady(bsAnswers)
     : elderCare
-      ? elderCareAnswersReady(ecAnswers, service?.service.slug) && elderDurationReady
+      ? elderCareAnswersReady(ecAnswers, service?.service.slug) &&
+        elderDurationReady &&
+        !companionBlockedByNursing(elderCareType, ecAnswers.needsNursing)
       : true;
   const recipientReady = recipientMemberReady && recipientDetailsReady;
   const onlineLearnerAgeIssue = isOnlineBooking
@@ -936,6 +958,8 @@ function BookForm({
         }
       }
       let paymentWarning = false;
+      // Server refusal code (teacher has not accepted yet / booking closed), shown as is.
+      let paymentBlockedCode: string | null = null;
       if (checkoutMethod) {
         const walletChannel = paymobChannelForUiMethodId(methodId);
         const method = checkoutMethod;
@@ -972,6 +996,12 @@ function BookForm({
             if (!cancelled) {
               captureMobileSentryException(paymentError, { stage: "booking_checkout_payment" });
               paymentWarning = true;
+              if (paymentBlockMessage(paymentError)) {
+                const text = (paymentError as { message?: string } | null)?.message ?? "";
+                paymentBlockedCode = text.includes("BOOKING_NOT_PAYABLE_YET")
+                  ? "BOOKING_NOT_PAYABLE_YET"
+                  : "BOOKING_CLOSED";
+              }
             }
           }
         }
@@ -983,7 +1013,7 @@ function BookForm({
           id: booking.id,
           created: "1",
           educationWarning: educationWarning ? "1" : "0",
-          paymentWarning: paymentWarning ? "1" : "0",
+          paymentWarning: paymentBlockedCode ?? (paymentWarning ? "1" : "0"),
         },
       });
     } catch (e) {
@@ -1043,6 +1073,7 @@ function BookForm({
             serviceSlug={service?.service.slug}
             answers={ecAnswers}
             onAnswers={setEcAnswers}
+            providerCareType={elderCareType}
           />
         </>
       ) : babysitting ? (
@@ -1233,7 +1264,7 @@ function BookForm({
         <BookingStepHeader
           step={step + 1}
           total={isOnlineBooking ? ONLINE_LESSON_BOOK_STEPS : 4}
-          color={serviceAccentForCategory(service?.service.category?.slug)}
+          color={colors.brand}
           onBack={goBackStep}
         />
       }
@@ -1252,6 +1283,13 @@ function BookForm({
           setError("");
           if (missing || blocked) {
             if (missing) {
+              // One next action: the footer button takes the user to the missing step.
+              const target = BOOKING_SCREENS.indexOf(bookingScreenForStep(missing, tutoring));
+              if (target >= 0 && target !== step) {
+                setFieldHint(null);
+                setStep(target);
+                return;
+              }
               const hint = bookingFieldHintForStep(missing, tutoring, fieldHintContext);
               if (hint) revealBookingFieldHint(hint);
             }
@@ -1558,7 +1596,7 @@ function BookForm({
               addressId={isOnlineBooking ? "" : addressId}
               service={service?.service ?? {}}
               durationMinutes={duration || 120}
-              maxAdvanceDays={settings.data?.max_advance_days ?? 12}
+              maxAdvanceDays={settings.data?.max_advance_days}
               cairoTime
               locale={locale}
               date={date}
@@ -1767,9 +1805,17 @@ function BookForm({
                     },
                   ]),
               {
-                label: t("customerBooking.recipient"),
-                value:
-                  recipient === "myself"
+                label: babysitting
+                  ? t("customerBooking.childrenLabel")
+                  : t("customerBooking.recipient"),
+                value: babysitting
+                  ? joinUiParts(
+                      childIds
+                        .map((id) => members.data?.find((m) => m.id === id)?.full_name ?? "")
+                        .filter(Boolean),
+                      lang,
+                    )
+                  : recipient === "myself"
                     ? t("bookFlow.forWhomMyself")
                     : members.data?.find((m) => m.id === recipient)?.full_name,
                 step: tutoring ? 0 : 2,
@@ -2022,13 +2068,6 @@ function BookForm({
         <Text>{t("bookFlow.unavailableBody")}</Text>
       ) : null}
 
-      {missing && step > 0 && (
-        <Button
-          variant="secondary"
-          label={t("mobileBooking.editChoices")}
-          onPress={() => setStep(BOOKING_SCREENS.indexOf(bookingScreenForStep(missing, tutoring)))}
-        />
-      )}
       <BookingInlineForm
         kind={inlineForm}
         onClose={() => setInlineForm(null)}

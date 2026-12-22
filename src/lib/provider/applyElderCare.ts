@@ -10,28 +10,27 @@ export const APPLY_NURSING_DOCUMENT_TYPES = [
 
 export type ApplyNursingDocumentType = (typeof APPLY_NURSING_DOCUMENT_TYPES)[number];
 
+export type ApplyCareType = "nurse" | "companion";
+
+/**
+ * Hourly price range for companions («مرافق / مرافقة»), set by the Product Owner.
+ * While it is null the companion option stays hidden and elder care applicants apply as nurses.
+ * Set it to `{ min, max }` to show the option and to bound the companion price.
+ */
+export const COMPANION_PRICE_RANGE: { min: number; max: number } | null = null;
+
+export function companionOptionAvailable(
+  range: { min: number; max: number } | null = COMPANION_PRICE_RANGE,
+): boolean {
+  return range !== null && range.min > 0 && range.max >= range.min;
+}
+
 export function selectedIncludesElderCare(
   services: ApplyServiceCategory[],
   selectedServiceIds: string[],
 ): boolean {
   const selected = new Set(selectedServiceIds);
   return services.some((s) => selected.has(s.id) && s.category?.slug === "elderly-care");
-}
-
-export function applyIdentityStepReady(
-  draft: {
-    front: boolean;
-    back: boolean;
-    agreed: boolean;
-    nursingSyndicate: boolean;
-    nursingQualification: boolean;
-  },
-  services: ApplyServiceCategory[],
-  selectedServiceIds: string[],
-): boolean {
-  if (!draft.front || !draft.back || !draft.agreed) return false;
-  if (!selectedIncludesElderCare(services, selectedServiceIds)) return true;
-  return draft.nursingSyndicate && draft.nursingQualification;
 }
 
 export function nursingCapturedFromDocuments(documents: { type: string; status: string }[]): {

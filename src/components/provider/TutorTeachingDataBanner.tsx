@@ -6,7 +6,7 @@
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { GraduationCap } from "lucide-react";
-import { useProPath } from "@/lib/provider/useProPath";
+import { proPath } from "@/lib/provider/proPath";
 import { useMyProvider, useMyProviderServices } from "@/lib/db/provider-queries";
 import { useMyTeachingCapabilities } from "@/lib/db/teaching-queries";
 import { isTutoringCategorySlug } from "@/lib/tutoring/teachingCapabilities";
@@ -35,14 +35,13 @@ export function useTutorMissingTeachingData(): boolean {
 export function TutorTeachingDataBanner() {
   const { t } = useTranslation();
   const missing = useTutorMissingTeachingData();
-  const proPath = useProPath();
   if (!missing) return null;
   return (
     <div
       className="flex flex-wrap items-center gap-3 rounded-3xl border border-brand/30 bg-brand/5 p-4"
       role="status"
     >
-      <GraduationCap className="h-6 w-6 shrink-0 text-brand" aria-hidden />
+      <GraduationCap className="h-6 w-6 shrink-0 text-brand-text" aria-hidden />
       <p className="min-w-0 flex-1 text-pro-14 font-bold">{t("studentMatch.tutorBanner.title")}</p>
       <Link
         to={proPath("/pro/setup/$item") as "/pro/setup/$item"}

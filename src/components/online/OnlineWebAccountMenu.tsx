@@ -44,7 +44,7 @@ export function OnlineWebAccountMenu() {
     <div className="relative">
       <button
         type="button"
-        className="focus-ring inline-flex max-w-[10rem] items-center gap-1 truncate rounded-full border border-border bg-white px-3 py-1.5 text-pro-12 font-bold text-foreground"
+        className="focus-ring inline-flex max-w-[6rem] sm:max-w-[10rem] items-center gap-1 truncate rounded-full border border-border bg-white px-3 py-1.5 text-pro-12 font-bold text-foreground"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
       >
@@ -63,7 +63,7 @@ export function OnlineWebAccountMenu() {
           </Link>
           <button
             type="button"
-            className="focus-ring flex w-full items-center gap-2 px-4 py-2 text-pro-13 font-semibold text-coral hover:bg-surface-2"
+            className="focus-ring flex w-full items-center gap-2 px-4 py-2 text-pro-13 font-semibold text-brand-text hover:bg-surface-2"
             onClick={() => void signOut()}
           >
             <LogOut className="h-4 w-4" aria-hidden />

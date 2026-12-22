@@ -44,9 +44,13 @@ describe("paymentSituation", () => {
         proof_path: "x",
         booking: { status: b },
       };
-      expect(paymentSituation(transfer)).toBe("refundDue");
+      // Policy: never refund money Famy has not confirmed receiving. An unconfirmed
+      // receipt is confirmed (then refunded) or rejected first.
+      expect(paymentSituation(transfer)).toBe("transferToConfirm");
+      expect(paymentSituation({ ...transfer, status: "captured" })).toBe("refundDue");
     }
     expect(needsAdminAction("refundDue")).toBe(true);
+    expect(needsAdminAction("transferToConfirm")).toBe(true);
     // No receipt uploaded: nothing was sent.
     expect(
       paymentSituation({

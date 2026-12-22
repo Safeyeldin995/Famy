@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { isValidEmail } from "@shared/auth/emailAuthCore";
+import { isPasswordValid, isValidEmail } from "@shared/auth/emailAuthCore";
+import { passwordRuleErrorKey } from "@shared/auth/passwordRule";
 import {
   customerEmailAuthErrorKey,
   EMAIL_PASSWORD_MIN_LENGTH,
   signUpCustomerWithEmailMobile,
 } from "@/lib/auth/customerEmailAuth";
+import { openLegalPage } from "@/lib/legalLinks";
 import { AuthLabeledField, AuthPasswordField, AuthTextField } from "@/ui/auth/AuthFields";
 import { SignupGenderChoice } from "@/ui/auth/SignupGenderChoice";
 import type { AvatarStyle } from "@shared/avatar/avatarStyle";
@@ -16,7 +18,7 @@ import { KeyboardFormScreen } from "@/ui/KeyboardFormScreen";
 import { ErrorBanner } from "@/ui/ErrorBanner";
 
 export default function EmailSignupScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -30,7 +32,7 @@ export default function EmailSignupScreen() {
     fullName.trim().length > 1 &&
     gender !== null &&
     isValidEmail(email) &&
-    password.length >= EMAIL_PASSWORD_MIN_LENGTH;
+    isPasswordValid(password);
 
   const submit = async () => {
     if (!valid || loading || !gender) return;
@@ -95,6 +97,34 @@ export default function EmailSignupScreen() {
           autoComplete="new-password"
         />
       </AuthLabeledField>
+      <Text size="sm" tone="muted">
+        {t("auth.email.passwordRule", { min: EMAIL_PASSWORD_MIN_LENGTH })}
+      </Text>
+      {passwordRuleErrorKey(password) ? (
+        <Text size="sm" weight="bold" tone="danger">
+          {t(passwordRuleErrorKey(password) as string)}
+        </Text>
+      ) : null}
+      <Text size="xs" tone="muted">
+        {t("auth.terms")}{" "}
+        <Text
+          size="xs"
+          weight="heavy"
+          tone="brand"
+          onPress={() => openLegalPage("/terms", i18n.language)}
+        >
+          {t("auth.termsLink")}
+        </Text>{" "}
+        {t("auth.and")}{" "}
+        <Text
+          size="xs"
+          weight="heavy"
+          tone="brand"
+          onPress={() => openLegalPage("/privacy", i18n.language)}
+        >
+          {t("auth.privacyLink")}
+        </Text>
+      </Text>
       {error ? <ErrorBanner>{error}</ErrorBanner> : null}
     </KeyboardFormScreen>
   );

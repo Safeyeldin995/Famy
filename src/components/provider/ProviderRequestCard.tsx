@@ -1,10 +1,11 @@
+import { providerEarningLabelKey, providerEarningKind, type ProviderEarningBooking } from "@/lib/support/generalTicket";
 import { Link } from "@tanstack/react-router";
 import { bookingMemberAgeTranslation } from "@/lib/familyMemberAge";
 import { useTranslation } from "react-i18next";
 import type { BookingParty } from "@/lib/db/booking-parties";
 import { useBookingExpirySettings } from "@/lib/db/settings-queries";
 import { formatDate, formatTime, formatEGP } from "@/lib/format";
-import { useProPath } from "@/lib/provider/useProPath";
+import { proPath } from "@/lib/provider/proPath";
 import { BookingRequestActions } from "./BookingRequestActions";
 import { BookingCountdown } from "./BookingCountdown";
 import { ProfileAvatar } from "./ProfileAvatar";
@@ -18,6 +19,8 @@ type RequestBooking = {
   price_subtotal?: number | null;
   price_extras_total?: number | null;
   price_travel_fee?: number | null;
+  /** Server-stored net, snapshotted when the request was created (never computed here). */
+  price_provider_net?: number | null;
   supervision_mode?: string | null;
   customer?: {
     full_name?: string | null;
@@ -30,7 +33,6 @@ type RequestBooking = {
 
 /** Uses only the area and age already returned by the party-checked query. */
 export function ProviderRequestCard({ booking: b }: { booking: RequestBooking }) {
-  const proPath = useProPath();
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
   const ar = lang.startsWith("ar");
@@ -55,13 +57,21 @@ export function ProviderRequestCard({ booking: b }: { booking: RequestBooking })
           />
           <h3 className="min-w-0 flex-1 break-words text-pro-16 font-extrabold">{name}</h3>
           <div className="shrink-0 text-end">
-            <p className="whitespace-nowrap text-pro-16 font-extrabold text-brand">
+            <p className="whitespace-nowrap text-pro-16 font-extrabold text-brand-text">
               {formatEGP(providerBookingValue(b), undefined, lang)}
             </p>
             <p className="text-pro-12 text-muted-foreground">{t("pro.earnings.bookingValue")}</p>
           </div>
         </div>
         <p className="text-pro-14 font-bold">{ar ? b.service?.name_ar : b.service?.name_en}</p>
+        {b.price_provider_net != null && Number.isFinite(Number(b.price_provider_net)) ? (
+          <p className="flex items-center justify-between gap-2 text-pro-13">
+            <span className="text-muted-foreground">{t(providerEarningLabelKey("pending", providerEarningKind(b as ProviderEarningBooking)))}</span>
+            <span className="whitespace-nowrap font-extrabold">
+              {formatEGP(Number(b.price_provider_net), undefined, lang)}
+            </span>
+          </p>
+        ) : null}
         {(area || child || hasSupervisionNote(b.supervision_mode)) && (
           <p className="text-pro-13 text-muted-foreground">
             {[

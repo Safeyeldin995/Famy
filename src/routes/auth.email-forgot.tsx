@@ -83,7 +83,7 @@ function CustomerEmailForgot() {
         ) : null}
         <Link
           to="/auth/email-login"
-          className="focus-ring mt-6 inline-flex min-h-11 items-center self-start text-pro-13 font-extrabold text-[var(--site-pink)]"
+          className="focus-ring mt-6 inline-flex min-h-11 items-center self-start text-pro-13 font-extrabold text-brand-text"
         >
           {t("auth.email.backToSignIn")}
         </Link>

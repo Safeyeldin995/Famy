@@ -269,8 +269,9 @@ export function useAdminRevokeStudentLink() {
   });
 }
 
-export function useAdminStudentParentFlagCount() {
+export function useAdminStudentParentFlagCount(opts: { enabled?: boolean } = {}) {
   return useQuery({
+    enabled: opts.enabled ?? true,
     queryKey: ["admin", "student-parent-flags"],
     queryFn: async () => {
       const { data, error } = await (supabase.rpc as any)("admin_student_parent_flag_count");

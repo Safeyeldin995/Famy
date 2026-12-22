@@ -73,20 +73,6 @@ export function useOnboardingCompletion(providerId: string | undefined) {
   });
 }
 
-export function useProviderSubmittable(providerId: string | undefined, enabled: boolean) {
-  return useQuery({
-    enabled: !!providerId && enabled,
-    queryKey: ["provider-onboarding-submittable", providerId],
-    queryFn: async () => {
-      const { data, error } = await supabase.rpc("provider_onboarding_submittable", {
-        p_provider_id: providerId!,
-      });
-      if (error) throw error;
-      return data as { ok: boolean; complete?: boolean; errors?: Record<string, string> };
-    },
-  });
-}
-
 export function useChildAgeGroups() {
   return useQuery({
     queryKey: ["child-age-groups"],
@@ -233,11 +219,14 @@ export function useSubmitOnboarding() {
       const result = data as {
         ok: boolean;
         errors?: Record<string, string>;
+        /** Every missing item (provider_onboarding_requirements), not one per section. */
+        missing?: string[];
         already_submitted?: boolean;
       };
       if (!result.ok && !result.already_submitted) {
         throw Object.assign(new Error("submission_incomplete"), {
           completionErrors: result.errors ?? {},
+          completionMissing: result.missing ?? [],
         });
       }
       return result;

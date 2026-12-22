@@ -17,7 +17,7 @@ import { LessonReportView } from "./LessonReportView";
 
 const STATUS_TONE = {
   memorized: "bg-success/15 text-success",
-  in_progress: "bg-brand/10 text-brand",
+  in_progress: "bg-brand/10 text-brand-text",
   reviewed: "bg-surface-2 text-muted-foreground",
 } as const;
 
@@ -35,10 +35,10 @@ export function LearnerProgressView({ learnerId }: { learnerId: string | null })
   if (q.isError || !q.data) {
     return (
       <div className="space-y-3">
-        <p className="text-pro-14 text-coral">{t("learnerProgress.loadError")}</p>
+        <p className="text-pro-14 text-brand-text">{t("learnerProgress.loadError")}</p>
         <button
           type="button"
-          className="text-pro-13 font-bold text-brand underline"
+          className="text-pro-13 font-bold text-brand-text underline"
           onClick={() => void q.refetch()}
         >
           {t("common.tryAgain")}
@@ -76,7 +76,7 @@ export function LearnerProgressBody({ data }: { data: LearnerProgress }) {
           aria-labelledby="lp-quran"
         >
           <h2 id="lp-quran" className="flex items-center gap-2 text-pro-16 font-extrabold">
-            <BookOpen className="h-5 w-5 text-brand" strokeWidth={ICON_STROKE} aria-hidden />
+            <BookOpen className="h-5 w-5 text-brand-text" strokeWidth={ICON_STROKE} aria-hidden />
             {t("learnerProgress.quranTitle")}
           </h2>
           <div className="space-y-2">
@@ -177,7 +177,7 @@ export function LearnerProgressBody({ data }: { data: LearnerProgress }) {
           aria-labelledby="lp-music"
         >
           <h2 id="lp-music" className="flex items-center gap-2 text-pro-16 font-extrabold">
-            <Music2 className="h-5 w-5 text-brand" strokeWidth={ICON_STROKE} aria-hidden />
+            <Music2 className="h-5 w-5 text-brand-text" strokeWidth={ICON_STROKE} aria-hidden />
             {t("learnerProgress.musicTitle")}
           </h2>
           <ol className="space-y-2">

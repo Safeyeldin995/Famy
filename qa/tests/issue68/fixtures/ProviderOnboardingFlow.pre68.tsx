@@ -29,7 +29,7 @@ import {
   type OnboardingSection,
 } from "@/lib/provider/onboarding-queries";
 import { supabase } from "@/integrations/supabase/client";
-import { proPath } from "@/lib/preview/previewPath";
+import { proPath } from "@/lib/provider/proPath";
 import { ICON_STROKE_BOLD } from "@/lib/icons/constants";
 import { buildReferencesPayload } from "@/lib/provider/onboardingReferences";
 import { useAvatarUrl } from "@/lib/db/queries";

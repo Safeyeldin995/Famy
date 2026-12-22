@@ -1,22 +1,23 @@
 import { Stack, Redirect } from "expo-router";
 import { ActivityIndicator, View, type TextStyle } from "react-native";
 import { useTranslation } from "react-i18next";
-import { useAdminOnlyMobileBlock, useSession } from "@/lib/session";
+import { useSession, useWorkspaceStackGate } from "@/lib/session";
 import { colors } from "@/ui/theme";
 import { stackHeaderTitleStyle } from "@/ui/navigationTypography";
 
 export default function ProviderStack() {
   const { session, ready } = useSession();
-  const adminBlock = useAdminOnlyMobileBlock();
+  // One account, one role: admins and the other role's accounts leave this stack.
+  const workspaceGate = useWorkspaceStackGate("provider");
   const { t, i18n } = useTranslation();
-  if (!ready || !adminBlock.ready)
+  if (!ready || !workspaceGate.ready)
     return (
       <View style={{ flex: 1, justifyContent: "center" }}>
         <ActivityIndicator color={colors.brand} />
       </View>
     );
   if (!session) return <Redirect href="/login" />;
-  if (adminBlock.blocked) return <Redirect href="/workspace-on-web" />;
+  if (workspaceGate.redirect) return <Redirect href={workspaceGate.redirect} />;
   return (
     <Stack
       screenOptions={{
@@ -37,6 +38,8 @@ export default function ProviderStack() {
       <Stack.Screen name="pro-setup-home" options={{ title: t("providerApply.checklist") }} />
       <Stack.Screen name="pro-setup/[item]" options={{ title: t("providerApply.checklist") }} />
       <Stack.Screen name="pro-profile-edit" options={{ title: t("pro.profile.title") }} />
+      <Stack.Screen name="pro-services" options={{ title: t("proHome.servicesRow") }} />
+      <Stack.Screen name="pro-service" options={{ title: t("proHome.servicesRow") }} />
       <Stack.Screen name="pro-my-reviews" options={{ title: t("proReviews.title") }} />
       <Stack.Screen
         name="pro-notification-preferences"

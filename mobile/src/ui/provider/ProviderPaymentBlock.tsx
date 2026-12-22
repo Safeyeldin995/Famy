@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { paymentStatusText } from "@shared/payments/paymentBlockModel";
 import { View, Pressable, TextInput, Modal } from "react-native";
 import * as WebBrowser from "expo-web-browser";
 import { useTranslation } from "react-i18next";
@@ -9,6 +10,7 @@ import {
   useCapturePayment,
   useRejectPayment,
 } from "@/lib/provider/payments";
+import { cashToCollect } from "@shared/payments/cashToCollect";
 import { money } from "@/lib/presentation";
 import { providerPaymentErrorKey } from "@/lib/serverErrorMessages";
 import { Button } from "@/ui/Button";
@@ -45,6 +47,10 @@ export function ProviderPaymentBlock({
   const isManual = methodType === "manual_transfer";
   const isCash = methodType === "cash";
   const captureAllowed = bookingStatus === "completed";
+  const collectCash = cashToCollect(
+    { methodType, paymentStatus: p.status as string, paymentAmount: p.amount as number | string | null },
+    bookingStatus,
+  );
   const canAct = !isOnline && (p.status === "pending" || p.status === "pending_review");
   const name = i18n.language.startsWith("ar")
     ? (p.payment_method_name_ar as string) || (p.payment_method_name_en as string)
@@ -71,8 +77,19 @@ export function ProviderPaymentBlock({
         </Text>
       </View>
       <Text tone="muted" size="sm">
-        {t(`payment.status.${String(p.status)}`, { defaultValue: "" })}
+        {paymentStatusText(p.status, t)}
       </Text>
+      {collectCash != null ? (
+        <View style={{ gap: space.xs }} testID="cash-to-collect">
+          <View style={proCard.row}>
+            <Text weight="bold">{t("payment.cashToCollect")}</Text>
+            <Text weight="heavy">{money(collectCash, i18n.language)}</Text>
+          </View>
+          <Text tone="muted" size="sm">
+            {t("payment.cashToCollectHint")}
+          </Text>
+        </View>
+      ) : null}
       {p.proof_path && p.status === "pending_review" ? (
         <Pressable
           accessibilityRole="button"

@@ -1,3 +1,4 @@
+import { passwordRuleErrorKey } from "@/lib/auth/passwordRule";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { resolvePostOAuthNavigationTarget } from "@/lib/auth/oauth";
 import { resolveRoleLandingForCurrentUser } from "@/lib/auth/landing";
@@ -17,6 +18,7 @@ import { webEmailAuthEnabledFromEnv } from "@/lib/auth/emailAuthFlags";
 import {
   customerEmailAuthErrorKey,
   EMAIL_PASSWORD_MIN_LENGTH,
+  isPasswordValid,
   isValidEmail,
   resendCustomerSignupConfirmation,
   signUpCustomerWithEmail,
@@ -52,7 +54,7 @@ function CustomerEmailSignup() {
     fullName.trim().length > 1 &&
     gender !== null &&
     isValidEmail(email) &&
-    password.length >= EMAIL_PASSWORD_MIN_LENGTH;
+    isPasswordValid(password);
 
   const submit = async () => {
     if (!valid || loading || !gender) return;
@@ -117,7 +119,7 @@ function CustomerEmailSignup() {
               if (res.ok) toast.success(t("auth.email.confirmationResent"));
               else toast.error(t(customerEmailAuthErrorKey(res.error)));
             }}
-            className="focus-ring min-h-11 self-start text-pro-14 font-extrabold text-[var(--site-pink)]"
+            className="focus-ring min-h-11 self-start text-pro-14 font-extrabold text-brand-text"
           >
             {t("auth.email.resendConfirmation")}
           </button>
@@ -172,7 +174,28 @@ function CustomerEmailSignup() {
             autoComplete="new-password"
             hint={t("auth.email.passwordRule", { min: EMAIL_PASSWORD_MIN_LENGTH })}
           />
+          {passwordRuleErrorKey(password) ? (
+            <p role="alert" className="text-pro-13 font-bold text-destructive">
+              {t(passwordRuleErrorKey(password) as string)}
+            </p>
+          ) : null}
           {errorMsg ? <p className="text-pro-13 font-bold text-destructive">{errorMsg}</p> : null}
+          <p className="text-pro-12 leading-6 text-muted-foreground">
+            {t("auth.terms")}{" "}
+            <Link
+              to="/terms"
+              className="font-bold text-foreground underline underline-offset-4"
+            >
+              {t("auth.termsLink")}
+            </Link>{" "}
+            {t("auth.and")}{" "}
+            <Link
+              to="/privacy"
+              className="font-bold text-foreground underline underline-offset-4"
+            >
+              {t("auth.privacyLink")}
+            </Link>
+          </p>
           <PrimaryButton
             type="submit"
             disabled={!valid || loading}

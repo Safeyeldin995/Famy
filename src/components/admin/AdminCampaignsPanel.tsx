@@ -32,7 +32,7 @@ const STATUS_TONE: Record<string, string> = {
   scheduled: "bg-amber-100 text-amber-700",
   sending: "bg-amber-100 text-amber-700",
   sent: "bg-mint/20 text-success",
-  cancelled: "bg-coral/10 text-coral",
+  cancelled: "bg-coral/10 text-brand-text",
 };
 
 function toDatetimeLocal(): string {
@@ -290,7 +290,7 @@ function CampaignRow({ c }: { c: any }) {
                 })
               }
               disabled={cancel.isPending}
-              className="focus-ring inline-flex items-center gap-1 rounded-lg border border-coral px-3 py-1.5 text-xs font-bold text-coral disabled:opacity-50"
+              className="focus-ring inline-flex items-center gap-1 rounded-lg border border-coral px-3 py-1.5 text-xs font-bold text-brand-text disabled:opacity-50"
             >
               <X className="h-3 w-3" /> {t("common.cancel")}
             </button>

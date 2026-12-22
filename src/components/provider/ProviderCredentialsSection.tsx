@@ -147,7 +147,7 @@ export function ProviderCredentialsSection({
                   translations={educationT.data}
                   lang={lang}
                   icon={
-                    <GraduationCap className="mt-0.5 h-5 w-5 shrink-0 text-brand" aria-hidden />
+                    <GraduationCap className="mt-0.5 h-5 w-5 shrink-0 text-brand-text" aria-hidden />
                   }
                 >
                   {(text) => (
@@ -185,7 +185,7 @@ export function ProviderCredentialsSection({
                   translations={experienceT.data}
                   lang={lang}
                   icon={
-                    <BriefcaseBusiness className="mt-0.5 h-5 w-5 shrink-0 text-brand" aria-hidden />
+                    <BriefcaseBusiness className="mt-0.5 h-5 w-5 shrink-0 text-brand-text" aria-hidden />
                   }
                 >
                   {(text) => (

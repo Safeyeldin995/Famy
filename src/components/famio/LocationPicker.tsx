@@ -209,7 +209,7 @@ export function LocationPicker({
             <button
               type="button"
               onClick={openPicker}
-              className="focus-ring inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-pro-13 font-extrabold text-brand"
+              className="focus-ring inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-pro-13 font-extrabold text-brand-text"
             >
               <Pencil className="h-4 w-4" aria-hidden="true" />
               {t("locationPicker.change")}
@@ -219,7 +219,7 @@ export function LocationPicker({
       ) : (
         <div className="rounded-2xl border-2 border-dashed border-brand/30 bg-brand/[0.03] p-4">
           <div className="flex items-start gap-3">
-            <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-brand/10 text-brand">
+            <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-brand/10 text-brand-text">
               <MapPin className="h-5 w-5" aria-hidden="true" />
             </div>
             <div className="min-w-0">
@@ -255,7 +255,7 @@ export function LocationPicker({
             </button>
           </div>
           {cardNotice ? (
-            <p className="mt-3 rounded-xl bg-coral/10 px-3 py-2 text-pro-12 font-semibold text-coral">
+            <p className="mt-3 rounded-xl bg-coral/10 px-3 py-2 text-pro-12 font-semibold text-brand-text">
               {cardNotice}
             </p>
           ) : null}
@@ -381,7 +381,7 @@ function LocationPickerSheet({
               onClick={locate}
               disabled={locating}
               aria-label={t("locationPicker.useMyLocation")}
-              className="focus-ring inline-flex min-h-12 items-center gap-2 rounded-full bg-white px-4 text-pro-13 font-extrabold text-brand shadow-card disabled:opacity-70"
+              className="focus-ring inline-flex min-h-12 items-center gap-2 rounded-full bg-white px-4 text-pro-13 font-extrabold text-brand-text shadow-card disabled:opacity-70"
             >
               {locating ? (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -399,7 +399,7 @@ function LocationPickerSheet({
               {t("locationPicker.sheetHintBody")}
             </p>
             {notice ? (
-              <p className="mt-3 rounded-xl bg-coral/10 px-3 py-2 text-pro-12 font-semibold text-coral">
+              <p className="mt-3 rounded-xl bg-coral/10 px-3 py-2 text-pro-12 font-semibold text-brand-text">
                 {notice}
               </p>
             ) : null}

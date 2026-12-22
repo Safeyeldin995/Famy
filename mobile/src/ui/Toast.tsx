@@ -35,7 +35,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {message ? (
         <View
           pointerEvents="none"
-          style={[styles.host, { bottom: Math.max(insets.bottom, space.md) + space.lg }]}
+          style={[styles.host, { top: insets.top + space.md }]}
           accessibilityLiveRegion="polite"
         >
           <View style={styles.toast}>

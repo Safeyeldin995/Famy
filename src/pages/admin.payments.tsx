@@ -45,7 +45,6 @@ import {
   operationDate,
   paymentStatuses,
 } from "@/components/admin/operations";
-import { isPreviewAdminRoute } from "@/lib/preview/constants";
 
 import { type AdminPaymentsTab as PaymentsTab } from "./admin.payments.search";
 
@@ -164,9 +163,7 @@ function PaymentCard({ payment: p, cashRecorded }: { payment: any; cashRecorded:
     let active = true;
     setProofBusy(true);
     const request =
-      isPreviewAdminRoute() && p.previewProofUrl
-        ? Promise.resolve(p.previewProofUrl as string)
-        : getSignedProofUrl(p.proof_path);
+      getSignedProofUrl(p.proof_path);
     request
       .then((url) => {
         if (active) setProof(url);
@@ -185,9 +182,7 @@ function PaymentCard({ payment: p, cashRecorded }: { payment: any; cashRecorded:
     setProofBusy(true);
     try {
       setProof(
-        isPreviewAdminRoute() && p.previewProofUrl
-          ? p.previewProofUrl
-          : await getSignedProofUrl(p.proof_path),
+        await getSignedProofUrl(p.proof_path),
       );
     } catch {
       toast.error(t("adminOps.proofError"));
@@ -257,13 +252,15 @@ function PaymentCard({ payment: p, cashRecorded }: { payment: any; cashRecorded:
       ) : null}
       {reviewable ? (
         <div className="space-y-2">
-          {p.booking?.status !== "completed" ? (
+          {situation === "transferToConfirm" ? (
+            <p className="text-sm font-semibold">{t("adminOps.transferToConfirmHint")}</p>
+          ) : p.booking?.status !== "completed" ? (
             // #788: the server confirms a receipt only after the lesson; say so on
             // the button area instead of a faded button.
             <p className="text-sm font-semibold">{t("adminOps.completedOnly")}</p>
           ) : null}
           <div className="flex flex-wrap gap-2">
-            {p.booking?.status === "completed" ? (
+            {p.booking?.status === "completed" || situation === "transferToConfirm" ? (
               <button
                 className={`${adminControl} bg-brand text-brand-foreground`}
                 disabled={busy || !p.proof_path}
@@ -516,7 +513,11 @@ function PaymentCard({ payment: p, cashRecorded }: { payment: any; cashRecorded:
           <div className="flex gap-2">
             <button
               className={adminControl}
-              disabled={busy || p.booking?.status !== "completed" || !p.proof_path}
+              disabled={
+                busy ||
+                (p.booking?.status !== "completed" && situation !== "transferToConfirm") ||
+                !p.proof_path
+              }
               onClick={() =>
                 capture.mutate(
                   { paymentId: p.id, bookingId: p.booking_id },
@@ -633,6 +634,10 @@ export function AdminPayments({ search }: { search: { tab?: PaymentsTab; status?
   const ownPanel = tab === "fee_payments" || tab === "guarantee";
   const loading = tab === "all" ? allQ.isLoading : ownPanel ? counts.isLoading : queue.isLoading;
   const error = tab === "all" ? allQ.isError : ownPanel ? counts.isError : queue.isError;
+  // The cards on screen are not yet the results for what the admin typed or picked.
+  const stale =
+    query !== debouncedQuery ||
+    (tab === "all" ? allQ.isPlaceholderData : !ownPanel && queue.isPlaceholderData);
   const refetch =
     tab === "all"
       ? () => allQ.refetch()
@@ -667,7 +672,7 @@ export function AdminPayments({ search }: { search: { tab?: PaymentsTab; status?
         <Link
           to="/admin/payments"
           search={{ tab: "fee_payments" }}
-          className="block rounded-xl border border-border bg-surface px-3 py-2 text-sm font-bold text-brand hover:underline"
+          className="block rounded-xl border border-border bg-surface px-3 py-2 text-sm font-bold text-brand-text hover:underline"
         >
           {t("admin.paymentsQueue.feePaymentsWaiting", { count: feePayments })}
         </Link>
@@ -715,7 +720,10 @@ export function AdminPayments({ search }: { search: { tab?: PaymentsTab; status?
         <p>{t("admin.payments.noResults")}</p>
       ) : (
         <>
-          <ul className="grid gap-4 lg:grid-cols-2">
+          <ul
+            aria-busy={stale}
+            className={`grid gap-4 lg:grid-cols-2 transition-opacity ${stale ? "opacity-60" : ""}`}
+          >
             {paymentRows.map((p: any) => (
               <PaymentCard key={p.id} payment={p} cashRecorded={recorded.has(p.booking_id)} />
             ))}

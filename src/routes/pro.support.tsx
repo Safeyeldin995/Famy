@@ -1,10 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { MessageSquare, Phone } from "lucide-react";
-import { PhoneFrame, PrimaryButton } from "@/components/famio/ui";
+import { PrimaryButton } from "@/components/famio/ui";
+import { GeneralProblemForm } from "@/components/support/GeneralProblemForm";
 import { ProviderShell } from "@/components/famio/ProviderShell";
 import { useSupportContact } from "@/lib/db/queries";
-import { useProPath } from "@/lib/provider/useProPath";
+import { proPath } from "@/lib/provider/proPath";
 import { v5Card } from "@/lib/web/v5Classes";
 
 const ZONE_CHANGE_PREFILL_AR = "طلب تعديل مناطق الخدمة";
@@ -23,7 +24,6 @@ function digits(v: string) {
 
 function ProSupportRoute() {
   const { t, i18n } = useTranslation();
-  const proPath = useProPath();
   const { subject } = Route.useSearch();
   const contact = useSupportContact();
   const prefill =
@@ -37,7 +37,7 @@ function ProSupportRoute() {
 
   return (
     <ProviderShell hideNav>
-      <PhoneFrame bg="bg-background">
+      <div className="flex min-h-dvh w-full min-w-0 flex-col bg-background">
         <div className="space-y-4 p-5">
           <p className="text-sm text-muted-foreground">{t("pro.support.body")}</p>
           <div className={`p-4 text-sm font-semibold ${v5Card}`}>{prefill}</div>
@@ -52,11 +52,15 @@ function ProSupportRoute() {
             <Phone className="h-4 w-4" />
             {t("pro.support.call")}
           </a>
-          <Link to={proPath("/pro/profile") as "/pro/profile"} className="block text-center text-sm font-bold text-brand">
+          <GeneralProblemForm />
+          <Link
+            to={proPath("/pro/profile") as "/pro/profile"}
+            className="block text-center text-sm font-bold text-brand-text"
+          >
             {t("common.back")}
           </Link>
         </div>
-      </PhoneFrame>
+      </div>
     </ProviderShell>
   );
 }

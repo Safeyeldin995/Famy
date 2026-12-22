@@ -4,6 +4,7 @@ import { useMyProviderServicesDetailed } from "@/lib/provider/profileQueries";
 import { useMyTeachingCapabilities } from "@/lib/provider/teachingQueries";
 import { OnlineLessonsSettings } from "@/ui/provider/OnlineLessonsSettings";
 import { ProviderHeader } from "@/ui/provider/ProviderHeader";
+import { colors } from "@/ui/theme";
 import { Page, QueryState } from "@/ui/Page";
 
 export default function ProOnlineLessonsScreen() {
@@ -19,6 +20,7 @@ export default function ProOnlineLessonsScreen() {
       title={t("pro.onlineLessons.title")}
       header={<ProviderHeader title={t("pro.onlineLessons.title")} />}
       queries={[providerQ, servicesQ, capsQ]}
+      backgroundColor={colors.surface2}
     >
       <QueryState query={providerQ}>
         {providerId ? (

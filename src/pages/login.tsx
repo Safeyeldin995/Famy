@@ -21,7 +21,6 @@ import {
   resolveRoleLandingForCurrentUser,
 } from "@/lib/auth/landing";
 import { ACCOUNT_DELETE_INTENT } from "@/lib/web/webSurface";
-import { useCustomerPreviewPath } from "@/components/famio/useCustomerPreviewPath";
 import { ICON_STROKE } from "@/lib/icons/constants";
 import { enabledWebOAuthProviders } from "@/lib/auth/oauth";
 import { webEmailAuthEnabledFromEnv } from "@/lib/auth/emailAuthFlags";
@@ -29,7 +28,7 @@ import { CustomerOAuthButtons } from "@/components/auth/CustomerOAuthButtons";
 
 type Step = "phone" | "password";
 
-export function Login({ previewMode = false }: { previewMode?: boolean } = {}) {
+export function Login() {
   const loginSearch = useRouterState({
     select: (s) => {
       const raw = s.location.search as {
@@ -51,7 +50,7 @@ export function Login({ previewMode = false }: { previewMode?: boolean } = {}) {
       };
     },
   });
-  const accountDeleteFlow = !previewMode && loginSearch.intent === ACCOUNT_DELETE_INTENT;
+  const accountDeleteFlow = loginSearch.intent === ACCOUNT_DELETE_INTENT;
   const [step, setStep] = useState<Step>("phone");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
@@ -64,7 +63,6 @@ export function Login({ previewMode = false }: { previewMode?: boolean } = {}) {
   const nav = useNavigate();
   const { setProfile, setAuthed } = useApp();
   const { t, i18n } = useTranslation();
-  const previewPath = useCustomerPreviewPath();
 
   useEffect(() => {
     if (loginSearch.as === "provider") setRole("provider");
@@ -164,7 +162,7 @@ export function Login({ previewMode = false }: { previewMode?: boolean } = {}) {
   };
 
   const submit = async () => {
-    if (previewMode || loading || !phoneValid) return;
+    if (loading || !phoneValid) return;
     setErrorMsg(null);
     if (step === "password") {
       await signInWithPassword();
@@ -189,7 +187,7 @@ export function Login({ previewMode = false }: { previewMode?: boolean } = {}) {
   const showRoleSwitch = !accountDeleteFlow && step === "phone";
 
   return (
-    <AuthLayout>
+    <AuthLayout audience={role === "provider" ? "provider" : "customer"}>
       {providerMode ? (
         <AuthHeading title={t("auth.providerSignupTitle")} subtitle={t("auth.signUpSubtitle")} />
       ) : step === "password" ? (
@@ -239,8 +237,8 @@ export function Login({ previewMode = false }: { previewMode?: boolean } = {}) {
                 {t("auth.password")}
               </label>
               <Link
-                to={previewPath("/auth/forgot")}
-                className="inline-flex min-h-11 items-center text-pro-13 font-extrabold text-[var(--site-pink)]"
+                to={"/auth/forgot"}
+                className="inline-flex min-h-11 items-center text-pro-13 font-extrabold text-brand-text"
               >
                 {t("auth.forgot")}
               </Link>
@@ -299,12 +297,12 @@ export function Login({ previewMode = false }: { previewMode?: boolean } = {}) {
             <span className="h-px flex-1 bg-border" />
           </div>
           <div className="mt-5 space-y-3">
-            <CustomerOAuthButtons disabled={loading} previewMode={previewMode} />
+            <CustomerOAuthButtons disabled={loading} />
             {emailAuthEnabled ? (
               <button
                 type="button"
                 data-testid="auth-email"
-                disabled={previewMode || loading}
+                disabled={loading}
                 onClick={() => nav({ to: "/auth/email-login" })}
                 className="focus-ring tap-scale flex h-[54px] w-full items-center justify-center gap-3 rounded-full border border-[var(--site-line)] bg-white text-pro-14 font-extrabold text-foreground disabled:opacity-60"
               >
@@ -312,6 +310,13 @@ export function Login({ previewMode = false }: { previewMode?: boolean } = {}) {
                 {t("auth.email.continueWithEmail")}
               </button>
             ) : null}
+            <Link
+              to="/"
+              data-testid="login-back-to-site"
+              className="focus-ring flex min-h-12 w-full items-center justify-center text-pro-14 font-bold text-brand-text"
+            >
+              {t("profile.backToSite")}
+            </Link>
           </div>
         </div>
       ) : null}
@@ -327,26 +332,24 @@ export function Login({ previewMode = false }: { previewMode?: boolean } = {}) {
               setRole("provider");
               resetPhoneStep();
             }}
-            className="focus-ring flex min-h-11 w-full items-center justify-center text-pro-14 font-extrabold text-[var(--site-pink)]"
+            className="focus-ring flex min-h-11 w-full items-center justify-center text-pro-14 font-extrabold text-brand-text"
           >
             {t("auth.providerSignupLink")}
           </button>
         </div>
       ) : null}
-      {providerMode && step === "phone" ? (
+      {!accountDeleteFlow && step === "phone" ? (
         <p className="mt-7 text-center text-pro-12 font-semibold leading-7 text-muted-foreground">
           {t("auth.terms")}{" "}
           <Link
-            to="/content/$key"
-            params={{ key: "terms" }}
+            to="/terms"
             className="inline-block !min-h-0 font-extrabold text-foreground underline decoration-border underline-offset-4"
           >
             {t("auth.termsLink")}
           </Link>{" "}
           {t("auth.and")}{" "}
           <Link
-            to="/content/$key"
-            params={{ key: "privacy" }}
+            to="/privacy"
             className="inline-block !min-h-0 font-extrabold text-foreground underline decoration-border underline-offset-4"
           >
             {t("auth.privacyLink")}

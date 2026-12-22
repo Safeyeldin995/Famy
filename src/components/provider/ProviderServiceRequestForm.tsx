@@ -43,7 +43,12 @@ import {
   saveProviderElderCareTerms,
   selectableElderCareCareTypes,
 } from "@/lib/provider/elderCareTerms";
-import { useElderCareAllowCompanions } from "@/lib/db/settings-queries";
+import { QueryError } from "@/components/famio/QueryError";
+import {
+  useElderCareAllowCompanions,
+  useElderCareCompanionPriceRange,
+} from "@/lib/db/settings-queries";
+import { rpcErrorKey, rpcErrorParams } from "@/lib/rpcErrorMessage";
 import { supabase } from "@/integrations/supabase/client";
 import { useOnboardingSnapshot } from "@/lib/provider/onboarding-queries";
 import { useEffect, useMemo, useState } from "react";
@@ -119,6 +124,15 @@ export function ProviderServiceRequestForm({
   }, [snapshotProvider?.care_type, snapshotProvider?.elder_care_skills]);
   const allowCompanionsQ = useElderCareAllowCompanions();
   const allowCompanions = allowCompanionsQ.data ?? false;
+  const companionRangeQ = useElderCareCompanionPriceRange();
+  // Hourly elder care companions use the server companion range, never the service's nurse range.
+  const companionHourly =
+    allowCompanions && careType === "companion" && service.slug !== "elderly-overnight-assistance";
+  const companionRange = companionHourly ? (companionRangeQ.data ?? null) : null;
+  // A companion never falls back to the nurse or service range: wait for the server range.
+  const companionRangePending = companionHourly && !companionRange;
+  const priceMin = companionHourly ? (companionRange?.min ?? null) : (service.minimum_price ?? null);
+  const priceMax = companionHourly ? (companionRange?.max ?? null) : (service.maximum_price ?? null);
   const elderCareTypeOptions = selectableElderCareCareTypes(allowCompanions);
   useEffect(() => {
     if (!allowCompanions && careType === "companion") setCareType("");
@@ -221,7 +235,7 @@ export function ProviderServiceRequestForm({
       }
       payload.teaching_groups = teachingGroups;
     } else if (service.provider_pricing_allowed) {
-      if (!isPriceInRange(price, service.minimum_price ?? null, service.maximum_price ?? null)) {
+      if (companionRangePending || !isPriceInRange(price, priceMin, priceMax)) {
         toast.error(t("pricePicker.outOfRange"));
         return;
       }
@@ -262,9 +276,7 @@ export function ProviderServiceRequestForm({
         });
         await snapshotQ.refetch();
       } catch (e: unknown) {
-        const message =
-          e && typeof e === "object" && "message" in e ? String(e.message) : undefined;
-        toast.error(message ?? t("common.somethingWentWrong"));
+        toast.error(t(rpcErrorKey(e), rpcErrorParams(e)));
         return;
       }
     }
@@ -277,9 +289,14 @@ export function ProviderServiceRequestForm({
           onSubmitted();
         },
         onError: (e: unknown) => {
+          const key = rpcErrorKey(e);
           const message =
             e && typeof e === "object" && "message" in e ? String(e.message) : undefined;
-          toast.error(message ?? t("common.somethingWentWrong"));
+          toast.error(
+            key === "common.somethingWentWrong"
+              ? (message ?? t(key))
+              : t(key, rpcErrorParams(e)),
+          );
         },
       },
     );
@@ -359,7 +376,7 @@ export function ProviderServiceRequestForm({
                   <button
                     key={level.id}
                     type="button"
-                    className={`min-h-11 rounded-xl border px-3 text-xs font-bold ${on ? "border-brand bg-brand/10 text-brand" : "border-border"}`}
+                    className={`min-h-11 rounded-xl border px-3 text-xs font-bold ${on ? "border-brand bg-brand/10 text-brand-text" : "border-border"}`}
                     onClick={() =>
                       setDraftLevels((ids) =>
                         on ? ids.filter((id) => id !== level.id) : [...ids, level.id],
@@ -394,7 +411,7 @@ export function ProviderServiceRequestForm({
             />
             <button
               type="button"
-              className="min-h-11 rounded-xl border border-brand px-3 text-sm font-bold text-brand"
+              className="min-h-11 rounded-xl border border-brand px-3 text-sm font-bold text-brand-text"
               onClick={addTeachingGroup}
             >
               {t("pro.serviceRequest.addTeachingGroup")}
@@ -419,9 +436,16 @@ export function ProviderServiceRequestForm({
       {!isTutoring && service.provider_pricing_allowed && (
         <section className="rounded-2xl border border-border p-4">
           <h3 className="mb-2 text-sm font-bold">{t("pro.serviceRequest.priceTitle")}</h3>
+          {companionRangePending ? (
+            companionRangeQ.isError ? (
+              <QueryError compact onRetry={() => void companionRangeQ.refetch()} />
+            ) : (
+              <div className="h-12 animate-pulse rounded-xl bg-surface-2" data-testid="companion-range-loading" />
+            )
+          ) : (
           <ServicePricePicker
-            min={service.minimum_price ?? null}
-            max={service.maximum_price ?? null}
+            min={priceMin}
+            max={priceMax}
             value={price}
             onChange={setPrice}
             unitLabel={t(
@@ -429,6 +453,7 @@ export function ProviderServiceRequestForm({
               servicePriceUnit(service as Parameters<typeof servicePriceUnit>[0]).values,
             )}
           />
+          )}
         </section>
       )}
 
@@ -442,13 +467,25 @@ export function ProviderServiceRequestForm({
               <button
                 key={type}
                 type="button"
-                className={`min-h-11 rounded-xl border px-3 text-xs font-bold ${careType === type ? "border-brand bg-brand/10 text-brand" : "border-border"}`}
-                onClick={() => setCareType(type)}
+                className={`min-h-11 rounded-xl border px-3 text-xs font-bold ${careType === type ? "border-brand bg-brand/10 text-brand-text" : "border-border"}`}
+                onClick={() => {
+                  setCareType(type);
+                  setPrice(null);
+                }}
               >
                 {t(`providerSetup.elderCareTypes.${type}`)}
               </button>
             ))}
           </div>
+          {careType ? (
+            <p className="text-xs text-muted-foreground" data-testid="elder-care-type-hint">
+              {t(
+                careType === "nurse"
+                  ? "providerApply.wizard.careNurseHint"
+                  : "providerApply.wizard.careCompanionHint",
+              )}
+            </p>
+          ) : null}
           <p className="apply-label">{t("providerSetup.elderCareSkills")}</p>
           <div className="flex flex-wrap gap-2">
             {ELDER_PROVIDER_SKILLS.map((skill) => {
@@ -457,7 +494,7 @@ export function ProviderServiceRequestForm({
                 <button
                   key={skill}
                   type="button"
-                  className={`min-h-11 rounded-xl border px-3 text-xs font-bold ${on ? "border-brand bg-brand/10 text-brand" : "border-border"}`}
+                  className={`min-h-11 rounded-xl border px-3 text-xs font-bold ${on ? "border-brand bg-brand/10 text-brand-text" : "border-border"}`}
                   onClick={() =>
                     setElderSkills((skills) =>
                       on ? skills.filter((s) => s !== skill) : [...skills, skill],

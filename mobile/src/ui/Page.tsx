@@ -48,6 +48,7 @@ export function Page({
   scroll = true,
   scrollViewRef,
   onScrollOffset,
+  backgroundColor,
 }: {
   title: string;
   children: ReactNode;
@@ -63,6 +64,8 @@ export function Page({
   scroll?: boolean;
   scrollViewRef?: RefObject<KeyboardAwareScrollViewRef | null>;
   onScrollOffset?: (y: number) => void;
+  /** Page background; defaults to white. */
+  backgroundColor?: string;
 }) {
   const [refreshing, setRefreshing] = useState(false);
   const { i18n } = useTranslation();
@@ -72,7 +75,11 @@ export function Page({
   const tabScrollPad = tab ? tabScrollContentPadding(fontScale, insets.bottom) : undefined;
   return (
     <SafeAreaView
-      style={[ui.page, { direction: i18n.language === "ar" ? "rtl" : "ltr" }]}
+      style={[
+        ui.page,
+        backgroundColor ? { backgroundColor } : null,
+        { direction: i18n.language === "ar" ? "rtl" : "ltr" },
+      ]}
       edges={
         header
           ? headerBleed

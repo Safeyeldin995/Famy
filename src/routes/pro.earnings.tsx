@@ -117,7 +117,7 @@ function EarningsPage() {
   return (
     <ProviderShell>
       <PageHeader title={t("pro.earnings.title")} />
-      <div className="space-y-3 px-5 pb-6 pt-2">
+      <div className="pro-cols space-y-3 px-5 pb-6 pt-2">
         <LaunchCommissionBanner enabled={!!provider?.id} />
         <ProviderWalletPanel providerId={provider?.id} audience="pro" />
         <ProviderPayoutMethodsPanel providerId={provider?.id} audience="pro" />

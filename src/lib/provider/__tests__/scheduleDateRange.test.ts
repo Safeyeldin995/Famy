@@ -1,13 +1,15 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
-import ar from "@/lib/i18n/locales/ar";
-import en from "@/lib/i18n/locales/en";
+import ar from "../../i18n/locales/ar";
+import en from "../../i18n/locales/en";
 import {
   scheduleYears,
   scheduleToday,
   scheduleMonthDays,
   updateScheduleDate,
   validateScheduleRange,
+  resolveScheduleRange,
+  scheduleRangeErrorKey,
 } from "../scheduleDate";
 
 it("offers only the current and following year, including at the year boundary", () => {
@@ -55,4 +57,54 @@ it("provides every schedule translation referenced by the sheet in both locales"
       expect(value, key).not.toBe(key);
     }
   }
+});
+
+const day = (year: string, month: string, d: string) => ({ year, month, day: d });
+const today = new Date(2026, 11, 20, 10);
+it("resolves a range through one shared serialize and validation step", () => {
+  expect(resolveScheduleRange(day("2026", "12", "20"), day("2026", "12", "22"), true, today)).toEqual({
+    start: "2026-12-20",
+    end: "2026-12-22",
+    error: null,
+  });
+  // A single holiday ignores the end picker and ends on its own day.
+  expect(resolveScheduleRange(day("2026", "12", "20"), day("2020", "1", "1"), false, today)).toEqual({
+    start: "2026-12-20",
+    end: "2026-12-20",
+    error: null,
+  });
+});
+it("rejects invalid, past and reversed dates the same way for web and app", () => {
+  expect(resolveScheduleRange(day("2027", "2", "30"), day("2027", "3", "1"), true, today).error).toBe(
+    "invalidDate",
+  );
+  expect(resolveScheduleRange(day("2027", "2", "28"), day("", "3", "1"), true, today).error).toBe(
+    "invalidDate",
+  );
+  expect(resolveScheduleRange(day("2026", "12", "19"), day("2026", "12", "25"), true, today).error).toBe(
+    "startPast",
+  );
+  expect(resolveScheduleRange(day("2026", "12", "25"), day("2026", "12", "21"), true, today).error).toBe(
+    "endBeforeStart",
+  );
+  expect(scheduleRangeErrorKey("invalidDate")).toBe("pro.schedule.invalidDate");
+});
+it("shows the same Arabic errors from the shared locale on web and app", () => {
+  const schedule = (ar as unknown as { pro: { schedule: Record<string, string> } }).pro.schedule;
+  for (const error of ["invalidDate", "startPast", "endBeforeStart"] as const) {
+    expect(schedule[error], error).toBeTypeOf("string");
+    expect(schedule[error]).not.toBe("");
+  }
+  expect(schedule.invalidDate).toBe("اختر تاريخا صحيحا");
+});
+it("keeps the app sheet on the shared helpers with no local serialize or validation", () => {
+  const app = readFileSync("mobile/src/ui/provider/ScheduleDateSheet.tsx", "utf8");
+  const web = readFileSync("src/components/provider/ScheduleDateSheet.tsx", "utf8");
+  for (const source of [app, web]) {
+    expect(source).toContain("resolveScheduleRange");
+    expect(source).toContain("scheduleRangeErrorKey");
+  }
+  expect(app).not.toMatch(/const serialize\b/);
+  expect(app).not.toMatch(/padStart/);
+  expect(app).not.toContain("pro.schedule.startPast");
 });

@@ -138,7 +138,7 @@ export function LessonReportForm({
           data-testid="lesson-report-covered"
         />
         {has("covered") ? (
-          <span className="text-pro-12 font-bold text-coral">
+          <span className="text-pro-12 font-bold text-brand-text">
             {t("lessonReport.fieldErrors.covered")}
           </span>
         ) : null}
@@ -171,7 +171,7 @@ export function LessonReportForm({
               onChange={(v) => set({ musicInstrument: v })}
             />
             {has("musicInstrument") ? (
-              <p className="text-pro-12 font-bold text-coral">
+              <p className="text-pro-12 font-bold text-brand-text">
                 {t("lessonReport.fieldErrors.musicInstrument")}
               </p>
             ) : null}
@@ -186,7 +186,7 @@ export function LessonReportForm({
               onChange={(v) => set({ musicLevel: v })}
             />
             {has("musicLevel") ? (
-              <p className="text-pro-12 font-bold text-coral">
+              <p className="text-pro-12 font-bold text-brand-text">
                 {t("lessonReport.fieldErrors.musicLevel")}
               </p>
             ) : null}
@@ -226,7 +226,7 @@ export function LessonReportForm({
           onChange={(v) => set({ understanding: v })}
         />
         {has("understanding") ? (
-          <p className="text-pro-12 font-bold text-coral">
+          <p className="text-pro-12 font-bold text-brand-text">
             {t("lessonReport.fieldErrors.understanding")}
           </p>
         ) : null}
@@ -275,10 +275,10 @@ function QuranRanges({
   if (loadError) {
     return (
       <div className="space-y-2">
-        <p className="text-pro-13 text-coral">{t("lessonReport.loadError")}</p>
+        <p className="text-pro-13 text-brand-text">{t("lessonReport.loadError")}</p>
         <button
           type="button"
-          className="text-pro-13 font-bold text-brand underline"
+          className="text-pro-13 font-bold text-brand-text underline"
           onClick={onRetry}
         >
           {t("common.tryAgain")}
@@ -327,7 +327,7 @@ function QuranRanges({
                 <button
                   type="button"
                   aria-label={t("lessonReport.write.removeRange")}
-                  className="focus-ring grid h-11 w-11 shrink-0 place-items-center rounded-full text-coral hover:bg-coral/10"
+                  className="focus-ring grid h-11 w-11 shrink-0 place-items-center rounded-full text-brand-text hover:bg-coral/10"
                   onClick={() => remove(i)}
                 >
                   <Trash2 className="h-5 w-5" strokeWidth={ICON_STROKE} aria-hidden />
@@ -415,12 +415,12 @@ function QuranRanges({
         );
       })}
       {error ? (
-        <p className="text-pro-12 font-bold text-coral">{t(`lessonReport.fieldErrors.${error}`)}</p>
+        <p className="text-pro-12 font-bold text-brand-text">{t(`lessonReport.fieldErrors.${error}`)}</p>
       ) : null}
       {draft.quran.length < QURAN_ENTRIES_MAX ? (
         <button
           type="button"
-          className="focus-ring inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-pro-13 font-bold text-brand"
+          className="focus-ring inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-pro-13 font-bold text-brand-text"
           onClick={add}
         >
           <Plus className="h-4 w-4" strokeWidth={ICON_STROKE} aria-hidden />

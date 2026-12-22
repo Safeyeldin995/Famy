@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { PILL_TONES, PILL_TONES_DARK } from "../emailLayout";
 import {
   emailActionUrl,
   renderNotificationEmail,
@@ -81,9 +82,10 @@ describe("notification email template", () => {
     };
     const ar = renderNotificationEmail({ ...base, locale: "ar" });
     expect(ar.html).toContain('lang="ar" dir="rtl"');
-    expect(ar.html).toContain("max-width:600px");
-    expect(ar.html).toContain("font-size:16px;line-height:1.8");
-    expect(ar.html).toContain("Tahoma");
+    expect(ar.html).toContain("max-width:560px");
+    expect(ar.html).toContain("font-size:16px;line-height:1.7");
+    expect(ar.html).toContain("'Noto Kufi Arabic'");
+    expect(ar.html).toContain("fonts.googleapis.com");
     expect(ar.html).toContain("display:none;max-height:0");
     expect(ar.html).toContain(">عرض التفاصيل</a>");
     expect(ar.html).toContain("<v:roundrect");
@@ -94,11 +96,10 @@ describe("notification email template", () => {
     expect(ar.html).toContain('role="presentation"');
     expect(ar.html).toContain("prefers-color-scheme:dark");
     expect(ar.html).toContain(`href="${ORIGIN}/contact"`);
-    expect(ar.html).toContain("text-align:right");
+    expect(ar.html).toContain("text-align:center");
     const en = renderNotificationEmail({ ...base, locale: "en" });
     expect(en.html).toContain('lang="en" dir="ltr"');
     expect(en.html).toContain(">View details</a>");
-    expect(en.html).toContain("text-align:left");
     expect(en.html).not.toContain("عرض التفاصيل");
   });
 
@@ -227,11 +228,9 @@ describe("notification email design v2", () => {
       kind: "campaign",
     });
     expect(ar.html).toContain('lang="ar" dir="rtl"');
-    expect(ar.html).toContain("text-align:right");
     expect(ar.html).toContain("فريق فامي");
-    expect(ar.html).toMatch(/display:none;max-height:0[^>]*>قبلت المحفظة طلبك</);
+    expect(ar.html).toMatch(/display:none;max-height:0[^>]*>قبلت المحفظة طلبك/);
     expect(en.html).toContain('lang="en" dir="ltr"');
-    expect(en.html).toContain("text-align:left");
     expect(en.html).toContain("The Famy team");
     expect(en.html).toContain(">Learn more</a>");
     expect(en.html).toContain(
@@ -240,6 +239,79 @@ describe("notification email design v2", () => {
     expect(en.html).not.toContain(">F</td>");
     expect(en.html).not.toMatch(/[\u0600-\u06FF]/);
     expect(en.text).toContain("Contact support: " + ORIGIN + "/contact");
+  });
+});
+
+const ALL_KINDS = [
+  "booking_confirmed",
+  "booking_request",
+  "booking_declined",
+  "booking_expired",
+  "booking_cancelled",
+  "booking_cancelled_by_you",
+  "payment_received",
+  "wallet_credited",
+  "wallet_lesson_refund",
+  "lesson_report_ready",
+  "booking_reminder",
+  "provider_onboarding_approved",
+  "provider_onboarding_needs_changes",
+  "provider_onboarding_rejected",
+  "admin_test",
+];
+
+describe("notification email: auth design parity", () => {
+  const base = {
+    recipientName: "منى",
+    titleAr: "تم تأكيد حجزك",
+    titleEn: "Your booking is confirmed",
+    bodyAr: "قبلت المحفظة طلبك",
+    bodyEn: "Your provider accepted",
+    deepLink: "/booking/abc",
+    siteOrigin: "https://famyeg.com",
+  };
+  const visibleText = (html: string) =>
+    html
+      .replace(/<style[\s\S]*?<\/style>/g, "")
+      .replace(/<!--[\s\S]*?-->/g, "")
+      .replace(/<[^>]+>/g, " ");
+
+  it.each(ALL_KINDS)("renders %s with one button, the logo and no raw URL", (kind) => {
+    const email = renderNotificationEmail({ ...base, locale: "ar", kind });
+    expect(email.subject).toBe("تم تأكيد حجزك");
+    expect(email.html).toContain('src="https://famyeg.com/email/famy-wordmark.png"');
+    expect(email.html).toContain("prefers-color-scheme:dark");
+    expect(email.html).toContain("'Noto Kufi Arabic'");
+    expect(email.html.match(/class="fm-btn" href=/g)).toHaveLength(1);
+    expect(email.html).toContain("افتح الرابط من هنا");
+    expect(email.html).toContain("open this link");
+    expect(email.html).toContain("Your provider accepted");
+    expect(visibleText(email.html)).not.toMatch(/https?:\/\//);
+    expect(email.text.length).toBeGreaterThan(0);
+  });
+
+  it("escapes user data in the Arabic and English sections", () => {
+    const email = renderNotificationEmail({
+      ...base,
+      locale: "ar",
+      recipientName: "<b>x</b>",
+      titleEn: "<script>alert(1)</script>",
+      bodyEn: '"><img src=x>',
+      bodyAr: "<i>y</i>",
+    });
+    expect(email.html).not.toContain("<script>");
+    expect(email.html).not.toContain("<i>y</i>");
+    expect(email.html).not.toContain("<b>x</b>");
+    expect(email.html).not.toContain("<img src=x>");
+    expect(email.html.match(/<img /g)).toHaveLength(1);
+  });
+
+  it("omits the English section for English locale and when no English copy exists", () => {
+    const en = renderNotificationEmail({ ...base, locale: "en" });
+    expect(en.html).not.toContain("افتح الرابط من هنا");
+    expect(en.html.match(/open this link/g)).toHaveLength(1);
+    const noEn = renderNotificationEmail({ ...base, locale: "ar", titleEn: null, bodyEn: null });
+    expect(noEn.html).not.toContain("open this link");
   });
 });
 
@@ -316,5 +388,45 @@ describe("admin notification helpers", () => {
     expect(isRetryable({ channel: "in_app", status: "unread" })).toBe(false);
     expect(notificationStatusTone("dead")).toBe("bad");
     expect(notificationStatusTone("no_device")).toBe("warn");
+  });
+});
+
+function luminance(hex: string): number {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const v = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+}
+function contrast(a: string, b: string): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi! + 0.05) / (lo! + 0.05);
+}
+
+describe("status pill contrast", () => {
+  it.each(["success", "warning", "neutral", "brand"] as const)(
+    "%s is at least 4.5:1 in light and dark mode",
+    (tone) => {
+      expect(contrast(PILL_TONES[tone].fg, PILL_TONES[tone].bg)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(PILL_TONES_DARK[tone].fg, PILL_TONES_DARK[tone].bg)).toBeGreaterThanOrEqual(
+        4.5,
+      );
+    },
+  );
+
+  it("emits the dark-mode override for each tone", () => {
+    const email = renderNotificationEmail({
+      locale: "ar",
+      recipientName: null,
+      titleAr: "ت",
+      titleEn: null,
+      bodyAr: null,
+      bodyEn: null,
+      deepLink: null,
+      siteOrigin: ORIGIN,
+      kind: "booking_confirmed",
+    });
+    expect(email.html).toContain('class="fm-pill-success"');
+    expect(email.html).toContain(".fm-pill-success{background:#12301f !important");
   });
 });

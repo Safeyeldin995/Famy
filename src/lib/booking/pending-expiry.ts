@@ -82,6 +82,25 @@ export function creationMinHours(
   return Math.max(settings.min_hours_before_start, Math.max(0, providerMinNoticeHours));
 }
 
+/**
+ * Which notice rule a slot lookup applies:
+ * - "create": a new booking, `create_booking`'s floor (creationMinHours).
+ * - "reschedule": moving an existing booking. `assert_reschedule_slot` runs
+ *   `check_booking_slot`, which needs only the provider's min_notice_hours; the
+ *   booking_expiry creation floor does not apply (issue #934).
+ */
+export type SlotNoticePolicy = "create" | "reschedule";
+
+/** Earliest start, in hours from now, that the server accepts under `policy`. */
+export function slotMinNoticeHours(
+  policy: SlotNoticePolicy,
+  providerMinNoticeHours: number,
+  settings: BookingExpirySettings = DEFAULT_BOOKING_EXPIRY_SETTINGS,
+): number {
+  if (policy === "reschedule") return Math.max(0, providerMinNoticeHours);
+  return creationMinHours(providerMinNoticeHours, settings);
+}
+
 export type RespondWithinParts =
   { kind: "minutes"; count: number } | { kind: "hours"; count: number } | { kind: "overdue" };
 

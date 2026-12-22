@@ -25,7 +25,7 @@ import { BookingProblem } from "./BookingProblem";
 import { useToast } from "./Toast";
 import { customerRebookParams, shouldShowCustomerRebook } from "@shared/booking/customerRebook";
 import { hapticSuccess } from "./haptics";
-import { cancelBlockReason, cancelFeeState } from "@/lib/cancelConfirm";
+import { cancelBlockReason, cancelFeeState } from "@shared/booking/cancelConfirm";
 export function BookingActions({
   booking,
   suppressRebook = false,

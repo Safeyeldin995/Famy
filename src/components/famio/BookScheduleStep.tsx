@@ -212,7 +212,7 @@ export function BookScheduleStep({
 
         {slotsLoading || scanning ? (
           <div className="mt-3 flex items-center gap-2 rounded-[1.25rem] border border-border/50 bg-surface-2/80 px-4 py-3">
-            <Loader2 className="h-4 w-4 shrink-0 animate-spin text-brand" aria-hidden="true" />
+            <Loader2 className="h-4 w-4 shrink-0 animate-spin text-brand-text" aria-hidden="true" />
             <p className="text-sm font-semibold text-muted-foreground">
               {scanning
                 ? t("bookFlow.scanningDates", "Finding the next available day…")
@@ -225,7 +225,7 @@ export function BookScheduleStep({
               icon="calendar"
               title={t("common.errorTitle", "Something went wrong")}
               body={t("bookFlow.slotsLoadError")}
-              action={<button type="button" className="min-h-11 px-4 font-bold text-brand" onClick={onRetry}>{t("common.retry")}</button>}
+              action={<button type="button" className="min-h-11 px-4 font-bold text-brand-text" onClick={onRetry}>{t("common.retry")}</button>}
             />
           </div>
         ) : showEmptyDay ? (
@@ -234,7 +234,7 @@ export function BookScheduleStep({
               icon="calendar"
               title={t("bookFlow.noSlots")}
               body={t("bookFlow.noSlotsBody")}
-              action={<button type="button" className="min-h-11 px-4 font-bold text-brand" onClick={() => document.getElementById("booking-date")?.focus()}>{t("bookingUx.changeDate")}</button>}
+              action={<button type="button" className="min-h-11 px-4 font-bold text-brand-text" onClick={() => document.getElementById("booking-date")?.focus()}>{t("bookingUx.changeDate")}</button>}
             />
           </div>
         ) : filteredSlots.length === 0 && hasSlotsForSelectedDate ? (

@@ -18,11 +18,12 @@ import { AvatarArt } from "@/components/avatar/AvatarArt";
 import { avatarArtKind } from "@/lib/avatar/avatarStyle";
 import { useCancellationReasons, type CancellationReasonRow } from "@/lib/db/cancellation-queries";
 import { currentLang } from "@/lib/i18n";
+import { SupportTicketNumber } from "@/components/support/SupportTicketNumber";
 import { BOOKING_TIMELINE_STEPS } from "@/lib/utils";
 import { EMPTY_STATE_ICONS, type EmptyStateIconName } from "@/lib/icons/emptyStateIcons";
 import { ICON_STROKE, ICON_STROKE_BOLD } from "@/lib/icons/constants";
-import { isPreviewRoute } from "@/lib/preview/constants";
 import { v5SegmentedTab, v5SegmentedTrack } from "@/lib/web/v5Classes";
+import { cancelBlockReason, type CancelFeeState } from "@/lib/booking/cancelConfirm";
 
 /**
  * Single shared avatar renderer for the whole app (Issue #4 fix). Resolves
@@ -63,14 +64,24 @@ export function PhoneFrame({
   children,
   bg = "bg-surface-2",
   className = "",
+  wide = false,
 }: {
   children: ReactNode;
   bg?: string;
   className?: string;
+  /** Customer pages on a desktop screen: a 1120px (or 720px "narrow") column instead of the phone column. */
+  wide?: boolean | "narrow";
 }) {
+  // "narrow": forms and single-record pages, a readable 720px column on desktop.
+  const width =
+    wide === "narrow"
+      ? "phone-wide max-w-md lg:max-w-[720px] lg:px-6"
+      : wide
+        ? "phone-wide max-w-md lg:max-w-[1120px] lg:px-6"
+        : "max-w-md";
   return (
     <div
-      className={`mx-auto flex min-h-dvh w-full min-w-0 max-w-md flex-col overflow-x-hidden ${bg} ${className}`}
+      className={`mx-auto flex min-h-dvh w-full min-w-0 ${width} flex-col overflow-x-hidden ${bg} ${className}`}
     >
       {children}
     </div>
@@ -87,7 +98,7 @@ export function AppShell({
   bg?: string;
 }) {
   return (
-    <PhoneFrame bg={bg}>
+    <PhoneFrame bg={bg} wide>
       <main className={`flex-1 ${hideNav ? "" : "pb-24"}`}>{children}</main>
       {!hideNav && <BottomNav />}
     </PhoneFrame>
@@ -110,7 +121,7 @@ export function BottomNav() {
         <div className="safe-bottom mx-3 mb-3 rounded-[1.75rem] border border-border/50 bg-surface/85 shadow-float backdrop-blur-2xl">
           <ul className="grid grid-cols-4">
             {tabs.map((tab) => {
-              const to = isPreviewRoute() ? `/preview${tab.to}` : tab.to;
+              const to = tab.to;
               const active = pathname === to || pathname.startsWith(to + "/");
               const Icon = tab.icon;
               const label = t(tab.labelKey);
@@ -124,14 +135,14 @@ export function BottomNav() {
                   >
                     <span
                       className={`relative grid h-9 w-14 place-items-center rounded-full transition-all duration-200 ${
-                        active ? "bg-brand/12 text-brand" : "text-muted-foreground"
+                        active ? "bg-brand/12 text-brand-text" : "text-muted-foreground"
                       }`}
                     >
                       <Icon className="h-5 w-5" strokeWidth={active ? 2.5 : 1.75} />
                     </span>
                     <span
                       className={`text-pro-12 font-extrabold tracking-wide ${
-                        active ? "text-brand" : "text-muted-foreground"
+                        active ? "text-brand-text" : "text-muted-foreground"
                       }`}
                     >
                       {label}
@@ -330,7 +341,7 @@ export function StatusPill({
   tone?: "brand" | "ink" | "success" | "warning" | "muted";
 }) {
   const map = {
-    brand: "bg-brand/10 text-brand",
+    brand: "bg-brand/10 text-brand-text",
     ink: "bg-ink/10 text-ink",
     success: "bg-success/15 text-success",
     warning: "bg-warning/15 text-warning",
@@ -408,7 +419,7 @@ export function RoleSelectCard({
       {Icon ? (
         <span
           className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${
-            active ? "bg-brand/10 text-brand" : "bg-surface-2 text-muted-foreground"
+            active ? "bg-brand/10 text-brand-text" : "bg-surface-2 text-muted-foreground"
           }`}
         >
           <Icon className="h-5 w-5" strokeWidth={ICON_STROKE_BOLD} aria-hidden="true" />
@@ -447,7 +458,7 @@ export function Badge({
 }) {
   const map = {
     navy: "bg-navy/10 text-navy",
-    coral: "bg-coral/10 text-coral",
+    coral: "bg-coral/10 text-brand-text",
     mint: "bg-mint/20 text-foreground",
     muted: "bg-muted text-muted-foreground",
   } as const;
@@ -508,7 +519,7 @@ export function EmptyState({
   const Icon = EMPTY_STATE_ICONS[icon];
   return (
     <div className="py-12 text-center animate-rise">
-      <div className="mx-auto grid h-20 w-20 place-items-center rounded-[1.75rem] bg-brand/8 text-brand">
+      <div className="mx-auto grid h-20 w-20 place-items-center rounded-[1.75rem] bg-brand/8 text-brand-text">
         <Icon className="h-9 w-9" strokeWidth={ICON_STROKE} aria-hidden="true" />
       </div>
       <div className="mt-4 text-lg font-extrabold tracking-tight text-foreground">{title}</div>
@@ -532,7 +543,7 @@ export function ErrorState({
   const { t } = useTranslation();
   return (
     <div className="py-16 px-6 text-center animate-rise">
-      <div className="mx-auto grid h-20 w-20 place-items-center rounded-[1.75rem] bg-brand/10 text-brand">
+      <div className="mx-auto grid h-20 w-20 place-items-center rounded-[1.75rem] bg-brand/10 text-brand-text">
         <AlertCircle className="h-9 w-9" />
       </div>
       <div className="mt-5 text-lg font-extrabold tracking-tight">
@@ -681,6 +692,8 @@ export function CancelBookingDialog({
   confirmLabel,
   cancelLabel,
   pending = false,
+  feeState,
+  onRetryFee,
   onCancel,
   onConfirm,
 }: {
@@ -694,12 +707,22 @@ export function CancelBookingDialog({
   confirmLabel: string;
   cancelLabel: string;
   pending?: boolean;
+  /**
+   * Customer cancel only (#741, D1): while the fee is loading or failed to load,
+   * «تأكيد» stays disabled. Omitted for provider/admin, where no fee is shown.
+   */
+  feeState?: CancelFeeState;
+  onRetryFee?: () => void;
   onCancel: () => void;
   onConfirm: (reasonId: string, note: string) => void;
 }) {
   const reasonsQ = useCancellationReasons(actorType);
   const [reasonId, setReasonId] = useState("");
   const [note, setNote] = useState("");
+  // «تأكيد» stays pressable: pressing it without a reason shows why instead of
+  // doing nothing (a dimmed button gave no feedback and looked broken).
+  const [tried, setTried] = useState(false);
+  const { t } = useTranslation();
   const isAr = currentLang() === "ar";
   if (!open) return null;
 
@@ -708,7 +731,14 @@ export function CancelBookingDialog({
       !bookingStatus || r.applicable_statuses.includes(bookingStatus as any),
   );
   const selected = reasons.find((r) => r.id === reasonId);
-  const canConfirm = !!selected && (!selected.requires_note || note.trim().length > 0);
+  const block = cancelBlockReason({
+    feeState: feeState ?? "free",
+    reasonSelected: !!selected,
+    requiresNote: !!selected?.requires_note,
+    note,
+  });
+  const feeBlocked = block === "fee";
+  const canConfirm = block === null;
 
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 px-6" onClick={onCancel}>
@@ -724,10 +754,12 @@ export function CancelBookingDialog({
             <select
               value={reasonId}
               onChange={(e) => setReasonId(e.target.value)}
+              aria-invalid={tried && !selected ? true : undefined}
+              aria-describedby="cancel-booking-reason-hint"
               className="mt-1 h-11 w-full rounded-2xl border border-border bg-surface-2 px-3 text-sm outline-none"
             >
               <option value="" disabled>
-                {reasonLabel}
+                {t("pro.booking.chooseReason")}
               </option>
               {reasons.map((r) => (
                 <option key={r.id} value={r.id}>
@@ -748,6 +780,41 @@ export function CancelBookingDialog({
           />
         )}
 
+        {feeState === "loading" ? (
+          <p
+            data-testid="cancel-fee-loading"
+            role="status"
+            className="mt-3 animate-pulse text-xs text-muted-foreground"
+          >
+            {t("bookingDetail.cancelFeeLoading")}
+          </p>
+        ) : feeState === "error" ? (
+          <div
+            data-testid="cancel-fee-error"
+            role="alert"
+            className="mt-3 flex items-center justify-between gap-2 text-xs font-bold text-destructive"
+          >
+            <span>{t("bookingDetail.cancelFeeLoadFailed")}</span>
+            {onRetryFee ? (
+              <button
+                type="button"
+                onClick={onRetryFee}
+                className="shrink-0 rounded-full border border-border px-3 py-1 text-xs font-extrabold text-foreground"
+              >
+                {t("common.retry")}
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+        {(block === "reason" || block === "note") && !pending ? (
+          <p
+            id="cancel-booking-reason-hint"
+            role={tried ? "alert" : undefined}
+            className={`mt-3 text-xs ${tried ? "font-bold text-destructive" : "text-muted-foreground"}`}
+          >
+            {t("pro.booking.chooseReason")}
+          </p>
+        ) : null}
         <div className="mt-4 flex gap-2">
           <button
             onClick={onCancel}
@@ -757,8 +824,21 @@ export function CancelBookingDialog({
             {cancelLabel}
           </button>
           <button
-            onClick={() => onConfirm(reasonId, note.trim())}
-            disabled={pending || !canConfirm}
+            type="button"
+            onClick={() => {
+              if (!canConfirm) {
+                setTried(true);
+                return;
+              }
+              onConfirm(reasonId, note.trim());
+            }}
+            disabled={pending || feeBlocked}
+            data-testid="cancel-booking-confirm"
+            aria-describedby={
+              (block === "reason" || block === "note") && !pending
+                ? "cancel-booking-reason-hint"
+                : undefined
+            }
             className="h-12 flex-1 rounded-full bg-brand text-sm font-extrabold text-brand-foreground disabled:opacity-50"
           >
             {confirmLabel}
@@ -794,6 +874,7 @@ export function CaseDialog({
   confirmLabel,
   cancelLabel,
   pending = false,
+  successTicketNumber = null,
   onCancel,
   onConfirm,
 }: {
@@ -813,6 +894,8 @@ export function CaseDialog({
   confirmLabel: string;
   cancelLabel: string;
   pending?: boolean;
+  /** After a support ticket is sent: show «رقم البلاغ» with copy instead of the form. */
+  successTicketNumber?: string | null;
   onCancel: () => void;
   onConfirm: (payload: {
     category?: string;
@@ -827,6 +910,8 @@ export function CaseDialog({
   const [reason, setReason] = useState("");
   const [description, setDescription] = useState("");
   const [evidenceFile, setEvidenceFile] = useState<File | undefined>(undefined);
+  const [tried, setTried] = useState(false);
+  const { t } = useTranslation();
   if (!open) return null;
 
   const requiresSubject = !!subjectLabel;
@@ -836,6 +921,35 @@ export function CaseDialog({
     (!requiresReason || reason.trim().length > 0) &&
     (!requiresSubject || subject.trim().length > 0) &&
     (!requiresDescription || description.trim().length >= 10);
+  // Same pattern as CancelBookingDialog: the button stays pressable and says what is missing.
+  const missingHint =
+    requiresSubject && !subject.trim()
+      ? t("bookingDetail.subjectMissing")
+      : requiresReason && !reason.trim()
+        ? t("bookingDetail.reasonMissing")
+        : requiresDescription && description.trim().length < 10
+          ? t("helpC.reportMinLength")
+          : null;
+
+  if (successTicketNumber) {
+    return (
+      <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 px-6" onClick={onCancel}>
+        <Card className="w-full max-w-sm p-5" onClick={(e) => e.stopPropagation()}>
+          <div className="text-base font-extrabold">{title}</div>
+          <div className="mt-3">
+            <SupportTicketNumber ticketNumber={successTicketNumber} />
+          </div>
+          <button
+            type="button"
+            onClick={onCancel}
+            className="mt-4 h-12 w-full rounded-full border border-border bg-surface text-sm font-extrabold"
+          >
+            {t("helpC.reportClose")}
+          </button>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 px-6" onClick={onCancel}>
@@ -904,6 +1018,15 @@ export function CaseDialog({
           </label>
         )}
 
+        {missingHint && !pending ? (
+          <p
+            id="case-dialog-missing-hint"
+            role={tried ? "alert" : undefined}
+            className={`mt-3 text-xs ${tried ? "font-bold text-destructive" : "text-muted-foreground"}`}
+          >
+            {missingHint}
+          </p>
+        ) : null}
         <div className="mt-4 flex gap-2">
           <button
             onClick={onCancel}
@@ -913,16 +1036,22 @@ export function CaseDialog({
             {cancelLabel}
           </button>
           <button
-            onClick={() =>
+            type="button"
+            onClick={() => {
+              if (!canConfirm) {
+                setTried(true);
+                return;
+              }
               onConfirm({
                 category: categoryOptions ? category : undefined,
                 subject: requiresSubject ? subject.trim() : undefined,
                 reason: reason.trim(),
                 description: requiresDescription ? description.trim() : undefined,
                 evidenceFile,
-              })
-            }
-            disabled={pending || !canConfirm}
+              });
+            }}
+            disabled={pending}
+            aria-describedby={missingHint && !pending ? "case-dialog-missing-hint" : undefined}
             className="h-12 flex-1 rounded-full bg-brand text-sm font-extrabold text-brand-foreground disabled:opacity-50"
           >
             {confirmLabel}

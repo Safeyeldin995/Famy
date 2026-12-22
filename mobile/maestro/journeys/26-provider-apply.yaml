@@ -1,0 +1,186 @@
+appId: com.famy.app
+name: Provider application, steps 1 to 3 (stops before submitting)
+---
+# Seeded applicant (qa/local-ci/fixtures.mjs applicant): signed up as a provider, never applied.
+# Steps 2 and 3 open by link so the screens are covered without a camera. Nothing is submitted.
+# Same sign-in as _sign-in.yaml, without its «حسابي» check: an applicant has no tabs yet.
+- runFlow: _first-run.yaml
+- tapOn:
+    id: "auth-phone-input"
+- inputText: ${CI_APPLICANT_PHONE}
+- tapOn:
+    id: "auth-continue"
+- extendedWaitUntil:
+    visible:
+      id: "auth-password-input"
+    timeout: 20000
+- tapOn:
+    id: "auth-password-input"
+- inputText: ${CI_PASSWORD}
+- hideKeyboard
+- tapOn: "(تسجيل الدخول|Sign in)"
+- runFlow: _dismiss-system-dialogs.yaml
+- runFlow:
+    when:
+      visible: "Allow"
+    commands:
+      - tapOn: "Allow"
+# The applicant is seeded with birth date, governorate and a photo, so step 1 is valid.
+# The name keeps its prefill. Open step 1 by link: the app may resume on a later step.
+- extendedWaitUntil:
+    visible:
+      id: "apply-continue"
+    timeout: 40000
+- openLink: famy://pro-apply?step=1
+- extendedWaitUntil:
+    visible:
+      id: "apply-name"
+    timeout: 30000
+- assertVisible: ".*(الخطوة 1 من 3|Step 1 of 3).*"
+- assertVisible:
+    id: "apply-photo-camera"
+- assertVisible:
+    id: "apply-photo-photos"
+- takeScreenshot: apply-step-1-arabic
+# Next moves to step 2.
+- tapOn:
+    id: "apply-continue"
+# Step 2: what you offer.
+- extendedWaitUntil:
+    visible: ".*(الخطوة 2 من 3|Step 2 of 3).*"
+    timeout: 30000
+# First question: the type of work, as three cards. Services show only after one is picked.
+- assertVisible:
+    id: "apply-type-babysitting"
+- assertVisible:
+    id: "apply-type-elder-care"
+- assertVisible:
+    id: "apply-type-teacher"
+- assertNotVisible:
+    id: "apply-services"
+- takeScreenshot: apply-step-2-arabic
+- tapOn:
+    id: "apply-type-elder-care"
+# One question at a time: the work type collapses to the chosen card, then areas, then services.
+- assertNotVisible:
+    id: "apply-type-teacher"
+- assertNotVisible:
+    id: "apply-services"
+- tapOn:
+    id: "apply-zone-.*"
+- assertVisible:
+    id: "apply-services"
+# Service toggles use the service slug (apply-service-<slug>), not the category.
+- scrollUntilVisible:
+    element:
+      id: "apply-service-elderly-companionship"
+    direction: DOWN
+- tapOn:
+    id: "apply-service-elderly-companionship"
+# Companions are allowed with a price range (seed matches Production), so both care types show.
+# The care-type cards open under the selected service card, below the fold on a phone.
+- scrollUntilVisible:
+    element:
+      id: "apply-care-companion"
+    direction: DOWN
+- assertVisible:
+    id: "apply-care-companion"
+- scrollUntilVisible:
+    element:
+      id: "apply-care-nurse"
+    direction: DOWN
+- assertVisible:
+    id: "apply-care-nurse"
+# Elder care asks the gender (the server needs it before submit and approval).
+# It sits below the services list. Maestro counts a block as fully visible when
+# only its top edge shows (it measures the on-screen part), so scroll to the
+# answer buttons at the bottom of the block, not to the block itself.
+- scrollUntilVisible:
+    element:
+      text: "(أنثى|Female)"
+    direction: DOWN
+- assertVisible:
+    id: "apply-gender"
+- assertVisible: "(ذكر|Male)"
+- takeScreenshot: apply-step-2-elder-care
+# Babysitting asks the most children per booking and the child ages.
+# The type cards are at the top of step 2.
+- scrollUntilVisible:
+    element:
+      id: "apply-type-change"
+    direction: UP
+- tapOn:
+    id: "apply-type-change"
+- tapOn:
+    id: "apply-type-babysitting"
+- tapOn:
+    text: "(Confirm|Change|تغيير)"
+    optional: true
+# One active babysitting service is picked for the applicant; its details sit below it.
+# Scroll to the age buttons, which close the block: the block id alone passes
+# when only its first row (the most children) is on screen.
+- scrollUntilVisible:
+    element:
+      id: "apply-age-.*"
+    direction: DOWN
+- assertVisible:
+    id: "apply-babysitting"
+- assertVisible: ".*(أعمار الأطفال الذين ترعاهم|Ages of the children you care for).*"
+- takeScreenshot: apply-step-2-babysitting
+# Switching to teacher: reopen the cards with «تغيير», then the mode question shows.
+# The type cards are at the top of step 2.
+- scrollUntilVisible:
+    element:
+      id: "apply-type-change"
+    direction: UP
+- tapOn:
+    id: "apply-type-change"
+- tapOn:
+    id: "apply-type-teacher"
+- tapOn:
+    text: "(Confirm|Change|تغيير)"
+    optional: true
+- assertVisible: ".*(كيف ستعمل|How will you work).*"
+# Step 3: identity. Camera first, one missing box, grey submit.
+- openLink: famy://pro-apply?step=3
+- extendedWaitUntil:
+    visible: ".*(الخطوة 3 من 3|Step 3 of 3).*"
+    timeout: 30000
+- assertVisible:
+    id: "apply-id-front"
+- assertVisible:
+    id: "apply-id-back"
+- assertVisible:
+    id: "apply-missing"
+- assertVisible: ".*(ينقص طلبك|missing from your application).*"
+- takeScreenshot: apply-step-3-arabic
+- assertNotVisible: ".*(حدث خطأ ما|حدثت مشكلة).*"
+# The same three steps in English: switch the language from the account menu.
+- openLink: famy://pro-apply?step=1
+- extendedWaitUntil:
+    visible:
+      id: "apply-name"
+    timeout: 30000
+- tapOn: "(حسابي|Account|My account)"
+- tapOn: ".*(اللغة|Language).*"
+- tapOn:
+    text: "(إلغاء|Cancel)"
+    optional: true
+# The app reopens on the step the user was on (autosave), so after the switch it is step 2.
+- extendedWaitUntil:
+    visible: ".*Step 2 of 3.*"
+    timeout: 20000
+- takeScreenshot: apply-step-2-english
+# Back to step 1 with the Back button.
+- tapOn:
+    id: "apply-back"
+- extendedWaitUntil:
+    visible: ".*Step 1 of 3.*"
+    timeout: 30000
+- takeScreenshot: apply-step-1-english
+# Step 3 opens by link, as in the Arabic part.
+- openLink: famy://pro-apply?step=3
+- extendedWaitUntil:
+    visible: ".*Step 3 of 3.*"
+    timeout: 30000
+- takeScreenshot: apply-step-3-english

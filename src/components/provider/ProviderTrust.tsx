@@ -89,7 +89,7 @@ export function ProviderTrustBadges({
           {modes.map(({ key, Icon }) => (
             <li
               key={key}
-              className="inline-flex items-center gap-1.5 rounded-full bg-brand/10 px-3 py-1 text-pro-12 font-bold text-brand"
+              className="inline-flex items-center gap-1.5 rounded-full bg-brand/10 px-3 py-1 text-pro-12 font-bold text-brand-text"
             >
               <Icon className="h-3.5 w-3.5" aria-hidden />
               {t(key === "online" ? "providerTrust.online" : "providerTrust.inPerson")}
@@ -193,7 +193,7 @@ export function PublicProviderReviews({
       {q.hasNextPage ? (
         <button
           type="button"
-          className="focus-ring h-11 w-full rounded-2xl border border-brand/40 text-pro-14 font-bold text-brand disabled:opacity-60"
+          className="focus-ring h-11 w-full rounded-2xl border border-brand/40 text-pro-14 font-bold text-brand-text disabled:opacity-60"
           onClick={() => void q.fetchNextPage()}
           disabled={q.isFetchingNextPage}
           aria-busy={q.isFetchingNextPage}

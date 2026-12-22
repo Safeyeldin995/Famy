@@ -51,7 +51,7 @@ function MoneyCard({
   tone?: "default" | "brand" | "warn";
 }) {
   const valueTone =
-    tone === "brand" ? "text-brand" : tone === "warn" ? "text-destructive" : "text-foreground";
+    tone === "brand" ? "text-brand-text" : tone === "warn" ? "text-destructive" : "text-foreground";
   return (
     <div className="flex flex-col gap-1 rounded-2xl border border-border bg-surface p-4 shadow-sm">
       <p className="text-sm font-bold text-foreground">{label}</p>
@@ -203,7 +203,7 @@ function AdminFinancePage() {
                 to="/admin/provider/$id"
                 params={{ id: accountRow.provider_id }}
                 hash="provider-account"
-                className="focus-ring text-sm font-bold text-brand"
+                className="focus-ring text-sm font-bold text-brand-text"
               >
                 {t("admin.finance.openProviderPage")}
               </Link>
@@ -404,7 +404,7 @@ function AdminFinancePage() {
                           to="/admin/provider/$id"
                           params={{ id: row.provider_id }}
                           hash="provider-account"
-                          className="focus-ring text-foreground hover:text-brand hover:underline"
+                          className="focus-ring text-foreground hover:text-brand-text hover:underline"
                         >
                           {row.full_name ?? "—"}
                         </Link>

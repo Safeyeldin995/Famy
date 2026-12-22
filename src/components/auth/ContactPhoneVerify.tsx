@@ -197,7 +197,7 @@ export function ContactPhoneVerify({
       <div className="flex flex-wrap items-center justify-between gap-2 text-pro-14">
         <button
           type="button"
-          className="min-h-11 font-bold text-brand disabled:text-muted-foreground"
+          className="min-h-11 font-bold text-brand-text disabled:text-muted-foreground"
           disabled={busy || resendIn > 0}
           onClick={() => void send()}
         >

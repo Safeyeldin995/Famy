@@ -1,5 +1,5 @@
 import { View } from "react-native";
-import { space } from "@/ui/theme";
+import { colors, space } from "@/ui/theme";
 import { useTranslation } from "react-i18next";
 import {
   canUploadDocument,
@@ -36,6 +36,7 @@ export default function ProDocumentsScreen() {
         <ProviderHeader title={t("providerDocuments.title")} action={<ProviderAccountMenu />} />
       }
       queries={[p, docsQ]}
+      backgroundColor={colors.surface2}
       contentStyle={{ gap: space.lg, paddingTop: space.xs }}
     >
       <QueryState query={p}>

@@ -194,7 +194,7 @@ function FlaggedTutor({
         <Link
           to="/admin/provider/$id"
           params={{ id: tutor.provider_id }}
-          className="focus-ring font-semibold text-brand underline"
+          className="focus-ring font-semibold text-brand-text underline"
         >
           {tutor.provider_name ?? "—"}
         </Link>

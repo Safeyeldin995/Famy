@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Link } from "@tanstack/react-router";
-import { useProPath } from "@/lib/provider/useProPath";
+import { proPath } from "@/lib/provider/proPath";
 import { groupTeachingRows } from "@/lib/tutoring/teachingGroups";
 import type { ProviderTeachingCapabilityRow } from "@/lib/db/teaching-queries";
 import { effectiveTeachingGroupStatuses } from "@/lib/provider/providerServiceReview";
@@ -14,7 +14,6 @@ export function TeachingGroupsSummary({
   serviceStatuses?: Record<string, string>;
 }) {
   const { t, i18n } = useTranslation();
-  const proPath = useProPath();
   const ar = i18n.language.startsWith("ar");
   const name = (row?: { name_ar: string; name_en: string } | null) =>
     row ? (ar ? row.name_ar : row.name_en) : "";
@@ -54,7 +53,7 @@ export function TeachingGroupsSummary({
       <Link
         to={proPath("/pro/setup/$item") as "/pro/setup/$item"}
         params={{ item: "subjects" }}
-        className="apply-li text-brand font-bold"
+        className="apply-li text-brand-text font-bold"
       >
         {t("providerProfileV3.addSubject")}
       </Link>

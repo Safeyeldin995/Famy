@@ -1,4 +1,5 @@
-import { PREVIEW_NOW_ISO } from "@/lib/preview/constants";
+import { localizedPlaceLabel } from "@/components/famio/customerAreaLabel";
+import { providerEarningLabelKey, providerEarningKind, type ProviderEarningBooking } from "@/lib/support/generalTicket";
 import { bookingTeachingSummary } from "@/lib/tutoring/bookingTeachingSummary";
 import { memberAgeTranslation, bookingMemberAgeTranslation } from "@/lib/familyMemberAge";
 import { BookingActionDock } from "@/components/provider/BookingActionDock";
@@ -62,7 +63,7 @@ import {
   LifeBuoy,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { proPath } from "@/lib/preview/previewPath";
+import { proPath } from "@/lib/provider/proPath";
 import { providerBookingValue } from "@/lib/earnings/aggregateProviderEarnings";
 import {
   ElderCareDetailsCard,
@@ -88,7 +89,7 @@ const SUPPORT_CATEGORIES: TicketCategory[] = [
 
 type DialogKind = "" | "decline" | "cancel" | "no_show" | "dispute" | "support";
 
-export function ProBookingDetail({ id, preview = false }: { id: string; preview?: boolean }) {
+export function ProBookingDetail({ id }: { id: string }) {
   const { t } = useTranslation();
   const lang = useLang();
   const dateLoc = lang === "ar" ? "ar-EG" : "en-US";
@@ -98,7 +99,7 @@ export function ProBookingDetail({ id, preview = false }: { id: string; preview?
   // Online lessons have their own page on the web (/online/lessons/<id>).
   useEffect(() => {
     if (
-      !preview &&
+      !false &&
       q.data &&
       String((q.data as { service_mode?: string }).service_mode) === "online"
     ) {
@@ -109,14 +110,13 @@ export function ProBookingDetail({ id, preview = false }: { id: string; preview?
         replace: true,
       });
     }
-  }, [preview, q.data, id, nav]);
+  }, [q.data, id, nav]);
   // Re-render on a clock so a time-locked step unlocks by itself.
-  const [nowMs, setNowMs] = useState(() => (preview ? +new Date(PREVIEW_NOW_ISO) : Date.now()));
+  const [nowMs, setNowMs] = useState(() => (Date.now()));
   useEffect(() => {
-    if (preview) return;
     const timer = window.setInterval(() => setNowMs(Date.now()), 30_000);
     return () => window.clearInterval(timer);
-  }, [preview]);
+  }, []);
   const mut = useProviderUpdateBookingStatus();
   const cancelBooking = useCancelBooking();
   const cancellationQ = useBookingCancellation(q.data?.status === "cancelled" ? id : undefined);
@@ -198,8 +198,8 @@ export function ProBookingDetail({ id, preview = false }: { id: string; preview?
         addr.floor && t("pro.booking.floor", { floor: addr.floor }),
         addr.apartment && t("pro.booking.apartment", { apartment: addr.apartment }),
         addr.compound,
-        addr.area,
-        addr.city,
+        addr.area && localizedPlaceLabel(addr.area, lang, t),
+        addr.city && localizedPlaceLabel(addr.city, lang, t),
       ]
         .filter(Boolean)
         .join("، ")
@@ -445,7 +445,7 @@ export function ProBookingDetail({ id, preview = false }: { id: string; preview?
                   b.family_member.emergency_contact_phone ? (
                     <a
                       href={`tel:${b.family_member.emergency_contact_phone}`}
-                      className="font-bold text-brand"
+                      className="font-bold text-brand-text"
                       dir="ltr"
                     >
                       {b.family_member.emergency_contact_name} ·{" "}
@@ -486,15 +486,24 @@ export function ProBookingDetail({ id, preview = false }: { id: string; preview?
           status={b.status}
           currentStart={b.start_at}
           currentEnd={b.end_at}
+          service={(b as { service?: import("@/lib/pricing/servicePackages").PackageService | null }).service ?? null}
         />
 
         <Card className="space-y-3 p-4">
           <div className="flex items-center justify-between gap-2">
             <span className="text-pro-14 font-bold">{t("pro.earnings.bookingValue")}</span>
-            <span className="whitespace-nowrap text-pro-22 font-extrabold text-brand">
+            <span className="whitespace-nowrap text-pro-22 font-extrabold text-brand-text">
               {formatEGP(providerBookingValue(b))}
             </span>
           </div>
+          {b.price_provider_net != null && Number.isFinite(Number(b.price_provider_net)) ? (
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-pro-14 font-bold">{t(providerEarningLabelKey(b.status, providerEarningKind(b as ProviderEarningBooking)))}</span>
+              <span className="whitespace-nowrap text-pro-16 font-extrabold">
+                {formatEGP(Number(b.price_provider_net))}
+              </span>
+            </div>
+          ) : null}
           <PaymentBlock bookingId={b.id} viewer="provider" bookingStatus={b.status} embedded />
           <details>
             <summary className="flex min-h-11 cursor-pointer items-center text-pro-12 font-bold text-muted-foreground">
@@ -505,7 +514,7 @@ export function ProBookingDetail({ id, preview = false }: { id: string; preview?
               <span>{formatEGP(Number(b.price_subtotal ?? 0))}</span>
             </div>
             {Number(b.price_discount ?? 0) > 0 && (
-              <div className="flex justify-between text-pro-13 text-coral">
+              <div className="flex justify-between text-pro-13 text-brand-text">
                 <span>{t("pro.booking.discount")}</span>
                 <span>−{formatEGP(Number(b.price_discount))}</span>
               </div>
@@ -538,7 +547,7 @@ export function ProBookingDetail({ id, preview = false }: { id: string; preview?
             <button
               onClick={() => setDialog("decline")}
               disabled={mut.isPending || cancelBooking.isPending}
-              className="focus-ring h-14 flex-1 rounded-2xl border border-coral bg-surface text-sm font-bold text-coral active:scale-[0.98] disabled:opacity-50"
+              className="focus-ring h-14 flex-1 rounded-2xl border border-coral bg-surface text-sm font-bold text-brand-text active:scale-[0.98] disabled:opacity-50"
             >
               {t("pro.booking.decline")}
             </button>
@@ -593,7 +602,7 @@ export function ProBookingDetail({ id, preview = false }: { id: string; preview?
               <button
                 onClick={() => setDialog("no_show")}
                 disabled={reportNoShowMut.isPending}
-                className="w-full py-2 text-xs font-semibold text-coral disabled:opacity-50"
+                className="w-full py-2 text-xs font-semibold text-brand-text disabled:opacity-50"
               >
                 {t("pro.booking.reportNoShow")}
               </button>
@@ -610,7 +619,7 @@ export function ProBookingDetail({ id, preview = false }: { id: string; preview?
               <button
                 onClick={() => setDialog("no_show")}
                 disabled={reportNoShowMut.isPending}
-                className="w-full py-2 text-xs font-semibold text-coral disabled:opacity-50"
+                className="w-full py-2 text-xs font-semibold text-brand-text disabled:opacity-50"
               >
                 {t("pro.booking.reportNoShow")}
               </button>
@@ -655,7 +664,7 @@ export function ProBookingDetail({ id, preview = false }: { id: string; preview?
           <button
             onClick={() => setDialog("dispute")}
             disabled={openDispute.isPending}
-            className="mt-2 w-full py-2 text-xs font-semibold text-coral disabled:opacity-50"
+            className="mt-2 w-full py-2 text-xs font-semibold text-brand-text disabled:opacity-50"
           >
             {t("pro.booking.disputeAction")}
           </button>
@@ -780,7 +789,7 @@ function Row({
 }) {
   const content = (
     <>
-      <span className="shrink-0 text-brand">{icon}</span>
+      <span className="shrink-0 text-brand-text">{icon}</span>
       <span className="shrink-0 text-pro-12 text-muted-foreground">{label}</span>
       <span className="min-w-0 flex-1 whitespace-pre-wrap text-end text-pro-13 font-bold">
         {href ? <bdi dir="ltr">{value}</bdi> : value}
@@ -789,7 +798,7 @@ function Row({
   );
   const className = "flex min-h-11 items-center gap-2 py-2";
   return href ? (
-    <a href={href} className={className + " focus-ring text-brand"}>
+    <a href={href} className={className + " focus-ring text-brand-text"}>
       {content}
     </a>
   ) : (

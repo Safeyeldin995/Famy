@@ -1,3 +1,17 @@
+User-agent: facebookexternalhit
+User-agent: Facebot
+Allow: /
+Allow: /provider/
+Disallow: /app
+Disallow: /admin
+Disallow: /staff
+Disallow: /pro
+Disallow: /preview
+Disallow: /api
+Disallow: /auth
+Disallow: /booking
+Disallow: /login
+
 User-agent: *
 Disallow: /
 Allow: /$
@@ -15,10 +29,12 @@ Allow: /online/tutors?lang=en$
 Allow: /online/tutors/
 Allow: /account/delete$
 Allow: /account/delete?lang=en$
-Allow: /content/terms$
-Allow: /content/terms?lang=en$
-Allow: /content/privacy$
-Allow: /content/privacy?lang=en$
+Allow: /terms$
+Allow: /terms?lang=en$
+Allow: /privacy$
+Allow: /privacy?lang=en$
+Allow: /data-deletion$
+Allow: /data-deletion?lang=en$
 Allow: /provider/
 Allow: /assets/
 Allow: /og-image.jpg

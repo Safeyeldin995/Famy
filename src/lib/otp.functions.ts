@@ -3,6 +3,7 @@
  */
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { isPasswordValid } from "@/lib/auth/passwordRule";
 import { AVATAR_STYLES } from "@/lib/avatar/avatarStyle";
 
 const SendSchema = z.object({
@@ -17,7 +18,7 @@ const VerifyFirebaseSchema = z.object({
   idToken: z.string().min(20),
 });
 const PasswordSchema = z.object({
-  password: z.string().min(8),
+  password: z.string().refine(isPasswordValid),
   /** «النوع» chosen at sign-up; optional so older app builds keep working. */
   avatarStyle: z.enum(AVATAR_STYLES).optional(),
 });

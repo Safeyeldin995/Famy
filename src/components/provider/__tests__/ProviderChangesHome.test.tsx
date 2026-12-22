@@ -2,7 +2,8 @@ import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import i18n from "@/lib/i18n";
-import { PendingHomeView, ProviderPendingHome } from "../ProviderPendingHome";
+import { PendingHomeFixture } from "./fixtures/pendingHomeFixture";
+import { PendingHomeView } from "../ProviderPendingHome";
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: i18n.getFixedT("ar"), i18n: { dir: () => "rtl" } }),
   initReactI18next: { type: "3rdParty", init: () => {} },
@@ -44,11 +45,11 @@ const data = {
   subjects: false,
   needsSubjects: true,
 };
-it("shows the reason and all ten links, and resubmits into the normal pending preview", async () => {
-  render(<ProviderPendingHome preview changesRequested />);
+it("shows the reason and only the requested items, and resubmits into the normal pending preview", async () => {
+  render(<PendingHomeFixture changesRequested />);
   expect(screen.getByRole("heading", { name: "يطلب منك فريق فامي تعديلا" })).toBeTruthy();
   const links = screen.getAllByRole("link");
-  expect(links).toHaveLength(10);
+  expect(links).toHaveLength(3);
   expect(links.slice(0, 3).map((link) => link.getAttribute("href"))).toEqual([
     "/pro/apply?step=1",
     "/pro/apply?step=2",
@@ -56,7 +57,7 @@ it("shows the reason and all ten links, and resubmits into the normal pending pr
   ]);
   fireEvent.click(screen.getByRole("button", { name: "إعادة إرسال طلبي" }));
   await waitFor(() => expect(screen.queryByRole("button", { name: "إعادة إرسال طلبي" })).toBeNull());
-  expect(screen.getByText("مراجعة فريق فامي")).toBeTruthy();
+  expect(screen.getByText("نراجع طلبك الآن")).toBeTruthy();
 });
 it("disables resubmit for missing minimal fields with the apply-step-three hint", () => {
   const submit = vi.fn();
@@ -99,7 +100,7 @@ it("keeps the page and choices after a rejected resubmit, highlights matching ro
     "border-destructive",
   );
   expect(screen.getByText("راجع السعر")).toBeTruthy();
-  expect(screen.getAllByRole("link")).toHaveLength(10);
+  expect(screen.getAllByRole("link")).toHaveLength(1);
   expect(
     (screen.getByRole("button", { name: "إعادة إرسال طلبي" }) as HTMLButtonElement).disabled,
   ).toBe(true);

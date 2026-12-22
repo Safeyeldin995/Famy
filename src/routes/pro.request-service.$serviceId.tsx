@@ -2,10 +2,10 @@ import { ProviderServiceRequestForm } from "@/components/provider/ProviderServic
 import { ProviderShell } from "@/components/famio/ProviderShell";
 import { QueryError } from "@/components/famio/QueryError";
 import { useAllServices, useMyProvider, useMyProviderServices } from "@/lib/db/provider-queries";
-import { useProPath } from "@/lib/provider/useProPath";
+import { proPath } from "@/lib/provider/proPath";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { readDemandPrefill, type DemandPrefill } from "@/lib/provider/tutorDemandInsights";
+import { readDemandPrefill, type DemandPrefill } from "@/lib/provider/demandPrefill";
 
 export const Route = createFileRoute("/pro/request-service/$serviceId")({
   validateSearch: (search: Record<string, unknown>): DemandPrefill => readDemandPrefill(search),
@@ -15,7 +15,6 @@ export const Route = createFileRoute("/pro/request-service/$serviceId")({
 function ProRequestServicePage() {
   const { serviceId } = Route.useParams();
   const prefill = Route.useSearch();
-  const proPath = useProPath();
   const nav = useNavigate();
   const { t } = useTranslation();
   const providerQ = useMyProvider();
@@ -67,7 +66,7 @@ function ProRequestServicePage() {
     return (
       <ProviderShell>
         <div className="p-8 text-center text-sm">{t("pro.serviceRequest.alreadyActive")}</div>
-        <Link to={proPath("/pro/profile")} className="block text-center text-brand">
+        <Link to={proPath("/pro/profile")} className="block text-center text-brand-text">
           {t("common.back")}
         </Link>
       </ProviderShell>
@@ -78,7 +77,7 @@ function ProRequestServicePage() {
     return (
       <ProviderShell>
         <div className="p-8 text-center text-sm">{t("pro.serviceRequest.alreadyPending")}</div>
-        <Link to={proPath("/pro/profile")} className="block text-center text-brand">
+        <Link to={proPath("/pro/profile")} className="block text-center text-brand-text">
           {t("common.back")}
         </Link>
       </ProviderShell>
@@ -89,7 +88,7 @@ function ProRequestServicePage() {
     <ProviderShell>
       <main className="apply-ui apply-screen !pb-28">
         <header className="apply-header">
-          <Link to={proPath("/pro/profile")} className="text-sm font-bold text-brand">
+          <Link to={proPath("/pro/profile")} className="text-sm font-bold text-brand-text">
             {t("common.back")}
           </Link>
           <h1 className="apply-title">{t("pro.serviceRequest.pageTitle")}</h1>

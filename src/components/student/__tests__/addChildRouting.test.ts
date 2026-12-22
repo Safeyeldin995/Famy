@@ -5,14 +5,13 @@ import { isWebSurfacePathAllowed } from "@/lib/web/webSurface";
 import { onlineWebNotificationHref } from "@/lib/web/onlineWebNotificationLink";
 import { ONLINE_WEB_ROUTE_IDS } from "@/lib/web/onlineWebSurface";
 
-const off = { previewRoutesEnabled: false };
+const off = {};
 const src = (path: string) => readFileSync(resolve(process.cwd(), path), "utf8");
 
 describe("«ضيف ابن» on the website", () => {
-  it("cannot rely on the app pages: the web surface sends them to the home page", () => {
-    // Root cause of the bug: the chip navigated to /family-members/new, which the
-    // root beforeLoad redirects to "/" because it is not on the public web surface.
-    expect(isWebSurfacePathAllowed("/family-members/new", {}, off)).toBe(false);
+  it("family-members pages are now served on the web", () => {
+    // /family-members/* is on the public web surface, so the chip's target is no longer redirected to "/".
+    expect(isWebSurfacePathAllowed("/family-members/new", {}, off)).toBe(true);
     expect(isWebSurfacePathAllowed("/account/students", {}, off)).toBe(false);
     expect(isWebSurfacePathAllowed(ONLINE_WEB_ROUTE_IDS.students, {}, off)).toBe(true);
   });

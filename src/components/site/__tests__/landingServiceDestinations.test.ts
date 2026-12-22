@@ -13,7 +13,8 @@ describe("landing service destinations", () => {
   it("routes online-bookable doors to /online", () => {
     expect(landingDoorPath("quran")).toBe("/online");
     expect(landingDoorPath("languages")).toBe("/online");
-    expect(landingDoorPath("tutoring")).toBe("/online");
+    // Teaching opens the tutoring category (in-home); online lessons are on the hero CTA.
+    expect(landingDoorPath("tutoring")).toBe("/category/tutoring");
   });
 
   it("routes in-home doors to their category booking entry", () => {
@@ -28,15 +29,22 @@ describe("landing service destinations", () => {
   });
 
   it("keeps primary site booking CTAs on allowed public web paths", () => {
-    const productionFlags = { previewRoutesEnabled: false };
+    const productionFlags = {};
     const siteNavPaths = ["/", "/online", "/about", "/help", "/contact"] as const;
-    const siteLegalPaths = ["/content/terms", "/content/privacy", "/account/delete"] as const;
+    const siteLegalPaths = ["/terms", "/privacy", "/data-deletion", "/account/delete"] as const;
 
     expect(CUSTOMER_BOOKING_PATH).toBe("/online");
     for (const path of [CUSTOMER_BOOKING_PATH, ...siteNavPaths, ...siteLegalPaths]) {
       expect(isWebSurfacePathAllowed(path, {}, productionFlags), path).toBe(true);
     }
-    for (const door of ["quran", "languages", "tutoring"] as const) {
+    for (const door of [
+      "quran",
+      "languages",
+      "tutoring",
+      "babysitting",
+      "elderly-care",
+      "music",
+    ] as const) {
       expect(isWebSurfacePathAllowed(landingDoorPath(door), {}, productionFlags)).toBe(true);
     }
   });

@@ -14,7 +14,6 @@ import {
   type AddressFormValue,
 } from "@/components/famio/AddressForm";
 import { useAddress, useUpdateAddress } from "@/lib/db/queries";
-import { previewPath } from "@/lib/preview/previewPath";
 
 
 const routeApi = getRouteApi("/addresses/$id");
@@ -37,7 +36,7 @@ export function EditAddress({ id }: { id: string }) {
     try {
       await updateAddress.mutateAsync({ id, ...addressFormValueToInput(value) });
       toast.success(t("addresses.saved", "Address saved"));
-      nav({ to: previewPath("/addresses") as "/addresses" });
+      nav({ to: "/addresses" as "/addresses" });
     } catch {
       toast.error(t("setup.saveFailed"));
     }
@@ -45,21 +44,21 @@ export function EditAddress({ id }: { id: string }) {
 
   if (addressQ.isLoading) {
     return (
-      <PhoneFrame bg="bg-background">
+      <PhoneFrame bg="bg-background" wide="narrow">
         <CustomerPageHeader
           title={t("common.edit")}
           subtitle={t("addresses.subtitle")}
           backTo="/addresses"
         />
         <div className="grid flex-1 place-items-center">
-          <Loader2 className="h-6 w-6 animate-spin text-brand" />
+          <Loader2 className="h-6 w-6 animate-spin text-brand-text" />
         </div>
       </PhoneFrame>
     );
   }
   if (addressQ.isError) {
     return (
-      <PhoneFrame bg="bg-background">
+      <PhoneFrame bg="bg-background" wide="narrow">
         <CustomerPageHeader
           title={t("common.edit")}
           subtitle={t("addresses.subtitle")}
@@ -71,7 +70,7 @@ export function EditAddress({ id }: { id: string }) {
   }
   if (!addressQ.data) {
     return (
-      <PhoneFrame bg="bg-background">
+      <PhoneFrame bg="bg-background" wide="narrow">
         <CustomerPageHeader
           title={t("common.edit")}
           subtitle={t("addresses.subtitle")}
@@ -83,7 +82,7 @@ export function EditAddress({ id }: { id: string }) {
   }
 
   return (
-    <PhoneFrame bg="bg-background">
+    <PhoneFrame bg="bg-background" wide="narrow">
       <CustomerPageHeader
         title={t("common.edit")}
         subtitle={t("addresses.subtitle")}

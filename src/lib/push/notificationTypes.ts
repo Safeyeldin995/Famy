@@ -31,6 +31,7 @@ export type FamyNotificationType =
   | "booking_reminder_soon"
   | "booking_review_request"
   | "payment_received"
+  | "transfer_received_refund_due"
   | "instapay_receipt_rejected"
   | "wallet_credited"
   | "wallet_provider_cancelled"
@@ -78,6 +79,7 @@ export const NOTIFICATION_TYPE_INVENTORY: readonly NotificationTypeRow[] = [
   { type: "booking_reminder_soon", category: "reminder", typicalDeepLink: "/booking/{id} or /pro/booking/{id}", recipient: "both" },
   { type: "booking_review_request", category: "booking", typicalDeepLink: "/booking/{id}?review=1", recipient: "customer" },
   { type: "payment_received", category: "booking", typicalDeepLink: "/booking/{id} or /pro/booking/{id}", recipient: "both" },
+  { type: "transfer_received_refund_due", category: "booking", typicalDeepLink: "/booking/{id}", recipient: "customer" },
   { type: "instapay_receipt_rejected", category: "booking", typicalDeepLink: "/booking/{id}", recipient: "customer" },
   { type: "wallet_credited", category: "system", typicalDeepLink: "/wallet", recipient: "customer" },
   { type: "wallet_provider_cancelled", category: "booking", typicalDeepLink: "/wallet", recipient: "customer" },

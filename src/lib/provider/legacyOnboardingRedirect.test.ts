@@ -47,12 +47,10 @@ it("keeps submitted/approved providers out of apply and maps sections without re
       expect(legacyOnboardingRedirect(status, section)).toEqual({ to: "/pro" });
   }
 });
-it("the retired wizard is not rendered by live or preview account routes", () => {
+it("the retired wizard is not rendered by live account routes", () => {
   for (const route of [
     "pro.onboarding",
     "pro.documents",
-    "preview.pro.onboarding",
-    "preview.pro.documents",
   ]) {
     expect(readFileSync(`src/routes/${route}.tsx`, "utf8")).not.toContain("ProviderOnboardingFlow");
   }

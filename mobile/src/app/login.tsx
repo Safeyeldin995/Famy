@@ -1,3 +1,4 @@
+import { openLegalPage } from "@/lib/legalLinks";
 import wordmark from "@/assets/images/famy-wordmark.png";
 import { useEffect, useState } from "react";
 import { Platform, Pressable, StyleSheet, View } from "react-native";
@@ -545,7 +546,7 @@ export default function Login() {
         </View>
       ) : null}
 
-      {providerMode && step === "phone" ? (
+      {step === "phone" ? (
         <View style={styles.termsRow}>
           <Text size="xs" tone="muted" style={{ textAlign: "center" }}>
             {t("auth.terms")}{" "}
@@ -553,7 +554,7 @@ export default function Login() {
               size="xs"
               weight="heavy"
               tone="brand"
-              onPress={() => router.push({ pathname: "/content/[key]", params: { key: "terms" } })}
+              onPress={() => openLegalPage("/terms", i18n.language)}
             >
               {t("auth.termsLink")}
             </Text>{" "}
@@ -562,9 +563,7 @@ export default function Login() {
               size="xs"
               weight="heavy"
               tone="brand"
-              onPress={() =>
-                router.push({ pathname: "/content/[key]", params: { key: "privacy" } })
-              }
+              onPress={() => openLegalPage("/privacy", i18n.language)}
             >
               {t("auth.privacyLink")}
             </Text>

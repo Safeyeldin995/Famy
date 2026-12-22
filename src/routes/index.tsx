@@ -12,10 +12,9 @@ import {
 import { LandingServiceDecor, LandingServiceIcon } from "@/components/site/LandingServiceIcon";
 import { SiteReveal } from "@/components/site/SiteReveal";
 import { LANDING_SERVICE_COLORS } from "@/components/site/landingServiceColors";
-import {
-  CUSTOMER_BOOKING_PATH,
-  landingDoorPath,
-} from "@/components/site/landingServiceDestinations";
+import { landingDoorPath } from "@/components/site/landingServiceDestinations";
+import { BookingEntryLink } from "@/components/site/BookingEntryLink";
+import { useBookingEntry } from "@/lib/auth/accountRole";
 import { siteSectionY } from "@/components/site/siteStyles";
 import { siteHead, siteLanguage, siteStructuredData } from "@/lib/site/seo";
 import { useCategories } from "@/lib/db/queries";
@@ -78,6 +77,9 @@ function Landing() {
   // Store badges only once a store link is published (admin → store_links); until then «قريبا».
   const storeLinksQ = useStoreLinksSettings();
   const appAvailable = hasStoreLinks(storeLinksQ.data);
+  // Service cards open the booking side: an admin or provider account reads them, without a link.
+  const entryKind = useBookingEntry().kind;
+  const serviceCardsLink = entryKind !== "workspace" && entryKind !== "none";
 
   const shapeColors = doors.map((key) => LANDING_SERVICE_COLORS[key]);
   const serviceGridClass =
@@ -98,9 +100,9 @@ function Landing() {
             <h1 className="site-h1 max-w-none text-balance">{t("site.hero.title")}</h1>
             <p className="site-body mt-5 max-w-xl">{t("site.hero.body")}</p>
             <div className="mt-8">
-              <Link to={CUSTOMER_BOOKING_PATH} className="focus-ring site-btn-primary">
+              <BookingEntryLink workspace="show" className="focus-ring site-btn-primary">
                 {t("site.hero.startBooking")}
-              </Link>
+              </BookingEntryLink>
             </div>
           </div>
           <div className="order-2 max-h-[22rem] overflow-hidden md:col-span-5 md:max-h-none">
@@ -130,33 +132,54 @@ function Landing() {
       <SiteSection id="services" className="pb-16 md:pb-[7.5rem]">
         <SiteReveal>
           <div className={serviceGridClass}>
-            {doors.map((key) => (
-              <Link
-                key={key}
-                to={landingDoorPath(key)}
-                id={`service-${key}`}
-                data-testid={`landing-door-${key}`}
-                className="focus-ring relative flex min-h-[5.5rem] scroll-mt-24 flex-row items-center gap-4 overflow-hidden rounded-[1.375rem] p-4 shadow-[var(--site-card-shadow)] md:flex-col md:items-stretch md:gap-5 md:p-5"
-                style={{ background: LANDING_SERVICE_COLORS[key] }}
-              >
-                <LandingServiceDecor />
-                <LandingServiceIcon id={key} />
-                <div className="relative min-w-0 flex-1">
-                  <h2 className="text-lg font-bold leading-7 md:text-xl md:leading-8">
-                    {t(DOOR_TITLE_KEY[key])}
-                  </h2>
-                  <p className="mt-0.5 text-sm leading-6 text-[var(--site-text-2)]">
-                    {t(`site.landing.serviceLines.${key}`)}
-                  </p>
-                </div>
-                <span
-                  className="relative shrink-0 text-2xl font-bold leading-none opacity-70 md:self-end"
-                  aria-hidden="true"
+            {doors.map((key) => {
+              const cardClass =
+                "focus-ring relative flex min-h-[5.5rem] scroll-mt-24 flex-row items-center gap-4 overflow-hidden rounded-[1.375rem] p-4 shadow-[var(--site-card-shadow)] md:flex-col md:items-stretch md:gap-5 md:p-5";
+              const content = (
+                <>
+                  <LandingServiceDecor />
+                  <LandingServiceIcon id={key} />
+                  <div className="relative min-w-0 flex-1">
+                    <h2 className="text-lg font-bold leading-7 md:text-xl md:leading-8">
+                      {t(DOOR_TITLE_KEY[key])}
+                    </h2>
+                    <p className="mt-0.5 text-sm leading-6 text-[var(--site-text-2)]">
+                      {t(`site.landing.serviceLines.${key}`)}
+                    </p>
+                  </div>
+                  {serviceCardsLink ? (
+                    <span
+                      className="relative shrink-0 text-2xl font-bold leading-none opacity-70 md:self-end"
+                      aria-hidden="true"
+                    >
+                      ←
+                    </span>
+                  ) : null}
+                </>
+              );
+              return serviceCardsLink ? (
+                <Link
+                  key={key}
+                  to={landingDoorPath(key)}
+                  id={`service-${key}`}
+                  data-testid={`landing-door-${key}`}
+                  className={cardClass}
+                  style={{ background: LANDING_SERVICE_COLORS[key] }}
                 >
-                  ←
-                </span>
-              </Link>
-            ))}
+                  {content}
+                </Link>
+              ) : (
+                <div
+                  key={key}
+                  id={`service-${key}`}
+                  data-testid={`landing-door-${key}`}
+                  className={cardClass}
+                  style={{ background: LANDING_SERVICE_COLORS[key] }}
+                >
+                  {content}
+                </div>
+              );
+            })}
           </div>
         </SiteReveal>
       </SiteSection>
@@ -192,7 +215,7 @@ function Landing() {
                 },
               ].map((item) => (
                 <li key={item.n} className="flex gap-5">
-                  <span className="text-4xl font-bold leading-none text-[var(--site-pink)] md:text-5xl">
+                  <span className="text-4xl font-bold leading-none text-brand-text md:text-5xl">
                     {item.n}
                   </span>
                   <div className="min-w-0 pt-0.5">
@@ -235,7 +258,7 @@ function Landing() {
             ].map((step) => (
               <li key={step.n} className="grid items-center gap-6 md:grid-cols-2 md:gap-10">
                 <div>
-                  <p className="text-3xl font-bold text-[var(--site-pink)] md:text-4xl">{step.n}</p>
+                  <p className="text-3xl font-bold text-brand-text md:text-4xl">{step.n}</p>
                   <h3 className="site-h3 mt-3">{t(step.title)}</h3>
                   <p className="site-body mt-3">{t(step.body)}</p>
                 </div>
@@ -269,12 +292,12 @@ function Landing() {
                 />
               </p>
             )}
-            <Link
-              to={CUSTOMER_BOOKING_PATH}
-              className="focus-ring inline-flex min-h-12 items-center justify-center rounded-full bg-white px-7 text-base font-bold text-[var(--site-pink)]"
+            <BookingEntryLink
+              workspace="hide"
+              className="focus-ring inline-flex min-h-12 items-center justify-center rounded-full bg-white px-7 text-base font-bold text-brand-text"
             >
               {t("site.hero.startBooking")}
-            </Link>
+            </BookingEntryLink>
           </SiteReveal>
           <SiteReveal className="min-w-0 md:order-1">
             <div className="max-h-[16.25rem] overflow-hidden md:max-h-none md:overflow-visible">

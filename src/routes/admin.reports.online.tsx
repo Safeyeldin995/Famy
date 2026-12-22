@@ -336,7 +336,7 @@ function AdminOnlineLessonsReportPage() {
                     {formatCount(q.data.quality.open_issue_reports)}
                     <Link
                       to="/admin/online-lesson-issues"
-                      className="inline-flex items-center gap-1 text-xs text-brand"
+                      className="inline-flex items-center gap-1 text-xs text-brand-text"
                     >
                       {t("admin.onlineReports.quality.viewIssues")}
                       <ExternalLink className="h-3 w-3" />

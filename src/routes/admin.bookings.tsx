@@ -6,7 +6,7 @@ import {
   isAdminBookingDayField,
   type AdminBookingDay,
   type AdminBookingDayField,
-} from "@/lib/admin/adminDayRange";
+} from "@/lib/admin/adminBookingDay";
 
 export const Route = createFileRoute("/admin/bookings")({
   component: AdminBookingsRoute,

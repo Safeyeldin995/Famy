@@ -45,7 +45,7 @@ export function OnlineWebLayout() {
     `focus-ring shrink-0 snap-start whitespace-nowrap transition-colors ${v5SegmentedTab(active)}`;
 
   return (
-    <div className="site-marketing pro-surface flex min-h-dvh flex-col bg-white text-[var(--site-ink)]">
+    <div className="site-marketing pro-surface flex min-h-dvh flex-col overflow-x-clip bg-white text-[var(--site-ink)]">
       <header className="relative sticky top-0 z-40 border-b border-[var(--site-line)] bg-white/95 shadow-[0_4px_16px_rgba(42,15,34,0.04)] backdrop-blur">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-5">
           <Link
@@ -65,7 +65,7 @@ export function OnlineWebLayout() {
               {t("onlineWeb.badge")}
             </span>
           </Link>
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
             <Link
               to="/"
               className="focus-ring hidden text-pro-13 font-semibold text-muted-foreground hover:text-foreground sm:inline"

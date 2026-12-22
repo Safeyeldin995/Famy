@@ -1,3 +1,4 @@
+import { passwordRuleErrorKey } from "@/lib/auth/passwordRule";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -14,6 +15,7 @@ import {
   emailAuthErrorKey,
   isValidEmail,
   ONLINE_PASSWORD_MIN_LENGTH,
+  isPasswordValid,
   resendOnlineSignupConfirmation,
   signUpOnlineStudentWithEmail,
 } from "@/lib/auth/onlineWebAuth";
@@ -30,11 +32,13 @@ export const Route = createFileRoute("/online/signup")({
       {
         ar: {
           title: "إنشاء حساب طالب | حصص أونلاين | فامي",
-          description: "أنشئ حساب طالب أو ولي أمر على فامي واحجز حصص تحفيظ قرآن ولغات أونلاين من الموقع",
+          description:
+            "أنشئ حساب طالب أو ولي أمر على فامي واحجز حصص تحفيظ قرآن ولغات أونلاين من الموقع",
         },
         en: {
           title: "Student sign up | online lessons | Famy",
-          description: "Create a student or parent account on Famy to book online Quran and language lessons.",
+          description:
+            "Create a student or parent account on Famy to book online Quran and language lessons.",
         },
       },
       siteLanguage(matches),
@@ -65,7 +69,7 @@ function OnlineWebSignUp({ returnTo }: { returnTo: string }) {
     fullName.trim().length > 1 &&
     gender !== null &&
     isValidEmail(email) &&
-    password.length >= ONLINE_PASSWORD_MIN_LENGTH;
+    isPasswordValid(password);
 
   const submit = async () => {
     if (!valid || loading || !gender) return;
@@ -91,7 +95,7 @@ function OnlineWebSignUp({ returnTo }: { returnTo: string }) {
   if (sentTo) {
     return (
       <OnlineAuthCard>
-        <MailCheck className="h-10 w-10 text-brand" aria-hidden />
+        <MailCheck className="h-10 w-10 text-brand-text" aria-hidden />
         <div className="space-y-2">
           <h1 className="text-pro-24 font-extrabold">{t("onlineWeb.auth.checkEmailTitle")}</h1>
           <p className="text-pro-14 text-muted-foreground">
@@ -112,7 +116,7 @@ function OnlineWebSignUp({ returnTo }: { returnTo: string }) {
             if (res.ok) toast.success(t("onlineWeb.auth.confirmationResent"));
             else toast.error(t(emailAuthErrorKey(res.error)));
           }}
-          className="focus-ring inline-flex min-h-11 items-center text-pro-14 font-extrabold text-brand"
+          className="focus-ring inline-flex min-h-11 items-center text-pro-14 font-extrabold text-brand-text"
         >
           {t("onlineWeb.auth.resendConfirmation")}
         </button>
@@ -133,7 +137,7 @@ function OnlineWebSignUp({ returnTo }: { returnTo: string }) {
         <Link
           to={ONLINE_WEB_ROUTE_IDS.login}
           search={{ returnTo }}
-          className="focus-ring text-pro-14 font-bold text-brand"
+          className="focus-ring text-pro-14 font-bold text-brand-text"
         >
           {t("common.back")}
         </Link>
@@ -183,19 +187,22 @@ function OnlineWebSignUp({ returnTo }: { returnTo: string }) {
           autoComplete="new-password"
           hint={t("onlineWeb.auth.passwordRule", { min: ONLINE_PASSWORD_MIN_LENGTH })}
         />
+        {passwordRuleErrorKey(password) ? (
+          <p role="alert" className="text-pro-13 font-bold text-destructive">
+            {t(passwordRuleErrorKey(password) as string)}
+          </p>
+        ) : null}
         <p className="text-pro-12 leading-6 text-muted-foreground">
           {t("auth.terms")}{" "}
           <Link
-            to="/content/$key"
-            params={{ key: "terms" }}
+            to="/terms"
             className="font-bold text-foreground underline underline-offset-4"
           >
             {t("auth.termsLink")}
           </Link>{" "}
           {t("auth.and")}{" "}
           <Link
-            to="/content/$key"
-            params={{ key: "privacy" }}
+            to="/privacy"
             className="font-bold text-foreground underline underline-offset-4"
           >
             {t("auth.privacyLink")}
@@ -213,7 +220,7 @@ function OnlineWebSignUp({ returnTo }: { returnTo: string }) {
         <Link
           to={ONLINE_WEB_ROUTE_IDS.login}
           search={{ returnTo }}
-          className="focus-ring font-extrabold text-brand"
+          className="focus-ring font-extrabold text-brand-text"
         >
           {t("auth.signIn")}
         </Link>

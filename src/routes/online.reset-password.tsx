@@ -1,3 +1,4 @@
+import { passwordRuleErrorKey } from "@/lib/auth/passwordRule";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -6,7 +7,12 @@ import { Loader2 } from "lucide-react";
 import { PrimaryButton } from "@/components/famio/ui";
 import { OnlineAuthCard, OnlinePasswordField } from "@/components/online/OnlineWebAuthParts";
 import { supabase } from "@/integrations/supabase/client";
-import { emailAuthErrorCode, emailAuthErrorKey, ONLINE_PASSWORD_MIN_LENGTH } from "@/lib/auth/onlineWebAuth";
+import {
+  emailAuthErrorCode,
+  emailAuthErrorKey,
+  ONLINE_PASSWORD_MIN_LENGTH,
+  isPasswordValid,
+} from "@/lib/auth/onlineWebAuth";
 import { ONLINE_WEB_ROUTE_IDS } from "@/lib/web/onlineWebSurface";
 
 export const Route = createFileRoute("/online/reset-password")({ component: OnlineResetPassword });
@@ -31,7 +37,7 @@ function OnlineResetPassword() {
   }, []);
 
   const mismatch = confirm.length > 0 && confirm !== password;
-  const valid = password.length >= ONLINE_PASSWORD_MIN_LENGTH && confirm === password;
+  const valid = isPasswordValid(password) && confirm === password;
 
   const submit = async () => {
     if (!valid || saving) return;
@@ -50,7 +56,7 @@ function OnlineResetPassword() {
     return (
       <OnlineAuthCard>
         <div className="grid place-items-center py-6">
-          <Loader2 className="h-6 w-6 animate-spin text-brand" aria-hidden />
+          <Loader2 className="h-6 w-6 animate-spin text-brand-text" aria-hidden />
         </div>
       </OnlineAuthCard>
     );
@@ -63,7 +69,7 @@ function OnlineResetPassword() {
         <p className="text-pro-14 text-muted-foreground">{t("onlineWeb.auth.resetInvalidBody")}</p>
         <Link
           to={ONLINE_WEB_ROUTE_IDS.forgotPassword}
-          className="focus-ring inline-flex min-h-11 items-center text-pro-14 font-extrabold text-brand"
+          className="focus-ring inline-flex min-h-11 items-center text-pro-14 font-extrabold text-brand-text"
         >
           {t("onlineWeb.auth.sendResetLink")}
         </Link>
@@ -92,6 +98,11 @@ function OnlineResetPassword() {
           autoComplete="new-password"
           hint={t("onlineWeb.auth.passwordRule", { min: ONLINE_PASSWORD_MIN_LENGTH })}
         />
+        {passwordRuleErrorKey(password) ? (
+          <p role="alert" className="text-pro-13 font-bold text-destructive">
+            {t(passwordRuleErrorKey(password) as string)}
+          </p>
+        ) : null}
         <OnlinePasswordField
           id="online-reset-password-confirm"
           label={t("onlineWeb.auth.confirmPassword")}

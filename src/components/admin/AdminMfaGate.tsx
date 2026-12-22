@@ -114,12 +114,12 @@ export function AdminMfaGate({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-dvh items-center justify-center bg-background px-5 py-10">
       <div className="w-full max-w-sm rounded-3xl border border-border/60 bg-surface p-6 shadow-sm">
-        <ShieldCheck className="mx-auto h-10 w-10 text-brand" aria-hidden="true" />
+        <ShieldCheck className="mx-auto h-10 w-10 text-brand-text" aria-hidden="true" />
         <h1 className="mt-3 text-center text-xl font-extrabold">{t("adminMfa.title")}</h1>
 
         {state.step === "loading" && (
           <div className="mt-6 grid place-items-center" role="status">
-            <Loader2 className="h-6 w-6 animate-spin text-brand" />
+            <Loader2 className="h-6 w-6 animate-spin text-brand-text" />
             <span className="sr-only">{t("common.loading")}</span>
           </div>
         )}
@@ -191,7 +191,7 @@ export function AdminMfaGate({ children }: { children: ReactNode }) {
               <p
                 id="admin-mfa-error"
                 role="alert"
-                className="mt-2 text-sm font-semibold text-coral"
+                className="mt-2 text-sm font-semibold text-brand-text"
               >
                 {error}
               </p>

@@ -8,7 +8,7 @@ import { MapPin, Monitor, Sparkles, Users } from "lucide-react";
 import { useMyProvider, useMyProviderServices } from "@/lib/db/provider-queries";
 import { useTeachingSubjectServices } from "@/lib/db/teaching-queries";
 import { useTutorDemandInsights } from "@/lib/db/tutor-demand-queries";
-import { useProPath } from "@/lib/provider/useProPath";
+import { proPath } from "@/lib/provider/proPath";
 import { ProviderSectionHeader } from "@/components/famio/ProviderSectionHeader";
 import {
   demandAction,
@@ -54,7 +54,6 @@ export function TutorDemandList({
   showHeader?: boolean;
 }) {
   const { t, i18n } = useTranslation();
-  const proPath = useProPath();
   const { tutor, statuses } = useIsApprovedTutor();
   const q = useTutorDemandInsights(tutor);
   if (!tutor) return null;
@@ -72,7 +71,7 @@ export function TutorDemandList({
               limit && rows.length > limit ? (
                 <Link
                   to={proPath("/pro/demand") as "/pro/demand"}
-                  className="text-xs font-extrabold text-brand"
+                  className="text-xs font-extrabold text-brand-text"
                 >
                   {t("tutorDemand.seeAll")}
                 </Link>
@@ -95,7 +94,7 @@ export function TutorDemandList({
           <span className="min-w-0 flex-1 font-semibold">{t("tutorDemand.loadFailed")}</span>
           <button
             type="button"
-            className="focus-ring min-h-11 rounded-xl px-3 font-extrabold text-brand"
+            className="focus-ring min-h-11 rounded-xl px-3 font-extrabold text-brand-text"
             onClick={() => void q.refetch()}
           >
             {t("tutorDemand.retry")}
@@ -135,7 +134,6 @@ function DemandRow({
   serviceStatus: string | undefined;
 }) {
   const { t } = useTranslation();
-  const proPath = useProPath();
   const action = demandAction(row, serviceStatus);
   const fit = isGoodFit(row);
   const ModeIcon = row.service_mode === "online" ? Monitor : MapPin;
@@ -145,7 +143,7 @@ function DemandRow({
     >
       <div className="flex items-start gap-3">
         <span
-          className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-surface-2 text-brand"
+          className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-surface-2 text-brand-text"
           aria-hidden
         >
           <Users className="h-5 w-5" />
@@ -156,7 +154,7 @@ function DemandRow({
             <ModeIcon className="h-3.5 w-3.5" aria-hidden />
             <span>{demandRecency(row.last_requested_at, t)}</span>
             {fit ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-brand/10 px-2 py-0.5 font-bold text-brand">
+              <span className="inline-flex items-center gap-1 rounded-full bg-brand/10 px-2 py-0.5 font-bold text-brand-text">
                 <Sparkles className="h-3 w-3" aria-hidden />
                 {t("tutorDemand.fitBadge")}
               </span>

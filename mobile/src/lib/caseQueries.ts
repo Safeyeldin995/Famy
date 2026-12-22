@@ -75,13 +75,14 @@ export function useCreateSupportTicket() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (input: {
-      bookingId: string;
+      /** null opens a general ticket (no booking); the RPC limits its categories. */
+      bookingId: string | null;
       category: TicketCategory;
       subject: string;
       description: string;
     }) => {
       const { data, error } = await supabase.rpc("create_support_ticket", {
-        p_booking_id: input.bookingId,
+        p_booking_id: input.bookingId as string,
         p_category: input.category,
         p_subject: input.subject,
         p_description: input.description,
@@ -89,7 +90,9 @@ export function useCreateSupportTicket() {
       if (error) throw error;
       return data as string;
     },
-    onSuccess: (_d, vars) => invalidate(qc, vars.bookingId),
+    onSuccess: (_d, vars) => {
+      if (vars.bookingId) invalidate(qc, vars.bookingId);
+    },
   });
 }
 

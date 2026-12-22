@@ -196,7 +196,7 @@ export function OnlineWebNotificationsBell() {
                 {unread > 0 ? (
                   <button
                     type="button"
-                    className="focus-ring min-h-11 rounded-full px-3 text-pro-13 font-bold text-brand"
+                    className="focus-ring min-h-11 rounded-full px-3 text-pro-13 font-bold text-brand-text"
                     onClick={() => markAll.mutate()}
                     disabled={markAll.isPending}
                   >
@@ -219,10 +219,10 @@ export function OnlineWebNotificationsBell() {
                 <p className="px-4 py-6 text-pro-13 text-muted-foreground">{t("common.loading")}</p>
               ) : listQ.isError ? (
                 <div className="space-y-2 px-4 py-6">
-                  <p className="text-pro-13 text-coral">{t("onlineWeb.notifications.loadError")}</p>
+                  <p className="text-pro-13 text-brand-text">{t("onlineWeb.notifications.loadError")}</p>
                   <button
                     type="button"
-                    className="focus-ring text-pro-12 font-bold text-brand underline"
+                    className="focus-ring text-pro-12 font-bold text-brand-text underline"
                     onClick={() => void listQ.refetch()}
                   >
                     {t("common.tryAgain")}

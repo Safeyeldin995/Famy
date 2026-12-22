@@ -89,7 +89,7 @@ function TaxonomySection({
       (includeMaxDuration && draft.max !== row.max_session_duration_min);
     return (
       <li key={row.id} className="rounded-xl border border-border/50 p-2">
-        <p className="text-[10px] font-bold uppercase text-muted-foreground">{row.code}</p>
+        <p className="text-xs font-bold uppercase text-muted-foreground">{row.code}</p>
         <div className="mt-1 grid gap-1 sm:grid-cols-2">
           <input
             value={draft.name_en}
@@ -135,7 +135,7 @@ function TaxonomySection({
           <ConfirmCatalogButton
             description={impact}
             disabled={busy || !changed || !draft.name_en.trim() || !draft.name_ar.trim()}
-            className="text-[11px] font-bold text-brand disabled:opacity-40"
+            className="text-xs font-bold text-brand-text disabled:opacity-40"
             onConfirm={() =>
               run(
                 upsertTeachingTaxonomyRow(table, {
@@ -152,7 +152,7 @@ function TaxonomySection({
           <ConfirmCatalogButton
             description={impact}
             disabled={busy}
-            className="text-[11px] font-bold disabled:opacity-40"
+            className="text-xs font-bold disabled:opacity-40"
             onConfirm={() =>
               run(
                 upsertTeachingTaxonomyRow(table, {

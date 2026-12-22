@@ -159,7 +159,7 @@
   background: var(--brand);
 }
 .booking-add {
-  color: var(--brand);
+  color: var(--brand-text);
   font-weight: 800;
   font-size: 14px;
   min-height: 44px;
@@ -201,7 +201,7 @@
   overflow-wrap: anywhere;
 }
 .booking-edit {
-  color: var(--brand);
+  color: var(--brand-text);
   font-size: 13px;
   font-weight: 700;
   min-width: 44px;
@@ -240,4 +240,33 @@
 .booking-error {
   color: var(--destructive);
   font-size: 13px;
+}
+
+/* Desktop (>=1024px): the booking form on the start side and the total with the
+   confirm button as a sticky card on the end side. Phones keep the bottom bar. */
+@media (min-width: 1024px) {
+  .phone-wide .booking-screen {
+    max-width: none;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    column-gap: 24px;
+    align-items: start;
+    padding-bottom: 40px;
+  }
+  .phone-wide .booking-screen > :not(.apply-bottom) {
+    grid-column: 1;
+  }
+  .phone-wide .booking-screen > .apply-bottom {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    position: sticky;
+    top: 24px;
+    max-width: none;
+    margin: 16px 0 0;
+    padding: 20px;
+    border-radius: 24px;
+    background: #fff;
+    box-shadow: 0 8px 24px rgba(42, 15, 34, 0.08);
+    outline: 1px solid #efe9ec;
+  }
 }

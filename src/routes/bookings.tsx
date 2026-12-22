@@ -14,9 +14,7 @@ import { bookingStatusTone } from "@/lib/utils";
 import { formatEGP, formatNumber, formatLocale } from "@/lib/format";
 import { ProfileAvatar } from "@/components/provider/ProfileAvatar";
 import { QueryError } from "@/components/famio/QueryError";
-import { isPreviewRoute } from "@/lib/preview/constants";
 import { currentLang } from "@/lib/i18n";
-import { previewBookPath, previewPath } from "@/lib/preview/previewPath";
 import { useMemo, useState } from "react";
 import { formatBookingDurationLabel } from "@/lib/bookingDuration";
 import { useTranslation } from "react-i18next";
@@ -104,7 +102,7 @@ function Bookings() {
         </div>
       </div>
 
-      <div className="mt-5 space-y-2.5 px-5 pb-6">
+      <div className="mt-5 space-y-2.5 px-5 pb-6 lg:grid lg:grid-cols-2 lg:gap-3 lg:space-y-0">
         {q.isLoading ? (
           Array.from({ length: 3 }).map((_, i) => (
             <div key={i} className="h-[5.5rem] animate-pulse rounded-[1.75rem] bg-surface-2" />
@@ -138,9 +136,9 @@ function Bookings() {
                 className={`overflow-hidden ${v5Card} ${isPast ? "opacity-90" : ""}`}
               >
                 <Link
-                  to={isPreviewRoute() ? "/preview/bookings" : "/booking/$id"}
+                  to={"/booking/$id"}
                   params={{ id: b.id }}
-                  search={isPreviewRoute() ? { bookingId: b.id } : {}}
+                  search={{}}
                   className="focus-ring tap-scale block p-4"
                 >
                   <div className="flex flex-wrap items-start gap-3">
@@ -186,7 +184,7 @@ function Bookings() {
                     </div>
                     <div className="flex w-full items-center justify-between gap-3 border-t border-[var(--site-line)] pt-3 text-end">
                       <p
-                        className={`text-pro-14 font-extrabold ${isPast ? "text-foreground" : "text-brand"}`}
+                        className={`text-pro-14 font-extrabold ${isPast ? "text-foreground" : "text-brand-text"}`}
                       >
                         {formatEGP(bookingAmountDue(b))}
                       </p>
@@ -209,11 +207,11 @@ function Bookings() {
                       className="flex-1 !rounded-[1.25rem]"
                       onClick={() => {
                         if (expired) {
-                          nav({ to: previewPath("/home") });
+                          nav({ to: "/home" });
                           return;
                         }
                         nav({
-                          to: previewBookPath(b.provider_id),
+                          to: `/book/${b.provider_id}`,
                           search: {
                             serviceId: undefined,
                             capabilityId: undefined,
@@ -245,7 +243,7 @@ function Empty() {
       body={t("customerRound2.emptyBookingsBody")}
       action={
         <Link
-          to={previewPath("/home")}
+          to={"/home"}
           className="focus-ring inline-flex min-h-11 items-center rounded-full bg-brand px-6 text-pro-14 font-bold text-white"
         >
           {t("bookings.browse")}

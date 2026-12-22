@@ -106,4 +106,30 @@ export const paymentSituationFixtures = [
     },
     expect: "partiallyRefunded",
   },
+  {
+    name: "transferToConfirm cancelled booking with an unconfirmed receipt",
+    sql: ["pending_review", "manual_transfer", "instapay", "proof/receipt.jpg", "cancelled", false],
+    ts: {
+      status: "pending_review",
+      payment_method_type: "manual_transfer",
+      method: "instapay",
+      proof_path: "proof/receipt.jpg",
+      booking: { status: "cancelled" },
+      hasCashLedger: false,
+    },
+    expect: "transferToConfirm",
+  },
+  {
+    name: "refundDue no-show with a confirmed transfer",
+    sql: ["captured", "manual_transfer", "instapay", "proof/receipt.jpg", "no_show", false],
+    ts: {
+      status: "captured",
+      payment_method_type: "manual_transfer",
+      method: "instapay",
+      proof_path: "proof/receipt.jpg",
+      booking: { status: "no_show" },
+      hasCashLedger: false,
+    },
+    expect: "refundDue",
+  },
 ] as const;

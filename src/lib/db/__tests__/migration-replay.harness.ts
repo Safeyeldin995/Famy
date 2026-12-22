@@ -157,6 +157,14 @@ export async function replayAllMigrations(db: PGlite): Promise<void> {
   // suites exercise tutoring bookings and capabilities, so tests start with it on.
   // launch-scope-school-tutoring.test.ts covers both states.
   await db.exec(`UPDATE public.categories SET is_active = true WHERE slug = 'tutoring'`);
+  // Production billing has commission 15 / online 10, and bookings require it
+  // (20261217200000). Seeded here once so every replayed DB matches Production.
+  await db.exec(`
+    INSERT INTO public.settings (key, value)
+    VALUES ('billing', '{"platform_fee": 25, "vat_percent": 14, "commission_percent": 15, "commission_percent_online": 10}'::jsonb)
+    ON CONFLICT (key) DO UPDATE
+    SET value = public.settings.value || '{"commission_percent": 15, "commission_percent_online": 10}'::jsonb;
+  `);
 }
 
 /** Admin accounts carry only the admin role — clear signup grants first. */

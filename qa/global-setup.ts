@@ -133,7 +133,7 @@ export const QA_PHONES = {
 
 async function collectAuthSetupDiagnostics(page: import("@playwright/test").Page, diagnostics: string[]) {
   const url = page.url();
-  const visibleError = await page.locator(".text-coral").first().innerText().catch(() => "");
+  const visibleError = await page.locator(".text-brand-text").first().innerText().catch(() => "");
   const body = (await page.locator("body").innerText().catch(() => "")).slice(0, 1200);
   return [
     `url=${url}`,

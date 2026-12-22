@@ -10,7 +10,7 @@ import type { TextLang } from "@/lib/translation/textLanguage";
 
 const UNDERSTANDING_TONE: Record<string, string> = {
   needs_support: "bg-warning/15 text-warning",
-  good: "bg-brand/10 text-brand",
+  good: "bg-brand/10 text-brand-text",
   excellent: "bg-success/15 text-success",
 };
 

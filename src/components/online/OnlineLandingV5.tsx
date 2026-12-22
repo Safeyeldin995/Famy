@@ -108,7 +108,7 @@ export function JoinFragment() {
   return (
     <Frame>
       <div className="flex items-center gap-3 rounded-[1rem] bg-white p-3 shadow-[var(--site-card-shadow)]">
-        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-[var(--site-pink-tint)] text-[var(--site-pink)]">
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-[var(--site-pink-tint)] text-brand-text">
           <Video className="h-5 w-5" strokeWidth={ICON_STROKE} aria-hidden="true" />
         </span>
         <span className="min-w-0 flex-1 space-y-2">

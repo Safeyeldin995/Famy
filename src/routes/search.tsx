@@ -1,6 +1,5 @@
 import { useSchoolTutoringLive } from "@/lib/catalog/useSchoolTutoringLive";
 import { CustomerFilterPicker } from "@/components/famio/CustomerFilterPicker";
-import { useCustomerPreviewPath } from "@/components/famio/useCustomerPreviewPath";
 import { isFixedPackage, packageLabel, type PackageService } from "@/lib/pricing/servicePackages";
 import { createFileRoute, Link, useSearch } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
@@ -11,6 +10,11 @@ import { customerProviders } from "@/components/famio/customerProviders";
 import { QueryError } from "@/components/famio/QueryError";
 
 import { useAddresses, useMarketplaceServices, useProviders } from "@/lib/db/queries";
+import { isCustomerOnlySearchError } from "@/lib/catalog/marketplaceSearchError";
+import { CustomerOnlyBookingNotice } from "@/components/famio/CustomerOnlyBookingNotice";
+import { GuestZonePicker } from "@/components/home/GuestZonePicker";
+import { useGuestZoneId } from "@/lib/catalog/guestZone";
+import { useAuth } from "@/lib/auth/useAuth";
 import { useApprovedTeachingCapabilitiesForProviders } from "@/lib/db/teaching-queries";
 import {
   formatTeachingCapabilityLine,
@@ -38,7 +42,6 @@ type Filter = "all" | "babysitting" | "tutoring" | "top";
 
 function SearchPage() {
   const { t } = useTranslation();
-  const previewPath = useCustomerPreviewPath();
   const lang = currentLang();
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
@@ -48,12 +51,18 @@ function SearchPage() {
   const [addressId, setAddressId] = useState("");
   const servicesQ = useMarketplaceServices();
   const addressesQ = useAddresses();
+  // Signed-out visitors search by the area they picked (shared with category and provider pages).
+  const auth = useAuth();
+  const isGuest = !auth.loading && !auth.isAuthenticated;
+  const [guestZoneId, setGuestZoneId] = useGuestZoneId();
+  const guestZone = isGuest ? guestZoneId : null;
   const selectedAddressId =
     addressId || (addressesQ.data ?? []).find((a) => a.is_default)?.id || addressesQ.data?.[0]?.id;
   const babysittersQ = useProviders({
     categorySlug: "babysitting",
     serviceId: serviceId || undefined,
     addressId: selectedAddressId,
+    guestZoneId: guestZone,
     limit: 60,
   });
   // Teaching lives in four categories (school tutoring, Quran, music, languages); the «مدرس» filter covers them all.
@@ -61,24 +70,28 @@ function SearchPage() {
     categorySlug: "tutoring",
     serviceId: serviceId || undefined,
     addressId: selectedAddressId,
+    guestZoneId: guestZone,
     limit: 60,
   });
   const quranQ = useProviders({
     categorySlug: "quran",
     serviceId: serviceId || undefined,
     addressId: selectedAddressId,
+    guestZoneId: guestZone,
     limit: 60,
   });
   const musicQ = useProviders({
     categorySlug: "music",
     serviceId: serviceId || undefined,
     addressId: selectedAddressId,
+    guestZoneId: guestZone,
     limit: 60,
   });
   const languagesQ = useProviders({
     categorySlug: "languages",
     serviceId: serviceId || undefined,
     addressId: selectedAddressId,
+    guestZoneId: guestZone,
     limit: 60,
   });
   const teachersQ = {
@@ -96,6 +109,10 @@ function SearchPage() {
     refetch: () =>
       Promise.all([tutorsQ.refetch(), quranQ.refetch(), musicQ.refetch(), languagesQ.refetch()]),
   };
+  // An admin or provider account is refused by the customer search: say booking is for customers.
+  const customerOnly = [babysittersQ, tutorsQ, quranQ, musicQ, languagesQ].some(
+    (q) => q.isError && isCustomerOnlySearchError(q.error),
+  );
   const provsQ = {
     isLoading: babysittersQ.isLoading || teachersQ.isLoading,
     isError: babysittersQ.isError || teachersQ.isError,
@@ -128,7 +145,7 @@ function SearchPage() {
     <div className="flex flex-wrap justify-center gap-2">
       <button
         type="button"
-        className="min-h-11 px-3 font-bold text-brand"
+        className="min-h-11 px-3 font-bold text-brand-text"
         onClick={() => {
           setQ("");
           setFilter("all");
@@ -139,14 +156,14 @@ function SearchPage() {
       </button>
       <button
         type="button"
-        className="min-h-11 px-3 font-bold text-brand"
+        className="min-h-11 px-3 font-bold text-brand-text"
         onClick={() => document.querySelector<HTMLButtonElement>("#search-address button")?.focus()}
       >
         {t("bookingUx.changeArea")}
       </button>
       <Link
-        to={previewPath("/addresses/new") as "/addresses/new"}
-        className="inline-flex min-h-11 items-center px-3 font-bold text-brand"
+        to={"/addresses/new" as "/addresses/new"}
+        className="inline-flex min-h-11 items-center px-3 font-bold text-brand-text"
       >
         {t("addresses.addAddress")}
       </Link>
@@ -232,6 +249,7 @@ function SearchPage() {
               ),
             ]}
           />
+          {isGuest ? null : (
           <CustomerFilterPicker
             id="search-address"
             label={t("search2.address")}
@@ -242,10 +260,12 @@ function SearchPage() {
               label: address.area || address.city,
             }))}
           />
+          )}
         </div>
+        {isGuest ? <GuestZonePicker zoneId={guestZoneId} onChange={setGuestZoneId} /> : null}
 
         {servicesQ.isError && <QueryError compact onRetry={() => servicesQ.refetch()} />}
-        {addressesQ.isError && <QueryError compact onRetry={() => addressesQ.refetch()} />}
+        {!isGuest && addressesQ.isError && <QueryError compact onRetry={() => addressesQ.refetch()} />}
         {!provsQ.isLoading && !provsQ.isError && results.length > 0 ? (
           <p className="mt-6 text-pro-14 font-extrabold tracking-tight text-foreground">
             {t("customerSearch.results", { value: formatNumber(results.length) })}
@@ -253,15 +273,15 @@ function SearchPage() {
         ) : null}
 
         <div className="mt-4">
-          {!addressesQ.isLoading && !selectedAddressId ? (
+          {isGuest && !guestZoneId ? null : !isGuest && !addressesQ.isLoading && !selectedAddressId ? (
             <EmptyState
               icon="search"
               title={t("customerHome.chooseArea")}
               body={t("customerHome.addressHint")}
               action={
                 <Link
-                  to={previewPath("/addresses/new")}
-                  className="focus-ring inline-flex min-h-11 items-center text-pro-14 font-bold text-brand"
+                  to={"/addresses/new"}
+                  className="focus-ring inline-flex min-h-11 items-center text-pro-14 font-bold text-brand-text"
                 >
                   {t("addresses.addAddress")}
                 </Link>
@@ -271,6 +291,8 @@ function SearchPage() {
             Array.from({ length: 4 }).map((_, i) => (
               <div key={i} className="h-24 animate-pulse rounded-[2rem] bg-surface-2" />
             ))
+          ) : customerOnly ? (
+            <CustomerOnlyBookingNotice />
           ) : provsQ.isError ? (
             <EmptyState
               icon="alert"
@@ -280,7 +302,7 @@ function SearchPage() {
                 <div>
                   <button
                     type="button"
-                    className="min-h-11 px-4 font-bold text-brand"
+                    className="min-h-11 px-4 font-bold text-brand-text"
                     onClick={() => void provsQ.refetch()}
                   >
                     {t("common.retry")}

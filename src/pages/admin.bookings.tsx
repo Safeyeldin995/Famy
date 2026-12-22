@@ -135,7 +135,7 @@ function AdminRescheduleHistory({
       </ul>
       {open && (
         <div className="space-y-2 rounded-xl border border-coral/30 bg-coral/5 p-2">
-          <p className="text-xs font-bold text-coral">{t("admin.bookings.adminIntervene")}</p>
+          <p className="text-xs font-bold text-brand-text">{t("admin.bookings.adminIntervene")}</p>
           <input
             value={reason}
             onChange={(e) => setReason(e.target.value)}
@@ -166,7 +166,7 @@ function AdminRescheduleHistory({
                   },
                 )
               }
-              className="focus-ring rounded-lg border border-coral px-3 py-1.5 text-xs font-bold text-coral disabled:opacity-50"
+              className="focus-ring rounded-lg border border-coral px-3 py-1.5 text-xs font-bold text-brand-text disabled:opacity-50"
             >
               {t("admin.bookings.forceReject")}
             </button>
@@ -237,7 +237,7 @@ function latestPayment(payments: any[] | null | undefined) {
 function paymentTone(status: string | undefined) {
   if (!status) return "bg-amber-100 text-amber-800";
   if (status === "captured") return "bg-mint/20 text-success";
-  if (status === "rejected" || status === "failed") return "bg-coral/10 text-coral";
+  if (status === "rejected" || status === "failed") return "bg-coral/10 text-brand-text";
   return "bg-amber-100 text-amber-700";
 }
 
@@ -344,7 +344,7 @@ export function AdminBookings({
       <AdminOnlineSessionReviewQueue />
 
       {elderVisitFilter ? (
-        <p className="rounded-xl border border-coral/30 bg-coral/5 px-3 py-2 text-sm font-semibold text-coral">
+        <p className="rounded-xl border border-coral/30 bg-coral/5 px-3 py-2 text-sm font-semibold text-brand-text">
           {t("admin.bookings.elderVisitNeedsDoctorBanner")}
         </p>
       ) : null}
@@ -467,7 +467,7 @@ export function AdminBookings({
                       <Link
                         to={"/admin/customer/$id" as const}
                         params={{ id: b.customer_id }}
-                        className="inline-flex min-h-11 items-center text-brand hover:underline"
+                        className="inline-flex min-h-11 items-center text-brand-text hover:underline"
                       >
                         {b.customer?.full_name || t("admin.bookings.customer")}
                       </Link>
@@ -475,7 +475,7 @@ export function AdminBookings({
                       <Link
                         to={"/admin/provider/$id" as const}
                         params={{ id: b.provider?.id }}
-                        className="inline-flex min-h-11 items-center text-brand hover:underline"
+                        className="inline-flex min-h-11 items-center text-brand-text hover:underline"
                       >
                         {b.provider?.profile?.full_name || t("admin.bookings.provider")}
                       </Link>
@@ -503,7 +503,7 @@ export function AdminBookings({
                     </span>
                     {isProviderNoResponseCancellation(b) &&
                     (b.payments ?? []).some((p: any) => isExpiredCapturedPayment(p)) ? (
-                      <span className="rounded-full bg-coral/10 px-2 py-0.5 text-xs font-bold uppercase text-coral">
+                      <span className="rounded-full bg-coral/10 px-2 py-0.5 text-xs font-bold uppercase text-brand-text">
                         {t("admin.bookings.expiredCaptured")}
                       </span>
                     ) : isProviderNoResponseCancellation(b) ? (
@@ -530,7 +530,7 @@ export function AdminBookings({
                   {canCancelBooking(b.status) && (
                     <button
                       onClick={() => setCancelId(b.id)}
-                      className="focus-ring rounded-lg border border-coral px-3 py-1.5 text-xs font-bold text-coral"
+                      className="focus-ring rounded-lg border border-coral px-3 py-1.5 text-xs font-bold text-brand-text"
                     >
                       {t("adminOps.cancel")}
                     </button>

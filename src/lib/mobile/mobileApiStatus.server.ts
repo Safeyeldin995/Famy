@@ -27,6 +27,8 @@ export type PaymobCheckoutApiError =
   | "invalid_payment_method"
   | "amount_mismatch"
   | "checkout_in_progress"
+  | "booking_not_payable_yet"
+  | "booking_closed"
   | "checkout_unavailable"
   | "checkout_failed";
 
@@ -52,6 +54,12 @@ export function mapPaymobCheckoutApiFailure(error: unknown): {
   }
   if (message === "Payment amount does not match the booking total.") {
     return { status: 409, error: "amount_mismatch" };
+  }
+  if (message.includes("BOOKING_NOT_PAYABLE_YET")) {
+    return { status: 409, error: "booking_not_payable_yet" };
+  }
+  if (message === "This booking is closed." || message.includes("BOOKING_CLOSED")) {
+    return { status: 409, error: "booking_closed" };
   }
   if (message === "Paymob checkout is already in progress for this payment.") {
     return { status: 409, error: "checkout_in_progress" };

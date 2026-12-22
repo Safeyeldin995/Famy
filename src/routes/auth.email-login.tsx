@@ -115,7 +115,7 @@ function CustomerEmailLogin() {
         </form>
         <Link
           to="/auth/email-forgot"
-          className="focus-ring mt-2 inline-flex min-h-11 items-center self-start text-pro-13 font-extrabold text-[var(--site-pink)]"
+          className="focus-ring mt-2 inline-flex min-h-11 items-center self-start text-pro-13 font-extrabold text-brand-text"
         >
           {t("auth.forgot")}
         </Link>
@@ -129,7 +129,7 @@ function CustomerEmailLogin() {
         </div>
         <Link
           to="/auth/signup"
-          className="focus-ring mt-6 inline-flex min-h-11 items-center justify-center rounded-2xl bg-[var(--site-soft)] px-4 text-center text-pro-13 font-extrabold text-[var(--site-pink)] ring-1 ring-[var(--site-line)]"
+          className="focus-ring mt-6 inline-flex min-h-11 items-center justify-center rounded-2xl bg-[var(--site-soft)] px-4 text-center text-pro-13 font-extrabold text-brand-text ring-1 ring-[var(--site-line)]"
         >
           {t("auth.email.needAccount")}
         </Link>

@@ -68,7 +68,7 @@ export function ProviderBookingDecision({
   const slotsQ = useAvailableSlots(providerId, settingsQ.isSuccess ? scanDate : null, duration, {
     serviceId: row?.service.id,
     addressId: addressQ.data?.id ?? null,
-    cairoTime: fixed,
+    cairoTime: true,
     fixedStartTime: fixed ? row?.service.fixed_start_time : null,
   });
   const slots = useMemo(
@@ -96,12 +96,7 @@ export function ProviderBookingDecision({
     bookableRate: bookableQ.data?.get(row.service.id) ?? null,
     capability: tutoring ? capability : null,
   });
-  const qualification = providerProfileQualificationLine(
-    row,
-    capsQ.data ?? [],
-    lang,
-    t,
-  );
+  const qualification = providerProfileQualificationLine(row, capsQ.data ?? [], lang, t);
   const when = providerDecisionNextSlotLine({
     slot: slots[0],
     settingsReady: settingsQ.isSuccess,
@@ -109,13 +104,15 @@ export function ProviderBookingDecision({
     settingsErrored: settingsQ.isError,
     slotsErrored: slotsQ.isError,
     language: lang,
-    cairoTime: fixed,
+    cairoTime: true,
     t,
   });
 
   return (
     <div className="rounded-2xl border border-border/60 bg-white p-3.5 text-pro-13 shadow-sm">
-      <p className="text-pro-12 font-bold text-muted-foreground">{t("providerPage.decisionPrice")}</p>
+      <p className="text-pro-12 font-bold text-muted-foreground">
+        {t("providerPage.decisionPrice")}
+      </p>
       <p className="mt-1 font-extrabold text-foreground">{price}</p>
       {when ? <p className="mt-2 text-foreground">{when}</p> : null}
       {qualification ? <p className="mt-1 text-muted-foreground">{qualification}</p> : null}

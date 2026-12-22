@@ -4,13 +4,14 @@
  * Payment method selection is validated and snapshotted server-side — see
  * tg_snapshot_payment_method in 20260714120000_configurable_payment_methods.sql.
  */
+import { paymentBlockMessage } from "@/lib/booking/paymentBlockMessage";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { invalidateAdminPaymentQueue } from "@/lib/db/admin-payment-invalidation";
 import { supabase } from "@/integrations/supabase/client";
 import { bookingAmountDue } from "@/lib/payments/amountDue";
 import {
   BOOKING_PAYMENT_QUERY_LIMIT,
-  BOOKING_PAYMENT_QUERY_STATUSES,
+  bookingPaymentQueryStatuses,
   pickBookingPaymentRow,
 } from "@/lib/payments/bookingPaymentVisibility";
 
@@ -38,11 +39,16 @@ export type ProviderBookingPayment = {
 
 export function useBookingPayment(
   bookingId: string | undefined,
-  options?: { providerSafe?: boolean },
+  options?: { providerSafe?: boolean; includeRefunded?: boolean },
 ) {
   return useQuery({
     enabled: !!bookingId,
-    queryKey: ["payment", bookingId, options?.providerSafe ? "provider" : "full"],
+    queryKey: [
+      "payment",
+      bookingId,
+      options?.providerSafe ? "provider" : "full",
+      ...(options?.includeRefunded ? ["with-refunded"] : []),
+    ],
     queryFn: async () => {
       if (options?.providerSafe) {
         const { data, error } = await (supabase.rpc as any)("provider_booking_payment", {
@@ -55,7 +61,7 @@ export function useBookingPayment(
         .from("payments")
         .select("*")
         .eq("booking_id", bookingId!)
-        .in("status", [...BOOKING_PAYMENT_QUERY_STATUSES])
+        .in("status", bookingPaymentQueryStatuses({ includeRefunded: options?.includeRefunded }))
         .order("created_at", { ascending: false })
         .limit(BOOKING_PAYMENT_QUERY_LIMIT);
       if (error) throw error;
@@ -98,6 +104,9 @@ const GENERIC_PAYMENT_INSERT_ERROR = "Could not record payment method";
 /** Maps payment insert failures to user-safe text. Logs unknown technical details internally. */
 export function mapPaymentInsertError(error: unknown): string {
   const message = error instanceof Error ? error.message : String(error ?? "");
+  // BOOKING_NOT_PAYABLE_YET / BOOKING_CLOSED (booking_can_accept_payment): shared copy.
+  const blocked = paymentBlockMessage(error);
+  if (blocked) return blocked;
   if (message.includes("Payment amount must match the booking total")) {
     return "Payment amount does not match the booking total.";
   }
@@ -220,7 +229,9 @@ export function useCapturePayment() {
         .eq("id", bookingId)
         .single();
       if (bookingErr) throw bookingErr;
-      if (booking.status !== "completed") {
+      // A cancelled / no-show booking with a receipt: the admin confirms it first, then
+      // refunds it; the server stays the authority on whether that capture is allowed.
+      if (booking.status !== "completed" && booking.status !== "cancelled" && booking.status !== "no_show") {
         throw new Error("Payment cannot be captured until the booking is completed.");
       }
       const { error } = await (supabase.rpc as any)("provider_review_manual_payment", {

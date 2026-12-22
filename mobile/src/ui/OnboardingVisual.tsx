@@ -1,7 +1,18 @@
 import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
-import { Baby, BookOpen, HeartHandshake, Languages, Music, TrendingUp } from "lucide-react-native";
+import {
+  Baby,
+  BookOpen,
+  CalendarCheck,
+  CheckCircle2,
+  Clock,
+  HeartHandshake,
+  Languages,
+  Music,
+  Star,
+  TrendingUp,
+} from "lucide-react-native";
 import { colors, radius, serviceAccentColors, serviceColors, shadow } from "@/ui/theme";
 
 function Bar({ width, style }: { width: number | `${number}%`; style?: object }) {
@@ -29,26 +40,47 @@ function MockProviderRow() {
   );
 }
 
+const SERVICE_ROWS = [
+  { key: "tutoring", Icon: BookOpen },
+  { key: "babysitting", Icon: Baby },
+  { key: "music", Icon: Music },
+  { key: "elderly-care", Icon: HeartHandshake },
+] as const;
+
+/** Booking slide: a calendar, the services with their colours, and one chosen time. */
 function MockServiceStack() {
-  const fills = [
-    serviceColors.tutoring,
-    serviceColors.quran,
-    serviceColors.music,
-    serviceColors.babysitting,
-    serviceColors["elderly-care"],
-  ];
   return (
     <View style={styles.stack}>
-      <Bar width={80} style={{ alignSelf: "center", marginBottom: 12 }} />
-      {fills.map((fill, i) => (
-        <View key={i} style={[styles.serviceRow, { backgroundColor: fill }]}>
-          <Bar width={96} style={styles.serviceRowBar} />
+      <View style={[styles.headerIcon, { backgroundColor: colors.brandTint }]}>
+        <CalendarCheck size={26} color={colors.brand} strokeWidth={2.2} />
+      </View>
+      {SERVICE_ROWS.map(({ key, Icon }, i) => (
+        <View
+          key={key}
+          style={[
+            styles.serviceRow,
+            styles.serviceRowContent,
+            { backgroundColor: serviceColors[key] },
+            i === 1 ? styles.serviceRowSelected : null,
+          ]}
+        >
+          <View style={styles.iconBadge}>
+            <Icon size={18} color={serviceAccentColors[key]} strokeWidth={2.2} />
+          </View>
+          <View style={styles.timePill}>
+            {i === 1 ? (
+              <CheckCircle2 size={16} color={colors.brand} strokeWidth={2.4} />
+            ) : (
+              <Clock size={14} color={colors.ink} strokeWidth={2.2} />
+            )}
+          </View>
         </View>
       ))}
     </View>
   );
 }
 
+/** Progress slide: a report card with stars, a progress track and done lessons. */
 function MockConfirmation() {
   return (
     <View style={styles.confirm}>
@@ -56,10 +88,27 @@ function MockConfirmation() {
         <TrendingUp size={32} color={colors.ink} strokeWidth={2.5} />
       </View>
       <View style={styles.confirmCard}>
-        <Bar width="80%" />
-        <Bar width="100%" style={{ marginTop: 8 }} />
-        <Bar width="65%" style={{ marginTop: 8 }} />
-        <View style={styles.confirmCta} />
+        <View style={styles.reportRow}>
+          <View style={[styles.iconBadge, { backgroundColor: serviceColors.tutoring }]}>
+            <BookOpen size={18} color={serviceAccentColors.tutoring} strokeWidth={2.2} />
+          </View>
+          <View style={styles.stars}>
+            {[0, 1, 2, 3, 4].map((n) => (
+              <Star key={n} size={18} color={colors.ink} fill={colors.ink} />
+            ))}
+          </View>
+        </View>
+        <View style={styles.progressTrack}>
+          <View
+            style={[styles.progressFill, { backgroundColor: serviceAccentColors.quran }]}
+          />
+        </View>
+        <View style={styles.reportRow}>
+          {[0, 1, 2].map((n) => (
+            <CheckCircle2 key={n} size={22} color={serviceAccentColors.quran} strokeWidth={2.2} />
+          ))}
+          <Languages size={22} color={colors.ink} strokeWidth={2} />
+        </View>
       </View>
     </View>
   );
@@ -246,6 +295,48 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   serviceRowBar: { opacity: 0.55, height: 8 },
+  serviceRowContent: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  serviceRowSelected: { borderWidth: 2, borderColor: colors.brand },
+  headerIcon: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    alignSelf: "center",
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 4,
+  },
+  iconBadge: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: colors.surface,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  timePill: {
+    minWidth: 40,
+    height: 26,
+    paddingHorizontal: 10,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surface,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  reportRow: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 10 },
+  stars: { flexDirection: "row", gap: 2 },
+  progressTrack: {
+    height: 10,
+    marginTop: 16,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surface2,
+    overflow: "hidden",
+  },
+  progressFill: { width: "72%", height: 10, borderRadius: radius.pill },
   confirm: { alignItems: "center", gap: 16, width: "85%" },
   checkCircle: {
     width: 64,

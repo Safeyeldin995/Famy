@@ -29,7 +29,7 @@ export function AutoTranslatedNote({
       <button
         type="button"
         onClick={onToggle}
-        className="font-bold text-brand underline-offset-2 hover:underline focus-visible:underline"
+        className="font-bold text-brand-text underline-offset-2 hover:underline focus-visible:underline"
       >
         {showingOriginal ? t("autoTranslate.showTranslation") : t("autoTranslate.showOriginal")}
       </button>
@@ -156,7 +156,7 @@ export function TranslatableReviewText({
               <button
                 type="button"
                 onClick={() => setShowTranslation(false)}
-                className="font-bold text-brand underline-offset-2 hover:underline focus-visible:underline"
+                className="font-bold text-brand-text underline-offset-2 hover:underline focus-visible:underline"
               >
                 {t("autoTranslate.showOriginal")}
               </button>
@@ -167,7 +167,7 @@ export function TranslatableReviewText({
               onClick={() => void onTranslate()}
               disabled={state === "loading"}
               aria-busy={state === "loading"}
-              className="inline-flex items-center gap-1 font-bold text-brand underline-offset-2 hover:underline focus-visible:underline disabled:opacity-60"
+              className="inline-flex items-center gap-1 font-bold text-brand-text underline-offset-2 hover:underline focus-visible:underline disabled:opacity-60"
             >
               <Languages className="h-3.5 w-3.5" aria-hidden />
               {state === "loading" ? t("autoTranslate.translating") : t("autoTranslate.translate")}

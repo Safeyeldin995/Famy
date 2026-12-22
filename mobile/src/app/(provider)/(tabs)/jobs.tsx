@@ -5,9 +5,11 @@ import { BOOKING_ACTIVE_STATUSES } from "@/lib/provider/constants";
 import { useMyProvider, useProviderBookings } from "@/lib/provider/queries";
 import { ProviderBookingCard, type ProviderCardBooking } from "@/ui/provider/ProviderBookingCard";
 import { Page, QueryState } from "@/ui/Page";
-import { Segmented } from "@/ui/Segmented";
+import { PillTabs } from "@/ui/provider/v5";
+import { ProviderEmptyState } from "@/ui/ProviderEmptyState";
+import { CalendarDays, Inbox } from "lucide-react-native";
 import { Text } from "@/ui/Text";
-import { sectionGap, space } from "@/ui/theme";
+import { colors, sectionGap, space } from "@/ui/theme";
 import {
   defaultProviderJobsTab,
   groupProviderUpcomingBookings,
@@ -64,9 +66,15 @@ export default function ProviderJobs() {
   );
 
   const list = lists[tab];
-  const emptyKey =
+  const emptyTitleKey =
     tab === "requests"
-      ? "pro.bookings.emptyRequests"
+      ? "pro.bookings.noMoreRequests"
+      : tab === "upcoming"
+        ? "pro.dashboard.noUpcoming"
+        : "pro.bookings.emptyHistoryTitle";
+  const emptyBodyKey =
+    tab === "requests"
+      ? "pro.bookings.noMoreRequestsBody"
       : tab === "upcoming"
         ? "pro.bookings.emptyUpcoming"
         : "pro.bookings.emptyHistory";
@@ -87,9 +95,10 @@ export default function ProviderJobs() {
         </Text>
       }
       queries={[p, q]}
+      backgroundColor={colors.surface2}
       contentStyle={{ gap: sectionGap, paddingTop: space.sm }}
     >
-      <Segmented
+      <PillTabs
         value={tab}
         onChange={(value) => {
           setTabPinned(true);
@@ -105,13 +114,19 @@ export default function ProviderJobs() {
           { value: "history", label: t("pro.bookings.history") },
         ]}
       />
-      <QueryState query={q} empty={!list.length} emptyKey={emptyKey}>
-        <View style={{ gap: space.md }}>
+      <QueryState query={q}>
+        {!list.length ? (
+          <ProviderEmptyState
+            icon={tab === "requests" ? Inbox : CalendarDays}
+            title={t(emptyTitleKey)}
+            body={t(emptyBodyKey)}
+          />
+        ) : null}
+        <View style={{ gap: tab === "requests" ? space.md : 0 }}>
           {tab === "upcoming"
             ? upcomingSections.map((section, index) => (
                 <View
                   key={`${section.kind}-${section.kind === "day" ? section.dayKey : section.kind}`}
-                  style={{ gap: space.md }}
                 >
                   {section.kind === "now" ? (
                     <JobsSectionHeader title={t("pro.bookings.sectionNow")} />

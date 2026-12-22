@@ -1,3 +1,4 @@
+import { passwordRuleErrorKey } from "@/lib/auth/passwordRule";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -7,7 +8,11 @@ import { PrimaryButton } from "@/components/famio/ui";
 import { AuthHeading, AuthLayout } from "@/components/auth/AuthLayout";
 import { OnlinePasswordField } from "@/components/online/OnlineWebAuthParts";
 import { supabase } from "@/integrations/supabase/client";
-import { customerEmailAuthErrorKey, EMAIL_PASSWORD_MIN_LENGTH } from "@/lib/auth/customerEmailAuth";
+import {
+  customerEmailAuthErrorKey,
+  EMAIL_PASSWORD_MIN_LENGTH,
+  isPasswordValid,
+} from "@/lib/auth/customerEmailAuth";
 import { emailAuthErrorCode } from "@/lib/auth/emailAuthCore";
 import { webEmailAuthEnabledFromEnv } from "@/lib/auth/emailAuthFlags";
 
@@ -43,7 +48,7 @@ function CustomerResetPassword() {
     };
   }, []);
 
-  const valid = password.length >= EMAIL_PASSWORD_MIN_LENGTH && confirm === password;
+  const valid = isPasswordValid(password) && confirm === password;
 
   const submit = async () => {
     if (!valid || saving) return;
@@ -62,7 +67,7 @@ function CustomerResetPassword() {
     return (
       <AuthLayout>
         <div className="grid place-items-center py-10">
-          <Loader2 className="h-7 w-7 animate-spin text-brand" aria-hidden />
+          <Loader2 className="h-7 w-7 animate-spin text-brand-text" aria-hidden />
         </div>
       </AuthLayout>
     );
@@ -78,7 +83,7 @@ function CustomerResetPassword() {
           />
           <Link
             to="/auth/email-forgot"
-            className="focus-ring inline-flex min-h-11 items-center self-start text-pro-14 font-extrabold text-[var(--site-pink)]"
+            className="focus-ring inline-flex min-h-11 items-center self-start text-pro-14 font-extrabold text-brand-text"
           >
             {t("auth.email.sendResetLink")}
           </Link>
@@ -106,6 +111,11 @@ function CustomerResetPassword() {
             autoComplete="new-password"
             hint={t("auth.email.passwordRule", { min: EMAIL_PASSWORD_MIN_LENGTH })}
           />
+          {passwordRuleErrorKey(password) ? (
+            <p role="alert" className="text-pro-13 font-bold text-destructive">
+              {t(passwordRuleErrorKey(password) as string)}
+            </p>
+          ) : null}
           <OnlinePasswordField
             id="customer-reset-password-confirm"
             label={t("auth.email.confirmPassword")}

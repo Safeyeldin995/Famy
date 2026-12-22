@@ -49,8 +49,7 @@ export function BookRebookGate({
     [addrsQ.data],
   );
   const defaultBookableAddressId = useMemo(
-    () =>
-      bookableAddresses.find((a) => a.is_default)?.id ?? bookableAddresses[0]?.id ?? null,
+    () => bookableAddresses.find((a) => a.is_default)?.id ?? bookableAddresses[0]?.id ?? null,
     [bookableAddresses],
   );
 

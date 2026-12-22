@@ -1,11 +1,19 @@
 import { bookingTimeLabel, bookingWhenValues } from "@/lib/booking/bookingLabels";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Clock } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useAvailableSlots } from "@/lib/db/queries";
+import {
+  bookingDayCount,
+  bookingDayPage,
+  bookingDayPageCount,
+  bookingDayPageOf,
+  bookingDayWindow,
+} from "@/lib/booking/bookingDayWindow";
 import { filterFixedStartSlots, type PackageService } from "@/lib/pricing/servicePackages";
 import { QueryError } from "@/components/famio/QueryError";
 import type { BookSlot } from "@/components/famio/BookScheduleStep";
+import type { SlotNoticePolicy } from "@/lib/booking/pending-expiry";
 
 type Props = {
   providerId: string;
@@ -13,7 +21,8 @@ type Props = {
   addressId: string | null;
   service: PackageService;
   durationMinutes: number;
-  maxAdvanceDays: number;
+  /** Provider's max_advance_days; 14 days while unknown (bookingDayWindow). */
+  maxAdvanceDays?: number | null;
   cairoTime: boolean;
   locale: string;
   date: Date | null;
@@ -24,6 +33,15 @@ type Props = {
   onRetry: () => void;
   onDateChange: (date: Date) => void;
   onTimeChange: (slot: BookSlot) => void;
+  /** Online lessons look up the tutor's online settings, not the saved address (D6). */
+  serviceMode?: "in_person" | "online";
+  /**
+   * Reschedule: the booking being moved. Its own settings and notice rule apply, and it
+   * does not block its own neighbouring slots (useAvailableSlots).
+   */
+  rescheduleBookingId?: string | null;
+  /** Notice rule for the slots; new bookings use the default ("create"). */
+  noticePolicy?: SlotNoticePolicy;
 };
 
 function DatePill({ day, index, ...props }: Props & { day: Date; index: number }) {
@@ -32,9 +50,12 @@ function DatePill({ day, index, ...props }: Props & { day: Date; index: number }
     addressId: props.addressId,
     cairoTime: props.cairoTime,
     fixedStartTime: props.service.fixed_start_time,
+    serviceMode: props.serviceMode,
+    rescheduleBookingId: props.rescheduleBookingId,
+    noticePolicy: props.noticePolicy,
   });
   const unavailable =
-    index >= props.maxAdvanceDays ||
+    index >= bookingDayCount(props.maxAdvanceDays) ||
     (slots.isSuccess &&
       !slots.isFetching &&
       filterFixedStartSlots(slots.data ?? [], props.service).length === 0);
@@ -65,27 +86,25 @@ export function BookingWhen(props: Props) {
     addressId: props.addressId,
     cairoTime: props.cairoTime,
     fixedStartTime: props.service.fixed_start_time,
+    serviceMode: props.serviceMode,
+    rescheduleBookingId: props.rescheduleBookingId,
+    noticePolicy: props.noticePolicy,
     includeUnavailable: true,
   });
   const displaySlots = candidates.isSuccess
     ? filterFixedStartSlots(candidates.data ?? [], props.service)
     : props.slots;
 
-  const days = useMemo(
-    () =>
-      Array.from({ length: 14 }, (_, index) => {
-        const date = new Date();
-        date.setHours(0, 0, 0, 0);
-        date.setDate(date.getDate() + index);
-        return date;
-      }),
-    [],
-  );
+  // The whole window up to max_advance_days, shown 14 days at a time.
+  const days = useMemo(() => bookingDayWindow(props.maxAdvanceDays), [props.maxAdvanceDays]);
+  const pageCount = bookingDayPageCount(days.length);
+  const [page, setPage] = useState(() => bookingDayPageOf(days, props.date));
+  const visible = bookingDayPage(days, page);
   const selected = props.slots.find((slot) => slot.label === props.time);
   return (
     <div className="booking-section">
       <span className="apply-label">
-        {(props.date ?? days[0]).toLocaleDateString(props.locale, { month: "long" })}
+        {(props.date ?? visible[0]?.day ?? new Date()).toLocaleDateString(props.locale, { month: "long" })}
       </span>
       <div
         id="booking-date"
@@ -93,10 +112,30 @@ export function BookingWhen(props: Props) {
         className="booking-dates"
         aria-label={t("bookFlow.datesLabel")}
       >
-        {days.map((day, index) => (
+        {visible.map(({ day, index }) => (
           <DatePill key={day.toDateString()} day={day} index={index} {...props} />
         ))}
       </div>
+      {pageCount > 1 && (
+        <div className="flex justify-between gap-2" data-testid="booking-date-pages">
+          <button
+            type="button"
+            className="booking-add"
+            disabled={page <= 0}
+            onClick={() => setPage((p) => Math.max(0, p - 1))}
+          >
+            {t("bookFlow.earlierDays")}
+          </button>
+          <button
+            type="button"
+            className="booking-add"
+            disabled={page >= pageCount - 1}
+            onClick={() => setPage((p) => Math.min(pageCount - 1, p + 1))}
+          >
+            {t("bookFlow.laterDays")}
+          </button>
+        </div>
+      )}
       <span className="apply-label">{t("bookFlow.timesLabel")}</span>
       {props.loading ? (
         <p role="status">{t("common.loading")}</p>

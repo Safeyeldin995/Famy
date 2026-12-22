@@ -3,7 +3,7 @@ import { Trans, useTranslation } from "react-i18next";
 import { Smartphone } from "lucide-react";
 import { SiteLayout, SiteSection } from "@/components/site/SiteLayout";
 import { StoreBadges } from "@/components/site/StoreBadges";
-import { CUSTOMER_BOOKING_PATH } from "@/components/site/landingServiceDestinations";
+import { BookingEntryLink } from "@/components/site/BookingEntryLink";
 import { hasStoreLinks, useStoreLinksSettings } from "@/lib/db/settings-queries";
 import { appDeepLink, safeAppTarget } from "@/lib/web/openInApp";
 import { siteHeadPrivate, siteLanguage } from "@/lib/site/seo";
@@ -44,7 +44,7 @@ function OpenInApp() {
     <SiteLayout>
       <SiteSection className="py-16 md:py-24">
         <div className={`mx-auto max-w-xl p-8 text-center ${v5Card}`}>
-          <Smartphone className="mx-auto h-10 w-10 text-brand" aria-hidden />
+          <Smartphone className="mx-auto h-10 w-10 text-brand-text" aria-hidden />
           {comingSoon ? (
             <>
               <h1 className="mt-4 text-pro-22 font-extrabold" data-testid="open-in-app-soon">
@@ -57,16 +57,16 @@ function OpenInApp() {
                 />
               </p>
               <div className="mt-6 flex flex-col gap-3">
-                <Link
-                  to={CUSTOMER_BOOKING_PATH}
+                <BookingEntryLink
+                  workspace="hide"
                   className="site-btn-primary focus-ring min-h-[3.375rem] px-6"
                 >
                   {t("site.openInApp.soonBookOnline")}
-                </Link>
+                </BookingEntryLink>
                 <Link to="/" className="site-btn-secondary focus-ring min-h-[3.375rem] px-6">
                   {t("site.openInApp.soonHome")}
                 </Link>
-                <a href={appLink} className="focus-ring min-h-11 text-pro-14 font-bold text-brand">
+                <a href={appLink} className="focus-ring min-h-11 text-pro-14 font-bold text-brand-text">
                   {t("site.openInApp.soonHaveApp")}
                 </a>
               </div>

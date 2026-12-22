@@ -16,6 +16,7 @@ import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AppRouteImport } from './routes/app'
 import { Route as BookingsRouteImport } from './routes/bookings'
 import { Route as ContactRouteImport } from './routes/contact'
+import { Route as DataDeletionRouteImport } from './routes/data-deletion'
 import { Route as FamilyMembersRouteImport } from './routes/family-members'
 import { Route as FavoritesRouteImport } from './routes/favorites'
 import { Route as HelpRouteImport } from './routes/help'
@@ -28,14 +29,16 @@ import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as OnlineRouteImport } from './routes/online'
 import { Route as OpenInAppRouteImport } from './routes/open-in-app'
 import { Route as OtpRouteImport } from './routes/otp'
-import { Route as PreviewRouteImport } from './routes/preview'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ProRouteImport } from './routes/pro'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as PromoCodesRouteImport } from './routes/promo-codes'
 import { Route as SearchRouteImport } from './routes/search'
 import { Route as SetupRouteImport } from './routes/setup'
 import { Route as StaffRouteImport } from './routes/staff'
+import { Route as TermsRouteImport } from './routes/terms'
 import { Route as _qaMonitoringErrorRouteImport } from './routes/__qa.monitoring-error'
+import { Route as AccountIndexRouteImport } from './routes/account.index'
 import { Route as AccountDeleteRouteImport } from './routes/account.delete'
 import { Route as AccountStudentsRouteImport } from './routes/account.students'
 import { Route as AddressesIndexRouteImport } from './routes/addresses.index'
@@ -82,6 +85,7 @@ import { Route as BookProviderIdRouteImport } from './routes/book.$providerId'
 import { Route as BookingIdRouteImport } from './routes/booking.$id'
 import { Route as CategoryIdRouteImport } from './routes/category.$id'
 import { Route as ContentKeyRouteImport } from './routes/content.$key'
+import { Route as FamilyMembersIndexRouteImport } from './routes/family-members.index'
 import { Route as FamilyMembersIdRouteImport } from './routes/family-members.$id'
 import { Route as FamilyMembersNewRouteImport } from './routes/family-members.new'
 import { Route as MessagesIndexRouteImport } from './routes/messages.index'
@@ -102,28 +106,6 @@ import { Route as OnlineWalletRouteImport } from './routes/online.wallet'
 import { Route as PIdRouteImport } from './routes/p.$id'
 import { Route as ParentGuardianFlagRouteImport } from './routes/parent-guardian.flag'
 import { Route as PayFeesReturnRouteImport } from './routes/pay.fees-return'
-import { Route as PreviewIndexRouteImport } from './routes/preview.index'
-import { Route as PreviewAddressesRouteImport } from './routes/preview.addresses'
-import { Route as PreviewAdminRouteImport } from './routes/preview.admin'
-import { Route as PreviewBookingsRouteImport } from './routes/preview.bookings'
-import { Route as PreviewFamilyMembersRouteImport } from './routes/preview.family-members'
-import { Route as PreviewFavoritesRouteImport } from './routes/preview.favorites'
-import { Route as PreviewForgotRouteImport } from './routes/preview.forgot'
-import { Route as PreviewHelpRouteImport } from './routes/preview.help'
-import { Route as PreviewHomeRouteImport } from './routes/preview.home'
-import { Route as PreviewLoginRouteImport } from './routes/preview.login'
-import { Route as PreviewMessagesRouteImport } from './routes/preview.messages'
-import { Route as PreviewNotificationPreferencesRouteImport } from './routes/preview.notification-preferences'
-import { Route as PreviewNotificationsRouteImport } from './routes/preview.notifications'
-import { Route as PreviewOnboardingRouteImport } from './routes/preview.onboarding'
-import { Route as PreviewOnlineRouteImport } from './routes/preview.online'
-import { Route as PreviewOtpRouteImport } from './routes/preview.otp'
-import { Route as PreviewProRouteImport } from './routes/preview.pro'
-import { Route as PreviewProfileRouteImport } from './routes/preview.profile'
-import { Route as PreviewPromoCodesRouteImport } from './routes/preview.promo-codes'
-import { Route as PreviewSearchRouteImport } from './routes/preview.search'
-import { Route as PreviewSetupRouteImport } from './routes/preview.setup'
-import { Route as PreviewSplashRouteImport } from './routes/preview.splash'
 import { Route as ProIndexRouteImport } from './routes/pro.index'
 import { Route as ProApplyRouteImport } from './routes/pro.apply'
 import { Route as ProAvailabilityRouteImport } from './routes/pro.availability'
@@ -145,6 +127,7 @@ import { Route as AdminReportsOnlineRouteImport } from './routes/admin.reports.o
 import { Route as AdminServiceRequestIdRouteImport } from './routes/admin.service-request.$id'
 import { Route as ApiAccountDeleteRouteImport } from './routes/api.account.delete'
 import { Route as ApiLivekitWebhookRouteImport } from './routes/api.livekit.webhook'
+import { Route as ApiMobileAppleTokenRouteImport } from './routes/api.mobile.apple-token'
 import { Route as ApiMobileDebtCheckoutRouteImport } from './routes/api.mobile.debt-checkout'
 import { Route as ApiMobileParentGuardianEmailRouteImport } from './routes/api.mobile.parent-guardian-email'
 import { Route as ApiMobilePaymobCapabilitiesRouteImport } from './routes/api.mobile.paymob-capabilities'
@@ -166,46 +149,6 @@ import { Route as OnlineProviderSettingsRouteImport } from './routes/online.prov
 import { Route as OnlineStudentsStudentIdRouteImport } from './routes/online.students_.$studentId'
 import { Route as OnlineTutorsIndexRouteImport } from './routes/online.tutors.index'
 import { Route as OnlineTutorsProviderIdRouteImport } from './routes/online.tutors.$providerId'
-import { Route as PreviewAccountDeleteRouteImport } from './routes/preview.account.delete'
-import { Route as PreviewAddressesIndexRouteImport } from './routes/preview.addresses.index'
-import { Route as PreviewAddressesIdRouteImport } from './routes/preview.addresses.$id'
-import { Route as PreviewAddressesNewRouteImport } from './routes/preview.addresses.new'
-import { Route as PreviewAdminIndexRouteImport } from './routes/preview.admin.index'
-import { Route as PreviewAdminAuditLogRouteImport } from './routes/preview.admin.audit-log'
-import { Route as PreviewAdminBookingsRouteImport } from './routes/preview.admin.bookings'
-import { Route as PreviewAdminCampaignsRouteImport } from './routes/preview.admin.campaigns'
-import { Route as PreviewAdminCancellationReasonsRouteImport } from './routes/preview.admin.cancellation-reasons'
-import { Route as PreviewAdminCasesRouteImport } from './routes/preview.admin.cases'
-import { Route as PreviewAdminCustomersRouteImport } from './routes/preview.admin.customers'
-import { Route as PreviewAdminFinanceRouteImport } from './routes/preview.admin.finance'
-import { Route as PreviewAdminMonitoringRouteImport } from './routes/preview.admin.monitoring'
-import { Route as PreviewAdminNotificationsRouteImport } from './routes/preview.admin.notifications'
-import { Route as PreviewAdminOperationsRouteImport } from './routes/preview.admin.operations'
-import { Route as PreviewAdminPaymentMethodsRouteImport } from './routes/preview.admin.payment-methods'
-import { Route as PreviewAdminPaymentsRouteImport } from './routes/preview.admin.payments'
-import { Route as PreviewAdminPerformanceRouteImport } from './routes/preview.admin.performance'
-import { Route as PreviewAdminPromoCodesRouteImport } from './routes/preview.admin.promo-codes'
-import { Route as PreviewAdminProvidersRouteImport } from './routes/preview.admin.providers'
-import { Route as PreviewAdminReportsRouteImport } from './routes/preview.admin.reports'
-import { Route as PreviewAdminReportsUgcRouteImport } from './routes/preview.admin.reports-ugc'
-import { Route as PreviewAdminServicesRouteImport } from './routes/preview.admin.services'
-import { Route as PreviewAdminSettingsRouteImport } from './routes/preview.admin.settings'
-import { Route as PreviewAdminZonesRouteImport } from './routes/preview.admin.zones'
-import { Route as PreviewBookProviderIdRouteImport } from './routes/preview.book.$providerId'
-import { Route as PreviewCategoryIdRouteImport } from './routes/preview.category.$id'
-import { Route as PreviewChatIdRouteImport } from './routes/preview.chat.$id'
-import { Route as PreviewOnlineWalkthroughRouteImport } from './routes/preview.online.walkthrough'
-import { Route as PreviewProIndexRouteImport } from './routes/preview.pro.index'
-import { Route as PreviewProApplyRouteImport } from './routes/preview.pro.apply'
-import { Route as PreviewProAvailabilityRouteImport } from './routes/preview.pro.availability'
-import { Route as PreviewProBookingsRouteImport } from './routes/preview.pro.bookings'
-import { Route as PreviewProDocumentsRouteImport } from './routes/preview.pro.documents'
-import { Route as PreviewProEarningsRouteImport } from './routes/preview.pro.earnings'
-import { Route as PreviewProNotificationPreferencesRouteImport } from './routes/preview.pro.notification-preferences'
-import { Route as PreviewProNotificationsRouteImport } from './routes/preview.pro.notifications'
-import { Route as PreviewProOnboardingRouteImport } from './routes/preview.pro.onboarding'
-import { Route as PreviewProProfileRouteImport } from './routes/preview.pro.profile'
-import { Route as PreviewProviderIdRouteImport } from './routes/preview.provider.$id'
 import { Route as ProAccountDeleteRouteImport } from './routes/pro.account.delete'
 import { Route as ProBookingIdRouteImport } from './routes/pro.booking.$id'
 import { Route as ProRequestServiceServiceIdRouteImport } from './routes/pro.request-service.$serviceId'
@@ -224,15 +167,7 @@ import { Route as OnlineLessonsBookingIdIndexRouteImport } from './routes/online
 import { Route as OnlineLessonsBookingIdRoomRouteImport } from './routes/online.lessons.$bookingId.room'
 import { Route as OnlineTutorsProviderIdIndexRouteImport } from './routes/online.tutors.$providerId.index'
 import { Route as OnlineTutorsProviderIdRequestRouteImport } from './routes/online.tutors.$providerId.request'
-import { Route as PreviewAdminCustomerIdRouteImport } from './routes/preview.admin.customer.$id'
-import { Route as PreviewAdminProviderIdRouteImport } from './routes/preview.admin.provider.$id'
-import { Route as PreviewAdminReportsIndexRouteImport } from './routes/preview.admin.reports.index'
-import { Route as PreviewAdminReportsOnlineRouteImport } from './routes/preview.admin.reports.online'
-import { Route as PreviewProAccountDeleteRouteImport } from './routes/preview.pro.account.delete'
-import { Route as PreviewProBookingIdRouteImport } from './routes/preview.pro.booking.$id'
-import { Route as PreviewProSetupItemRouteImport } from './routes/preview.pro.setup.$item'
 import { Route as AdminProviderIdStatementPrintRouteImport } from './routes/admin.provider_.$id.statement.print'
-import { Route as PreviewAdminProviderIdStatementPrintRouteImport } from './routes/preview.admin.provider_.$id.statement.print'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -267,6 +202,11 @@ const BookingsRoute = BookingsRouteImport.update({
 const ContactRoute = ContactRouteImport.update({
   id: '/contact',
   path: '/contact',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DataDeletionRoute = DataDeletionRouteImport.update({
+  id: '/data-deletion',
+  path: '/data-deletion',
   getParentRoute: () => rootRouteImport,
 } as any)
 const FamilyMembersRoute = FamilyMembersRouteImport.update({
@@ -329,9 +269,9 @@ const OtpRoute = OtpRouteImport.update({
   path: '/otp',
   getParentRoute: () => rootRouteImport,
 } as any)
-const PreviewRoute = PreviewRouteImport.update({
-  id: '/preview',
-  path: '/preview',
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProRoute = ProRouteImport.update({
@@ -364,9 +304,19 @@ const StaffRoute = StaffRouteImport.update({
   path: '/staff',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const _qaMonitoringErrorRoute = _qaMonitoringErrorRouteImport.update({
   id: '/__qa/monitoring-error',
   path: '/monitoring-error',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AccountIndexRoute = AccountIndexRouteImport.update({
+  id: '/account/',
+  path: '/account/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AccountDeleteRoute = AccountDeleteRouteImport.update({
@@ -601,6 +551,11 @@ const ContentKeyRoute = ContentKeyRouteImport.update({
   path: '/content/$key',
   getParentRoute: () => rootRouteImport,
 } as any)
+const FamilyMembersIndexRoute = FamilyMembersIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => FamilyMembersRoute,
+} as any)
 const FamilyMembersIdRoute = FamilyMembersIdRouteImport.update({
   id: '/$id',
   path: '/$id',
@@ -700,117 +655,6 @@ const PayFeesReturnRoute = PayFeesReturnRouteImport.update({
   id: '/pay/fees-return',
   path: '/pay/fees-return',
   getParentRoute: () => rootRouteImport,
-} as any)
-const PreviewIndexRoute = PreviewIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => PreviewRoute,
-} as any)
-const PreviewAddressesRoute = PreviewAddressesRouteImport.update({
-  id: '/addresses',
-  path: '/addresses',
-  getParentRoute: () => PreviewRoute,
-} as any)
-const PreviewAdminRoute = PreviewAdminRouteImport.update({
-  id: '/admin',
-  path: '/admin',
-  getParentRoute: () => PreviewRoute,
-} as any)
-const PreviewBookingsRoute = PreviewBookingsRouteImport.update({
-  id: '/bookings',
-  path: '/bookings',
-  getParentRoute: () => PreviewRoute,
-} as any)
-const PreviewFamilyMembersRoute = PreviewFamilyMembersRouteImport.update({
-  id: '/family-members',
-  path: '/family-members',
-  getParentRoute: () => PreviewRoute,
-} as any)
-const PreviewFavoritesRoute = PreviewFavoritesRouteImport.update({
-  id: '/favorites',
-  path: '/favorites',
-  getParentRoute: () => PreviewRoute,
-} as any)
-const PreviewForgotRoute = PreviewForgotRouteImport.update({
-  id: '/forgot',
-  path: '/forgot',
-  getParentRoute: () => PreviewRoute,
-} as any)
-const PreviewHelpRoute = PreviewHelpRouteImport.update({
-  id: '/help',
-  path: '/help',
-  getParentRoute: () => PreviewRoute,
-} as any)
-const PreviewHomeRoute = PreviewHomeRouteImport.update({
-  id: '/home',
-  path: '/home',
-  getParentRoute: () => PreviewRoute,
-} as any)
-const PreviewLoginRoute = PreviewLoginRouteImport.update({
-  id: '/login',
-  path: '/login',
-  getParentRoute: () => PreviewRoute,
-} as any)
-const PreviewMessagesRoute = PreviewMessagesRouteImport.update({
-  id: '/messages',
-  path: '/messages',
-  getParentRoute: () => PreviewRoute,
-} as any)
-const PreviewNotificationPreferencesRoute =
-  PreviewNotificationPreferencesRouteImport.update({
-    id: '/notification-preferences',
-    path: '/notification-preferences',
-    getParentRoute: () => PreviewRoute,
-  } as any)
-const PreviewNotificationsRoute = PreviewNotificationsRouteImport.update({
-  id: '/notifications',
-  path: '/notifications',
-  getParentRoute: () => PreviewRoute,
-} as any)
-const PreviewOnboardingRoute = PreviewOnboardingRouteImport.update({
-  id: '/onboarding',
-  path: '/onboarding',
-  getParentRoute: () => PreviewRoute,
-} as any)
-const PreviewOnlineRoute = PreviewOnlineRouteImport.update({
-  id: '/online',
-  path: '/online',
-  getParentRoute: () => PreviewRoute,
-} as any)
-const PreviewOtpRoute = PreviewOtpRouteImport.update({
-  id: '/otp',
-  path: '/otp',
-  getParentRoute: () => PreviewRoute,
-} as any)
-const PreviewProRoute = PreviewProRouteImport.update({
-  id: '/pro',
-  path: '/pro',
-  getParentRoute: () => PreviewRoute,
-} as any)
-const PreviewProfileRoute = PreviewProfileRouteImport.update({
-  id: '/profile',
-  path: '/profile',
-  getParentRoute: () => PreviewRoute,
-} as any)
-const PreviewPromoCodesRoute = PreviewPromoCodesRouteImport.update({
-  id: '/promo-codes',
-  path: '/promo-codes',
-  getParentRoute: () => PreviewRoute,
-} as any)
-const PreviewSearchRoute = PreviewSearchRouteImport.update({
-  id: '/search',
-  path: '/search',
-  getParentRoute: () => PreviewRoute,
-} as any)
-const PreviewSetupRoute = PreviewSetupRouteImport.update({
-  id: '/setup',
-  path: '/setup',
-  getParentRoute: () => PreviewRoute,
-} as any)
-const PreviewSplashRoute = PreviewSplashRouteImport.update({
-  id: '/splash',
-  path: '/splash',
-  getParentRoute: () => PreviewRoute,
 } as any)
 const ProIndexRoute = ProIndexRouteImport.update({
   id: '/',
@@ -916,6 +760,11 @@ const ApiAccountDeleteRoute = ApiAccountDeleteRouteImport.update({
 const ApiLivekitWebhookRoute = ApiLivekitWebhookRouteImport.update({
   id: '/api/livekit/webhook',
   path: '/api/livekit/webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiMobileAppleTokenRoute = ApiMobileAppleTokenRouteImport.update({
+  id: '/api/mobile/apple-token',
+  path: '/api/mobile/apple-token',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiMobileDebtCheckoutRoute = ApiMobileDebtCheckoutRouteImport.update({
@@ -1028,211 +877,6 @@ const OnlineTutorsProviderIdRoute = OnlineTutorsProviderIdRouteImport.update({
   path: '/$providerId',
   getParentRoute: () => OnlineTutorsRoute,
 } as any)
-const PreviewAccountDeleteRoute = PreviewAccountDeleteRouteImport.update({
-  id: '/account/delete',
-  path: '/account/delete',
-  getParentRoute: () => PreviewRoute,
-} as any)
-const PreviewAddressesIndexRoute = PreviewAddressesIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => PreviewAddressesRoute,
-} as any)
-const PreviewAddressesIdRoute = PreviewAddressesIdRouteImport.update({
-  id: '/$id',
-  path: '/$id',
-  getParentRoute: () => PreviewAddressesRoute,
-} as any)
-const PreviewAddressesNewRoute = PreviewAddressesNewRouteImport.update({
-  id: '/new',
-  path: '/new',
-  getParentRoute: () => PreviewAddressesRoute,
-} as any)
-const PreviewAdminIndexRoute = PreviewAdminIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => PreviewAdminRoute,
-} as any)
-const PreviewAdminAuditLogRoute = PreviewAdminAuditLogRouteImport.update({
-  id: '/audit-log',
-  path: '/audit-log',
-  getParentRoute: () => PreviewAdminRoute,
-} as any)
-const PreviewAdminBookingsRoute = PreviewAdminBookingsRouteImport.update({
-  id: '/bookings',
-  path: '/bookings',
-  getParentRoute: () => PreviewAdminRoute,
-} as any)
-const PreviewAdminCampaignsRoute = PreviewAdminCampaignsRouteImport.update({
-  id: '/campaigns',
-  path: '/campaigns',
-  getParentRoute: () => PreviewAdminRoute,
-} as any)
-const PreviewAdminCancellationReasonsRoute =
-  PreviewAdminCancellationReasonsRouteImport.update({
-    id: '/cancellation-reasons',
-    path: '/cancellation-reasons',
-    getParentRoute: () => PreviewAdminRoute,
-  } as any)
-const PreviewAdminCasesRoute = PreviewAdminCasesRouteImport.update({
-  id: '/cases',
-  path: '/cases',
-  getParentRoute: () => PreviewAdminRoute,
-} as any)
-const PreviewAdminCustomersRoute = PreviewAdminCustomersRouteImport.update({
-  id: '/customers',
-  path: '/customers',
-  getParentRoute: () => PreviewAdminRoute,
-} as any)
-const PreviewAdminFinanceRoute = PreviewAdminFinanceRouteImport.update({
-  id: '/finance',
-  path: '/finance',
-  getParentRoute: () => PreviewAdminRoute,
-} as any)
-const PreviewAdminMonitoringRoute = PreviewAdminMonitoringRouteImport.update({
-  id: '/monitoring',
-  path: '/monitoring',
-  getParentRoute: () => PreviewAdminRoute,
-} as any)
-const PreviewAdminNotificationsRoute =
-  PreviewAdminNotificationsRouteImport.update({
-    id: '/notifications',
-    path: '/notifications',
-    getParentRoute: () => PreviewAdminRoute,
-  } as any)
-const PreviewAdminOperationsRoute = PreviewAdminOperationsRouteImport.update({
-  id: '/operations',
-  path: '/operations',
-  getParentRoute: () => PreviewAdminRoute,
-} as any)
-const PreviewAdminPaymentMethodsRoute =
-  PreviewAdminPaymentMethodsRouteImport.update({
-    id: '/payment-methods',
-    path: '/payment-methods',
-    getParentRoute: () => PreviewAdminRoute,
-  } as any)
-const PreviewAdminPaymentsRoute = PreviewAdminPaymentsRouteImport.update({
-  id: '/payments',
-  path: '/payments',
-  getParentRoute: () => PreviewAdminRoute,
-} as any)
-const PreviewAdminPerformanceRoute = PreviewAdminPerformanceRouteImport.update({
-  id: '/performance',
-  path: '/performance',
-  getParentRoute: () => PreviewAdminRoute,
-} as any)
-const PreviewAdminPromoCodesRoute = PreviewAdminPromoCodesRouteImport.update({
-  id: '/promo-codes',
-  path: '/promo-codes',
-  getParentRoute: () => PreviewAdminRoute,
-} as any)
-const PreviewAdminProvidersRoute = PreviewAdminProvidersRouteImport.update({
-  id: '/providers',
-  path: '/providers',
-  getParentRoute: () => PreviewAdminRoute,
-} as any)
-const PreviewAdminReportsRoute = PreviewAdminReportsRouteImport.update({
-  id: '/reports',
-  path: '/reports',
-  getParentRoute: () => PreviewAdminRoute,
-} as any)
-const PreviewAdminReportsUgcRoute = PreviewAdminReportsUgcRouteImport.update({
-  id: '/reports-ugc',
-  path: '/reports-ugc',
-  getParentRoute: () => PreviewAdminRoute,
-} as any)
-const PreviewAdminServicesRoute = PreviewAdminServicesRouteImport.update({
-  id: '/services',
-  path: '/services',
-  getParentRoute: () => PreviewAdminRoute,
-} as any)
-const PreviewAdminSettingsRoute = PreviewAdminSettingsRouteImport.update({
-  id: '/settings',
-  path: '/settings',
-  getParentRoute: () => PreviewAdminRoute,
-} as any)
-const PreviewAdminZonesRoute = PreviewAdminZonesRouteImport.update({
-  id: '/zones',
-  path: '/zones',
-  getParentRoute: () => PreviewAdminRoute,
-} as any)
-const PreviewBookProviderIdRoute = PreviewBookProviderIdRouteImport.update({
-  id: '/book/$providerId',
-  path: '/book/$providerId',
-  getParentRoute: () => PreviewRoute,
-} as any)
-const PreviewCategoryIdRoute = PreviewCategoryIdRouteImport.update({
-  id: '/category/$id',
-  path: '/category/$id',
-  getParentRoute: () => PreviewRoute,
-} as any)
-const PreviewChatIdRoute = PreviewChatIdRouteImport.update({
-  id: '/chat/$id',
-  path: '/chat/$id',
-  getParentRoute: () => PreviewRoute,
-} as any)
-const PreviewOnlineWalkthroughRoute =
-  PreviewOnlineWalkthroughRouteImport.update({
-    id: '/walkthrough',
-    path: '/walkthrough',
-    getParentRoute: () => PreviewOnlineRoute,
-  } as any)
-const PreviewProIndexRoute = PreviewProIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => PreviewProRoute,
-} as any)
-const PreviewProApplyRoute = PreviewProApplyRouteImport.update({
-  id: '/apply',
-  path: '/apply',
-  getParentRoute: () => PreviewProRoute,
-} as any)
-const PreviewProAvailabilityRoute = PreviewProAvailabilityRouteImport.update({
-  id: '/availability',
-  path: '/availability',
-  getParentRoute: () => PreviewProRoute,
-} as any)
-const PreviewProBookingsRoute = PreviewProBookingsRouteImport.update({
-  id: '/bookings',
-  path: '/bookings',
-  getParentRoute: () => PreviewProRoute,
-} as any)
-const PreviewProDocumentsRoute = PreviewProDocumentsRouteImport.update({
-  id: '/documents',
-  path: '/documents',
-  getParentRoute: () => PreviewProRoute,
-} as any)
-const PreviewProEarningsRoute = PreviewProEarningsRouteImport.update({
-  id: '/earnings',
-  path: '/earnings',
-  getParentRoute: () => PreviewProRoute,
-} as any)
-const PreviewProNotificationPreferencesRoute =
-  PreviewProNotificationPreferencesRouteImport.update({
-    id: '/notification-preferences',
-    path: '/notification-preferences',
-    getParentRoute: () => PreviewProRoute,
-  } as any)
-const PreviewProNotificationsRoute = PreviewProNotificationsRouteImport.update({
-  id: '/notifications',
-  path: '/notifications',
-  getParentRoute: () => PreviewProRoute,
-} as any)
-const PreviewProOnboardingRoute = PreviewProOnboardingRouteImport.update({
-  id: '/onboarding',
-  path: '/onboarding',
-  getParentRoute: () => PreviewProRoute,
-} as any)
-const PreviewProProfileRoute = PreviewProProfileRouteImport.update({
-  id: '/profile',
-  path: '/profile',
-  getParentRoute: () => PreviewProRoute,
-} as any)
-const PreviewProviderIdRoute = PreviewProviderIdRouteImport.update({
-  id: '/provider/$id',
-  path: '/provider/$id',
-  getParentRoute: () => PreviewRoute,
-} as any)
 const ProAccountDeleteRoute = ProAccountDeleteRouteImport.update({
   id: '/account/delete',
   path: '/account/delete',
@@ -1331,54 +975,11 @@ const OnlineTutorsProviderIdRequestRoute =
     path: '/request',
     getParentRoute: () => OnlineTutorsProviderIdRoute,
   } as any)
-const PreviewAdminCustomerIdRoute = PreviewAdminCustomerIdRouteImport.update({
-  id: '/customer/$id',
-  path: '/customer/$id',
-  getParentRoute: () => PreviewAdminRoute,
-} as any)
-const PreviewAdminProviderIdRoute = PreviewAdminProviderIdRouteImport.update({
-  id: '/provider/$id',
-  path: '/provider/$id',
-  getParentRoute: () => PreviewAdminRoute,
-} as any)
-const PreviewAdminReportsIndexRoute =
-  PreviewAdminReportsIndexRouteImport.update({
-    id: '/',
-    path: '/',
-    getParentRoute: () => PreviewAdminReportsRoute,
-  } as any)
-const PreviewAdminReportsOnlineRoute =
-  PreviewAdminReportsOnlineRouteImport.update({
-    id: '/online',
-    path: '/online',
-    getParentRoute: () => PreviewAdminReportsRoute,
-  } as any)
-const PreviewProAccountDeleteRoute = PreviewProAccountDeleteRouteImport.update({
-  id: '/account/delete',
-  path: '/account/delete',
-  getParentRoute: () => PreviewProRoute,
-} as any)
-const PreviewProBookingIdRoute = PreviewProBookingIdRouteImport.update({
-  id: '/booking/$id',
-  path: '/booking/$id',
-  getParentRoute: () => PreviewProRoute,
-} as any)
-const PreviewProSetupItemRoute = PreviewProSetupItemRouteImport.update({
-  id: '/setup/$item',
-  path: '/setup/$item',
-  getParentRoute: () => PreviewProRoute,
-} as any)
 const AdminProviderIdStatementPrintRoute =
   AdminProviderIdStatementPrintRouteImport.update({
     id: '/provider_/$id/statement/print',
     path: '/provider/$id/statement/print',
     getParentRoute: () => AdminRoute,
-  } as any)
-const PreviewAdminProviderIdStatementPrintRoute =
-  PreviewAdminProviderIdStatementPrintRouteImport.update({
-    id: '/provider_/$id/statement/print',
-    path: '/provider/$id/statement/print',
-    getParentRoute: () => PreviewAdminRoute,
   } as any)
 
 export interface FileRoutesByFullPath {
@@ -1389,6 +990,7 @@ export interface FileRoutesByFullPath {
   '/app': typeof AppRoute
   '/bookings': typeof BookingsRoute
   '/contact': typeof ContactRoute
+  '/data-deletion': typeof DataDeletionRoute
   '/family-members': typeof FamilyMembersRouteWithChildren
   '/favorites': typeof FavoritesRoute
   '/help': typeof HelpRoute
@@ -1401,13 +1003,14 @@ export interface FileRoutesByFullPath {
   '/online': typeof OnlineRouteWithChildren
   '/open-in-app': typeof OpenInAppRoute
   '/otp': typeof OtpRoute
-  '/preview': typeof PreviewRouteWithChildren
+  '/privacy': typeof PrivacyRoute
   '/pro': typeof ProRouteWithChildren
   '/profile': typeof ProfileRoute
   '/promo-codes': typeof PromoCodesRoute
   '/search': typeof SearchRoute
   '/setup': typeof SetupRoute
   '/staff': typeof StaffRoute
+  '/terms': typeof TermsRoute
   '/monitoring-error': typeof _qaMonitoringErrorRoute
   '/account/delete': typeof AccountDeleteRoute
   '/account/students': typeof AccountStudentsRoute
@@ -1471,27 +1074,6 @@ export interface FileRoutesByFullPath {
   '/p/$id': typeof PIdRoute
   '/parent-guardian/flag': typeof ParentGuardianFlagRoute
   '/pay/fees-return': typeof PayFeesReturnRoute
-  '/preview/addresses': typeof PreviewAddressesRouteWithChildren
-  '/preview/admin': typeof PreviewAdminRouteWithChildren
-  '/preview/bookings': typeof PreviewBookingsRoute
-  '/preview/family-members': typeof PreviewFamilyMembersRoute
-  '/preview/favorites': typeof PreviewFavoritesRoute
-  '/preview/forgot': typeof PreviewForgotRoute
-  '/preview/help': typeof PreviewHelpRoute
-  '/preview/home': typeof PreviewHomeRoute
-  '/preview/login': typeof PreviewLoginRoute
-  '/preview/messages': typeof PreviewMessagesRoute
-  '/preview/notification-preferences': typeof PreviewNotificationPreferencesRoute
-  '/preview/notifications': typeof PreviewNotificationsRoute
-  '/preview/onboarding': typeof PreviewOnboardingRoute
-  '/preview/online': typeof PreviewOnlineRouteWithChildren
-  '/preview/otp': typeof PreviewOtpRoute
-  '/preview/pro': typeof PreviewProRouteWithChildren
-  '/preview/profile': typeof PreviewProfileRoute
-  '/preview/promo-codes': typeof PreviewPromoCodesRoute
-  '/preview/search': typeof PreviewSearchRoute
-  '/preview/setup': typeof PreviewSetupRoute
-  '/preview/splash': typeof PreviewSplashRoute
   '/pro/apply': typeof ProApplyRoute
   '/pro/availability': typeof ProAvailabilityRoute
   '/pro/bookings': typeof ProBookingsRoute
@@ -1504,11 +1086,12 @@ export interface FileRoutesByFullPath {
   '/pro/profile': typeof ProProfileRoute
   '/pro/support': typeof ProSupportRoute
   '/provider/$id': typeof ProviderIdRoute
+  '/account/': typeof AccountIndexRoute
   '/addresses/': typeof AddressesIndexRoute
   '/admin/': typeof AdminIndexRoute
+  '/family-members/': typeof FamilyMembersIndexRoute
   '/messages/': typeof MessagesIndexRoute
   '/online/': typeof OnlineIndexRoute
-  '/preview/': typeof PreviewIndexRoute
   '/pro/': typeof ProIndexRoute
   '/admin/customer/$id': typeof AdminCustomerIdRoute
   '/admin/price-change/$id': typeof AdminPriceChangeIdRoute
@@ -1517,6 +1100,7 @@ export interface FileRoutesByFullPath {
   '/admin/service-request/$id': typeof AdminServiceRequestIdRoute
   '/api/account/delete': typeof ApiAccountDeleteRoute
   '/api/livekit/webhook': typeof ApiLivekitWebhookRoute
+  '/api/mobile/apple-token': typeof ApiMobileAppleTokenRoute
   '/api/mobile/debt-checkout': typeof ApiMobileDebtCheckoutRoute
   '/api/mobile/parent-guardian-email': typeof ApiMobileParentGuardianEmailRoute
   '/api/mobile/paymob-capabilities': typeof ApiMobilePaymobCapabilitiesRoute
@@ -1536,43 +1120,6 @@ export interface FileRoutesByFullPath {
   '/online/provider/settings': typeof OnlineProviderSettingsRoute
   '/online/students/$studentId': typeof OnlineStudentsStudentIdRoute
   '/online/tutors/$providerId': typeof OnlineTutorsProviderIdRouteWithChildren
-  '/preview/account/delete': typeof PreviewAccountDeleteRoute
-  '/preview/addresses/$id': typeof PreviewAddressesIdRoute
-  '/preview/addresses/new': typeof PreviewAddressesNewRoute
-  '/preview/admin/audit-log': typeof PreviewAdminAuditLogRoute
-  '/preview/admin/bookings': typeof PreviewAdminBookingsRoute
-  '/preview/admin/campaigns': typeof PreviewAdminCampaignsRoute
-  '/preview/admin/cancellation-reasons': typeof PreviewAdminCancellationReasonsRoute
-  '/preview/admin/cases': typeof PreviewAdminCasesRoute
-  '/preview/admin/customers': typeof PreviewAdminCustomersRoute
-  '/preview/admin/finance': typeof PreviewAdminFinanceRoute
-  '/preview/admin/monitoring': typeof PreviewAdminMonitoringRoute
-  '/preview/admin/notifications': typeof PreviewAdminNotificationsRoute
-  '/preview/admin/operations': typeof PreviewAdminOperationsRoute
-  '/preview/admin/payment-methods': typeof PreviewAdminPaymentMethodsRoute
-  '/preview/admin/payments': typeof PreviewAdminPaymentsRoute
-  '/preview/admin/performance': typeof PreviewAdminPerformanceRoute
-  '/preview/admin/promo-codes': typeof PreviewAdminPromoCodesRoute
-  '/preview/admin/providers': typeof PreviewAdminProvidersRoute
-  '/preview/admin/reports': typeof PreviewAdminReportsRouteWithChildren
-  '/preview/admin/reports-ugc': typeof PreviewAdminReportsUgcRoute
-  '/preview/admin/services': typeof PreviewAdminServicesRoute
-  '/preview/admin/settings': typeof PreviewAdminSettingsRoute
-  '/preview/admin/zones': typeof PreviewAdminZonesRoute
-  '/preview/book/$providerId': typeof PreviewBookProviderIdRoute
-  '/preview/category/$id': typeof PreviewCategoryIdRoute
-  '/preview/chat/$id': typeof PreviewChatIdRoute
-  '/preview/online/walkthrough': typeof PreviewOnlineWalkthroughRoute
-  '/preview/pro/apply': typeof PreviewProApplyRoute
-  '/preview/pro/availability': typeof PreviewProAvailabilityRoute
-  '/preview/pro/bookings': typeof PreviewProBookingsRoute
-  '/preview/pro/documents': typeof PreviewProDocumentsRoute
-  '/preview/pro/earnings': typeof PreviewProEarningsRoute
-  '/preview/pro/notification-preferences': typeof PreviewProNotificationPreferencesRoute
-  '/preview/pro/notifications': typeof PreviewProNotificationsRoute
-  '/preview/pro/onboarding': typeof PreviewProOnboardingRoute
-  '/preview/pro/profile': typeof PreviewProProfileRoute
-  '/preview/provider/$id': typeof PreviewProviderIdRoute
   '/pro/account/delete': typeof ProAccountDeleteRoute
   '/pro/booking/$id': typeof ProBookingIdRoute
   '/pro/request-service/$serviceId': typeof ProRequestServiceServiceIdRoute
@@ -1580,9 +1127,6 @@ export interface FileRoutesByFullPath {
   '/admin/reports/': typeof AdminReportsIndexRoute
   '/online/lessons/': typeof OnlineLessonsIndexRoute
   '/online/tutors/': typeof OnlineTutorsIndexRoute
-  '/preview/addresses/': typeof PreviewAddressesIndexRoute
-  '/preview/admin/': typeof PreviewAdminIndexRoute
-  '/preview/pro/': typeof PreviewProIndexRoute
   '/api/mobile/auth/complete-password': typeof ApiMobileAuthCompletePasswordRoute
   '/api/mobile/auth/set-password-context': typeof ApiMobileAuthSetPasswordContextRoute
   '/api/mobile/otp/abandon': typeof ApiMobileOtpAbandonRoute
@@ -1595,17 +1139,9 @@ export interface FileRoutesByFullPath {
   '/api/mobile/phone/verify': typeof ApiMobilePhoneVerifyRoute
   '/online/lessons/$bookingId/room': typeof OnlineLessonsBookingIdRoomRoute
   '/online/tutors/$providerId/request': typeof OnlineTutorsProviderIdRequestRoute
-  '/preview/admin/customer/$id': typeof PreviewAdminCustomerIdRoute
-  '/preview/admin/provider/$id': typeof PreviewAdminProviderIdRoute
-  '/preview/admin/reports/online': typeof PreviewAdminReportsOnlineRoute
-  '/preview/pro/account/delete': typeof PreviewProAccountDeleteRoute
-  '/preview/pro/booking/$id': typeof PreviewProBookingIdRoute
-  '/preview/pro/setup/$item': typeof PreviewProSetupItemRoute
   '/online/lessons/$bookingId/': typeof OnlineLessonsBookingIdIndexRoute
   '/online/tutors/$providerId/': typeof OnlineTutorsProviderIdIndexRoute
-  '/preview/admin/reports/': typeof PreviewAdminReportsIndexRoute
   '/admin/provider/$id/statement/print': typeof AdminProviderIdStatementPrintRoute
-  '/preview/admin/provider/$id/statement/print': typeof PreviewAdminProviderIdStatementPrintRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -1613,7 +1149,7 @@ export interface FileRoutesByTo {
   '/app': typeof AppRoute
   '/bookings': typeof BookingsRoute
   '/contact': typeof ContactRoute
-  '/family-members': typeof FamilyMembersRouteWithChildren
+  '/data-deletion': typeof DataDeletionRoute
   '/favorites': typeof FavoritesRoute
   '/help': typeof HelpRoute
   '/home': typeof HomeRoute
@@ -1623,11 +1159,13 @@ export interface FileRoutesByTo {
   '/onboarding': typeof OnboardingRoute
   '/open-in-app': typeof OpenInAppRoute
   '/otp': typeof OtpRoute
+  '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
   '/promo-codes': typeof PromoCodesRoute
   '/search': typeof SearchRoute
   '/setup': typeof SetupRoute
   '/staff': typeof StaffRoute
+  '/terms': typeof TermsRoute
   '/monitoring-error': typeof _qaMonitoringErrorRoute
   '/account/delete': typeof AccountDeleteRoute
   '/account/students': typeof AccountStudentsRoute
@@ -1688,24 +1226,6 @@ export interface FileRoutesByTo {
   '/p/$id': typeof PIdRoute
   '/parent-guardian/flag': typeof ParentGuardianFlagRoute
   '/pay/fees-return': typeof PayFeesReturnRoute
-  '/preview/bookings': typeof PreviewBookingsRoute
-  '/preview/family-members': typeof PreviewFamilyMembersRoute
-  '/preview/favorites': typeof PreviewFavoritesRoute
-  '/preview/forgot': typeof PreviewForgotRoute
-  '/preview/help': typeof PreviewHelpRoute
-  '/preview/home': typeof PreviewHomeRoute
-  '/preview/login': typeof PreviewLoginRoute
-  '/preview/messages': typeof PreviewMessagesRoute
-  '/preview/notification-preferences': typeof PreviewNotificationPreferencesRoute
-  '/preview/notifications': typeof PreviewNotificationsRoute
-  '/preview/onboarding': typeof PreviewOnboardingRoute
-  '/preview/online': typeof PreviewOnlineRouteWithChildren
-  '/preview/otp': typeof PreviewOtpRoute
-  '/preview/profile': typeof PreviewProfileRoute
-  '/preview/promo-codes': typeof PreviewPromoCodesRoute
-  '/preview/search': typeof PreviewSearchRoute
-  '/preview/setup': typeof PreviewSetupRoute
-  '/preview/splash': typeof PreviewSplashRoute
   '/pro/apply': typeof ProApplyRoute
   '/pro/availability': typeof ProAvailabilityRoute
   '/pro/bookings': typeof ProBookingsRoute
@@ -1718,11 +1238,12 @@ export interface FileRoutesByTo {
   '/pro/profile': typeof ProProfileRoute
   '/pro/support': typeof ProSupportRoute
   '/provider/$id': typeof ProviderIdRoute
+  '/account': typeof AccountIndexRoute
   '/addresses': typeof AddressesIndexRoute
   '/admin': typeof AdminIndexRoute
+  '/family-members': typeof FamilyMembersIndexRoute
   '/messages': typeof MessagesIndexRoute
   '/online': typeof OnlineIndexRoute
-  '/preview': typeof PreviewIndexRoute
   '/pro': typeof ProIndexRoute
   '/admin/customer/$id': typeof AdminCustomerIdRoute
   '/admin/price-change/$id': typeof AdminPriceChangeIdRoute
@@ -1731,6 +1252,7 @@ export interface FileRoutesByTo {
   '/admin/service-request/$id': typeof AdminServiceRequestIdRoute
   '/api/account/delete': typeof ApiAccountDeleteRoute
   '/api/livekit/webhook': typeof ApiLivekitWebhookRoute
+  '/api/mobile/apple-token': typeof ApiMobileAppleTokenRoute
   '/api/mobile/debt-checkout': typeof ApiMobileDebtCheckoutRoute
   '/api/mobile/parent-guardian-email': typeof ApiMobileParentGuardianEmailRoute
   '/api/mobile/paymob-capabilities': typeof ApiMobilePaymobCapabilitiesRoute
@@ -1748,42 +1270,6 @@ export interface FileRoutesByTo {
   '/online/provider/requests': typeof OnlineProviderRequestsRoute
   '/online/provider/settings': typeof OnlineProviderSettingsRoute
   '/online/students/$studentId': typeof OnlineStudentsStudentIdRoute
-  '/preview/account/delete': typeof PreviewAccountDeleteRoute
-  '/preview/addresses/$id': typeof PreviewAddressesIdRoute
-  '/preview/addresses/new': typeof PreviewAddressesNewRoute
-  '/preview/admin/audit-log': typeof PreviewAdminAuditLogRoute
-  '/preview/admin/bookings': typeof PreviewAdminBookingsRoute
-  '/preview/admin/campaigns': typeof PreviewAdminCampaignsRoute
-  '/preview/admin/cancellation-reasons': typeof PreviewAdminCancellationReasonsRoute
-  '/preview/admin/cases': typeof PreviewAdminCasesRoute
-  '/preview/admin/customers': typeof PreviewAdminCustomersRoute
-  '/preview/admin/finance': typeof PreviewAdminFinanceRoute
-  '/preview/admin/monitoring': typeof PreviewAdminMonitoringRoute
-  '/preview/admin/notifications': typeof PreviewAdminNotificationsRoute
-  '/preview/admin/operations': typeof PreviewAdminOperationsRoute
-  '/preview/admin/payment-methods': typeof PreviewAdminPaymentMethodsRoute
-  '/preview/admin/payments': typeof PreviewAdminPaymentsRoute
-  '/preview/admin/performance': typeof PreviewAdminPerformanceRoute
-  '/preview/admin/promo-codes': typeof PreviewAdminPromoCodesRoute
-  '/preview/admin/providers': typeof PreviewAdminProvidersRoute
-  '/preview/admin/reports-ugc': typeof PreviewAdminReportsUgcRoute
-  '/preview/admin/services': typeof PreviewAdminServicesRoute
-  '/preview/admin/settings': typeof PreviewAdminSettingsRoute
-  '/preview/admin/zones': typeof PreviewAdminZonesRoute
-  '/preview/book/$providerId': typeof PreviewBookProviderIdRoute
-  '/preview/category/$id': typeof PreviewCategoryIdRoute
-  '/preview/chat/$id': typeof PreviewChatIdRoute
-  '/preview/online/walkthrough': typeof PreviewOnlineWalkthroughRoute
-  '/preview/pro/apply': typeof PreviewProApplyRoute
-  '/preview/pro/availability': typeof PreviewProAvailabilityRoute
-  '/preview/pro/bookings': typeof PreviewProBookingsRoute
-  '/preview/pro/documents': typeof PreviewProDocumentsRoute
-  '/preview/pro/earnings': typeof PreviewProEarningsRoute
-  '/preview/pro/notification-preferences': typeof PreviewProNotificationPreferencesRoute
-  '/preview/pro/notifications': typeof PreviewProNotificationsRoute
-  '/preview/pro/onboarding': typeof PreviewProOnboardingRoute
-  '/preview/pro/profile': typeof PreviewProProfileRoute
-  '/preview/provider/$id': typeof PreviewProviderIdRoute
   '/pro/account/delete': typeof ProAccountDeleteRoute
   '/pro/booking/$id': typeof ProBookingIdRoute
   '/pro/request-service/$serviceId': typeof ProRequestServiceServiceIdRoute
@@ -1791,9 +1277,6 @@ export interface FileRoutesByTo {
   '/admin/reports': typeof AdminReportsIndexRoute
   '/online/lessons': typeof OnlineLessonsIndexRoute
   '/online/tutors': typeof OnlineTutorsIndexRoute
-  '/preview/addresses': typeof PreviewAddressesIndexRoute
-  '/preview/admin': typeof PreviewAdminIndexRoute
-  '/preview/pro': typeof PreviewProIndexRoute
   '/api/mobile/auth/complete-password': typeof ApiMobileAuthCompletePasswordRoute
   '/api/mobile/auth/set-password-context': typeof ApiMobileAuthSetPasswordContextRoute
   '/api/mobile/otp/abandon': typeof ApiMobileOtpAbandonRoute
@@ -1806,17 +1289,9 @@ export interface FileRoutesByTo {
   '/api/mobile/phone/verify': typeof ApiMobilePhoneVerifyRoute
   '/online/lessons/$bookingId/room': typeof OnlineLessonsBookingIdRoomRoute
   '/online/tutors/$providerId/request': typeof OnlineTutorsProviderIdRequestRoute
-  '/preview/admin/customer/$id': typeof PreviewAdminCustomerIdRoute
-  '/preview/admin/provider/$id': typeof PreviewAdminProviderIdRoute
-  '/preview/admin/reports/online': typeof PreviewAdminReportsOnlineRoute
-  '/preview/pro/account/delete': typeof PreviewProAccountDeleteRoute
-  '/preview/pro/booking/$id': typeof PreviewProBookingIdRoute
-  '/preview/pro/setup/$item': typeof PreviewProSetupItemRoute
   '/online/lessons/$bookingId': typeof OnlineLessonsBookingIdIndexRoute
   '/online/tutors/$providerId': typeof OnlineTutorsProviderIdIndexRoute
-  '/preview/admin/reports': typeof PreviewAdminReportsIndexRoute
   '/admin/provider/$id/statement/print': typeof AdminProviderIdStatementPrintRoute
-  '/preview/admin/provider/$id/statement/print': typeof PreviewAdminProviderIdStatementPrintRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -1827,6 +1302,7 @@ export interface FileRoutesById {
   '/app': typeof AppRoute
   '/bookings': typeof BookingsRoute
   '/contact': typeof ContactRoute
+  '/data-deletion': typeof DataDeletionRoute
   '/family-members': typeof FamilyMembersRouteWithChildren
   '/favorites': typeof FavoritesRoute
   '/help': typeof HelpRoute
@@ -1839,13 +1315,14 @@ export interface FileRoutesById {
   '/online': typeof OnlineRouteWithChildren
   '/open-in-app': typeof OpenInAppRoute
   '/otp': typeof OtpRoute
-  '/preview': typeof PreviewRouteWithChildren
+  '/privacy': typeof PrivacyRoute
   '/pro': typeof ProRouteWithChildren
   '/profile': typeof ProfileRoute
   '/promo-codes': typeof PromoCodesRoute
   '/search': typeof SearchRoute
   '/setup': typeof SetupRoute
   '/staff': typeof StaffRoute
+  '/terms': typeof TermsRoute
   '/__qa/monitoring-error': typeof _qaMonitoringErrorRoute
   '/account/delete': typeof AccountDeleteRoute
   '/account/students': typeof AccountStudentsRoute
@@ -1909,27 +1386,6 @@ export interface FileRoutesById {
   '/p/$id': typeof PIdRoute
   '/parent-guardian/flag': typeof ParentGuardianFlagRoute
   '/pay/fees-return': typeof PayFeesReturnRoute
-  '/preview/addresses': typeof PreviewAddressesRouteWithChildren
-  '/preview/admin': typeof PreviewAdminRouteWithChildren
-  '/preview/bookings': typeof PreviewBookingsRoute
-  '/preview/family-members': typeof PreviewFamilyMembersRoute
-  '/preview/favorites': typeof PreviewFavoritesRoute
-  '/preview/forgot': typeof PreviewForgotRoute
-  '/preview/help': typeof PreviewHelpRoute
-  '/preview/home': typeof PreviewHomeRoute
-  '/preview/login': typeof PreviewLoginRoute
-  '/preview/messages': typeof PreviewMessagesRoute
-  '/preview/notification-preferences': typeof PreviewNotificationPreferencesRoute
-  '/preview/notifications': typeof PreviewNotificationsRoute
-  '/preview/onboarding': typeof PreviewOnboardingRoute
-  '/preview/online': typeof PreviewOnlineRouteWithChildren
-  '/preview/otp': typeof PreviewOtpRoute
-  '/preview/pro': typeof PreviewProRouteWithChildren
-  '/preview/profile': typeof PreviewProfileRoute
-  '/preview/promo-codes': typeof PreviewPromoCodesRoute
-  '/preview/search': typeof PreviewSearchRoute
-  '/preview/setup': typeof PreviewSetupRoute
-  '/preview/splash': typeof PreviewSplashRoute
   '/pro/apply': typeof ProApplyRoute
   '/pro/availability': typeof ProAvailabilityRoute
   '/pro/bookings': typeof ProBookingsRoute
@@ -1942,11 +1398,12 @@ export interface FileRoutesById {
   '/pro/profile': typeof ProProfileRoute
   '/pro/support': typeof ProSupportRoute
   '/provider/$id': typeof ProviderIdRoute
+  '/account/': typeof AccountIndexRoute
   '/addresses/': typeof AddressesIndexRoute
   '/admin/': typeof AdminIndexRoute
+  '/family-members/': typeof FamilyMembersIndexRoute
   '/messages/': typeof MessagesIndexRoute
   '/online/': typeof OnlineIndexRoute
-  '/preview/': typeof PreviewIndexRoute
   '/pro/': typeof ProIndexRoute
   '/admin/customer/$id': typeof AdminCustomerIdRoute
   '/admin/price-change/$id': typeof AdminPriceChangeIdRoute
@@ -1955,6 +1412,7 @@ export interface FileRoutesById {
   '/admin/service-request/$id': typeof AdminServiceRequestIdRoute
   '/api/account/delete': typeof ApiAccountDeleteRoute
   '/api/livekit/webhook': typeof ApiLivekitWebhookRoute
+  '/api/mobile/apple-token': typeof ApiMobileAppleTokenRoute
   '/api/mobile/debt-checkout': typeof ApiMobileDebtCheckoutRoute
   '/api/mobile/parent-guardian-email': typeof ApiMobileParentGuardianEmailRoute
   '/api/mobile/paymob-capabilities': typeof ApiMobilePaymobCapabilitiesRoute
@@ -1974,43 +1432,6 @@ export interface FileRoutesById {
   '/online/provider/settings': typeof OnlineProviderSettingsRoute
   '/online/students_/$studentId': typeof OnlineStudentsStudentIdRoute
   '/online/tutors/$providerId': typeof OnlineTutorsProviderIdRouteWithChildren
-  '/preview/account/delete': typeof PreviewAccountDeleteRoute
-  '/preview/addresses/$id': typeof PreviewAddressesIdRoute
-  '/preview/addresses/new': typeof PreviewAddressesNewRoute
-  '/preview/admin/audit-log': typeof PreviewAdminAuditLogRoute
-  '/preview/admin/bookings': typeof PreviewAdminBookingsRoute
-  '/preview/admin/campaigns': typeof PreviewAdminCampaignsRoute
-  '/preview/admin/cancellation-reasons': typeof PreviewAdminCancellationReasonsRoute
-  '/preview/admin/cases': typeof PreviewAdminCasesRoute
-  '/preview/admin/customers': typeof PreviewAdminCustomersRoute
-  '/preview/admin/finance': typeof PreviewAdminFinanceRoute
-  '/preview/admin/monitoring': typeof PreviewAdminMonitoringRoute
-  '/preview/admin/notifications': typeof PreviewAdminNotificationsRoute
-  '/preview/admin/operations': typeof PreviewAdminOperationsRoute
-  '/preview/admin/payment-methods': typeof PreviewAdminPaymentMethodsRoute
-  '/preview/admin/payments': typeof PreviewAdminPaymentsRoute
-  '/preview/admin/performance': typeof PreviewAdminPerformanceRoute
-  '/preview/admin/promo-codes': typeof PreviewAdminPromoCodesRoute
-  '/preview/admin/providers': typeof PreviewAdminProvidersRoute
-  '/preview/admin/reports': typeof PreviewAdminReportsRouteWithChildren
-  '/preview/admin/reports-ugc': typeof PreviewAdminReportsUgcRoute
-  '/preview/admin/services': typeof PreviewAdminServicesRoute
-  '/preview/admin/settings': typeof PreviewAdminSettingsRoute
-  '/preview/admin/zones': typeof PreviewAdminZonesRoute
-  '/preview/book/$providerId': typeof PreviewBookProviderIdRoute
-  '/preview/category/$id': typeof PreviewCategoryIdRoute
-  '/preview/chat/$id': typeof PreviewChatIdRoute
-  '/preview/online/walkthrough': typeof PreviewOnlineWalkthroughRoute
-  '/preview/pro/apply': typeof PreviewProApplyRoute
-  '/preview/pro/availability': typeof PreviewProAvailabilityRoute
-  '/preview/pro/bookings': typeof PreviewProBookingsRoute
-  '/preview/pro/documents': typeof PreviewProDocumentsRoute
-  '/preview/pro/earnings': typeof PreviewProEarningsRoute
-  '/preview/pro/notification-preferences': typeof PreviewProNotificationPreferencesRoute
-  '/preview/pro/notifications': typeof PreviewProNotificationsRoute
-  '/preview/pro/onboarding': typeof PreviewProOnboardingRoute
-  '/preview/pro/profile': typeof PreviewProProfileRoute
-  '/preview/provider/$id': typeof PreviewProviderIdRoute
   '/pro/account/delete': typeof ProAccountDeleteRoute
   '/pro/booking/$id': typeof ProBookingIdRoute
   '/pro/request-service/$serviceId': typeof ProRequestServiceServiceIdRoute
@@ -2018,9 +1439,6 @@ export interface FileRoutesById {
   '/admin/reports/': typeof AdminReportsIndexRoute
   '/online/lessons/': typeof OnlineLessonsIndexRoute
   '/online/tutors/': typeof OnlineTutorsIndexRoute
-  '/preview/addresses/': typeof PreviewAddressesIndexRoute
-  '/preview/admin/': typeof PreviewAdminIndexRoute
-  '/preview/pro/': typeof PreviewProIndexRoute
   '/api/mobile/auth/complete-password': typeof ApiMobileAuthCompletePasswordRoute
   '/api/mobile/auth/set-password-context': typeof ApiMobileAuthSetPasswordContextRoute
   '/api/mobile/otp/abandon': typeof ApiMobileOtpAbandonRoute
@@ -2033,17 +1451,9 @@ export interface FileRoutesById {
   '/api/mobile/phone/verify': typeof ApiMobilePhoneVerifyRoute
   '/online/lessons/$bookingId/room': typeof OnlineLessonsBookingIdRoomRoute
   '/online/tutors/$providerId/request': typeof OnlineTutorsProviderIdRequestRoute
-  '/preview/admin/customer/$id': typeof PreviewAdminCustomerIdRoute
-  '/preview/admin/provider/$id': typeof PreviewAdminProviderIdRoute
-  '/preview/admin/reports/online': typeof PreviewAdminReportsOnlineRoute
-  '/preview/pro/account/delete': typeof PreviewProAccountDeleteRoute
-  '/preview/pro/booking/$id': typeof PreviewProBookingIdRoute
-  '/preview/pro/setup/$item': typeof PreviewProSetupItemRoute
   '/online/lessons/$bookingId/': typeof OnlineLessonsBookingIdIndexRoute
   '/online/tutors/$providerId/': typeof OnlineTutorsProviderIdIndexRoute
-  '/preview/admin/reports/': typeof PreviewAdminReportsIndexRoute
   '/admin/provider_/$id/statement/print': typeof AdminProviderIdStatementPrintRoute
-  '/preview/admin/provider_/$id/statement/print': typeof PreviewAdminProviderIdStatementPrintRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -2055,6 +1465,7 @@ export interface FileRouteTypes {
     | '/app'
     | '/bookings'
     | '/contact'
+    | '/data-deletion'
     | '/family-members'
     | '/favorites'
     | '/help'
@@ -2067,13 +1478,14 @@ export interface FileRouteTypes {
     | '/online'
     | '/open-in-app'
     | '/otp'
-    | '/preview'
+    | '/privacy'
     | '/pro'
     | '/profile'
     | '/promo-codes'
     | '/search'
     | '/setup'
     | '/staff'
+    | '/terms'
     | '/monitoring-error'
     | '/account/delete'
     | '/account/students'
@@ -2137,27 +1549,6 @@ export interface FileRouteTypes {
     | '/p/$id'
     | '/parent-guardian/flag'
     | '/pay/fees-return'
-    | '/preview/addresses'
-    | '/preview/admin'
-    | '/preview/bookings'
-    | '/preview/family-members'
-    | '/preview/favorites'
-    | '/preview/forgot'
-    | '/preview/help'
-    | '/preview/home'
-    | '/preview/login'
-    | '/preview/messages'
-    | '/preview/notification-preferences'
-    | '/preview/notifications'
-    | '/preview/onboarding'
-    | '/preview/online'
-    | '/preview/otp'
-    | '/preview/pro'
-    | '/preview/profile'
-    | '/preview/promo-codes'
-    | '/preview/search'
-    | '/preview/setup'
-    | '/preview/splash'
     | '/pro/apply'
     | '/pro/availability'
     | '/pro/bookings'
@@ -2170,11 +1561,12 @@ export interface FileRouteTypes {
     | '/pro/profile'
     | '/pro/support'
     | '/provider/$id'
+    | '/account/'
     | '/addresses/'
     | '/admin/'
+    | '/family-members/'
     | '/messages/'
     | '/online/'
-    | '/preview/'
     | '/pro/'
     | '/admin/customer/$id'
     | '/admin/price-change/$id'
@@ -2183,6 +1575,7 @@ export interface FileRouteTypes {
     | '/admin/service-request/$id'
     | '/api/account/delete'
     | '/api/livekit/webhook'
+    | '/api/mobile/apple-token'
     | '/api/mobile/debt-checkout'
     | '/api/mobile/parent-guardian-email'
     | '/api/mobile/paymob-capabilities'
@@ -2202,43 +1595,6 @@ export interface FileRouteTypes {
     | '/online/provider/settings'
     | '/online/students/$studentId'
     | '/online/tutors/$providerId'
-    | '/preview/account/delete'
-    | '/preview/addresses/$id'
-    | '/preview/addresses/new'
-    | '/preview/admin/audit-log'
-    | '/preview/admin/bookings'
-    | '/preview/admin/campaigns'
-    | '/preview/admin/cancellation-reasons'
-    | '/preview/admin/cases'
-    | '/preview/admin/customers'
-    | '/preview/admin/finance'
-    | '/preview/admin/monitoring'
-    | '/preview/admin/notifications'
-    | '/preview/admin/operations'
-    | '/preview/admin/payment-methods'
-    | '/preview/admin/payments'
-    | '/preview/admin/performance'
-    | '/preview/admin/promo-codes'
-    | '/preview/admin/providers'
-    | '/preview/admin/reports'
-    | '/preview/admin/reports-ugc'
-    | '/preview/admin/services'
-    | '/preview/admin/settings'
-    | '/preview/admin/zones'
-    | '/preview/book/$providerId'
-    | '/preview/category/$id'
-    | '/preview/chat/$id'
-    | '/preview/online/walkthrough'
-    | '/preview/pro/apply'
-    | '/preview/pro/availability'
-    | '/preview/pro/bookings'
-    | '/preview/pro/documents'
-    | '/preview/pro/earnings'
-    | '/preview/pro/notification-preferences'
-    | '/preview/pro/notifications'
-    | '/preview/pro/onboarding'
-    | '/preview/pro/profile'
-    | '/preview/provider/$id'
     | '/pro/account/delete'
     | '/pro/booking/$id'
     | '/pro/request-service/$serviceId'
@@ -2246,9 +1602,6 @@ export interface FileRouteTypes {
     | '/admin/reports/'
     | '/online/lessons/'
     | '/online/tutors/'
-    | '/preview/addresses/'
-    | '/preview/admin/'
-    | '/preview/pro/'
     | '/api/mobile/auth/complete-password'
     | '/api/mobile/auth/set-password-context'
     | '/api/mobile/otp/abandon'
@@ -2261,17 +1614,9 @@ export interface FileRouteTypes {
     | '/api/mobile/phone/verify'
     | '/online/lessons/$bookingId/room'
     | '/online/tutors/$providerId/request'
-    | '/preview/admin/customer/$id'
-    | '/preview/admin/provider/$id'
-    | '/preview/admin/reports/online'
-    | '/preview/pro/account/delete'
-    | '/preview/pro/booking/$id'
-    | '/preview/pro/setup/$item'
     | '/online/lessons/$bookingId/'
     | '/online/tutors/$providerId/'
-    | '/preview/admin/reports/'
     | '/admin/provider/$id/statement/print'
-    | '/preview/admin/provider/$id/statement/print'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -2279,7 +1624,7 @@ export interface FileRouteTypes {
     | '/app'
     | '/bookings'
     | '/contact'
-    | '/family-members'
+    | '/data-deletion'
     | '/favorites'
     | '/help'
     | '/home'
@@ -2289,11 +1634,13 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/open-in-app'
     | '/otp'
+    | '/privacy'
     | '/profile'
     | '/promo-codes'
     | '/search'
     | '/setup'
     | '/staff'
+    | '/terms'
     | '/monitoring-error'
     | '/account/delete'
     | '/account/students'
@@ -2354,24 +1701,6 @@ export interface FileRouteTypes {
     | '/p/$id'
     | '/parent-guardian/flag'
     | '/pay/fees-return'
-    | '/preview/bookings'
-    | '/preview/family-members'
-    | '/preview/favorites'
-    | '/preview/forgot'
-    | '/preview/help'
-    | '/preview/home'
-    | '/preview/login'
-    | '/preview/messages'
-    | '/preview/notification-preferences'
-    | '/preview/notifications'
-    | '/preview/onboarding'
-    | '/preview/online'
-    | '/preview/otp'
-    | '/preview/profile'
-    | '/preview/promo-codes'
-    | '/preview/search'
-    | '/preview/setup'
-    | '/preview/splash'
     | '/pro/apply'
     | '/pro/availability'
     | '/pro/bookings'
@@ -2384,11 +1713,12 @@ export interface FileRouteTypes {
     | '/pro/profile'
     | '/pro/support'
     | '/provider/$id'
+    | '/account'
     | '/addresses'
     | '/admin'
+    | '/family-members'
     | '/messages'
     | '/online'
-    | '/preview'
     | '/pro'
     | '/admin/customer/$id'
     | '/admin/price-change/$id'
@@ -2397,6 +1727,7 @@ export interface FileRouteTypes {
     | '/admin/service-request/$id'
     | '/api/account/delete'
     | '/api/livekit/webhook'
+    | '/api/mobile/apple-token'
     | '/api/mobile/debt-checkout'
     | '/api/mobile/parent-guardian-email'
     | '/api/mobile/paymob-capabilities'
@@ -2414,42 +1745,6 @@ export interface FileRouteTypes {
     | '/online/provider/requests'
     | '/online/provider/settings'
     | '/online/students/$studentId'
-    | '/preview/account/delete'
-    | '/preview/addresses/$id'
-    | '/preview/addresses/new'
-    | '/preview/admin/audit-log'
-    | '/preview/admin/bookings'
-    | '/preview/admin/campaigns'
-    | '/preview/admin/cancellation-reasons'
-    | '/preview/admin/cases'
-    | '/preview/admin/customers'
-    | '/preview/admin/finance'
-    | '/preview/admin/monitoring'
-    | '/preview/admin/notifications'
-    | '/preview/admin/operations'
-    | '/preview/admin/payment-methods'
-    | '/preview/admin/payments'
-    | '/preview/admin/performance'
-    | '/preview/admin/promo-codes'
-    | '/preview/admin/providers'
-    | '/preview/admin/reports-ugc'
-    | '/preview/admin/services'
-    | '/preview/admin/settings'
-    | '/preview/admin/zones'
-    | '/preview/book/$providerId'
-    | '/preview/category/$id'
-    | '/preview/chat/$id'
-    | '/preview/online/walkthrough'
-    | '/preview/pro/apply'
-    | '/preview/pro/availability'
-    | '/preview/pro/bookings'
-    | '/preview/pro/documents'
-    | '/preview/pro/earnings'
-    | '/preview/pro/notification-preferences'
-    | '/preview/pro/notifications'
-    | '/preview/pro/onboarding'
-    | '/preview/pro/profile'
-    | '/preview/provider/$id'
     | '/pro/account/delete'
     | '/pro/booking/$id'
     | '/pro/request-service/$serviceId'
@@ -2457,9 +1752,6 @@ export interface FileRouteTypes {
     | '/admin/reports'
     | '/online/lessons'
     | '/online/tutors'
-    | '/preview/addresses'
-    | '/preview/admin'
-    | '/preview/pro'
     | '/api/mobile/auth/complete-password'
     | '/api/mobile/auth/set-password-context'
     | '/api/mobile/otp/abandon'
@@ -2472,17 +1764,9 @@ export interface FileRouteTypes {
     | '/api/mobile/phone/verify'
     | '/online/lessons/$bookingId/room'
     | '/online/tutors/$providerId/request'
-    | '/preview/admin/customer/$id'
-    | '/preview/admin/provider/$id'
-    | '/preview/admin/reports/online'
-    | '/preview/pro/account/delete'
-    | '/preview/pro/booking/$id'
-    | '/preview/pro/setup/$item'
     | '/online/lessons/$bookingId'
     | '/online/tutors/$providerId'
-    | '/preview/admin/reports'
     | '/admin/provider/$id/statement/print'
-    | '/preview/admin/provider/$id/statement/print'
   id:
     | '__root__'
     | '/'
@@ -2492,6 +1776,7 @@ export interface FileRouteTypes {
     | '/app'
     | '/bookings'
     | '/contact'
+    | '/data-deletion'
     | '/family-members'
     | '/favorites'
     | '/help'
@@ -2504,13 +1789,14 @@ export interface FileRouteTypes {
     | '/online'
     | '/open-in-app'
     | '/otp'
-    | '/preview'
+    | '/privacy'
     | '/pro'
     | '/profile'
     | '/promo-codes'
     | '/search'
     | '/setup'
     | '/staff'
+    | '/terms'
     | '/__qa/monitoring-error'
     | '/account/delete'
     | '/account/students'
@@ -2574,27 +1860,6 @@ export interface FileRouteTypes {
     | '/p/$id'
     | '/parent-guardian/flag'
     | '/pay/fees-return'
-    | '/preview/addresses'
-    | '/preview/admin'
-    | '/preview/bookings'
-    | '/preview/family-members'
-    | '/preview/favorites'
-    | '/preview/forgot'
-    | '/preview/help'
-    | '/preview/home'
-    | '/preview/login'
-    | '/preview/messages'
-    | '/preview/notification-preferences'
-    | '/preview/notifications'
-    | '/preview/onboarding'
-    | '/preview/online'
-    | '/preview/otp'
-    | '/preview/pro'
-    | '/preview/profile'
-    | '/preview/promo-codes'
-    | '/preview/search'
-    | '/preview/setup'
-    | '/preview/splash'
     | '/pro/apply'
     | '/pro/availability'
     | '/pro/bookings'
@@ -2607,11 +1872,12 @@ export interface FileRouteTypes {
     | '/pro/profile'
     | '/pro/support'
     | '/provider/$id'
+    | '/account/'
     | '/addresses/'
     | '/admin/'
+    | '/family-members/'
     | '/messages/'
     | '/online/'
-    | '/preview/'
     | '/pro/'
     | '/admin/customer/$id'
     | '/admin/price-change/$id'
@@ -2620,6 +1886,7 @@ export interface FileRouteTypes {
     | '/admin/service-request/$id'
     | '/api/account/delete'
     | '/api/livekit/webhook'
+    | '/api/mobile/apple-token'
     | '/api/mobile/debt-checkout'
     | '/api/mobile/parent-guardian-email'
     | '/api/mobile/paymob-capabilities'
@@ -2639,43 +1906,6 @@ export interface FileRouteTypes {
     | '/online/provider/settings'
     | '/online/students_/$studentId'
     | '/online/tutors/$providerId'
-    | '/preview/account/delete'
-    | '/preview/addresses/$id'
-    | '/preview/addresses/new'
-    | '/preview/admin/audit-log'
-    | '/preview/admin/bookings'
-    | '/preview/admin/campaigns'
-    | '/preview/admin/cancellation-reasons'
-    | '/preview/admin/cases'
-    | '/preview/admin/customers'
-    | '/preview/admin/finance'
-    | '/preview/admin/monitoring'
-    | '/preview/admin/notifications'
-    | '/preview/admin/operations'
-    | '/preview/admin/payment-methods'
-    | '/preview/admin/payments'
-    | '/preview/admin/performance'
-    | '/preview/admin/promo-codes'
-    | '/preview/admin/providers'
-    | '/preview/admin/reports'
-    | '/preview/admin/reports-ugc'
-    | '/preview/admin/services'
-    | '/preview/admin/settings'
-    | '/preview/admin/zones'
-    | '/preview/book/$providerId'
-    | '/preview/category/$id'
-    | '/preview/chat/$id'
-    | '/preview/online/walkthrough'
-    | '/preview/pro/apply'
-    | '/preview/pro/availability'
-    | '/preview/pro/bookings'
-    | '/preview/pro/documents'
-    | '/preview/pro/earnings'
-    | '/preview/pro/notification-preferences'
-    | '/preview/pro/notifications'
-    | '/preview/pro/onboarding'
-    | '/preview/pro/profile'
-    | '/preview/provider/$id'
     | '/pro/account/delete'
     | '/pro/booking/$id'
     | '/pro/request-service/$serviceId'
@@ -2683,9 +1913,6 @@ export interface FileRouteTypes {
     | '/admin/reports/'
     | '/online/lessons/'
     | '/online/tutors/'
-    | '/preview/addresses/'
-    | '/preview/admin/'
-    | '/preview/pro/'
     | '/api/mobile/auth/complete-password'
     | '/api/mobile/auth/set-password-context'
     | '/api/mobile/otp/abandon'
@@ -2698,17 +1925,9 @@ export interface FileRouteTypes {
     | '/api/mobile/phone/verify'
     | '/online/lessons/$bookingId/room'
     | '/online/tutors/$providerId/request'
-    | '/preview/admin/customer/$id'
-    | '/preview/admin/provider/$id'
-    | '/preview/admin/reports/online'
-    | '/preview/pro/account/delete'
-    | '/preview/pro/booking/$id'
-    | '/preview/pro/setup/$item'
     | '/online/lessons/$bookingId/'
     | '/online/tutors/$providerId/'
-    | '/preview/admin/reports/'
     | '/admin/provider_/$id/statement/print'
-    | '/preview/admin/provider_/$id/statement/print'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -2719,6 +1938,7 @@ export interface RootRouteChildren {
   AppRoute: typeof AppRoute
   BookingsRoute: typeof BookingsRoute
   ContactRoute: typeof ContactRoute
+  DataDeletionRoute: typeof DataDeletionRoute
   FamilyMembersRoute: typeof FamilyMembersRouteWithChildren
   FavoritesRoute: typeof FavoritesRoute
   HelpRoute: typeof HelpRoute
@@ -2731,13 +1951,14 @@ export interface RootRouteChildren {
   OnlineRoute: typeof OnlineRouteWithChildren
   OpenInAppRoute: typeof OpenInAppRoute
   OtpRoute: typeof OtpRoute
-  PreviewRoute: typeof PreviewRouteWithChildren
+  PrivacyRoute: typeof PrivacyRoute
   ProRoute: typeof ProRouteWithChildren
   ProfileRoute: typeof ProfileRoute
   PromoCodesRoute: typeof PromoCodesRoute
   SearchRoute: typeof SearchRoute
   SetupRoute: typeof SetupRoute
   StaffRoute: typeof StaffRoute
+  TermsRoute: typeof TermsRoute
   _qaMonitoringErrorRoute: typeof _qaMonitoringErrorRoute
   AccountDeleteRoute: typeof AccountDeleteRoute
   AccountStudentsRoute: typeof AccountStudentsRoute
@@ -2757,8 +1978,10 @@ export interface RootRouteChildren {
   ParentGuardianFlagRoute: typeof ParentGuardianFlagRoute
   PayFeesReturnRoute: typeof PayFeesReturnRoute
   ProviderIdRoute: typeof ProviderIdRoute
+  AccountIndexRoute: typeof AccountIndexRoute
   ApiAccountDeleteRoute: typeof ApiAccountDeleteRoute
   ApiLivekitWebhookRoute: typeof ApiLivekitWebhookRoute
+  ApiMobileAppleTokenRoute: typeof ApiMobileAppleTokenRoute
   ApiMobileDebtCheckoutRoute: typeof ApiMobileDebtCheckoutRoute
   ApiMobileParentGuardianEmailRoute: typeof ApiMobileParentGuardianEmailRoute
   ApiMobilePaymobCapabilitiesRoute: typeof ApiMobilePaymobCapabilitiesRoute
@@ -2832,6 +2055,13 @@ declare module '@tanstack/react-router' {
       path: '/contact'
       fullPath: '/contact'
       preLoaderRoute: typeof ContactRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/data-deletion': {
+      id: '/data-deletion'
+      path: '/data-deletion'
+      fullPath: '/data-deletion'
+      preLoaderRoute: typeof DataDeletionRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/family-members': {
@@ -2918,11 +2148,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OtpRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/preview': {
-      id: '/preview'
-      path: '/preview'
-      fullPath: '/preview'
-      preLoaderRoute: typeof PreviewRouteImport
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/pro': {
@@ -2967,11 +2197,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StaffRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/__qa/monitoring-error': {
       id: '/__qa/monitoring-error'
       path: '/monitoring-error'
       fullPath: '/monitoring-error'
       preLoaderRoute: typeof _qaMonitoringErrorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/account/': {
+      id: '/account/'
+      path: '/account'
+      fullPath: '/account/'
+      preLoaderRoute: typeof AccountIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/account/delete': {
@@ -3296,6 +2540,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ContentKeyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/family-members/': {
+      id: '/family-members/'
+      path: '/'
+      fullPath: '/family-members/'
+      preLoaderRoute: typeof FamilyMembersIndexRouteImport
+      parentRoute: typeof FamilyMembersRoute
+    }
     '/family-members/$id': {
       id: '/family-members/$id'
       path: '/$id'
@@ -3435,160 +2686,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/pay/fees-return'
       preLoaderRoute: typeof PayFeesReturnRouteImport
       parentRoute: typeof rootRouteImport
-    }
-    '/preview/': {
-      id: '/preview/'
-      path: '/'
-      fullPath: '/preview/'
-      preLoaderRoute: typeof PreviewIndexRouteImport
-      parentRoute: typeof PreviewRoute
-    }
-    '/preview/addresses': {
-      id: '/preview/addresses'
-      path: '/addresses'
-      fullPath: '/preview/addresses'
-      preLoaderRoute: typeof PreviewAddressesRouteImport
-      parentRoute: typeof PreviewRoute
-    }
-    '/preview/admin': {
-      id: '/preview/admin'
-      path: '/admin'
-      fullPath: '/preview/admin'
-      preLoaderRoute: typeof PreviewAdminRouteImport
-      parentRoute: typeof PreviewRoute
-    }
-    '/preview/bookings': {
-      id: '/preview/bookings'
-      path: '/bookings'
-      fullPath: '/preview/bookings'
-      preLoaderRoute: typeof PreviewBookingsRouteImport
-      parentRoute: typeof PreviewRoute
-    }
-    '/preview/family-members': {
-      id: '/preview/family-members'
-      path: '/family-members'
-      fullPath: '/preview/family-members'
-      preLoaderRoute: typeof PreviewFamilyMembersRouteImport
-      parentRoute: typeof PreviewRoute
-    }
-    '/preview/favorites': {
-      id: '/preview/favorites'
-      path: '/favorites'
-      fullPath: '/preview/favorites'
-      preLoaderRoute: typeof PreviewFavoritesRouteImport
-      parentRoute: typeof PreviewRoute
-    }
-    '/preview/forgot': {
-      id: '/preview/forgot'
-      path: '/forgot'
-      fullPath: '/preview/forgot'
-      preLoaderRoute: typeof PreviewForgotRouteImport
-      parentRoute: typeof PreviewRoute
-    }
-    '/preview/help': {
-      id: '/preview/help'
-      path: '/help'
-      fullPath: '/preview/help'
-      preLoaderRoute: typeof PreviewHelpRouteImport
-      parentRoute: typeof PreviewRoute
-    }
-    '/preview/home': {
-      id: '/preview/home'
-      path: '/home'
-      fullPath: '/preview/home'
-      preLoaderRoute: typeof PreviewHomeRouteImport
-      parentRoute: typeof PreviewRoute
-    }
-    '/preview/login': {
-      id: '/preview/login'
-      path: '/login'
-      fullPath: '/preview/login'
-      preLoaderRoute: typeof PreviewLoginRouteImport
-      parentRoute: typeof PreviewRoute
-    }
-    '/preview/messages': {
-      id: '/preview/messages'
-      path: '/messages'
-      fullPath: '/preview/messages'
-      preLoaderRoute: typeof PreviewMessagesRouteImport
-      parentRoute: typeof PreviewRoute
-    }
-    '/preview/notification-preferences': {
-      id: '/preview/notification-preferences'
-      path: '/notification-preferences'
-      fullPath: '/preview/notification-preferences'
-      preLoaderRoute: typeof PreviewNotificationPreferencesRouteImport
-      parentRoute: typeof PreviewRoute
-    }
-    '/preview/notifications': {
-      id: '/preview/notifications'
-      path: '/notifications'
-      fullPath: '/preview/notifications'
-      preLoaderRoute: typeof PreviewNotificationsRouteImport
-      parentRoute: typeof PreviewRoute
-    }
-    '/preview/onboarding': {
-      id: '/preview/onboarding'
-      path: '/onboarding'
-      fullPath: '/preview/onboarding'
-      preLoaderRoute: typeof PreviewOnboardingRouteImport
-      parentRoute: typeof PreviewRoute
-    }
-    '/preview/online': {
-      id: '/preview/online'
-      path: '/online'
-      fullPath: '/preview/online'
-      preLoaderRoute: typeof PreviewOnlineRouteImport
-      parentRoute: typeof PreviewRoute
-    }
-    '/preview/otp': {
-      id: '/preview/otp'
-      path: '/otp'
-      fullPath: '/preview/otp'
-      preLoaderRoute: typeof PreviewOtpRouteImport
-      parentRoute: typeof PreviewRoute
-    }
-    '/preview/pro': {
-      id: '/preview/pro'
-      path: '/pro'
-      fullPath: '/preview/pro'
-      preLoaderRoute: typeof PreviewProRouteImport
-      parentRoute: typeof PreviewRoute
-    }
-    '/preview/profile': {
-      id: '/preview/profile'
-      path: '/profile'
-      fullPath: '/preview/profile'
-      preLoaderRoute: typeof PreviewProfileRouteImport
-      parentRoute: typeof PreviewRoute
-    }
-    '/preview/promo-codes': {
-      id: '/preview/promo-codes'
-      path: '/promo-codes'
-      fullPath: '/preview/promo-codes'
-      preLoaderRoute: typeof PreviewPromoCodesRouteImport
-      parentRoute: typeof PreviewRoute
-    }
-    '/preview/search': {
-      id: '/preview/search'
-      path: '/search'
-      fullPath: '/preview/search'
-      preLoaderRoute: typeof PreviewSearchRouteImport
-      parentRoute: typeof PreviewRoute
-    }
-    '/preview/setup': {
-      id: '/preview/setup'
-      path: '/setup'
-      fullPath: '/preview/setup'
-      preLoaderRoute: typeof PreviewSetupRouteImport
-      parentRoute: typeof PreviewRoute
-    }
-    '/preview/splash': {
-      id: '/preview/splash'
-      path: '/splash'
-      fullPath: '/preview/splash'
-      preLoaderRoute: typeof PreviewSplashRouteImport
-      parentRoute: typeof PreviewRoute
     }
     '/pro/': {
       id: '/pro/'
@@ -3735,6 +2832,13 @@ declare module '@tanstack/react-router' {
       path: '/api/livekit/webhook'
       fullPath: '/api/livekit/webhook'
       preLoaderRoute: typeof ApiLivekitWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/mobile/apple-token': {
+      id: '/api/mobile/apple-token'
+      path: '/api/mobile/apple-token'
+      fullPath: '/api/mobile/apple-token'
+      preLoaderRoute: typeof ApiMobileAppleTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/mobile/debt-checkout': {
@@ -3884,286 +2988,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OnlineTutorsProviderIdRouteImport
       parentRoute: typeof OnlineTutorsRoute
     }
-    '/preview/account/delete': {
-      id: '/preview/account/delete'
-      path: '/account/delete'
-      fullPath: '/preview/account/delete'
-      preLoaderRoute: typeof PreviewAccountDeleteRouteImport
-      parentRoute: typeof PreviewRoute
-    }
-    '/preview/addresses/': {
-      id: '/preview/addresses/'
-      path: '/'
-      fullPath: '/preview/addresses/'
-      preLoaderRoute: typeof PreviewAddressesIndexRouteImport
-      parentRoute: typeof PreviewAddressesRoute
-    }
-    '/preview/addresses/$id': {
-      id: '/preview/addresses/$id'
-      path: '/$id'
-      fullPath: '/preview/addresses/$id'
-      preLoaderRoute: typeof PreviewAddressesIdRouteImport
-      parentRoute: typeof PreviewAddressesRoute
-    }
-    '/preview/addresses/new': {
-      id: '/preview/addresses/new'
-      path: '/new'
-      fullPath: '/preview/addresses/new'
-      preLoaderRoute: typeof PreviewAddressesNewRouteImport
-      parentRoute: typeof PreviewAddressesRoute
-    }
-    '/preview/admin/': {
-      id: '/preview/admin/'
-      path: '/'
-      fullPath: '/preview/admin/'
-      preLoaderRoute: typeof PreviewAdminIndexRouteImport
-      parentRoute: typeof PreviewAdminRoute
-    }
-    '/preview/admin/audit-log': {
-      id: '/preview/admin/audit-log'
-      path: '/audit-log'
-      fullPath: '/preview/admin/audit-log'
-      preLoaderRoute: typeof PreviewAdminAuditLogRouteImport
-      parentRoute: typeof PreviewAdminRoute
-    }
-    '/preview/admin/bookings': {
-      id: '/preview/admin/bookings'
-      path: '/bookings'
-      fullPath: '/preview/admin/bookings'
-      preLoaderRoute: typeof PreviewAdminBookingsRouteImport
-      parentRoute: typeof PreviewAdminRoute
-    }
-    '/preview/admin/campaigns': {
-      id: '/preview/admin/campaigns'
-      path: '/campaigns'
-      fullPath: '/preview/admin/campaigns'
-      preLoaderRoute: typeof PreviewAdminCampaignsRouteImport
-      parentRoute: typeof PreviewAdminRoute
-    }
-    '/preview/admin/cancellation-reasons': {
-      id: '/preview/admin/cancellation-reasons'
-      path: '/cancellation-reasons'
-      fullPath: '/preview/admin/cancellation-reasons'
-      preLoaderRoute: typeof PreviewAdminCancellationReasonsRouteImport
-      parentRoute: typeof PreviewAdminRoute
-    }
-    '/preview/admin/cases': {
-      id: '/preview/admin/cases'
-      path: '/cases'
-      fullPath: '/preview/admin/cases'
-      preLoaderRoute: typeof PreviewAdminCasesRouteImport
-      parentRoute: typeof PreviewAdminRoute
-    }
-    '/preview/admin/customers': {
-      id: '/preview/admin/customers'
-      path: '/customers'
-      fullPath: '/preview/admin/customers'
-      preLoaderRoute: typeof PreviewAdminCustomersRouteImport
-      parentRoute: typeof PreviewAdminRoute
-    }
-    '/preview/admin/finance': {
-      id: '/preview/admin/finance'
-      path: '/finance'
-      fullPath: '/preview/admin/finance'
-      preLoaderRoute: typeof PreviewAdminFinanceRouteImport
-      parentRoute: typeof PreviewAdminRoute
-    }
-    '/preview/admin/monitoring': {
-      id: '/preview/admin/monitoring'
-      path: '/monitoring'
-      fullPath: '/preview/admin/monitoring'
-      preLoaderRoute: typeof PreviewAdminMonitoringRouteImport
-      parentRoute: typeof PreviewAdminRoute
-    }
-    '/preview/admin/notifications': {
-      id: '/preview/admin/notifications'
-      path: '/notifications'
-      fullPath: '/preview/admin/notifications'
-      preLoaderRoute: typeof PreviewAdminNotificationsRouteImport
-      parentRoute: typeof PreviewAdminRoute
-    }
-    '/preview/admin/operations': {
-      id: '/preview/admin/operations'
-      path: '/operations'
-      fullPath: '/preview/admin/operations'
-      preLoaderRoute: typeof PreviewAdminOperationsRouteImport
-      parentRoute: typeof PreviewAdminRoute
-    }
-    '/preview/admin/payment-methods': {
-      id: '/preview/admin/payment-methods'
-      path: '/payment-methods'
-      fullPath: '/preview/admin/payment-methods'
-      preLoaderRoute: typeof PreviewAdminPaymentMethodsRouteImport
-      parentRoute: typeof PreviewAdminRoute
-    }
-    '/preview/admin/payments': {
-      id: '/preview/admin/payments'
-      path: '/payments'
-      fullPath: '/preview/admin/payments'
-      preLoaderRoute: typeof PreviewAdminPaymentsRouteImport
-      parentRoute: typeof PreviewAdminRoute
-    }
-    '/preview/admin/performance': {
-      id: '/preview/admin/performance'
-      path: '/performance'
-      fullPath: '/preview/admin/performance'
-      preLoaderRoute: typeof PreviewAdminPerformanceRouteImport
-      parentRoute: typeof PreviewAdminRoute
-    }
-    '/preview/admin/promo-codes': {
-      id: '/preview/admin/promo-codes'
-      path: '/promo-codes'
-      fullPath: '/preview/admin/promo-codes'
-      preLoaderRoute: typeof PreviewAdminPromoCodesRouteImport
-      parentRoute: typeof PreviewAdminRoute
-    }
-    '/preview/admin/providers': {
-      id: '/preview/admin/providers'
-      path: '/providers'
-      fullPath: '/preview/admin/providers'
-      preLoaderRoute: typeof PreviewAdminProvidersRouteImport
-      parentRoute: typeof PreviewAdminRoute
-    }
-    '/preview/admin/reports': {
-      id: '/preview/admin/reports'
-      path: '/reports'
-      fullPath: '/preview/admin/reports'
-      preLoaderRoute: typeof PreviewAdminReportsRouteImport
-      parentRoute: typeof PreviewAdminRoute
-    }
-    '/preview/admin/reports-ugc': {
-      id: '/preview/admin/reports-ugc'
-      path: '/reports-ugc'
-      fullPath: '/preview/admin/reports-ugc'
-      preLoaderRoute: typeof PreviewAdminReportsUgcRouteImport
-      parentRoute: typeof PreviewAdminRoute
-    }
-    '/preview/admin/services': {
-      id: '/preview/admin/services'
-      path: '/services'
-      fullPath: '/preview/admin/services'
-      preLoaderRoute: typeof PreviewAdminServicesRouteImport
-      parentRoute: typeof PreviewAdminRoute
-    }
-    '/preview/admin/settings': {
-      id: '/preview/admin/settings'
-      path: '/settings'
-      fullPath: '/preview/admin/settings'
-      preLoaderRoute: typeof PreviewAdminSettingsRouteImport
-      parentRoute: typeof PreviewAdminRoute
-    }
-    '/preview/admin/zones': {
-      id: '/preview/admin/zones'
-      path: '/zones'
-      fullPath: '/preview/admin/zones'
-      preLoaderRoute: typeof PreviewAdminZonesRouteImport
-      parentRoute: typeof PreviewAdminRoute
-    }
-    '/preview/book/$providerId': {
-      id: '/preview/book/$providerId'
-      path: '/book/$providerId'
-      fullPath: '/preview/book/$providerId'
-      preLoaderRoute: typeof PreviewBookProviderIdRouteImport
-      parentRoute: typeof PreviewRoute
-    }
-    '/preview/category/$id': {
-      id: '/preview/category/$id'
-      path: '/category/$id'
-      fullPath: '/preview/category/$id'
-      preLoaderRoute: typeof PreviewCategoryIdRouteImport
-      parentRoute: typeof PreviewRoute
-    }
-    '/preview/chat/$id': {
-      id: '/preview/chat/$id'
-      path: '/chat/$id'
-      fullPath: '/preview/chat/$id'
-      preLoaderRoute: typeof PreviewChatIdRouteImport
-      parentRoute: typeof PreviewRoute
-    }
-    '/preview/online/walkthrough': {
-      id: '/preview/online/walkthrough'
-      path: '/walkthrough'
-      fullPath: '/preview/online/walkthrough'
-      preLoaderRoute: typeof PreviewOnlineWalkthroughRouteImport
-      parentRoute: typeof PreviewOnlineRoute
-    }
-    '/preview/pro/': {
-      id: '/preview/pro/'
-      path: '/'
-      fullPath: '/preview/pro/'
-      preLoaderRoute: typeof PreviewProIndexRouteImport
-      parentRoute: typeof PreviewProRoute
-    }
-    '/preview/pro/apply': {
-      id: '/preview/pro/apply'
-      path: '/apply'
-      fullPath: '/preview/pro/apply'
-      preLoaderRoute: typeof PreviewProApplyRouteImport
-      parentRoute: typeof PreviewProRoute
-    }
-    '/preview/pro/availability': {
-      id: '/preview/pro/availability'
-      path: '/availability'
-      fullPath: '/preview/pro/availability'
-      preLoaderRoute: typeof PreviewProAvailabilityRouteImport
-      parentRoute: typeof PreviewProRoute
-    }
-    '/preview/pro/bookings': {
-      id: '/preview/pro/bookings'
-      path: '/bookings'
-      fullPath: '/preview/pro/bookings'
-      preLoaderRoute: typeof PreviewProBookingsRouteImport
-      parentRoute: typeof PreviewProRoute
-    }
-    '/preview/pro/documents': {
-      id: '/preview/pro/documents'
-      path: '/documents'
-      fullPath: '/preview/pro/documents'
-      preLoaderRoute: typeof PreviewProDocumentsRouteImport
-      parentRoute: typeof PreviewProRoute
-    }
-    '/preview/pro/earnings': {
-      id: '/preview/pro/earnings'
-      path: '/earnings'
-      fullPath: '/preview/pro/earnings'
-      preLoaderRoute: typeof PreviewProEarningsRouteImport
-      parentRoute: typeof PreviewProRoute
-    }
-    '/preview/pro/notification-preferences': {
-      id: '/preview/pro/notification-preferences'
-      path: '/notification-preferences'
-      fullPath: '/preview/pro/notification-preferences'
-      preLoaderRoute: typeof PreviewProNotificationPreferencesRouteImport
-      parentRoute: typeof PreviewProRoute
-    }
-    '/preview/pro/notifications': {
-      id: '/preview/pro/notifications'
-      path: '/notifications'
-      fullPath: '/preview/pro/notifications'
-      preLoaderRoute: typeof PreviewProNotificationsRouteImport
-      parentRoute: typeof PreviewProRoute
-    }
-    '/preview/pro/onboarding': {
-      id: '/preview/pro/onboarding'
-      path: '/onboarding'
-      fullPath: '/preview/pro/onboarding'
-      preLoaderRoute: typeof PreviewProOnboardingRouteImport
-      parentRoute: typeof PreviewProRoute
-    }
-    '/preview/pro/profile': {
-      id: '/preview/pro/profile'
-      path: '/profile'
-      fullPath: '/preview/pro/profile'
-      preLoaderRoute: typeof PreviewProProfileRouteImport
-      parentRoute: typeof PreviewProRoute
-    }
-    '/preview/provider/$id': {
-      id: '/preview/provider/$id'
-      path: '/provider/$id'
-      fullPath: '/preview/provider/$id'
-      preLoaderRoute: typeof PreviewProviderIdRouteImport
-      parentRoute: typeof PreviewRoute
-    }
     '/pro/account/delete': {
       id: '/pro/account/delete'
       path: '/account/delete'
@@ -4290,68 +3114,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OnlineTutorsProviderIdRequestRouteImport
       parentRoute: typeof OnlineTutorsProviderIdRoute
     }
-    '/preview/admin/customer/$id': {
-      id: '/preview/admin/customer/$id'
-      path: '/customer/$id'
-      fullPath: '/preview/admin/customer/$id'
-      preLoaderRoute: typeof PreviewAdminCustomerIdRouteImport
-      parentRoute: typeof PreviewAdminRoute
-    }
-    '/preview/admin/provider/$id': {
-      id: '/preview/admin/provider/$id'
-      path: '/provider/$id'
-      fullPath: '/preview/admin/provider/$id'
-      preLoaderRoute: typeof PreviewAdminProviderIdRouteImport
-      parentRoute: typeof PreviewAdminRoute
-    }
-    '/preview/admin/reports/': {
-      id: '/preview/admin/reports/'
-      path: '/'
-      fullPath: '/preview/admin/reports/'
-      preLoaderRoute: typeof PreviewAdminReportsIndexRouteImport
-      parentRoute: typeof PreviewAdminReportsRoute
-    }
-    '/preview/admin/reports/online': {
-      id: '/preview/admin/reports/online'
-      path: '/online'
-      fullPath: '/preview/admin/reports/online'
-      preLoaderRoute: typeof PreviewAdminReportsOnlineRouteImport
-      parentRoute: typeof PreviewAdminReportsRoute
-    }
-    '/preview/pro/account/delete': {
-      id: '/preview/pro/account/delete'
-      path: '/account/delete'
-      fullPath: '/preview/pro/account/delete'
-      preLoaderRoute: typeof PreviewProAccountDeleteRouteImport
-      parentRoute: typeof PreviewProRoute
-    }
-    '/preview/pro/booking/$id': {
-      id: '/preview/pro/booking/$id'
-      path: '/booking/$id'
-      fullPath: '/preview/pro/booking/$id'
-      preLoaderRoute: typeof PreviewProBookingIdRouteImport
-      parentRoute: typeof PreviewProRoute
-    }
-    '/preview/pro/setup/$item': {
-      id: '/preview/pro/setup/$item'
-      path: '/setup/$item'
-      fullPath: '/preview/pro/setup/$item'
-      preLoaderRoute: typeof PreviewProSetupItemRouteImport
-      parentRoute: typeof PreviewProRoute
-    }
     '/admin/provider_/$id/statement/print': {
       id: '/admin/provider_/$id/statement/print'
       path: '/provider/$id/statement/print'
       fullPath: '/admin/provider/$id/statement/print'
       preLoaderRoute: typeof AdminProviderIdStatementPrintRouteImport
       parentRoute: typeof AdminRoute
-    }
-    '/preview/admin/provider_/$id/statement/print': {
-      id: '/preview/admin/provider_/$id/statement/print'
-      path: '/provider/$id/statement/print'
-      fullPath: '/preview/admin/provider/$id/statement/print'
-      preLoaderRoute: typeof PreviewAdminProviderIdStatementPrintRouteImport
-      parentRoute: typeof PreviewAdminRoute
     }
   }
 }
@@ -4465,11 +3233,13 @@ const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
 interface FamilyMembersRouteChildren {
   FamilyMembersIdRoute: typeof FamilyMembersIdRoute
   FamilyMembersNewRoute: typeof FamilyMembersNewRoute
+  FamilyMembersIndexRoute: typeof FamilyMembersIndexRoute
 }
 
 const FamilyMembersRouteChildren: FamilyMembersRouteChildren = {
   FamilyMembersIdRoute: FamilyMembersIdRoute,
   FamilyMembersNewRoute: FamilyMembersNewRoute,
+  FamilyMembersIndexRoute: FamilyMembersIndexRoute,
 }
 
 const FamilyMembersRouteWithChildren = FamilyMembersRoute._addFileChildren(
@@ -4595,205 +3365,6 @@ const OnlineRouteChildren: OnlineRouteChildren = {
 const OnlineRouteWithChildren =
   OnlineRoute._addFileChildren(OnlineRouteChildren)
 
-interface PreviewAddressesRouteChildren {
-  PreviewAddressesIdRoute: typeof PreviewAddressesIdRoute
-  PreviewAddressesNewRoute: typeof PreviewAddressesNewRoute
-  PreviewAddressesIndexRoute: typeof PreviewAddressesIndexRoute
-}
-
-const PreviewAddressesRouteChildren: PreviewAddressesRouteChildren = {
-  PreviewAddressesIdRoute: PreviewAddressesIdRoute,
-  PreviewAddressesNewRoute: PreviewAddressesNewRoute,
-  PreviewAddressesIndexRoute: PreviewAddressesIndexRoute,
-}
-
-const PreviewAddressesRouteWithChildren =
-  PreviewAddressesRoute._addFileChildren(PreviewAddressesRouteChildren)
-
-interface PreviewAdminReportsRouteChildren {
-  PreviewAdminReportsOnlineRoute: typeof PreviewAdminReportsOnlineRoute
-  PreviewAdminReportsIndexRoute: typeof PreviewAdminReportsIndexRoute
-}
-
-const PreviewAdminReportsRouteChildren: PreviewAdminReportsRouteChildren = {
-  PreviewAdminReportsOnlineRoute: PreviewAdminReportsOnlineRoute,
-  PreviewAdminReportsIndexRoute: PreviewAdminReportsIndexRoute,
-}
-
-const PreviewAdminReportsRouteWithChildren =
-  PreviewAdminReportsRoute._addFileChildren(PreviewAdminReportsRouteChildren)
-
-interface PreviewAdminRouteChildren {
-  PreviewAdminAuditLogRoute: typeof PreviewAdminAuditLogRoute
-  PreviewAdminBookingsRoute: typeof PreviewAdminBookingsRoute
-  PreviewAdminCampaignsRoute: typeof PreviewAdminCampaignsRoute
-  PreviewAdminCancellationReasonsRoute: typeof PreviewAdminCancellationReasonsRoute
-  PreviewAdminCasesRoute: typeof PreviewAdminCasesRoute
-  PreviewAdminCustomersRoute: typeof PreviewAdminCustomersRoute
-  PreviewAdminFinanceRoute: typeof PreviewAdminFinanceRoute
-  PreviewAdminMonitoringRoute: typeof PreviewAdminMonitoringRoute
-  PreviewAdminNotificationsRoute: typeof PreviewAdminNotificationsRoute
-  PreviewAdminOperationsRoute: typeof PreviewAdminOperationsRoute
-  PreviewAdminPaymentMethodsRoute: typeof PreviewAdminPaymentMethodsRoute
-  PreviewAdminPaymentsRoute: typeof PreviewAdminPaymentsRoute
-  PreviewAdminPerformanceRoute: typeof PreviewAdminPerformanceRoute
-  PreviewAdminPromoCodesRoute: typeof PreviewAdminPromoCodesRoute
-  PreviewAdminProvidersRoute: typeof PreviewAdminProvidersRoute
-  PreviewAdminReportsRoute: typeof PreviewAdminReportsRouteWithChildren
-  PreviewAdminReportsUgcRoute: typeof PreviewAdminReportsUgcRoute
-  PreviewAdminServicesRoute: typeof PreviewAdminServicesRoute
-  PreviewAdminSettingsRoute: typeof PreviewAdminSettingsRoute
-  PreviewAdminZonesRoute: typeof PreviewAdminZonesRoute
-  PreviewAdminIndexRoute: typeof PreviewAdminIndexRoute
-  PreviewAdminCustomerIdRoute: typeof PreviewAdminCustomerIdRoute
-  PreviewAdminProviderIdRoute: typeof PreviewAdminProviderIdRoute
-  PreviewAdminProviderIdStatementPrintRoute: typeof PreviewAdminProviderIdStatementPrintRoute
-}
-
-const PreviewAdminRouteChildren: PreviewAdminRouteChildren = {
-  PreviewAdminAuditLogRoute: PreviewAdminAuditLogRoute,
-  PreviewAdminBookingsRoute: PreviewAdminBookingsRoute,
-  PreviewAdminCampaignsRoute: PreviewAdminCampaignsRoute,
-  PreviewAdminCancellationReasonsRoute: PreviewAdminCancellationReasonsRoute,
-  PreviewAdminCasesRoute: PreviewAdminCasesRoute,
-  PreviewAdminCustomersRoute: PreviewAdminCustomersRoute,
-  PreviewAdminFinanceRoute: PreviewAdminFinanceRoute,
-  PreviewAdminMonitoringRoute: PreviewAdminMonitoringRoute,
-  PreviewAdminNotificationsRoute: PreviewAdminNotificationsRoute,
-  PreviewAdminOperationsRoute: PreviewAdminOperationsRoute,
-  PreviewAdminPaymentMethodsRoute: PreviewAdminPaymentMethodsRoute,
-  PreviewAdminPaymentsRoute: PreviewAdminPaymentsRoute,
-  PreviewAdminPerformanceRoute: PreviewAdminPerformanceRoute,
-  PreviewAdminPromoCodesRoute: PreviewAdminPromoCodesRoute,
-  PreviewAdminProvidersRoute: PreviewAdminProvidersRoute,
-  PreviewAdminReportsRoute: PreviewAdminReportsRouteWithChildren,
-  PreviewAdminReportsUgcRoute: PreviewAdminReportsUgcRoute,
-  PreviewAdminServicesRoute: PreviewAdminServicesRoute,
-  PreviewAdminSettingsRoute: PreviewAdminSettingsRoute,
-  PreviewAdminZonesRoute: PreviewAdminZonesRoute,
-  PreviewAdminIndexRoute: PreviewAdminIndexRoute,
-  PreviewAdminCustomerIdRoute: PreviewAdminCustomerIdRoute,
-  PreviewAdminProviderIdRoute: PreviewAdminProviderIdRoute,
-  PreviewAdminProviderIdStatementPrintRoute:
-    PreviewAdminProviderIdStatementPrintRoute,
-}
-
-const PreviewAdminRouteWithChildren = PreviewAdminRoute._addFileChildren(
-  PreviewAdminRouteChildren,
-)
-
-interface PreviewOnlineRouteChildren {
-  PreviewOnlineWalkthroughRoute: typeof PreviewOnlineWalkthroughRoute
-}
-
-const PreviewOnlineRouteChildren: PreviewOnlineRouteChildren = {
-  PreviewOnlineWalkthroughRoute: PreviewOnlineWalkthroughRoute,
-}
-
-const PreviewOnlineRouteWithChildren = PreviewOnlineRoute._addFileChildren(
-  PreviewOnlineRouteChildren,
-)
-
-interface PreviewProRouteChildren {
-  PreviewProApplyRoute: typeof PreviewProApplyRoute
-  PreviewProAvailabilityRoute: typeof PreviewProAvailabilityRoute
-  PreviewProBookingsRoute: typeof PreviewProBookingsRoute
-  PreviewProDocumentsRoute: typeof PreviewProDocumentsRoute
-  PreviewProEarningsRoute: typeof PreviewProEarningsRoute
-  PreviewProNotificationPreferencesRoute: typeof PreviewProNotificationPreferencesRoute
-  PreviewProNotificationsRoute: typeof PreviewProNotificationsRoute
-  PreviewProOnboardingRoute: typeof PreviewProOnboardingRoute
-  PreviewProProfileRoute: typeof PreviewProProfileRoute
-  PreviewProIndexRoute: typeof PreviewProIndexRoute
-  PreviewProAccountDeleteRoute: typeof PreviewProAccountDeleteRoute
-  PreviewProBookingIdRoute: typeof PreviewProBookingIdRoute
-  PreviewProSetupItemRoute: typeof PreviewProSetupItemRoute
-}
-
-const PreviewProRouteChildren: PreviewProRouteChildren = {
-  PreviewProApplyRoute: PreviewProApplyRoute,
-  PreviewProAvailabilityRoute: PreviewProAvailabilityRoute,
-  PreviewProBookingsRoute: PreviewProBookingsRoute,
-  PreviewProDocumentsRoute: PreviewProDocumentsRoute,
-  PreviewProEarningsRoute: PreviewProEarningsRoute,
-  PreviewProNotificationPreferencesRoute:
-    PreviewProNotificationPreferencesRoute,
-  PreviewProNotificationsRoute: PreviewProNotificationsRoute,
-  PreviewProOnboardingRoute: PreviewProOnboardingRoute,
-  PreviewProProfileRoute: PreviewProProfileRoute,
-  PreviewProIndexRoute: PreviewProIndexRoute,
-  PreviewProAccountDeleteRoute: PreviewProAccountDeleteRoute,
-  PreviewProBookingIdRoute: PreviewProBookingIdRoute,
-  PreviewProSetupItemRoute: PreviewProSetupItemRoute,
-}
-
-const PreviewProRouteWithChildren = PreviewProRoute._addFileChildren(
-  PreviewProRouteChildren,
-)
-
-interface PreviewRouteChildren {
-  PreviewAddressesRoute: typeof PreviewAddressesRouteWithChildren
-  PreviewAdminRoute: typeof PreviewAdminRouteWithChildren
-  PreviewBookingsRoute: typeof PreviewBookingsRoute
-  PreviewFamilyMembersRoute: typeof PreviewFamilyMembersRoute
-  PreviewFavoritesRoute: typeof PreviewFavoritesRoute
-  PreviewForgotRoute: typeof PreviewForgotRoute
-  PreviewHelpRoute: typeof PreviewHelpRoute
-  PreviewHomeRoute: typeof PreviewHomeRoute
-  PreviewLoginRoute: typeof PreviewLoginRoute
-  PreviewMessagesRoute: typeof PreviewMessagesRoute
-  PreviewNotificationPreferencesRoute: typeof PreviewNotificationPreferencesRoute
-  PreviewNotificationsRoute: typeof PreviewNotificationsRoute
-  PreviewOnboardingRoute: typeof PreviewOnboardingRoute
-  PreviewOnlineRoute: typeof PreviewOnlineRouteWithChildren
-  PreviewOtpRoute: typeof PreviewOtpRoute
-  PreviewProRoute: typeof PreviewProRouteWithChildren
-  PreviewProfileRoute: typeof PreviewProfileRoute
-  PreviewPromoCodesRoute: typeof PreviewPromoCodesRoute
-  PreviewSearchRoute: typeof PreviewSearchRoute
-  PreviewSetupRoute: typeof PreviewSetupRoute
-  PreviewSplashRoute: typeof PreviewSplashRoute
-  PreviewIndexRoute: typeof PreviewIndexRoute
-  PreviewAccountDeleteRoute: typeof PreviewAccountDeleteRoute
-  PreviewBookProviderIdRoute: typeof PreviewBookProviderIdRoute
-  PreviewCategoryIdRoute: typeof PreviewCategoryIdRoute
-  PreviewChatIdRoute: typeof PreviewChatIdRoute
-  PreviewProviderIdRoute: typeof PreviewProviderIdRoute
-}
-
-const PreviewRouteChildren: PreviewRouteChildren = {
-  PreviewAddressesRoute: PreviewAddressesRouteWithChildren,
-  PreviewAdminRoute: PreviewAdminRouteWithChildren,
-  PreviewBookingsRoute: PreviewBookingsRoute,
-  PreviewFamilyMembersRoute: PreviewFamilyMembersRoute,
-  PreviewFavoritesRoute: PreviewFavoritesRoute,
-  PreviewForgotRoute: PreviewForgotRoute,
-  PreviewHelpRoute: PreviewHelpRoute,
-  PreviewHomeRoute: PreviewHomeRoute,
-  PreviewLoginRoute: PreviewLoginRoute,
-  PreviewMessagesRoute: PreviewMessagesRoute,
-  PreviewNotificationPreferencesRoute: PreviewNotificationPreferencesRoute,
-  PreviewNotificationsRoute: PreviewNotificationsRoute,
-  PreviewOnboardingRoute: PreviewOnboardingRoute,
-  PreviewOnlineRoute: PreviewOnlineRouteWithChildren,
-  PreviewOtpRoute: PreviewOtpRoute,
-  PreviewProRoute: PreviewProRouteWithChildren,
-  PreviewProfileRoute: PreviewProfileRoute,
-  PreviewPromoCodesRoute: PreviewPromoCodesRoute,
-  PreviewSearchRoute: PreviewSearchRoute,
-  PreviewSetupRoute: PreviewSetupRoute,
-  PreviewSplashRoute: PreviewSplashRoute,
-  PreviewIndexRoute: PreviewIndexRoute,
-  PreviewAccountDeleteRoute: PreviewAccountDeleteRoute,
-  PreviewBookProviderIdRoute: PreviewBookProviderIdRoute,
-  PreviewCategoryIdRoute: PreviewCategoryIdRoute,
-  PreviewChatIdRoute: PreviewChatIdRoute,
-  PreviewProviderIdRoute: PreviewProviderIdRoute,
-}
-
-const PreviewRouteWithChildren =
-  PreviewRoute._addFileChildren(PreviewRouteChildren)
-
 interface ProRouteChildren {
   ProApplyRoute: typeof ProApplyRoute
   ProAvailabilityRoute: typeof ProAvailabilityRoute
@@ -4842,6 +3413,7 @@ const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRoute,
   BookingsRoute: BookingsRoute,
   ContactRoute: ContactRoute,
+  DataDeletionRoute: DataDeletionRoute,
   FamilyMembersRoute: FamilyMembersRouteWithChildren,
   FavoritesRoute: FavoritesRoute,
   HelpRoute: HelpRoute,
@@ -4854,13 +3426,14 @@ const rootRouteChildren: RootRouteChildren = {
   OnlineRoute: OnlineRouteWithChildren,
   OpenInAppRoute: OpenInAppRoute,
   OtpRoute: OtpRoute,
-  PreviewRoute: PreviewRouteWithChildren,
+  PrivacyRoute: PrivacyRoute,
   ProRoute: ProRouteWithChildren,
   ProfileRoute: ProfileRoute,
   PromoCodesRoute: PromoCodesRoute,
   SearchRoute: SearchRoute,
   SetupRoute: SetupRoute,
   StaffRoute: StaffRoute,
+  TermsRoute: TermsRoute,
   _qaMonitoringErrorRoute: _qaMonitoringErrorRoute,
   AccountDeleteRoute: AccountDeleteRoute,
   AccountStudentsRoute: AccountStudentsRoute,
@@ -4880,8 +3453,10 @@ const rootRouteChildren: RootRouteChildren = {
   ParentGuardianFlagRoute: ParentGuardianFlagRoute,
   PayFeesReturnRoute: PayFeesReturnRoute,
   ProviderIdRoute: ProviderIdRoute,
+  AccountIndexRoute: AccountIndexRoute,
   ApiAccountDeleteRoute: ApiAccountDeleteRoute,
   ApiLivekitWebhookRoute: ApiLivekitWebhookRoute,
+  ApiMobileAppleTokenRoute: ApiMobileAppleTokenRoute,
   ApiMobileDebtCheckoutRoute: ApiMobileDebtCheckoutRoute,
   ApiMobileParentGuardianEmailRoute: ApiMobileParentGuardianEmailRoute,
   ApiMobilePaymobCapabilitiesRoute: ApiMobilePaymobCapabilitiesRoute,

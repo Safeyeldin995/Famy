@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next";
 import { QueryError } from "@/components/famio/QueryError";
 import { CategoryIllustration } from "@/components/home/CategoryIllustration";
 import { categoryTint } from "@/components/home/categoryTint";
-import { isPreviewRoute } from "@/lib/preview/constants";
 import { formatEGP } from "@/lib/utils";
 import { ArrowRight } from "lucide-react";
 import { ICON_STROKE_BOLD } from "@/lib/icons/constants";
@@ -53,7 +52,7 @@ export function HomeCategoryGrid({
       {lead ? (
         <Link
           key={lead.id}
-          to={isPreviewRoute() ? "/preview/category/$id" : "/category/$id"}
+          to={"/category/$id"}
           params={{ id: lead.id }}
           className={`focus-ring tap-scale relative col-span-2 flex min-h-[8rem] items-center overflow-hidden rounded-[1.75rem] p-5 shadow-sm ${categoryTint(lead.id)}`}
         >
@@ -62,7 +61,7 @@ export function HomeCategoryGrid({
             <p className="mt-1 text-xs font-bold opacity-70">
               {t("common.from")} {formatEGP(lead.fromPrice, { perHour: true })}
             </p>
-            <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-brand px-3.5 py-2 text-[11px] font-extrabold text-brand-foreground">
+            <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-brand px-3.5 py-2 text-xs font-extrabold text-brand-foreground">
               {t("home.exploreServices")}
               <ArrowRight
                 className="h-3 w-3 rtl-flip"
@@ -78,7 +77,7 @@ export function HomeCategoryGrid({
       {rest.map((category) => (
         <Link
           key={category.id}
-          to={isPreviewRoute() ? "/preview/category/$id" : "/category/$id"}
+          to={"/category/$id"}
           params={{ id: category.id }}
           className={`focus-ring tap-scale relative flex min-h-[9.5rem] flex-col justify-end overflow-hidden rounded-[1.75rem] p-4 shadow-sm ${categoryTint(category.id)}`}
         >
@@ -90,7 +89,7 @@ export function HomeCategoryGrid({
             {category.title}
           </p>
           <div className="relative z-10 mt-1 flex items-end justify-between gap-2">
-            <p className="text-[11px] font-bold opacity-70">
+            <p className="text-xs font-bold opacity-70">
               {t("common.from")} {formatEGP(category.fromPrice, { perHour: true })}
             </p>
             <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-surface/85 shadow-xs">

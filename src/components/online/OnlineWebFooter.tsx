@@ -25,12 +25,12 @@ export function OnlineWebFooter() {
         <nav aria-label={t("onlineWeb.hub.footerHelp")}>
           <ul className="flex flex-wrap gap-x-5 gap-y-2">
             <li>
-              <Link to="/content/$key" params={{ key: "terms" }} className={linkClass}>
+              <Link to="/terms" className={linkClass}>
                 {t("onlineWeb.hub.footerTerms")}
               </Link>
             </li>
             <li>
-              <Link to="/content/$key" params={{ key: "privacy" }} className={linkClass}>
+              <Link to="/privacy" className={linkClass}>
                 {t("onlineWeb.hub.footerPrivacy")}
               </Link>
             </li>

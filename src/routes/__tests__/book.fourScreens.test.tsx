@@ -9,10 +9,11 @@ import ar from "@/lib/i18n/locales/ar";
 import {
   bookingPreviewServices,
   bookingPreviewCapability,
-} from "@/lib/preview/customerBookingPreview";
+} from "@/test-fixtures/customerBooking";
 import { cairoWallTime } from "@/lib/pricing/servicePackages";
 
 const state = vi.hoisted(() => ({
+  bsTerms: [] as Record<string, unknown>[],
   lang: "en",
   requirementsSuccess: true,
   requirements: [] as {
@@ -113,7 +114,12 @@ vi.mock("@/components/famio/EducationProfileFields", () => ({
 vi.mock("@/lib/auth/providerOnlyCustomerGuard", () => ({
   useProviderOnlyCustomerRedirect: () => ({ blocking: false }),
 }));
+vi.mock("@/lib/db/elder-care-queries", () => ({
+  useElderCareProviderTypes: () => ({ data: {} }),
+}));
+
 vi.mock("@/lib/db/queries", () => ({
+  useBabysittingTerms: () => ({ data: state.bsTerms, isSuccess: true }),
   useProvider: () =>
     query({
       id: "p1",
@@ -294,17 +300,27 @@ async function selectTime() {
   next();
   return label;
 }
+// Babysitting asks who is home and about pets before continuing (same as the app).
+function answerBabysitting() {
+  fireEvent.click(
+    screen.getByRole("button", { name: i18n.t("babysittingBooking.home.family_present") }),
+  );
+  fireEvent.click(screen.getByRole("button", { name: i18n.t("babysittingBooking.pets.none") }));
+}
 async function toReview(serviceId = "booking-hourly") {
   render(<BookContent providerId="p1" searchServiceId={serviceId} />);
   next();
   const timeLabel = await selectTime();
   fireEvent.click(screen.getByRole("button", { name: /^Child fixture ·/ }));
+  answerBabysitting();
   pickSupervision();
   next();
   expect(title("review")).toBeTruthy();
   return timeLabel;
 }
 beforeEach(async () => {
+  state.bsTerms = [];
+  members.splice(1);
   state.lang = "en";
   state.requirementsSuccess = true;
   state.requirements = [];
@@ -415,6 +431,13 @@ describe("four-screen booking journey", () => {
         teaching_level_code: null,
         supervision_mode: "cameras",
         service_mode: "in_person",
+        children: ["child-fixture"],
+        babysitting_details: {
+          tasks: [],
+          home_presence: "family_present",
+          pets: ["none"],
+          special_needs: [],
+        },
         idempotency_key: expect.any(String),
       });
       expect((Date.parse(payload.end_at) - Date.parse(payload.start_at)) / 3600000).toBe(
@@ -422,12 +445,55 @@ describe("four-screen booking journey", () => {
       );
     },
   );
+  it("books two children for babysitting and shows the extra-child line", async () => {
+    state.bsTerms = [
+      {
+        provider_id: "p1",
+        max_children: 2,
+        extra_child_price: 50,
+        special_needs_experience: false,
+        age_groups: ["infant", "toddler", "preschool", "school_age", "preteen", "teen"],
+      },
+    ];
+    members.push({
+      ...member,
+      id: "child-two",
+      full_name: "Second child",
+      date_of_birth: "2019-03-01",
+    });
+    render(<BookContent providerId="p1" searchServiceId="booking-hourly" />);
+    next();
+    await selectTime();
+    fireEvent.click(screen.getByRole("button", { name: /^Child fixture ·/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Second child ·/ }));
+    answerBabysitting();
+    pickSupervision();
+    next();
+    expect(title("review")).toBeTruthy();
+    expect(screen.getByText("Child fixture، Second child")).toBeTruthy();
+    expect(
+      screen.getByText(
+        i18n.t("babysittingBooking.extraChildrenLine", {
+          price: formatEGP(50),
+          ...bookingHoursDurationParams(4, "en"),
+        }),
+      ),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /^Confirm booking ·/ }));
+    await waitFor(() => expect(state.create).toHaveBeenCalledOnce());
+    expect(state.create.mock.calls[0][0]).toMatchObject({
+      family_member_id: "child-fixture",
+      children: ["child-fixture", "child-two"],
+      babysitting_details: { home_presence: "family_present", pets: ["none"] },
+    });
+  });
   it("keeps unknown requirements blocked inline, then requires an explicit either choice", async () => {
     state.requirementsSuccess = false;
     const view = render(<BookContent providerId="p1" />);
     next();
     await selectTime();
     fireEvent.click(screen.getByRole("button", { name: /^Child fixture ·/ }));
+    answerBabysitting();
     pickSupervision();
     next();
     expect(title("whereWho")).toBeTruthy();
