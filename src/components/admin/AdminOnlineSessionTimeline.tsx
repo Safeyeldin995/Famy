@@ -19,24 +19,24 @@ export function AdminOnlineSessionTimeline({
   if (serviceMode !== "online") return null;
   if (eventsQ.isLoading) {
     return (
-      <p className="mt-3 text-xs text-muted-foreground">{t("admin.bookings.sessionTimelineLoading")}</p>
+      <p className="mt-3 text-[13px] text-muted-foreground">{t("admin.bookings.sessionTimelineLoading")}</p>
     );
   }
   if (eventsQ.isError) {
     return (
-      <p className="mt-3 text-xs text-brand-text">{t("admin.bookings.sessionTimelineError")}</p>
+      <p className="mt-3 text-[13px] text-brand-text">{t("admin.bookings.sessionTimelineError")}</p>
     );
   }
   const rows = eventsQ.data ?? [];
   if (rows.length === 0) {
     return (
-      <p className="mt-3 text-xs text-muted-foreground">{t("admin.bookings.sessionTimelineEmpty")}</p>
+      <p className="mt-3 text-[13px] text-muted-foreground">{t("admin.bookings.sessionTimelineEmpty")}</p>
     );
   }
 
   return (
-    <div className="mt-3 space-y-2 rounded-xl border border-border/60 bg-surface p-3 text-xs">
-      <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+    <div className="space-y-2 rounded-[18px] bg-surface p-4 text-[14px]">
+      <p className="text-[13px] font-bold uppercase tracking-wide text-muted-foreground">
         {t("admin.bookings.sessionTimeline")}
       </p>
       {sessionOutcome ? (

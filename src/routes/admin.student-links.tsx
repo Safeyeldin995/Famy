@@ -1,3 +1,5 @@
+import { AdminEmptyState } from "@/components/admin/AdminEmptyState";
+import { AdminPage } from "@/components/admin/AdminPage";
 import { adminErrorText } from "@/lib/admin/adminErrorText";
 import { AdminLink as Link } from "@/components/admin/AdminNavigation";
 import { AdminReasonSheet } from "@/components/admin/AdminReasonSheet";
@@ -7,6 +9,14 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import {
+  OpsList,
+  OpsSelect,
+  OpsSkeleton,
+  OpsToolbar,
+  opsDanger,
+} from "@/components/admin/ops/OpsKit";
+import { AdminStatusBadge } from "@/components/admin/AdminStatusBadge";
 import {
   useAdminRevokeStudentLink,
   useAdminStudentLinks,
@@ -42,15 +52,14 @@ function AdminStudentLinks() {
 
 
   return (
-    <div className="px-4 py-5 sm:px-6">
-      <div className="flex flex-wrap gap-3">
-        <label className="text-xs font-semibold">
-          {t("admin.studentLinks.filterStatus")}
-          <select
-            className="mt-1 block h-10 min-w-40 rounded-xl border border-border bg-surface px-3 text-sm"
-            value={status}
-            onChange={(e) => setStatus(e.target.value)}
-          >
+    <AdminPage>
+      <OpsToolbar
+        search={search}
+        onSearch={setSearch}
+        placeholder={t("admin.studentLinks.searchPlaceholder")}
+        activeFilters={status ? 1 : 0}
+        filters={
+          <OpsSelect label={t("admin.studentLinks.filterStatus")} value={status} onChange={setStatus}>
             {STATUSES.map((value) => (
               <option key={value || "all"} value={value}>
                 {value
@@ -58,98 +67,106 @@ function AdminStudentLinks() {
                   : t("admin.studentLinks.statusAll")}
               </option>
             ))}
-          </select>
-        </label>
-        <label className="min-w-56 flex-1 text-xs font-semibold">
-          {t("admin.studentLinks.search")}
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={t("admin.studentLinks.searchPlaceholder")}
-            className="mt-1 block h-10 w-full rounded-xl border border-border bg-surface px-3 text-sm"
-          />
-        </label>
-      </div>
+          </OpsSelect>
+        }
+      />
 
-      {q.isLoading ? <p className="mt-6">{t("common.loading")}</p> : null}
-      {q.isError ? (
-        <div className="mt-6">
-          <AdminQueryError
-            message={t("admin.studentLinks.loadError")}
-            error={q.error}
-            onRetry={() => q.refetch()}
-          />
-        </div>
-      ) : null}
-
-      {!q.isLoading && !q.isError && rows.length === 0 ? (
-        <p className="mt-6 text-sm text-muted-foreground">{t("admin.studentLinks.empty")}</p>
-      ) : null}
-
-      <ul className="mt-6 space-y-3">
-        {rows.map((row) => (
-          <li
-            key={row.link_id}
-            data-testid="admin-row"
-            data-flagged={row.status === "flagged_not_my_child" || row.removed_by_student || undefined}
-            className="rounded-2xl border border-border bg-surface p-4 shadow-sm"
-          >
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
+      {q.isLoading ? (
+        <OpsSkeleton />
+      ) : q.isError ? (
+        <AdminQueryError
+          message={t("admin.studentLinks.loadError")}
+          error={q.error}
+          onRetry={() => q.refetch()}
+        />
+      ) : rows.length === 0 ? (
+        <AdminEmptyState title={t("admin.studentLinks.empty")} />
+      ) : (
+        <OpsList
+          label={t("admin.studentLinks.title")}
+          rows={rows}
+          rowKey={(row) => row.link_id}
+          rowAttrs={(row) => ({
+            "data-flagged":
+              row.status === "flagged_not_my_child" || row.removed_by_student || undefined,
+          })}
+          columns={[
+            {
+              key: "student",
+              header: t("admin.ops.student"),
+              cell: (row) => (
                 <Link
                   to="/admin/customer/$id"
                   params={{ id: row.student_id }}
-                  className="font-semibold hover:text-brand-text"
+                  className="inline-flex min-h-8 items-center font-bold text-brand-text hover:underline"
                 >
                   {row.student_name}
                 </Link>
-                <p className="mt-1 text-xs text-muted-foreground">
+              ),
+            },
+            {
+              key: "parent",
+              header: t("admin.studentLinks.parent"),
+              cell: (row) => (
+                <div>
                   {row.parent_id ? (
                     <Link
                       to="/admin/customer/$id"
                       params={{ id: row.parent_id }}
-                      className="hover:text-brand-text"
+                      className="font-bold hover:text-brand-text"
                     >
                       {row.parent_name || t("admin.studentLinks.parent")}
                     </Link>
                   ) : (
                     t("admin.studentLinks.parentNotOnFamy")
                   )}
-                </p>
-                <p dir="ltr" className="mt-1 text-xs text-muted-foreground">
-                  {t("admin.studentLinks.parentMasked", {
-                    phone: row.parent_phone_masked ?? "—",
-                    email: row.parent_email_masked ?? "—",
-                  })}
-                </p>
-                <p className="mt-1 text-xs text-muted-foreground">
+                  <p dir="ltr" className="break-all text-[13px] text-muted-foreground">
+                    {t("admin.studentLinks.parentMasked", {
+                      phone: row.parent_phone_masked ?? "—",
+                      email: row.parent_email_masked ?? "—",
+                    })}
+                  </p>
+                </div>
+              ),
+            },
+            {
+              key: "when",
+              header: t("admin.ops.time"),
+              cell: (row) => (
+                <p className="text-[13px]">
                   {adminDate(row.requested_at, i18n.language)}
                   {row.decided_at ? ` · ${adminDate(row.decided_at, i18n.language)}` : ""}
                 </p>
-              </div>
-              <div className="flex flex-col items-end gap-2">
-                <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-bold uppercase">
-                  {t(`admin.studentLinks.status.${row.status}`)}
-                </span>
-                {row.removed_by_student ? (
-                  <span className="rounded-full bg-coral/10 px-2 py-0.5 text-xs font-bold text-brand-text">
-                    {t("admin.studentLinks.removedByStudent")}
-                  </span>
-                ) : null}
-                {REVOKABLE.includes(row.status) ? (
-                  <button
-                    type="button"
-                    className="focus-ring rounded-xl border border-coral px-3 py-1.5 text-xs font-bold text-brand-text"
-                    onClick={() => setRevokeId(row.link_id)}
+              ),
+            },
+            {
+              key: "status",
+              header: t("admin.ops.status"),
+              cell: (row) => (
+                <div className="flex flex-col items-start gap-1">
+                  <AdminStatusBadge
+                    tone={row.status === "flagged_not_my_child" ? "problem" : row.status === "linked" ? "ok" : "neutral"}
                   >
-                    {t("admin.studentLinks.revoke")}
-                  </button>
-                ) : null}
-              </div>
-            </div>
-          </li>
-        ))}
-      </ul>
+                    {t(`admin.studentLinks.status.${row.status}`)}
+                  </AdminStatusBadge>
+                  {row.removed_by_student ? (
+                    <AdminStatusBadge tone="problem">
+                      {t("admin.studentLinks.removedByStudent")}
+                    </AdminStatusBadge>
+                  ) : null}
+                </div>
+              ),
+            },
+          ]}
+          actions={(row) =>
+            REVOKABLE.includes(row.status) ? (
+              <button type="button" className={opsDanger} onClick={() => setRevokeId(row.link_id)}>
+                {t("admin.studentLinks.revoke")}
+              </button>
+            ) : null
+          }
+        />
+      )}
 
       {revokeId ? (
         <AdminReasonSheet
@@ -172,6 +189,6 @@ function AdminStudentLinks() {
           }}
         />
       ) : null}
-    </div>
+    </AdminPage>
   );
 }

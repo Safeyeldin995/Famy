@@ -86,9 +86,9 @@ export function AdminBookingLifecyclePanel({
   ].filter((row) => row.at);
 
   return (
-    <div className="mt-4 space-y-4 rounded-xl border border-border/60 bg-surface p-3 text-xs">
+    <div className="space-y-4 rounded-[18px] bg-surface p-4 text-[14px]">
       <div>
-        <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+        <p className="text-[13px] font-bold uppercase tracking-wide text-muted-foreground">
           {t("admin.bookings.lifecycleTimeline")}
         </p>
         <ol className="mt-2 space-y-1">
@@ -125,7 +125,7 @@ export function AdminBookingLifecyclePanel({
           type="button"
           disabled={!reason.trim() || setStatus.isPending || targetStatus === booking.status}
           onClick={() => setConfirmStatus(true)}
-          className="focus-ring rounded-lg bg-brand px-3 py-2 text-xs font-bold text-brand-foreground disabled:opacity-50"
+          className="focus-ring rounded-lg bg-brand px-3 py-2 text-[13px] font-bold text-brand-foreground disabled:opacity-50"
         >
           {t("admin.bookings.applyStatus")}
         </button>
@@ -208,7 +208,7 @@ export function AdminBookingLifecyclePanel({
               },
             )
           }
-          className="focus-ring rounded-lg border border-border px-3 py-2 text-xs font-bold disabled:opacity-50"
+          className="focus-ring rounded-lg border border-border px-3 py-2 text-[13px] font-bold disabled:opacity-50"
         >
           {t("admin.bookings.saveSessionTimes")}
         </button>

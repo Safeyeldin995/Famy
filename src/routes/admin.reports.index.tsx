@@ -1,3 +1,5 @@
+import { AdminFilterPills } from "@/components/admin/AdminFilterPills";
+import { AdminPage } from "@/components/admin/AdminPage";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -9,7 +11,14 @@ import {
 } from "@/lib/settlement/cairoSettlementWeek";
 import { useAdminReports } from "@/lib/db/admin-daily-ops-queries";
 import { AdminQueryError } from "@/components/admin/AdminQueryError";
-import { adminControl, adminScreen } from "@/components/admin/operations";
+import {
+  OpsCard,
+  OpsSelect,
+  OpsSkeleton,
+  OpsToolbar,
+  opsInput,
+  opsPrimary,
+} from "@/components/admin/ops/OpsKit";
 import { adminDate } from "@/components/admin/adminPresentation";
 import { formatEGP } from "@/lib/utils";
 import { useLang } from "@/components/famio/LanguageToggle";
@@ -80,125 +89,122 @@ function AdminReportsPage() {
   };
 
   return (
-    <div className={adminScreen}>
-      <div className="flex flex-wrap gap-2">
-        {(
-          [
-            ["thisMonth", t("admin.statement.thisMonth")],
-            ["lastMonth", t("admin.statement.lastMonth")],
-            ["custom", t("admin.statement.custom")],
-          ] as const
-        ).map(([key, label]) => (
-          <button
-            key={key}
-            type="button"
-            className={`${adminControl} ${preset === key ? "bg-brand text-brand-foreground" : ""}`}
-            onClick={() => {
-              setPreset(key);
-              setAnchor(new Date().toISOString());
-            }}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+    <AdminPage>
+      <AdminFilterPills
+        value={preset}
+        onChange={(key) => {
+          setPreset(key);
+          setAnchor(new Date().toISOString());
+        }}
+        options={[
+          { value: "thisMonth" as StatementPreset, label: t("admin.statement.thisMonth") },
+          { value: "lastMonth" as StatementPreset, label: t("admin.statement.lastMonth") },
+          { value: "custom" as StatementPreset, label: t("admin.statement.custom") },
+        ]}
+      />
       {preset === "custom" ? (
         <div className="flex flex-wrap gap-2">
           <input
             type="date"
             value={fromDay}
             onChange={(e) => setFromDay(e.target.value)}
-            className="min-h-11 rounded-xl border px-3"
+            className={`${opsInput} !w-auto`}
             aria-label={t("admin.statement.from")}
           />
           <input
             type="date"
             value={toDay}
             onChange={(e) => setToDay(e.target.value)}
-            className="min-h-11 rounded-xl border px-3"
+            className={`${opsInput} !w-auto`}
             aria-label={t("admin.statement.to")}
           />
         </div>
       ) : null}
-      <div className="flex flex-wrap gap-2">
-        {(["day", "week", "month"] as const).map((g) => (
-          <button
-            key={g}
-            type="button"
-            className={`${adminControl} ${group === g ? "bg-brand text-brand-foreground" : ""}`}
-            onClick={() => setGroup(g)}
+      <OpsToolbar
+        filters={
+          <OpsSelect
+            label={t("admin.ops.groupBy")}
+            value={group}
+            onChange={(value) => setGroup(value as ReportGroup)}
           >
-            {t(`admin.reports.group.${g}`)}
+            {(["day", "week", "month"] as const).map((g) => (
+              <option key={g} value={g}>
+                {t(`admin.reports.group.${g}`)}
+              </option>
+            ))}
+          </OpsSelect>
+        }
+        actions={
+          <button
+            type="button"
+            className={opsPrimary}
+            disabled={!q.data?.buckets.length}
+            onClick={() => q.data && downloadReportsCsv(q.data, columnLabels, "famy_reports.csv")}
+          >
+            <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
+            {t("admin.reports.exportExcel")}
           </button>
-        ))}
-        <button
-          type="button"
-          className={`${adminControl} inline-flex items-center gap-2`}
-          disabled={!q.data?.buckets.length}
-          onClick={() => q.data && downloadReportsCsv(q.data, columnLabels, "famy_reports.csv")}
-        >
-          <FileSpreadsheet className="h-4 w-4" />
-          {t("admin.reports.exportExcel")}
-        </button>
-      </div>
+        }
+      />
       {q.isLoading ? (
-        <p>{t("common.loading")}</p>
+        <OpsSkeleton />
       ) : q.isError ? (
         <AdminQueryError message={t("admin.reports.loadError")} onRetry={() => q.refetch()} />
       ) : q.data ? (
         <>
-        <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
-          {METRIC_KEYS.map((key) => (
-            <li key={key} className="rounded-xl border border-border bg-surface px-3 py-2.5">
-              <p className="text-xs font-semibold text-muted-foreground">{columnLabels[key]}</p>
-              <p className="mt-1 whitespace-nowrap text-base font-extrabold tabular-nums" dir="ltr">
-                {formatMetric(key, Number(q.data!.totals[key] ?? 0))}
-              </p>
-            </li>
-          ))}
-        </ul>
-        <p className="text-xs text-muted-foreground">{t("admin.reports.dateBasisNote")}</p>
-        <div
-          className="focus-ring overflow-x-auto rounded-xl border"
-          tabIndex={0}
-          role="region"
-          aria-label={t("adminNav.reports")}
-        >
-          <table className="w-full text-sm">
-            <thead className="bg-muted/50 text-start">
-              <tr>
-                <th className="p-2 text-xs">{columnLabels.bucket_start}</th>
-                {METRIC_KEYS.map((key) => (
-                  <th key={key} className="p-2 text-xs">
-                    {columnLabels[key]}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {q.data.buckets.map((row) => (
-                <tr key={row.bucket_start} className="border-t">
-                  <td className="p-2 whitespace-nowrap">{formatBucket(row.bucket_start)}</td>
-                  {METRIC_KEYS.map((key) => (
-                    <td key={key} className="whitespace-nowrap p-2 tabular-nums">
-                      {formatMetric(key, Number(row[key] ?? 0))}
-                    </td>
+          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
+            {METRIC_KEYS.map((key) => (
+              <li key={key} className="min-w-0 rounded-[18px] bg-surface p-4">
+                <p className="text-[13px] font-bold text-muted-foreground">{columnLabels[key]}</p>
+                <p className="mt-1 break-words text-[17px] font-bold tabular-nums" dir="ltr">
+                  {formatMetric(key, Number(q.data!.totals[key] ?? 0))}
+                </p>
+              </li>
+            ))}
+          </ul>
+          <OpsCard className="!p-0">
+            <div
+              tabIndex={0}
+              role="region"
+              aria-label={t("adminNav.reports")}
+              className="focus-ring max-h-[75dvh] overflow-auto rounded-[18px]"
+            >
+              <table className="w-full text-[14px]">
+                <thead className="sticky top-0 bg-surface-2">
+                  <tr>
+                    <th className="p-3 text-start text-[13px]">{columnLabels.bucket_start}</th>
+                    {METRIC_KEYS.map((key) => (
+                      <th key={key} className="p-3 text-start text-[13px]">
+                        {columnLabels[key]}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {q.data.buckets.map((row) => (
+                    <tr key={row.bucket_start} className="border-t border-border/60">
+                      <td className="whitespace-nowrap p-3">{formatBucket(row.bucket_start)}</td>
+                      {METRIC_KEYS.map((key) => (
+                        <td key={key} className="whitespace-nowrap p-3 tabular-nums">
+                          {formatMetric(key, Number(row[key] ?? 0))}
+                        </td>
+                      ))}
+                    </tr>
                   ))}
-                </tr>
-              ))}
-              <tr className="border-t bg-muted/40 font-bold">
-                <td className="p-2">{columnLabels.totals}</td>
-                {METRIC_KEYS.map((key) => (
-                  <td key={key} className="whitespace-nowrap p-2 tabular-nums">
-                    {formatMetric(key, Number(q.data!.totals[key] ?? 0))}
-                  </td>
-                ))}
-              </tr>
-            </tbody>
-          </table>
-        </div>
+                  <tr className="border-t border-border bg-surface-2 font-bold">
+                    <td className="p-3">{columnLabels.totals}</td>
+                    {METRIC_KEYS.map((key) => (
+                      <td key={key} className="whitespace-nowrap p-3 tabular-nums">
+                        {formatMetric(key, Number(q.data!.totals[key] ?? 0))}
+                      </td>
+                    ))}
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </OpsCard>
         </>
       ) : null}
-    </div>
+    </AdminPage>
   );
 }
