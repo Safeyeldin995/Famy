@@ -1,9 +1,24 @@
-import { catalogScreen, catalogName, catalogDate } from "@/components/admin/CatalogControls";
+import { catalogName } from "@/components/admin/CatalogControls";
+import { AdminResponsiveTable } from "@/components/admin/AdminTable";
+import { AdminStatusBadge } from "@/components/admin/AdminStatusBadge";
+import { AdminEmptyState } from "@/components/admin/AdminEmptyState";
+import { AdminSearchBar } from "@/components/admin/AdminSearchBar";
+import { AdminConfirmModal } from "@/components/admin/AdminConfirmModal";
+import {
+  EditorCard,
+  ListSkeleton,
+  PageActions,
+  StatusTabs,
+  primaryButton,
+  rowButton,
+  rowDangerButton,
+  settingsScreen,
+} from "@/components/admin/settings/ui";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
-import { Plus, Search, ArrowUp, ArrowDown, Star, Banknote, Wallet, CreditCard } from "lucide-react";
+import { Plus, ArrowUp, ArrowDown, Banknote, Wallet, CreditCard } from "lucide-react";
 import {
   useAdminPaymentMethods,
   useCreatePaymentMethod,
@@ -122,7 +137,7 @@ function MethodFormFields({
     <div className="space-y-3">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <label className="block">
-          <span className="text-xs font-semibold text-muted-foreground">
+          <span className="text-[13px] font-semibold text-muted-foreground">
             {t("admin.cancellationReasons.code")}
           </span>
           <input
@@ -133,10 +148,12 @@ function MethodFormFields({
             placeholder={t("admin.paymentMethods.codePlaceholder")}
             className="mt-1 h-9 w-full rounded-lg border border-border bg-surface px-2 text-sm disabled:opacity-60"
           />
-          {errors.code && <p className="mt-1 text-xs font-semibold text-brand-text">{errors.code}</p>}
+          {errors.code && (
+            <p className="mt-1 text-[13px] font-semibold text-brand-text">{errors.code}</p>
+          )}
         </label>
         <label className="block">
-          <span className="text-xs font-semibold text-muted-foreground">
+          <span className="text-[13px] font-semibold text-muted-foreground">
             {t("admin.paymentMethods.type")}
           </span>
           <select
@@ -155,7 +172,7 @@ function MethodFormFields({
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <label className="block">
-          <span className="text-xs font-semibold text-muted-foreground">
+          <span className="text-[13px] font-semibold text-muted-foreground">
             {t("admin.cancellationReasons.nameEn")}
           </span>
           <input
@@ -165,11 +182,11 @@ function MethodFormFields({
             className="mt-1 h-9 w-full rounded-lg border border-border bg-surface px-2 text-sm"
           />
           {errors.name_en && (
-            <p className="mt-1 text-xs font-semibold text-brand-text">{errors.name_en}</p>
+            <p className="mt-1 text-[13px] font-semibold text-brand-text">{errors.name_en}</p>
           )}
         </label>
         <label className="block">
-          <span className="text-xs font-semibold text-muted-foreground">
+          <span className="text-[13px] font-semibold text-muted-foreground">
             {t("admin.cancellationReasons.nameAr")}
           </span>
           <input
@@ -179,14 +196,14 @@ function MethodFormFields({
             className="mt-1 h-9 w-full rounded-lg border border-border bg-surface px-2 text-sm"
           />
           {errors.name_ar && (
-            <p className="mt-1 text-xs font-semibold text-brand-text">{errors.name_ar}</p>
+            <p className="mt-1 text-[13px] font-semibold text-brand-text">{errors.name_ar}</p>
           )}
         </label>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <label className="block">
-          <span className="text-xs font-semibold text-muted-foreground">
+          <span className="text-[13px] font-semibold text-muted-foreground">
             {t("admin.paymentMethods.instructionsEn")}
           </span>
           <textarea
@@ -198,7 +215,7 @@ function MethodFormFields({
           />
         </label>
         <label className="block">
-          <span className="text-xs font-semibold text-muted-foreground">
+          <span className="text-[13px] font-semibold text-muted-foreground">
             {t("admin.paymentMethods.instructionsAr")}
           </span>
           <textarea
@@ -224,7 +241,7 @@ function MethodFormFields({
       {form.method_type === "manual_transfer" && (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-lg border border-border/60 bg-surface-2 p-3">
           <label className="block">
-            <span className="text-xs font-semibold text-muted-foreground">
+            <span className="text-[13px] font-semibold text-muted-foreground">
               {t("admin.paymentMethods.receiverHandle")}
             </span>
             <input
@@ -236,7 +253,7 @@ function MethodFormFields({
             />
           </label>
           <label className="block">
-            <span className="text-xs font-semibold text-muted-foreground">
+            <span className="text-[13px] font-semibold text-muted-foreground">
               {t("admin.paymentMethods.receiverNote")}
             </span>
             <input
@@ -246,7 +263,7 @@ function MethodFormFields({
             />
           </label>
           <label className="block sm:col-span-2">
-            <span className="text-xs font-semibold text-muted-foreground">
+            <span className="text-[13px] font-semibold text-muted-foreground">
               {t("admin.paymentMethods.payLink")}
             </span>
             <input
@@ -257,72 +274,22 @@ function MethodFormFields({
               placeholder="https://ipn.eg/S/..."
               className="mt-1 h-9 w-full rounded-lg border border-border bg-surface px-2 text-sm"
             />
-            <span className="mt-1 block text-xs text-muted-foreground">
+            <span className="mt-1 block text-[13px] text-muted-foreground">
               {t("admin.paymentMethods.payLinkHint")}
             </span>
             {errors.payLink && (
-              <span className="mt-1 block text-xs font-semibold text-brand-text">{errors.payLink}</span>
+              <span className="mt-1 block text-[13px] font-semibold text-brand-text">
+                {errors.payLink}
+              </span>
             )}
           </label>
-          <p className="sm:col-span-2 text-xs text-muted-foreground">
-            {t("admin.paymentMethods.customerSafeNote")}
-          </p>
         </div>
       )}
       {form.method_type === "online" && (
-        <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-700">
+        <p className="rounded-lg bg-amber-50 px-3 py-2 text-[13px] font-semibold text-amber-700">
           {t("admin.paymentMethods.onlineNotImplemented")}
         </p>
       )}
-    </div>
-  );
-}
-
-function ConfirmDialog({
-  title,
-  body,
-  confirmLabel,
-  pending,
-  onConfirm,
-  onCancel,
-}: {
-  title: string;
-  body: string;
-  confirmLabel: string;
-  pending: boolean;
-  onConfirm: () => void;
-  onCancel: () => void;
-}) {
-  const { t, i18n } = useTranslation();
-  return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 px-6" onClick={onCancel}>
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="pm-confirm-title"
-        className="w-full max-w-sm rounded-2xl bg-surface p-5"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div id="pm-confirm-title" className="text-base font-extrabold">
-          {title}
-        </div>
-        <p className="mt-1 text-xs text-muted-foreground">{body}</p>
-        <div className="mt-4 flex gap-2">
-          <button
-            onClick={onCancel}
-            className="focus-ring h-11 flex-1 rounded-xl border border-border text-sm font-bold"
-          >
-            {t("common.cancel")}
-          </button>
-          <button
-            onClick={onConfirm}
-            disabled={pending}
-            className="focus-ring h-11 flex-1 rounded-xl bg-brand text-sm font-bold text-brand-foreground disabled:opacity-50"
-          >
-            {pending ? t("admin.cancellationReasons.working") : confirmLabel}
-          </button>
-        </div>
-      </div>
     </div>
   );
 }
@@ -463,235 +430,192 @@ function AdminPaymentMethods() {
     );
   };
 
-  return (
-    <div className={catalogScreen}>
-      <div className="flex items-start justify-end gap-3">
-        <button
-          onClick={startCreate}
-          className="focus-ring inline-flex items-center gap-1.5 rounded-xl bg-brand px-3 py-2 text-xs font-bold text-brand-foreground"
-        >
-          <Plus className="h-3.5 w-3.5" /> {t("admin.paymentMethods.newMethod")}
-        </button>
-      </div>
+  const editing = methods.find((m) => m.id === editingId) ?? null;
 
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="flex h-10 min-w-[220px] flex-1 items-center gap-2 rounded-xl border border-border bg-surface px-3">
-          <Search className="h-4 w-4 text-muted-foreground" />
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={t("admin.cancellationReasons.searchPlaceholder")}
-            className="w-full bg-transparent text-sm outline-none"
-          />
-        </div>
-        <div className="flex gap-1 rounded-xl border border-border bg-surface p-1">
-          {[
-            { key: "all" as const, labelKey: "admin.providers.filterAll" },
-            { key: "active" as const, labelKey: "admin.customers.filterActive" },
-            { key: "inactive" as const, labelKey: "admin.cancellationReasons.inactive" },
-          ].map((f) => (
-            <button
-              key={f.key}
-              onClick={() => setStatusFilter(f.key)}
-              className={`focus-ring rounded-lg px-3 py-1.5 text-xs font-bold ${statusFilter === f.key ? "bg-brand text-brand-foreground" : "text-muted-foreground"}`}
-            >
-              {t(f.labelKey)}
-            </button>
-          ))}
-        </div>
-      </div>
+  return (
+    <div className={settingsScreen}>
+      <PageActions>
+        <button onClick={startCreate} className={primaryButton}>
+          <Plus className="h-4 w-4" aria-hidden="true" /> {t("admin.paymentMethods.newMethod")}
+        </button>
+      </PageActions>
+
+      <StatusTabs value={statusFilter} onChange={setStatusFilter} rows={methods} />
+      <AdminSearchBar
+        value={query}
+        onChange={setQuery}
+        placeholder={t("admin.cancellationReasons.searchPlaceholder")}
+      />
 
       {creating && (
-        <section className="rounded-2xl border border-border/60 bg-surface p-5 shadow-sm">
-          <h2 className="text-sm font-extrabold">{t("admin.paymentMethods.newMethodTitle")}</h2>
-          <div className="mt-4">
-            <MethodFormFields form={createForm} setForm={setCreateForm} errors={createErrors} />
-          </div>
-          <div className="mt-4 flex gap-2">
-            <button
-              onClick={submitCreate}
-              disabled={create.isPending}
-              className="focus-ring rounded-lg bg-brand px-4 py-2 text-xs font-bold text-brand-foreground disabled:opacity-50"
-            >
+        <EditorCard title={t("admin.paymentMethods.newMethodTitle")}>
+          <MethodFormFields form={createForm} setForm={setCreateForm} errors={createErrors} />
+          <div className="flex gap-2">
+            <button onClick={submitCreate} disabled={create.isPending} className={primaryButton}>
               {create.isPending
                 ? t("admin.cancellationReasons.creating")
                 : t("admin.paymentMethods.createMethod")}
             </button>
-            <button
-              onClick={() => setCreating(false)}
-              className="focus-ring rounded-lg border border-border px-4 py-2 text-xs font-bold"
-            >
+            <button onClick={() => setCreating(false)} className={rowButton}>
               {t("common.cancel")}
             </button>
           </div>
-        </section>
+        </EditorCard>
       )}
 
-      <section className="rounded-2xl border border-border/60 bg-surface p-5 shadow-sm">
-        {q.isLoading ? (
-          <div className="space-y-2">
-            {Array.from({ length: 3 }).map((_, i) => (
-              <div key={i} className="h-16 animate-pulse rounded-xl bg-muted" />
-            ))}
+      {editing && (
+        <EditorCard key={editing.id} title={catalogName(editing, i18n.language)}>
+          <MethodFormFields form={editForm} setForm={setEditForm} errors={editErrors} lockCode />
+          <div className="flex gap-2">
+            <button
+              onClick={() => submitEdit(editing)}
+              disabled={update.isPending}
+              className={primaryButton}
+            >
+              {update.isPending ? t("admin.cancellationReasons.saving") : t("common.save")}
+            </button>
+            <button onClick={() => setEditingId(null)} className={rowButton}>
+              {t("common.cancel")}
+            </button>
           </div>
-        ) : q.isError ? (
-          <AdminQueryError
-            message={t("admin.paymentMethods.loadError")}
-            error={q.error}
-            onRetry={() => q.refetch()}
-          />
-        ) : rows.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t("admin.paymentMethods.noResults")}</p>
-        ) : (
-          <ul className="space-y-2">
-            {rows.map((m, i) => {
-              const Icon = typeIcon(m.method_type);
-              return (
-                <li key={m.id} className="rounded-xl border border-border/60 p-3">
-                  {editingId === m.id ? (
-                    <div className="space-y-3">
-                      <MethodFormFields
-                        form={editForm}
-                        setForm={setEditForm}
-                        errors={editErrors}
-                        lockCode
-                      />
-                      <div className="flex gap-2">
-                        <button
-                          onClick={() => submitEdit(m)}
-                          disabled={update.isPending}
-                          className="focus-ring rounded-lg bg-brand px-3 py-1.5 text-xs font-bold text-brand-foreground disabled:opacity-50"
-                        >
-                          {update.isPending
-                            ? t("admin.cancellationReasons.saving")
-                            : t("common.save")}
-                        </button>
-                        <button
-                          onClick={() => setEditingId(null)}
-                          className="focus-ring rounded-lg border border-border px-3 py-1.5 text-xs font-bold"
-                        >
-                          {t("common.cancel")}
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <div className="flex min-w-0 items-start gap-2">
-                        <div className="flex shrink-0 flex-col">
-                          <button
-                            disabled={i === 0 || setOrder.isPending}
-                            onClick={() => move(i, -1)}
-                            aria-label={t("admin.cancellationReasons.moveUp")}
-                            className="focus-ring grid h-5 w-5 place-items-center text-muted-foreground disabled:opacity-30"
-                          >
-                            <ArrowUp className="h-3.5 w-3.5" />
-                          </button>
-                          <button
-                            disabled={i === rows.length - 1 || setOrder.isPending}
-                            onClick={() => move(i, 1)}
-                            aria-label={t("admin.cancellationReasons.moveDown")}
-                            className="focus-ring grid h-5 w-5 place-items-center text-muted-foreground disabled:opacity-30"
-                          >
-                            <ArrowDown className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
-                        <Icon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-text" />
-                        <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <p className="text-sm font-semibold">{catalogName(m, i18n.language)}</p>
-                            <span
-                              dir="ltr"
-                              className="rounded-full bg-muted px-2 py-0.5 text-xs font-bold uppercase text-muted-foreground"
-                            >
-                              {m.code === "cash"
-                                ? t("adminOps.methods.cash")
-                                : catalogName(m, i18n.language)}
-                            </span>
-                            {m.is_default && (
-                              <span className="inline-flex items-center gap-0.5 rounded-full bg-[#e5f5ec] px-2 py-0.5 text-xs font-bold uppercase text-[#14734a]">
-                                <Star className="h-2.5 w-2.5" /> {t("admin.paymentMethods.default")}
-                              </span>
-                            )}
-                            {!m.is_active && (
-                              <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-bold uppercase text-muted-foreground">
-                                {t("admin.cancellationReasons.inactive")}
-                              </span>
-                            )}
-                          </div>
-                          <p className="text-xs text-muted-foreground">
-                            {t(
-                              METHOD_TYPES.find((mt) => mt.value === m.method_type)?.labelKey ?? "",
-                            )}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        {m.is_active && !m.is_default && (
-                          <button
-                            onClick={() => setConfirmDefaultId(m.id)}
-                            className="focus-ring rounded-lg border border-border px-3 py-1.5 text-xs font-semibold"
-                          >
-                            {t("admin.paymentMethods.setDefault")}
-                          </button>
-                        )}
-                        <button
-                          onClick={() => startEdit(m)}
-                          className="focus-ring rounded-lg border border-border px-3 py-1.5 text-xs font-semibold"
-                        >
-                          {t("common.edit")}
-                        </button>
-                        {m.is_active ? (
-                          <button
-                            disabled={setActive.isPending}
-                            onClick={() => setConfirmDeactivateId(m.id)}
-                            className="focus-ring rounded-lg border border-coral px-3 py-1.5 text-xs font-bold text-brand-text disabled:opacity-50"
-                          >
-                            {t("admin.cancellationReasons.deactivate")}
-                          </button>
-                        ) : (
-                          <button
-                            disabled={setActive.isPending || m.method_type === "online"}
-                            title={
-                              m.method_type === "online"
-                                ? t("admin.paymentMethods.onlineNotImplementedShort")
-                                : undefined
-                            }
-                            onClick={() => activate(m)}
-                            className="focus-ring rounded-lg bg-brand px-3 py-1.5 text-xs font-bold text-brand-foreground disabled:opacity-50"
-                          >
-                            {t("admin.cancellationReasons.activate")}
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
+        </EditorCard>
+      )}
 
-      {confirmDeactivateId && (
-        <ConfirmDialog
-          title={t("admin.paymentMethods.deactivateConfirmTitle")}
-          body={t("admin.paymentMethods.deactivateConfirmBody")}
-          confirmLabel={t("admin.cancellationReasons.deactivate")}
-          pending={setActive.isPending}
-          onConfirm={confirmDeactivate}
-          onCancel={() => setConfirmDeactivateId(null)}
+      {q.isLoading ? (
+        <ListSkeleton />
+      ) : q.isError ? (
+        <AdminQueryError
+          message={t("admin.paymentMethods.loadError")}
+          error={q.error}
+          onRetry={() => q.refetch()}
+        />
+      ) : rows.length === 0 ? (
+        <AdminEmptyState title={t("admin.paymentMethods.noResults")} />
+      ) : (
+        <AdminResponsiveTable
+          rows={rows}
+          rowKey={(m) => m.id}
+          columns={[
+            {
+              key: "name",
+              primary: true,
+              header: t("adminSettingsUi.name"),
+              cell: (m) => {
+                const Icon = typeIcon(m.method_type);
+                return (
+                  <span className="flex items-center gap-2">
+                    <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>{catalogName(m, i18n.language)}</span>
+                    <span dir="ltr" className="text-[13px] font-normal text-muted-foreground">
+                      {m.code}
+                    </span>
+                  </span>
+                );
+              },
+            },
+            {
+              key: "status",
+              badge: true,
+              header: t("adminSettingsUi.status"),
+              nowrap: true,
+              cell: (m) => (
+                <span className="flex flex-wrap gap-1">
+                  <AdminStatusBadge tone={m.is_active ? "ok" : "neutral"}>
+                    {m.is_active
+                      ? t("admin.customers.filterActive")
+                      : t("admin.cancellationReasons.inactive")}
+                  </AdminStatusBadge>
+                  {m.is_default && (
+                    <AdminStatusBadge tone="neutral">
+                      {t("admin.paymentMethods.default")}
+                    </AdminStatusBadge>
+                  )}
+                </span>
+              ),
+            },
+            {
+              key: "type",
+              header: t("admin.paymentMethods.type"),
+              cell: (m) => t(METHOD_TYPES.find((mt) => mt.value === m.method_type)?.labelKey ?? ""),
+            },
+          ]}
+          actions={(m) => {
+            const i = rows.indexOf(m);
+            return (
+              <>
+                <button
+                  disabled={i === 0 || setOrder.isPending}
+                  onClick={() => move(i, -1)}
+                  aria-label={t("admin.cancellationReasons.moveUp")}
+                  className={rowButton}
+                >
+                  <ArrowUp className="h-4 w-4" aria-hidden="true" />
+                </button>
+                <button
+                  disabled={i === rows.length - 1 || setOrder.isPending}
+                  onClick={() => move(i, 1)}
+                  aria-label={t("admin.cancellationReasons.moveDown")}
+                  className={rowButton}
+                >
+                  <ArrowDown className="h-4 w-4" aria-hidden="true" />
+                </button>
+                {m.is_active && !m.is_default && (
+                  <button onClick={() => setConfirmDefaultId(m.id)} className={rowButton}>
+                    {t("admin.paymentMethods.setDefault")}
+                  </button>
+                )}
+                <button onClick={() => startEdit(m)} className={rowButton}>
+                  {t("common.edit")}
+                </button>
+                {m.is_active ? (
+                  <button
+                    disabled={setActive.isPending}
+                    onClick={() => setConfirmDeactivateId(m.id)}
+                    className={rowDangerButton}
+                  >
+                    {t("admin.cancellationReasons.deactivate")}
+                  </button>
+                ) : (
+                  <button
+                    disabled={setActive.isPending || m.method_type === "online"}
+                    title={
+                      m.method_type === "online"
+                        ? t("admin.paymentMethods.onlineNotImplementedShort")
+                        : undefined
+                    }
+                    onClick={() => activate(m)}
+                    className={rowButton}
+                  >
+                    {t("admin.cancellationReasons.activate")}
+                  </button>
+                )}
+              </>
+            );
+          }}
         />
       )}
-      {confirmDefaultId && (
-        <ConfirmDialog
-          title={t("admin.paymentMethods.setDefaultConfirmTitle")}
-          body={t("admin.paymentMethods.setDefaultConfirmBody")}
-          confirmLabel={t("admin.paymentMethods.setDefault")}
-          pending={setDefault.isPending}
-          onConfirm={confirmSetDefault}
-          onCancel={() => setConfirmDefaultId(null)}
-        />
-      )}
+
+      <AdminConfirmModal
+        open={!!confirmDeactivateId}
+        destructive
+        title={t("admin.paymentMethods.deactivateConfirmTitle")}
+        body={t("admin.paymentMethods.deactivateConfirmBody")}
+        confirmLabel={t("admin.cancellationReasons.deactivate")}
+        cancelLabel={t("common.cancel")}
+        busy={setActive.isPending}
+        onConfirm={confirmDeactivate}
+        onCancel={() => setConfirmDeactivateId(null)}
+      />
+      <AdminConfirmModal
+        open={!!confirmDefaultId}
+        title={t("admin.paymentMethods.setDefaultConfirmTitle")}
+        body={t("admin.paymentMethods.setDefaultConfirmBody")}
+        confirmLabel={t("admin.paymentMethods.setDefault")}
+        cancelLabel={t("common.cancel")}
+        busy={setDefault.isPending}
+        onConfirm={confirmSetDefault}
+        onCancel={() => setConfirmDefaultId(null)}
+      />
     </div>
   );
 }

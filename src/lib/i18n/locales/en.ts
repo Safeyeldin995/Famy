@@ -2327,18 +2327,12 @@ const en = {
     workModeOnlineHint: "Online works from any governorate, no area needed",
     governorateRequired: "Choose your governorate",
     adminMatrixTitle: "At-home services in each zone",
-    adminMatrixHint:
-      "Tick the services that run at home in each zone. Online lessons need no zone and run across Egypt",
     adminMatrixEmpty: "No zones yet",
     adminOnlineTitle: "Online lessons by governorate",
-    adminOnlineHint:
-      "Online lessons are open in every governorate. Closing one blocks new online bookings only for customers who set that governorate on their account",
     adminOnlineOpen: "Open",
     adminOnlineClosed: "Closed",
     adminOnlineToggle: "Online lessons in {{name}}",
     adminWaitlistTitle: "Requests by governorate and service",
-    adminWaitlistHint:
-      "Customers who asked for a service that isn't in their area yet, by number of customers",
     adminWaitlistEmpty: "No governorate requests yet",
     adminWaitlistGovernorate: "Governorate",
     adminWaitlistService: "Service",
@@ -4854,12 +4848,8 @@ const en = {
       queueError: "Could not load this monitoring list. Please refresh.",
       queueEmpty: "Nothing here in the last 7 days.",
       recentErrors: "Recent application errors",
-      recentErrorsBody: "Safe client/server error events logged in the last 7 days.",
       failedPayments: "Failed or rejected payments",
-      failedPaymentsBody: "Payments that failed capture or were rejected in the last 7 days.",
       failedNotifications: "Failed or dead notifications",
-      failedNotificationsBody:
-        "Push delivery failures from the notification outbox in the last 7 days.",
       review: "Review",
     },
     auditLog: {
@@ -5633,8 +5623,6 @@ const en = {
       payLinkInvalid: "Invalid link. Copy it as-is from the InstaPay app",
       receiverHandlePlaceholder: "e.g. famy@instapay",
       receiverNote: "Receiver note (customer-visible)",
-      customerSafeNote:
-        "Only customer-safe data. Never enter API keys, secrets or tokens here — they are rejected by the database.",
       onlineNotImplemented:
         "Online gateway processing isn't implemented yet — this method stays inactive regardless of the toggle below.",
       onlineNotImplementedShort: "Online gateway processing isn't implemented yet.",
@@ -5662,10 +5650,6 @@ const en = {
         launch: "Launch services",
         outsideLaunch: "Outside launch",
         testData: "Test data",
-        outsideLaunchNote:
-          "These services are kept for history and future launch. Deactivating one here does not make its category bookable during closed beta.",
-        testDataNote:
-          "QA fixture rows only. They never appear in launch or outside-launch views. Active fixtures can be deactivated here; launch activation stays in Launch services.",
         outsideLaunchBadge: "Outside closed beta",
         statusActive: "Active",
         statusInactive: "Inactive",
@@ -5814,9 +5798,7 @@ const en = {
       circleMode: "Circle (legacy)",
       polygonTooFewPoints: "Add at least 3 points to define the boundary.",
       overviewTitle: "All zones",
-      overviewHint: "Every configured zone, shown together for context.",
       testAddress: "Test an address",
-      testAddressHint: "Pick a point to check whether it falls inside this zone.",
       testResultInside: "Inside this zone",
       testResultOutside: "Outside this zone",
       overlapWarning: "This boundary overlaps with: {{names}}",
@@ -5827,7 +5809,6 @@ const en = {
         "Tap the map to add boundary points, drag a point to adjust it, or use the buttons to undo/clear.",
       pointCount: "{{count}} points",
       combinableWith: "Can be combined with",
-      combinableHint: "Providers in one zone may also serve the linked zone",
       combinableSummary: "Can combine with: {{names}}",
     },
     campaigns: {
@@ -5835,7 +5816,6 @@ const en = {
       fillBothLanguages: "Fill in both languages for title and body.",
       createError: "Could not create campaign",
       newCampaign: "New campaign",
-      draftsNote: "Drafts are created here; nothing sends until you activate it below.",
       titleEnPlaceholder: "Title (English)",
       titleArPlaceholder: "العنوان (عربي)",
       bodyEnPlaceholder: "Body (English)",
@@ -5883,20 +5863,12 @@ const en = {
       cancellationInPersonTitle: "In-person bookings",
       cancellationOnlineTitle: "Online lessons",
       cancellationFreeHours: "Free cancellation up to this many hours before the visit",
-      cancellationRule1:
-        "The fee applies if the customer cancels less than {{hours}} hours before the visit",
-      cancellationRule2: "The fee applies if the customer cancels after the provider set off",
-      cancellationRule3:
-        "The fee applies if the customer doesn't show up and the provider reports it",
-      cancellationRule4:
-        "No fee if the provider or admin cancels, or the provider doesn't show up. The rest of a prepaid amount goes back to the customer",
       cancellationInvalid: "Enter a valid value; a percentage cannot exceed 100",
       cancellationSaveError: "Couldn't save the cancellation policy",
       releaseFeaturesTitle: "Release features",
       releaseFeaturesSubtitle:
         "Instant server toggles for high-risk journeys. Turning off online lessons blocks new online bookings without a store build.",
       onlineLessonsToggle: "Online lessons (live video)",
-      onlineLessonsToggleHint: "When off, customers cannot start new online lesson bookings.",
       releaseFeaturesLoadError: "Couldn't load release feature settings",
       releaseFeaturesSaveError: "Couldn't save release feature settings",
       appReleaseTitle: "App version and maintenance",
@@ -5912,7 +5884,6 @@ const en = {
       appReleaseConfirmMaintenanceOff: "The app will work again for every user",
       appReleaseConfirmMinVersion:
         "Users on a version below {{android}} (Android) or {{ios}} (iPhone) will be asked to update",
-      appReleaseMaintenanceHint: "When on, the app shows the maintenance message to every user",
       appReleaseMessageAr: "Maintenance message (Arabic)",
       appReleaseMessageEn: "Maintenance message (English)",
       appReleaseInvalidVersion: "Use the format 1.2.3",
@@ -5940,7 +5911,6 @@ const en = {
       tabs: { money: "Money", booking: "Sections and booking", app: "App" },
       commissionTitle: "Famy commission",
       commissionSummary: "At home {{inPerson}} · Online {{online}}",
-      commissionOnlineHint: "Required, 0 to 50",
       commissionOnlineInvalid: "Enter a number from 0 to 50, or leave it empty",
       commissionLaunchLink: "Lower commission for new tutors",
       billingSummary: "Tax {{vat}}% · Service fee {{fee}} EGP",
@@ -6039,14 +6009,11 @@ const en = {
       elderCareSaveError: "Could not save elder care settings.",
       elderCareAllowCompanions: "Allow companion caregivers",
       companionPriceTitle: "Companion hourly price",
-      companionPriceHint: "Minimum and maximum hourly price in EGP for companions",
       companionPriceMin: "Minimum",
       companionPriceMax: "Maximum",
       companionPriceInvalid: "Enter two valid numbers, with the minimum below the maximum and at most 100000",
       companionPriceServerInvalid: "The range was rejected. The minimum must be below the maximum, and the maximum at most 100000",
       companionPriceSaveError: "Could not save the price range",
-      elderCareAllowCompanionsHint:
-        "When off, only licensed nurses appear for elder care. Customers still see nursing visits.",
       contentTermsElderCare: "Elder care — terms",
       contentPrivacyElderCare: "Elder care — privacy",
       contentTerms: "Terms & Conditions",
@@ -6596,7 +6563,6 @@ Object.assign(en, {
     hideService: "Customers will no longer see this service. Existing bookings are unchanged.",
     serviceExample:
       "Example: overnight babysitting, 360 minutes, starts at 18:00. Price limits are in EGP.",
-    requirementsHint: "Choose a service to review its requirements.",
     priceRange: "Price: {{min}}–{{max}} EGP",
     duration: "Duration: {{count}} minutes",
     packageHours: "From {{start}} to {{end}}",
@@ -7767,6 +7733,22 @@ Object.assign(en, {
       confirmThenRefund: "The money is recorded as received, then appears under refunds due",
       rejectGuarantee: "The request is rejected and nothing is added to the customer wallet",
     },
+  },
+  adminSettingsUi: {
+    filter: "Filter",
+    filterCount: "Filter ({{total}})",
+    status: "Status",
+    name: "Name",
+    usage: "Usage",
+    price: "Price",
+    duration: "Duration",
+    boundary: "Boundary",
+    action: "Action",
+    actor: "By",
+    location: "Location",
+    requests: "Requests",
+    wholeRange: "Enter a whole number from {{min}} to {{max}}",
+    pickCategory: "Pick at least one section",
   },
   adminNotif: {
     testShortcut: "Test notifications",

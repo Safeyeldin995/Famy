@@ -87,7 +87,7 @@ async function createPaymentMethod(page: Page, code: string, name: string) {
     ),
     submit.click(),
   ]);
-  await expect(page.getByText(name)).toBeVisible();
+  await expect(page.getByRole("row").filter({ hasText: name })).toBeVisible();
 }
 
 test("payment method edit, activation, default, and ordering persist", async ({
@@ -123,17 +123,17 @@ test("payment method edit, activation, default, and ordering persist", async ({
     await createPaymentMethod(page, codeA, nameA);
     await createPaymentMethod(page, codeB, nameB);
 
-    let rowA = page.getByRole("listitem").filter({ hasText: codeA });
-    let rowB = page.getByRole("listitem").filter({ hasText: codeB });
+    let rowA = page.getByRole("row").filter({ hasText: codeA });
+    let rowB = page.getByRole("row").filter({ hasText: codeB });
     await rowA.getByRole("button", { name: /^edit$/i }).click();
     rowA = page
       .locator(`input[value="${codeA}"]`)
-      .locator("xpath=ancestor::li[1]");
+      .locator("xpath=ancestor::section[1]");
     await rowA.getByLabel(/^english name$/i).fill(`${nameA} edited`);
     await rowA.getByRole("button", { name: /^save$/i }).click();
-    await expect(page.getByText(`${nameA} edited`)).toBeVisible();
+    await expect(page.getByRole("row").filter({ hasText: `${nameA} edited` })).toBeVisible();
 
-    rowB = page.getByRole("listitem").filter({ hasText: codeB });
+    rowB = page.getByRole("row").filter({ hasText: codeB });
     await rowB.getByRole("button", { name: /set default/i }).click();
     const defaultDialog = page.getByRole("dialog");
     await defaultDialog.getByRole("button", { name: /set default/i }).click();
@@ -144,7 +144,7 @@ test("payment method edit, activation, default, and ordering persist", async ({
     await moveUp.click();
     await expect(moveUp).toBeEnabled();
 
-    rowA = page.getByRole("listitem").filter({ hasText: codeA });
+    rowA = page.getByRole("row").filter({ hasText: codeA });
     await rowA.getByRole("button", { name: /^deactivate$/i }).click();
     await page
       .getByRole("dialog")
@@ -246,9 +246,7 @@ test("service pricing, activation, and requirement controls persist", async ({
     const newService = page.getByRole("button", { name: /^new service$/i });
     await expect(newService).toBeEnabled({ timeout: 20_000 });
     await newService.click();
-    const createForm = page.locator("section", {
-      has: page.getByRole("heading", { name: /^new service$/i }),
-    });
+    const createForm = page.getByRole("dialog");
     await createForm.getByLabel(/^english name$/i).fill(serviceName);
     await createForm.getByLabel(/^arabic name$/i).fill("QA_ service ar");
     await createForm.getByLabel(/^slug$/i).fill(slug);
@@ -287,17 +285,15 @@ test("service pricing, activation, and requirement controls persist", async ({
     });
 
     let serviceCard = page
-      .getByRole("listitem")
-      .filter({ hasText: slug })
+      .getByRole("row")
+      .filter({ hasText: serviceName })
       .first();
     await expect(serviceCard).toContainText(serviceName);
     await serviceCard
       .getByRole("button", { name: /^edit$/i })
       .first()
       .click();
-    serviceCard = page
-      .locator(`input[value="${slug}"]`)
-      .locator("xpath=ancestor::li[1]");
+    serviceCard = page.getByRole("dialog");
     await serviceCard.getByLabel(/minimum price/i).fill("100");
     await serviceCard.getByLabel(/maximum price/i).fill("250");
     await serviceCard.getByLabel(/max.*extras/i).fill("50");
@@ -305,10 +301,12 @@ test("service pricing, activation, and requirement controls persist", async ({
       .getByRole("button", { name: /^save$/i })
       .first()
       .click();
-    serviceCard = page
-      .getByRole("listitem")
+    await page
+      .getByRole("row")
       .filter({ hasText: serviceName })
-      .first();
+      .getByRole("button", { name: /^details/i })
+      .click();
+    serviceCard = page.getByRole("dialog");
 
     await serviceCard.getByRole("button", { name: /add requirement/i }).click();
     await serviceCard.getByPlaceholder(/code/i).fill(`qa_req_${suffix}`);
@@ -350,10 +348,9 @@ test("service pricing, activation, and requirement controls persist", async ({
       .single();
 
     await page.reload();
-    serviceCard = page
-      .getByRole("listitem")
-      .filter({ hasText: serviceName })
-      .first();
+    const serviceRow = page.getByRole("row").filter({ hasText: serviceName });
+    await serviceRow.getByRole("button", { name: /^details/i }).click();
+    serviceCard = page.getByRole("dialog");
     let requirementRow = serviceCard
       .getByRole("listitem")
       .filter({ hasText: requirementName });
@@ -375,15 +372,14 @@ test("service pricing, activation, and requirement controls persist", async ({
     await expect(requirementRow).toContainText(/inactive/i);
     await requirementRow.getByRole("button", { name: /move down/i }).click();
 
-    let serviceHeader = serviceCard.locator(":scope > div").first();
-    await serviceHeader.getByRole("button", { name: /^deactivate$/i }).click();
-    await serviceCard
-      .locator('div[class*="border-coral/40"]')
-      .getByRole("button", { name: /^deactivate$/i })
+    await page.keyboard.press("Escape");
+    await serviceRow.getByRole("button", { name: /^deactivate$/i }).click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: /^confirm$/i })
       .click();
-    await expect(serviceCard).toContainText(/inactive/i);
-    serviceHeader = serviceCard.locator(":scope > div").first();
-    await serviceHeader.getByRole("button", { name: /^activate$/i }).click();
+    await expect(serviceRow).toContainText(/inactive/i);
+    await serviceRow.getByRole("button", { name: /^activate$/i }).click();
 
     await page.waitForLoadState("networkidle");
     await page.reload();
@@ -495,13 +491,13 @@ test("promo edit and activation persist without a silent scope write", async ({
     .first()
     .fill("15");
   await page.getByRole("button", { name: /^create promo code$/i }).click();
-  let row = page.getByRole("listitem").filter({ hasText: code });
+  let row = page.getByRole("row").filter({ hasText: code });
   await row.getByRole("button", { name: /^edit$/i }).click();
-  row = page.locator(`input[value="${code}"]`).locator("xpath=ancestor::li[1]");
+  row = page.locator(`input[value="${code}"]`).locator("xpath=ancestor::section[1]");
   const description = `QA_ promo edited ${Date.now()}`;
   await row.getByLabel(/english description/i).fill(description);
   await row.getByRole("button", { name: /^save$/i }).click();
-  row = page.getByRole("listitem").filter({ hasText: code });
+  row = page.getByRole("row").filter({ hasText: code });
   await expect(row).toContainText(description);
   await row.getByRole("button", { name: /^deactivate$/i }).click();
   await page
@@ -588,20 +584,27 @@ test("zone edit, activation, and service/provider coverage persist", async ({
     expect(provider?.onboarding_status).toBe("APPROVED");
 
     await page.goto("/admin/zones");
-    let row = page.getByRole("listitem").filter({ hasText: name });
+    let row = page.getByRole("row").filter({ hasText: name });
     await row.getByRole("button", { name: /^edit$/i }).click();
     row = page
       .locator(`input[value="${name}"]`)
-      .locator("xpath=ancestor::li[1]");
+      .locator("xpath=ancestor::section[1]");
     await row.getByLabel(/travel fee/i).fill("17");
     await row.getByRole("button", { name: /^save$/i }).click();
-    row = page.getByRole("listitem").filter({ hasText: name });
+    row = page.getByRole("row").filter({ hasText: name });
     await row.getByRole("button", { name: /^deactivate$/i }).click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: /^confirm$/i })
+      .click();
     await expect(row).toContainText(/inactive/i);
     await row.getByRole("button", { name: /^activate$/i }).click();
     await row.getByRole("button", { name: /^coverage$/i }).click();
-    const serviceCheckbox = row.getByLabel(service!.name_en);
-    const providerCheckbox = row.getByLabel("QA_provider_e2e");
+    const coverage = page
+      .locator("section")
+      .filter({ has: page.getByRole("heading", { name, exact: true }) });
+    const serviceCheckbox = coverage.getByLabel(service!.name_en);
+    const providerCheckbox = coverage.getByLabel("QA_provider_e2e");
     await expect(serviceCheckbox).toBeEnabled();
     await serviceCheckbox.click();
     await expect(serviceCheckbox).toBeChecked();

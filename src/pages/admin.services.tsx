@@ -1,16 +1,32 @@
 import {
   CatalogSheet,
   CatalogConfirm,
-  catalogScreen,
   catalogTime,
   packageEnd,
 } from "@/components/admin/CatalogControls";
+import { AdminResponsiveTable } from "@/components/admin/AdminTable";
+import { AdminStatusBadge } from "@/components/admin/AdminStatusBadge";
+import { AdminEmptyState } from "@/components/admin/AdminEmptyState";
+import { AdminSearchBar } from "@/components/admin/AdminSearchBar";
+import { AdminFilterPills } from "@/components/admin/AdminFilterPills";
+import {
+  FilterMenu,
+  ListSkeleton,
+  PageActions,
+  primaryButton,
+  rowButton,
+  rowDangerButton,
+  sectionTitle,
+  settingsCard,
+  settingsScreen,
+  type StatusFilter,
+} from "@/components/admin/settings/ui";
 import { hasMissingServicePriceLimits } from "@/lib/catalog/servicePriceLimits";
 
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
-import { Plus, Search } from "lucide-react";
+import { Plus } from "lucide-react";
 import { AdminQueryError } from "@/components/admin/AdminQueryError";
 import { currentLang } from "@/lib/i18n";
 import {
@@ -203,7 +219,7 @@ function ServiceFormFields({
     <div className="space-y-3">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <label className="block">
-          <span className="text-xs font-semibold text-muted-foreground">
+          <span className="text-[13px] font-semibold text-muted-foreground">
             {t("admin.cancellationReasons.nameEn")}
           </span>
           <input
@@ -213,11 +229,11 @@ function ServiceFormFields({
             className="mt-1 h-9 w-full rounded-lg border border-border bg-surface px-2 text-sm"
           />
           {errors.name_en && (
-            <p className="mt-1 text-xs font-semibold text-brand-text">{errors.name_en}</p>
+            <p className="mt-1 text-[13px] font-semibold text-brand-text">{errors.name_en}</p>
           )}
         </label>
         <label className="block">
-          <span className="text-xs font-semibold text-muted-foreground">
+          <span className="text-[13px] font-semibold text-muted-foreground">
             {t("admin.cancellationReasons.nameAr")}
           </span>
           <input
@@ -227,14 +243,14 @@ function ServiceFormFields({
             className="mt-1 h-9 w-full rounded-lg border border-border bg-surface px-2 text-sm"
           />
           {errors.name_ar && (
-            <p className="mt-1 text-xs font-semibold text-brand-text">{errors.name_ar}</p>
+            <p className="mt-1 text-[13px] font-semibold text-brand-text">{errors.name_ar}</p>
           )}
         </label>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <label className="block">
-          <span className="text-xs font-semibold text-muted-foreground">
+          <span className="text-[13px] font-semibold text-muted-foreground">
             {t("admin.services.slug")}
           </span>
           <input
@@ -243,10 +259,12 @@ function ServiceFormFields({
             dir="ltr"
             className="mt-1 h-9 w-full rounded-lg border border-border bg-surface px-2 text-sm font-mono"
           />
-          {errors.slug && <p className="mt-1 text-xs font-semibold text-brand-text">{errors.slug}</p>}
+          {errors.slug && (
+            <p className="mt-1 text-[13px] font-semibold text-brand-text">{errors.slug}</p>
+          )}
         </label>
         <label className="block">
-          <span className="text-xs font-semibold text-muted-foreground">
+          <span className="text-[13px] font-semibold text-muted-foreground">
             {t("admin.services.category")}
           </span>
           <select
@@ -262,14 +280,14 @@ function ServiceFormFields({
             ))}
           </select>
           {errors.category_id && (
-            <p className="mt-1 text-xs font-semibold text-brand-text">{errors.category_id}</p>
+            <p className="mt-1 text-[13px] font-semibold text-brand-text">{errors.category_id}</p>
           )}
         </label>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <label className="block">
-          <span className="text-xs font-semibold text-muted-foreground">
+          <span className="text-[13px] font-semibold text-muted-foreground">
             {t("admin.cancellationReasons.descEn")}
           </span>
           <textarea
@@ -277,11 +295,11 @@ function ServiceFormFields({
             value={form.description_en}
             onChange={(e) => setForm({ ...form, description_en: e.target.value })}
             rows={2}
-            className="mt-1 w-full resize-none rounded-lg border border-border bg-surface p-2 text-xs"
+            className="mt-1 w-full resize-none rounded-lg border border-border bg-surface p-2 text-[13px]"
           />
         </label>
         <label className="block">
-          <span className="text-xs font-semibold text-muted-foreground">
+          <span className="text-[13px] font-semibold text-muted-foreground">
             {t("admin.cancellationReasons.descAr")}
           </span>
           <textarea
@@ -289,14 +307,14 @@ function ServiceFormFields({
             onChange={(e) => setForm({ ...form, description_ar: e.target.value })}
             rows={2}
             dir="rtl"
-            className="mt-1 w-full resize-none rounded-lg border border-border bg-surface p-2 text-xs"
+            className="mt-1 w-full resize-none rounded-lg border border-border bg-surface p-2 text-[13px]"
           />
         </label>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <label className="block">
-          <span className="text-xs font-semibold text-muted-foreground">
+          <span className="text-[13px] font-semibold text-muted-foreground">
             {t("admin.services.basePrice")}
           </span>
           <input
@@ -308,11 +326,11 @@ function ServiceFormFields({
             className="mt-1 h-9 w-full rounded-lg border border-border bg-surface px-2 text-sm"
           />
           {errors.base_price && (
-            <p className="mt-1 text-xs font-semibold text-brand-text">{errors.base_price}</p>
+            <p className="mt-1 text-[13px] font-semibold text-brand-text">{errors.base_price}</p>
           )}
         </label>
         <label className="block">
-          <span className="text-xs font-semibold text-muted-foreground">
+          <span className="text-[13px] font-semibold text-muted-foreground">
             {t("admin.services.durationMin")}
           </span>
           <input
@@ -324,11 +342,11 @@ function ServiceFormFields({
             className="mt-1 h-9 w-full rounded-lg border border-border bg-surface px-2 text-sm"
           />
           {errors.duration_min && (
-            <p className="mt-1 text-xs font-semibold text-brand-text">{errors.duration_min}</p>
+            <p className="mt-1 text-[13px] font-semibold text-brand-text">{errors.duration_min}</p>
           )}
         </label>
         <label className="block">
-          <span className="text-xs font-semibold text-muted-foreground">
+          <span className="text-[13px] font-semibold text-muted-foreground">
             {t("admin.services.pricingModel")}
           </span>
           <select
@@ -346,7 +364,7 @@ function ServiceFormFields({
       </div>
       {form.pricing_model === "fixed" && (
         <label className="block">
-          <span className="text-xs font-semibold text-muted-foreground">
+          <span className="text-[13px] font-semibold text-muted-foreground">
             {t("packages.fixedStart")}
           </span>
           <input
@@ -359,7 +377,7 @@ function ServiceFormFields({
       )}
 
       <div className="rounded-xl border border-border/60 p-3">
-        <label className="flex items-center gap-2 text-xs font-semibold">
+        <label className="flex items-center gap-2 text-[13px] font-semibold">
           <input
             type="checkbox"
             checked={form.provider_pricing_allowed}
@@ -368,7 +386,7 @@ function ServiceFormFields({
           {t("admin.services.allowProviderPricing")}
         </label>
         <label className="mt-3 block">
-          <span className="text-xs font-semibold text-muted-foreground">
+          <span className="text-[13px] font-semibold text-muted-foreground">
             {t("teaching.allowedDurations")}
           </span>
           <input
@@ -380,7 +398,7 @@ function ServiceFormFields({
         </label>
         <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-3">
           <label className="block">
-            <span className="text-xs font-semibold text-muted-foreground">
+            <span className="text-[13px] font-semibold text-muted-foreground">
               {t("admin.services.minimumPrice")}
             </span>
             <input
@@ -392,11 +410,13 @@ function ServiceFormFields({
               className="mt-1 h-9 w-full rounded-lg border border-border bg-surface px-2 text-sm"
             />
             {errors.minimum_price && (
-              <p className="mt-1 text-xs font-semibold text-brand-text">{errors.minimum_price}</p>
+              <p className="mt-1 text-[13px] font-semibold text-brand-text">
+                {errors.minimum_price}
+              </p>
             )}
           </label>
           <label className="block">
-            <span className="text-xs font-semibold text-muted-foreground">
+            <span className="text-[13px] font-semibold text-muted-foreground">
               {t("admin.services.maximumPrice")}
             </span>
             <input
@@ -408,11 +428,13 @@ function ServiceFormFields({
               className="mt-1 h-9 w-full rounded-lg border border-border bg-surface px-2 text-sm"
             />
             {errors.maximum_price && (
-              <p className="mt-1 text-xs font-semibold text-brand-text">{errors.maximum_price}</p>
+              <p className="mt-1 text-[13px] font-semibold text-brand-text">
+                {errors.maximum_price}
+              </p>
             )}
           </label>
           <label className="block">
-            <span className="text-xs font-semibold text-muted-foreground">
+            <span className="text-[13px] font-semibold text-muted-foreground">
               {t("admin.services.maxExtrasTotal")}
             </span>
             <input
@@ -424,7 +446,9 @@ function ServiceFormFields({
               className="mt-1 h-9 w-full rounded-lg border border-border bg-surface px-2 text-sm"
             />
             {errors.maximum_extras_total && (
-              <p className="mt-1 text-xs font-semibold text-brand-text">{errors.maximum_extras_total}</p>
+              <p className="mt-1 text-[13px] font-semibold text-brand-text">
+                {errors.maximum_extras_total}
+              </p>
             )}
           </label>
         </div>
@@ -441,18 +465,18 @@ function FlaggedProviders({ serviceId }: { serviceId: string }) {
   if (rows.length === 0) return null;
   return (
     <div className="mt-2 rounded-xl border border-amber-300 bg-amber-50 p-3">
-      <p className="text-xs font-bold text-amber-800">
+      <p className="text-[13px] font-bold text-amber-800">
         {t("admin.services.flaggedProvidersTitle")}
       </p>
       <ul className="mt-1.5 space-y-1">
         {rows.map((r: any) => (
-          <li key={r.id} className="flex items-center justify-between text-xs">
+          <li key={r.id} className="flex items-center justify-between text-[13px]">
             <span>
               {r.provider?.profile?.full_name ?? r.provider_id.slice(0, 8)} — {r.price_override} EGP
             </span>
             <button
               onClick={() => clearFlag.mutate({ id: r.id, serviceId })}
-              className="focus-ring text-xs font-bold text-brand-text"
+              className="focus-ring text-[13px] font-bold text-brand-text"
             >
               {t("admin.services.clear")}
             </button>
@@ -541,7 +565,7 @@ function FulfillmentsReview({ requirementId }: { requirementId: string }) {
 
   if (rows.length === 0)
     return (
-      <p className="mt-2 text-xs text-muted-foreground">{t("admin.services.noDeclarations")}</p>
+      <p className="mt-2 text-[13px] text-muted-foreground">{t("admin.services.noDeclarations")}</p>
     );
 
   return (
@@ -549,20 +573,20 @@ function FulfillmentsReview({ requirementId }: { requirementId: string }) {
       {rows.map((r: any) => (
         <li
           key={r.id}
-          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/60 p-2 text-xs"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/60 p-2 text-[13px]"
         >
           <div className="min-w-0">
             <span className="font-semibold">
               {r.provider?.profile?.full_name ?? r.provider_id.slice(0, 8)}
             </span>
             <span
-              className={`ms-2 rounded-full px-2 py-0.5 text-xs font-bold uppercase ${FULFILLMENT_STATUS_TONE[r.status]}`}
+              className={`ms-2 rounded-full px-2 py-0.5 text-[13px] font-bold uppercase ${FULFILLMENT_STATUS_TONE[r.status]}`}
             >
               {t(`adminCatalog.requirements.${r.status}`, {
                 defaultValue: t("adminCatalog.unknown"),
               })}
             </span>
-            {r.notes && <p className="text-xs text-muted-foreground">{r.notes}</p>}
+            {r.notes && <p className="text-[13px] text-muted-foreground">{r.notes}</p>}
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
             {r.evidence_storage_path && (
@@ -574,7 +598,7 @@ function FulfillmentsReview({ requirementId }: { requirementId: string }) {
                     "noopener",
                   )
                 }
-                className="focus-ring rounded-lg border border-border px-2 py-1 text-xs font-semibold"
+                className="focus-ring rounded-lg border border-border px-2 py-1 text-[13px] font-semibold"
               >
                 {t("admin.services.evidence")}
               </button>
@@ -584,7 +608,7 @@ function FulfillmentsReview({ requirementId }: { requirementId: string }) {
                 key={s}
                 disabled={review.isPending || r.status === s}
                 onClick={() => review.mutate({ id: r.id, requirementId, status: s })}
-                className={`focus-ring rounded-lg px-2 py-1 text-xs font-bold disabled:opacity-50 ${r.status === s ? "bg-brand text-brand-foreground" : "border border-border"}`}
+                className={`focus-ring rounded-lg px-2 py-1 text-[13px] font-bold disabled:opacity-50 ${r.status === s ? "bg-brand text-brand-foreground" : "border border-border"}`}
               >
                 {t(`adminCatalog.requirements.${s}`)}
               </button>
@@ -612,28 +636,28 @@ function RequirementFormFields({
           value={form.code}
           onChange={(e) => setForm({ ...form, code: e.target.value })}
           placeholder={t("admin.services.codePlaceholder")}
-          className="h-9 rounded-lg border border-border bg-surface px-2 text-xs font-mono"
+          className="h-9 rounded-lg border border-border bg-surface px-2 text-[13px] font-mono"
         />
         <input
           dir="ltr"
           value={form.name_en}
           onChange={(e) => setForm({ ...form, name_en: e.target.value })}
           placeholder={t("admin.cancellationReasons.nameEn")}
-          className="h-9 rounded-lg border border-border bg-surface px-2 text-xs"
+          className="h-9 rounded-lg border border-border bg-surface px-2 text-[13px]"
         />
         <input
           value={form.name_ar}
           onChange={(e) => setForm({ ...form, name_ar: e.target.value })}
           placeholder={t("admin.cancellationReasons.nameAr")}
           dir="rtl"
-          className="h-9 rounded-lg border border-border bg-surface px-2 text-xs"
+          className="h-9 rounded-lg border border-border bg-surface px-2 text-[13px]"
         />
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
         <select
           value={form.requirement_type}
           onChange={(e) => setForm({ ...form, requirement_type: e.target.value as any })}
-          className="focus-ring h-9 rounded-lg border border-border bg-surface px-2 text-xs"
+          className="focus-ring h-9 rounded-lg border border-border bg-surface px-2 text-[13px]"
         >
           {REQUIREMENT_TYPES.map((rt) => (
             <option key={rt} value={rt}>
@@ -644,7 +668,7 @@ function RequirementFormFields({
         <select
           value={form.fulfillment_mode}
           onChange={(e) => setForm({ ...form, fulfillment_mode: e.target.value as any })}
-          className="focus-ring h-9 rounded-lg border border-border bg-surface px-2 text-xs"
+          className="focus-ring h-9 rounded-lg border border-border bg-surface px-2 text-[13px]"
         >
           {FULFILLMENT_MODES.map((m) => (
             <option key={m} value={m}>
@@ -659,10 +683,10 @@ function RequirementFormFields({
           min={0}
           step={1}
           placeholder={t("admin.services.extraFeePlaceholder")}
-          className="h-9 rounded-lg border border-border bg-surface px-2 text-xs"
+          className="h-9 rounded-lg border border-border bg-surface px-2 text-[13px]"
         />
       </div>
-      <div className="flex flex-wrap gap-3 text-xs font-semibold">
+      <div className="flex flex-wrap gap-3 text-[13px] font-semibold">
         <label className="flex items-center gap-1.5">
           <input
             type="checkbox"
@@ -723,7 +747,7 @@ function RequirementsPanel({ serviceId }: { serviceId: string }) {
   return (
     <div className="mt-3 border-t border-border pt-3">
       <div className="flex items-center justify-between">
-        <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+        <p className="text-[13px] font-bold uppercase tracking-wide text-muted-foreground">
           {t("admin.services.requirements")}
         </p>
         <button
@@ -731,7 +755,7 @@ function RequirementsPanel({ serviceId }: { serviceId: string }) {
             setCreating((v) => !v);
             setEditingId(null);
           }}
-          className="focus-ring text-xs font-bold text-brand-text"
+          className="focus-ring text-[13px] font-bold text-brand-text"
         >
           {creating ? t("common.cancel") : t("admin.services.addRequirement")}
         </button>
@@ -757,7 +781,7 @@ function RequirementsPanel({ serviceId }: { serviceId: string }) {
             disabled={
               create.isPending || !form.code.trim() || !form.name_en.trim() || !form.name_ar.trim()
             }
-            className="focus-ring mt-2 rounded-lg bg-brand px-3 py-1.5 text-xs font-bold text-brand-foreground disabled:opacity-50"
+            className="focus-ring mt-2 rounded-lg bg-brand px-3 py-1.5 text-[13px] font-bold text-brand-foreground disabled:opacity-50"
           >
             {create.isPending ? t("admin.services.adding") : t("admin.services.add")}
           </button>
@@ -765,7 +789,9 @@ function RequirementsPanel({ serviceId }: { serviceId: string }) {
       )}
 
       {rows.length === 0 && !creating && (
-        <p className="mt-1 text-xs text-muted-foreground">{t("admin.services.noRequirements")}</p>
+        <p className="mt-1 text-[13px] text-muted-foreground">
+          {t("admin.services.noRequirements")}
+        </p>
       )}
 
       <ul className="mt-2 space-y-1.5">
@@ -793,13 +819,13 @@ function RequirementsPanel({ serviceId }: { serviceId: string }) {
                       )
                     }
                     disabled={update.isPending}
-                    className="focus-ring rounded-lg bg-brand px-3 py-1.5 text-xs font-bold text-brand-foreground disabled:opacity-50"
+                    className="focus-ring rounded-lg bg-brand px-3 py-1.5 text-[13px] font-bold text-brand-foreground disabled:opacity-50"
                   >
                     {t("common.save")}
                   </button>
                   <button
                     onClick={() => setEditingId(null)}
-                    className="focus-ring rounded-lg border border-border px-3 py-1.5 text-xs font-bold"
+                    className="focus-ring rounded-lg border border-border px-3 py-1.5 text-[13px] font-bold"
                   >
                     {t("common.cancel")}
                   </button>
@@ -807,15 +833,15 @@ function RequirementsPanel({ serviceId }: { serviceId: string }) {
               </div>
             ) : (
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="min-w-0 text-xs">
+                <div className="min-w-0 text-[13px]">
                   <span className="font-semibold">{r.name_en}</span>
                   <span className="text-muted-foreground"> / {r.name_ar}</span>
                   {!r.is_active && (
-                    <span className="ms-2 rounded-full bg-muted px-2 py-0.5 text-xs font-bold uppercase text-muted-foreground">
+                    <span className="ms-2 rounded-full bg-muted px-2 py-0.5 text-[13px] font-bold uppercase text-muted-foreground">
                       {t("admin.cancellationReasons.inactive")}
                     </span>
                   )}
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-[13px] text-muted-foreground">
                     {t(`adminCatalog.requirements.${r.requirement_type}`)} ·{" "}
                     {t(`adminCatalog.requirements.${r.fulfillment_mode}`)} · {r.provider_extra_fee}{" "}
                     {t("common.egp")}
@@ -830,7 +856,7 @@ function RequirementsPanel({ serviceId }: { serviceId: string }) {
                     onClick={() => move(i, -1)}
                     disabled={i === 0 || reorder.isPending}
                     aria-label={t("admin.cancellationReasons.moveUp")}
-                    className="focus-ring rounded-lg border border-border px-2 py-1 text-xs disabled:opacity-30"
+                    className="focus-ring rounded-lg border border-border px-2 py-1 text-[13px] disabled:opacity-30"
                   >
                     ↑
                   </button>
@@ -838,7 +864,7 @@ function RequirementsPanel({ serviceId }: { serviceId: string }) {
                     onClick={() => move(i, 1)}
                     disabled={i === rows.length - 1 || reorder.isPending}
                     aria-label={t("admin.cancellationReasons.moveDown")}
-                    className="focus-ring rounded-lg border border-border px-2 py-1 text-xs disabled:opacity-30"
+                    className="focus-ring rounded-lg border border-border px-2 py-1 text-[13px] disabled:opacity-30"
                   >
                     ↓
                   </button>
@@ -846,7 +872,7 @@ function RequirementsPanel({ serviceId }: { serviceId: string }) {
                     onClick={() => {
                       setReviewingId(reviewingId === r.id ? null : r.id);
                     }}
-                    className="focus-ring rounded-lg border border-border px-2 py-1 text-xs font-semibold"
+                    className="focus-ring rounded-lg border border-border px-2 py-1 text-[13px] font-semibold"
                   >
                     {t("admin.operations.review")}
                   </button>
@@ -856,7 +882,7 @@ function RequirementsPanel({ serviceId }: { serviceId: string }) {
                       setEditForm(requirementFormFromRow(r));
                       setCreating(false);
                     }}
-                    className="focus-ring rounded-lg border border-border px-2 py-1 text-xs font-semibold"
+                    className="focus-ring rounded-lg border border-border px-2 py-1 text-[13px] font-semibold"
                   >
                     {t("common.edit")}
                   </button>
@@ -865,7 +891,7 @@ function RequirementsPanel({ serviceId }: { serviceId: string }) {
                     onClick={() =>
                       update.mutate({ id: r.id, service_id: serviceId, is_active: !r.is_active })
                     }
-                    className={`focus-ring rounded-lg px-2 py-1 text-xs font-bold disabled:opacity-50 ${r.is_active ? "border border-coral text-brand-text" : "bg-brand text-brand-foreground"}`}
+                    className={`focus-ring rounded-lg px-2 py-1 text-[13px] font-bold disabled:opacity-50 ${r.is_active ? "border border-coral text-brand-text" : "bg-brand text-brand-foreground"}`}
                   >
                     {r.is_active
                       ? t("admin.cancellationReasons.deactivate")
@@ -907,6 +933,7 @@ export function AdminServices() {
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive">("all");
   const [expandedDetails, setExpandedDetails] = useState<Record<string, boolean>>({});
+  const [detailsId, setDetailsId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [createForm, setCreateForm] = useState<ServiceForm>(EMPTY_FORM);
   const [createErrors, setCreateErrors] = useState<Record<string, string>>({});
@@ -992,9 +1019,13 @@ export function AdminServices() {
     });
   };
 
+  const editing = services.find((s: any) => s.id === editingId) ?? null;
+  const deactivating = services.find((s: any) => s.id === confirmDeactivateId) ?? null;
+  const detailsService = services.find((s: any) => s.id === detailsId) ?? null;
+
   return (
-    <div className={catalogScreen}>
-      <div className="flex items-start justify-end gap-3">
+    <div className={settingsScreen}>
+      <PageActions>
         <button
           onClick={() => {
             setTab("services");
@@ -1002,99 +1033,64 @@ export function AdminServices() {
           }}
           disabled={categories.length === 0}
           title={categories.length === 0 ? t("admin.services.categoriesLoading") : undefined}
-          className="focus-ring inline-flex items-center gap-1.5 rounded-xl bg-brand px-3 py-2 text-xs font-bold text-brand-foreground disabled:opacity-50"
+          className={primaryButton}
         >
-          <Plus className="h-3.5 w-3.5" /> {t("admin.services.newService")}
+          <Plus className="h-4 w-4" aria-hidden="true" /> {t("admin.services.newService")}
         </button>
-      </div>
+      </PageActions>
 
-      <nav className="flex flex-wrap gap-2" aria-label={t("adminCatalog.sections")}>
-        {(["services", "taxonomy", "requirements"] as const).map((key) => (
-          <button
-            key={key}
-            aria-pressed={tab === key}
-            onClick={() => {
-              setTab(key);
-              setCreating(false);
-              setEditingId(null);
-              setConfirmDeactivateId(null);
-            }}
-            className={`min-h-11 rounded-xl px-4 font-bold ${tab === key ? "bg-brand text-brand-foreground" : "border border-border"}`}
-          >
-            {t(`adminCatalog.tabs.${key}`)}
-          </button>
-        ))}
-      </nav>
+      <AdminFilterPills<"services" | "taxonomy" | "requirements">
+        value={tab}
+        onChange={(key) => {
+          setTab(key);
+          setCreating(false);
+          setEditingId(null);
+          setConfirmDeactivateId(null);
+          setDetailsId(null);
+        }}
+        options={(["services", "taxonomy", "requirements"] as const).map((key) => ({
+          value: key,
+          label: t(`adminCatalog.tabs.${key}`),
+          count: key === "services" ? services.length : undefined,
+        }))}
+      />
       {tab === "services" && (
         <>
-          <div
-            className="flex flex-wrap gap-2"
-            role="tablist"
-            aria-label={t("admin.services.catalogViews.tablist")}
+          <AdminSearchBar
+            value={query}
+            onChange={setQuery}
+            placeholder={t("admin.services.searchPlaceholder")}
+          />
+          <FilterMenu
+            activeCount={(catalogView !== "launch" ? 1 : 0) + (statusFilter !== "all" ? 1 : 0)}
           >
-            {(
-              [
-                { key: "launch" as const, labelKey: "admin.services.catalogViews.launch" },
-                {
-                  key: "outside_launch" as const,
-                  labelKey: "admin.services.catalogViews.outsideLaunch",
-                },
-                { key: "test_data" as const, labelKey: "admin.services.catalogViews.testData" },
-              ] as const
-            ).map((tab) => (
-              <button
-                key={tab.key}
-                type="button"
-                role="tab"
-                aria-selected={catalogView === tab.key}
-                onClick={() => setCatalogView(tab.key)}
-                className={`focus-ring min-h-11 rounded-xl px-3 py-2 text-xs font-bold ${
-                  catalogView === tab.key
-                    ? "bg-brand text-brand-foreground"
-                    : "border border-border bg-surface text-muted-foreground"
-                }`}
+            <label className="grid gap-1 text-[13px] font-bold">
+              {t("admin.services.catalogViews.tablist")}
+              <select
+                value={catalogView}
+                onChange={(e) => setCatalogView(e.target.value as AdminServiceCatalogView)}
+                className="min-h-11 rounded-xl border border-border bg-surface px-3 text-sm"
               >
-                {t(tab.labelKey)}
-              </button>
-            ))}
-          </div>
-          {catalogView === "outside_launch" && (
-            <p className="text-xs text-muted-foreground">
-              {t("admin.services.catalogViews.outsideLaunchNote")}
-            </p>
-          )}
-          {catalogView === "test_data" && (
-            <p className="text-xs text-muted-foreground">
-              {t("admin.services.catalogViews.testDataNote")}
-            </p>
-          )}
-
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="flex h-10 min-w-[220px] flex-1 items-center gap-2 rounded-xl border border-border bg-surface px-3">
-              <Search className="h-4 w-4 text-muted-foreground" />
-              <input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder={t("admin.services.searchPlaceholder")}
-                className="w-full min-w-0 bg-transparent text-sm outline-none"
-              />
-            </div>
-            <div className="flex gap-1 rounded-xl border border-border bg-surface p-1">
-              {[
-                { key: "all" as const, labelKey: "admin.providers.filterAll" },
-                { key: "active" as const, labelKey: "admin.customers.filterActive" },
-                { key: "inactive" as const, labelKey: "admin.cancellationReasons.inactive" },
-              ].map((f) => (
-                <button
-                  key={f.key}
-                  onClick={() => setStatusFilter(f.key)}
-                  className={`focus-ring rounded-lg px-3 py-1.5 text-xs font-bold ${statusFilter === f.key ? "bg-brand text-brand-foreground" : "text-muted-foreground"}`}
-                >
-                  {t(f.labelKey)}
-                </button>
-              ))}
-            </div>
-          </div>
+                <option value="launch">{t("admin.services.catalogViews.launch")}</option>
+                <option value="outside_launch">
+                  {t("admin.services.catalogViews.outsideLaunch")}
+                </option>
+                <option value="test_data">{t("admin.services.catalogViews.testData")}</option>
+              </select>
+            </label>
+            <label className="grid gap-1 text-[13px] font-bold">
+              {t("adminSettingsUi.status")}
+              <select
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
+                className="min-h-11 rounded-xl border border-border bg-surface px-3 text-sm"
+              >
+                <option value="all">{t("admin.providers.filterAll")}</option>
+                <option value="active">{t("admin.customers.filterActive")}</option>
+                <option value="inactive">{t("admin.cancellationReasons.inactive")}</option>
+              </select>
+            </label>
+          </FilterMenu>
 
           {creating && (
             <CatalogSheet
@@ -1103,7 +1099,7 @@ export function AdminServices() {
               busy={create.isPending}
               onClose={() => setCreating(false)}
             >
-              <h2 className="text-sm font-extrabold">{t("admin.services.newServiceTitle")}</h2>
+              <h2 className={sectionTitle}>{t("admin.services.newServiceTitle")}</h2>
               <div className="mt-4">
                 <ServiceFormFields
                   form={createForm}
@@ -1116,235 +1112,213 @@ export function AdminServices() {
                 <button
                   onClick={submitCreate}
                   disabled={create.isPending}
-                  className="focus-ring rounded-lg bg-brand px-4 py-2 text-xs font-bold text-brand-foreground disabled:opacity-50"
+                  className={primaryButton}
                 >
                   {create.isPending
                     ? t("admin.cancellationReasons.creating")
                     : t("admin.services.createService")}
                 </button>
-                <button
-                  onClick={() => setCreating(false)}
-                  className="focus-ring rounded-lg border border-border px-4 py-2 text-xs font-bold"
-                >
+                <button onClick={() => setCreating(false)} className={rowButton}>
                   {t("common.cancel")}
                 </button>
               </div>
             </CatalogSheet>
           )}
 
-          <section className="rounded-2xl border border-border/60 bg-surface p-5 shadow-sm">
-            {q.isLoading ? (
-              <div className="space-y-2">
-                {Array.from({ length: 4 }).map((_, i) => (
-                  <div key={i} className="h-16 animate-pulse rounded-xl bg-muted" />
-                ))}
-              </div>
-            ) : q.isError ? (
-              <AdminQueryError
-                message={t("admin.services.loadError")}
-                error={q.error}
-                onRetry={() => q.refetch()}
+          {editing && !pendingEdit && (
+            <CatalogSheet
+              title={localizedServiceName(editing, lang)}
+              description={t("adminCatalog.serviceExample")}
+              busy={update.isPending}
+              onClose={() => setEditingId(null)}
+            >
+              <ServiceFormFields
+                form={editForm}
+                setForm={setEditForm}
+                errors={editErrors}
+                categories={categories}
               />
-            ) : rows.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{t(emptyKey)}</p>
-            ) : (
-              <ul className="space-y-2">
-                {rows.map((s: any) => (
-                  <li key={s.id} className="rounded-xl border border-border/60 p-3">
-                    {hasMissingServicePriceLimits(
-                      editingId === s.id
-                        ? {
-                            ...s,
-                            provider_pricing_allowed: editForm.provider_pricing_allowed,
-                            minimum_price: editForm.minimum_price.trim()
-                              ? Number(editForm.minimum_price)
-                              : null,
-                            maximum_price: editForm.maximum_price.trim()
-                              ? Number(editForm.maximum_price)
-                              : null,
-                          }
-                        : s,
-                    ) && (
-                      <div className="mb-2 flex flex-wrap items-center gap-2 text-xs font-bold text-amber-800 dark:text-amber-200">
-                        <span className="rounded-full bg-amber-100 px-3 py-1">
+              {hasMissingServicePriceLimits({
+                ...editing,
+                provider_pricing_allowed: editForm.provider_pricing_allowed,
+                minimum_price: editForm.minimum_price.trim()
+                  ? Number(editForm.minimum_price)
+                  : null,
+                maximum_price: editForm.maximum_price.trim()
+                  ? Number(editForm.maximum_price)
+                  : null,
+              }) && (
+                <p className="mb-2">
+                  <AdminStatusBadge tone="waiting">
+                    {t("admin.services.missingPriceLimits")}
+                  </AdminStatusBadge>
+                </p>
+              )}
+              <div className="flex flex-wrap gap-2">
+                <button
+                  onClick={() => submitEdit(editing)}
+                  disabled={update.isPending}
+                  className={primaryButton}
+                >
+                  {update.isPending ? t("admin.cancellationReasons.saving") : t("common.save")}
+                </button>
+                <button onClick={() => setEditingId(null)} className={rowButton}>
+                  {t("common.cancel")}
+                </button>
+              </div>
+            </CatalogSheet>
+          )}
+
+          {detailsService && (
+            <CatalogSheet
+              title={localizedServiceName(detailsService, lang)}
+              description={t("admin.services.catalogViews.detailsSummary")}
+              onClose={() => setDetailsId(null)}
+            >
+              <ServiceExpandableDetails serviceId={detailsService.id} open />
+            </CatalogSheet>
+          )}
+
+          {q.isLoading ? (
+            <ListSkeleton />
+          ) : q.isError ? (
+            <AdminQueryError
+              message={t("admin.services.loadError")}
+              error={q.error}
+              onRetry={() => q.refetch()}
+            />
+          ) : rows.length === 0 ? (
+            <AdminEmptyState title={t(emptyKey)} />
+          ) : (
+            <AdminResponsiveTable
+              rows={rows}
+              rowKey={(s: any) => s.id}
+              columns={[
+                {
+                  key: "name",
+                  primary: true,
+                  header: t("adminSettingsUi.name"),
+                  cell: (s: any) => (
+                    <>
+                      <span className="block break-words">{localizedServiceName(s, lang)}</span>
+                      <span className="block text-[13px] font-normal text-muted-foreground">
+                        {localizedCategoryName(s, lang)} ·{" "}
+                        {t(`admin.services.pricingModels.${s.pricing_model}`)}
+                        {catalogView === "outside_launch"
+                          ? ` · ${t("admin.services.catalogViews.outsideLaunchBadge")}`
+                          : ""}
+                      </span>
+                      {hasMissingServicePriceLimits(s) && (
+                        <AdminStatusBadge tone="waiting">
                           {t("admin.services.missingPriceLimits")}
-                        </span>
-                        {editingId !== s.id && (
-                          <button
-                            type="button"
-                            className="min-h-11 px-3 underline"
-                            onClick={() => startEdit(s)}
-                          >
-                            {t("common.edit")}
-                          </button>
-                        )}
-                      </div>
-                    )}
-                    {editingId === s.id && !pendingEdit ? (
-                      <CatalogSheet
-                        title={localizedServiceName(s, lang)}
-                        description={t("adminCatalog.serviceExample")}
-                        busy={update.isPending}
-                        onClose={() => setEditingId(null)}
-                      >
-                        <ServiceFormFields
-                          form={editForm}
-                          setForm={setEditForm}
-                          errors={editErrors}
-                          categories={categories}
-                        />
-                        <div className="flex flex-wrap gap-2">
-                          <button
-                            onClick={() => submitEdit(s)}
-                            disabled={update.isPending}
-                            className="focus-ring min-h-11 rounded-lg bg-brand px-3 py-1.5 text-xs font-bold text-brand-foreground disabled:opacity-50"
-                          >
-                            {update.isPending
-                              ? t("admin.cancellationReasons.saving")
-                              : t("common.save")}
-                          </button>
-                          <button
-                            onClick={() => setEditingId(null)}
-                            className="focus-ring min-h-11 rounded-lg border border-border px-3 py-1.5 text-xs font-bold"
-                          >
-                            {t("common.cancel")}
-                          </button>
-                        </div>
-                      </CatalogSheet>
-                    ) : (
-                      <div className="flex flex-wrap items-center justify-between gap-3">
-                        <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <p className="text-sm font-semibold break-words">
-                              {localizedServiceName(s, lang)}
-                            </p>
-                            <span
-                              className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-bold uppercase ${s.is_active ? "bg-mint/20 text-success" : "bg-muted text-muted-foreground"}`}
-                            >
-                              {s.is_active
-                                ? t("admin.services.catalogViews.statusActive")
-                                : t("admin.services.catalogViews.statusInactive")}
-                            </span>
-                          </div>
-                          <p className="text-xs text-muted-foreground break-words">
-                            {t("adminCatalog.priceRange", {
-                              min: s.minimum_price ?? s.base_price ?? "—",
-                              max: s.maximum_price ?? s.base_price ?? "—",
-                            })}
-                            <br />
-                            {s.fixed_start_time
-                              ? t("adminCatalog.packageHours", {
-                                  start: catalogTime(s.fixed_start_time, lang),
-                                  end: catalogTime(
-                                    packageEnd(s.fixed_start_time, s.duration_min),
-                                    lang,
-                                  ),
-                                })
-                              : t("adminCatalog.duration", { count: s.duration_min })}
-                            <br />
-                            {localizedCategoryName(s, lang)} ·{" "}
-                            {t(`admin.services.pricingModels.${s.pricing_model}`)}
-                            {catalogView === "outside_launch" && (
-                              <span className="ms-1 font-semibold text-amber-800 dark:text-amber-200">
-                                · {t("admin.services.catalogViews.outsideLaunchBadge")}
-                              </span>
-                            )}
-                          </p>
-                        </div>
-                        <div className="flex shrink-0 flex-wrap items-center gap-2">
-                          <button
-                            onClick={() => startEdit(s)}
-                            className="focus-ring min-h-11 rounded-lg border border-border px-3 py-1.5 text-xs font-semibold"
-                          >
-                            {t("common.edit")}
-                          </button>
-                          {catalogView === "launch" && (
-                            <button
-                              disabled={setActive.isPending}
-                              aria-pressed={s.is_active}
-                              title={t("admin.services.catalogViews.toggleHint")}
-                              onClick={() => {
-                                if (s.is_active) setConfirmDeactivateId(s.id);
-                                else
-                                  setActive.mutate(
-                                    { id: s.id, active: true },
-                                    { onError: (e: any) => toast.error(dbErrorMessage(e, t)) },
-                                  );
-                              }}
-                              className={`focus-ring min-h-11 rounded-lg px-3 py-1.5 text-xs font-bold disabled:opacity-50 ${s.is_active ? "border border-coral text-brand-text" : "bg-brand text-brand-foreground"}`}
-                            >
-                              {setActive.isPending
-                                ? t("admin.cancellationReasons.saving")
-                                : s.is_active
-                                  ? t("admin.services.catalogViews.deactivateLaunch")
-                                  : t("admin.services.catalogViews.activateLaunch")}
-                            </button>
-                          )}
-                          {(catalogView === "outside_launch" || catalogView === "test_data") &&
-                            s.is_active && (
-                              <button
-                                disabled={setActive.isPending}
-                                onClick={() => setConfirmDeactivateId(s.id)}
-                                className="focus-ring min-h-11 rounded-lg border border-coral px-3 py-1.5 text-xs font-bold text-brand-text disabled:opacity-50"
-                              >
-                                {setActive.isPending
-                                  ? t("admin.cancellationReasons.saving")
-                                  : t("admin.cancellationReasons.deactivate")}
-                              </button>
-                            )}
-                        </div>
-                      </div>
-                    )}
-                    {confirmDeactivateId === s.id && (
-                      <CatalogConfirm
-                        title={t("admin.services.deactivateConfirmTitle", {
-                          name: localizedServiceName(s, lang),
-                        })}
-                        description={t("adminCatalog.hideService")}
-                        busy={setActive.isPending}
-                        onClose={() => setConfirmDeactivateId(null)}
-                        onConfirm={() =>
+                        </AdminStatusBadge>
+                      )}
+                    </>
+                  ),
+                },
+                {
+                  key: "status",
+                  badge: true,
+                  header: t("adminSettingsUi.status"),
+                  nowrap: true,
+                  cell: (s: any) => (
+                    <AdminStatusBadge tone={s.is_active ? "ok" : "neutral"}>
+                      {s.is_active
+                        ? t("admin.services.catalogViews.statusActive")
+                        : t("admin.services.catalogViews.statusInactive")}
+                    </AdminStatusBadge>
+                  ),
+                },
+                {
+                  key: "price",
+                  header: t("adminSettingsUi.price"),
+                  cell: (s: any) =>
+                    t("adminCatalog.priceRange", {
+                      min: s.minimum_price ?? s.base_price ?? "—",
+                      max: s.maximum_price ?? s.base_price ?? "—",
+                    }),
+                },
+                {
+                  key: "duration",
+                  header: t("adminSettingsUi.duration"),
+                  cell: (s: any) =>
+                    s.fixed_start_time
+                      ? t("adminCatalog.packageHours", {
+                          start: catalogTime(s.fixed_start_time, lang),
+                          end: catalogTime(packageEnd(s.fixed_start_time, s.duration_min), lang),
+                        })
+                      : t("adminCatalog.duration", { count: s.duration_min }),
+                },
+              ]}
+              actions={(s: any) => (
+                <>
+                  <button onClick={() => setDetailsId(s.id)} className={rowButton}>
+                    {t("admin.services.catalogViews.detailsSummary")}
+                  </button>
+                  <button onClick={() => startEdit(s)} className={rowButton}>
+                    {t("common.edit")}
+                  </button>
+                  {catalogView === "launch" && (
+                    <button
+                      disabled={setActive.isPending}
+                      aria-pressed={s.is_active}
+                      title={t("admin.services.catalogViews.toggleHint")}
+                      onClick={() => {
+                        if (s.is_active) setConfirmDeactivateId(s.id);
+                        else
                           setActive.mutate(
-                            { id: s.id, active: false },
-                            {
-                              onSuccess: () => setConfirmDeactivateId(null),
-                              onError: (e: any) => toast.error(dbErrorMessage(e, t)),
-                            },
-                          )
-                        }
-                      />
-                    )}
-                    <details
-                      className="mt-2"
-                      open={!!expandedDetails[s.id]}
-                      onToggle={(e) => {
-                        e.preventDefault();
-                        const nextOpen = (e.currentTarget as HTMLDetailsElement).open;
-                        setExpandedDetails((prev) => ({ ...prev, [s.id]: nextOpen }));
+                            { id: s.id, active: true },
+                            { onError: (e: any) => toast.error(dbErrorMessage(e, t)) },
+                          );
                       }}
+                      className={s.is_active ? rowDangerButton : rowButton}
                     >
-                      <summary
-                        className="cursor-pointer text-xs font-bold text-muted-foreground"
-                        onClick={(e) => {
-                          e.preventDefault();
-                          setExpandedDetails((prev) => ({ ...prev, [s.id]: !prev[s.id] }));
-                        }}
-                      >
-                        {t("admin.services.catalogViews.detailsSummary")}
-                      </summary>
-                      <ServiceExpandableDetails serviceId={s.id} open={!!expandedDetails[s.id]} />
-                    </details>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
+                      {setActive.isPending
+                        ? t("admin.cancellationReasons.saving")
+                        : s.is_active
+                          ? t("admin.services.catalogViews.deactivateLaunch")
+                          : t("admin.services.catalogViews.activateLaunch")}
+                    </button>
+                  )}
+                  {catalogView !== "launch" && s.is_active && (
+                    <button
+                      disabled={setActive.isPending}
+                      onClick={() => setConfirmDeactivateId(s.id)}
+                      className={rowDangerButton}
+                    >
+                      {setActive.isPending
+                        ? t("admin.cancellationReasons.saving")
+                        : t("admin.cancellationReasons.deactivate")}
+                    </button>
+                  )}
+                </>
+              )}
+            />
+          )}
+          {deactivating && (
+            <CatalogConfirm
+              title={t("admin.services.deactivateConfirmTitle", {
+                name: localizedServiceName(deactivating, lang),
+              })}
+              description={t("adminCatalog.hideService")}
+              busy={setActive.isPending}
+              onClose={() => setConfirmDeactivateId(null)}
+              onConfirm={() =>
+                setActive.mutate(
+                  { id: deactivating.id, active: false },
+                  {
+                    onSuccess: () => setConfirmDeactivateId(null),
+                    onError: (e: any) => toast.error(dbErrorMessage(e, t)),
+                  },
+                )
+              }
+            />
+          )}
         </>
       )}
       {tab === "taxonomy" && <TeachingTaxonomyManager />}
       {tab === "requirements" && (
         <section className="space-y-3">
-          <p>{t("adminCatalog.requirementsHint")}</p>
           {q.isError ? (
             <AdminQueryError
               message={t("admin.services.loadError")}
@@ -1352,12 +1326,12 @@ export function AdminServices() {
               onRetry={() => q.refetch()}
             />
           ) : q.isLoading ? (
-            <p>{t("common.loading")}</p>
+            <ListSkeleton />
           ) : (
             filterServicesForCatalogView(services, "launch").map((s: any) => (
               <details
                 key={s.id}
-                className="rounded-2xl border bg-surface p-4"
+                className={settingsCard}
                 onToggle={(e) =>
                   setExpandedDetails((prev) => ({ ...prev, [s.id]: e.currentTarget.open }))
                 }

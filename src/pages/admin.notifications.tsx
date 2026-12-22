@@ -1,4 +1,6 @@
 import { AdminResponsiveTable } from "@/components/admin/AdminTable";
+import { AdminEmptyState } from "@/components/admin/AdminEmptyState";
+import { FilterMenu, PageActions, settingsScreen } from "@/components/admin/settings/ui";
 import { getRouteApi, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -56,8 +58,8 @@ export function AdminNotifications({ search }: { search: Search }) {
   const setTab = (tab: Tab) => void navigate({ to: "/admin/notifications", search: { tab } });
 
   return (
-    <div className="space-y-4 px-4 py-5 sm:px-6">
-      <div className="flex flex-wrap items-center justify-end gap-3">
+    <div className={settingsScreen}>
+      <PageActions>
         {/* #775: the test is reachable from every tab. */}
         <Link
           to="/admin/notifications"
@@ -68,7 +70,7 @@ export function AdminNotifications({ search }: { search: Search }) {
           <Send className="h-4 w-4" aria-hidden />
           {t("adminNotif.testShortcut")}
         </Link>
-      </div>
+      </PageActions>
       <div role="tablist" aria-label={t("adminNotif.title")} className="flex flex-wrap gap-2">
         {TABS.map((tab) => (
           <button
@@ -120,21 +122,21 @@ function LogTab({ search }: { search: Search }) {
 
   return (
     <section className="space-y-3">
-      <div className="flex flex-wrap items-end gap-3">
-        <label className="grid min-w-[14rem] flex-1 gap-1 text-xs font-semibold">
-          {t("adminNotif.log.search")}
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => {
-              setPage(0);
-              setQuery(e.target.value);
-            }}
-            placeholder={t("adminNotif.log.searchPlaceholder")}
-            className={field}
-          />
-        </label>
-        <label className="grid gap-1 text-xs font-semibold">
+      <label className="grid gap-1 text-[13px] font-semibold">
+        {t("adminNotif.log.search")}
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => {
+            setPage(0);
+            setQuery(e.target.value);
+          }}
+          placeholder={t("adminNotif.log.searchPlaceholder")}
+          className={field}
+        />
+      </label>
+      <FilterMenu activeCount={[search.channel, search.status, search.days].filter(Boolean).length}>
+        <label className="grid gap-1 text-[13px] font-semibold">
           {t("adminNotif.log.channel")}
           <select
             value={search.channel ?? ""}
@@ -153,7 +155,7 @@ function LogTab({ search }: { search: Search }) {
             ))}
           </select>
         </label>
-        <label className="grid gap-1 text-xs font-semibold">
+        <label className="grid gap-1 text-[13px] font-semibold">
           {t("adminNotif.log.status")}
           <select
             value={search.status ?? ""}
@@ -168,7 +170,7 @@ function LogTab({ search }: { search: Search }) {
             ))}
           </select>
         </label>
-        <label className="grid gap-1 text-xs font-semibold">
+        <label className="grid gap-1 text-[13px] font-semibold">
           {t("adminNotif.log.period")}
           <select
             value={search.days ? String(search.days) : ""}
@@ -183,7 +185,7 @@ function LogTab({ search }: { search: Search }) {
             <option value="30">{t("adminNotif.log.last30")}</option>
           </select>
         </label>
-      </div>
+      </FilterMenu>
 
       {q.isError ? (
         <AdminQueryError
@@ -194,12 +196,10 @@ function LogTab({ search }: { search: Search }) {
       ) : q.isLoading || !q.data ? (
         <div className="h-24 animate-pulse rounded-2xl bg-muted" aria-label={t("common.loading")} />
       ) : q.data.rows.length === 0 ? (
-        <p className="rounded-2xl border border-border bg-surface p-5 text-center text-sm">
-          {t("adminNotif.log.empty")}
-        </p>
+        <AdminEmptyState title={t("adminNotif.log.empty")} />
       ) : (
         <>
-          <p className="text-xs font-semibold text-muted-foreground">
+          <p className="text-[13px] font-semibold text-muted-foreground">
             {t("adminNotif.log.count", { count: q.data.total })}
           </p>
           <AdminResponsiveTable
@@ -217,7 +217,7 @@ function LogTab({ search }: { search: Search }) {
                       <Link
                         to={"/admin/bookings" as const}
                         search={{ booking: row.booking_id } as never}
-                        className="text-xs text-brand-text hover:underline"
+                        className="text-[13px] text-brand-text hover:underline"
                       >
                         <bdi dir="ltr">{bookingCode(row.booking_id)}</bdi>
                       </Link>
@@ -232,7 +232,7 @@ function LogTab({ search }: { search: Search }) {
                 nowrap: true,
                 cell: (row) => (
                   <span
-                    className={`rounded-full px-2 py-0.5 text-xs font-bold ${TONE[notificationStatusTone(row.status)]}`}
+                    className={`rounded-full px-2 py-0.5 text-[13px] font-bold ${TONE[notificationStatusTone(row.status)]}`}
                   >
                     {t(`adminNotif.status.${row.status}`, {
                       defaultValue: adminLabel(row.status, i18n.language),
@@ -288,7 +288,7 @@ function LogTab({ search }: { search: Search }) {
                     })
                   }
                   disabled={retry.isPending && retry.variables?.id === row.id}
-                  className="focus-ring inline-flex min-h-11 items-center justify-center gap-1 rounded-lg border border-border px-3 text-xs font-bold disabled:opacity-50"
+                  className="focus-ring inline-flex min-h-11 items-center justify-center gap-1 rounded-lg border border-border px-3 text-[13px] font-bold disabled:opacity-50"
                 >
                   <RotateCcw className="h-3.5 w-3.5" aria-hidden />
                   {t("adminNotif.log.retry")}
@@ -304,7 +304,7 @@ function LogTab({ search }: { search: Search }) {
             >
               {t("adminNotif.log.prev")}
             </button>
-            <span className="text-xs tabular-nums text-muted-foreground">
+            <span className="text-[13px] tabular-nums text-muted-foreground">
               {t("adminNotif.log.page", {
                 page: page + 1,
                 pages: Math.max(1, Math.ceil(q.data.total / PAGE_SIZE)),
@@ -360,9 +360,9 @@ function TestChannelLine({
     <p className="flex flex-wrap items-center justify-between gap-2 text-sm">
       <span>{label}</span>
       <span className="flex items-center gap-2">
-        {reason ? <span className="text-xs text-muted-foreground">{reason}</span> : null}
+        {reason ? <span className="text-[13px] text-muted-foreground">{reason}</span> : null}
         <span
-          className={`rounded-full px-2 py-0.5 text-xs font-bold ${
+          className={`rounded-full px-2 py-0.5 text-[13px] font-bold ${
             TONE[status ? notificationStatusTone(status) : "muted"]
           }`}
         >
@@ -416,7 +416,7 @@ function SetupTab() {
   const o = q.data;
   const emailChecked = !!o.email_status?.checked_at;
   const emailOn = o.email_status?.configured === true;
-  const card = "rounded-2xl border border-border bg-surface p-4";
+  const card = "rounded-[18px] bg-surface p-5";
   const stat = (label: string, value: number | string) => (
     <div className="flex items-baseline justify-between gap-3 py-1">
       <span className="text-sm">{label}</span>
@@ -427,7 +427,7 @@ function SetupTab() {
   return (
     <section className="grid gap-3 md:grid-cols-2">
       <div className={card}>
-        <h2 className="mb-2 flex items-center gap-2 text-sm font-extrabold">
+        <h2 className="mb-2 flex items-center gap-2 text-[17px] font-bold">
           <Smartphone className="h-4 w-4 text-brand-text" aria-hidden />
           {t("adminNotif.setup.devices")}
         </h2>
@@ -444,13 +444,13 @@ function SetupTab() {
       </div>
 
       <div className={card}>
-        <h2 className="mb-2 flex items-center gap-2 text-sm font-extrabold">
+        <h2 className="mb-2 flex items-center gap-2 text-[17px] font-bold">
           <Mail className="h-4 w-4 text-brand-text" aria-hidden />
           {t("adminNotif.setup.email")}
         </h2>
         <p className="flex items-center gap-2 text-sm">
           <span
-            className={`rounded-full px-2 py-0.5 text-xs font-bold ${
+            className={`rounded-full px-2 py-0.5 text-[13px] font-bold ${
               emailOn ? TONE.ok : emailChecked ? TONE.warn : TONE.muted
             }`}
           >
@@ -461,19 +461,19 @@ function SetupTab() {
                 : t("adminNotif.setup.emailUnchecked")}
           </span>
           {emailOn && o.email_status.from_domain ? (
-            <span dir="ltr" className="text-xs text-muted-foreground">
+            <span dir="ltr" className="text-[13px] text-muted-foreground">
               {o.email_status.from_domain}
             </span>
           ) : null}
         </p>
-        <p className="mt-2 text-xs text-muted-foreground">
+        <p className="mt-2 text-[13px] text-muted-foreground">
           {t("adminNotif.setup.lastCheck")}{" "}
           {o.email_status.checked_at ? adminDate(o.email_status.checked_at, i18n.language) : "—"}
         </p>
       </div>
 
       <div className={card}>
-        <h2 className="mb-2 flex items-center gap-2 text-sm font-extrabold">
+        <h2 className="mb-2 flex items-center gap-2 text-[17px] font-bold">
           <BellRing className="h-4 w-4 text-brand-text" aria-hidden />
           {t("adminNotif.setup.week")}
         </h2>
@@ -492,8 +492,11 @@ function SetupTab() {
       </div>
 
       <div id="notification-test" ref={testCardRef} className={`${card} scroll-mt-24`}>
-        <h2 className="mb-2 text-sm font-extrabold">{t("adminNotif.setup.test")}</h2>
-        <label className="block text-xs font-bold text-muted-foreground" htmlFor="admin-test-email">
+        <h2 className="mb-2 text-[17px] font-bold">{t("adminNotif.setup.test")}</h2>
+        <label
+          className="block text-[13px] font-bold text-muted-foreground"
+          htmlFor="admin-test-email"
+        >
           {t("adminNotif.setup.testEmailLabel")}
         </label>
         <input
@@ -509,7 +512,7 @@ function SetupTab() {
           className="focus-ring mt-1 h-11 w-full rounded-xl border border-border bg-surface px-3 text-sm"
         />
         {!testEmailValid ? (
-          <p className="mt-1 text-xs font-semibold text-brand-text">
+          <p className="mt-1 text-[13px] font-semibold text-brand-text">
             {t("adminNotif.setup.testEmailInvalid")}
           </p>
         ) : null}
@@ -548,7 +551,7 @@ function SetupTab() {
                 <button
                   type="button"
                   onClick={() => void testResult.refetch()}
-                  className="focus-ring min-h-11 rounded-lg border border-border bg-surface px-3 text-xs font-bold text-foreground"
+                  className="focus-ring min-h-11 rounded-lg border border-border bg-surface px-3 text-[13px] font-bold text-foreground"
                 >
                   {t("adminNotif.setup.testRetry")}
                 </button>
