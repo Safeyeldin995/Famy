@@ -14,7 +14,7 @@
 import type { Browser, Page } from "@playwright/test";
 import {
   expect, db, openAs, snap, serviceBySlug, newProviderAccount, submitInHomeAndTeachingApplication,
-  openAsProvider, customerZoneNameAr, type ProviderAccount,
+  openAsProvider, customerZoneNameAr, type ProviderAccount, acceptAndApprove
 } from "./fixtures";
 import { LOCAL_CI_USERS } from "../local-ci/fixtures.mjs";
 import { newCustomerAccount, egp, type CustomerAccount } from "./payments-helpers";
@@ -38,8 +38,7 @@ export async function approvedSitter(browser: Browser, label: string) {
   const admin = await openAs(browser, "admin");
   await admin.page.goto(`/admin/provider/${app.providerId}`);
   await expect(admin.page.getByRole("heading", { name: account.fullName })).toBeVisible({ timeout: 30_000 });
-  await admin.page.getByRole("button", { name: "الموافقة على الطلب بالكامل" }).first().click();
-  await admin.page.getByRole("dialog").getByRole("button", { name: "الموافقة على الطلب بالكامل" }).click();
+  await acceptAndApprove(admin.page);
   await expect(admin.page.getByText("تمت الموافقة على الطلب والخدمات ومجموعات المواد")).toBeVisible({ timeout: 30_000 });
   await admin.context.close();
 

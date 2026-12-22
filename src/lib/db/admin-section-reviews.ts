@@ -52,11 +52,9 @@ export function useAdminReviewSection() {
     },
     onSuccess: (_data, input) => {
       void qc.invalidateQueries({ queryKey: ["admin", "section-reviews", input.providerId] });
-      void qc.invalidateQueries({ queryKey: ["admin", "provider", input.providerId] });
-      void qc.invalidateQueries({
-        queryKey: ["admin", "provider-onboarding-review", input.providerId],
-      });
-      void qc.invalidateQueries({ queryKey: ["admin", "work-queue"] });
+      // Requesting changes moves the application: the page, the providers list,
+      // its tab counts and the sidebar badges all change.
+      void qc.invalidateQueries({ queryKey: ["admin"] });
     },
   });
 }

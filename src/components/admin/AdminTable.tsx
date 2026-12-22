@@ -3,7 +3,7 @@
  * sticky header; AdminResponsiveTable (rows, columns, rowKey, actions) is a table
  * on wide screens and cards on phones.
  */
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 
 export function AdminTable({
   children,
@@ -16,7 +16,9 @@ export function AdminTable({
     // The table scrolls inside its own box, so the header row stays visible
     // while the owner scrolls a long list (#773).
     <div
-      className={`max-h-[75dvh] overflow-auto overscroll-x-contain rounded-[18px] bg-surface ${className}`}
+      // A long table scrolls in this box, so keyboard users must be able to focus it.
+      tabIndex={0}
+      className={`focus-ring max-h-[75dvh] overflow-auto overscroll-x-contain rounded-[18px] bg-surface ${className}`}
     >
       <table className="w-full min-w-[640px] border-collapse text-sm">{children}</table>
     </div>
@@ -40,7 +42,9 @@ export function AdminTableTh({
   children?: ReactNode;
   className?: string;
 }) {
-  return <th className={`whitespace-nowrap px-4 py-3 text-start font-bold ${className}`}>{children}</th>;
+  return (
+    <th className={`whitespace-nowrap px-4 py-3 text-start font-bold ${className}`}>{children}</th>
+  );
 }
 
 export function AdminTableBody({ children }: { children: ReactNode }) {
@@ -51,13 +55,16 @@ export function AdminTableRow({
   children,
   selected = false,
   onClick,
+  testId,
 }: {
   children: ReactNode;
   selected?: boolean;
-  onClick?: () => void;
+  onClick?: (event: MouseEvent<HTMLElement>) => void;
+  testId?: string;
 }) {
   return (
     <tr
+      data-testid={testId}
       onClick={onClick}
       className={`transition-colors ${onClick ? "cursor-pointer" : ""} ${
         selected ? "bg-brand/[0.06]" : "hover:bg-surface-2/60"
@@ -104,14 +111,26 @@ export function AdminResponsiveTable<T>({
   columns,
   rowKey,
   actions,
+  onRowClick,
+  rowTestId,
   className = "",
 }: {
   rows: T[];
   columns: AdminColumn<T>[];
   rowKey: (row: T) => string;
   actions?: (row: T) => ReactNode;
+  /** A click anywhere on the row or card; links and buttons in it keep their own action. */
+  onRowClick?: (row: T) => void;
+  /** Marks every row and card (only one of the two is visible at a time). */
+  rowTestId?: string;
   className?: string;
 }) {
+  const rowClick = onRowClick
+    ? (row: T) => (event: MouseEvent<HTMLElement>) => {
+        if ((event.target as HTMLElement).closest("a,button,input,select,textarea,label")) return;
+        onRowClick(row);
+      }
+    : undefined;
   const primary = columns.find((c) => c.primary) ?? columns[0];
   const badge = columns.find((c) => c.badge);
   const rest = columns.filter((c) => c !== primary && c !== badge);
@@ -131,7 +150,7 @@ export function AdminResponsiveTable<T>({
           </AdminTableHead>
           <AdminTableBody>
             {rows.map((row) => (
-              <AdminTableRow key={rowKey(row)}>
+              <AdminTableRow key={rowKey(row)} testId={rowTestId} onClick={rowClick?.(row)}>
                 {columns.map((c) => (
                   <AdminTableTd
                     key={c.key}
@@ -154,7 +173,12 @@ export function AdminResponsiveTable<T>({
       </div>
       <ul className="grid gap-2 md:hidden">
         {rows.map((row) => (
-          <li key={rowKey(row)} className="rounded-[18px] bg-surface p-4">
+          <li
+            key={rowKey(row)}
+            data-testid={rowTestId}
+            onClick={rowClick?.(row)}
+            className={`rounded-[18px] bg-surface p-4 ${rowClick ? "cursor-pointer" : ""}`}
+          >
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0 break-words text-[15px] font-bold">{primary.cell(row)}</div>
               {badge ? <div className="shrink-0">{badge.cell(row)}</div> : null}

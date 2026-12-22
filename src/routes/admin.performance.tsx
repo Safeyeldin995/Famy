@@ -75,7 +75,7 @@ function DailyChart({
       ) : (
         <div dir="ltr" className="h-44 w-full">
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={rows} margin={{ top: 8, right: 4, bottom: 0, left: -12 }}>
+            <BarChart data={rows} margin={{ top: 8, right: 4, bottom: 0, left: 0 }}>
               <CartesianGrid vertical={false} stroke="var(--color-border)" strokeOpacity={0.6} />
               <XAxis
                 dataKey="label"

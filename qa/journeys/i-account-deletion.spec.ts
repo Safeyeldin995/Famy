@@ -25,7 +25,7 @@
  */
 import { createClient } from "@supabase/supabase-js";
 import { LOCAL_CI_PASSWORD } from "../local-ci/fixtures.mjs";
-import { test, expect, snap, db, openAs, newProviderAccount, openAsProvider, submitInHomeAndTeachingApplication } from "./fixtures";
+import { test, expect, snap, db, openAs, newProviderAccount, openAsProvider, submitInHomeAndTeachingApplication, acceptAndApprove } from "./fixtures";
 import { newCustomerAccount, openAsCustomer, creditWallet, money } from "./payments-helpers";
 
 const DELETE_BUTTON = "حذف حسابي نهائيا";
@@ -122,8 +122,7 @@ test("i3. an open booking blocks deletion for the customer and for the provider"
   const admin = await openAs(browser, "admin");
   await admin.page.goto(`/admin/provider/${app.providerId}`);
   await expect(admin.page.getByRole("heading", { name: account.fullName })).toBeVisible({ timeout: 30_000 });
-  await admin.page.getByRole("button", { name: "الموافقة على الطلب بالكامل" }).first().click();
-  await admin.page.getByRole("dialog").getByRole("button", { name: "الموافقة على الطلب بالكامل" }).click();
+  await acceptAndApprove(admin.page);
   await expect(admin.page.getByText("تمت الموافقة على الطلب والخدمات ومجموعات المواد")).toBeVisible({ timeout: 30_000 });
   await admin.context.close();
   const pro = await openAsProvider(browser, account);

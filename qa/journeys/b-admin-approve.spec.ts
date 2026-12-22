@@ -1,12 +1,12 @@
 /**
- * Journey (b): the admin opens a submitted provider and approves the whole
- * application in ONE action («الموافقة على الطلب بالكامل»). Afterwards every
+ * Journey (b): the admin opens a submitted provider and accepts each submitted
+ * item and approves the application in ONE action («اعتماد الطلب»). Afterwards every
  * service and teaching group the provider applied for is approved, nothing the
  * provider did not apply for appears, and a customer sees exactly those services.
  */
 import {
   test, expect, db, openAs, newProviderAccount, providerItems, snap,
-  openAsProvider, applyViaWizard, serviceBySlug, providerIdFor, customerZoneNameAr,
+  openAsProvider, applyViaWizard, serviceBySlug, providerIdFor, customerZoneNameAr, acceptAllItems,
 } from "./fixtures";
 
 const OTHER_SERVICE_NAMES = [
@@ -50,7 +50,7 @@ test("b. admin approves a provider application in one action; exactly the applie
   await snap(page, "b-admin-review-before");
 
   // What the admin sees before deciding: exactly the services the provider applied for.
-  const servicesSection = page.locator("section, div").filter({ has: page.locator("#admin-provider-services") }).last();
+  const servicesSection = page.locator("#admin-provider-services");
   for (const name of app.serviceNames) await expect(servicesSection.getByText(name).first()).toBeVisible();
   for (const name of OTHER_SERVICE_NAMES) await expect(servicesSection.getByText(name, { exact: true })).toHaveCount(0);
 
@@ -63,13 +63,15 @@ test("b. admin approves a provider application in one action; exactly the applie
     await expect(page.locator("li").filter({ hasText: name }).first().getByText("بانتظار المراجعة")).toBeVisible();
   }
 
-  // ONE action: the approve-all button must be usable on a complete submitted application.
-  const approveAll = page.getByRole("button", { name: "الموافقة على الطلب بالكامل" }).first();
-  await expect(approveAll).toBeVisible();
-  // Documents still waiting for review are approved by the same action, so the button is usable.
-  await expect(approveAll).toBeEnabled({ timeout: 10_000 });
-  await approveAll.click();
-  await page.getByRole("dialog").getByRole("button", { name: "الموافقة على الطلب بالكامل" }).click();
+  // One decision per item, then ONE approval: closed until every required item is accepted.
+  const approve = page.getByRole("button", { name: "اعتماد الطلب" });
+  await expect(approve).toBeVisible();
+  await expect(approve).toBeDisabled();
+  await acceptAllItems(page);
+  await expect(approve).toBeEnabled({ timeout: 10_000 });
+  await approve.click();
+  await expect(page.getByRole("dialog")).toContainText(`اعتماد طلب ${account.fullName}؟`);
+  await page.getByRole("dialog").getByRole("button", { name: "اعتماد الطلب" }).click();
   await expect(page.getByText("تمت الموافقة على الطلب والخدمات ومجموعات المواد")).toBeVisible({ timeout: 30_000 });
   await page.reload();
   await expect(page.getByRole("heading", { name: account.fullName })).toBeVisible({ timeout: 30_000 });

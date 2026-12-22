@@ -30,7 +30,7 @@
  */
 import {
   test, expect, db, openAs, seed, snap, serviceBySlug, newProviderAccount,
-  submitInHomeAndTeachingApplication, signUpCustomerViaPhone, openAsProvider, customerZoneNameAr,
+  submitInHomeAndTeachingApplication, signUpCustomerViaPhone, openAsProvider, customerZoneNameAr, acceptAndApprove
 } from "./fixtures";
 import { LOCAL_CI_CHILD, LOCAL_CI_USERS } from "../local-ci/fixtures.mjs";
 import { pickFreeLessonTime } from "./payments-helpers";
@@ -72,8 +72,7 @@ test("d2. babysitting at home: the customer sees the approved sitter at Famy's p
   const admin = await openAs(browser, "admin");
   await admin.page.goto(`/admin/provider/${app.providerId}`);
   await expect(admin.page.getByRole("heading", { name: account.fullName })).toBeVisible({ timeout: 30_000 });
-  await admin.page.getByRole("button", { name: "الموافقة على الطلب بالكامل" }).first().click();
-  await admin.page.getByRole("dialog").getByRole("button", { name: "الموافقة على الطلب بالكامل" }).click();
+  await acceptAndApprove(admin.page);
   await expect(admin.page.getByText("تمت الموافقة على الطلب والخدمات ومجموعات المواد")).toBeVisible({ timeout: 30_000 });
   await admin.context.close();
 
