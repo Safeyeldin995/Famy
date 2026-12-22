@@ -4,9 +4,14 @@ import { toast } from "sonner";
 import { AdminLink as Link } from "@/components/admin/AdminNavigation";
 import { AdminQueryError } from "@/components/admin/AdminQueryError";
 import { AdminReasonSheet } from "@/components/admin/AdminReasonSheet";
-import { AdminConfirmModal } from "@/components/admin/AdminConfirmModal";
+import { MoneyConfirmSheet } from "@/components/admin/money/MoneyConfirmSheet";
+import {
+  moneyCard,
+  moneyPrimaryButton,
+  moneySecondaryButton,
+} from "@/components/admin/money/moneyUi";
 import { adminDate } from "@/components/admin/adminPresentation";
-import { adminControl, bookingCode } from "@/components/admin/operations";
+import { bookingCode } from "@/components/admin/operations";
 import {
   type AdminGuaranteeReview,
   useAdminClearGuaranteeTutorFlag,
@@ -41,7 +46,7 @@ export function GuaranteeReviewPanel() {
   return (
     <div className="grid gap-6">
       <section className="grid gap-3" aria-labelledby="guarantee-pending-title">
-        <h2 id="guarantee-pending-title" className="text-base font-bold">
+        <h2 id="guarantee-pending-title" className="text-[17px] font-bold">
           {t("firstLessonGuarantee.review.pendingTitle")}
         </h2>
         {data.pending.length === 0 ? (
@@ -57,7 +62,7 @@ export function GuaranteeReviewPanel() {
         )}
       </section>
       <section className="grid gap-3" aria-labelledby="guarantee-flagged-title">
-        <h2 id="guarantee-flagged-title" className="text-base font-bold">
+        <h2 id="guarantee-flagged-title" className="text-[17px] font-bold">
           {t("firstLessonGuarantee.review.flaggedTitle")}
         </h2>
         {data.flagged_tutors.length === 0 ? (
@@ -112,24 +117,24 @@ function PendingClaim({
       },
     );
   return (
-    <li className="grid gap-2 rounded-xl border bg-surface p-3">
+    <li className={`grid gap-2 ${moneyCard}`}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <span className="font-bold">{egp(claim.amount)}</span>
-        <span className="text-xs text-muted-foreground">
+        <span className="text-[13px] text-muted-foreground">
           {adminDate(claim.created_at, language)}
         </span>
       </div>
       <p className="text-sm">
         {claim.customer_name ?? "—"} · {claim.provider_name ?? "—"}
       </p>
-      <p className="text-xs text-muted-foreground">
+      <p className="text-[13px] text-muted-foreground">
         {t("firstLessonGuarantee.review.tutorClaims", {
           count: claim.tutor_claims_30d,
           n: num(claim.tutor_claims_30d),
         })}
       </p>
       {claim.feedback ? (
-        <p className="text-xs text-muted-foreground">
+        <p className="text-[13px] text-muted-foreground">
           {t("firstLessonGuarantee.admin.feedback")}: {claim.feedback}
         </p>
       ) : null}
@@ -138,7 +143,7 @@ function PendingClaim({
           type="button"
           disabled={decide.isPending}
           onClick={() => setApproving(true)}
-          className="focus-ring min-h-11 rounded-xl bg-brand px-3 text-sm font-bold text-brand-foreground disabled:opacity-50"
+          className={moneyPrimaryButton}
         >
           {t("firstLessonGuarantee.review.approve")}
         </button>
@@ -146,31 +151,38 @@ function PendingClaim({
           type="button"
           disabled={decide.isPending}
           onClick={() => setRejecting(true)}
-          className={adminControl}
+          className={moneySecondaryButton}
         >
           {t("firstLessonGuarantee.review.reject")}
         </button>
-        <Link to="/admin/bookings" search={{ booking: claim.booking_id }} className={adminControl}>
+        <Link to="/admin/bookings" search={{ booking: claim.booking_id }} className={moneySecondaryButton}>
           {t("firstLessonGuarantee.review.openBooking")}{" "}
           <bdi dir="ltr">{bookingCode(claim.booking_id)}</bdi>
         </Link>
       </div>
-      <AdminConfirmModal
-        open={approving}
-        title={t("firstLessonGuarantee.review.approve")}
-        body={t("firstLessonGuarantee.review.approveConfirm", { amount: egp(claim.amount) })}
-        confirmLabel={t("firstLessonGuarantee.review.approve")}
-        busy={decide.isPending}
-        onCancel={() => setApproving(false)}
-        onConfirm={() => run(true, null)}
-      />
-      {rejecting ? (
-        <AdminReasonSheet
-          title={t("firstLessonGuarantee.review.reject")}
-          description={egp(claim.amount)}
-          fieldLabel={t("firstLessonGuarantee.review.rejectNote")}
+      {approving ? (
+        <MoneyConfirmSheet
+          title={t("firstLessonGuarantee.review.approve")}
+          name={claim.customer_name ?? "—"}
+          amount={egp(claim.amount)}
+          result={t("firstLessonGuarantee.review.approveConfirm", { amount: egp(claim.amount) })}
+          confirmLabel={t("firstLessonGuarantee.review.approve")}
           busy={decide.isPending}
-          onClose={() => setRejecting(false)}
+          onCancel={() => setApproving(false)}
+          onConfirm={() => run(true, null)}
+        />
+      ) : null}
+      {rejecting ? (
+        <MoneyConfirmSheet
+          title={t("firstLessonGuarantee.review.reject")}
+          name={claim.customer_name ?? "—"}
+          amount={egp(claim.amount)}
+          result={t("adminMoney.results.rejectGuarantee")}
+          confirmLabel={t("firstLessonGuarantee.review.reject")}
+          reasonLabel={t("firstLessonGuarantee.review.rejectNote")}
+          destructive
+          busy={decide.isPending}
+          onCancel={() => setRejecting(false)}
           onConfirm={(reason) => run(false, reason)}
         />
       ) : null}
@@ -189,7 +201,7 @@ function FlaggedTutor({
   const clear = useAdminClearGuaranteeTutorFlag();
   const [clearing, setClearing] = useState(false);
   return (
-    <li className="grid gap-2 rounded-xl border bg-surface p-3">
+    <li className={`grid gap-2 ${moneyCard}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Link
           to="/admin/provider/$id"
@@ -210,7 +222,7 @@ function FlaggedTutor({
           type="button"
           disabled={clear.isPending}
           onClick={() => setClearing(true)}
-          className={adminControl}
+          className={moneySecondaryButton}
         >
           {t("firstLessonGuarantee.review.clearFlag")}
         </button>

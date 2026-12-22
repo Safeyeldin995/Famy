@@ -66,22 +66,22 @@ test.describe.serial("admin", () => {
 
     // An upcoming paid lesson cannot be refunded while it is still on.
     const upcomingCard = await openBookingMoney(page, upcoming);
-    await expect(upcomingCard.getByRole("button", { name: "إعادة المبلغ إلى محفظة العميل" })).toBeDisabled();
+    await expect(upcomingCard.getByRole("button", { name: "رد إلى المحفظة" })).toBeDisabled();
     await expect(upcomingCard.getByText("الحجز ما زال نشطا، ألغه أولا")).toBeVisible();
 
     const card = await openBookingMoney(page, held);
-    await card.getByRole("button", { name: "إعادة المبلغ إلى محفظة العميل" }).click();
+    await card.getByRole("button", { name: "رد إلى المحفظة" }).click();
     const amount = page.getByRole("dialog").getByLabel("المبلغ", { exact: true });
     await expect(amount).toHaveValue(String(price));
     await page.getByLabel("السبب").fill("العميل اشتكى من الحصة");
-    await page.getByRole("button", { name: /^إعادة \d/ }).click();
+    await page.getByRole("button", { name: /^رد \d.* إلى المحفظة$/ }).click();
     // The success toast. Scoped to the toast: once the money section refetches it also
     // shows a refunded note and the wallet line, and its text matches the same pattern.
     await expect(page.locator("[data-sonner-toast]").getByText(/أعيد .* إلى محفظة العميل/)).toBeVisible();
 
     await expect.poll(() => walletBalance(seed.users.customer)).toBeCloseTo(before + price, 2);
     // Everything held is back with the customer: the action is now blocked.
-    await expect(card.getByRole("button", { name: "إعادة المبلغ إلى محفظة العميل" })).toBeDisabled();
+    await expect(card.getByRole("button", { name: "رد إلى المحفظة" })).toBeDisabled();
     const { data: entries } = await db
       .from("customer_wallet_entries")
       .select("direction, amount, admin_id")

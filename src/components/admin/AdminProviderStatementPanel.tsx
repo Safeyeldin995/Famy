@@ -79,9 +79,9 @@ export function AdminProviderStatementPanel({
   }
 
   return (
-    <section className={`${adminScreen} rounded-2xl border border-border bg-surface p-4`}>
+    <section className={`${adminScreen} rounded-[18px] bg-surface p-4`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-base font-extrabold">{t("admin.statement.title")}</h2>
+        <h2 className="text-[17px] font-bold">{t("admin.statement.title")}</h2>
         <button type="button" className={adminControl} onClick={() => setOpen(false)}>
           {t("common.close")}
         </button>
@@ -209,14 +209,14 @@ function StatementTotals({
   return (
     <div className="grid gap-3 sm:grid-cols-2">
       <div className="rounded-xl border p-3">
-        <p className="text-xs text-muted-foreground">{t("admin.statement.opening")}</p>
+        <p className="text-[13px] text-muted-foreground">{t("admin.statement.opening")}</p>
         <p className="text-lg font-extrabold tabular-nums">{formatEGP(data.opening_balance)}</p>
       </div>
       <div className="rounded-xl border p-3">
-        <p className="text-xs text-muted-foreground">{t("admin.statement.closing")}</p>
+        <p className="text-[13px] text-muted-foreground">{t("admin.statement.closing")}</p>
         <p className="text-lg font-extrabold tabular-nums">{formatEGP(data.closing_balance)}</p>
       </div>
-      <p className="text-xs text-muted-foreground sm:col-span-2">
+      <p className="text-[13px] text-muted-foreground sm:col-span-2">
         {t("admin.statement.rows", { count: data.rows.length.toLocaleString("en-US") })}
       </p>
     </div>

@@ -1,16 +1,13 @@
-import { AdminStatusBadge } from "@/components/admin/AdminStatusBadge";
 import { AdminLink as Link } from "@/components/admin/AdminNavigation";
 import {
   AdminEmptyState,
+  AdminFilterPills,
   AdminQueryError,
   AdminQueryState,
-  AdminTable,
-  AdminTableBody,
-  AdminTableHead,
-  AdminTableRow,
-  AdminTableTd,
-  AdminTableTh,
+  AdminResponsiveTable,
+  AdminStatusBadge,
 } from "@/components/admin";
+import { moneyCard, moneyPrimaryButton } from "@/components/admin/money/moneyUi";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -41,24 +38,18 @@ const KNOWN_METHODS = ["cash", "gateway", "transfer"] as const;
 function MoneyCard({
   label,
   value,
-  hint,
-  sub,
   tone = "default",
 }: {
   label: string;
   value: string;
-  hint?: string;
-  sub?: string;
   tone?: "default" | "brand" | "warn";
 }) {
   const valueTone =
     tone === "brand" ? "text-brand-text" : tone === "warn" ? "text-destructive" : "text-foreground";
   return (
-    <div className="flex flex-col gap-1 rounded-2xl border border-border bg-surface p-4 shadow-sm">
-      <p className="text-sm font-bold text-foreground">{label}</p>
+    <div className="flex flex-col gap-1 rounded-[18px] bg-surface p-4">
+      <p className="text-sm font-bold text-muted-foreground">{label}</p>
       <p className={`text-xl font-extrabold tabular-nums ${valueTone}`}>{value}</p>
-      {sub ? <p className="text-xs font-semibold text-foreground">{sub}</p> : null}
-      {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
     </div>
   );
 }
@@ -141,20 +132,12 @@ function AdminFinancePage() {
             ? "admin.finance.methodGateway"
             : "admin.finance.methodTransfer",
       ),
-      hint: t(
-        key === "cash"
-          ? "admin.finance.methodCashHint"
-          : key === "gateway"
-            ? "admin.finance.methodGatewayHint"
-            : "admin.finance.methodTransferHint",
-      ),
     }));
     if (other > 0) {
       cards.push({
         key: "other" as never,
         amount: other,
         label: t("admin.finance.methodOther"),
-        hint: t("admin.finance.methodOtherHint"),
       });
     }
     return cards;
@@ -171,13 +154,10 @@ function AdminFinancePage() {
       );
     }
     if (limit != null && providerCashDebtNearLimit(row.net, limit, warnPercent)) {
-      return (
-        <AdminStatusBadge tone="waiting">{t("admin.finance.statusNearLimit")}</AdminStatusBadge>
-      );
+      return <AdminStatusBadge tone="waiting">{t("admin.finance.statusNearLimit")}</AdminStatusBadge>;
     }
-    return <span className="text-xs text-muted-foreground">{t("admin.finance.statusOk")}</span>;
+    return <AdminStatusBadge tone="neutral">{t("admin.finance.statusOk")}</AdminStatusBadge>;
   };
-
 
   // A tutor's account opens beside the list, with the record-transfer action
   // already on it (#776), so paying tutors never leaves this page.
@@ -189,7 +169,7 @@ function AdminFinancePage() {
         : t("admin.finance.openAccount");
 
   return (
-    <div className="space-y-6 px-4 py-5 sm:px-6">
+    <div className="space-y-6 px-4 py-5 sm:px-7">
       <Sheet open={accountRow != null} onOpenChange={(o) => (!o ? setAccountRow(null) : null)}>
         <SheetContent
           side={lang === "ar" ? "left" : "right"}
@@ -211,35 +191,22 @@ function AdminFinancePage() {
           {accountRow ? (
             <div className="mt-4 space-y-4">
               <ProviderPayoutMethodsPanel providerId={accountRow.provider_id} audience="admin" />
-              <ProviderWalletPanel providerId={accountRow.provider_id} audience="admin" />
+              <ProviderWalletPanel
+                providerId={accountRow.provider_id}
+                providerName={accountRow.full_name}
+                audience="admin"
+              />
             </div>
           ) : null}
         </SheetContent>
       </Sheet>
 
-      <section className="space-y-3 rounded-2xl border border-border bg-surface p-4">
-        <p className="text-sm font-bold">{t("admin.finance.periodLabel")}</p>
-        <div
-          className="flex flex-wrap gap-2"
-          role="group"
-          aria-label={t("admin.finance.periodLabel")}
-        >
-          {presets.map((p) => (
-            <button
-              key={p.key}
-              type="button"
-              aria-pressed={preset === p.key}
-              onClick={() => choosePreset(p.key)}
-              className={`focus-ring min-h-11 rounded-xl border px-4 text-sm font-bold ${
-                preset === p.key
-                  ? "border-brand bg-brand text-brand-foreground"
-                  : "border-border bg-background text-foreground"
-              }`}
-            >
-              {p.label}
-            </button>
-          ))}
-        </div>
+      <section className="space-y-3">
+        <AdminFilterPills
+          value={preset}
+          options={presets.map((p) => ({ value: p.key, label: p.label }))}
+          onChange={choosePreset}
+        />
         {preset === "custom" ? (
           <div className="flex flex-wrap gap-3">
             <label className="block text-sm">
@@ -279,7 +246,7 @@ function AdminFinancePage() {
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-base font-extrabold">{t("admin.finance.paidTitle")}</h2>
+        <h2 className="text-[17px] font-bold">{t("admin.finance.paidTitle")}</h2>
         {!range ? null : (
           <AdminQueryState
             isLoading={summaryQ.isLoading}
@@ -297,7 +264,7 @@ function AdminFinancePage() {
               return (
                 <div className="space-y-3">
                   {total === 0 ? (
-                    <p className="rounded-2xl border border-dashed border-border px-4 py-3 text-sm text-muted-foreground">
+                    <p className={`text-sm text-muted-foreground ${moneyCard}`}>
                       {t("admin.finance.noPayments")}
                     </p>
                   ) : null}
@@ -330,7 +297,7 @@ function AdminFinancePage() {
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-base font-extrabold">{t("admin.finance.accountsTitle")}</h2>
+        <h2 className="text-[17px] font-bold">{t("admin.finance.accountsTitle")}</h2>
         {summaryQ.data ? (
           <div className="grid gap-3 sm:grid-cols-2">
             <MoneyCard
@@ -345,7 +312,7 @@ function AdminFinancePage() {
           </div>
         ) : null}
 
-        <h3 className="pt-2 text-sm font-extrabold">{t("admin.finance.providersTitle")}</h3>
+        <h3 className="pt-2 text-[15px] font-bold">{t("admin.finance.providersTitle")}</h3>
         {providersQ.isError ? (
           <AdminQueryError
             message={t("admin.finance.loadError")}
@@ -357,16 +324,31 @@ function AdminFinancePage() {
         ) : rows.length === 0 ? (
           <AdminEmptyState title={t("admin.finance.providersEmpty")} />
         ) : (
-          <>
-            <ul className="space-y-2 md:hidden">
-              {rows.map((row) => (
-                <li
-                  key={row.provider_id}
-                  className="space-y-1 rounded-2xl border border-border bg-surface p-3"
-                >
-                  <p className="font-bold">{row.full_name ?? "—"}</p>
-                  <p
-                    className={`text-sm font-bold ${
+          <AdminResponsiveTable
+            rows={rows}
+            rowKey={(row) => row.provider_id}
+            columns={[
+              {
+                key: "provider",
+                primary: true,
+                header: t("admin.finance.colProvider"),
+                cell: (row) => (
+                  <Link
+                    to="/admin/provider/$id"
+                    params={{ id: row.provider_id }}
+                    hash="provider-account"
+                    className="focus-ring font-bold text-foreground hover:text-brand-text hover:underline"
+                  >
+                    {row.full_name ?? "—"}
+                  </Link>
+                ),
+              },
+              {
+                key: "balance",
+                header: t("admin.finance.colBalance"),
+                cell: (row) => (
+                  <span
+                    className={`font-bold ${
                       row.net < 0
                         ? "text-destructive"
                         : row.net > 0
@@ -375,66 +357,22 @@ function AdminFinancePage() {
                     }`}
                   >
                     {balanceSentence(row.net, "admin", t, formatEGP)}
-                  </p>
-                  <div>{statusCell(row)}</div>
-                  <button
-                    type="button"
-                    onClick={() => setAccountRow(row)}
-                    className="focus-ring mt-1 min-h-11 w-full rounded-xl bg-brand px-3 text-sm font-bold text-brand-foreground"
-                  >
-                    {rowActionLabel(row)}
-                  </button>
-                </li>
-              ))}
-            </ul>
-            <div className="hidden md:block">
-              <AdminTable>
-                <AdminTableHead>
-                  <AdminTableTh>{t("admin.finance.colProvider")}</AdminTableTh>
-                  <AdminTableTh>{t("admin.finance.colBalance")}</AdminTableTh>
-                  <AdminTableTh>{t("admin.finance.colStatus")}</AdminTableTh>
-                  <AdminTableTh />
-                </AdminTableHead>
-                <AdminTableBody>
-                  {rows.map((row) => (
-                    <AdminTableRow key={row.provider_id}>
-                      <AdminTableTd className="font-semibold">
-                        <Link
-                          to="/admin/provider/$id"
-                          params={{ id: row.provider_id }}
-                          hash="provider-account"
-                          className="focus-ring text-foreground hover:text-brand-text hover:underline"
-                        >
-                          {row.full_name ?? "—"}
-                        </Link>
-                      </AdminTableTd>
-                      <AdminTableTd
-                        className={`text-sm font-bold ${
-                          row.net < 0
-                            ? "text-destructive"
-                            : row.net > 0
-                              ? "text-success"
-                              : "text-muted-foreground"
-                        }`}
-                      >
-                        {balanceSentence(row.net, "admin", t, formatEGP)}
-                      </AdminTableTd>
-                      <AdminTableTd>{statusCell(row)}</AdminTableTd>
-                      <AdminTableTd>
-                        <button
-                          type="button"
-                          onClick={() => setAccountRow(row)}
-                          className="focus-ring min-h-10 whitespace-nowrap rounded-xl bg-brand px-3 text-xs font-bold text-brand-foreground"
-                        >
-                          {rowActionLabel(row)}
-                        </button>
-                      </AdminTableTd>
-                    </AdminTableRow>
-                  ))}
-                </AdminTableBody>
-              </AdminTable>
-            </div>
-          </>
+                  </span>
+                ),
+              },
+              {
+                key: "status",
+                badge: true,
+                header: t("admin.finance.colStatus"),
+                cell: statusCell,
+              },
+            ]}
+            actions={(row) => (
+              <button type="button" onClick={() => setAccountRow(row)} className={moneyPrimaryButton}>
+                {rowActionLabel(row)}
+              </button>
+            )}
+          />
         )}
       </section>
 

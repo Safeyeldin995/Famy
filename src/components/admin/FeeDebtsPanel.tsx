@@ -3,15 +3,17 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { formatEGP } from "@/lib/utils";
 import { useAdminDebtActions, useAdminFeeDebts } from "@/lib/db/debt-queries";
-import { AdminReasonSheet } from "@/components/admin/AdminReasonSheet";
-import { AdminConfirmModal } from "@/components/admin/AdminConfirmModal";
+import { MoneyConfirmSheet } from "@/components/admin/money/MoneyConfirmSheet";
+import {
+  moneyCard,
+  moneyPrimaryButton,
+  moneySecondaryButton,
+} from "@/components/admin/money/moneyUi";
 import { AdminQueryError } from "@/components/admin/AdminQueryError";
 import { adminDate } from "@/components/admin/adminPresentation";
 import { bookingCode } from "@/components/admin/operations";
 import { useLang } from "@/components/famio/LanguageToggle";
 import { getSignedProofUrl } from "@/lib/db/payment-queries";
-
-const btn = "focus-ring min-h-11 rounded-xl px-4 text-sm font-bold disabled:opacity-50";
 
 /**
  * Unpaid cancellation fees owed by customers (cash bookings). They are added to the
@@ -23,9 +25,12 @@ export function FeeDebtsPanel() {
   const lang = useLang();
   const q = useAdminFeeDebts();
   const { review, waive, refundOverpayment } = useAdminDebtActions();
-  const [sheet, setSheet] = useState<{ kind: "reject" | "waive" | "refund"; id: string } | null>(
-    null,
-  );
+  const [sheet, setSheet] = useState<{
+    kind: "reject" | "waive" | "refund";
+    id: string;
+    name: string;
+    amount: number;
+  } | null>(null);
   // #764: approving clears what the customer owes, so it needs the receipt seen
   // first and a confirm that names the amount and the customer.
   const [approve, setApprove] = useState<{ id: string; amount: number; name: string } | null>(null);
@@ -66,26 +71,25 @@ export function FeeDebtsPanel() {
     toast.success(t("adminOps.saved"));
   };
 
+  const listClass = "divide-y divide-border/50 text-sm";
+
   return (
-    <section className="space-y-3 rounded-2xl border border-border bg-surface p-4">
-      <div>
-        <h2 className="text-base font-extrabold">{t("admin.feeDebts.title")}</h2>
-        <p className="text-sm text-muted-foreground">{t("admin.feeDebts.subtitle")}</p>
-      </div>
+    <section className={`space-y-4 ${moneyCard}`}>
+      <h2 className="text-[17px] font-bold">{t("admin.feeDebts.title")}</h2>
 
       {data.settlements.length > 0 ? (
         <div className="space-y-2">
-          <h3 className="text-sm font-extrabold">{t("admin.feeDebts.toReview")}</h3>
-          <ul className="divide-y divide-border/50 rounded-xl border border-border text-sm">
+          <h3 className="text-[15px] font-bold">{t("admin.feeDebts.toReview")}</h3>
+          <ul className={listClass}>
             {data.settlements.map((s) => (
-              <li key={s.id} data-testid="admin-fee-row" className="space-y-2 px-3 py-3">
+              <li key={s.id} data-testid="admin-fee-row" className="space-y-2 py-3">
                 <p className="font-bold">
                   {t("admin.feeDebts.instapayLine", {
                     name: s.customer_name || "—",
                     amount: formatEGP(s.amount),
                   })}
                 </p>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-[13px] text-muted-foreground">
                   {adminDate(s.created_at, lang, false)}
                   {s.instapay_reference ? (
                     <>
@@ -97,12 +101,11 @@ export function FeeDebtsPanel() {
                     </>
                   ) : null}
                 </p>
-                <p className="text-xs text-muted-foreground">{t("admin.feeDebts.checkHint")}</p>
                 <div className="flex flex-wrap gap-2">
                   {s.proof_path ? (
                     <button
                       type="button"
-                      className={`${btn} border border-border`}
+                      className={moneySecondaryButton}
                       onClick={() => void openReceipt(s.id, s.proof_path!)}
                     >
                       {t("admin.feeDebts.viewReceipt")}
@@ -114,7 +117,7 @@ export function FeeDebtsPanel() {
                     aria-describedby={
                       s.proof_path && !openedReceipts.has(s.id) ? `fee-receipt-${s.id}` : undefined
                     }
-                    className={`${btn} bg-brand text-brand-foreground`}
+                    className={moneyPrimaryButton}
                     onClick={() =>
                       setApprove({ id: s.id, amount: s.amount, name: s.customer_name || "—" })
                     }
@@ -124,14 +127,21 @@ export function FeeDebtsPanel() {
                   <button
                     type="button"
                     disabled={busy}
-                    className={`${btn} border border-border`}
-                    onClick={() => setSheet({ kind: "reject", id: s.id })}
+                    className={moneySecondaryButton}
+                    onClick={() =>
+                      setSheet({
+                        kind: "reject",
+                        id: s.id,
+                        name: s.customer_name || "—",
+                        amount: s.amount,
+                      })
+                    }
                   >
                     {t("admin.feeDebts.reject")}
                   </button>
                 </div>
                 {s.proof_path && !openedReceipts.has(s.id) ? (
-                  <p id={`fee-receipt-${s.id}`} className="text-xs font-semibold">
+                  <p id={`fee-receipt-${s.id}`} className="text-[13px] font-semibold">
                     {t("admin.feeDebts.openReceiptFirst")}
                   </p>
                 ) : null}
@@ -143,14 +153,14 @@ export function FeeDebtsPanel() {
 
       {data.overpaid.length > 0 ? (
         <div className="space-y-2">
-          <h3 className="text-sm font-extrabold text-destructive">
+          <h3 className="text-[15px] font-bold text-destructive">
             {t("admin.feeDebts.overpaid")}
           </h3>
-          <ul className="divide-y divide-border/50 rounded-xl border border-border text-sm">
+          <ul className={listClass}>
             {data.overpaid.map((s) => (
               <li
                 key={s.id}
-                className="flex flex-wrap items-center justify-between gap-2 px-3 py-3"
+                className="flex flex-wrap items-center justify-between gap-2 py-3"
               >
                 <p className="min-w-0 font-bold">
                   {t("admin.feeDebts.overpaidLine", {
@@ -161,8 +171,15 @@ export function FeeDebtsPanel() {
                 <button
                   type="button"
                   disabled={busy}
-                  className={`${btn} bg-brand text-brand-foreground`}
-                  onClick={() => setSheet({ kind: "refund", id: s.id })}
+                  className={moneyPrimaryButton}
+                  onClick={() =>
+                    setSheet({
+                      kind: "refund",
+                      id: s.id,
+                      name: s.customer_name || "—",
+                      amount: s.refund_amount ?? s.amount,
+                    })
+                  }
                 >
                   {t("admin.feeDebts.recordRefund")}
                 </button>
@@ -174,24 +191,24 @@ export function FeeDebtsPanel() {
 
       {data.debts.length > 0 ? (
         <div className="space-y-2">
-          <h3 className="text-sm font-extrabold">{t("admin.feeDebts.open")}</h3>
-          <ul className="divide-y divide-border/50 rounded-xl border border-border text-sm">
+          <h3 className="text-[15px] font-bold">{t("admin.feeDebts.open")}</h3>
+          <ul className={listClass}>
             {data.debts.map((d) => (
               <li
                 key={d.id}
-                className="flex flex-wrap items-center justify-between gap-2 px-3 py-3"
+                className="flex flex-wrap items-center justify-between gap-2 py-3"
               >
                 <div className="min-w-0">
                   <p className="font-bold">
                     {d.customer_name || "—"} · {formatEGP(d.amount)}
                   </p>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-[13px] text-muted-foreground">
                     {t(`admin.feeDebts.kind.${d.kind}`)} · {t("adminOps.booking")}{" "}
                     <bdi dir="ltr">{bookingCode(d.booking_id)}</bdi> ·{" "}
                     {adminDate(d.created_at, lang, false)}
                   </p>
                   {d.carried_booking_id ? (
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-[13px] text-muted-foreground">
                       {t("admin.feeDebts.carriedOn")}{" "}
                       <bdi dir="ltr">{bookingCode(d.carried_booking_id)}</bdi>
                     </p>
@@ -201,8 +218,15 @@ export function FeeDebtsPanel() {
                 <button
                   type="button"
                   disabled={busy}
-                  className={`${btn} border border-border`}
-                  onClick={() => setSheet({ kind: "waive", id: d.id })}
+                  className={moneySecondaryButton}
+                  onClick={() =>
+                    setSheet({
+                      kind: "waive",
+                      id: d.id,
+                      name: d.customer_name || "—",
+                      amount: d.amount,
+                    })
+                  }
                 >
                   {t("admin.feeDebts.waive")}
                 </button>
@@ -213,15 +237,15 @@ export function FeeDebtsPanel() {
       ) : null}
 
       {approve ? (
-        <AdminConfirmModal
-          open
+        <MoneyConfirmSheet
           title={t("admin.feeDebts.approveTitle", {
             amount: formatEGP(approve.amount),
             name: approve.name,
           })}
-          body={t("admin.feeDebts.approveBody")}
-          confirmLabel={t("admin.feeDebts.approveButton")}
-          cancelLabel={t("common.back")}
+          name={approve.name}
+          amount={formatEGP(approve.amount)}
+          result={t("admin.feeDebts.approveBody")}
+          confirmLabel={t("admin.feeDebts.confirm")}
           busy={review.isPending}
           onCancel={() => setApprove(null)}
           onConfirm={() =>
@@ -231,20 +255,26 @@ export function FeeDebtsPanel() {
       ) : null}
 
       {sheet ? (
-        <AdminReasonSheet
+        <MoneyConfirmSheet
           title={t(`admin.feeDebts.${sheet.kind === "refund" ? "recordRefund" : sheet.kind}`)}
-          description={t(
+          name={sheet.name}
+          amount={formatEGP(sheet.amount)}
+          result={t(
             sheet.kind === "reject"
               ? "admin.feeDebts.rejectHint"
               : sheet.kind === "refund"
                 ? "admin.feeDebts.recordRefundHint"
                 : "admin.feeDebts.waiveHint",
           )}
-          fieldLabel={
-            sheet.kind === "refund" ? t("admin.paymentSituation.refundReference") : undefined
+          confirmLabel={t(`admin.feeDebts.${sheet.kind === "refund" ? "recordRefund" : sheet.kind}`)}
+          reasonLabel={
+            sheet.kind === "refund"
+              ? t("admin.paymentSituation.refundReference")
+              : t("adminReview.reason")
           }
+          destructive={sheet.kind !== "refund"}
           busy={busy}
-          onClose={() => setSheet(null)}
+          onCancel={() => setSheet(null)}
           onConfirm={(reason) =>
             sheet.kind === "reject"
               ? review.mutate(
