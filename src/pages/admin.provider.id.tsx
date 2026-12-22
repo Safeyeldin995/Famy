@@ -44,6 +44,8 @@ import { HoursCard } from "@/components/admin/providers/HoursCard";
 import { RequestChangesSheet } from "@/components/admin/providers/RequestChangesSheet";
 import { ReviewCard } from "@/components/admin/providers/ReviewItem";
 import {
+  isInactiveServiceStatus,
+  reviewableServices,
   serviceDecision,
   serviceName,
   ServicesReview,
@@ -181,8 +183,12 @@ export function AdminProvider({ id }: { id: string }) {
   const services: any[] = p.services ?? [];
   const certificates = credentials.data?.certificates ?? [];
   const teachingGroups = groupTeachingRows(teaching.data ?? []);
-  const rejectedServiceIds = new Set(
-    services.filter((row) => row.status === "rejected").map((row) => row.service?.id),
+  // Paused or removed services keep their status and are not decided again.
+  const decidedServices = reviewableServices(services);
+  const skippedServiceIds = new Set(
+    services
+      .filter((row) => row.status === "rejected" || isInactiveServiceStatus(row.status))
+      .map((row) => row.service?.id),
   );
   const items: DecisionItem[] = [
     ...documents.map((document) => ({
@@ -191,15 +197,16 @@ export function AdminProvider({ id }: { id: string }) {
       decision: documentDecision(document.status),
       reason: document.rejected_reason,
     })),
-    ...services.map((row) => ({
+    ...decidedServices.map((row) => ({
       kind: "service" as const,
       name: serviceName(row.service),
       decision: serviceDecision(row.status),
       reason: row.rejection_reason,
     })),
     // A rejected service already carries its groups' rejection: list it once.
+    // Groups of a paused or removed service are left out with it.
     ...teachingGroups
-      .filter((group) => !rejectedServiceIds.has(group.first.service_id))
+      .filter((group) => !skippedServiceIds.has(group.first.service_id))
       .map((group) => ({
         kind: "teaching" as const,
         name: teachingGroupLabel(t, group, lang),

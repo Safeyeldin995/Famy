@@ -16,6 +16,22 @@ export function serviceDecision(status: string | null | undefined): ItemDecision
   return status === "rejected" ? "rejected" : "pending";
 }
 
+/** Lifecycle states the provider set after approval (provider_services_status_check). */
+const INACTIVE_SERVICE_STATUSES = new Set(["paused", "removed"]);
+
+/** A paused or removed service is not part of the application decision. */
+export function isInactiveServiceStatus(status: string | null | undefined): boolean {
+  return INACTIVE_SERVICE_STATUSES.has(status ?? "");
+}
+
+/**
+ * The provider services the admin decides on: paused and removed services keep
+ * their stored status and never gate approval (approve-all only updates pending ones).
+ */
+export function reviewableServices<T extends { status?: string | null }>(rows: T[]): T[] {
+  return rows.filter((row) => !isInactiveServiceStatus(row.status));
+}
+
 export function serviceName(service: any): string {
   const lang = currentLang() === "ar" ? "ar" : "en";
   return (
