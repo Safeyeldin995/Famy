@@ -28,7 +28,7 @@ export function AdminSectionShell({
   return (
     <AdminCard>
       <div className="mb-3 flex items-center justify-between gap-2">
-        <h2 className="text-sm font-extrabold text-foreground">{title}</h2>
+        <h2 className="text-[17px] font-bold text-foreground">{title}</h2>
         {count !== undefined ? (
           <span className="rounded-md bg-brand/10 px-2 py-0.5 text-xs font-bold text-brand-text">
             {count}

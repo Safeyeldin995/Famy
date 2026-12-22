@@ -51,7 +51,13 @@ function ProviderManagement() {
     select: (state) => (state.location.search as Record<string, unknown>).queue,
   });
   const queue = isProviderWorkQueueKey(queueParam) ? queueParam : undefined;
-  const [filter, setFilter] = useState<AdminProviderFilter>("pending");
+  // «مقدمو الخدمة» in the sidebar opens the whole directory, «طلبات الانضمام» the pending ones.
+  const view = useRouterState({
+    select: (state) => (state.location.search as Record<string, unknown>).view as string | undefined,
+  });
+  const defaultFilter: AdminProviderFilter = view === "all" ? "all" : "pending";
+  const [filter, setFilter] = useState<AdminProviderFilter>(defaultFilter);
+  useEffect(() => setFilter(defaultFilter), [defaultFilter]);
   const [categorySlug, setCategorySlug] = useState<HomeCategoryId | "">("");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(0);

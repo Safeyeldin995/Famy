@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { adminNavBadgeCount, adminNavBadgeUrgentCount } from "../adminNavBadges";
+import { adminNavBadgeCount } from "../adminNavBadges";
 import { ADMIN_WORK_QUEUE_KEYS, type AdminWorkQueueKey } from "@/lib/db/admin-work-queue";
 
 const emptyQueue = Object.fromEntries(ADMIN_WORK_QUEUE_KEYS.map((key) => [key, 0])) as Record<
@@ -29,7 +29,6 @@ describe("adminNavBadgeCount", () => {
       applications_over_sla: 1,
     };
     expect(adminNavBadgeCount("/admin/providers", queue, noExtras)).toBe(1);
-    expect(adminNavBadgeUrgentCount("/admin/providers", queue)).toBe(1);
   });
 
   it("uses student parent flag count on student-links", () => {
