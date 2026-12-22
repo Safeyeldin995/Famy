@@ -1050,10 +1050,8 @@ export function AdminServices() {
         }}
         options={(["services", "taxonomy", "requirements"] as const).map((key) => ({
           value: key,
-          label:
-            key === "services"
-              ? `${t(`adminCatalog.tabs.${key}`)} ${services.length}`
-              : t(`adminCatalog.tabs.${key}`),
+          label: t(`adminCatalog.tabs.${key}`),
+          count: key === "services" ? services.length : undefined,
         }))}
       />
       {tab === "services" && (
@@ -1151,7 +1149,7 @@ export function AdminServices() {
                   : null,
               }) && (
                 <p className="mb-2">
-                  <AdminStatusBadge tone="warning">
+                  <AdminStatusBadge tone="waiting">
                     {t("admin.services.missingPriceLimits")}
                   </AdminStatusBadge>
                 </p>
@@ -1192,112 +1190,110 @@ export function AdminServices() {
           ) : rows.length === 0 ? (
             <AdminEmptyState title={t(emptyKey)} />
           ) : (
-            <div className={settingsCard}>
-              <AdminResponsiveTable
-                rows={rows}
-                rowKey={(s: any) => s.id}
-                columns={[
-                  {
-                    key: "name",
-                    primary: true,
-                    header: t("adminSettingsUi.name"),
-                    cell: (s: any) => (
-                      <>
-                        <span className="block break-words">{localizedServiceName(s, lang)}</span>
-                        <span className="block text-[13px] font-normal text-muted-foreground">
-                          {localizedCategoryName(s, lang)} ·{" "}
-                          {t(`admin.services.pricingModels.${s.pricing_model}`)}
-                          {catalogView === "outside_launch"
-                            ? ` · ${t("admin.services.catalogViews.outsideLaunchBadge")}`
-                            : ""}
-                        </span>
-                        {hasMissingServicePriceLimits(s) && (
-                          <AdminStatusBadge tone="warning">
-                            {t("admin.services.missingPriceLimits")}
-                          </AdminStatusBadge>
-                        )}
-                      </>
-                    ),
-                  },
-                  {
-                    key: "status",
-                    badge: true,
-                    header: t("adminSettingsUi.status"),
-                    nowrap: true,
-                    cell: (s: any) => (
-                      <AdminStatusBadge tone={s.is_active ? "success" : "neutral"}>
-                        {s.is_active
-                          ? t("admin.services.catalogViews.statusActive")
-                          : t("admin.services.catalogViews.statusInactive")}
-                      </AdminStatusBadge>
-                    ),
-                  },
-                  {
-                    key: "price",
-                    header: t("adminSettingsUi.price"),
-                    cell: (s: any) =>
-                      t("adminCatalog.priceRange", {
-                        min: s.minimum_price ?? s.base_price ?? "—",
-                        max: s.maximum_price ?? s.base_price ?? "—",
-                      }),
-                  },
-                  {
-                    key: "duration",
-                    header: t("adminSettingsUi.duration"),
-                    cell: (s: any) =>
-                      s.fixed_start_time
-                        ? t("adminCatalog.packageHours", {
-                            start: catalogTime(s.fixed_start_time, lang),
-                            end: catalogTime(packageEnd(s.fixed_start_time, s.duration_min), lang),
-                          })
-                        : t("adminCatalog.duration", { count: s.duration_min }),
-                  },
-                ]}
-                actions={(s: any) => (
-                  <>
-                    <button onClick={() => setDetailsId(s.id)} className={rowButton}>
-                      {t("admin.services.catalogViews.detailsSummary")}
+            <AdminResponsiveTable
+              rows={rows}
+              rowKey={(s: any) => s.id}
+              columns={[
+                {
+                  key: "name",
+                  primary: true,
+                  header: t("adminSettingsUi.name"),
+                  cell: (s: any) => (
+                    <>
+                      <span className="block break-words">{localizedServiceName(s, lang)}</span>
+                      <span className="block text-[13px] font-normal text-muted-foreground">
+                        {localizedCategoryName(s, lang)} ·{" "}
+                        {t(`admin.services.pricingModels.${s.pricing_model}`)}
+                        {catalogView === "outside_launch"
+                          ? ` · ${t("admin.services.catalogViews.outsideLaunchBadge")}`
+                          : ""}
+                      </span>
+                      {hasMissingServicePriceLimits(s) && (
+                        <AdminStatusBadge tone="waiting">
+                          {t("admin.services.missingPriceLimits")}
+                        </AdminStatusBadge>
+                      )}
+                    </>
+                  ),
+                },
+                {
+                  key: "status",
+                  badge: true,
+                  header: t("adminSettingsUi.status"),
+                  nowrap: true,
+                  cell: (s: any) => (
+                    <AdminStatusBadge tone={s.is_active ? "ok" : "neutral"}>
+                      {s.is_active
+                        ? t("admin.services.catalogViews.statusActive")
+                        : t("admin.services.catalogViews.statusInactive")}
+                    </AdminStatusBadge>
+                  ),
+                },
+                {
+                  key: "price",
+                  header: t("adminSettingsUi.price"),
+                  cell: (s: any) =>
+                    t("adminCatalog.priceRange", {
+                      min: s.minimum_price ?? s.base_price ?? "—",
+                      max: s.maximum_price ?? s.base_price ?? "—",
+                    }),
+                },
+                {
+                  key: "duration",
+                  header: t("adminSettingsUi.duration"),
+                  cell: (s: any) =>
+                    s.fixed_start_time
+                      ? t("adminCatalog.packageHours", {
+                          start: catalogTime(s.fixed_start_time, lang),
+                          end: catalogTime(packageEnd(s.fixed_start_time, s.duration_min), lang),
+                        })
+                      : t("adminCatalog.duration", { count: s.duration_min }),
+                },
+              ]}
+              actions={(s: any) => (
+                <>
+                  <button onClick={() => setDetailsId(s.id)} className={rowButton}>
+                    {t("admin.services.catalogViews.detailsSummary")}
+                  </button>
+                  <button onClick={() => startEdit(s)} className={rowButton}>
+                    {t("common.edit")}
+                  </button>
+                  {catalogView === "launch" && (
+                    <button
+                      disabled={setActive.isPending}
+                      aria-pressed={s.is_active}
+                      title={t("admin.services.catalogViews.toggleHint")}
+                      onClick={() => {
+                        if (s.is_active) setConfirmDeactivateId(s.id);
+                        else
+                          setActive.mutate(
+                            { id: s.id, active: true },
+                            { onError: (e: any) => toast.error(dbErrorMessage(e, t)) },
+                          );
+                      }}
+                      className={s.is_active ? rowDangerButton : rowButton}
+                    >
+                      {setActive.isPending
+                        ? t("admin.cancellationReasons.saving")
+                        : s.is_active
+                          ? t("admin.services.catalogViews.deactivateLaunch")
+                          : t("admin.services.catalogViews.activateLaunch")}
                     </button>
-                    <button onClick={() => startEdit(s)} className={rowButton}>
-                      {t("common.edit")}
+                  )}
+                  {catalogView !== "launch" && s.is_active && (
+                    <button
+                      disabled={setActive.isPending}
+                      onClick={() => setConfirmDeactivateId(s.id)}
+                      className={rowDangerButton}
+                    >
+                      {setActive.isPending
+                        ? t("admin.cancellationReasons.saving")
+                        : t("admin.cancellationReasons.deactivate")}
                     </button>
-                    {catalogView === "launch" && (
-                      <button
-                        disabled={setActive.isPending}
-                        aria-pressed={s.is_active}
-                        title={t("admin.services.catalogViews.toggleHint")}
-                        onClick={() => {
-                          if (s.is_active) setConfirmDeactivateId(s.id);
-                          else
-                            setActive.mutate(
-                              { id: s.id, active: true },
-                              { onError: (e: any) => toast.error(dbErrorMessage(e, t)) },
-                            );
-                        }}
-                        className={s.is_active ? rowDangerButton : rowButton}
-                      >
-                        {setActive.isPending
-                          ? t("admin.cancellationReasons.saving")
-                          : s.is_active
-                            ? t("admin.services.catalogViews.deactivateLaunch")
-                            : t("admin.services.catalogViews.activateLaunch")}
-                      </button>
-                    )}
-                    {catalogView !== "launch" && s.is_active && (
-                      <button
-                        disabled={setActive.isPending}
-                        onClick={() => setConfirmDeactivateId(s.id)}
-                        className={rowDangerButton}
-                      >
-                        {setActive.isPending
-                          ? t("admin.cancellationReasons.saving")
-                          : t("admin.cancellationReasons.deactivate")}
-                      </button>
-                    )}
-                  </>
-                )}
-              />
-            </div>
+                  )}
+                </>
+              )}
+            />
           )}
           {deactivating && (
             <CatalogConfirm

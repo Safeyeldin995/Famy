@@ -12,7 +12,6 @@ import {
   primaryButton,
   rowButton,
   rowDangerButton,
-  settingsCard,
   settingsScreen,
 } from "@/components/admin/settings/ui";
 import { createFileRoute } from "@tanstack/react-router";
@@ -892,134 +891,132 @@ function AdminPromoCodes() {
       ) : rows.length === 0 ? (
         <AdminEmptyState title={t("admin.promoCodes.noResults")} />
       ) : (
-        <div className={settingsCard}>
-          <AdminResponsiveTable
-            rows={rows}
-            rowKey={(p) => p.id}
-            columns={[
-              {
-                key: "code",
-                primary: true,
-                header: t("admin.cancellationReasons.code"),
-                cell: (p) => (
-                  <>
-                    <span className="flex items-center gap-1">
-                      <span dir="ltr" className="font-mono font-bold">
-                        {p.code}
-                      </span>
-                      <button
-                        onClick={() => copyCode(p.code)}
-                        className="focus-ring text-muted-foreground"
-                        aria-label={t("admin.promoCodes.copyCode")}
-                      >
-                        <Copy className="h-4 w-4" aria-hidden="true" />
-                      </button>
+        <AdminResponsiveTable
+          rows={rows}
+          rowKey={(p) => p.id}
+          columns={[
+            {
+              key: "code",
+              primary: true,
+              header: t("admin.cancellationReasons.code"),
+              cell: (p) => (
+                <>
+                  <span className="flex items-center gap-1">
+                    <span dir="ltr" className="font-mono font-bold">
+                      {p.code}
                     </span>
-                    <span className="block text-[13px] font-normal text-muted-foreground">
-                      {i18n.language.startsWith("ar") ? p.description_ar : p.description_en}
-                    </span>
-                  </>
-                ),
-              },
-              {
-                key: "status",
-                badge: true,
-                header: t("adminSettingsUi.status"),
-                nowrap: true,
-                cell: (p) => (
-                  <span className="flex flex-wrap gap-1">
-                    <AdminStatusBadge tone={p.is_active ? "success" : "neutral"}>
-                      {p.is_active
-                        ? t("admin.customers.filterActive")
-                        : t("admin.cancellationReasons.inactive")}
-                    </AdminStatusBadge>
-                    {p.is_featured && (
-                      <AdminStatusBadge tone="info">
-                        {t("admin.promoCodes.featured")}
-                      </AdminStatusBadge>
-                    )}
+                    <button
+                      onClick={() => copyCode(p.code)}
+                      className="focus-ring text-muted-foreground"
+                      aria-label={t("admin.promoCodes.copyCode")}
+                    >
+                      <Copy className="h-4 w-4" aria-hidden="true" />
+                    </button>
                   </span>
+                  <span className="block text-[13px] font-normal text-muted-foreground">
+                    {i18n.language.startsWith("ar") ? p.description_ar : p.description_en}
+                  </span>
+                </>
+              ),
+            },
+            {
+              key: "status",
+              badge: true,
+              header: t("adminSettingsUi.status"),
+              nowrap: true,
+              cell: (p) => (
+                <span className="flex flex-wrap gap-1">
+                  <AdminStatusBadge tone={p.is_active ? "ok" : "neutral"}>
+                    {p.is_active
+                      ? t("admin.customers.filterActive")
+                      : t("admin.cancellationReasons.inactive")}
+                  </AdminStatusBadge>
+                  {p.is_featured && (
+                    <AdminStatusBadge tone="neutral">
+                      {t("admin.promoCodes.featured")}
+                    </AdminStatusBadge>
+                  )}
+                </span>
+              ),
+            },
+            {
+              key: "discount",
+              header: t("adminCatalog.promoValue"),
+              nowrap: true,
+              cell: (p) =>
+                t(
+                  p.discount_type === "percentage"
+                    ? "adminCatalog.discountPercent"
+                    : "adminCatalog.discountFixed",
+                  { value: p.discount_value },
                 ),
-              },
-              {
-                key: "discount",
-                header: t("adminCatalog.promoValue"),
-                nowrap: true,
-                cell: (p) =>
-                  t(
-                    p.discount_type === "percentage"
-                      ? "adminCatalog.discountPercent"
-                      : "adminCatalog.discountFixed",
-                    { value: p.discount_value },
-                  ),
-              },
-              { key: "scope", header: t("admin.promoCodes.scope"), cell: (p) => scopeSummary(p) },
-              {
-                key: "ends",
-                header: t("admin.promoCodes.expiresAt"),
-                cell: (p) =>
-                  p.expires_at
-                    ? catalogDate(p.expires_at, i18n.language)
-                    : t("adminCatalog.noExpiry"),
-              },
-              {
-                key: "usage",
-                header: t("adminSettingsUi.usage"),
-                cell: (p) => (
-                  <>
-                    <span className="block">
-                      {t("adminCatalog.usage", {
-                        used: p.usage_count,
-                        total: p.total_usage_limit ?? t("adminCatalog.unlimited"),
-                      })}
-                    </span>
-                    <span className="block text-[13px] text-muted-foreground">
-                      {[
-                        p.total_usage_limit != null
-                          ? t("admin.promoCodes.remaining", {
-                              count: Math.max(0, p.total_usage_limit - p.usage_count),
-                            })
-                          : null,
-                        p.usage_limit_per_customer != null
-                          ? t("admin.promoCodes.perCustomer", {
-                              count: p.usage_limit_per_customer,
-                            })
-                          : null,
-                        p.first_booking_only ? t("admin.promoCodes.firstBookingOnly") : null,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </span>
-                  </>
-                ),
-              },
-            ]}
-            actions={(p) => (
-              <>
-                <button onClick={() => startEdit(p)} className={rowButton}>
-                  {t("common.edit")}
+            },
+            { key: "scope", header: t("admin.promoCodes.scope"), cell: (p) => scopeSummary(p) },
+            {
+              key: "ends",
+              header: t("admin.promoCodes.expiresAt"),
+              cell: (p) =>
+                p.expires_at
+                  ? catalogDate(p.expires_at, i18n.language)
+                  : t("adminCatalog.noExpiry"),
+            },
+            {
+              key: "usage",
+              header: t("adminSettingsUi.usage"),
+              cell: (p) => (
+                <>
+                  <span className="block">
+                    {t("adminCatalog.usage", {
+                      used: p.usage_count,
+                      total: p.total_usage_limit ?? t("adminCatalog.unlimited"),
+                    })}
+                  </span>
+                  <span className="block text-[13px] text-muted-foreground">
+                    {[
+                      p.total_usage_limit != null
+                        ? t("admin.promoCodes.remaining", {
+                            count: Math.max(0, p.total_usage_limit - p.usage_count),
+                          })
+                        : null,
+                      p.usage_limit_per_customer != null
+                        ? t("admin.promoCodes.perCustomer", {
+                            count: p.usage_limit_per_customer,
+                          })
+                        : null,
+                      p.first_booking_only ? t("admin.promoCodes.firstBookingOnly") : null,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </span>
+                </>
+              ),
+            },
+          ]}
+          actions={(p) => (
+            <>
+              <button onClick={() => startEdit(p)} className={rowButton}>
+                {t("common.edit")}
+              </button>
+              {p.is_active ? (
+                <button
+                  disabled={setActive.isPending}
+                  onClick={() => setConfirmDeactivateId(p.id)}
+                  className={rowDangerButton}
+                >
+                  {t("admin.cancellationReasons.deactivate")}
                 </button>
-                {p.is_active ? (
-                  <button
-                    disabled={setActive.isPending}
-                    onClick={() => setConfirmDeactivateId(p.id)}
-                    className={rowDangerButton}
-                  >
-                    {t("admin.cancellationReasons.deactivate")}
-                  </button>
-                ) : (
-                  <button
-                    disabled={setActive.isPending}
-                    onClick={() => activate(p)}
-                    className={rowButton}
-                  >
-                    {t("admin.cancellationReasons.activate")}
-                  </button>
-                )}
-              </>
-            )}
-          />
-        </div>
+              ) : (
+                <button
+                  disabled={setActive.isPending}
+                  onClick={() => activate(p)}
+                  className={rowButton}
+                >
+                  {t("admin.cancellationReasons.activate")}
+                </button>
+              )}
+            </>
+          )}
+        />
       )}
 
       <AdminConfirmModal

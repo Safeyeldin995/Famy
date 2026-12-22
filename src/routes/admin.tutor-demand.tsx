@@ -5,7 +5,7 @@ import { QueryError } from "@/components/famio/QueryError";
 import { adminDate } from "@/components/admin/adminPresentation";
 import { AdminResponsiveTable } from "@/components/admin/AdminTable";
 import { AdminEmptyState } from "@/components/admin/AdminEmptyState";
-import { FilterMenu, settingsCard, settingsScreen } from "@/components/admin/settings/ui";
+import { FilterMenu, settingsScreen } from "@/components/admin/settings/ui";
 import {
   filterTutorDemand,
   useAdminTutorDemand,
@@ -83,43 +83,41 @@ function AdminTutorDemand() {
       {rows.length === 0 ? (
         <AdminEmptyState title={t("adminTutorDemand.empty")} />
       ) : (
-        <div className={settingsCard}>
-          <AdminResponsiveTable
-            rows={rows}
-            rowKey={(row) => `${row.service_id}-${rows.indexOf(row)}`}
-            columns={[
-              { key: "service", primary: true, header: t("adminSettingsUi.name"), cell: details },
-              {
-                key: "mode",
-                header: t("adminTutorDemand.mode"),
-                cell: (row) =>
-                  row.service_mode === "online"
-                    ? t("adminTutorDemand.online")
-                    : t("adminTutorDemand.inPerson"),
-              },
-              {
-                key: "customers",
-                header: t("onlineNationwide.adminWaitlistCustomers"),
-                nowrap: true,
-                cell: (row) => t("adminTutorDemand.customers", { count: row.customers }),
-              },
-              {
-                key: "requests",
-                header: t("adminSettingsUi.requests"),
-                nowrap: true,
-                cell: (row) => t("adminTutorDemand.requests", { count: row.open_requests }),
-              },
-              {
-                key: "latest",
-                header: t("onlineNationwide.adminWaitlistLatest"),
-                cell: (row) =>
-                  t("adminTutorDemand.lastRequest", {
-                    date: adminDate(row.last_requested_at, i18n.language, false),
-                  }),
-              },
-            ]}
-          />
-        </div>
+        <AdminResponsiveTable
+          rows={rows}
+          rowKey={(row) => `${row.service_id}-${rows.indexOf(row)}`}
+          columns={[
+            { key: "service", primary: true, header: t("adminSettingsUi.name"), cell: details },
+            {
+              key: "mode",
+              header: t("adminTutorDemand.mode"),
+              cell: (row) =>
+                row.service_mode === "online"
+                  ? t("adminTutorDemand.online")
+                  : t("adminTutorDemand.inPerson"),
+            },
+            {
+              key: "customers",
+              header: t("onlineNationwide.adminWaitlistCustomers"),
+              nowrap: true,
+              cell: (row) => t("adminTutorDemand.customers", { count: row.customers }),
+            },
+            {
+              key: "requests",
+              header: t("adminSettingsUi.requests"),
+              nowrap: true,
+              cell: (row) => t("adminTutorDemand.requests", { count: row.open_requests }),
+            },
+            {
+              key: "latest",
+              header: t("onlineNationwide.adminWaitlistLatest"),
+              cell: (row) =>
+                t("adminTutorDemand.lastRequest", {
+                  date: adminDate(row.last_requested_at, i18n.language, false),
+                }),
+            },
+          ]}
+        />
       )}
     </div>
   );

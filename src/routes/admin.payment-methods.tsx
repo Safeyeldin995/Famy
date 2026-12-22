@@ -12,7 +12,6 @@ import {
   primaryButton,
   rowButton,
   rowDangerButton,
-  settingsCard,
   settingsScreen,
 } from "@/components/admin/settings/ui";
 import { createFileRoute } from "@tanstack/react-router";
@@ -493,110 +492,107 @@ function AdminPaymentMethods() {
       ) : rows.length === 0 ? (
         <AdminEmptyState title={t("admin.paymentMethods.noResults")} />
       ) : (
-        <div className={settingsCard}>
-          <AdminResponsiveTable
-            rows={rows}
-            rowKey={(m) => m.id}
-            columns={[
-              {
-                key: "name",
-                primary: true,
-                header: t("adminSettingsUi.name"),
-                cell: (m) => {
-                  const Icon = typeIcon(m.method_type);
-                  return (
-                    <span className="flex items-center gap-2">
-                      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      <span>{catalogName(m, i18n.language)}</span>
-                      <span dir="ltr" className="text-[13px] font-normal text-muted-foreground">
-                        {m.code}
-                      </span>
+        <AdminResponsiveTable
+          rows={rows}
+          rowKey={(m) => m.id}
+          columns={[
+            {
+              key: "name",
+              primary: true,
+              header: t("adminSettingsUi.name"),
+              cell: (m) => {
+                const Icon = typeIcon(m.method_type);
+                return (
+                  <span className="flex items-center gap-2">
+                    <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>{catalogName(m, i18n.language)}</span>
+                    <span dir="ltr" className="text-[13px] font-normal text-muted-foreground">
+                      {m.code}
                     </span>
-                  );
-                },
-              },
-              {
-                key: "status",
-                badge: true,
-                header: t("adminSettingsUi.status"),
-                nowrap: true,
-                cell: (m) => (
-                  <span className="flex flex-wrap gap-1">
-                    <AdminStatusBadge tone={m.is_active ? "success" : "neutral"}>
-                      {m.is_active
-                        ? t("admin.customers.filterActive")
-                        : t("admin.cancellationReasons.inactive")}
-                    </AdminStatusBadge>
-                    {m.is_default && (
-                      <AdminStatusBadge tone="info">
-                        {t("admin.paymentMethods.default")}
-                      </AdminStatusBadge>
-                    )}
                   </span>
-                ),
+                );
               },
-              {
-                key: "type",
-                header: t("admin.paymentMethods.type"),
-                cell: (m) =>
-                  t(METHOD_TYPES.find((mt) => mt.value === m.method_type)?.labelKey ?? ""),
-              },
-            ]}
-            actions={(m) => {
-              const i = rows.indexOf(m);
-              return (
-                <>
+            },
+            {
+              key: "status",
+              badge: true,
+              header: t("adminSettingsUi.status"),
+              nowrap: true,
+              cell: (m) => (
+                <span className="flex flex-wrap gap-1">
+                  <AdminStatusBadge tone={m.is_active ? "ok" : "neutral"}>
+                    {m.is_active
+                      ? t("admin.customers.filterActive")
+                      : t("admin.cancellationReasons.inactive")}
+                  </AdminStatusBadge>
+                  {m.is_default && (
+                    <AdminStatusBadge tone="neutral">
+                      {t("admin.paymentMethods.default")}
+                    </AdminStatusBadge>
+                  )}
+                </span>
+              ),
+            },
+            {
+              key: "type",
+              header: t("admin.paymentMethods.type"),
+              cell: (m) => t(METHOD_TYPES.find((mt) => mt.value === m.method_type)?.labelKey ?? ""),
+            },
+          ]}
+          actions={(m) => {
+            const i = rows.indexOf(m);
+            return (
+              <>
+                <button
+                  disabled={i === 0 || setOrder.isPending}
+                  onClick={() => move(i, -1)}
+                  aria-label={t("admin.cancellationReasons.moveUp")}
+                  className={rowButton}
+                >
+                  <ArrowUp className="h-4 w-4" aria-hidden="true" />
+                </button>
+                <button
+                  disabled={i === rows.length - 1 || setOrder.isPending}
+                  onClick={() => move(i, 1)}
+                  aria-label={t("admin.cancellationReasons.moveDown")}
+                  className={rowButton}
+                >
+                  <ArrowDown className="h-4 w-4" aria-hidden="true" />
+                </button>
+                {m.is_active && !m.is_default && (
+                  <button onClick={() => setConfirmDefaultId(m.id)} className={rowButton}>
+                    {t("admin.paymentMethods.setDefault")}
+                  </button>
+                )}
+                <button onClick={() => startEdit(m)} className={rowButton}>
+                  {t("common.edit")}
+                </button>
+                {m.is_active ? (
                   <button
-                    disabled={i === 0 || setOrder.isPending}
-                    onClick={() => move(i, -1)}
-                    aria-label={t("admin.cancellationReasons.moveUp")}
+                    disabled={setActive.isPending}
+                    onClick={() => setConfirmDeactivateId(m.id)}
+                    className={rowDangerButton}
+                  >
+                    {t("admin.cancellationReasons.deactivate")}
+                  </button>
+                ) : (
+                  <button
+                    disabled={setActive.isPending || m.method_type === "online"}
+                    title={
+                      m.method_type === "online"
+                        ? t("admin.paymentMethods.onlineNotImplementedShort")
+                        : undefined
+                    }
+                    onClick={() => activate(m)}
                     className={rowButton}
                   >
-                    <ArrowUp className="h-4 w-4" aria-hidden="true" />
+                    {t("admin.cancellationReasons.activate")}
                   </button>
-                  <button
-                    disabled={i === rows.length - 1 || setOrder.isPending}
-                    onClick={() => move(i, 1)}
-                    aria-label={t("admin.cancellationReasons.moveDown")}
-                    className={rowButton}
-                  >
-                    <ArrowDown className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                  {m.is_active && !m.is_default && (
-                    <button onClick={() => setConfirmDefaultId(m.id)} className={rowButton}>
-                      {t("admin.paymentMethods.setDefault")}
-                    </button>
-                  )}
-                  <button onClick={() => startEdit(m)} className={rowButton}>
-                    {t("common.edit")}
-                  </button>
-                  {m.is_active ? (
-                    <button
-                      disabled={setActive.isPending}
-                      onClick={() => setConfirmDeactivateId(m.id)}
-                      className={rowDangerButton}
-                    >
-                      {t("admin.cancellationReasons.deactivate")}
-                    </button>
-                  ) : (
-                    <button
-                      disabled={setActive.isPending || m.method_type === "online"}
-                      title={
-                        m.method_type === "online"
-                          ? t("admin.paymentMethods.onlineNotImplementedShort")
-                          : undefined
-                      }
-                      onClick={() => activate(m)}
-                      className={rowButton}
-                    >
-                      {t("admin.cancellationReasons.activate")}
-                    </button>
-                  )}
-                </>
-              );
-            }}
-          />
-        </div>
+                )}
+              </>
+            );
+          }}
+        />
       )}
 
       <AdminConfirmModal

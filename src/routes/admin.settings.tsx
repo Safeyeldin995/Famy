@@ -710,6 +710,11 @@ function CategoriesSection() {
   const [sortOrder, setSortOrder] = useState<number | "">("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
+  const liveErrors: Record<string, string> = editing
+    ? { ...validateCategoryEdit({ name_en: nameEn, name_ar: nameAr, sort_order: sortOrder }, t) }
+    : {};
+  const shownErrors = { ...liveErrors, ...fieldErrors };
+
   return (
     <SectionCard
       title={t("admin.settings.categoriesTitle")}
@@ -745,8 +750,8 @@ function CategoriesSection() {
                       placeholder={t("admin.cancellationReasons.nameEn")}
                       className="h-9 w-full rounded-lg border border-border bg-surface px-2 text-sm"
                     />
-                    {fieldErrors.name_en ? (
-                      <p className="mt-1 text-[13px] font-semibold text-brand-text">{fieldErrors.name_en}</p>
+                    {shownErrors.name_en ? (
+                      <p className="mt-1 text-[13px] font-semibold text-brand-text">{shownErrors.name_en}</p>
                     ) : null}
                   </div>
                   <div>
@@ -764,8 +769,8 @@ function CategoriesSection() {
                       dir="rtl"
                       className="h-9 w-full rounded-lg border border-border bg-surface px-2 text-sm"
                     />
-                    {fieldErrors.name_ar ? (
-                      <p className="mt-1 text-[13px] font-semibold text-brand-text">{fieldErrors.name_ar}</p>
+                    {shownErrors.name_ar ? (
+                      <p className="mt-1 text-[13px] font-semibold text-brand-text">{shownErrors.name_ar}</p>
                     ) : null}
                   </div>
                   <label className="block text-[13px] font-bold text-muted-foreground">
@@ -789,9 +794,9 @@ function CategoriesSection() {
                       }}
                       className="mt-1 h-9 w-24 rounded-lg border border-border bg-surface px-2 text-sm"
                     />
-                    {fieldErrors.sort_order ? (
+                    {shownErrors.sort_order ? (
                       <p className="mt-1 text-[13px] font-semibold text-brand-text">
-                        {fieldErrors.sort_order}
+                        {shownErrors.sort_order}
                       </p>
                     ) : null}
                   </label>

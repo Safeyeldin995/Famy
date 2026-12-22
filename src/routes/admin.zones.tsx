@@ -748,93 +748,91 @@ function AdminZones() {
       ) : rows.length === 0 ? (
         <AdminEmptyState title={t("admin.zones.noResults")} />
       ) : (
-        <div className={settingsCard}>
-          <AdminResponsiveTable
-            rows={rows}
-            rowKey={(z: any) => z.id}
-            columns={[
-              {
-                key: "name",
-                primary: true,
-                header: t("adminSettingsUi.name"),
-                cell: (z: any) => (
-                  <span className="flex flex-wrap items-center gap-1.5">
-                    <span>{catalogName(z, i18n.language)}</span>
-                    {z.is_active && <ZoneServicesWarning zoneId={z.id} />}
-                  </span>
-                ),
-              },
-              {
-                key: "status",
-                badge: true,
-                header: t("adminSettingsUi.status"),
-                nowrap: true,
-                cell: (z: any) => (
-                  <AdminStatusBadge tone={z.is_active ? "success" : "neutral"}>
-                    {z.is_active
-                      ? t("admin.customers.filterActive")
-                      : t("admin.cancellationReasons.inactive")}
-                  </AdminStatusBadge>
-                ),
-              },
-              {
-                key: "coverage",
-                header: t("admin.zones.coverage"),
-                cell: (z: any) => (
-                  <>
-                    <ZoneCoverageSummary zoneId={z.id} />
-                    {combinationsQ.isSuccess ? (
-                      <ZoneCombinationsSummary
-                        zoneId={z.id}
-                        combinations={combinationsQ.data ?? []}
-                        zones={zones}
-                      />
-                    ) : null}
-                  </>
-                ),
-              },
-              {
-                key: "boundary",
-                header: t("adminSettingsUi.boundary"),
-                cell: (z: any) =>
-                  z.boundary_type === "polygon"
-                    ? t("admin.zones.polygonMode")
-                    : t("admin.zones.radiusAndFee", { radius: z.radius_km, fee: z.travel_fee }),
-              },
-            ]}
-            actions={(z: any) => (
-              <>
-                <button
-                  onClick={() => setCoverageZoneId(coverageZoneId === z.id ? null : z.id)}
-                  aria-pressed={coverageZoneId === z.id}
-                  className={rowButton}
-                >
-                  {coverageZoneId === z.id
-                    ? t("admin.zones.hideCoverage")
-                    : t("admin.zones.coverage")}
-                </button>
-                <button onClick={() => startEdit(z)} className={rowButton}>
-                  {t("common.edit")}
-                </button>
-                <ConfirmCatalogButton
-                  description={t("adminCatalog.zoneImpact")}
-                  disabled={setActive.isPending}
-                  onConfirm={() =>
-                    setActive.mutate(
-                      { id: z.id, active: !z.is_active },
-                      { onError: (e: any) => toast.error(dbErrorMessage(e, t)) },
-                    )
-                  }
-                  className={z.is_active ? rowDangerButton : rowButton}
-                >
+        <AdminResponsiveTable
+          rows={rows}
+          rowKey={(z: any) => z.id}
+          columns={[
+            {
+              key: "name",
+              primary: true,
+              header: t("adminSettingsUi.name"),
+              cell: (z: any) => (
+                <span className="flex flex-wrap items-center gap-1.5">
+                  <span>{catalogName(z, i18n.language)}</span>
+                  {z.is_active && <ZoneServicesWarning zoneId={z.id} />}
+                </span>
+              ),
+            },
+            {
+              key: "status",
+              badge: true,
+              header: t("adminSettingsUi.status"),
+              nowrap: true,
+              cell: (z: any) => (
+                <AdminStatusBadge tone={z.is_active ? "ok" : "neutral"}>
                   {z.is_active
-                    ? t("admin.cancellationReasons.deactivate")
-                    : t("admin.cancellationReasons.activate")}
-                </ConfirmCatalogButton>
-              </>
-            )}
-          />
-        </div>
+                    ? t("admin.customers.filterActive")
+                    : t("admin.cancellationReasons.inactive")}
+                </AdminStatusBadge>
+              ),
+            },
+            {
+              key: "coverage",
+              header: t("admin.zones.coverage"),
+              cell: (z: any) => (
+                <>
+                  <ZoneCoverageSummary zoneId={z.id} />
+                  {combinationsQ.isSuccess ? (
+                    <ZoneCombinationsSummary
+                      zoneId={z.id}
+                      combinations={combinationsQ.data ?? []}
+                      zones={zones}
+                    />
+                  ) : null}
+                </>
+              ),
+            },
+            {
+              key: "boundary",
+              header: t("adminSettingsUi.boundary"),
+              cell: (z: any) =>
+                z.boundary_type === "polygon"
+                  ? t("admin.zones.polygonMode")
+                  : t("admin.zones.radiusAndFee", { radius: z.radius_km, fee: z.travel_fee }),
+            },
+          ]}
+          actions={(z: any) => (
+            <>
+              <button
+                onClick={() => setCoverageZoneId(coverageZoneId === z.id ? null : z.id)}
+                aria-pressed={coverageZoneId === z.id}
+                className={rowButton}
+              >
+                {coverageZoneId === z.id
+                  ? t("admin.zones.hideCoverage")
+                  : t("admin.zones.coverage")}
+              </button>
+              <button onClick={() => startEdit(z)} className={rowButton}>
+                {t("common.edit")}
+              </button>
+              <ConfirmCatalogButton
+                description={t("adminCatalog.zoneImpact")}
+                disabled={setActive.isPending}
+                onConfirm={() =>
+                  setActive.mutate(
+                    { id: z.id, active: !z.is_active },
+                    { onError: (e: any) => toast.error(dbErrorMessage(e, t)) },
+                  )
+                }
+                className={z.is_active ? rowDangerButton : rowButton}
+              >
+                {z.is_active
+                  ? t("admin.cancellationReasons.deactivate")
+                  : t("admin.cancellationReasons.activate")}
+              </ConfirmCatalogButton>
+            </>
+          )}
+        />
       )}
       {!creating && !editingId && (
         <>

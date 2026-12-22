@@ -5,7 +5,7 @@ import { catalogScreen } from "@/components/admin/CatalogControls";
 import { AdminFilterPills } from "@/components/admin/AdminFilterPills";
 
 /** Page root for the growth and settings screens: 15px body, 14px tables, nothing under 13px. */
-export const settingsScreen = `${catalogScreen} !text-[15px] [&_.text-xs]:text-[13px] [&_th]:text-[13px] [&_td]:text-sm [&_dt]:text-[13px]`;
+export const settingsScreen = `${catalogScreen} !text-[15px] sm:!px-7 [&_.text-xs]:text-[13px] [&_th]:text-[13px] [&_td]:text-sm [&_dt]:text-[13px]`;
 export const settingsCard = "rounded-[18px] bg-surface p-5";
 export const sectionTitle = "text-[17px] font-bold";
 export const rowButton =
@@ -38,11 +38,12 @@ export function StatusTabs({
       value={value}
       onChange={onChange}
       options={[
-        { value: "all", label: `${t("admin.providers.filterAll")} ${rows.length}` },
-        { value: "active", label: `${t("admin.customers.filterActive")} ${active}` },
+        { value: "all", label: t("admin.providers.filterAll"), count: rows.length },
+        { value: "active", label: t("admin.customers.filterActive"), count: active },
         {
           value: "inactive",
-          label: `${t("admin.cancellationReasons.inactive")} ${rows.length - active}`,
+          label: t("admin.cancellationReasons.inactive"),
+          count: rows.length - active,
         },
       ]}
     />

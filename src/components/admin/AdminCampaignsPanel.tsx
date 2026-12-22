@@ -40,10 +40,10 @@ const CAMPAIGN_TARGETS: CampaignTarget[] = [
 
 const STATUS_TONE: Record<string, AdminTone> = {
   draft: "neutral",
-  scheduled: "warning",
-  sending: "warning",
-  sent: "success",
-  cancelled: "danger",
+  scheduled: "waiting",
+  sending: "waiting",
+  sent: "ok",
+  cancelled: "problem",
 };
 
 function toDatetimeLocal(): string {

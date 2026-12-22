@@ -5,7 +5,6 @@ import { AdminEmptyState } from "@/components/admin/AdminEmptyState";
 import {
   rowButton,
   sectionTitle,
-  settingsCard,
   settingsScreen,
 } from "@/components/admin/settings/ui";
 import {
@@ -36,45 +35,43 @@ function AdminAreaRequests() {
       {clusters.length === 0 ? (
         <AdminEmptyState title={t("adminAreaRequests.empty")} />
       ) : (
-        <div className={settingsCard}>
-          <AdminResponsiveTable
-            rows={clusters}
-            rowKey={(c) => c.key}
-            columns={[
-              {
-                key: "customers",
-                primary: true,
-                header: t("onlineNationwide.adminWaitlistCustomers"),
-                cell: (c) => t("adminAreaRequests.customers", { count: c.customers }),
-              },
-              {
-                key: "requests",
-                header: t("onlineNationwide.adminWaitlistLatest"),
-                cell: (c) =>
-                  t("adminAreaRequests.requestsLatest", {
-                    count: c.requests,
-                    date: date(c.latestAt),
-                  }),
-              },
-              {
-                key: "point",
-                header: t("adminSettingsUi.location"),
-                nowrap: true,
-                cell: (c) => <bdi dir="ltr">{`${c.lat.toFixed(4)}, ${c.lng.toFixed(4)}`}</bdi>,
-              },
-            ]}
-            actions={(c) => (
-              <a
-                href={`https://www.google.com/maps?q=${c.lat},${c.lng}`}
-                target="_blank"
-                rel="noreferrer"
-                className={rowButton}
-              >
-                {t("adminAreaRequests.openMap")}
-              </a>
-            )}
-          />
-        </div>
+        <AdminResponsiveTable
+          rows={clusters}
+          rowKey={(c) => c.key}
+          columns={[
+            {
+              key: "customers",
+              primary: true,
+              header: t("onlineNationwide.adminWaitlistCustomers"),
+              cell: (c) => t("adminAreaRequests.customers", { count: c.customers }),
+            },
+            {
+              key: "requests",
+              header: t("onlineNationwide.adminWaitlistLatest"),
+              cell: (c) =>
+                t("adminAreaRequests.requestsLatest", {
+                  count: c.requests,
+                  date: date(c.latestAt),
+                }),
+            },
+            {
+              key: "point",
+              header: t("adminSettingsUi.location"),
+              nowrap: true,
+              cell: (c) => <bdi dir="ltr">{`${c.lat.toFixed(4)}, ${c.lng.toFixed(4)}`}</bdi>,
+            },
+          ]}
+          actions={(c) => (
+            <a
+              href={`https://www.google.com/maps?q=${c.lat},${c.lng}`}
+              target="_blank"
+              rel="noreferrer"
+              className={rowButton}
+            >
+              {t("adminAreaRequests.openMap")}
+            </a>
+          )}
+        />
       )}
     </div>
   );
@@ -91,7 +88,7 @@ function AreaRequestSummary({ date }: { date: (iso: string) => string }) {
   const rows = q.data ?? [];
 
   return (
-    <section className={`${settingsCard} space-y-3`}>
+    <section className="space-y-3">
       <h2 className={sectionTitle}>{t("onlineNationwide.adminWaitlistTitle")}</h2>
       {rows.length === 0 ? (
         <AdminEmptyState title={t("onlineNationwide.adminWaitlistEmpty")} />

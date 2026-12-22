@@ -10,7 +10,6 @@ import {
   FilterMenu,
   ListSkeleton,
   rowButton,
-  settingsCard,
   settingsScreen,
 } from "@/components/admin/settings/ui";
 import { operationDate } from "@/components/admin/operations";
@@ -297,44 +296,42 @@ function AdminAuditLog() {
         <AdminEmptyState title={t("admin.auditLog.noResults")} />
       ) : (
         <>
-          <div className={settingsCard}>
-            <AdminResponsiveTable
-              rows={q.data!.rows}
-              rowKey={(row) => row.id}
-              columns={[
-                {
-                  key: "action",
-                  primary: true,
-                  header: t("adminSettingsUi.action"),
-                  cell: (row) => action(row),
-                },
-                {
-                  key: "actor",
-                  header: t("adminSettingsUi.actor"),
-                  cell: (row) => adminActor(row.actor_name, i18n.language),
-                },
-                {
-                  key: "date",
-                  header: t("adminNotif.col.date"),
-                  nowrap: true,
-                  cell: (row) => (
-                    <span title={operationDate(row.created_at, i18n.language)}>
-                      <AdminRelativeTime value={row.created_at} />
-                    </span>
-                  ),
-                },
-              ]}
-              actions={(row) => (
-                <button
-                  onClick={() => setExpanded(row.id)}
-                  aria-haspopup="dialog"
-                  className={rowButton}
-                >
-                  {t("admin.auditLog.details")}
-                </button>
-              )}
-            />
-          </div>
+          <AdminResponsiveTable
+            rows={q.data!.rows}
+            rowKey={(row) => row.id}
+            columns={[
+              {
+                key: "action",
+                primary: true,
+                header: t("adminSettingsUi.action"),
+                cell: (row) => action(row),
+              },
+              {
+                key: "actor",
+                header: t("adminSettingsUi.actor"),
+                cell: (row) => adminActor(row.actor_name, i18n.language),
+              },
+              {
+                key: "date",
+                header: t("adminNotif.col.date"),
+                nowrap: true,
+                cell: (row) => (
+                  <span title={operationDate(row.created_at, i18n.language)}>
+                    <AdminRelativeTime value={row.created_at} />
+                  </span>
+                ),
+              },
+            ]}
+            actions={(row) => (
+              <button
+                onClick={() => setExpanded(row.id)}
+                aria-haspopup="dialog"
+                className={rowButton}
+              >
+                {t("admin.auditLog.details")}
+              </button>
+            )}
+          />
           <div className="flex items-center justify-between gap-3 text-[13px] text-muted-foreground">
             <span>{t("admin.auditLog.pageOf", { page: page + 1, totalPages, total })}</span>
             <div className="flex gap-2">
