@@ -6,20 +6,17 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAdminCustomers, type AdminCustomerFilter } from "@/lib/db/admin-queries";
 import { formatEGP } from "@/lib/utils";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { AdminQueryState } from "@/components/admin/AdminQueryState";
+import { AdminStatusBadge } from "@/components/admin/AdminStatusBadge";
 import {
-  AdminPage,
-  AdminSearchBar,
-  AdminFilterPills,
-  AdminQueryState,
-  AdminTable,
-  AdminTableHead,
-  AdminTableTh,
-  AdminTableBody,
-  AdminTableRow,
-  AdminTableTd,
-  AdminStatusBadge,
-} from "@/components/admin";
+  OpsList,
+  OpsPage,
+  OpsPager,
+  OpsTabs,
+  OpsToolbar,
+  opsButton,
+} from "@/components/admin/ops/OpsKit";
+import { useOpsCustomerTabCounts } from "@/components/admin/ops/opsCounts";
 
 export const Route = createFileRoute("/admin/customers")({ component: CustomerManagement });
 
@@ -30,6 +27,8 @@ const FILTER_KEYS: { key: AdminCustomerFilter; labelKey: string }[] = [
   { key: "has_bookings", labelKey: "admin.customers.filterHasBookings" },
   { key: "no_bookings", labelKey: "admin.customers.filterNoBookings" },
 ];
+
+const PAGE_SIZE = 50;
 
 function useDebounced(value: string, ms: number) {
   const [debounced, setDebounced] = useState(value);
@@ -47,6 +46,7 @@ function CustomerManagement() {
   const [page, setPage] = useState(0);
   const debouncedQuery = useDebounced(query, 300);
   const q = useAdminCustomers(filter, debouncedQuery, page);
+  const countsQ = useOpsCustomerTabCounts(debouncedQuery);
 
   useEffect(() => {
     setPage(0);
@@ -54,24 +54,24 @@ function CustomerManagement() {
 
   const rows = (q.data?.items ?? []) as any[];
   const total = q.data?.total ?? 0;
-  const pageSize = 50;
-  const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
   return (
-    <AdminPage>
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-        <AdminSearchBar
-          value={query}
-          onChange={setQuery}
-          placeholder={t("admin.customers.searchPlaceholder")}
-          className="flex-1"
-        />
-        <AdminFilterPills
-          value={filter}
-          onChange={setFilter}
-          options={FILTER_KEYS.map((f) => ({ value: f.key, label: t(f.labelKey) }))}
-        />
-      </div>
+    <OpsPage>
+      <OpsTabs
+        label={t("admin.ops.views")}
+        value={filter}
+        onChange={setFilter}
+        tabs={FILTER_KEYS.map((f) => ({
+          key: f.key,
+          label: t(f.labelKey),
+          count: countsQ.data?.[f.key],
+        }))}
+      />
+      <OpsToolbar
+        search={query}
+        onSearch={setQuery}
+        placeholder={t("admin.customers.searchPlaceholder")}
+      />
 
       <AdminQueryState
         isLoading={q.isLoading}
@@ -82,86 +82,73 @@ function CustomerManagement() {
         isEmpty={rows.length === 0}
         emptyTitle={t("admin.customers.noResults")}
       >
-        <div className="grid gap-3 md:hidden">
-          {rows.map((c: any) => (
-            <AdminCustomerCard key={c.id} customer={c} />
-          ))}
+        <OpsList
+          label={t("admin.customers.customer")}
+          rows={rows}
+          rowKey={(c: any) => c.id}
+          columns={[
+            {
+              key: "customer",
+              header: t("admin.customers.customer"),
+              cell: (c: any) => (
+                <div>
+                  <p className="font-bold">{c.full_name || t("admin.provider.unnamed")}</p>
+                  <bdi dir="ltr" className="text-[13px] text-muted-foreground">
+                    {c.phone || "—"}
+                  </bdi>
+                </div>
+              ),
+            },
+            {
+              key: "registered",
+              header: t("admin.customers.registered"),
+              cell: (c: any) => adminDate(c.created_at, i18n.language, false),
+            },
+            {
+              key: "bookings",
+              header: t("admin.customers.totalBookings"),
+              cell: (c: any) => (
+                <div className="tabular-nums">
+                  <p className="font-bold">{c.totalBookings}</p>
+                  <p className="text-[13px] text-muted-foreground">
+                    {t("admin.ops.completedCancelled", {
+                      completed: c.completedBookings,
+                      cancelled: c.cancelledBookings,
+                    })}
+                  </p>
+                </div>
+              ),
+            },
+            {
+              key: "spent",
+              header: t("admin.customers.totalSpent"),
+              cell: (c: any) => (
+                <span className="font-bold tabular-nums">
+                  {formatEGP(Number(c.totalSpent || 0), undefined, i18n.language)}
+                </span>
+              ),
+            },
+            {
+              key: "status",
+              header: t("admin.customers.status"),
+              cell: (c: any) => (
+                <AdminStatusBadge tone={c.is_suspended ? "danger" : "success"}>
+                  {c.is_suspended ? t("admin.providers.suspended") : t("admin.customers.active")}
+                </AdminStatusBadge>
+              ),
+            },
+          ]}
+          card={(c: any) => <AdminCustomerCard customer={c} />}
+          actions={(c: any) => (
+            <Link to="/admin/customer/$id" params={{ id: c.id }} className={opsButton}>
+              {t("admin.customers.view")}
+            </Link>
+          )}
+        />
+        <div className="mt-4">
+          <OpsPager page={page} pageSize={PAGE_SIZE} total={total} onPage={setPage} />
         </div>
-        <AdminTable className="hidden md:block">
-          <AdminTableHead>
-            <AdminTableTh>{t("admin.customers.customer")}</AdminTableTh>
-            <AdminTableTh>{t("admin.customers.registered")}</AdminTableTh>
-            <AdminTableTh>{t("admin.customers.totalBookings")}</AdminTableTh>
-            <AdminTableTh>{t("admin.customers.completed")}</AdminTableTh>
-            <AdminTableTh>{t("admin.customers.cancelled")}</AdminTableTh>
-            <AdminTableTh>{t("admin.customers.totalSpent")}</AdminTableTh>
-            <AdminTableTh>{t("admin.customers.status")}</AdminTableTh>
-            <AdminTableTh />
-          </AdminTableHead>
-          <AdminTableBody>
-            {rows.map((c: any) => (
-              <AdminTableRow key={c.id}>
-                <AdminTableTd>
-                  <div className="font-semibold text-foreground">
-                    {c.full_name || t("admin.provider.unnamed")}
-                  </div>
-                  <div dir="ltr" className="text-xs text-muted-foreground">
-                    {c.phone}
-                  </div>
-                </AdminTableTd>
-                <AdminTableTd className="text-xs text-muted-foreground">
-                  {adminDate(c.created_at, i18n.language, false)}
-                </AdminTableTd>
-                <AdminTableTd className="tabular-nums">{c.totalBookings}</AdminTableTd>
-                <AdminTableTd className="tabular-nums">{c.completedBookings}</AdminTableTd>
-                <AdminTableTd className="tabular-nums">{c.cancelledBookings}</AdminTableTd>
-                <AdminTableTd className="font-semibold tabular-nums">
-                  {formatEGP(c.totalSpent)}
-                </AdminTableTd>
-                <AdminTableTd>
-                  <AdminStatusBadge tone={c.is_suspended ? "danger" : "success"}>
-                    {c.is_suspended ? t("admin.providers.suspended") : t("admin.customers.active")}
-                  </AdminStatusBadge>
-                </AdminTableTd>
-                <AdminTableTd>
-                  <Link
-                    to={"/admin/customer/$id" as "/admin/customer/$id"}
-                    params={{ id: c.id }}
-                    className="focus-ring inline-flex items-center gap-1 text-xs font-semibold text-brand-text"
-                  >
-                    {t("admin.customers.view")} <ChevronRight className="rtl-flip h-3.5 w-3.5" />
-                  </Link>
-                </AdminTableTd>
-              </AdminTableRow>
-            ))}
-          </AdminTableBody>
-        </AdminTable>
-        {total > pageSize ? (
-          <div className="mt-4 flex items-center justify-between text-xs text-muted-foreground">
-            <span>
-              {t("admin.auditLog.pageOf", { page: page + 1, totalPages, total })}
-            </span>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                disabled={page === 0}
-                onClick={() => setPage((p) => Math.max(0, p - 1))}
-                className="focus-ring inline-flex items-center gap-1 rounded-lg border border-border px-3 py-1.5 font-semibold disabled:opacity-40"
-              >
-                <ChevronLeft className="rtl-flip h-3.5 w-3.5" /> {t("admin.auditLog.prev")}
-              </button>
-              <button
-                type="button"
-                disabled={page + 1 >= totalPages}
-                onClick={() => setPage((p) => p + 1)}
-                className="focus-ring inline-flex items-center gap-1 rounded-lg border border-border px-3 py-1.5 font-semibold disabled:opacity-40"
-              >
-                {t("admin.auditLog.next")} <ChevronRight className="rtl-flip h-3.5 w-3.5" />
-              </button>
-            </div>
-          </div>
-        ) : null}
       </AdminQueryState>
-    </AdminPage>
+    </OpsPage>
   );
 }

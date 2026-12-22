@@ -2,7 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { AdminQueryState } from "@/components/admin";
+import { AdminQueryState } from "@/components/admin/AdminQueryState";
+import { OpsPage, OpsTabs } from "@/components/admin/ops/OpsKit";
 import { useLang } from "@/components/famio/LanguageToggle";
 import { sumDaily, useAdminGrowthMetrics, type GrowthDay } from "@/lib/db/admin-growth-queries";
 import { formatEGP } from "@/lib/utils";
@@ -34,10 +35,10 @@ function dayLabel(day: string, lang: string) {
 
 function StatTile({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
-    <div className="flex flex-col gap-1 rounded-2xl border border-border bg-surface p-4 shadow-sm">
-      <p className="text-xs font-bold text-muted-foreground">{label}</p>
+    <div className="flex flex-col gap-1 min-w-0 rounded-[18px] bg-surface p-4">
+      <p className="text-[13px] font-bold text-muted-foreground">{label}</p>
       <p className="whitespace-nowrap text-2xl font-extrabold tabular-nums">{value}</p>
-      {sub ? <p className="text-xs text-muted-foreground">{sub}</p> : null}
+      {sub ? <p className="text-[13px] text-muted-foreground">{sub}</p> : null}
     </div>
   );
 }
@@ -61,13 +62,13 @@ function DailyChart({
   const total = rows.reduce((a, r) => a + r.value, 0);
   const fmt = (v: number) => (money ? formatEGP(v) : fmtInt(v));
   return (
-    <section className="rounded-2xl border border-border bg-surface p-4 shadow-sm">
+    <section className="min-w-0 rounded-[18px] bg-surface p-4">
       <div className="mb-2 flex items-baseline justify-between gap-2">
         <h3 className="text-sm font-extrabold">{title}</h3>
         <span className="text-sm font-extrabold tabular-nums">{fmt(total)}</span>
       </div>
       {total === 0 ? (
-        <p className="flex h-40 items-center justify-center rounded-xl bg-surface-2/50 text-xs text-muted-foreground">
+        <p className="flex h-40 items-center justify-center rounded-xl bg-surface-2/50 text-[13px] text-muted-foreground">
           {emptyLabel}
         </p>
       ) : (
@@ -79,7 +80,7 @@ function DailyChart({
                 dataKey="label"
                 tickLine={false}
                 axisLine={false}
-                tick={{ fontSize: 10, fill: "var(--color-muted-foreground)" }}
+                tick={{ fontSize: 13, fill: "var(--color-muted-foreground)" }}
                 interval="preserveStartEnd"
                 minTickGap={16}
               />
@@ -88,7 +89,7 @@ function DailyChart({
                 tickLine={false}
                 axisLine={false}
                 width={money ? 56 : 32}
-                tick={{ fontSize: 10, fill: "var(--color-muted-foreground)" }}
+                tick={{ fontSize: 13, fill: "var(--color-muted-foreground)" }}
                 tickFormatter={(v: number) => fmtInt(v)}
               />
               <Tooltip
@@ -99,7 +100,7 @@ function DailyChart({
                   border: "1px solid var(--color-border)",
                   background: "var(--color-surface)",
                   color: "var(--color-foreground)",
-                  fontSize: 12,
+                  fontSize: 13,
                 }}
               />
               <Bar dataKey="value" fill={BRAND} radius={[4, 4, 0, 0]} maxBarSize={18} />
@@ -122,15 +123,15 @@ function BarList({
 }) {
   const max = Math.max(1, ...rows.map((r) => r.value));
   return (
-    <section className="rounded-2xl border border-border bg-surface p-4 shadow-sm">
+    <section className="min-w-0 rounded-[18px] bg-surface p-4">
       <h3 className="mb-3 text-sm font-extrabold">{title}</h3>
       {rows.length === 0 ? (
-        <p className="text-xs text-muted-foreground">{emptyLabel}</p>
+        <p className="text-[13px] text-muted-foreground">{emptyLabel}</p>
       ) : (
         <ul className="space-y-2">
           {rows.map((r) => (
             <li key={r.label} className="space-y-1">
-              <div className="flex items-baseline justify-between gap-2 text-xs">
+              <div className="flex items-baseline justify-between gap-2 text-[13px]">
                 <span className="font-semibold">{r.label}</span>
                 <span className="font-extrabold tabular-nums">{fmtInt(r.value)}</span>
               </div>
@@ -156,26 +157,13 @@ function AdminPerformancePage() {
   const empty = t("admin.performance.noData");
 
   return (
-    <div className="space-y-6 px-4 py-5 sm:px-6">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex gap-2" role="group" aria-label={t("admin.performance.range")}>
-          {RANGES.map((d) => (
-            <button
-              key={d}
-              type="button"
-              aria-pressed={days === d}
-              onClick={() => setDays(d)}
-              className={`focus-ring min-h-11 rounded-xl border px-4 text-sm font-bold ${
-                days === d
-                  ? "border-brand bg-brand text-brand-foreground"
-                  : "border-border bg-background text-foreground"
-              }`}
-            >
-              {t(`admin.performance.last${d}`)}
-            </button>
-          ))}
-        </div>
-      </header>
+    <OpsPage>
+      <OpsTabs
+        label={t("admin.performance.range")}
+        value={String(days)}
+        onChange={(key) => setDays(Number(key) as (typeof RANGES)[number])}
+        tabs={RANGES.map((d) => ({ key: String(d), label: t(`admin.performance.last${d}`) }))}
+      />
 
       <AdminQueryState
         isLoading={q.isLoading}
@@ -320,7 +308,9 @@ function AdminPerformancePage() {
               <section className="space-y-3">
                 <div>
                   <h2 className="text-base font-extrabold">{t("admin.performance.appTitle")}</h2>
-                  <p className="text-xs text-muted-foreground">{t("admin.performance.appHint")}</p>
+                  <p className="text-[13px] text-muted-foreground">
+                    {t("admin.performance.appHint")}
+                  </p>
                 </div>
                 <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
                   <StatTile
@@ -350,6 +340,6 @@ function AdminPerformancePage() {
           );
         }}
       </AdminQueryState>
-    </div>
+    </OpsPage>
   );
 }

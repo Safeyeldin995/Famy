@@ -28,10 +28,22 @@ import {
   type TicketStatus,
 } from "@/lib/db/case-queries";
 import { AdminQueryError } from "@/components/admin/AdminQueryError";
-import { Search, Paperclip } from "lucide-react";
+import { AdminStatusBadge } from "@/components/admin/AdminStatusBadge";
 import {
-  adminControl,
-  adminScreen,
+  OpsEmpty,
+  OpsList,
+  OpsPage,
+  OpsSelect,
+  OpsSkeleton,
+  OpsTabs,
+  OpsToolbar,
+  opsButton,
+  opsDanger,
+  opsInput,
+  opsPrimary,
+} from "@/components/admin/ops/OpsKit";
+import { Paperclip } from "lucide-react";
+import {
   bookingCode,
   CASE_STATUS_FILTER_OPEN,
   matchesCaseStatusFilter,
@@ -52,9 +64,9 @@ const SUPPORT_STATUSES = ["open", "pending", "resolved", "closed"];
 const CASE_STATUSES = ["open", "info_requested", "resolved", "rejected"];
 
 function statusTone(status: string) {
-  if (status === "resolved" || status === "closed") return "bg-mint/20 text-success";
-  if (status === "rejected") return "bg-muted text-muted-foreground";
-  return "bg-amber-100 text-amber-700";
+  if (status === "resolved" || status === "closed") return "success" as const;
+  if (status === "rejected") return "neutral" as const;
+  return "warning" as const;
 }
 
 async function openEvidence(path: string, t: (key: string) => string) {
@@ -124,7 +136,7 @@ function EvidenceLinks({ paths }: { paths: string[] | undefined }) {
         <button
           key={p}
           onClick={() => openEvidence(p, t)}
-          className="focus-ring flex items-center gap-1 rounded-lg border border-border px-2 py-1 text-xs font-semibold text-brand-text"
+          className={opsButton}
         >
           <Paperclip className="h-3 w-3" /> {t("admin.cases.evidence", { n: i + 1 })}
         </button>
@@ -142,7 +154,7 @@ function SupportTicketDetail({ row }: { row: any }) {
   const resolutionRequiresNotes = status === "resolved" || status === "closed";
 
   return (
-    <div className="mt-3 space-y-3 border-t border-border pt-3 text-xs">
+    <div className="space-y-3 text-[14px]">
       <BookingContext row={row} />
       <p>
         <span className="text-muted-foreground">{t("admin.cases.category")}:</span>{" "}
@@ -161,7 +173,7 @@ function SupportTicketDetail({ row }: { row: any }) {
             onError: (e: any) => toast.error(t("adminOps.actionError")),
           })
         }
-        className="focus-ring rounded-lg border border-border px-3 py-1.5 text-xs font-bold disabled:opacity-50"
+        className={opsButton}
       >
         {row.assigned_admin_id
           ? t("admin.cases.assigned")
@@ -170,14 +182,14 @@ function SupportTicketDetail({ row }: { row: any }) {
             : t("admin.cases.assignToMe")}
       </button>
 
-      <div className="space-y-2 rounded-xl border border-border/60 bg-surface-2 p-3">
+      <div className="space-y-2 rounded-xl bg-surface-2 p-3">
         <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
           {t("admin.cases.resolutionAudited")}
         </p>
         <AdminPicker
           value={status}
           onChange={(e) => setStatus(e.target.value as TicketStatus)}
-          className="focus-ring h-9 w-full rounded-lg border border-border bg-surface px-2 text-xs"
+          className={opsInput}
         >
           {SUPPORT_STATUSES.map((s) => (
             <option key={s} value={s}>
@@ -191,7 +203,7 @@ function SupportTicketDetail({ row }: { row: any }) {
           rows={2}
           placeholder={t("admin.cases.resolutionNotesPlaceholder")}
           aria-label={t("admin.cases.resolutionNotesPlaceholder")}
-          className="w-full resize-none rounded-lg border border-border bg-surface p-2 text-xs"
+          className={`${opsInput} resize-none`}
         />
         <button
           disabled={update.isPending || (resolutionRequiresNotes && !notes.trim())}
@@ -204,7 +216,7 @@ function SupportTicketDetail({ row }: { row: any }) {
               },
             )
           }
-          className="focus-ring rounded-lg bg-brand px-3 py-1.5 text-xs font-bold text-brand-foreground disabled:opacity-50"
+          className={opsPrimary}
         >
           {update.isPending ? t("admin.cancellationReasons.saving") : t("common.save")}
         </button>
@@ -215,11 +227,18 @@ function SupportTicketDetail({ row }: { row: any }) {
 
 type CloseKind = "resolved" | "rejected";
 
+function caseNames(row: any) {
+  return [row.booking?.customer?.full_name, row.booking?.provider?.profile?.full_name]
+    .filter(Boolean)
+    .join(" · ");
+}
+
 /** The last check before a case closes: names the chosen outcome and its money effect. */
 function CaseCloseConfirm({
   kind,
   outcome,
   amount,
+  names,
   busy,
   onConfirm,
   onCancel,
@@ -227,6 +246,7 @@ function CaseCloseConfirm({
   kind: CloseKind | null;
   outcome: "" | "completed" | "cancelled";
   amount: number | null | undefined;
+  names: string;
   busy: boolean;
   onConfirm: () => void;
   onCancel: () => void;
@@ -246,8 +266,12 @@ function CaseCloseConfirm({
           ? t("admin.cases.closeConfirmTitleRejected")
           : t("admin.cases.closeConfirmTitleResolved")
       }
+      confirmLabel={
+        kind === "rejected" ? t("admin.ops.confirmReject") : t("admin.ops.confirmResolve")
+      }
       body={
         <div className="space-y-1">
+          {names ? <p>{names}</p> : null}
           <p className="font-bold text-foreground">{outcomeText}</p>
           {typeof amount === "number" && (
             <p>{t("admin.cases.closeBookingAmount", { amount: formatEGP(amount) })}</p>
@@ -276,7 +300,7 @@ function DisputeDetail({ row }: { row: any }) {
   const closeBlocked = !notes.trim() || (outcomeRequired && !bookingOutcome) || resolve.isPending;
 
   return (
-    <div className="mt-3 space-y-3 border-t border-border pt-3 text-xs">
+    <div className="space-y-3 text-[14px]">
       <BookingContext row={row} />
       <p>
         <span className="text-muted-foreground">{t("admin.cases.openedBy")}:</span>{" "}
@@ -298,15 +322,15 @@ function DisputeDetail({ row }: { row: any }) {
           </p>
         )
       ) : (
-        <div className="space-y-2 rounded-xl border border-coral/30 bg-coral/5 p-3">
-          <p className="text-xs font-bold text-brand-text">{t("admin.cases.resolutionNotesRequired")}</p>
+        <div className="space-y-2 rounded-xl bg-surface-2 p-3">
+          <p className="text-[13px] font-bold">{t("admin.cases.resolutionNotesRequired")}</p>
           <textarea
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             rows={2}
             placeholder={t("admin.cases.adminNotes")}
             aria-label={t("admin.cases.adminNotes")}
-            className="w-full resize-none rounded-lg border border-border bg-surface p-2 text-xs"
+            className={`${opsInput} resize-none`}
           />
           {outcomeRequired && (
             <div className="space-y-1">
@@ -319,7 +343,7 @@ function DisputeDetail({ row }: { row: any }) {
                   setBookingOutcome(e.target.value as "" | "completed" | "cancelled")
                 }
                 aria-label={t("admin.cases.disputeOutcomeLabel")}
-                className="focus-ring h-9 w-full rounded-lg border border-border bg-surface px-2 text-xs"
+                className={opsInput}
               >
                 <option value="" disabled>
                   {t("admin.cases.disputeOutcomePlaceholder")}
@@ -346,21 +370,21 @@ function DisputeDetail({ row }: { row: any }) {
                   },
                 )
               }
-              className="focus-ring rounded-lg border border-border px-3 py-1.5 text-xs font-bold text-muted-foreground disabled:opacity-50"
+              className={opsButton}
             >
               {t("admin.cases.requestInfo")}
             </button>
             <button
               disabled={closeBlocked}
               onClick={() => setConfirmClose("resolved")}
-              className="focus-ring rounded-lg bg-brand px-3 py-1.5 text-xs font-bold text-brand-foreground disabled:opacity-50"
+              className={opsPrimary}
             >
               {t("admin.cases.resolve")}
             </button>
             <button
               disabled={closeBlocked}
               onClick={() => setConfirmClose("rejected")}
-              className="focus-ring rounded-lg border border-coral px-3 py-1.5 text-xs font-bold text-brand-text disabled:opacity-50"
+              className={opsDanger}
             >
               {t("admin.providers.reject")}
             </button>
@@ -369,6 +393,7 @@ function DisputeDetail({ row }: { row: any }) {
             kind={confirmClose}
             outcome={outcomeRequired ? bookingOutcome : ""}
             amount={row.booking?.price_total}
+            names={caseNames(row)}
             busy={resolve.isPending}
             onCancel={() => setConfirmClose(null)}
             onConfirm={() =>
@@ -416,7 +441,7 @@ function NoShowDetail({ row }: { row: any }) {
   const closeBlocked = !notes.trim() || (outcomeRequired && !bookingOutcome) || resolve.isPending;
 
   return (
-    <div className="mt-3 space-y-3 border-t border-border pt-3 text-xs">
+    <div className="space-y-3 text-[14px]">
       <BookingContext row={row} />
       <p>
         <span className="text-muted-foreground">{t("admin.cases.reportedBy")}:</span>{" "}
@@ -437,15 +462,15 @@ function NoShowDetail({ row }: { row: any }) {
           </p>
         )
       ) : (
-        <div className="space-y-2 rounded-xl border border-coral/30 bg-coral/5 p-3">
-          <p className="text-xs font-bold text-brand-text">{t("admin.cases.resolutionNotesRequired")}</p>
+        <div className="space-y-2 rounded-xl bg-surface-2 p-3">
+          <p className="text-[13px] font-bold">{t("admin.cases.resolutionNotesRequired")}</p>
           <textarea
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             rows={2}
             placeholder={t("admin.cases.adminNotes")}
             aria-label={t("admin.cases.adminNotes")}
-            className="w-full resize-none rounded-lg border border-border bg-surface p-2 text-xs"
+            className={`${opsInput} resize-none`}
           />
           {outcomeRequired && (
             <div className="space-y-1">
@@ -458,7 +483,7 @@ function NoShowDetail({ row }: { row: any }) {
                   setBookingOutcome(e.target.value as "" | "completed" | "cancelled")
                 }
                 aria-label={t("admin.cases.disputeOutcomeLabel")}
-                className="focus-ring h-9 w-full rounded-lg border border-border bg-surface px-2 text-xs"
+                className={opsInput}
               >
                 <option value="" disabled>
                   {t("admin.cases.disputeOutcomePlaceholder")}
@@ -485,21 +510,21 @@ function NoShowDetail({ row }: { row: any }) {
                   },
                 )
               }
-              className="focus-ring rounded-lg border border-border px-3 py-1.5 text-xs font-bold text-muted-foreground disabled:opacity-50"
+              className={opsButton}
             >
               {t("admin.cases.requestInfo")}
             </button>
             <button
               disabled={closeBlocked}
               onClick={() => setConfirmClose("resolved")}
-              className="focus-ring rounded-lg bg-brand px-3 py-1.5 text-xs font-bold text-brand-foreground disabled:opacity-50"
+              className={opsPrimary}
             >
               {t("admin.cases.resolve")}
             </button>
             <button
               disabled={closeBlocked}
               onClick={() => setConfirmClose("rejected")}
-              className="focus-ring rounded-lg border border-coral px-3 py-1.5 text-xs font-bold text-brand-text disabled:opacity-50"
+              className={opsDanger}
             >
               {t("admin.providers.reject")}
             </button>
@@ -508,6 +533,7 @@ function NoShowDetail({ row }: { row: any }) {
             kind={confirmClose}
             outcome={outcomeRequired ? bookingOutcome : ""}
             amount={row.booking?.price_total}
+            names={caseNames(row)}
             busy={resolve.isPending}
             onCancel={() => setConfirmClose(null)}
             onConfirm={() =>
@@ -542,78 +568,38 @@ function NoShowDetail({ row }: { row: any }) {
   );
 }
 
-function CaseRow({
-  tab,
-  row,
-  isOpen,
-  onToggle,
-}: {
-  tab: Tab;
-  row: any;
-  isOpen: boolean;
-  onToggle: () => void;
-}) {
-  const { t, i18n } = useTranslation();
-  const title =
-    tab === "support"
-      ? row.subject
-      : tab === "disputes"
-        ? t("admin.cases.disputeTitle")
-        : t("admin.cases.noShowTitle");
+function caseTitle(tab: Tab, row: any, t: (key: string) => string) {
+  if (tab === "support") return row.subject as string;
+  return tab === "disputes" ? t("admin.cases.disputeTitle") : t("admin.cases.noShowTitle");
+}
+
+function CaseDetail({ tab, row }: { tab: Tab; row: any }) {
   return (
-    <li className="px-5 py-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="truncate text-sm font-bold">{title}</p>
-          <p className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-            <span
-              className={
-                isOpenCase(row.status) && caseAgeDays(row.created_at) >= 3
-                  ? "rounded-md bg-destructive/10 px-1.5 py-0.5 font-bold text-destructive"
-                  : undefined
-              }
-            >
-              <AdminRelativeTime value={row.created_at} />
-            </span>
-            <span>· {adminDate(row.created_at, i18n.language, false)}</span>
-          </p>
-          <BookingContext row={row} />
-          <p className="mt-2 break-words text-sm">{row.reason || row.description}</p>
-        </div>
-        <span className={`rounded-full px-2 py-1 text-xs font-bold ${statusTone(row.status)}`}>
-          {t(`adminOps.status.${row.status}`, { defaultValue: t("adminOps.unknown") })}
-        </span>
-      </div>
-      <button
-        onClick={onToggle}
-        className="focus-ring mt-2 rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-muted-foreground"
-      >
-        {isOpen ? t("admin.cases.hideDetails") : t("admin.cases.viewDetails")}
-      </button>
-      {isOpen && (
-        <div className="mt-4 space-y-3">
-          {row.booking_id && (
-            <AdminBookingReadContext bookingId={row.booking_id} status={row.booking?.status} />
-          )}
-          {tab === "support" ? (
-            <SupportTicketDetail row={row} />
-          ) : tab === "disputes" ? (
-            <DisputeDetail row={row} />
-          ) : (
-            <NoShowDetail row={row} />
-          )}
-        </div>
+    <div className="space-y-3">
+      {row.booking_id && (
+        <AdminBookingReadContext bookingId={row.booking_id} status={row.booking?.status} />
       )}
-    </li>
+      <div className="rounded-[18px] bg-surface p-4">
+        {tab === "support" ? (
+          <SupportTicketDetail row={row} />
+        ) : tab === "disputes" ? (
+          <DisputeDetail row={row} />
+        ) : (
+          <NoShowDetail row={row} />
+        )}
+      </div>
+    </div>
   );
 }
+
+type CaseItem = { kind: string; row: any };
 
 export function AdminCases({
   search,
 }: {
   search: { tab?: string; status?: string; booking?: string };
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [tab, setTab] = useState<Tab | "all">((search.tab as Tab) ?? "all");
   const [status, setStatus] = useState(search.status ?? CASE_STATUS_FILTER_OPEN);
   const [query, setQuery] = useState(search.booking ?? "");
@@ -623,11 +609,6 @@ export function AdminCases({
   const disputesQ = useAdminDisputes();
   const noShowQ = useAdminNoShowReports();
 
-  const rows = mergeCases(ticketsQ.data ?? [], disputesQ.data ?? [], noShowQ.data ?? []).filter(
-    (item) =>
-      (tab === "all" || item.kind === tab) &&
-      matchesCaseStatusFilter(status, item.row.status),
-  );
   const isLoading = ticketsQ.isLoading || disputesQ.isLoading || noShowQ.isLoading;
   const isError = ticketsQ.isError || disputesQ.isError || noShowQ.isError;
   const activeError =
@@ -638,83 +619,79 @@ export function AdminCases({
     void noShowQ.refetch();
   };
 
-  const filtered = useMemo(() => {
+  // Status and search apply to every tab, so each tab's count is the length of its list.
+  const matching = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    if (!needle) return rows;
-    return rows.filter(({ row: r }) => {
-      const id = String(r.id ?? "").toLowerCase();
-      const bookingId = String(r.booking_id ?? "").toLowerCase();
-      const customerName = String(r.booking?.customer?.full_name ?? "").toLowerCase();
-      const providerName = String(r.booking?.provider?.profile?.full_name ?? "").toLowerCase();
-      return (
-        id.includes(needle) ||
-        bookingId.includes(needle) ||
-        bookingCode(r.booking_id).toLowerCase().includes(needle) ||
-        supportTicketNumberMatches(needle, r.id ?? "") ||
-        customerName.includes(needle) ||
-        providerName.includes(needle)
-      );
-    });
-  }, [rows, query]);
+    return mergeCases(ticketsQ.data ?? [], disputesQ.data ?? [], noShowQ.data ?? []).filter(
+      ({ row: r }) => {
+        if (!matchesCaseStatusFilter(status, r.status)) return false;
+        if (!needle) return true;
+        const id = String(r.id ?? "").toLowerCase();
+        const bookingId = String(r.booking_id ?? "").toLowerCase();
+        const customerName = String(r.booking?.customer?.full_name ?? "").toLowerCase();
+        const providerName = String(r.booking?.provider?.profile?.full_name ?? "").toLowerCase();
+        return (
+          id.includes(needle) ||
+          bookingId.includes(needle) ||
+          bookingCode(r.booking_id).toLowerCase().includes(needle) ||
+          supportTicketNumberMatches(needle, r.id ?? "") ||
+          customerName.includes(needle) ||
+          providerName.includes(needle)
+        );
+      },
+    );
+  }, [ticketsQ.data, disputesQ.data, noShowQ.data, status, query]);
+  const filtered: CaseItem[] = matching.filter((item) => tab === "all" || item.kind === tab);
 
   const statusOptions = [...new Set([...SUPPORT_STATUSES, ...CASE_STATUSES])];
+  const tabs = (
+    [
+      { key: "all", labelKey: "adminOps.all" },
+      { key: "support", labelKey: "admin.cases.tabSupport" },
+      { key: "disputes", labelKey: "admin.cases.tabDisputes" },
+      { key: "no_shows", labelKey: "admin.cases.tabNoShows" },
+    ] as const
+  ).map((option) => ({
+    key: option.key,
+    label: t(option.labelKey),
+    count: isLoading
+      ? undefined
+      : matching.filter((item) => option.key === "all" || item.kind === option.key).length,
+  }));
+  const itemKey = (item: CaseItem) => `${item.kind}:${item.row.id}`;
 
   return (
-    <div className={adminScreen}>
-
-      <div className="flex flex-wrap gap-2">
-        {[
-          { key: "all" as const, labelKey: "adminOps.all" },
-          { key: "support" as Tab, labelKey: "admin.cases.tabSupport" },
-          { key: "disputes" as Tab, labelKey: "admin.cases.tabDisputes" },
-          { key: "no_shows" as Tab, labelKey: "admin.cases.tabNoShows" },
-        ].map((tOpt) => (
-          <button
-            key={tOpt.key}
-            onClick={() => {
-              setTab(tOpt.key);
-              setStatus(CASE_STATUS_FILTER_OPEN);
-              setExpanded(null);
-            }}
-            className={`focus-ring rounded-full px-3 py-1.5 text-xs font-bold ${tab === tOpt.key ? "bg-brand text-brand-foreground" : "bg-muted text-muted-foreground"}`}
-          >
-            {t(tOpt.labelKey)}
-          </button>
-        ))}
-      </div>
-
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="flex h-10 min-w-[260px] flex-1 items-center gap-2 rounded-xl border border-border bg-surface px-3">
-          <Search className="h-4 w-4 text-muted-foreground" />
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={t("adminOps.search")}
-            aria-label={t("adminOps.search")}
-            className="w-full bg-transparent text-sm outline-none"
-          />
-        </div>
-        <AdminPicker
-          value={status}
-          onChange={(e) => setStatus(e.target.value)}
-          className="focus-ring h-10 rounded-xl border border-border bg-surface px-3 text-sm"
-        >
-          <option value={CASE_STATUS_FILTER_OPEN}>{t("admin.cases.openStatuses")}</option>
-          <option value="">{t("admin.bookings.allStatuses")}</option>
-          {statusOptions.map((s) => (
-            <option key={s} value={s}>
-              {t(`adminOps.status.${s}`)}
-            </option>
-          ))}
-        </AdminPicker>
-      </div>
+    <OpsPage>
+      <OpsTabs
+        label={t("admin.ops.views")}
+        value={tab}
+        tabs={tabs}
+        onChange={(key) => {
+          setTab(key);
+          setStatus(CASE_STATUS_FILTER_OPEN);
+          setExpanded(null);
+        }}
+      />
+      <OpsToolbar
+        search={query}
+        onSearch={setQuery}
+        placeholder={t("adminOps.search")}
+        activeFilters={status === CASE_STATUS_FILTER_OPEN ? 0 : 1}
+        filters={
+          <OpsSelect label={t("admin.ops.status")} value={status} onChange={setStatus}>
+            <option value={CASE_STATUS_FILTER_OPEN}>{t("admin.cases.openStatuses")}</option>
+            <option value="">{t("admin.bookings.allStatuses")}</option>
+            {statusOptions.map((s) => (
+              <option key={s} value={s}>
+                {t(`adminOps.status.${s}`)}
+              </option>
+            ))}
+          </OpsSelect>
+        }
+      />
 
       {isLoading ? (
-        <div className="space-y-2">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="h-20 animate-pulse rounded-2xl bg-muted" />
-          ))}
-        </div>
+        <OpsSkeleton />
       ) : isError ? (
         <AdminQueryError
           message={t("admin.cases.loadError")}
@@ -722,23 +699,77 @@ export function AdminCases({
           onRetry={retryActive}
         />
       ) : filtered.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t("admin.cases.noResults")}</p>
+        <OpsEmpty>{t("admin.cases.noResults")}</OpsEmpty>
       ) : (
-        <ul className="divide-y divide-border/60 rounded-2xl border border-border/60 bg-surface shadow-sm">
-          {filtered.map(({ row, kind }) => (
-            <CaseRow
-              key={`${kind}:${row.id}`}
-              tab={kind as Tab}
-              row={row}
-              isOpen={expanded === `${kind}:${row.id}`}
-              onToggle={() =>
-                setExpanded(expanded === `${kind}:${row.id}` ? null : `${kind}:${row.id}`)
-              }
-            />
-          ))}
-        </ul>
+        <OpsList
+          label={t("admin.cases.title")}
+          rows={filtered}
+          rowKey={itemKey}
+          columns={[
+            {
+              key: "case",
+              header: t("admin.ops.case"),
+              className: "max-w-[20rem]",
+              cell: ({ kind, row }) => (
+                <div className="min-w-0">
+                  <p className="font-bold">{caseTitle(kind as Tab, row, t)}</p>
+                  <p className="line-clamp-2 break-words text-[13px] text-muted-foreground">
+                    {row.reason || row.description}
+                  </p>
+                </div>
+              ),
+            },
+            {
+              key: "booking",
+              header: t("adminOps.booking"),
+              cell: ({ row }) => <BookingContext row={row} />,
+            },
+            {
+              key: "age",
+              header: t("admin.ops.opened"),
+              cell: ({ row }) => (
+                <div className="text-[13px]">
+                  <p
+                    className={
+                      isOpenCase(row.status) && caseAgeDays(row.created_at) >= 3
+                        ? "font-bold text-destructive"
+                        : "font-medium"
+                    }
+                  >
+                    <AdminRelativeTime value={row.created_at} />
+                  </p>
+                  <p className="text-muted-foreground">
+                    {adminDate(row.created_at, i18n.language, false)}
+                  </p>
+                </div>
+              ),
+            },
+            {
+              key: "status",
+              header: t("admin.ops.status"),
+              cell: ({ row }) => (
+                <AdminStatusBadge tone={statusTone(row.status)}>
+                  {t(`adminOps.status.${row.status}`, { defaultValue: t("adminOps.unknown") })}
+                </AdminStatusBadge>
+              ),
+            },
+          ]}
+          actions={(item) => (
+            <button
+              type="button"
+              aria-expanded={expanded === itemKey(item)}
+              onClick={() => setExpanded(expanded === itemKey(item) ? null : itemKey(item))}
+              className={opsButton}
+            >
+              {expanded === itemKey(item) ? t("admin.cases.hideDetails") : t("admin.cases.viewDetails")}
+            </button>
+          )}
+          detail={(item) =>
+            expanded === itemKey(item) ? <CaseDetail tab={item.kind as Tab} row={item.row} /> : null
+          }
+        />
       )}
-    </div>
+    </OpsPage>
   );
 }
 

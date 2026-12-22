@@ -12,7 +12,15 @@ import {
   useAdminOnlineLessonsReport,
 } from "@/lib/db/admin-online-lessons-queries";
 import { AdminQueryError } from "@/components/admin/AdminQueryError";
-import { adminControl, adminScreen } from "@/components/admin/operations";
+import {
+  OpsPage,
+  OpsSelect,
+  OpsSkeleton,
+  OpsTabs,
+  OpsToolbar,
+  opsInput,
+  opsPrimary,
+} from "@/components/admin/ops/OpsKit";
 import { formatEGP } from "@/lib/utils";
 import { useLang } from "@/components/famio/LanguageToggle";
 import { downloadOnlineLessonsBookingsCsv } from "@/lib/admin/onlineLessonsReportExport";
@@ -68,10 +76,10 @@ function rangeForPreset(preset: Exclude<Preset, "custom">, now = new Date()) {
 
 function StatTile({ label, value, delta }: { label: string; value: string; delta: string | null }) {
   return (
-    <div className="flex flex-col gap-1 rounded-2xl border border-border bg-surface p-4 shadow-sm">
-      <p className="text-xs font-bold text-muted-foreground">{label}</p>
+    <div className="flex flex-col gap-1 min-w-0 rounded-[18px] bg-surface p-4">
+      <p className="text-[13px] font-bold text-muted-foreground">{label}</p>
       <p className="whitespace-nowrap text-2xl font-extrabold tabular-nums">{value}</p>
-      {delta ? <p className="text-xs text-muted-foreground">{delta}</p> : null}
+      {delta ? <p className="text-[13px] text-muted-foreground">{delta}</p> : null}
     </div>
   );
 }
@@ -148,31 +156,22 @@ function AdminOnlineLessonsReportPage() {
   );
 
   return (
-    <div className={adminScreen}>
-
-      <div className="flex flex-wrap gap-2">
-        {(
-          [
-            ["today", t("admin.onlineReports.preset.today")],
-            ["7d", t("admin.onlineReports.preset.days7")],
-            ["30d", t("admin.onlineReports.preset.days30")],
-            ["thisMonth", t("admin.statement.thisMonth")],
-            ["custom", t("admin.statement.custom")],
-          ] as const
-        ).map(([key, label]) => (
-          <button
-            key={key}
-            type="button"
-            className={`${adminControl} ${preset === key ? "bg-brand text-brand-foreground" : ""}`}
-            onClick={() => {
-              setPreset(key);
-              setAnchor(new Date().toISOString());
-            }}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+    <OpsPage>
+      <OpsTabs
+        label={t("admin.ops.period")}
+        value={preset}
+        onChange={(key) => {
+          setPreset(key);
+          setAnchor(new Date().toISOString());
+        }}
+        tabs={[
+          { key: "today" as Preset, label: t("admin.onlineReports.preset.today") },
+          { key: "7d" as Preset, label: t("admin.onlineReports.preset.days7") },
+          { key: "30d" as Preset, label: t("admin.onlineReports.preset.days30") },
+          { key: "thisMonth" as Preset, label: t("admin.statement.thisMonth") },
+          { key: "custom" as Preset, label: t("admin.statement.custom") },
+        ]}
+      />
 
       {preset === "custom" ? (
         <div className="flex flex-wrap gap-2">
@@ -180,62 +179,67 @@ function AdminOnlineLessonsReportPage() {
             type="date"
             value={fromDay}
             onChange={(e) => setFromDay(e.target.value)}
-            className="min-h-11 rounded-xl border px-3"
+            className={`${opsInput} !w-auto`}
             aria-label={t("admin.statement.from")}
           />
           <input
             type="date"
             value={toDay}
             onChange={(e) => setToDay(e.target.value)}
-            className="min-h-11 rounded-xl border px-3"
+            className={`${opsInput} !w-auto`}
             aria-label={t("admin.statement.to")}
           />
         </div>
       ) : null}
 
-      <div className="flex flex-wrap gap-2">
-        <select
-          className={`${adminControl} min-w-48`}
-          value={subjectId}
-          onChange={(e) => setSubjectId(e.target.value)}
-          aria-label={t("admin.onlineReports.filterSubject")}
-        >
-          <option value="">{t("admin.onlineReports.allSubjects")}</option>
-          {(filtersQ.data?.services ?? []).map((s) => (
-            <option key={s.id} value={s.id}>
-              {subjectLabel(s.name_en, s.name_ar)}
-            </option>
-          ))}
-        </select>
-        <select
-          className={`${adminControl} min-w-48`}
-          value={providerId}
-          onChange={(e) => setProviderId(e.target.value)}
-          aria-label={t("admin.onlineReports.filterTeacher")}
-        >
-          <option value="">{t("admin.onlineReports.allTeachers")}</option>
-          {(filtersQ.data?.providers ?? []).map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
-        </select>
-        <button
-          type="button"
-          className={`${adminControl} inline-flex items-center gap-2`}
-          disabled={!q.data?.export_rows.length}
-          onClick={() =>
-            q.data &&
-            downloadOnlineLessonsBookingsCsv(q.data, exportLabels, "famy_online_lessons.csv")
-          }
-        >
-          <FileSpreadsheet className="h-4 w-4" />
-          {t("admin.onlineReports.exportCsv")}
-        </button>
-      </div>
+      <OpsToolbar
+        activeFilters={[subjectId, providerId].filter(Boolean).length}
+        filters={
+          <>
+            <OpsSelect
+              label={t("admin.onlineReports.filterSubject")}
+              value={subjectId}
+              onChange={setSubjectId}
+            >
+              <option value="">{t("admin.onlineReports.allSubjects")}</option>
+              {(filtersQ.data?.services ?? []).map((s) => (
+                <option key={s.id} value={s.id}>
+                  {subjectLabel(s.name_en, s.name_ar)}
+                </option>
+              ))}
+            </OpsSelect>
+            <OpsSelect
+              label={t("admin.onlineReports.filterTeacher")}
+              value={providerId}
+              onChange={setProviderId}
+            >
+              <option value="">{t("admin.onlineReports.allTeachers")}</option>
+              {(filtersQ.data?.providers ?? []).map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </OpsSelect>
+          </>
+        }
+        actions={
+          <button
+            type="button"
+            className={opsPrimary}
+            disabled={!q.data?.export_rows.length}
+            onClick={() =>
+              q.data &&
+              downloadOnlineLessonsBookingsCsv(q.data, exportLabels, "famy_online_lessons.csv")
+            }
+          >
+            <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
+            {t("admin.onlineReports.exportCsv")}
+          </button>
+        }
+      />
 
       {q.isLoading ? (
-        <p>{t("common.loading")}</p>
+        <OpsSkeleton />
       ) : q.isError ? (
         <AdminQueryError message={t("admin.onlineReports.loadError")} onRetry={() => q.refetch()} />
       ) : q.data ? (
@@ -257,8 +261,8 @@ function AdminOnlineLessonsReportPage() {
             ))}
           </section>
 
-          <section className="rounded-2xl border border-border bg-surface p-4 shadow-sm">
-            <h2 className="mb-3 text-sm font-extrabold">{t("admin.onlineReports.funnelTitle")}</h2>
+          <section className="min-w-0 rounded-[18px] bg-surface p-4">
+            <h2 className="mb-3 text-[17px] font-bold">{t("admin.onlineReports.funnelTitle")}</h2>
             <ol className="grid gap-2 text-sm sm:grid-cols-5">
               {(
                 [
@@ -270,7 +274,7 @@ function AdminOnlineLessonsReportPage() {
                 ] as const
               ).map(([step, count]) => (
                 <li key={step} className="rounded-xl bg-muted/40 p-3">
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-[13px] text-muted-foreground">
                     {t(`admin.onlineReports.funnel.${step}`)}
                   </p>
                   <p className="text-lg font-extrabold tabular-nums">{formatCount(count)}</p>
@@ -280,8 +284,8 @@ function AdminOnlineLessonsReportPage() {
           </section>
 
           <section className="grid gap-4 lg:grid-cols-2">
-            <div className="rounded-2xl border border-border bg-surface p-4 shadow-sm">
-              <h2 className="mb-3 text-sm font-extrabold">
+            <div className="min-w-0 rounded-[18px] bg-surface p-4">
+              <h2 className="mb-3 text-[17px] font-bold">
                 {t("admin.onlineReports.cancellationsTitle")}
               </h2>
               <ul className="space-y-2 text-sm">
@@ -303,8 +307,8 @@ function AdminOnlineLessonsReportPage() {
                 )}
               </ul>
             </div>
-            <div className="rounded-2xl border border-border bg-surface p-4 shadow-sm">
-              <h2 className="mb-3 text-sm font-extrabold">
+            <div className="min-w-0 rounded-[18px] bg-surface p-4">
+              <h2 className="mb-3 text-[17px] font-bold">
                 {t("admin.onlineReports.qualityTitle")}
               </h2>
               <ul className="space-y-2 text-sm">
@@ -336,7 +340,7 @@ function AdminOnlineLessonsReportPage() {
                     {formatCount(q.data.quality.open_issue_reports)}
                     <Link
                       to="/admin/online-lesson-issues"
-                      className="inline-flex items-center gap-1 text-xs text-brand-text"
+                      className="inline-flex items-center gap-1 text-[13px] text-brand-text"
                     >
                       {t("admin.onlineReports.quality.viewIssues")}
                       <ExternalLink className="h-3 w-3" />
@@ -348,17 +352,17 @@ function AdminOnlineLessonsReportPage() {
           </section>
 
           <section className="grid gap-4 lg:grid-cols-2">
-            <p className="overflow-x-auto rounded-2xl border border-border bg-surface p-4 shadow-sm lg:col-span-1">
-              <h2 className="mb-3 text-sm font-extrabold">
+            <div className="overflow-x-auto min-w-0 rounded-[18px] bg-surface p-4 lg:col-span-1">
+              <h2 className="mb-3 text-[17px] font-bold">
                 {t("admin.onlineReports.topTeachers")}
               </h2>
               {(q.data.top_teachers ?? []).length === 0 ? (
-                <span className="text-xs text-muted-foreground">
+                <span className="text-[13px] text-muted-foreground">
                   {t("admin.onlineReports.emptyTable")}
                 </span>
               ) : (
                 <table className="w-full text-sm">
-                  <thead className="text-start text-xs text-muted-foreground">
+                  <thead className="text-start text-[13px] text-muted-foreground">
                     <tr>
                       <th className="pb-2">{t("admin.onlineReports.colTeacher")}</th>
                       <th className="pb-2">{t("admin.onlineReports.colLessons")}</th>
@@ -384,13 +388,13 @@ function AdminOnlineLessonsReportPage() {
                   </tbody>
                 </table>
               )}
-            </p>
-            <div className="rounded-2xl border border-border bg-surface p-4 shadow-sm">
-              <h2 className="mb-3 text-sm font-extrabold">
+            </div>
+            <div className="min-w-0 rounded-[18px] bg-surface p-4">
+              <h2 className="mb-3 text-[17px] font-bold">
                 {t("admin.onlineReports.topSubjects")}
               </h2>
               {(q.data.top_subjects ?? []).length === 0 ? (
-                <p className="text-xs text-muted-foreground">
+                <p className="text-[13px] text-muted-foreground">
                   {t("admin.onlineReports.emptyTable")}
                 </p>
               ) : (
@@ -411,12 +415,12 @@ function AdminOnlineLessonsReportPage() {
             </div>
           </section>
 
-          <section className="overflow-x-auto rounded-2xl border border-border bg-surface p-4 shadow-sm">
-            <h2 className="mb-3 text-sm font-extrabold">{t("admin.onlineReports.heatmapTitle")}</h2>
+          <section className="overflow-x-auto min-w-0 rounded-[18px] bg-surface p-4">
+            <h2 className="mb-3 text-[17px] font-bold">{t("admin.onlineReports.heatmapTitle")}</h2>
             {(q.data.heatmap ?? []).length === 0 ? (
-              <p className="text-xs text-muted-foreground">{t("admin.onlineReports.emptyTable")}</p>
+              <p className="text-[13px] text-muted-foreground">{t("admin.onlineReports.emptyTable")}</p>
             ) : (
-              <table className="w-full min-w-[48rem] text-xs">
+              <table className="w-full min-w-[48rem] text-[13px]">
                 <thead>
                   <tr>
                     <th className="p-1 text-start">{t("admin.onlineReports.heatmap.day")}</th>
@@ -459,6 +463,6 @@ function AdminOnlineLessonsReportPage() {
           </section>
         </>
       ) : null}
-    </div>
+    </OpsPage>
   );
 }

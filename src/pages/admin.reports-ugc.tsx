@@ -5,6 +5,17 @@ import { operationDate } from "@/components/admin/operations";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import {
+  OpsEmpty,
+  OpsList,
+  OpsPage,
+  OpsSkeleton,
+  OpsTabs,
+  opsButton,
+  opsDanger,
+  opsPrimary,
+} from "@/components/admin/ops/OpsKit";
+import { AdminQueryError } from "@/components/admin/AdminQueryError";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -108,13 +119,11 @@ export function AdminReportsUgc() {
   const q = useQuery({
     queryKey: ["admin-ugc-reports"],
     queryFn: fetchOpenUgcReports,
-    enabled: tab === "reports",
   });
 
   const blocksQ = useQuery({
     queryKey: ["admin-chat-blocks"],
     queryFn: fetchAdminChatBlocks,
-    enabled: tab === "blocks",
   });
 
   const resolve = useMutation({
@@ -178,136 +187,150 @@ export function AdminReportsUgc() {
 
   const busy = resolve.isPending || hideReview.isPending || adminUnblock.isPending;
 
+  const active = tab === "reports" ? q : blocksQ;
+
   return (
-    <div className="px-4 py-5 sm:px-6">
-      <div className="mt-4 flex gap-2">
-        <button
-          type="button"
-          className={`focus-ring min-h-11 rounded-xl px-4 text-sm font-bold ${tab === "reports" ? "bg-brand text-brand-foreground" : "border border-border"}`}
-          onClick={() => setTab("reports")}
-        >
-          {t("admin.reportsUgc.tabReports")}
-        </button>
-        <button
-          type="button"
-          className={`focus-ring min-h-11 rounded-xl px-4 text-sm font-bold ${tab === "blocks" ? "bg-brand text-brand-foreground" : "border border-border"}`}
-          onClick={() => setTab("blocks")}
-        >
-          {t("admin.reportsUgc.tabBlocks")}
-        </button>
-      </div>
-      {tab === "blocks" ? (
-        <>
-          {blocksQ.isLoading ? <p className="mt-6">{t("common.loading")}</p> : null}
-          {blocksQ.isError ? <p className="mt-6 text-brand-text">{t("common.error")}</p> : null}
-          {!blocksQ.isLoading && !blocksQ.data?.length ? (
-            <p className="mt-6 text-muted-foreground">{t("admin.reportsUgc.noBlocks")}</p>
-          ) : null}
-          <ul className="mt-6 space-y-3">
-            {(blocksQ.data ?? []).map((row) => (
-              <li key={row.id} className="rounded-2xl border border-border bg-surface p-4 shadow-sm">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-semibold">
-                    {t("admin.reportsUgc.blockedBy")}: {row.blocked_by_name || row.blocked_by}
-                  </span>
-                  <span className="text-xs text-muted-foreground">
-                    {operationDate(row.created_at, i18n.language)}
-                  </span>
+    <OpsPage>
+      <OpsTabs
+        label={t("admin.ops.views")}
+        value={tab}
+        onChange={setTab}
+        tabs={[
+          { key: "reports", label: t("admin.reportsUgc.tabReports"), count: q.data?.length },
+          { key: "blocks", label: t("admin.reportsUgc.tabBlocks"), count: blocksQ.data?.length },
+        ]}
+      />
+      {active.isLoading ? (
+        <OpsSkeleton />
+      ) : active.isError ? (
+        <AdminQueryError message={t("common.error")} onRetry={() => void active.refetch()} />
+      ) : !active.data?.length ? (
+        <OpsEmpty>
+          {tab === "reports" ? t("admin.reportsUgc.noOpen") : t("admin.reportsUgc.noBlocks")}
+        </OpsEmpty>
+      ) : tab === "blocks" ? (
+        <OpsList
+          label={t("admin.reportsUgc.tabBlocks")}
+          rows={blocksQ.data ?? []}
+          rowKey={(row) => row.id}
+          columns={[
+            {
+              key: "by",
+              header: t("admin.reportsUgc.blockedBy"),
+              cell: (row) => <span className="font-bold">{row.blocked_by_name || row.blocked_by}</span>,
+            },
+            {
+              key: "when",
+              header: t("admin.ops.time"),
+              cell: (row) => operationDate(row.created_at, i18n.language),
+            },
+          ]}
+          actions={(row) => (
+            <button
+              type="button"
+              className={opsButton}
+              onClick={() => setSheet({ kind: "unblock", reportId: row.id, blockId: row.id })}
+            >
+              {t("admin.reportsUgc.unblock")}
+            </button>
+          )}
+        />
+      ) : (
+        <OpsList
+          label={t("admin.reportsUgc.tabReports")}
+          rows={q.data ?? []}
+          rowKey={(row) => row.id}
+          columns={[
+            {
+              key: "report",
+              header: t("admin.ops.report"),
+              cell: (row) => (
+                <div>
+                  <p className="font-bold">
+                    {t(`admin.reportsUgc.subjectTypes.${row.subject_type}`)} ·{" "}
+                    {t(`admin.reportsUgc.reasons.${row.reason}`)}
+                  </p>
+                  <p className="text-[13px] text-muted-foreground">
+                    {t("admin.reportsUgc.reporter")}:{" "}
+                    {t(`admin.reportsUgc.roles.${row.reporter_role}`, {
+                      defaultValue: row.reporter_role,
+                    })}{" "}
+                    · {operationDate(row.created_at, i18n.language)}
+                  </p>
+                  <div className="flex flex-wrap gap-3 text-[13px]">
+                    {row.booking_id ? (
+                      <Link
+                        to="/admin/bookings"
+                        search={{ booking: row.booking_id }}
+                        className="inline-flex min-h-8 items-center font-bold text-brand-text hover:underline"
+                      >
+                        {t("admin.reportsUgc.viewBooking")}
+                      </Link>
+                    ) : null}
+                    {row.review?.provider_id ? (
+                      <Link
+                        to="/admin/provider/$id"
+                        params={{ id: row.review.provider_id }}
+                        className="inline-flex min-h-8 items-center font-bold text-brand-text hover:underline"
+                      >
+                        {t("admin.reportsUgc.viewProvider")}
+                      </Link>
+                    ) : null}
+                  </div>
                 </div>
-                <button
-                  type="button"
-                  className="focus-ring mt-3 min-h-11 rounded-xl border border-border px-4 text-sm font-bold"
-                  onClick={() => setSheet({ kind: "unblock", reportId: row.id, blockId: row.id })}
-                >
-                  {t("admin.reportsUgc.unblock")}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </>
-      ) : null}
-      {tab === "reports" && q.isLoading ? <p className="mt-6">{t("common.loading")}</p> : null}
-      {tab === "reports" && q.isError ? <p className="mt-6 text-brand-text">{t("common.error")}</p> : null}
-      {tab === "reports" && !q.isLoading && !q.data?.length ? (
-        <p className="mt-6 text-muted-foreground">{t("admin.reportsUgc.noOpen")}</p>
-      ) : null}
-      {tab === "reports" ? (
-      <ul className="mt-6 space-y-3">
-        {(q.data ?? []).map((row) => (
-          <li key={row.id} className="rounded-2xl border border-border bg-surface p-4 shadow-sm">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-semibold">
-                {t(`admin.reportsUgc.subjectTypes.${row.subject_type}`)} ·{" "}
-                {t(`admin.reportsUgc.reasons.${row.reason}`)}
-              </span>
-              <span className="text-xs text-muted-foreground">
-                {operationDate(row.created_at, i18n.language)}
-              </span>
-            </div>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {t("admin.reportsUgc.reporter")}:{" "}
-              {t(`admin.reportsUgc.roles.${row.reporter_role}`, { defaultValue: row.reporter_role })}
-            </p>
-            <div className="mt-2 flex flex-wrap gap-3 text-xs">
-              {row.booking_id ? (
-                <Link
-                  to="/admin/bookings"
-                  search={{ booking: row.booking_id }}
-                  className="font-semibold text-brand-text hover:underline"
-                >
-                  {t("admin.reportsUgc.viewBooking")}
-                </Link>
-              ) : null}
-              {row.review?.provider_id ? (
-                <Link
-                  to="/admin/provider/$id"
-                  params={{ id: row.review.provider_id }}
-                  className="font-semibold text-brand-text hover:underline"
-                >
-                  {t("admin.reportsUgc.viewProvider")}
-                </Link>
-              ) : null}
-            </div>
-            {row.detail ? (
-              <p className="mt-2 text-sm">
-                <span className="text-xs font-semibold text-muted-foreground">
-                  {t("admin.reportsUgc.detail")}:{" "}
-                </span>
-                {row.detail}
-              </p>
-            ) : null}
-            {row.messageBody ? (
-              <p className="mt-2 rounded-lg bg-muted/40 p-2 text-sm">{row.messageBody}</p>
-            ) : null}
-            {row.review ? (
-              <p className="mt-2 rounded-lg bg-muted/40 p-2 text-sm">
-                <span className="text-xs font-semibold text-muted-foreground">
-                  {t("admin.reportsUgc.reviewExcerpt")} ({row.review.rating}/5):{" "}
-                </span>
-                {row.review.comment || t("admin.reportsUgc.emptyReviewComment")}
-              </p>
-            ) : null}
-            {row.threadMessages.length ? (
-              <div className="mt-2 space-y-1 rounded-lg bg-muted/40 p-2 text-sm">
-                <p className="text-xs font-semibold text-muted-foreground">
-                  {t("admin.reportsUgc.threadExcerpt")}
-                </p>
-                {row.threadMessages.map((msg, i) => (
-                  <p key={`${row.id}-msg-${i}`}>{msg.body}</p>
-                ))}
-              </div>
-            ) : null}
-            <div className="mt-3 flex flex-wrap gap-2">
+              ),
+            },
+            {
+              key: "content",
+              header: t("admin.ops.content"),
+              className: "max-w-[24rem]",
+              cell: (row) => (
+                <div className="space-y-2 break-words">
+                  {row.detail ? (
+                    <p>
+                      <span className="text-[13px] text-muted-foreground">
+                        {t("admin.reportsUgc.detail")}:{" "}
+                      </span>
+                      {row.detail}
+                    </p>
+                  ) : null}
+                  {row.messageBody ? (
+                    <p className="rounded-lg bg-surface-2 p-2">{row.messageBody}</p>
+                  ) : null}
+                  {row.review ? (
+                    <p className="rounded-lg bg-surface-2 p-2">
+                      <span className="text-[13px] text-muted-foreground">
+                        {t("admin.reportsUgc.reviewExcerpt")} ({row.review.rating}/5):{" "}
+                      </span>
+                      {row.review.comment || t("admin.reportsUgc.emptyReviewComment")}
+                    </p>
+                  ) : null}
+                  {row.threadMessages.length ? (
+                    <div className="space-y-1 rounded-lg bg-surface-2 p-2">
+                      <p className="text-[13px] text-muted-foreground">
+                        {t("admin.reportsUgc.threadExcerpt")}
+                      </p>
+                      {row.threadMessages.map((msg, i) => (
+                        <p key={`${row.id}-msg-${i}`}>{msg.body}</p>
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
+              ),
+            },
+          ]}
+          actions={(row) => (
+            <>
               <button
                 type="button"
-                className="focus-ring min-h-11 rounded-xl bg-brand px-4 text-sm font-bold text-brand-foreground"
+                className={opsPrimary}
                 onClick={() => setSheet({ kind: "resolve", reportId: row.id })}
               >
                 {t("admin.reportsUgc.resolve")}
               </button>
               <button
                 type="button"
-                className="focus-ring min-h-11 rounded-xl border border-border px-4 text-sm font-bold"
+                className={opsButton}
                 onClick={() => setSheet({ kind: "dismiss", reportId: row.id })}
               >
                 {t("admin.reportsUgc.dismiss")}
@@ -315,7 +338,7 @@ export function AdminReportsUgc() {
               {row.review_id ? (
                 <button
                   type="button"
-                  className="focus-ring min-h-11 rounded-xl border border-coral/40 px-4 text-sm font-bold text-brand-text"
+                  className={opsDanger}
                   onClick={() =>
                     setSheet({ kind: "hide_review", reportId: row.id, reviewId: row.review_id! })
                   }
@@ -323,11 +346,10 @@ export function AdminReportsUgc() {
                   {t("admin.reportsUgc.hideReview")}
                 </button>
               ) : null}
-            </div>
-          </li>
-        ))}
-      </ul>
-      ) : null}
+            </>
+          )}
+        />
+      )}
       {sheet ? (
         <AdminReasonSheet
           title={
@@ -365,6 +387,6 @@ export function AdminReportsUgc() {
           }}
         />
       ) : null}
-    </div>
+    </OpsPage>
   );
 }

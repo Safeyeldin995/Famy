@@ -14,7 +14,10 @@ import {
   useAdminRevokeStudentLink,
 } from "@/lib/db/student-parent-link-queries";
 import { AdminReasonSheet } from "@/components/admin/AdminReasonSheet";
-import { ChevronLeft, ShieldAlert } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
+import { AdminConfirmModal } from "@/components/admin/AdminConfirmModal";
+import { AdminStatusBadge } from "@/components/admin/AdminStatusBadge";
+import { OpsCard, OpsList, OpsPage, opsDanger, opsPrimary } from "@/components/admin/ops/OpsKit";
 import { toast } from "sonner";
 import { AdminQueryError } from "@/components/admin/AdminQueryError";
 import { bookingAmountDue } from "@/lib/payments/amountDue";
@@ -63,60 +66,53 @@ export function AdminCustomer({ id }: { id: string }) {
     );
   };
 
-  return (
-    <div className="px-5 py-4 space-y-4">
-      <Link
-        to={"/admin/customers" as "/admin/customers"}
-        className="focus-ring inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground"
-        aria-label={t("common.back")}
-      >
-        <ChevronLeft className="h-4 w-4" /> {t("common.back")}
-      </Link>
+  const name = profile.full_name || t("admin.provider.unnamed");
 
-      <section className="rounded-2xl border border-border/60 bg-surface p-4 shadow-sm">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h2 className="text-base font-extrabold">
-              {profile.full_name || t("admin.provider.unnamed")}
-            </h2>
-            <p dir="ltr" className="text-xs text-muted-foreground">
-              {profile.phone}
-            </p>
-            {profile.email && (
-              <p dir="ltr" className="text-xs text-muted-foreground">
-                {profile.email}
-              </p>
-            )}
-            <p className="mt-2 text-xs text-muted-foreground">
-              {t("admin.customer.joined", {
-                date: adminDate(profile.created_at, i18n.language, false),
-              })}
-            </p>
-          </div>
-          <span
-            className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-bold uppercase ${isSuspended ? "bg-coral/10 text-brand-text" : "bg-mint/20 text-success"}`}
+  return (
+    <OpsPage>
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-3">
+          <Link
+            to={"/admin/customers" as "/admin/customers"}
+            className="focus-ring inline-flex min-h-11 items-center gap-1 text-[13px] font-bold text-muted-foreground"
+            aria-label={t("common.back")}
           >
+            <ChevronLeft className="rtl-flip h-4 w-4" aria-hidden="true" /> {t("common.back")}
+          </Link>
+          <h1 className="min-w-0 break-words text-[26px] font-bold">{name}</h1>
+          <AdminStatusBadge tone={isSuspended ? "danger" : "success"}>
             {isSuspended ? t("admin.providers.suspended") : t("admin.customers.active")}
-          </span>
+          </AdminStatusBadge>
         </div>
         <button
+          type="button"
           onClick={() => setShowConfirm(true)}
           disabled={setSuspended.isPending}
-          className={`focus-ring mt-4 flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold disabled:opacity-50 ${
-            isSuspended ? "bg-brand text-brand-foreground" : "border border-coral text-brand-text"
-          }`}
+          className={isSuspended ? opsPrimary : opsDanger}
         >
-          <ShieldAlert className="h-4 w-4" />
           {isSuspended ? t("admin.customer.unsuspendAccount") : t("admin.customer.suspendAccount")}
         </button>
-      </section>
+      </header>
+
+      <OpsCard>
+        <div className="flex flex-wrap gap-x-6 gap-y-1 text-[14px]">
+          <bdi dir="ltr">{profile.phone}</bdi>
+          {profile.email && (
+            <bdi dir="ltr" className="break-all">
+              {profile.email}
+            </bdi>
+          )}
+          <span className="text-muted-foreground">
+            {t("admin.customer.joined", {
+              date: adminDate(profile.created_at, i18n.language, false),
+            })}
+          </span>
+        </div>
+      </OpsCard>
 
       {parentLinkQ.data ? (
-        <section className="rounded-2xl border border-border/60 bg-surface p-4 shadow-sm">
-          <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">
-            {t("admin.customer.parentLinkTitle")}
-          </h3>
-          <p className="mt-2 text-sm font-semibold">
+        <OpsCard title={t("admin.customer.parentLinkTitle")}>
+          <p className="text-[15px] font-bold">
             {parentLinkQ.data.parent_id ? (
               <Link
                 to="/admin/customer/$id"
@@ -129,13 +125,13 @@ export function AdminCustomer({ id }: { id: string }) {
               t("admin.studentLinks.parentNotOnFamy")
             )}
           </p>
-          <p dir="ltr" className="text-xs text-muted-foreground">
+          <p dir="ltr" className="text-[13px] text-muted-foreground">
             {t("admin.customer.guardianMaskedContact", {
               phone: parentLinkQ.data.parent_phone_masked,
               email: parentLinkQ.data.parent_email_masked,
             })}
           </p>
-          <p className="mt-1 text-xs text-muted-foreground">
+          <p className="mt-1 text-[13px] text-muted-foreground">
             {t(`admin.studentLinks.status.${parentLinkQ.data.status}`)}
             {" · "}
             {adminDate(parentLinkQ.data.requested_at, i18n.language)}
@@ -148,27 +144,24 @@ export function AdminCustomer({ id }: { id: string }) {
           parentLinkQ.data.status === "flagged_not_my_child" ? (
             <button
               type="button"
-              className="focus-ring mt-3 rounded-xl border border-coral px-3 py-1.5 text-xs font-bold text-brand-text"
+              className={`${opsDanger} mt-3`}
               onClick={() => setRevokeLinkId(parentLinkQ.data!.link_id)}
             >
               {t("admin.studentLinks.revoke")}
             </button>
           ) : null}
-        </section>
+        </OpsCard>
       ) : null}
 
       {(linkedStudentsQ.data ?? []).length > 0 ? (
-        <section className="rounded-2xl border border-border/60 bg-surface p-4 shadow-sm">
-          <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">
-            {t("admin.customer.linkedStudentsTitle")}
-          </h3>
-          <ul className="mt-2 space-y-2">
+        <OpsCard title={t("admin.customer.linkedStudentsTitle")}>
+          <ul className="divide-y divide-border/60 text-[14px]">
             {(linkedStudentsQ.data ?? []).map((row) => (
-              <li key={row.link_id} className="flex items-center justify-between text-xs">
+              <li key={row.link_id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                 <Link
                   to="/admin/customer/$id"
                   params={{ id: row.student_id }}
-                  className="font-semibold hover:text-brand-text"
+                  className="font-bold hover:text-brand-text"
                 >
                   {row.student_name}
                 </Link>
@@ -178,80 +171,101 @@ export function AdminCustomer({ id }: { id: string }) {
               </li>
             ))}
           </ul>
-        </section>
+        </OpsCard>
       ) : null}
 
-      <section>
-        <h3 className="mb-2 px-1 text-xs font-bold uppercase tracking-widest text-muted-foreground">
+      <section className="space-y-2">
+        <h2 className="text-[17px] font-bold">
           {t("admin.customer.recentBookings", { count: bookings.length })}
-        </h3>
+        </h2>
         {bookings.length === 0 ? (
-          <p className="px-1 text-xs text-muted-foreground">{t("admin.customer.noBookings")}</p>
+          <p className="text-[13px] text-muted-foreground">{t("admin.customer.noBookings")}</p>
         ) : (
-          <ul className="space-y-2">
-            {bookings.map((b: any) => (
-              <li key={b.id}>
-                <Link
-                  to={"/admin/bookings" as const}
-                  search={{ booking: b.id } as never}
-                  className="focus-ring flex items-center justify-between rounded-xl border border-border/60 bg-surface p-3 text-xs hover:border-brand"
-                >
-                  <div>
-                    <p className="font-semibold">
-                      {adminDate(b.start_at, i18n.language)}{" "}
-                      <bdi dir="ltr" className="font-mono text-muted-foreground">
-                        {bookingCode(b.id)}
-                      </bdi>
-                    </p>
-                    <p className="text-muted-foreground">
-                      {formatEGP(Number(bookingAmountDue(b)), undefined, i18n.language)}
-                    </p>
-                  </div>
-                  <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-bold uppercase">
-                    {t("adminOps.status." + b.status, { defaultValue: t("adminOps.unknown") })}
+          <OpsList
+            label={t("admin.ops.bookingsList")}
+            rows={bookings as any[]}
+            rowKey={(b) => b.id}
+            columns={[
+              {
+                key: "code",
+                header: t("adminOps.booking"),
+                cell: (b) => (
+                  <Link
+                    to={"/admin/bookings" as const}
+                    search={{ booking: b.id } as never}
+                    className="focus-ring inline-flex min-h-8 items-center font-mono font-bold text-brand-text hover:underline"
+                  >
+                    <bdi dir="ltr">{bookingCode(b.id)}</bdi>
+                  </Link>
+                ),
+              },
+              { key: "when", header: t("admin.ops.time"), cell: (b) => adminDate(b.start_at, i18n.language) },
+              {
+                key: "amount",
+                header: t("admin.ops.amount"),
+                cell: (b) => (
+                  <span className="font-bold tabular-nums">
+                    {formatEGP(Number(bookingAmountDue(b)), undefined, i18n.language)}
                   </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+                ),
+              },
+              {
+                key: "status",
+                header: t("admin.ops.status"),
+                cell: (b) => (
+                  <AdminStatusBadge status={b.status}>
+                    {t("adminOps.status." + b.status, { defaultValue: t("adminOps.unknown") })}
+                  </AdminStatusBadge>
+                ),
+              },
+            ]}
+          />
         )}
       </section>
 
-      <AdminWalletPanel
-        customerId={id}
-        customerName={profile.full_name || t("admin.provider.unnamed")}
-      />
+      <AdminWalletPanel customerId={id} customerName={name} />
 
-      <section>
-        <h3 className="mb-2 px-1 text-xs font-bold uppercase tracking-widest text-muted-foreground">
+      <section className="space-y-2">
+        <h2 className="text-[17px] font-bold">
           {t("admin.customer.paymentHistory", { count: payments.length })}
-        </h3>
+        </h2>
         {payments.length === 0 ? (
-          <p className="px-1 text-xs text-muted-foreground">{t("admin.customer.noPayments")}</p>
+          <p className="text-[13px] text-muted-foreground">{t("admin.customer.noPayments")}</p>
         ) : (
-          <ul className="space-y-2">
-            {payments.map((pay: any) => (
-              <li
-                key={pay.id}
-                className="flex items-center justify-between rounded-xl border border-border/60 bg-surface p-3 text-xs"
-              >
-                <div>
-                  <p className="font-semibold">
-                    {(i18n.language.startsWith("ar")
-                      ? pay.payment_method_name_ar
-                      : pay.payment_method_name_en) || adminLabel(pay.method, i18n.language)}{" "}
-                    · {formatEGP(Number(pay.amount), undefined, i18n.language)}
-                  </p>
-                  <p className="text-muted-foreground">
-                    {adminDate(pay.created_at, i18n.language)}
-                  </p>
-                </div>
-                <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-bold uppercase">
-                  {paymentStatusLabel(pay.status, t)}
-                </span>
-              </li>
-            ))}
-          </ul>
+          <OpsList
+            label={t("admin.ops.paymentsList")}
+            rows={payments as any[]}
+            rowKey={(pay) => pay.id}
+            columns={[
+              {
+                key: "method",
+                header: t("admin.ops.method"),
+                cell: (pay) =>
+                  (i18n.language.startsWith("ar")
+                    ? pay.payment_method_name_ar
+                    : pay.payment_method_name_en) || adminLabel(pay.method, i18n.language),
+              },
+              {
+                key: "amount",
+                header: t("admin.ops.amount"),
+                cell: (pay) => (
+                  <span className="font-bold tabular-nums">
+                    {formatEGP(Number(pay.amount), undefined, i18n.language)}
+                  </span>
+                ),
+              },
+              { key: "when", header: t("admin.ops.time"), cell: (pay) => adminDate(pay.created_at, i18n.language) },
+              {
+                key: "status",
+                header: t("admin.ops.status"),
+                cell: (pay) => (
+                  <AdminStatusBadge status={pay.status}>
+                    {paymentStatusLabel(pay.status, t)}
+                  </AdminStatusBadge>
+                ),
+              },
+            ]}
+          />
         )}
       </section>
 
@@ -279,49 +293,33 @@ export function AdminCustomer({ id }: { id: string }) {
         />
       ) : null}
 
-      {showConfirm && (
-        <div
-          className="fixed inset-0 z-50 grid place-items-center bg-black/40 px-6"
-          onClick={() => setShowConfirm(false)}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="suspend-customer-title"
-            className="w-full max-w-sm rounded-3xl bg-surface p-5"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div id="suspend-customer-title" className="text-base font-extrabold">
-              {isSuspended
-                ? t("admin.customer.unsuspendConfirmTitle")
-                : t("admin.customer.suspendConfirmTitle")}
-            </div>
-            <p className="mt-1 text-xs text-muted-foreground">
+      <AdminConfirmModal
+        open={showConfirm}
+        title={
+          isSuspended
+            ? t("admin.customer.unsuspendConfirmTitle")
+            : t("admin.customer.suspendConfirmTitle")
+        }
+        body={
+          <div className="space-y-1">
+            <p className="font-bold text-foreground">{name}</p>
+            <p>
               {isSuspended
                 ? t("admin.customer.unsuspendConfirmBody")
                 : t("admin.customer.suspendConfirmBody")}
             </p>
-            <div className="mt-4 flex gap-2">
-              <button
-                onClick={() => setShowConfirm(false)}
-                className="focus-ring h-11 flex-1 rounded-2xl border border-border bg-surface text-sm font-bold"
-              >
-                {t("common.cancel")}
-              </button>
-              <button
-                onClick={toggleSuspend}
-                disabled={setSuspended.isPending}
-                className="focus-ring h-11 flex-1 rounded-2xl bg-coral text-sm font-bold text-coral-foreground disabled:opacity-50"
-              >
-                {isSuspended
-                  ? t("admin.customer.unsuspendAccount")
-                  : t("admin.provider.confirmSuspend")}
-              </button>
-            </div>
           </div>
-        </div>
-      )}
-    </div>
+        }
+        confirmLabel={
+          isSuspended ? t("admin.customer.unsuspendAccount") : t("admin.provider.confirmSuspend")
+        }
+        cancelLabel={t("common.cancel")}
+        destructive={!isSuspended}
+        busy={setSuspended.isPending}
+        onCancel={() => setShowConfirm(false)}
+        onConfirm={toggleSuspend}
+      />
+    </OpsPage>
   );
 }
 

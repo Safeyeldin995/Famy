@@ -16,6 +16,17 @@ import {
 } from "@/lib/db/admin-online-lesson-queries";
 import { formatEGP } from "@/lib/format/egp";
 import { toast } from "sonner";
+import {
+  OpsEmpty,
+  OpsList,
+  OpsPage,
+  OpsSkeleton,
+  opsButton,
+  opsDanger,
+  opsInput,
+  opsPrimary,
+} from "@/components/admin/ops/OpsKit";
+import { AdminStatusBadge } from "@/components/admin/AdminStatusBadge";
 
 export const Route = createFileRoute("/admin/online-lesson-issues")({
   component: AdminOnlineLessonIssues,
@@ -70,80 +81,110 @@ function AdminOnlineLessonIssues() {
   });
 
   return (
-    <div className="px-4 py-5 sm:px-6">
-      {q.isLoading ? <p className="mt-6">{t("common.loading")}</p> : null}
-      {q.isError ? (
-        <div className="mt-6">
-          <AdminQueryError message={t("common.error")} onRetry={() => q.refetch()} />
-        </div>
-      ) : null}
-      {!q.isLoading && !q.isError && !(q.data ?? []).length ? (
-        <p className="mt-6 text-sm text-muted-foreground">{t("admin.onlineLessonIssues.empty")}</p>
-      ) : null}
-      <ul className="mt-6 space-y-3">
-        {(q.data ?? []).map((row) => (
-          <li key={row.id} className="rounded-2xl border border-border bg-surface p-4 shadow-sm">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-semibold">
-                {t(`admin.onlineLessonIssues.categories.${row.category}`)}
-              </span>
-              <span className="text-xs text-muted-foreground">
-                {operationDate(row.created_at, i18n.language)}
-              </span>
-            </div>
-            <p className="mt-1 text-xs text-muted-foreground">
-              <Link
-                to="/admin/bookings"
-                search={{ booking: row.booking_id }}
-                className="font-mono text-brand-text hover:underline"
-              >
-                {bookingCode(row.booking_id)}
-              </Link>
-              {" · "}
-              {t(`admin.onlineLessonIssues.roles.${row.reporter_role}`)}
-              {row.priority === "high" ? ` · ${t("admin.onlineLessonIssues.highPriority")}` : ""}
-              {row.minor_involved ? ` · ${t("admin.onlineLessonIssues.minorInvolved")}` : ""}
-            </p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {t(
-                "admin.onlineLessonIssues.parties",
-                partyNames(row, t("admin.onlineLessonIssues.unknownName")),
-              )}
-              {row.booking?.price_total != null
-                ? ` · ${t("admin.onlineLessonIssues.paid", {
-                    amount: egp(Number(row.booking.price_total)),
-                  })}`
-                : ""}
-            </p>
-            <p className="mt-2 text-sm">{row.description}</p>
-            <div className="mt-3 flex flex-wrap gap-2">
+    <OpsPage>
+      {q.isLoading ? (
+        <OpsSkeleton />
+      ) : q.isError ? (
+        <AdminQueryError message={t("common.error")} onRetry={() => q.refetch()} />
+      ) : !(q.data ?? []).length ? (
+        <OpsEmpty>{t("admin.onlineLessonIssues.empty")}</OpsEmpty>
+      ) : (
+        <OpsList
+          label={t("admin.ops.report")}
+          rows={q.data ?? []}
+          rowKey={(row) => row.id}
+          columns={[
+            {
+              key: "report",
+              header: t("admin.ops.report"),
+              className: "max-w-[22rem]",
+              cell: (row) => (
+                <div>
+                  <p className="font-bold">
+                    {t(`admin.onlineLessonIssues.categories.${row.category}`)}
+                  </p>
+                  <p className="break-words">{row.description}</p>
+                  <div className="flex flex-wrap gap-1">
+                    {row.priority === "high" ? (
+                      <AdminStatusBadge tone="danger">
+                        {t("admin.onlineLessonIssues.highPriority")}
+                      </AdminStatusBadge>
+                    ) : null}
+                    {row.minor_involved ? (
+                      <AdminStatusBadge tone="warning">
+                        {t("admin.onlineLessonIssues.minorInvolved")}
+                      </AdminStatusBadge>
+                    ) : null}
+                  </div>
+                </div>
+              ),
+            },
+            {
+              key: "booking",
+              header: t("adminOps.booking"),
+              cell: (row) => (
+                <div>
+                  <Link
+                    to="/admin/bookings"
+                    search={{ booking: row.booking_id }}
+                    className="inline-flex min-h-8 items-center font-mono font-bold text-brand-text hover:underline"
+                  >
+                    {bookingCode(row.booking_id)}
+                  </Link>
+                  <p>
+                    {t(
+                      "admin.onlineLessonIssues.parties",
+                      partyNames(row, t("admin.onlineLessonIssues.unknownName")),
+                    )}
+                  </p>
+                  {row.booking?.price_total != null ? (
+                    <p className="font-bold">
+                      {t("admin.onlineLessonIssues.paid", {
+                        amount: egp(Number(row.booking.price_total)),
+                      })}
+                    </p>
+                  ) : null}
+                </div>
+              ),
+            },
+            {
+              key: "from",
+              header: t("admin.ops.from"),
+              cell: (row) => (
+                <div>
+                  <p>{t(`admin.onlineLessonIssues.roles.${row.reporter_role}`)}</p>
+                  <p className="text-[13px] text-muted-foreground">
+                    {operationDate(row.created_at, i18n.language)}
+                  </p>
+                </div>
+              ),
+            },
+          ]}
+          actions={(row) => (
+            <>
               <button
                 type="button"
-                className="focus-ring rounded-lg bg-brand px-3 py-1.5 text-xs font-bold text-brand-foreground"
+                className={opsPrimary}
                 onClick={() => setSheet({ id: row.id, status: "resolved" })}
               >
                 {t("admin.onlineLessonIssues.resolve")}
               </button>
               <button
                 type="button"
-                className="focus-ring rounded-lg border border-border px-3 py-1.5 text-xs font-bold"
+                className={opsButton}
                 onClick={() => setSheet({ id: row.id, status: "rejected" })}
               >
                 {t("admin.onlineLessonIssues.reject")}
               </button>
               {row.reporter_role === "customer" ? (
-                <button
-                  type="button"
-                  className="focus-ring rounded-lg border border-coral px-3 py-1.5 text-xs font-bold text-brand-text"
-                  onClick={() => setUpholdRow(row)}
-                >
+                <button type="button" className={opsDanger} onClick={() => setUpholdRow(row)}>
                   {t("admin.onlineLessonIssues.uphold")}
                 </button>
               ) : null}
-            </div>
-          </li>
-        ))}
-      </ul>
+            </>
+          )}
+        />
+      )}
       {sheet ? (
         <AdminReasonSheet
           title={
@@ -175,7 +216,7 @@ function AdminOnlineLessonIssues() {
       {upholdRow ? (
         <UpholdModal row={upholdRow} egp={egp} onClose={() => setUpholdRow(null)} />
       ) : null}
-    </div>
+    </OpsPage>
   );
 }
 
@@ -268,7 +309,7 @@ function UpholdModal({
         </p>
       ) : (
         <div className="mt-3 grid gap-2">
-          <label className="text-xs font-semibold" htmlFor="uphold-amount">
+          <label className="text-[13px] font-semibold" htmlFor="uphold-amount">
             {t("admin.onlineLessonIssues.upholdAmount")}
           </label>
           <input
@@ -283,11 +324,11 @@ function UpholdModal({
             onChange={(e) => setAmount(e.target.value)}
             aria-invalid={invalidAmount}
             aria-describedby="uphold-amount-hint"
-            className="h-10 rounded-lg border border-border bg-surface px-3 text-sm"
+            className={opsInput}
           />
           <p
             id="uphold-amount-hint"
-            className={`text-xs ${invalidAmount ? "font-semibold text-brand-text" : "text-muted-foreground"}`}
+            className={`text-[13px] ${invalidAmount ? "font-semibold text-brand-text" : "text-muted-foreground"}`}
           >
             {badDecimals && amountText.trim() !== ""
               ? t("admin.onlineLessonIssues.upholdAmountDecimals")
@@ -295,7 +336,7 @@ function UpholdModal({
                 ? t("admin.onlineLessonIssues.upholdAmountInvalid", { amount: egp(max) })
                 : t("admin.onlineLessonIssues.upholdMax", { amount: egp(max) })}
           </p>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-[13px] text-muted-foreground">
             {t("admin.onlineLessonIssues.upholdShare", { amount: egp(p?.tutorShare ?? 0) })}
             {(p?.earlierTutorDebits ?? 0) > 0
               ? ` · ${t("admin.onlineLessonIssues.upholdEarlier", {
@@ -311,13 +352,13 @@ function UpholdModal({
                 debit: egp(debit),
               })}
               {famyPart > 0 ? (
-                <span className="mt-1 block text-xs font-normal text-muted-foreground">
+                <span className="mt-1 block text-[13px] font-normal text-muted-foreground">
                   {t("admin.onlineLessonIssues.upholdFamyPart", { amount: egp(famyPart) })}
                 </span>
               ) : null}
             </p>
           ) : null}
-          <label className="text-xs font-semibold" htmlFor="uphold-notes">
+          <label className="text-[13px] font-semibold" htmlFor="uphold-notes">
             {t("admin.onlineLessonIssues.upholdNotes")}
           </label>
           <textarea
@@ -326,10 +367,10 @@ function UpholdModal({
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             aria-invalid={missingNotes}
-            className="rounded-lg border border-border bg-surface px-3 py-2 text-sm"
+            className={opsInput}
           />
           {missingNotes ? (
-            <p className="text-xs font-semibold text-brand-text">
+            <p className="text-[13px] font-semibold text-brand-text">
               {t("admin.onlineLessonIssues.upholdNotesRequired")}
             </p>
           ) : null}

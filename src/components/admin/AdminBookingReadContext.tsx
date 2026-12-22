@@ -16,7 +16,7 @@ export function AdminBookingReadContext({
   const conversation = useConversationByBooking(bookingId, status);
   const messages = useMessages(conversation.data ?? undefined);
   return (
-    <div className="space-y-4 rounded-xl bg-muted/40 p-3 text-sm">
+    <div className="space-y-4 rounded-[18px] bg-surface p-4 text-[14px]">
       <h3 className="font-bold">{t("adminOps.timeline")}</h3>
       {history.isError ? (
         <AdminQueryError message={t("adminOps.loadError")} onRetry={() => history.refetch()} />
@@ -29,7 +29,7 @@ export function AdminBookingReadContext({
               <strong>
                 {t(`adminOps.status.${event.to_status}`, { defaultValue: t("adminOps.unknown") })}
               </strong>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-[13px] text-muted-foreground">
                 {operationDate(event.created_at, i18n.language)}
               </p>
               {event.reason && <p className="break-words">{event.reason}</p>}
@@ -52,7 +52,7 @@ export function AdminBookingReadContext({
       ) : (
         <ul className="max-h-72 space-y-2 overflow-y-auto">
           {(messages.data ?? []).map((message) => (
-            <li key={message.id} className="rounded-lg bg-surface p-3">
+            <li key={message.id} className="rounded-lg bg-surface-2 p-3">
               <strong>
                 {t(`adminOps.roles.${message.sender_role}`, {
                   defaultValue: t("adminOps.roles.system"),
@@ -65,7 +65,7 @@ export function AdminBookingReadContext({
                     })
                   : message.body}
               </p>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-[13px] text-muted-foreground">
                 {operationDate(message.created_at, i18n.language)}
               </p>
             </li>

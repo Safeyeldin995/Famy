@@ -21,8 +21,6 @@ import { AdminElderVisitReport } from "@/components/admin/AdminElderVisitReport"
 import { homeCategoryDbSlug, visibleHomeDoors, type HomeCategoryId } from "@/lib/catalog/homeCategories";
 import { currentLang } from "@/lib/i18n";
 import {
-  adminControl,
-  adminScreen,
   bookingCode,
   canCancelBooking,
   operationDate,
@@ -47,7 +45,21 @@ import {
   isExpiredCapturedPayment,
   isProviderNoResponseCancellation,
 } from "@/lib/booking/pending-expiry";
-import { Search } from "lucide-react";
+import {
+  OpsEmpty,
+  OpsList,
+  OpsPage,
+  OpsPager,
+  OpsSelect,
+  OpsSkeleton,
+  OpsTabs,
+  OpsToolbar,
+  opsButton,
+  opsDanger,
+  opsInput,
+  opsPrimary,
+} from "@/components/admin/ops/OpsKit";
+import { useOpsBookingTabCounts } from "@/components/admin/ops/opsCounts";
 import { AdminQueryError } from "@/components/admin/AdminQueryError";
 import { bookingAmountDue } from "@/lib/payments/amountDue";
 import { AdminStatusBadge } from "@/components/admin/AdminStatusBadge";
@@ -63,7 +75,7 @@ const routeApi = getRouteApi("/admin/bookings");
 function AdminCancellationDetails({ cancellation }: { cancellation: any }) {
   const { t, i18n } = useTranslation();
   return (
-    <div className="mt-3 space-y-1 rounded-xl border border-border/60 bg-surface p-3 text-xs">
+    <div className="space-y-1 rounded-[18px] bg-surface p-4 text-[14px]">
       <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
         {t("admin.bookings.cancellationDetails")}
       </p>
@@ -108,13 +120,13 @@ function AdminRescheduleHistory({
 
   if (rows.length === 0)
     return (
-      <p className="mt-3 text-xs text-muted-foreground">
+      <p className="text-[13px] text-muted-foreground">
         {t("admin.bookings.noRescheduleHistory")}
       </p>
     );
 
   return (
-    <div className="mt-3 space-y-2 border-t border-border pt-3">
+    <div className="space-y-2 rounded-[18px] bg-surface p-4">
       <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
         {t("admin.bookings.rescheduleHistory")}
       </p>
@@ -134,20 +146,20 @@ function AdminRescheduleHistory({
         ))}
       </ul>
       {open && (
-        <div className="space-y-2 rounded-xl border border-coral/30 bg-coral/5 p-2">
-          <p className="text-xs font-bold text-brand-text">{t("admin.bookings.adminIntervene")}</p>
+        <div className="space-y-2 rounded-xl bg-surface-2 p-3">
+          <p className="text-[13px] font-bold">{t("admin.bookings.adminIntervene")}</p>
           <input
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             placeholder={t("admin.provider.reasonRequired")}
             aria-label={t("admin.provider.reasonRequired")}
-            className="focus-ring h-9 w-full rounded-lg border border-border bg-surface px-2 text-xs"
+            className={opsInput}
           />
           <div className="flex gap-2">
             <button
               disabled={!reason.trim() || resolve.isPending}
               onClick={() => setConfirmAccept(true)}
-              className="focus-ring rounded-lg bg-brand px-3 py-1.5 text-xs font-bold text-brand-foreground disabled:opacity-50"
+              className={opsPrimary}
             >
               {t("admin.bookings.forceAccept")}
             </button>
@@ -166,7 +178,7 @@ function AdminRescheduleHistory({
                   },
                 )
               }
-              className="focus-ring rounded-lg border border-coral px-3 py-1.5 text-xs font-bold text-brand-text disabled:opacity-50"
+              className={opsDanger}
             >
               {t("admin.bookings.forceReject")}
             </button>
@@ -235,10 +247,101 @@ function latestPayment(payments: any[] | null | undefined) {
 }
 
 function paymentTone(status: string | undefined) {
-  if (!status) return "bg-amber-100 text-amber-800";
-  if (status === "captured") return "bg-mint/20 text-success";
-  if (status === "rejected" || status === "failed") return "bg-coral/10 text-brand-text";
-  return "bg-amber-100 text-amber-700";
+  if (status === "captured") return "success" as const;
+  if (status === "rejected" || status === "failed") return "danger" as const;
+  return "warning" as const;
+}
+
+/** Everything about one booking, shown under its row. */
+function BookingDetail({ b }: { b: any }) {
+  const { t } = useTranslation();
+  return (
+    <div className="space-y-3">
+      {b.status === "cancelled" && isProviderNoResponseCancellation(b) && (
+        <p className="text-[13px] font-semibold text-muted-foreground">
+          {t("bookingDetail.expiredReason")}
+        </p>
+      )}
+      {b.status === "cancelled" && b.cancellation && (
+        <AdminCancellationDetails cancellation={b.cancellation} />
+      )}
+      {b.family_member && <FamilyMemberSnapshot member={b.family_member} />}
+      <AdminElderCareDetails
+        details={(b as { elder_care_details?: unknown }).elder_care_details}
+        caregiverGenderPreference={
+          (b as { caregiver_gender_preference?: string | null }).caregiver_gender_preference
+        }
+        elder={(b as { elder?: Parameters<typeof AdminElderCareDetails>[0]["elder"] }).elder}
+        bookingNotes={b.notes}
+      />
+      {b.service?.category?.slug === "elderly-care" ? (
+        <AdminElderVisitReport bookingId={b.id} />
+      ) : null}
+      <AdminBabysittingDetails
+        details={(b as { babysitting_details?: unknown }).babysitting_details}
+        childCount={(b as { child_count?: number | null }).child_count}
+        children={(b as { children?: Parameters<typeof AdminBabysittingDetails>[0]["children"] }).children}
+      />
+      <AdminBookingMoneyCard bookingId={b.id} customerId={b.customer_id} />
+      <AdminBookingLifecyclePanel booking={b} />
+      <AdminOnlineSessionTimeline
+        bookingId={b.id}
+        serviceMode={b.service_mode}
+        sessionOutcome={(b as { online_session_outcome?: string | null }).online_session_outcome}
+        participantMinutes={
+          (b as { online_participant_minutes?: number | null }).online_participant_minutes
+        }
+      />
+      <AdminBookingReadContext bookingId={b.id} status={b.status} />
+      <LessonReportSection bookingId={b.id} bookingStatus={String(b.status)} />
+      <AdminRescheduleHistory bookingId={b.id} customerId={b.customer_id} />
+    </div>
+  );
+}
+
+function FamilyMemberSnapshot({ member }: { member: any }) {
+  const { t } = useTranslation();
+  const rows: Array<[string, React.ReactNode]> = [
+    [
+      "admin.bookings.for",
+      `${member.full_name} (${
+        member.relationship === "other"
+          ? member.relationship_other || t("admin.bookings.other")
+          : t(`familyMembers.relationships.${member.relationship}`, {
+              defaultValue: t("admin.bookings.other"),
+            })
+      })`,
+    ],
+  ];
+  if (member.date_of_birth) {
+    const age = memberAgeTranslation(member.date_of_birth);
+    rows.push(["memberAge.label", t(age.key, { count: age.count })]);
+  }
+  if (member.phone) rows.push(["admin.bookings.phone", <bdi dir="ltr">{member.phone}</bdi>]);
+  if (member.allergies) rows.push(["admin.bookings.allergies", member.allergies]);
+  if (member.medical_notes) rows.push(["admin.bookings.medicalNotes", member.medical_notes]);
+  if (member.access_notes) rows.push(["admin.bookings.accessNotes", member.access_notes]);
+  if (member.emergency_contact_name) {
+    rows.push([
+      "admin.bookings.emergencyContact",
+      <>
+        {member.emergency_contact_name}{" "}
+        {member.emergency_contact_phone && <bdi dir="ltr">({member.emergency_contact_phone})</bdi>}
+      </>,
+    ]);
+  }
+  return (
+    <div className="space-y-1 rounded-[18px] bg-surface p-4 text-[14px]">
+      <p className="text-[13px] font-bold text-muted-foreground">
+        {t("admin.bookings.familyMemberSnapshot")}
+      </p>
+      {rows.map(([key, value]) => (
+        <p key={key}>
+          <span className="text-muted-foreground">{t(key)}:</span> {value}
+        </p>
+      ))}
+    </div>
+  );
 }
 
 export function AdminBookings({
@@ -321,6 +424,7 @@ export function AdminBookings({
   );
   const q = idsQ && !idsQ.isSuccess ? idsQ : bookingsQ;
   const cancelBooking = useCancelBooking();
+  const countsQ = useOpsBookingTabCounts(ACTIVE_NOW_STATUSES);
   const bookingItems = bookingsQ.data?.items;
   const bookingTotal = bookingsQ.data?.total ?? 0;
   const cancelTarget = (bookingItems ?? []).find((b: any) => b.id === cancelId) as any;
@@ -338,108 +442,89 @@ export function AdminBookings({
     return lang === "ar" ? row.name_ar || row.name_en : row.name_en || row.name_ar;
   };
 
-  return (
-    <div className={adminScreen}>
+  const extraFilter = elderVisitFilter
+    ? t("admin.ops.elderVisitFilter")
+    : problemKind
+      ? t(`adminHome.problem.${problemKind}`)
+      : null;
+  const statusSelect = STATUS_FILTERS.some((s) => s.key === status) ? status : "";
+  const activeFilters = [statusSelect, categorySlug, day].filter(Boolean).length;
 
+  return (
+    <OpsPage>
       <AdminOnlineSessionReviewQueue />
 
-      {elderVisitFilter ? (
-        <p className="rounded-xl border border-coral/30 bg-coral/5 px-3 py-2 text-sm font-semibold text-brand-text">
-          {t("admin.bookings.elderVisitNeedsDoctorBanner")}
-        </p>
-      ) : null}
-      {doorSlugs.length > 0 ? (
-        <div className="flex flex-wrap gap-1 rounded-xl border border-border bg-surface p-1">
-          <button
-            type="button"
-            onClick={() => setCategorySlug("")}
-            className={`focus-ring min-h-11 rounded-lg px-3 py-2 text-xs font-bold ${categorySlug === "" ? "bg-brand text-brand-foreground" : "text-muted-foreground"}`}
-          >
-            {t("admin.providers.filterAllDoors")}
-          </button>
-          {doorSlugs.map((slug) => (
-            <button
-              key={slug}
-              type="button"
-              onClick={() => setCategorySlug(slug)}
-              className={`focus-ring min-h-11 rounded-lg px-3 py-2 text-xs font-bold ${categorySlug === slug ? "bg-brand text-brand-foreground" : "text-muted-foreground"}`}
+      <OpsTabs
+        label={t("admin.ops.views")}
+        value={status}
+        onChange={setStatus}
+        tabs={[
+          ...QUICK_FILTERS.map((f) => ({
+            key: f.key as string,
+            label: t(f.labelKey),
+            count: countsQ.data?.[f.key],
+          })),
+          {
+            key: "lifecycle_attention",
+            label: t("admin.bookings.quick.attention"),
+            count: attentionQ.data?.length,
+          },
+        ]}
+      />
+      <OpsToolbar
+        search={query}
+        onSearch={setQuery}
+        placeholder={t("adminOps.search")}
+        activeFilters={activeFilters}
+        filters={
+          <>
+            <OpsSelect label={t("admin.bookings.statusSelect")} value={statusSelect} onChange={setStatus}>
+              <option value="">{t("admin.bookings.allStatuses")}</option>
+              {STATUS_FILTERS.map((s) => (
+                <option key={s.key} value={s.key}>
+                  {t(s.labelKey)}
+                </option>
+              ))}
+            </OpsSelect>
+            {doorSlugs.length > 0 ? (
+              <OpsSelect
+                label={t("admin.ops.category")}
+                value={categorySlug}
+                onChange={(value) => setCategorySlug(value as HomeCategoryId | "")}
+              >
+                <option value="">{t("admin.providers.filterAllDoors")}</option>
+                {doorSlugs.map((slug) => (
+                  <option key={slug} value={slug}>
+                    {categoryName(slug)}
+                  </option>
+                ))}
+              </OpsSelect>
+            ) : null}
+            <OpsSelect
+              label={t("admin.bookings.dayLabel")}
+              value={day}
+              onChange={(value) => setDay(value as AdminBookingDay | "")}
             >
-              {categoryName(slug)}
-            </button>
-          ))}
+              {(["", ...ADMIN_BOOKING_DAYS] as const).map((d) => (
+                <option key={d || "all"} value={d}>
+                  {t(`admin.bookings.day.${d || "all"}`)}
+                </option>
+              ))}
+            </OpsSelect>
+          </>
+        }
+      />
+      {extraFilter ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <AdminStatusBadge tone="warning">{extraFilter}</AdminStatusBadge>
+          <button type="button" className={opsButton} onClick={() => setStatus("")}>
+            {t("admin.ops.clearFilter")}
+          </button>
         </div>
       ) : null}
-
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="flex h-11 min-w-0 flex-1 basis-60 items-center gap-2 rounded-xl border border-border bg-surface px-3">
-          <Search className="h-4 w-4 text-muted-foreground" />
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={t("adminOps.search")}
-            aria-label={t("adminOps.search")}
-            className="w-full bg-transparent text-sm outline-none"
-          />
-        </div>
-        <select
-          value={STATUS_FILTERS.some((s) => s.key === status) ? status : ""}
-          onChange={(e) => setStatus(e.target.value)}
-          aria-label={t("admin.bookings.statusSelect")}
-          className={`${adminControl} bg-surface`}
-        >
-          <option value="">{t("admin.bookings.statusSelect")}</option>
-          {STATUS_FILTERS.map((s) => (
-            <option key={s.key} value={s.key}>
-              {t(s.labelKey)}
-            </option>
-          ))}
-        </select>
-      </div>
-      <div
-        className="-mx-4 flex gap-2 overflow-x-auto px-4 sm:-mx-6 sm:px-6"
-        role="group"
-        aria-label={t("admin.bookings.dayLabel")}
-      >
-        {(["", ...ADMIN_BOOKING_DAYS] as const).map((d) => (
-          <button
-            key={d || "all"}
-            type="button"
-            aria-pressed={day === d}
-            onClick={() => setDay(d)}
-            className={`${adminControl} shrink-0 whitespace-nowrap ${day === d ? "bg-brand text-brand-foreground" : "bg-surface"}`}
-          >
-            {t(`admin.bookings.day.${d || "all"}`)}
-          </button>
-        ))}
-      </div>
-      <div
-        className="-mx-4 flex gap-2 overflow-x-auto px-4 sm:-mx-6 sm:px-6"
-        role="group"
-        aria-label={t("admin.bookings.allStatuses")}
-      >
-        {[
-          ...QUICK_FILTERS,
-          { key: "lifecycle_attention", labelKey: "admin.bookings.quick.attention" },
-          ...(problemKind ? [{ key: problemKind, labelKey: `adminHome.problem.${problemKind}` }] : []),
-        ].map((s) => (
-          <button
-            key={s.key}
-            type="button"
-            aria-pressed={status === s.key}
-            onClick={() => setStatus(s.key)}
-            className={`${adminControl} shrink-0 whitespace-nowrap ${status === s.key ? "bg-brand text-brand-foreground" : "bg-surface"}`}
-          >
-            {t(s.labelKey)}
-          </button>
-        ))}
-      </div>
 
       {q.isLoading ? (
-        <div className="space-y-2">
-          {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="h-20 animate-pulse rounded-2xl bg-muted" />
-          ))}
-        </div>
+        <OpsSkeleton />
       ) : q.isError ? (
         <AdminQueryError
           message={t("admin.bookings.loadError")}
@@ -447,256 +532,132 @@ export function AdminBookings({
           onRetry={() => q.refetch()}
         />
       ) : rows.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t("admin.bookings.noResults")}</p>
+        <OpsEmpty>{t("admin.bookings.noResults")}</OpsEmpty>
       ) : (
         <>
-        {bookingsQ.data?.searchTruncated ? (
-          <p className="text-xs font-semibold text-amber-700">
-            {t("admin.bookings.searchTooMany")}
-          </p>
-        ) : null}
-        <ul className="divide-y divide-border/60 rounded-2xl border border-border/60 bg-surface shadow-sm">
-          {rows.map((b: any) => {
-            const payment = latestPayment(b.payments);
-            const isOpen = expanded === b.id;
-            return (
-              <li key={b.id} className="px-5 py-4">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="flex flex-wrap items-center gap-x-1 text-sm font-bold">
-                      <Link
-                        to={"/admin/customer/$id" as const}
-                        params={{ id: b.customer_id }}
-                        className="inline-flex min-h-11 items-center text-brand-text hover:underline"
-                      >
-                        {b.customer?.full_name || t("admin.bookings.customer")}
-                      </Link>
-                      <span className="text-muted-foreground">{t("admin.bookings.with")}</span>
-                      <Link
-                        to={"/admin/provider/$id" as const}
-                        params={{ id: b.provider?.id }}
-                        className="inline-flex min-h-11 items-center text-brand-text hover:underline"
-                      >
-                        {b.provider?.profile?.full_name || t("admin.bookings.provider")}
-                      </Link>
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {operationDate(b.start_at, i18n.language)} · {formatEGP(bookingAmountDue(b))}
-                    </p>
-                    <p className="text-sm">
-                      {i18n.language.startsWith("ar") ? b.service?.name_ar : b.service?.name_en}
-                    </p>
-                    <bdi dir="ltr" className="font-mono text-xs text-muted-foreground">
+          {bookingsQ.data?.searchTruncated ? (
+            <p className="text-[13px] font-semibold text-amber-700">
+              {t("admin.bookings.searchTooMany")}
+            </p>
+          ) : null}
+          <OpsList
+            label={t("admin.ops.bookingsList")}
+            rows={rows}
+            rowKey={(b: any) => b.id}
+            columns={[
+              {
+                key: "parties",
+                header: t("admin.ops.parties"),
+                cell: (b: any) => (
+                  <div className="flex min-w-0 flex-col items-start">
+                    <Link
+                      to={"/admin/customer/$id" as const}
+                      params={{ id: b.customer_id }}
+                      className="inline-flex min-h-8 items-center font-bold text-brand-text hover:underline"
+                    >
+                      {b.customer?.full_name || t("admin.bookings.customer")}
+                    </Link>
+                    <Link
+                      to={"/admin/provider/$id" as const}
+                      params={{ id: b.provider?.id }}
+                      className="inline-flex min-h-8 items-center text-brand-text hover:underline"
+                    >
+                      {b.provider?.profile?.full_name || t("admin.bookings.provider")}
+                    </Link>
+                  </div>
+                ),
+              },
+              {
+                key: "service",
+                header: t("adminOps.booking"),
+                cell: (b: any) => (
+                  <div>
+                    <bdi dir="ltr" className="font-mono font-bold">
                       {bookingCode(b.id)}
                     </bdi>
+                    <p className="text-[13px] text-muted-foreground">
+                      {i18n.language.startsWith("ar") ? b.service?.name_ar : b.service?.name_en}
+                    </p>
                   </div>
-                  <div className="flex shrink-0 flex-col items-end gap-1">
-                    <AdminStatusBadge status={b.status}>
-                      {t(`adminOps.status.${b.status}`, { defaultValue: t("adminOps.unknown") })}
-                    </AdminStatusBadge>
-                    <span
-                      className={`rounded-md px-2 py-0.5 text-xs font-bold ${paymentTone(payment?.status)}`}
-                    >
-                      {payment
-                        ? paymentStatusLabel(payment.status, t)
-                        : t("admin.bookings.noPayment")}
-                    </span>
-                    {isProviderNoResponseCancellation(b) &&
-                    (b.payments ?? []).some((p: any) => isExpiredCapturedPayment(p)) ? (
-                      <span className="rounded-full bg-coral/10 px-2 py-0.5 text-xs font-bold uppercase text-brand-text">
-                        {t("admin.bookings.expiredCaptured")}
-                      </span>
-                    ) : isProviderNoResponseCancellation(b) ? (
-                      <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-bold uppercase">
-                        {t("admin.bookings.expiredNoResponse")}
-                      </span>
-                    ) : null}
+                ),
+              },
+              {
+                key: "when",
+                header: t("admin.ops.timeAndAmount"),
+                cell: (b: any) => (
+                  <div>
+                    <p>{operationDate(b.start_at, i18n.language)}</p>
+                    <p className="font-bold tabular-nums">{formatEGP(bookingAmountDue(b))}</p>
                   </div>
-                </div>
-
-                <div className="mt-3 flex flex-wrap items-center gap-2">
-                  {(b.status === "disputed" || b.status === "no_show") && (
-                    <Link
-                      className={adminControl}
-                      to={"/admin/cases" as const}
-                      search={{
-                        tab: b.status === "disputed" ? "disputes" : "no_shows",
-                        booking: b.id,
-                      }}
-                    >
-                      {t(b.status === "disputed" ? "adminOps.dispute" : "adminOps.noShow")}
-                    </Link>
-                  )}
-                  {canCancelBooking(b.status) && (
-                    <button
-                      onClick={() => setCancelId(b.id)}
-                      className="focus-ring rounded-lg border border-coral px-3 py-1.5 text-xs font-bold text-brand-text"
-                    >
-                      {t("adminOps.cancel")}
-                    </button>
-                  )}
-                  <button
-                    onClick={() => setExpanded(isOpen ? null : b.id)}
-                    className="focus-ring rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-muted-foreground"
+                ),
+              },
+              {
+                key: "status",
+                header: t("admin.ops.status"),
+                cell: (b: any) => {
+                  const payment = latestPayment(b.payments);
+                  const noResponse = isProviderNoResponseCancellation(b);
+                  return (
+                    <div className="flex flex-col items-start gap-1">
+                      <AdminStatusBadge status={b.status}>
+                        {t(`adminOps.status.${b.status}`, { defaultValue: t("adminOps.unknown") })}
+                      </AdminStatusBadge>
+                      <AdminStatusBadge tone={paymentTone(payment?.status)}>
+                        {payment
+                          ? paymentStatusLabel(payment.status, t)
+                          : t("admin.bookings.noPayment")}
+                      </AdminStatusBadge>
+                      {noResponse && (b.payments ?? []).some((p: any) => isExpiredCapturedPayment(p)) ? (
+                        <AdminStatusBadge tone="danger" className="!whitespace-normal">
+                          {t("admin.bookings.expiredCaptured")}
+                        </AdminStatusBadge>
+                      ) : noResponse ? (
+                        <AdminStatusBadge tone="neutral" className="!whitespace-normal">
+                          {t("admin.bookings.expiredNoResponse")}
+                        </AdminStatusBadge>
+                      ) : null}
+                    </div>
+                  );
+                },
+              },
+            ]}
+            actions={(b: any) => (
+              <>
+                <button
+                  type="button"
+                  aria-expanded={expanded === b.id}
+                  onClick={() => setExpanded(expanded === b.id ? null : b.id)}
+                  className={opsButton}
+                >
+                  {expanded === b.id ? t("adminOps.hide") : t("adminOps.details")}
+                </button>
+                {(b.status === "disputed" || b.status === "no_show") && (
+                  <Link
+                    className={opsButton}
+                    to={"/admin/cases" as const}
+                    search={{
+                      tab: b.status === "disputed" ? "disputes" : "no_shows",
+                      booking: b.id,
+                    }}
                   >
-                    {isOpen ? t("adminOps.hide") : t("adminOps.details")}
+                    {t(b.status === "disputed" ? "adminOps.dispute" : "adminOps.noShow")}
+                  </Link>
+                )}
+                {canCancelBooking(b.status) && (
+                  <button type="button" onClick={() => setCancelId(b.id)} className={opsDanger}>
+                    {t("adminOps.cancel")}
                   </button>
-                </div>
-
-                {b.status === "cancelled" && isProviderNoResponseCancellation(b) && (
-                  <p className="mt-2 text-xs font-semibold text-muted-foreground">
-                    {t("bookingDetail.expiredReason")}
-                  </p>
                 )}
-                {b.status === "cancelled" && b.cancellation && (
-                  <AdminCancellationDetails cancellation={b.cancellation} />
-                )}
-
-                {isOpen && (
-                  <div className="mt-3">
-                    {b.family_member && (
-                      <div className="mb-3 space-y-1 rounded-xl border border-border/60 bg-surface p-3 text-xs">
-                        <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
-                          {t("admin.bookings.familyMemberSnapshot")}
-                        </p>
-                        <p>
-                          <span className="text-muted-foreground">{t("admin.bookings.for")}:</span>{" "}
-                          {b.family_member.full_name} (
-                          {b.family_member.relationship === "other"
-                            ? b.family_member.relationship_other || t("admin.bookings.other")
-                            : t(`familyMembers.relationships.${b.family_member.relationship}`, {
-                                defaultValue: t("admin.bookings.other"),
-                              })}
-                          )
-                        </p>
-                        {b.family_member.date_of_birth && (
-                          <p>
-                            <span className="text-muted-foreground">{t("memberAge.label")}:</span>{" "}
-                            {t(memberAgeTranslation(b.family_member.date_of_birth).key, {
-                              count: memberAgeTranslation(b.family_member.date_of_birth).count,
-                            })}
-                          </p>
-                        )}
-                        {b.family_member.phone && (
-                          <p>
-                            <span className="text-muted-foreground">
-                              {t("admin.bookings.phone")}:
-                            </span>{" "}
-                            <span dir="ltr">{b.family_member.phone}</span>
-                          </p>
-                        )}
-                        {b.family_member.allergies && (
-                          <p>
-                            <span className="text-muted-foreground">
-                              {t("admin.bookings.allergies")}:
-                            </span>{" "}
-                            {b.family_member.allergies}
-                          </p>
-                        )}
-                        {b.family_member.medical_notes && (
-                          <p>
-                            <span className="text-muted-foreground">
-                              {t("admin.bookings.medicalNotes")}:
-                            </span>{" "}
-                            {b.family_member.medical_notes}
-                          </p>
-                        )}
-                        {b.family_member.access_notes && (
-                          <p>
-                            <span className="text-muted-foreground">
-                              {t("admin.bookings.accessNotes")}:
-                            </span>{" "}
-                            {b.family_member.access_notes}
-                          </p>
-                        )}
-                        {b.family_member.emergency_contact_name && (
-                          <p>
-                            <span className="text-muted-foreground">
-                              {t("admin.bookings.emergencyContact")}:
-                            </span>{" "}
-                            {b.family_member.emergency_contact_name}{" "}
-                            {b.family_member.emergency_contact_phone && (
-                              <span dir="ltr">({b.family_member.emergency_contact_phone})</span>
-                            )}
-                          </p>
-                        )}
-                      </div>
-                    )}
-                    <AdminElderCareDetails
-                      details={(b as { elder_care_details?: unknown }).elder_care_details}
-                      caregiverGenderPreference={
-                        (b as { caregiver_gender_preference?: string | null }).caregiver_gender_preference
-                      }
-                      elder={
-                        (b as { elder?: Parameters<typeof AdminElderCareDetails>[0]["elder"] }).elder
-                      }
-                      bookingNotes={b.notes}
-                    />
-                    {b.service?.category?.slug === "elderly-care" ? (
-                      <AdminElderVisitReport bookingId={b.id} />
-                    ) : null}
-                    <AdminBabysittingDetails
-                      details={(b as { babysitting_details?: unknown }).babysitting_details}
-                      childCount={(b as { child_count?: number | null }).child_count}
-                      children={
-                        (
-                          b as {
-                            children?: Parameters<typeof AdminBabysittingDetails>[0]["children"];
-                          }
-                        ).children
-                      }
-                    />
-                    <AdminBookingMoneyCard bookingId={b.id} customerId={b.customer_id} />
-                    <AdminBookingLifecyclePanel booking={b} />
-                    <AdminOnlineSessionTimeline
-                      bookingId={b.id}
-                      serviceMode={b.service_mode}
-                      sessionOutcome={
-                        (b as { online_session_outcome?: string | null }).online_session_outcome
-                      }
-                      participantMinutes={
-                        (b as { online_participant_minutes?: number | null })
-                          .online_participant_minutes
-                      }
-                    />
-                    <AdminBookingReadContext bookingId={b.id} status={b.status} />
-                    <LessonReportSection bookingId={b.id} bookingStatus={String(b.status)} />
-                    <AdminRescheduleHistory bookingId={b.id} customerId={b.customer_id} />
-                  </div>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-        {bookingTotal > ADMIN_BOOKINGS_PAGE_SIZE ? (
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-            <span>
-              {t("admin.auditLog.pageOf", {
-                page: page + 1,
-                totalPages: Math.max(1, Math.ceil(bookingTotal / ADMIN_BOOKINGS_PAGE_SIZE)),
-                total: bookingTotal,
-              })}
-            </span>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                className={adminControl}
-                disabled={page === 0}
-                onClick={() => setPage((p) => Math.max(0, p - 1))}
-              >
-                {t("admin.auditLog.prev")}
-              </button>
-              <button
-                type="button"
-                className={adminControl}
-                disabled={(page + 1) * ADMIN_BOOKINGS_PAGE_SIZE >= bookingTotal}
-                onClick={() => setPage((p) => p + 1)}
-              >
-                {t("admin.auditLog.next")}
-              </button>
-            </div>
-          </div>
-        ) : null}
+              </>
+            )}
+            detail={(b: any) => (expanded === b.id ? <BookingDetail b={b} /> : null)}
+          />
+          <OpsPager
+            page={page}
+            pageSize={ADMIN_BOOKINGS_PAGE_SIZE}
+            total={bookingTotal}
+            onPage={setPage}
+          />
         </>
       )}
 
@@ -725,7 +686,7 @@ export function AdminBookings({
           )
         }
       />
-    </div>
+    </OpsPage>
   );
 }
 
