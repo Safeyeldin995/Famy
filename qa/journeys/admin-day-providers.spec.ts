@@ -168,7 +168,7 @@ test("reject one item and request changes", async ({ browser }) => {
   );
   const back = page.getByTestId("review-item").filter({ hasText: "بطاقة الهوية (الظهر)" });
   await back.getByRole("button", { name: "رفض", exact: true }).click();
-  await back.getByRole("textbox").fill("الصورة غير واضحة");
+  await back.getByLabel("السبب (مطلوب)").fill("الصورة غير واضحة");
   await back.getByRole("button", { name: "تأكيد" }).click();
   await expect(back.getByRole("button", { name: "رفض", exact: true })).toHaveAttribute(
     "aria-pressed",

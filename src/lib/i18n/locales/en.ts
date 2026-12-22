@@ -4941,10 +4941,7 @@ const en = {
       noResults: "No providers match this search/filter.",
       queueNew: "New",
       queueResubmitted: "Back after changes",
-      waitingHours: "Waiting {{hours}}h",
       unnamed: "Unnamed provider",
-      hourlyRate: "{{rate}} EGP/hr",
-      yearsExp: "{{years}}y exp",
       trust: "Trust {{score}}",
       jobs: "{{count}} jobs",
       verified: "Verified",
@@ -6324,6 +6321,7 @@ const en = {
     settlements_due: "Settlements this week",
   },
   adminReview: {
+    waitingSince: "Waiting: {{since}}",
     accept: "Accept",
     view: "View",
     viewItem: "View {{name}}",

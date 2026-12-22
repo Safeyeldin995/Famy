@@ -25,7 +25,7 @@ test("c1. admin requests changes; provider sees the reason, edits and resubmits"
   // Reject the one item that needs a change, then send it with «اطلب تعديل».
   const photo = admin.page.getByTestId("review-item").filter({ hasText: "صورة الملف الشخصي" });
   await photo.getByRole("button", { name: "رفض", exact: true }).click();
-  await photo.getByRole("textbox").fill(reason);
+  await photo.getByLabel("السبب (مطلوب)").fill(reason);
   await photo.getByRole("button", { name: "تأكيد" }).click();
   await expect(photo.getByRole("button", { name: "رفض", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(admin.page.getByRole("button", { name: "اعتماد الطلب" })).toBeDisabled();

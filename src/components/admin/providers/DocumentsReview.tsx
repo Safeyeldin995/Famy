@@ -93,19 +93,25 @@ export function DocumentsReview({
               }
             >
               {document.status === "pending" ? (
-                <label className="mt-2 flex flex-wrap items-center gap-2 text-[13px] text-muted-foreground">
-                  {t("adminReview.documentExpiryLabel")}
+                <details className="mt-1">
+                  <summary className="min-h-11 cursor-pointer py-3 text-[13px] font-semibold text-muted-foreground">
+                    {t("adminReview.documentExpiryLabel")}
+                  </summary>
                   <input
                     type="date"
                     dir="ltr"
+                    aria-label={t("adminReview.documentExpiryLabel")}
                     min={today}
                     value={chosen}
                     onChange={(event) =>
                       setExpiry((current) => ({ ...current, [document.id]: event.target.value }))
                     }
-                    className="min-h-11 rounded-xl border border-border bg-surface px-3 text-[13px] text-foreground"
+                    className="min-h-11 rounded-xl border border-border bg-surface px-3 text-[13px]"
                   />
-                </label>
+                  <p className="mt-1 text-[13px] text-muted-foreground">
+                    {t("adminReview.documentExpiryHint")}
+                  </p>
+                </details>
               ) : null}
             </ReviewItem>
           );

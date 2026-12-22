@@ -64,6 +64,8 @@ import {
 import { currentLang } from "@/lib/i18n";
 
 const routeApi = getRouteApi("/admin/provider/$id");
+/** Long values get two columns so they are not broken mid-word. */
+const WIDE_FACTS = new Set(["email", "address", "previous"]);
 type ReviewPayload = {
   completion?: OnboardingCompletionPayload & { missing?: string[] };
   details?: {
@@ -376,7 +378,10 @@ export function AdminProvider({ id }: { id: string }) {
             </div>
             <dl className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
               {facts.map(([key, label, value]) => (
-                <div key={key} className="min-w-0 rounded-xl bg-muted/60 p-3">
+                <div
+                  key={key}
+                  className={`min-w-0 rounded-xl bg-muted/60 p-3 ${WIDE_FACTS.has(key) ? "sm:col-span-2" : ""}`}
+                >
                   <dt className="text-[13px] text-muted-foreground">{label}</dt>
                   <dd className="break-words text-[15px] font-bold">
                     {key === "phone" || key === "email" ? <bdi dir="ltr">{value}</bdi> : value}

@@ -4830,10 +4830,7 @@ const ar: Translation = {
       noResults: "لا يوجد مقدمو خدمة مطابقون",
       queueNew: "جديد",
       queueResubmitted: "أعيد إرساله",
-      waitingHours: "ينتظر منذ {{hours}} ساعة",
       unnamed: "مقدم خدمة بدون اسم",
-      hourlyRate: "{{rate}} ج.م/ساعة",
-      yearsExp: "{{years}} سنة خبرة",
       trust: "الثقة {{score}}",
       jobs: "{{count}} حجز",
       verified: "موثق",
@@ -6187,6 +6184,7 @@ const ar: Translation = {
     settlements_due: "تسويات قيد التحصيل",
   },
   adminReview: {
+    waitingSince: "ينتظر {{since}}",
     accept: "قبول",
     view: "عرض",
     viewItem: "عرض {{name}}",

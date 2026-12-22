@@ -89,16 +89,16 @@ function ProviderManagement() {
   const pageSize = 50;
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
-  const waiting = (p: any) =>
-    t("admin.providers.waitingHours", {
-      hours: Math.max(
-        1,
-        Math.round(
-          (Date.now() - new Date(p.resubmitted_at ?? p.submitted_at ?? p.created_at).getTime()) /
-            3600000,
-        ),
-      ),
+  const waiting = (p: any) => {
+    const since = new Date(p.resubmitted_at ?? p.submitted_at ?? p.created_at).getTime();
+    const hours = Math.max(0, Math.floor((Date.now() - since) / 3600000));
+    return t("adminReview.waitingSince", {
+      since:
+        hours >= 48
+          ? t("adminReview.sinceDays", { count: Math.floor(hours / 24) })
+          : t("adminReview.sinceHours", { count: hours }),
     });
+  };
   // Suspending sets is_verified and is_active to false, so the state comes from onboarding_status.
   const isSuspended = (p: any) => p.onboarding_status === "SUSPENDED";
   const isApproved = (p: any) => p.onboarding_status === "APPROVED";
@@ -155,7 +155,9 @@ function ProviderManagement() {
         <div>
           <p>{adminLocationLabel(p.city, currentLang(), t)}</p>
           <p className="text-[13px] text-muted-foreground">
-            {t("admin.providers.yearsExp", { years: p.years_experience })}
+            {t("adminReview.yearsExperience", {
+              count: Math.round(Number(p.years_experience ?? 0)),
+            })}
           </p>
         </div>
       ),
