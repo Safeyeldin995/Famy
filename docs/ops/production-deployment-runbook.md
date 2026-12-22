@@ -1,10 +1,10 @@
 # Famy Production Deployment Runbook
 
-Companion to `docs/QA_ENVIRONMENT.md`. That file governs QA; this one
+Companion to `docs/qa/environment.md`. That file governs QA; this one
 governs the real Production Supabase project and the Production Vercel
 app.
 
-## Production vs QA separation (unchanged from QA_ENVIRONMENT.md)
+## Production vs QA separation (unchanged from `docs/qa/environment.md`)
 
 | Tier           | Supabase project                                           | App origin                                                   | Env file                       |
 | -------------- | ---------------------------------------------------------- | ------------------------------------------------------------ | ------------------------------ |
@@ -277,5 +277,5 @@ oversight.
    PR).
 5. Smoke-test the deployed app against the real Production origin
    (`FAMY_PRODUCTION_APP_ORIGIN`) — manually, not via `npm run test:e2e`,
-   which is QA-only per `QA_ENVIRONMENT.md` and must never target
+   which is QA-only per `docs/qa/environment.md` and must never target
    Production.

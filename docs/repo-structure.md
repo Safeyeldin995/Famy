@@ -10,7 +10,7 @@ A short map of the Famy repository, and the plan for making it clearer.
 | `mobile/` | The Expo / React Native app for customers and providers. Expo Router screens in `mobile/src/app/`, Maestro flows in `mobile/maestro/`, store copy in `mobile/store/`, local web QA harnesses in `mobile/qa/`. Has its own `package.json` and `package-lock.json`. |
 | `supabase/` | Database and backend: `migrations/` (never delete or rename), `functions/` (edge functions), `templates/` (auth emails), `config.toml` (local stack). |
 | `qa/` | All web test tooling. `qa/local-ci/` builds the local Supabase stack and seed for CI, `qa/journeys/` holds the launch journeys, `qa/tests/` the Playwright specs for the hosted QA project, `qa/__tests__/` Vitest tests for the QA tooling, `qa/check-*.mjs` the static guards CI runs, and the `teardown-*`, `containment-*`, `baseline-repair-*`, `zone-deactivation-*` modules the safe QA data cleanup. |
-| `docs/` | Documentation. `design/` (screen specs and mockups), `qa/` (release checklist and QA evidence), `launch/`, `store/`, `ops/` (Production migration), plus older planning notes at the top level. |
+| `docs/` | Documentation. `design/` (screen specs and mockups), `qa/` (QA environment setup, release checklist and QA evidence), `launch/`, `store/`, `ops/` (Production migration, deployment runbook, security advisor, release-gate env), `archive/` (old planning notes and audits, kept for history). |
 | `public/` | Static files served from the site root: `robots.txt`, `sitemap.xml`, `sw.js` (push service worker), `og-image.jpg`, `favicon.ico`, and `email/` images that sent emails link to by URL (keep them even when no code references them). |
 | `brand/` | Source SVGs for the Famy logo and app icon. |
 | `tools/` | Operator tools: `production-reset/` (guarded reset tool, with Vitest tests run by the root suite) and `generate-splash-assets.mjs` (rebuilds splash images from brand artwork). |
@@ -23,7 +23,7 @@ Root files: `package.json` / `package-lock.json` (npm, used by CI and Vercel), `
 
 Removed only files nothing references (repo search, workflows, package scripts, configs, open issues): old screenshot evidence from merged PRs (`docs/admin-audit/`, `docs/ADMIN_AUDIT.md`, `docs/customer-final-polish/`, `docs/customer-round-2/`, `mobile/qa/ui-polish-evidence/`, `mobile/qa/a11y-rtl-evidence/`, `mobile/qa/booking-crash-member-age/`, `qa/student-parent-link-evidence/`) and three one-off scripts (`scripts/probe-direct-insert.mjs`, `scripts/patch-types-6a.mjs`, `scripts/generate-rls-initplan-migration.ts`). Everything stays in git history.
 
-## Phase B plan (B3 done; the rest not executed)
+## Phase B plan (B2 and B3 done; the rest not executed)
 
 Each step is a separate PR, run through the full CI order. Paths are old → new.
 
@@ -40,7 +40,7 @@ Each step is a separate PR, run through the full CI order. Paths are old → new
 
 Updates: `testDir` and `webServer.command` in each config; the config and dev-server names pinned in `qa/*-host/identity.mjs`; `hostDir`/`configPath` in each dev server; relative imports in the specs, `mock-supabase.mjs` and `mock-plugin.mjs` files. Side benefit: these specs leave `qa/tests/`, so the hosted `playwright.config.ts` stops picking them up. Open issue #83 names `playwright.issue68.config.ts` and `qa/tests/issue68/*`; add a comment there with the new paths.
 
-### B2. Archive old planning notes in `docs/` (risk: low)
+### B2. Archive old planning notes in `docs/` (risk: low) (done)
 
 | Old | New |
 |---|---|
