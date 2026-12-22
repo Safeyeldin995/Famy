@@ -1,3 +1,6 @@
+import { AdminEmptyState } from "@/components/admin/AdminEmptyState";
+import { AdminFilterPills } from "@/components/admin/AdminFilterPills";
+import { AdminPage } from "@/components/admin/AdminPage";
 import { AdminPicker } from "@/components/admin/AdminPicker";
 import { AdminRelativeTime } from "@/components/admin/AdminRelativeTime";
 import { adminDate } from "@/components/admin/adminPresentation";
@@ -30,12 +33,9 @@ import {
 import { AdminQueryError } from "@/components/admin/AdminQueryError";
 import { AdminStatusBadge } from "@/components/admin/AdminStatusBadge";
 import {
-  OpsEmpty,
   OpsList,
-  OpsPage,
   OpsSelect,
   OpsSkeleton,
-  OpsTabs,
   OpsToolbar,
   opsButton,
   opsDanger,
@@ -64,9 +64,9 @@ const SUPPORT_STATUSES = ["open", "pending", "resolved", "closed"];
 const CASE_STATUSES = ["open", "info_requested", "resolved", "rejected"];
 
 function statusTone(status: string) {
-  if (status === "resolved" || status === "closed") return "success" as const;
+  if (status === "resolved" || status === "closed") return "ok" as const;
   if (status === "rejected") return "neutral" as const;
-  return "warning" as const;
+  return "waiting" as const;
 }
 
 async function openEvidence(path: string, t: (key: string) => string) {
@@ -269,13 +269,14 @@ function CaseCloseConfirm({
       confirmLabel={
         kind === "rejected" ? t("admin.ops.confirmReject") : t("admin.ops.confirmResolve")
       }
+      money={
+        typeof amount === "number"
+          ? { name: names || "—", amount: formatEGP(amount), result: outcomeText }
+          : undefined
+      }
       body={
         <div className="space-y-1">
-          {names ? <p>{names}</p> : null}
-          <p className="font-bold text-foreground">{outcomeText}</p>
-          {typeof amount === "number" && (
-            <p>{t("admin.cases.closeBookingAmount", { amount: formatEGP(amount) })}</p>
-          )}
+          {typeof amount === "number" ? null : <p>{outcomeText}</p>}
           <p>{t("admin.cases.closeCannotUndo")}</p>
         </div>
       }
@@ -652,7 +653,7 @@ export function AdminCases({
       { key: "no_shows", labelKey: "admin.cases.tabNoShows" },
     ] as const
   ).map((option) => ({
-    key: option.key,
+    value: option.key,
     label: t(option.labelKey),
     count: isLoading
       ? undefined
@@ -661,11 +662,10 @@ export function AdminCases({
   const itemKey = (item: CaseItem) => `${item.kind}:${item.row.id}`;
 
   return (
-    <OpsPage>
-      <OpsTabs
-        label={t("admin.ops.views")}
+    <AdminPage>
+      <AdminFilterPills
         value={tab}
-        tabs={tabs}
+        options={tabs}
         onChange={(key) => {
           setTab(key);
           setStatus(CASE_STATUS_FILTER_OPEN);
@@ -699,7 +699,7 @@ export function AdminCases({
           onRetry={retryActive}
         />
       ) : filtered.length === 0 ? (
-        <OpsEmpty>{t("admin.cases.noResults")}</OpsEmpty>
+        <AdminEmptyState title={t("admin.cases.noResults")} />
       ) : (
         <OpsList
           label={t("admin.cases.title")}
@@ -769,7 +769,7 @@ export function AdminCases({
           }
         />
       )}
-    </OpsPage>
+    </AdminPage>
   );
 }
 

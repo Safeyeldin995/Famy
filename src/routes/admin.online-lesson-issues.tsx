@@ -1,3 +1,5 @@
+import { AdminEmptyState } from "@/components/admin/AdminEmptyState";
+import { AdminPage } from "@/components/admin/AdminPage";
 import { adminErrorKey, adminErrorText } from "@/lib/admin/adminErrorText";
 import { AdminLink as Link } from "@/components/admin/AdminNavigation";
 import { createFileRoute } from "@tanstack/react-router";
@@ -17,9 +19,7 @@ import {
 import { formatEGP } from "@/lib/format/egp";
 import { toast } from "sonner";
 import {
-  OpsEmpty,
   OpsList,
-  OpsPage,
   OpsSkeleton,
   opsButton,
   opsDanger,
@@ -81,13 +81,13 @@ function AdminOnlineLessonIssues() {
   });
 
   return (
-    <OpsPage>
+    <AdminPage>
       {q.isLoading ? (
         <OpsSkeleton />
       ) : q.isError ? (
         <AdminQueryError message={t("common.error")} onRetry={() => q.refetch()} />
       ) : !(q.data ?? []).length ? (
-        <OpsEmpty>{t("admin.onlineLessonIssues.empty")}</OpsEmpty>
+        <AdminEmptyState title={t("admin.onlineLessonIssues.empty")} />
       ) : (
         <OpsList
           label={t("admin.ops.report")}
@@ -106,12 +106,12 @@ function AdminOnlineLessonIssues() {
                   <p className="break-words">{row.description}</p>
                   <div className="flex flex-wrap gap-1">
                     {row.priority === "high" ? (
-                      <AdminStatusBadge tone="danger">
+                      <AdminStatusBadge tone="problem">
                         {t("admin.onlineLessonIssues.highPriority")}
                       </AdminStatusBadge>
                     ) : null}
                     {row.minor_involved ? (
-                      <AdminStatusBadge tone="warning">
+                      <AdminStatusBadge tone="waiting">
                         {t("admin.onlineLessonIssues.minorInvolved")}
                       </AdminStatusBadge>
                     ) : null}
@@ -216,7 +216,7 @@ function AdminOnlineLessonIssues() {
       {upholdRow ? (
         <UpholdModal row={upholdRow} egp={egp} onClose={() => setUpholdRow(null)} />
       ) : null}
-    </OpsPage>
+    </AdminPage>
   );
 }
 

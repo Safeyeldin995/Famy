@@ -1,3 +1,4 @@
+import { AdminPage } from "@/components/admin/AdminPage";
 import { adminErrorText } from "@/lib/admin/adminErrorText";
 import { AdminLink as Link } from "@/components/admin/AdminNavigation";
 import { adminDate, adminLabel } from "@/components/admin/adminPresentation";
@@ -14,10 +15,16 @@ import {
   useAdminRevokeStudentLink,
 } from "@/lib/db/student-parent-link-queries";
 import { AdminReasonSheet } from "@/components/admin/AdminReasonSheet";
-import { ChevronLeft } from "lucide-react";
+import { AdminBackLink } from "@/components/admin/AdminBackLink";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { AdminConfirmModal } from "@/components/admin/AdminConfirmModal";
 import { AdminStatusBadge } from "@/components/admin/AdminStatusBadge";
-import { OpsCard, OpsList, OpsPage, opsDanger, opsPrimary } from "@/components/admin/ops/OpsKit";
+import {
+  OpsCard,
+  OpsList,
+  opsDanger,
+  opsPrimary,
+} from "@/components/admin/ops/OpsKit";
 import { toast } from "sonner";
 import { AdminQueryError } from "@/components/admin/AdminQueryError";
 import { bookingAmountDue } from "@/lib/payments/amountDue";
@@ -69,30 +76,27 @@ export function AdminCustomer({ id }: { id: string }) {
   const name = profile.full_name || t("admin.provider.unnamed");
 
   return (
-    <OpsPage>
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-0 flex-wrap items-center gap-3">
-          <Link
-            to={"/admin/customers" as "/admin/customers"}
-            className="focus-ring inline-flex min-h-11 items-center gap-1 text-[13px] font-bold text-muted-foreground"
-            aria-label={t("common.back")}
+    <AdminPage>
+      <AdminBackLink to="/admin/customers" />
+      <AdminPageHeader
+        title={name}
+        status={{
+          tone: isSuspended ? "problem" : "ok",
+          label: isSuspended ? t("admin.providers.suspended") : t("admin.customers.active"),
+        }}
+        primaryAction={
+          <button
+            type="button"
+            onClick={() => setShowConfirm(true)}
+            disabled={setSuspended.isPending}
+            className={isSuspended ? opsPrimary : opsDanger}
           >
-            <ChevronLeft className="rtl-flip h-4 w-4" aria-hidden="true" /> {t("common.back")}
-          </Link>
-          <h1 className="min-w-0 break-words text-[26px] font-bold">{name}</h1>
-          <AdminStatusBadge tone={isSuspended ? "danger" : "success"}>
-            {isSuspended ? t("admin.providers.suspended") : t("admin.customers.active")}
-          </AdminStatusBadge>
-        </div>
-        <button
-          type="button"
-          onClick={() => setShowConfirm(true)}
-          disabled={setSuspended.isPending}
-          className={isSuspended ? opsPrimary : opsDanger}
-        >
-          {isSuspended ? t("admin.customer.unsuspendAccount") : t("admin.customer.suspendAccount")}
-        </button>
-      </header>
+            {isSuspended
+              ? t("admin.customer.unsuspendAccount")
+              : t("admin.customer.suspendAccount")}
+          </button>
+        }
+      />
 
       <OpsCard>
         <div className="flex flex-wrap gap-x-6 gap-y-1 text-[14px]">
@@ -319,7 +323,7 @@ export function AdminCustomer({ id }: { id: string }) {
         onCancel={() => setShowConfirm(false)}
         onConfirm={toggleSuspend}
       />
-    </OpsPage>
+    </AdminPage>
   );
 }
 

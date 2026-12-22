@@ -1,3 +1,5 @@
+import { AdminEmptyState } from "@/components/admin/AdminEmptyState";
+import { AdminPage } from "@/components/admin/AdminPage";
 import { adminErrorText } from "@/lib/admin/adminErrorText";
 import { AdminLink as Link } from "@/components/admin/AdminNavigation";
 import { AdminReasonSheet } from "@/components/admin/AdminReasonSheet";
@@ -8,9 +10,7 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import {
-  OpsEmpty,
   OpsList,
-  OpsPage,
   OpsSelect,
   OpsSkeleton,
   OpsToolbar,
@@ -52,7 +52,7 @@ function AdminStudentLinks() {
 
 
   return (
-    <OpsPage>
+    <AdminPage>
       <OpsToolbar
         search={search}
         onSearch={setSearch}
@@ -80,7 +80,7 @@ function AdminStudentLinks() {
           onRetry={() => q.refetch()}
         />
       ) : rows.length === 0 ? (
-        <OpsEmpty>{t("admin.studentLinks.empty")}</OpsEmpty>
+        <AdminEmptyState title={t("admin.studentLinks.empty")} />
       ) : (
         <OpsList
           label={t("admin.studentLinks.title")}
@@ -141,12 +141,12 @@ function AdminStudentLinks() {
               cell: (row) => (
                 <div className="flex flex-col items-start gap-1">
                   <AdminStatusBadge
-                    tone={row.status === "flagged_not_my_child" ? "danger" : row.status === "linked" ? "success" : "neutral"}
+                    tone={row.status === "flagged_not_my_child" ? "problem" : row.status === "linked" ? "ok" : "neutral"}
                   >
                     {t(`admin.studentLinks.status.${row.status}`)}
                   </AdminStatusBadge>
                   {row.removed_by_student ? (
-                    <AdminStatusBadge tone="danger">
+                    <AdminStatusBadge tone="problem">
                       {t("admin.studentLinks.removedByStudent")}
                     </AdminStatusBadge>
                   ) : null}
@@ -185,6 +185,6 @@ function AdminStudentLinks() {
           }}
         />
       ) : null}
-    </OpsPage>
+    </AdminPage>
   );
 }

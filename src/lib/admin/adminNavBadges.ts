@@ -36,15 +36,6 @@ export type AdminNavBadgeExtras = {
   studentParentFlags: number;
 };
 
-export function adminNavBadgeUrgentCount(
-  route: string,
-  queue: Record<AdminWorkQueueKey, number>,
-): number {
-  if (route === "/admin/providers") return queue.applications_over_sla ?? 0;
-  if (route === "/admin/documents-expiring") return queue.documents_expiring_soon ?? 0;
-  return 0;
-}
-
 export function adminNavBadgeCount(
   route: string,
   queue: Record<AdminWorkQueueKey, number>,

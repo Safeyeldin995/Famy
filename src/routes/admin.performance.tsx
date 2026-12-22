@@ -1,9 +1,10 @@
+import { AdminFilterPills } from "@/components/admin/AdminFilterPills";
+import { AdminPage } from "@/components/admin/AdminPage";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { AdminQueryState } from "@/components/admin/AdminQueryState";
-import { OpsPage, OpsTabs } from "@/components/admin/ops/OpsKit";
 import { useLang } from "@/components/famio/LanguageToggle";
 import { sumDaily, useAdminGrowthMetrics, type GrowthDay } from "@/lib/db/admin-growth-queries";
 import { formatEGP } from "@/lib/utils";
@@ -157,12 +158,11 @@ function AdminPerformancePage() {
   const empty = t("admin.performance.noData");
 
   return (
-    <OpsPage>
-      <OpsTabs
-        label={t("admin.performance.range")}
+    <AdminPage>
+      <AdminFilterPills
         value={String(days)}
         onChange={(key) => setDays(Number(key) as (typeof RANGES)[number])}
-        tabs={RANGES.map((d) => ({ key: String(d), label: t(`admin.performance.last${d}`) }))}
+        options={RANGES.map((d) => ({ value: String(d), label: t(`admin.performance.last${d}`) }))}
       />
 
       <AdminQueryState
@@ -340,6 +340,6 @@ function AdminPerformancePage() {
           );
         }}
       </AdminQueryState>
-    </OpsPage>
+    </AdminPage>
   );
 }

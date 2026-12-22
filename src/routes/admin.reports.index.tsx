@@ -1,3 +1,5 @@
+import { AdminFilterPills } from "@/components/admin/AdminFilterPills";
+import { AdminPage } from "@/components/admin/AdminPage";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -11,10 +13,8 @@ import { useAdminReports } from "@/lib/db/admin-daily-ops-queries";
 import { AdminQueryError } from "@/components/admin/AdminQueryError";
 import {
   OpsCard,
-  OpsPage,
   OpsSelect,
   OpsSkeleton,
-  OpsTabs,
   OpsToolbar,
   opsInput,
   opsPrimary,
@@ -89,18 +89,17 @@ function AdminReportsPage() {
   };
 
   return (
-    <OpsPage>
-      <OpsTabs
-        label={t("admin.ops.period")}
+    <AdminPage>
+      <AdminFilterPills
         value={preset}
         onChange={(key) => {
           setPreset(key);
           setAnchor(new Date().toISOString());
         }}
-        tabs={[
-          { key: "thisMonth" as StatementPreset, label: t("admin.statement.thisMonth") },
-          { key: "lastMonth" as StatementPreset, label: t("admin.statement.lastMonth") },
-          { key: "custom" as StatementPreset, label: t("admin.statement.custom") },
+        options={[
+          { value: "thisMonth" as StatementPreset, label: t("admin.statement.thisMonth") },
+          { value: "lastMonth" as StatementPreset, label: t("admin.statement.lastMonth") },
+          { value: "custom" as StatementPreset, label: t("admin.statement.custom") },
         ]}
       />
       {preset === "custom" ? (
@@ -201,6 +200,6 @@ function AdminReportsPage() {
           </OpsCard>
         </>
       ) : null}
-    </OpsPage>
+    </AdminPage>
   );
 }

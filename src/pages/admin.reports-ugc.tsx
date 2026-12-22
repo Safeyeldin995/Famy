@@ -1,3 +1,6 @@
+import { AdminEmptyState } from "@/components/admin/AdminEmptyState";
+import { AdminFilterPills } from "@/components/admin/AdminFilterPills";
+import { AdminPage } from "@/components/admin/AdminPage";
 import { AdminReasonSheet } from "@/components/admin/AdminReasonSheet";
 import { AdminLink as Link } from "@/components/admin/AdminNavigation";
 import { operationDate } from "@/components/admin/operations";
@@ -6,11 +9,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
-  OpsEmpty,
   OpsList,
-  OpsPage,
   OpsSkeleton,
-  OpsTabs,
   opsButton,
   opsDanger,
   opsPrimary,
@@ -190,14 +190,13 @@ export function AdminReportsUgc() {
   const active = tab === "reports" ? q : blocksQ;
 
   return (
-    <OpsPage>
-      <OpsTabs
-        label={t("admin.ops.views")}
+    <AdminPage>
+      <AdminFilterPills
         value={tab}
         onChange={setTab}
-        tabs={[
-          { key: "reports", label: t("admin.reportsUgc.tabReports"), count: q.data?.length },
-          { key: "blocks", label: t("admin.reportsUgc.tabBlocks"), count: blocksQ.data?.length },
+        options={[
+          { value: "reports", label: t("admin.reportsUgc.tabReports"), count: q.data?.length },
+          { value: "blocks", label: t("admin.reportsUgc.tabBlocks"), count: blocksQ.data?.length },
         ]}
       />
       {active.isLoading ? (
@@ -205,9 +204,7 @@ export function AdminReportsUgc() {
       ) : active.isError ? (
         <AdminQueryError message={t("common.error")} onRetry={() => void active.refetch()} />
       ) : !active.data?.length ? (
-        <OpsEmpty>
-          {tab === "reports" ? t("admin.reportsUgc.noOpen") : t("admin.reportsUgc.noBlocks")}
-        </OpsEmpty>
+        <AdminEmptyState title={tab === "reports" ? t("admin.reportsUgc.noOpen") : t("admin.reportsUgc.noBlocks")} />
       ) : tab === "blocks" ? (
         <OpsList
           label={t("admin.reportsUgc.tabBlocks")}
@@ -387,6 +384,6 @@ export function AdminReportsUgc() {
           }}
         />
       ) : null}
-    </OpsPage>
+    </AdminPage>
   );
 }

@@ -1,3 +1,6 @@
+import { AdminEmptyState } from "@/components/admin/AdminEmptyState";
+import { AdminFilterPills } from "@/components/admin/AdminFilterPills";
+import { AdminPage } from "@/components/admin/AdminPage";
 import { AdminLink as Link } from "@/components/admin/AdminNavigation";
 import { AdminBabysittingDetails } from "@/components/admin/AdminBabysittingDetails";
 import { memberAgeTranslation } from "@/lib/familyMemberAge";
@@ -46,13 +49,10 @@ import {
   isProviderNoResponseCancellation,
 } from "@/lib/booking/pending-expiry";
 import {
-  OpsEmpty,
   OpsList,
-  OpsPage,
   OpsPager,
   OpsSelect,
   OpsSkeleton,
-  OpsTabs,
   OpsToolbar,
   opsButton,
   opsDanger,
@@ -247,9 +247,9 @@ function latestPayment(payments: any[] | null | undefined) {
 }
 
 function paymentTone(status: string | undefined) {
-  if (status === "captured") return "success" as const;
-  if (status === "rejected" || status === "failed") return "danger" as const;
-  return "warning" as const;
+  if (status === "captured") return "ok" as const;
+  if (status === "rejected" || status === "failed") return "problem" as const;
+  return "waiting" as const;
 }
 
 /** Everything about one booking, shown under its row. */
@@ -451,21 +451,20 @@ export function AdminBookings({
   const activeFilters = [statusSelect, categorySlug, day].filter(Boolean).length;
 
   return (
-    <OpsPage>
+    <AdminPage>
       <AdminOnlineSessionReviewQueue />
 
-      <OpsTabs
-        label={t("admin.ops.views")}
+      <AdminFilterPills
         value={status}
         onChange={setStatus}
-        tabs={[
+        options={[
           ...QUICK_FILTERS.map((f) => ({
-            key: f.key as string,
+            value: f.key as string,
             label: t(f.labelKey),
             count: countsQ.data?.[f.key],
           })),
           {
-            key: "lifecycle_attention",
+            value: "lifecycle_attention",
             label: t("admin.bookings.quick.attention"),
             count: attentionQ.data?.length,
           },
@@ -516,7 +515,7 @@ export function AdminBookings({
       />
       {extraFilter ? (
         <div className="flex flex-wrap items-center gap-2">
-          <AdminStatusBadge tone="warning">{extraFilter}</AdminStatusBadge>
+          <AdminStatusBadge tone="waiting">{extraFilter}</AdminStatusBadge>
           <button type="button" className={opsButton} onClick={() => setStatus("")}>
             {t("admin.ops.clearFilter")}
           </button>
@@ -532,7 +531,7 @@ export function AdminBookings({
           onRetry={() => q.refetch()}
         />
       ) : rows.length === 0 ? (
-        <OpsEmpty>{t("admin.bookings.noResults")}</OpsEmpty>
+        <AdminEmptyState title={t("admin.bookings.noResults")} />
       ) : (
         <>
           {bookingsQ.data?.searchTruncated ? (
@@ -608,7 +607,7 @@ export function AdminBookings({
                           : t("admin.bookings.noPayment")}
                       </AdminStatusBadge>
                       {noResponse && (b.payments ?? []).some((p: any) => isExpiredCapturedPayment(p)) ? (
-                        <AdminStatusBadge tone="danger" className="!whitespace-normal">
+                        <AdminStatusBadge tone="problem" className="!whitespace-normal">
                           {t("admin.bookings.expiredCaptured")}
                         </AdminStatusBadge>
                       ) : noResponse ? (
@@ -686,7 +685,7 @@ export function AdminBookings({
           )
         }
       />
-    </OpsPage>
+    </AdminPage>
   );
 }
 

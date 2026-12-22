@@ -1,24 +1,20 @@
 /**
  * Local building blocks for the operations pages (bookings, customers, cases
- * and reports): one page surface, tabs with counts, one search with one filter
- * menu, and one list that is a table from `md` up and cards below it.
+ * and reports), on top of the shared admin pieces: one search with one filter
+ * menu, and one list with a detail row under an item. The list is a table from
+ * `md` up and cards below it, and only one of the two is in the page.
  */
-import { Fragment, useSyncExternalStore, type ReactNode } from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { SlidersHorizontal } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { AdminSearchBar } from "@/components/admin/AdminSearchBar";
-
-/** Page surface. Secondary text never goes below 13px, also inside reused panels. */
-export function OpsPage({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return (
-    <div
-      className={`space-y-4 bg-[#F6F3F5] px-4 py-5 text-[15px] sm:px-6 [&_.text-xs]:text-[13px] ${className}`}
-    >
-      {children}
-    </div>
-  );
-}
+import {
+  AdminTable,
+  AdminTableHead,
+  AdminTableTd,
+  AdminTableTh,
+} from "@/components/admin/AdminTable";
 
 export function OpsCard({
   children,
@@ -52,55 +48,6 @@ export function OpsCard({
   );
 }
 
-export type OpsTab<K extends string> = { key: K; label: string; count?: number };
-
-/** At most five tabs, each with its count. */
-export function OpsTabs<K extends string>({
-  value,
-  tabs,
-  onChange,
-  label,
-}: {
-  value: string;
-  tabs: OpsTab<K>[];
-  onChange: (key: K) => void;
-  label: string;
-}) {
-  return (
-    <div
-      role="group"
-      aria-label={label}
-      className="flex max-w-full gap-1 overflow-x-auto border-b border-border/60"
-    >
-      {tabs.map((tab) => {
-        const active = value === tab.key;
-        return (
-          <button
-            key={tab.key || "all"}
-            type="button"
-            aria-pressed={active}
-            onClick={() => onChange(tab.key)}
-            className={`focus-ring flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-3 text-[15px] font-bold ${
-              active ? "border-brand text-foreground" : "border-transparent text-muted-foreground"
-            }`}
-          >
-            {tab.label}
-            {tab.count !== undefined ? (
-              <span
-                className={`min-w-[1.5rem] rounded-full px-1.5 text-center text-[13px] tabular-nums ${
-                  active ? "bg-brand text-brand-foreground" : "bg-muted text-muted-foreground"
-                }`}
-              >
-                {tab.count.toLocaleString("en-US")}
-              </span>
-            ) : null}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
 /** One search box and, when the page has filters, one filter menu. */
 export function OpsToolbar({
   search,
@@ -125,7 +72,7 @@ export function OpsToolbar({
           value={search ?? ""}
           onChange={onSearch}
           placeholder={placeholder}
-          className="min-w-0 flex-1 basis-56 [&_input]:h-11 [&_input]:rounded-xl"
+          className="min-w-0 flex-1 basis-56"
         />
       ) : null}
       {filters ? (
@@ -133,7 +80,7 @@ export function OpsToolbar({
           <PopoverTrigger asChild>
             <button
               type="button"
-              className="focus-ring flex min-h-11 items-center gap-2 rounded-xl border border-border bg-surface px-3 text-[15px] font-bold"
+              className="focus-ring flex min-h-11 items-center gap-2 rounded-full border border-border bg-surface px-3 text-[15px] font-bold"
             >
               <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
               {t("admin.ops.filter")}
@@ -181,7 +128,7 @@ export function OpsSelect({
 }
 
 export const opsButton =
-  "focus-ring inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-border bg-surface px-3 text-[14px] font-bold disabled:opacity-50";
+  "focus-ring inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-border bg-surface px-3 text-[14px] font-bold disabled:opacity-50";
 export const opsPrimary = `${opsButton} !border-brand !bg-brand !text-brand-foreground`;
 export const opsDanger = `${opsButton} !border-destructive/40 !text-destructive`;
 export const opsInput =
@@ -267,62 +214,40 @@ export function OpsList<T>({
     );
   }
   return (
-    <div className={`overflow-auto rounded-[18px] bg-surface ${anyOpen ? "" : "max-h-[75dvh]"}`}>
-      <table aria-label={label} className="w-full border-collapse text-[14px]">
-        <thead className="sticky top-0 z-10 bg-surface-2">
-          <tr>
-            {columns.map((c) => (
-              <th
-                key={c.key}
-                scope="col"
-                className="px-3 py-3 text-start text-[13px] font-bold text-muted-foreground"
-              >
-                {c.header}
-              </th>
-            ))}
-            {actions ? (
-              <th
-                scope="col"
-                className="px-3 py-3 text-start text-[13px] font-bold text-muted-foreground"
-              >
-                {t("admin.ops.actions")}
-              </th>
+    <AdminTable className={anyOpen ? "!max-h-none" : ""}>
+      <AdminTableHead>
+        {columns.map((c) => (
+          <AdminTableTh key={c.key}>{c.header}</AdminTableTh>
+        ))}
+        {actions ? <AdminTableTh>{t("admin.ops.actions")}</AdminTableTh> : null}
+      </AdminTableHead>
+      {rows.map((row) => {
+        const open = details.get(rowKey(row));
+        return (
+          <tbody key={rowKey(row)} data-testid="ops-item" className="border-t border-border">
+            <tr>
+              {columns.map((c) => (
+                <AdminTableTd key={c.key} className={`break-words !align-top ${c.className ?? ""}`}>
+                  {c.cell(row)}
+                </AdminTableTd>
+              ))}
+              {actions ? (
+                <AdminTableTd className="!align-top">
+                  <div className="flex flex-wrap gap-2">{actions(row)}</div>
+                </AdminTableTd>
+              ) : null}
+            </tr>
+            {open ? (
+              <tr>
+                <td colSpan={columns.length + (actions ? 1 : 0)} className="bg-background p-3">
+                  {open}
+                </td>
+              </tr>
             ) : null}
-          </tr>
-        </thead>
-        {rows.map((row) => {
-          const open = details.get(rowKey(row));
-          return (
-            <Fragment key={rowKey(row)}>
-              <tbody data-testid="ops-item" className="border-t border-border/60">
-                <tr className="align-top">
-                  {columns.map((c) => (
-                    <td key={c.key} className={`break-words px-3 py-3 ${c.className ?? ""}`}>
-                      {c.cell(row)}
-                    </td>
-                  ))}
-                  {actions ? (
-                    <td className="px-3 py-3">
-                      <div className="flex flex-wrap gap-2">{actions(row)}</div>
-                    </td>
-                  ) : null}
-                </tr>
-                {open ? (
-                  <tr>
-                    <td
-                      colSpan={columns.length + (actions ? 1 : 0)}
-                      className="bg-[#F6F3F5]/60 p-3"
-                    >
-                      {open}
-                    </td>
-                  </tr>
-                ) : null}
-              </tbody>
-            </Fragment>
-          );
-        })}
-      </table>
-    </div>
+          </tbody>
+        );
+      })}
+    </AdminTable>
   );
 }
 
@@ -377,13 +302,5 @@ export function OpsSkeleton() {
         <div key={i} className="h-16 animate-pulse rounded-[18px] bg-surface" />
       ))}
     </div>
-  );
-}
-
-export function OpsEmpty({ children }: { children: ReactNode }) {
-  return (
-    <p className="rounded-[18px] bg-surface p-6 text-center text-[15px] text-muted-foreground">
-      {children}
-    </p>
   );
 }

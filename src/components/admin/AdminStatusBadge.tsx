@@ -1,6 +1,10 @@
 import type { AdminTone } from "./statusTones";
 import { adminToneClass, statusToTone } from "./statusTones";
 
+/**
+ * Status pill. Pass `tone` (ok, waiting, problem, neutral, money-due) or a raw
+ * `status` string that statusTones.ts maps to a tone.
+ */
 export function AdminStatusBadge({
   children,
   tone,
@@ -15,7 +19,7 @@ export function AdminStatusBadge({
   const resolved = tone ?? (status ? statusToTone(status) : "neutral");
   return (
     <span
-      className={`inline-flex items-center whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-bold ${adminToneClass(resolved)} ${className}`}
+      className={`inline-flex items-center whitespace-nowrap rounded-full px-3 py-0.5 text-[13px] font-bold leading-6 ${adminToneClass(resolved)} ${className}`}
     >
       {children}
     </span>

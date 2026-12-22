@@ -1,3 +1,5 @@
+import { AdminFilterPills } from "@/components/admin/AdminFilterPills";
+import { AdminPage } from "@/components/admin/AdminPage";
 import { AdminLink as Link } from "@/components/admin/AdminNavigation";
 import { AdminCustomerCard } from "@/components/admin/AdminCustomerCard";
 import { adminDate } from "@/components/admin/adminPresentation";
@@ -10,9 +12,7 @@ import { AdminQueryState } from "@/components/admin/AdminQueryState";
 import { AdminStatusBadge } from "@/components/admin/AdminStatusBadge";
 import {
   OpsList,
-  OpsPage,
   OpsPager,
-  OpsTabs,
   OpsToolbar,
   opsButton,
 } from "@/components/admin/ops/OpsKit";
@@ -56,13 +56,12 @@ function CustomerManagement() {
   const total = q.data?.total ?? 0;
 
   return (
-    <OpsPage>
-      <OpsTabs
-        label={t("admin.ops.views")}
+    <AdminPage>
+      <AdminFilterPills
         value={filter}
         onChange={setFilter}
-        tabs={FILTER_KEYS.map((f) => ({
-          key: f.key,
+        options={FILTER_KEYS.map((f) => ({
+          value: f.key,
           label: t(f.labelKey),
           count: countsQ.data?.[f.key],
         }))}
@@ -132,7 +131,7 @@ function CustomerManagement() {
               key: "status",
               header: t("admin.customers.status"),
               cell: (c: any) => (
-                <AdminStatusBadge tone={c.is_suspended ? "danger" : "success"}>
+                <AdminStatusBadge tone={c.is_suspended ? "problem" : "ok"}>
                   {c.is_suspended ? t("admin.providers.suspended") : t("admin.customers.active")}
                 </AdminStatusBadge>
               ),
@@ -149,6 +148,6 @@ function CustomerManagement() {
           <OpsPager page={page} pageSize={PAGE_SIZE} total={total} onPage={setPage} />
         </div>
       </AdminQueryState>
-    </OpsPage>
+    </AdminPage>
   );
 }

@@ -1,3 +1,5 @@
+import { AdminFilterPills } from "@/components/admin/AdminFilterPills";
+import { AdminPage } from "@/components/admin/AdminPage";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -13,10 +15,8 @@ import {
 } from "@/lib/db/admin-online-lessons-queries";
 import { AdminQueryError } from "@/components/admin/AdminQueryError";
 import {
-  OpsPage,
   OpsSelect,
   OpsSkeleton,
-  OpsTabs,
   OpsToolbar,
   opsInput,
   opsPrimary,
@@ -156,20 +156,19 @@ function AdminOnlineLessonsReportPage() {
   );
 
   return (
-    <OpsPage>
-      <OpsTabs
-        label={t("admin.ops.period")}
+    <AdminPage>
+      <AdminFilterPills
         value={preset}
         onChange={(key) => {
           setPreset(key);
           setAnchor(new Date().toISOString());
         }}
-        tabs={[
-          { key: "today" as Preset, label: t("admin.onlineReports.preset.today") },
-          { key: "7d" as Preset, label: t("admin.onlineReports.preset.days7") },
-          { key: "30d" as Preset, label: t("admin.onlineReports.preset.days30") },
-          { key: "thisMonth" as Preset, label: t("admin.statement.thisMonth") },
-          { key: "custom" as Preset, label: t("admin.statement.custom") },
+        options={[
+          { value: "today" as Preset, label: t("admin.onlineReports.preset.today") },
+          { value: "7d" as Preset, label: t("admin.onlineReports.preset.days7") },
+          { value: "30d" as Preset, label: t("admin.onlineReports.preset.days30") },
+          { value: "thisMonth" as Preset, label: t("admin.statement.thisMonth") },
+          { value: "custom" as Preset, label: t("admin.statement.custom") },
         ]}
       />
 
@@ -463,6 +462,6 @@ function AdminOnlineLessonsReportPage() {
           </section>
         </>
       ) : null}
-    </OpsPage>
+    </AdminPage>
   );
 }
