@@ -363,7 +363,12 @@ export function AdminProvider({ id }: { id: string }) {
       </header>
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="min-w-0 space-y-4">
+        {/* Teaching groups and certificates load after the provider: busy until every item is listed. */}
+        <div
+          data-testid="provider-review-items"
+          aria-busy={teaching.isLoading || credentials.isLoading}
+          className="min-w-0 space-y-4"
+        >
           <section
             id="admin-onboarding-details"
             aria-label={t("adminReview.personalDetails")}
