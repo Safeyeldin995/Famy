@@ -129,7 +129,7 @@ function AdminOnlineLessonIssues() {
                     search={{ booking: row.booking_id }}
                     className="inline-flex min-h-8 items-center font-mono font-bold text-brand-text hover:underline"
                   >
-                    {bookingCode(row.booking_id)}
+                    <bdi dir="ltr">{bookingCode(row.booking_id)}</bdi>
                   </Link>
                   <p>
                     {t(

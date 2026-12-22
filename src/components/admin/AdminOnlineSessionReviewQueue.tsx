@@ -43,7 +43,7 @@ export function AdminOnlineSessionReviewQueue() {
               search={{ booking: row.booking_id }}
               className="font-mono text-brand-text hover:underline"
             >
-              {bookingCode(row.booking_id)}
+              <bdi dir="ltr">{bookingCode(row.booking_id)}</bdi>
             </Link>
             <span className="text-muted-foreground">
               {operationDate(row.created_at, i18n.language)}

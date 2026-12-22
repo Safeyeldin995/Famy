@@ -233,7 +233,9 @@ export function OpsList<T>({
               ))}
               {actions ? (
                 <AdminTableTd className="!align-top">
-                  <div className="flex flex-wrap gap-2">{actions(row)}</div>
+                  <div className="flex flex-col items-stretch gap-2 xl:flex-row xl:flex-wrap xl:items-center">
+                    {actions(row)}
+                  </div>
                 </AdminTableTd>
               ) : null}
             </tr>
