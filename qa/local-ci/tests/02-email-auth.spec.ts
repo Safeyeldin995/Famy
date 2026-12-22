@@ -1,12 +1,12 @@
 import { test, expect, db, expectNoErrors, setKnownOtp, waitForHydration } from "./fixtures";
-import { LOCAL_CI_PASSWORD } from "../fixtures.mjs";
+import { LOCAL_CI_PASSWORD, generatedTestPhone, TEST_PHONE_PREFIX } from "../fixtures.mjs";
 
 // Unique per run so a re-run against the same stack still signs up fresh.
 const runId = Date.now().toString(36);
 const student = {
   name: "سارة التجربة",
   email: `student-${runId}@famy-local-ci.test`,
-  phone: `0100000${String(Date.now()).slice(-4)}`,
+  phone: generatedTestPhone(TEST_PHONE_PREFIX.localCiStudent),
 };
 
 test.describe.serial("student email account on /online", () => {

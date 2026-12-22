@@ -4,6 +4,33 @@
 
 export const LOCAL_CI_PASSWORD = "Famy-local-ci-2026!";
 
+/**
+ * A run-unique test number "<prefix>1xxxxxx" for accounts a test creates.
+ *
+ * The fixed identities below live in 0100 000 0xxx. A generated number must never land
+ * there: on 22 Dec 2026 the student in 02-email-auth drew 01000000202 (the clock ended in
+ * ...0202), which is the seeded English tutor's number, so the phone step was refused
+ * and the whole E2E job failed. The leading 1 of the 7-digit tail keeps every generated
+ * number at 0xxx 1000000 or above, out of that block and away from hand-written numbers
+ * such as 01008887766. Each caller uses its own prefix so two generators never meet.
+ *
+ * @param {string} prefix four digits, e.g. "0100"
+ * @param {number} [counter] call counter, for several numbers in the same millisecond
+ * @param {number} [now] clock in ms (tests pass it)
+ */
+export function generatedTestPhone(prefix, counter = 0, now = Date.now()) {
+  if (!/^01[0125]\d$/.test(prefix)) throw new Error(`bad test phone prefix ${prefix}`);
+  const tail = 1_000_000 + (now % 100_000) * 10 + (counter % 10);
+  return `${prefix}${tail}`;
+}
+
+/** Prefix of each generator, one per caller (see generatedTestPhone). */
+export const TEST_PHONE_PREFIX = {
+  journeyAccount: "0100",
+  journeyCustomer: "0101",
+  localCiStudent: "0102",
+};
+
 export const LOCAL_CI_USERS = {
   admin: {
     email: "admin@famy-local-ci.test",

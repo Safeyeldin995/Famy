@@ -19,13 +19,15 @@ import { randomUUID } from "node:crypto";
 import type { Browser, Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { expect as pwExpect } from "@playwright/test";
-import { LOCAL_CI_PASSWORD, LOCAL_CI_USERS, LOCAL_CI_CHILD } from "../local-ci/fixtures.mjs";
+import {
+  LOCAL_CI_PASSWORD, LOCAL_CI_USERS, LOCAL_CI_CHILD, generatedTestPhone, TEST_PHONE_PREFIX,
+} from "../local-ci/fixtures.mjs";
 import { db, authenticatedClient, openAsProvider, snap, type ProviderAccount } from "./fixtures";
 
 let n = 0;
 function testPhone() {
   n += 1;
-  return `0101${String((Date.now() % 100_000) * 10 + (n % 10)).padStart(7, "0").slice(-7)}`;
+  return generatedTestPhone(TEST_PHONE_PREFIX.journeyCustomer, n);
 }
 
 export type CustomerAccount = ProviderAccount & { childName: string };

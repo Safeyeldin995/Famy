@@ -187,7 +187,11 @@ jobs:
       # of seed.mjs. Applying them here catches a broken fixture in the PR
       # instead of in the next emulator run. It runs after the web journeys so
       # their provider and booking counts stay exactly as seed.mjs leaves them.
+      # It also runs when those journeys fail: the launch journeys below run
+      # either way and need these fixtures (the parent's default address), so
+      # skipping them turned one failure into many unrelated ones (22 Dec 2026).
       - name: Emulator fixtures apply cleanly
+        if: success() || failure()
         run: node qa/local-ci/emulator-seed.mjs
 
       # Launch journeys (Phase 1 safety net): real routes, fresh users per test,
