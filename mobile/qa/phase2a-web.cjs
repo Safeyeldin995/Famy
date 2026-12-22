@@ -589,7 +589,7 @@ async function run() {
       body: method === "HEAD" ? "" : JSON.stringify(data),
     });
   });
-  await require("./parity-evidence/local-map.cjs").installLocalMap(context);
+  await require("./lib/local-map.cjs").installLocalMap(context);
   const page = await context.newPage();
   page.on("crash", () =>
     fs.writeFileSync(
