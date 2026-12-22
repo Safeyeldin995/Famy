@@ -12,7 +12,7 @@ import {
 import { newCustomerAccount } from "./payments-helpers";
 import {
   openAdmin, settle, cleanupStack, seedProviderRequests, seedUgcReport,
-  seedLessonIssue, seedExpiringDocument, approvedProvider,
+  seedLessonIssue, seedExpiringDocument, approvedProvider, seedSessionReview,
 } from "./admin-helpers";
 
 const undo = cleanupStack();
@@ -118,6 +118,7 @@ test("badge «الشكاوى» equals the open complaints, lesson problems and c
 
 test("badge «الحجوزات» equals the bookings and session reviews waiting", async ({ browser }) => {
   test.setTimeout(150_000);
+  await seedSessionReview(undo);
   await expectBadge(browser, "الحجوزات", [
     { url: "/admin/bookings?statuses=disputed,no_show" },
     { url: "/admin/bookings?filter=lifecycle_attention" },
