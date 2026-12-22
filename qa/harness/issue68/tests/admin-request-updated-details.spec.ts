@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { installIssue68Mocks } from "./mock-supabase.mjs";
-import { MOCK_PROVIDER_ID } from "../../issue68-host/constants.mjs";
+import { MOCK_PROVIDER_ID } from "../host/constants.mjs";
 
 test.describe("admin request updated details dialog", () => {
   test("requires a provider-visible reason and submits the audited payload", async ({ page }) => {

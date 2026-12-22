@@ -139,7 +139,7 @@ test.describe("Issue #68 ProviderOnboardingFlow browser harness", () => {
     expect(identity.legacy.exportRenamed).toBe(true);
     expect(identity.legacy.unexpectedExport).toBe(false);
     expect(identity.hashes["src/components/provider/ProviderOnboardingFlow.tsx"]).toMatch(/^[a-f0-9]{64}$/);
-    expect(identity.hashes["qa/tests/issue68/fixtures/ProviderOnboardingFlow.pre68.tsx"]).toMatch(
+    expect(identity.hashes["qa/harness/issue68/tests/fixtures/ProviderOnboardingFlow.pre68.tsx"]).toMatch(
       /^[a-f0-9]{64}$/,
     );
     console.log(`[issue68-identity] HEAD ${identity.head}`);

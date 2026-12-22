@@ -2,7 +2,7 @@ import { expect, type Page } from "@playwright/test";
 import {
   FAMY_SPLASH_ASSEMBLED,
   famySplashCenteredY,
-} from "../../../src/lib/splash/famySplashState";
+} from "../../../../src/lib/splash/famySplashState";
 
 export const WIDE_VIEWPORT = { width: 1280, height: 720 };
 export const NARROW_VIEWPORT = { width: 400, height: 720 };

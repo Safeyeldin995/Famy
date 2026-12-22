@@ -5,20 +5,20 @@ import path from "node:path";
 import { LEGACY_SOURCE_COMMIT } from "./constants.mjs";
 
 const HARNESS_FILES = [
-  "playwright.issue68.config.ts",
-  "qa/issue68-dev-server.mjs",
-  "qa/issue68-host/App.tsx",
-  "qa/issue68-host/constants.mjs",
-  "qa/issue68-host/identity.mjs",
-  "qa/issue68-host/index.html",
-  "qa/issue68-host/main.tsx",
-  "qa/issue68-host/mock-plugin.mjs",
-  "qa/issue68-host/vite.config.ts",
-  "qa/tests/issue68/edge-launch.spec.ts",
-  "qa/tests/issue68/fixtures/ProviderOnboardingFlow.pre68.tsx",
-  "qa/tests/issue68/mock-supabase.mjs",
-  "qa/tests/issue68/onboarding-hydration.spec.ts",
-  "qa/tests/issue68/onboarding-saved-selections.spec.ts",
+  "qa/harness/issue68/playwright.config.ts",
+  "qa/harness/issue68/dev-server.mjs",
+  "qa/harness/issue68/host/App.tsx",
+  "qa/harness/issue68/host/constants.mjs",
+  "qa/harness/issue68/host/identity.mjs",
+  "qa/harness/issue68/host/index.html",
+  "qa/harness/issue68/host/main.tsx",
+  "qa/harness/issue68/host/mock-plugin.mjs",
+  "qa/harness/issue68/host/vite.config.ts",
+  "qa/harness/issue68/tests/edge-launch.spec.ts",
+  "qa/harness/issue68/tests/fixtures/ProviderOnboardingFlow.pre68.tsx",
+  "qa/harness/issue68/tests/mock-supabase.mjs",
+  "qa/harness/issue68/tests/onboarding-hydration.spec.ts",
+  "qa/harness/issue68/tests/onboarding-saved-selections.spec.ts",
 ];
 
 function sha256(buffer) {
@@ -36,7 +36,7 @@ export function verifyLegacyFixture(repoRoot) {
   ).toString("utf8");
   const fixturePath = path.join(
     repoRoot,
-    "qa/tests/issue68/fixtures/ProviderOnboardingFlow.pre68.tsx",
+    "qa/harness/issue68/tests/fixtures/ProviderOnboardingFlow.pre68.tsx",
   );
   const fixture = readFileSync(fixturePath, "utf8");
   const expected = original.replace(
@@ -67,7 +67,7 @@ export function collectIssue68Identity(repoRoot) {
     head,
     legacySourceCommit: LEGACY_SOURCE_COMMIT,
     currentComponentPath: "src/components/provider/ProviderOnboardingFlow.tsx",
-    legacyFixturePath: "qa/tests/issue68/fixtures/ProviderOnboardingFlow.pre68.tsx",
+    legacyFixturePath: "qa/harness/issue68/tests/fixtures/ProviderOnboardingFlow.pre68.tsx",
     hashes,
     legacy,
   };

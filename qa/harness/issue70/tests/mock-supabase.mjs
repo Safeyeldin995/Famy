@@ -4,7 +4,7 @@ import {
   MOCK_USER_ID,
   PIN_COORDS,
   TILE_PNG,
-} from "../../issue70-host/constants.mjs";
+} from "../host/constants.mjs";
 
 function b64url(value) {
   return Buffer.from(JSON.stringify(value)).toString("base64url");

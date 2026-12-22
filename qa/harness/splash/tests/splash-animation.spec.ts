@@ -155,7 +155,7 @@ test.describe("FamySplashScreen isolated browser regression", () => {
     expect(identity.legacy.exportRenamed).toBe(true);
     expect(identity.legacy.unexpectedExport).toBe(false);
     expect(identity.hashes["src/components/famio/FamySplashScreen.tsx"]).toMatch(/^[a-f0-9]{64}$/);
-    expect(identity.hashes["qa/tests/splash/fixtures/FamySplashScreen.legacy.tsx"]).toMatch(
+    expect(identity.hashes["qa/harness/splash/tests/fixtures/FamySplashScreen.legacy.tsx"]).toMatch(
       /^[a-f0-9]{64}$/,
     );
     console.log(`[splash-identity] HEAD ${identity.head}`);

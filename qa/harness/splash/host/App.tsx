@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 import { FamySplashScreen } from "@/components/famio/FamySplashScreen";
-import { FamySplashScreenLegacy } from "../tests/splash/fixtures/FamySplashScreen.legacy";
+import { FamySplashScreenLegacy } from "../tests/fixtures/FamySplashScreen.legacy";
 
 function readSearch() {
   const params = new URLSearchParams(window.location.search);

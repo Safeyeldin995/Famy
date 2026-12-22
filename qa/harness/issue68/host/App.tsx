@@ -15,7 +15,7 @@ import { AdminServices } from "@/pages/admin.services";
 import { LanguageProvider } from "@/lib/i18n/LanguageProvider";
 import { useProviders } from "@/lib/db/queries";
 import { Toaster } from "@/components/ui/sonner";
-import { ProviderOnboardingFlowPre68 } from "../tests/issue68/fixtures/ProviderOnboardingFlow.pre68";
+import { ProviderOnboardingFlowPre68 } from "../tests/fixtures/ProviderOnboardingFlow.pre68";
 import { MOCK_PROVIDER_ID } from "./constants.mjs";
 import { useAdminOnboardingReview, type OnboardingStatus } from "@/lib/provider/onboarding-queries";
 import { FamilyMembers } from "@/pages/family-members";

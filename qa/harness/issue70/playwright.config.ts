@@ -5,7 +5,7 @@ const BASE_URL = `http://127.0.0.1:${PORT}`;
 const useChromium = process.env.ISSUE70_BROWSER !== "msedge";
 
 export default defineConfig({
-  testDir: "./qa/tests/issue70",
+  testDir: "./tests",
   timeout: 60_000,
   expect: { timeout: 15_000 },
   fullyParallel: false,
@@ -38,7 +38,9 @@ export default defineConfig({
         },
       ],
   webServer: {
-    command: `node qa/issue70-dev-server.mjs --port ${PORT} --strictPort`,
+    command: `node qa/harness/issue70/dev-server.mjs --port ${PORT} --strictPort`,
+    // Run from the repo root, as before the move to qa/harness/.
+    cwd: "../../..",
     url: `${BASE_URL}/__issue70/identity`,
     reuseExistingServer: false,
     timeout: 180_000,

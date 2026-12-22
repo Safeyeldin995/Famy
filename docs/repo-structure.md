@@ -9,7 +9,7 @@ A short map of the Famy repository, and the plan for making it clearer.
 | `src/` | The website and admin panel (TanStack Start + React). File routes live in `src/routes/` (`routeTree.gen.ts` is generated). `src/lib/` is also shared with the mobile app through the `@shared/*` alias (`mobile/metro.config.js`, `mobile/tsconfig.json`). |
 | `mobile/` | The Expo / React Native app for customers and providers. Expo Router screens in `mobile/src/app/`, Maestro flows in `mobile/maestro/`, store copy in `mobile/store/`, local web QA harnesses in `mobile/qa/`. Has its own `package.json` and `package-lock.json`. |
 | `supabase/` | Database and backend: `migrations/` (never delete or rename), `functions/` (edge functions), `templates/` (auth emails), `config.toml` (local stack). |
-| `qa/` | All web test tooling. `qa/local-ci/` builds the local Supabase stack and seed for CI, `qa/journeys/` holds the launch journeys, `qa/tests/` the Playwright specs for the hosted QA project, `qa/__tests__/` Vitest tests for the QA tooling, `qa/check-*.mjs` the static guards CI runs, and the `teardown-*`, `containment-*`, `baseline-repair-*`, `zone-deactivation-*` modules the safe QA data cleanup. |
+| `qa/` | All web test tooling. `qa/local-ci/` builds the local Supabase stack and seed for CI, `qa/journeys/` holds the launch journeys, `qa/tests/` the Playwright specs for the hosted QA project, `qa/harness/{issue68,issue70,splash}/` the isolated mock browser harnesses (each with its own `playwright.config.ts`, `dev-server.mjs`, `host/` and `tests/`, run by hand), `qa/__tests__/` Vitest tests for the QA tooling, `qa/check-*.mjs` the static guards CI runs, and the `teardown-*`, `containment-*`, `baseline-repair-*`, `zone-deactivation-*` modules the safe QA data cleanup. |
 | `docs/` | Documentation. `design/` (screen specs and mockups), `qa/` (release checklist and QA evidence), `launch/`, `store/`, `ops/` (Production migration), plus older planning notes at the top level. |
 | `public/` | Static files served from the site root: `robots.txt`, `sitemap.xml`, `sw.js` (push service worker), `og-image.jpg`, `favicon.ico`, and `email/` images that sent emails link to by URL (keep them even when no code references them). |
 | `brand/` | Source SVGs for the Famy logo and app icon. |
@@ -17,17 +17,19 @@ A short map of the Famy repository, and the plan for making it clearer.
 | `.github/` | CI (`ci.yml`), APK build, Maestro emulator run, Production migration workflow and its script. |
 | `.claude/`, `.cursor/`, `.lovable/` | Agent and Lovable settings. `AGENTS.md` and `CLAUDE.md` at the root are the engineering contract. |
 
-Root files: `package.json` / `package-lock.json` (npm, used by CI and Vercel), `bun.lock` / `bunfig.toml` (used by Lovable, keep), `components.json` (shadcn/ui config for `src/components/ui`), `vite.config.ts`, `vitest.config.ts` (also runs the mobile Vitest project), `vitest.otp-integration.config.ts` (`npm run test:otp-integration`), `playwright.config.ts` (hosted QA), `playwright.local-ci.config.ts` and `playwright.journeys.config.ts` (CI), `playwright.issue68|issue70|splash.config.ts` (isolated mock harnesses, run by hand), `eslint.config.js` / `eslint.ci.config.js`, `vercel.json`, `.env.example` / `.env.qa.example`.
+Root files: `package.json` / `package-lock.json` (npm, used by CI and Vercel), `bun.lock` / `bunfig.toml` (used by Lovable, keep), `components.json` (shadcn/ui config for `src/components/ui`), `vite.config.ts`, `vitest.config.ts` (also runs the mobile Vitest project), `vitest.otp-integration.config.ts` (`npm run test:otp-integration`), `playwright.config.ts` (hosted QA), `playwright.local-ci.config.ts` and `playwright.journeys.config.ts` (CI), `eslint.config.js` / `eslint.ci.config.js`, `vercel.json`, `.env.example` / `.env.qa.example`.
 
 ## Phase A (done)
 
 Removed only files nothing references (repo search, workflows, package scripts, configs, open issues): old screenshot evidence from merged PRs (`docs/admin-audit/`, `docs/ADMIN_AUDIT.md`, `docs/customer-final-polish/`, `docs/customer-round-2/`, `mobile/qa/ui-polish-evidence/`, `mobile/qa/a11y-rtl-evidence/`, `mobile/qa/booking-crash-member-age/`, `qa/student-parent-link-evidence/`) and three one-off scripts (`scripts/probe-direct-insert.mjs`, `scripts/patch-types-6a.mjs`, `scripts/generate-rls-initplan-migration.ts`). Everything stays in git history.
 
-## Phase B plan (B3 done; the rest not executed)
+## Phase B plan (B1, B3 and B4 done; the rest not executed)
 
 Each step is a separate PR, run through the full CI order. Paths are old → new.
 
-### B1. Group the one-off Playwright harnesses (risk: low)
+### B1. Group the one-off Playwright harnesses (done)
+
+Done: the three harnesses now live in `qa/harness/issue68/`, `qa/harness/issue70/` and `qa/harness/splash/`. Run one with `npx playwright test -c qa/harness/<name>/playwright.config.ts`. Each config sets `webServer.cwd` to the repo root, so the dev server runs from the same folder as before the move.
 
 | Old | New |
 |---|---|
