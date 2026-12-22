@@ -235,7 +235,16 @@ test("reject an application", async ({ browser }) => {
   await expect(dialog).toContainText("سيتم رفض الطلب بالكامل، اكتب سببا واضحا يظهر لمقدم الخدمة");
   await dialog.getByRole("textbox").fill("لا تنطبق الشروط حاليا");
   await dialog.getByRole("button", { name: "تأكيد" }).click();
-  await expect(page.getByText("تم رفض الطلب")).toBeVisible({ timeout: 30_000 });
+  // Wait for the success toast itself: the sheet's own text «سيتم رفض الطلب بالكامل…»
+  // contains «تم رفض الطلب», and while the sheet is open the page behind it is hidden
+  // from the accessibility tree, so neither proves the rejection was saved.
+  await expect(
+    page.locator("[data-sonner-toast]").getByText("تم رفض الطلب", { exact: true }),
+  ).toBeVisible({ timeout: 30_000 });
+  await expect(dialog).toHaveCount(0, { timeout: 30_000 });
+  await expect(page.locator("main header").getByText("غير مقبول", { exact: true })).toBeVisible({
+    timeout: 30_000,
+  });
   await expect(page.getByRole("button", { name: "اعتماد الطلب" })).toHaveCount(0, {
     timeout: 30_000,
   });
