@@ -221,7 +221,7 @@ function ProviderManagement() {
             const suspended = p.onboarding_status === "SUSPENDED";
             const approved = p.onboarding_status === "APPROVED";
             return (
-              <li key={p.id} className="px-5 py-4">
+              <li key={p.id} className="px-5 py-4" data-testid="admin-row">
                 <div
                   className="flex cursor-pointer items-start justify-between gap-3"
                   onClick={(e) => {
@@ -235,11 +235,11 @@ function ProviderManagement() {
                     params={{ id: p.id }}
                     className="focus-ring min-w-0 flex-1"
                   >
-                    <p className="truncate text-sm font-bold">
+                    <p className="break-words text-sm font-bold">
                       {p.profile?.full_name || t("admin.providers.unnamed")}
                     </p>
                     {!p.is_verified && !suspended ? (
-                      <p className="text-xs font-semibold text-amber-700">
+                      <p className="text-xs font-semibold text-amber-800">
                         {p.resubmitted_at
                           ? t("admin.providers.queueResubmitted")
                           : t("admin.providers.queueNew")}
@@ -256,7 +256,7 @@ function ProviderManagement() {
                         })}
                       </p>
                     ) : null}
-                    <p className="truncate text-xs text-muted-foreground">
+                    <p className="break-words text-xs text-muted-foreground">
                       {adminLocationLabel(p.city, currentLang(), t)} ·{" "}
                       {t("admin.providers.hourlyRate", { rate: p.hourly_rate })} ·{" "}
                       {t("admin.providers.yearsExp", { years: p.years_experience })}
@@ -270,7 +270,7 @@ function ProviderManagement() {
                           score: Math.round(Number(p.trust?.score ?? 0)),
                         })}
                       </span>
-                      <span className="text-amber-600">
+                      <span className="text-amber-800">
                         ★ {Number(p.ratings?.rating_avg ?? 0).toFixed(1)}
                       </span>
                       <span className="text-muted-foreground">
@@ -280,7 +280,7 @@ function ProviderManagement() {
                   </Link>
                   <div className="flex shrink-0 flex-col items-end gap-1">
                     <span
-                      className={`rounded-full px-2 py-1 text-xs font-bold ${p.is_verified ? "bg-mint/20 text-success" : "bg-amber-100 text-amber-700"}`}
+                      className={`rounded-full px-2 py-1 text-xs font-bold ${p.is_verified ? "bg-[#e5f5ec] text-[#14734a]" : "bg-[#fff4dc] text-[#8a5600]"}`}
                     >
                       {p.is_verified
                         ? t("admin.providers.verified")

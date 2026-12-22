@@ -1,3 +1,4 @@
+import { AdminStatusBadge } from "@/components/admin/AdminStatusBadge";
 import { AdminLink as Link } from "@/components/admin/AdminNavigation";
 import {
   AdminEmptyState,
@@ -164,16 +165,14 @@ function AdminFinancePage() {
   const statusCell = (row: AdminFinanceProviderRow) => {
     if (row.at_limit) {
       return (
-        <span className="rounded-lg bg-destructive/15 px-2 py-0.5 text-xs font-bold text-destructive">
-          {t("admin.finance.statusBlocked")}
+        <span data-testid="admin-cash-blocked">
+          <AdminStatusBadge tone="problem">{t("admin.finance.statusBlocked")}</AdminStatusBadge>
         </span>
       );
     }
     if (limit != null && providerCashDebtNearLimit(row.net, limit, warnPercent)) {
       return (
-        <span className="rounded-lg bg-amber-500/15 px-2 py-0.5 text-xs font-bold text-amber-700 dark:text-amber-300">
-          {t("admin.finance.statusNearLimit")}
-        </span>
+        <AdminStatusBadge tone="waiting">{t("admin.finance.statusNearLimit")}</AdminStatusBadge>
       );
     }
     return <span className="text-xs text-muted-foreground">{t("admin.finance.statusOk")}</span>;

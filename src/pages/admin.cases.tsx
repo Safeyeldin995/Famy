@@ -561,10 +561,10 @@ function CaseRow({
         ? t("admin.cases.disputeTitle")
         : t("admin.cases.noShowTitle");
   return (
-    <li className="px-5 py-4">
+    <li className="px-5 py-4" data-testid="admin-row">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="truncate text-sm font-bold">{title}</p>
+          <p className="break-words text-sm font-bold">{title}</p>
           <p className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
             <span
               className={
