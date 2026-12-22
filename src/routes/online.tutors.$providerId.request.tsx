@@ -6,6 +6,7 @@ import { useMyProvider } from "@/lib/db/provider-queries";
 import { OnlineWebTutorAccountNotice } from "@/components/online/OnlineWebTutorAccountNotice";
 import { CustomerOnlyBookingNotice } from "@/components/famio/CustomerOnlyBookingNotice";
 import { useMarketplaceViewer } from "@/lib/auth/marketplaceViewer";
+import { siteHeadPrivate, siteLanguage } from "@/lib/site/seo";
 
 type RequestSearch = { learner?: string; cap?: string };
 
@@ -17,6 +18,20 @@ export const Route = createFileRoute("/online/tutors/$providerId/request")({
   beforeLoad: async ({ location }) => {
     await requireOnlineWebSession(location.href);
   },
+  // The session redirect is client-only and robots.txt has no wildcard for this path,
+  // so the server-rendered noindex is what keeps the shell out of search results.
+  head: ({ matches, params }) =>
+    siteHeadPrivate(
+      `/online/tutors/${params.providerId}/request`,
+      {
+        ar: { title: "طلب حصة أونلاين | فامي", description: "اطلب حصة أونلاين على فامي" },
+        en: {
+          title: "Request an online lesson | Famy",
+          description: "Request an online lesson on Famy",
+        },
+      },
+      siteLanguage(matches),
+    ),
   component: OnlineTutorRequestRoute,
 });
 
