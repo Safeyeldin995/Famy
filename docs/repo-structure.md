@@ -23,7 +23,7 @@ Root files: `package.json` / `package-lock.json` (npm, used by CI and Vercel), `
 
 Removed only files nothing references (repo search, workflows, package scripts, configs, open issues): old screenshot evidence from merged PRs (`docs/admin-audit/`, `docs/ADMIN_AUDIT.md`, `docs/customer-final-polish/`, `docs/customer-round-2/`, `mobile/qa/ui-polish-evidence/`, `mobile/qa/a11y-rtl-evidence/`, `mobile/qa/booking-crash-member-age/`, `qa/student-parent-link-evidence/`) and three one-off scripts (`scripts/probe-direct-insert.mjs`, `scripts/patch-types-6a.mjs`, `scripts/generate-rls-initplan-migration.ts`). Everything stays in git history.
 
-## Phase B plan (not executed)
+## Phase B plan (B3 done; the rest not executed)
 
 Each step is a separate PR, run through the full CI order. Paths are old → new.
 
@@ -56,15 +56,9 @@ Updates: `testDir` and `webServer.command` in each config; the config and dev-se
 
 Updates: the comment in `.env.qa.example` (points to `docs/QA_ENVIRONMENT.md`), links inside the runbook and the matrices. Keep `docs/otp-providers.md` and `docs/ops/db-migrate.md` where they are: open issues #250 and #404 link to them.
 
-### B3. Separate harness code from screenshots in `mobile/qa/parity-evidence/` (risk: medium)
+### B3. Separate harness code from screenshots (done)
 
-| Old | New |
-|---|---|
-| `mobile/qa/parity-evidence/local-map.cjs` | `mobile/qa/lib/local-map.cjs` |
-| `mobile/qa/parity-evidence/*.mjs`, `provider/*.mjs` | `mobile/qa/parity/` |
-| `mobile/qa/parity-evidence/comparisons/`, `provider/{native,native2,web,pairs}/`, `provider-po-feedback/` (about 6 MB of PNGs) | delete |
-
-Updates: `require` paths in `mobile/qa/phase1-web.cjs` and `phase2a-web.cjs`; output paths in the parity scripts; the capture path in `mobile/qa/provider-online-lessons-fixture.md`. The parity README is a work-in-progress tracker that links the PNGs, so ask the Product Owner before dropping it. Note: `phase1-web.cjs` still requires `parity-evidence/matching-web.cjs`, which #926 removed, so that harness is already broken; drop the call in the same PR.
+Done: the former parity evidence folder under `mobile/qa/` is gone. `local-map.cjs` moved to `mobile/qa/lib/`; the parity `*.mjs` scripts (with `provider/`), the parity README, the provider README and the `failures/` records moved to `mobile/qa/parity/`; the old comparison, provider and PO-feedback screenshots (126 PNGs plus their generated JSON, about 6 MB) were deleted and stay in git history. Parity scripts now write captures to `mobile/qa/parity/output/`, which is gitignored. The dead `matching-web.cjs` call was dropped from `mobile/qa/phase1-web.cjs`.
 
 ### B4. Remove dead web source files (done)
 
