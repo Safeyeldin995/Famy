@@ -553,7 +553,8 @@ function RecoverOverpay({
                 after: formatEGP(balance - taken),
               })
       }
-      confirmLabel={t("adminMoney.actions.deductAmount", { amount: formatEGP(due) })}
+      // Name the amount that will really leave the wallet, when the balance is known.
+      confirmLabel={t("adminMoney.actions.deductAmount", { amount: formatEGP(taken) })}
       destructive
       busy={recoverOverpay.isPending}
       onCancel={onClose}

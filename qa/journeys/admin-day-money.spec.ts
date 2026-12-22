@@ -169,6 +169,31 @@ test("dm1. confirm an InstaPay receipt, then refund it to the wallet", async ({ 
   await expect.poll(() => badgeCount(page)).toBe(badge);
   await expect.poll(() => tabCount(page, NEEDS_YOU)).toBe(needs);
 
+  // The same refund from the bookings page names the customer too; back out without refunding.
+  const bookings = await context.newPage();
+  await bookings.goto(`/admin/bookings?booking=${bookingId}`);
+  const item = bookings
+    .getByRole("listitem")
+    .filter({ hasText: `#${bookingId.replace(/-/g, "").slice(0, 6).toUpperCase()}` });
+  const card = item.getByRole("region", { name: "المبالغ" });
+  // The list can re-render while it settles; retry the toggle until it is open.
+  await expect(async () => {
+    if (!(await item.getByRole("button", { name: "إخفاء التفاصيل" }).isVisible())) {
+      await item.getByRole("button", { name: "التفاصيل" }).click();
+    }
+    await expect(card).toBeVisible({ timeout: 2_000 });
+  }).toPass();
+  await card.getByRole("button", { name: "رد إلى المحفظة" }).click();
+  const other = await expectSheet(
+    bookings,
+    customer.fullName,
+    total,
+    `سيعاد إلى محفظة ${customer.fullName} في فامي`,
+  );
+  await other.getByRole("button", { name: "رجوع" }).click();
+  await expect(other).toHaveCount(0);
+  await bookings.close();
+
   await row.getByRole("button", { name: "رد إلى المحفظة" }).click();
   const sheet = await expectSheet(
     page,
@@ -217,6 +242,13 @@ test("dm2. reject an InstaPay receipt with a reason", async ({ browser }) => {
   await expect.poll(() => tabCount(page, NEEDS_YOU)).toBe(needs - 1);
   await expectNoReload(page);
   await expect.poll(async () => (await latestPayment(bookingId))?.status).toBe("rejected");
+  const saved = await db
+    .from("payments")
+    .select("rejection_reason")
+    .eq("id", (await latestPayment(bookingId))!.id)
+    .single();
+  expect(saved.error).toBeNull();
+  expect(saved.data!.rejection_reason).toBe("المبلغ لم يصل");
   expect(await walletAvailable(customer.userId)).toBe(before);
   await context.close();
 });
@@ -248,6 +280,9 @@ test("dm3. record a manual refund", async ({ browser }) => {
   await expect.poll(() => tabCount(page, NEEDS_YOU)).toBe(needs - 1);
   await expectNoReload(page);
   await expect.poll(async () => (await latestPayment(bookingId))?.status).toBe("refunded");
+  expect((await latestPayment(bookingId))!.metadata).toMatchObject({
+    refund: { reference: "IPN-99887766", amount_refunded: total },
+  });
   // A record only: nothing was added to the wallet.
   expect(await walletAvailable(customer.userId)).toBe(before);
   await context.close();
