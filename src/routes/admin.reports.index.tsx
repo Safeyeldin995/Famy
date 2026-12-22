@@ -158,7 +158,12 @@ function AdminReportsPage() {
           ))}
         </ul>
         <p className="text-xs text-muted-foreground">{t("admin.reports.dateBasisNote")}</p>
-        <div className="overflow-x-auto rounded-xl border">
+        <div
+          className="focus-ring overflow-x-auto rounded-xl border"
+          tabIndex={0}
+          role="region"
+          aria-label={t("adminNav.reports")}
+        >
           <table className="w-full text-sm">
             <thead className="bg-muted/50 text-start">
               <tr>

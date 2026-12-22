@@ -90,6 +90,8 @@ function AdminStudentLinks() {
         {rows.map((row) => (
           <li
             key={row.link_id}
+            data-testid="admin-row"
+            data-flagged={row.status === "flagged_not_my_child" || row.removed_by_student || undefined}
             className="rounded-2xl border border-border bg-surface p-4 shadow-sm"
           >
             <div className="flex flex-wrap items-start justify-between gap-3">

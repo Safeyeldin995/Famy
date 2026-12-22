@@ -40,7 +40,7 @@ function ExpiringDocuments() {
       ) : (
         <ul className="divide-y divide-border rounded-2xl border bg-surface">
           {(q.data ?? []).map((row) => (
-            <li key={row.document_id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+            <li key={row.document_id} data-testid="admin-row" className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
               <div>
                 <p className="text-sm font-bold">{row.full_name || row.provider_id}</p>
                 <p className="text-xs text-muted-foreground">
