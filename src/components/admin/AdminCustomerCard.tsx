@@ -20,12 +20,12 @@ export function AdminCustomerCard({ customer: c }: { customer: CustomerCardData 
   return (
     <article
       data-admin-customer-card
-      className="min-w-0 space-y-3 rounded-xl border p-4 text-sm [overflow-wrap:anywhere]"
+      className="min-w-0 space-y-3 rounded-[18px] bg-surface p-4 text-[14px] [overflow-wrap:anywhere]"
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h2 className="font-bold">{c.full_name || t("admin.provider.unnamed")}</h2>
-          <bdi dir="ltr" className="text-xs text-muted-foreground">
+          <bdi dir="ltr" className="text-[13px] text-muted-foreground">
             {c.phone || "—"}
           </bdi>
         </div>
@@ -33,10 +33,10 @@ export function AdminCustomerCard({ customer: c }: { customer: CustomerCardData 
           {c.is_suspended ? t("admin.providers.suspended") : t("admin.customers.active")}
         </AdminStatusBadge>
       </div>
-      <p className="text-xs text-muted-foreground">
+      <p className="text-[13px] text-muted-foreground">
         {t("admin.customers.registered")}: {adminDate(c.created_at, i18n.language, false)}
       </p>
-      <dl className="grid grid-cols-2 gap-3 text-xs">
+      <dl className="grid grid-cols-2 gap-3 text-[13px]">
         {(
           [
             ["totalBookings", c.totalBookings],
@@ -54,7 +54,7 @@ export function AdminCustomerCard({ customer: c }: { customer: CustomerCardData 
       <AdminLink
         to="/admin/customer/$id"
         params={{ id: c.id }}
-        className="flex min-h-11 items-center justify-center rounded-xl border text-sm font-bold text-brand-text"
+        className="flex min-h-11 items-center justify-center rounded-xl border border-border text-[14px] font-bold text-brand-text"
       >
         {t("admin.customers.view")}
       </AdminLink>

@@ -7,7 +7,7 @@ const bookingCode = (id: string) => `#${id.replace(/-/g, "").slice(0, 6).toUpper
 /** Opens one booking's details on /admin/bookings and returns its money card. */
 async function openBookingMoney(page: Page, bookingId: string) {
   await page.goto(`/admin/bookings?booking=${bookingId}`);
-  const row = page.getByRole("listitem").filter({ hasText: bookingCode(bookingId) });
+  const row = page.getByTestId("admin-row").filter({ hasText: bookingCode(bookingId) });
   // The list can re-render while it settles; retry the toggle until it is open.
   await expect(async () => {
     if (!(await row.getByRole("button", { name: "إخفاء التفاصيل" }).isVisible())) {

@@ -5393,6 +5393,32 @@ const en = {
       reportRejected: "No-show report rejected.",
       reportRejectError: "Could not reject report.",
     },
+    ops: {
+      actions: "Actions",
+      amount: "Amount",
+      bookingsList: "Bookings list",
+      case: "Case",
+      category: "Service",
+      clearFilter: "Clear filter",
+      completedCancelled: "Completed {{completed}} · Cancelled {{cancelled}}",
+      confirmReject: "Reject case",
+      confirmResolve: "Close as resolved",
+      content: "Content",
+      elderVisitFilter: "Reports needing a doctor",
+      filter: "Filter",
+      from: "Reported by",
+      groupBy: "Group by",
+      method: "Payment method",
+      opened: "Opened",
+      parties: "Customer and provider",
+      paymentsList: "Payments list",
+      period: "Period",
+      report: "Report",
+      status: "Status",
+      student: "Student",
+      time: "Time",
+      timeAndAmount: "Time and amount",
+    },
     cancellationReasons: {
       subtitle:
         "Reasons offered when a customer, provider, or support cancels a pending/confirmed booking. Deactivate instead of deleting — past cancellations keep their own snapshot regardless.",
@@ -5502,8 +5528,6 @@ const en = {
     reports: {
       title: "Reports",
       subtitle: "Operational and payment totals for a Cairo period.",
-      dateBasisNote:
-        "Booking metrics use booking timestamps; captured payments and refunds use payment timestamps. Each export row follows the same rules as the database function.",
       basisLine: "{{basis}} · {{timestamp}}",
       customInvalid: "Choose a valid from/to date range.",
       basis: {

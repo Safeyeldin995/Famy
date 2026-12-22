@@ -10,6 +10,7 @@ import { operationDate } from "@/components/admin/operations";
 import { bookingCode } from "@/components/admin/operations";
 import { toast } from "sonner";
 import { useEffect } from "react";
+import { opsButton, opsPrimary } from "@/components/admin/ops/OpsKit";
 
 export function AdminOnlineSessionReviewQueue() {
   const { t, i18n } = useTranslation();
@@ -30,27 +31,27 @@ export function AdminOnlineSessionReviewQueue() {
   return (
     <div
       id="online-session-reviews"
-      className="mb-6 scroll-mt-24 space-y-2 rounded-xl border border-border/60 bg-surface p-4"
+      className="scroll-mt-24 space-y-3 rounded-[18px] bg-surface p-4"
     >
-      <p className="text-sm font-bold">{t("admin.bookings.onlineSessionReviewQueue")}</p>
-      <ul className="space-y-2 text-xs">
+      <p className="text-[17px] font-bold">{t("admin.bookings.onlineSessionReviewQueue")}</p>
+      <ul className="divide-y divide-border/60 text-[14px]">
         {q.data.map((row) => (
-          <li key={row.id} data-testid="admin-review-row" className="flex flex-wrap items-center justify-between gap-2">
+          <li key={row.id} data-testid="admin-review-row" className="flex flex-wrap items-center justify-between gap-2 py-2">
             <span className="text-muted-foreground">{onlineSessionReviewReasonText(t, row)}</span>
             <Link
               to="/admin/bookings"
               search={{ booking: row.booking_id }}
               className="font-mono text-brand-text hover:underline"
             >
-              {bookingCode(row.booking_id)}
+              <bdi dir="ltr">{bookingCode(row.booking_id)}</bdi>
             </Link>
             <span className="text-muted-foreground">
               {operationDate(row.created_at, i18n.language)}
             </span>
-            <div className="flex gap-1">
+            <div className="flex gap-2">
               <button
                 type="button"
-                className="focus-ring rounded-lg bg-brand px-2 py-1 text-xs font-bold text-brand-foreground"
+                className={opsPrimary}
                 disabled={resolve.isPending}
                 onClick={() =>
                   resolve.mutate(
@@ -66,7 +67,7 @@ export function AdminOnlineSessionReviewQueue() {
               </button>
               <button
                 type="button"
-                className="focus-ring rounded-lg border border-border px-2 py-1 text-xs font-bold"
+                className={opsButton}
                 disabled={resolve.isPending}
                 onClick={() =>
                   resolve.mutate(

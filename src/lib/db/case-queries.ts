@@ -205,6 +205,7 @@ export function useAdminUpdateSupportTicket() {
       return data;
     },
     onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin', 'work-queue'] });
       qc.invalidateQueries({ queryKey: ['admin', 'support-tickets'] });
       qc.invalidateQueries({ queryKey: ['booking-support-tickets'] });
     },
@@ -309,6 +310,7 @@ export function useAdminResolveDispute() {
       return stored;
     },
     onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin', 'work-queue'] });
       qc.invalidateQueries({ queryKey: ['admin', 'disputes'] });
       qc.invalidateQueries({ queryKey: ['admin', 'bookings'] });
       qc.invalidateQueries({ queryKey: ['booking-disputes'] });
@@ -403,6 +405,7 @@ export function useAdminResolveNoShow() {
       return stored;
     },
     onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin', 'work-queue'] });
       qc.invalidateQueries({ queryKey: ['admin', 'no-show-reports'] });
       qc.invalidateQueries({ queryKey: ['admin', 'bookings'] });
       qc.invalidateQueries({ queryKey: ['booking-no-show-reports'] });
