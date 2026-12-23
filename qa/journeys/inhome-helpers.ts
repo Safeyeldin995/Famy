@@ -38,15 +38,19 @@ export async function approvedSitter(browser: Browser, label: string) {
   return { account, providerId: app.providerId, serviceId: sitting.id };
 }
 
-/** The real admin approval, then the provider's own working hours screen (every day). */
-export async function approveWithWorkingHours(browser: Browser, account: ProviderAccount, providerId: string) {
+/** The real admin approval on the provider review page. */
+export async function adminApproves(browser: Browser, account: ProviderAccount, providerId: string) {
   const admin = await openAs(browser, "admin");
   await admin.page.goto(`/admin/provider/${providerId}`);
   await expect(admin.page.getByRole("heading", { name: account.fullName })).toBeVisible({ timeout: 30_000 });
   await acceptAndApprove(admin.page);
   await expect(admin.page.getByText("تمت الموافقة على الطلب والخدمات ومجموعات المواد")).toBeVisible({ timeout: 30_000 });
   await admin.context.close();
+}
 
+/** The admin approval, then the provider's own working hours screen (every day). */
+export async function approveWithWorkingHours(browser: Browser, account: ProviderAccount, providerId: string) {
+  await adminApproves(browser, account, providerId);
   const pro = await openAsProvider(browser, account);
   await pro.page.goto("/pro");
   await pro.page

@@ -3,7 +3,7 @@
  * nursing visit «زيارة تمريض منزلية».
  *
  * r1: a companion applies through the real wizard. The visit disappears once «مرافق» is chosen,
- *     daily care stays; the admin approves and the companion sets working hours.
+ *     daily care stays; the admin approves.
  *     A customer sees the companion under daily care and not under the nursing visit, then books
  *     daily care with blood pressure on /book: injections and wound dressing are not offered and
  *     the customer's children are not listed as the person receiving care.
@@ -19,7 +19,7 @@ import {
   serviceBySlug, customerZoneNameAr, uploadDocument, JPEG, type ProviderAccount,
 } from "./fixtures";
 import { openAsCustomer } from "./payments-helpers";
-import { approveWithWorkingHours, newInHomeCustomer, type InHomeCustomer } from "./inhome-helpers";
+import { adminApproves, approveWithWorkingHours, newInHomeCustomer, type InHomeCustomer } from "./inhome-helpers";
 
 const VISIT = "elderly-companionship";
 const DAILY = "elderly-daily-assistance";
@@ -99,8 +99,16 @@ async function openRecipientStep(page: Page, providerId: string) {
   await page.waitForLoadState("networkidle");
   await page.getByRole("button", { name: "اختر الموعد" }).click();
   await expect(page.getByRole("heading", { name: "متى؟", level: 1 })).toBeVisible();
-  await page.getByRole("button", { name: /، \d+ / }).nth(3).click();
-  await page.getByRole("button", { name: /^\d{1,2}:\d{2} (ص|م)$/ }).first().click();
+  // The default working week has days off: take the first offered day with a free time.
+  const days = page.getByRole("button", { name: /، \d+ / });
+  const slot = page.getByRole("button", { name: /^\d{1,2}:\d{2} (ص|م)$/ }).first();
+  for (let i = 2; i < 9; i += 1) {
+    if (await days.nth(i).isDisabled()) continue;
+    await days.nth(i).click();
+    await expect(days.nth(i)).toHaveAttribute("aria-pressed", "true");
+    if (await slot.waitFor({ timeout: 4_000 }).then(() => true, () => false)) break;
+  }
+  await slot.click();
   await page.getByRole("button", { name: "أكد تفاصيل الزيارة" }).click();
   await expect(page.getByRole("heading", { name: "العنوان والمستفيد", level: 1 })).toBeVisible();
 }
@@ -137,7 +145,8 @@ test("r1. a companion is booked for daily care with blood pressure, never for in
   const daily = await serviceBySlug(DAILY);
   const account = await newProviderAccount("companion");
   const providerId = await applyAsCompanion(browser, account);
-  await approveWithWorkingHours(browser, account, providerId);
+  // The wizard already gave this applicant default working hours.
+  await adminApproves(browser, account, providerId);
 
   const customer = await customerWithElder("rcomp");
   const { page, context } = await openAsCustomer(browser, customer);
