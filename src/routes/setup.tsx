@@ -1,3 +1,4 @@
+import { readFailed } from "@/lib/query/readPolicy";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -107,7 +108,7 @@ function Setup() {
     );
   }
 
-  if (myProfile.isError) {
+  if (readFailed(myProfile)) {
     return (
       <PhoneFrame bg="bg-background" wide="narrow">
         <CustomerPageHeader title={t("setup.title")} backTo="/profile" />
@@ -116,7 +117,7 @@ function Setup() {
     );
   }
 
-  if (existingAddresses.isError) {
+  if (readFailed(existingAddresses)) {
     return (
       <PhoneFrame bg="bg-background" wide="narrow">
         <CustomerPageHeader title={t("setup.title")} backTo="/profile" />
@@ -188,7 +189,7 @@ function Setup() {
           <label className="block text-xs font-bold uppercase tracking-wide text-muted-foreground">
             {t("setup.area")}
           </label>
-          {areasQ.isError ? (
+          {readFailed(areasQ) ? (
             <div className="mt-2">
               <QueryError compact onRetry={() => areasQ.refetch()} />
             </div>

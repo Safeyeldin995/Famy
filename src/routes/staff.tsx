@@ -1,3 +1,5 @@
+import { readFailed } from "@/lib/query/readPolicy";
+import { QueryError } from "@/components/famio/QueryError";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -49,6 +51,14 @@ function StaffSignIn() {
       void nav({ to: "/admin", replace: true });
     }
   }, [signedIn, role.isLoading, role.data, nav]);
+
+  if (signedIn && readFailed(role)) {
+    return (
+      <PhoneFrame bg="bg-white">
+        <QueryError onRetry={() => void role.refetch()} />
+      </PhoneFrame>
+    );
+  }
 
   if (signedIn && !role.isLoading && role.data !== "admin") {
     return (

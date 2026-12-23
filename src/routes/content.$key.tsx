@@ -1,3 +1,4 @@
+import { readFailed } from "@/lib/query/readPolicy";
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { SiteLayout, SiteSection } from "@/components/site/SiteLayout";
 import { QueryError } from "@/components/famio/QueryError";
@@ -86,7 +87,7 @@ function ContentPage() {
         <div className="mt-8 max-w-3xl">
           {q.isLoading ? (
             <div className="h-40 animate-pulse rounded-3xl bg-surface-2" />
-          ) : q.isError ? (
+          ) : readFailed(q) ? (
             <QueryError compact onRetry={() => q.refetch()} />
           ) : body ? (
             <p className="whitespace-pre-wrap text-pro-16 leading-relaxed text-foreground/90">

@@ -1,3 +1,4 @@
+import { readWithRetry } from "@shared/query/readPolicy";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
@@ -84,11 +85,13 @@ export default function OAuthSetupScreen() {
         router.replace("/login");
         return;
       }
-      const { data: profile, error: profileError } = await supabase
-        .from("profiles")
-        .select("phone, full_name, phone_verified, avatar_style")
-        .eq("id", u.id)
-        .maybeSingle();
+      const { data: profile, error: profileError } = await readWithRetry(() =>
+        supabase
+          .from("profiles")
+          .select("phone, full_name, phone_verified, avatar_style")
+          .eq("id", u.id)
+          .maybeSingle(),
+      );
       if (cancelled) return;
       if (profileError) {
         setBootOffline(isNetworkError(profileError));

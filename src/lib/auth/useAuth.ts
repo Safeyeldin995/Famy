@@ -2,6 +2,7 @@
  * Production auth hook around Supabase.
  * Phone OTP + persistent session + role helpers.
  */
+import { readWithRetry } from "@/lib/query/readPolicy";
 import { useEffect, useState, useCallback } from "react";
 import type { Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
@@ -24,7 +25,9 @@ export function useAuth() {
   const loadRoles = useCallback(async (uid: string) => {
     setRolesLoading(true);
     setRolesError(false);
-    const { data, error } = await supabase.from("user_roles").select("role").eq("user_id", uid);
+    const { data, error } = await readWithRetry(() =>
+      supabase.from("user_roles").select("role").eq("user_id", uid),
+    );
     if (error) {
       setRoles([]);
       setRolesError(true);

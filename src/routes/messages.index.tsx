@@ -1,3 +1,5 @@
+import { readFailed } from "@/lib/query/readPolicy";
+import { QueryError } from "@/components/famio/QueryError";
 import { formatDate, formatTime as clockTime } from "@/lib/format";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AppShell, EmptyState } from "@/components/famio/ui";
@@ -23,7 +25,8 @@ function formatTime(iso: string | null) {
 
 function Messages() {
   const { t } = useTranslation();
-  const { data: convs = [], isLoading, isError } = useConversations();
+  const convsQ = useConversations();
+  const { data: convs = [], isLoading } = convsQ;
 
   return (
     <AppShell>
@@ -33,12 +36,8 @@ function Messages() {
           <div className="py-20 text-center text-sm text-muted-foreground">
             {t("common.loading", "Loading…")}
           </div>
-        ) : isError ? (
-          <EmptyState
-            icon="alert"
-            title={t("common.errorTitle", "Something went wrong")}
-            body={t("common.tryAgain", "Please try again.")}
-          />
+        ) : readFailed(convsQ) ? (
+          <QueryError onRetry={() => void convsQ.refetch()} />
         ) : convs.length === 0 ? (
           <EmptyState
             icon="message"

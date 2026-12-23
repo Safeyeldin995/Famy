@@ -1,3 +1,4 @@
+import { readFailed } from "@shared/query/readPolicy";
 import { useMemo } from "react";
 import { Pressable, View } from "react-native";
 import { router } from "expo-router";
@@ -227,7 +228,7 @@ function ApprovedDashboard() {
       contentStyle={{ paddingTop: space.md, gap: sectionGap }}
     >
       <TutorTeachingDataBanner />
-      {eligibilityQ.isError ? (
+      {readFailed(eligibilityQ) ? (
         <View style={{ backgroundColor: colors.surface, borderRadius: 20, padding: space.lg, gap: space.sm }}>
           <Text>{t("proHome.loadError")}</Text>
           <Button variant="secondary" label={t("common.retry")} onPress={() => void eligibilityQ.refetch()} />

@@ -1,3 +1,4 @@
+import { readFailed } from "@shared/query/readPolicy";
 import { useSchoolTutoringLive } from "@/lib/useSchoolTutoringLive";
 import { Pressable, TextInput, View } from "react-native";
 import { router } from "expo-router";
@@ -184,8 +185,8 @@ export function CustomerSearchView(p: Props) {
           }))}
         />
       </View>
-      {p.services.isError && <QueryState query={p.services} />}
-      {p.addresses.isError && <QueryState query={p.addresses} />}
+      {readFailed(p.services) && <QueryState query={p.services} />}
+      {readFailed(p.addresses) && <QueryState query={p.addresses} />}
       {!p.providers.isLoading && !p.providers.isError && p.results.length > 0 && (
         <Text weight="heavy">
           {t("customerSearch.results", {
@@ -193,7 +194,7 @@ export function CustomerSearchView(p: Props) {
           })}
         </Text>
       )}
-      {!p.addresses.isLoading && !p.addressId ? (
+      {readFailed(p.addresses) ? null : !p.addresses.isLoading && !p.addressId ? (
         <CustomerEmpty
           Icon={Search}
           title={t("customerHome.chooseArea")}

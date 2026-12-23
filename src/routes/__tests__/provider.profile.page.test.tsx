@@ -102,10 +102,40 @@ vi.mock("@/components/famio/ui", () => ({
 vi.mock("@/components/provider/ProfileAvatar", () => ({
   ProfileAvatar: ({ name }: { name: string }) => <span>{name.slice(0, 1)}</span>,
 }));
+const card = {
+  id: "p1",
+  full_name: "Mona Adel",
+  profile: { full_name: "Mona Adel", avatar_url: null },
+  hourly_rate: 250,
+  services: [{ status: "approved", service: { category: { slug: "babysitting" } } }],
+};
+type FakeQuery = {
+  data: unknown;
+  isSuccess: boolean;
+  isLoading: boolean;
+  isError: boolean;
+  refetch: () => void;
+};
+const guest: { zoneId: string | null; publicCard: FakeQuery; zoneProvider: FakeQuery | null } = {
+  zoneId: null,
+  publicCard: query(card),
+  zoneProvider: null,
+};
 const authState = { loading: false, isAuthenticated: true };
 const enabledCalls: { bookable: unknown[]; policy: unknown[] } = { bookable: [], policy: [] };
 vi.mock("@/lib/auth/useAuth", () => ({ useAuth: () => authState }));
-vi.mock("@/components/home/GuestZonePicker", () => ({ GuestZonePicker: () => null }));
+vi.mock("@/components/home/GuestZonePicker", () => ({
+  GuestZonePicker: () => <div data-testid="guest-zone-picker" />,
+}));
+vi.mock("@/lib/catalog/guestZone", () => ({ useGuestZoneId: () => [guest.zoneId, vi.fn()] }));
+vi.mock("@/components/site/SiteLayout", () => ({
+  SiteLayout: ({ children }: { children: ReactNode }) => (
+    <div>
+      <header data-testid="site-header" />
+      {children}
+    </div>
+  ),
+}));
 vi.mock("@/lib/auth/providerOnlyCustomerGuard", () => ({
   useProviderOnlyCustomerRedirect: () => ({ blocking: false }),
 }));
@@ -115,8 +145,9 @@ vi.mock("@/lib/db/elder-care-queries", () => ({
 
 vi.mock("@/lib/db/queries", () => ({
   useDefaultAddress: () => query({ id: "addr" }),
-  useProvider: () =>
-    query({
+  useGuestPublicProvider: () => guest.publicCard,
+  useProvider: (...args: unknown[]) =>
+    guest.zoneProvider && args[3] !== null ? guest.zoneProvider : query({
       id: "p1",
       full_name: "Mona Adel",
       profile: { full_name: "Mona Adel", avatar_url: null },
@@ -192,6 +223,10 @@ beforeEach(async () => {
   state.bookable = null;
   state.verified = true;
   authState.isAuthenticated = true;
+  authState.loading = false;
+  guest.zoneId = null;
+  guest.publicCard = query(card);
+  guest.zoneProvider = null;
   enabledCalls.bookable = [];
   enabledCalls.policy = [];
   await i18n.init({
@@ -201,6 +236,55 @@ beforeEach(async () => {
   });
 });
 afterEach(cleanup);
+
+describe("a guest on a provider link", () => {
+  const NOT_FOUND = "Professional not found";
+  beforeEach(() => {
+    authState.isAuthenticated = false;
+  });
+
+  it("sees the site header and the provider's name before choosing an area", () => {
+    render(<ProviderProfileContent providerId="p1" />);
+    expect(screen.getByTestId("site-header")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Mona Adel" })).toBeTruthy();
+    expect(screen.getByTestId("guest-zone-picker")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /book with/i })).toBeNull();
+  });
+
+  it("is told when the provider does not serve the chosen area, and can change it", () => {
+    guest.zoneId = "z-far";
+    guest.zoneProvider = query(null);
+    render(<ProviderProfileContent providerId="p1" />);
+    expect(screen.getByRole("heading", { name: "Mona Adel" })).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toMatch(/Mona does not serve this area/);
+    expect(screen.getByTestId("guest-zone-picker")).toBeTruthy();
+    expect(screen.queryByText(NOT_FOUND)).toBeNull();
+  });
+
+  it("sees the full profile with the header in an area the provider serves", () => {
+    guest.zoneId = "z-near";
+    render(<ProviderProfileContent providerId="p1" />);
+    expect(screen.getByTestId("site-header")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /book with/i })).toBeTruthy();
+  });
+
+  it.each([null, "z-near"])("gets the same 'not found' for a missing or hidden provider (area %s)", (zone) => {
+    guest.zoneId = zone;
+    guest.publicCard = query(null);
+    guest.zoneProvider = query(null);
+    render(<ProviderProfileContent providerId="p1" />);
+    expect(screen.getByTestId("site-header")).toBeTruthy();
+    expect(screen.getAllByText(NOT_FOUND).length).toBeGreaterThan(0);
+    expect(screen.queryByTestId("guest-zone-picker")).toBeNull();
+  });
+
+  it("gets an error with retry, not 'not found', when the lookup fails", () => {
+    guest.publicCard = { ...query(undefined), isSuccess: false, isError: true };
+    render(<ProviderProfileContent providerId="p1" />);
+    expect(screen.queryByText(NOT_FOUND)).toBeNull();
+    expect(screen.getByRole("button", { name: /retry|try again/i })).toBeTruthy();
+  });
+});
 
 describe("customer provider page", () => {
   it("does not call customer-only lookups for signed-out guests", () => {

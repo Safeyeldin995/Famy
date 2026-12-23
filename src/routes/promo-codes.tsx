@@ -1,3 +1,4 @@
+import { readFailed } from "@/lib/query/readPolicy";
 import { latinCustomerText } from "@/components/famio/customerProviders";
 import { createFileRoute } from "@tanstack/react-router";
 import { Copy, Tag } from "lucide-react";
@@ -134,7 +135,7 @@ function PromoCodes() {
                 <div key={i} className="h-24 animate-pulse rounded-[1.75rem] bg-surface-2" />
               ))}
             </div>
-          ) : availableQ.isError ? (
+          ) : readFailed(availableQ) ? (
             <EmptyState
               icon="alert"
               title={t("common.errorTitle", "Something went wrong")}
@@ -165,7 +166,7 @@ function PromoCodes() {
                 <div key={i} className="h-20 animate-pulse rounded-[1.75rem] bg-surface-2" />
               ))}
             </div>
-          ) : historyQ.isError ? (
+          ) : readFailed(historyQ) ? (
             <EmptyState
               icon="alert"
               title={t("common.errorTitle", "Something went wrong")}

@@ -1,3 +1,5 @@
+import { readFailed } from "@/lib/query/readPolicy";
+import { QueryError } from "@/components/famio/QueryError";
 import { createFileRoute } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { MessageCircle, Phone } from "lucide-react";
@@ -47,6 +49,8 @@ function Contact() {
             <div className="h-32 animate-pulse rounded-3xl bg-surface-2" />
             <div className="h-32 animate-pulse rounded-3xl bg-surface-2" />
           </div>
+        ) : readFailed(contact) ? (
+          <QueryError onRetry={() => void contact.refetch()} />
         ) : !phone && !whatsapp ? (
           <p className="rounded-3xl bg-surface-2 p-6 text-pro-16 text-muted-foreground">
             {t("site.contact.unavailable")}

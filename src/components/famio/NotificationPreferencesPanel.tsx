@@ -1,3 +1,4 @@
+import { readFailed } from "@/lib/query/readPolicy";
 import { Link } from "@tanstack/react-router";
 import { proPath } from "@/lib/provider/proPath";
 import { useState } from "react";
@@ -190,7 +191,7 @@ export function NotificationPreferencesPanel({ providerMode = false }: { provide
         <h2 className="mb-2 px-1 text-pro-13 font-bold text-muted-foreground">{t("notifPrefs.categories")}</h2>
         {prefsQ.isLoading ? (
           <div className="h-32 animate-pulse rounded-3xl bg-surface-2" />
-        ) : prefsQ.isError ? (
+        ) : readFailed(prefsQ) ? (
           <QueryError compact onRetry={() => { void prefsQ.refetch(); }} />
         ) : (
           <Card className="divide-y divide-border">
@@ -208,7 +209,7 @@ export function NotificationPreferencesPanel({ providerMode = false }: { provide
         <h2 className="mb-2 px-1 text-pro-13 font-bold text-muted-foreground">{t("notifPrefs.emailSection")}</h2>
         {prefsQ.isLoading ? (
           <div className="h-24 animate-pulse rounded-3xl bg-surface-2" />
-        ) : prefsQ.isError ? null : (
+        ) : readFailed(prefsQ) ? null : (
           <Card className="divide-y divide-border">
             {emailCategories.map((c) => (
               <Row key={c.key} label={c.label} sub={c.sub}>

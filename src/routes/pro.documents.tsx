@@ -1,3 +1,4 @@
+import { readFailed } from "@/lib/query/readPolicy";
 import { createFileRoute } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -17,7 +18,9 @@ function ProviderDocuments() {
       status={provider.data?.onboarding_status}
       documents={documents.data ?? []}
       loading={provider.isLoading || (!!provider.data && documents.isLoading)}
-      failed={provider.isError || documents.isError || (!provider.isLoading && !provider.data)}
+      failed={
+        readFailed(provider) || readFailed(documents) || (!provider.isLoading && !provider.data)
+      }
       onRetry={() => {
         void provider.refetch();
         void documents.refetch();

@@ -456,6 +456,40 @@ export function useProvider(
   });
 }
 
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+/**
+ * A provider's public card for a signed-out visitor who has not chosen an area, or whose
+ * area the provider does not serve. It asks `guest_marketplace_provider_details` for the
+ * provider's own areas (public in `zone_providers`), so it shows only what a guest in one of
+ * those areas already sees. `null` is one answer for all of: no such provider, hidden,
+ * suspended, rejected or not bookable now. The page must not tell them apart.
+ */
+export function useGuestPublicProvider(id: string | undefined, enabled: boolean) {
+  return useQuery({
+    enabled: enabled && !!id,
+    queryKey: ['guest-public-provider', id],
+    queryFn: async () => {
+      if (!UUID.test(id!)) return null;
+      const { data: zones, error } = await supabase
+        .from('zone_providers')
+        .select('zone_id')
+        .eq('provider_id', id!);
+      if (error) throw error;
+      for (const { zone_id } of zones ?? []) {
+        const { data, error: cardError } = await supabase.rpc(
+          'guest_marketplace_provider_details' as never,
+          { p_provider_id: id!, p_zone_id: zone_id } as never,
+        );
+        if (cardError) throw cardError;
+        const row = ((data ?? []) as any[])[0];
+        if (row) return marketplaceRow(row);
+      }
+      return null;
+    },
+  });
+}
+
 /**
  * Online tutors for the website directory. Customers use the customer search;
  * signed-out visitors use the anon-safe `guest_search_online_tutors` (read-only, #560).

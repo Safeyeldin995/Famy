@@ -1,3 +1,5 @@
+import { QueryError } from "@/components/famio/QueryError";
+import { readFailed } from "@/lib/query/readPolicy";
 import { localizedPlaceLabel } from "@/components/famio/customerAreaLabel";
 import { providerEarningLabelKey, providerEarningKind, type ProviderEarningBooking } from "@/lib/support/generalTicket";
 import { bookingTeachingSummary } from "@/lib/tutoring/bookingTeachingSummary";
@@ -171,7 +173,15 @@ export function ProBookingDetail({ id }: { id: string }) {
       </ProviderShell>
     );
   }
-  if (q.isError || !q.data) {
+  if (readFailed(q)) {
+    return (
+      <ProviderShell>
+        <PageHeader title={t("pro.booking.title")} backTo="/pro/bookings" />
+        <QueryError onRetry={() => void q.refetch()} />
+      </ProviderShell>
+    );
+  }
+  if (!q.data) {
     return (
       <ProviderShell>
         <PageHeader title={t("pro.booking.title")} backTo="/pro/bookings" />

@@ -1,3 +1,4 @@
+import { readFailed } from "@/lib/query/readPolicy";
 import { timeChoiceLabel } from "@/lib/provider/scheduleDate";
 import { packageEndTime } from "@/lib/pricing/servicePackages";
 import { missingTeachingServices } from "@/lib/provider/teachingSetupStatus";
@@ -164,7 +165,7 @@ function LivePendingHome({ providerId, changesRequested, reviewReason, reviewCod
   const credentials = useMyCredentials(providerId);
   const roundStart = useReviewRoundStart(providerId, changesRequested);
   const queries = [snapshot, refs, selections, services, subjects, availability, credentials, ...(changesRequested ? [completion, roundStart] : [])];
-  if (queries.some((q) => q.isError))
+  if (queries.some(readFailed))
     return <QueryError onRetry={() => queries.forEach((q) => void q.refetch())} />;
   if (queries.some((q) => !q.isSuccess)) return null;
   const data = snapshot.data as {

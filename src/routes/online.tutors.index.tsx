@@ -1,3 +1,4 @@
+import { readFailed } from "@/lib/query/readPolicy";
 import {
   isTutoringCategorySlug,
   onlineTeachingCapabilities,
@@ -274,7 +275,7 @@ function OnlineTutorsIndex() {
         ) : (
           <CustomerOnlyBookingNotice />
         )
-      ) : tutorsQ.isError ? (
+      ) : readFailed(tutorsQ) ? (
         <QueryError onRetry={() => void tutorsQ.refetch()} />
       ) : marketplace.viewer === "loading" || tutorsQ.isLoading || match.loading || (base.length > 0 && capsQ.isLoading) ? (
         <ul

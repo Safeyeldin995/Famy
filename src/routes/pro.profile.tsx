@@ -1,3 +1,4 @@
+import { readFailed } from "@/lib/query/readPolicy";
 import { formatEGP } from "@/lib/utils";
 import { useElderCareAllowCompanions, useElderCareCompanionPriceRange } from "@/lib/db/settings-queries";
 import { useOnboardingSnapshot } from "@/lib/provider/onboarding-queries";
@@ -279,7 +280,7 @@ function ProProfile() {
     );
   }
 
-  if (p.isError) {
+  if (readFailed(p)) {
     return (
       <ProviderShell>
         <QueryError onRetry={() => p.refetch()} />
@@ -599,7 +600,7 @@ function ProProfile() {
             <h2 className="mb-2 px-1 text-pro-13 font-bold text-muted-foreground">
               {t("providerProfileV3.services")}
             </h2>
-            {services.isError || mine.isError ? (
+            {readFailed(services) || readFailed(mine) ? (
               <QueryError
                 compact
                 onRetry={() => {
@@ -890,7 +891,7 @@ function ProProfile() {
                 ) : null}
               </div>
             )}
-            {isApprovedProvider && (search.page === "services" || unknownServicePage) && !services.isError && !mine.isError ? (
+            {isApprovedProvider && (search.page === "services" || unknownServicePage) && !readFailed(services) && !readFailed(mine) ? (
               <div className="mt-4">
                 {addableServices.length === 0 ? (
                   <p className="mt-2 px-1 text-xs text-muted-foreground">
@@ -917,7 +918,7 @@ function ProProfile() {
 
           {search.page === "service" && isApprovedProvider && isTutoringCategorySlug(profileServicesAll.find((x: any) => x.id === search.id)?.category?.slug) ? <>
           <TutorTeachingDataBanner />
-          {teachingQ.isError ? (
+          {readFailed(teachingQ) ? (
             <QueryError compact onRetry={() => teachingQ.refetch()} />
           ) : (
             <TeachingGroupsSummary
@@ -965,7 +966,7 @@ function RequirementsChecklist({
   if (reqQ.isLoading)
     return <p className="mt-2 text-pro-12 text-muted-foreground">{t("common.loading")}</p>;
 
-  if (reqQ.isError)
+  if (readFailed(reqQ))
     return (
       <div className="mt-2 flex flex-wrap items-center gap-2 text-pro-12 text-muted-foreground">
         <span>{t("pro.profile.requirementsLoadFailed")}</span>

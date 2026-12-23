@@ -1,3 +1,4 @@
+import { readFailed } from "@/lib/query/readPolicy";
 import { WorkMoney } from "@/components/provider/WorkMoney";
 import { ProfileAvatar } from "@/components/provider/ProfileAvatar";
 import { formatDate } from "@/lib/format";
@@ -85,7 +86,7 @@ function EarningsPage() {
     e.data?.hasUnsnapshottedUpcoming ||
     completed.some((b: any) => !isCommissionSnapshotted(b));
 
-  if (p.isError || e.isError || bookingsQ.isError) {
+  if (readFailed(p) || readFailed(e) || readFailed(bookingsQ)) {
     return (
       <ProviderShell>
         <PageHeader title={t("pro.earnings.title")} />

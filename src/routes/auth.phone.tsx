@@ -1,3 +1,4 @@
+import { readWithRetry } from "@/lib/query/readPolicy";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -51,11 +52,13 @@ function AuthPhoneSetup() {
         nav({ to: "/login", replace: true });
         return;
       }
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("phone, full_name, phone_verified, avatar_style")
-        .eq("id", user.id)
-        .maybeSingle();
+      const { data: profile } = await readWithRetry(() =>
+        supabase
+          .from("profiles")
+          .select("phone, full_name, phone_verified, avatar_style")
+          .eq("id", user.id)
+          .maybeSingle(),
+      );
       if (cancelled) return;
       const fullName = profile?.full_name?.trim() ?? "";
       const verified = isVerifiedContactPhone({
