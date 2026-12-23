@@ -196,6 +196,19 @@ export type Screen = {
   previews?: boolean;
 };
 
+const reported = new WeakMap<object, { console: number; network: number }>();
+
+/**
+ * Console and network errors of this page that no screen has reported yet, including those
+ * raised before the sweep was called (while a form led to the screen being checked).
+ */
+export function unreportedErrors(errors: Pick<ReturnType<typeof captureErrors>, "readErrors">): string[] {
+  const all = errors.readErrors();
+  const seen = reported.get(errors) ?? { console: 0, network: 0 };
+  reported.set(errors, { console: all.console.length, network: all.network.length });
+  return [...all.console.slice(seen.console), ...all.network.slice(seen.network)];
+}
+
 /**
  * Opens each screen in `page`, takes its screenshot and returns what is wrong with it.
  * Findings are collected, not thrown, so one run lists every broken screen.
@@ -213,7 +226,6 @@ export async function sweepScreens(
   },
 ): Promise<string[]> {
   const failures: string[] = [];
-  let logged = errors.readErrors().console.length + errors.readErrors().network.length;
   for (const screen of screens) {
     if (screen.path) await page.goto(screen.path);
     try {
@@ -230,10 +242,7 @@ export async function sweepScreens(
         failures.push(`${screen.name}: moved to ${at}, so this screen was not checked`);
       }
     }
-    const { console: consoleErrors, network } = errors.readErrors();
-    const all = [...consoleErrors, ...network];
-    failures.push(...all.slice(logged).map((e) => `${screen.name}: console: ${e.slice(0, 200)}`));
-    logged = all.length;
+    failures.push(...unreportedErrors(errors).map((e) => `${screen.name}: console: ${e.slice(0, 200)}`));
   }
   return failures;
 }

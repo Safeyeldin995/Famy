@@ -185,6 +185,18 @@ test("every customer and provider route is swept, or left out with a reason", ()
   ).toEqual([]);
 });
 
+test("an error raised before the sweep is called is reported, once", async ({ browser }, info) => {
+  const { context, page, errors } = await openSite(browser, undefined, "en", 390);
+  await page.goto("/help");
+  await waitForHydration(page);
+  await page.evaluate(() => console.error("raised while opening the screen"));
+  const sweep = () => sweepScreens(page, errors, [{ name: "help" }], { dir: info.outputDir, strict: true });
+  const about = (found: string[]) => found.filter((f) => f.includes("raised while opening"));
+  expect(about(await sweep())).toHaveLength(1);
+  expect(about(await sweep())).toHaveLength(0);
+  await context.close();
+});
+
 function publicClient() {
   return createClient(process.env.LOCAL_SUPABASE_URL!, process.env.LOCAL_SUPABASE_PUBLISHABLE_KEY!, {
     auth: { autoRefreshToken: false, persistSession: false },
