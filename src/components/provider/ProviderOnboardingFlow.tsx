@@ -8,7 +8,7 @@ import {
   needsServicePrice,
   hasSelectedServicePrices,
 } from "./ServicePricePicker";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "@tanstack/react-router";
@@ -947,7 +947,7 @@ export function ProviderOnboardingFlow({ initialSection }: { initialSection?: On
                   />
               {fieldHint("maxChildren")}
                 </Field>
-                <Field label={t("pro.onboardingWizard.childAgeGroups")}>
+                <FieldGroup label={t("pro.onboardingWizard.childAgeGroups")}>
                   <div id="ageGroups" tabIndex={-1}>{fieldHint("ageGroups")}</div>
                   <div className="flex flex-wrap gap-2">
                     {AGE_GROUP_CHIP_IDS.map((chipId) => {
@@ -975,7 +975,7 @@ export function ProviderOnboardingFlow({ initialSection }: { initialSection?: On
                       );
                     })}
                   </div>
-                </Field>
+                </FieldGroup>
                 {(childGroups.length > 0 ||
                   AGE_GROUP_CHIP_IDS.some((chipId) =>
                     chipHasVerifiedCode(chipId, capabilityForms),
@@ -1300,14 +1300,32 @@ export function ProviderOnboardingFlow({ initialSection }: { initialSection?: On
   );
 }
 
+const FIELD_LABEL_CLASS =
+  "mb-1.5 text-pro-12 font-extrabold uppercase tracking-wider text-muted-foreground";
+
+/** Labels a single input: the wrapping <label> names the one control inside it. */
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="block">
-      <div className="mb-1.5 text-pro-12 font-extrabold uppercase tracking-wider text-muted-foreground">
+      <div className={FIELD_LABEL_CLASS}>{label}</div>
+      {children}
+    </label>
+  );
+}
+
+/**
+ * Labels a group of controls (chips, toggle buttons). A <label> would give its whole
+ * text to the first control and forward clicks to it, so the group is named instead.
+ */
+function FieldGroup({ label, children }: { label: string; children: React.ReactNode }) {
+  const labelId = useId();
+  return (
+    <div role="group" aria-labelledby={labelId} className="block">
+      <div id={labelId} className={FIELD_LABEL_CLASS}>
         {label}
       </div>
       {children}
-    </label>
+    </div>
   );
 }
 
