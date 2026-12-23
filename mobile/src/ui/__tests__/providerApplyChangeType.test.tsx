@@ -73,7 +73,13 @@ const initial: ApplyDraft = {
   gender: "",
 };
 const services = [
-  { id: "quran", name_en: "Quran", name_ar: "قرآن", category: { slug: "quran" }, online_allowed: true },
+  {
+    id: "quran",
+    name_en: "Quran",
+    name_ar: "قرآن",
+    category: { slug: "quran" },
+    online_allowed: true,
+  },
 ];
 const TYPES = ["apply-type-babysitting", "apply-type-elder-care", "apply-type-teacher"];
 
