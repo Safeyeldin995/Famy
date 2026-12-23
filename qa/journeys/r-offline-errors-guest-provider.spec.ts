@@ -7,10 +7,12 @@
  *    (it was 16 requests and about 41 seconds).
  *  - r3 a guest opens a provider link: the site header and the provider's name first, then a
  *    clear message in an area the provider does not serve, then the profile in one they do.
+ *  - r5 offline, a tap on a page never opened keeps the current page with the offline message
+ *    (it left the browser's own error page), and that page opens after reconnecting.
  *  - r4 a link to a provider who is hidden says the same as a link to nobody.
  */
 import type { Page } from "@playwright/test";
-import { test, expect, db, openAs, snap } from "./fixtures";
+import { test, expect, db, openAs, openAsProvider, snap, waitForHydration } from "./fixtures";
 import { openAsCustomer } from "./payments-helpers";
 import { approvedSitter, bookSitter, newInHomeCustomer } from "./inhome-helpers";
 
@@ -104,6 +106,45 @@ test("r2. a failing server: 3 requests at most and the error within about 10 sec
   await snap(page, "r2-booking-server-error");
   await context.close();
 });
+
+const TAPS = [
+  { from: "/home", links: ["/bookings", "/profile", "/messages"], who: "customer" },
+  { from: "/pro", links: ["/pro/bookings", "/pro/profile"], who: "provider" },
+  { from: "/online", links: ["/online/tutors"], who: "guest" },
+] as const;
+
+for (const { from, links, who } of TAPS) {
+  test(`r5. offline taps from ${from} (${who}): the page stays, then opens after reconnecting`, async ({
+    browser,
+  }) => {
+    test.setTimeout(120_000);
+    for (const link of links) {
+      const { page, context } =
+        who === "customer"
+          ? await openAsCustomer(browser, customer)
+          : who === "provider"
+            ? await openAsProvider(browser, sitter.account)
+            : await openAs(browser, "anon");
+      await page.goto(from);
+      const tap = page.locator(`a[href="${link}"]:visible`).first();
+      await expect(tap).toBeVisible({ timeout: 30_000 });
+      await waitForHydration(page);
+      await page.waitForLoadState("networkidle");
+      await context.setOffline(true);
+      await tap.click();
+      await expect(page.getByText(OFFLINE).first()).toBeVisible();
+      await expect(page).toHaveURL(new RegExp(`${from}$`));
+      await expect(tap).toBeVisible();
+      await page.getByRole("button", { name: "حاول مرة أخرى" }).last().click();
+      await expect(page.getByText(OFFLINE).first()).toBeVisible();
+      await snap(page, `r5-offline-tap${link.replaceAll("/", "-")}`);
+      await context.setOffline(false);
+      await expect(page).toHaveURL(new RegExp(`${link}(\\?|$)`), { timeout: 20_000 });
+      await expect(page.getByText(OFFLINE)).toHaveCount(0);
+      await context.close();
+    }
+  });
+}
 
 async function noSidewaysScroll(page: Page) {
   const [scroll, client] = await page.evaluate(() => [

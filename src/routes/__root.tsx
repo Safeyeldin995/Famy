@@ -1,3 +1,4 @@
+import { OfflineNavigationGuard } from "@/lib/web/OfflineNavigationGuard";
 import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/sonner";
 import {
@@ -199,6 +200,7 @@ function RootComponent() {
       <AuthCacheBridge onIdentityChange={remountForIdentity} />
       <Fragment key={identityEpoch}>
         <PushNavigationBridge />
+        <OfflineNavigationGuard />
         <ProfileLocaleBridge />
         <ClientErrorMonitoringBridge />
         <SuppressHostedDevOverlays />
