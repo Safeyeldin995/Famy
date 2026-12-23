@@ -6,6 +6,8 @@ import base from "./playwright.local-ci.config";
 export default defineConfig({
   ...base,
   testDir: "./qa/journeys",
+  // Runs side by side in its own step: playwright.sweep.config.ts.
+  testIgnore: /site-visual-sweep\.spec\.ts/,
   reporter: [
     ["list"],
     ["html", { outputFolder: "qa/report/journeys-html", open: "never" }],

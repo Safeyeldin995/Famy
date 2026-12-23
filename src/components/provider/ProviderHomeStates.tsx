@@ -102,8 +102,8 @@ export function ProviderHomeStates(p: ApprovedHomeProps) {
                     <Link to={proPath("/pro/booking/$id") as "/pro/booking/$id"} params={{ id: b.id }} className="focus-ring flex min-h-14 items-center gap-3 py-2">
                       <ProfileAvatar src={b.customer?.avatar_url} name={n} className="h-10 w-10 shrink-0 rounded-full" />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-base font-bold">{n}</span>
-                        <span className="block truncate text-pro-13 text-muted-foreground">
+                        <span className="block break-words text-base font-bold">{n}</span>
+                        <span className="block text-pro-13 text-muted-foreground">
                           {s} · {formatDate(new Date(b.start_at), { weekday: "short", day: "numeric", month: "short" }, p.lang)} · {formatTime(new Date(b.start_at), p.lang)}
                         </span>
                       </span>

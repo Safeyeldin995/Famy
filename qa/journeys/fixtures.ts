@@ -53,11 +53,9 @@ export type ProviderAccount = {
   session: Session;
 };
 
-let phoneCounter = 0;
 /** Test-only numbers, unique per run and never one of the seeded fixture numbers. */
 function testPhone() {
-  phoneCounter += 1;
-  return generatedTestPhone(TEST_PHONE_PREFIX.journeyAccount, phoneCounter);
+  return generatedTestPhone(TEST_PHONE_PREFIX.journeyAccount);
 }
 
 /** A brand-new provider account (signup_role=provider), signed in with a password session. */

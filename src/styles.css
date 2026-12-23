@@ -193,6 +193,7 @@
   --color-surface-elevated: var(--surface-elevated);
   --color-success: var(--success);
   --color-warning: var(--warning);
+  --color-warning-text: var(--warning-text);
   --shadow-xs: 0 1px 2px oklch(0.12 0.04 272 / 0.08);
   --shadow-sm: 0 2px 10px -2px oklch(0.12 0.04 272 / 0.1);
   --shadow-soft: 0 4px 20px -8px oklch(0.12 0.05 272 / 0.14);
@@ -205,7 +206,7 @@
 .pro-surface :is(button, a, select, input:not([type="hidden"])) {
   min-height: 44px;
 }
-.pro-surface a:not([class*="flex"]):not([class*="grid"]):not([class*="block"]) {
+.pro-surface a:not([class*="flex"]):not([class*="grid"]):not([class*="block"]):not(.hidden) {
   display: inline-flex;
   align-items: center;
 }
@@ -224,7 +225,7 @@
   --site-plum: #2a0f22;
   --site-ink: #1a0f16;
   --site-text-2: #5b4e56;
-  --site-text-3: #8f838a;
+  --site-text-3: #6e6269;
   --site-line: #efe9ec;
   --site-card-shadow: 0 8px 24px rgba(42, 15, 34, 0.08);
   --site-brand-gradient: linear-gradient(135deg, #f10e72 0%, #ff4f98 100%);
@@ -266,6 +267,8 @@
   /* Success: 5.4:1 on white, 4.9:1 on tinted success backgrounds, so it works as text and as fill. */
   --success: #0d7a4d;
   --warning: oklch(0.72 0.16 75);
+  /* Amber dark enough for text (5.7:1 on white, 5.3:1 on the amber tint). */
+  --warning-text: #945800;
   --border: #efe9ec;
   --input: #f7f5f8;
   --ring: var(--brand);
@@ -273,6 +276,7 @@
 
 .dark {
   --brand-text: #ff7fb0;
+  --warning-text: #f5b95a;
   --background: oklch(0.18 0.03 265);
   --foreground: oklch(0.99 0.005 250);
   --surface: oklch(0.22 0.04 265);

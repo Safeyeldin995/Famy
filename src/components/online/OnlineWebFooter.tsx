@@ -11,7 +11,7 @@ export function OnlineWebFooter() {
     "focus-ring rounded text-pro-13 font-semibold text-muted-foreground hover:text-foreground";
   return (
     <footer className="border-t border-[var(--site-line)] bg-white shadow-[0_-8px_24px_rgba(42,15,34,0.06)]">
-      <div className="mx-auto grid max-w-6xl gap-6 px-4 py-8 sm:px-5 md:grid-cols-[1fr_auto] md:items-center">
+      <div className="mx-auto grid max-w-6xl gap-6 px-4 py-8 sm:px-5 lg:grid-cols-[1fr_auto] lg:items-center">
         <div className="min-w-0 space-y-2">
           <img
             src={wordmark}

@@ -50,7 +50,13 @@ export function AdminBookingReadContext({
       ) : conversation.isLoading || (conversation.data && messages.isLoading) ? (
         <p>{t("adminOps.loading")}</p>
       ) : (
-        <ul className="max-h-72 space-y-2 overflow-y-auto">
+        <div
+          role="region"
+          aria-label={t("adminOps.chatReadOnly")}
+          tabIndex={0}
+          className="max-h-72 overflow-y-auto rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand"
+        >
+        <ul className="space-y-2">
           {(messages.data ?? []).map((message) => (
             <li key={message.id} className="rounded-lg bg-surface-2 p-3">
               <strong>
@@ -72,6 +78,7 @@ export function AdminBookingReadContext({
           ))}
           {!messages.data?.length && <li>{t("adminOps.noMessages")}</li>}
         </ul>
+        </div>
       )}
     </div>
   );

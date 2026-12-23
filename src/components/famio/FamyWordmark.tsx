@@ -3,6 +3,8 @@ import wordmarkWhite from "@/assets/splash/wordmark-white.png";
 import famyLogo from "@/assets/famy-wordmark.png";
 
 const SIZE_CLASS = {
+  /** Next to buttons in a slim top bar. */
+  bar: "h-8",
   compact: "h-16",
   header: "h-[5.5rem]",
   auth: "h-28",

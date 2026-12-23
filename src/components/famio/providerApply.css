@@ -1,7 +1,7 @@
 .apply-ui {
   --foreground: #17121a;
   --secondary-foreground: #4d4550;
-  --muted-foreground: #8b8290;
+  --muted-foreground: #6e6269;
   --border: #ece8ea;
   --surface: #fff;
   --surface-2: #f6f4f5;
@@ -9,7 +9,7 @@
   --apply-brand-tint: #fff0f6;
   --apply-brand-ink: #c20a5b;
   --apply-success-tint: #e8f7f0;
-  --apply-wait: #b46b00;
+  --apply-wait: #945800;
   --apply-wait-tint: #fff4e2;
   color: var(--foreground);
   line-height: 1.6;
@@ -65,6 +65,17 @@
   display: grid;
   gap: 18px;
   align-content: start;
+}
+/* A grid column grows to its widest unbroken line, and .apply-screen hides what does not fit,
+   so a long service list or a wide field cut the page off at the edge. */
+.apply-header > *,
+.apply-content > *,
+.apply-list > *,
+.apply-card > *,
+.apply-wizard > *,
+.apply-wizard-grid > *,
+.apply-wizard-stack > * {
+  min-width: 0;
 }
 .apply-title {
   margin: 0;

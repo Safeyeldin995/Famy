@@ -26,6 +26,7 @@ export function SiteStickyBookBar() {
       data-testid="landing-sticky-book-bar"
       data-visible={show ? "true" : "false"}
       aria-hidden={!show}
+      inert={!show}
     >
       <div className="flex h-14 items-center px-4 pb-[env(safe-area-inset-bottom)]">
         <BookingEntryLink workspace="hide" className="site-btn-primary h-11 w-full text-sm">

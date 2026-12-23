@@ -65,10 +65,10 @@ export function OnlineWebLayout() {
               {t("onlineWeb.badge")}
             </span>
           </Link>
-          <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <Link
               to="/"
-              className="focus-ring hidden text-pro-13 font-semibold text-muted-foreground hover:text-foreground sm:inline"
+              className="focus-ring hidden min-h-11 items-center text-pro-13 font-semibold text-muted-foreground hover:text-foreground sm:inline-flex"
             >
               {t("site.nav.home")}
             </Link>

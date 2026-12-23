@@ -8,26 +8,24 @@
  */
 import { randomUUID } from "node:crypto";
 import fs from "node:fs";
-import type { Browser, Page } from "@playwright/test";
-import en from "../../src/lib/i18n/locales/en";
+import type { Browser } from "@playwright/test";
 import { captureErrors } from "../tests/helpers";
 import { stubExternalNetwork } from "../local-ci/stub-network";
 import { storageStateFor } from "../local-ci/tests/fixtures";
 import {
-  db, seed, waitForHydration, expect, authenticatedClient, newProviderAccount,
+  db, seed, authenticatedClient, newProviderAccount,
   submitInHomeAndTeachingApplication, serviceBySlug,
 } from "./fixtures";
+
+import { withLanguage } from "./visual-sweep";
+
+export { settle, layoutProblems } from "./visual-sweep";
 
 export async function openAdmin(
   browser: Browser,
   opts: { lang?: "ar" | "en"; width?: number; height?: number } = {},
 ) {
-  const lang = opts.lang ?? "ar";
-  const state = JSON.parse(fs.readFileSync(storageStateFor("admin"), "utf8"));
-  for (const cookie of state.cookies) if (cookie.name === "famio_lang") cookie.value = lang;
-  for (const origin of state.origins) {
-    for (const item of origin.localStorage) if (item.name === "famio.lang") item.value = lang;
-  }
+  const state = withLanguage(JSON.parse(fs.readFileSync(storageStateFor("admin"), "utf8")), opts.lang ?? "ar");
   const context = await browser.newContext({
     storageState: state,
     viewport: { width: opts.width ?? 1280, height: opts.height ?? 900 },
@@ -36,91 +34,6 @@ export async function openAdmin(
   const page = await context.newPage();
   const errors = captureErrors(page);
   return { context, page, errors };
-}
-
-/** The page and its lists have finished loading. */
-export async function settle(page: Page) {
-  await waitForHydration(page);
-  // A loaded machine can take a while to pass the role and two-factor checks.
-  await expect(page.getByRole("main")).toBeVisible({ timeout: 60_000 });
-  await page.waitForLoadState("networkidle");
-  await expect(page.locator(".animate-pulse, .animate-spin")).toHaveCount(0, { timeout: 30_000 });
-  await expect(page.getByText(/^(جار التحميل…|Loading…)$/)).toHaveCount(0, { timeout: 30_000 });
-}
-
-const KEY_PATTERN = `(?<![\\w@.-])(${Object.keys(en).join("|")})(\\.[a-z][A-Za-z0-9_]+)+`;
-
-/**
- * What a person would see as broken: the page scrolling sideways, text cut off,
- * a translation key instead of a sentence, or Arabic-Indic digits.
- */
-export async function layoutProblems(page: Page): Promise<string[]> {
-  return page.evaluate((keyPattern) => {
-    const problems: string[] = [];
-    const viewport = document.documentElement.clientWidth;
-    const short = (s: string) => s.replace(/\s+/g, " ").trim().slice(0, 60);
-    const name = (el: Element) =>
-      `<${el.tagName.toLowerCase()} class="${(el.getAttribute("class") ?? "").slice(0, 70)}">`;
-
-    if (document.documentElement.scrollWidth > viewport + 1) {
-      problems.push(`page scrolls sideways: ${document.documentElement.scrollWidth} > ${viewport}`);
-    }
-    for (const el of Array.from(document.body.querySelectorAll<HTMLElement>("*"))) {
-      const own = Array.from(el.childNodes).filter(
-        (n) => n.nodeType === Node.TEXT_NODE && n.textContent!.trim(),
-      );
-      const control = el.matches("button, a, input, select, textarea, img");
-      if (!own.length && !control) continue;
-      const box = el.getBoundingClientRect();
-      const style = getComputedStyle(el);
-      // Nothing to see: hidden, or screen-reader only.
-      if (box.width <= 1 || box.height <= 1 || style.visibility === "hidden") continue;
-      if (el.closest(".sr-only, [aria-hidden='true'], option")) continue;
-      const text = short(own.map((n) => n.textContent).join(" ") || el.getAttribute("aria-label") || "");
-
-      // A box that scrolls on purpose (a wide table) may hold content past its edge.
-      let scroller = false;
-      let clipper: DOMRect | null = null;
-      for (let up = el.parentElement; up && up !== document.body; up = up.parentElement) {
-        const overflowX = getComputedStyle(up).overflowX;
-        if (overflowX === "auto" || overflowX === "scroll") {
-          scroller = true;
-          break;
-        }
-        if (!clipper && (overflowX === "hidden" || overflowX === "clip")) {
-          clipper = up.getBoundingClientRect();
-        }
-      }
-      if (!scroller) {
-        const left = clipper ? Math.max(0, clipper.left) : 0;
-        const right = clipper ? Math.min(viewport, clipper.right) : viewport;
-        if (box.right > right + 1 || box.left < left - 1) {
-          problems.push(`cut off at the edge: ${name(el)} «${text}»`);
-        }
-      }
-      if (!own.length || el.matches("input, select, textarea")) continue;
-      const clipsX = style.overflowX === "hidden" || style.overflowX === "clip";
-      const clipsY = style.overflowY === "hidden" || style.overflowY === "clip";
-      if (
-        (clipsX && el.scrollWidth > el.clientWidth + 1) ||
-        (clipsY && el.scrollHeight > el.clientHeight + 2)
-      ) {
-        problems.push(`clipped text: ${name(el)} «${text}»`);
-      }
-    }
-
-    const visible = [
-      document.body.innerText,
-      ...Array.from(document.querySelectorAll<HTMLInputElement>("input, textarea")).map(
-        (i) => `${i.value} ${i.placeholder}`,
-      ),
-    ].join("\n");
-    const key = visible.match(new RegExp(keyPattern));
-    if (key) problems.push(`raw translation key: ${key[0]}`);
-    const digits = visible.match(/.{0,20}[\u0660-\u0669\u06f0-\u06f9].{0,20}/);
-    if (digits) problems.push(`Arabic-Indic digits: «${short(digits[0])}»`);
-    return problems;
-  }, KEY_PATTERN);
 }
 
 export const LONG_NAME_SUFFIX = "عبدالرحمن المنشاوي الإسكندراني";
