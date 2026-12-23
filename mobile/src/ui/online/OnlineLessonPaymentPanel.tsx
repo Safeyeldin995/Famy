@@ -1,3 +1,4 @@
+import { readFailed } from "@shared/query/readPolicy";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { space } from "../theme";
 import { View } from "react-native";
@@ -13,7 +14,7 @@ import { appliedWalletCheckout } from "@shared/booking/walletCheckout";
 import { moneyHeld } from "@shared/payments/refundOwed";
 import { Button } from "@/ui/Button";
 import { Text } from "@/ui/Text";
-import { ui, moneyTextStyle } from "@/ui/Page";
+import { QueryState, ui, moneyTextStyle } from "@/ui/Page";
 import { money } from "@/lib/presentation";
 import { hapticSuccess } from "@/ui/haptics";
 
@@ -70,6 +71,8 @@ export function OnlineLessonPaymentPanel({ bookingId, total, onPaid, visit }: Pr
   });
 
   if (captured || paymentQ.isLoading) return null;
+  // Not knowing the payment is not the same as having none: never offer to pay again.
+  if (readFailed(paymentQ)) return <QueryState query={paymentQ} />;
 
   async function payOnce() {
     if (!onlineMethod) {

@@ -8,14 +8,21 @@ const state = vi.hoisted(() => ({
   ],
   coverage: new Set<string>(),
   ready: true,
+  unread: false,
 }));
 vi.mock("react-i18next", async (importOriginal) => ({
   ...(await importOriginal<typeof import("react-i18next")>()),
   useTranslation: () => ({ t: () => "No services enabled in this zone" }),
 }));
 vi.mock("@/lib/db/admin-queries", () => ({
-  useAdminServices: () => ({ isSuccess: state.ready, data: state.services }),
-  useZoneServiceCoverage: () => ({ isSuccess: state.ready, data: state.coverage }),
+  useAdminServices: () => ({
+    isSuccess: state.ready,
+    data: state.unread ? undefined : state.services,
+  }),
+  useZoneServiceCoverage: () => ({
+    isSuccess: state.ready,
+    data: state.unread ? undefined : state.coverage,
+  }),
 }));
 vi.mock("@/components/famio/LocationPicker", () => ({
   LocationPicker: () => null,
@@ -29,6 +36,7 @@ afterEach(() => {
   cleanup();
   state.coverage = new Set();
   state.ready = true;
+  state.unread = false;
 });
 
 describe("admin zone active-service warning", () => {
@@ -46,8 +54,14 @@ describe("admin zone active-service warning", () => {
     render(<ZoneServicesWarning zoneId="zone" />);
     expect(screen.queryByText("No services enabled in this zone")).toBeNull();
   });
+  it("keeps warning when a refresh fails after both lists were read", () => {
+    state.ready = false;
+    render(<ZoneServicesWarning zoneId="zone" />);
+    expect(screen.queryByText("No services enabled in this zone")).not.toBeNull();
+  });
   it("does not treat loading or failed queries as zero coverage", () => {
     state.ready = false;
+    state.unread = true;
     render(<ZoneServicesWarning zoneId="zone" />);
     expect(screen.queryByText("No services enabled in this zone")).toBeNull();
   });

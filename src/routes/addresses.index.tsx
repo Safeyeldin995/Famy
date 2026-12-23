@@ -1,3 +1,4 @@
+import { readFailed } from "@/lib/query/readPolicy";
 import { customerAreaLabel } from "@/components/famio/customerAreaLabel";
 import { formatNumber } from "@/lib/format";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -63,7 +64,7 @@ function Addresses() {
           Array.from({ length: 3 }).map((_, i) => (
             <div key={i} className="h-24 animate-pulse rounded-[2rem] bg-surface-2" />
           ))
-        ) : addressesQ.isError ? (
+        ) : readFailed(addressesQ) ? (
           <QueryError onRetry={() => addressesQ.refetch()} />
         ) : !hasAddresses ? (
           <EmptyState

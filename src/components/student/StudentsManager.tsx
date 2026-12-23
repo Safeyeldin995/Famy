@@ -4,6 +4,7 @@
  * website (/online/students). The 1 September «صح؟» notification opens it with
  * `?confirm=self` or `?confirm=<child id>`.
  */
+import { readFailed } from "@/lib/query/readPolicy";
 import { useSchoolTutoringLive } from "@/lib/catalog/useSchoolTutoringLive";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
@@ -128,7 +129,7 @@ export function StudentsManager({
     educationQ.isLoading ||
     curriculaQ.isLoading ||
     levelsQ.isLoading;
-  const error = membersQ.isError || educationQ.isError || curriculaQ.isError || levelsQ.isError;
+  const error = readFailed(membersQ) || readFailed(educationQ) || readFailed(curriculaQ) || readFailed(levelsQ);
   const children = learners.filter((l) => l.kind === "child");
 
   return (

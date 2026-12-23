@@ -1,3 +1,4 @@
+import { readFailed } from "@/lib/query/readPolicy";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { toUIProvider } from "@/lib/db/adapters";
 import { useMemo, useState } from "react";
@@ -92,7 +93,7 @@ function OnlineLessonsIndex() {
         ]}
       />
 
-      {bookingsQ.isError ? (
+      {readFailed(bookingsQ) ? (
         <QueryError onRetry={() => void bookingsQ.refetch()} />
       ) : bookingsQ.isLoading ? (
         <ul className="space-y-3" aria-busy="true" aria-label={t("onlineWeb.hub.lessonsSkeleton")}>

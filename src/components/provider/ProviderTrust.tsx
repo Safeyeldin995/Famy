@@ -1,3 +1,4 @@
+import { readFailed } from "@/lib/query/readPolicy";
 import { useTranslation } from "react-i18next";
 import { BadgeCheck, CalendarCheck2, Home, MonitorPlay, ShieldCheck, Star } from "lucide-react";
 import { QueryError } from "@/components/famio/QueryError";
@@ -150,7 +151,7 @@ export function PublicProviderReviews({
         aria-label={t("common.loading")}
       />
     );
-  if (q.isError) return <QueryError compact onRetry={() => void q.refetch()} />;
+  if (readFailed(q)) return <QueryError compact onRetry={() => void q.refetch()} />;
   if (!rows.length) return <p className="text-pro-14 text-muted-foreground">{emptyText}</p>;
 
   return (

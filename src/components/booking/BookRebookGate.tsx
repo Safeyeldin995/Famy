@@ -1,3 +1,4 @@
+import { hasAnswer, readFailed } from "@/lib/query/readPolicy";
 import { useMemo, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -68,10 +69,10 @@ export function BookRebookGate({
   const loading = rebookBootstrapQueriesLoading({
     rebookFrom,
     bookingLoading: rebookBookingQ.isLoading,
-    bookingSuccess: rebookBookingQ.isSuccess,
+    bookingSuccess: hasAnswer(rebookBookingQ),
     servicesLoading: servicesQ.isLoading,
-    servicesError: servicesQ.isError,
-    servicesReady: servicesQ.isSuccess && !servicesQ.isLoading,
+    servicesError: readFailed(servicesQ),
+    servicesReady: hasAnswer(servicesQ) && !servicesQ.isLoading,
     addressesLoading: addrsQ.isLoading,
     membersLoading: familyMembersQ.isLoading,
     capsLoading: rebookCapsQ.isLoading,
@@ -81,10 +82,10 @@ export function BookRebookGate({
 
   const prefillBlockedByServices = rebookPrefillBlockedByServices({
     rebookFrom,
-    bookingSuccess: rebookBookingQ.isSuccess,
+    bookingSuccess: hasAnswer(rebookBookingQ),
     bookingData: rebookBookingQ.data,
     servicesLoading: servicesQ.isLoading,
-    servicesError: servicesQ.isError,
+    servicesError: readFailed(servicesQ),
   });
 
   const bootstrap = useMemo(() => {
@@ -138,10 +139,10 @@ export function BookRebookGate({
     rebookSourceUnavailable({
       rebookFrom,
       bookingLoading: rebookBookingQ.isLoading,
-      bookingSuccess: rebookBookingQ.isSuccess,
+      bookingSuccess: hasAnswer(rebookBookingQ),
       bookingData: rebookBookingQ.data,
     }) ||
-    (!loading && rebookBookingQ.isSuccess && !bootstrap)
+    (!loading && hasAnswer(rebookBookingQ) && !bootstrap)
   ) {
     return (
       <>

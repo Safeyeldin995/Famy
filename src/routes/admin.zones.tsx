@@ -1,3 +1,4 @@
+import { hasAnswer } from "@/lib/query/readPolicy";
 import { ConfirmCatalogButton, catalogName } from "@/components/admin/CatalogControls";
 import { AdminResponsiveTable } from "@/components/admin/AdminTable";
 import { AdminStatusBadge } from "@/components/admin/AdminStatusBadge";
@@ -533,8 +534,8 @@ export function ZoneServicesWarning({ zoneId }: { zoneId: string }) {
   const { t, i18n } = useTranslation();
   const servicesQ = useAdminServices();
   const coverageQ = useZoneServiceCoverage(zoneId);
-  if (!servicesQ.isSuccess || !coverageQ.isSuccess) return null;
-  if (servicesQ.data.some((service) => service.is_active && coverageQ.data.has(service.id)))
+  if (!hasAnswer(servicesQ) || !hasAnswer(coverageQ)) return null;
+  if (servicesQ.data?.some((service) => service.is_active && coverageQ.data?.has(service.id)))
     return null;
   return (
     <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[13px] font-bold text-amber-800">
@@ -782,7 +783,7 @@ function AdminZones() {
               cell: (z: any) => (
                 <>
                   <ZoneCoverageSummary zoneId={z.id} />
-                  {combinationsQ.isSuccess ? (
+                  {hasAnswer(combinationsQ) ? (
                     <ZoneCombinationsSummary
                       zoneId={z.id}
                       combinations={combinationsQ.data ?? []}

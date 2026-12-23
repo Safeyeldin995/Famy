@@ -1,3 +1,4 @@
+import { readFailed } from "@/lib/query/readPolicy";
 import { ProviderRequestCard } from "@/components/provider/ProviderRequestCard";
 import { ProfileAvatar } from "@/components/provider/ProfileAvatar";
 import { formatDate, formatTime } from "@/lib/format";
@@ -222,7 +223,7 @@ function ProBookings() {
     );
   }
 
-  if (p.isError) {
+  if (readFailed(p)) {
     return (
       <ProviderShell>
         <QueryError onRetry={() => p.refetch()} />
@@ -261,7 +262,7 @@ function ProBookings() {
         />
       </div>
 
-      {!q.isLoading && !q.isError && tab !== "requests" && list.length > 0 ? (
+      {!q.isLoading && !readFailed(q) && tab !== "requests" && list.length > 0 ? (
         <div className="pro-bookings-table-wrap hidden px-8 pb-10 lg:block">
           <div
             className="overflow-x-auto"
@@ -280,7 +281,7 @@ function ProBookings() {
           Array.from({ length: 4 }).map((_, i) => (
             <div key={i} className="h-28 animate-pulse rounded-[2rem] bg-surface-2" />
           ))
-        ) : q.isError ? (
+        ) : readFailed(q) ? (
           <QueryError onRetry={() => q.refetch()} />
         ) : list.length === 0 ? (
           <EmptyState

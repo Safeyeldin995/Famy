@@ -1,6 +1,7 @@
 import { AlertCircle, RefreshCw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { ICON_STROKE } from "@/lib/icons/constants";
+import { isOffline, ReadTimeoutError } from "@/lib/query/readPolicy";
 
 type QueryErrorProps = {
   title?: string;
@@ -12,14 +13,17 @@ type QueryErrorProps = {
 
 export function QueryError({ title, body, error, onRetry, compact = false }: QueryErrorProps) {
   const { t } = useTranslation();
-  const heading = title ?? t("common.errorTitle");
-  const detail = error instanceof Error ? error.message : null;
+  const offline = isOffline();
+  const heading = offline ? t("common.offlineTitle") : (title ?? t("common.errorTitle"));
+  const explanation = offline ? t("common.offlineBody") : (body ?? t("common.tryAgain"));
+  const detail =
+    !offline && error instanceof Error && !(error instanceof ReadTimeoutError) ? error.message : null;
 
   if (compact) {
     return (
       <div className="rounded-[1.5rem] border border-brand/20 bg-brand/5 px-4 py-4 text-center">
         <p className="text-sm font-extrabold text-brand-text">{heading}</p>
-        <p className="mx-auto mt-1 max-w-xs text-xs text-muted-foreground">{body ?? t("common.tryAgain")}</p>
+        <p className="mx-auto mt-1 max-w-xs text-xs text-muted-foreground">{explanation}</p>
         {detail && detail !== heading && (
           <p className="mx-auto mt-1 max-w-xs break-words text-pro-12 text-muted-foreground" dir="ltr">
             {detail}
@@ -43,7 +47,7 @@ export function QueryError({ title, body, error, onRetry, compact = false }: Que
         <AlertCircle className="h-9 w-9" strokeWidth={ICON_STROKE} aria-hidden="true" />
       </div>
       <div className="mt-4 text-lg font-extrabold tracking-tight text-foreground">{heading}</div>
-      <p className="mx-auto mt-1.5 max-w-xs text-sm font-medium text-muted-foreground">{body ?? t("common.tryAgain")}</p>
+      <p className="mx-auto mt-1.5 max-w-xs text-sm font-medium text-muted-foreground">{explanation}</p>
       {detail && detail !== heading && (
         <p className="mx-auto mt-1 max-w-xs break-words text-pro-12 text-muted-foreground" dir="ltr">
           {detail}

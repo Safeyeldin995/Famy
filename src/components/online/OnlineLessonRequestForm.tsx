@@ -1,3 +1,5 @@
+import { readFailed } from "@/lib/query/readPolicy";
+import { QueryError } from "@/components/famio/QueryError";
 import { useOnlineCancellationPolicySummary } from "@/lib/online/useOnlineCancellationPolicy";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -347,6 +349,12 @@ export function OnlineLessonRequestForm({
   if (loading) {
     return <p className="text-pro-14 text-muted-foreground">{t("common.loading")}</p>;
   }
+  const failed = [servicesQ, bookableQ, capabilitiesQ, membersQ, profileQ, billingQ].filter(
+    readFailed,
+  );
+  if (failed.length > 0) {
+    return <QueryError onRetry={() => failed.forEach((q) => void q.refetch())} />;
+  }
   if (!resolvedServiceId || tutoringServices.length === 0) {
     return <p className="text-pro-14 text-muted-foreground">{t("onlineWeb.request.noService")}</p>;
   }
@@ -486,6 +494,10 @@ export function OnlineLessonRequestForm({
           </p>
         ) : slotsQ.isLoading ? (
           <p className="mt-2 text-pro-13 text-muted-foreground">{t("common.loading")}</p>
+        ) : readFailed(slotsQ) ? (
+          <div className="mt-2">
+            <QueryError compact onRetry={() => void slotsQ.refetch()} />
+          </div>
         ) : availableSlots.length === 0 ? (
           <p className="mt-2 text-pro-13 text-muted-foreground">{t("onlineWeb.request.noSlots")}</p>
         ) : (

@@ -1,3 +1,4 @@
+import { readFailed } from "@shared/query/readPolicy";
 import { useState } from "react";
 import { paymentStatusText } from "@shared/payments/paymentBlockModel";
 import { View, Pressable, TextInput, Modal } from "react-native";
@@ -14,6 +15,7 @@ import { cashToCollect } from "@shared/payments/cashToCollect";
 import { money } from "@/lib/presentation";
 import { providerPaymentErrorKey } from "@/lib/serverErrorMessages";
 import { Button } from "@/ui/Button";
+import { QueryState } from "@/ui/Page";
 import { Text } from "@/ui/Text";
 import { colors, fonts, radius, space } from "@/ui/theme";
 import { proCard } from "./cards";
@@ -38,6 +40,7 @@ export function ProviderPaymentBlock({
   const [rejectReason, setRejectReason] = useState("");
   const [proofError, setProofError] = useState<string | null>(null);
   const p = q.data as Record<string, unknown> | null | undefined;
+  if (readFailed(q)) return <QueryState query={q} />;
   if (!p) return null;
 
   const methodType =

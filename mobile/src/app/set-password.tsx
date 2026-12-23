@@ -1,3 +1,4 @@
+import { readWithRetry } from "@shared/query/readPolicy";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
@@ -123,11 +124,9 @@ export default function SetPasswordScreen() {
       router.replace("/login");
       return;
     }
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("full_name")
-      .eq("id", user.id)
-      .maybeSingle();
+    const { data: profile } = await readWithRetry(() =>
+      supabase.from("profiles").select("full_name").eq("id", user.id).maybeSingle(),
+    );
     router.replace(profile?.full_name?.trim() ? "/home" : "/setup");
   };
 

@@ -1,3 +1,4 @@
+import { readFailed } from "@/lib/query/readPolicy";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
@@ -87,11 +88,11 @@ function OnlineWallet() {
       <WalletBalanceHeader
         amount={balanceQ.data}
         loading={balanceQ.isLoading}
-        errored={balanceQ.isError}
+        errored={readFailed(balanceQ)}
         onRetry={() => void balanceQ.refetch()}
       />
       <p className="text-pro-13 leading-relaxed text-muted-foreground">{terms}</p>
-      {entriesQ.isError ? (
+      {readFailed(entriesQ) ? (
         <div className={`space-y-2 p-4 ${v5Card}`}>
           <p className="text-pro-14 text-brand-text">{t("onlineWeb.wallet.entriesError")}</p>
           <button
@@ -134,7 +135,7 @@ function OnlineWallet() {
             </li>
           );
         })}
-        {entriesQ.data?.length === 0 && !entriesQ.isLoading && !entriesQ.isError ? (
+        {entriesQ.data?.length === 0 && !entriesQ.isLoading && !readFailed(entriesQ) ? (
           <li className="px-4 py-8 text-center text-pro-14 text-muted-foreground">
             {t("onlineWeb.wallet.noEntries")}
           </li>

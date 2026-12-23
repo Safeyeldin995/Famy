@@ -2,6 +2,7 @@
  * Resolves the selected workspace for the currently-authenticated user after
  * splash or sign-in. Admin and provider portals take precedence over the customer app.
  */
+import { readWithRetry } from "@/lib/query/readPolicy";
 import { supabase } from "@/integrations/supabase/client";
 import { needsCustomerPhoneVerification } from "@/lib/auth/oauthProfileCompletion";
 
@@ -17,7 +18,9 @@ export async function resolveRoleLandingForCurrentUser(): Promise<RoleLandingRes
   const { data: userRes } = await supabase.auth.getUser();
   const user = userRes.user;
   if (!user) return null;
-  const { data } = await supabase.from("user_roles").select("role").eq("user_id", user.id);
+  const { data } = await readWithRetry(() =>
+    supabase.from("user_roles").select("role").eq("user_id", user.id),
+  );
   const roles = (data ?? []).map((r) => r.role as string);
   const landing: Landing = roles.includes("admin")
     ? "/admin"

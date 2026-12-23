@@ -1,3 +1,4 @@
+import { readFailed } from "@/lib/query/readPolicy";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -67,6 +68,7 @@ function OnlineProviderLessons() {
   if (providerQ.isLoading) {
     return <p className="text-pro-14 text-muted-foreground">{t("common.loading")}</p>;
   }
+  if (readFailed(providerQ)) return <QueryError onRetry={() => void providerQ.refetch()} />;
   if (!providerQ.data?.id) {
     return (
       <div className="rounded-3xl bg-white p-8 shadow-sm">
@@ -92,7 +94,7 @@ function OnlineProviderLessons() {
         ]}
       />
 
-      {bookingsQ.isError ? (
+      {readFailed(bookingsQ) ? (
         <QueryError onRetry={() => void bookingsQ.refetch()} />
       ) : bookingsQ.isLoading ? (
         <p className="text-pro-14 text-muted-foreground">{t("common.loading")}</p>
