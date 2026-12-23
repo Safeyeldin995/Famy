@@ -5,22 +5,32 @@
 export const LOCAL_CI_PASSWORD = "Famy-local-ci-2026!";
 
 /**
- * A run-unique test number "<prefix>1xxxxxx" for accounts a test creates.
+ * A run-unique test number "<prefix>Wxxxxxx" for accounts a test creates; W is 1 + the
+ * Playwright worker.
  *
  * The fixed identities below live in 0100 000 0xxx. A generated number must never land
  * there: on 22 Dec 2026 the student in 02-email-auth drew 01000000202 (the clock ended in
  * ...0202), which is the seeded English tutor's number, so the phone step was refused
- * and the whole E2E job failed. The leading 1 of the 7-digit tail keeps every generated
- * number at 0xxx 1000000 or above, out of that block and away from hand-written numbers
- * such as 01008887766. Each caller uses its own prefix so two generators never meet.
+ * and the whole E2E job failed. The leading W of the 7-digit tail keeps every generated
+ * number at 0xxx 1000000 or above, out of that block, and below 0xxx 8000000, away from
+ * hand-written numbers such as 01008887766. Each caller uses its own prefix so two
+ * generators never meet.
+ *
+ * Parallel workers each have their own counter from 1, so clock and counter alone are not
+ * enough: on 23 Dec 2026 two workers of the visual sweep made an account in the same
+ * millisecond and drew the same number.
  *
  * @param {string} prefix four digits, e.g. "0100"
  * @param {number} [counter] call counter, for several numbers in the same millisecond
  * @param {number} [now] clock in ms (tests pass it)
+ * @param {number} [worker] Playwright's parallel index, 0 to 6; 0 outside Playwright
  */
-export function generatedTestPhone(prefix, counter = 0, now = Date.now()) {
+export function generatedTestPhone(prefix, counter = 0, now = Date.now(), worker = Number(process.env.TEST_PARALLEL_INDEX ?? 0)) {
   if (!/^01[0125]\d$/.test(prefix)) throw new Error(`bad test phone prefix ${prefix}`);
-  const tail = 1_000_000 + (now % 100_000) * 10 + (counter % 10);
+  if (!Number.isInteger(worker) || worker < 0 || worker > 6) {
+    throw new Error(`no test phone range for worker ${worker} (0 to 6)`);
+  }
+  const tail = (1 + worker) * 1_000_000 + (now % 100_000) * 10 + (counter % 10);
   return `${prefix}${tail}`;
 }
 
@@ -29,6 +39,7 @@ export const TEST_PHONE_PREFIX = {
   journeyAccount: "0100",
   journeyCustomer: "0101",
   localCiStudent: "0102",
+  sweepSignUp: "0103",
 };
 
 export const LOCAL_CI_USERS = {
