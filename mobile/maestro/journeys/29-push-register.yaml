@@ -1,0 +1,29 @@
+# Real push, part 1: a clean install signs in, says yes to the app's question
+# and to Android's, and registers for push. After this flow the runner checks
+# that the app saved an Expo token on the throwaway stack
+# (qa/local-ci/push-e2e.mjs wait-token).
+appId: com.famy.app
+name: Turning on notifications registers this phone
+---
+- runFlow:
+    file: _sign-in-form.yaml
+    env:
+      PHONE: ${CI_CUSTOMER_PHONE}
+      PASSWORD: ${CI_PASSWORD}
+# Never asked before: the app must ask on its own (Android 13+ calls this state "denied").
+- extendedWaitUntil:
+    visible:
+      id: "push-prompt-enable"
+    timeout: 60000
+- takeScreenshot: push-prompt
+- tapOn:
+    id: "push-prompt-enable"
+- extendedWaitUntil:
+    visible: "Allow"
+    timeout: 20000
+- takeScreenshot: notification-permission-prompt
+- tapOn: "Allow"
+- extendedWaitUntil:
+    visible:
+      id: "home-door-quran"
+    timeout: 30000

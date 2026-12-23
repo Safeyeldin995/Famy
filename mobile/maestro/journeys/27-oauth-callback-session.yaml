@@ -14,12 +14,7 @@ name: OAuth callback link signs the customer in
 ---
 - openLink: "famy://auth/callback?oauth_nonce=${CI_OAUTH_NONCE}#access_token=${CI_OAUTH_ACCESS_TOKEN}&expires_in=3600&refresh_token=${CI_OAUTH_REFRESH_TOKEN}&token_type=bearer&type=signup"
 - runFlow: _dismiss-system-dialogs.yaml
-# Android 13+ asks for notifications after sign-in.
-- runFlow:
-    when:
-      visible: "Allow"
-    commands:
-      - tapOn: "Allow"
+- runFlow: _push-prompt.yaml
 - extendedWaitUntil:
     visible:
       id: "tab-profile"

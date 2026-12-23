@@ -1,0 +1,19 @@
+# The app asks once about notifications when a signed-in person first reaches
+# home (ci-local APKs built with EXPO_PUBLIC_FAMY_CI_LOCAL_PUSH_ON_EMULATOR ask
+# on the emulator too). It covers the screen, so answer «not now» and go on;
+# 29-push-register is the flow that says yes. APKs without it never show it.
+appId: com.famy.app
+---
+- extendedWaitUntil:
+    visible:
+      id: "push-prompt-not-now"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: "push-prompt-not-now"
+    commands:
+      - takeScreenshot: push-prompt
+      - tapOn:
+          id: "push-prompt-not-now"

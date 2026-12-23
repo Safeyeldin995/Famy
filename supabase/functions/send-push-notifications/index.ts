@@ -275,12 +275,13 @@ async function readExpoReceipts(supabase: ReturnType<typeof createClient>): Prom
         });
         applied++;
       } else if (new Date(row.created_at).getTime() < giveUpBefore) {
-        // Expo no longer holds this receipt; stop asking. No error is invented.
-        await supabase.rpc("apply_push_ticket_receipt", {
-          p_ticket_id: row.ticket_id,
-          p_status: "ok",
-          p_error_code: null,
-        });
+        // Expo no longer holds this receipt; stop asking. checked_at without a
+        // receipt_status means unknown: neither a delivery nor an error is invented.
+        await supabase
+          .from("notification_push_tickets")
+          .update({ checked_at: new Date().toISOString() })
+          .eq("ticket_id", row.ticket_id)
+          .is("checked_at", null);
         applied++;
       }
     }

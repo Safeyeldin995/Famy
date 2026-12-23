@@ -3,7 +3,7 @@ import { AppState, Modal, Platform, Pressable, StyleSheet, View } from "react-na
 import * as Device from "expo-device";
 import * as Notifications from "expo-notifications";
 import Constants from "expo-constants";
-import { router } from "expo-router";
+import { router, usePathname } from "expo-router";
 import { useTranslation } from "react-i18next";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { mapNotificationDeepLink, type PushWorkspace } from "@shared/push/mapNotificationDeepLink";
@@ -20,13 +20,15 @@ import { colors, radius, space } from "@/ui/theme";
 import { captureMobileSentryException } from "./sentry";
 import { pushDeviceState, type PushDeviceState } from "./pushDeviceState";
 import {
+  mobileOsPermission,
   shouldShowMobileCustomerExplanationPushModal,
   shouldShowMobileLaunchPushModal,
-  type MobileOsPermission,
 } from "@shared/push/mobilePromptPolicy";
 
 const PROMPT_SEEN_KEY = "famy.mobilePush.promptSeen";
 const ACTIVE_TOKEN_KEY = "famy.mobilePush.activeToken";
+/** A new account already has a session on the password and profile screens: never ask over them. */
+const HOME_PATHS = new Set(["/home", "/dashboard"]);
 
 let openExplanationPrompt: (() => void) | null = null;
 
@@ -44,6 +46,21 @@ if (Platform.OS !== "web") {
       shouldSetBadge: false,
     }),
   });
+}
+
+/** Real phones only: an emulator is refused in every build people get. */
+function pushSupported(): boolean {
+  if (Platform.OS === "web") return false;
+  if (Device.isDevice) return true;
+  if (process.env.EXPO_PUBLIC_FAMY_CI_LOCAL_PUSH_ON_EMULATOR === "1") {
+    // Emulator test builds only (mobile-apk.yml, backend ci-local): Maestro journeys 29 prove
+    // one real push end to end. Expo inlines EXPO_PUBLIC_* at build time, so every other build
+    // drops this branch; app.config.js refuses the variable outside ci-local builds and CI
+    // checks the production bundle has no trace of this line.
+    console.info("[famy-ci-local] push allowed on an emulator");
+    return true;
+  }
+  return false;
 }
 
 let androidChannelReady = false;
@@ -88,7 +105,7 @@ async function registerTokenWithBackend(token: string) {
  * reported to Sentry instead of disappearing silently.
  */
 export async function syncPushRegistration(): Promise<void> {
-  if (!Device.isDevice || Platform.OS === "web") return;
+  if (!pushSupported()) return;
   try {
     await ensureAndroidChannel();
     const { status: existing } = await Notifications.getPermissionsAsync();
@@ -151,10 +168,6 @@ function handlePushDeepLink(
   navigatePushTarget(mapNotificationDeepLink(deepLink, toPushWorkspace(workspace)));
 }
 
-function pushSupported(): boolean {
-  return Device.isDevice && Platform.OS !== "web";
-}
-
 /** The real push state of this phone: OS permission and a token Famy knows (issue #681). */
 export async function readPushDeviceState(): Promise<PushDeviceState> {
   if (!pushSupported()) return "unsupported";
@@ -179,6 +192,8 @@ export async function enablePushNotifications(): Promise<PushDeviceState> {
   const current = await Notifications.getPermissionsAsync();
   if (current.status !== "granted") {
     if (current.status === "denied" && !current.canAskAgain) return "blocked";
+    // Asked here, so the launch explanation must not ask a second time.
+    await AsyncStorage.setItem(PROMPT_SEEN_KEY, "1");
     const requested = await Notifications.requestPermissionsAsync();
     if (requested.status !== "granted") return requested.canAskAgain ? "off" : "blocked";
   }
@@ -193,7 +208,9 @@ export function PushBridge() {
   const { session, ready } = useSession();
   const { t } = useTranslation();
   const qc = useQueryClient();
-  const [promptOpen, setPromptOpen] = useState(false);
+  // "home": the launch question, held until the workspace home is on screen. "now": asked for.
+  const [promptOpen, setPromptOpen] = useState<"home" | "now" | null>(null);
+  const atHome = HOME_PATHS.has(usePathname());
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const handledColdStart = useRef(false);
   const queuedTap = useRef<string | null>(null);
@@ -202,10 +219,14 @@ export function PushBridge() {
   // Latest values for listeners, so a queued tap never reads stale closure state.
   const sessionRef = useRef(session);
   const workspaceRef = useRef(workspace);
+  const readyRef = useRef(ready);
   sessionRef.current = session;
   workspaceRef.current = workspace;
+  readyRef.current = ready;
 
   const flushTap = useCallback(() => {
+    // The saved session is still loading: "no session" does not mean signed out yet.
+    if (!readyRef.current) return;
     flushQueuedTap(
       queuedTap,
       { signedIn: !!sessionRef.current, workspace: workspaceRef.current },
@@ -256,18 +277,17 @@ export function PushBridge() {
   }, [session?.user.id, workspace]);
 
   useEffect(() => {
-    if (workspace) flushTap();
-  }, [workspace, flushTap]);
+    if (ready) flushTap();
+  }, [ready, workspace, flushTap]);
 
   useEffect(() => {
     openExplanationPrompt = () => {
       void (async () => {
-        if (!Device.isDevice || Platform.OS === "web" || !session) return;
-        const { status: existing } = await Notifications.getPermissionsAsync();
-        const permission = existing as MobileOsPermission;
+        if (!pushSupported() || !session) return;
+        const permission = mobileOsPermission(await Notifications.getPermissionsAsync());
         const seen = (await AsyncStorage.getItem(PROMPT_SEEN_KEY)) === "1";
         if (!shouldShowMobileCustomerExplanationPushModal(permission, seen)) return;
-        setPromptOpen(true);
+        setPromptOpen("now");
       })();
     };
     return () => {
@@ -276,17 +296,16 @@ export function PushBridge() {
   }, [session]);
 
   const runPromptFlow = useCallback(async () => {
-    if (!Device.isDevice || Platform.OS === "web" || !session || !workspace) return;
+    if (!pushSupported() || !session || !workspace) return;
     try {
-      const { status: existing } = await Notifications.getPermissionsAsync();
-      const permission = existing as MobileOsPermission;
+      const permission = mobileOsPermission(await Notifications.getPermissionsAsync());
       if (permission === "granted") {
         await syncPushRegistration();
         return;
       }
       const seen = (await AsyncStorage.getItem(PROMPT_SEEN_KEY)) === "1";
       const ws = workspace === "provider" ? "provider" : "customer";
-      if (shouldShowMobileLaunchPushModal(ws, permission, seen)) setPromptOpen(true);
+      if (shouldShowMobileLaunchPushModal(ws, permission, seen)) setPromptOpen("home");
     } catch (error) {
       // Permission or token failures must not break the app shell.
       captureMobileSentryException(error, { stage: "push_prompt" });
@@ -314,18 +333,19 @@ export function PushBridge() {
       void invalidateQueryKeyList(qc, bookingPushInvalidationKeys());
     });
 
-    const sub = Notifications.addNotificationResponseReceivedListener((response) => {
+    const takeTap = (response: Notifications.NotificationResponse) => {
       queuedTap.current = deepLinkFromResponse(response);
+      // The phone keeps the last tap while the process lives, and Android Back then reopening
+      // the app mounts this again: without clearing, the old page would open a second time.
+      Notifications.clearLastNotificationResponse();
       flushTap();
-    });
+    };
+    const sub = Notifications.addNotificationResponseReceivedListener(takeTap);
 
     if (!handledColdStart.current && ready) {
       handledColdStart.current = true;
       void Notifications.getLastNotificationResponseAsync().then((response) => {
-        if (response) {
-          queuedTap.current = deepLinkFromResponse(response);
-          flushTap();
-        }
+        if (response) takeTap(response);
       });
     }
 
@@ -336,23 +356,29 @@ export function PushBridge() {
   }, [ready, session, workspace, qc, flushTap]);
 
   const onEnable = async () => {
-    setPromptOpen(false);
+    setPromptOpen(null);
     await AsyncStorage.setItem(PROMPT_SEEN_KEY, "1");
-    const { status } = await Notifications.requestPermissionsAsync();
-    if (status === "granted") await syncPushRegistration();
+    try {
+      // expo-notifications: Android 13+ needs a channel before the system question.
+      await ensureAndroidChannel();
+      const { status } = await Notifications.requestPermissionsAsync();
+      if (status === "granted") await syncPushRegistration();
+    } catch (error) {
+      captureMobileSentryException(error, { stage: "push_prompt" });
+    }
   };
 
   const onDismiss = async () => {
-    setPromptOpen(false);
+    setPromptOpen(null);
     await AsyncStorage.setItem(PROMPT_SEEN_KEY, "1");
   };
 
-  if (!promptOpen) return null;
+  if (!promptOpen || (promptOpen === "home" && !atHome)) return null;
 
   const bodyKey = workspace === "provider" ? "mobilePush.bodyProvider" : "mobilePush.bodyCustomer";
 
   return (
-    <Modal transparent animationType="fade" visible={promptOpen} onRequestClose={onDismiss}>
+    <Modal transparent animationType="fade" visible onRequestClose={onDismiss}>
       <View style={styles.backdrop}>
         <View style={styles.sheet}>
           <Text weight="heavy" size="lg">
@@ -360,8 +386,13 @@ export function PushBridge() {
           </Text>
           <Text tone="muted">{t(bodyKey)}</Text>
           <View style={styles.actions}>
-            <Button label={t("mobilePush.enable")} onPress={() => void onEnable()} />
+            <Button
+              testID="push-prompt-enable"
+              label={t("mobilePush.enable")}
+              onPress={() => void onEnable()}
+            />
             <Pressable
+              testID="push-prompt-not-now"
               accessibilityRole="button"
               accessibilityLabel={t("mobilePush.notNow")}
               onPress={() => void onDismiss()}

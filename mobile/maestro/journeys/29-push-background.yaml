@@ -1,0 +1,5 @@
+# Real push, part 3: the app is running behind the home screen.
+appId: com.famy.app
+name: A push opens its conversation (app background)
+---
+- runFlow: _push-tap.yaml

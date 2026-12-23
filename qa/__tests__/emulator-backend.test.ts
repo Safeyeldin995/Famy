@@ -24,8 +24,11 @@ describe("emulator APK backend", () => {
     expect(() => resolveApkBackend({ FAMY_APK_BACKEND: "ci-local" })).toThrow(/FAMY_APK_SUPABASE_KEY/);
   });
 
-  it("allows the OAuth nonce log only in ci-local builds", () => {
-    const flag = { EXPO_PUBLIC_FAMY_CI_LOCAL_OAUTH_NONCE_LOG: "1" };
+  it.each([
+    "EXPO_PUBLIC_FAMY_CI_LOCAL_OAUTH_NONCE_LOG",
+    "EXPO_PUBLIC_FAMY_CI_LOCAL_PUSH_ON_EMULATOR",
+  ])("allows %s only in ci-local builds", (name) => {
+    const flag = { [name]: "1" };
     expect(() => resolveApkBackend(flag)).toThrow(/only allowed with FAMY_APK_BACKEND=ci-local/);
     expect(() => resolveApkBackend({ ...flag, FAMY_APK_BACKEND: "production" })).toThrow(/only allowed/);
     expect(

@@ -1,0 +1,5 @@
+# Real push, part 4: the app is open on home when the push comes.
+appId: com.famy.app
+name: A push opens its conversation (app open)
+---
+- runFlow: _push-tap.yaml

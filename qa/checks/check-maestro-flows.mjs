@@ -55,7 +55,10 @@ if (fs.existsSync(JOURNEYS_DIR)) {
   }
   if (fs.existsSync(WORKFLOW)) {
     const workflow = fs.readFileSync(WORKFLOW, "utf8");
-    const listed = workflow.match(/all="(10-[^"]+)"/)?.[1]?.split(/\s+/) ?? [];
+    const listed = [/all="(10-[^"]+)"/, /push="(29-[^"]+)"/]
+      .flatMap((list) => workflow.match(list)?.[1]?.split(/\s+/) ?? [])
+      // A server check in qa/maestro/run-emulator-flows.sh, not a Maestro flow.
+      .filter((name) => name !== "29-push-receipts");
     for (const name of listed) {
       if (!fs.existsSync(path.join(JOURNEYS_DIR, `${name}.yaml`))) {
         console.error(`[maestro] mobile-maestro.yml lists a missing journey: ${name}`);

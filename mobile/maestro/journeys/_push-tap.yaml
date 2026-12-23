@@ -1,0 +1,37 @@
+# Taps the notification the runner just delivered (it is on the tray and the
+# shade is open) and checks it opened its own page: the conversation with the
+# message in PUSH_MESSAGE. The app is not launched here on purpose: only the
+# tap may open it.
+appId: com.famy.app
+---
+- runFlow: _dismiss-system-dialogs.yaml
+- runFlow:
+    when:
+      notVisible: ".*(لديك رسالة جديدة|You have a new message).*"
+    commands:
+      - swipe:
+          start: 50%, 0%
+          end: 50%, 80%
+- extendedWaitUntil:
+    visible: ".*(لديك رسالة جديدة|You have a new message).*"
+    timeout: 20000
+- takeScreenshot: push-notification
+- tapOn: ".*(لديك رسالة جديدة|You have a new message).*"
+- extendedWaitUntil:
+    visible:
+      id: "chat-thread"
+    timeout: 90000
+- extendedWaitUntil:
+    visible: ".*${PUSH_MESSAGE}.*"
+    timeout: 20000
+- takeScreenshot: push-opened-conversation
+# The next start opens home, not the notification again. It also leaves the app
+# on home, so the next push has somewhere else to open.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "home-door-quran"
+    timeout: 60000
+- assertNotVisible:
+    id: "chat-thread"
