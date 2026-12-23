@@ -5,6 +5,11 @@ appId: com.famy.app
 - launchApp:
     clearState: true
     clearKeychain: true
+    # Maestro grants every permission at launch unless told otherwise. Notifications stay
+    # unanswered, as on a new phone, so the app has to ask.
+    permissions:
+      all: allow
+      notifications: unset
 # Wait up to ~90 s for onboarding, clearing any system "isn't responding"
 # dialog that covers it on a slow emulator.
 - repeat:

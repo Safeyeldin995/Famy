@@ -28,7 +28,8 @@ appId: com.famy.app
 # The next start opens home, not the notification again. It also leaves the app
 # on home, so the next push has somewhere else to open.
 - stopApp
-- launchApp
+- launchApp:
+    permissions: {} # keep what the person answered
 - extendedWaitUntil:
     visible:
       id: "home-door-quran"

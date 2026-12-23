@@ -90,7 +90,11 @@ jobs:
           distribution: temurin
           java-version: 17
 
+      # Pinned: launchApp's permission defaults decide whether the app can ask
+      # about notifications (mobile/maestro/journeys/_first-run.yaml).
       - name: Install Maestro CLI
+        env:
+          MAESTRO_VERSION: "2.14.0"
         run: |
           curl -Ls "https://get.maestro.mobile.dev" | bash
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"

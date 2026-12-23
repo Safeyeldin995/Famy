@@ -20,17 +20,15 @@ name: Provider application, steps 1 to 3 (stops before submitting)
 - hideKeyboard
 - tapOn: "(تسجيل الدخول|Sign in)"
 - runFlow: _dismiss-system-dialogs.yaml
-- runFlow:
-    when:
-      visible: "Allow"
-    commands:
-      - tapOn: "Allow"
 # The applicant is seeded with birth date, governorate and a photo, so step 1 is valid.
 # The name keeps its prefill. Open step 1 by link: the app may resume on a later step.
 - extendedWaitUntil:
     visible:
       id: "apply-continue"
     timeout: 40000
+# A draft provider has no home yet, so the app does not ask about notifications.
+- assertNotVisible:
+    id: "push-prompt-not-now"
 - openLink: famy://pro-apply?step=1
 - extendedWaitUntil:
     visible:

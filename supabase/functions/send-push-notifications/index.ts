@@ -168,6 +168,7 @@ async function sendExpoPushBatch(
   body: string,
   deepLink: string,
   tag: string,
+  recipient: string,
   outboxId: string,
   supabase: ReturnType<typeof createClient>,
 ): Promise<{ ok: number; failed: number; lastSafeError: string }> {
@@ -176,7 +177,7 @@ async function sendExpoPushBatch(
   let ok = 0;
   let failed = 0;
   let lastSafeError = "";
-  for (const batch of chunkExpoMessages(buildExpoPushMessages(tokens, title, body, deepLink, tag))) {
+  for (const batch of chunkExpoMessages(buildExpoPushMessages(tokens, title, body, deepLink, tag, recipient))) {
     try {
       const res = await fetch(EXPO_PUSH_URL, {
         method: "POST",
@@ -420,6 +421,7 @@ Deno.serve(async (req) => {
           body,
           deepLink,
           row.notification_id,
+          row.recipient_user_id,
           row.id,
           supabase,
         );

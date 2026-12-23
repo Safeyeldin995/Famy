@@ -46,6 +46,11 @@ if (fs.existsSync(JOURNEYS_DIR)) {
       console.error(`[maestro] Journey missing appId: ${file}`);
       failed = true;
     }
+    // Maestro grants every permission when launchApp does not name them, so the app could never ask.
+    if ((raw.match(/^- launchApp\b/gm) ?? []).length !== (raw.match(/^    permissions:/gm) ?? []).length) {
+      console.error(`[maestro] ${file}: every launchApp must say which permissions it sets`);
+      failed = true;
+    }
     for (const match of raw.matchAll(/runFlow:\s*(?:\n\s*file:\s*)?([\w.-]+\.yaml)/g)) {
       if (!fs.existsSync(path.join(JOURNEYS_DIR, match[1]))) {
         console.error(`[maestro] ${file} runs a missing flow: ${match[1]}`);

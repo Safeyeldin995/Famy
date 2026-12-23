@@ -11,7 +11,8 @@ import { supabase } from "./supabase";
 import { resolveWorkspace, useSession, type Workspace } from "./session";
 import { useQueryClient } from "@tanstack/react-query";
 import { bookingPushInvalidationKeys, invalidateQueryKeyList } from "./cacheInvalidation";
-import { flushQueuedTap, WORKSPACE_RETRY_DELAYS_MS } from "./pushTapQueue";
+import { flushQueuedTap, WORKSPACE_RETRY_DELAYS_MS, type TapQueue } from "./pushTapQueue";
+import { useTabsOnScreen } from "./pushHome";
 import { stashPendingPushDeepLink } from "./pendingPushDeepLink";
 import { navigatePushTarget } from "./pushNavigation";
 import { Button } from "@/ui/Button";
@@ -141,28 +142,35 @@ export async function signOutWithPushRevoke(): Promise<{ error: Error | null }> 
   return { error: error ?? null };
 }
 
-function deepLinkFromResponse(
-  response: Notifications.NotificationResponse | null | undefined,
-): string | null {
-  const data = response?.notification.request.content.data as { deepLink?: unknown } | undefined;
-  return typeof data?.deepLink === "string" ? data.deepLink : null;
+/** `recipient` is the account the push was sent to; pushes sent before it existed have none. */
+type PushTap = { deepLink: string; recipient: string | null };
+
+function tapFromResponse(response: Notifications.NotificationResponse): PushTap | null {
+  const data = response.notification.request.content.data as
+    { deepLink?: unknown; recipient?: unknown } | undefined;
+  if (typeof data?.deepLink !== "string") return null;
+  return {
+    deepLink: data.deepLink,
+    recipient: typeof data.recipient === "string" ? data.recipient : null,
+  };
 }
 
 function toPushWorkspace(workspace: Workspace): PushWorkspace {
   return workspace === "provider" ? "provider" : "customer";
 }
 
-function handlePushDeepLink(
-  deepLink: string | null,
+function handlePushTap(
+  { deepLink, recipient }: PushTap,
   workspace: Workspace | null,
-  signedIn: boolean,
+  userId: string | null,
 ) {
-  if (!deepLink) return;
-  if (!signedIn) {
-    void stashPendingPushDeepLink(deepLink);
+  if (!userId) {
+    void stashPendingPushDeepLink(deepLink, recipient);
     router.push("/login");
     return;
   }
+  // Sent to another account that used this phone: the app opens, its page does not.
+  if (recipient && recipient !== userId) return;
   // Signed in but the role lookup has not succeeded yet (offline): the caller queues the tap.
   if (!workspace) return;
   navigatePushTarget(mapNotificationDeepLink(deepLink, toPushWorkspace(workspace)));
@@ -208,12 +216,12 @@ export function PushBridge() {
   const { session, ready } = useSession();
   const { t } = useTranslation();
   const qc = useQueryClient();
-  // "home": the launch question, held until the workspace home is on screen. "now": asked for.
-  const [promptOpen, setPromptOpen] = useState<"home" | "now" | null>(null);
-  const atHome = HOME_PATHS.has(usePathname());
+  const [promptOpen, setPromptOpen] = useState(false);
+  const homePath = HOME_PATHS.has(usePathname());
+  const atHome = useTabsOnScreen() && homePath;
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const handledColdStart = useRef(false);
-  const queuedTap = useRef<string | null>(null);
+  const queuedTap: TapQueue<PushTap> = useRef<PushTap | null>(null);
   const [workspaceAttempt, setWorkspaceAttempt] = useState(0);
   const retryIndex = useRef(0);
   // Latest values for listeners, so a queued tap never reads stale closure state.
@@ -230,12 +238,13 @@ export function PushBridge() {
     flushQueuedTap(
       queuedTap,
       { signedIn: !!sessionRef.current, workspace: workspaceRef.current },
-      (link) => handlePushDeepLink(link, workspaceRef.current, !!sessionRef.current),
+      (tap) => handlePushTap(tap, workspaceRef.current, sessionRef.current?.user.id ?? null),
     );
   }, []);
 
   useEffect(() => {
     retryIndex.current = 0;
+    setPromptOpen(false);
     if (!session?.user.id) {
       queuedTap.current = null;
       setWorkspace(null);
@@ -287,7 +296,7 @@ export function PushBridge() {
         const permission = mobileOsPermission(await Notifications.getPermissionsAsync());
         const seen = (await AsyncStorage.getItem(PROMPT_SEEN_KEY)) === "1";
         if (!shouldShowMobileCustomerExplanationPushModal(permission, seen)) return;
-        setPromptOpen("now");
+        setPromptOpen(true);
       })();
     };
     return () => {
@@ -295,27 +304,32 @@ export function PushBridge() {
     };
   }, [session]);
 
-  const runPromptFlow = useCallback(async () => {
-    if (!pushSupported() || !session || !workspace) return;
-    try {
-      const permission = mobileOsPermission(await Notifications.getPermissionsAsync());
-      if (permission === "granted") {
-        await syncPushRegistration();
-        return;
-      }
-      const seen = (await AsyncStorage.getItem(PROMPT_SEEN_KEY)) === "1";
-      const ws = workspace === "provider" ? "provider" : "customer";
-      if (shouldShowMobileLaunchPushModal(ws, permission, seen)) setPromptOpen("home");
-    } catch (error) {
-      // Permission or token failures must not break the app shell.
-      captureMobileSentryException(error, { stage: "push_prompt" });
-    }
-  }, [session, workspace]);
-
+  // Registers when the permission is already there; does nothing otherwise.
   useEffect(() => {
-    if (!ready || !session || !workspace) return;
-    void runPromptFlow();
-  }, [ready, session, workspace, runPromptFlow]);
+    if (ready && session && workspace) void syncPushRegistration();
+  }, [ready, session, workspace]);
+
+  // The launch question: read fresh each time home comes on screen, never held for later.
+  useEffect(() => {
+    if (!atHome || !session?.user.id || !workspace || !pushSupported()) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const permission = mobileOsPermission(await Notifications.getPermissionsAsync());
+        const seen = (await AsyncStorage.getItem(PROMPT_SEEN_KEY)) === "1";
+        const ws = workspace === "provider" ? "provider" : "customer";
+        if (!cancelled && shouldShowMobileLaunchPushModal(ws, permission, seen)) {
+          setPromptOpen(true);
+        }
+      } catch (error) {
+        // Permission failures must not break the app shell.
+        captureMobileSentryException(error, { stage: "push_prompt" });
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [atHome, session?.user.id, workspace]);
 
   useEffect(() => {
     if (!session || Platform.OS === "web") return;
@@ -334,7 +348,7 @@ export function PushBridge() {
     });
 
     const takeTap = (response: Notifications.NotificationResponse) => {
-      queuedTap.current = deepLinkFromResponse(response);
+      queuedTap.current = tapFromResponse(response);
       // The phone keeps the last tap while the process lives, and Android Back then reopening
       // the app mounts this again: without clearing, the old page would open a second time.
       Notifications.clearLastNotificationResponse();
@@ -356,7 +370,7 @@ export function PushBridge() {
   }, [ready, session, workspace, qc, flushTap]);
 
   const onEnable = async () => {
-    setPromptOpen(null);
+    setPromptOpen(false);
     await AsyncStorage.setItem(PROMPT_SEEN_KEY, "1");
     try {
       // expo-notifications: Android 13+ needs a channel before the system question.
@@ -369,11 +383,11 @@ export function PushBridge() {
   };
 
   const onDismiss = async () => {
-    setPromptOpen(null);
+    setPromptOpen(false);
     await AsyncStorage.setItem(PROMPT_SEEN_KEY, "1");
   };
 
-  if (!promptOpen || (promptOpen === "home" && !atHome)) return null;
+  if (!promptOpen) return null;
 
   const bodyKey = workspace === "provider" ? "mobilePush.bodyProvider" : "mobilePush.bodyCustomer";
 

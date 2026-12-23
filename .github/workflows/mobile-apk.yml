@@ -46,8 +46,9 @@ permissions:
   contents: read
   actions: write
 
+# The key check has its own group: a new run replaces one that is waiting in the same group.
 concurrency:
-  group: mobile-apk-${{ github.ref }}
+  group: mobile-apk-${{ startsWith(inputs.runner, 'check-push-key') && 'push-key-' || '' }}${{ github.ref }}
   cancel-in-progress: false
 
 jobs:

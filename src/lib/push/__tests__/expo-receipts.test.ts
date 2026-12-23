@@ -74,8 +74,13 @@ it("never records a delivery when Expo no longer holds the receipt", async () =>
   expect(updated).toEqual([{ checked_at: expect.any(String) }]);
 });
 
+it("says who the push is for, so another account on the phone never opens it", () => {
+  const [message] = buildExpoPushMessages(["t"], "a", "b", "/x", "tag", "user-1");
+  expect(message?.data).toEqual({ deepLink: "/x", tag: "tag", recipient: "user-1" });
+});
+
 it("sends to the Android channel the app creates", () => {
-  const [message] = buildExpoPushMessages(["t"], "a", "b", "/", "tag");
+  const [message] = buildExpoPushMessages(["t"], "a", "b", "/", "tag", "user-1");
   const app = fs.readFileSync("mobile/src/lib/push.tsx", "utf8");
   expect(app).toContain(`setNotificationChannelAsync("${message?.channelId}"`);
 });
