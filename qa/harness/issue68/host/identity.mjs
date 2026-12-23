@@ -39,10 +39,15 @@ export function verifyLegacyFixture(repoRoot) {
     "qa/harness/issue68/tests/fixtures/ProviderOnboardingFlow.pre68.tsx",
   );
   const fixture = readFileSync(fixturePath, "utf8");
-  const expected = original.replace(
-    /export function ProviderOnboardingFlow\b/,
-    "export function ProviderOnboardingFlowPre68",
-  );
+  // The only allowed edits to the legacy source: the renamed export, and the
+  // proPath import moved when #926 deleted src/lib/preview (same helper
+  // without the removed /preview prefixing).
+  const expected = original
+    .replace(/export function ProviderOnboardingFlow\b/, "export function ProviderOnboardingFlowPre68")
+    .replace(
+      'import { proPath } from "@/lib/preview/previewPath";',
+      'import { proPath } from "@/lib/provider/proPath";',
+    );
   return {
     faithful: fixture === expected && fixture.includes("محترفة"),
     arabicPreserved: fixture.includes("محترفة تنظيف منازل بخبرة"),

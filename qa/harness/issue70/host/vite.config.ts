@@ -15,7 +15,11 @@ export default defineConfig({
   envPrefix: "VITE_",
   plugins: [react(), tailwindcss(), issue70MockPlugin(repoRoot)],
   resolve: {
+    // No TanStack Start plugin here: route Start imports to client-only stubs so the
+    // dep optimizer never bundles the Start server entry (#tanstack-*-entry imports).
     alias: {
+      "@tanstack/react-start/server": path.join(hostDir, "tanstack-start-server.stub.ts"),
+      "@tanstack/react-start": path.join(hostDir, "tanstack-start.stub.ts"),
       "@": path.join(repoRoot, "src"),
     },
   },

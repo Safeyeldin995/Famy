@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 
 test.describe("Issue #68 Playwright browser launch", () => {
-  test("launches installed Microsoft Edge without downloading browsers", async ({ page, request }) => {
+  test("launches the configured browser without downloading browsers", async ({ page, request }) => {
     await page.goto("about:blank");
     await expect(page).toHaveURL("about:blank");
     expect(await page.title()).toBe("");

@@ -183,6 +183,21 @@ export async function fillRequiredSetupFields(page, values = {}) {
   await page.getByPlaceholder("Street name and nearest landmark").fill(address);
 }
 
+/**
+ * Pins the mocked current position through the location picker: the card's
+ * "My current location" button opens the map sheet at that position, then
+ * "Confirm location" saves it. The harness has no Maps key, so the sheet shows
+ * its map-unavailable fallback and makes no network request.
+ */
+export async function pinCurrentLocation(page) {
+  await page.getByRole("button", { name: "My current location", exact: true }).click();
+  const sheet = page.getByRole("dialog", { name: "Set your location" });
+  await expect(sheet).toBeVisible();
+  await sheet.getByRole("button", { name: "Confirm location" }).click();
+  await expect(sheet).toHaveCount(0);
+  await expect(page.getByText("Location set", { exact: true })).toBeVisible();
+}
+
 export async function clickContinue(page) {
   const button = page.getByRole("button", { name: "Continue" });
   await expect(button).toBeEnabled();
