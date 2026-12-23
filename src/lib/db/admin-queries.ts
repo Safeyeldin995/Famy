@@ -329,6 +329,9 @@ export function useSetProviderServiceStatus() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin'] });
+      // Rejecting a service rejects its subject groups on the server (and approving it
+      // again reopens them): the review page must not show those groups as still pending.
+      qc.invalidateQueries({ queryKey: ['admin-teaching-capabilities'] });
       invalidateCustomerMarketplaceQueries(qc);
     },
   });

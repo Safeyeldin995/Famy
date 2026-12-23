@@ -457,7 +457,11 @@ export function AdminProvider({ id }: { id: string }) {
             openDocument={openDocument}
           />
           <ServicesReview provider={p} canReview={canReview} />
-          <TeachingCapabilityReviewQueue providerId={id} canReview={canReview} />
+          <TeachingCapabilityReviewQueue
+            providerId={id}
+            canReview={canReview}
+            lockedServiceIds={skippedServiceIds}
+          />
           <AdminProviderCredentials providerId={id} />
           {payload.references?.length ? (
             <ReviewCard
