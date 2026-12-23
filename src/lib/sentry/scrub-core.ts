@@ -31,14 +31,18 @@ export function isSensitiveScrubKey(key: string): boolean {
   return false;
 }
 
-/** Query keys that carry one-time auth secrets in URLs (OAuth `code`/`state`, magic links). */
-const SENSITIVE_URL_PARAMS = new Set(["code", "state", "tokenhash"]);
+/**
+ * Query keys that carry one-time auth secrets in URLs (OAuth `code`/`state`, magic links, and
+ * the mobile sign-in nonce `oauth_nonce` in famy://auth/callback).
+ */
+const SENSITIVE_URL_PARAMS = new Set(["code", "state", "tokenhash", "nonce", "oauthnonce"]);
 
 function isSensitiveUrlParam(key: string): boolean {
   return SENSITIVE_URL_PARAMS.has(normalizeObjectKey(key)) || isSensitiveScrubKey(key);
 }
 
-const URL_IN_TEXT = /https?:\/\/[^\s"'<>]+/g;
+/** Web URLs and the app's own famy:// links (the OAuth callback carries tokens). */
+const URL_IN_TEXT = /(?:https?|famy):\/\/[^\s"'<>]+/gi;
 
 /** Redacts PII and scrubs the query of every URL inside free text (span descriptions, breadcrumbs). */
 export function scrubTextWithUrls(text: string): string {
@@ -101,6 +105,19 @@ function scrubSearchParams(params: URLSearchParams): void {
   }
 }
 
+/**
+ * The implicit OAuth flow returns the session in the fragment
+ * (#access_token=…&refresh_token=…): scrub it like a query string.
+ */
+function scrubFragment(hash: string): string {
+  const raw = hash.replace(/^#/, "");
+  if (!raw) return hash;
+  if (!raw.includes("=")) return `#${redactSensitiveText(raw)}`;
+  const params = new URLSearchParams(raw);
+  scrubSearchParams(params);
+  return `#${params.toString()}`;
+}
+
 /** @param url Absolute or app-relative URL with optional query. */
 export function scrubRequestUrl(url: string): string {
   const trimmed = url.trim();
@@ -109,7 +126,9 @@ export function scrubRequestUrl(url: string): string {
     const hasProtocol = /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed);
     const parsed = new URL(trimmed, hasProtocol ? undefined : "https://famy.local");
     scrubSearchParams(parsed.searchParams);
-    const pathAndQuery = `${parsed.pathname}${parsed.search ? `?${parsed.searchParams.toString()}` : ""}${parsed.hash}`;
+    const hash = scrubFragment(parsed.hash);
+    if (parsed.hash) parsed.hash = hash;
+    const pathAndQuery = `${parsed.pathname}${parsed.search ? `?${parsed.searchParams.toString()}` : ""}${hash}`;
     const out = hasProtocol ? parsed.toString() : pathAndQuery;
     return redactSensitiveText(out);
   } catch {
@@ -155,7 +174,7 @@ export function scrubRequest(request: ScrubbableRequest): ScrubbableRequest {
 function scrubExceptionValues(exception: ScrubbableSentryEvent["exception"]): void {
   for (const value of exception?.values ?? []) {
     if (typeof value.value === "string") {
-      value.value = redactSensitiveText(value.value);
+      value.value = scrubTextWithUrls(value.value);
     }
     if (typeof value.type === "string") {
       value.type = redactSensitiveText(value.type);
@@ -165,7 +184,7 @@ function scrubExceptionValues(exception: ScrubbableSentryEvent["exception"]): vo
 
 export function applySentryScrubRules<T extends ScrubbableSentryEvent>(event: T): T {
   if (typeof event.message === "string") {
-    event.message = redactSensitiveText(event.message);
+    event.message = scrubTextWithUrls(event.message);
   }
 
   scrubExceptionValues(event.exception);
@@ -182,7 +201,7 @@ export function applySentryScrubRules<T extends ScrubbableSentryEvent>(event: T)
   if (event.breadcrumbs?.length) {
     event.breadcrumbs = event.breadcrumbs.map((crumb) => ({
       ...crumb,
-      message: typeof crumb.message === "string" ? redactSensitiveText(crumb.message) : crumb.message,
+      message: typeof crumb.message === "string" ? scrubTextWithUrls(crumb.message) : crumb.message,
       data: crumb.data ? (scrubUnknown(crumb.data) as Record<string, unknown>) : crumb.data,
     }));
   }

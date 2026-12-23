@@ -140,4 +140,43 @@ describe("scrubSentryEvent", () => {
     expect(event.spans[0].data["http.url"]).not.toContain(id);
     expect(event.spans[0].data["http.url"]).not.toContain("one-time");
   });
+
+  it("scrubs OAuth tokens in URL fragments and famy:// links", () => {
+    const access = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1In0.c2ln";
+    const refresh = "v1refreshsecret123";
+    const callback = `famy://auth/callback#access_token=${access}&expires_in=3600&refresh_token=${refresh}&token_type=bearer`;
+    const event = scrubSentryEvent({
+      message: `deep link ${callback}`,
+      breadcrumbs: [
+        { message: `opened ${callback}`, data: { url: callback } },
+        { message: "web", data: { to: `https://famyeg.com/auth/callback#access_token=${access}&refresh_token=${refresh}` } },
+      ],
+      exception: { values: [{ type: "Error", value: `bad link ${callback}` }] },
+      request: { url: `https://famyeg.com/auth/callback?lang=ar#access_token=${access}&refresh_token=${refresh}` },
+      transaction: `/auth/callback#access_token=${access}&refresh_token=${refresh}`,
+    });
+    const all = JSON.stringify(event);
+    expect(all).not.toContain(access);
+    expect(all).not.toContain(refresh);
+    expect(event.breadcrumbs?.[0]?.data?.url).toContain("famy://auth/callback#");
+    expect(event.request?.url).toContain("lang=ar");
+  });
+
+  it("scrubs the mobile sign-in nonce in the callback query", async () => {
+    const { scrubRequestUrl, scrubTextWithUrls } = await import("../scrub-core");
+    const nonce = "9f".repeat(32);
+    const access = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1In0.c2ln";
+    const url = `famy://auth/callback?oauth_nonce=${nonce}#access_token=${access}&refresh_token=r`;
+    expect(scrubRequestUrl(url)).not.toContain(nonce);
+    expect(scrubRequestUrl(url)).not.toContain(access);
+    expect(scrubTextWithUrls(`opened ${url}`)).not.toContain(nonce);
+  });
+
+  it("scrubs fragment tokens even when the key is percent-encoded", async () => {
+    const { scrubRequestUrl, scrubTextWithUrls } = await import("../scrub-core");
+    const secret = "v1refreshsecret123";
+    expect(scrubRequestUrl(`famy://auth/callback#refresh_t%6Fken=${secret}&x=1`)).not.toContain(secret);
+    expect(scrubTextWithUrls(`open FAMY://auth/callback#access_t%6Fken=${secret}`)).not.toContain(secret);
+    expect(scrubRequestUrl(`/auth/callback#refresh_t%6Fken=${secret}`)).not.toContain(secret);
+  });
 });

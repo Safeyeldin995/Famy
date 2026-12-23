@@ -7,7 +7,10 @@
 # Every step is logged to stdout, and the results table is printed at the end.
 #
 # Usage: run-emulator-flows.sh <apk> <out-dir> <flows-dir> <flow list (space separated)>
-# The special flow "13-sign-up-code" reads the newest mock OTP from $WEB_LOG.
+# The special flow "13-sign-up-code" reads the newest mock OTP from $WEB_LOG;
+# 27 and 28 get sessions minted by qa/local-ci/emulator-oauth-session.mjs, and
+# 27-oauth-callback-session gets the OAuth nonce the ci-local APK printed to
+# logcat during 27-oauth-browser-start.
 # DRY_RUN=1 checks the arguments and the flow files without adb or Maestro.
 set -uo pipefail
 
@@ -64,6 +67,13 @@ fi
 # Crash signatures we want to surface in the summary.
 CRASH_RE='FATAL EXCEPTION|ANR in '"$APP_ID"'|ReactNativeJS.*(Error|TypeError|Unhandled)|com\.facebook\.react\.common\.JavascriptException|Process: '"$APP_ID"'.*has died'
 
+latest_oauth_nonce() {
+  # Only the ci-local APK prints this line (EXPO_PUBLIC_FAMY_CI_LOCAL_OAUTH_NONCE_LOG,
+  # mobile/src/lib/auth/oauth.ts); production builds do not contain it.
+  grep -ohE '\[famy-ci-local\] oauth_nonce=[0-9a-f]{64}' "$OUT/27-oauth-browser-start/logcat.txt" 2>/dev/null \
+    | tail -1 | sed 's/.*oauth_nonce=//'
+}
+
 latest_otp() {
   # MockOTPProvider logs `otp: '123456'` on the local web server only.
   grep -oE "otp: '[0-9]{4,8}'" "${WEB_LOG:-/dev/null}" 2>/dev/null | tail -1 | grep -oE '[0-9]{4,8}'
@@ -100,6 +110,64 @@ for flow in "${FLOWS[@]}"; do
     extra_env+=(-e "MAESTRO_OTP=$code")
   fi
 
+  if [ "$flow" = "27-oauth-callback-session" ]; then
+    if [ "$DRY_RUN" = "1" ]; then
+      nonce="$(printf 'd%.0s' $(seq 64))"
+    else
+      nonce="$(latest_oauth_nonce || true)"
+    fi
+    if [ -z "$nonce" ]; then
+      log "no OAuth nonce in the logcat of 27-oauth-browser-start (run it first, with a ci-local APK)"
+      printf '%s\tfailed\tno OAuth nonce from 27-oauth-browser-start\n' "$flow" >> "$RESULTS"
+      any_failed=1
+      continue
+    fi
+    log "found the OAuth nonce of the pending Google sign-in"
+    extra_env+=(-e "CI_OAUTH_NONCE=$nonce")
+  fi
+
+  # 27 and 28 open famy://auth/callback with real sessions minted for seeded
+  # users on the loopback stack (never QA or Production: the minting script
+  # refuses any other stack). 28 also needs a second user, the tutor.
+  oauth_tokens=()
+  mint_ok=1
+  case "$flow" in
+    27-oauth-callback-session) mint_roles=(customer) ;;
+    28-oauth-callback-no-pending) mint_roles=(customer tutor) ;;
+    *) mint_roles=() ;;
+  esac
+  for role in "${mint_roles[@]}"; do
+    pair=()
+    if [ "$DRY_RUN" = "1" ]; then
+      pair=("dry-run-$role-access" "dry-run-$role-refresh")
+    else
+      read -r -a pair < <(node qa/local-ci/emulator-oauth-session.mjs "$role" 2>>"$dir/mint.log") || true
+    fi
+    if [ "${#pair[@]}" -ne 2 ]; then
+      log "could not mint the $role session for the callback link:"
+      sed 's/^/    /' "$dir/mint.log" 2>/dev/null || true
+      mint_ok=0
+      break
+    fi
+    # Hide both tokens in the GitHub Actions log, whatever prints them.
+    if [ "$DRY_RUN" != "1" ]; then
+      echo "::add-mask::${pair[0]}"
+      echo "::add-mask::${pair[1]}"
+    fi
+    oauth_tokens+=("${pair[@]}")
+    if [ "$role" = "customer" ]; then
+      extra_env+=(-e "CI_OAUTH_ACCESS_TOKEN=${pair[0]}" -e "CI_OAUTH_REFRESH_TOKEN=${pair[1]}")
+    else
+      extra_env+=(-e "CI_OAUTH_OTHER_ACCESS_TOKEN=${pair[0]}" -e "CI_OAUTH_OTHER_REFRESH_TOKEN=${pair[1]}")
+    fi
+    log "minted a ci-local $role session for the callback link"
+  done
+  if [ "$mint_ok" -ne 1 ]; then
+    printf '%s\tfailed\tcould not mint a ci-local session\n' "$flow" >> "$RESULTS"
+    any_failed=1
+    continue
+  fi
+
   if [ "$DRY_RUN" = "1" ]; then
     log "dry run: would run maestro test with ${#extra_env[@]} env args on $file"
     printf '%s\tdry-run\t\n' "$flow" >> "$RESULTS"
@@ -134,6 +202,13 @@ for flow in "${FLOWS[@]}"; do
   # Maestro keeps failure screenshots and its debug output under ~/.maestro/tests.
   latest_debug="$(ls -td "$HOME"/.maestro/tests/*/ 2>/dev/null | head -1)"
   if [ -n "$latest_debug" ]; then cp -r "$latest_debug" "$dir/maestro-debug" 2>/dev/null || true; fi
+
+  # Keep the minted tokens out of the uploaded artifact (Maestro logs the link).
+  for token in "${oauth_tokens[@]}"; do
+    grep -rlF -e "$token" "$dir" 2>/dev/null | while read -r f; do
+      sed -i -e "s|${token}|<token>|g" "$f"
+    done
+  done
 
   note=""
   if [ -s "$dir/crashes.txt" ]; then

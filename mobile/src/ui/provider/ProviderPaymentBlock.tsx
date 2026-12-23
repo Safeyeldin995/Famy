@@ -15,7 +15,6 @@ import { cashToCollect } from "@shared/payments/cashToCollect";
 import { money } from "@/lib/presentation";
 import { providerPaymentErrorKey } from "@/lib/serverErrorMessages";
 import { Button } from "@/ui/Button";
-import { QueryState } from "@/ui/Page";
 import { Text } from "@/ui/Text";
 import { colors, fonts, radius, space } from "@/ui/theme";
 import { proCard } from "./cards";
@@ -40,7 +39,20 @@ export function ProviderPaymentBlock({
   const [rejectReason, setRejectReason] = useState("");
   const [proofError, setProofError] = useState<string | null>(null);
   const p = q.data as Record<string, unknown> | null | undefined;
-  if (readFailed(q)) return <QueryState query={q} />;
+  // Never hide the payment (and the cash to collect) silently when it fails to load.
+  if (readFailed(q)) {
+    return (
+      <View style={proCard.card} testID="provider-payment-error" accessibilityLiveRegion="polite">
+        <Text tone="danger">{t("payment.providerLoadFailed")}</Text>
+        <Button
+          variant="secondary"
+          label={t("common.retry")}
+          loading={q.isFetching}
+          onPress={() => void q.refetch()}
+        />
+      </View>
+    );
+  }
   if (!p) return null;
 
   const methodType =

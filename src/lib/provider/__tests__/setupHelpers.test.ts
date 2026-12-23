@@ -1,11 +1,14 @@
-import { expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   defaultWorkingHours,
   hasSharedWorkingHours,
   setSharedWorkingHours,
   mergeExperiencePayload,
   mergeReferencesPayload,
+  DEFAULT_HOURS_RETRY_DELAY_MS,
+  saveDefaultHoursWithRetry,
   setupDateOfBirth,
+  workingHoursMissing,
   workingHoursState,
 } from "../setupHelpers";
 import { nextInteger } from "@/components/famio/NumberStepper";
@@ -125,4 +128,49 @@ it("detects a fixed-start full-day gap and merges only overlapping intervals", (
   const rules = [{ weekday: 1, start_time: "09:00", end_time: "17:00" }];
   expect(workingHoursState(rules, [service]).missingPackages).toEqual([service]);
   expect(addPackageWorkingHours(rules, service)).toEqual([{ weekday: 1, start_time: "08:00", end_time: "17:00" }]);
+});
+
+describe("saveDefaultHoursWithRetry", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+  it("saves on the first try without waiting", async () => {
+    let calls = 0;
+    await expect(saveDefaultHoursWithRetry(async () => { calls += 1; })).resolves.toBe(true);
+    expect(calls).toBe(1);
+  });
+  it("waits about a second, then retries once after a failure", async () => {
+    vi.useFakeTimers();
+    let calls = 0;
+    const done = saveDefaultHoursWithRetry(async () => {
+      calls += 1;
+      if (calls === 1) throw new Error("network");
+    });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(calls).toBe(1);
+    await vi.advanceTimersByTimeAsync(DEFAULT_HOURS_RETRY_DELAY_MS - 1);
+    expect(calls).toBe(1);
+    await vi.advanceTimersByTimeAsync(1);
+    await expect(done).resolves.toBe(true);
+    expect(calls).toBe(2);
+    expect(DEFAULT_HOURS_RETRY_DELAY_MS).toBe(1000);
+  });
+  it("gives up after the retry, so the status screen asks for the hours", async () => {
+    let calls = 0;
+    const ok = await saveDefaultHoursWithRetry(async () => {
+      calls += 1;
+      throw new Error("network");
+    }, 0);
+    expect(ok).toBe(false);
+    expect(calls).toBe(2);
+  });
+});
+
+describe("workingHoursMissing", () => {
+  it("is true only when no working hours exist", () => {
+    expect(workingHoursMissing([])).toBe(true);
+    expect(workingHoursMissing(null)).toBe(true);
+    expect(workingHoursMissing(undefined)).toBe(true);
+    expect(workingHoursMissing(defaultWorkingHours())).toBe(false);
+  });
 });

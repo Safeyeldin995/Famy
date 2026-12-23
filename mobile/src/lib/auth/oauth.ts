@@ -16,6 +16,15 @@ import { formatAppleFullName } from "@shared/auth/appleFullName";
 import { oauthProviderQueryParams } from "@shared/auth/oauthProviderOptions";
 import { mobileAppleSignInConfiguredFromEnv } from "./mobileAppleSignIn";
 import { startAppleAuthorizationCodeCapture } from "./appleTokenCapture";
+import { OAUTH_MISSING_TOKENS, OAuthCallbackError } from "./oauthCallbackUrl";
+import { completeOAuthSessionFromUrl, trackMobileOAuthBrowserSignIn } from "./oauthCallbackSession";
+import { takeIncomingAuthUrl } from "./incomingAuthUrl";
+import {
+  clearOAuthSignInPending,
+  markOAuthSignInPending,
+  withOAuthNonce,
+} from "./oauthPendingSignIn";
+import { createOAuthNonce } from "./oauthNonce";
 import { appConfig, supabase } from "@/lib/supabase";
 
 type Extra = {
@@ -57,14 +66,17 @@ export function showAppleSignInOnMobile() {
   );
 }
 
-async function finishOAuthSessionFromRedirectUrl(redirectUrl: string) {
-  const { error } = await supabase.auth.exchangeCodeForSession(redirectUrl);
-  if (error) throw error;
+/** Google (and Apple on Android) via system browser + deep link back into the app. */
+export function signInWithMobileOAuthBrowser(provider: OAuthProvider): Promise<void> {
+  return trackMobileOAuthBrowserSignIn(runMobileOAuthBrowser(provider));
 }
 
-/** Google (and Apple on Android) via system browser + deep link back into the app. */
-export async function signInWithMobileOAuthBrowser(provider: OAuthProvider) {
-  const redirectTo = mobileOAuthRedirectUrl(String(appScheme()));
+async function runMobileOAuthBrowser(provider: OAuthProvider) {
+  // One nonce per attempt: Supabase sends the app back to
+  // famy://auth/callback?oauth_nonce=<nonce>#access_token=…, and the callback
+  // is applied only when that nonce matches the one saved below.
+  const nonce = createOAuthNonce();
+  const redirectTo = withOAuthNonce(mobileOAuthRedirectUrl(String(appScheme())), nonce);
   const queryParams = oauthProviderQueryParams(provider);
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider,
@@ -77,11 +89,31 @@ export async function signInWithMobileOAuthBrowser(provider: OAuthProvider) {
   if (error) throw error;
   if (!data.url) throw new Error("OAUTH_NO_URL");
 
+  // Stored before the browser opens and kept if Android kills the app meanwhile:
+  // the callback link is accepted only while this flag is there and its nonce matches.
+  await markOAuthSignInPending(nonce);
+  if (process.env.EXPO_PUBLIC_FAMY_CI_LOCAL_OAUTH_NONCE_LOG === "1") {
+    // Emulator test builds only (mobile-apk.yml, backend ci-local): Maestro
+    // journey 27 reads this line from logcat to open the callback link with the
+    // right nonce. Expo inlines EXPO_PUBLIC_* at build time, so in every other
+    // build this is `undefined === "1"` and the minifier removes the whole
+    // branch; app.config.js refuses the variable outside ci-local builds and
+    // CI checks the production bundle has no trace of it.
+    console.info(`[famy-ci-local] oauth_nonce=${nonce}`);
+  }
   const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
   if (result.type !== "success" || !result.url) {
+    // "cancel" is the person closing the sign-in. On Android a "dismiss" can
+    // win the race against the redirect, so the flag stays for the callback screen.
+    if (result.type === "cancel") await clearOAuthSignInPending();
     throw new Error(result.type === "cancel" ? "OAUTH_CANCELLED" : "OAUTH_FAILED");
   }
-  await finishOAuthSessionFromRedirectUrl(result.url);
+  const outcome = await completeOAuthSessionFromUrl(result.url);
+  // This redirect is handled: the callback screen must not pick it up again.
+  takeIncomingAuthUrl();
+  if (outcome === "no_tokens") {
+    throw new OAuthCallbackError(OAUTH_MISSING_TOKENS);
+  }
 }
 
 /** Sign in with Apple on iOS using the native sheet and Supabase id_token flow. */
@@ -123,10 +155,14 @@ export async function signInWithAppleNative() {
   const metadataPatch: Record<string, string> = {};
 
   if (fullName) {
-    const { data: profile } = await readWithRetry(() =>
+    const { data: profile, error: profileError } = await readWithRetry(() =>
       supabase.from("profiles").select("full_name").eq("id", user.id).maybeSingle(),
     );
-    if (!profile?.full_name?.trim()) {
+    if (profileError) {
+      // Apple sends the name once. The saved name is unknown, so leave the profile alone and
+      // keep Apple's name on the account; the setup screen offers it if the profile has none.
+      metadataPatch.full_name = fullName;
+    } else if (!profile?.full_name?.trim()) {
       await supabase.from("profiles").update({ full_name: fullName }).eq("id", user.id);
       metadataPatch.full_name = fullName;
     }
@@ -151,36 +187,35 @@ export async function resolvePostMobileOAuthRoute(): Promise<PostMobileOAuthRout
   const userId = sessionRes.session?.user.id;
   if (!userId) throw new Error("OAUTH_NO_SESSION");
 
-  const { data: profile } = await readWithRetry(() =>
+  // A failed read must not pick a screen: without the profile a customer looks new, and
+  // without the roles a provider looks like a customer. The callers show the error.
+  const { data: profile, error: profileError } = await readWithRetry(() =>
     supabase
       .from("profiles")
       .select("phone, full_name, phone_verified, email")
       .eq("id", userId)
       .maybeSingle(),
   );
+  if (profileError) throw profileError;
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const { data: rolesRows } = await readWithRetry(() =>
+  const { data: rolesRows, error: rolesError } = await readWithRetry(() =>
     supabase.from("user_roles").select("role").eq("user_id", userId),
   );
+  if (rolesError) throw rolesError;
   const roles = (rolesRows ?? []).map((r) => r.role as string);
-  const landingPath = roles.includes("admin")
-    ? null
-    : roles.includes("provider")
-      ? "/dashboard"
-      : "/home";
-
   if (roles.includes("admin")) return { kind: "web_admin" };
+  if (roles.includes("provider")) return { kind: "in_app", path: "/dashboard" };
 
   const target = resolvePostOAuthNavigationTarget({
     profilePhone: profile?.phone,
     profileFullName: profile?.full_name,
     profilePhoneVerified: profile?.phone_verified,
     contactEmail: profile?.email ?? user?.email,
-    landingPath,
+    landingPath: "/home",
   });
-  if (target === "/setup") return { kind: "setup" };
-  return { kind: "in_app", path: target === "/home" ? "/home" : target };
+  // The shared rule answers with the web's /auth/phone; the app's screen for it is setup.
+  return target === "/home" ? { kind: "in_app", path: "/home" } : { kind: "setup" };
 }

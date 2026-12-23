@@ -22,6 +22,9 @@ Journeys (`mobile/maestro/journeys`):
 | Flow | Checks |
 |---|---|
 | 10-first-run | splash, the 3 onboarding slides, language switch, login |
+| 27-oauth-browser-start | Google sign-in, first half: from a clean install, taps the real Google button. The app creates a random nonce, saves it with the pending sign-in and opens the browser with `redirectTo=famy://auth/callback?oauth_nonce=<nonce>`; the local stack has no Google provider, so Back closes the page. Only the ci-local APK prints the nonce to logcat (`EXPO_PUBLIC_FAMY_CI_LOCAL_OAUTH_NONCE_LOG`; `app.config.js` refuses it in any other build and CI checks the production bundle has no trace of it), and the runner reads it from this flow's logcat |
+| 27-oauth-callback-session | Google sign-in, second half, right after 27-oauth-browser-start: opens `famy://auth/callback?oauth_nonce=<that nonce>#access_token=…&refresh_token=…` with a real session the runner mints for the seeded customer (`qa/local-ci/emulator-oauth-session.mjs`), and lands on the customer home. The tokens are masked in the log and the uploaded results. A real Google account login still needs a person on a real device |
+| 28-oauth-callback-no-pending | Login CSRF guard: with no sign-in started in the app, a bare callback link signs nobody in. Signed in as the customer, a link with the tutor's session shows the neutral error and the customer stays signed in (also after a cold start); after a clean install, a link with the customer's session shows the error and the app stays on login; with a Google sign-in pending, links with a wrong nonce or no nonce show the error and the app stays on login |
 | 11-sign-in-leading-zero | customer signs in typing `010…` with the leading 0 |
 | 12/13-sign-up | new customer, phone with leading 0, code read from the local server log |
 | 14-four-doors | Quran, music, languages, babysitting open with their own titles and list the seeded provider |

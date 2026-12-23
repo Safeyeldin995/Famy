@@ -24,6 +24,8 @@ import {
   signInWithAppleNative,
   signInWithMobileOAuthBrowser,
 } from "@/lib/auth/oauth";
+import { OAuthCallbackError } from "@/lib/auth/oauthCallbackUrl";
+import { claimPostOAuthNavigation } from "@/lib/auth/oauthCallbackSession";
 import { mobileEmailAuthEnabled } from "@/lib/auth/emailAuthEnabled";
 import {
   mobileAppleSignInReadyFromExtra,
@@ -36,7 +38,11 @@ import {
   handleUserBannedSession,
   isUserBannedAuthError,
 } from "@/lib/auth/bannedAccountSession";
-import { replaceAfterLoginNavigation } from "@/lib/afterLoginNavigation";
+import {
+  leaveSignIn,
+  openStartIfSignedIn,
+  replaceAfterLoginNavigation,
+} from "@/lib/afterLoginNavigation";
 import { customerLandingPath, resolveWorkspace } from "@/lib/session";
 import { AuthLabeledField, AuthPasswordField, AuthPhoneField } from "@/ui/auth/AuthFields";
 import { Button } from "@/ui/Button";
@@ -234,25 +240,29 @@ export default function Login() {
   };
 
   const finishOAuth = async () => {
+    // On Android the callback screen handles the same redirect: only one moves on.
+    const { data: sessionData } = await supabase.auth.getSession();
+    const accessToken = sessionData.session?.access_token;
+    if (accessToken && !claimPostOAuthNavigation(accessToken)) return;
     const route = await resolvePostMobileOAuthRoute();
     if (route.kind === "setup") {
-      router.replace("/oauth-setup");
+      leaveSignIn("/oauth-setup");
       return;
     }
     if (route.kind === "web_admin") {
-      router.replace("/workspace-on-web");
+      leaveSignIn("/workspace-on-web");
       return;
     }
     const {
       data: { user },
     } = await supabase.auth.getUser();
     if (!user) {
-      router.replace(route.path as "/home");
+      leaveSignIn(route.path as "/home");
       return;
     }
     const { workspace } = await resolveWorkspace(user.id);
     if (workspace === "admin") {
-      router.replace("/workspace-on-web");
+      leaveSignIn("/workspace-on-web");
       return;
     }
     const defaultPath = workspace === "provider" ? "/dashboard" : (route.path as string);
@@ -263,14 +273,17 @@ export default function Login() {
     if (oauthLoading || loading) return;
     setError(null);
     setOauthLoading(provider);
+    let signedIn = false;
     try {
       await action();
+      signedIn = true;
       await finishOAuth();
     } catch (e) {
+      if (signedIn && (await openStartIfSignedIn().catch(() => false))) return;
       const msg = e instanceof Error ? e.message : "";
       if (msg !== "OAUTH_CANCELLED") {
         logAuthFailure("oauth", msg || "oauth_failed");
-        setError(t("oauth.failedBody"));
+        setError(t(e instanceof OAuthCallbackError ? e.messageKey : "oauth.failedBody"));
       }
     } finally {
       setOauthLoading(null);

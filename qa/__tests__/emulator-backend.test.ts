@@ -24,6 +24,15 @@ describe("emulator APK backend", () => {
     expect(() => resolveApkBackend({ FAMY_APK_BACKEND: "ci-local" })).toThrow(/FAMY_APK_SUPABASE_KEY/);
   });
 
+  it("allows the OAuth nonce log only in ci-local builds", () => {
+    const flag = { EXPO_PUBLIC_FAMY_CI_LOCAL_OAUTH_NONCE_LOG: "1" };
+    expect(() => resolveApkBackend(flag)).toThrow(/only allowed with FAMY_APK_BACKEND=ci-local/);
+    expect(() => resolveApkBackend({ ...flag, FAMY_APK_BACKEND: "production" })).toThrow(/only allowed/);
+    expect(
+      resolveApkBackend({ ...flag, FAMY_APK_BACKEND: "ci-local", FAMY_APK_SUPABASE_KEY: "k" }),
+    ).toMatchObject({ supabaseUrl: "http://10.0.2.2:54321" });
+  });
+
   it("turns on cleartext only inside expo-build-properties", () => {
     const plugins = withCleartextForEmulator([
       "expo-router",

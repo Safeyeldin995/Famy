@@ -24,6 +24,7 @@ import { initI18n } from "@/lib/i18n";
 import { startProfileLocaleSync } from "@shared/i18n/syncProfileLocale";
 import { applyReadPolicy, readQueryDefaults } from "@shared/query/readPolicy";
 import { supabase } from "@/lib/supabase";
+import { installIncomingAuthUrlCapture } from "@/lib/auth/incomingAuthUrl";
 import { shouldReloadForBootDirection } from "@/lib/bootDirection";
 import {
   FONT_LOAD_TIMEOUT_MS,
@@ -40,6 +41,8 @@ import { ToastProvider } from "@/ui/Toast";
 import { colors } from "@/ui/theme";
 
 SplashScreen.preventAutoHideAsync();
+// Catch famy://auth/callback links that arrive while the app is open.
+installIncomingAuthUrlCapture();
 // Last resort (issue 672): whatever happens during start-up, the native
 // splash never stays on top of the app forever.
 setTimeout(hideNativeSplashSafely, NATIVE_SPLASH_LAST_RESORT_MS);

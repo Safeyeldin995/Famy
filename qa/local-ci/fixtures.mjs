@@ -4,6 +4,12 @@
 
 export const LOCAL_CI_PASSWORD = "Famy-local-ci-2026!";
 
+/** 01000000101 → phone-201000000101@famio.local (same rule as authEmailForPhone). */
+export function aliasEmailForLocalPhone(localPhone) {
+  const digits = String(localPhone).replace(/\D/g, "").replace(/^0/, "");
+  return `phone-20${digits}@famio.local`;
+}
+
 /** Account and support numbers typed by hand in the local specs; never generated. */
 const TYPED_TEST_PHONES = new Set(["01008887766", "01012345678"]);
 /** Playwright's parallel index 0 to 6 gives a leading digit 1 to 7. */

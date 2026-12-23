@@ -1,0 +1,33 @@
+# Google sign-in, second half: after the Google page Supabase sends the app
+# back to the redirect it was given, with the session in the URL fragment
+# (implicit flow):
+#   famy://auth/callback?oauth_nonce=<nonce>#access_token=…&refresh_token=…
+# The app applies it only while the sign-in it started is pending and the
+# nonce matches. Runs right after 27-oauth-browser-start (no clearState): the
+# runner passes that attempt's nonce in CI_OAUTH_NONCE (read from the ci-local
+# APK's logcat) and a real session it mints for the seeded customer
+# (qa/local-ci/emulator-oauth-session.mjs) in CI_OAUTH_ACCESS_TOKEN and
+# CI_OAUTH_REFRESH_TOKEN, as Supabase would.
+# A real Google account login still needs a person on a real device.
+appId: com.famy.app
+name: OAuth callback link signs the customer in
+---
+- openLink: "famy://auth/callback?oauth_nonce=${CI_OAUTH_NONCE}#access_token=${CI_OAUTH_ACCESS_TOKEN}&expires_in=3600&refresh_token=${CI_OAUTH_REFRESH_TOKEN}&token_type=bearer&type=signup"
+- runFlow: _dismiss-system-dialogs.yaml
+# Android 13+ asks for notifications after sign-in.
+- runFlow:
+    when:
+      visible: "Allow"
+    commands:
+      - tapOn: "Allow"
+- extendedWaitUntil:
+    visible:
+      id: "tab-profile"
+    timeout: 30000
+- assertNotVisible:
+    id: "oauth-callback-failed"
+- extendedWaitUntil:
+    visible:
+      id: "home-door-quran"
+    timeout: 20000
+- takeScreenshot: oauth-callback-customer-home

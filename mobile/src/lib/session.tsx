@@ -7,6 +7,7 @@ import { clearMobileAuthCookies } from "@/lib/auth/mobileAuthCookies";
 import { resolveWorkspace, stackRedirect, type Workspace, type WorkspaceStack } from "./workspace";
 import { logFamyEvent } from "@/lib/analytics";
 import { needsCustomerPhoneVerification } from "@shared/auth/oauthProfileCompletion";
+import { clearPendingPushDeepLink } from "./pendingPushDeepLink";
 import { supabase } from "./supabase";
 
 type SessionState = { session: Session | null; ready: boolean };
@@ -44,6 +45,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       const userId = session?.user.id ?? null;
       if (event === "SIGNED_OUT") {
         void clearMobileAuthCookies();
+        // Only a real sign-out: with nobody signed in, the link waits for the coming sign-in.
+        if (previousUserId) void clearPendingPushDeepLink().catch(() => undefined);
       }
       if (previousUserId !== undefined && (userId !== previousUserId || event === "SIGNED_OUT")) {
         qc.clear();

@@ -40,9 +40,9 @@ import { languagesNeedingAudience } from "@/lib/tutoring/teachingAudience";
 import { proPath } from "@/lib/provider/proPath";
 import { QueryError } from "@/components/famio/QueryError";
 import { useProviderAvailability } from "@/lib/db/provider-queries";
-import { workingHoursState } from "@/lib/provider/setupHelpers";
+import { workingHoursMissing, workingHoursState } from "@/lib/provider/setupHelpers";
 import { ProfileAvatar } from "./ProfileAvatar";
-import { ReviewBlock } from "./ProviderHome";
+import { HoursMissingNotice, ReviewBlock } from "./ProviderHome";
 import { pendingHomeModel, type PendingHomeData } from "@/lib/provider/pendingHomeModel";
 import { useMyCredentials } from "@/lib/db/credential-queries";
 import "@/components/famio/providerApply.css";
@@ -68,6 +68,7 @@ export function PendingHomeView({
   avatarUrl,
   hoursWarning,
   hoursHint = "providerSetup.hoursHint",
+  hoursMissing = false,
   changes,
 }: {
   data: PendingHomeData;
@@ -75,6 +76,8 @@ export function PendingHomeView({
   avatarUrl?: string;
   hoursHint?: string;
   hoursWarning?: string;
+  /** No working hours saved: the status screen asks for them («حدد مواعيد عملك»). */
+  hoursMissing?: boolean;
   changes?: { reason?: string | null; reasonCode?: ReviewCodes; completion?: SubmitCompletion; onSubmit: () => Promise<void> };
 }) {
   const { t, i18n } = useTranslation();
@@ -103,7 +106,8 @@ export function PendingHomeView({
         <h2 className="text-base font-bold">{t("providerChanges.title")}</h2>
         <p className="mt-2 whitespace-pre-wrap break-words">{changes.reason || t("providerChanges.reasonFallback")}</p>
       </div> : null}
-      {!changes ? <ReviewBlock /> : null}
+      {changes && hoursMissing ? <HoursMissingNotice /> : null}
+      {!changes ? <ReviewBlock hoursMissing={hoursMissing} /> : null}
       {changes ? <ul className="apply-list">
         {changes && (changesModel.applicationItems.some((i) => i.highlighted) ? changesModel.applicationItems.filter((i) => i.highlighted) : changesModel.applicationItems).map(({ key, step, done, highlighted }) => {
           const Icon = icons[key];
@@ -193,6 +197,7 @@ function LivePendingHome({ providerId, changesRequested, reviewReason, reviewCod
       changes={changesRequested ? { reason: reviewReason, reasonCode: [reviewCode, ...rejectedReviewSections({ services: selections.data!.services, teaching: subjects.data, roundStart: roundStart.data })], completion: completion.data, onSubmit: async () => { await submit.mutateAsync(); } } : undefined}
       hoursWarning={hours.missingPackages.map(service => service.fixed_start_time?.slice(0, 5) === "18:00" && service.duration_min === 360 ? t("providerHoursFix.nightConflict") : t("providerHoursFix.packageConflict", { start: timeChoiceLabel(service.fixed_start_time!, i18n.language), end: timeChoiceLabel(packageEndTime(service), i18n.language) })).join(" · ")}
       hoursHint={hours.needsNight ? "providerSetup.nightHint" : hours.isDefault ? "providerSetup.defaultHoursHint" : "providerSetup.hoursHint"}
+      hoursMissing={workingHoursMissing(availability.data)}
       fullName={data.profile?.full_name ?? ""}
       avatarUrl={data.profile?.avatar_url}
       data={{

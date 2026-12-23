@@ -105,3 +105,26 @@ it("keeps the page and choices after a rejected resubmit, highlights matching ro
     (screen.getByRole("button", { name: "إعادة إرسال طلبي" }) as HTMLButtonElement).disabled,
   ).toBe(true);
 });
+it("asks for the working hours when changes are requested and none are saved, as on mobile", () => {
+  const t = i18n.getFixedT("ar");
+  const { rerender } = render(
+    <PendingHomeView
+      fullName="Test"
+      data={data}
+      hoursMissing
+      changes={{ reason: "راجع السعر", completion: { ok: true, complete: true }, onSubmit: vi.fn() }}
+    />,
+  );
+  expect(screen.getByTestId("apply-hours-missing").textContent).toContain(
+    t("providerApply.submitted.hoursMissingBody"),
+  );
+  expect(screen.getByTestId("apply-hours-set").getAttribute("href")).toBe("/pro/setup/hours");
+  rerender(
+    <PendingHomeView
+      fullName="Test"
+      data={data}
+      changes={{ reason: "راجع السعر", completion: { ok: true, complete: true }, onSubmit: vi.fn() }}
+    />,
+  );
+  expect(screen.queryByTestId("apply-hours-missing")).toBeNull();
+});

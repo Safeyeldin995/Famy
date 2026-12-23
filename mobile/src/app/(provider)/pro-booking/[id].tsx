@@ -230,6 +230,25 @@ export default function ProBookingDetail() {
     );
   };
 
+  // The step window closed: say why the button is off and offer a support ticket.
+  const windowClosedNotice = stepWindowClosed ? (
+    <View style={{ gap: space.sm, alignItems: "center" }}>
+      <Text size="sm" tone="muted" style={{ textAlign: "center" }}>
+        {t("pro.booking.bookingTimePassed")}
+      </Text>
+      <Pressable
+        accessibilityRole="link"
+        accessibilityLabel={t("pro.booking.openSupportTicket")}
+        onPress={openSupport}
+        style={{ minHeight: 48, justifyContent: "center" }}
+      >
+        <Text tone="brand" weight="bold">
+          {t("pro.booking.openSupportTicket")}
+        </Text>
+      </Pressable>
+    </View>
+  ) : null;
+
   const dock = b ? (
     <>
       {status === "pending" ? (
@@ -262,23 +281,7 @@ export default function ProBookingDetail() {
                   {opensHint}
                 </Text>
               ) : null}
-              {stepWindowClosed ? (
-                <View style={{ gap: space.sm, alignItems: "center" }}>
-                  <Text size="sm" tone="muted" style={{ textAlign: "center" }}>
-                    {t("pro.booking.bookingTimePassed")}
-                  </Text>
-                  <Pressable
-                    accessibilityRole="link"
-                    accessibilityLabel={t("pro.booking.openSupportTicket")}
-                    onPress={openSupport}
-                    style={{ minHeight: 48, justifyContent: "center" }}
-                  >
-                    <Text tone="brand" weight="bold">
-                      {t("pro.booking.openSupportTicket")}
-                    </Text>
-                  </Pressable>
-                </View>
-              ) : null}
+              {windowClosedNotice}
             </View>
           ) : null}
           <Button
@@ -297,11 +300,7 @@ export default function ProBookingDetail() {
             disabled={stepWindowClosed}
             onPress={() => setPendingStep("arrived")}
           />
-          {stepWindowClosed ? (
-            <Text size="sm" tone="muted" style={{ textAlign: "center" }}>
-              {t("pro.booking.bookingTimePassed")}
-            </Text>
-          ) : null}
+          {windowClosedNotice}
         </View>
       ) : null}
       {status === "arrived" && !isOnline ? (
@@ -330,6 +329,7 @@ export default function ProBookingDetail() {
               {opensHint}
             </Text>
           ) : null}
+          {windowClosedNotice}
         </View>
       ) : null}
       {status === "in_progress" ? (
