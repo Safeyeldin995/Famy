@@ -126,6 +126,11 @@ name: Provider application, steps 1 to 3 (stops before submitting)
     direction: UP
 - tapOn:
     id: "apply-type-change"
+# «تغيير» can be the first thing on screen, and babysitting is the first card: it opens above.
+- scrollUntilVisible:
+    element:
+      id: "apply-type-babysitting"
+    direction: UP
 - tapOn:
     id: "apply-type-babysitting"
 - tapOn:
@@ -150,6 +155,11 @@ name: Provider application, steps 1 to 3 (stops before submitting)
     direction: UP
 - tapOn:
     id: "apply-type-change"
+# Teacher is the last card: it opens below where «تغيير» was.
+- scrollUntilVisible:
+    element:
+      id: "apply-type-teacher"
+    direction: DOWN
 - tapOn:
     id: "apply-type-teacher"
 - tapOn:
