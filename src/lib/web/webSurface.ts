@@ -66,6 +66,11 @@ export function isCustomerWebPath(pathname: string): boolean {
   );
 }
 
+/** The conversation id of a chat link (/messages/<id>), or null. */
+export function conversationIdFromPath(pathname: string): string | null {
+  return normalizeWebPathname(pathname).match(/^\/messages\/([^/?#]+)$/)?.[1] ?? null;
+}
+
 /** Customer web pages that need a signed-in customer (browsing services does not). */
 export function isCustomerSignedInWebPath(pathname: string): boolean {
   const path = normalizeWebPathname(pathname);

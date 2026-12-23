@@ -4,6 +4,7 @@ import { AppShell, EmptyState } from "@/components/famio/ui";
 import { CustomerPageHeader as CustomerPageHero } from "@/components/famio/CustomerPageHeader";
 import { useTranslation } from "react-i18next";
 import { useConversations } from "@/lib/db/messaging";
+import { systemMessageText } from "@/lib/chat/systemMessage";
 import { ProfileAvatar } from "@/components/provider/ProfileAvatar";
 import { v5Card } from "@/lib/web/v5Classes";
 
@@ -81,7 +82,7 @@ function Messages() {
                     </div>
                     <div className="mt-0.5 truncate text-pro-14 font-medium text-muted-foreground">
                       {c.last_system_key
-                        ? t(`bookingChat.system.${c.last_system_key}`, c.last_message ?? "")
+                        ? systemMessageText(t, c.last_system_key)
                         : (c.last_message ?? t("messages.sayHello"))}
                     </div>
                   </div>

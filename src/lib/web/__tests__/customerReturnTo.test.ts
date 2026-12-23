@@ -44,4 +44,15 @@ describe("customer return after login", () => {
     expect(resolvePostLoginReturn("/admin/bookings", 1000)).toBeNull();
     expect(consumeCustomerReturnTo(1000)).toBeNull();
   });
+
+  it("keeps a chat link for a provider who signs in from an email: /pro sends them on to it", () => {
+    rememberCustomerReturnTo("/messages/c1", 1000);
+    expect(resolvePostLoginReturn("/pro", 1000)).toBe("/messages/c1");
+    expect(resolvePostLoginReturn("/pro", 1000)).toBeNull();
+    // The list and every other customer page stay customer-only, and admins get nothing.
+    rememberCustomerReturnTo("/messages", 1000);
+    expect(resolvePostLoginReturn("/pro", 1000)).toBeNull();
+    rememberCustomerReturnTo("/messages/c1", 1000);
+    expect(resolvePostLoginReturn("/admin", 1000)).toBeNull();
+  });
 });

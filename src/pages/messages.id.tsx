@@ -16,7 +16,7 @@ import {
   containsContactInfo,
   chatPhaseForStatus,
 } from "@/lib/db/messaging";
-
+import { systemMessageText } from "@/lib/chat/systemMessage";
 
 const routeApi = getRouteApi("/messages/$id");
 function nowStr(iso: string) {
@@ -142,6 +142,15 @@ export function ChatContent({ conversationId }: { conversationId: string }) {
           </div>
         </div>
         {(msgs.data ?? []).map((m: any) => {
+          if (m.message_type === "system") {
+            return (
+              <div key={m.id} className="flex justify-center py-1">
+                <span className="rounded-full bg-white px-3 py-1 text-center text-pro-12 font-medium text-muted-foreground">
+                  {systemMessageText(t, m.system_key)}
+                </span>
+              </div>
+            );
+          }
           const mine = m.sender_id === meId;
           return (
             <div

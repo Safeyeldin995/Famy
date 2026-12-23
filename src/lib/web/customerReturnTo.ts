@@ -1,4 +1,4 @@
-import { safeCustomerReturnTo } from "./webSurface";
+import { conversationIdFromPath, safeCustomerReturnTo } from "./webSurface";
 
 const KEY = "famy.customerReturnTo";
 /** A remembered page older than this is ignored (the visitor moved on). */
@@ -60,13 +60,18 @@ function isOwnStaffArea(pathname: string): boolean {
 /**
  * After login, a signed-in user on `pathname`: on /home, the remembered customer
  * page (consumed once); on the provider or admin area, the remembered page is
- * cleared and null returned; anywhere else, nothing changes.
+ * cleared and null returned; anywhere else, nothing changes. One exception: a
+ * chat link («رسالة جديدة» email) is written the same way for providers, so /pro
+ * follows it and CustomerAreaRoleGuard opens the chat of that booking.
  */
 export function resolvePostLoginReturn(pathname: string, now = Date.now()): string | null {
   if (pathname === "/home") {
     const target = consumeCustomerReturnTo(now);
     return target && target !== "/home" ? target : null;
   }
-  if (isOwnStaffArea(pathname)) consumeCustomerReturnTo(now);
+  if (isOwnStaffArea(pathname)) {
+    const target = consumeCustomerReturnTo(now);
+    if (pathname === "/pro" && target && conversationIdFromPath(target)) return target;
+  }
   return null;
 }

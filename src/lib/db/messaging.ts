@@ -6,6 +6,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { fetchBookingParties, type BookingParty } from '@/lib/db/booking-parties';
 import { containsContactInfo } from '@/lib/chat/contactFilter';
+import { isOnlineServiceMode } from '@/lib/online/serviceMode';
 
 // One shared filter for web and mobile, mirroring the messages_block_contact trigger.
 export { CONTACT_BLOCKED_MESSAGE, containsContactInfo } from '@/lib/chat/contactFilter';
@@ -137,6 +138,26 @@ export function useConversation(id: string | undefined) {
         .maybeSingle();
       if (bookingError) throw bookingError;
       return { ...data, other, booking_status: (booking?.status as string | undefined) ?? null };
+    },
+  });
+}
+
+/**
+ * The booking behind a conversation, for sending a provider from a chat link to
+ * the booking page that holds the chat. Null when the caller may not read it.
+ */
+export function useConversationBooking(id: string) {
+  return useQuery({
+    queryKey: ['conversation-booking', id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('conversations')
+        .select('booking_id, booking:bookings(service_mode)')
+        .eq('id', id)
+        .maybeSingle();
+      if (error) throw error;
+      if (!data) return null;
+      return { bookingId: data.booking_id, online: isOnlineServiceMode(data.booking?.service_mode) };
     },
   });
 }

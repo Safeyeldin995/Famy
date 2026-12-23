@@ -3464,6 +3464,7 @@ const en = {
       booking_cancelled: "Booking cancelled.",
       booking_expired: "Booking request expired.",
     },
+    systemUnknown: "Booking update",
   },
   ugc: {
     reportTitle: "Report content",

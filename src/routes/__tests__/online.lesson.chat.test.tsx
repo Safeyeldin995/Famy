@@ -1,0 +1,175 @@
+/** The lesson page (/online/lessons/$bookingId) for both sides: the chat and the customer's name. */
+import type { ComponentType, ReactNode } from "react";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { createInstance } from "i18next";
+import { initReactI18next } from "react-i18next";
+import ar from "@/lib/i18n/locales/ar";
+
+const BOOKING = "22222222-2222-4222-8222-222222222222";
+const state = vi.hoisted(() => ({
+  userId: "tutor",
+  status: "confirmed",
+  party: null as null | { other_name: string },
+  partyLoading: false,
+  partyIds: [] as unknown[],
+}));
+
+vi.mock("@tanstack/react-router", () => ({
+  createFileRoute: () => (options: Record<string, unknown>) => ({
+    options,
+    useParams: () => ({ bookingId: BOOKING }),
+    useSearch: () => ({}),
+  }),
+  Link: ({ children }: { children: ReactNode }) => <a href="#x">{children}</a>,
+  Navigate: () => null,
+}));
+vi.mock("@/integrations/supabase/client", () => ({
+  supabase: { auth: { getUser: async () => ({ data: { user: { id: state.userId } } }) } },
+}));
+vi.mock("@/lib/db/queries", () => ({
+  useBooking: () => ({
+    isLoading: false,
+    isError: false,
+    refetch: vi.fn(),
+    data: {
+      id: BOOKING,
+      status: state.status,
+      service_mode: "online",
+      customer_id: "customer",
+      provider_id: "p1",
+      provider_profile_id: "tutor",
+      provider: null,
+      // `profiles` is readable only by its owner, so the tutor's join comes back empty.
+      customer: null,
+      service: { name_ar: "حصة لغة" },
+      start_at: new Date(Date.now() + 86_400_000).toISOString(),
+      end_at: new Date(Date.now() + 90_000_000).toISOString(),
+      created_at: new Date().toISOString(),
+    },
+  }),
+}));
+vi.mock("@/lib/db/booking-parties", () => ({
+  useBookingParty: (id: unknown) => {
+    state.partyIds.push(id);
+    return { party: id ? state.party : null, isLoading: !!id && state.partyLoading };
+  },
+}));
+vi.mock("@/lib/db/payment-queries", () => ({
+  useBookingPayment: () => ({ data: null, isLoading: false, isError: false, refetch: vi.fn() }),
+  useLatestRejectedReceiptAt: () => ({ data: null }),
+}));
+vi.mock("@/lib/db/cancellation-queries", () => ({
+  useBookingCancellation: () => ({ data: null }),
+  useCancelBooking: () => ({ mutate: vi.fn(), isPending: false }),
+}));
+vi.mock("@/lib/db/settings-queries", () => ({ useBookingCancellationFee: () => ({ data: null }) }));
+vi.mock("@/lib/online/useOnlineCancellationPolicy", () => ({
+  useOnlineCancellationPolicySummary: () => ({ summary: "" }),
+}));
+vi.mock("@/lib/online/useOnlinePaymentDeadlineSettings", () => ({
+  useOnlinePaymentDeadlineSettings: () => null,
+}));
+vi.mock("@/lib/online/onlineLessonDetailUx", async (original) => ({
+  ...(await original<typeof import("@/lib/online/onlineLessonDetailUx")>()),
+  onlineLessonDetailGuidance: () => null,
+}));
+vi.mock("@/hooks/usePaymobReturnPaymentPoll", () => ({
+  usePaymobReturnPaymentPoll: () => ({ polling: false }),
+}));
+vi.mock("@/hooks/useNowTick", () => ({ useNowTick: () => 0 }));
+vi.mock("@/components/famio/ui", () => ({
+  PrimaryButton: ({ children }: { children: ReactNode }) => <button>{children}</button>,
+  StatusPill: ({ children }: { children: ReactNode }) => <span>{children}</span>,
+  CancelBookingDialog: () => null,
+}));
+vi.mock("@/components/provider/ProfileAvatar", () => ({ ProfileAvatar: () => null }));
+vi.mock("@/components/online/OnlineWebLessonPaymentPanel", () => ({
+  OnlineWebLessonPaymentPanel: () => null,
+}));
+vi.mock("@/components/online/OnlineLessonRatingCard", () => ({ OnlineLessonRatingCard: () => null }));
+vi.mock("@/components/online/OnlineProviderBookingSummary", () => ({
+  OnlineProviderBookingSummary: () => null,
+}));
+vi.mock("@/components/online/OnlineWebLessonIssueReport", () => ({
+  OnlineWebLessonIssueReport: () => null,
+}));
+vi.mock("@/components/booking/FirstLessonGuarantee", () => ({ FirstLessonGuaranteeCard: () => null }));
+vi.mock("@/components/lessonReports/LessonReportSection", () => ({ LessonReportSection: () => null }));
+vi.mock("@/components/provider/BookingRequestActions", () => ({ BookingRequestActions: () => null }));
+vi.mock("@/components/online/OnlineWebPushOffer", () => ({ OnlineWebPushOffer: () => null }));
+vi.mock("@/components/famio/RescheduleSection", () => ({ RescheduleSection: () => null }));
+vi.mock("@/components/provider/ProviderRescheduleSection", () => ({
+  ProviderRescheduleSection: () => null,
+}));
+vi.mock("@/components/famio/BookingChatPanel", () => ({
+  BookingChatPanel: (props: { bookingId: string; status: string; viewer: string }) => (
+    <div data-testid="chat" data-booking={props.bookingId} data-status={props.status} data-viewer={props.viewer} />
+  ),
+}));
+
+beforeAll(async () => {
+  await createInstance()
+    .use(initReactI18next)
+    .init({ lng: "ar", resources: { ar: { translation: ar } } });
+});
+beforeEach(() => {
+  Object.assign(state, { userId: "tutor", status: "confirmed", party: null, partyLoading: false, partyIds: [] });
+});
+afterEach(cleanup);
+
+async function openPage() {
+  const { Route } = await import("../online.lessons.$bookingId.index");
+  const Page = (Route as unknown as { options: { component: ComponentType } }).options.component;
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <Page />
+    </QueryClientProvider>,
+  );
+}
+
+describe("online lesson page", () => {
+  it.each([
+    ["tutor", "provider"],
+    ["customer", "customer"],
+  ])("shows the booking chat to the %s with the booking's status", async (userId, viewer) => {
+    state.userId = userId;
+    state.status = "completed";
+    await openPage();
+    const chat = await screen.findByTestId("chat");
+    expect(chat.dataset).toMatchObject({ booking: BOOKING, status: "completed", viewer });
+  });
+
+  it("does not show the chat to anyone else", async () => {
+    state.userId = "stranger";
+    await openPage();
+    await screen.findByText(ar.common.pageNotFound);
+    expect(screen.queryByTestId("chat")).toBeNull();
+  });
+
+  it("shows the tutor the customer's name from the party lookup, not «عميل»", async () => {
+    state.party = { other_name: "منى أحمد" };
+    await openPage();
+    expect(await screen.findByText("منى أحمد")).toBeTruthy();
+    expect(screen.queryByText(ar.pro.common.customer)).toBeNull();
+  });
+
+  it("does not flash «عميل» while the name loads, and falls back to it only when there is none", async () => {
+    state.partyLoading = true;
+    await openPage();
+    await screen.findByTestId("chat");
+    expect(screen.queryByText(ar.pro.common.customer)).toBeNull();
+    cleanup();
+    state.partyLoading = false;
+    await openPage();
+    expect(await screen.findByText(ar.pro.common.customer)).toBeTruthy();
+  });
+
+  it("looks the other party up for the tutor only", async () => {
+    state.userId = "customer";
+    await openPage();
+    await waitFor(() => expect(screen.getByTestId("chat")).toBeTruthy());
+    expect(state.partyIds.every((id) => id == null)).toBe(true);
+  });
+});
