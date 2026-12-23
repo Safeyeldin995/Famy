@@ -1,4 +1,4 @@
-import { readFailed } from "@shared/query/readPolicy";
+import { hasAnswer, readFailed } from "@shared/query/readPolicy";
 import {
   resolveStudentEducationProfile,
   studentFirstNameFromProfile,
@@ -149,7 +149,7 @@ export function Discovery({
         (row) => row.slug === category,
       )
     : undefined;
-  const categoryOnlineKnown = !category || categories.isSuccess;
+  const categoryOnlineKnown = !category || hasAnswer(categories);
   const onlineChoosable =
     !!onlineCaps.data?.onlineSessions &&
     categoryOnlineKnown &&

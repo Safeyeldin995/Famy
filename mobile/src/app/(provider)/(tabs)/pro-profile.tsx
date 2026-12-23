@@ -1,3 +1,4 @@
+import { hasAnswer } from "@shared/query/readPolicy";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { router } from "expo-router";
@@ -51,7 +52,7 @@ export default function ProviderProfile() {
       ? { tone: "wait" as const, label: t("proHome.reviewPill") }
       : model.pillKey
         ? { tone: "wait" as const, label: t(model.pillKey) }
-            : eligibilityQ.isSuccess
+            : hasAnswer(eligibilityQ)
               ? visible
                 ? { tone: "ok" as const, label: t("proHome.visibleTitle") }
                 : { tone: "wait" as const, label: t("proHome.notVisibleTitle") }

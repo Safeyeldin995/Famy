@@ -1,4 +1,4 @@
-import { readFailed } from "@/lib/query/readPolicy";
+import { hasAnswer, readFailed } from "@/lib/query/readPolicy";
 import { formatEGP } from "@/lib/utils";
 import { useElderCareAllowCompanions, useElderCareCompanionPriceRange } from "@/lib/db/settings-queries";
 import { useOnboardingSnapshot } from "@/lib/provider/onboarding-queries";
@@ -338,7 +338,7 @@ function ProProfile() {
     svc.category?.slug === "elderly-care" && !isFixedPackage(svc as never);
   const isCompanionHourly = (svc: { category?: { slug?: string } }) => isElderHourly(svc) && careType === "companion";
   const priceRangePending = (svc: { category?: { slug?: string } }) =>
-    isElderHourly(svc) && (!careSnapshotQ.isSuccess || (isCompanionHourly(svc) && !companionRangeQ.data));
+    isElderHourly(svc) && (!hasAnswer(careSnapshotQ) || (isCompanionHourly(svc) && !companionRangeQ.data));
   const priceBounds = (svc: any) =>
     isCompanionHourly(svc)
       ? { min: companionRangeQ.data?.min ?? null, max: companionRangeQ.data?.max ?? null }
@@ -515,7 +515,7 @@ function ProProfile() {
               proPath={proPath}
               provider={provider}
               eligibilityVisible={eligibilityStatus.visible}
-              eligibilityReady={eligibilityQ.isSuccess}
+              eligibilityReady={hasAnswer(eligibilityQ)}
               serviceNames={profileServicesAll.filter((x: { id: string }) => myIds.has(x.id)).map((x: any) => (lang === "ar" ? (x.name_ar ?? x.name_en) : (x.name_en ?? x.name_ar)))}
               years={years}
               city={city}
@@ -777,7 +777,7 @@ function ProProfile() {
                                 min={priceBounds(s).min}
                                 max={priceBounds(s).max}
                                 rangePending={priceRangePending(s)}
-                                rangeError={(isCompanionHourly(s) && companionRangeQ.isError) || (isElderHourly(s) && careSnapshotQ.isError)}
+                                rangeError={(isCompanionHourly(s) && readFailed(companionRangeQ)) || (isElderHourly(s) && readFailed(careSnapshotQ))}
                                 onRetryRange={() => { void companionRangeQ.refetch(); void careSnapshotQ.refetch(); }}
                                 livePrice={currentOverride ?? null}
                                 pendingPrice={myPendingPrice.get(s.id) ?? null}

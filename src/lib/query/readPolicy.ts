@@ -185,3 +185,14 @@ export function applyReadPolicy<C extends PolicyClient>(client: C): C {
 export function readFailed(query: { isError: boolean; data?: unknown }): boolean {
   return query.isError && query.data == null;
 }
+
+/**
+ * There is an answer to show, even when the last refresh failed. Wait with this, not with
+ * `isSuccess`: after a failed refresh React Query keeps the data but `isSuccess` is false, so
+ * the page would go blank or load forever. With {@link readFailed} it covers every state:
+ * failed, answered, or still loading. Keep `isSuccess` where only a fresh read is safe
+ * (checkout, payment and one-time writes).
+ */
+export function hasAnswer(query: { isSuccess: boolean; data?: unknown }): boolean {
+  return query.isSuccess || query.data != null;
+}

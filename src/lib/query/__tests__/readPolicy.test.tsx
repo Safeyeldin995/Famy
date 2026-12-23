@@ -7,7 +7,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { onlineManager, QueryObserver, type QueryClient } from "@tanstack/react-query";
 import { createAppQueryClient } from "@/lib/query/appQueryClient";
-import { readFailed, readWithRetry } from "@/lib/query/readPolicy";
+import { hasAnswer, readFailed, readWithRetry } from "@/lib/query/readPolicy";
 
 vi.stubEnv("VITE_SUPABASE_URL", "http://127.0.0.1:54321");
 vi.stubEnv("VITE_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_test");
@@ -221,6 +221,34 @@ describe("a failed refresh", () => {
     // An old "none" is not something to keep: there may be a payment or a review by now.
     expect(readFailed({ isError: true, data: null })).toBe(true);
     expect(readFailed({ isError: false, data: null })).toBe(false);
+  });
+});
+
+describe("the three states of a read", () => {
+  const states = (observer: ReturnType<typeof watch>) => {
+    const result = observer.getCurrentResult();
+    return { failed: readFailed(result), answered: hasAnswer(result), isSuccess: result.isSuccess };
+  };
+
+  it("keeps the answer after a failed refresh, when isSuccess turns false", async () => {
+    fetchMock.mockImplementation(async () => json(200, [{ id: "b1" }]));
+    const observer = watch();
+    expect(states(observer)).toEqual({ failed: false, answered: false, isSuccess: false });
+    await timeToSettle(observer);
+    expect(states(observer)).toEqual({ failed: false, answered: true, isSuccess: true });
+    fetchMock.mockImplementation(async () => json(400, { code: "P0001", message: "no" }));
+    await observer.refetch();
+    expect(states(observer)).toEqual({ failed: false, answered: true, isSuccess: false });
+  });
+
+  it("null is an answer until a refresh fails, then it is a failure, never loading", async () => {
+    fetchMock.mockImplementation(async () => json(200, []));
+    const observer = watch();
+    await timeToSettle(observer);
+    expect(states(observer)).toEqual({ failed: false, answered: true, isSuccess: true });
+    fetchMock.mockImplementation(async () => json(400, { code: "P0001", message: "no" }));
+    await observer.refetch();
+    expect(states(observer)).toEqual({ failed: true, answered: false, isSuccess: false });
   });
 });
 

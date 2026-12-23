@@ -1,4 +1,4 @@
-import { readFailed } from "@shared/query/readPolicy";
+import { hasAnswer, readFailed } from "@shared/query/readPolicy";
 import type { ReactNode } from "react";
 import { ActivityIndicator, View } from "react-native";
 import { Redirect } from "expo-router";
@@ -40,7 +40,7 @@ export function ProviderGate({ children }: { children: ReactNode }) {
       </View>
     );
   }
-  if (!q.isSuccess) return null;
+  if (!hasAnswer(q)) return null;
   if (!allowed) {
     return <Redirect href={providerStatusNativePath(!!provider, status)} />;
   }

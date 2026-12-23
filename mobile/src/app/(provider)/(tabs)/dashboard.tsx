@@ -1,4 +1,4 @@
-import { readFailed } from "@shared/query/readPolicy";
+import { hasAnswer, readFailed } from "@shared/query/readPolicy";
 import { useMemo } from "react";
 import { Pressable, View } from "react-native";
 import { router } from "expo-router";
@@ -233,7 +233,7 @@ function ApprovedDashboard() {
           <Text>{t("proHome.loadError")}</Text>
           <Button variant="secondary" label={t("common.retry")} onPress={() => void eligibilityQ.refetch()} />
         </View>
-      ) : eligibilityQ.isSuccess ? (
+      ) : hasAnswer(eligibilityQ) ? (
         <VisibilityBlock model={visibility} hasRequest={pending.length > 0} />
       ) : null}
       <QueryState query={bookingsQ}>
