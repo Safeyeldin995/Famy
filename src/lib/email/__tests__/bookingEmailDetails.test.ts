@@ -7,6 +7,7 @@ import {
   type BookingEmailFacts,
 } from "../bookingEmailDetails";
 import {
+  classifySendFailure,
   runEmailWorker,
   type ClaimedEmailRow,
   type EmailWorkerDeps,
@@ -44,7 +45,8 @@ function row(overrides: Partial<ClaimedEmailRow> = {}): ClaimedEmailRow {
 async function sendOne(
   claimed: ClaimedEmailRow,
   loader?: EmailWorkerDeps["bookingFactsFor"],
-): Promise<{ html: string; text: string; subject: string }> {
+  report?: EmailWorkerDeps["reportDetailsProblem"],
+): Promise<Parameters<EmailWorkerDeps["send"]>[0]> {
   const batches = [[claimed], []];
   const send = vi.fn<EmailWorkerDeps["send"]>(async () => ({ ok: true, id: "msg_1" }));
   const complete = vi.fn<EmailWorkerDeps["complete"]>(async () => {});
@@ -55,6 +57,7 @@ async function sendOne(
     send,
     env: { apiKey: "re_test", from: "Famy <n@famy.example>", siteOrigin: ORIGIN },
     bookingFactsFor: loader,
+    reportDetailsProblem: report,
   });
   expect(complete).toHaveBeenCalledWith("row-1", "sent", null, "msg_1");
   return send.mock.calls[0]![0];
@@ -225,8 +228,71 @@ describe("loadBookingEmailFacts", () => {
     expect(selected).not.toHaveProperty("profiles");
   });
 
-  it("throws on a read error so the worker falls back to today's text", async () => {
-    const { admin } = fakeAdmin({ notifications: { data: null, error: { message: "x" } } });
-    await expect(loadBookingEmailFacts(admin, ["n-1"])).rejects.toThrow();
+  it("reports a failed read by code, without the database message", async () => {
+    const booking = { id: "n-1", type: "reschedule_requested", booking_id: "b-1" };
+    const notifications = { data: [{ ...booking, payload: { request_id: "r-1" } }], error: null };
+    const failure = { data: null, error: { message: "secret detail" } };
+    const read = async (tables: Parameters<typeof fakeAdmin>[0]) => {
+      const codes: string[] = [];
+      const facts = await loadBookingEmailFacts(fakeAdmin(tables).admin, ["n-1"], (code) => {
+        codes.push(code);
+      });
+      return { codes, size: facts.size };
+    };
+    expect(await read({ notifications: failure })).toEqual({
+      codes: ["notifications_read_failed"],
+      size: 0,
+    });
+    expect(await read({ notifications, bookings: failure })).toEqual({
+      codes: ["bookings_read_failed"],
+      size: 0,
+    });
+    expect(await read({ notifications })).toEqual({ codes: ["booking_missing"], size: 0 });
+    const service = { name_ar: "x", name_en: "x" };
+    const bookings = { data: [{ id: "b-1", start_at: FACTS.startAt, service }], error: null };
+    // The booking's own time is still shown when only the reschedule read fails.
+    expect(await read({ notifications, bookings, booking_reschedule_requests: failure })).toEqual({
+      codes: ["reschedule_read_failed"],
+      size: 1,
+    });
+  });
+});
+
+describe("a missing lookup leaves a trace and a retry is never a false failure", () => {
+  it("reports the problem once per batch with no personal data", async () => {
+    const report = vi.fn<NonNullable<EmailWorkerDeps["reportDetailsProblem"]>>(async () => {});
+    const claimed = row();
+    await sendOne(
+      claimed,
+      async () => {
+        throw new Error(`failed for ${claimed.to_email}`);
+      },
+      report,
+    );
+    expect(report.mock.calls).toEqual([
+      ["Booking details missing from emails: lookup_failed (batch of 1)"],
+    ]);
+    // A monitoring failure does not stop the email either.
+    await sendOne(
+      claimed,
+      async (_ids, problem) => {
+        problem("bookings_read_failed");
+        return new Map();
+      },
+      async () => {
+        throw new Error("down");
+      },
+    );
+  });
+
+  it("same message keeps its key; a changed message gets a new one", async () => {
+    const withDetails = async () => new Map([["n-1", FACTS]]);
+    const first = await sendOne(row(), withDetails);
+    const repeat = await sendOne(row({ attempts: 1 }), withDetails);
+    const changed = await sendOne(row({ attempts: 1 }), async () => new Map());
+    expect(repeat.idempotencyKey).toBe(first.idempotencyKey);
+    expect(changed.idempotencyKey).not.toBe(first.idempotencyKey);
+    expect(first.idempotencyKey.length).toBeLessThanOrEqual(256);
+    expect(classifySendFailure(409).result).toBe("retry");
   });
 });

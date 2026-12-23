@@ -81,10 +81,14 @@ function requestIdOf(payload: unknown): string | null {
   return typeof id === "string" && id ? id : null;
 }
 
-/** Reads the facts for a batch of notifications, keyed by notification id. */
+/**
+ * Reads the facts for a batch of notifications, keyed by notification id.
+ * Every read that fails is reported by a fixed code, so it leaves a trace.
+ */
 export async function loadBookingEmailFacts(
   admin: SupabaseClient<Database>,
   notificationIds: string[],
+  reportProblem: (code: string) => void = () => {},
 ): Promise<Map<string, BookingEmailFacts>> {
   const facts = new Map<string, BookingEmailFacts>();
   if (!notificationIds.length) return facts;
@@ -95,7 +99,7 @@ export async function loadBookingEmailFacts(
     .in("id", notificationIds)
     .not("booking_id", "is", null)
     .abortSignal(AbortSignal.timeout(READ_TIMEOUT_MS));
-  if (error) throw new Error("notifications_read_failed");
+  if (error) reportProblem("notifications_read_failed");
   if (!notifications?.length) return facts;
 
   const bookingIds = [...new Set(notifications.flatMap((n) => n.booking_id ?? []))];
@@ -104,24 +108,32 @@ export async function loadBookingEmailFacts(
     .select("id, start_at, service:services(name_ar, name_en)")
     .in("id", bookingIds)
     .abortSignal(AbortSignal.timeout(READ_TIMEOUT_MS));
-  if (bookingsError) throw new Error("bookings_read_failed");
+  if (bookingsError) {
+    reportProblem("bookings_read_failed");
+    return facts;
+  }
   const bookingById = new Map((bookings ?? []).map((b) => [b.id, b]));
 
   const requestIds = notifications.flatMap((n) =>
     n.type.startsWith("reschedule_") ? (requestIdOf(n.payload) ?? []) : [],
   );
-  const { data: requests } = requestIds.length
+  const { data: requests, error: requestsError } = requestIds.length
     ? await admin
         .from("booking_reschedule_requests")
         .select("id, booking_id, original_start_at, proposed_start_at")
         .in("id", requestIds)
         .abortSignal(AbortSignal.timeout(READ_TIMEOUT_MS))
-    : { data: null };
+    : { data: null, error: null };
+  if (requestsError) reportProblem("reschedule_read_failed");
   const requestById = new Map((requests ?? []).map((r) => [r.id, r]));
 
   for (const n of notifications) {
     const booking = n.booking_id ? bookingById.get(n.booking_id) : undefined;
-    if (!booking) continue;
+    if (!booking) {
+      reportProblem("booking_missing");
+      continue;
+    }
+    if (!booking.service) reportProblem("service_missing");
     const request = requestById.get(requestIdOf(n.payload) ?? "");
     facts.set(n.id, {
       serviceNameAr: booking.service?.name_ar ?? null,

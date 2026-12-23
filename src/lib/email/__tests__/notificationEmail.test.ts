@@ -323,7 +323,7 @@ describe("email worker", () => {
     expect(send).toHaveBeenCalledWith(
       expect.objectContaining({
         to: "parent@example.com",
-        idempotencyKey: "famy-notification-n-1",
+        idempotencyKey: expect.stringMatching(/^famy-notification-n-1-[0-9a-f]{32}$/),
       }),
     );
     expect(complete).toHaveBeenCalledWith("row-1", "sent", null, "msg_1");
