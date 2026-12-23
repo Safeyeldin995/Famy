@@ -7,7 +7,8 @@
 # Every step is logged to stdout, and the results table is printed at the end.
 #
 # Usage: run-emulator-flows.sh <apk> <out-dir> <flows-dir> <flow list (space separated)>
-# The special flow "13-sign-up-code" reads the newest mock OTP from $WEB_LOG.
+# The special flow "13-sign-up-code" reads the newest mock OTP from $WEB_LOG;
+# 27 and 28 get sessions minted by qa/local-ci/emulator-oauth-session.mjs.
 # DRY_RUN=1 checks the arguments and the flow files without adb or Maestro.
 set -uo pipefail
 
@@ -100,24 +101,46 @@ for flow in "${FLOWS[@]}"; do
     extra_env+=(-e "MAESTRO_OTP=$code")
   fi
 
+  # 27 and 28 open famy://auth/callback with real sessions minted for seeded
+  # users on the loopback stack (never QA or Production: the minting script
+  # refuses any other stack). 28 also needs a second user, the tutor.
   oauth_tokens=()
-  if [ "$flow" = "27-oauth-callback-session" ]; then
-    # A real session for the seeded customer on the loopback stack (never QA or
-    # Production: the minting script refuses any other stack).
+  mint_ok=1
+  case "$flow" in
+    27-oauth-callback-session) mint_roles=(customer) ;;
+    28-oauth-callback-no-pending) mint_roles=(customer tutor) ;;
+    *) mint_roles=() ;;
+  esac
+  for role in "${mint_roles[@]}"; do
+    pair=()
     if [ "$DRY_RUN" = "1" ]; then
-      oauth_tokens=(dry-run-access dry-run-refresh)
+      pair=("dry-run-$role-access" "dry-run-$role-refresh")
     else
-      read -r -a oauth_tokens < <(node qa/local-ci/emulator-oauth-session.mjs 2>"$dir/mint.log") || true
+      read -r -a pair < <(node qa/local-ci/emulator-oauth-session.mjs "$role" 2>>"$dir/mint.log") || true
     fi
-    if [ "${#oauth_tokens[@]}" -ne 2 ]; then
-      log "could not mint the customer session for the callback link:"
+    if [ "${#pair[@]}" -ne 2 ]; then
+      log "could not mint the $role session for the callback link:"
       sed 's/^/    /' "$dir/mint.log" 2>/dev/null || true
-      printf '%s\tfailed\tcould not mint a ci-local session\n' "$flow" >> "$RESULTS"
-      any_failed=1
-      continue
+      mint_ok=0
+      break
     fi
-    log "minted a ci-local customer session for the callback link"
-    extra_env+=(-e "CI_OAUTH_ACCESS_TOKEN=${oauth_tokens[0]}" -e "CI_OAUTH_REFRESH_TOKEN=${oauth_tokens[1]}")
+    # Hide both tokens in the GitHub Actions log, whatever prints them.
+    if [ "$DRY_RUN" != "1" ]; then
+      echo "::add-mask::${pair[0]}"
+      echo "::add-mask::${pair[1]}"
+    fi
+    oauth_tokens+=("${pair[@]}")
+    if [ "$role" = "customer" ]; then
+      extra_env+=(-e "CI_OAUTH_ACCESS_TOKEN=${pair[0]}" -e "CI_OAUTH_REFRESH_TOKEN=${pair[1]}")
+    else
+      extra_env+=(-e "CI_OAUTH_OTHER_ACCESS_TOKEN=${pair[0]}" -e "CI_OAUTH_OTHER_REFRESH_TOKEN=${pair[1]}")
+    fi
+    log "minted a ci-local $role session for the callback link"
+  done
+  if [ "$mint_ok" -ne 1 ]; then
+    printf '%s\tfailed\tcould not mint a ci-local session\n' "$flow" >> "$RESULTS"
+    any_failed=1
+    continue
   fi
 
   if [ "$DRY_RUN" = "1" ]; then
@@ -156,11 +179,11 @@ for flow in "${FLOWS[@]}"; do
   if [ -n "$latest_debug" ]; then cp -r "$latest_debug" "$dir/maestro-debug" 2>/dev/null || true; fi
 
   # Keep the minted tokens out of the uploaded artifact (Maestro logs the link).
-  if [ "${#oauth_tokens[@]}" -eq 2 ]; then
-    grep -rlF -e "${oauth_tokens[0]}" -e "${oauth_tokens[1]}" "$dir" 2>/dev/null | while read -r f; do
-      sed -i -e "s|${oauth_tokens[0]}|<access-token>|g" -e "s|${oauth_tokens[1]}|<refresh-token>|g" "$f"
+  for token in "${oauth_tokens[@]}"; do
+    grep -rlF -e "$token" "$dir" 2>/dev/null | while read -r f; do
+      sed -i -e "s|${token}|<token>|g" "$f"
     done
-  fi
+  done
 
   note=""
   if [ -s "$dir/crashes.txt" ]; then

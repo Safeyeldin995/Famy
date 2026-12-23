@@ -11,8 +11,14 @@ import * as Linking from "expo-linking";
 let latestAuthUrl: string | null = null;
 let installed = false;
 
-function isAuthCallbackUrl(url: string): boolean {
-  return /auth\/callback/.test(url);
+const AUTH_CALLBACK_URL = "famy://auth/callback";
+
+/** Exactly famy://auth/callback, optionally followed by ?query or #fragment. */
+export function isAuthCallbackUrl(url: string): boolean {
+  const trimmed = url.trim();
+  if (!trimmed.startsWith(AUTH_CALLBACK_URL)) return false;
+  const next = trimmed.charAt(AUTH_CALLBACK_URL.length);
+  return next === "" || next === "?" || next === "#";
 }
 
 export function installIncomingAuthUrlCapture(): void {

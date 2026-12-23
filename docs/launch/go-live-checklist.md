@@ -26,13 +26,13 @@ Steps:
 
 ## 2. Store links (`settings.store_links`)
 
-The website badges and the app's "update the app" button read the row `store_links` in the `settings` table (`{"play_url": "", "app_store_url": ""}` until set). Empty links show «قريبا» on the website.
+The website badges and the app's "update the app" button read the row `store_links` in the `settings` table (`{"play_url": "", "app_store_url": ""}` until set). While both are empty, the home page shows no store badges, only the line «التطبيق قريبا على Google Play و App Store» (`src/routes/index.tsx`, `<StoreBadges availableOnly />`). Badges marked «قريبا» appear only on the provider share page (`ProviderWebShare`).
 
 1. When each store page is live, copy its public URL:
    - Google Play: `https://play.google.com/store/apps/details?id=com.famy.app`, as Play Console shows it.
    - App Store: the `https://apps.apple.com/...` link from App Store Connect → App Information → **View on App Store**.
 2. Set them in the admin: **famyeg.com/admin/settings → «روابط تحميل المتجر»** (Store download links) → Google Play link and App Store link → Save. The form accepts only `https://play.google.com/...` and `https://apps.apple.com/...` links.
-3. Verify: the home page `https://famyeg.com/` shows the store badges instead of «قريبا», and each badge opens the right store page.
+3. Verify: the home page `https://famyeg.com/` now shows a badge for each store that has a link (a store with no link has no badge there), in place of the line «التطبيق قريبا على …», and each badge opens the right store page. On a provider share page (`https://famyeg.com/p/<id>`) the same badges no longer say «قريبا».
 
 ## 3. App links: `ANDROID_APP_LINK_SHA256` and `APPLE_APP_LINK_TEAM_ID` (#633)
 

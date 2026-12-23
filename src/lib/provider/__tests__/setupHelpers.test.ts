@@ -1,10 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   defaultWorkingHours,
   hasSharedWorkingHours,
   setSharedWorkingHours,
   mergeExperiencePayload,
   mergeReferencesPayload,
+  DEFAULT_HOURS_RETRY_DELAY_MS,
   saveDefaultHoursWithRetry,
   setupDateOfBirth,
   workingHoursMissing,
@@ -130,26 +131,36 @@ it("detects a fixed-start full-day gap and merges only overlapping intervals", (
 });
 
 describe("saveDefaultHoursWithRetry", () => {
-  it("saves on the first try", async () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+  it("saves on the first try without waiting", async () => {
     let calls = 0;
     await expect(saveDefaultHoursWithRetry(async () => { calls += 1; })).resolves.toBe(true);
     expect(calls).toBe(1);
   });
-  it("retries once after a failure", async () => {
+  it("waits about a second, then retries once after a failure", async () => {
+    vi.useFakeTimers();
     let calls = 0;
-    const ok = await saveDefaultHoursWithRetry(async () => {
+    const done = saveDefaultHoursWithRetry(async () => {
       calls += 1;
       if (calls === 1) throw new Error("network");
     });
-    expect(ok).toBe(true);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(calls).toBe(1);
+    await vi.advanceTimersByTimeAsync(DEFAULT_HOURS_RETRY_DELAY_MS - 1);
+    expect(calls).toBe(1);
+    await vi.advanceTimersByTimeAsync(1);
+    await expect(done).resolves.toBe(true);
     expect(calls).toBe(2);
+    expect(DEFAULT_HOURS_RETRY_DELAY_MS).toBe(1000);
   });
   it("gives up after the retry, so the status screen asks for the hours", async () => {
     let calls = 0;
     const ok = await saveDefaultHoursWithRetry(async () => {
       calls += 1;
       throw new Error("network");
-    });
+    }, 0);
     expect(ok).toBe(false);
     expect(calls).toBe(2);
   });

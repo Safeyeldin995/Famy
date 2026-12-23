@@ -18,11 +18,15 @@ function pathnameAndSearch(rawPath: string): { pathname: string; search: string 
   } catch {
     // Fall through: treat as a path fragment.
   }
-  const q = trimmed.indexOf("?");
+  // The fragment never reaches a route: it can carry sign-in tokens.
+  const hashAt = trimmed.indexOf("#");
+  const withoutHash = hashAt >= 0 ? trimmed.slice(0, hashAt) : trimmed;
+  const q = withoutHash.indexOf("?");
   if (q >= 0) {
-    return { pathname: trimmed.slice(0, q) || "/", search: trimmed.slice(q) };
+    return { pathname: withoutHash.slice(0, q) || "/", search: withoutHash.slice(q) };
   }
-  return { pathname: trimmed.startsWith("/") ? trimmed : `/${trimmed}`, search: "" };
+  if (!withoutHash) return { pathname: "/", search: "" };
+  return { pathname: withoutHash.startsWith("/") ? withoutHash : `/${withoutHash}`, search: "" };
 }
 
 function isUniversalHost(hostname: string): boolean {

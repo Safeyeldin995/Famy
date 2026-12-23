@@ -1,0 +1,64 @@
+# Login CSRF guard: a famy://auth/callback#access_token=… link that arrives
+# when the app did not start a sign-in must sign nobody in and must never
+# replace the current session. Runs right after 27 (the customer is signed in).
+# The runner mints real sessions on the throwaway stack: the customer's in
+# CI_OAUTH_ACCESS_TOKEN / CI_OAUTH_REFRESH_TOKEN and the seeded tutor's in
+# CI_OAUTH_OTHER_ACCESS_TOKEN / CI_OAUTH_OTHER_REFRESH_TOKEN
+# (qa/local-ci/emulator-oauth-session.mjs).
+appId: com.famy.app
+name: A callback link with no sign-in in progress signs nobody in
+---
+# 1. Signed in as the customer: a bare link with the tutor's session.
+- launchApp
+- runFlow: _dismiss-system-dialogs.yaml
+- extendedWaitUntil:
+    visible:
+      id: "tab-profile"
+    timeout: 30000
+- openLink: "famy://auth/callback#access_token=${CI_OAUTH_OTHER_ACCESS_TOKEN}&expires_in=3600&refresh_token=${CI_OAUTH_OTHER_REFRESH_TOKEN}&token_type=bearer"
+- extendedWaitUntil:
+    visible:
+      id: "oauth-callback-failed"
+    timeout: 20000
+- takeScreenshot: oauth-no-pending-signed-in
+- tapOn:
+    id: "oauth-callback-continue"
+- extendedWaitUntil:
+    visible:
+      id: "tab-profile"
+    timeout: 30000
+- assertNotVisible:
+    id: "pro-tab-profile"
+# A cold start reads the stored session: still the customer, not the tutor.
+- stopApp
+- launchApp
+- runFlow: _dismiss-system-dialogs.yaml
+- extendedWaitUntil:
+    visible:
+      id: "home-door-quran"
+    timeout: 30000
+- assertNotVisible:
+    id: "pro-tab-profile"
+- takeScreenshot: oauth-no-pending-still-customer
+# 2. Signed out, clean install: a bare link with the customer's session.
+- runFlow: _first-run.yaml
+- openLink: "famy://auth/callback#access_token=${CI_OAUTH_ACCESS_TOKEN}&expires_in=3600&refresh_token=${CI_OAUTH_REFRESH_TOKEN}&token_type=bearer"
+- extendedWaitUntil:
+    visible:
+      id: "oauth-callback-failed"
+    timeout: 20000
+- takeScreenshot: oauth-no-pending-signed-out
+- tapOn:
+    id: "oauth-callback-continue"
+- extendedWaitUntil:
+    visible:
+      id: "auth-phone-input"
+    timeout: 30000
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "auth-phone-input"
+    timeout: 30000
+- assertNotVisible:
+    id: "tab-profile"

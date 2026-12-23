@@ -16,7 +16,12 @@ import { oauthProviderQueryParams } from "@shared/auth/oauthProviderOptions";
 import { mobileAppleSignInConfiguredFromEnv } from "./mobileAppleSignIn";
 import { startAppleAuthorizationCodeCapture } from "./appleTokenCapture";
 import { OAUTH_MISSING_TOKENS, OAuthCallbackError } from "./oauthCallbackUrl";
-import { completeOAuthSessionFromUrl } from "./oauthCallbackSession";
+import {
+  completeOAuthSessionFromUrl,
+  trackMobileOAuthBrowserSignIn,
+} from "./oauthCallbackSession";
+import { takeIncomingAuthUrl } from "./incomingAuthUrl";
+import { clearOAuthSignInPending, markOAuthSignInPending } from "./oauthPendingSignIn";
 import { appConfig, supabase } from "@/lib/supabase";
 
 type Extra = {
@@ -59,7 +64,11 @@ export function showAppleSignInOnMobile() {
 }
 
 /** Google (and Apple on Android) via system browser + deep link back into the app. */
-export async function signInWithMobileOAuthBrowser(provider: OAuthProvider) {
+export function signInWithMobileOAuthBrowser(provider: OAuthProvider): Promise<void> {
+  return trackMobileOAuthBrowserSignIn(runMobileOAuthBrowser(provider));
+}
+
+async function runMobileOAuthBrowser(provider: OAuthProvider) {
   const redirectTo = mobileOAuthRedirectUrl(String(appScheme()));
   const queryParams = oauthProviderQueryParams(provider);
   const { data, error } = await supabase.auth.signInWithOAuth({
@@ -73,11 +82,20 @@ export async function signInWithMobileOAuthBrowser(provider: OAuthProvider) {
   if (error) throw error;
   if (!data.url) throw new Error("OAUTH_NO_URL");
 
+  // Stored before the browser opens and kept if Android kills the app meanwhile:
+  // the callback link is accepted only while this flag is there.
+  await markOAuthSignInPending();
   const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
   if (result.type !== "success" || !result.url) {
+    // "cancel" is the person closing the sign-in. On Android a "dismiss" can
+    // win the race against the redirect, so the flag stays for the callback screen.
+    if (result.type === "cancel") await clearOAuthSignInPending();
     throw new Error(result.type === "cancel" ? "OAUTH_CANCELLED" : "OAUTH_FAILED");
   }
-  if (!(await completeOAuthSessionFromUrl(result.url))) {
+  const outcome = await completeOAuthSessionFromUrl(result.url);
+  // This redirect is handled: the callback screen must not pick it up again.
+  takeIncomingAuthUrl();
+  if (outcome === "no_tokens") {
     throw new OAuthCallbackError(OAUTH_MISSING_TOKENS);
   }
 }

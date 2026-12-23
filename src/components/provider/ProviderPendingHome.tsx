@@ -34,7 +34,7 @@ import { QueryError } from "@/components/famio/QueryError";
 import { useProviderAvailability } from "@/lib/db/provider-queries";
 import { workingHoursMissing, workingHoursState } from "@/lib/provider/setupHelpers";
 import { ProfileAvatar } from "./ProfileAvatar";
-import { ReviewBlock } from "./ProviderHome";
+import { HoursMissingNotice, ReviewBlock } from "./ProviderHome";
 import { pendingHomeModel, type PendingHomeData } from "@/lib/provider/pendingHomeModel";
 import { useMyCredentials } from "@/lib/db/credential-queries";
 import "@/components/famio/providerApply.css";
@@ -98,6 +98,7 @@ export function PendingHomeView({
         <h2 className="text-base font-bold">{t("providerChanges.title")}</h2>
         <p className="mt-2 whitespace-pre-wrap break-words">{changes.reason || t("providerChanges.reasonFallback")}</p>
       </div> : null}
+      {changes && hoursMissing ? <HoursMissingNotice /> : null}
       {!changes ? <ReviewBlock hoursMissing={hoursMissing} /> : null}
       {changes ? <ul className="apply-list">
         {changes && (changesModel.applicationItems.some((i) => i.highlighted) ? changesModel.applicationItems.filter((i) => i.highlighted) : changesModel.applicationItems).map(({ key, step, done, highlighted }) => {

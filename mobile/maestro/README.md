@@ -22,7 +22,8 @@ Journeys (`mobile/maestro/journeys`):
 | Flow | Checks |
 |---|---|
 | 10-first-run | splash, the 3 onboarding slides, language switch, login |
-| 27-oauth-callback-session | Google sign-in after the Google page: from a clean install, opens `famy://auth/callback#access_token=…&refresh_token=…` with a real session the runner mints for the seeded customer (`qa/local-ci/emulator-oauth-session.mjs`), and lands on the customer home. The tokens are masked in the uploaded results. A real Google account login still needs a person on a real device |
+| 27-oauth-callback-session | Google sign-in after the Google page: from a clean install, taps the real Google button (it saves the pending sign-in and opens the browser; the local stack has no Google provider, so Back closes the page), then opens `famy://auth/callback#access_token=…&refresh_token=…` with a real session the runner mints for the seeded customer (`qa/local-ci/emulator-oauth-session.mjs`), and lands on the customer home. The tokens are masked in the log and the uploaded results. A real Google account login still needs a person on a real device |
+| 28-oauth-callback-no-pending | Login CSRF guard: with no sign-in started in the app, a bare callback link signs nobody in. Signed in as the customer, a link with the tutor's session shows the neutral error and the customer stays signed in (also after a cold start); after a clean install, a link with the customer's session shows the error and the app stays on login |
 | 11-sign-in-leading-zero | customer signs in typing `010…` with the leading 0 |
 | 12/13-sign-up | new customer, phone with leading 0, code read from the local server log |
 | 14-four-doors | Quran, music, languages, babysitting open with their own titles and list the seeded provider |

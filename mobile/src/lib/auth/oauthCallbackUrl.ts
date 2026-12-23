@@ -20,6 +20,9 @@ export type OAuthCallbackParse =
 /** Error the app raises itself when the URL has only half a session. */
 export const OAUTH_MISSING_TOKENS = "missing_tokens";
 
+/** A callback link arrived when this phone had not started a sign-in (oauthPendingSignIn.ts). */
+export const OAUTH_NOT_PENDING = "not_pending";
+
 function decodeParam(value: string): string {
   // Form encoding: "+" is a space (Supabase writes error_description that way).
   const spaced = value.replace(/\+/g, " ");

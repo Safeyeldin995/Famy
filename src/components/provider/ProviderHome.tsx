@@ -39,6 +39,29 @@ export function ProHomeHello({ name, avatarUrl }: { name: string; avatarUrl?: st
   );
 }
 
+/**
+ * «حدد مواعيد عملك»: the applicant has no working hours (the default save after
+ * submit failed). Shown under review and when changes are requested, as on mobile.
+ */
+export function HoursMissingNotice() {
+  const { t } = useTranslation();
+  return (
+    <HomeCard>
+      <div role="status" data-testid="apply-hours-missing">
+        <h2 className="text-pro-18 font-extrabold">{t("providerApply.submitted.hoursMissingTitle")}</h2>
+        <p className="mt-2 text-base leading-relaxed">{t("providerApply.submitted.hoursMissingBody")}</p>
+        <Link
+          to={proPath("/pro/setup/hours") as "/pro"}
+          data-testid="apply-hours-set"
+          className="focus-ring mt-3 inline-flex min-h-12 items-center rounded-full bg-brand px-5 text-base font-extrabold text-brand-foreground"
+        >
+          {t("providerApply.submitted.hoursMissingAction")}
+        </Link>
+      </div>
+    </HomeCard>
+  );
+}
+
 /** Under review: one status block, nothing required, 3-step tracker, help row. */
 /** `hoursMissing`: no working hours saved (the default hours failed after submit). */
 export function ReviewBlock({ hoursMissing = false }: { hoursMissing?: boolean } = {}) {
@@ -65,19 +88,7 @@ export function ReviewBlock({ hoursMissing = false }: { hoursMissing?: boolean }
         </ol>
       </HomeCard>
       {hoursMissing ? (
-        <HomeCard>
-          <div role="status" data-testid="apply-hours-missing">
-            <h2 className="text-pro-18 font-extrabold">{t("providerApply.submitted.hoursMissingTitle")}</h2>
-            <p className="mt-2 text-base leading-relaxed">{t("providerApply.submitted.hoursMissingBody")}</p>
-            <Link
-              to={proPath("/pro/setup/hours") as "/pro"}
-              data-testid="apply-hours-set"
-              className="focus-ring mt-3 inline-flex min-h-12 items-center rounded-full bg-brand px-5 text-base font-extrabold text-brand-foreground"
-            >
-              {t("providerApply.submitted.hoursMissingAction")}
-            </Link>
-          </div>
-        </HomeCard>
+        <HoursMissingNotice />
       ) : (
         <HomeCard>
           <Link to={proPath("/pro/setup/hours") as "/pro"} className="focus-ring flex min-h-14 items-center justify-between gap-3">

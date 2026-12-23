@@ -86,11 +86,20 @@ export function defaultWorkingHours(): WorkingRule[] {
 }
 /**
  * Saves the default working hours after the application is sent: one try plus
- * one retry. Returns false when both fail; the applicant status screen then
+ * one retry about a second later. Returns false when both fail; the applicant status screen then
  * shows «حدد مواعيد عملك» because the provider still has no hours.
  */
-export async function saveDefaultHoursWithRetry(attempt: () => Promise<void>): Promise<boolean> {
+export const DEFAULT_HOURS_RETRY_DELAY_MS = 1000;
+
+export async function saveDefaultHoursWithRetry(
+  attempt: () => Promise<void>,
+  retryDelayMs: number = DEFAULT_HOURS_RETRY_DELAY_MS,
+): Promise<boolean> {
   for (let tries = 0; tries < 2; tries += 1) {
+    if (tries > 0) {
+      // A short pause gives a flaky connection a moment before the retry.
+      await new Promise((resolve) => setTimeout(resolve, retryDelayMs));
+    }
     try {
       await attempt();
       return true;
