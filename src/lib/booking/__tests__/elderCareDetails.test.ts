@@ -24,7 +24,7 @@ describe("elder care booking details", () => {
   });
 
   it("requires tasks, home presence and caregiver gender before continue", () => {
-    expect(elderCareAnswersReady(EMPTY_ELDER_CARE_ANSWERS, "elderly-companionship")).toBe(false);
+    expect(elderCareAnswersReady(EMPTY_ELDER_CARE_ANSWERS, "elderly-companionship", "nurse")).toBe(false);
     const ready = {
       ...EMPTY_ELDER_CARE_ANSWERS,
       needsNursing: false,
@@ -32,8 +32,8 @@ describe("elder care booking details", () => {
       homePresence: "family_present" as const,
       caregiverGender: "female" as const,
     };
-    expect(elderCareAnswersReady(ready, "elderly-companionship")).toBe(true);
-    expect(elderCareAnswersReady({ ...ready, needsNursing: null }, "elderly-companionship")).toBe(
+    expect(elderCareAnswersReady(ready, "elderly-companionship", "nurse")).toBe(true);
+    expect(elderCareAnswersReady({ ...ready, needsNursing: null }, "elderly-companionship", "nurse")).toBe(
       false,
     );
   });
@@ -46,10 +46,10 @@ describe("elder care booking details", () => {
       caregiverGender: "any" as const,
     };
     expect(
-      buildElderCareDetails({ ...base, needsNursing: true }, "elderly-companionship").needs_nursing,
+      buildElderCareDetails({ ...base, needsNursing: true }, "elderly-companionship", "nurse").needs_nursing,
     ).toBe(true);
     expect(
-      buildElderCareDetails({ ...base, needsNursing: false }, "elderly-companionship").needs_nursing,
+      buildElderCareDetails({ ...base, needsNursing: false }, "elderly-companionship", "nurse").needs_nursing,
     ).toBe(false);
   });
 
@@ -77,7 +77,7 @@ describe("elder care booking details", () => {
       homePresence: "alone" as const,
       caregiverGender: "female" as const,
     };
-    const details = buildElderCareDetails(answers, "elderly-companionship");
+    const details = buildElderCareDetails(answers, "elderly-companionship", "nurse");
     expect(details).not.toHaveProperty("address_access");
   });
 
@@ -89,7 +89,7 @@ describe("elder care booking details", () => {
       caregiverGender: "any" as const,
       addressAccess: { landmark: "Gate 2", floor: "3", hasElevator: true },
     };
-    const details = buildElderCareDetails(answers, "elderly-companionship");
+    const details = buildElderCareDetails(answers, "elderly-companionship", "nurse");
     expect(details.tasks).toEqual(["sugar"]);
     expect(details.caregiver_gender_preference).toBe("any");
     expect(details.address_access?.landmark).toBe("Gate 2");

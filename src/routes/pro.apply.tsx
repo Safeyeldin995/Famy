@@ -9,6 +9,7 @@ import { ProviderApplyFlow } from "@/components/provider/ProviderApplyFlow";
 import {
   applyBabysittingPayload,
   applyPersonalPayload,
+  careTermsToSave,
   servicesToRemove,
   type ApplyDraft,
   type ApplyService,
@@ -215,6 +216,14 @@ function ProviderApplyRoute() {
         section: "coverage",
         payload: { zone_ids: draft.mode === "online" ? [] : draft.zones },
       });
+      // The care type comes first: the server checks the services (the home nursing visit is for
+      // nurses only) and the price against it.
+      const careTerms = careTermsToSave(draft, serviceRows as ApplyService[], savedServices);
+      if (careTerms) {
+        const skills = (snapshot.data as { provider?: { elder_care_skills?: string[] | null } })
+          ?.provider?.elder_care_skills;
+        await saveProviderElderCareTerms(supabase, { care_type: careTerms, skills: skills ?? [] });
+      }
       await save.mutateAsync({ section: "services", payload: { service_ids: draft.services } });
       // Read the server rows again: a quiet autosave or a work type change may have changed them.
       const fresh = await selections.refetch();
@@ -224,15 +233,6 @@ function ProviderApplyRoute() {
           p_service_id: serviceId,
         });
         if (error) throw error;
-      }
-      // The care type comes first: the server checks the price against the range of that type.
-      if (selectedIncludesElderCare(serviceRows, draft.services) && draft.careType) {
-        const skills = (snapshot.data as { provider?: { elder_care_skills?: string[] | null } })
-          ?.provider?.elder_care_skills;
-        await saveProviderElderCareTerms(supabase, {
-          care_type: draft.careType,
-          skills: skills ?? [],
-        });
       }
       // Elder care: the gender is required before submit and approval (nurse verification).
       if (selectedIncludesElderCare(serviceRows, draft.services) && draft.gender) {

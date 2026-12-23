@@ -8,6 +8,8 @@ const KNOWN_MESSAGES: Array<[RegExp, string]> = [
   [/ELDER_CARE_SKILL_INVALID/, "common.rpcErrors.elderCareSkillInvalid"],
   [/ELDER_CARE_COMPANION_PRICE_OUT_OF_RANGE/, "common.rpcErrors.elderCareCompanionPriceOutOfRange"],
   [/ELDER_CARE_TYPE_PRICE_OUT_OF_RANGE/, "common.rpcErrors.elderCareTypePriceOutOfRange"],
+  [/ELDER_CARE_NURSE_ONLY_SERVICE/, "common.rpcErrors.elderCareNurseOnlyService"],
+  [/ELDER_CARE_OPEN_NURSING_BOOKINGS/, "common.rpcErrors.elderCareOpenNursingBookings"],
   [/Provider authorization required/i, "common.rpcErrors.providerAuthRequired"],
   [/RESCHEDULE_SLOT_OUT_OF_HOURS/, "reschedule.errors.slotOutOfHours"],
   [/RESCHEDULE_SLOT_BUSY/, "reschedule.errors.slotBusy"],
