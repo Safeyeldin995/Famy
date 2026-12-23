@@ -21,6 +21,11 @@ export function familyMemberSelectableForElderCare(
   return { ok: true };
 }
 
+/** Family members who can receive elder care. Children are never listed. */
+export function eligibleElderRecipients<T extends BookingFamilyMember>(members: T[]): T[] {
+  return members.filter((member) => familyMemberSelectableForElderCare(member).ok);
+}
+
 export function canContinueElderRecipient(
   forWhom: string,
   members: BookingFamilyMember[],

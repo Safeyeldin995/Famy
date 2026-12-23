@@ -51,7 +51,7 @@ describe("review-time elder care type and gender", () => {
       const seed = await seedDraftProvider(db);
       const elder = await queryRows<{ id: string }>(
         db,
-        `SELECT id FROM public.services WHERE slug = 'elderly-companionship' LIMIT 1`,
+        `SELECT id FROM public.services WHERE slug = 'elderly-doctor-escort' LIMIT 1`,
       );
       const elderId = elder[0].id;
       await db.exec(`

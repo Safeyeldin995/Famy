@@ -7,6 +7,17 @@ export type ElderCareTermsInput = {
   skills: string[];
 };
 
+/** «زيارة تمريض منزلية»: nurses only. The database refuses it for a companion everywhere. */
+export const NURSE_ONLY_ELDER_SERVICE = "elderly-companionship";
+
+/** False only for the nursing visit with a companion; every other service is open to both. */
+export function careTypeOffersService(
+  careType: ElderCareCareType | "" | null | undefined,
+  serviceSlug: string | null | undefined,
+): boolean {
+  return careType !== "companion" || serviceSlug !== NURSE_ONLY_ELDER_SERVICE;
+}
+
 /** Matches `public.settings` value for `elder_care_allow_companions` and the settings query. */
 export function elderCareAllowCompanionsFromSetting(value: unknown): boolean {
   if (value === true || value === "true") return true;

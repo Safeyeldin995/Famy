@@ -10,7 +10,7 @@
  * n2 runs the same flow for a customer with a saved home address (online slots must
  * still be looked up as online).
  */
-import { test, expect, snap, db } from "./fixtures";
+import { test, expect, snap, db, loadedBookingDays } from "./fixtures";
 import {
   newCustomerAccount, openAsCustomer, requestLanguageLesson, tutorAccepts, openAsLangTutor, bookingRow,
 } from "./payments-helpers";
@@ -63,6 +63,7 @@ async function rescheduleOnlineLesson(
   } else {
     await expect(page.getByTestId("booking-date-pages")).toHaveCount(0);
   }
+  await loadedBookingDays(page);
   let slotLabel = "";
   const dayCount = await days.count();
   for (let i = 1; i < dayCount && !slotLabel; i += 1) {

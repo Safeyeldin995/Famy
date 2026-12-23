@@ -4,7 +4,9 @@ import {
   CAREGIVER_GENDER_PREFERENCE,
   HOME_PRESENCE,
   companionBlockedByNursing,
-  elderTasksForService,
+  elderTasksForProvider,
+  nursingAnswerLocked,
+  settleElderCareAnswers,
   type ElderCareProviderType,
   toggleElderTask,
   type ElderCareAnswers,
@@ -14,18 +16,22 @@ import { CompanionCareNotice } from "@/components/booking/ElderCareTypeBadge";
 
 export function ElderCareBookingDetails({
   serviceSlug,
-  answers,
+  answers: rawAnswers,
   onAnswers,
   providerCareType = null,
 }: {
   serviceSlug: string | null | undefined;
   answers: ElderCareAnswers;
   onAnswers: (next: ElderCareAnswers) => void;
-  /** The chosen provider type, to warn when a companion cannot take a nursing case. */
+  /** The chosen provider type: nursing tasks are for nurses, and a companion cannot take a nursing case. */
   providerCareType?: ElderCareProviderType | null;
 }) {
   const { t } = useTranslation();
-  const tasks = elderTasksForService(serviceSlug);
+  const tasks = elderTasksForProvider(serviceSlug, providerCareType);
+  const answers = settleElderCareAnswers(rawAnswers, serviceSlug, providerCareType);
+  const change = (next: ElderCareAnswers) =>
+    onAnswers(settleElderCareAnswers(next, serviceSlug, providerCareType));
+  const nursingLocked = nursingAnswerLocked(answers, serviceSlug, providerCareType);
 
   return (
     <div className="space-y-5" id="elder-care-details">
@@ -45,14 +51,22 @@ export function ElderCareBookingDetails({
             <CheckChip
               key={String(value)}
               selected={answers.needsNursing === value}
-              onClick={() => {
-                onAnswers({ ...answers, needsNursing: value });
-              }}
+              disabled={nursingLocked && !value}
+              onClick={() => change({ ...answers, needsNursing: value })}
             >
               {t(value ? "elderCareBooking.needsNursingYes" : "elderCareBooking.needsNursingNo")}
             </CheckChip>
           ))}
         </div>
+        {nursingLocked ? (
+          <p
+            className="mt-2 text-pro-12 text-muted-foreground"
+            role="status"
+            data-testid="elder-care-nursing-locked"
+          >
+            {t("elderCareBooking.nursingLocked")}
+          </p>
+        ) : null}
         {companionBlockedByNursing(providerCareType, answers.needsNursing) ? (
           <p
             className="apply-field-error mt-2"
@@ -71,7 +85,7 @@ export function ElderCareBookingDetails({
             <CheckChip
               key={task}
               selected={answers.tasks.includes(task)}
-              onClick={() => onAnswers({ ...answers, tasks: toggleElderTask(answers.tasks, task) })}
+              onClick={() => change({ ...answers, tasks: toggleElderTask(answers.tasks, task) })}
             >
               {t(`elderCareBooking.tasks.${task}`)}
             </CheckChip>

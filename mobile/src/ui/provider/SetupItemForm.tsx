@@ -12,7 +12,7 @@ import {
   type SetupSnapshot,
   type WorkingRule,
 } from "@shared/provider/setupHelpers";
-import { ELDER_PROVIDER_SKILLS } from "@shared/booking/elderCareDetails";
+import { ELDER_PROVIDER_SKILLS, elderSkillsForCareType } from "@shared/booking/elderCareDetails";
 import {
   careTypeFromSnapshot,
   elderCareTermsInputValid,
@@ -225,7 +225,10 @@ export function SetupItemForm({
           return;
         }
         await onSave({
-          elderCareTerms: { care_type: careType, skills: elderSkills },
+          elderCareTerms: {
+            care_type: careType,
+            skills: elderSkillsForCareType(elderSkills, careType),
+          },
         });
         return;
       }
@@ -417,12 +420,17 @@ export function SetupItemForm({
               />
             ))}
           </View>
+          {careType === "companion" ? (
+            <Text size="sm" tone="muted">
+              {t("providerApply.wizard.careCompanionNoVisit")}
+            </Text>
+          ) : null}
           <Text weight="bold">{t("providerSetup.elderCareSkills")}</Text>
           <Text size="sm" tone="muted">
             {t("providerSetup.elderCareSkillsHint")}
           </Text>
           <View style={ui.wrap}>
-            {ELDER_PROVIDER_SKILLS.map((skill) => {
+            {elderSkillsForCareType(ELDER_PROVIDER_SKILLS, careType).map((skill) => {
               const selected = elderSkills.includes(skill);
               return (
                 <Button

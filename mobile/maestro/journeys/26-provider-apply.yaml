@@ -70,15 +70,8 @@ name: Provider application, steps 1 to 3 (stops before submitting)
     id: "apply-zone-.*"
 - assertVisible:
     id: "apply-services"
-# Service toggles use the service slug (apply-service-<slug>), not the category.
-- scrollUntilVisible:
-    element:
-      id: "apply-service-elderly-companionship"
-    direction: DOWN
-- tapOn:
-    id: "apply-service-elderly-companionship"
 # Companions are allowed with a price range (seed matches Production), so both care types show.
-# The care-type cards open under the selected service card, below the fold on a phone.
+# The care type is asked once, above the services.
 - scrollUntilVisible:
     element:
       id: "apply-care-companion"
@@ -91,6 +84,28 @@ name: Provider application, steps 1 to 3 (stops before submitting)
     direction: DOWN
 - assertVisible:
     id: "apply-care-nurse"
+# The home nursing visit is for nurses only: a companion is not offered it.
+- tapOn:
+    id: "apply-care-companion"
+- scrollUntilVisible:
+    element:
+      id: "apply-service-elderly-daily-assistance"
+    direction: DOWN
+- assertNotVisible:
+    id: "apply-service-elderly-companionship"
+- scrollUntilVisible:
+    element:
+      id: "apply-care-nurse"
+    direction: UP
+- tapOn:
+    id: "apply-care-nurse"
+# Service toggles use the service slug (apply-service-<slug>), not the category.
+- scrollUntilVisible:
+    element:
+      id: "apply-service-elderly-companionship"
+    direction: DOWN
+- tapOn:
+    id: "apply-service-elderly-companionship"
 # Elder care asks the gender (the server needs it before submit and approval).
 # It sits below the services list. Maestro counts a block as fully visible when
 # only its top edge shows (it measures the on-screen part), so scroll to the
