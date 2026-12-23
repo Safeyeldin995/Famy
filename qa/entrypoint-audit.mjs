@@ -121,11 +121,33 @@ export function auditQaEntrypoints(qaRoot) {
 }
 
 /**
- * @param {string} [qaRoot]
+ * Required CLI modules that the audit never scanned, for example because they
+ * live outside `QA_ENTRYPOINT_DIRS` or were renamed. A module that is not
+ * scanned cannot be checked, so it must fail the audit instead of passing
+ * silently.
+ *
+ * @param {Array<{ file: string }>} rows
+ * @param {readonly string[]} [required]
  */
-export function assertQaCliGuards(qaRoot) {
-  const violations = auditQaEntrypoints(qaRoot).filter(
-    (row) => row.guardRequired && (!row.hasGuard || !row.hasExportedMain),
+export function findUnscannedRequiredModules(rows, required = QA_CLI_GUARD_REQUIRED) {
+  const scanned = new Set(rows.map((row) => row.file));
+  return required.filter((file) => !scanned.has(file));
+}
+
+/**
+ * @param {string} [qaRoot]
+ * @param {readonly string[]} [required] Defaults to `QA_CLI_GUARD_REQUIRED`.
+ */
+export function assertQaCliGuards(qaRoot, required = QA_CLI_GUARD_REQUIRED) {
+  const rows = auditQaEntrypoints(qaRoot);
+  const unscanned = findUnscannedRequiredModules(rows, required);
+  if (unscanned.length) {
+    throw new Error(
+      `[qa-entrypoint-audit] required CLI module not found in the scanned folders (${QA_ENTRYPOINT_DIRS.map((dir) => dir || "qa/").join(", ")}): ${unscanned.join(", ")}. Move it into a scanned folder or add its folder to QA_ENTRYPOINT_DIRS.`,
+    );
+  }
+  const violations = rows.filter(
+    (row) => required.includes(row.file) && (!row.hasGuard || !row.hasExportedMain),
   );
   if (violations.length) {
     throw new Error(

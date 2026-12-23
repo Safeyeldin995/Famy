@@ -9,6 +9,7 @@ import { isDirectExecution } from "../cli-entrypoint.mjs";
 import {
   assertQaCliGuards,
   auditQaEntrypoints,
+  findUnscannedRequiredModules,
   QA_CLI_GUARD_REQUIRED,
 } from "../entrypoint-audit.mjs";
 import {
@@ -87,6 +88,25 @@ describe("cli entrypoint guards", () => {
       "run-with-qa-env.mjs",
       "verify-onboarding-privileges.mjs",
     ]);
+  });
+
+  it("scans every module in QA_CLI_GUARD_REQUIRED", () => {
+    const rows = auditQaEntrypoints(path.join(REPO_ROOT, "qa"));
+    const scanned = rows.map((row) => row.file);
+    for (const file of QA_CLI_GUARD_REQUIRED) {
+      expect(scanned).toContain(file);
+    }
+    expect(findUnscannedRequiredModules(rows)).toEqual([]);
+    expect(rows.filter((row) => row.guardRequired).map((row) => row.file).sort()).toEqual(
+      [...QA_CLI_GUARD_REQUIRED].sort(),
+    );
+  });
+
+  it("fails clearly when a required CLI module is not scanned", () => {
+    const missing = "not-a-real-folder/missing-cli.mjs";
+    expect(() =>
+      assertQaCliGuards(path.join(REPO_ROOT, "qa"), [...QA_CLI_GUARD_REQUIRED, missing]),
+    ).toThrow(/required CLI module not found in the scanned folders .*: not-a-real-folder\/missing-cli\.mjs/);
   });
 
   it("isDirectExecution is false for import.meta.url with fake argv entry", () => {
