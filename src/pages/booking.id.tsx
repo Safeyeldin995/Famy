@@ -1,3 +1,4 @@
+import { reviewErrorKey } from "@/lib/chat/abuseFilter";
 import { QueryError } from "@/components/famio/QueryError";
 import { readFailed } from "@/lib/query/readPolicy";
 import { cairoDateTimeLabel } from "@/lib/format/cairoTime";
@@ -705,7 +706,7 @@ export function BookingDetailContent({
                         rating,
                         comment,
                       },
-                      { onError: () => toast.error(t("bookingDetail.reviewFailed")) },
+                      { onError: (e) => toast.error(t(reviewErrorKey(e, "bookingDetail.reviewFailed"))) },
                     )
                   }
                 >
@@ -762,7 +763,7 @@ export function BookingDetailContent({
                   { bookingId: real.id, providerId: provider.id, rating, comment },
                   {
                     onSuccess: rebook,
-                    onError: () => toast.error(t("bookingDetail.reviewFailed")),
+                    onError: (e) => toast.error(t(reviewErrorKey(e, "bookingDetail.reviewFailed"))),
                   },
                 );
               } else rebook();

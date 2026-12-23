@@ -3413,6 +3413,7 @@ const ar: Translation = {
     systemUnknown: "تحديث على الحجز",
   },
   ugc: {
+    abusiveText: "في النص كلمات غير لائقة، عدله ثم أرسله",
     reportTitle: "الإبلاغ عن محتوى",
     reportThread: "الإبلاغ عن المحادثة",
     reportMessage: "الإبلاغ عن الرسالة",

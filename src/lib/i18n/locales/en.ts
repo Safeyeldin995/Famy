@@ -3481,6 +3481,7 @@ const en = {
     systemUnknown: "Booking update",
   },
   ugc: {
+    abusiveText: "This contains offensive words. Please edit it and send again",
     reportTitle: "Report content",
     reportThread: "Report conversation",
     reportMessage: "Report message",
