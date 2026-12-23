@@ -8,6 +8,7 @@ const state = vi.hoisted(() => ({
   conversation: { data: "c1" as string | null | undefined, isError: false, isFetching: false },
   rows: [] as Record<string, unknown>[],
   messagesFailed: false,
+  messagesLoading: false,
   refetch: vi.fn(),
 }));
 
@@ -22,7 +23,7 @@ vi.mock("@/integrations/supabase/client", () => ({
 vi.mock("@/lib/db/messaging", async (original) => ({
   ...(await original<typeof import("@/lib/db/messaging")>()),
   useConversationByBooking: () => ({ ...state.conversation, refetch: state.refetch }),
-  useMessages: () => ({ data: state.rows, isLoading: false, isError: state.messagesFailed }),
+  useMessages: () => ({ data: state.rows, isLoading: state.messagesLoading, isError: state.messagesFailed }),
   useSendMessage: () => ({ mutate: vi.fn(), isPending: false }),
   useMarkBookingMessagesRead: () => ({ mutate: vi.fn() }),
 }));
@@ -38,6 +39,7 @@ beforeAll(async () => {
 beforeEach(() => {
   state.conversation = { data: "c1", isError: false, isFetching: false };
   state.messagesFailed = false;
+  state.messagesLoading = false;
   state.rows = [];
   window.location.hash = "";
   scrollIntoView.mockClear();
@@ -63,6 +65,36 @@ describe("BookingChatPanel", () => {
     await panel();
     fireEvent.click(screen.getByRole("button", { name: ar.bookingChat.retry }));
     expect(state.refetch).toHaveBeenCalled();
+  });
+
+  it("lets a keyboard user reach and scroll the messages, by name", async () => {
+    await panel();
+    const log = screen.getByRole("log", { name: ar.bookingChat.title });
+    expect(log.tabIndex).toBe(0);
+    log.focus();
+    expect(document.activeElement).toBe(log);
+  });
+
+  it("announces new messages, not the history that was just loaded", async () => {
+    state.messagesLoading = true;
+    const { rerender } = await panel();
+    const log = screen.getByRole("log");
+    expect(log.getAttribute("aria-live")).toBe("off");
+    const seen: Array<string | null> = [];
+    const watch = new MutationObserver(() => {});
+    watch.observe(log, { childList: true, subtree: true, attributes: true, attributeFilter: ["aria-live"] });
+    state.messagesLoading = false;
+    state.rows = [
+      { id: "m1", message_type: "text", system_key: null, body: "مرحبا", sender_id: "x", sender_role: "customer", created_at: "2026-12-20T10:00:00Z" },
+    ];
+    const { BookingChatPanel } = await import("../BookingChatPanel");
+    rerender(<BookingChatPanel bookingId="b1" status="confirmed" viewer="provider" />);
+    for (const r of watch.takeRecords()) seen.push(r.type === "attributes" ? "live" : "content");
+    watch.disconnect();
+    // The history is in place before the list starts to announce.
+    expect(seen.indexOf("content")).toBeGreaterThanOrEqual(0);
+    expect(seen.indexOf("live")).toBeGreaterThan(seen.lastIndexOf("content"));
+    expect(log.getAttribute("aria-live")).toBe("polite");
   });
 
   it("does not print raw English for an unknown system key", async () => {

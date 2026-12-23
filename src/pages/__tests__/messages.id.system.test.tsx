@@ -65,4 +65,11 @@ describe("/messages/$id system messages", () => {
     expect(screen.getByText("تحديث على الحجز")).toBeTruthy();
     expect(screen.queryByText("Something new happened.")).toBeNull();
   });
+
+  it("lets a keyboard user reach and scroll the messages, by name", async () => {
+    messages.rows = [system("booking_confirmed", "Booking confirmed.")];
+    const { ChatContent } = await import("@/pages/messages.id");
+    render(<ChatContent conversationId="c1" />);
+    expect(screen.getByRole("log", { name: ar.bookingChat.title }).tabIndex).toBe(0);
+  });
 });

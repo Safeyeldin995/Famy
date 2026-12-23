@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Send, ShieldCheck, Lock, AlertTriangle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/famio/ui";
+import { MessageLog } from "@/components/famio/MessageLog";
 import {
   useConversationByBooking,
   useMessages,
@@ -146,7 +147,12 @@ export function BookingChatPanel({ bookingId, status, viewer, compactUnavailable
         <span className="text-xs font-bold text-muted-foreground">{t("bookingChat.title", "Booking chat")}</span>
       </div>
 
-      <div ref={scrollRef} className="max-h-80 min-h-[8rem] flex-1 space-y-2 overflow-y-auto px-3 py-3">
+      <MessageLog
+        label={t("bookingChat.title", "Booking chat")}
+        ready={!convQ.isLoading && !msgsQ.isLoading && !loadFailed}
+        scrollRef={scrollRef}
+        className="max-h-80 min-h-[8rem] flex-1 space-y-2 px-3 py-3"
+      >
         {convQ.isLoading || msgsQ.isLoading ? (
           <div className="space-y-2">
             <div className="h-10 w-2/3 animate-pulse rounded-2xl bg-surface-2" />
@@ -186,7 +192,7 @@ export function BookingChatPanel({ bookingId, status, viewer, compactUnavailable
             );
           })
         )}
-      </div>
+      </MessageLog>
 
       {phase === "readonly" && (
         <div className="border-t border-border/60 px-4 py-3 text-center text-pro-12 font-semibold text-muted-foreground">
