@@ -23,6 +23,9 @@ export const OAUTH_MISSING_TOKENS = "missing_tokens";
 /** A callback link arrived when this phone had not started a sign-in (oauthPendingSignIn.ts). */
 export const OAUTH_NOT_PENDING = "not_pending";
 
+/** Query parameter that carries the sign-in nonce in the redirect URL (oauthPendingSignIn.ts). */
+export const OAUTH_NONCE_PARAM = "oauth_nonce";
+
 function decodeParam(value: string): string {
   // Form encoding: "+" is a space (Supabase writes error_description that way).
   const spaced = value.replace(/\+/g, " ");
@@ -84,6 +87,17 @@ export function parseOAuthCallbackUrl(url: string | null | undefined): OAuthCall
   const code = read("code");
   if (code) return { kind: "code", code };
   return { kind: "empty" };
+}
+
+/**
+ * The `oauth_nonce` the app put in its redirect (oauthPendingSignIn.ts). Read
+ * from the query only: Supabase keeps the redirect's query as it was and puts
+ * the session in the fragment.
+ */
+export function readOAuthCallbackNonce(url: string | null | undefined): string | null {
+  if (!url) return null;
+  const { query } = splitUrl(url.trim());
+  return nonEmpty(parseParamString(query).get(OAUTH_NONCE_PARAM));
 }
 
 /** i18n key for the message shown when the callback carries an error. */

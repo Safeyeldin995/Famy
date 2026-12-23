@@ -4,8 +4,9 @@ import {
   OAuthCallbackError,
   oauthCallbackErrorMessageKey,
   parseOAuthCallbackUrl,
+  readOAuthCallbackNonce,
 } from "./oauthCallbackUrl";
-import { takeOAuthSignInPending } from "./oauthPendingSignIn";
+import { clearOAuthSignInPending, takeOAuthSignInPending } from "./oauthPendingSignIn";
 
 /**
  * - "applied": this call took the pending sign-in and stored the session.
@@ -33,8 +34,10 @@ function exclusive<T>(task: () => Promise<T>): Promise<T> {
  * The client runs the implicit flow, so the tokens arrive in the URL fragment
  * and go to setSession; a `?code=` (PKCE) is exchanged for forward
  * compatibility. Either is applied only when this phone started a browser
- * sign-in in the last 10 minutes (oauthPendingSignIn.ts); otherwise it throws
+ * sign-in in the last 10 minutes AND the link's `oauth_nonce` equals the nonce
+ * saved for that sign-in (oauthPendingSignIn.ts); otherwise it throws
  * OAUTH_NOT_PENDING and the current session, if any, is left as it is.
+ * An error link ends the pending sign-in before it throws.
  *
  * On Android both oauth.ts (the openAuthSessionAsync result) and the callback
  * screen receive the same redirect. The first takes the flag and applies the
@@ -45,12 +48,15 @@ export async function completeOAuthSessionFromUrl(
 ): Promise<OAuthCompletion> {
   const parsed = parseOAuthCallbackUrl(url);
   if (parsed.kind === "error") {
+    // The sign-in this phone started has failed: no later link may finish it.
+    await exclusive(clearOAuthSignInPending);
     throw new OAuthCallbackError(
       parsed.errorCode ?? parsed.error,
       oauthCallbackErrorMessageKey(parsed),
     );
   }
   if (parsed.kind === "empty") return "no_tokens";
+  const nonce = readOAuthCallbackNonce(url);
 
   const key = parsed.kind === "tokens" ? `t:${parsed.accessToken}` : `c:${parsed.code}`;
   return exclusive(async () => {
@@ -58,7 +64,7 @@ export async function completeOAuthSessionFromUrl(
       if (lastAttempt.failure) throw lastAttempt.failure;
       return "already_applied";
     }
-    if (!(await takeOAuthSignInPending())) {
+    if (!(await takeOAuthSignInPending(nonce))) {
       throw new OAuthCallbackError(OAUTH_NOT_PENDING, "oauth.notPendingBody");
     }
     let failure: OAuthCallbackError | null = null;

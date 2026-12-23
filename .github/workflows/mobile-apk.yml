@@ -233,6 +233,9 @@ jobs:
           # matches the running stack before any flow runs.
           if [ "${{ inputs.backend }}" = "ci-local" ]; then
             export FAMY_APK_BACKEND=ci-local
+            # Maestro journey 27 reads the OAuth sign-in nonce from logcat
+            # (mobile/src/lib/auth/oauth.ts); app.config.js refuses it in any other build.
+            export EXPO_PUBLIC_FAMY_CI_LOCAL_OAUTH_NONCE_LOG=1
             FAMY_APK_SUPABASE_KEY="$(node ../qa/ci/local-anon-key.mjs)"
             export FAMY_APK_SUPABASE_KEY
           fi

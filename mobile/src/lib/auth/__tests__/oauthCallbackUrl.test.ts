@@ -4,6 +4,7 @@ import {
   OAuthCallbackError,
   oauthCallbackErrorMessageKey,
   parseOAuthCallbackUrl,
+  readOAuthCallbackNonce,
 } from "../oauthCallbackUrl";
 
 // Shaped like Supabase access tokens (base64url JWT parts); not real credentials.
@@ -137,5 +138,28 @@ describe("oauthCallbackErrorMessageKey", () => {
     expect(e).toBeInstanceOf(Error);
     expect(e.message).toBe("OAUTH_CALLBACK_access_denied");
     expect(e.messageKey).toBe("oauth.deniedBody");
+  });
+});
+
+describe("readOAuthCallbackNonce", () => {
+  const N = "0123456789abcdef".repeat(4);
+  it("reads oauth_nonce from the query Supabase keeps, next to the fragment tokens", () => {
+    const url = `famy://auth/callback?oauth_nonce=${N}#access_token=${ACCESS}&refresh_token=${REFRESH}&sb=`;
+    expect(readOAuthCallbackNonce(url)).toBe(N);
+    expect(parseOAuthCallbackUrl(url)).toEqual({ kind: "tokens", accessToken: ACCESS, refreshToken: REFRESH });
+  });
+
+  it("keeps the first value, and reads it next to an error in the query", () => {
+    expect(readOAuthCallbackNonce(`famy://auth/callback?oauth_nonce=${N}&oauth_nonce=x`)).toBe(N);
+    expect(
+      readOAuthCallbackNonce(`famy://auth/callback?oauth_nonce=${N}&error=server_error#error=server_error`),
+    ).toBe(N);
+  });
+
+  it("is null when the query has no nonce, even if the fragment has one", () => {
+    expect(readOAuthCallbackNonce(`famy://auth/callback#oauth_nonce=${N}&access_token=a`)).toBeNull();
+    expect(readOAuthCallbackNonce("famy://auth/callback?oauth_nonce=")).toBeNull();
+    expect(readOAuthCallbackNonce("famy://auth/callback")).toBeNull();
+    expect(readOAuthCallbackNonce(null)).toBeNull();
   });
 });

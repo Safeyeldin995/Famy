@@ -186,11 +186,12 @@ jobs:
         run: |
           if [ "${{ inputs.backend }}" = "ci-local" ]; then
             dir=mobile/maestro/journeys
-            # Order matters: 27 signs the customer in through the Google button and the
-            # OAuth callback link from a clean install; 28 needs that session (a bare link
-            # must not replace it); 11 signs in again with the phone, and 14-19, 21-23
+            # Order matters: 27-oauth-browser-start taps the Google button from a clean
+            # install (pending sign-in with a nonce) and 27-oauth-callback-session, right
+            # after it, opens the callback link with that nonce and signs the customer in;
+            # 28 needs that session (a bare link must not replace it); 11 signs in again with the phone, and 14-19, 21-23
             # reuse that session; the provider (20) and the new sign-up (12, 13) come last.
-            all="10-first-run 27-oauth-callback-session 28-oauth-callback-no-pending 11-sign-in-leading-zero 14-four-doors 15-booking-back-button 16-cancel-shows-fee 17-payment-screen 18-online-room 19-notification-settings 22-babysitting-two-children 23-add-child 24-elder-care-booking 25-review-pay-promo 21-help-report-problem 20-provider-screens 12-sign-up-phone 13-sign-up-code 26-provider-apply"
+            all="10-first-run 27-oauth-browser-start 27-oauth-callback-session 28-oauth-callback-no-pending 11-sign-in-leading-zero 14-four-doors 15-booking-back-button 16-cancel-shows-fee 17-payment-screen 18-online-room 19-notification-settings 22-babysitting-two-children 23-add-child 24-elder-care-booking 25-review-pay-promo 21-help-report-problem 20-provider-screens 12-sign-up-phone 13-sign-up-code 26-provider-apply"
           else
             dir=mobile/maestro/flows
             all="01-customer-sign-in 02-in-person-booking-request 06-report-problem"

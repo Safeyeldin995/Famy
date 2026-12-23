@@ -1,48 +1,18 @@
-# Google sign-in, after the Google page: Supabase sends the app back to
-# famy://auth/callback with the session in the URL fragment (implicit flow).
-# The app accepts that link only while a sign-in it started is pending, so the
-# flow goes through the real Google button first: it saves the pending sign-in
-# and opens the browser. The throwaway stack has no Google provider, so that
-# page cannot finish; the flow closes it with Back, which leaves the pending
-# sign-in in place (on Android "dismiss" can race the redirect).
-# The runner then mints a real session for the seeded customer
-# (qa/local-ci/emulator-oauth-session.mjs) and passes the tokens in
-# CI_OAUTH_ACCESS_TOKEN and CI_OAUTH_REFRESH_TOKEN, as Supabase would.
+# Google sign-in, second half: after the Google page Supabase sends the app
+# back to the redirect it was given, with the session in the URL fragment
+# (implicit flow):
+#   famy://auth/callback?oauth_nonce=<nonce>#access_token=…&refresh_token=…
+# The app applies it only while the sign-in it started is pending and the
+# nonce matches. Runs right after 27-oauth-browser-start (no clearState): the
+# runner passes that attempt's nonce in CI_OAUTH_NONCE (read from the ci-local
+# APK's logcat) and a real session it mints for the seeded customer
+# (qa/local-ci/emulator-oauth-session.mjs) in CI_OAUTH_ACCESS_TOKEN and
+# CI_OAUTH_REFRESH_TOKEN, as Supabase would.
 # A real Google account login still needs a person on a real device.
 appId: com.famy.app
 name: OAuth callback link signs the customer in
 ---
-- runFlow: _first-run.yaml
-- assertVisible:
-    id: "auth-phone-input"
-- scrollUntilVisible:
-    element:
-      id: "auth-google"
-    direction: DOWN
-- tapOn:
-    id: "auth-google"
-# The Custom Tab covers the app.
-- extendedWaitUntil:
-    notVisible:
-      id: "auth-phone-input"
-    timeout: 15000
-- takeScreenshot: oauth-browser-opened
-# Back closes the browser page (Chrome may show its welcome screen first).
-- repeat:
-    while:
-      notVisible:
-        id: "auth-phone-input"
-    times: 4
-    commands:
-      - back
-      - extendedWaitUntil:
-          visible:
-            id: "auth-phone-input"
-          timeout: 5000
-          optional: true
-- assertVisible:
-    id: "auth-phone-input"
-- openLink: "famy://auth/callback#access_token=${CI_OAUTH_ACCESS_TOKEN}&expires_in=3600&refresh_token=${CI_OAUTH_REFRESH_TOKEN}&token_type=bearer&type=signup"
+- openLink: "famy://auth/callback?oauth_nonce=${CI_OAUTH_NONCE}#access_token=${CI_OAUTH_ACCESS_TOKEN}&expires_in=3600&refresh_token=${CI_OAUTH_REFRESH_TOKEN}&token_type=bearer&type=signup"
 - runFlow: _dismiss-system-dialogs.yaml
 # Android 13+ asks for notifications after sign-in.
 - runFlow:

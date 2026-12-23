@@ -27,6 +27,13 @@ additional_redirect_urls = [
   "http://127.0.0.1:8099/auth/reset-password",
   "http://localhost:8099/auth/callback",
   "http://localhost:8099/auth/reset-password",
+  # The app's Google / Apple browser sign-in returns to
+  # famy://auth/callback?oauth_nonce=<nonce>. GoTrue matches this list as a glob
+  # ('.' and '/' are separators) against the URL without its fragment, so the
+  # exact "famy://auth/callback" would refuse the query and send the session to
+  # site_url instead; "**" accepts the query. Same entry as Production
+  # (docs/launch/go-live-checklist.md).
+  "famy://auth/callback**",
 ]
 
 # Local stack only. Production enforces the same password rule from the

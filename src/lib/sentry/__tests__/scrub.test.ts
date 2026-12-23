@@ -162,6 +162,16 @@ describe("scrubSentryEvent", () => {
     expect(event.request?.url).toContain("lang=ar");
   });
 
+  it("scrubs the mobile sign-in nonce in the callback query", async () => {
+    const { scrubRequestUrl, scrubTextWithUrls } = await import("../scrub-core");
+    const nonce = "9f".repeat(32);
+    const access = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1In0.c2ln";
+    const url = `famy://auth/callback?oauth_nonce=${nonce}#access_token=${access}&refresh_token=r`;
+    expect(scrubRequestUrl(url)).not.toContain(nonce);
+    expect(scrubRequestUrl(url)).not.toContain(access);
+    expect(scrubTextWithUrls(`opened ${url}`)).not.toContain(nonce);
+  });
+
   it("scrubs fragment tokens even when the key is percent-encoded", async () => {
     const { scrubRequestUrl, scrubTextWithUrls } = await import("../scrub-core");
     const secret = "v1refreshsecret123";

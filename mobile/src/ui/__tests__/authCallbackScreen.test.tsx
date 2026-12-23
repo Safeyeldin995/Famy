@@ -6,9 +6,10 @@
  * error (by key) when the link carries an error. Native modules are mocked; the URL parsing,
  * the pending sign-in flag and completeOAuthSessionFromUrl are the real code.
  *
- * PR #979 review: a link is applied only while a sign-in started on this phone is pending
- * (login CSRF), and when oauth.ts already handled the same redirect the screen neither applies
- * it again nor shows an error, and exactly one screen navigates.
+ * PR #979 review: a link is applied only while a sign-in started on this phone is pending and
+ * the link carries that sign-in's nonce (login CSRF), an error link ends the sign-in, and when
+ * oauth.ts already handled the same redirect the screen neither applies it again nor shows an
+ * error, and exactly one screen navigates.
  */
 import { createElement, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
@@ -79,8 +80,11 @@ vi.mock("@/ui/Text", () => ({ Text: host("span") }));
 vi.mock("@/ui/theme", () => ({ colors: {}, space: {} }));
 
 const KEY = "famy.oauth.pendingSignIn";
+const NONCE = "c0ffee".repeat(10) + "abcd";
 const markPending = () =>
-  store.set(KEY, JSON.stringify({ expiresAt: Date.now() + 10 * 60 * 1000 }));
+  store.set(KEY, JSON.stringify({ expiresAt: Date.now() + 10 * 60 * 1000, nonce: NONCE }));
+/** The redirect oauth.ts asked for, as Supabase sends it back. */
+const CB = `famy://auth/callback?oauth_nonce=${NONCE}`;
 
 async function renderScreen() {
   const { default: AuthCallbackScreen } = await import("../../app/auth/callback");
@@ -117,7 +121,7 @@ describe("auth callback screen (implicit flow)", () => {
   it("stores the fragment tokens with setSession and opens the customer home", async () => {
     markPending();
     state.initialUrl =
-      "famy://auth/callback#access_token=eyJ.a.b&expires_in=3600&refresh_token=r-1&token_type=bearer";
+      `${CB}#access_token=eyJ.a.b&expires_in=3600&refresh_token=r-1&token_type=bearer`;
     const { el, unmount } = await renderScreen();
     expect(setSession).toHaveBeenCalledWith({ access_token: "eyJ.a.b", refresh_token: "r-1" });
     expect(exchangeCodeForSession).not.toHaveBeenCalled();
@@ -142,7 +146,7 @@ describe("auth callback screen (implicit flow)", () => {
   it("fails cleanly when Supabase refuses the tokens", async () => {
     markPending();
     setSession.mockResolvedValueOnce({ data: {}, error: new Error("invalid JWT") });
-    state.initialUrl = "famy://auth/callback#access_token=bad&refresh_token=bad";
+    state.initialUrl = `${CB}#access_token=bad&refresh_token=bad`;
     const { el, unmount } = await renderScreen();
     expect(afterLogin).not.toHaveBeenCalled();
     expect(el.querySelector('[data-testid="oauth-callback-failed"]')?.textContent).toContain(
@@ -175,8 +179,48 @@ describe("auth callback screen (implicit flow)", () => {
     unmount();
   });
 
+  it("while a sign-in is pending, a link with another nonce shows the neutral error and keeps the session", async () => {
+    markPending();
+    state.session = { user: { id: "customer-1" }, access_token: "eyJ.customer.x" };
+    state.initialUrl = `famy://auth/callback?oauth_nonce=${"0".repeat(64)}#access_token=eyJ.attacker.x&refresh_token=r-9`;
+    const { el, unmount } = await renderScreen();
+    expect(setSession).not.toHaveBeenCalled();
+    expect(state.session.access_token).toBe("eyJ.customer.x");
+    expect(afterLogin).not.toHaveBeenCalled();
+    expect(replace).not.toHaveBeenCalled();
+    expect(el.querySelector('[data-testid="oauth-callback-failed"]')?.textContent).toContain(
+      "oauth.notPendingBody",
+    );
+    // The person's own sign-in is still pending.
+    expect(store.has(KEY)).toBe(true);
+    unmount();
+  });
+
+  it("while a sign-in is pending, a link with no nonce shows the neutral error", async () => {
+    markPending();
+    state.initialUrl = "famy://auth/callback#access_token=eyJ.attacker.x&refresh_token=r-9";
+    const { el, unmount } = await renderScreen();
+    expect(setSession).not.toHaveBeenCalled();
+    expect(el.querySelector('[data-testid="oauth-callback-failed"]')?.textContent).toContain(
+      "oauth.notPendingBody",
+    );
+    unmount();
+  });
+
+  it("an error link ends the pending sign-in", async () => {
+    markPending();
+    state.initialUrl = `${CB}#error=access_denied&error_code=access_denied`;
+    const { el, unmount } = await renderScreen();
+    expect(store.has(KEY)).toBe(false);
+    expect(setSession).not.toHaveBeenCalled();
+    expect(el.querySelector('[data-testid="oauth-callback-failed"]')?.textContent).toContain(
+      "oauth.deniedBody",
+    );
+    unmount();
+  });
+
   it("when oauth.ts already applied the same redirect, navigates once without a second setSession", async () => {
-    const url = "famy://auth/callback#access_token=eyJ.a.b&refresh_token=r-1";
+    const url = `${CB}#access_token=eyJ.a.b&refresh_token=r-1`;
     markPending();
     const { completeOAuthSessionFromUrl } = await import("@/lib/auth/oauthCallbackSession");
     await expect(completeOAuthSessionFromUrl(url)).resolves.toBe("applied");
@@ -189,7 +233,7 @@ describe("auth callback screen (implicit flow)", () => {
   });
 
   it("when login.tsx is already moving on for this sign-in, the screen does not navigate", async () => {
-    const url = "famy://auth/callback#access_token=eyJ.a.b&refresh_token=r-1";
+    const url = `${CB}#access_token=eyJ.a.b&refresh_token=r-1`;
     markPending();
     const { claimPostOAuthNavigation, completeOAuthSessionFromUrl } = await import(
       "@/lib/auth/oauthCallbackSession"
@@ -207,7 +251,7 @@ describe("auth callback screen (implicit flow)", () => {
   it("sends an admin account to the web workspace, as login does", async () => {
     markPending();
     state.workspace = "admin";
-    state.initialUrl = "famy://auth/callback#access_token=eyJ.admin.x&refresh_token=r-1";
+    state.initialUrl = `${CB}#access_token=eyJ.admin.x&refresh_token=r-1`;
     const { unmount } = await renderScreen();
     expect(replace).toHaveBeenCalledWith("/workspace-on-web");
     expect(afterLogin).not.toHaveBeenCalled();
@@ -216,7 +260,7 @@ describe("auth callback screen (implicit flow)", () => {
 
   it("does not navigate after the screen has closed", async () => {
     markPending();
-    state.initialUrl = "famy://auth/callback#access_token=eyJ.a.b&refresh_token=r-1";
+    state.initialUrl = `${CB}#access_token=eyJ.a.b&refresh_token=r-1`;
     let release!: () => void;
     setSession.mockImplementationOnce(
       ({ access_token }: { access_token: string }) =>

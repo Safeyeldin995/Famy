@@ -31,8 +31,11 @@ export function isSensitiveScrubKey(key: string): boolean {
   return false;
 }
 
-/** Query keys that carry one-time auth secrets in URLs (OAuth `code`/`state`, magic links). */
-const SENSITIVE_URL_PARAMS = new Set(["code", "state", "tokenhash"]);
+/**
+ * Query keys that carry one-time auth secrets in URLs (OAuth `code`/`state`, magic links, and
+ * the mobile sign-in nonce `oauth_nonce` in famy://auth/callback).
+ */
+const SENSITIVE_URL_PARAMS = new Set(["code", "state", "tokenhash", "nonce", "oauthnonce"]);
 
 function isSensitiveUrlParam(key: string): boolean {
   return SENSITIVE_URL_PARAMS.has(normalizeObjectKey(key)) || isSensitiveScrubKey(key);

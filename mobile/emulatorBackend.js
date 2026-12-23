@@ -17,6 +17,13 @@ const WEB_PORT = 8099;
  */
 function resolveApkBackend(env) {
   const backend = env.FAMY_APK_BACKEND?.trim();
+  // Makes the app print the OAuth sign-in nonce to logcat for Maestro
+  // (mobile/src/lib/auth/oauth.ts). Only an emulator test build may have it.
+  if (env.EXPO_PUBLIC_FAMY_CI_LOCAL_OAUTH_NONCE_LOG && backend !== CI_LOCAL) {
+    throw new Error(
+      `[app.config] EXPO_PUBLIC_FAMY_CI_LOCAL_OAUTH_NONCE_LOG is only allowed with FAMY_APK_BACKEND=${CI_LOCAL}.`,
+    );
+  }
   if (!backend || backend === "production") return null;
   if (backend !== CI_LOCAL) {
     throw new Error(`[app.config] Unknown FAMY_APK_BACKEND "${backend}" (use production or ${CI_LOCAL}).`);

@@ -70,13 +70,16 @@ Steps:
 3. Optional, for account deletion: the four `APPLE_*` server variables in `docs/launch/activation.md` ("Revoke Apple sign-in on account deletion").
 4. Verify on an iPhone with the new build: the login screen shows «المتابعة بحساب Apple» and «المتابعة بحساب Google»; signing in with Apple reaches the home screen or profile setup.
 
-## 5. Supabase redirect allowlist: `famy://auth/callback`
+## 5. Supabase redirect allowlist: `famy://auth/callback**`
 
-Google sign-in in the app (and Apple sign-in on Android) returns through `famy://auth/callback` (`mobileOAuthRedirectUrl` in `src/lib/auth/oauthShared.ts`). If Supabase does not allow this URL, it sends the user to the website instead, and the app never signs in.
+Google sign-in in the app (and Apple sign-in on Android) returns to `famy://auth/callback?oauth_nonce=<random>` (`mobile/src/lib/auth/oauth.ts`). The random `oauth_nonce` ties the answer to the sign-in started on that phone, so a link carrying someone else's session is refused. Supabase compares its Redirect URLs list as a pattern against the whole URL, so the plain `famy://auth/callback` does **not** accept the `?oauth_nonce=…` part: Supabase would then send the user to the website and the app would never sign in. The entry must end in `**`.
 
-1. **Supabase → Production project → Authentication → URL Configuration → Redirect URLs** → Add URL → `famy://auth/callback` → Save.
-2. Keep the website entries that are already there (`https://famyeg.com/auth/callback` and the reset-password page).
-3. Verify on an Android phone with the store or preview build: «المتابعة بحساب Google» → choose a Google account → the app opens again and reaches the home screen (or profile setup for a new account), not the website.
+1. **Supabase → Production project → Authentication → URL Configuration → Redirect URLs** → Add URL → `famy://auth/callback**` (exactly, with the two stars) → Save.
+2. If a plain `famy://auth/callback` entry is already there, it can stay or be removed; it is not enough on its own.
+3. Keep the website entries that are already there (`https://famyeg.com/auth/callback` and the reset-password page).
+4. Verify on an Android phone with the store or preview build: «المتابعة بحساب Google» → choose a Google account → the app opens again and reaches the home screen (or profile setup for a new account), not the website.
+
+Why the wide `**` is safe: the allowlist only decides where Supabase may send the session, and `famy://auth/callback**` only matches the app's own `famy://` scheme at the callback path, never a website or another domain. It widens nothing beyond what the exact `famy://auth/callback` entry already allowed, and the app accepts a callback only when its `oauth_nonce` matches the sign-in it started.
 
 ---
 
@@ -86,4 +89,4 @@ Google sign-in in the app (and Apple sign-in on Android) returns through `famy:/
 - [ ] Store links saved in the admin; the home page shows the badges
 - [ ] `assetlinks.json` and `apple-app-site-association` show the real fingerprint and Team ID
 - [ ] iOS build shows Apple and Google sign-in; Apple sign-in works
-- [ ] `famy://auth/callback` is in the Supabase redirect URLs; Google sign-up and sign-in on a real Android phone reach the home screen
+- [ ] `famy://auth/callback**` (with the two stars) is in the Supabase redirect URLs; Google sign-up and sign-in on a real Android phone reach the home screen

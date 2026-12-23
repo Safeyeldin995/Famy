@@ -1,6 +1,8 @@
 # Login CSRF guard: a famy://auth/callback#access_token=… link that arrives
-# when the app did not start a sign-in must sign nobody in and must never
-# replace the current session. Runs right after 27 (the customer is signed in).
+# when the app did not start a sign-in, or that carries another attempt's
+# nonce (or none) while a sign-in is pending, must sign nobody in and must
+# never replace the current session. Runs right after 27 (the customer is
+# signed in).
 # The runner mints real sessions on the throwaway stack: the customer's in
 # CI_OAUTH_ACCESS_TOKEN / CI_OAUTH_REFRESH_TOKEN and the seeded tutor's in
 # CI_OAUTH_OTHER_ACCESS_TOKEN / CI_OAUTH_OTHER_REFRESH_TOKEN
@@ -48,6 +50,64 @@ name: A callback link with no sign-in in progress signs nobody in
       id: "oauth-callback-failed"
     timeout: 20000
 - takeScreenshot: oauth-no-pending-signed-out
+- tapOn:
+    id: "oauth-callback-continue"
+- extendedWaitUntil:
+    visible:
+      id: "auth-phone-input"
+    timeout: 30000
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "auth-phone-input"
+    timeout: 30000
+- assertNotVisible:
+    id: "tab-profile"
+# 3. Signed out, a Google sign-in pending (its nonce is saved): links with a
+#    wrong nonce or with no nonce still sign nobody in.
+- scrollUntilVisible:
+    element:
+      id: "auth-google"
+    direction: DOWN
+- tapOn:
+    id: "auth-google"
+- extendedWaitUntil:
+    notVisible:
+      id: "auth-phone-input"
+    timeout: 15000
+- repeat:
+    while:
+      notVisible:
+        id: "auth-phone-input"
+    times: 4
+    commands:
+      - back
+      - extendedWaitUntil:
+          visible:
+            id: "auth-phone-input"
+          timeout: 5000
+          optional: true
+- assertVisible:
+    id: "auth-phone-input"
+- openLink: "famy://auth/callback?oauth_nonce=0000000000000000000000000000000000000000000000000000000000000000#access_token=${CI_OAUTH_ACCESS_TOKEN}&expires_in=3600&refresh_token=${CI_OAUTH_REFRESH_TOKEN}&token_type=bearer"
+- extendedWaitUntil:
+    visible:
+      id: "oauth-callback-failed"
+    timeout: 20000
+- takeScreenshot: oauth-pending-wrong-nonce
+- tapOn:
+    id: "oauth-callback-continue"
+- extendedWaitUntil:
+    visible:
+      id: "auth-phone-input"
+    timeout: 30000
+- openLink: "famy://auth/callback#access_token=${CI_OAUTH_ACCESS_TOKEN}&expires_in=3600&refresh_token=${CI_OAUTH_REFRESH_TOKEN}&token_type=bearer"
+- extendedWaitUntil:
+    visible:
+      id: "oauth-callback-failed"
+    timeout: 20000
+- takeScreenshot: oauth-pending-no-nonce
 - tapOn:
     id: "oauth-callback-continue"
 - extendedWaitUntil:

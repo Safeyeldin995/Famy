@@ -21,7 +21,12 @@ import {
   trackMobileOAuthBrowserSignIn,
 } from "./oauthCallbackSession";
 import { takeIncomingAuthUrl } from "./incomingAuthUrl";
-import { clearOAuthSignInPending, markOAuthSignInPending } from "./oauthPendingSignIn";
+import {
+  clearOAuthSignInPending,
+  markOAuthSignInPending,
+  withOAuthNonce,
+} from "./oauthPendingSignIn";
+import { createOAuthNonce } from "./oauthNonce";
 import { appConfig, supabase } from "@/lib/supabase";
 
 type Extra = {
@@ -69,7 +74,11 @@ export function signInWithMobileOAuthBrowser(provider: OAuthProvider): Promise<v
 }
 
 async function runMobileOAuthBrowser(provider: OAuthProvider) {
-  const redirectTo = mobileOAuthRedirectUrl(String(appScheme()));
+  // One nonce per attempt: Supabase sends the app back to
+  // famy://auth/callback?oauth_nonce=<nonce>#access_token=…, and the callback
+  // is applied only when that nonce matches the one saved below.
+  const nonce = createOAuthNonce();
+  const redirectTo = withOAuthNonce(mobileOAuthRedirectUrl(String(appScheme())), nonce);
   const queryParams = oauthProviderQueryParams(provider);
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider,
@@ -83,8 +92,17 @@ async function runMobileOAuthBrowser(provider: OAuthProvider) {
   if (!data.url) throw new Error("OAUTH_NO_URL");
 
   // Stored before the browser opens and kept if Android kills the app meanwhile:
-  // the callback link is accepted only while this flag is there.
-  await markOAuthSignInPending();
+  // the callback link is accepted only while this flag is there and its nonce matches.
+  await markOAuthSignInPending(nonce);
+  if (process.env.EXPO_PUBLIC_FAMY_CI_LOCAL_OAUTH_NONCE_LOG === "1") {
+    // Emulator test builds only (mobile-apk.yml, backend ci-local): Maestro
+    // journey 27 reads this line from logcat to open the callback link with the
+    // right nonce. Expo inlines EXPO_PUBLIC_* at build time, so in every other
+    // build this is `undefined === "1"` and the minifier removes the whole
+    // branch; app.config.js refuses the variable outside ci-local builds and
+    // CI checks the production bundle has no trace of it.
+    console.info(`[famy-ci-local] oauth_nonce=${nonce}`);
+  }
   const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
   if (result.type !== "success" || !result.url) {
     // "cancel" is the person closing the sign-in. On Android a "dismiss" can
