@@ -218,8 +218,9 @@ describe("a failed refresh", () => {
   it("does not count as a failed page while an earlier answer is on screen", () => {
     expect(readFailed({ isError: true, data: undefined })).toBe(true);
     expect(readFailed({ isError: true, data: { id: "b1" } })).toBe(false);
-    // null is an answer: the record does not exist.
-    expect(readFailed({ isError: true, data: null })).toBe(false);
+    // An old "none" is not something to keep: there may be a payment or a review by now.
+    expect(readFailed({ isError: true, data: null })).toBe(true);
+    expect(readFailed({ isError: false, data: null })).toBe(false);
   });
 });
 

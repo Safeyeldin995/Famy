@@ -179,8 +179,9 @@ export function applyReadPolicy<C extends PolicyClient>(client: C): C {
 
 /**
  * A failed read with nothing to show: the page's error state. When an earlier answer is
- * still on screen, a failed refresh must not replace it.
+ * still on screen, a failed refresh must not replace it. An earlier "none" (null) does not
+ * count: something may exist by now, so the page says it could not check.
  */
 export function readFailed(query: { isError: boolean; data?: unknown }): boolean {
-  return query.isError && query.data === undefined;
+  return query.isError && query.data == null;
 }
