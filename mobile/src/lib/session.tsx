@@ -1,3 +1,4 @@
+import { readWithRetry } from "@shared/query/readPolicy";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { useQueryClient } from "@tanstack/react-query";
@@ -114,11 +115,13 @@ export { resolveWorkspace } from "./workspace";
 export async function customerLandingPath(
   userId: string,
 ): Promise<"/home" | "/setup" | "/oauth-setup"> {
-  const { data, error } = await supabase
+  const { data, error } = await readWithRetry(() =>
+    supabase
     .from("profiles")
     .select("full_name, phone, phone_verified")
     .eq("id", userId)
-    .maybeSingle();
+    .maybeSingle(),
+  );
   if (error) throw error;
   if (
     !data?.full_name?.trim() ||

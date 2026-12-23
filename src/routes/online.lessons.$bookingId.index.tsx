@@ -1,3 +1,4 @@
+import { readFailed } from "@/lib/query/readPolicy";
 import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { Calendar, Loader2 } from "lucide-react";
@@ -141,7 +142,7 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
   if (bookingQ.isLoading) {
     return <p className="text-pro-14 text-muted-foreground">{t("common.loading")}</p>;
   }
-  if (bookingQ.isError) {
+  if (readFailed(bookingQ)) {
     return (
       <div className="space-y-3">
         <p className="text-pro-14 text-brand-text">{t("onlineWeb.lessonDetail.loadError")}</p>
@@ -365,7 +366,7 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
         </p>
       ) : null}
 
-      {paymentQ.isError ? (
+      {readFailed(paymentQ) ? (
         <div className="space-y-2">
           <p className="text-pro-14 text-brand-text">{t("onlineWeb.lessonDetail.paymentLoadError")}</p>
           <button
@@ -381,6 +382,7 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
       {isCustomer &&
       canPayBookingNow({ status: String(booking.status), serviceMode: "online" }) &&
       !paid &&
+      !readFailed(paymentQ) &&
       paymobState !== "checking" ? (
         <OnlineWebLessonPaymentPanel
           bookingId={bookingId}

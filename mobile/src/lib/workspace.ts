@@ -1,3 +1,4 @@
+import { readWithRetry } from "@shared/query/readPolicy";
 import { supabase } from "./supabase";
 
 export type Workspace = "customer" | "provider" | "admin";
@@ -6,7 +7,9 @@ export type Workspace = "customer" | "provider" | "admin";
 export async function resolveWorkspace(
   userId: string,
 ): Promise<{ workspace: Workspace; roles: string[] }> {
-  const { data, error } = await supabase.from("user_roles").select("role").eq("user_id", userId);
+  const { data, error } = await readWithRetry(() =>
+    supabase.from("user_roles").select("role").eq("user_id", userId),
+  );
   // A network failure must not read as "no roles": callers would route a signed-in user to login.
   if (error) throw error;
   const roles = (data ?? []).map((r) => r.role as string);

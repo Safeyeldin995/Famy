@@ -1,3 +1,4 @@
+import { hasAnswer, readFailed } from "@/lib/query/readPolicy";
 import { formatEGP } from "@/lib/utils";
 import { useElderCareAllowCompanions, useElderCareCompanionPriceRange } from "@/lib/db/settings-queries";
 import { useOnboardingSnapshot } from "@/lib/provider/onboarding-queries";
@@ -30,6 +31,7 @@ import { Card, PrimaryButton } from "@/components/famio/ui";
 import { QueryError } from "@/components/famio/QueryError";
 import { supabase } from "@/integrations/supabase/client";
 import { isLiveCategoryRow } from "@/lib/catalog/closedBetaCategories";
+import { careTypeFromSnapshot, careTypeOffersService } from "@/lib/provider/elderCareTerms";
 
 import {
   useMyProvider,
@@ -279,7 +281,7 @@ function ProProfile() {
     );
   }
 
-  if (p.isError) {
+  if (readFailed(p)) {
     return (
       <ProviderShell>
         <QueryError onRetry={() => p.refetch()} />
@@ -337,7 +339,7 @@ function ProProfile() {
     svc.category?.slug === "elderly-care" && !isFixedPackage(svc as never);
   const isCompanionHourly = (svc: { category?: { slug?: string } }) => isElderHourly(svc) && careType === "companion";
   const priceRangePending = (svc: { category?: { slug?: string } }) =>
-    isElderHourly(svc) && (!careSnapshotQ.isSuccess || (isCompanionHourly(svc) && !companionRangeQ.data));
+    isElderHourly(svc) && (!hasAnswer(careSnapshotQ) || (isCompanionHourly(svc) && !companionRangeQ.data));
   const priceBounds = (svc: any) =>
     isCompanionHourly(svc)
       ? { min: companionRangeQ.data?.min ?? null, max: companionRangeQ.data?.max ?? null }
@@ -345,11 +347,14 @@ function ProProfile() {
   const allCatalogServices = services.data ?? [];
   const unknownServicePage = search.page === "service" && !(services.data ?? []).some((x: { id: string }) => x.id === search.id && myIds.has(x.id));
   const showServiceList = search.page === "services" || !isApprovedProvider || unknownServicePage;
+  // The home nursing visit is never offered to a companion.
+  const offersToMe = (s: { id: string; slug?: string | null }) =>
+    careTypeOffersService(careTypeFromSnapshot(careType), s.slug);
   // A switched-off category (school tutoring at launch) is never offered as a new service;
   // services the provider already has stay listed.
   const profileServicesAll = isApprovedProvider
     ? allCatalogServices.filter((s: { id: string }) => myIds.has(s.id))
-    : allCatalogServices.filter((s: { id: string }) => isLiveCategoryRow(s) || myIds.has(s.id));
+    : allCatalogServices.filter((s: { id: string }) => (isLiveCategoryRow(s) && offersToMe(s)) || myIds.has(s.id));
   const rejectedServices = isApprovedProvider
     ? profileServicesAll.filter((s: { id: string }) => myStatus.get(s.id) === "rejected")
     : [];
@@ -367,7 +372,7 @@ function ProProfile() {
     (a, b) => groupRank(a.id) - groupRank(b.id),
   );
   const addableServices = isApprovedProvider
-    ? allCatalogServices.filter((s: { id: string }) => !myIds.has(s.id) && isLiveCategoryRow(s))
+    ? allCatalogServices.filter((s: { id: string }) => !myIds.has(s.id) && isLiveCategoryRow(s) && offersToMe(s))
     : [];
 
   const handleServiceToggle = (serviceId: string, currentlyOn: boolean) => {
@@ -514,7 +519,7 @@ function ProProfile() {
               proPath={proPath}
               provider={provider}
               eligibilityVisible={eligibilityStatus.visible}
-              eligibilityReady={eligibilityQ.isSuccess}
+              eligibilityReady={hasAnswer(eligibilityQ)}
               serviceNames={profileServicesAll.filter((x: { id: string }) => myIds.has(x.id)).map((x: any) => (lang === "ar" ? (x.name_ar ?? x.name_en) : (x.name_en ?? x.name_ar)))}
               years={years}
               city={city}
@@ -599,7 +604,7 @@ function ProProfile() {
             <h2 className="mb-2 px-1 text-pro-13 font-bold text-muted-foreground">
               {t("providerProfileV3.services")}
             </h2>
-            {services.isError || mine.isError ? (
+            {readFailed(services) || readFailed(mine) ? (
               <QueryError
                 compact
                 onRetry={() => {
@@ -776,7 +781,7 @@ function ProProfile() {
                                 min={priceBounds(s).min}
                                 max={priceBounds(s).max}
                                 rangePending={priceRangePending(s)}
-                                rangeError={(isCompanionHourly(s) && companionRangeQ.isError) || (isElderHourly(s) && careSnapshotQ.isError)}
+                                rangeError={(isCompanionHourly(s) && readFailed(companionRangeQ)) || (isElderHourly(s) && readFailed(careSnapshotQ))}
                                 onRetryRange={() => { void companionRangeQ.refetch(); void careSnapshotQ.refetch(); }}
                                 livePrice={currentOverride ?? null}
                                 pendingPrice={myPendingPrice.get(s.id) ?? null}
@@ -890,7 +895,7 @@ function ProProfile() {
                 ) : null}
               </div>
             )}
-            {isApprovedProvider && (search.page === "services" || unknownServicePage) && !services.isError && !mine.isError ? (
+            {isApprovedProvider && (search.page === "services" || unknownServicePage) && !readFailed(services) && !readFailed(mine) ? (
               <div className="mt-4">
                 {addableServices.length === 0 ? (
                   <p className="mt-2 px-1 text-xs text-muted-foreground">
@@ -917,7 +922,7 @@ function ProProfile() {
 
           {search.page === "service" && isApprovedProvider && isTutoringCategorySlug(profileServicesAll.find((x: any) => x.id === search.id)?.category?.slug) ? <>
           <TutorTeachingDataBanner />
-          {teachingQ.isError ? (
+          {readFailed(teachingQ) ? (
             <QueryError compact onRetry={() => teachingQ.refetch()} />
           ) : (
             <TeachingGroupsSummary
@@ -965,7 +970,7 @@ function RequirementsChecklist({
   if (reqQ.isLoading)
     return <p className="mt-2 text-pro-12 text-muted-foreground">{t("common.loading")}</p>;
 
-  if (reqQ.isError)
+  if (readFailed(reqQ))
     return (
       <div className="mt-2 flex flex-wrap items-center gap-2 text-pro-12 text-muted-foreground">
         <span>{t("pro.profile.requirementsLoadFailed")}</span>

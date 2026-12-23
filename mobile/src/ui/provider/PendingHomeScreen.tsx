@@ -1,3 +1,4 @@
+import { hasAnswer, readFailed } from "@shared/query/readPolicy";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { router } from "expo-router";
@@ -42,15 +43,16 @@ type QuerySlice = {
   isLoading?: boolean;
   isError: boolean;
   isSuccess: boolean;
+  data?: unknown;
   refetch: () => unknown;
 };
 
 function combineQueries(queries: QuerySlice[]) {
   return {
-    isError: queries.some((q) => q.isError),
+    isError: queries.some(readFailed),
     isLoading: queries.some((q) => q.isLoading ?? q.isPending),
     isPending: queries.some((q) => q.isPending ?? q.isLoading),
-    isSuccess: queries.every((q) => q.isSuccess),
+    isSuccess: queries.every(hasAnswer),
     refetch: () => Promise.all(queries.map((q) => q.refetch())),
   };
 }

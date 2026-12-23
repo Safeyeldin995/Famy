@@ -22,6 +22,7 @@ import {
 import i18n from "i18next";
 import { initI18n } from "@/lib/i18n";
 import { startProfileLocaleSync } from "@shared/i18n/syncProfileLocale";
+import { applyReadPolicy, readQueryDefaults } from "@shared/query/readPolicy";
 import { supabase } from "@/lib/supabase";
 import { installIncomingAuthUrlCapture } from "@/lib/auth/incomingAuthUrl";
 import { shouldReloadForBootDirection } from "@/lib/bootDirection";
@@ -51,9 +52,9 @@ export function ErrorBoundary(props: ErrorBoundaryProps) {
   return <AppErrorFallback {...props} scope="root" />;
 }
 
-const queryClient = new QueryClient({
-  defaultOptions: { queries: { retry: 1, staleTime: 30_000 } },
-});
+const queryClient = applyReadPolicy(
+  new QueryClient({ defaultOptions: { queries: { ...readQueryDefaults, staleTime: 30_000 } } }),
+);
 
 // React Query only knows about browser focus. On the phone, treat the app
 // coming back to the foreground as "focused" so stale screens refetch.

@@ -1,3 +1,4 @@
+import { readFailed } from "@/lib/query/readPolicy";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PhoneFrame, EmptyState } from "@/components/famio/ui";
 import { CustomerPageHero } from "@/components/famio/CustomerPageHero";
@@ -31,7 +32,7 @@ function Favorites() {
           Array.from({ length: 3 }).map((_, i) => (
             <div key={i} className="h-24 animate-pulse rounded-[2rem] bg-surface-2" />
           ))
-        ) : q.isError ? (
+        ) : readFailed(q) ? (
           <EmptyState icon="alert" title={t("common.errorTitle")} body={t("common.tryAgain")} />
         ) : saved.length === 0 ? (
           <EmptyState

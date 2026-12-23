@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Text } from "../Text";
 import { colors, radius, space } from "../theme";
 import {
+  elderCareLicensedLabelKey,
   elderCareTypeLabelKey,
   type ElderCareProviderType,
 } from "@shared/booking/elderCareDetails";
@@ -20,6 +21,25 @@ export function ElderCareTypeLabel({
   return (
     <Text size="xs" weight="bold" tone="brand" testID="elder-care-type-badge">
       {t(elderCareTypeLabelKey(careType, gender))}
+    </Text>
+  );
+}
+
+/** «ممرض مرخص / ممرضة مرخصة»: a verified nurse only, never a companion. */
+export function ElderCareLicensedBadge({
+  careType,
+  licensed,
+  gender,
+}: {
+  careType: ElderCareProviderType | null | undefined;
+  licensed: boolean | null | undefined;
+  gender?: string | null;
+}) {
+  const { t } = useTranslation();
+  if (careType !== "nurse" || !licensed) return null;
+  return (
+    <Text size="xs" weight="bold" tone="brand" testID="elder-care-licensed-badge">
+      {t(elderCareLicensedLabelKey(gender))}
     </Text>
   );
 }

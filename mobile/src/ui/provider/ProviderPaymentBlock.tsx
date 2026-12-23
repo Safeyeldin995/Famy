@@ -1,3 +1,4 @@
+import { readFailed } from "@shared/query/readPolicy";
 import { useState } from "react";
 import { paymentStatusText } from "@shared/payments/paymentBlockModel";
 import { View, Pressable, TextInput, Modal } from "react-native";
@@ -39,7 +40,7 @@ export function ProviderPaymentBlock({
   const [proofError, setProofError] = useState<string | null>(null);
   const p = q.data as Record<string, unknown> | null | undefined;
   // Never hide the payment (and the cash to collect) silently when it fails to load.
-  if (q.isError && !p) {
+  if (readFailed(q)) {
     return (
       <View style={proCard.card} testID="provider-payment-error" accessibilityLiveRegion="polite">
         <Text tone="danger">{t("payment.providerLoadFailed")}</Text>

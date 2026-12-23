@@ -1,3 +1,4 @@
+import { readFailed } from "@/lib/query/readPolicy";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -87,7 +88,7 @@ function OnlineCompleteProfile({
       </OnlineAuthCard>
     );
   }
-  if (profileQ.isError) {
+  if (readFailed(profileQ)) {
     return (
       <OnlineAuthCard>
         <QueryError onRetry={() => profileQ.refetch()} />

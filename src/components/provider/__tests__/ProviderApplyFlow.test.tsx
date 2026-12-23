@@ -274,3 +274,45 @@ it("shows every missing item the server lists, also two from the same section", 
   expect(screen.getByText("pro.onboardingWizard.errors.personal_details_incomplete")).toBeTruthy();
   expect(screen.getByText("pro.onboardingWizard.errors.profile_photo_required")).toBeTruthy();
 });
+
+it("elder care: a companion is not offered the home nursing visit, and a picked one is dropped", async () => {
+  const elder = (id: string, slug: string) => ({
+    id,
+    slug,
+    name_en: id,
+    name_ar: id,
+    category: { slug: "elderly-care" },
+    provider_pricing_allowed: true,
+    minimum_price: 200,
+    maximum_price: 800,
+  });
+  const onSave = vi.fn().mockResolvedValue(undefined);
+  render(
+    <ProviderApplyFlow
+      {...props}
+      services={[
+        elder("visit", "elderly-companionship"),
+        elder("daily", "elderly-daily-assistance"),
+      ]}
+      initialStep={2}
+      companionRange={{ min: 100, max: 200 }}
+      initial={{ ...empty, zones: ["z"], services: ["visit", "daily"], careType: "nurse" }}
+      onSave={onSave}
+    />,
+  );
+  expect(screen.getByRole("checkbox", { name: "visit" })).toBeTruthy();
+  // One care type question, not one per picked service.
+  expect(screen.getAllByText("providerApply.wizard.careCompanion")).toHaveLength(1);
+  fireEvent.click(screen.getByText("providerApply.wizard.careCompanion"));
+  expect(screen.queryByRole("checkbox", { name: "visit" })).toBeNull();
+  expect(screen.getByRole("checkbox", { name: "daily" })).toBeTruthy();
+  // Nurse again: the visit is offered, but not picked for them.
+  fireEvent.click(screen.getByText("providerApply.wizard.careNurse"));
+  expect(screen.getByRole("checkbox", { name: "visit" }).getAttribute("aria-checked")).toBe(
+    "false",
+  );
+  fireEvent.click(screen.getByText("providerApply.wizard.careCompanion"));
+  fireEvent.click(screen.getByText("providerApply.next"));
+  await waitFor(() => expect(onSave).toHaveBeenCalled());
+  expect(onSave.mock.calls[0]![1]).toMatchObject({ careType: "companion", services: ["daily"] });
+});

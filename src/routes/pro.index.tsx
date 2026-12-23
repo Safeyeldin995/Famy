@@ -1,3 +1,4 @@
+import { hasAnswer, readFailed } from "@/lib/query/readPolicy";
 import { ProviderPendingHome } from "@/components/provider/ProviderPendingHome";
 import { ProviderHomeStates } from "@/components/provider/ProviderHomeStates";
 import { proState, visibilityModel } from "@/lib/provider/proHomeModel";
@@ -52,8 +53,8 @@ function ProDashboard() {
     lang,
   });
   const name = provider?.profile?.full_name || provider?.name || "";
-  const loadError = state === "approved" && eligibilityQ.isError;
-  const ready = !p.isLoading && (state !== "approved" || eligibilityQ.isSuccess);
+  const loadError = state === "approved" && readFailed(eligibilityQ);
+  const ready = !p.isLoading && (state !== "approved" || hasAnswer(eligibilityQ));
   return (
     <ProviderShell>
       {loadError ? (
@@ -67,7 +68,7 @@ function ProDashboard() {
           groups={model.groups}
           request={request}
           upcoming={upcoming}
-          bookingsError={bookingsQ.isError}
+          bookingsError={readFailed(bookingsQ)}
           onRetry={() => void bookingsQ.refetch()}
           monthNet={earningsQ.data?.mtd.net ?? 0}
           lang={lang}

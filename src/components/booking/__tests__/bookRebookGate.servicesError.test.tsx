@@ -31,7 +31,7 @@ vi.mock("@/lib/db/queries", () => ({
       requirement_selections: null,
       notes: "",
     }),
-  useProviderServices: () => query([], { isSuccess: false, isError: true }),
+  useProviderServices: () => query(undefined, { isSuccess: false, isError: true }),
   useAddresses: () => query([{ id: "addr-a", is_default: true, lat: 30, lng: 31 }]),
   useBookableServiceIds: () => query(new Map()),
 }));

@@ -1,5 +1,6 @@
 // «الطلبة بيدوروا على إيه»: unmet student demand for approved tutors (app).
 // Counts only, no student data. Each row opens the add-subject screen prefilled.
+import { readFailed } from "@shared/query/readPolicy";
 import { Pressable, View } from "react-native";
 import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -89,7 +90,7 @@ export function TutorDemandCard({
         <Text tone="muted" accessibilityRole="progressbar">
           {t("common.loading")}
         </Text>
-      ) : q.isError ? (
+      ) : readFailed(q) ? (
         <View
           accessibilityRole="alert"
           style={{

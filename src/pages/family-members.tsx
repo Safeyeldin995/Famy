@@ -1,3 +1,4 @@
+import { readFailed } from "@/lib/query/readPolicy";
 import { memberAgeTranslation } from "@/lib/familyMemberAge";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
@@ -37,7 +38,7 @@ export function FamilyMembers() {
           Array.from({ length: 3 }).map((_, i) => (
             <div key={i} className="h-24 animate-pulse rounded-3xl bg-surface-2" />
           ))
-        ) : membersQ.isError ? (
+        ) : readFailed(membersQ) ? (
           <ErrorState onRetry={() => membersQ.refetch()} />
         ) : members.length === 0 ? (
           <EmptyState

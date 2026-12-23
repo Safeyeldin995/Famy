@@ -1,3 +1,4 @@
+import { readFailed } from "@/lib/query/readPolicy";
 import { onboardingSection } from "@/lib/provider/onboardingSection";
 import { legacyOnboardingRedirect } from "@/lib/provider/legacyOnboardingRedirect";
 import { Navigate, useSearch } from "@tanstack/react-router";
@@ -12,9 +13,9 @@ export function OnboardingRoute() {
   const { t } = useTranslation();
   const provider = useMyProvider();
   const search = useSearch({ strict: false });
-  if (provider.isLoading || provider.isError) return <ProviderShell hideNav>
+  if (provider.isLoading || readFailed(provider)) return <ProviderShell hideNav>
     <PageHeader title={t("providerDocuments.title")} backTo="/pro" />
-    {provider.isError ? <QueryError onRetry={() => { void provider.refetch(); }} /> : <p role="status" className="p-5">{t("common.loading")}</p>}
+    {readFailed(provider) ? <QueryError onRetry={() => { void provider.refetch(); }} /> : <p role="status" className="p-5">{t("common.loading")}</p>}
   </ProviderShell>;
   const target = legacyOnboardingRedirect(provider.data?.onboarding_status, onboardingSection(search).section);
   if (target.to === "/pro/apply") return <Navigate to={proPath(target.to) as "/pro/apply"} search={{ step: target.step }} replace />;

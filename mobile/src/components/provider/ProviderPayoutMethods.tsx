@@ -1,3 +1,4 @@
+import { readFailed } from "@shared/query/readPolicy";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { useTranslation } from "react-i18next";
@@ -147,7 +148,7 @@ export function ProviderPayoutMethods({ providerId }: { providerId: string | und
         <Text tone="muted" size="sm">
           {t("common.loading")}
         </Text>
-      ) : list.isError ? (
+      ) : readFailed(list) ? (
         <Text tone="danger" size="sm">
           {t("payout.pro.loadError")}
         </Text>

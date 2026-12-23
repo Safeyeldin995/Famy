@@ -1,3 +1,4 @@
+import { hasAnswer, readFailed } from "@shared/query/readPolicy";
 import type { ReactNode } from "react";
 import { ActivityIndicator, View } from "react-native";
 import { Redirect } from "expo-router";
@@ -11,7 +12,7 @@ import { colors, space } from "@/ui/theme";
 export function ProviderGate({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
   const { q, provider, status, allowed } = useProviderGate();
-  if (q.isError) {
+  if (readFailed(q)) {
     return (
       <View
         style={{
@@ -39,7 +40,7 @@ export function ProviderGate({ children }: { children: ReactNode }) {
       </View>
     );
   }
-  if (!q.isSuccess) return null;
+  if (!hasAnswer(q)) return null;
   if (!allowed) {
     return <Redirect href={providerStatusNativePath(!!provider, status)} />;
   }

@@ -1,3 +1,5 @@
+import { readFailed } from "@/lib/query/readPolicy";
+import { QueryError } from "@/components/famio/QueryError";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { useApp } from "@/lib/store";
@@ -31,7 +33,9 @@ function Splash() {
 
   const [animationComplete, setAnimationComplete] = useState(!playAnimation);
   const onSplashComplete = useCallback(() => setAnimationComplete(true), []);
-  const appReady = !profileQ.isLoading;
+  // A failed read is not an unfinished profile: it must not send the person to /setup.
+  const profileFailed = readFailed(profileQ);
+  const appReady = !profileQ.isLoading && !profileFailed;
 
   const goNext = useCallback(async () => {
     markFamySplashPlayed();
@@ -61,11 +65,11 @@ function Splash() {
     void goNext();
   }, [animationComplete, appReady, goNext]);
 
-  if (playAnimation) {
+  if (playAnimation && !(animationComplete && profileFailed)) {
     return (
       <FamySplashScreen reducedMotion={reducedMotion} onAnimationComplete={onSplashComplete} />
     );
   }
 
-  return null;
+  return profileFailed ? <QueryError onRetry={() => void profileQ.refetch()} /> : null;
 }

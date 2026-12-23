@@ -1,3 +1,4 @@
+import { readFailed } from "@/lib/query/readPolicy";
 import { bookingWhenValues } from "@/lib/booking/bookingLabels";
 import { cairoPickerToday } from "@/lib/booking/bookingDayWindow";
 import { memberAgeTranslation } from "@/lib/familyMemberAge";
@@ -126,7 +127,6 @@ import {
 } from "@/lib/booking/babysittingRecipient";
 import {
   buildElderCareDetails,
-  companionBlockedByNursing,
   consumeNeedsNursing,
   elderCareAnswersReady,
   EMPTY_ELDER_CARE_ANSWERS,
@@ -141,7 +141,7 @@ import {
 } from "@/lib/booking/elderCareDuration";
 import {
   canContinueElderRecipient,
-  familyMemberSelectableForElderCare,
+  eligibleElderRecipients,
   isElderCareCategorySlug,
 } from "@/lib/booking/elderCareRecipient";
 import { useElderCareProviderTypes } from "@/lib/db/elder-care-queries";
@@ -631,7 +631,7 @@ function BookContentForm({
       {t("bookingUx.otherProviders")}
     </Link>
   );
-  if (provQ.isError || servicesQ.isError || bookingSettingsQ.isError) {
+  if (readFailed(provQ) || readFailed(servicesQ) || readFailed(bookingSettingsQ)) {
     return (
       <PhoneFrame wide>
         <QueryError
@@ -781,9 +781,8 @@ function BookContentForm({
   const recipientDetailsReady = isBabysitting
     ? babysittingAnswersReady(bsAnswers)
     : isElderCare
-      ? elderCareAnswersReady(ecAnswers, activeService?.service?.slug) &&
-        elderDurationReady &&
-        !companionBlockedByNursing(elderCareType, ecAnswers.needsNursing)
+      ? elderCareAnswersReady(ecAnswers, activeService?.service?.slug, elderCareType) &&
+        elderDurationReady
       : true;
   const supervisionReady = !supervisionRequired || !!supervisionMode;
   const addressReady = checkoutAddressReady({
@@ -950,7 +949,7 @@ function BookContentForm({
         children: isBabysitting ? childIds : null,
         babysittingDetails: isBabysitting ? buildBabysittingDetails(bsAnswers, childIds) : null,
         elderCareDetails: isElderCare
-          ? buildElderCareDetails(ecAnswers, activeService?.service?.slug ?? null)
+          ? buildElderCareDetails(ecAnswers, activeService?.service?.slug ?? null, elderCareType)
           : null,
       });
       const fingerprint = bookingSubmissionFingerprint(submissionPayload);
@@ -1144,6 +1143,10 @@ function BookContentForm({
     else setStep(step - 1);
   };
 
+  // Elder care is for adults: children are not listed at all.
+  const recipientMembers = isElderCare
+    ? eligibleElderRecipients(familyMembersQ.data ?? [])
+    : (familyMembersQ.data ?? []);
   const recipientFields = (
     <Step
       title={t(isTutoring ? "bookFlow.forWhomTitle" : "customerBooking.who", { name: firstName })}
@@ -1183,12 +1186,10 @@ function BookContentForm({
           ) : familyMembersQ.isLoading ? (
             <p role="status">{t("common.loading")}</p>
           ) : (
-            (familyMembersQ.data ?? []).map((member) => {
+            recipientMembers.map((member) => {
               const selectable = isBabysitting
                 ? familyMemberSelectableForBabysitting(member, selectedSlot?.start ?? null)
-                : isElderCare
-                  ? familyMemberSelectableForElderCare(member)
-                  : { ok: true };
+                : { ok: true };
               return (
                 <CheckChip
                   key={member.id}
@@ -1220,7 +1221,7 @@ function BookContentForm({
           {t("customerBooking.addMember")}
         </button>
       )}
-      {!familyMembersQ.isLoading && (familyMembersQ.data ?? []).length === 0 && (
+      {familyMembersQ.isSuccess && recipientMembers.length === 0 && (
         <p className="text-pro-12 text-muted-foreground">
           {t(
             isBabysitting

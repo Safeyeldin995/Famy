@@ -1,3 +1,4 @@
+import { hasAnswer } from "@shared/query/readPolicy";
 import { useEffect, useRef, useState } from "react";
 import { router, useLocalSearchParams } from "expo-router";
 import { providerHeaderShowsBack } from "@/lib/provider/providerHeaderBack";
@@ -14,6 +15,7 @@ import { saveProviderElderCareTerms } from "@shared/provider/elderCareTerms";
 import {
   applyBabysittingPayload,
   applyPersonalPayload,
+  careTermsToSave,
   needsServicePrice,
   normalizeApplyWorkMode,
   type ApplyDraft,
@@ -123,7 +125,7 @@ export default function ProApplyScreen() {
     !!provider &&
     savedDraft !== undefined &&
     companionRangeStatus === "ready" &&
-    bootstrapQueries.every((q) => q.isSuccess && !q.isLoading && !q.isPending);
+    bootstrapQueries.every(hasAnswer);
   const redirectHome = !!provider && !!status && status !== "DRAFT" && status !== "NEEDS_CHANGES";
 
   useEffect(() => {
@@ -191,6 +193,19 @@ export default function ProApplyScreen() {
         section: "coverage",
         payload: { zone_ids: draft.mode === "online" ? [] : draft.zones },
       });
+      // The care type comes first: the server checks the services (the home nursing visit is for
+      // nurses only) and the price against it.
+      const careTerms = careTermsToSave(
+        draft,
+        serviceRows as import("@/lib/provider/applyDraft").ApplyService[],
+        selections.data!.services,
+      );
+      if (careTerms) {
+        const skills = (
+          snapshot.data as { provider?: { elder_care_skills?: string[] | null } } | undefined
+        )?.provider?.elder_care_skills;
+        await saveProviderElderCareTerms(supabase, { care_type: careTerms, skills: skills ?? [] });
+      }
       await save.mutateAsync({ section: "services", payload: { service_ids: draft.services } });
       // Read the server rows again: a quiet autosave may have changed them since the last fetch.
       const fresh = await selections.refetch();
@@ -201,20 +216,10 @@ export default function ProApplyScreen() {
         });
         if (error) throw error;
       }
-      // The care type comes first: the server checks the price against the range of that type.
       const withElderCare = selectedIncludesElderCare(
         serviceRows as import("@/lib/provider/applyDraft").ApplyService[],
         draft.services,
       );
-      if (withElderCare && draft.careType) {
-        const skills = (
-          snapshot.data as { provider?: { elder_care_skills?: string[] | null } } | undefined
-        )?.provider?.elder_care_skills;
-        await saveProviderElderCareTerms(supabase, {
-          care_type: draft.careType,
-          skills: skills ?? [],
-        });
-      }
       // Same server rules as the web wizard (provider_onboarding_requirements): elder care
       // needs a gender, babysitting needs max children and at least one age group.
       if (withElderCare && draft.gender) {

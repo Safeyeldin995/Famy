@@ -1,3 +1,4 @@
+import { hasAnswer, readFailed } from "@shared/query/readPolicy";
 import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 import { router } from "expo-router";
@@ -136,7 +137,7 @@ export function TeachingGroupsSetup({
   const [busy, setBusy] = useState(false);
 
   const queries = [rowsQ, subjectsQ, curriculaQ, levelsQ, linksQ, serviceLevelsQ];
-  const allReady = queries.every((query) => query.isSuccess);
+  const allReady = queries.every(hasAnswer);
   const prefilled = useRef(false);
   useEffect(() => {
     if (prefilled.current || !allReady || !initial?.service) return;
@@ -157,7 +158,7 @@ export function TeachingGroupsSetup({
     if (start.price != null) setPrice(start.price);
   }, [allReady, initial, services, subjectsQ.data, curriculaQ.data, linksQ.data, rowsQ.data]);
   if (queries.some((query) => query.isLoading)) return <Text>{t("common.loading")}</Text>;
-  if (queries.some((query) => query.isError))
+  if (queries.some(readFailed))
     return <Text tone="danger">{t("providerApply.saveError")}</Text>;
 
   const rows = (rowsQ.data ?? []) as TeachingRow[];

@@ -1,3 +1,4 @@
+import { readFailed } from "@/lib/query/readPolicy";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "@tanstack/react-router";
@@ -38,7 +39,7 @@ export function LessonReportSection({
       </section>
     );
   }
-  if (q.isError) {
+  if (readFailed(q)) {
     return (
       <section className="space-y-2 rounded-2xl border border-border/60 bg-white p-4">
         <p className="text-pro-13 text-brand-text">{t("lessonReport.loadError")}</p>

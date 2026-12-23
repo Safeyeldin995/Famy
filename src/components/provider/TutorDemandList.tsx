@@ -2,6 +2,7 @@
  * «الطلبة بيدوروا على إيه»: unmet student demand for approved tutors (web).
  * Counts only; no student data. Each row can open the add-subject screen prefilled.
  */
+import { readFailed } from "@/lib/query/readPolicy";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { MapPin, Monitor, Sparkles, Users } from "lucide-react";
@@ -86,7 +87,7 @@ export function TutorDemandList({
           aria-label={t("pro.common.loading")}
           className="h-24 animate-pulse rounded-[1.25rem] bg-surface-2"
         />
-      ) : q.isError ? (
+      ) : readFailed(q) ? (
         <div
           role="alert"
           className="flex flex-wrap items-center gap-3 rounded-[1.25rem] border border-border p-4 text-sm"

@@ -1,3 +1,4 @@
+import { readFailed } from "@/lib/query/readPolicy";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -35,6 +36,7 @@ function OnlineProviderRequests() {
   if (providerQ.isLoading) {
     return <p className="text-pro-14 text-muted-foreground">{t("common.loading")}</p>;
   }
+  if (readFailed(providerQ)) return <QueryError onRetry={() => void providerQ.refetch()} />;
   if (!providerQ.data?.id) {
     return (
       <div className={`p-8 ${v5Card}`}>
@@ -51,7 +53,7 @@ function OnlineProviderRequests() {
         <p className="mt-3 text-pro-15 text-muted-foreground">{t("onlineWeb.providerRequests.lead")}</p>
       </header>
 
-      {bookingsQ.isError ? (
+      {readFailed(bookingsQ) ? (
         <QueryError onRetry={() => void bookingsQ.refetch()} />
       ) : bookingsQ.isLoading ? (
         <p className="text-pro-14 text-muted-foreground">{t("common.loading")}</p>

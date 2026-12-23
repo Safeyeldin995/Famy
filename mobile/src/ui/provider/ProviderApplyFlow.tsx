@@ -15,7 +15,10 @@ import {
   needsServicePrice,
   serviceAllowedForMode,
   servicesForMode,
+  servicesForCareType,
+  withCareType,
   withCareTypeRange,
+  withoutNurseOnlyServices,
   type ApplyDraft,
   type ApplyService,
   type ApplyWorkMode,
@@ -134,7 +137,8 @@ export function ProviderApplyFlow({
   }) => ReactNode;
 }) {
   const { t, i18n } = useTranslation();
-  const [draft, setDraft] = useState(initial);
+  // A companion never carries the home nursing visit, also from a draft kept on this device.
+  const [draft, setDraft] = useState(() => withoutNurseOnlyServices(initial, services));
   const [step, setStep] = useState<Step>(initialStep);
   const [attempted, setAttempted] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -164,7 +168,10 @@ export function ProviderApplyFlow({
   const queue = useRef<Promise<unknown>>(Promise.resolve());
 
   const visibleServices = servicesForMode(services, draft.mode);
-  const typeServices = servicesForWorkType(visibleServices, workType);
+  const typeServices = servicesForCareType(
+    servicesForWorkType(visibleServices, workType),
+    draft.careType,
+  );
   const modeFixed = workTypeFixesMode(workType);
   const priced = withCareTypeRange(visibleServices, draft, companionRange);
   // Listed after a Next or submit the server refused, and always on the last step.
@@ -224,7 +231,12 @@ export function ProviderApplyFlow({
   const edit = (patch: Partial<ApplyDraft> | ((d: ApplyDraft) => ApplyDraft)) => {
     changed.current = true;
     setSaved(false);
-    setDraft((d) => (typeof patch === "function" ? patch(d) : { ...d, ...patch }));
+    setDraft((d) =>
+      withoutNurseOnlyServices(
+        typeof patch === "function" ? patch(d) : { ...d, ...patch },
+        services,
+      ),
+    );
   };
 
   // An upload is saved on the server at once: read the server list again.
@@ -372,6 +384,8 @@ export function ProviderApplyFlow({
 
   const toggleService = (service: ApplyService) => {
     if (lockedServices.includes(service.id)) return;
+    // The care type is asked first, so a new price starts inside that type's range.
+    const { minimum_price, maximum_price } = priced.find((s) => s.id === service.id) ?? service;
     edit((d) => {
       const on = d.services.includes(service.id);
       return {
@@ -381,7 +395,7 @@ export function ProviderApplyFlow({
           ...d.prices,
           [service.id]:
             d.prices[service.id] ??
-            initialStepperPrice(service.minimum_price ?? null, service.maximum_price ?? null),
+            initialStepperPrice(minimum_price ?? null, maximum_price ?? null),
         },
       };
     });
@@ -389,7 +403,8 @@ export function ProviderApplyFlow({
 
   // With the companion option hidden, elder care applicants apply as nurses.
   useEffect(() => {
-    if (elderCare && !draft.careType && choices.length === 1) edit({ careType: choices[0] });
+    if (elderCare && !draft.careType && choices.length === 1)
+      edit((d) => withCareType(d, choices[0], services, companionRange));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [elderCare, draft.careType]);
 
@@ -701,6 +716,61 @@ export function ProviderApplyFlow({
           ) : null}
           {showServices ? (
             <View style={{ gap: space.md }} testID="apply-services" {...anchor("services")}>
+              {elderCare || workType === "elder_care" ? (
+                <View style={{ gap: space.sm }} testID="apply-care-type">
+                  <Text weight="bold">{t("providerSetup.elderCareType")}</Text>
+                  {choices.length > 1 ? (
+                    choices.map((care) => {
+                      const picked = draft.careType === care;
+                      return (
+                        <Pressable
+                          key={care}
+                          testID={`apply-care-${care}`}
+                          accessibilityRole="radio"
+                          accessibilityState={{ checked: picked }}
+                          accessibilityLabel={t(
+                            care === "nurse"
+                              ? "providerApply.wizard.careNurse"
+                              : "providerApply.wizard.careCompanion",
+                          )}
+                          onPress={() =>
+                            edit((d) => withCareType(d, care, services, companionRange))
+                          }
+                          style={{
+                            borderRadius: radius.md,
+                            padding: space.md,
+                            ...mark(picked),
+                          }}
+                        >
+                          <Text weight="heavy">
+                            {t(
+                              care === "nurse"
+                                ? "providerApply.wizard.careNurse"
+                                : "providerApply.wizard.careCompanion",
+                            )}
+                          </Text>
+                          <Text size="sm" tone="muted">
+                            {t(
+                              care === "nurse"
+                                ? "providerApply.wizard.careNurseHint"
+                                : "providerApply.wizard.careCompanionHint",
+                            )}
+                          </Text>
+                        </Pressable>
+                      );
+                    })
+                  ) : (
+                    <Text size="sm" tone="muted">
+                      {t("providerApply.wizard.careNurseOnly")}
+                    </Text>
+                  )}
+                  {draft.careType === "companion" ? (
+                    <Text size="sm" tone="muted" testID="apply-companion-no-visit">
+                      {t("providerApply.wizard.careCompanionNoVisit")}
+                    </Text>
+                  ) : null}
+                </View>
+              ) : null}
               {groupServicesByDoor(typeServices).flatMap(({ services: doorServices }) =>
                 doorServices.map((service) => {
                   const selected = draft.services.includes(service.id);
@@ -750,53 +820,6 @@ export function ProviderApplyFlow({
                           {selected ? <Check size={16} color={colors.brand} /> : null}
                         </View>
                       </Pressable>
-                      {selected && isElder ? (
-                        <View style={{ gap: space.sm }} testID="apply-care-type">
-                          {choices.length > 1 ? (
-                            choices.map((care) => {
-                              const picked = draft.careType === care;
-                              return (
-                                <Pressable
-                                  key={care}
-                                  testID={`apply-care-${care}`}
-                                  accessibilityRole="radio"
-                                  accessibilityState={{ checked: picked }}
-                                  accessibilityLabel={t(
-                                    care === "nurse"
-                                      ? "providerApply.wizard.careNurse"
-                                      : "providerApply.wizard.careCompanion",
-                                  )}
-                                  onPress={() => edit({ careType: care })}
-                                  style={{
-                                    borderRadius: radius.md,
-                                    padding: space.md,
-                                    ...mark(picked),
-                                  }}
-                                >
-                                  <Text weight="heavy">
-                                    {t(
-                                      care === "nurse"
-                                        ? "providerApply.wizard.careNurse"
-                                        : "providerApply.wizard.careCompanion",
-                                    )}
-                                  </Text>
-                                  <Text size="sm" tone="muted">
-                                    {t(
-                                      care === "nurse"
-                                        ? "providerApply.wizard.careNurseHint"
-                                        : "providerApply.wizard.careCompanionHint",
-                                    )}
-                                  </Text>
-                                </Pressable>
-                              );
-                            })
-                          ) : (
-                            <Text size="sm" tone="muted">
-                              {t("providerApply.wizard.careNurseOnly")}
-                            </Text>
-                          )}
-                        </View>
-                      ) : null}
                       {selected && needsServicePrice(service) ? (
                         companionHourly(isElder, service.slug) && !companionRange ? (
                           companionRangeStatus === "error" ? (

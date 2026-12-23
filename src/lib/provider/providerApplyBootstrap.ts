@@ -1,6 +1,8 @@
-/** Provider apply screen: block UI only until core onboarding queries succeed. */
+import { hasAnswer } from "../query/readPolicy";
+
+/** Provider apply screen: block UI only until every core onboarding query has an answer. */
 export function providerApplyBootstrapLoading(
-  queries: ReadonlyArray<{ isSuccess: boolean }>,
+  queries: ReadonlyArray<{ isSuccess: boolean; data?: unknown }>,
 ): boolean {
-  return queries.some((q) => !q.isSuccess);
+  return !queries.every(hasAnswer);
 }

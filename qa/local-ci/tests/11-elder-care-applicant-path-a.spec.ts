@@ -98,7 +98,8 @@ test("path A: submitted applicant uploads nursing documents via RPC", async () =
   const { data: elderService, error: serviceErr } = await db
     .from("services")
     .select("id, minimum_price, maximum_price")
-    .eq("slug", "elderly-companionship")
+    // A companion offers daily care; the home nursing visit is for nurses only.
+    .eq("slug", "elderly-daily-assistance")
     .single();
   expect(serviceErr).toBeNull();
   expect(elderService?.id).toBeTruthy();
@@ -135,6 +136,16 @@ test("path A: submitted applicant uploads nursing documents via RPC", async () =
     p_skills: [],
   });
   expect(terms.error).toBeNull();
+  const { data: visit } = await db
+    .from("services")
+    .select("id")
+    .eq("slug", "elderly-companionship")
+    .single();
+  const refused = await client.rpc("provider_save_onboarding_section", {
+    p_section: "services",
+    p_payload: { service_ids: [visit!.id] },
+  });
+  expect(refused.error?.message).toContain("ELDER_CARE_NURSE_ONLY_SERVICE");
   await saveSection(client, "services", { service_ids: [elderService!.id] });
   await saveSection(client, "coverage", { zone_ids: [zoneRow!.id] });
   await saveSection(client, "review", { confirmed: true });

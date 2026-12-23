@@ -1,3 +1,4 @@
+import { readFailed } from "@/lib/query/readPolicy";
 import { useNavigate, getRouteApi } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -59,7 +60,7 @@ export function EditFamilyMemberContent({ id }: { id: string }) {
       </PhoneFrame>
     );
   }
-  if (memberQ.isError)
+  if (readFailed(memberQ))
     return (
       <PhoneFrame wide="narrow">
         <CustomerPageHeader title={t("common.edit")} backTo="/family-members" />

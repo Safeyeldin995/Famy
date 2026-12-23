@@ -1,3 +1,4 @@
+import { readWithRetry } from "@/lib/query/readPolicy";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -36,11 +37,13 @@ function OAuthCallback() {
         setFailed(true);
         return;
       }
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("phone, full_name, phone_verified, email")
-        .eq("id", data.session.user.id)
-        .maybeSingle();
+      const { data: profile } = await readWithRetry(() =>
+        supabase
+          .from("profiles")
+          .select("phone, full_name, phone_verified, email")
+          .eq("id", data.session.user.id)
+          .maybeSingle(),
+      );
       if (cancelled) return;
       const landing = await resolveRoleLandingForCurrentUser();
       const target = resolvePostOAuthNavigationTarget({

@@ -1,3 +1,4 @@
+import { readFailed } from "@/lib/query/readPolicy";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { providerServiceCategorySlugs } from "@/lib/offers/launchOffers";
 import { useTranslation } from "react-i18next";
@@ -246,7 +247,7 @@ function OnlineTutorProfile() {
             ) : null}
             {capsQ.isLoading || curriculaQ.isLoading ? (
               <div className="skeleton h-24 rounded-2xl" aria-busy="true" aria-label={t("common.loading")} />
-            ) : capsQ.isError ? (
+            ) : readFailed(capsQ) ? (
               <QueryError compact onRetry={() => void capsQ.refetch()} />
             ) : groups.length === 0 ? (
               <p className="text-pro-14 text-muted-foreground">{t("onlineWeb.hub.noTeaching")}</p>

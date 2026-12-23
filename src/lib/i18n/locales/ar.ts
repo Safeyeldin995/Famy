@@ -648,6 +648,7 @@ const ar: Translation = {
     needsNursingNo: "لا",
     nursesOnlyNote: "نعرض لك الممرضين والممرضات فقط",
     nurseRequired: "هذه الحالة تحتاج رعاية تمريضية، اختر ممرضا أو ممرضة",
+    nursingLocked: "الحقن وتضميد الجروح تحتاج رعاية تمريضية، ألغ اختيارها لتغيير الإجابة",
     companionNotice: "المرافق لا يعطي حقنا ولا يغير جرعات الدواء، وفي الطوارئ اتصل بالإسعاف 123",
     providerType: {
       nurse: "ممرض",
@@ -676,7 +677,9 @@ const ar: Translation = {
     elevatorLabel: "المصعد",
     elevatorYes: "يوجد مصعد",
     elevatorNo: "لا يوجد مصعد",
-    licensedBadge: "ممرضة مرخصة",
+    licensedBadge: "ممرض مرخص",
+    licensedBadgeMale: "ممرض مرخص",
+    licensedBadgeFemale: "ممرضة مرخصة",
     detailsTitle: "تفاصيل رعاية كبار السن",
     namesAfterConfirm: "تظهر البيانات الصحية بعد قبول الحجز",
     mobilityLine: "الحركة: {{value}}",
@@ -1018,6 +1021,7 @@ const ar: Translation = {
       careNurseHint: "كل ما سبق، مع الحقن والجروح ورعاية الحالات الصعبة، ويلزم كارنيه النقابة والمؤهل",
       careCompanion: "مرافق / مرافقة",
       careCompanionHint: "مساعدة في الحركة والحمام والطعام، وإعطاء الأقراص في موعدها، وقياس الضغط والسكر",
+      careCompanionNoVisit: "زيارة التمريض المنزلية للممرضين والممرضات فقط",
       careNurseOnly: "رعاية كبار السن تتطلب كارنيه النقابة ومؤهل التمريض",
       step3Title: "إثبات الهوية",
       step3Hint: "صورة واضحة للبطاقة، ولا يراها العملاء",
@@ -1282,6 +1286,8 @@ const ar: Translation = {
       elderCareSkillInvalid: "إحدى المهارات المختارة غير صالحة، أعد اختيار المهارات",
       elderCareCompanionPriceOutOfRange: "سعر المرافق يجب أن يكون من {{min}} إلى {{max}} جنيه في الساعة",
       elderCareTypePriceOutOfRange: "عدل سعر الساعة أولا ليكون من {{min}} إلى {{max}} جنيه، ثم غير نوع الرعاية",
+      elderCareNurseOnlyService: "زيارة التمريض المنزلية للممرضين والممرضات فقط",
+      elderCareOpenNursingBookings: "لديك حجوزات تمريض مفتوحة، أكملها أو ألغها أولا ثم غير نوع الرعاية",
       providerAuthRequired: "سجل الدخول بحساب مقدم خدمة للمتابعة",
       openSupportRequest: "لديك طلب دعم مفتوح في هذا التصنيف لهذا الحجز",
       bookingProgressed:
@@ -1290,6 +1296,8 @@ const ar: Translation = {
     },
     error: "حدث خطأ، حاول مرة أخرى",
     errorTitle: "حدث خطأ ما",
+    offlineTitle: "لا يوجد اتصال بالإنترنت",
+    offlineBody: "تحقق من اتصالك، وستظهر الصفحة تلقائيا عند عودة الإنترنت",
     tryAgain: "حاول مرة أخرى",
     tryAgainSoon: "حاول مرة أخرى بعد قليل",
     signingIn: "جار تسجيل الدخول…",
@@ -2477,6 +2485,8 @@ const ar: Translation = {
     emptyBody: "لا يوجد مقدمو خدمة مؤهلون لهذه الخدمة الآن، جرب خدمة أخرى أو عد لاحقا",
   },
   provider2: {
+    notInArea: "خدمات {{name}} غير متاحة في هذه المنطقة، اختر منطقة أخرى",
+    chooseArea: "اختر منطقتك لعرض الأسعار والحجز",
     bookFor: "احجز بـ {{price}}",
     bookingFee: "شامل رسوم الخدمة",
     perHour: "/ الساعة",
@@ -4044,6 +4054,7 @@ const ar: Translation = {
         elder_care_type_required: "اختر نوع رعاية كبار السن: ممرضة مرخصة أو مرافقة",
         gender_required: "حدد النوع: ذكر أو أنثى",
         elder_care_companion_unavailable: "المرافقة غير متاحة الآن، اختر رعاية تمريضية",
+        elder_care_nurse_only_service: "احذف زيارة التمريض المنزلية، فهي للممرضين والممرضات فقط",
       },
     },
     profile: {
@@ -7847,6 +7858,7 @@ Object.assign(ar, {
     balanceAfterAdjust: "رصيده {{balance}} وسيصبح {{after}}",
   },
   adminErrors: {
+    elderCareNurseOnlyService: "لا يمكن قبول زيارة التمريض المنزلية لمرافق، فهي للممرضين والممرضات فقط، ارفضها بسبب",
     elderCareNotVerified:
       "لا يمكن قبول خدمة رعاية كبار السن بعد، يجب أن يختار مقدم الخدمة نوع الرعاية (ممرضة مرخصة أو مرافقة) ويحدد الجنس في بياناته الشخصية، ويجب قبول صورتي بطاقة الهوية الأمامية والخلفية أولا",
     serviceInactive: "هذه الخدمة غير متاحة لمقدمي خدمة جدد الآن",

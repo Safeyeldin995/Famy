@@ -1,3 +1,4 @@
+import { readFailed } from "@/lib/query/readPolicy";
 import { ProviderServiceRequestForm } from "@/components/provider/ProviderServiceRequestForm";
 import { ProviderShell } from "@/components/famio/ProviderShell";
 import { QueryError } from "@/components/famio/QueryError";
@@ -33,7 +34,7 @@ function ProRequestServicePage() {
     );
   }
 
-  if (providerQ.isError || servicesQ.isError) {
+  if (readFailed(providerQ) || readFailed(servicesQ)) {
     return (
       <ProviderShell>
         <QueryError

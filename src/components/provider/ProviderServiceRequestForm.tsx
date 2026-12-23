@@ -36,9 +36,10 @@ import { isLanguageSubjectCode } from "@/lib/tutoring/teachingAudience";
 import type { LearnerAudience } from "@/lib/tutoring/lessonServices";
 import { servicePriceUnit } from "@/lib/pricing/servicePackages";
 import { PrimaryButton } from "@/components/famio/ui";
-import { ELDER_PROVIDER_SKILLS } from "@/lib/booking/elderCareDetails";
+import { ELDER_PROVIDER_SKILLS, elderSkillsForCareType } from "@/lib/booking/elderCareDetails";
 import {
   careTypeFromSnapshot,
+  careTypeOffersService,
   elderCareTermsInputValid,
   saveProviderElderCareTerms,
   selectableElderCareCareTypes,
@@ -133,7 +134,14 @@ export function ProviderServiceRequestForm({
   const companionRangePending = companionHourly && !companionRange;
   const priceMin = companionHourly ? (companionRange?.min ?? null) : (service.minimum_price ?? null);
   const priceMax = companionHourly ? (companionRange?.max ?? null) : (service.maximum_price ?? null);
-  const elderCareTypeOptions = selectableElderCareCareTypes(allowCompanions);
+  // The home nursing visit is for nurses only: a companion can neither pick it nor request it.
+  const nurseOnlyRefused = !careTypeOffersService(
+    careTypeFromSnapshot(snapshotProvider?.care_type),
+    service.slug,
+  );
+  const elderCareTypeOptions = selectableElderCareCareTypes(allowCompanions).filter((type) =>
+    careTypeOffersService(type, service.slug),
+  );
   useEffect(() => {
     if (!allowCompanions && careType === "companion") setCareType("");
   }, [allowCompanions, careType]);
@@ -226,6 +234,7 @@ export function ProviderServiceRequestForm({
   };
 
   const handleSubmit = async () => {
+    if (nurseOnlyRefused) return;
     const payload: Record<string, unknown> = {};
     if (isTutoring) {
       const teachingError = validateTeachingGroups(teachingGroups);
@@ -272,7 +281,7 @@ export function ProviderServiceRequestForm({
       try {
         await saveProviderElderCareTerms(supabase, {
           care_type: careType,
-          skills: elderSkills,
+          skills: elderSkillsForCareType(elderSkills, careType),
         });
         await snapshotQ.refetch();
       } catch (e: unknown) {
@@ -301,6 +310,13 @@ export function ProviderServiceRequestForm({
       },
     );
   };
+
+  if (nurseOnlyRefused)
+    return (
+      <p className="text-sm font-semibold" role="status" data-testid="nurse-only-service">
+        {t("common.rpcErrors.elderCareNurseOnlyService")}
+      </p>
+    );
 
   return (
     <div className="space-y-4">
@@ -488,7 +504,7 @@ export function ProviderServiceRequestForm({
           ) : null}
           <p className="apply-label">{t("providerSetup.elderCareSkills")}</p>
           <div className="flex flex-wrap gap-2">
-            {ELDER_PROVIDER_SKILLS.map((skill) => {
+            {elderSkillsForCareType(ELDER_PROVIDER_SKILLS, careType).map((skill) => {
               const on = elderSkills.includes(skill);
               return (
                 <button

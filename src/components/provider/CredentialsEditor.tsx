@@ -1,3 +1,4 @@
+import { readFailed } from "@/lib/query/readPolicy";
 import { useState } from "react";
 import { ArrowLeft, Award, BriefcaseBusiness, FileUp, GraduationCap, Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -83,7 +84,7 @@ export function CredentialsEditor({
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [error, setError] = useState("");
   const Icon = ICON[kind];
-  if (q.isError) return <QueryError onRetry={() => void q.refetch()} />;
+  if (readFailed(q)) return <QueryError onRetry={() => void q.refetch()} />;
   if (!q.data)
     return (
       <p role="status" className="text-muted-foreground">

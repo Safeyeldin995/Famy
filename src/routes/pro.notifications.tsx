@@ -1,3 +1,4 @@
+import { readFailed } from "@/lib/query/readPolicy";
 import { formatNotificationDay } from "@/lib/provider/notificationDay";
 import { groupProviderNotifications } from "@/lib/provider/journeyPresentation";
 import { notificationText } from "@/lib/provider/notificationText";
@@ -52,7 +53,7 @@ function NotificationsPage() {
       <div className="px-5 pb-10 pt-2">
         {q.isLoading ? (
           <div className="h-20 animate-pulse rounded-3xl bg-surface" />
-        ) : q.isError ? (
+        ) : readFailed(q) ? (
           <EmptyState
             icon="alert"
             title={t("common.errorTitle", "Something went wrong")}

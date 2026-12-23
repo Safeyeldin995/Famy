@@ -43,7 +43,7 @@ function createSupabaseClient() {
     throw new Error(message);
   }
 
-  return createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+  const client = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
     global: {
       fetch: createSupabaseFetch(SUPABASE_PUBLISHABLE_KEY),
     },
@@ -53,6 +53,12 @@ function createSupabaseClient() {
       autoRefreshToken: true,
     }
   });
+  // In the browser React Query is the only retry layer (src/lib/query/readPolicy.ts). This
+  // supabase-js version has no createClient option for it; readPolicy.test.tsx counts the requests.
+  if (typeof window !== 'undefined') {
+    (client as unknown as { rest: { retry?: boolean } }).rest.retry = false;
+  }
+  return client;
 }
 
 let _supabase: ReturnType<typeof createSupabaseClient> | undefined;

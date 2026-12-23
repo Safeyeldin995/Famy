@@ -1,3 +1,4 @@
+import { hasAnswer, readFailed } from "@shared/query/readPolicy";
 import {
   resolveStudentEducationProfile,
   studentFirstNameFromProfile,
@@ -34,7 +35,8 @@ import { Baby, Bell, GraduationCap, HeartHandshake, Search } from "lucide-react-
 import { router } from "expo-router";
 import { useBabysittingTerms, useElderCareTerms } from "@/lib/bookingQueries";
 import { Chip } from "@/ui/customer/ElderCareBookingDetails";
-import { ElderCareTypeLabel } from "@/ui/customer/ElderCareTypeLabel";
+import { ElderCareLicensedBadge, ElderCareTypeLabel } from "@/ui/customer/ElderCareTypeLabel";
+import { normalizeAvatarStyle } from "@shared/avatar/avatarStyle";
 import { sitterFitsChildren } from "@shared/booking/babysittingDetails";
 import {
   homeCategoryDbSlug,
@@ -148,7 +150,7 @@ export function Discovery({
         (row) => row.slug === category,
       )
     : undefined;
-  const categoryOnlineKnown = !category || categories.isSuccess;
+  const categoryOnlineKnown = !category || hasAnswer(categories);
   const onlineChoosable =
     !!onlineCaps.data?.onlineSessions &&
     categoryOnlineKnown &&
@@ -245,7 +247,7 @@ export function Discovery({
           ]
         : undefined,
     isLoading: bTutoring.isLoading || bQuran.isLoading || bMusic.isLoading || bLanguages.isLoading,
-    isError: bTutoring.isError || bQuran.isError || bMusic.isError || bLanguages.isError,
+    isError: [bTutoring, bQuran, bMusic, bLanguages].some(readFailed),
     refetch: () =>
       Promise.all([bTutoring.refetch(), bQuran.refetch(), bMusic.refetch(), bLanguages.refetch()]),
   };
@@ -529,7 +531,7 @@ export function Discovery({
         capabilities={visibleCaps}
         providers={{
           isLoading: a.isLoading || b.isLoading,
-          isError: a.isError || b.isError,
+          isError: readFailed(a) || b.isError,
           refetch: () => Promise.all([a.refetch(), b.refetch()]),
         }}
       />
@@ -815,10 +817,10 @@ export function Discovery({
               (strictMatching && caps.isLoading) ||
               (elderCareDoor && ecTerms.isLoading),
             isError:
-              a.isError ||
+              readFailed(a) ||
               b.isError ||
-              (strictMatching && caps.isError) ||
-              (elderCareDoor && ecTerms.isError),
+              (strictMatching && readFailed(caps)) ||
+              (elderCareDoor && readFailed(ecTerms)),
             refetch: () =>
               Promise.all([a.refetch(), b.refetch(), caps.refetch(), ecTerms.refetch()]),
           }}
@@ -924,13 +926,13 @@ export function Discovery({
                   >
                     <ElderCareTypeLabel
                       careType={ecTerms.data?.find((row) => row.provider_id === p.id)?.care_type}
-                      gender={(p as { gender?: string | null }).gender ?? null}
+                      gender={normalizeAvatarStyle(p.profile?.avatar_style)}
                     />
-                    {ecTerms.data?.find((row) => row.provider_id === p.id)?.licensed ? (
-                      <Text size="xs" weight="bold" tone="brand">
-                        {t("elderCareBooking.licensedBadge")}
-                      </Text>
-                    ) : null}
+                    <ElderCareLicensedBadge
+                      careType={ecTerms.data?.find((row) => row.provider_id === p.id)?.care_type}
+                      licensed={ecTerms.data?.find((row) => row.provider_id === p.id)?.licensed}
+                      gender={normalizeAvatarStyle(p.profile?.avatar_style)}
+                    />
                     {(() => {
                       const skills =
                         ecTerms.data?.find((row) => row.provider_id === p.id)?.elder_care_skills ??

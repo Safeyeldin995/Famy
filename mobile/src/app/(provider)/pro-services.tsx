@@ -3,6 +3,7 @@ import { removeRemovedServices } from "@/lib/provider/proServiceView";
 import { View } from "react-native";
 import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
+import { careTypeFromSnapshot, careTypeOffersService } from "@shared/provider/elderCareTerms";
 import { proState } from "@shared/provider/proHomeModel";
 import { isTutoringCategorySlug } from "@/lib/tutoring/teachingCapabilities";
 import { useMyProvider } from "@/lib/provider/queries";
@@ -38,8 +39,11 @@ export default function ProServicesScreen() {
   const rows = removeRemovedServices((mineQ.data ?? []) as unknown as Row[]);
   const lang = i18n.language;
   const mineIds = new Set(rows.map((r) => r.service_id));
-  const addable = ((catalogQ.data ?? []) as { id: string; name_ar?: string; name_en?: string }[]).filter(
-    (s) => !mineIds.has(s.id),
+  const addable = ((catalogQ.data ?? []) as { id: string; slug?: string | null; name_ar?: string; name_en?: string }[]).filter(
+    // The home nursing visit is never offered to a companion.
+    (s) =>
+      !mineIds.has(s.id) &&
+      careTypeOffersService(careTypeFromSnapshot(provider?.care_type as string | null), s.slug),
   );
   const priceLine = (r: Row) => {
     if (r.price_override == null) return t("proHome.noPrice");
