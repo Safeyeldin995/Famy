@@ -134,6 +134,12 @@ describe("brand pink", () => {
     }
   });
 
+  it("pink page headers have no light glow behind their white text", () => {
+    for (const file of ["CustomerPageHero", "ProviderPageHero"]) {
+      expect(read(`src/components/famio/${file}.tsx`)).not.toMatch(/bg-white\/\d+ blur|text-white\/\d+/);
+    }
+  });
+
   it("no button fades its fill towards white on hover or press (white text would fail)", () => {
     const faded = execFileSync("git", ["grep", "-nE", "(hover|active):bg-brand/[0-9]+", "--", "src/**/*.ts*"], { cwd: root, encoding: "utf8" })
       .split("\n")

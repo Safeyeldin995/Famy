@@ -29,11 +29,11 @@ export function CustomerPageHero({
   return (
     <header className="brand-hero safe-top relative overflow-hidden rounded-b-[2.5rem] px-5 pb-14 pt-3">
       <span
-        className="pointer-events-none absolute -end-16 -top-20 h-56 w-56 rounded-full bg-white/15 blur-2xl"
+        className="pointer-events-none absolute -end-16 -top-20 h-56 w-56 rounded-full bg-ink/10 blur-2xl"
         aria-hidden="true"
       />
       <span
-        className="pointer-events-none absolute -start-14 bottom-0 h-40 w-40 rounded-full bg-white/10 blur-2xl"
+        className="pointer-events-none absolute -start-14 bottom-0 h-40 w-40 rounded-full bg-ink/10 blur-2xl"
         aria-hidden="true"
       />
 
