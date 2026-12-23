@@ -1,10 +1,13 @@
 import { useEffect, type ReactNode } from "react";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { QueryError } from "@/components/famio/QueryError";
-import { useAccountState } from "@/lib/auth/accountRole";
+import { useAccountState, type AccountState } from "@/lib/auth/accountRole";
 import { useConversationBooking } from "@/lib/db/messaging";
 import { isLessonId } from "@/lib/online/lessonId";
-import { useProviderOnlyCustomerRedirect } from "@/lib/auth/providerOnlyCustomerGuard";
+import {
+  useCustomerPageRedirect,
+  useProviderOnlyCustomerRedirect,
+} from "@/lib/auth/providerOnlyCustomerGuard";
 import {
   conversationIdFromPath,
   isCustomerBrowseWebPath,
@@ -54,10 +57,19 @@ function ProviderChatRedirect({ conversationId }: { conversationId: string }) {
   return bookingQ.isError ? <QueryError onRetry={() => void bookingQ.refetch()} /> : null;
 }
 
+/**
+ * A chat link: one account state decides everything. Each useAccountState runs its
+ * own role lookup, so a second one could answer first and send a provider to /pro.
+ */
 function ChatGuarded({ conversationId, children }: { conversationId: string; children: ReactNode }) {
   const { state } = useAccountState();
   if (state === "provider") return <ProviderChatRedirect conversationId={conversationId} />;
-  return <Guarded>{children}</Guarded>;
+  return <ChatForState state={state}>{children}</ChatForState>;
+}
+
+function ChatForState({ state, children }: { state: AccountState; children: ReactNode }) {
+  const { blocking } = useCustomerPageRedirect(state);
+  return blocking ? null : <>{children}</>;
 }
 
 /**

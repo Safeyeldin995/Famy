@@ -10,6 +10,9 @@ const state = vi.hoisted(() => ({
   roles: [] as string[],
   booking: {} as Record<string, unknown>,
   refetch: vi.fn(),
+  /** Each component that calls useAuth runs its own role lookup; one entry per caller, by mount order. */
+  loadingByCaller: [] as boolean[],
+  callers: 0,
 }));
 
 vi.mock("@tanstack/react-router", () => ({
@@ -17,16 +20,23 @@ vi.mock("@tanstack/react-router", () => ({
   useRouterState: ({ select }: { select: (s: unknown) => unknown }) =>
     select({ location: { pathname: state.pathname } }),
 }));
-vi.mock("@/lib/auth/useAuth", () => ({
-  useAuth: () => ({
-    loading: false,
-    isAuthenticated: true,
-    user: { id: "u1" },
-    rolesError: false,
-    rolesUserId: "u1",
-    roles: state.roles,
-  }),
-}));
+vi.mock("@/lib/auth/useAuth", async () => {
+  const { useState } = await import("react");
+  return {
+    useAuth: () => {
+      const [caller] = useState(() => state.callers++);
+      const loading = state.loadingByCaller[caller] ?? false;
+      return {
+        loading: false,
+        isAuthenticated: true,
+        user: { id: "u1" },
+        rolesError: false,
+        rolesUserId: loading ? null : "u1",
+        roles: loading ? [] : state.roles,
+      };
+    },
+  };
+});
 vi.mock("@/lib/db/messaging", () => ({
   useConversationBooking: () => ({ ...state.booking, refetch: state.refetch }),
 }));
@@ -50,6 +60,8 @@ describe("a provider opening a chat link (/messages/<id>)", () => {
     navigate.mockClear();
     state.refetch.mockClear();
     state.booking = {};
+    state.loadingByCaller = [];
+    state.callers = 0;
   });
   afterEach(cleanup);
 
@@ -94,6 +106,30 @@ describe("a provider opening a chat link (/messages/<id>)", () => {
     fireEvent.click(screen.getByRole("button", { name: "retry" }));
     expect(state.refetch).toHaveBeenCalled();
     expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it("decides from one role lookup: a second one that answers first cannot send the tutor to /pro", async () => {
+    state.booking = { data: { bookingId: BOOKING, online: true } };
+    state.loadingByCaller = [true, false];
+    const view = await open(`/messages/${CONVERSATION}`, ["provider"]);
+    expect(screen.queryByText("customer page")).toBeNull();
+    expect(navigate).not.toHaveBeenCalled();
+
+    const { CustomerAreaRoleGuard } = await import("../CustomerAreaRoleGuard");
+    state.loadingByCaller = [];
+    view.rerender(
+      <CustomerAreaRoleGuard>
+        <p>customer page</p>
+      </CustomerAreaRoleGuard>,
+    );
+    await waitFor(() => expect(navigate).toHaveBeenCalledTimes(1));
+    expect(navigate).toHaveBeenCalledWith(expect.objectContaining({ hash: "chat" }));
+  });
+
+  it("shows a customer the chat as soon as the role is known, without waiting for a second lookup", async () => {
+    state.loadingByCaller = [false, true];
+    await open(`/messages/${CONVERSATION}`, ["customer"]);
+    expect(screen.getByText("customer page")).toBeTruthy();
   });
 
   it("keeps everyone else as before", async () => {
