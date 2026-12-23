@@ -19,6 +19,14 @@ export function customerPageRedirect(state: AccountState): "/admin" | "/pro" | n
  */
 export function useProviderOnlyCustomerRedirect(): { blocking: boolean; redirecting: boolean } {
   const { state } = useAccountState();
+  return useCustomerPageRedirect(state);
+}
+
+/** The same redirect for a caller that has already read the account state. */
+export function useCustomerPageRedirect(state: AccountState): {
+  blocking: boolean;
+  redirecting: boolean;
+} {
   const nav = useNavigate();
   const target = customerPageRedirect(state);
 

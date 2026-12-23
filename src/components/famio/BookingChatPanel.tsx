@@ -16,6 +16,8 @@ import {
   containsContactInfo,
   type BookingMessage,
 } from "@/lib/db/messaging";
+import { systemMessageText } from "@/lib/chat/systemMessage";
+import { useChatHashScroll } from "@/components/famio/useChatHashScroll";
 
 type Viewer = "customer" | "provider" | "admin";
 
@@ -50,6 +52,8 @@ export function BookingChatPanel({ bookingId, status, viewer, compactUnavailable
   const [warning, setWarning] = useState<string | null>(null);
   const [meId, setMeId] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  useChatHashScroll(panelRef);
 
   const phase = chatPhaseForStatus(status);
   const canSend = viewer === "admin" ? phase === "disputed" : phase === "writable";
@@ -92,6 +96,19 @@ export function BookingChatPanel({ bookingId, status, viewer, compactUnavailable
     );
   }
 
+  // No readable conversation although the booking is past `pending`: one side blocked the
+  // other (the conversation is hidden from both), or the booking ended before it was confirmed.
+  // A failed check is not an answer: it falls through to the retry below.
+  if (convQ.data === null && !readFailed(convQ)) {
+    return (
+      <Card className="mt-4 p-5 text-center">
+        <Lock className="mx-auto h-5 w-5 text-muted-foreground" />
+        <p className="mt-2 text-sm font-semibold text-muted-foreground">{t("bookingChat.unavailableThreadNote")}</p>
+      </Card>
+    );
+  }
+
+  const loadFailed = readFailed(convQ) || readFailed(msgsQ);
   const handleSend = () => {
     const trimmed = text.trim();
     if (!trimmed) {
@@ -122,6 +139,7 @@ export function BookingChatPanel({ bookingId, status, viewer, compactUnavailable
   const messages = msgsQ.data ?? [];
 
   return (
+    <div ref={panelRef} id="chat" className="scroll-mb-24 scroll-mt-20">
     <Card className="mt-4 flex flex-col p-0">
       <div className="flex items-center gap-2 border-b border-border/60 px-4 py-3">
         <ShieldCheck className="h-4 w-4 text-success" />
@@ -129,15 +147,15 @@ export function BookingChatPanel({ bookingId, status, viewer, compactUnavailable
       </div>
 
       <div ref={scrollRef} className="max-h-80 min-h-[8rem] flex-1 space-y-2 overflow-y-auto px-3 py-3">
-        {msgsQ.isLoading ? (
+        {convQ.isLoading || msgsQ.isLoading ? (
           <div className="space-y-2">
             <div className="h-10 w-2/3 animate-pulse rounded-2xl bg-surface-2" />
             <div className="ms-auto h-10 w-2/3 animate-pulse rounded-2xl bg-surface-2" />
           </div>
-        ) : readFailed(msgsQ) ? (
+        ) : loadFailed ? (
           <div className="py-6 text-center">
             <p className="text-xs text-muted-foreground">{t("bookingChat.loadFailed", "Couldn't load messages.")}</p>
-            <button onClick={() => msgsQ.refetch()} className="mt-2 text-xs font-bold text-brand-text">{t("bookingChat.retry", "Retry")}</button>
+            <button onClick={() => void (readFailed(convQ) ? convQ.refetch() : msgsQ.refetch())} className="mt-2 text-xs font-bold text-brand-text">{t("bookingChat.retry", "Retry")}</button>
           </div>
         ) : messages.length === 0 ? (
           <div className="py-6 text-center">
@@ -149,7 +167,7 @@ export function BookingChatPanel({ bookingId, status, viewer, compactUnavailable
               return (
                 <div key={m.id} className="flex justify-center py-1">
                   <span className="rounded-full bg-surface-2 px-3 py-1 text-pro-12 font-medium text-muted-foreground">
-                    {t(`bookingChat.system.${m.system_key}`, m.body)}
+                    {systemMessageText(t, m.system_key)}
                   </span>
                 </div>
               );
@@ -162,7 +180,7 @@ export function BookingChatPanel({ bookingId, status, viewer, compactUnavailable
                   mine ? "bg-brand text-brand-foreground rounded-br-md" : "bg-surface-2 text-foreground rounded-bl-md"
                 }`}>
                   <div className="whitespace-pre-wrap break-words">{m.body}</div>
-                  <div className={`mt-1 text-pro-12 ${mine ? "text-white/70" : "text-muted-foreground"}`}>{timeOf(m.created_at)}</div>
+                  <div className={`mt-1 text-pro-12 ${mine ? "text-white" : "text-muted-foreground"}`}>{timeOf(m.created_at)}</div>
                 </div>
               </div>
             );
@@ -207,5 +225,6 @@ export function BookingChatPanel({ bookingId, status, viewer, compactUnavailable
         </div>
       )}
     </Card>
+    </div>
   );
 }

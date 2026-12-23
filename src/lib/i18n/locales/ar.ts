@@ -3410,6 +3410,7 @@ const ar: Translation = {
       booking_cancelled: "تم إلغاء الحجز",
       booking_expired: "انتهت مهلة طلب الحجز",
     },
+    systemUnknown: "تحديث على الحجز",
   },
   ugc: {
     reportTitle: "الإبلاغ عن محتوى",
