@@ -7,7 +7,7 @@ import { splashMockPlugin } from "./mock-plugin.mjs";
 import { DEFAULT_HARNESS_PORT, HARNESS_HOST } from "./constants.mjs";
 
 const hostDir = path.dirname(fileURLToPath(import.meta.url));
-const repoRoot = path.resolve(hostDir, "../..");
+const repoRoot = path.resolve(hostDir, "../../../..");
 
 export default defineConfig({
   root: hostDir,

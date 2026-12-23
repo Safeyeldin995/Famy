@@ -6,7 +6,7 @@ const useChromium = process.env.ISSUE68_BROWSER === "chromium";
 const useWebKit = process.env.ISSUE68_WEBKIT === "1";
 
 export default defineConfig({
-  testDir: "./qa/tests/issue68",
+  testDir: "./tests",
   timeout: 60_000,
   expect: { timeout: 15_000 },
   fullyParallel: false,
@@ -39,7 +39,9 @@ export default defineConfig({
       : []),
   ],
   webServer: {
-    command: `node qa/issue68-dev-server.mjs --port ${PORT} --strictPort`,
+    command: `node qa/harness/issue68/dev-server.mjs --port ${PORT} --strictPort`,
+    // Run from the repo root, as before the move to qa/harness/.
+    cwd: "../../..",
     url: `${BASE_URL}/__issue68/identity`,
     reuseExistingServer: false,
     timeout: 180_000,

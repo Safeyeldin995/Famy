@@ -5,7 +5,7 @@ import {
   openOnboardingStep,
   QA_AVATAR_JPEG,
 } from "./mock-supabase.mjs";
-import { MOCK_PROVIDER_ID } from "../../issue68-host/constants.mjs";
+import { MOCK_PROVIDER_ID } from "../host/constants.mjs";
 
 async function continueFromServiceToForWhom(page) {
   await page.getByRole("button", { name: "Continue" }).click();

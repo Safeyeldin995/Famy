@@ -5,18 +5,18 @@ import path from "node:path";
 import { SSR_HYDRATION_COVERAGE } from "./constants.mjs";
 
 export const HARNESS_FILES = [
-  "playwright.issue70.config.ts",
-  "qa/issue70-dev-server.mjs",
-  "qa/issue70-host/App.tsx",
-  "qa/issue70-host/constants.mjs",
-  "qa/issue70-host/identity.mjs",
-  "qa/issue70-host/index.html",
-  "qa/issue70-host/main.tsx",
-  "qa/issue70-host/mock-plugin.mjs",
-  "qa/issue70-host/vite.config.ts",
-  "qa/tests/issue70/browser-launch.spec.ts",
-  "qa/tests/issue70/mock-supabase.mjs",
-  "qa/tests/issue70/setup-address.spec.ts",
+  "qa/harness/issue70/playwright.config.ts",
+  "qa/harness/issue70/dev-server.mjs",
+  "qa/harness/issue70/host/App.tsx",
+  "qa/harness/issue70/host/constants.mjs",
+  "qa/harness/issue70/host/identity.mjs",
+  "qa/harness/issue70/host/index.html",
+  "qa/harness/issue70/host/main.tsx",
+  "qa/harness/issue70/host/mock-plugin.mjs",
+  "qa/harness/issue70/host/vite.config.ts",
+  "qa/harness/issue70/tests/browser-launch.spec.ts",
+  "qa/harness/issue70/tests/mock-supabase.mjs",
+  "qa/harness/issue70/tests/setup-address.spec.ts",
 ];
 
 export const PRODUCT_FILES = [

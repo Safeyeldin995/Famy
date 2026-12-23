@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { EXISTING_COORDS, EXISTING_ADDRESS_ID } from "../../issue70-host/constants.mjs";
+import { EXISTING_COORDS, EXISTING_ADDRESS_ID } from "../host/constants.mjs";
 import {
   PIN_COORDS,
   clickContinue,

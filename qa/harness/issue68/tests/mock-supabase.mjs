@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { MOCK_USER_ID } from "../../issue68-host/constants.mjs";
+import { MOCK_USER_ID } from "../host/constants.mjs";
 
 function b64url(value) {
   return Buffer.from(JSON.stringify(value)).toString("base64url");

@@ -6,11 +6,11 @@
 import net from "node:net";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { spawnChildAndWait } from "./spawn-child.mjs";
-import { DEFAULT_HARNESS_PORT, HARNESS_HOST, HARNESS_RUNTIME_KEYS, SYNTHETIC_PUBLISHABLE_KEY } from "./issue68-host/constants.mjs";
+import { spawnChildAndWait } from "../../spawn-child.mjs";
+import { DEFAULT_HARNESS_PORT, HARNESS_HOST, HARNESS_RUNTIME_KEYS, SYNTHETIC_PUBLISHABLE_KEY } from "./host/constants.mjs";
 
 const hostDir = path.dirname(fileURLToPath(import.meta.url));
-const repoRoot = path.resolve(hostDir, "..");
+const repoRoot = path.resolve(hostDir, "../../..");
 const portFlag = process.argv.indexOf("--port");
 const PORT = portFlag >= 0 ? Number(process.argv[portFlag + 1]) : DEFAULT_HARNESS_PORT;
 const origin = `http://${HARNESS_HOST}:${PORT}`;
@@ -73,7 +73,7 @@ const childEnv = {
 assertNoSensitiveKeys(childEnv);
 
 const viteBin = path.join(repoRoot, "node_modules/vite/bin/vite.js");
-const configPath = path.join(hostDir, "issue68-host/vite.config.ts");
+const configPath = path.join(hostDir, "host/vite.config.ts");
 const exitCode = await spawnChildAndWait(
   process.execPath,
   [viteBin, "--config", configPath, "--host", HARNESS_HOST, "--port", String(PORT), "--strictPort"],
