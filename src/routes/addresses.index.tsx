@@ -106,7 +106,7 @@ function Addresses() {
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
-                        <span className="truncate text-pro-16 font-extrabold text-foreground">
+                        <span className="min-w-0 break-words text-pro-16 font-extrabold text-foreground">
                           {title}
                         </span>
                         {a.is_default ? (

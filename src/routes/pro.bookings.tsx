@@ -139,7 +139,7 @@ function UpcomingBookingCard({
           name={name}
           className="h-11 w-11 rounded-full"
         />
-        <div className="min-w-0 flex-1 truncate text-pro-16 font-extrabold">{name}</div>
+        <div className="min-w-0 flex-1 break-words text-pro-16 font-extrabold">{name}</div>
         <div className="shrink-0 text-end">
           <div className="whitespace-nowrap text-pro-16 font-extrabold text-brand-text">
             {formatEGP(providerBookingValue(booking))}

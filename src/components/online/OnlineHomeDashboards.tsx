@@ -124,7 +124,7 @@ function NextLessonCard({ lesson, now }: { lesson: Row | null; now: number }) {
       <div className="flex items-center gap-3">
         <ProfileAvatar src={ui?.avatar} avatarStyle={ui?.avatarStyle} name={ui?.name ?? ""} className="h-14 w-14 rounded-full text-pro-18" />
         <div className="min-w-0">
-          <p className="truncate text-pro-18 font-extrabold">{ui?.name || t("provider2.unnamed")}</p>
+          <p className="break-words text-pro-18 font-extrabold">{ui?.name || t("provider2.unnamed")}</p>
           <p className="mt-1 text-pro-14 text-muted-foreground">{lessonWhen(lesson.start_at)}</p>
         </div>
       </div>
@@ -421,7 +421,7 @@ export function OnlineTutorHome({ providerId }: { providerId: string }) {
                     <span className="rounded-xl bg-brand/10 px-3 py-1.5 text-pro-14 font-extrabold text-brand-text" dir="auto">
                       {formatTime(new Date(r.start_at), locale, ONLINE_WEB_TIME_ZONE)}
                     </span>
-                    <span className="min-w-0 flex-1 truncate text-pro-14 font-bold">
+                    <span className="min-w-0 flex-1 break-words text-pro-14 font-bold">
                       {r.customer?.full_name || t("provider2.unnamed")}
                     </span>
                     <ChevronLeft className="h-5 w-5 shrink-0 text-muted-foreground ltr:rotate-180" aria-hidden />

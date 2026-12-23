@@ -667,7 +667,7 @@ function LessonSteps({
             }`}
           >
             <span className="block tabular-nums">{i + 1}</span>
-            <span className="block truncate">{t(`onlineWeb.steps.${key}`)}</span>
+            <span className="block">{t(`onlineWeb.steps.${key}`)}</span>
           </li>
         );
       })}

@@ -168,7 +168,7 @@ function Profile() {
                   <Globe className="h-5 w-5" aria-hidden="true" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-pro-16 font-extrabold text-foreground">
+                  <div className="min-w-0 break-words text-pro-16 font-extrabold text-foreground">
                     {t("profile.language")}
                   </div>
                   <div className="mt-0.5 truncate text-pro-12 font-bold text-muted-foreground">
@@ -247,7 +247,7 @@ function Row({
         {icon}
       </div>
       <div className="min-w-0 flex-1">
-        <div className="truncate text-pro-16 font-extrabold text-foreground">{label}</div>
+        <div className="min-w-0 break-words text-pro-16 font-extrabold text-foreground">{label}</div>
         {sub ? (
           <div className="mt-0.5 text-pro-12 font-bold text-muted-foreground">{sub}</div>
         ) : null}
