@@ -1,3 +1,4 @@
+import { readFailed } from "@/lib/query/readPolicy";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "@tanstack/react-router";
@@ -217,7 +218,7 @@ export function OnlineWebNotificationsBell() {
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain sm:max-h-[60vh] sm:flex-none">
               {listQ.isLoading ? (
                 <p className="px-4 py-6 text-pro-13 text-muted-foreground">{t("common.loading")}</p>
-              ) : listQ.isError ? (
+              ) : readFailed(listQ) ? (
                 <div className="space-y-2 px-4 py-6">
                   <p className="text-pro-13 text-brand-text">{t("onlineWeb.notifications.loadError")}</p>
                   <button

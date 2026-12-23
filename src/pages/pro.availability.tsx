@@ -1,3 +1,4 @@
+import { readFailed } from "@/lib/query/readPolicy";
 import { scheduleDateLabel } from "@/lib/provider/scheduleDate";
 import { WeeklyHoursEditor } from "@/components/provider/WeeklyHoursEditor";
 import { ScheduleDateSheet } from "@/components/provider/ScheduleDateSheet";
@@ -67,7 +68,7 @@ export function AvailabilityPage() {
     return <ProviderShell><div className="p-8 text-center text-sm">{t("pro.common.loading")}</div></ProviderShell>;
   }
 
-  if (p.isError) {
+  if (readFailed(p)) {
     return (
       <ProviderShell>
         <QueryError onRetry={() => p.refetch()} />
@@ -98,8 +99,8 @@ export function AvailabilityPage() {
       <div className="apply-ui space-y-5 px-5 pb-28 pt-2">
         <section>
           <h2 className="apply-label">{t("scheduleUi.hours")}</h2>
-          {availQ.isError ? <QueryError compact onRetry={() => availQ.refetch()} /> : <Card className="p-4"><fieldset disabled={availQ.isLoading || save.isPending}><WeeklyHoursEditor value={rows} onChange={setRows} sameHours={sameHours} onSameHoursChange={setSameHours} /></fieldset></Card>}
-          <PrimaryButton onClick={handleSave} disabled={save.isPending || availQ.isError || availQ.isLoading} className="mt-4">{t(save.isPending ? "pro.common.saving" : "pro.schedule.saveSchedule")}</PrimaryButton>
+          {readFailed(availQ) ? <QueryError compact onRetry={() => availQ.refetch()} /> : <Card className="p-4"><fieldset disabled={availQ.isLoading || save.isPending}><WeeklyHoursEditor value={rows} onChange={setRows} sameHours={sameHours} onSameHoursChange={setSameHours} /></fieldset></Card>}
+          <PrimaryButton onClick={handleSave} disabled={save.isPending || readFailed(availQ) || availQ.isLoading} className="mt-4">{t(save.isPending ? "pro.common.saving" : "pro.schedule.saveSchedule")}</PrimaryButton>
           {save.isError && <p role="alert" className="mt-2 text-sm text-destructive">{t("pro.schedule.saveError")}</p>}
           {save.isSuccess && !save.isError && <p className="mt-2 text-sm text-success">{t("pro.common.saved")}</p>}
         </section>

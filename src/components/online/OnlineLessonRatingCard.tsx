@@ -1,3 +1,4 @@
+import { readFailed } from "@/lib/query/readPolicy";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -18,7 +19,7 @@ export function OnlineLessonRatingCard({ bookingId, providerId }: { bookingId: s
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState("");
   if (reviewQ.isLoading) return null;
-  if (reviewQ.isError) {
+  if (readFailed(reviewQ)) {
     return (
       <section className={`p-4 ${v5Card}`} data-testid="lesson-rating">
         <p role="alert" className="text-pro-13 font-semibold text-destructive">

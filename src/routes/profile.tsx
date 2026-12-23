@@ -1,3 +1,5 @@
+import { readFailed } from "@/lib/query/readPolicy";
+import { QueryError } from "@/components/famio/QueryError";
 import { customerAreaLabel } from "@/components/famio/customerAreaLabel";
 import { formatEgyptPhoneLocal } from "@/lib/otp/normalizePhone";
 import { CustomerProfilePhoto } from "@/components/famio/CustomerProfilePhoto";
@@ -65,6 +67,11 @@ function Profile() {
         right={<LanguageToggle variant="pill" />}
       />
       <div className="px-5">
+        {readFailed(profileQ) ? (
+          <div className="mt-4">
+            <QueryError compact onRetry={() => void profileQ.refetch()} />
+          </div>
+        ) : null}
         <div className={`mt-4 p-4 ${v5Card}`}>
           <div className="flex items-center gap-5">
             <CustomerProfilePhoto

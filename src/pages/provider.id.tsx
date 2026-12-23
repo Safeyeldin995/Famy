@@ -1,3 +1,4 @@
+import { readFailed } from "@/lib/query/readPolicy";
 import { ElderCareTypeBadge } from "@/components/booking/ElderCareTypeBadge";
 import { useElderCareProviderTypes } from "@/lib/db/elder-care-queries";
 import { CustomerPreparationNotesSection } from "@/components/booking/CustomerPreparationNotesSection";
@@ -20,6 +21,7 @@ import {
   useProvider,
   useProviderServices,
   useFavoriteIds,
+  useGuestPublicProvider,
   useToggleFavorite,
 } from "@/lib/db/queries";
 import { useApprovedTeachingCapabilities } from "@/lib/db/teaching-queries";
@@ -33,15 +35,17 @@ import { ProviderTrustBadges, PublicProviderReviews } from "@/components/provide
 import { ProviderCredentialsSection } from "@/components/provider/ProviderCredentialsSection";
 import { useProviderAvailability } from "@/lib/db/provider-queries";
 import { workingHoursSummary } from "@/lib/provider/workingHoursSummary";
-import { toUIProvider } from "@/lib/db/adapters";
+import { toUIProvider, type UIProvider } from "@/lib/db/adapters";
 import { useTranslation } from "react-i18next";
 import { currentLang } from "@/lib/i18n";
 import { TranslatedText } from "@/components/translation/TranslatedText";
 import { translationKey, useTextTranslations } from "@/lib/translation/useTextTranslations";
 import { formatDate, formatEGP, formatNumber } from "@/lib/format";
+import type { ReactNode } from "react";
 import { ArrowLeft, Heart, Share2, Star } from "lucide-react";
 import { toast } from "sonner";
 import { useProviderOnlyCustomerRedirect } from "@/lib/auth/providerOnlyCustomerGuard";
+import { SiteLayout } from "@/components/site/SiteLayout";
 import { ProviderWebShare } from "@/components/site/ProviderWebShare";
 import { siteHead, siteLanguage } from "@/lib/site/seo";
 import { FirstLessonGuaranteePromise } from "@/components/booking/FirstLessonGuarantee";
@@ -69,6 +73,71 @@ type ServiceRow = {
 
 const iconButton = v5BackCircle;
 
+/** A guest arrives from a link: the website's header and footer are their way around. */
+function ProviderPageFrame({ guest, children }: { guest: boolean; children: ReactNode }) {
+  const page = (
+    <PhoneFrame bg="bg-background" wide>
+      {children}
+    </PhoneFrame>
+  );
+  return guest ? <SiteLayout reserveMobileBookBarSpace>{page}</SiteLayout> : page;
+}
+
+function ProfileSkeleton() {
+  return (
+    <div className="safe-top px-5 pt-16" aria-busy="true">
+      <div className="mx-auto h-24 w-24 animate-pulse rounded-full bg-surface-2" />
+      <div className="mx-auto mt-4 h-6 w-40 animate-pulse rounded-full bg-surface-2" />
+      <div className="mt-8 h-32 animate-pulse rounded-3xl bg-surface-2" />
+    </div>
+  );
+}
+
+/** Who the provider is, before the guest's area is known or when it is not one they serve. */
+function GuestAreaStep({
+  provider,
+  zoneId,
+  onZoneChange,
+}: {
+  provider: UIProvider;
+  zoneId: string | null;
+  onZoneChange: (id: string | null) => void;
+}) {
+  const { t } = useTranslation();
+  const name = provider.name || t("provider2.unnamed");
+  return (
+    <div className="mx-auto w-full max-w-md px-4 pb-10 pt-8">
+      <section className="flex flex-col items-center text-center">
+        <ProfileAvatar
+          src={provider.avatar}
+          avatarStyle={provider.avatarStyle}
+          name={name}
+          className="h-24 w-24 rounded-full text-3xl ring-4 ring-brand/10"
+        />
+        <h1 className="mt-3 max-w-full break-words text-pro-22 font-extrabold leading-snug text-foreground">
+          {name}
+        </h1>
+        <p className="mt-1 text-pro-14 text-muted-foreground">
+          {customerRoleLabel([provider.categorySlug], t)}
+        </p>
+      </section>
+      {zoneId ? (
+        <p
+          role="status"
+          className="mt-5 rounded-2xl bg-surface-2 p-4 text-center text-pro-14 font-semibold text-foreground"
+        >
+          {t("provider2.notInArea", { name: name.split(" ")[0] || name })}
+        </p>
+      ) : null}
+      <GuestZonePicker
+        zoneId={zoneId}
+        title={t("provider2.chooseArea")}
+        onChange={onZoneChange}
+      />
+    </div>
+  );
+}
+
 /** Subject + curriculum + duration + price groups, with grade ranges. */
 export function ProviderProfileContent({ providerId }: { providerId: string }) {
   const { blocking } = useProviderOnlyCustomerRedirect();
@@ -78,6 +147,10 @@ export function ProviderProfileContent({ providerId }: { providerId: string }) {
   const isGuest = !auth.loading && !auth.isAuthenticated;
   const [guestZoneId, setGuestZoneId] = useGuestZoneId();
   const provQ = useProvider(id, addressQ.data?.id, "in_person", isGuest ? guestZoneId : null);
+  const guestCardQ = useGuestPublicProvider(
+    id,
+    isGuest && (!guestZoneId || (provQ.isSuccess && !provQ.data)),
+  );
   const curriculaQ = useCurriculaWithStyle();
   const servicesQ = useProviderServices(id);
   const offersElderCare = (
@@ -111,42 +184,43 @@ export function ProviderProfileContent({ providerId }: { providerId: string }) {
 
   if (blocking) return null;
 
-  // Guests pick an area first: providers are shown only where they serve.
-  if (isGuest && !guestZoneId) {
-    return (
-      <PhoneFrame bg="bg-background" wide>
-        <div className="safe-top px-5 pt-6">
-          <GuestZonePicker zoneId={guestZoneId} onChange={setGuestZoneId} />
-        </div>
-      </PhoneFrame>
-    );
-  }
+  // Guests see prices and booking only in an area the provider serves. Until then the page
+  // shows the public card and asks for the area.
+  const needsGuestCard = isGuest && !(guestZoneId && provQ.data);
+  const mainQ = needsGuestCard && !(guestZoneId && !provQ.isSuccess) ? guestCardQ : provQ;
 
-  if (provQ.isLoading) {
+  if (auth.loading || mainQ.isLoading) {
     return (
-      <PhoneFrame bg="bg-background" wide>
-        <div className="safe-top px-5 pt-16">
-          <div className="mx-auto h-24 w-24 animate-pulse rounded-full bg-surface-2" />
-          <div className="mx-auto mt-4 h-6 w-40 animate-pulse rounded-full bg-surface-2" />
-          <div className="mt-8 h-32 animate-pulse rounded-3xl bg-surface-2" />
-        </div>
-      </PhoneFrame>
+      <ProviderPageFrame guest={isGuest}>
+        <ProfileSkeleton />
+      </ProviderPageFrame>
     );
   }
-  if (provQ.isError) {
+  if (readFailed(mainQ)) {
     return (
-      <PhoneFrame bg="bg-background" wide>
-        <CustomerPageHero title={t("common.errorTitle")} backTo="/home" />
-        <QueryError onRetry={() => provQ.refetch()} />
-      </PhoneFrame>
+      <ProviderPageFrame guest={isGuest}>
+        {isGuest ? null : <CustomerPageHero title={t("common.errorTitle")} backTo="/home" />}
+        <QueryError onRetry={() => mainQ.refetch()} />
+      </ProviderPageFrame>
     );
   }
-  if (!provQ.data) {
+  if (!mainQ.data) {
     return (
-      <PhoneFrame bg="bg-background" wide>
-        <CustomerPageHero title={t("provider2.notFound")} backTo="/home" />
+      <ProviderPageFrame guest={isGuest}>
+        {isGuest ? null : <CustomerPageHero title={t("provider2.notFound")} backTo="/home" />}
         <EmptyState icon="user-x" title={t("provider2.notFound")} />
-      </PhoneFrame>
+      </ProviderPageFrame>
+    );
+  }
+  if (needsGuestCard || !provQ.data) {
+    return (
+      <ProviderPageFrame guest={isGuest}>
+        <GuestAreaStep
+          provider={toUIProvider(mainQ.data)}
+          zoneId={guestZoneId}
+          onZoneChange={setGuestZoneId}
+        />
+      </ProviderPageFrame>
     );
   }
 
@@ -187,6 +261,8 @@ export function ProviderProfileContent({ providerId }: { providerId: string }) {
     ),
   ].filter(Boolean);
   const hours = workingHoursSummary(availQ.data ?? [], t);
+  // A failed list is not an empty one: never say the provider can't be booked because of it.
+  const servicesFailed = [servicesQ, capsQ].filter(readFailed);
   const canBook = services.length > 0;
 
   const priceFor = (row: ServiceRow) => {
@@ -224,7 +300,7 @@ export function ProviderProfileContent({ providerId }: { providerId: string }) {
     code === "ar" ? t("common.arabic") : code === "en" ? t("common.english") : code;
 
   return (
-    <PhoneFrame bg="bg-background" wide>
+    <ProviderPageFrame guest={isGuest}>
       <header className="safe-top flex items-center justify-between px-4 pt-3">
         <Link
           to={"/home" as "/home"}
@@ -401,7 +477,11 @@ export function ProviderProfileContent({ providerId }: { providerId: string }) {
             </Section>
           ) : null}
 
-          {!canBook && !servicesQ.isLoading && !bookableQ.isLoading && !capsQ.isLoading ? (
+          {servicesFailed.length > 0 ? (
+            <div className="mt-5">
+              <QueryError compact onRetry={() => servicesFailed.forEach((q) => void q.refetch())} />
+            </div>
+          ) : !canBook && !servicesQ.isLoading && !bookableQ.isLoading && !capsQ.isLoading ? (
             <p className="mt-5 rounded-2xl bg-surface-2 p-4 text-center text-pro-14 text-muted-foreground">
               {t("providerPage.notBookable", { name: firstName })}
             </p>
@@ -410,6 +490,8 @@ export function ProviderProfileContent({ providerId }: { providerId: string }) {
           <Section title={t("providerPage.hours")}>
             {availQ.isLoading ? (
               <div className="h-10 animate-pulse rounded-xl bg-surface-2" />
+            ) : readFailed(availQ) ? (
+              <QueryError compact onRetry={() => void availQ.refetch()} />
             ) : hours.length > 0 ? (
               <ul className="space-y-1.5">
                 {hours.map((line) => (
@@ -448,7 +530,7 @@ export function ProviderProfileContent({ providerId }: { providerId: string }) {
         </div>
 
         {canBook ? (
-          <div className="fixed inset-x-0 bottom-0 z-20 mx-auto w-full max-w-[430px] bg-background/95 px-5 pb-[max(env(safe-area-inset-bottom),1rem)] pt-3 backdrop-blur lg:sticky lg:inset-auto lg:top-6 lg:mt-4 lg:max-w-none lg:rounded-3xl lg:bg-white lg:p-5 lg:shadow-sm">
+          <div className={`fixed inset-x-0 bottom-0 z-20 mx-auto w-full max-w-[430px] bg-background/95 px-5 pb-[max(env(safe-area-inset-bottom),1rem)] pt-3 backdrop-blur lg:sticky lg:inset-auto ${isGuest ? "lg:top-24" : "lg:top-6"} lg:mt-4 lg:max-w-none lg:rounded-3xl lg:bg-white lg:p-5 lg:shadow-sm`}>
             <ProviderBookingDecision
               providerId={p.id}
               services={services}
@@ -472,7 +554,7 @@ export function ProviderProfileContent({ providerId }: { providerId: string }) {
           </div>
         ) : null}
       </div>
-    </PhoneFrame>
+    </ProviderPageFrame>
   );
 }
 

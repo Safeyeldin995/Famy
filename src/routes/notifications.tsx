@@ -1,3 +1,4 @@
+import { readFailed } from "@/lib/query/readPolicy";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { PhoneFrame, EmptyState } from "@/components/famio/ui";
 import { CustomerPageHeader } from "@/components/famio/CustomerPageHeader";
@@ -57,7 +58,7 @@ function Notifications() {
               <div key={i} className="h-20 rounded-2xl bg-surface-2 animate-pulse" />
             ))}
           </div>
-        ) : q.isError ? (
+        ) : readFailed(q) ? (
           <QueryError onRetry={() => q.refetch()} />
         ) : items.length === 0 ? (
           <EmptyState

@@ -1,3 +1,4 @@
+import { readWithRetry } from "@shared/query/readPolicy";
 import * as AppleAuthentication from "expo-apple-authentication";
 import * as Crypto from "expo-crypto";
 import * as Linking from "expo-linking";
@@ -122,11 +123,9 @@ export async function signInWithAppleNative() {
   const metadataPatch: Record<string, string> = {};
 
   if (fullName) {
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("full_name")
-      .eq("id", user.id)
-      .maybeSingle();
+    const { data: profile } = await readWithRetry(() =>
+      supabase.from("profiles").select("full_name").eq("id", user.id).maybeSingle(),
+    );
     if (!profile?.full_name?.trim()) {
       await supabase.from("profiles").update({ full_name: fullName }).eq("id", user.id);
       metadataPatch.full_name = fullName;
@@ -152,19 +151,20 @@ export async function resolvePostMobileOAuthRoute(): Promise<PostMobileOAuthRout
   const userId = sessionRes.session?.user.id;
   if (!userId) throw new Error("OAUTH_NO_SESSION");
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("phone, full_name, phone_verified, email")
-    .eq("id", userId)
-    .maybeSingle();
+  const { data: profile } = await readWithRetry(() =>
+    supabase
+      .from("profiles")
+      .select("phone, full_name, phone_verified, email")
+      .eq("id", userId)
+      .maybeSingle(),
+  );
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const { data: rolesRows } = await supabase
-    .from("user_roles")
-    .select("role")
-    .eq("user_id", userId);
+  const { data: rolesRows } = await readWithRetry(() =>
+    supabase.from("user_roles").select("role").eq("user_id", userId),
+  );
   const roles = (rolesRows ?? []).map((r) => r.role as string);
   const landingPath = roles.includes("admin")
     ? null

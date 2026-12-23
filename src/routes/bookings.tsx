@@ -1,3 +1,4 @@
+import { readFailed } from "@/lib/query/readPolicy";
 import { cairoDateLabel, cairoTimeLabel } from "@/lib/format/cairoTime";
 import { useBookingParties } from "@/lib/db/booking-parties";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -84,7 +85,7 @@ function Bookings() {
         <div className={`mt-4 p-4 ${v5Card}`}>
           <div className="mb-3 flex items-center justify-between gap-3 px-1">
             <p className="text-pro-14 font-extrabold text-foreground">{tabLabel}</p>
-            {!q.isLoading && !q.isError ? (
+            {!q.isLoading && !readFailed(q) ? (
               <span className="rounded-full bg-surface-2 px-2.5 py-1 text-pro-12 font-bold text-muted-foreground">
                 {formatNumber(list.length)}
               </span>
@@ -107,7 +108,7 @@ function Bookings() {
           Array.from({ length: 3 }).map((_, i) => (
             <div key={i} className="h-[5.5rem] animate-pulse rounded-[1.75rem] bg-surface-2" />
           ))
-        ) : q.isError ? (
+        ) : readFailed(q) ? (
           <QueryError onRetry={() => q.refetch()} />
         ) : list.length === 0 ? (
           <Empty />

@@ -1,3 +1,5 @@
+import { readFailed } from "@/lib/query/readPolicy";
+import { QueryError } from "@/components/famio/QueryError";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -242,6 +244,8 @@ export function OnlineStudentHome() {
     );
   }
 
+  if (readFailed(bookingsQ)) return <QueryError onRetry={() => void bookingsQ.refetch()} />;
+
   return (
     <div className="space-y-4">
       <h1 className="text-pro-24 font-extrabold lg:text-pro-28">
@@ -358,6 +362,8 @@ export function OnlineTutorHome({ providerId }: { providerId: string }) {
       </div>
     );
   }
+
+  if (readFailed(bookingsQ)) return <QueryError onRetry={() => void bookingsQ.refetch()} />;
 
   return (
     <div className="space-y-4">

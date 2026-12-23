@@ -21,4 +21,10 @@ describe("companionGateStatus", () => {
     expect(companionGateStatus(q(false, true), q(true, false))).toBe("error");
     expect(companionGateStatus(q(false, false, true), q(false, true))).toBe("error");
   });
+
+  it("stays ready when a refresh fails after the flag and range were read", () => {
+    const read = (data: unknown) => ({ isPending: false, isError: true, data });
+    expect(companionGateStatus(read(true), read({ min: 100, max: 200 }))).toBe("ready");
+    expect(companionGateStatus(read(false), read(undefined))).toBe("ready");
+  });
 });

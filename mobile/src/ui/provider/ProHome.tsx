@@ -1,3 +1,4 @@
+import { readFailed } from "@shared/query/readPolicy";
 import { useState, type ReactNode } from "react";
 import { Pressable, View } from "react-native";
 import { router } from "expo-router";
@@ -275,7 +276,7 @@ export function ChangesBlock({ provider }: { provider: Record<string, unknown> }
         <Text>{reason}</Text>
       </View>
       <View style={v5Card}>
-        {q.isError ? (
+        {readFailed(q) ? (
           <>
             <Text>{t("proHome.loadError")}</Text>
             <Button variant="secondary" label={t("common.retry")} onPress={() => void q.refetch()} />

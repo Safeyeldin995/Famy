@@ -1,3 +1,4 @@
+import { readFailed } from "@/lib/query/readPolicy";
 import { CustomerFilterPicker } from "@/components/famio/CustomerFilterPicker";
 import { memberAgeTranslation } from "@/lib/familyMemberAge";
 import { isFixedPackage, packageLabel, type PackageService } from "@/lib/pricing/servicePackages";
@@ -145,7 +146,7 @@ export function CategoryPageContent({ categoryId }: { categoryId: string }) {
   // A new visit starts with no answer, so an old one never filters or pre-fills.
   useEffect(() => writeNeedsNursing(null), []);
   const careTypesBlocking =
-    isElderCategory && needsNursing === true && (careTypesQ.isLoading || careTypesQ.isError);
+    isElderCategory && needsNursing === true && (careTypesQ.isLoading || readFailed(careTypesQ));
   const chooseNeedsNursing = (value: boolean) => {
     setNeedsNursing(value);
     writeNeedsNursing(value);
@@ -320,7 +321,7 @@ export function CategoryPageContent({ categoryId }: { categoryId: string }) {
       </div>
 
       <div className="flex-1 px-5 pb-24 pt-5">
-        {catsQ.isError ? (
+        {readFailed(catsQ) ? (
           <div className="mb-4">
             <QueryError compact onRetry={() => catsQ.refetch()} />
           </div>
@@ -371,7 +372,7 @@ export function CategoryPageContent({ categoryId }: { categoryId: string }) {
               <div key={i} className="h-24 animate-pulse rounded-[2rem] bg-surface-2" />
             ))}
           </div>
-        ) : careTypesBlocking && careTypesQ.isError ? (
+        ) : careTypesBlocking && readFailed(careTypesQ) ? (
           <QueryError onRetry={() => void careTypesQ.refetch()} />
         ) : customerOnly ? (
           <CustomerOnlyBookingNotice />
@@ -389,7 +390,7 @@ export function CategoryPageContent({ categoryId }: { categoryId: string }) {
               </Link>
             }
           />
-        ) : provsQ.isError || (strictMatching && capsQ.isError) ? (
+        ) : readFailed(provsQ) || (strictMatching && readFailed(capsQ)) ? (
           <QueryError
             onRetry={() => {
               void provsQ.refetch();

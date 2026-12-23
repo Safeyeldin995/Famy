@@ -1,3 +1,4 @@
+import { hasAnswer } from "@shared/query/readPolicy";
 import { router, useLocalSearchParams } from "expo-router";
 import { colors, space } from "@/ui/theme";
 import { useQueryClient } from "@tanstack/react-query";
@@ -83,7 +84,7 @@ export default function ProSetupItemScreen() {
   }
 
   const queries = [providerQ, snapshot, refs, selections, services, ages, availability];
-  const ready = !!provider && queries.every((q) => q.isSuccess && !q.isLoading);
+  const ready = !!provider && queries.every(hasAnswer);
 
   const persist = async (edits: Record<string, unknown>) => {
     if (!providerId || !profileId || locked) return;

@@ -1,3 +1,5 @@
+import { readFailed } from "@/lib/query/readPolicy";
+import { AdminQueryError } from "@/components/admin/AdminQueryError";
 import { AdminLink as Link } from "@/components/admin/AdminNavigation";
 import { AdminMfaGate } from "@/components/admin/AdminMfaGate";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
@@ -74,6 +76,15 @@ function AdminShellBody({ children, mfaPassed }: { children: ReactNode; mfaPasse
       >
         <div className="h-10 w-10 animate-spin rounded-full border-4 border-brand/20 border-t-brand" />
         <span className="sr-only">{t("common.loading")}</span>
+      </div>
+    );
+  }
+
+  // Not knowing the role is not the same as not being an admin. Nothing is opened either way.
+  if (readFailed(role)) {
+    return (
+      <div className="mx-auto flex min-h-dvh max-w-md flex-col justify-center bg-background px-4">
+        <AdminQueryError message={t("common.errorTitle")} onRetry={() => void role.refetch()} />
       </div>
     );
   }

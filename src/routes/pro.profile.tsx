@@ -1,3 +1,4 @@
+import { hasAnswer, readFailed } from "@/lib/query/readPolicy";
 import { formatEGP } from "@/lib/utils";
 import { useElderCareAllowCompanions, useElderCareCompanionPriceRange } from "@/lib/db/settings-queries";
 import { useOnboardingSnapshot } from "@/lib/provider/onboarding-queries";
@@ -279,7 +280,7 @@ function ProProfile() {
     );
   }
 
-  if (p.isError) {
+  if (readFailed(p)) {
     return (
       <ProviderShell>
         <QueryError onRetry={() => p.refetch()} />
@@ -337,7 +338,7 @@ function ProProfile() {
     svc.category?.slug === "elderly-care" && !isFixedPackage(svc as never);
   const isCompanionHourly = (svc: { category?: { slug?: string } }) => isElderHourly(svc) && careType === "companion";
   const priceRangePending = (svc: { category?: { slug?: string } }) =>
-    isElderHourly(svc) && (!careSnapshotQ.isSuccess || (isCompanionHourly(svc) && !companionRangeQ.data));
+    isElderHourly(svc) && (!hasAnswer(careSnapshotQ) || (isCompanionHourly(svc) && !companionRangeQ.data));
   const priceBounds = (svc: any) =>
     isCompanionHourly(svc)
       ? { min: companionRangeQ.data?.min ?? null, max: companionRangeQ.data?.max ?? null }
@@ -514,7 +515,7 @@ function ProProfile() {
               proPath={proPath}
               provider={provider}
               eligibilityVisible={eligibilityStatus.visible}
-              eligibilityReady={eligibilityQ.isSuccess}
+              eligibilityReady={hasAnswer(eligibilityQ)}
               serviceNames={profileServicesAll.filter((x: { id: string }) => myIds.has(x.id)).map((x: any) => (lang === "ar" ? (x.name_ar ?? x.name_en) : (x.name_en ?? x.name_ar)))}
               years={years}
               city={city}
@@ -599,7 +600,7 @@ function ProProfile() {
             <h2 className="mb-2 px-1 text-pro-13 font-bold text-muted-foreground">
               {t("providerProfileV3.services")}
             </h2>
-            {services.isError || mine.isError ? (
+            {readFailed(services) || readFailed(mine) ? (
               <QueryError
                 compact
                 onRetry={() => {
@@ -776,7 +777,7 @@ function ProProfile() {
                                 min={priceBounds(s).min}
                                 max={priceBounds(s).max}
                                 rangePending={priceRangePending(s)}
-                                rangeError={(isCompanionHourly(s) && companionRangeQ.isError) || (isElderHourly(s) && careSnapshotQ.isError)}
+                                rangeError={(isCompanionHourly(s) && readFailed(companionRangeQ)) || (isElderHourly(s) && readFailed(careSnapshotQ))}
                                 onRetryRange={() => { void companionRangeQ.refetch(); void careSnapshotQ.refetch(); }}
                                 livePrice={currentOverride ?? null}
                                 pendingPrice={myPendingPrice.get(s.id) ?? null}
@@ -890,7 +891,7 @@ function ProProfile() {
                 ) : null}
               </div>
             )}
-            {isApprovedProvider && (search.page === "services" || unknownServicePage) && !services.isError && !mine.isError ? (
+            {isApprovedProvider && (search.page === "services" || unknownServicePage) && !readFailed(services) && !readFailed(mine) ? (
               <div className="mt-4">
                 {addableServices.length === 0 ? (
                   <p className="mt-2 px-1 text-xs text-muted-foreground">
@@ -917,7 +918,7 @@ function ProProfile() {
 
           {search.page === "service" && isApprovedProvider && isTutoringCategorySlug(profileServicesAll.find((x: any) => x.id === search.id)?.category?.slug) ? <>
           <TutorTeachingDataBanner />
-          {teachingQ.isError ? (
+          {readFailed(teachingQ) ? (
             <QueryError compact onRetry={() => teachingQ.refetch()} />
           ) : (
             <TeachingGroupsSummary
@@ -965,7 +966,7 @@ function RequirementsChecklist({
   if (reqQ.isLoading)
     return <p className="mt-2 text-pro-12 text-muted-foreground">{t("common.loading")}</p>;
 
-  if (reqQ.isError)
+  if (readFailed(reqQ))
     return (
       <div className="mt-2 flex flex-wrap items-center gap-2 text-pro-12 text-muted-foreground">
         <span>{t("pro.profile.requirementsLoadFailed")}</span>

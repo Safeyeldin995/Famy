@@ -1,3 +1,4 @@
+import { readFailed } from "@/lib/query/readPolicy";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -43,7 +44,7 @@ function NewAddress() {
         backTo="/addresses"
       />
       <div className="flex-1 px-5 pb-10 pt-4">
-        {addressesQ.isError ? (
+        {readFailed(addressesQ) ? (
           <QueryError onRetry={() => addressesQ.refetch()} />
         ) : (
           <AddressForm

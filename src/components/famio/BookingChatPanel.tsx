@@ -1,3 +1,4 @@
+import { readFailed } from "@/lib/query/readPolicy";
 import { formatTime } from "@/lib/format";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -133,7 +134,7 @@ export function BookingChatPanel({ bookingId, status, viewer, compactUnavailable
             <div className="h-10 w-2/3 animate-pulse rounded-2xl bg-surface-2" />
             <div className="ms-auto h-10 w-2/3 animate-pulse rounded-2xl bg-surface-2" />
           </div>
-        ) : msgsQ.isError ? (
+        ) : readFailed(msgsQ) ? (
           <div className="py-6 text-center">
             <p className="text-xs text-muted-foreground">{t("bookingChat.loadFailed", "Couldn't load messages.")}</p>
             <button onClick={() => msgsQ.refetch()} className="mt-2 text-xs font-bold text-brand-text">{t("bookingChat.retry", "Retry")}</button>

@@ -1,3 +1,5 @@
+import { readFailed } from "@/lib/query/readPolicy";
+import { QueryError } from "@/components/famio/QueryError";
 import { paymentPresentation } from "@/lib/booking/paymentPresentation";
 /**
  * Shared payment status card used on customer + provider + admin booking views.
@@ -122,6 +124,8 @@ export function PaymentBlock({
     viewer === "customer" &&
     !q.data &&
     !q.isLoading &&
+    // Not knowing the payment is not the same as having none: never start one on a failed read.
+    !q.isError &&
     !!pendingPaymentSelection &&
     authoritativePriceTotal != null &&
     Number.isFinite(Number(authoritativePriceTotal)) &&
@@ -195,6 +199,14 @@ export function PaymentBlock({
     return (
       <Container className="h-24 animate-pulse p-4">
         <span />
+      </Container>
+    );
+  }
+
+  if (readFailed(q)) {
+    return (
+      <Container className={embedded ? "" : "p-4"}>
+        <QueryError compact onRetry={() => void q.refetch()} />
       </Container>
     );
   }

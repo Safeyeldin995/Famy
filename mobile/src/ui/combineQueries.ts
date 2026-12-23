@@ -1,5 +1,8 @@
+import { readFailed } from "@shared/query/readPolicy";
+
 type QueryLike = {
   isError: boolean;
+  data?: unknown;
   isLoading?: boolean;
   refetch: () => unknown;
 };
@@ -10,7 +13,7 @@ type QueryLike = {
  * Retry refetches the failed queries only; disabled queries are never forced to run.
  */
 export function combineQueries(queries: readonly QueryLike[]) {
-  const isError = queries.some((q) => q.isError);
+  const isError = queries.some(readFailed);
   const isLoading = !isError && queries.some((q) => q.isLoading);
   return {
     isError,

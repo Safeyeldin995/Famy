@@ -1,3 +1,5 @@
+import { readFailed } from "@/lib/query/readPolicy";
+import { AdminQueryError } from "@/components/admin/AdminQueryError";
 import { adminErrorText } from "@/lib/admin/adminErrorText";
 import { AdminLink as Link } from "@/components/admin/AdminNavigation";
 import {
@@ -26,6 +28,15 @@ export function AdminOnlineSessionReviewQueue() {
     document.getElementById("online-session-reviews")?.scrollIntoView({ block: "start" });
   }, [hasRows]);
 
+  if (readFailed(q)) {
+    return (
+      <AdminQueryError
+        compact
+        message={`${t("admin.bookings.onlineSessionReviewQueue")}: ${t("common.errorTitle")}`}
+        onRetry={() => void q.refetch()}
+      />
+    );
+  }
   if (q.isLoading || !hasRows || !q.data) return null;
 
   return (
