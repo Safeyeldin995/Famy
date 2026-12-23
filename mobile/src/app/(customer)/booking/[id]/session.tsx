@@ -5,6 +5,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { logFamyEvent } from "@/lib/analytics";
 import { fetchOnlineSessionToken } from "@/lib/onlineSessionApi";
+import { useBookingParty } from "@/lib/queries";
 import { OnlineSessionPreJoin } from "@/ui/OnlineSessionPreJoin";
 import { OnlineSessionRoom } from "@/ui/OnlineSessionRoom";
 import { CustomerPageHeader } from "@/ui/CustomerPageHeader";
@@ -15,6 +16,7 @@ import { Button } from "@/ui/Button";
 export default function CustomerOnlineSessionScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useTranslation();
+  const { party } = useBookingParty(id);
   const [state, setState] = useState<
     | { status: "loading" }
     | { status: "prejoin"; token: string; url: string }
@@ -86,6 +88,7 @@ export default function CustomerOnlineSessionScreen() {
           bookingId={id!}
           token={state.token}
           serverUrl={state.url}
+          otherName={party?.other_name}
           onLeave={() => router.replace({ pathname: "/booking/[id]", params: { id } })}
         />
       ) : null}

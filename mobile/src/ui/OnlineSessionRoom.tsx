@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ComponentProps } from "react";
 import { Alert, Linking, Platform, View, StyleSheet, Pressable } from "react-native";
 import { Mic, MicOff, PhoneOff, ScreenShare, SwitchCamera, Video, VideoOff } from "lucide-react-native";
 import {
@@ -7,6 +7,7 @@ import {
   VideoTrack,
   registerGlobals,
   useLocalParticipant,
+  useRemoteParticipants,
   useRoomContext,
   useTracks,
 } from "@livekit/react-native";
@@ -21,12 +22,46 @@ import {
   canOfferScreenShare,
   micButtonLabelKey,
 } from "@/lib/onlineSessionUi";
+import { cameraTileState, currentCamera, otherPersonFallbackKey } from "@shared/online/lessonTile";
 
 let registered = false;
 
-function SessionVideoTiles({ audioOnly }: { audioOnly: boolean }) {
+type CameraRef = Exclude<ComponentProps<typeof VideoTrack>["trackRef"], undefined>;
+
+/** One person's camera, or who they are and why there is no picture. */
+function CameraTile({ camera, name }: { camera: CameraRef | undefined; name?: string }) {
   const { t } = useTranslation();
-  const tracks = useTracks([Track.Source.Camera], { onlySubscribed: false });
+  const state = cameraTileState(camera?.publication);
+  if (camera && state === "on") {
+    return (
+      <VideoTrack key={camera.publication.trackSid} trackRef={camera} style={styles.tile} />
+    );
+  }
+  return (
+    <View style={[styles.tile, styles.centered, { gap: space.xs, padding: space.md }]}>
+      {state === "off" ? <VideoOff size={24} color={colors.muted} /> : null}
+      {name ? (
+        <Text weight="bold" numberOfLines={1}>
+          {name}
+        </Text>
+      ) : null}
+      <Text tone="muted" size="sm">
+        {state === "off" ? t("onlineSession.cameraIsOff") : t("common.loading")}
+      </Text>
+    </View>
+  );
+}
+
+function SessionVideoTiles({
+  audioOnly,
+  otherName,
+}: {
+  audioOnly: boolean;
+  otherName?: string | null;
+}) {
+  const { t } = useTranslation();
+  const cameras: CameraRef[] = useTracks([Track.Source.Camera], { onlySubscribed: false });
+  const others = useRemoteParticipants();
   if (audioOnly) {
     return (
       <View style={[styles.centered, { gap: space.sm, padding: space.md }]}>
@@ -37,18 +72,28 @@ function SessionVideoTiles({ audioOnly }: { audioOnly: boolean }) {
       </View>
     );
   }
-  if (tracks.length === 0) {
-    return (
-      <View style={styles.centered}>
-        <Text tone="muted">{t("onlineSession.waitingForOther")}</Text>
-      </View>
+  const cameraOf = (identity: string) => {
+    const publication = currentCamera(
+      cameras.filter((c) => c.participant.identity === identity).map((c) => c.publication),
     );
-  }
+    return cameras.find((c) => c.publication === publication);
+  };
+  const mine = cameras.find((c) => c.participant.isLocal);
   return (
     <View style={styles.grid}>
-      {tracks.map((trackRef) => (
-        <VideoTrack key={trackRef.publication.trackSid} trackRef={trackRef} style={styles.tile} />
+      {mine ? <CameraTile camera={cameraOf(mine.participant.identity)} /> : null}
+      {others.map((p) => (
+        <CameraTile
+          key={p.identity}
+          camera={cameraOf(p.identity)}
+          name={otherName?.trim() || t(otherPersonFallbackKey(p.identity))}
+        />
       ))}
+      {others.length === 0 ? (
+        <View style={styles.centered}>
+          <Text tone="muted">{t("onlineSession.waitingForOther")}</Text>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -158,7 +203,6 @@ function SessionCallControls({
       onPress={opts.onPress}
       accessibilityRole="button"
       accessibilityLabel={opts.label}
-      accessibilityState={{ checked: opts.on }}
     >
       <opts.Icon size={22} color={opts.on ? colors.foreground : colors.destructive} />
       <Text size="sm" weight="bold" style={{ textAlign: "center" }}>
@@ -223,6 +267,8 @@ type Props = {
   token: string;
   serverUrl: string;
   party?: "customer" | "provider";
+  /** The other person's name from the booking, shown while there is no picture of them. */
+  otherName?: string | null;
   onLeave: () => void;
 };
 
@@ -258,7 +304,14 @@ function SessionErrorPanel({
   );
 }
 
-export function OnlineSessionRoom({ bookingId, token, serverUrl, party, onLeave }: Props) {
+export function OnlineSessionRoom({
+  bookingId,
+  token,
+  serverUrl,
+  party,
+  otherName,
+  onLeave,
+}: Props) {
   const { t } = useTranslation();
   const [audioOnly, setAudioOnly] = useState(false);
   const [failure, setFailure] = useState<"media" | "room" | null>(null);
@@ -323,7 +376,7 @@ export function OnlineSessionRoom({ bookingId, token, serverUrl, party, onLeave 
         <Text size="lg" weight="bold">
           {t("onlineSession.title")}
         </Text>
-        <SessionVideoTiles audioOnly={audioOnly} />
+        <SessionVideoTiles audioOnly={audioOnly} otherName={otherName} />
         <SessionCallControls
           bookingId={bookingId}
           party={party}

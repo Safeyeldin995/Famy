@@ -1,19 +1,19 @@
 import { JOIN_PREJOIN_MINUTES, sessionJoinWindow } from "@shared/livekit/sessionAccess";
 
 /**
- * Mic and camera buttons always name the current state the same way (issue 749): «الميك شغال» /
- * «الميك مقفول», «الكاميرا شغالة» / «الكاميرا مقفولة». The icon and tint say the same.
+ * The mic and camera buttons say what a press does; the icon and tint show the current state.
+ * A button that names the state reads as the opposite action.
  */
 export function micButtonLabelKey(
   micEnabled: boolean,
-): "onlineSession.micOn" | "onlineSession.micOff" {
-  return micEnabled ? "onlineSession.micOn" : "onlineSession.micOff";
+): "onlineSession.mute" | "onlineSession.unmute" {
+  return micEnabled ? "onlineSession.mute" : "onlineSession.unmute";
 }
 
 export function cameraButtonLabelKey(
   camEnabled: boolean,
 ): "onlineSession.cameraOn" | "onlineSession.cameraOff" {
-  return camEnabled ? "onlineSession.cameraOn" : "onlineSession.cameraOff";
+  return camEnabled ? "onlineSession.cameraOff" : "onlineSession.cameraOn";
 }
 
 /**

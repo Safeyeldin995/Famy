@@ -10,12 +10,12 @@ import {
   readJsonBody,
 } from "../onlineSessionUi";
 
-describe("mic and camera labels (#749)", () => {
-  it("name the current state the same way for both controls", () => {
-    expect(micButtonLabelKey(true)).toBe("onlineSession.micOn");
-    expect(micButtonLabelKey(false)).toBe("onlineSession.micOff");
-    expect(cameraButtonLabelKey(true)).toBe("onlineSession.cameraOn");
-    expect(cameraButtonLabelKey(false)).toBe("onlineSession.cameraOff");
+describe("mic and camera labels", () => {
+  it("name what a press does, for both controls", () => {
+    expect(micButtonLabelKey(true)).toBe("onlineSession.mute");
+    expect(micButtonLabelKey(false)).toBe("onlineSession.unmute");
+    expect(cameraButtonLabelKey(true)).toBe("onlineSession.cameraOff");
+    expect(cameraButtonLabelKey(false)).toBe("onlineSession.cameraOn");
   });
 });
 
