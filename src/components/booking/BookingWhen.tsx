@@ -11,6 +11,7 @@ import {
   bookingDayWindow,
 } from "@/lib/booking/bookingDayWindow";
 import { filterFixedStartSlots, type PackageService } from "@/lib/pricing/servicePackages";
+import { hasAnswer, readFailed } from "@/lib/query/readPolicy";
 import { QueryError } from "@/components/famio/QueryError";
 import type { BookSlot } from "@/components/famio/BookScheduleStep";
 import type { SlotNoticePolicy } from "@/lib/booking/pending-expiry";
@@ -55,11 +56,11 @@ function DatePill({ day, index, ...props }: Props & { day: Date; index: number }
     noticePolicy: props.noticePolicy,
   });
   // Not open until its times are known, so a tap never lands on a day that then turns off.
-  // A failed day stays open: picking it shows the error with a retry.
-  const loading = !slots.isSuccess && !slots.isError;
+  // A day that failed with no answer opens: picking it shows the error with a retry.
+  const loading = !hasAnswer(slots) && !readFailed(slots);
   const unavailable =
     index >= bookingDayCount(props.maxAdvanceDays) ||
-    (slots.isSuccess &&
+    (hasAnswer(slots) &&
       filterFixedStartSlots(slots.data ?? [], props.service).length === 0);
   const selected = props.date?.toDateString() === day.toDateString();
   return (

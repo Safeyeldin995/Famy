@@ -91,6 +91,8 @@ it("a day cannot be picked until its times are loaded", async () => {
 it("a known day off stays off during a refresh; a failed day opens for a retry", async () => {
   const off = await draw({ data: [], isSuccess: true, isError: false, isFetching: true });
   expect(off.disabled).toBe(true);
+  const stale = await draw({ data: [], isSuccess: false, isError: true, isFetching: false });
+  expect(stale.disabled, "after a failed refresh").toBe(true);
   const failed = await draw({ isSuccess: false, isError: true, isFetching: false });
   expect(failed.disabled).toBe(false);
 });

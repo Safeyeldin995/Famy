@@ -16,6 +16,7 @@ import {
   bookingWhenValues,
   deviceTimeDiffersFromCairo,
 } from "@shared/booking/bookingLabels";
+import { hasAnswer, readFailed } from "@shared/query/readPolicy";
 import { Text } from "../Text";
 import { colors, radius, selectionControl, space } from "../theme";
 import { QueryState } from "../Page";
@@ -60,13 +61,12 @@ function Day({ day, index, ...props }: Props & { day: Date; index: number }) {
     noticePolicy: props.noticePolicy,
   });
   // Not open until its times are known, so a tap never lands on a day that then turns off.
-  // A failed day stays open: picking it shows the error with a retry.
-  const loading = !slots.isSuccess && !slots.isError;
+  // A day that failed with no answer opens: picking it shows the error with a retry.
+  const loading = !hasAnswer(slots) && !readFailed(slots);
   const disabled =
     loading ||
     index >= bookingDayCount(props.maxAdvanceDays) ||
-    (slots.isSuccess &&
-      !filterFixedStartSlots(slots.data ?? [], props.service).length);
+    (hasAnswer(slots) && !filterFixedStartSlots(slots.data ?? [], props.service).length);
   const selected = props.date.toDateString() === day.toDateString();
   return (
     <Pressable
