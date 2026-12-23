@@ -176,7 +176,7 @@ export function ChatContent({ conversationId }: { conversationId: string }) {
                   {m.body}
                 </div>
                 <div
-                  className={`mt-1 text-pro-12 ${mine ? "text-white/70" : "text-muted-foreground"}`}
+                  className={`mt-1 text-pro-12 ${mine ? "text-white" : "text-muted-foreground"}`}
                 >
                   {nowStr(m.created_at)}
                 </div>

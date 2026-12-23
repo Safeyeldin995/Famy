@@ -100,6 +100,22 @@ test("r1. customer and tutor talk on the lesson page; notifications and email li
   const tutorId = (await langTutorAccount()).userId;
   expect((reads ?? []).map((r) => r.user_id).sort()).toEqual([customer.userId, tutorId].sort());
 
+  // The customer on a phone: whole step labels, no sideways scroll, readable time on own messages.
+  const desktop = page.viewportSize()!;
+  for (const width of [360, 390]) {
+    await page.setViewportSize({ width, height: 740 });
+    const labels = page.getByRole("list", { name: "خطوات الحصة" }).locator("li span:last-child");
+    await expect(labels).toHaveCount(4);
+    const clipped = await labels.evaluateAll((els) =>
+      els.filter((el) => el.scrollWidth > el.clientWidth).map((el) => el.textContent),
+    );
+    expect(clipped, "no step label is cut").toEqual([]);
+    await expectNoSidewaysScroll(page);
+    await snap(page, `r1-customer-lesson-${width}`);
+  }
+  await page.setViewportSize(desktop);
+  await expect(chat(page).getByText(fromCustomer).locator("xpath=following-sibling::div")).toHaveCSS("color", "rgb(255, 255, 255)");
+
   // The customer's own chat page shows the system message in Arabic too.
   const thread = `/messages/${await conversationId(bookingId)}`;
   await page.goto(thread);
@@ -119,6 +135,7 @@ test("r1. customer and tutor talk on the lesson page; notifications and email li
     await expect(tutor.page.getByText(customer.fullName)).toBeInViewport();
     const join = (await joinButton(tutor.page).boundingBox())!;
     const panel = (await chat(tutor.page).boundingBox())!;
+    expect(Math.round(join.width), "the join button fills the column").toBe(Math.round(panel.width));
     expect(panel.y, "the chat is below the join button").toBeGreaterThan(join.y + join.height);
     await expectNoSidewaysScroll(tutor.page);
     await snap(tutor.page, `r1-tutor-lesson-${width}`);

@@ -393,6 +393,7 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
       {joinAuth.ok && joinWindow.open ? (
         <Link
           to="/online/lessons/$bookingId/room"
+          className="block"
           params={{ bookingId }}
           search={{ paymob_return: undefined }}
         >
@@ -404,14 +405,6 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
         <PrimaryButton className="h-12 w-full" disabled>
           {t("onlineWeb.walkthrough.joinNow")}
         </PrimaryButton>
-      ) : null}
-
-      {userId && (isCustomer || isProvider) ? (
-        <OnlineWebLessonIssueReport
-          bookingId={bookingId}
-          startAt={String(booking.start_at)}
-          endAt={String(booking.end_at)}
-        />
       ) : null}
 
       {isProvider && String(booking.status) === "pending" ? (
@@ -426,6 +419,14 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
           status={String(booking.status)}
           viewer={isProvider ? "provider" : "customer"}
           compactUnavailable
+        />
+      ) : null}
+
+      {userId && (isCustomer || isProvider) ? (
+        <OnlineWebLessonIssueReport
+          bookingId={bookingId}
+          startAt={String(booking.start_at)}
+          endAt={String(booking.end_at)}
         />
       ) : null}
 
@@ -680,7 +681,7 @@ function LessonSteps({
             }`}
           >
             <span className="block tabular-nums">{i + 1}</span>
-            <span className="block truncate">{t(`onlineWeb.steps.${key}`)}</span>
+            <span className="block">{t(`onlineWeb.steps.${key}`)}</span>
           </li>
         );
       })}

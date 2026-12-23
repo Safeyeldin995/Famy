@@ -93,11 +93,13 @@ vi.mock("@/components/online/OnlineProviderBookingSummary", () => ({
   OnlineProviderBookingSummary: () => null,
 }));
 vi.mock("@/components/online/OnlineWebLessonIssueReport", () => ({
-  OnlineWebLessonIssueReport: () => null,
+  OnlineWebLessonIssueReport: () => <div data-testid="issue-report" />,
 }));
 vi.mock("@/components/booking/FirstLessonGuarantee", () => ({ FirstLessonGuaranteeCard: () => null }));
 vi.mock("@/components/lessonReports/LessonReportSection", () => ({ LessonReportSection: () => null }));
-vi.mock("@/components/provider/BookingRequestActions", () => ({ BookingRequestActions: () => null }));
+vi.mock("@/components/provider/BookingRequestActions", () => ({
+  BookingRequestActions: () => <div data-testid="request-actions" />,
+}));
 vi.mock("@/components/online/OnlineWebPushOffer", () => ({ OnlineWebPushOffer: () => null }));
 vi.mock("@/components/famio/RescheduleSection", () => ({ RescheduleSection: () => null }));
 vi.mock("@/components/provider/ProviderRescheduleSection", () => ({
@@ -171,5 +173,13 @@ describe("online lesson page", () => {
     await openPage();
     await waitFor(() => expect(screen.getByTestId("chat")).toBeTruthy());
     expect(state.partyIds.every((id) => id == null)).toBe(true);
+  });
+
+  it("puts the chat above the issue report form, and the request actions above the chat", async () => {
+    state.status = "pending";
+    await openPage();
+    await screen.findByTestId("chat");
+    const order = [...document.querySelectorAll("[data-testid]")].map((el) => el.getAttribute("data-testid"));
+    expect(order).toEqual(["request-actions", "chat", "issue-report"]);
   });
 });

@@ -16,7 +16,8 @@ export function useChatHashScroll(ref: RefObject<HTMLElement | null>): void {
     scroll();
     if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(scroll);
-    observer.observe(document.body);
+    // <body> has height: 100% (styles.css) and never resizes, so watch what is inside it.
+    for (let el = ref.current; el && el !== document.body; el = el.parentElement) observer.observe(el);
     const stop = () => {
       observer.disconnect();
       window.clearTimeout(timer);

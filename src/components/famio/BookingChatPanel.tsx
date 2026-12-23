@@ -178,7 +178,7 @@ export function BookingChatPanel({ bookingId, status, viewer, compactUnavailable
                   mine ? "bg-brand text-brand-foreground rounded-br-md" : "bg-surface-2 text-foreground rounded-bl-md"
                 }`}>
                   <div className="whitespace-pre-wrap break-words">{m.body}</div>
-                  <div className={`mt-1 text-pro-12 ${mine ? "text-white/70" : "text-muted-foreground"}`}>{timeOf(m.created_at)}</div>
+                  <div className={`mt-1 text-pro-12 ${mine ? "text-white" : "text-muted-foreground"}`}>{timeOf(m.created_at)}</div>
                 </div>
               </div>
             );

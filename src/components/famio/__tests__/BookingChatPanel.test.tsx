@@ -81,4 +81,29 @@ describe("BookingChatPanel", () => {
     expect(container.querySelector("#chat")).not.toBeNull();
     expect(scrollIntoView).toHaveBeenCalled();
   });
+
+  it("keeps the chat in view while the page around it grows (<body> itself never resizes)", async () => {
+    const observed = new Map<Element, () => void>();
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(private readonly callback: () => void) {}
+        observe(el: Element) {
+          observed.set(el, this.callback);
+        }
+        disconnect() {
+          observed.clear();
+        }
+      },
+    );
+    window.location.hash = "#chat";
+    // styles.css gives <body> height: 100%, so only the elements inside it grow.
+    const { container } = await panel();
+    scrollIntoView.mockClear();
+    observed.get(container)?.();
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    window.dispatchEvent(new Event("touchstart"));
+    expect(observed.size).toBe(0);
+    vi.unstubAllGlobals();
+  });
 });
