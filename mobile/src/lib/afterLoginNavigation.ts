@@ -3,9 +3,31 @@ import { resolvePostLoginNavigation } from "@shared/push/resolvePostLoginNavigat
 import type { PushWorkspace } from "@shared/push/mapNotificationDeepLink";
 import { consumePendingPushDeepLink } from "./pendingPushDeepLink";
 import type { Workspace } from "./session";
+import { supabase } from "./supabase";
 
 function toPushWorkspace(workspace: Workspace): PushWorkspace {
   return workspace === "provider" ? "provider" : "customer";
+}
+
+/**
+ * Leaves the sign-in screens for good. The Android callback link opens on top of login, and
+ * email login is pushed on it, so replacing only the top screen left login underneath: Back
+ * showed it to a signed-in person.
+ */
+export function leaveSignIn(target: Parameters<typeof router.replace>[0]): void {
+  if (router.canDismiss()) router.dismissAll();
+  router.replace(target);
+}
+
+/**
+ * Signed in, but the profile or role could not be read: the start screen has Retry and Logout.
+ * Returns false when nobody is signed in, so the caller shows its own error.
+ */
+export async function openStartIfSignedIn(): Promise<boolean> {
+  const { data } = await supabase.auth.getSession();
+  if (!data.session) return false;
+  leaveSignIn("/");
+  return true;
 }
 
 /** Single post-login navigation entry: consumes at most one pending push deep link. */
@@ -16,10 +38,10 @@ export async function replaceAfterLoginNavigation(
   const pending = await consumePendingPushDeepLink();
   const target = resolvePostLoginNavigation(pending, toPushWorkspace(workspace), defaultPath);
   if (typeof target === "string") {
-    router.replace(target as never);
+    leaveSignIn(target as never);
     return;
   }
-  router.replace({
+  leaveSignIn({
     pathname: target.pathname,
     params: target.params,
   } as never);

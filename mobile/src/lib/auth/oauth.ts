@@ -158,8 +158,11 @@ export async function signInWithAppleNative() {
     const { data: profile, error: profileError } = await readWithRetry(() =>
       supabase.from("profiles").select("full_name").eq("id", user.id).maybeSingle(),
     );
-    // A failed read is not an empty name: it must not replace the saved one.
-    if (!profileError && !profile?.full_name?.trim()) {
+    if (profileError) {
+      // Apple sends the name once. The saved name is unknown, so leave the profile alone and
+      // keep Apple's name on the account; the setup screen offers it if the profile has none.
+      metadataPatch.full_name = fullName;
+    } else if (!profile?.full_name?.trim()) {
       await supabase.from("profiles").update({ full_name: fullName }).eq("id", user.id);
       metadataPatch.full_name = fullName;
     }

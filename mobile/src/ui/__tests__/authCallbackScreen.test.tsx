@@ -71,7 +71,11 @@ vi.mock("@/lib/supabase", () => ({
 vi.mock("@/lib/auth/oauth", () => ({
   resolvePostMobileOAuthRoute: async () => ({ kind: "in_app", path: "/home" }),
 }));
-vi.mock("@/lib/afterLoginNavigation", () => ({ replaceAfterLoginNavigation: afterLogin }));
+vi.mock("@/lib/afterLoginNavigation", () => ({
+  replaceAfterLoginNavigation: afterLogin,
+  leaveSignIn: replace,
+  openStartIfSignedIn: async () => false,
+}));
 vi.mock("@/lib/session", () => ({
   resolveWorkspace: async () => ({ workspace: state.workspace }),
   customerLandingPath: async () => "/home",

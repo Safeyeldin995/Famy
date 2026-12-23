@@ -102,7 +102,8 @@ export default function OAuthSetupScreen() {
       setUser(u);
       setSavedGender(normalizeAvatarStyle(profile?.avatar_style));
       const fullName = profile?.full_name?.trim() ?? "";
-      setName(fullName);
+      // Not saved to the profile yet: Apple's name kept on the account (auth/oauth.ts).
+      setName(fullName || String(u.user_metadata?.full_name ?? "").trim());
       setExistingName(fullName);
       setExistingPhone(profile?.phone?.trim() ?? "");
       setPhoneVerified(!!profile?.phone?.trim() && profile?.phone_verified !== false);
@@ -215,7 +216,11 @@ export default function OAuthSetupScreen() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t("common.back")}
-          onPress={() => router.back()}
+          onPress={() => {
+            if (router.canGoBack()) router.back();
+            // Right after sign-in nothing is underneath: Back means another account.
+            else void signOutOrClearLocal().then(() => router.replace("/login"));
+          }}
           style={styles.backBtn}
         >
           <BackIcon size={20} color={colors.ink} />

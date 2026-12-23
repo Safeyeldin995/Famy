@@ -13,7 +13,11 @@ import {
 } from "@/lib/auth/oauthCallbackSession";
 import { takeIncomingAuthUrl } from "@/lib/auth/incomingAuthUrl";
 import { OAuthCallbackError } from "@/lib/auth/oauthCallbackUrl";
-import { replaceAfterLoginNavigation } from "@/lib/afterLoginNavigation";
+import {
+  leaveSignIn,
+  openStartIfSignedIn,
+  replaceAfterLoginNavigation,
+} from "@/lib/afterLoginNavigation";
 import { customerLandingPath, resolveWorkspace } from "@/lib/session";
 import { Button } from "@/ui/Button";
 import { Text } from "@/ui/Text";
@@ -33,7 +37,7 @@ export default function AuthCallbackScreen() {
       if (!cancelled) setFailedKey(key);
     };
     const go = (path: Parameters<typeof router.replace>[0]) => {
-      if (!cancelled) router.replace(path);
+      if (!cancelled) leaveSignIn(path);
     };
     (async () => {
       // A link that arrived while the app was open is newer than the cold-start link.
@@ -102,11 +106,12 @@ export default function AuthCallbackScreen() {
         workspace === "provider" ? "/dashboard" : await customerLandingPath(user.id);
       if (cancelled) return;
       await replaceAfterLoginNavigation(workspace, defaultPath);
-    })().catch((e: unknown) => {
+    })().catch(async (e: unknown) => {
       if (e instanceof OAuthCallbackError) {
         fail(e.messageKey);
         return;
       }
+      if (cancelled || (await openStartIfSignedIn().catch(() => false))) return;
       fail("oauth.failedBody");
     });
     return () => {

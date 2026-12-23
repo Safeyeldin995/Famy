@@ -12,6 +12,7 @@ export default defineConfig({
   },
   resolve: {
     alias: {
+      "@/assets": path.join(mobileRoot, "assets"),
       "@": path.join(mobileRoot, "src"),
       "@shared": path.join(repoRoot, "src/lib"),
     },
@@ -59,6 +60,7 @@ export default defineConfig({
       "src/ui/__tests__/starRating.test.ts",
       "src/ui/__tests__/declineSheetNoLoop.test.tsx",
       "src/ui/__tests__/authCallbackScreen.test.tsx",
+      "src/ui/__tests__/signInExit.test.tsx",
       "src/ui/__tests__/elderCareBookingDetails.test.tsx",
       "src/ui/__tests__/elderCareLicensedBadge.test.tsx",
       "src/ui/__tests__/bookingWhenDays.test.tsx",

@@ -7,6 +7,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 type Result = { data: unknown; error: unknown };
 const reads = vi.hoisted(() => ({ profiles: [] as Result[], user_roles: [] as Result[] }));
 const update = vi.hoisted(() => vi.fn());
+const updateUser = vi.hoisted(() => vi.fn(async () => ({})));
 const USER = { id: "u1", email: "a@b.test", user_metadata: {} };
 
 vi.mock("@/lib/supabase", () => {
@@ -19,7 +20,7 @@ vi.mock("@/lib/supabase", () => {
         getSession: async () => ({ data: { session: { access_token: "t", user: USER } } }),
         getUser: async () => ({ data: { user: USER } }),
         signInWithIdToken: async () => ({ error: null }),
-        updateUser: async () => ({}),
+        updateUser,
       },
       from: (table: "profiles" | "user_roles") => ({
         select: () => ({
@@ -118,12 +119,21 @@ it("one dropped request is asked again and the route is right", async () => {
   });
 });
 
-it("Apple's name fills an empty profile, and never replaces one that could not be read", async () => {
+it("Apple's name fills an empty profile; unread, it is kept on the account and the profile is left alone", async () => {
   reads.profiles = [ok({ full_name: null })];
   await settle(signInWithAppleNative);
   expect(update).toHaveBeenCalledTimes(1);
   update.mockReset();
+  updateUser.mockClear();
   reads.profiles = [down];
   await settle(signInWithAppleNative);
   expect(update).not.toHaveBeenCalled();
+  expect(updateUser).toHaveBeenCalledWith({ data: { full_name: "Apple Name" } });
+});
+
+it("Apple's name never touches an account whose profile already has one", async () => {
+  updateUser.mockClear();
+  await settle(signInWithAppleNative);
+  expect(update).not.toHaveBeenCalled();
+  expect(updateUser).not.toHaveBeenCalled();
 });

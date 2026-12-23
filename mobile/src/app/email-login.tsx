@@ -8,7 +8,11 @@ import {
   signInCustomerWithEmailMobile,
 } from "@/lib/auth/customerEmailAuth";
 import { resolvePostMobileOAuthRoute } from "@/lib/auth/oauth";
-import { replaceAfterLoginNavigation } from "@/lib/afterLoginNavigation";
+import {
+  leaveSignIn,
+  openStartIfSignedIn,
+  replaceAfterLoginNavigation,
+} from "@/lib/afterLoginNavigation";
 import { customerLandingPath, resolveWorkspace } from "@/lib/session";
 import { supabase } from "@/lib/supabase";
 import { AuthLabeledField, AuthPasswordField, AuthTextField } from "@/ui/auth/AuthFields";
@@ -33,26 +37,26 @@ export default function EmailLoginScreen() {
     setLoading(true);
     setError(null);
     const res = await signInCustomerWithEmailMobile(email, password);
-    setLoading(false);
     if (!res.ok) {
+      setLoading(false);
       setError(t(customerEmailAuthErrorKey(res.error)));
       return;
     }
     try {
       const route = await resolvePostMobileOAuthRoute();
       if (route.kind === "setup") {
-        router.replace("/oauth-setup");
+        leaveSignIn("/oauth-setup");
         return;
       }
       if (route.kind === "web_admin") {
-        router.replace("/workspace-on-web");
+        leaveSignIn("/workspace-on-web");
         return;
       }
       const {
         data: { user },
       } = await supabase.auth.getUser();
       if (!user) {
-        router.replace(route.path as "/home");
+        leaveSignIn(route.path as "/home");
         return;
       }
       const { workspace } = await resolveWorkspace(user.id);
@@ -60,7 +64,10 @@ export default function EmailLoginScreen() {
         workspace === "provider" ? "/dashboard" : await customerLandingPath(user.id);
       await replaceAfterLoginNavigation(workspace, defaultPath);
     } catch {
-      setError(t("auth.otpOffline"));
+      if (!(await openStartIfSignedIn().catch(() => false))) setError(t("auth.otpOffline"));
+    } finally {
+      // Busy until the next screen is chosen: a second tap would sign in twice.
+      setLoading(false);
     }
   };
 
