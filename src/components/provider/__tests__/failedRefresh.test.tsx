@@ -99,7 +99,7 @@ afterEach(cleanup);
 describe("a failed refresh keeps the page that is already on screen", () => {
   it("the pending provider home", () => {
     render(<ProviderPendingHome providerId="p1" />);
-    expect(screen.getByText("providerSetup.titles.hours")).toBeTruthy();
+    expect(screen.getByText("providerApply.pending.hello")).toBeTruthy();
   });
 
   it("the provider setup form", () => {
