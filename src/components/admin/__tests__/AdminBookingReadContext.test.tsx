@@ -22,7 +22,7 @@ afterEach(cleanup);
 
 it("lets a keyboard user reach and scroll the booking's messages, by name", () => {
   render(<AdminBookingReadContext bookingId="b1" status="confirmed" />);
-  const list = screen.getByRole("region", { name: ar.adminOps.chatReadOnly });
+  const list = screen.getByRole("region", { name: "محادثة الحجز (للعرض فقط)" });
   expect(list.tabIndex).toBe(0);
   expect(list.textContent).toContain("مرحبا");
 });
