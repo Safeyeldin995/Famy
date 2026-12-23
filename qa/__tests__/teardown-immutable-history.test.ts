@@ -2,25 +2,25 @@ import { describe, expect, it, vi } from "vitest";
 import {
   buildCleanupPlan,
   CLEANUP_PLAN_VERSION,
-} from "../teardown-planner.mjs";
-import { executeApprovedCleanupPlan } from "../teardown-core.mjs";
+} from "../teardown/teardown-planner.mjs";
+import { executeApprovedCleanupPlan } from "../teardown/teardown-core.mjs";
 import {
   executeUserCleanupLifecycle,
   partitionUserDeletions,
-} from "../teardown-user-lifecycle.mjs";
+} from "../teardown/teardown-user-lifecycle.mjs";
 import {
   disableAuthIdentity,
   attemptGlobalSessionRevocation,
   executeTerminalDisable,
   verifyProfileSuspendedQaEvidence,
   SIGNOUT_API_REQUIRES_JWT,
-} from "../teardown-terminal-disable.mjs";
-import { getLocatorContract } from "../teardown-row-locators.mjs";
+} from "../teardown/teardown-terminal-disable.mjs";
+import { getLocatorContract } from "../teardown/teardown-row-locators.mjs";
 import { isDestructiveCleanupEligible } from "../qa-classification.mjs";
-import { computeHonestResidueMetrics } from "../teardown-residue-metrics.mjs";
-import { REQUIRED_IMMUTABLE_TRIGGERS } from "../teardown-immutable-contract.mjs";
-import { OUTCOME_LABELS } from "../teardown-outcomes.mjs";
-import { makeLocatorFromKeys } from "../teardown-row-locators.mjs";
+import { computeHonestResidueMetrics } from "../teardown/teardown-residue-metrics.mjs";
+import { REQUIRED_IMMUTABLE_TRIGGERS } from "../teardown/teardown-immutable-contract.mjs";
+import { OUTCOME_LABELS } from "../teardown/teardown-outcomes.mjs";
+import { makeLocatorFromKeys } from "../teardown/teardown-row-locators.mjs";
 import { useIsolatedRegistry } from "./registry-test-harness.ts";
 
 const PROJECT_REF = "bfwveoqbyqlhixjvdzha";

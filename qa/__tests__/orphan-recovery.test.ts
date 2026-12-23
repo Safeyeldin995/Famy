@@ -20,7 +20,7 @@ vi.mock("../registry.mjs", () => ({
   readE2eFixtureUserIds,
 }));
 
-vi.mock("../teardown-core.mjs", () => ({
+vi.mock("../teardown/teardown-core.mjs", () => ({
   runTeardownForUserIds,
 }));
 

@@ -1,9 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
-import { loadQaEnv } from "./load-qa-env.mjs";
-import { assertQaWriteGuard } from "./env-guard.mjs";
-import { getSupabaseAdmin } from "./admin-client.mjs";
-import { maskUserId } from "./qa-classification.mjs";
+import { loadQaEnv } from "../load-qa-env.mjs";
+import { assertQaWriteGuard } from "../env-guard.mjs";
+import { getSupabaseAdmin } from "../admin-client.mjs";
+import { maskUserId } from "../qa-classification.mjs";
 import { QA_CONTAINMENT_NOTE, QA_CONTAINMENT_REASON_CODE } from "./containment-booking-lifecycle.mjs";
 import {
   buildContainmentPlanFromAdmin,
@@ -13,8 +13,8 @@ import {
   disableAuthIdentity,
   removePrivilegedAdminRole,
   suspendQaProfile,
-} from "./teardown-terminal-disable.mjs";
-import { disableRetainedProvider, verifyProviderMarketplaceIneligible } from "./teardown-retained-provider.mjs";
+} from "../teardown/teardown-terminal-disable.mjs";
+import { disableRetainedProvider, verifyProviderMarketplaceIneligible } from "../teardown/teardown-retained-provider.mjs";
 import {
   authenticateBookingCaller,
   revokeBookingCallerSession,

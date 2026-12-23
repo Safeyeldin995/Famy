@@ -6,7 +6,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import {
   evaluateCleanupExecuteOutcome,
-} from "../teardown-core.mjs";
+} from "../teardown/teardown-core.mjs";
 
 const REPO_ROOT = process.cwd();
 const FAKE_FINGERPRINT = "b".repeat(64);
@@ -147,7 +147,7 @@ describe("cleanup CLI exit propagation", () => {
   });
 
   it("returns exit 0 for dry-run success", async () => {
-    vi.doMock("../teardown-core.mjs", () => ({
+    vi.doMock("../teardown/teardown-core.mjs", () => ({
       runTeardownDryRun: vi.fn(async () => ({ fingerprint: FAKE_FINGERPRINT })),
       runTeardown: vi.fn(),
     }));
@@ -166,7 +166,7 @@ describe("cleanup CLI exit propagation", () => {
   });
 
   it("returns exit 0 for complete execute success", async () => {
-    vi.doMock("../teardown-core.mjs", () => ({
+    vi.doMock("../teardown/teardown-core.mjs", () => ({
       runTeardownDryRun: vi.fn(),
       runTeardown: vi.fn(async () => ({
         success: true,
@@ -192,7 +192,7 @@ describe("cleanup CLI exit propagation", () => {
   });
 
   it("returns exit 1 for incomplete execute", async () => {
-    vi.doMock("../teardown-core.mjs", () => ({
+    vi.doMock("../teardown/teardown-core.mjs", () => ({
       runTeardownDryRun: vi.fn(),
       runTeardown: vi.fn(async () => ({
         success: false,
@@ -218,7 +218,7 @@ describe("cleanup CLI exit propagation", () => {
   });
 
   it("returns exit 1 for aborted execute", async () => {
-    vi.doMock("../teardown-core.mjs", () => ({
+    vi.doMock("../teardown/teardown-core.mjs", () => ({
       runTeardownDryRun: vi.fn(),
       runTeardown: vi.fn(async () => ({
         success: false,

@@ -2,7 +2,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { checkArabicLocalePlurals } from "./ar-plurals.mjs";
 
-const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 
 const result = checkArabicLocalePlurals({
   arTsPath: resolve(repoRoot, "src/lib/i18n/locales/ar.ts"),

@@ -1,13 +1,13 @@
 // Standalone QA zone deactivation — defaults to dry-run; zone-only mutations.
 import fs from "node:fs";
 import path from "node:path";
-import { loadQaEnv } from "./load-qa-env.mjs";
-import { runPreflightChecks, assertQaWriteGuard } from "./env-guard.mjs";
+import { loadQaEnv } from "../load-qa-env.mjs";
+import { runPreflightChecks, assertQaWriteGuard } from "../env-guard.mjs";
 import { parseZoneDeactivationArgs } from "./zone-deactivation-args.mjs";
 import { assertZoneDeactivationPlanApproved } from "./zone-deactivation-fingerprint.mjs";
-import { getSupabaseAdmin } from "./admin-client.mjs";
-import { parseSupabaseProjectRef } from "./qa-identity.mjs";
-import { runCliIfDirect } from "./cli-entrypoint.mjs";
+import { getSupabaseAdmin } from "../admin-client.mjs";
+import { parseSupabaseProjectRef } from "../qa-identity.mjs";
+import { runCliIfDirect } from "../cli-entrypoint.mjs";
 import {
   buildZoneDeactivationPlanFromAdmin,
   executeZoneDeactivationPlan,

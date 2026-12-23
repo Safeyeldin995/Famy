@@ -1,19 +1,19 @@
-import { getSupabaseAdmin } from "./admin-client.mjs";
-import { readRegistry, removeRegistryUsers, recordRecoveryFailure, readE2eFixtureUserIds, readE2eSnapshotResources, E2E_RESOURCE_TYPES } from "./registry.mjs";
-import { runE2eSnapshotResourceTeardown } from "./e2e-resource-teardown.mjs";
+import { getSupabaseAdmin } from "../admin-client.mjs";
+import { readRegistry, removeRegistryUsers, recordRecoveryFailure, readE2eFixtureUserIds, readE2eSnapshotResources, E2E_RESOURCE_TYPES } from "../registry.mjs";
+import { runE2eSnapshotResourceTeardown } from "../e2e-resource-teardown.mjs";
 import fs from "fs";
 import path from "path";
-import { assertNoPendingRestorations, restorePendingRestorations } from "./restoration-registry.mjs";
-import { assertQaWriteGuard } from "./env-guard.mjs";
-import { loadQaEnv } from "./load-qa-env.mjs";
+import { assertNoPendingRestorations, restorePendingRestorations } from "../restoration-registry.mjs";
+import { assertQaWriteGuard } from "../env-guard.mjs";
+import { loadQaEnv } from "../load-qa-env.mjs";
 import {
   isDestructiveCleanupEligible,
   isDeterministicQaEmail,
   maskUserId,
-} from "./qa-classification.mjs";
+} from "../qa-classification.mjs";
 import { disableRetainedProviders } from "./teardown-retained-provider.mjs";
 import { OUTCOME_LABELS, TERMINAL_DISABLE_OUTCOMES } from "./teardown-outcomes.mjs";
-import { listAllAuthUsers } from "./list-users-paginated.mjs";
+import { listAllAuthUsers } from "../list-users-paginated.mjs";
 import {
   executePlanDeletionSlice,
   isCoOwnedDeletion,

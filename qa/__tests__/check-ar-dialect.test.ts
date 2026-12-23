@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { checkArabicDialect, findDialectWords, findIdafaaPluralTypos } from "../ar-dialect.mjs";
+import { checkArabicDialect, findDialectWords, findIdafaaPluralTypos } from "../checks/ar-dialect.mjs";
 
 const REPO_ROOT = process.cwd();
 
@@ -36,7 +36,7 @@ describe("check-ar-dialect", () => {
   });
 
   it("passes on the repository Arabic copy", () => {
-    const run = spawnSync(process.execPath, [path.join(REPO_ROOT, "qa/check-ar-dialect.mjs")], {
+    const run = spawnSync(process.execPath, [path.join(REPO_ROOT, "qa/checks/check-ar-dialect.mjs")], {
       encoding: "utf8",
     });
     expect(run.status, run.stderr).toBe(0);

@@ -17,7 +17,7 @@ import {
   type PendingBabysittingTeardown,
 } from "@/lib/qa/babysittingApprovedTeardown";
 // @ts-expect-error — .mjs module has no generated declarations
-import { buildBabysittingFixtureContainmentPlan } from "../../../../qa/containment-integration.mjs";
+import { buildBabysittingFixtureContainmentPlan } from "../../../../qa/containment/containment-integration.mjs";
 import {
   createAuthedClient,
   createRegisteredAuthUser,

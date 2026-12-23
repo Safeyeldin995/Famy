@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
-import { maskUserId } from "./qa-classification.mjs";
-import { parseSupabaseProjectRef } from "./qa-identity.mjs";
+import { maskUserId } from "../qa-classification.mjs";
+import { parseSupabaseProjectRef } from "../qa-identity.mjs";
 import {
   BOOKING_CHILD_DELETE_STEPS,
   PROVIDER_DELETE_STEPS,

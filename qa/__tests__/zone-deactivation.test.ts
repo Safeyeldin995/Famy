@@ -2,13 +2,13 @@ import { describe, expect, it } from "vitest";
 import {
   ZONE_DEACTIVATION_CONFIRM_VALUE,
   parseZoneDeactivationArgs,
-} from "../zone-deactivation-args.mjs";
-import { fingerprintZoneDeactivationPlan } from "../zone-deactivation-fingerprint.mjs";
+} from "../zone-deactivation/zone-deactivation-args.mjs";
+import { fingerprintZoneDeactivationPlan } from "../zone-deactivation/zone-deactivation-fingerprint.mjs";
 import {
   ZONE_DEACTIVATION_V1_TARGETS,
   buildZoneDeactivationPlanFromSnapshot,
-} from "../zone-deactivation-planner.mjs";
-import { dryRunExitCode } from "../zone-deactivation-dry-run.mjs";
+} from "../zone-deactivation/zone-deactivation-planner.mjs";
+import { dryRunExitCode } from "../zone-deactivation/zone-deactivation-dry-run.mjs";
 import { KNOWN_QA_PROJECT_REF } from "../qa-identity.mjs";
 
 const ZERO_FK = { zone_services: 0, zone_providers: 0 };

@@ -5,15 +5,15 @@ import {
   discoverOwnedBookingIds,
   isProtectedSeededCatalogRow,
   isQaTaggedName,
-} from "../teardown-fk-plan.mjs";
-import { formatTeardownError } from "../teardown-errors.mjs";
+} from "../teardown/teardown-fk-plan.mjs";
+import { formatTeardownError } from "../teardown/teardown-errors.mjs";
 import {
   deleteBookingChildren,
   deleteProviderDeep,
-} from "../teardown-operations.mjs";
-import { verifyUserFullyRemoved } from "../teardown-verification.mjs";
-import { buildCleanupPlan } from "../teardown-planner.mjs";
-import { runTeardownForUserIds, assessDestructiveCleanupEligibility } from "../teardown-core.mjs";
+} from "../teardown/teardown-operations.mjs";
+import { verifyUserFullyRemoved } from "../teardown/teardown-verification.mjs";
+import { buildCleanupPlan } from "../teardown/teardown-planner.mjs";
+import { runTeardownForUserIds, assessDestructiveCleanupEligibility } from "../teardown/teardown-core.mjs";
 import {
   readRegistry,
   registerUserEntry,

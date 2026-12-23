@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import { maskUserId } from "./qa-classification.mjs";
+import { maskUserId } from "../qa-classification.mjs";
 import { identityNeedsContainment } from "./containment-identity.mjs";
 
 export const BOOKING_CALLER_CLASS = "authenticated_qa_admin";

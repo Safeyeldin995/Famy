@@ -7,19 +7,19 @@ import {
   buildFingerprintPayload,
   computePlanFingerprint,
   REJECTED_PLAN_FINGERPRINT_V3,
-} from "../teardown-planner.mjs";
-import { executeApprovedCleanupPlan } from "../teardown-core.mjs";
-import { finalizeUserCleanupOutcome } from "../teardown-user-lifecycle.mjs";
-import { makeLocatorFromKeys } from "../teardown-row-locators.mjs";
+} from "../teardown/teardown-planner.mjs";
+import { executeApprovedCleanupPlan } from "../teardown/teardown-core.mjs";
+import { finalizeUserCleanupOutcome } from "../teardown/teardown-user-lifecycle.mjs";
+import { makeLocatorFromKeys } from "../teardown/teardown-row-locators.mjs";
 import {
   countBookingMetrics,
   normalizePlanDeletions,
-} from "../teardown-plan-normalize.mjs";
+} from "../teardown/teardown-plan-normalize.mjs";
 import {
   classifyRecoveryEntryId,
   summarizeRecoveryJournal,
-} from "../teardown-recovery-classify.mjs";
-import { describeRetainedServiceTwoPass } from "../teardown-retained-services.mjs";
+} from "../teardown/teardown-recovery-classify.mjs";
+import { describeRetainedServiceTwoPass } from "../teardown/teardown-retained-services.mjs";
 import { configureRegistryRootForTests, resetRegistryRootForTests } from "../registry.mjs";
 import { useIsolatedRegistry } from "./registry-test-harness.ts";
 import { useIsolatedQaEnv } from "./qa-env-test-harness.ts";
@@ -292,7 +292,7 @@ describe("co-owned execution", () => {
 
   it("uses final verification so transient first-attempt failure can still succeed", async () => {
     const admin = createCoOwnedBookingAdmin();
-    vi.spyOn(await import("../teardown-verification.mjs"), "verifyUserFullyRemoved")
+    vi.spyOn(await import("../teardown/teardown-verification.mjs"), "verifyUserFullyRemoved")
       .mockResolvedValue({ removed: true, remaining: [], terminalDisabled: false });
 
     const outcome = await finalizeUserCleanupOutcome(admin, "customer-user", {

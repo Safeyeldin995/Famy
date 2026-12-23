@@ -1,5 +1,5 @@
 # Manual-only: Android emulator Maestro runs are too heavy for every PR.
-# PRs still validate flow YAML in the main CI job (`node qa/check-maestro-flows.mjs`).
+# PRs still validate flow YAML in the main CI job (`node qa/checks/check-maestro-flows.mjs`).
 #
 # Two backends, never Production:
 #   ci-local (default): a throwaway Supabase stack + the web server started on
@@ -53,7 +53,7 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Validate flow definitions
-        run: node qa/check-maestro-flows.mjs
+        run: node qa/checks/check-maestro-flows.mjs
 
   emulator-maestro:
     name: Run Maestro on Android emulator (${{ inputs.backend }})

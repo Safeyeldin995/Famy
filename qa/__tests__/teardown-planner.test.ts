@@ -3,9 +3,9 @@ import {
   BOOKING_CHILD_DELETE_STEPS,
   PROVIDER_DELETE_STEPS,
   USER_SCOPED_DELETE_STEPS,
-} from "../teardown-fk-plan.mjs";
-import { MIGRATION_PUBLIC_TABLES, validateTeardownTableNames } from "../teardown-fk-contract.mjs";
-import { getLocatorContract, TEARDOWN_TABLE_LOCATOR_CONTRACT } from "../teardown-row-locators.mjs";
+} from "../teardown/teardown-fk-plan.mjs";
+import { MIGRATION_PUBLIC_TABLES, validateTeardownTableNames } from "../teardown/teardown-fk-contract.mjs";
+import { getLocatorContract, TEARDOWN_TABLE_LOCATOR_CONTRACT } from "../teardown/teardown-row-locators.mjs";
 import {
   assertExecutePlanApproved,
   buildCleanupPlan,
@@ -13,10 +13,10 @@ import {
   computePlanFingerprint,
   planFingerprintsMatch,
   sanitizePlanForReport,
-} from "../teardown-planner.mjs";
-import { assertExecutePlanApproved as assertFromCore, assessDestructiveCleanupEligibility } from "../teardown-core.mjs";
-import { executePlanDeletionSlice } from "../teardown-operations.mjs";
-import { makeLocatorFromKeys } from "../teardown-row-locators.mjs";
+} from "../teardown/teardown-planner.mjs";
+import { assertExecutePlanApproved as assertFromCore, assessDestructiveCleanupEligibility } from "../teardown/teardown-core.mjs";
+import { executePlanDeletionSlice } from "../teardown/teardown-operations.mjs";
+import { makeLocatorFromKeys } from "../teardown/teardown-row-locators.mjs";
 
 const PROJECT_REF = "bfwveoqbyqlhixjvdzha";
 

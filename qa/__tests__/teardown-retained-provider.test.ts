@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
-import { buildCleanupPlan } from "../teardown-planner.mjs";
+import { buildCleanupPlan } from "../teardown/teardown-planner.mjs";
 import {
   disableRetainedProvider,
   verifyProviderMarketplaceIneligible,
-} from "../teardown-retained-provider.mjs";
-import { formatTeardownError } from "../teardown-errors.mjs";
-import { makeLocatorFromKeys } from "../teardown-row-locators.mjs";
+} from "../teardown/teardown-retained-provider.mjs";
+import { formatTeardownError } from "../teardown/teardown-errors.mjs";
+import { makeLocatorFromKeys } from "../teardown/teardown-row-locators.mjs";
 
 function createRetainedProviderAdmin(state) {
   return {

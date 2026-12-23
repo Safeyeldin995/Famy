@@ -1,6 +1,6 @@
 # Maestro on an Android emulator
 
-**CI (every PR):** `node qa/check-maestro-flows.mjs` validates the flow files only.
+**CI (every PR):** `node qa/checks/check-maestro-flows.mjs` validates the flow files only.
 
 **Emulator runs are manual:** GitHub Actions → `Mobile Maestro (manual emulator)`. They never touch Production.
 

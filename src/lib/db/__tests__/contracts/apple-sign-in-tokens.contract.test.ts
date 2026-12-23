@@ -4,7 +4,7 @@
  * Latest definition:
  *   apple_sign_in_tokens .. 20261220100000_apple_sign_in_tokens.sql
  *
- * The table is a table, not a function, so qa/check-contract-coverage.mjs has
+ * The table is a table, not a function, so qa/checks/check-contract-coverage.mjs has
  * nothing to register; this file still lists every rule the table enforces.
  *
  * Rule inventory (rule -> test):

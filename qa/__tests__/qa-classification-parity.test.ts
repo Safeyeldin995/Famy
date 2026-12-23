@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { isDestructiveCleanupEligible } from "../qa-classification.mjs";
-import { assessDestructiveCleanupEligibility } from "../teardown-core.mjs";
+import { assessDestructiveCleanupEligibility } from "../teardown/teardown-core.mjs";
 
 describe("canonical QA classification parity", () => {
   it("rejects registry membership alone for real-looking users", () => {

@@ -2,7 +2,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { checkFirebaseRecaptchaContainer } from "../check-firebase-recaptcha-container.mjs";
+import { checkFirebaseRecaptchaContainer } from "../checks/check-firebase-recaptcha-container.mjs";
 
 const fixtures = [];
 

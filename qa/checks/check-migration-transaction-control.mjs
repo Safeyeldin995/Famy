@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 /**
  * CLI: fail if a migration file is unsafe for the Production db-migrate workflow.
- * Usage: node qa/check-migration-transaction-control.mjs <path> [path...]
+ * Usage: node qa/checks/check-migration-transaction-control.mjs <path> [path...]
  */
 import { readFileSync } from "node:fs";
 import {
   analyzeMigrationSql,
   formatMigrationAnalysisError,
   initMigrationParser,
-} from "./lib/migration-transaction-control.mjs";
+} from "../lib/migration-transaction-control.mjs";
 
 const paths = process.argv.slice(2);
 if (paths.length === 0) {

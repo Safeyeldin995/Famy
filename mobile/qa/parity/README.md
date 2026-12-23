@@ -127,7 +127,7 @@ The owner authorized one focused harness correction and one sequential rerun, th
 - Mobile `npx expo export --platform android`: **exit 0**. Not an APK/device test.
 - Mobile web export: **exit 0**.
 - Changed TS/TSX ESLint and Prettier: **exit 0**.
-- `node qa/check-ar-tashkeel.mjs`: **exit 0; 758 source files**. `git diff --check`: **exit 0**.
+- `node qa/checks/check-ar-tashkeel.mjs`: **exit 0; 758 source files**. `git diff --check`: **exit 0**.
 - Final sequential browser command: **exit 1**. `customer-v2-test.mjs` completed successfully with **30 Arabic captures**, existing guarded mock interactions, profile edit navigation/hydration, address screens, notification preferences, delete guard, chat contact-blocked draft retention, and reschedule actions. All remote requests intercepted; no live data.
 - `booking-v4-test.mjs`: **failed**, `page.reload: Page crashed` in the package transfer-receipt scenario after uploading/viewing the mocked receipt and clearing its mocked `proof_path`, before PDF upload checks. Stack identifies protected fixture line 663 after adapter expansion (original reload around line 660). Hourly steps and package steps reached screenshots, but the suite as a whole did not pass; later PDF/tutoring assertions were not reached.
 - A failure screenshot could not be taken because Chromium had crashed. [Last successful frame immediately before reload](failures/a2-before-reload-crash.png) is preserved; **it is not a screenshot of the crash**. [Failure record](failures/a2-booking-reload.md).
@@ -286,7 +286,7 @@ Earlier implementation checks:
 - `cd mobile && npx tsc --noEmit`: exit 0.
 - `cd mobile && npx expo export --platform android --output-dir dist-parity-android`: exit 0.
 - `cd mobile && npx expo export --platform web --output-dir dist-parity`: exit 0.
-- `node qa/check-ar-tashkeel.mjs`: exit 0, 756 source files checked.
+- `node qa/checks/check-ar-tashkeel.mjs`: exit 0, 756 source files checked.
 - Existing `mobile/qa/unit.cjs`: exit 0 (validation/matching/locales, booking/payload/gates, deep links/OAuth, OTP input state machine).
 - `onboarding-test.mjs`: exit 0, persistence and failed storage adapter, three slides, completion, return visit, Skip.
 - Existing isolated browser fixtures: customer 22 captures, provider 13, provider setup/documents 6, chat 6, booking 23; all fixture checks passed. Initial booking browser process crashed; sequential rerun passed. No real-device parity claim.

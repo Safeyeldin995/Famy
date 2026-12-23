@@ -76,7 +76,7 @@ export function requiredReadOnlyCommands() {
   return Object.freeze([
     ["npm", "run", "qa:preflight"],
     ["node", "qa/run-with-qa-env.mjs", "node", "qa/verify-residue.mjs"],
-    ["node", "qa/run-with-qa-env.mjs", "node", "qa/containment.mjs"],
+    ["node", "qa/run-with-qa-env.mjs", "node", "qa/containment/containment.mjs"],
     ["node", "qa/run-with-qa-env.mjs", "node", "qa/cleanup.mjs"],
     teardownResumeVerifyCommand(),
   ]);
@@ -87,7 +87,7 @@ export function blockedUntilSeparateOwnerYes() {
     "QA reapply of A/B/C/D (already applied on QA preflight 2026-09-28 — verify only, never reapply)",
     "credentialed npm run test:otp-integration against QA",
     "PR67 babysitting teardown resume execute (owner-approved fingerprint)",
-    "standalone qa/containment.mjs --execute",
+    "standalone qa/containment/containment.mjs --execute",
     "cleanup --execute",
     "baseline-repair --execute",
     "Production apply, merge, deploy, credential change",
@@ -95,7 +95,7 @@ export function blockedUntilSeparateOwnerYes() {
 }
 
 export const PR67_FIXTURE_SCOPE =
-  "IntegrationFixtureRegistry snapshot only. Seeded babysitting category (never create shared categories). QA_ prefixed services/zones/users. Two-stage teardown: (1) mutating-suite afterAll is a dry-run only — persist pending snapshot+plan with a bound run-owned booking caller when snapshot bookings need cancel, zero teardown writes, residue stays active; (2) qa/pr67-babysitting-teardown-resume.mjs with PR67_TEARDOWN_PLAN_FINGERPRINT and that pending file, without reseeding, currentPlan injection, or an injected bookingRpcClient. Verify rebuilds the live plan and writes nothing; execute requires --execute --confirm=I-UNDERSTAND-QA-CONTAINMENT plus the reviewed fingerprint and authenticates the fingerprinted caller. The pending file fingerprint is never auto-approved. Exit 0 after approved writes is not authoritative clean residue (MEDIUM: CLI does not post-verify residue). Shared teardown executes the approved containment plan as-is (no silent replan) after executable-plan integrity, and writes only approved snapshot targets including link/row deletes. Shared suites that omit approval and use standaloneBookingCaller:false are unchanged. Standalone qa/containment.mjs --execute and qa/cleanup.mjs --execute remain blocked. No unrelated-user scans.";
+  "IntegrationFixtureRegistry snapshot only. Seeded babysitting category (never create shared categories). QA_ prefixed services/zones/users. Two-stage teardown: (1) mutating-suite afterAll is a dry-run only — persist pending snapshot+plan with a bound run-owned booking caller when snapshot bookings need cancel, zero teardown writes, residue stays active; (2) qa/pr67-babysitting-teardown-resume.mjs with PR67_TEARDOWN_PLAN_FINGERPRINT and that pending file, without reseeding, currentPlan injection, or an injected bookingRpcClient. Verify rebuilds the live plan and writes nothing; execute requires --execute --confirm=I-UNDERSTAND-QA-CONTAINMENT plus the reviewed fingerprint and authenticates the fingerprinted caller. The pending file fingerprint is never auto-approved. Exit 0 after approved writes is not authoritative clean residue (MEDIUM: CLI does not post-verify residue). Shared teardown executes the approved containment plan as-is (no silent replan) after executable-plan integrity, and writes only approved snapshot targets including link/row deletes. Shared suites that omit approval and use standaloneBookingCaller:false are unchanged. Standalone qa/containment/containment.mjs --execute and qa/cleanup.mjs --execute remain blocked. No unrelated-user scans.";
 
 export function printPacket() {
   const packet = {

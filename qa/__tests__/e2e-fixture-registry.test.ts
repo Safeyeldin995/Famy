@@ -19,7 +19,7 @@ import {
 } from "../registry.mjs";
 import { useIsolatedRegistry } from "./registry-test-harness.ts";
 import { useIsolatedQaEnv } from "./qa-env-test-harness.ts";
-import { runPlaywrightGlobalTeardown } from "../teardown-core.mjs";
+import { runPlaywrightGlobalTeardown } from "../teardown/teardown-core.mjs";
 
 function buildCompleteFixtureReg(overrides: Record<string, unknown> = {}) {
   return {

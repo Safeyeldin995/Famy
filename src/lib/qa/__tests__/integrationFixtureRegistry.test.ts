@@ -4,13 +4,13 @@ import path from "node:path";
 import { IntegrationFixtureRegistry, runRegisteredTeardown } from "@/lib/qa/integrationFixtureRegistry";
 import { teardownRegisteredFixture } from "@/lib/qa/integrationFixtureTeardown";
 // @ts-expect-error — .mjs module has no generated declarations
-import { containIntegrationFixtureResidue } from "../../../../qa/containment-integration.mjs";
+import { containIntegrationFixtureResidue } from "../../../../qa/containment/containment-integration.mjs";
 import {
   discoverIntegrationGuardTargets,
   scanFileForForbiddenCliPatterns,
 } from "@/lib/qa/integrationGuardDiscovery";
 
-vi.mock("../../../../qa/containment-integration.mjs", () => ({
+vi.mock("../../../../qa/containment/containment-integration.mjs", () => ({
   containIntegrationFixtureResidue: vi.fn(async () => ({
     plan: {
       version: "6a.2-containment-v1",

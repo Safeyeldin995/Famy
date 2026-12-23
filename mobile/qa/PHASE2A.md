@@ -20,7 +20,7 @@ node qa/phase2a-web.cjs "$env:TEMP/m-phase2a-web" qa/artifacts/phase2a
 node qa/phase1-web.cjs "$env:TEMP/m-phase2a-web" qa/artifacts/phase1-regression
 ```
 
-Root checks: `node qa/check-ar-tashkeel.mjs`, `npx tsc --noEmit`, and
+Root checks: `node qa/checks/check-ar-tashkeel.mjs`, `npx tsc --noEmit`, and
 `npm run test:unit`. The unit run uses at most two workers to avoid the known
 worker contention problem; no assertion or test is excluded beyond the existing script.
 

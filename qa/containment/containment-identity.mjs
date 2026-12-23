@@ -1,5 +1,5 @@
-import { isDestructiveCleanupEligible } from "./qa-classification.mjs";
-import { maskUserId } from "./qa-classification.mjs";
+import { isDestructiveCleanupEligible } from "../qa-classification.mjs";
+import { maskUserId } from "../qa-classification.mjs";
 
 /**
  * Already-contained identities are excluded from containment planning/execute.

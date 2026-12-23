@@ -37,7 +37,7 @@ export function readRecoveryLinesFromPath(recoveryPath) {
  */
 export function summarizeRecoveryJournal(recoveryPath) {
   const resolved = recoveryPath
-    ?? path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".auth/recovery.jsonl");
+    ?? path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../.auth/recovery.jsonl");
   const entries = readRecoveryLinesFromPath(resolved);
 
   /** @type {Record<string, number>} */

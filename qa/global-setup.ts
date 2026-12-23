@@ -17,7 +17,7 @@ import {
   fetchRuntimeIdentity,
 } from "./runtime-identity-fetch.mjs";
 import { parseSupabaseProjectRef } from "./qa-identity.mjs";
-import { generateSecureRandomPassword } from "./teardown-terminal-disable.mjs";
+import { generateSecureRandomPassword } from "./teardown/teardown-terminal-disable.mjs";
 
 loadQaEnv({ required: true });
 assertQaWriteGuard(process.env);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import path from "node:path";
-import { checkArabicLocalePlurals } from "../ar-plurals.mjs";
+import { checkArabicLocalePlurals } from "../checks/ar-plurals.mjs";
 
 const REPO_ROOT = process.cwd();
 

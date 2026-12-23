@@ -9,7 +9,7 @@ A short map of the Famy repository, and the plan for making it clearer.
 | `src/` | The website and admin panel (TanStack Start + React). File routes live in `src/routes/` (`routeTree.gen.ts` is generated). `src/lib/` is also shared with the mobile app through the `@shared/*` alias (`mobile/metro.config.js`, `mobile/tsconfig.json`). |
 | `mobile/` | The Expo / React Native app for customers and providers. Expo Router screens in `mobile/src/app/`, Maestro flows in `mobile/maestro/`, store copy in `mobile/store/`, local web QA harnesses in `mobile/qa/`. Has its own `package.json` and `package-lock.json`. |
 | `supabase/` | Database and backend: `migrations/` (never delete or rename), `functions/` (edge functions), `templates/` (auth emails), `config.toml` (local stack). |
-| `qa/` | All web test tooling. `qa/local-ci/` builds the local Supabase stack and seed for CI, `qa/journeys/` holds the launch journeys, `qa/tests/` the Playwright specs for the hosted QA project, `qa/harness/{issue68,issue70,splash}/` the isolated mock browser harnesses (each with its own `playwright.config.ts`, `dev-server.mjs`, `host/` and `tests/`, run by hand), `qa/__tests__/` Vitest tests for the QA tooling, `qa/check-*.mjs` the static guards CI runs, and the `teardown-*`, `containment-*`, `baseline-repair-*`, `zone-deactivation-*` modules the safe QA data cleanup. |
+| `qa/` | All web test tooling. `qa/local-ci/` builds the local Supabase stack and seed for CI, `qa/journeys/` holds the launch journeys, `qa/tests/` the Playwright specs for the hosted QA project, `qa/harness/{issue68,issue70,splash}/` the isolated mock browser harnesses (each with its own `playwright.config.ts`, `dev-server.mjs`, `host/` and `tests/`, run by hand), `qa/__tests__/` Vitest tests for the QA tooling, `qa/checks/` the static guards CI runs (`check-*`, `ar-*`, `report-*`), `qa/teardown/`, `qa/containment/`, `qa/baseline-repair/` and `qa/zone-deactivation/` the safe QA data cleanup modules, `qa/scripts/` manual tools nothing calls, and at the `qa/` root the shared QA libraries (env, registry, clients, CLI guard, `cleanup.mjs`, `preflight.mjs`, `run-with-qa-env.mjs`, `entrypoint-audit.mjs`). |
 | `docs/` | Documentation. `design/` (screen specs and mockups), `qa/` (QA environment setup, release checklist and QA evidence), `launch/`, `store/`, `ops/` (Production migration, deployment runbook, security advisor, release-gate env), `archive/` (old planning notes and audits, kept for history). |
 | `public/` | Static files served from the site root: `robots.txt`, `sitemap.xml`, `sw.js` (push service worker), `og-image.jpg`, `favicon.ico`, and `email/` images that sent emails link to by URL (keep them even when no code references them). |
 | `brand/` | Source SVGs for the Famy logo and app icon. |
@@ -23,7 +23,7 @@ Root files: `package.json` / `package-lock.json` (npm, used by CI and Vercel), `
 
 Removed only files nothing references (repo search, workflows, package scripts, configs, open issues): old screenshot evidence from merged PRs (`docs/admin-audit/`, `docs/ADMIN_AUDIT.md`, `docs/customer-final-polish/`, `docs/customer-round-2/`, `mobile/qa/ui-polish-evidence/`, `mobile/qa/a11y-rtl-evidence/`, `mobile/qa/booking-crash-member-age/`, `qa/student-parent-link-evidence/`) and three one-off scripts (`scripts/probe-direct-insert.mjs`, `scripts/patch-types-6a.mjs`, `scripts/generate-rls-initplan-migration.ts`). Everything stays in git history.
 
-## Phase B plan (B1, B2, B3 and B4 done; B5 not executed)
+## Phase B plan (done)
 
 Each step is a separate PR, run through the full CI order. Paths are old → new.
 
@@ -82,21 +82,26 @@ Kept:
 - `src/integrations/supabase/*`: managed by Lovable.
 - `src/lib/db/admin-operations-queries.ts`: still not imported anywhere after the admin v5 work; the admin notifications page uses `admin-notification-queries.ts` instead. Kept until the admin owner decides whether to use or drop it.
 
-### B5. Group the flat `qa/` root (risk: high, last)
+### B5. Group the flat `qa/` root (done)
+
+Done with a scripted move (50 files) plus `node --check` on every `qa/` module. The `qa/` root went from 100 entries to 55.
 
 | Old | New |
 |---|---|
-| `qa/check-*.mjs`, `qa/ar-*.mjs`, `qa/report-*.mjs` | `qa/checks/` |
-| `qa/teardown-*.mjs` | `qa/teardown/` |
-| `qa/containment*.mjs` | `qa/containment/` |
-| `qa/baseline-repair*.mjs` | `qa/baseline-repair/` |
-| `qa/zone-deactivation-*.mjs` | `qa/zone-deactivation/` |
+| `qa/check-*.mjs`, `qa/ar-*.mjs`, `qa/report-*.mjs` (14) | `qa/checks/` |
+| `qa/teardown-*.mjs` (18) | `qa/teardown/` |
+| `qa/containment*.mjs` (9) | `qa/containment/` |
+| `qa/baseline-repair*.mjs` (4) | `qa/baseline-repair/` |
+| `qa/zone-deactivation-*.mjs` (4) | `qa/zone-deactivation/` |
+| `qa/phase1-live-verify.mjs` | `qa/scripts/` |
 
-Updates: every path in `.github/workflows/ci.yml` and `mobile-maestro.yml`; `package.json` scripts; the filename registry in `qa/entrypoint-audit.mjs` and its tests; `src/lib/qa/*` and `qa/__tests__/*` imports; `AGENTS.md` (`qa/check-ar-dialect.mjs`). Many modules import each other with `./`, so do it with a scripted move plus `node --check` on every file. Only worth it if the team still finds `qa/` hard to read after B1.
+Updates: the guard paths in `.github/workflows/ci.yml`, `mobile-maestro.yml`, `.github/scripts/db-migrate-production.sh` and the PR template; the `qa:check-maestro` script in `package.json`; relative imports between the moved modules and from `qa/*.mjs`, `qa/global-*.ts`, `qa/__tests__/*` and `src/lib/**`; repo-root paths built at runtime (`..` became `../..` in the checks and the teardown contracts, `.auth/recovery.jsonl` and `report/residue.json` now point one folder up); `AGENTS.md` and the docs. `qa/entrypoint-audit.mjs` now keys its registry by path relative to `qa/` (for example `containment/containment.mjs`) and scans the folders listed in `QA_ENTRYPOINT_DIRS`, so the moved CLIs keep their import-guard check.
+
+Left at the `qa/` root on purpose: the shared libraries the moved modules import (`env.mjs`, `registry.mjs`, `admin-client.mjs`, `cli-entrypoint.mjs` and the others), the CLIs `cleanup.mjs`, `preflight.mjs`, `verify-residue.mjs`, `run-with-qa-env.mjs`, the Playwright and Vitest setup files that configs name by path, and the folders `local-ci/`, `journeys/`, `harness/`, `tests/`, `__tests__/`, `ci/`, `lib/`, `maestro/`.
 
 ### Kept on purpose
 
 - `bun.lock` and `bunfig.toml`: CI and Vercel use npm (`package-lock.json`), but Lovable uses bun. Keep both unless Lovable is disconnected.
 - `public/email/*.png`: emails that were already sent link to these URLs.
 - `tools/generate-splash-assets.mjs`: the only way to rebuild splash images. It needs `sharp`, which is not a dependency, so install it one-off when you run it.
-- `qa/phase1-live-verify.mjs`, `qa/scripts/strip-ar-ui-periods.mjs`: manual read-only and fix-up tools that nothing calls. Move them in B5 or drop them then.
+- `qa/scripts/phase1-live-verify.mjs`, `qa/scripts/strip-ar-ui-periods.mjs`: manual read-only and fix-up tools that nothing calls. Both now live in `qa/scripts/`.

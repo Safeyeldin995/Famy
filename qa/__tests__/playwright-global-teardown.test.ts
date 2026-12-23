@@ -7,13 +7,13 @@ import {
   resetRegistryRootForTests,
   writeRegistry,
 } from "../registry.mjs";
-import { assertExecutePlanApproved } from "../teardown-planner.mjs";
+import { assertExecutePlanApproved } from "../teardown/teardown-planner.mjs";
 import {
   buildPlaywrightWebServerEnv,
   getEffectiveNormalizedChildEnv,
 } from "../playwright-webserver-env.mjs";
 import { useIsolatedQaEnv } from "./qa-env-test-harness.ts";
-import { runPlaywrightGlobalTeardown } from "../teardown-core.mjs";
+import { runPlaywrightGlobalTeardown } from "../teardown/teardown-core.mjs";
 
 describe("playwright global teardown lifecycle", () => {
   useIsolatedQaEnv();

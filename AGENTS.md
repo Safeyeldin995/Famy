@@ -48,7 +48,7 @@ All Arabic UI copy (admin, website, mobile app for customers and providers, emai
 - No Egyptian dialect («دلوقتي، عايز، بتاع، مش، إزاي، كده، هنبلغك») and nothing stiff, archaic or bureaucratic. Short and direct: «احجز الآن», not «قم بإجراء الحجز»; «لا توجد حجوزات بعد», not «لا يوجد أي حجوزات حتى اللحظة».
 - No tashkeel or diacritics, no trailing periods on UI strings, Western digits, and correct plurals through the shared helpers.
 - Keep the established terms: «محفظ/محفظة»، «حصة تحفيظ»، «تقرير الحفظ»، «جليسة أطفال»، «فامي»، «مقدم الخدمة».
-- `node qa/check-ar-dialect.mjs` guards the shared locale, the iOS permission strings and the Arabic store listing; CI runs it with the other Arabic checks.
+- `node qa/checks/check-ar-dialect.mjs` guards the shared locale, the iOS permission strings and the Arabic store listing; CI runs it with the other Arabic checks.
 
 ## Source of truth
 

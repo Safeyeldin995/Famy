@@ -3,7 +3,7 @@
  *
  * A contract file lists every rule one critical SQL function enforces, one
  * `it("rule: …")` per rule. A migration that redefines the function must keep
- * its contract file green (qa/check-contract-coverage.mjs enforces that the
+ * its contract file green (qa/checks/check-contract-coverage.mjs enforces that the
  * file is touched in the same PR).
  */
 import type { PGlite } from "@electric-sql/pglite";

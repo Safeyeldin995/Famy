@@ -7,12 +7,12 @@ import { pathToFileURL } from "node:url";
 import {
   BASELINE_REPAIR_CONFIRM_VALUE,
   parseBaselineRepairArgs,
-} from "../baseline-repair-args.mjs";
+} from "../baseline-repair/baseline-repair-args.mjs";
 import {
   BASELINE_REPAIR_PLAN_VERSION,
   INVALIDATED_BASELINE_REPAIR_FINGERPRINT_V1,
   INVALIDATED_BASELINE_REPAIR_FINGERPRINT_V2,
-} from "../baseline-repair-fingerprint.mjs";
+} from "../baseline-repair/baseline-repair-fingerprint.mjs";
 import {
   assertBaselineRepairPlanApproved,
   BASELINE_REPAIR_MAX_ZONE_MUTATIONS,
@@ -27,8 +27,8 @@ import {
   sanitizeBaselineRepairPlanForReport,
   validateBaselineRepairManifest,
   writeBaselineRepairManifest,
-} from "../baseline-repair-planner.mjs";
-import { dryRunExitCode } from "../baseline-repair.mjs";
+} from "../baseline-repair/baseline-repair-planner.mjs";
+import { dryRunExitCode } from "../baseline-repair/baseline-repair.mjs";
 import { runPreflightChecks } from "../env-guard.mjs";
 import { KNOWN_PRODUCTION_PROJECT_REF, KNOWN_QA_PROJECT_REF } from "../qa-identity.mjs";
 
@@ -37,7 +37,7 @@ const FAKE_FINGERPRINT = "c".repeat(64);
 const ZERO_CHILDREN = { zone_services: 0, zone_providers: 0, addresses: 0 };
 
 function baselineRepairModuleUrl() {
-  return pathToFileURL(path.join(REPO_ROOT, "qa/baseline-repair.mjs")).href;
+  return pathToFileURL(path.join(REPO_ROOT, "qa/baseline-repair/baseline-repair.mjs")).href;
 }
 
 function validManifest(overrides: Record<string, unknown> = {}) {

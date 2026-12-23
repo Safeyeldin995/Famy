@@ -6,11 +6,11 @@ import {
   BOOKING_CALLER_CLASS,
   BOOKING_CALLER_SELECTION_POLICY,
   CALLER_AUTH_MODE,
-} from "../containment-booking-caller.mjs";
+} from "../containment/containment-booking-caller.mjs";
 import {
   buildBabysittingFixtureContainmentPlan,
   buildIntegrationContainmentPlan,
-} from "../containment-integration.mjs";
+} from "../containment/containment-integration.mjs";
 import {
   assertOwnerApprovedTeardown,
   buildBabysittingTeardownPlan,

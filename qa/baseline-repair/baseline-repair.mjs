@@ -1,12 +1,12 @@
 // Standalone QA baseline repair — defaults to dry-run.
 import fs from "node:fs";
 import path from "node:path";
-import { loadQaEnv } from "./load-qa-env.mjs";
-import { runPreflightChecks, assertQaWriteGuard } from "./env-guard.mjs";
+import { loadQaEnv } from "../load-qa-env.mjs";
+import { runPreflightChecks, assertQaWriteGuard } from "../env-guard.mjs";
 import { parseBaselineRepairArgs } from "./baseline-repair-args.mjs";
-import { getSupabaseAdmin } from "./admin-client.mjs";
-import { parseSupabaseProjectRef } from "./qa-identity.mjs";
-import { runCliIfDirect } from "./cli-entrypoint.mjs";
+import { getSupabaseAdmin } from "../admin-client.mjs";
+import { parseSupabaseProjectRef } from "../qa-identity.mjs";
+import { runCliIfDirect } from "../cli-entrypoint.mjs";
 import {
   assertBaselineRepairPlanApproved,
   baselineRepairManifestPath,

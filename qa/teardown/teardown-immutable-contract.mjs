@@ -46,7 +46,7 @@ export function isImmutableTeardownTable(table) {
  * Fail closed when a required immutable trigger is absent from migration SQL.
  */
 export function assertImmutableTriggerContract() {
-  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
   const migrationsDir = path.join(root, "supabase", "migrations");
   const sql = fs.readdirSync(migrationsDir)
     .filter((name) => name.endsWith(".sql"))

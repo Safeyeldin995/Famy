@@ -2,7 +2,7 @@
 import { loadQaEnv } from "./load-qa-env.mjs";
 import { runPreflightChecks } from "./env-guard.mjs";
 import { parseCleanupArgs } from "./cleanup-args.mjs";
-import { runTeardown, runTeardownDryRun } from "./teardown-core.mjs";
+import { runTeardown, runTeardownDryRun } from "./teardown/teardown-core.mjs";
 import { runCliIfDirect } from "./cli-entrypoint.mjs";
 
 /**

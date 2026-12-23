@@ -4,7 +4,7 @@ Use this before the first **production** EAS build and before Play / App Store s
 
 Evidence to keep: screenshots or screen recordings for payment proof, cancellation fee, and payout flows.
 
-**Automated CI gate (every PR):** `npm run test:release-gate:db`, `node qa/check-maestro-flows.mjs`, and admin Playwright (`npm run test:release-gate:admin`) when QA secrets are configured — **reports, payments, monitoring, settings only** (no ledger writes).
+**Automated CI gate (every PR):** `npm run test:release-gate:db`, `node qa/checks/check-maestro-flows.mjs`, and admin Playwright (`npm run test:release-gate:admin`) when QA secrets are configured — **reports, payments, monitoring, settings only** (no ledger writes).
 
 **Manual until disposable QA DB:** provider statement panel + **Download PDF** / `.statement-print` preview (A6). Ledger rows are immutable; seeding them in shared QA blocks provider teardown.
 

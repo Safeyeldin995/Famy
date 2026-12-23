@@ -84,5 +84,5 @@ After submit, the user lands on `/pro`. Phase 1 adds a **temporary** checklist c
 - While `SUBMITTED` / `UNDER_REVIEW`, the provider can still save the deferred sections: personal extras, photo, experience, babysitting details and references. Identity fields that admin is reviewing stay as they are today.
 
 ## Global rules
-- **No Arabic diacritics anywhere, including shadda**, in any source file. Extend `qa/check-ar-tashkeel.mjs` to scan `src/**/*.{ts,tsx}`, not only `ar.ts`.
+- **No Arabic diacritics anywhere, including shadda**, in any source file. Extend `qa/checks/check-ar-tashkeel.mjs` to scan `src/**/*.{ts,tsx}`, not only `ar.ts`.
 - Mobile first at 390px. Touch targets are at least 44px. No horizontal overflow.
