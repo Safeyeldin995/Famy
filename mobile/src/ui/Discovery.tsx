@@ -1,3 +1,4 @@
+import { hasAnswer, readFailed } from "@shared/query/readPolicy";
 import {
   resolveStudentEducationProfile,
   studentFirstNameFromProfile,
@@ -148,7 +149,7 @@ export function Discovery({
         (row) => row.slug === category,
       )
     : undefined;
-  const categoryOnlineKnown = !category || categories.isSuccess;
+  const categoryOnlineKnown = !category || hasAnswer(categories);
   const onlineChoosable =
     !!onlineCaps.data?.onlineSessions &&
     categoryOnlineKnown &&
@@ -245,7 +246,7 @@ export function Discovery({
           ]
         : undefined,
     isLoading: bTutoring.isLoading || bQuran.isLoading || bMusic.isLoading || bLanguages.isLoading,
-    isError: bTutoring.isError || bQuran.isError || bMusic.isError || bLanguages.isError,
+    isError: [bTutoring, bQuran, bMusic, bLanguages].some(readFailed),
     refetch: () =>
       Promise.all([bTutoring.refetch(), bQuran.refetch(), bMusic.refetch(), bLanguages.refetch()]),
   };
@@ -529,7 +530,7 @@ export function Discovery({
         capabilities={visibleCaps}
         providers={{
           isLoading: a.isLoading || b.isLoading,
-          isError: a.isError || b.isError,
+          isError: readFailed(a) || b.isError,
           refetch: () => Promise.all([a.refetch(), b.refetch()]),
         }}
       />
@@ -815,10 +816,10 @@ export function Discovery({
               (strictMatching && caps.isLoading) ||
               (elderCareDoor && ecTerms.isLoading),
             isError:
-              a.isError ||
+              readFailed(a) ||
               b.isError ||
-              (strictMatching && caps.isError) ||
-              (elderCareDoor && ecTerms.isError),
+              (strictMatching && readFailed(caps)) ||
+              (elderCareDoor && readFailed(ecTerms)),
             refetch: () =>
               Promise.all([a.refetch(), b.refetch(), caps.refetch(), ecTerms.refetch()]),
           }}

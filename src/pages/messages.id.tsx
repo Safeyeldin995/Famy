@@ -1,3 +1,4 @@
+import { readFailed } from "@/lib/query/readPolicy";
 import { formatTime } from "@/lib/format";
 import { Link, getRouteApi } from "@tanstack/react-router";
 import { PhoneFrame, EmptyState } from "@/components/famio/ui";
@@ -68,7 +69,7 @@ export function ChatContent({ conversationId }: { conversationId: string }) {
     );
   }
 
-  if (conv.isError) {
+  if (readFailed(conv)) {
     return (
       <PhoneFrame bg="bg-surface-2">
         <QueryError onRetry={() => conv.refetch()} />
@@ -76,7 +77,7 @@ export function ChatContent({ conversationId }: { conversationId: string }) {
     );
   }
 
-  if (msgs.isError) {
+  if (readFailed(msgs)) {
     return (
       <PhoneFrame bg="bg-surface-2">
         <QueryError onRetry={() => msgs.refetch()} />

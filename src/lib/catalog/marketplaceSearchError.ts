@@ -1,3 +1,5 @@
+import { isOffline, isTransientReadError } from "../query/readPolicy";
+
 /**
  * search_marketplace_providers raises this when an in-home search has no customer-owned
  * address (no default address, or an address that is not the caller's). Only this error
@@ -28,8 +30,8 @@ export function isCustomerOnlySearchError(error: unknown): boolean {
 
 const MAX_MARKETPLACE_RETRIES = 3;
 
-/** react-query `retry` for marketplace searches: transient failures only, never a permission refusal. */
+/** react-query `retry` for marketplace searches: transient failures only, never a refusal. */
 export function marketplaceSearchRetry(failureCount: number, error: unknown): boolean {
-  if (isCustomerOnlySearchError(error)) return false;
+  if (isCustomerOnlySearchError(error) || !isTransientReadError(error) || isOffline()) return false;
   return failureCount < MAX_MARKETPLACE_RETRIES;
 }

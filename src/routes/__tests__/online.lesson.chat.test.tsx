@@ -1,7 +1,7 @@
 /** The lesson page (/online/lessons/$bookingId) for both sides: the chat and the customer's name. */
 import type { ComponentType, ReactNode } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createInstance } from "i18next";
 import { initReactI18next } from "react-i18next";
@@ -13,6 +13,8 @@ const state = vi.hoisted(() => ({
   status: "confirmed",
   party: null as null | { other_name: string },
   partyLoading: false,
+  partyFailed: false,
+  partyRefetch: vi.fn(),
   partyIds: [] as unknown[],
 }));
 
@@ -53,7 +55,13 @@ vi.mock("@/lib/db/queries", () => ({
 vi.mock("@/lib/db/booking-parties", () => ({
   useBookingParty: (id: unknown) => {
     state.partyIds.push(id);
-    return { party: id ? state.party : null, isLoading: !!id && state.partyLoading };
+    return {
+      party: id ? state.party : null,
+      data: state.party ? new Map([[id, state.party]]) : undefined,
+      isLoading: !!id && state.partyLoading,
+      isError: !!id && state.partyFailed,
+      refetch: state.partyRefetch,
+    };
   },
 }));
 vi.mock("@/lib/db/payment-queries", () => ({
@@ -117,7 +125,7 @@ beforeAll(async () => {
     .init({ lng: "ar", resources: { ar: { translation: ar } } });
 });
 beforeEach(() => {
-  Object.assign(state, { userId: "tutor", status: "confirmed", party: null, partyLoading: false, partyIds: [] });
+  Object.assign(state, { userId: "tutor", status: "confirmed", party: null, partyLoading: false, partyFailed: false, partyIds: [] });
 });
 afterEach(cleanup);
 
@@ -181,5 +189,17 @@ describe("online lesson page", () => {
     await screen.findByTestId("chat");
     const order = [...document.querySelectorAll("[data-testid]")].map((el) => el.getAttribute("data-testid"));
     expect(order).toEqual(["request-actions", "chat", "issue-report"]);
+  });
+
+  it("offers a retry when the name could not be loaded, and keeps a loaded name after a failed refresh", async () => {
+    state.partyFailed = true;
+    await openPage();
+    fireEvent.click(await screen.findByRole("button", { name: ar.common.retry }));
+    expect(state.partyRefetch).toHaveBeenCalled();
+    cleanup();
+    state.party = { other_name: "منى أحمد" };
+    await openPage();
+    expect(await screen.findByText("منى أحمد")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: ar.common.retry })).toBeNull();
   });
 });

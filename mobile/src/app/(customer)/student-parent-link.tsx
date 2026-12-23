@@ -1,8 +1,10 @@
+import { readFailed } from "@shared/query/readPolicy";
 import { useState } from "react";
 import { View, StyleSheet } from "react-native";
 import { useLocalSearchParams, router } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { Page, ActionError, Field } from "@/ui/Page";
+import { combineQueries } from "@/ui/combineQueries";
+import { Page, ActionError, Field, QueryState } from "@/ui/Page";
 import { Text } from "@/ui/Text";
 import { Button } from "@/ui/Button";
 import { CustomerPageHeader } from "@/ui/CustomerPageHeader";
@@ -56,7 +58,9 @@ export default function StudentParentLinkScreen() {
         ) : (
           <ActionError error={save.error || acknowledge.error || flag.error} />
         )}
-        {isParentCard && parentCard ? (
+        {[statusQ, linkedStudentsQ].some(readFailed) ? (
+          <QueryState query={combineQueries([statusQ, linkedStudentsQ])} />
+        ) : isParentCard && parentCard ? (
           <>
             <Text>{parentCard.student_name}</Text>
             <Text tone="muted">{t("studentParentLink.parentCardBody")}</Text>

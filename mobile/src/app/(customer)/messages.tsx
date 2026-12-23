@@ -1,3 +1,4 @@
+import { readFailed } from "@shared/query/readPolicy";
 import { useTranslation } from "react-i18next";
 import { MessageCircle } from "lucide-react-native";
 import { useConversations } from "@/lib/chatQueries";
@@ -33,7 +34,7 @@ export default function CustomerMessages() {
       }
       contentStyle={{ padding: 0, paddingTop: space.sm, flex: 1 }}
     >
-      {q.isError ? (
+      {readFailed(q) ? (
         <QueryState query={q} />
       ) : q.isLoading || q.isPending ? (
         <ConversationListSkeleton />

@@ -132,6 +132,24 @@ describe("a provider opening a chat link (/messages/<id>)", () => {
     expect(screen.getByText("customer page")).toBeTruthy();
   });
 
+  it("does not take an earlier «no chat» as the answer when the check fails or is still running", async () => {
+    state.booking = { data: null, isError: true };
+    await open(`/messages/${CONVERSATION}`, ["provider"]);
+    fireEvent.click(screen.getByRole("button", { name: "retry" }));
+    expect(state.refetch).toHaveBeenCalled();
+    cleanup();
+    state.booking = { data: null, isError: false, isFetching: true };
+    await open(`/messages/${CONVERSATION}`, ["provider"]);
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it("uses a known booking even when its refresh failed", async () => {
+    state.booking = { data: { bookingId: BOOKING, online: true }, isError: true };
+    await open(`/messages/${CONVERSATION}`, ["provider"]);
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.objectContaining({ hash: "chat" })));
+    expect(screen.queryByRole("button", { name: "retry" })).toBeNull();
+  });
+
   it("keeps everyone else as before", async () => {
     await open(`/messages/${CONVERSATION}`, ["customer"]);
     expect(screen.getByText("customer page")).toBeTruthy();

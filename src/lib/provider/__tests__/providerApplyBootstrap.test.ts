@@ -6,4 +6,8 @@ describe("providerApplyBootstrapLoading", () => {
     expect(providerApplyBootstrapLoading([{ isSuccess: true }, { isSuccess: true }])).toBe(false);
     expect(providerApplyBootstrapLoading([{ isSuccess: true }, { isSuccess: false }])).toBe(true);
   });
+
+  it("does not go back to loading when a refresh fails after the data was read", () => {
+    expect(providerApplyBootstrapLoading([{ isSuccess: false, data: { id: "p1" } }])).toBe(false);
+  });
 });

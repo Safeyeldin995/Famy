@@ -1,3 +1,4 @@
+import { readFailed } from "@/lib/query/readPolicy";
 import { useAdminAccountRedirect } from "@/lib/auth/adminAccountGuard";
 import { providerEntryRedirect } from "@/lib/provider/changesHomeModel";
 import { createFileRoute, Outlet, useNavigate, Link, useRouterState } from "@tanstack/react-router";
@@ -33,7 +34,7 @@ function ProviderLayout() {
 
   useEffect(() => {
     if (role.isLoading || provider.isLoading) return;
-    if (role.isError || provider.isError || onApply) return;
+    if (readFailed(role) || readFailed(provider) || onApply) return;
     const target = providerEntryRedirect(role.data, !!provider.data, onboardingStatus, pathname);
     if (target) nav({ to: target, replace: true });
   }, [
@@ -41,8 +42,8 @@ function ProviderLayout() {
     provider.isLoading,
     provider.data,
     role.data,
-    role.isError,
-    provider.isError,
+    readFailed(role),
+    readFailed(provider),
     onboardingStatus,
     onOnboarding,
     onApply,
@@ -79,7 +80,7 @@ function ProviderLayout() {
     );
   }
 
-  if (role.isError) {
+  if (readFailed(role)) {
     return (
       <div className="pro-surface min-h-dvh w-full bg-[#F7F5F8]">
         <QueryError onRetry={() => role.refetch()} />
@@ -87,7 +88,7 @@ function ProviderLayout() {
     );
   }
 
-  if (provider.isError) {
+  if (readFailed(provider)) {
     return (
       <div className="pro-surface min-h-dvh w-full bg-[#F7F5F8]">
         <QueryError onRetry={() => provider.refetch()} />

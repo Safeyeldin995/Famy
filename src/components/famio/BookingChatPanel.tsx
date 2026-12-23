@@ -1,3 +1,4 @@
+import { readFailed } from "@/lib/query/readPolicy";
 import { formatTime } from "@/lib/format";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -97,7 +98,8 @@ export function BookingChatPanel({ bookingId, status, viewer, compactUnavailable
 
   // No readable conversation although the booking is past `pending`: one side blocked the
   // other (the conversation is hidden from both), or the booking ended before it was confirmed.
-  if (convQ.data === null && !convQ.isFetching) {
+  // A failed check is not an answer: it falls through to the retry below.
+  if (convQ.data === null && !readFailed(convQ)) {
     return (
       <Card className="mt-4 p-5 text-center">
         <Lock className="mx-auto h-5 w-5 text-muted-foreground" />
@@ -106,7 +108,7 @@ export function BookingChatPanel({ bookingId, status, viewer, compactUnavailable
     );
   }
 
-  const loadFailed = convQ.isError || msgsQ.isError;
+  const loadFailed = readFailed(convQ) || readFailed(msgsQ);
   const handleSend = () => {
     const trimmed = text.trim();
     if (!trimmed) {
@@ -153,7 +155,7 @@ export function BookingChatPanel({ bookingId, status, viewer, compactUnavailable
         ) : loadFailed ? (
           <div className="py-6 text-center">
             <p className="text-xs text-muted-foreground">{t("bookingChat.loadFailed", "Couldn't load messages.")}</p>
-            <button onClick={() => void (convQ.isError ? convQ.refetch() : msgsQ.refetch())} className="mt-2 text-xs font-bold text-brand-text">{t("bookingChat.retry", "Retry")}</button>
+            <button onClick={() => void (readFailed(convQ) ? convQ.refetch() : msgsQ.refetch())} className="mt-2 text-xs font-bold text-brand-text">{t("bookingChat.retry", "Retry")}</button>
           </div>
         ) : messages.length === 0 ? (
           <div className="py-6 text-center">

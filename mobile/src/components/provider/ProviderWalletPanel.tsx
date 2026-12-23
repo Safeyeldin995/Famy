@@ -1,3 +1,4 @@
+import { readFailed } from "@shared/query/readPolicy";
 import { useState } from "react";
 import { Linking, Pressable, View } from "react-native";
 import * as Clipboard from "expo-clipboard";
@@ -111,7 +112,7 @@ export function ProviderWalletPanel({
         </Text>
         {balance.isLoading ? (
           <Text tone="inverse">{t("common.loading")}</Text>
-        ) : balance.isError ? (
+        ) : readFailed(balance) ? (
           <Text tone="inverse">{t("wallet.pro.loadError")}</Text>
         ) : (
           <>
@@ -215,7 +216,7 @@ export function ProviderWalletPanel({
         </View>
       ) : null}
       {afterBalance}
-      {ledger.isError ? (
+      {readFailed(ledger) ? (
         <Text tone="danger" size="sm">
           {t("wallet.pro.loadError")}
         </Text>
@@ -224,7 +225,7 @@ export function ProviderWalletPanel({
         <Text tone="muted" size="sm">
           {t("common.loading")}
         </Text>
-      ) : !ledger.isError && movements.length === 0 ? (
+      ) : !readFailed(ledger) && movements.length === 0 ? (
         showEmpty ? (
           <ProviderEmptyState
             icon={Wallet}

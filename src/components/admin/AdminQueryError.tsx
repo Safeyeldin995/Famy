@@ -2,6 +2,7 @@ import { RefreshCw } from "lucide-react";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { captureSentryException } from "@/lib/sentry/client";
+import { isOffline } from "@/lib/query/readPolicy";
 
 type AdminQueryErrorProps = {
   message: string;
@@ -20,7 +21,7 @@ export function AdminQueryError({ message, error, onRetry, compact = false }: Ad
 
   return (
     <div className={`rounded-lg border border-destructive/30 bg-destructive/5 text-destructive ${compact ? "p-2 text-xs" : "p-3 text-sm"}`}>
-      <p className="font-semibold">{message}</p>
+      <p className="font-semibold">{isOffline() ? t("common.offlineTitle") : message}</p>
       <button
         type="button"
         onClick={onRetry}

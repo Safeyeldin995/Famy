@@ -5,8 +5,9 @@ import { initReactI18next } from "react-i18next";
 import ar from "@/lib/i18n/locales/ar";
 
 const state = vi.hoisted(() => ({
-  conversation: { data: "c1" as string | null | undefined, isError: false },
+  conversation: { data: "c1" as string | null | undefined, isError: false, isFetching: false },
   rows: [] as Record<string, unknown>[],
+  messagesFailed: false,
   refetch: vi.fn(),
 }));
 
@@ -21,7 +22,7 @@ vi.mock("@/integrations/supabase/client", () => ({
 vi.mock("@/lib/db/messaging", async (original) => ({
   ...(await original<typeof import("@/lib/db/messaging")>()),
   useConversationByBooking: () => ({ ...state.conversation, refetch: state.refetch }),
-  useMessages: () => ({ data: state.rows, isLoading: false, isError: false }),
+  useMessages: () => ({ data: state.rows, isLoading: false, isError: state.messagesFailed }),
   useSendMessage: () => ({ mutate: vi.fn(), isPending: false }),
   useMarkBookingMessagesRead: () => ({ mutate: vi.fn() }),
 }));
@@ -35,7 +36,8 @@ beforeAll(async () => {
     .init({ lng: "ar", resources: { ar: { translation: ar } } });
 });
 beforeEach(() => {
-  state.conversation = { data: "c1", isError: false };
+  state.conversation = { data: "c1", isError: false, isFetching: false };
+  state.messagesFailed = false;
   state.rows = [];
   window.location.hash = "";
   scrollIntoView.mockClear();
@@ -49,7 +51,7 @@ async function panel(status = "confirmed") {
 
 describe("BookingChatPanel", () => {
   it("offers no composer when the chat was hidden (one side blocked the other)", async () => {
-    state.conversation = { data: null, isError: false };
+    state.conversation = { data: null, isError: false, isFetching: false };
     await panel();
     expect(screen.getByText("المحادثة غير متاحة لهذا الحجز")).toBeTruthy();
     expect(screen.queryByRole("textbox")).toBeNull();
@@ -57,7 +59,7 @@ describe("BookingChatPanel", () => {
   });
 
   it("offers a retry when the chat could not be loaded", async () => {
-    state.conversation = { data: undefined, isError: true };
+    state.conversation = { data: undefined, isError: true, isFetching: false };
     await panel();
     fireEvent.click(screen.getByRole("button", { name: ar.bookingChat.retry }));
     expect(state.refetch).toHaveBeenCalled();
@@ -105,5 +107,31 @@ describe("BookingChatPanel", () => {
     window.dispatchEvent(new Event("touchstart"));
     expect(observed.size).toBe(0);
     vi.unstubAllGlobals();
+  });
+
+  it("shows the retry, not «غير متاحة», when an earlier «no chat» could not be checked again", async () => {
+    state.conversation = { data: null, isError: true, isFetching: false };
+    await panel();
+    expect(screen.queryByText("المحادثة غير متاحة لهذا الحجز")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: ar.bookingChat.retry }));
+    expect(state.refetch).toHaveBeenCalled();
+  });
+
+  it("keeps the note, with no composer, while a hidden chat is checked again in the background", async () => {
+    state.conversation = { data: null, isError: false, isFetching: true };
+    await panel();
+    expect(screen.getByText("المحادثة غير متاحة لهذا الحجز")).toBeTruthy();
+    expect(screen.queryByRole("textbox")).toBeNull();
+  });
+
+  it("keeps loaded messages on screen when a refresh of the chat or its messages fails", async () => {
+    state.rows = [
+      { id: "m1", message_type: "text", system_key: null, body: "أهلا", sender_id: "x", sender_role: "customer", created_at: "2026-12-20T10:00:00Z" },
+    ];
+    state.conversation = { data: "c1", isError: true, isFetching: false };
+    state.messagesFailed = true;
+    await panel();
+    expect(screen.getByText("أهلا")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: ar.bookingChat.retry })).toBeNull();
   });
 });

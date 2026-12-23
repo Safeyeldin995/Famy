@@ -1,6 +1,7 @@
 // Lesson report on a booking screen (migration 20261128190000): the tutor writes or
 // edits it after the lesson; the family reads it. Mirrors the website's
 // LessonReportSection / LessonReportForm / LessonReportView.
+import { readFailed } from "@shared/query/readPolicy";
 import { useEffect, useMemo, useRef, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Pressable, TextInput, View } from "react-native";
@@ -76,7 +77,7 @@ export function LessonReportCard({
       </View>
     );
   }
-  if (q.isError) {
+  if (readFailed(q)) {
     return (
       <View style={customerStyle.card}>
         <Text tone="danger">{t("lessonReport.loadError")}</Text>

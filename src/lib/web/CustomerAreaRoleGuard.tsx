@@ -4,6 +4,7 @@ import { QueryError } from "@/components/famio/QueryError";
 import { useAccountState, type AccountState } from "@/lib/auth/accountRole";
 import { useConversationBooking } from "@/lib/db/messaging";
 import { isLessonId } from "@/lib/online/lessonId";
+import { readFailed } from "@/lib/query/readPolicy";
 import {
   useCustomerPageRedirect,
   useProviderOnlyCustomerRedirect,
@@ -32,7 +33,9 @@ function BrowseGuarded({ children }: { children: ReactNode }) {
 function ProviderChatRedirect({ conversationId }: { conversationId: string }) {
   const bookingQ = useConversationBooking(conversationId);
   const nav = useNavigate();
-  const booking = bookingQ.data;
+  // An earlier «no chat» counts only once it was checked again.
+  const booking =
+    bookingQ.data ?? (readFailed(bookingQ) || bookingQ.isFetching ? undefined : bookingQ.data);
 
   useEffect(() => {
     if (booking === undefined) return;
@@ -54,7 +57,7 @@ function ProviderChatRedirect({ conversationId }: { conversationId: string }) {
       });
   }, [booking, nav]);
 
-  return bookingQ.isError ? <QueryError onRetry={() => void bookingQ.refetch()} /> : null;
+  return readFailed(bookingQ) ? <QueryError onRetry={() => void bookingQ.refetch()} /> : null;
 }
 
 /**

@@ -1,3 +1,4 @@
+import { readFailed } from "@shared/query/readPolicy";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { router, useFocusEffect } from "expo-router";
@@ -395,7 +396,7 @@ export default function Home() {
 
       <FeeDebtBanner />
 
-      {!bookings.isError && bookings.data ? (
+      {bookings.data ? (
         <HomeActiveBookingCard bookings={bookings.data} parties={parties.data} />
       ) : null}
       {rateTarget ? (
@@ -413,7 +414,7 @@ export default function Home() {
 
       {bookAgainSection}
 
-      {promos.isError ? (
+      {readFailed(promos) ? (
         <QueryState query={promos} />
       ) : promos.data?.length ? (
         <ScrollView

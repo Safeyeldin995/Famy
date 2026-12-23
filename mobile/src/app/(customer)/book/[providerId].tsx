@@ -1,3 +1,4 @@
+import { readFailed } from "@shared/query/readPolicy";
 import { CustomerPreparationNotesSection } from "@/ui/customer/CustomerPreparationNotesSection";
 import { CustomerPageHeader } from "@/ui/CustomerPageHeader";
 import { BookingStepHeader, BookingStepTitle, StickyPriceBar } from "@/ui/v2";
@@ -1207,9 +1208,9 @@ function BookForm({
   // When the provider or the price can't load, show one clear error and one retry: no empty
   // name, no "0، 0 حجز", no NaN total (issue 801).
   const loadFailed =
-    provider.isError ||
-    servicesQ.isError ||
-    billing.isError ||
+    readFailed(provider) ||
+    readFailed(servicesQ) ||
+    readFailed(billing) ||
     (provider.isSuccess && !provider.data);
   if (loadFailed) {
     return (

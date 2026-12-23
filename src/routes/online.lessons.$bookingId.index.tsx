@@ -1,3 +1,4 @@
+import { readFailed } from "@/lib/query/readPolicy";
 import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { Calendar, Loader2 } from "lucide-react";
@@ -146,7 +147,7 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
   if (bookingQ.isLoading) {
     return <p className="text-pro-14 text-muted-foreground">{t("common.loading")}</p>;
   }
-  if (bookingQ.isError) {
+  if (readFailed(bookingQ)) {
     return (
       <div className="space-y-3">
         <p className="text-pro-14 text-brand-text">{t("onlineWeb.lessonDetail.loadError")}</p>
@@ -289,6 +290,9 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
         provider={provider}
         customer={customerPartyQ.party}
         customerLoading={customerPartyQ.isLoading}
+        onRetryCustomer={
+          isProvider && readFailed(customerPartyQ) ? () => void customerPartyQ.refetch() : undefined
+        }
         isProviderView={isProvider}
         booking={booking}
         locale={locale}
@@ -366,7 +370,7 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
         </p>
       ) : null}
 
-      {paymentQ.isError ? (
+      {readFailed(paymentQ) ? (
         <div className="space-y-2">
           <p className="text-pro-14 text-brand-text">{t("onlineWeb.lessonDetail.paymentLoadError")}</p>
           <button
@@ -382,6 +386,7 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
       {isCustomer &&
       canPayBookingNow({ status: String(booking.status), serviceMode: "online" }) &&
       !paid &&
+      !readFailed(paymentQ) &&
       paymobState !== "checking" ? (
         <OnlineWebLessonPaymentPanel
           bookingId={bookingId}
@@ -519,6 +524,7 @@ function LessonCard({
   provider,
   customer,
   customerLoading,
+  onRetryCustomer,
   isProviderView,
   booking,
   locale,
@@ -534,6 +540,8 @@ function LessonCard({
   /** The customer, for the tutor. */
   customer: BookingParty | null;
   customerLoading: boolean;
+  /** Set when the customer's name could not be loaded. */
+  onRetryCustomer?: () => void;
   isProviderView: boolean;
   booking: Record<string, unknown>;
   locale: string;
@@ -568,6 +576,15 @@ function LessonCard({
             {t(`status.${String(booking.status)}` as "status.pending")}
           </StatusPill>
           <p className="mt-1 min-h-6 text-pro-16 font-bold">{displayName}</p>
+          {onRetryCustomer ? (
+            <button
+              type="button"
+              className="focus-ring min-h-11 text-pro-13 font-bold text-brand-text underline"
+              onClick={onRetryCustomer}
+            >
+              {t("common.retry")}
+            </button>
+          ) : null}
           <p className="mt-1 flex items-center gap-1.5 text-pro-13 text-muted-foreground">
             <Calendar className="h-4 w-4" strokeWidth={ICON_STROKE} aria-hidden />
             {formatDate(

@@ -1,3 +1,4 @@
+import { readFailed } from "@/lib/query/readPolicy";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { ArrowUpRight, Baby, Bell, ChevronDown, GraduationCap, HeartHandshake, MapPin } from "lucide-react";
@@ -78,7 +79,7 @@ function Home() {
 
       <div className="space-y-8 px-5 pt-6 pb-2">
         <section aria-label={t("home.headline")}>
-          {categories.isError ? (
+          {readFailed(categories) ? (
             <QueryError compact onRetry={() => categories.refetch()} />
           ) : categories.isLoading ? (
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-3" aria-busy="true">
@@ -136,7 +137,7 @@ function Home() {
           )}
         </section>
 
-        {promos.isError ? (
+        {readFailed(promos) ? (
           <QueryError compact onRetry={() => promos.refetch()} />
         ) : (
           <HomePromos
@@ -150,7 +151,7 @@ function Home() {
 
         {address.isLoading ? (
           <div className="h-24 animate-pulse rounded-2xl bg-surface-2" />
-        ) : address.isError ? (
+        ) : readFailed(address) ? (
           <QueryError onRetry={() => address.refetch()} />
         ) : !address.data ? (
           <section className="flex items-start gap-3 rounded-3xl bg-surface-2 p-4">
@@ -176,7 +177,7 @@ function Home() {
       <HomeRebookRow
         providers={rebookProvidersFromBookings(bookings.data ?? [])}
         loading={bookings.isLoading}
-        error={bookings.isError}
+        error={readFailed(bookings)}
         onRetry={() => bookings.refetch()}
       />
       <HomeTrustLine />

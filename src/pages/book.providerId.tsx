@@ -1,3 +1,4 @@
+import { readFailed } from "@/lib/query/readPolicy";
 import { bookingWhenValues } from "@/lib/booking/bookingLabels";
 import { cairoPickerToday } from "@/lib/booking/bookingDayWindow";
 import { memberAgeTranslation } from "@/lib/familyMemberAge";
@@ -631,7 +632,7 @@ function BookContentForm({
       {t("bookingUx.otherProviders")}
     </Link>
   );
-  if (provQ.isError || servicesQ.isError || bookingSettingsQ.isError) {
+  if (readFailed(provQ) || readFailed(servicesQ) || readFailed(bookingSettingsQ)) {
     return (
       <PhoneFrame wide>
         <QueryError
