@@ -1,6 +1,7 @@
 import { Pressable, View, StyleSheet } from "react-native";
 import { useTranslation } from "react-i18next";
 import type { BookingMessage } from "@/lib/chatQueries";
+import { systemMessageText } from "@shared/chat/systemMessage";
 import { Avatar } from "@/ui/ProviderCard";
 import { Text } from "@/ui/Text";
 import { colors, radius, space } from "@/ui/theme";
@@ -28,7 +29,7 @@ export function MessageBubble({
     return (
       <View style={styles.systemWrap}>
         <Text tone="muted" size="sm" style={styles.system}>
-          {t(`bookingChat.system.${message.system_key}`, message.body)}
+          {systemMessageText(t, message.system_key)}
         </Text>
       </View>
     );
