@@ -6,7 +6,7 @@ import {
   parseOAuthCallbackUrl,
   readOAuthCallbackNonce,
 } from "./oauthCallbackUrl";
-import { clearOAuthSignInPending, takeOAuthSignInPending } from "./oauthPendingSignIn";
+import { clearOAuthSignInPendingForNonce, takeOAuthSignInPending } from "./oauthPendingSignIn";
 
 /**
  * - "applied": this call took the pending sign-in and stored the session.
@@ -37,7 +37,8 @@ function exclusive<T>(task: () => Promise<T>): Promise<T> {
  * sign-in in the last 10 minutes AND the link's `oauth_nonce` equals the nonce
  * saved for that sign-in (oauthPendingSignIn.ts); otherwise it throws
  * OAUTH_NOT_PENDING and the current session, if any, is left as it is.
- * An error link ends the pending sign-in before it throws.
+ * An error link ends the pending sign-in before it throws, but only when its
+ * `oauth_nonce` equals the saved one (GoTrue's error redirect keeps the query).
  *
  * On Android both oauth.ts (the openAuthSessionAsync result) and the callback
  * screen receive the same redirect. The first takes the flag and applies the
@@ -47,16 +48,18 @@ export async function completeOAuthSessionFromUrl(
   url: string | null | undefined,
 ): Promise<OAuthCompletion> {
   const parsed = parseOAuthCallbackUrl(url);
+  const nonce = readOAuthCallbackNonce(url);
   if (parsed.kind === "error") {
-    // The sign-in this phone started has failed: no later link may finish it.
-    await exclusive(clearOAuthSignInPending);
+    // The sign-in this error belongs to has failed: no later link may finish it.
+    // Only an error carrying the pending attempt's nonce ends it; an error from
+    // an earlier attempt, or with no nonce, leaves the newer sign-in pending.
+    await exclusive(() => clearOAuthSignInPendingForNonce(nonce));
     throw new OAuthCallbackError(
       parsed.errorCode ?? parsed.error,
       oauthCallbackErrorMessageKey(parsed),
     );
   }
   if (parsed.kind === "empty") return "no_tokens";
-  const nonce = readOAuthCallbackNonce(url);
 
   const key = parsed.kind === "tokens" ? `t:${parsed.accessToken}` : `c:${parsed.code}`;
   return exclusive(async () => {

@@ -15,7 +15,8 @@ import { OAUTH_NONCE_PARAM } from "./oauthCallbackUrl";
  * It lives in AsyncStorage, not memory, because Android may kill the app while
  * the Custom Tab is open; the callback screen then starts the app again and
  * still finds it. It expires after 10 minutes and is removed when the matching
- * link is applied, when an error link comes back, and when the person cancels.
+ * link is applied, when an error link with the matching nonce comes back, and
+ * when the person cancels.
  */
 export const OAUTH_PENDING_KEY = "famy.oauth.pendingSignIn";
 export const OAUTH_PENDING_TTL_MS = 10 * 60 * 1000;
@@ -47,6 +48,42 @@ export function nonceEquals(a: string, b: string): boolean {
   let diff = 0;
   for (let i = 0; i < a.length; i += 1) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return diff === 0;
+}
+
+/**
+ * Ends the pending sign-in only when `nonce` (the error link's `oauth_nonce`)
+ * equals the saved one, so an error link from an earlier attempt, or one with
+ * no nonce, cannot cancel the newer sign-in. Supabase keeps the redirect's
+ * query on its error redirects, so the current attempt's error still clears it.
+ * Returns true when it cleared the flag. Callers serialise access
+ * (oauthCallbackSession.ts).
+ */
+export async function clearOAuthSignInPendingForNonce(nonce: string | null): Promise<boolean> {
+  if (!nonce) return false;
+  let raw: string | null;
+  try {
+    raw = await AsyncStorage.getItem(OAUTH_PENDING_KEY);
+  } catch {
+    return false;
+  }
+  if (raw === null) return false;
+  let stored: { nonce?: unknown } | null;
+  try {
+    stored = JSON.parse(raw) as typeof stored;
+  } catch {
+    return false;
+  }
+  if (
+    stored === null ||
+    typeof stored !== "object" ||
+    typeof stored.nonce !== "string" ||
+    stored.nonce.length === 0 ||
+    !nonceEquals(nonce, stored.nonce)
+  ) {
+    return false;
+  }
+  await clearOAuthSignInPending();
+  return true;
 }
 
 /**

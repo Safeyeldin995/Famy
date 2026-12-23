@@ -2,7 +2,8 @@
  * Login CSRF and double-handling guards for the famy://auth/callback link (PR #979 review):
  * tokens are applied only while a browser sign-in started on this phone is pending (an
  * AsyncStorage flag with a 10-minute expiry) AND the link carries that sign-in's nonce
- * (?oauth_nonce=…), the flag is taken once, an error link ends the sign-in, the same link is
+ * (?oauth_nonce=…), the flag is taken once, an error link ends the sign-in only when it carries
+ * that sign-in's nonce, the same link is
  * never applied twice, and when oauth.ts and the callback screen both handle one redirect only
  * the first applies it. AsyncStorage and Supabase are in-memory fakes; the module code is real.
  */
@@ -169,6 +170,56 @@ describe("completeOAuthSessionFromUrl: pending sign-in flag", () => {
     expect(store.has(OAUTH_PENDING_KEY)).toBe(false);
   });
 
+  it("an error link from an earlier attempt keeps the newer sign-in, which still succeeds", async () => {
+    const { completeOAuthSessionFromUrl, markOAuthSignInPending, OAUTH_PENDING_KEY } = await load();
+    // A newer attempt (OTHER_NONCE) is pending; the error belongs to the earlier one (NONCE).
+    await markOAuthSignInPending(OTHER_NONCE);
+    const before = store.get(OAUTH_PENDING_KEY);
+    await expect(
+      completeOAuthSessionFromUrl(
+        `famy://auth/callback?oauth_nonce=${NONCE}&error=access_denied#error=access_denied&error_code=access_denied`,
+      ),
+    ).rejects.toMatchObject({ message: "OAUTH_CALLBACK_access_denied", messageKey: "oauth.deniedBody" });
+    expect(store.get(OAUTH_PENDING_KEY)).toBe(before);
+    expect(setSession).not.toHaveBeenCalled();
+    expect(exchangeCodeForSession).not.toHaveBeenCalled();
+    await expect(completeOAuthSessionFromUrl(link(A1, "r-1", OTHER_NONCE))).resolves.toBe("applied");
+    expect(setSession).toHaveBeenCalledWith({ access_token: A1, refresh_token: "r-1" });
+    expect(store.has(OAUTH_PENDING_KEY)).toBe(false);
+  });
+
+  it("an error link with no nonce, or an empty one, keeps the pending sign-in, which still succeeds", async () => {
+    const { completeOAuthSessionFromUrl, markOAuthSignInPending, OAUTH_PENDING_KEY } = await load();
+    await markOAuthSignInPending(NONCE);
+    await expect(
+      completeOAuthSessionFromUrl("famy://auth/callback#error=server_error&error_description=x"),
+    ).rejects.toMatchObject({ messageKey: "oauth.failedBody" });
+    await expect(
+      completeOAuthSessionFromUrl("famy://auth/callback?oauth_nonce=#error=otp_expired&error_code=otp_expired"),
+    ).rejects.toMatchObject({ messageKey: "oauth.linkExpiredBody" });
+    // A nonce in the fragment is not the redirect's nonce.
+    await expect(
+      completeOAuthSessionFromUrl(`famy://auth/callback#oauth_nonce=${NONCE}&error=access_denied`),
+    ).rejects.toMatchObject({ messageKey: "oauth.deniedBody" });
+    // Half a session (the app's own missing_tokens error) with no nonce does not clear it either.
+    await expect(
+      completeOAuthSessionFromUrl(`famy://auth/callback#access_token=${A2}`),
+    ).rejects.toMatchObject({ message: "OAUTH_CALLBACK_missing_tokens" });
+    expect(store.has(OAUTH_PENDING_KEY)).toBe(true);
+    expect(setSession).not.toHaveBeenCalled();
+    await expect(completeOAuthSessionFromUrl(link(A1))).resolves.toBe("applied");
+    expect(setSession).toHaveBeenCalledTimes(1);
+  });
+
+  it("an error link whose nonce differs only in its last character keeps the pending sign-in", async () => {
+    const { completeOAuthSessionFromUrl, markOAuthSignInPending, OAUTH_PENDING_KEY } = await load();
+    await markOAuthSignInPending(NONCE);
+    await expect(
+      completeOAuthSessionFromUrl(`famy://auth/callback?oauth_nonce=${"a".repeat(63)}b#error=access_denied`),
+    ).rejects.toMatchObject({ messageKey: "oauth.deniedBody" });
+    expect(store.has(OAUTH_PENDING_KEY)).toBe(true);
+  });
+
   it("while a sign-in is pending, refuses another account's link with a different nonce", async () => {
     const { completeOAuthSessionFromUrl, markOAuthSignInPending, OAUTH_PENDING_KEY } = await load();
     await markOAuthSignInPending(NONCE);
@@ -271,6 +322,31 @@ describe("takeOAuthSignInPending", () => {
     store.set(OAUTH_PENDING_KEY, "null");
     await expect(takeOAuthSignInPending(NONCE)).resolves.toBe(false);
     await expect(markOAuthSignInPending("")).rejects.toThrow("OAUTH_NONCE_MISSING");
+  });
+});
+
+describe("clearOAuthSignInPendingForNonce", () => {
+  it("clears only for the saved nonce and leaves the flag otherwise", async () => {
+    const { clearOAuthSignInPendingForNonce, markOAuthSignInPending, OAUTH_PENDING_KEY } = await load();
+    await expect(clearOAuthSignInPendingForNonce(NONCE)).resolves.toBe(false);
+    await markOAuthSignInPending(NONCE);
+    await expect(clearOAuthSignInPendingForNonce(null)).resolves.toBe(false);
+    await expect(clearOAuthSignInPendingForNonce("")).resolves.toBe(false);
+    await expect(clearOAuthSignInPendingForNonce(OTHER_NONCE)).resolves.toBe(false);
+    await expect(clearOAuthSignInPendingForNonce(NONCE.slice(1))).resolves.toBe(false);
+    expect(store.has(OAUTH_PENDING_KEY)).toBe(true);
+    await expect(clearOAuthSignInPendingForNonce(NONCE)).resolves.toBe(true);
+    expect(store.has(OAUTH_PENDING_KEY)).toBe(false);
+  });
+
+  it("leaves a damaged flag, or one saved without a nonce, to takeOAuthSignInPending", async () => {
+    const { clearOAuthSignInPendingForNonce, OAUTH_PENDING_KEY } = await load();
+    store.set(OAUTH_PENDING_KEY, "{not json");
+    await expect(clearOAuthSignInPendingForNonce(NONCE)).resolves.toBe(false);
+    store.set(OAUTH_PENDING_KEY, JSON.stringify({ expiresAt: Date.now() + 60_000 }));
+    await expect(clearOAuthSignInPendingForNonce(NONCE)).resolves.toBe(false);
+    store.set(OAUTH_PENDING_KEY, "null");
+    await expect(clearOAuthSignInPendingForNonce(NONCE)).resolves.toBe(false);
   });
 });
 

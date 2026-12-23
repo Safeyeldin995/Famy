@@ -7,7 +7,8 @@
  * the pending sign-in flag and completeOAuthSessionFromUrl are the real code.
  *
  * PR #979 review: a link is applied only while a sign-in started on this phone is pending and
- * the link carries that sign-in's nonce (login CSRF), an error link ends the sign-in, and when
+ * the link carries that sign-in's nonce (login CSRF), an error link ends the sign-in only when
+ * it carries that nonce, and when
  * oauth.ts already handled the same redirect the screen neither applies it again nor shows an
  * error, and exactly one screen navigates.
  */
@@ -207,11 +208,44 @@ describe("auth callback screen (implicit flow)", () => {
     unmount();
   });
 
-  it("an error link ends the pending sign-in", async () => {
+  it("an error link with the matching nonce ends the pending sign-in", async () => {
     markPending();
     state.initialUrl = `${CB}#error=access_denied&error_code=access_denied`;
     const { el, unmount } = await renderScreen();
     expect(store.has(KEY)).toBe(false);
+    expect(setSession).not.toHaveBeenCalled();
+    expect(el.querySelector('[data-testid="oauth-callback-failed"]')?.textContent).toContain(
+      "oauth.deniedBody",
+    );
+    unmount();
+  });
+
+  it("an error link from an earlier attempt shows its message but keeps the pending sign-in", async () => {
+    markPending();
+    state.initialUrl = `famy://auth/callback?oauth_nonce=${"0".repeat(64)}#error=access_denied&error_code=access_denied`;
+    const first = await renderScreen();
+    expect(store.has(KEY)).toBe(true);
+    expect(setSession).not.toHaveBeenCalled();
+    expect(first.el.querySelector('[data-testid="oauth-callback-failed"]')?.textContent).toContain(
+      "oauth.deniedBody",
+    );
+    first.unmount();
+    document.body.innerHTML = "";
+    // The person's own redirect arrives next and still signs them in.
+    state.initialUrl = `${CB}#access_token=eyJ.a.b&refresh_token=r-1`;
+    const second = await renderScreen();
+    expect(setSession).toHaveBeenCalledWith({ access_token: "eyJ.a.b", refresh_token: "r-1" });
+    expect(afterLogin).toHaveBeenCalledWith("customer", "/home");
+    expect(second.el.querySelector('[data-testid="oauth-callback-failed"]')).toBeNull();
+    expect(store.has(KEY)).toBe(false);
+    second.unmount();
+  });
+
+  it("an error link with no nonce shows its message but keeps the pending sign-in", async () => {
+    markPending();
+    state.initialUrl = "famy://auth/callback#error=access_denied&error_code=access_denied";
+    const { el, unmount } = await renderScreen();
+    expect(store.has(KEY)).toBe(true);
     expect(setSession).not.toHaveBeenCalled();
     expect(el.querySelector('[data-testid="oauth-callback-failed"]')?.textContent).toContain(
       "oauth.deniedBody",

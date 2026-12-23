@@ -1,7 +1,8 @@
 /**
  * signInWithMobileOAuthBrowser (PR #979 review): every attempt creates a random nonce, sends it
  * in redirectTo (famy://auth/callback?oauth_nonce=…) and stores it with the pending flag before
- * the browser opens; a "cancel" clears it, an error redirect clears it, an Android "dismiss"
+ * the browser opens; a "cancel" clears it, an error redirect for this attempt clears it (an
+ * error from an earlier attempt or with no nonce does not), an Android "dismiss"
  * keeps it for the callback screen, and a successful redirect with that nonce applies the
  * tokens once and clears the captured callback link.
  */
@@ -151,6 +152,49 @@ describe("signInWithMobileOAuthBrowser", () => {
     });
     expect(store.has(KEY)).toBe(false);
     expect(setSession).not.toHaveBeenCalled();
+  });
+
+  it("the error redirect keeps the attempt's nonce in the query, as GoTrue's redirectErrors does", async () => {
+    let returned = "";
+    openAuthSessionAsync.mockImplementation(async () => {
+      // GoTrue: u.RawQuery = (existing query + error params); u.Fragment = error params.
+      const redirect = new URL(lastRedirectTo());
+      redirect.searchParams.set("error", "server_error");
+      redirect.searchParams.set("error_code", "unexpected_failure");
+      redirect.searchParams.set("error_description", "Unable to exchange external code");
+      redirect.hash = "error=server_error&error_code=unexpected_failure&sb=";
+      returned = redirect.toString();
+      return { type: "success", url: returned };
+    });
+    const { signInWithMobileOAuthBrowser } = await import("../oauth");
+    await expect(signInWithMobileOAuthBrowser("google")).rejects.toMatchObject({
+      messageKey: "oauth.failedBody",
+    });
+    expect(returned).toContain(`oauth_nonce=${lastRedirectTo().split("=")[1]}`);
+    expect(store.has(KEY)).toBe(false);
+    expect(setSession).not.toHaveBeenCalled();
+  });
+
+  it("an error callback from an earlier attempt, or with no nonce, keeps the newer attempt", async () => {
+    openAuthSessionAsync.mockResolvedValue({ type: "dismiss" });
+    const { signInWithMobileOAuthBrowser } = await import("../oauth");
+    await expect(signInWithMobileOAuthBrowser("google")).rejects.toThrow("OAUTH_FAILED");
+    const earlierError = `${lastRedirectTo()}&error=access_denied#error=access_denied&error_code=access_denied`;
+    await expect(signInWithMobileOAuthBrowser("google")).rejects.toThrow("OAUTH_FAILED");
+    const newer = storedNonce();
+    const { completeOAuthSessionFromUrl } = await import("../oauthCallbackSession");
+    await expect(completeOAuthSessionFromUrl(earlierError)).rejects.toMatchObject({
+      messageKey: "oauth.deniedBody",
+    });
+    await expect(
+      completeOAuthSessionFromUrl("famy://auth/callback#error=server_error&error_code=unexpected_failure"),
+    ).rejects.toMatchObject({ messageKey: "oauth.failedBody" });
+    expect(storedNonce()).toBe(newer);
+    expect(setSession).not.toHaveBeenCalled();
+    // The newer attempt's real redirect still signs the person in.
+    await expect(completeOAuthSessionFromUrl(callback())).resolves.toBe("applied");
+    expect(setSession).toHaveBeenCalledWith({ access_token: ACCESS, refresh_token: "r-1" });
+    expect(store.has(KEY)).toBe(false);
   });
 
   it("keeps the flag on an Android dismiss, so the callback screen can still finish", async () => {
