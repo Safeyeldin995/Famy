@@ -14,7 +14,7 @@
 import type { Browser, Page } from "@playwright/test";
 import {
   expect, db, openAs, snap, serviceBySlug, newProviderAccount, submitInHomeAndTeachingApplication,
-  openAsProvider, customerZoneNameAr, type ProviderAccount, acceptAndApprove
+  openAsProvider, loadedBookingDays, customerZoneNameAr, type ProviderAccount, acceptAndApprove
 } from "./fixtures";
 import { LOCAL_CI_USERS } from "../local-ci/fixtures.mjs";
 import { newCustomerAccount, egp, type CustomerAccount } from "./payments-helpers";
@@ -34,14 +34,23 @@ export async function approvedSitter(browser: Browser, label: string) {
   const { data: zone, error: zErr } = await db.from("zones").select("id").eq("name_ar", zoneNameAr!).single();
   if (zErr) throw zErr;
   const app = await submitInHomeAndTeachingApplication(account, { zoneId: zone.id });
+  await approveWithWorkingHours(browser, account, app.providerId);
+  return { account, providerId: app.providerId, serviceId: sitting.id };
+}
 
+/** The real admin approval on the provider review page. */
+export async function adminApproves(browser: Browser, account: ProviderAccount, providerId: string) {
   const admin = await openAs(browser, "admin");
-  await admin.page.goto(`/admin/provider/${app.providerId}`);
+  await admin.page.goto(`/admin/provider/${providerId}`);
   await expect(admin.page.getByRole("heading", { name: account.fullName })).toBeVisible({ timeout: 30_000 });
   await acceptAndApprove(admin.page);
   await expect(admin.page.getByText("تمت الموافقة على الطلب والخدمات ومجموعات المواد")).toBeVisible({ timeout: 30_000 });
   await admin.context.close();
+}
 
+/** The admin approval, then the provider's own working hours screen (every day). */
+export async function approveWithWorkingHours(browser: Browser, account: ProviderAccount, providerId: string) {
+  await adminApproves(browser, account, providerId);
   const pro = await openAsProvider(browser, account);
   await pro.page.goto("/pro");
   await pro.page
@@ -55,7 +64,6 @@ export async function approvedSitter(browser: Browser, label: string) {
   await pro.page.getByRole("button", { name: "حفظ", exact: true }).click();
   await expect(pro.page).not.toHaveURL(/\/pro\/setup\/hours/, { timeout: 30_000 });
   await pro.context.close();
-  return { account, providerId: app.providerId, serviceId: sitting.id };
 }
 
 async function seededParentId() {
@@ -112,7 +120,7 @@ export async function bookSitter(page: Page, providerId: string, kidName: string
   await page.getByRole("button", { name: "اختر الموعد" }).click();
 
   await expect(page.getByRole("heading", { name: "متى؟", level: 1 })).toBeVisible();
-  const days = page.getByRole("button", { name: /، \d+ / });
+  const days = await loadedBookingDays(page);
   const slot = page.getByRole("button", { name: /^\d{1,2}:\d{2} (ص|م)$/ }).first();
   let picked = false;
   for (let i = 3; i < 12 && !picked; i += 1) {

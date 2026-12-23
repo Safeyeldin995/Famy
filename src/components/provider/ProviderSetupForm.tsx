@@ -26,7 +26,7 @@ import {
 } from "@/lib/provider/setupHelpers";
 
 import type { SetupItem } from "@/lib/provider/setupItems";
-import { ELDER_PROVIDER_SKILLS } from "@/lib/booking/elderCareDetails";
+import { ELDER_PROVIDER_SKILLS, elderSkillsForCareType } from "@/lib/booking/elderCareDetails";
 import {
   elderCareTermsInputValid,
   selectableElderCareCareTypes,
@@ -268,7 +268,7 @@ export function ProviderSetupForm({
             ? {
                 elderCareTerms: {
                   care_type: careType as "nurse" | "companion",
-                  skills: elderSkills,
+                  skills: elderSkillsForCareType(elderSkills, careType),
                 },
               }
             : edits,
@@ -419,9 +419,12 @@ export function ProviderSetupForm({
             {showErr(!careType) && (
               <p className="apply-field-error">{t("common.rpcErrors.elderCareTypeRequired")}</p>
             )}
+            {careType === "companion" ? (
+              <p className="apply-hint">{t("providerApply.wizard.careCompanionNoVisit")}</p>
+            ) : null}
             <p className="apply-label">{t("providerSetup.elderCareSkills")}</p>
             <div className="flex flex-wrap gap-2">
-              {ELDER_PROVIDER_SKILLS.map((skill) => (
+              {elderSkillsForCareType(ELDER_PROVIDER_SKILLS, careType).map((skill) => (
                 <CheckChip
                   key={skill}
                   selected={elderSkills.includes(skill)}

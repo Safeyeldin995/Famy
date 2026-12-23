@@ -1,4 +1,4 @@
-import { needsServicePrice, buildPriceOptions } from "./priceOptions";
+import { needsServicePrice, buildPriceOptions, isPriceInRange } from "./priceOptions";
 import {
   normalizeApplyWorkMode,
   serviceAllowedForMode,
@@ -11,6 +11,7 @@ import {
   selectedIncludesElderCare,
   type ApplyCareType,
 } from "./applyElderCare";
+import { careTypeOffersService } from "./elderCareTerms";
 
 export type ApplyService = {
   id: string;
@@ -59,6 +60,41 @@ export function elderCareChoices(range = COMPANION_PRICE_RANGE): ApplyCareType[]
   return companionOptionAvailable(range) ? ["companion", "nurse"] : ["nurse"];
 }
 
+/** The services this care type may offer: the home nursing visit is hidden for a companion. */
+export function servicesForCareType<T extends { slug?: string | null }>(
+  services: T[],
+  careType: ApplyCareType | null,
+): T[] {
+  return services.filter((s) => careTypeOffersService(careType, s.slug));
+}
+
+/** Drops a nursing visit picked earlier (or restored from this device) once the type is companion. */
+export function withoutNurseOnlyServices<T extends Pick<ApplyDraft, "careType" | "services">>(
+  draft: T,
+  services: { id: string; slug?: string | null }[],
+): T {
+  const kept = draft.services.filter((id) =>
+    careTypeOffersService(draft.careType, services.find((s) => s.id === id)?.slug),
+  );
+  return kept.length === draft.services.length ? draft : { ...draft, services: kept };
+}
+
+/**
+ * The care type to save before the services, or null when it does not matter. The server checks
+ * the chosen services and prices against it, and takes back a saved visit from a companion.
+ */
+export function careTermsToSave(
+  draft: Pick<ApplyDraft, "careType" | "services">,
+  services: ApplyService[],
+  saved: { service_id: string }[],
+): ApplyCareType | null {
+  const savedVisit = saved.some(
+    (row) =>
+      !careTypeOffersService(draft.careType, services.find((s) => s.id === row.service_id)?.slug),
+  );
+  return selectedIncludesElderCare(services, draft.services) || savedVisit ? draft.careType : null;
+}
+
 /** Services with the companion price range applied, so the price check follows the chosen care type. */
 export function withCareTypeRange(
   services: ApplyService[],
@@ -71,6 +107,24 @@ export function withCareTypeRange(
       ? { ...s, minimum_price: range.min, maximum_price: range.max }
       : s,
   );
+}
+
+/** Nurse and companion have different price ranges: a price outside the new one starts again. */
+export function withCareType(
+  draft: ApplyDraft,
+  careType: ApplyCareType,
+  services: ApplyService[],
+  range = COMPANION_PRICE_RANGE,
+): ApplyDraft {
+  const next = { ...draft, careType };
+  const prices = { ...draft.prices };
+  for (const s of withCareTypeRange(services, next, range)) {
+    if (!draft.services.includes(s.id) || !selectedIncludesElderCare([s], [s.id])) continue;
+    const [min, max] = [s.minimum_price ?? null, s.maximum_price ?? null];
+    if (prices[s.id] != null && !isPriceInRange(prices[s.id]!, min, max))
+      prices[s.id] = initialStepperPrice(min, max);
+  }
+  return withoutNurseOnlyServices({ ...next, prices }, services);
 }
 
 /**

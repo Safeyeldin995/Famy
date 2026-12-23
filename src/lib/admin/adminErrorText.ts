@@ -23,6 +23,7 @@ const CODE_KEYS: Array<[RegExp, string]> = [
   [/WALLET_IDEMPOTENCY_CONFLICT|LEDGER_IDEMPOTENCY_CONFLICT/, "adminErrors.duplicateSubmit"],
   [/WALLET_BOOKING_MISMATCH/, "adminErrors.bookingMismatch"],
   [/PROVIDER_SERVICE_INELIGIBLE: Elder care/, "adminErrors.elderCareNotVerified"],
+  [/ELDER_CARE_NURSE_ONLY_SERVICE/, "adminErrors.elderCareNurseOnlyService"],
   [/PROVIDER_SERVICE_INACTIVE/, "adminErrors.serviceInactive"],
   [/TEACHING_SERVICE_NOT_REVIEWABLE/, "adminReview.errors.teachingServiceInactive"],
   [/not completed all mandatory requirements for this service/i, "adminErrors.serviceRequirementsMissing"],

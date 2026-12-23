@@ -12,7 +12,10 @@ import { ProviderApplyLayout } from "@/components/provider/ProviderApplyLayout";
 import {
   elderCareChoices,
   initialStepperPrice,
+  servicesForCareType,
+  withCareType,
   withCareTypeRange,
+  withoutNurseOnlyServices,
   type ApplyDraft,
   type ApplyService,
 } from "@/lib/provider/applyDraft";
@@ -96,7 +99,8 @@ export function ProviderApplyFlow({
 }) {
   const { t, i18n } = useTranslation();
   const ar = i18n.language.startsWith("ar");
-  const [draft, setDraft] = useState(initial);
+  // A companion never carries the home nursing visit, also from an older saved application.
+  const [draft, setDraft] = useState(() => withoutNurseOnlyServices(initial, services));
   const [step, setStep] = useState<Step>(initialStep);
   const [attempted, setAttempted] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -123,7 +127,10 @@ export function ProviderApplyFlow({
   const queue = useRef<Promise<unknown>>(Promise.resolve());
 
   const visibleServices = servicesForMode(services, draft.mode);
-  const typeServices = servicesForWorkType(visibleServices, workType);
+  const typeServices = servicesForCareType(
+    servicesForWorkType(visibleServices, workType),
+    draft.careType,
+  );
   const modeFixed = workTypeFixesMode(workType);
   const priced = withCareTypeRange(visibleServices, draft, companionRange);
   // Listed after a Next or submit the server refused, and always on the last step.
@@ -195,14 +202,20 @@ export function ProviderApplyFlow({
 
   // With the companion option hidden, elder care applicants apply as nurses.
   useEffect(() => {
-    if (elderCare && !draft.careType && choices.length === 1) edit({ careType: choices[0] });
+    if (elderCare && !draft.careType && choices.length === 1)
+      edit((d) => withCareType(d, choices[0], services, companionRange));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [elderCare, draft.careType]);
 
   const edit = (patch: Partial<ApplyDraft> | ((d: ApplyDraft) => ApplyDraft)) => {
     changed.current = true;
     setSaved(false);
-    setDraft((d) => (typeof patch === "function" ? patch(d) : { ...d, ...patch }));
+    setDraft((d) =>
+      withoutNurseOnlyServices(
+        typeof patch === "function" ? patch(d) : { ...d, ...patch },
+        services,
+      ),
+    );
   };
   const goTo = (target: Step) => {
     changed.current = true;
@@ -326,6 +339,8 @@ export function ProviderApplyFlow({
 
   const toggleService = (service: ApplyService) => {
     if (lockedServices.includes(service.id)) return;
+    // The care type is asked first, so a new price starts inside that type's range.
+    const { minimum_price, maximum_price } = priced.find((s) => s.id === service.id) ?? service;
     edit((d) => {
       const on = d.services.includes(service.id);
       return {
@@ -335,7 +350,7 @@ export function ProviderApplyFlow({
           ...d.prices,
           [service.id]:
             d.prices[service.id] ??
-            initialStepperPrice(service.minimum_price ?? null, service.maximum_price ?? null),
+            initialStepperPrice(minimum_price ?? null, maximum_price ?? null),
         },
       };
     });
@@ -622,13 +637,60 @@ export function ProviderApplyFlow({
 
             {showServices ? (
               <div id="apply-services" tabIndex={-1} className="apply-wizard-stack">
+                {elderCare || workType === "elder_care" ? (
+                  <div>
+                    <span className="apply-label">{t("providerSetup.elderCareType")}</span>
+                    <div id="apply-care-type" tabIndex={-1} className="apply-care-types">
+                      {choices.length > 1 ? (
+                        choices.map((care) => (
+                          <button
+                            key={care}
+                            type="button"
+                            role="radio"
+                            aria-checked={draft.careType === care}
+                            className={`apply-type-card ${draft.careType === care ? "on" : ""}`}
+                            onClick={() =>
+                              edit((d) => withCareType(d, care, services, companionRange))
+                            }
+                          >
+                            {draft.careType === care ? (
+                              <span className="apply-type-check" aria-hidden="true">
+                                <Check size={12} strokeWidth={3} />
+                              </span>
+                            ) : null}
+                            <strong>
+                              {t(
+                                care === "nurse"
+                                  ? "providerApply.wizard.careNurse"
+                                  : "providerApply.wizard.careCompanion",
+                              )}
+                            </strong>
+                            <span>
+                              {t(
+                                care === "nurse"
+                                  ? "providerApply.wizard.careNurseHint"
+                                  : "providerApply.wizard.careCompanionHint",
+                              )}
+                            </span>
+                          </button>
+                        ))
+                      ) : (
+                        <p className="apply-hint">{t("providerApply.wizard.careNurseOnly")}</p>
+                      )}
+                    </div>
+                    {draft.careType === "companion" ? (
+                      <p className="apply-hint" data-testid="apply-companion-no-visit">
+                        {t("providerApply.wizard.careCompanionNoVisit")}
+                      </p>
+                    ) : null}
+                  </div>
+                ) : null}
                 <span className="apply-label">{t("providerApply.wizard.servicesLabel")}</span>
                 {typeServices.length === 0 ? <p>{t("providerApply.noServices")}</p> : null}
                 {groupServicesByDoor(typeServices).flatMap(({ services: doorServices }) =>
                   doorServices.map((service) => {
                     const selected = draft.services.includes(service.id);
                     const locked = lockedServices.includes(service.id);
-                    const isElder = selectedIncludesElderCare([service], [service.id]);
                     const pricedService = priced.find((s) => s.id === service.id) ?? service;
                     return (
                       <div
@@ -648,46 +710,6 @@ export function ProviderApplyFlow({
                             {selected && <Check size={14} />}
                           </span>
                         </button>
-                        {selected && isElder ? (
-                          <div id="apply-care-type" tabIndex={-1} className="apply-care-types">
-                            {choices.length > 1 ? (
-                              choices.map((care) => (
-                                <button
-                                  key={care}
-                                  type="button"
-                                  role="radio"
-                                  aria-checked={draft.careType === care}
-                                  className={`apply-type-card ${draft.careType === care ? "on" : ""}`}
-                                  onClick={() => edit({ careType: care })}
-                                >
-                                  {draft.careType === care ? (
-                                    <span className="apply-type-check" aria-hidden="true">
-                                      <Check size={12} strokeWidth={3} />
-                                    </span>
-                                  ) : null}
-                                  <strong>
-                                    {t(
-                                      care === "nurse"
-                                        ? "providerApply.wizard.careNurse"
-                                        : "providerApply.wizard.careCompanion",
-                                    )}
-                                  </strong>
-                                  <span>
-                                    {t(
-                                      care === "nurse"
-                                        ? "providerApply.wizard.careNurseHint"
-                                        : "providerApply.wizard.careCompanionHint",
-                                    )}
-                                  </span>
-                                </button>
-                              ))
-                            ) : (
-                              <p className="apply-hint">
-                                {t("providerApply.wizard.careNurseOnly")}
-                              </p>
-                            )}
-                          </div>
-                        ) : null}
                         {selected &&
                         !needsServicePrice(service) &&
                         isTutoringCategorySlug(service.category?.slug) ? (

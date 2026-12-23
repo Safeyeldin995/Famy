@@ -8,7 +8,9 @@ import { colors, radius, selectionControl, space } from "../theme";
 import {
   CAREGIVER_GENDER_PREFERENCE,
   HOME_PRESENCE,
-  elderTasksForService,
+  elderTasksForProvider,
+  nursingAnswerLocked,
+  settleElderCareAnswers,
   toggleElderTask,
   companionBlockedByNursing,
   type ElderCareAnswers,
@@ -19,18 +21,21 @@ export function Chip({
   label,
   selected,
   role,
+  disabled = false,
   onPress,
 }: {
   label: string;
   selected: boolean;
   role: "checkbox" | "radio";
+  disabled?: boolean;
   onPress: () => void;
 }) {
   return (
     <Pressable
       accessibilityRole={role}
       accessibilityLabel={label}
-      accessibilityState={{ checked: selected }}
+      accessibilityState={{ checked: selected, disabled }}
+      disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [
         ui.choice,
@@ -42,6 +47,7 @@ export function Chip({
         },
         selected && selectionControl.selected,
         pressed && ui.pressed,
+        disabled && { opacity: 0.5 },
       ]}
     >
       {selected ? <Check size={16} color={colors.brand} /> : null}
@@ -54,18 +60,22 @@ export function Chip({
 
 export function ElderCareBookingDetails({
   serviceSlug,
-  answers,
+  answers: rawAnswers,
   onAnswers,
   providerCareType = null,
 }: {
   serviceSlug: string | null | undefined;
   answers: ElderCareAnswers;
   onAnswers: (next: ElderCareAnswers) => void;
-  /** The chosen provider type, to warn when a companion cannot take a nursing case. */
+  /** The chosen provider type: nursing tasks are for nurses, and a companion cannot take a nursing case. */
   providerCareType?: ElderCareProviderType | null;
 }) {
   const { t } = useTranslation();
-  const tasks = elderTasksForService(serviceSlug);
+  const tasks = elderTasksForProvider(serviceSlug, providerCareType);
+  const answers = settleElderCareAnswers(rawAnswers, serviceSlug, providerCareType);
+  const change = (next: ElderCareAnswers) =>
+    onAnswers(settleElderCareAnswers(next, serviceSlug, providerCareType));
+  const nursingLocked = nursingAnswerLocked(answers, serviceSlug, providerCareType);
 
   return (
     <View style={{ gap: space.lg }} nativeID="elder-care-details">
@@ -95,10 +105,21 @@ export function ElderCareBookingDetails({
               label={t(
                 value ? "elderCareBooking.needsNursingYes" : "elderCareBooking.needsNursingNo",
               )}
-              onPress={() => onAnswers({ ...answers, needsNursing: value })}
+              disabled={nursingLocked && !value}
+              onPress={() => change({ ...answers, needsNursing: value })}
             />
           ))}
         </View>
+        {nursingLocked ? (
+          <Text
+            size="sm"
+            tone="muted"
+            testID="elder-care-nursing-locked"
+            accessibilityLiveRegion="polite"
+          >
+            {t("elderCareBooking.nursingLocked")}
+          </Text>
+        ) : null}
         {companionBlockedByNursing(providerCareType, answers.needsNursing) ? (
           <Text
             tone="danger"
@@ -120,7 +141,7 @@ export function ElderCareBookingDetails({
               role="checkbox"
               label={t(`elderCareBooking.tasks.${task}`)}
               selected={answers.tasks.includes(task)}
-              onPress={() => onAnswers({ ...answers, tasks: toggleElderTask(answers.tasks, task) })}
+              onPress={() => change({ ...answers, tasks: toggleElderTask(answers.tasks, task) })}
             />
           ))}
         </View>

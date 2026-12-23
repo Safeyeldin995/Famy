@@ -1,3 +1,4 @@
+import { normalizeAvatarStyle, type AvatarStyle } from "@/lib/avatar/avatarStyle";
 import { isFixedPackage, packageLabel, type PackageService } from "@/lib/pricing/servicePackages";
 import { formatEGP } from "@/lib/utils";
 /**
@@ -30,7 +31,8 @@ export interface UIProvider {
   areas: string[];
   badges: string[];
   trustScore: number;
-  gender: "Female" | "Male";
+  /** The gender chosen by the provider (`profiles.avatar_style`); null when not chosen. */
+  gender: AvatarStyle | null;
   services: { name: string; status: "pending" | "approved" | "rejected" }[];
   gallery: string[];
   featured?: boolean;
@@ -77,7 +79,7 @@ export function toUIProvider(row: any): UIProvider {
     areas: [row.city ?? "Cairo"],
     badges,
     trustScore: Math.round(Number(trust?.score ?? 0)),
-    gender: "Female",
+    gender: normalizeAvatarStyle(profile.avatar_style),
     services: (row.services ?? [])
       .filter((ps: any) => ps.status === "approved" || ps.status === "pending")
       .map((ps: any) => ({
