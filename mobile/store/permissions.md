@@ -22,7 +22,9 @@ Based on Expo config (`app.json`, `app.config.js`) and code review (SDK 58).
 | `NSLocationWhenInUseUsageDescription` | **Yes** | Foreground map pin only — `app.json` + `mobile/locales/en.json` / `ar.json` |
 | `NSPhotoLibraryUsageDescription` | **Yes** | Library picks for profile, receipts, provider ID docs |
 | `NSCameraUsageDescription` | **Yes** | Live online lessons and ID-document photos — `app.json` + `mobile/locales/en.json` / `ar.json` |
-| `NSMicrophoneUsageDescription` | **Yes** | Live online lessons and ID-document photos — `app.json` + `mobile/locales/en.json` / `ar.json` |
+| `NSMicrophoneUsageDescription` | **Yes** | Live online lessons — `app.json` + `mobile/locales/en.json` / `ar.json` |
+| Face ID, motion, "always" location, precise-location request | **Not requested** | Plugin default texts turned off in `app.json` |
+| `UIBackgroundModes: remote-notification` | **Yes** | Firebase phone sign-in checks the app with a silent push |
 
 ## Libraries that do not add extra store permissions
 

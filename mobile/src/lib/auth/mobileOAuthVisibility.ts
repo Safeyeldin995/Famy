@@ -12,15 +12,9 @@ export function showMobileOAuthProvider(opts: {
   appleSignInReady: boolean;
 }): boolean {
   if (!opts.enabledProviders.includes(opts.provider)) return false;
-  if (opts.provider === "apple") {
-    if (Platform.OS === "ios") return opts.appleSignInReady;
-    return opts.appleSignInReady;
-  }
-  const thirdParty = opts.provider === "google" || opts.provider === "facebook";
-  if (Platform.OS === "ios" && thirdParty) {
-    const appleListed = opts.enabledProviders.includes("apple");
-    if (appleListed && !opts.appleSignInReady) return false;
-    if (appleListed && opts.appleSignInReady) return true;
+  if (opts.provider === "apple") return opts.appleSignInReady;
+  if (Platform.OS === "ios") {
+    return opts.enabledProviders.includes("apple") && opts.appleSignInReady;
   }
   return true;
 }

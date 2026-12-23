@@ -10,6 +10,12 @@
       "android": {
         "buildType": "apk"
       },
+      "ios": {
+        "env": {
+          "EXPO_PUBLIC_OAUTH_PROVIDERS": "google,apple",
+          "EXPO_PUBLIC_APPLE_SIGNIN_READY": "1"
+        }
+      },
       "env": {
         "EXPO_PUBLIC_FIREBASE_TEST_MODE": "1",
         "EXPO_PUBLIC_FIREBASE_FORCE_RECAPTCHA": "1",
@@ -21,6 +27,12 @@
       "channel": "preview",
       "android": {
         "buildType": "apk"
+      },
+      "ios": {
+        "env": {
+          "EXPO_PUBLIC_OAUTH_PROVIDERS": "google,apple",
+          "EXPO_PUBLIC_APPLE_SIGNIN_READY": "1"
+        }
       },
       "env": {
         "EXPO_PUBLIC_FIREBASE_TEST_MODE": "1",
@@ -35,6 +47,12 @@
       "android": {
         "buildType": "app-bundle"
       },
+      "ios": {
+        "env": {
+          "EXPO_PUBLIC_OAUTH_PROVIDERS": "google,apple",
+          "EXPO_PUBLIC_APPLE_SIGNIN_READY": "1"
+        }
+      },
       "env": {
         "EXPO_PUBLIC_SENTRY_DSN": "https://c2885f737d2dc355f5f213b9e06ab89a@o4512519718174720.ingest.de.sentry.io/4512519736000592"
       }
@@ -48,9 +66,10 @@
       },
       "ios": {
         "ascAppId": "REPLACE_WITH_APP_STORE_CONNECT_APP_ID",
-        "ascApiKeyPath": "./credentials/REPLACE_WITH_ASC_API_KEY.p8",
-        "ascApiKeyIssuerId": "REPLACE_WITH_ASC_API_KEY_ISSUER_ID",
-        "ascApiKeyId": "REPLACE_WITH_ASC_API_KEY_ID"
+        "appleTeamId": "REPLACE_WITH_APPLE_TEAM_ID",
+        "ascApiKeyPath": "$EXPO_ASC_API_KEY_PATH",
+        "ascApiKeyIssuerId": "$EXPO_ASC_ISSUER_ID",
+        "ascApiKeyId": "$EXPO_ASC_KEY_ID"
       }
     }
   }

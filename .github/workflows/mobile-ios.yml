@@ -1,0 +1,158 @@
+name: Mobile iOS (TestFlight)
+
+# iPhone builds on EAS cloud Macs. Three actions, run in this order (docs/launch/ios-steps.md):
+#   setup   once: App ID, signing certificate, profile, Expo push key, Firebase file and Maps key in EAS
+#   build   one signed build (production = TestFlight / App Store, preview = internal install)
+#   submit  sends the latest production build to TestFlight
+# Keys come from repository secrets. The logs of this public repository never show them:
+# EAS output goes to a file and only the build link is printed.
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "What to do"
+        required: true
+        type: choice
+        options:
+          - setup
+          - build
+          - submit
+      profile:
+        description: "production = TestFlight, preview = install by link on registered iPhones"
+        required: true
+        default: production
+        type: choice
+        options:
+          - production
+          - preview
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-ios
+  cancel-in-progress: false
+
+env:
+  EAS_CLI_VERSION: 27.10.0
+
+jobs:
+  ios:
+    name: iOS ${{ inputs.action }} (${{ inputs.profile }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: mobile
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      EXPO_ASC_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
+      EXPO_ASC_ISSUER_ID: ${{ secrets.ASC_API_ISSUER_ID }}
+      # EAS only needs to know this is not an Enterprise team.
+      EXPO_APPLE_TEAM_TYPE: INDIVIDUAL
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Check secrets and ids
+        env:
+          ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
+          GOOGLE_SERVICES_PLIST_CONTENT: ${{ secrets.GOOGLE_SERVICES_PLIST }}
+        run: |
+          missing=""
+          for name in EXPO_TOKEN ASC_API_KEY_P8 GOOGLE_SERVICES_PLIST_CONTENT EXPO_ASC_KEY_ID EXPO_ASC_ISSUER_ID; do
+            [ -n "${!name}" ] || missing="$missing $name"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Missing repository secrets for:$missing. See docs/launch/ios-steps.md."
+            exit 1
+          fi
+
+          team_id="$(node -p 'require("./eas.json").submit.production.ios.appleTeamId')"
+          app_id="$(node -p 'require("./eas.json").submit.production.ios.ascAppId')"
+          if ! [[ "$team_id" =~ ^[A-Z0-9]{10}$ ]]; then
+            echo "::error::mobile/eas.json submit.production.ios.appleTeamId is not filled in yet."
+            exit 1
+          fi
+          if [ "${{ inputs.action }}" = "submit" ] && ! [[ "$app_id" =~ ^[0-9]+$ ]]; then
+            echo "::error::mobile/eas.json submit.production.ios.ascAppId is not filled in yet."
+            exit 1
+          fi
+          echo "EXPO_APPLE_TEAM_ID=$team_id" >> "$GITHUB_ENV"
+
+          printf '%s\n' "$ASC_API_KEY_P8" > "$RUNNER_TEMP/asc.p8"
+          echo "EXPO_ASC_API_KEY_PATH=$RUNNER_TEMP/asc.p8" >> "$GITHUB_ENV"
+
+          # Git-ignored. EAS CLI cannot read the iOS config without it; the build itself uses the EAS copy.
+          printf '%s\n' "$GOOGLE_SERVICES_PLIST_CONTENT" > GoogleService-Info.plist
+          grep -q '<string>com.famy.app</string>' GoogleService-Info.plist \
+            || { echo "::error::GOOGLE_SERVICES_PLIST is not the Firebase file of the iOS app com.famy.app."; exit 1; }
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Install dependencies
+        run: |
+          npm ci
+          npm install --prefix "$RUNNER_TEMP/eas" --ignore-scripts --no-audit --no-fund "eas-cli@$EAS_CLI_VERSION"
+          echo "EAS_CLI_ROOT=$RUNNER_TEMP/eas/node_modules/eas-cli" >> "$GITHUB_ENV"
+          echo "$RUNNER_TEMP/eas/node_modules/.bin" >> "$GITHUB_PATH"
+
+      - name: Firebase file and Maps key in EAS
+        if: inputs.action == 'setup'
+        env:
+          GOOGLE_MAPS_IOS_API_KEY: ${{ secrets.GOOGLE_MAPS_IOS_API_KEY }}
+        run: |
+          eas env:set --name GOOGLE_SERVICES_PLIST --type file --value ./GoogleService-Info.plist \
+            --visibility secret --environment production --environment preview --environment development \
+            --non-interactive > /dev/null
+          echo "Firebase file saved in EAS."
+          if [ -n "$GOOGLE_MAPS_IOS_API_KEY" ]; then
+            eas env:set --name GOOGLE_MAPS_IOS_API_KEY --type string --value "$GOOGLE_MAPS_IOS_API_KEY" \
+              --visibility secret --environment production --environment preview --environment development \
+              --non-interactive > /dev/null
+            echo "Maps key saved in EAS."
+          else
+            echo "::warning::GOOGLE_MAPS_IOS_API_KEY is not set; the address map will show as unavailable on iPhone."
+          fi
+
+      - name: Signing and push key in EAS
+        if: inputs.action == 'setup'
+        env:
+          IOS_PROFILE: ${{ inputs.profile }}
+          APNS_KEY_P8: ${{ secrets.APNS_KEY_P8 }}
+          APNS_KEY_ID: ${{ secrets.APNS_KEY_ID }}
+        run: node scripts/setup-ios-credentials.cjs
+
+      - name: Start build
+        if: inputs.action == 'build'
+        run: |
+          refresh=""
+          [ "${{ inputs.profile }}" = "preview" ] && refresh="--refresh-ad-hoc-provisioning-profile"
+          if ! eas build --platform ios --profile "${{ inputs.profile }}" $refresh \
+            --non-interactive --no-wait --json > "$RUNNER_TEMP/build.json" 2> "$RUNNER_TEMP/eas.log"; then
+            echo "::error::The iOS build did not start."
+            # Hide device ids and certificate serials.
+            tail -n 15 "$RUNNER_TEMP/eas.log" | sed -E 's/[0-9A-Fa-f]{8}-?[0-9A-Fa-f]{16,}/[hidden]/g'
+            exit 1
+          fi
+          node -e '
+            const fs = require("fs");
+            const raw = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+            const build = Array.isArray(raw) ? raw[0] : raw;
+            const url = `https://expo.dev/accounts/safeyeldin/projects/famy/builds/${build.id}`;
+            console.log(`EAS build: ${url}`);
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### iOS build started\n\n- Commit: ${process.env.GITHUB_SHA}\n- Build: ${url}\n`);
+          ' "$RUNNER_TEMP/build.json"
+
+      - name: Send the latest build to TestFlight
+        if: inputs.action == 'submit'
+        run: eas submit --platform ios --profile production --latest --non-interactive
+
+      - name: Remove key files
+        if: always()
+        run: rm -f "$RUNNER_TEMP/asc.p8" GoogleService-Info.plist
