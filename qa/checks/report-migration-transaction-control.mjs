@@ -10,9 +10,9 @@ import {
   analyzeMigrationSql,
   formatMigrationAnalysisError,
   initMigrationParser,
-} from "./lib/migration-transaction-control.mjs";
+} from "../lib/migration-transaction-control.mjs";
 
-const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const MIGRATIONS_DIR = path.join(REPO_ROOT, "supabase", "migrations");
 
 await initMigrationParser();

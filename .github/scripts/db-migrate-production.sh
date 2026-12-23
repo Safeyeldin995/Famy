@@ -29,7 +29,7 @@ if [[ ! "$MIGRATION_REF_SHA" =~ ^[0-9a-fA-F]{40}$ ]]; then
   exit 1
 fi
 
-if [[ -z "$RUNNER_ROOT" || ! -f "$RUNNER_ROOT/qa/check-migration-transaction-control.mjs" ]]; then
+if [[ -z "$RUNNER_ROOT" || ! -f "$RUNNER_ROOT/qa/checks/check-migration-transaction-control.mjs" ]]; then
   echo "::error::RUNNER_ROOT must reference the trusted main checkout."
   exit 1
 fi
@@ -112,7 +112,7 @@ parse_files() {
 assert_no_embedded_transactions() {
   local -a files=()
   mapfile -t files < <(parse_files)
-  node "$RUNNER_ROOT/qa/check-migration-transaction-control.mjs" "${files[@]}"
+  node "$RUNNER_ROOT/qa/checks/check-migration-transaction-control.mjs" "${files[@]}"
 }
 
 migration_version() {

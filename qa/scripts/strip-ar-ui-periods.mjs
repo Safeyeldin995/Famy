@@ -5,7 +5,7 @@ import {
   transformArJson,
   transformArMarkdown,
   transformQuotedStringsInSource,
-} from "../ar-periods.mjs";
+} from "../checks/ar-periods.mjs";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 

@@ -6,10 +6,10 @@
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { fingerprintContainmentPlan } from "./containment-fingerprint.mjs";
-import { CONTAINMENT_PLAN_VERSION } from "./containment-booking-lifecycle.mjs";
-import { assertContainmentPlanApproved } from "./containment-core.mjs";
-import { CONTAINMENT_CONFIRM_VALUE } from "./containment-args.mjs";
+import { fingerprintContainmentPlan } from "./containment/containment-fingerprint.mjs";
+import { CONTAINMENT_PLAN_VERSION } from "./containment/containment-booking-lifecycle.mjs";
+import { assertContainmentPlanApproved } from "./containment/containment-core.mjs";
+import { CONTAINMENT_CONFIRM_VALUE } from "./containment/containment-args.mjs";
 
 export const BABYSITTING_TEARDOWN_PLAN_VERSION = "pr67-babysitting-teardown-v3";
 export const FINGERPRINT_HEX = /^[0-9a-f]{64}$/;

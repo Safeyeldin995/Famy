@@ -2,7 +2,7 @@ import { afterEach, expect, it } from "vitest";
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { checkArLocaleTashkeel } from "../check-ar-tashkeel.mjs";
+import { checkArLocaleTashkeel } from "../checks/check-ar-tashkeel.mjs";
 const folders: string[] = [];
 afterEach(() =>
   folders.splice(0).forEach((path) => rmSync(path, { recursive: true, force: true })),

@@ -4,12 +4,12 @@ import {
   buildCleanupPlan,
   buildFingerprintPayload,
   computePlanFingerprint,
-} from "../teardown-planner.mjs";
-import { executeApprovedCleanupPlan } from "../teardown-core.mjs";
+} from "../teardown/teardown-planner.mjs";
+import { executeApprovedCleanupPlan } from "../teardown/teardown-core.mjs";
 import {
   executeUserCleanupLifecycle,
   verifyTerminalDisabledStillEligible,
-} from "../teardown-user-lifecycle.mjs";
+} from "../teardown/teardown-user-lifecycle.mjs";
 import {
   disableAuthIdentity,
   executeTerminalDisable,
@@ -17,10 +17,10 @@ import {
   removePrivilegedAdminRole,
   verifyAuthDisabled,
   verifyNoPrivilegedAdminRole,
-} from "../teardown-terminal-disable.mjs";
-import { assessDestructiveCleanupEligibility } from "../teardown-core.mjs";
-import { makeLocatorFromKeys } from "../teardown-row-locators.mjs";
-import { assertNoWholePlanDeletionBypass, FORBIDDEN_TEARDOWN_BYPASS_NAMES } from "../teardown-fk-contract.mjs";
+} from "../teardown/teardown-terminal-disable.mjs";
+import { assessDestructiveCleanupEligibility } from "../teardown/teardown-core.mjs";
+import { makeLocatorFromKeys } from "../teardown/teardown-row-locators.mjs";
+import { assertNoWholePlanDeletionBypass, FORBIDDEN_TEARDOWN_BYPASS_NAMES } from "../teardown/teardown-fk-contract.mjs";
 import { useIsolatedRegistry } from "./registry-test-harness.ts";
 import { useIsolatedQaEnv } from "./qa-env-test-harness.ts";
 import {
@@ -441,7 +441,7 @@ describe("fingerprint ownership v4", () => {
 
 describe("deprecated bypass guard", () => {
   it("forbids whole-plan deletion bypass names in teardown operations source", () => {
-    const source = fs.readFileSync(new URL("../teardown-operations.mjs", import.meta.url), "utf8");
+    const source = fs.readFileSync(new URL("../teardown/teardown-operations.mjs", import.meta.url), "utf8");
     for (const name of FORBIDDEN_TEARDOWN_BYPASS_NAMES) {
       expect(source.includes(`export async function ${name}`)).toBe(false);
       expect(source.includes(`export function ${name}`)).toBe(false);

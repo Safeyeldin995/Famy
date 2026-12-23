@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 
 export const TASHKEEL_RE = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u08D3-\u08FF]/g;
 
-const DEFAULT_SOURCE_PATH = resolve(dirname(fileURLToPath(import.meta.url)), "../src");
+const DEFAULT_SOURCE_PATH = resolve(dirname(fileURLToPath(import.meta.url)), "../../src");
 
 function sourceFiles(directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap(entry => {

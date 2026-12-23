@@ -6,24 +6,24 @@ import { fileURLToPath } from "node:url";
 
 /** @type {Record<string, EntrypointClass>} */
 export const QA_ENTRYPOINT_CLASSIFICATION = {
-  "baseline-repair-args.mjs": "pure-library",
-  "baseline-repair-fingerprint.mjs": "pure-library",
-  "baseline-repair-planner.mjs": "pure-library",
-  "baseline-repair.mjs": "destructive-cli",
+  "baseline-repair/baseline-repair-args.mjs": "pure-library",
+  "baseline-repair/baseline-repair-fingerprint.mjs": "pure-library",
+  "baseline-repair/baseline-repair-planner.mjs": "pure-library",
+  "baseline-repair/baseline-repair.mjs": "destructive-cli",
   "admin-client.mjs": "pure-library",
   "authenticated-client.mjs": "pure-library",
   "cleanup-args.mjs": "pure-library",
   "cleanup.mjs": "destructive-cli",
   "cli-entrypoint.mjs": "pure-library",
-  "containment-args.mjs": "pure-library",
-  "containment-booking-caller.mjs": "pure-library",
-  "containment-booking-lifecycle.mjs": "pure-library",
-  "containment-core.mjs": "pure-library",
-  "containment-fingerprint.mjs": "pure-library",
-  "containment-identity.mjs": "pure-library",
-  "containment-integration.mjs": "pure-library",
-  "containment-planner.mjs": "pure-library",
-  "containment.mjs": "destructive-cli",
+  "containment/containment-args.mjs": "pure-library",
+  "containment/containment-booking-caller.mjs": "pure-library",
+  "containment/containment-booking-lifecycle.mjs": "pure-library",
+  "containment/containment-core.mjs": "pure-library",
+  "containment/containment-fingerprint.mjs": "pure-library",
+  "containment/containment-identity.mjs": "pure-library",
+  "containment/containment-integration.mjs": "pure-library",
+  "containment/containment-planner.mjs": "pure-library",
+  "containment/containment.mjs": "destructive-cli",
   "env-guard.mjs": "pure-library",
   "env.mjs": "pure-library",
   "entrypoint-audit.mjs": "pure-library",
@@ -45,21 +45,21 @@ export const QA_ENTRYPOINT_CLASSIFICATION = {
   "run-with-qa-env.mjs": "wrapper-cli",
   "runtime-identity-build.mjs": "pure-library",
   "runtime-identity-fetch.mjs": "pure-library",
-  "teardown-audit-design.mjs": "pure-library",
-  "teardown-core.mjs": "pure-library",
-  "teardown-errors.mjs": "pure-library",
-  "teardown-fk-contract.mjs": "pure-library",
-  "teardown-fk-plan.mjs": "pure-library",
-  "teardown-operations.mjs": "pure-library",
-  "teardown-outcomes.mjs": "pure-library",
-  "teardown-plan-normalize.mjs": "pure-library",
-  "teardown-planner.mjs": "pure-library",
-  "teardown-recovery-classify.mjs": "pure-library",
-  "teardown-retained-services.mjs": "pure-library",
-  "teardown-row-locators.mjs": "pure-library",
-  "teardown-terminal-disable.mjs": "pure-library",
-  "teardown-user-lifecycle.mjs": "pure-library",
-  "teardown-verification.mjs": "pure-library",
+  "teardown/teardown-audit-design.mjs": "pure-library",
+  "teardown/teardown-core.mjs": "pure-library",
+  "teardown/teardown-errors.mjs": "pure-library",
+  "teardown/teardown-fk-contract.mjs": "pure-library",
+  "teardown/teardown-fk-plan.mjs": "pure-library",
+  "teardown/teardown-operations.mjs": "pure-library",
+  "teardown/teardown-outcomes.mjs": "pure-library",
+  "teardown/teardown-plan-normalize.mjs": "pure-library",
+  "teardown/teardown-planner.mjs": "pure-library",
+  "teardown/teardown-recovery-classify.mjs": "pure-library",
+  "teardown/teardown-retained-services.mjs": "pure-library",
+  "teardown/teardown-row-locators.mjs": "pure-library",
+  "teardown/teardown-terminal-disable.mjs": "pure-library",
+  "teardown/teardown-user-lifecycle.mjs": "pure-library",
+  "teardown/teardown-verification.mjs": "pure-library",
   "verify-onboarding-privileges.mjs": "remote-read-cli",
   "verify-residue.mjs": "remote-read-cli",
   "vitest-otp-global-setup.mjs": "pure-library",
@@ -67,9 +67,9 @@ export const QA_ENTRYPOINT_CLASSIFICATION = {
 
 /** CLI modules that must not execute on import. */
 export const QA_CLI_GUARD_REQUIRED = [
-  "baseline-repair.mjs",
+  "baseline-repair/baseline-repair.mjs",
   "cleanup.mjs",
-  "containment.mjs",
+  "containment/containment.mjs",
   "pr67-babysitting-teardown-resume.mjs",
   "preflight.mjs",
   "verify-residue.mjs",
@@ -78,14 +78,30 @@ export const QA_CLI_GUARD_REQUIRED = [
 ];
 
 /**
+ * Folders (relative to qa/) whose `.mjs` modules are audited. Registry keys
+ * above are paths relative to qa/ (for example `teardown/teardown-core.mjs`).
+ */
+export const QA_ENTRYPOINT_DIRS = [
+  "",
+  "baseline-repair",
+  "checks",
+  "containment",
+  "scripts",
+  "teardown",
+  "zone-deactivation",
+];
+
+/**
  * @param {string} [qaRoot]
  */
 export function auditQaEntrypoints(qaRoot) {
   const root = qaRoot ?? path.resolve(path.dirname(fileURLToPath(import.meta.url)));
-  const files = fs
-    .readdirSync(root)
-    .filter((name) => name.endsWith(".mjs") && !name.startsWith("."))
-    .sort();
+  const files = QA_ENTRYPOINT_DIRS.flatMap((dir) =>
+    fs
+      .readdirSync(path.join(root, dir))
+      .filter((name) => name.endsWith(".mjs") && !name.startsWith("."))
+      .map((name) => (dir ? `${dir}/${name}` : name)),
+  ).sort();
 
   /** @type {Array<{ file: string; classification: EntrypointClass; guardRequired: boolean; hasGuard: boolean; hasExportedMain: boolean }>} */
   const rows = [];

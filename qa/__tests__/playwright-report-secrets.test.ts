@@ -8,7 +8,7 @@ import {
 import {
   assertQaReportDirectorySecretFree,
   findSecretPatternsInText,
-} from "../report-secret-guard.mjs";
+} from "../checks/report-secret-guard.mjs";
 
 const FAKE_JWT =
   "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRlc3QiLCJyb2xlIjoic2VydmljZV9yb2xlIiwiaWF0IjoxLCJleHAiOjk5fQ.fake-signature-part";

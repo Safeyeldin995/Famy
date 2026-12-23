@@ -5,7 +5,7 @@ import {
   PUBLIC_DATA_ROUTES,
   checkLandingBundle,
   preloadsForRoute,
-} from "../check-landing-bundle.mjs";
+} from "../checks/check-landing-bundle.mjs";
 
 type Manifest = { routes: Record<string, { preloads?: string[] }> };
 

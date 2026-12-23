@@ -60,7 +60,7 @@ jobs:
         run: npm run build
 
       - name: Public pages stay lean (no admin, pro, OTP, Firebase, LiveKit or inactive-locale chunks, #725)
-        run: node qa/check-landing-bundle.mjs
+        run: node qa/checks/check-landing-bundle.mjs
 
       - name: Validate QA modules
         shell: bash
@@ -68,29 +68,29 @@ jobs:
           find qa -type f -name '*.mjs' -print0 | xargs -0 -n1 node --check
 
       - name: Report db-migrate incompatible migrations (inventory)
-        run: node qa/report-migration-transaction-control.mjs
+        run: node qa/checks/report-migration-transaction-control.mjs
 
       - name: SQL contract guard (redefined critical function needs its contract file)
-        run: node qa/check-contract-coverage.mjs
+        run: node qa/checks/check-contract-coverage.mjs
 
       - name: Guard single Firebase reCAPTCHA container
-        run: node qa/check-firebase-recaptcha-container.mjs
+        run: node qa/checks/check-firebase-recaptcha-container.mjs
 
       - name: Check Arabic locale for tashkeel
-        run: node qa/check-ar-tashkeel.mjs
+        run: node qa/checks/check-ar-tashkeel.mjs
 
       - name: Check Arabic locale for UI periods
-        run: node qa/check-ar-periods.mjs
+        run: node qa/checks/check-ar-periods.mjs
 
       - name: Check Arabic locale plural forms
-        run: node qa/check-ar-plurals.mjs
+        run: node qa/checks/check-ar-plurals.mjs
 
       - name: Check Arabic copy is clear Modern Standard Arabic
-        run: node qa/check-ar-dialect.mjs
+        run: node qa/checks/check-ar-dialect.mjs
 
       - name: Validate Maestro release flows
         run: |
-          node qa/check-maestro-flows.mjs
+          node qa/checks/check-maestro-flows.mjs
           npm run test:unit -- qa/__tests__/verify-maestro-apk-qa.test.ts
 
   release-gate:

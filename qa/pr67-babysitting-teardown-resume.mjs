@@ -12,8 +12,8 @@ import { runCliIfDirect } from "./cli-entrypoint.mjs";
 import {
   buildBabysittingFixtureContainmentPlan,
   containIntegrationFixtureResidue,
-} from "./containment-integration.mjs";
-import { authenticateBookingCaller } from "./containment-booking-caller.mjs";
+} from "./containment/containment-integration.mjs";
+import { authenticateBookingCaller } from "./containment/containment-booking-caller.mjs";
 import { recordRecoveryFailure } from "./registry.mjs";
 import {
   assertApprovedExecutablePlan,

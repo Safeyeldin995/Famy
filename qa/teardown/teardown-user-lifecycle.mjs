@@ -12,7 +12,7 @@ import {
 import { verifyUserFullyRemoved } from "./teardown-verification.mjs";
 import { OUTCOME_LABELS, TERMINAL_DISABLE_OUTCOMES } from "./teardown-outcomes.mjs";
 import { deletionOwnersIncludeUser } from "./teardown-plan-normalize.mjs";
-import { isDestructiveCleanupEligible } from "./qa-classification.mjs";
+import { isDestructiveCleanupEligible } from "../qa-classification.mjs";
 
 /**
  * @param {Array<{ table: string; ownerUserId?: string }>} retained

@@ -25,7 +25,7 @@ const callerAuthHolder: {
   result: { ok: boolean; rpcClient?: { rpc: ReturnType<typeof vi.fn> }; reason?: string } | null;
 } = { result: null };
 
-vi.mock("../containment-booking-caller.mjs", async (importOriginal) => {
+vi.mock("../containment/containment-booking-caller.mjs", async (importOriginal) => {
   const actual = await importOriginal();
   return {
     ...actual,
@@ -38,7 +38,7 @@ vi.mock("../containment-booking-caller.mjs", async (importOriginal) => {
   };
 });
 
-vi.mock("../containment-integration.mjs", () => ({
+vi.mock("../containment/containment-integration.mjs", () => ({
   containIntegrationFixtureResidue: vi.fn(async (_admin, _snapshot, options) => {
     const cancels = (options?.approvedPlan?.actions ?? []).filter(
       (row: { actionType: string }) => row.actionType === "cancel_booking",

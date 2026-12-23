@@ -21,7 +21,7 @@ import {
 
 const dryRunHolder: { plan: Record<string, unknown> | null } = { plan: null };
 
-vi.mock("../../../../qa/containment-integration.mjs", () => ({
+vi.mock("../../../../qa/containment/containment-integration.mjs", () => ({
   containIntegrationFixtureResidue: vi.fn(
     async (
       _admin,

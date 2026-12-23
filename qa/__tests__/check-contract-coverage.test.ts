@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 // @ts-expect-error plain .mjs module without types
-import { changedFiles, redefinedFunctions } from "../check-contract-coverage.mjs";
+import { changedFiles, redefinedFunctions } from "../checks/check-contract-coverage.mjs";
 
 const fail = () => {
   throw new Error("fatal: bad revision");

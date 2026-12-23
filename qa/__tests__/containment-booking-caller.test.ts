@@ -13,14 +13,14 @@ import {
   extractHashedTokenFromGenerateLink,
   revokeBookingCallerSession,
   selectBookingCaller,
-} from "../containment-booking-caller.mjs";
-import { assertContainmentPlanApproved, executeContainmentPlan } from "../containment-core.mjs";
+} from "../containment/containment-booking-caller.mjs";
+import { assertContainmentPlanApproved, executeContainmentPlan } from "../containment/containment-core.mjs";
 import {
   fingerprintContainmentPlan,
   INVALIDATED_CONTAINMENT_FINGERPRINT_V1,
   INVALIDATED_CONTAINMENT_FINGERPRINT_V2,
-} from "../containment-fingerprint.mjs";
-import { buildContainmentPlanFromSnapshot, sanitizeContainmentPlanForReport } from "../containment-planner.mjs";
+} from "../containment/containment-fingerprint.mjs";
+import { buildContainmentPlanFromSnapshot, sanitizeContainmentPlanForReport } from "../containment/containment-planner.mjs";
 import { KNOWN_QA_PROJECT_REF } from "../qa-identity.mjs";
 
 const CALLER_ID = "f08b1111-1111-4111-8111-1111111174ff";
@@ -56,7 +56,7 @@ function buildPlanWithBookings(overrides = {}) {
 }
 
 function containmentModuleUrl() {
-  return pathToFileURL(path.join(process.cwd(), "qa/containment.mjs")).href;
+  return pathToFileURL(path.join(process.cwd(), "qa/containment/containment.mjs")).href;
 }
 
 function buildMagicLinkAuthDeps(options: {

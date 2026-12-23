@@ -4,26 +4,26 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { parseContainmentArgs, CONTAINMENT_CONFIRM_VALUE } from "../containment-args.mjs";
+import { parseContainmentArgs, CONTAINMENT_CONFIRM_VALUE } from "../containment/containment-args.mjs";
 import {
   planBookingContainmentAction,
   QA_CONTAINMENT_REASON_CODE,
   CONTAINMENT_PLAN_VERSION,
-} from "../containment-booking-lifecycle.mjs";
+} from "../containment/containment-booking-lifecycle.mjs";
 import {
   identityNeedsContainment,
   isIdentityAlreadyContained,
   planIdentityContainmentActions,
-} from "../containment-identity.mjs";
+} from "../containment/containment-identity.mjs";
 import {
   buildContainmentPlanFromSnapshot,
   planProviderContainmentAction,
   planServiceContainmentAction,
-} from "../containment-planner.mjs";
-import { fingerprintContainmentPlan, INVALIDATED_CONTAINMENT_FINGERPRINT_V1, INVALIDATED_CONTAINMENT_FINGERPRINT_V2 } from "../containment-fingerprint.mjs";
-import { BOOKING_CALLER_CLASS, CALLER_AUTH_MODE } from "../containment-booking-caller.mjs";
-import { assertContainmentPlanApproved } from "../containment-core.mjs";
-import { buildIntegrationContainmentPlan } from "../containment-integration.mjs";
+} from "../containment/containment-planner.mjs";
+import { fingerprintContainmentPlan, INVALIDATED_CONTAINMENT_FINGERPRINT_V1, INVALIDATED_CONTAINMENT_FINGERPRINT_V2 } from "../containment/containment-fingerprint.mjs";
+import { BOOKING_CALLER_CLASS, CALLER_AUTH_MODE } from "../containment/containment-booking-caller.mjs";
+import { assertContainmentPlanApproved } from "../containment/containment-core.mjs";
+import { buildIntegrationContainmentPlan } from "../containment/containment-integration.mjs";
 import { runPreflightChecks } from "../env-guard.mjs";
 import { KNOWN_PRODUCTION_PROJECT_REF, KNOWN_QA_PROJECT_REF } from "../qa-identity.mjs";
 
@@ -31,7 +31,7 @@ const REPO_ROOT = process.cwd();
 const FAKE_FINGERPRINT = "b".repeat(64);
 
 function containmentModuleUrl() {
-  return pathToFileURL(path.join(REPO_ROOT, "qa/containment.mjs")).href;
+  return pathToFileURL(path.join(REPO_ROOT, "qa/containment/containment.mjs")).href;
 }
 
 describe("containment identity selection", () => {

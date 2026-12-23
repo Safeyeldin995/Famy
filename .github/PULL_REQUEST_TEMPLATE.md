@@ -24,7 +24,7 @@
 | `npm run build` | |
 | QA module syntax (`node --check` for every `qa/**/*.mjs`) | |
 | `npm run test:release-gate:db` | |
-| `node qa/check-maestro-flows.mjs` | |
+| `node qa/checks/check-maestro-flows.mjs` | |
 | Release gate admin Playwright (`npm run test:release-gate:admin`) | |
 
 ## Crash-free sessions (store builds only)

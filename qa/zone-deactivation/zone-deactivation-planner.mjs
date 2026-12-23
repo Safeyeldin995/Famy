@@ -2,8 +2,8 @@ import {
   fingerprintZoneDeactivationPlan,
   ZONE_DEACTIVATION_PLAN_VERSION,
 } from "./zone-deactivation-fingerprint.mjs";
-import { maskUserId } from "./qa-classification.mjs";
-import { readZoneChildCounts } from "./baseline-repair-planner.mjs";
+import { maskUserId } from "../qa-classification.mjs";
+import { readZoneChildCounts } from "../baseline-repair/baseline-repair-planner.mjs";
 
 /**
  * Fixed Issue #12 residue zones — may verify these tuples only; never broaden.

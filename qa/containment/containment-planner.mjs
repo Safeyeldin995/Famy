@@ -1,5 +1,5 @@
-import { maskUserId } from "./qa-classification.mjs";
-import { isProtectedSeededCatalogRow, isQaTaggedName } from "./teardown-fk-plan.mjs";
+import { maskUserId } from "../qa-classification.mjs";
+import { isProtectedSeededCatalogRow, isQaTaggedName } from "../teardown/teardown-fk-plan.mjs";
 import {
   CONTAINMENT_PLAN_VERSION,
   isQaTaggedBookingNotes,
@@ -13,7 +13,7 @@ import {
   planIdentityContainmentActions,
 } from "./containment-identity.mjs";
 import { fingerprintContainmentPlan } from "./containment-fingerprint.mjs";
-import { parseSupabaseProjectRef } from "./qa-identity.mjs";
+import { parseSupabaseProjectRef } from "../qa-identity.mjs";
 import { selectBookingCaller, sanitizeBookingCallerForReport, CALLER_AUTH_MODE } from "./containment-booking-caller.mjs";
 
 /**

@@ -7,7 +7,7 @@ import {
 // @ts-expect-error — .mjs module has no generated declarations
 import { recordRecoveryFailure } from "../../../qa/registry.mjs";
 // @ts-expect-error — .mjs module has no generated declarations
-import { containIntegrationFixtureResidue } from "../../../qa/containment-integration.mjs";
+import { containIntegrationFixtureResidue } from "../../../qa/containment/containment-integration.mjs";
 // @ts-expect-error — .mjs module has no generated declarations
 import { assertApprovedExecutablePlan } from "../../../qa/babysitting-teardown-plan.mjs";
 

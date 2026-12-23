@@ -3,9 +3,9 @@ import fs from "fs";
 import {
   buildCleanupPlan,
   computePlanFingerprint,
-} from "../teardown-planner.mjs";
-import { executeApprovedCleanupPlan, assessDestructiveCleanupEligibility } from "../teardown-core.mjs";
-import { verifyUserFullyRemoved, USER_REMOVAL_PREDICATES } from "../teardown-verification.mjs";
+} from "../teardown/teardown-planner.mjs";
+import { executeApprovedCleanupPlan, assessDestructiveCleanupEligibility } from "../teardown/teardown-core.mjs";
+import { verifyUserFullyRemoved, USER_REMOVAL_PREDICATES } from "../teardown/teardown-verification.mjs";
 import { parseCleanupArgs } from "../cleanup-args.mjs";
 import {
   readRegistry,
@@ -369,7 +369,7 @@ describe("verification predicates", () => {
   });
 
   it("orders ticket_messages detection before support_tickets in user scoped steps contract", async () => {
-    const { USER_SCOPED_DELETE_STEPS } = await import("../teardown-fk-plan.mjs");
+    const { USER_SCOPED_DELETE_STEPS } = await import("../teardown/teardown-fk-plan.mjs");
     const tables = USER_SCOPED_DELETE_STEPS.map((step) => step.table ?? "ticket_messages");
     expect(tables.indexOf("ticket_messages")).toBeLessThan(tables.indexOf("support_tickets"));
   });

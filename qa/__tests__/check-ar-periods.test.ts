@@ -7,7 +7,7 @@ import {
   checkArabicLocalePeriods,
   findDisallowedDots,
   stripArabicUiPeriods,
-} from "../ar-periods.mjs";
+} from "../checks/ar-periods.mjs";
 
 const REPO_ROOT = process.cwd();
 
@@ -51,7 +51,7 @@ describe("check-ar-periods", () => {
     const result = checkArabicLocalePeriods({ arTsPath, arJsonPath, listingMdPath });
     expect(result.ok).toBe(false);
 
-    const run = spawnSync(process.execPath, ["qa/check-ar-periods.mjs"], {
+    const run = spawnSync(process.execPath, ["qa/checks/check-ar-periods.mjs"], {
       cwd: REPO_ROOT,
       encoding: "utf8",
     });

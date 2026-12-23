@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { formatTeardownError, logTeardownError } from "./teardown-errors.mjs";
-import { isDestructiveCleanupEligible } from "./qa-classification.mjs";
+import { isDestructiveCleanupEligible } from "../qa-classification.mjs";
 import { TERMINAL_DISABLED_LABELS } from "./teardown-verification.mjs";
 
 /** ~100 years — canonical long ban for QA terminal disable. */

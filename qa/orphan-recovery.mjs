@@ -6,7 +6,7 @@ import {
   readE2eFixtureUserIds,
 } from "./registry.mjs";
 import { getSupabaseAdmin } from "./admin-client.mjs";
-import { runTeardownForUserIds } from "./teardown-core.mjs";
+import { runTeardownForUserIds } from "./teardown/teardown-core.mjs";
 import { maskUserId } from "./qa-classification.mjs";
 
 /**

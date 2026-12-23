@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { checkArLocaleTashkeel, countTashkeel } from "../check-ar-tashkeel.mjs";
+import { checkArLocaleTashkeel, countTashkeel } from "../checks/check-ar-tashkeel.mjs";
 
 const REPO_ROOT = process.cwd();
 const AR_PATH = path.join(REPO_ROOT, "src/lib/i18n/locales/ar.ts");
@@ -40,7 +40,7 @@ describe("check-ar-tashkeel", () => {
     const tmpPath = path.join(tmpDir, "ar.ts");
     fs.writeFileSync(tmpPath, 'export default { key: "حدّث" };\n', "utf8");
 
-    const run = spawnSync(process.execPath, ["qa/check-ar-tashkeel.mjs", tmpPath], {
+    const run = spawnSync(process.execPath, ["qa/checks/check-ar-tashkeel.mjs", tmpPath], {
       cwd: REPO_ROOT,
       encoding: "utf8",
     });

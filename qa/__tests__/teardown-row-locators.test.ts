@@ -9,23 +9,23 @@ import {
   getLocatorContract,
   makeLocatorFromKeys,
   makeRootLocator,
-} from "../teardown-row-locators.mjs";
+} from "../teardown/teardown-row-locators.mjs";
 import {
   BOOKING_CHILD_DELETE_STEPS,
   PROVIDER_DELETE_STEPS,
   USER_SCOPED_DELETE_STEPS,
   QA_TAGGED_RESOURCE_DEFS,
-} from "../teardown-fk-plan.mjs";
+} from "../teardown/teardown-fk-plan.mjs";
 import {
   MIGRATION_TABLE_KEY_COLUMNS,
   assertTeardownLocatorCoverage,
-} from "../teardown-fk-contract.mjs";
+} from "../teardown/teardown-fk-contract.mjs";
 import {
   buildCleanupPlan,
   buildFingerprintPayload,
   computePlanFingerprint,
-} from "../teardown-planner.mjs";
-import { executePlanDeletionSlice } from "../teardown-operations.mjs";
+} from "../teardown/teardown-planner.mjs";
+import { executePlanDeletionSlice } from "../teardown/teardown-operations.mjs";
 
 const COLUMN_42703 = { message: "column does not exist", code: "42703" };
 
@@ -399,7 +399,7 @@ describe("canonicalizeLocator ordering invariance", () => {
 describe("static contract source checks", () => {
   it("planner and operations do not use deprecated id fallback helpers", () => {
     const root = path.resolve(import.meta.dirname, "..", "..");
-    for (const rel of ["qa/teardown-planner.mjs", "qa/teardown-operations.mjs"]) {
+    for (const rel of ["qa/teardown/teardown-planner.mjs", "qa/teardown/teardown-operations.mjs"]) {
       const source = fs.readFileSync(path.join(root, rel), "utf8");
       expect(source).not.toContain("getTeardownRowKeyColumn");
       expect(source).not.toContain("TEARDOWN_ROW_KEY_COLUMN");

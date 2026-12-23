@@ -2,10 +2,10 @@
  * Integration-scoped operational containment for newly-created fixture residue.
  * Never scans or mutates the 35+ already-contained historical identities.
  */
-import { mergeRegistryState } from "./registry.mjs";
+import { mergeRegistryState } from "../registry.mjs";
 import { buildContainmentPlanFromSnapshot } from "./containment-planner.mjs";
 import { assertContainmentPlanApproved, executeContainmentPlan } from "./containment-core.mjs";
-import { parseSupabaseProjectRef } from "./qa-identity.mjs";
+import { parseSupabaseProjectRef } from "../qa-identity.mjs";
 import { isAuthBanned } from "./containment-identity.mjs";
 
 /**

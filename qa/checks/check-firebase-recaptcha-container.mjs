@@ -11,8 +11,8 @@ import { fileURLToPath } from "node:url";
 
 export const RECAPTCHA_CONTAINER_RE = /\bid=["']firebase-recaptcha["']/g;
 
-const DEFAULT_ROUTES_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "../src/routes");
-const DEFAULT_PAGES_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "../src/pages");
+const DEFAULT_ROUTES_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "../../src/routes");
+const DEFAULT_PAGES_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "../../src/pages");
 const REQUIRED_RELATIVE_PATH = "__root.tsx";
 
 /**

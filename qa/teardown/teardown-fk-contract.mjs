@@ -208,7 +208,7 @@ export function assertTeardownLocatorCoverage(tables) {
  * @param {string[]} relativePaths
  */
 export function assertNoBlindIdSelectInTeardownModules(relativePaths) {
-  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
   for (const rel of relativePaths) {
     const source = fs.readFileSync(path.join(root, rel), "utf8");
     if (/getTeardownRowKeyColumn|TEARDOWN_ROW_KEY_COLUMN/.test(source)) {
@@ -221,8 +221,8 @@ export function assertNoBlindIdSelectInTeardownModules(relativePaths) {
 }
 
 assertNoBlindIdSelectInTeardownModules([
-  "qa/teardown-planner.mjs",
-  "qa/teardown-operations.mjs",
+  "qa/teardown/teardown-planner.mjs",
+  "qa/teardown/teardown-operations.mjs",
 ]);
 
 assertImmutableTriggerContract();

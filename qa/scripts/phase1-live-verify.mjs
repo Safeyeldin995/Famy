@@ -6,12 +6,12 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { loadQaEnv } from "./load-qa-env.mjs";
-import { getSupabaseAdmin } from "./admin-client.mjs";
-import { maskUserId, isDestructiveCleanupEligible } from "./qa-classification.mjs";
-import { readRegistry } from "./registry.mjs";
-import { summarizeRecoveryJournal } from "./teardown-recovery-classify.mjs";
-import { runCliIfDirect } from "./cli-entrypoint.mjs";
+import { loadQaEnv } from "../load-qa-env.mjs";
+import { getSupabaseAdmin } from "../admin-client.mjs";
+import { maskUserId, isDestructiveCleanupEligible } from "../qa-classification.mjs";
+import { readRegistry } from "../registry.mjs";
+import { summarizeRecoveryJournal } from "../teardown/teardown-recovery-classify.mjs";
+import { runCliIfDirect } from "../cli-entrypoint.mjs";
 
 /**
  * Resolve full user IDs from residue masked IDs using registry + recovery journal.
@@ -119,7 +119,7 @@ export async function main() {
   loadQaEnv({ required: true });
   const admin = getSupabaseAdmin();
 
-  const residuePath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "report/residue.json");
+  const residuePath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../report/residue.json");
   const residue = JSON.parse(fs.readFileSync(residuePath, "utf8"));
   const maskedIds = (residue.failed_users ?? []).map((row) => row.id);
   const userIds = resolveUserIdsFromResidue(maskedIds);

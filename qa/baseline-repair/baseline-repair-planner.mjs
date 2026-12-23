@@ -1,13 +1,13 @@
 import fs from "node:fs";
 import path from "node:path";
-import { maskUserId } from "./qa-classification.mjs";
-import { KNOWN_QA_PROJECT_REF } from "./qa-identity.mjs";
+import { maskUserId } from "../qa-classification.mjs";
+import { KNOWN_QA_PROJECT_REF } from "../qa-identity.mjs";
 import {
   EXPECTED_ACTIVE_CATEGORY_COUNT,
   EXPECTED_SEEDED_NON_QA_SERVICE_COUNT,
   EXPECTED_STORAGE_BUCKET_COUNT,
   REQUIRED_SETTINGS_KEYS,
-} from "./e2e-baseline.mjs";
+} from "../e2e-baseline.mjs";
 import {
   BASELINE_REPAIR_PLAN_VERSION,
   fingerprintBaselineRepairPlan,

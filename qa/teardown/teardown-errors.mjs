@@ -1,4 +1,4 @@
-import { maskUserId } from "./qa-classification.mjs";
+import { maskUserId } from "../qa-classification.mjs";
 
 /**
  * @param {unknown} err

@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { parseContainmentArgs, CONTAINMENT_CONFIRM_VALUE } from "../containment-args.mjs";
+import { parseContainmentArgs, CONTAINMENT_CONFIRM_VALUE } from "../containment/containment-args.mjs";
 import { isDirectExecution } from "../cli-entrypoint.mjs";
 import {
   assertQaCliGuards,
@@ -78,9 +78,9 @@ describe("cli entrypoint guards", () => {
     }
     expect(() => assertQaCliGuards(path.join(REPO_ROOT, "qa"))).not.toThrow();
     expect(QA_CLI_GUARD_REQUIRED).toEqual([
-      "baseline-repair.mjs",
+      "baseline-repair/baseline-repair.mjs",
       "cleanup.mjs",
-      "containment.mjs",
+      "containment/containment.mjs",
       "pr67-babysitting-teardown-resume.mjs",
       "preflight.mjs",
       "verify-residue.mjs",
@@ -121,7 +121,7 @@ describe("native subprocess import safety", () => {
         "--confirm=${CONTAINMENT_CONFIRM_VALUE}",
         "--plan-fingerprint=${FAKE_FINGERPRINT}",
       ];
-      await import(${JSON.stringify(pathToFileURL(path.join(REPO_ROOT, "qa/containment.mjs")).href)});
+      await import(${JSON.stringify(pathToFileURL(path.join(REPO_ROOT, "qa/containment/containment.mjs")).href)});
       console.log("IMPORT_OK");
     `;
     const result = spawnSync(process.execPath, ["--input-type=module", "-e", script], {

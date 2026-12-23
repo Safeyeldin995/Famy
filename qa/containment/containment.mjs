@@ -1,9 +1,9 @@
 // Standalone QA operational containment — defaults to dry-run.
-import { loadQaEnv } from "./load-qa-env.mjs";
-import { runPreflightChecks } from "./env-guard.mjs";
+import { loadQaEnv } from "../load-qa-env.mjs";
+import { runPreflightChecks } from "../env-guard.mjs";
 import { parseContainmentArgs } from "./containment-args.mjs";
 import { runContainmentDryRun, runContainmentExecute, printExecuteSummary } from "./containment-core.mjs";
-import { runCliIfDirect } from "./cli-entrypoint.mjs";
+import { runCliIfDirect } from "../cli-entrypoint.mjs";
 
 /**
  * @param {string[]} [argv]

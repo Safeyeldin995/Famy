@@ -16,7 +16,7 @@ import {
   isDestructiveCleanupEligible,
   isDeterministicQaEmail,
 } from "../qa-classification.mjs";
-import { assessDestructiveCleanupEligibility } from "../teardown-core.mjs";
+import { assessDestructiveCleanupEligibility } from "../teardown/teardown-core.mjs";
 import { parseCleanupArgs } from "../cleanup-args.mjs";
 import {
   assertWebServerEnvLeastPrivilege,
@@ -374,7 +374,7 @@ describe("runTeardownForUserIds destructive revalidation", () => {
       })),
     };
 
-    const { runTeardownForUserIds } = await import("../teardown-core.mjs");
+    const { runTeardownForUserIds } = await import("../teardown/teardown-core.mjs");
     const result = await runTeardownForUserIds(admin, ["good-user-001", "bad-user-0002"], {
       execute: false,
       registryIds: ["good-user-001", "bad-user-0002"],

@@ -1,3 +1,3 @@
-import { runPlaywrightGlobalTeardown } from "./teardown-core.mjs";
+import { runPlaywrightGlobalTeardown } from "./teardown/teardown-core.mjs";
 
 export default runPlaywrightGlobalTeardown;
