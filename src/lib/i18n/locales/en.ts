@@ -653,6 +653,8 @@ const en = {
     needsNursingNo: "No",
     nursesOnlyNote: "Showing nurses only",
     nurseRequired: "This case needs nursing care. Choose a nurse",
+    nursingLocked:
+      "Injections and wound dressing need nursing care. Remove them to change this answer",
     companionNotice:
       "A companion does not give injections or change medicine doses. In an emergency call ambulance 123",
     providerType: {
@@ -1021,6 +1023,7 @@ const en = {
       careNurseHint: "All of the above, plus injections, wounds and complex cases. Requires the syndicate card and qualification",
       careCompanion: "Companion",
       careCompanionHint: "Help with moving, bathing and meals, giving tablets on time, and checking blood pressure and sugar",
+      careCompanionNoVisit: "The home nursing visit is for nurses only",
       careNurseOnly: "Elder care needs your syndicate card and nursing qualification",
       step3Title: "Verify your identity",
       step3Hint: "A clear photo of your ID. Customers never see it",
@@ -1288,6 +1291,8 @@ const en = {
       elderCareSkillInvalid: "One of the selected skills is not valid. Choose your skills again",
       elderCareCompanionPriceOutOfRange: "A companion price must be {{min}} to {{max}} EGP per hour",
       elderCareTypePriceOutOfRange: "First change your hourly price to {{min}} to {{max}} EGP, then change the care type",
+      elderCareNurseOnlyService: "The home nursing visit is for nurses only",
+      elderCareOpenNursingBookings: "You have open nursing bookings. Finish or cancel them first, then change the care type",
       providerAuthRequired: "Sign in with a provider account to continue",
       openSupportRequest:
         "You already have an open support request in this category for this booking",
@@ -4120,6 +4125,7 @@ const en = {
         elder_care_type_required: "Choose your elder care type: licensed nurse or companion.",
         gender_required: "Choose your gender: male or female.",
         elder_care_companion_unavailable: "Companion care is not available now; choose nursing care.",
+        elder_care_nurse_only_service: "Remove the home nursing visit. It is for nurses only.",
       },
     },
     profile: {
@@ -8000,6 +8006,8 @@ Object.assign(en, {
     balanceAfterAdjust: "Balance {{balance}} will become {{after}}",
   },
   adminErrors: {
+    elderCareNurseOnlyService:
+      "The home nursing visit cannot be accepted for a companion. It is for nurses only. Reject it with a reason",
     elderCareNotVerified:
       "Elder care service cannot be approved yet. The provider must choose a care type (licensed nurse or companion) and set their gender in personal details, and the front and back ID card photos must be approved first.",
     serviceInactive: "This service is not open to new providers right now",

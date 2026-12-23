@@ -34,9 +34,14 @@ export async function approvedSitter(browser: Browser, label: string) {
   const { data: zone, error: zErr } = await db.from("zones").select("id").eq("name_ar", zoneNameAr!).single();
   if (zErr) throw zErr;
   const app = await submitInHomeAndTeachingApplication(account, { zoneId: zone.id });
+  await approveWithWorkingHours(browser, account, app.providerId);
+  return { account, providerId: app.providerId, serviceId: sitting.id };
+}
 
+/** The real admin approval, then the provider's own working hours screen (every day). */
+export async function approveWithWorkingHours(browser: Browser, account: ProviderAccount, providerId: string) {
   const admin = await openAs(browser, "admin");
-  await admin.page.goto(`/admin/provider/${app.providerId}`);
+  await admin.page.goto(`/admin/provider/${providerId}`);
   await expect(admin.page.getByRole("heading", { name: account.fullName })).toBeVisible({ timeout: 30_000 });
   await acceptAndApprove(admin.page);
   await expect(admin.page.getByText("تمت الموافقة على الطلب والخدمات ومجموعات المواد")).toBeVisible({ timeout: 30_000 });
@@ -55,7 +60,6 @@ export async function approvedSitter(browser: Browser, label: string) {
   await pro.page.getByRole("button", { name: "حفظ", exact: true }).click();
   await expect(pro.page).not.toHaveURL(/\/pro\/setup\/hours/, { timeout: 30_000 });
   await pro.context.close();
-  return { account, providerId: app.providerId, serviceId: sitting.id };
 }
 
 async function seededParentId() {

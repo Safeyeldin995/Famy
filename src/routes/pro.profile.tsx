@@ -30,6 +30,7 @@ import { Card, PrimaryButton } from "@/components/famio/ui";
 import { QueryError } from "@/components/famio/QueryError";
 import { supabase } from "@/integrations/supabase/client";
 import { isLiveCategoryRow } from "@/lib/catalog/closedBetaCategories";
+import { careTypeFromSnapshot, careTypeOffersService } from "@/lib/provider/elderCareTerms";
 
 import {
   useMyProvider,
@@ -345,11 +346,14 @@ function ProProfile() {
   const allCatalogServices = services.data ?? [];
   const unknownServicePage = search.page === "service" && !(services.data ?? []).some((x: { id: string }) => x.id === search.id && myIds.has(x.id));
   const showServiceList = search.page === "services" || !isApprovedProvider || unknownServicePage;
+  // The home nursing visit is never offered to a companion.
+  const offersToMe = (s: { id: string; slug?: string | null }) =>
+    careTypeOffersService(careTypeFromSnapshot(careType), s.slug);
   // A switched-off category (school tutoring at launch) is never offered as a new service;
   // services the provider already has stay listed.
   const profileServicesAll = isApprovedProvider
     ? allCatalogServices.filter((s: { id: string }) => myIds.has(s.id))
-    : allCatalogServices.filter((s: { id: string }) => isLiveCategoryRow(s) || myIds.has(s.id));
+    : allCatalogServices.filter((s: { id: string }) => (isLiveCategoryRow(s) && offersToMe(s)) || myIds.has(s.id));
   const rejectedServices = isApprovedProvider
     ? profileServicesAll.filter((s: { id: string }) => myStatus.get(s.id) === "rejected")
     : [];
@@ -367,7 +371,7 @@ function ProProfile() {
     (a, b) => groupRank(a.id) - groupRank(b.id),
   );
   const addableServices = isApprovedProvider
-    ? allCatalogServices.filter((s: { id: string }) => !myIds.has(s.id) && isLiveCategoryRow(s))
+    ? allCatalogServices.filter((s: { id: string }) => !myIds.has(s.id) && isLiveCategoryRow(s) && offersToMe(s))
     : [];
 
   const handleServiceToggle = (serviceId: string, currentlyOn: boolean) => {

@@ -1,5 +1,6 @@
 // Elder care booking details: tasks vary by service; server normalizes via elder_care_details_normalize.
 
+import { careTypeOffersService } from "../provider/elderCareTerms";
 import { HOME_PRESENCE, type HomePresence } from "./babysittingDetails";
 
 export { HOME_PRESENCE, type HomePresence };
@@ -13,12 +14,20 @@ export const ELDER_TASKS_BY_SERVICE: Record<string, readonly string[]> = {
     "meals",
     "hygiene",
     "mobility",
+    "bp",
+    "sugar",
+    "medications",
     "medication_reminders",
     "companionship",
   ],
   "elderly-overnight-assistance": ["overnight_care"],
   "elderly-doctor-escort": ["doctor_escort"],
 };
+
+/** Tasks only a verified nurse may do (the database refuses them for anyone else). */
+export const NURSE_ONLY_ELDER_TASKS: readonly string[] = ["injections", "wound_dressing"];
+/** Provider skills that name the same nurse-only work. */
+const NURSE_ONLY_ELDER_SKILLS: readonly string[] = ["injections", "wounds"];
 
 export const ELDER_PROVIDER_SKILLS = [
   "injections",
@@ -64,28 +73,81 @@ export function elderTasksForService(serviceSlug: string | null | undefined): re
   return ELDER_TASKS_BY_SERVICE[serviceSlug] ?? [];
 }
 
+/**
+ * The tasks to offer for this provider. Injections and wound dressing are for nurses only;
+ * a type that is not known (loading, or never set) is treated as not a nurse.
+ */
+export function elderTasksForProvider(
+  serviceSlug: string | null | undefined,
+  careType: ElderCareProviderType | null | undefined,
+): readonly string[] {
+  const tasks = elderTasksForService(serviceSlug);
+  return careType === "nurse" ? tasks : tasks.filter((t) => !NURSE_ONLY_ELDER_TASKS.includes(t));
+}
+
+/** Skills to show or offer: a companion never advertises injections or wound care. */
+export function elderSkillsForCareType(
+  skills: readonly string[],
+  careType: ElderCareProviderType | "" | null | undefined,
+): string[] {
+  return skills.filter((s) => careType !== "companion" || !NURSE_ONLY_ELDER_SKILLS.includes(s));
+}
+
+/** True while a nurse-only task is selected: the nursing answer is then yes and cannot be no. */
+export function nursingAnswerLocked(
+  answers: ElderCareAnswers,
+  serviceSlug: string | null | undefined,
+  careType: ElderCareProviderType | null | undefined,
+): boolean {
+  const allowed = elderTasksForProvider(serviceSlug, careType);
+  return answers.tasks.some((t) => NURSE_ONLY_ELDER_TASKS.includes(t) && allowed.includes(t));
+}
+
+/**
+ * The answers as they apply to this service and provider: tasks picked for another service or
+ * provider are left out, and a nurse-only task makes the nursing answer yes.
+ */
+export function settleElderCareAnswers(
+  answers: ElderCareAnswers,
+  serviceSlug: string | null | undefined,
+  careType: ElderCareProviderType | null | undefined,
+): ElderCareAnswers {
+  const allowed = elderTasksForProvider(serviceSlug, careType);
+  const tasks = answers.tasks.filter((t) => allowed.includes(t));
+  const needsNursing = nursingAnswerLocked(answers, serviceSlug, careType) || answers.needsNursing;
+  if (tasks.length === answers.tasks.length && needsNursing === answers.needsNursing)
+    return answers;
+  return { ...answers, tasks, needsNursing };
+}
+
 export function toggleElderTask(tasks: string[], task: string): string[] {
   return tasks.includes(task) ? tasks.filter((t) => t !== task) : [...tasks, task];
 }
 
 export function elderCareAnswersReady(
-  answers: ElderCareAnswers,
+  raw: ElderCareAnswers,
   serviceSlug: string | null | undefined,
+  careType: ElderCareProviderType | null | undefined,
 ): boolean {
-  const allowed = elderTasksForService(serviceSlug);
-  if (!allowed.length) return false;
-  const tasksOk = answers.tasks.some((t) => allowed.includes(t));
+  const answers = settleElderCareAnswers(raw, serviceSlug, careType);
   return (
+    careTypeOffersService(careType, serviceSlug) &&
+    !companionBlockedByNursing(careType, answers.needsNursing) &&
     answers.needsNursing !== null &&
-    tasksOk &&
+    answers.tasks.length > 0 &&
     !!answers.homePresence &&
     !!answers.caregiverGender &&
     CAREGIVER_GENDER_PREFERENCE.includes(answers.caregiverGender)
   );
 }
 
-export function buildElderCareDetails(answers: ElderCareAnswers, serviceSlug: string | null) {
-  const allowed = elderTasksForService(serviceSlug);
+export function buildElderCareDetails(
+  raw: ElderCareAnswers,
+  serviceSlug: string | null,
+  careType: ElderCareProviderType | null | undefined,
+) {
+  const answers = settleElderCareAnswers(raw, serviceSlug, careType);
+  const allowed = elderTasksForProvider(serviceSlug, careType);
   const tasks = allowed.filter((t) => answers.tasks.includes(t));
   const access = answers.addressAccess;
   const hasAccess = access.landmark.trim() || access.floor.trim() || access.hasElevator !== null;

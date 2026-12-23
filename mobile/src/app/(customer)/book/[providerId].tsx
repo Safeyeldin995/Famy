@@ -144,7 +144,6 @@ import {
 } from "@shared/booking/babysittingDetails";
 import {
   buildElderCareDetails,
-  companionBlockedByNursing,
   elderCareAnswersReady,
   EMPTY_ELDER_CARE_ANSWERS,
   type ElderCareAnswers,
@@ -158,6 +157,7 @@ import {
 } from "@shared/booking/elderCareDuration";
 import {
   canContinueElderRecipient,
+  eligibleElderRecipients,
   familyMemberSelectableForElderCare,
 } from "@shared/booking/elderCareRecipient";
 import { CheckoutPromoPicker } from "@/ui/customer/CheckoutPromoPicker";
@@ -502,10 +502,13 @@ function BookForm({
   }, [babysitting, elderCare, recipient, guardDefault]);
   // Elder care: one eligible family member is chosen for the customer.
   useEffect(() => {
-    if (!elderCare || recipient) return;
+    if (!elderCare) return;
     const all = members.data ?? [];
-    const eligible = all.filter((m) => canContinueElderRecipient(m.id, all));
-    if (eligible.length === 1) setRecipient(eligible[0].id);
+    const eligible = eligibleElderRecipients(all);
+    // A child carried over from another service or an old booking is not listed, so not kept.
+    if (recipient && (eligible.some((m) => m.id === recipient) || !all.some((m) => m.id === recipient)))
+      return;
+    setRecipient(eligible.length === 1 ? eligible[0].id : "");
   }, [elderCare, recipient, members.data]);
   // Babysitting keeps `recipient` on the first chosen child.
   useEffect(() => {
@@ -654,9 +657,7 @@ function BookForm({
   const recipientDetailsReady = babysitting
     ? babysittingAnswersReady(bsAnswers)
     : elderCare
-      ? elderCareAnswersReady(ecAnswers, service?.service.slug) &&
-        elderDurationReady &&
-        !companionBlockedByNursing(elderCareType, ecAnswers.needsNursing)
+      ? elderCareAnswersReady(ecAnswers, service?.service.slug, elderCareType) && elderDurationReady
       : true;
   const recipientReady = recipientMemberReady && recipientDetailsReady;
   const onlineLearnerAgeIssue = isOnlineBooking
@@ -897,7 +898,7 @@ function BookForm({
         children: babysitting ? childIds : null,
         babysittingDetails: babysitting ? buildBabysittingDetails(bsAnswers, childIds) : null,
         elderCareDetails: elderCare
-          ? buildElderCareDetails(ecAnswers, service?.service.slug ?? null)
+          ? buildElderCareDetails(ecAnswers, service?.service.slug ?? null, elderCareType)
           : null,
       });
       idempotency.current = resolveIdempotencyKey(
@@ -1057,12 +1058,10 @@ function BookForm({
               touch("forWhom");
               setRecipient(v);
             }}
-            options={(members.data ?? [])
-              .filter((m) => familyMemberSelectableForElderCare(m).ok || recipient === m.id)
-              .map((m) => ({
-                value: m.id,
-                label: memberLabel(m),
-              }))}
+            options={eligibleElderRecipients(members.data ?? []).map((m) => ({
+              value: m.id,
+              label: memberLabel(m),
+            }))}
           />
           <Button
             variant="secondary"

@@ -43,6 +43,7 @@ export const APPLY_REQUIREMENT_PLACES: Readonly<
   gender_required: [2, "apply-gender", "services"],
   elder_care_type_required: [2, "apply-care-type", "services"],
   elder_care_companion_unavailable: [2, "apply-care-type", "services"],
+  elder_care_nurse_only_service: [2, "apply-care-type", "services"],
   experience_incomplete: [2, "apply-services", "services"],
   duplicate_reference_phones: [3, "apply-agree", "agreement"],
   national_id_required: [3, "apply-id-front", "idFront"],

@@ -63,12 +63,16 @@ async function setPrice(price: number): Promise<{ ok: boolean; error?: string }>
   }
 }
 
-/** Draft provider on the hourly home-nursing elder service, with care type set. */
+/**
+ * Draft provider on an hourly elder service, with care type set. The home nursing visit
+ * (elderly-companionship) is for nurses only, so a companion is seeded on daily care.
+ */
 async function seedElderProvider(careType: "nurse" | "companion") {
   const seed = await seedDraftProvider(db);
   const rows = await queryRows<{ id: string }>(
     db,
-    `SELECT id FROM public.services WHERE slug = 'elderly-companionship' LIMIT 1`,
+    `SELECT id FROM public.services WHERE slug = $1 LIMIT 1`,
+    [careType === "nurse" ? "elderly-companionship" : "elderly-daily-assistance"],
   );
   elderServiceId = rows[0]!.id;
   await db.exec(`
@@ -116,7 +120,7 @@ function bookElder(details: Record<string, unknown>) {
        p_service_id => $2::uuid,
        p_address_id => $3::uuid,
        p_start_at => (($4::date + time '10:00') AT TIME ZONE 'Africa/Cairo'),
-       p_end_at => (($4::date + time '10:00') AT TIME ZONE 'Africa/Cairo') + interval '2 hours',
+       p_end_at => (($4::date + time '10:00') AT TIME ZONE 'Africa/Cairo') + interval '4 hours',
        p_idempotency_key => $5::uuid,
        p_family_member_id => $6::uuid,
        p_elder_care_details => $7::jsonb
@@ -271,7 +275,7 @@ describe("needs_nursing on elder care bookings (#894 B)", () => {
 });
 
 describe("care type change keeps the price valid (#894 B)", () => {
-  it("blocks an approved companion at 150 from switching to nurse (220-800)", async () => {
+  it("blocks an approved companion at 150 from switching to nurse (280-1200)", async () => {
     await approveCompanion(150);
     const res = await tryAsUser(
       db,
@@ -279,7 +283,7 @@ describe("care type change keeps the price valid (#894 B)", () => {
       `SELECT public.provider_set_elder_care_terms('nurse'::public.provider_care_type, '{}')`,
     );
     expect(res.ok).toBe(false);
-    expect(res.error).toMatch(/ELDER_CARE_TYPE_PRICE_OUT_OF_RANGE: min=220 max=800/);
+    expect(res.error).toMatch(/ELDER_CARE_TYPE_PRICE_OUT_OF_RANGE: min=280 max=1200/);
     const rows = await queryRows<{ care_type: string }>(
       db,
       `SELECT care_type::text FROM public.providers WHERE id = $1`,

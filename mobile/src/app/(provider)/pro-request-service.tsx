@@ -33,9 +33,10 @@ import { DocumentUploadCard } from "@/ui/provider/DocumentUploadCard";
 import { Button } from "@/ui/Button";
 import { Text } from "@/ui/Text";
 import { colors, space } from "@/ui/theme";
-import { ELDER_PROVIDER_SKILLS } from "@shared/booking/elderCareDetails";
+import { ELDER_PROVIDER_SKILLS, elderSkillsForCareType } from "@shared/booking/elderCareDetails";
 import {
   careTypeFromSnapshot,
+  careTypeOffersService,
   elderCareTermsInputValid,
   saveProviderElderCareTerms,
   selectableElderCareCareTypes,
@@ -94,7 +95,6 @@ export default function ProRequestServiceScreen() {
   const allowCompanionsQ = useElderCareAllowCompanions();
   const allowCompanions = allowCompanionsQ.data ?? false;
   const companionRangeQ = useElderCareCompanionPriceRange();
-  const elderCareTypeOptions = selectableElderCareCareTypes(allowCompanions);
   useEffect(() => {
     if (!allowCompanions && careType === "companion") setCareType("");
   }, [allowCompanions, careType]);
@@ -102,6 +102,14 @@ export default function ProRequestServiceScreen() {
   const service = useMemo(
     () => (servicesQ.data ?? []).find((row) => String(row.id) === serviceId),
     [servicesQ.data, serviceId],
+  );
+  // The home nursing visit is for nurses only: a companion can neither pick it nor request it.
+  const nurseOnlyRefused = !careTypeOffersService(
+    careTypeFromSnapshot(snapshotProvider?.care_type),
+    service?.slug as string | undefined,
+  );
+  const elderCareTypeOptions = selectableElderCareCareTypes(allowCompanions).filter((type) =>
+    careTypeOffersService(type, service?.slug as string | undefined),
   );
   // Hourly companions use the server companion range, never the service (nurse) range.
   const companionHourly =
@@ -145,7 +153,7 @@ export default function ProRequestServiceScreen() {
   );
 
   const submitRequest = async () => {
-    if (!service || !providerId) return;
+    if (!service || !providerId || nurseOnlyRefused) return;
     setErrorText("");
     if (elderCare) {
       if (!elderCareTermsInputValid(careType, { allowCompanions })) {
@@ -156,7 +164,7 @@ export default function ProRequestServiceScreen() {
       try {
         await saveProviderElderCareTerms(supabase, {
           care_type: careType,
-          skills: elderSkills,
+          skills: elderSkillsForCareType(elderSkills, careType),
         });
         await qc.invalidateQueries({ queryKey: ["provider-onboarding-snapshot"] });
       } catch (e) {
@@ -245,6 +253,8 @@ export default function ProRequestServiceScreen() {
           <QueryState query={servicesQ} skeleton="detail" />
         ) : !service ? (
           <Text>{t("pro.serviceRequest.serviceUnavailable")}</Text>
+        ) : nurseOnlyRefused ? (
+          <Text testID="nurse-only-service">{t("common.rpcErrors.elderCareNurseOnlyService")}</Text>
         ) : (
           <>
             <Text weight="bold">{localized(service, i18n.language)}</Text>
@@ -314,7 +324,7 @@ export default function ProRequestServiceScreen() {
                 ) : null}
                 <Text weight="bold">{t("providerSetup.elderCareSkills")}</Text>
                 <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
-                  {ELDER_PROVIDER_SKILLS.map((skill) => {
+                  {elderSkillsForCareType(ELDER_PROVIDER_SKILLS, careType).map((skill) => {
                     const on = elderSkills.includes(skill);
                     return (
                       <Button
