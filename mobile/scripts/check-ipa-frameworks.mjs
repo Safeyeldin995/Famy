@@ -15,7 +15,23 @@ import { pathToFileURL } from "node:url";
 const MH_MAGIC_64 = 0xfeedfacf;
 const FAT_MAGIC = 0xcafebabe;
 // Weak loads (0x80000018) may be missing, so they are not listed.
-const REQUIRED_LOADS = new Set([0xc, 0x8000001f]); // LC_LOAD_DYLIB, LC_REEXPORT_DYLIB
+// LC_LOAD_DYLIB, LC_REEXPORT_DYLIB, LC_LOAD_UPWARD_DYLIB
+const REQUIRED_LOADS = new Set([0xc, 0x8000001f, 0x80000023]);
+
+/** Swift libraries that are part of iOS 16.4, Famy's oldest iOS. Any other one must be in the app. */
+const SWIFT_IN_IOS = new Set(
+  (
+    "ARKit AVFoundation Accelerate CallKit CloudKit Contacts Core CoreAudio CoreData CoreFoundation " +
+    "CoreGraphics CoreImage CoreLocation CoreMIDI CoreML CoreMedia CryptoTokenKit Darwin " +
+    "DataDetection Dispatch Distributed FileProvider Foundation GLKit GameplayKit HealthKit HomeKit " +
+    "IdentityLookup Intents MLCompute MapKit MediaPlayer Metal MetalKit ModelIO NaturalLanguage " +
+    "NearbyInteraction Network OSLog ObjectiveC PassKit Photos QuartzCore QuickLook RegexBuilder " +
+    "SceneKit ShazamKit SoundAnalysis Speech SpriteKit UIKit UniformTypeIdentifiers VideoToolbox " +
+    "Vision WatchConnectivity WebKit _Concurrency _StringProcessing os simd"
+  )
+    .split(" ")
+    .map((name) => `libswift${name}.dylib`),
+);
 
 /** Libraries a 64-bit Mach-O file must find at launch; null when it is not one. */
 export function requiredLibraries(buffer) {
@@ -38,15 +54,40 @@ export function requiredLibraries(buffer) {
   return libraries;
 }
 
+/** Every framework program and loose .dylib under a Frameworks folder, frameworks inside too. */
+function embeddedBinaries(frameworks) {
+  if (!fs.existsSync(frameworks)) return [];
+  return fs.readdirSync(frameworks).flatMap((name) => {
+    const full = path.join(frameworks, name);
+    if (name.endsWith(".dylib")) return [full];
+    if (!name.endsWith(".framework")) return [];
+    return [
+      path.join(full, path.basename(name, ".framework")),
+      ...embeddedBinaries(path.join(full, "Frameworks")),
+    ];
+  });
+}
+
+/** Where iOS may look for `library` when `binary` loads it; null when it is part of iOS. */
+function candidates(app, binary, library) {
+  const [root, ...rest] = library.split("/");
+  const relative = rest.join("/");
+  if (root === "@executable_path") return [path.join(app, relative)];
+  if (root === "@loader_path") return [path.join(path.dirname(binary), relative)];
+  if (root !== "@rpath" || SWIFT_IN_IOS.has(relative)) return null;
+  // The app's Frameworks folder, the file's own, and those of the frameworks around it.
+  const folders = [];
+  for (let at = path.dirname(binary); at.startsWith(app); at = path.dirname(at)) {
+    folders.push(path.join(at, "Frameworks", relative));
+  }
+  return folders;
+}
+
 /** `app` is the unpacked Famy.app folder. Returns what is loaded from the bundle but not there. */
 export function missingFrameworks(app) {
-  const frameworks = path.join(app, "Frameworks");
-  const entries = fs.existsSync(frameworks) ? fs.readdirSync(frameworks) : [];
   const binaries = [
     path.join(app, path.basename(app, ".app")),
-    ...entries
-      .filter((name) => name.endsWith(".framework"))
-      .map((name) => path.join(frameworks, name, path.basename(name, ".framework"))),
+    ...embeddedBinaries(path.join(app, "Frameworks")),
   ];
   const missing = new Set();
   for (const binary of binaries) {
@@ -56,11 +97,9 @@ export function missingFrameworks(app) {
       continue;
     }
     for (const library of libraries) {
-      const inBundle = library.match(/^@(?:rpath|executable_path\/Frameworks|loader_path\/Frameworks)\/(.+)$/);
-      // iOS itself provides the Swift runtime.
-      if (!inBundle || /^libswift/.test(inBundle[1])) continue;
-      if (!fs.existsSync(path.join(frameworks, inBundle[1]))) {
-        missing.add(`${inBundle[1]} (needed by ${path.basename(binary)})`);
+      const places = candidates(app, binary, library);
+      if (places && !places.some((place) => fs.existsSync(place))) {
+        missing.add(`${library.replace(/^@[^/]+\//, "")} (needed by ${path.basename(binary)})`);
       }
     }
   }

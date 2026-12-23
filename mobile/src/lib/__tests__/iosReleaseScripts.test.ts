@@ -49,9 +49,22 @@ describe("public log redaction", () => {
     ['not available to team "Some Person" (ABCDE12345), change it', "Some Person"],
     ["\u001b[1mSerial Number:\u001b[22m 4F9A0C11D2E3", "4F9A0C11D2E3"],
     ['iPhone named "Person\'s phone"', "Person"],
+    ["- 00008110-001A2B3C4D5E6F70 (iPhone iPhone 15) (Mona phone) (created at: 2026)", "Mona"],
+    ["token eyJhbGciOiJFUzI1NiJ9.eyJpc3MiOiJhYmMifQ.c2lnbmF0dXJl-_x rejected", "eyJ"],
+    ["issuer 57246542-96fe-1a63-e053-0824d011072a not found", "57246542"],
+    ["GET /users?filter=mona.ali%40example.com failed", "mona.ali"],
+    [String.raw`{user: mona.ali\u0040example.com}`, "mona.ali"],
+    ["Tester 'Mona Ali' was not added", "Mona"],
+    ["Device 'Mona's phone' is not ready", "Mona"],
+    ["ABCDE12345 (Mona Ali (Individual))", "Mona"],
   ])("hides the private part of %j", (line, secret) => {
     expect(redact(line)).not.toContain(secret);
     expect(redact(line)).toContain("[hidden]");
+  });
+
+  it("keeps the other lines, and an ordinary apostrophe", () => {
+    const line = "You don't have access, it isn't allowed";
+    expect(redact(`${line}\n- 00008110-001A2B3C4D5E6F70 (Mona)`)).toBe(`${line}\n[hidden]`);
   });
 
   it("keeps what explains the failure", () => {
@@ -116,6 +129,69 @@ describe("framework check before TestFlight (expo#53204)", () => {
       [WEAK, at("Maybe")],
     ]);
     expect(missingFrameworks(root)).toEqual({ checked: 3, missing: [] });
+  });
+});
+
+describe("framework check: how iOS finds a library", () => {
+  let dir = "";
+  afterEach(() => rmSync(dir, { recursive: true, force: true }));
+  const file = (loads: Array<[number, string]>) => {
+    const parts = loads.map(([kind, name]) => {
+      const command = Buffer.alloc(Math.ceil((25 + name.length) / 8) * 8);
+      command.writeUInt32LE(kind, 0);
+      command.writeUInt32LE(command.length, 4);
+      command.writeUInt32LE(24, 8);
+      command.write(name, 24);
+      return command;
+    });
+    const header = Buffer.alloc(32);
+    header.writeUInt32LE(0xfeedfacf, 0);
+    header.writeUInt32LE(loads.length, 16);
+    return Buffer.concat([header, ...parts]);
+  };
+  /** Files inside Famy.app, by path. */
+  const check = (files: Record<string, Array<[number, string]>>) => {
+    dir = mkdtempSync(join(tmpdir(), "ipa-test-"));
+    const root = join(dir, "Famy.app");
+    for (const [rel, loads] of Object.entries({ Famy: [], ...files })) {
+      mkdirSync(join(root, rel, ".."), { recursive: true });
+      writeFileSync(join(root, rel), file(loads));
+    }
+    return missingFrameworks(root).missing;
+  };
+  const LOAD = 0xc;
+
+  it("fails without a Swift library that iOS does not provide", () => {
+    const span: [number, string] = [LOAD, "@rpath/libswiftCompatibilitySpan.dylib"];
+    expect(check({ Famy: [span] })).toEqual(["libswiftCompatibilitySpan.dylib (needed by Famy)"]);
+    expect(check({ Famy: [span], "Frameworks/libswiftCompatibilitySpan.dylib": [] })).toEqual([]);
+    expect(check({ Famy: [[LOAD, "@rpath/libswiftFoundation.dylib"]] })).toEqual([]);
+  });
+
+  it("checks upward loads", () => {
+    expect(check({ Famy: [[0x80000023, "@rpath/Up.framework/Up"]] })).toHaveLength(1);
+  });
+
+  it("resolves @loader_path from the file that loads", () => {
+    const loads: Array<[number, string]> = [[LOAD, "@loader_path/../B.framework/B"]];
+    expect(check({ "Frameworks/A.framework/A": loads })).toHaveLength(1);
+    expect(check({ "Frameworks/A.framework/A": loads, "Frameworks/B.framework/B": [] })).toEqual([]);
+  });
+
+  it("reads loose .dylib files too", () => {
+    const loads: Array<[number, string]> = [[LOAD, "@rpath/Gone.framework/Gone"]];
+    expect(check({ "Frameworks/libloose.dylib": loads })).toEqual([
+      "Gone.framework/Gone (needed by libloose.dylib)",
+    ]);
+  });
+
+  it("accepts a framework inside a framework, and checks what that one needs", () => {
+    const outer: Array<[number, string]> = [[LOAD, "@rpath/In.framework/In"]];
+    const inner = "Frameworks/Out.framework/Frameworks/In.framework/In";
+    expect(check({ "Frameworks/Out.framework/Out": outer, [inner]: [] })).toEqual([]);
+    expect(
+      check({ "Frameworks/Out.framework/Out": outer, [inner]: [[LOAD, "@rpath/No.framework/No"]] }),
+    ).toEqual(["No.framework/No (needed by In)"]);
   });
 });
 
