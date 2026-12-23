@@ -38,23 +38,23 @@ export default function EmailLoginScreen() {
       setError(t(customerEmailAuthErrorKey(res.error)));
       return;
     }
-    const route = await resolvePostMobileOAuthRoute();
-    if (route.kind === "setup") {
-      router.replace("/oauth-setup");
-      return;
-    }
-    if (route.kind === "web_admin") {
-      router.replace("/workspace-on-web");
-      return;
-    }
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) {
-      router.replace(route.path as "/home");
-      return;
-    }
     try {
+      const route = await resolvePostMobileOAuthRoute();
+      if (route.kind === "setup") {
+        router.replace("/oauth-setup");
+        return;
+      }
+      if (route.kind === "web_admin") {
+        router.replace("/workspace-on-web");
+        return;
+      }
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) {
+        router.replace(route.path as "/home");
+        return;
+      }
       const { workspace } = await resolveWorkspace(user.id);
       const defaultPath =
         workspace === "provider" ? "/dashboard" : await customerLandingPath(user.id);

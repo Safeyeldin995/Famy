@@ -17,10 +17,7 @@ import { oauthProviderQueryParams } from "@shared/auth/oauthProviderOptions";
 import { mobileAppleSignInConfiguredFromEnv } from "./mobileAppleSignIn";
 import { startAppleAuthorizationCodeCapture } from "./appleTokenCapture";
 import { OAUTH_MISSING_TOKENS, OAuthCallbackError } from "./oauthCallbackUrl";
-import {
-  completeOAuthSessionFromUrl,
-  trackMobileOAuthBrowserSignIn,
-} from "./oauthCallbackSession";
+import { completeOAuthSessionFromUrl, trackMobileOAuthBrowserSignIn } from "./oauthCallbackSession";
 import { takeIncomingAuthUrl } from "./incomingAuthUrl";
 import {
   clearOAuthSignInPending,
@@ -158,10 +155,11 @@ export async function signInWithAppleNative() {
   const metadataPatch: Record<string, string> = {};
 
   if (fullName) {
-    const { data: profile } = await readWithRetry(() =>
+    const { data: profile, error: profileError } = await readWithRetry(() =>
       supabase.from("profiles").select("full_name").eq("id", user.id).maybeSingle(),
     );
-    if (!profile?.full_name?.trim()) {
+    // A failed read is not an empty name: it must not replace the saved one.
+    if (!profileError && !profile?.full_name?.trim()) {
       await supabase.from("profiles").update({ full_name: fullName }).eq("id", user.id);
       metadataPatch.full_name = fullName;
     }
@@ -186,36 +184,35 @@ export async function resolvePostMobileOAuthRoute(): Promise<PostMobileOAuthRout
   const userId = sessionRes.session?.user.id;
   if (!userId) throw new Error("OAUTH_NO_SESSION");
 
-  const { data: profile } = await readWithRetry(() =>
+  // A failed read must not pick a screen: without the profile a customer looks new, and
+  // without the roles a provider looks like a customer. The callers show the error.
+  const { data: profile, error: profileError } = await readWithRetry(() =>
     supabase
       .from("profiles")
       .select("phone, full_name, phone_verified, email")
       .eq("id", userId)
       .maybeSingle(),
   );
+  if (profileError) throw profileError;
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const { data: rolesRows } = await readWithRetry(() =>
+  const { data: rolesRows, error: rolesError } = await readWithRetry(() =>
     supabase.from("user_roles").select("role").eq("user_id", userId),
   );
+  if (rolesError) throw rolesError;
   const roles = (rolesRows ?? []).map((r) => r.role as string);
-  const landingPath = roles.includes("admin")
-    ? null
-    : roles.includes("provider")
-      ? "/dashboard"
-      : "/home";
-
   if (roles.includes("admin")) return { kind: "web_admin" };
+  if (roles.includes("provider")) return { kind: "in_app", path: "/dashboard" };
 
   const target = resolvePostOAuthNavigationTarget({
     profilePhone: profile?.phone,
     profileFullName: profile?.full_name,
     profilePhoneVerified: profile?.phone_verified,
     contactEmail: profile?.email ?? user?.email,
-    landingPath,
+    landingPath: "/home",
   });
-  if (target === "/setup") return { kind: "setup" };
-  return { kind: "in_app", path: target === "/home" ? "/home" : target };
+  // The shared rule answers with the web's /auth/phone; the app's screen for it is setup.
+  return target === "/home" ? { kind: "in_app", path: "/home" } : { kind: "setup" };
 }
