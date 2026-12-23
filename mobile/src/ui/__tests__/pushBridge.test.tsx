@@ -252,6 +252,18 @@ describe("asking for the notification permission", () => {
     expect(asked(el)).toBe(false);
   });
 
+  it("closes when a link opens another page, and asks again at home", async () => {
+    phone.permission = NEVER_ASKED_ANDROID_13;
+    const { el, render } = await mount();
+    expect(asked(el)).toBe(true);
+    app.path = "/booking/b1";
+    await render();
+    expect(asked(el)).toBe(false);
+    app.path = "/home";
+    await render();
+    expect(asked(el)).toBe(true);
+  });
+
   it("closes when the account changes, and asks the next one only at home", async () => {
     phone.permission = NEVER_ASKED_ANDROID_13;
     const { el, render } = await mount();
@@ -288,11 +300,13 @@ describe("asking for the notification permission", () => {
 
   it("offers it after the first booking on Android 13 or newer too", async () => {
     app.path = "/booking/b1";
-    const { el } = await mount();
+    const { el, render } = await mount();
     expect(asked(el)).toBe(false);
     phone.permission = NEVER_ASKED_ANDROID_13;
     await act(async () => openCustomerPushExplanationPrompt());
     await flush();
+    expect(asked(el)).toBe(true);
+    await render(); // it belongs to the booking page: it stays
     expect(asked(el)).toBe(true);
   });
 

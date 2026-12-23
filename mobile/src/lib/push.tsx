@@ -328,6 +328,8 @@ export function PushBridge() {
     })();
     return () => {
       cancelled = true;
+      // A link or a tapped push left home: not answered, so not seen; home asks again.
+      setPromptOpen(false);
     };
   }, [atHome, session?.user.id, workspace]);
 

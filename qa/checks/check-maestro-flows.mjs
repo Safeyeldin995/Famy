@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import fs from "node:fs";
 import path from "node:path";
+import { launchesWithoutPermissions } from "./maestro-launch-permissions.mjs";
 
 const FLOWS_DIR = path.resolve(process.cwd(), "mobile/maestro/flows");
 const REQUIRED = [
@@ -47,8 +48,8 @@ if (fs.existsSync(JOURNEYS_DIR)) {
       failed = true;
     }
     // Maestro grants every permission when launchApp does not name them, so the app could never ask.
-    if ((raw.match(/^- launchApp\b/gm) ?? []).length !== (raw.match(/^    permissions:/gm) ?? []).length) {
-      console.error(`[maestro] ${file}: every launchApp must say which permissions it sets`);
+    for (const line of launchesWithoutPermissions(raw)) {
+      console.error(`[maestro] ${file}:${line}: launchApp must say which permissions it sets`);
       failed = true;
     }
     for (const match of raw.matchAll(/runFlow:\s*(?:\n\s*file:\s*)?([\w.-]+\.yaml)/g)) {

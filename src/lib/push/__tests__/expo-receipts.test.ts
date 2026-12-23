@@ -12,6 +12,9 @@ let receipts: Record<string, unknown>;
 let tickets: { ticket_id: string; created_at: string }[];
 let applied: unknown[];
 let updated: unknown[];
+let due: unknown[];
+let rows: Record<string, unknown>;
+let sent: { data: unknown }[];
 let handler: (request: Request) => Promise<Response>;
 
 beforeEach(async () => {
@@ -20,14 +23,21 @@ beforeEach(async () => {
   tickets = [];
   applied = [];
   updated = [];
+  due = [];
+  rows = {};
+  sent = [];
   createClient.mockReturnValue({
     rpc: async (name: string, args: unknown) => {
       if (name === "apply_push_ticket_receipt") applied.push(args);
+      if (name === "claim_notification_outbox_batch") return { data: due, error: null };
       return { data: name === "get_notification_worker_secret" ? "s" : [], error: null };
     },
-    from: () => {
+    from: (table: string) => {
       const query: Record<string, unknown> = {
-        then: (resolve: (r: unknown) => unknown) => resolve({ data: tickets, error: null }),
+        then: (resolve: (r: unknown) => unknown) =>
+          resolve({ data: rows[table] ?? tickets, error: null }),
+        maybeSingle: async () => ({ data: rows[table] ?? null, error: null }),
+        upsert: async () => ({ error: null }),
         update: (values: unknown) => (updated.push(values), query),
       };
       for (const name of ["select", "is", "eq", "lte", "order", "limit"]) query[name] = () => query;
@@ -38,7 +48,11 @@ beforeEach(async () => {
     env: { get: (name: string) => (name === "SUPABASE_URL" ? "https://example.test" : undefined) },
     serve: (callback: typeof handler) => void (handler = callback),
   });
-  vi.stubGlobal("fetch", async () => Response.json({ data: receipts }));
+  vi.stubGlobal("fetch", async (url: string, init: { body: string }) => {
+    if (!url.endsWith("/push/send")) return Response.json({ data: receipts });
+    sent.push(...JSON.parse(init.body));
+    return Response.json({ data: sent.map((_, i) => ({ status: "ok", id: `ticket-${i}` })) });
+  });
   const workerPath = "../../../../supabase/functions/send-push-notifications/index.ts";
   await import(workerPath);
 });
@@ -77,6 +91,19 @@ it("never records a delivery when Expo no longer holds the receipt", async () =>
 it("says who the push is for, so another account on the phone never opens it", () => {
   const [message] = buildExpoPushMessages(["t"], "a", "b", "/x", "tag", "user-1");
   expect(message?.data).toEqual({ deepLink: "/x", tag: "tag", recipient: "user-1" });
+});
+
+it("sends Expo the id of the account the notification belongs to", async () => {
+  due = [{ id: "outbox-1", notification_id: "notif-1", recipient_user_id: "user-1", attempts: 0 }];
+  rows = {
+    notifications: { title_en: "T", title_ar: "T", deep_link: "/booking/b1" },
+    push_subscriptions: [],
+    device_push_tokens: [{ token: "fixture-token" }],
+  };
+  await run(1);
+  expect(sent.map((message) => message.data)).toEqual([
+    { deepLink: "/booking/b1", tag: "notif-1", recipient: "user-1" },
+  ]);
 });
 
 it("sends to the Android channel the app creates", () => {
