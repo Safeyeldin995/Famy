@@ -5,6 +5,7 @@ import {
   clickContinue,
   fillRequiredSetupFields,
   installIssue70Mocks,
+  pinCurrentLocation,
   waitForSetupForm,
 } from "./mock-supabase.mjs";
 
@@ -41,7 +42,7 @@ test.describe("Issue #70 signed-in /setup address browser harness", () => {
     await waitForSetupForm(page);
     await expect(page.getByTestId("issue70-setup-host")).toBeVisible();
     await expect(page.getByText("Location on map")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Use current location" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "My current location", exact: true })).toBeVisible();
     await expect(page.getByTestId("issue70-login")).toHaveCount(0);
     const calls = await mocks.getCalls();
     expect(calls.profileReads).toBeGreaterThanOrEqual(1);
@@ -73,10 +74,7 @@ test.describe("Issue #70 signed-in /setup address browser harness", () => {
     expect(await mocks.geoCalls()).toBe(0);
 
     await fillRequiredSetupFields(page, { name: "Amira Adel", address: "House 22, Palm Hills" });
-    await page.getByRole("button", { name: "Use current location" }).click();
-    await expect(
-      page.getByText(`${PIN_COORDS.lat.toFixed(6)}, ${PIN_COORDS.lng.toFixed(6)}`),
-    ).toBeVisible();
+    await pinCurrentLocation(page);
     expect(await mocks.geoCalls()).toBe(1);
 
     await clickContinue(page);
@@ -116,18 +114,12 @@ test.describe("Issue #70 signed-in /setup address browser harness", () => {
     await expect(page.getByPlaceholder("Street name and nearest landmark")).toHaveValue(
       "Villa 8, Allegria Gate 4",
     );
-    await expect(page.getByPlaceholder("Compound or residential area name")).toHaveValue("Allegria");
     await expect(page.getByPlaceholder("Villa or building number")).toHaveValue("Villa 8");
     await expect(page.getByPlaceholder("Apartment number (optional)")).toHaveValue("1");
-    await expect(
-      page.getByPlaceholder("Any arrival instructions, like a gate code"),
-    ).toHaveValue("Call on arrival");
     await expect(page.getByRole("button", { name: "Sheikh Zayed", exact: true })).toHaveClass(
-      /border-brand/,
+      /border-\[var\(--site-pink\)\]/,
     );
-    await expect(
-      page.getByText(`${EXISTING_COORDS.lat.toFixed(6)}, ${EXISTING_COORDS.lng.toFixed(6)}`),
-    ).toBeVisible();
+    await expect(page.getByText("Location set", { exact: true })).toBeVisible();
 
     await page
       .getByPlaceholder("Street name and nearest landmark")
@@ -152,6 +144,9 @@ test.describe("Issue #70 signed-in /setup address browser harness", () => {
     expect(updates).toHaveLength(1);
     expect(updates[0].id).toBe(EXISTING_ADDRESS_ID);
     expect(updates[0].body.street).toBe("Villa 8, Allegria Gate 4 - revised");
+    // Setup no longer shows compound or arrival-notes inputs; saving must keep the stored values.
+    expect(updates[0].body.compound).toBe("Allegria");
+    expect(updates[0].body.access_notes).toBe("Call on arrival");
     expect(updates[0].body.lat).toBe(EXISTING_COORDS.lat);
     expect(updates[0].body.lng).toBe(EXISTING_COORDS.lng);
     expect(calls.createdCount).toBe(0);
@@ -159,28 +154,31 @@ test.describe("Issue #70 signed-in /setup address browser harness", () => {
     await mocks.assertIsolated();
   });
 
-  test("save without a pin is allowed and sends null coordinates", async ({ page }) => {
+  test("save without a pin is blocked until a location is set", async ({ page }) => {
     const mocks = await installIssue70Mocks(page, { scenario: "new-address" });
     await page.goto("/setup");
     await waitForSetupForm(page);
     expect(await mocks.geoCalls()).toBe(0);
-    await expect(page.getByText("No location set yet")).toBeVisible();
+    await expect(page.getByText("Set your location on the map")).toBeVisible();
     await expect(
       page.getByText("Without a pinned location, this address can't be used to book a service."),
     ).toBeVisible();
 
     await fillRequiredSetupFields(page, { address: "Building 5, no pin" });
-    await expect(page.getByRole("button", { name: "Continue" })).toBeEnabled();
-    await clickContinue(page);
-    await expect(page.getByTestId("issue70-home")).toBeVisible({ timeout: 15_000 });
-
-    const calls = await mocks.getCalls();
-    const inserts = addressWrites(calls).filter((write) => write.method === "POST");
-    expect(inserts).toHaveLength(1);
-    expect(inserts[0].body.lat).toBeNull();
-    expect(inserts[0].body.lng).toBeNull();
-    expect(inserts[0].body.street).toBe("Building 5, no pin");
+    const continueButton = page.getByRole("button", { name: "Continue" });
+    await expect(continueButton).toBeDisabled();
+    await continueButton.click({ force: true });
+    await expect(page).toHaveURL(/\/setup$/);
+    await expect(page.getByTestId("issue70-home")).toHaveCount(0);
+    expect(addressWrites(await mocks.getCalls())).toHaveLength(0);
     expect(await mocks.geoCalls()).toBe(0);
+
+    // The pin is the only missing field: setting it enables Continue.
+    await pinCurrentLocation(page);
+    await expect(
+      page.getByText("Without a pinned location, this address can't be used to book a service."),
+    ).toHaveCount(0);
+    await expect(continueButton).toBeEnabled();
     await mocks.assertIsolated();
   });
 
@@ -219,10 +217,11 @@ test.describe("Issue #70 signed-in /setup address browser harness", () => {
     await page.goto("/setup");
     await waitForSetupForm(page);
     await fillRequiredSetupFields(page, { name: "Kept Name", address: "Kept Street 99" });
+    await pinCurrentLocation(page);
     await page.getByPlaceholder("Villa or building number").fill("Villa Kept");
     await clickContinue(page);
 
-    await expect(page.getByText("Could not save address")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText("Couldn't save your profile. Try again.")).toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId("issue70-home")).toHaveCount(0);
     await expect(page).toHaveURL(/\/setup$/);
     await expect(page.getByPlaceholder("Enter your full name")).toHaveValue("Kept Name");
@@ -230,6 +229,7 @@ test.describe("Issue #70 signed-in /setup address browser harness", () => {
       "Kept Street 99",
     );
     await expect(page.getByPlaceholder("Villa or building number")).toHaveValue("Villa Kept");
+    await expect(page.getByText("Location set", { exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Continue" })).toBeEnabled();
 
     const calls = await mocks.getCalls();

@@ -13,6 +13,8 @@ export const HARNESS_FILES = [
   "qa/harness/issue70/host/index.html",
   "qa/harness/issue70/host/main.tsx",
   "qa/harness/issue70/host/mock-plugin.mjs",
+  "qa/harness/issue70/host/tanstack-start-server.stub.ts",
+  "qa/harness/issue70/host/tanstack-start.stub.ts",
   "qa/harness/issue70/host/vite.config.ts",
   "qa/harness/issue70/tests/browser-launch.spec.ts",
   "qa/harness/issue70/tests/mock-supabase.mjs",

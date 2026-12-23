@@ -7,9 +7,9 @@ test.describe("Issue OTP signup UI — mobile countdown language", () => {
     await page.setViewportSize({ width: 360, height: 740 });
     await page.goto("/otp-ui-probe");
     await expect(page.getByTestId("issue68-otp-ui-probe")).toBeVisible();
-    await expect(page.getByText(/إعادة الإرسال خلال/i)).toBeVisible();
-    await expect(page.getByText(/٢٨ ث/)).toBeVisible();
-    await expect(page.getByText(/28s/i)).toHaveCount(0);
+    // Arabic copy is Modern Standard Arabic with Western digits (AGENTS.md, #829).
+    await expect(page.getByText(/يمكنك طلب رمز جديد بعد 28 ثانية/)).toBeVisible();
+    await expect(page.getByText(/28 ?s\b/i)).toHaveCount(0);
   });
 
   test("English LTR shows localized resend timer at 390px", async ({ page }) => {

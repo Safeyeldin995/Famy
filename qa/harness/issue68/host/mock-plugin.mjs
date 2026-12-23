@@ -587,11 +587,11 @@ function buildMarketplaceRows() {
       bio_en: "Real",
       bio_ar: "Real",
       years_experience: 3,
-      category_slug: "home-cleaning",
-      service_slug: "deep-home-cleaning",
+      category_slug: "babysitting",
+      service_slug: "babysitting",
       service_id: "svc-real",
-      service_name_en: "Deep Home Cleaning",
-      service_name_ar: "Deep Home Cleaning",
+      service_name_en: "Babysitting",
+      service_name_ar: "مجالسة الأطفال",
       hourly_rate: 100,
       rating_avg: 4.8,
       rating_count: 10,
@@ -604,7 +604,7 @@ function buildMarketplaceRows() {
       bio_en: "Fixture",
       bio_ar: "Fixture",
       years_experience: 1,
-      category_slug: "home-cleaning",
+      category_slug: "babysitting",
       service_slug: "qa-booking-service-1785235277607",
       service_id: "svc-fixture",
       service_name_en: "QA Booking Service",
@@ -613,6 +613,24 @@ function buildMarketplaceRows() {
       rating_avg: 4.0,
       rating_count: 1,
       trust_score: 50,
+      avatar_url: null,
+    },
+    {
+      // Real but outside the closed beta (Issue #78): the marketplace hides it.
+      id: "cleaning-provider-1",
+      full_name: "Cleaning Provider",
+      bio_en: "Cleaning",
+      bio_ar: "Cleaning",
+      years_experience: 5,
+      category_slug: "home-cleaning",
+      service_slug: "deep-home-cleaning",
+      service_id: "svc-clean",
+      service_name_en: "Deep Home Cleaning",
+      service_name_ar: "Deep Home Cleaning",
+      hourly_rate: 100,
+      rating_avg: 4.5,
+      rating_count: 4,
+      trust_score: 70,
       avatar_url: null,
     },
   ];
@@ -1243,6 +1261,19 @@ async function handleSupabase(state, req, res) {
       state.serviceRequirementQueries += 1;
       state.log.push("serviceRequirements");
     }
+    sendJson(res, 200, []);
+    return;
+  }
+
+  // RETURNS TABLE RPC: no rows means the booking UI leaves sitter terms to the server check.
+  if (p === "/rest/v1/rpc/babysitting_provider_terms") {
+    sendJson(res, 200, []);
+    return;
+  }
+
+  // PostgREST answers a table read with no rows as [] (an object only for
+  // Accept: vnd.pgrst.object). Tables this mock does not model read as empty.
+  if (method === "GET" && p.startsWith("/rest/v1/") && !p.startsWith("/rest/v1/rpc/") && !wantsObject(req)) {
     sendJson(res, 200, []);
     return;
   }
