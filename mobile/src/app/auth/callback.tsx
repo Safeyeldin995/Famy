@@ -6,6 +6,9 @@ import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { supabase } from "@/lib/supabase";
 import { resolvePostMobileOAuthRoute } from "@/lib/auth/oauth";
+import { completeOAuthSessionFromUrl } from "@/lib/auth/oauthCallbackSession";
+import { takeIncomingAuthUrl } from "@/lib/auth/incomingAuthUrl";
+import { OAuthCallbackError } from "@/lib/auth/oauthCallbackUrl";
 import { replaceAfterLoginNavigation } from "@/lib/afterLoginNavigation";
 import { customerLandingPath, resolveWorkspace } from "@/lib/session";
 import { Button } from "@/ui/Button";
@@ -15,33 +18,34 @@ import { colors, space } from "@/ui/theme";
 /** Handles OAuth and email-confirmation links (universal link or famy://auth/callback). */
 export default function AuthCallbackScreen() {
   const { t } = useTranslation();
-  const [failed, setFailed] = useState(false);
+  const [failedKey, setFailedKey] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
+    const fail = (key = "oauth.failedBody") => {
+      if (!cancelled) setFailedKey(key);
+    };
     (async () => {
-      const initial = await Linking.getInitialURL();
-      const url = initial ?? (await new Promise<string | null>((resolve) => {
-        const sub = Linking.addEventListener("url", (e) => {
-          sub.remove();
-          resolve(e.url);
-        });
-        setTimeout(() => {
-          sub.remove();
-          resolve(null);
-        }, 500);
-      }));
+      // A link that arrived while the app was open is newer than the cold-start link.
+      const url =
+        takeIncomingAuthUrl() ??
+        (await Linking.getInitialURL()) ??
+        (await new Promise<string | null>((resolve) => {
+          const sub = Linking.addEventListener("url", (e) => {
+            sub.remove();
+            resolve(e.url);
+          });
+          setTimeout(() => {
+            sub.remove();
+            resolve(null);
+          }, 500);
+        }));
       if (cancelled) return;
-      if (url?.includes("code=") || url?.includes("access_token")) {
-        const { error } = await supabase.auth.exchangeCodeForSession(url);
-        if (error) {
-          setFailed(true);
-          return;
-        }
-      }
+      // Implicit flow: tokens in the fragment go to setSession (oauthCallbackUrl.ts).
+      await completeOAuthSessionFromUrl(url);
       const { data } = await supabase.auth.getSession();
       if (!data.session) {
-        setFailed(true);
+        fail();
         return;
       }
       const route = await resolvePostMobileOAuthRoute();
@@ -65,8 +69,8 @@ export default function AuthCallbackScreen() {
       const defaultPath =
         workspace === "provider" ? "/dashboard" : await customerLandingPath(user.id);
       await replaceAfterLoginNavigation(workspace, defaultPath);
-    })().catch(() => {
-      if (!cancelled) setFailed(true);
+    })().catch((e: unknown) => {
+      fail(e instanceof OAuthCallbackError ? e.messageKey : "oauth.failedBody");
     });
     return () => {
       cancelled = true;
@@ -75,12 +79,12 @@ export default function AuthCallbackScreen() {
 
   return (
     <SafeAreaView style={styles.safe}>
-      {failed ? (
-        <View style={styles.center}>
+      {failedKey ? (
+        <View style={styles.center} testID="oauth-callback-failed">
           <Text size="lg" weight="heavy">
             {t("oauth.failedTitle")}
           </Text>
-          <Text tone="muted">{t("oauth.failedBody")}</Text>
+          <Text tone="muted">{t(failedKey)}</Text>
           <Button label={t("oauth.backToLogin")} onPress={() => router.replace("/login")} />
         </View>
       ) : (

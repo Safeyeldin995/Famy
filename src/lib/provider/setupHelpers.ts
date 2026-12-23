@@ -84,6 +84,28 @@ export function defaultWorkingHours(): WorkingRule[] {
   // PostgreSQL extract(dow): Sunday = 0, Saturday = 6, as in pro.availability.tsx.
   return [0, 1, 2, 3, 4].map((weekday) => ({ weekday, start_time: "09:00", end_time: "17:00" }));
 }
+/**
+ * Saves the default working hours after the application is sent: one try plus
+ * one retry. Returns false when both fail; the applicant status screen then
+ * shows «حدد مواعيد عملك» because the provider still has no hours.
+ */
+export async function saveDefaultHoursWithRetry(attempt: () => Promise<void>): Promise<boolean> {
+  for (let tries = 0; tries < 2; tries += 1) {
+    try {
+      await attempt();
+      return true;
+    } catch {
+      // Try once more, then leave it to the status screen.
+    }
+  }
+  return false;
+}
+
+/** The applicant has no working hours at all (the default save after submit failed). */
+export function workingHoursMissing(rules: readonly unknown[] | null | undefined): boolean {
+  return !rules || rules.length === 0;
+}
+
 export function workingHoursState(rules: WorkingRule[], services: PackageService[]) {
   const fixed = services.filter((s) => isFixedPackage(s) && s.fixed_start_time);
   const missingPackages = fixed.filter(s => !rules.some(r =>

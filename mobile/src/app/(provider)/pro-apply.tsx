@@ -3,7 +3,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { providerHeaderShowsBack } from "@/lib/provider/providerHeaderBack";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { defaultWorkingHours } from "@shared/provider/setupHelpers";
+import { defaultWorkingHours, saveDefaultHoursWithRetry } from "@shared/provider/setupHelpers";
 import { isEgyptGovernorateCode } from "@shared/geo/egyptGovernorates";
 import {
   useElderCareAllowCompanions,
@@ -257,7 +257,9 @@ export default function ProApplyScreen() {
     } else {
       await save.mutateAsync({ section: "review", payload: { confirmed: draft.agreed } });
       await submit.mutateAsync();
-      try {
+      // The application is sent; the hours get one retry. If both fail, the
+      // status screen shows «حدد مواعيد عملك» (it sees no working hours).
+      await saveDefaultHoursWithRetry(async () => {
         const existing = await supabase
           .from("availability_rules")
           .select("id")
@@ -270,9 +272,8 @@ export default function ProApplyScreen() {
             rules: defaultWorkingHours(),
           });
         }
-      } catch {
-        // submission succeeded; hours task remains on pending home
-      }
+      });
+      await qc.invalidateQueries({ queryKey: ["provider-availability", providerId] });
       await clearSavedApplyDraft(providerId);
       router.replace("/pro-setup-home");
     }

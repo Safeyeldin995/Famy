@@ -100,6 +100,26 @@ for flow in "${FLOWS[@]}"; do
     extra_env+=(-e "MAESTRO_OTP=$code")
   fi
 
+  oauth_tokens=()
+  if [ "$flow" = "27-oauth-callback-session" ]; then
+    # A real session for the seeded customer on the loopback stack (never QA or
+    # Production: the minting script refuses any other stack).
+    if [ "$DRY_RUN" = "1" ]; then
+      oauth_tokens=(dry-run-access dry-run-refresh)
+    else
+      read -r -a oauth_tokens < <(node qa/local-ci/emulator-oauth-session.mjs 2>"$dir/mint.log") || true
+    fi
+    if [ "${#oauth_tokens[@]}" -ne 2 ]; then
+      log "could not mint the customer session for the callback link:"
+      sed 's/^/    /' "$dir/mint.log" 2>/dev/null || true
+      printf '%s\tfailed\tcould not mint a ci-local session\n' "$flow" >> "$RESULTS"
+      any_failed=1
+      continue
+    fi
+    log "minted a ci-local customer session for the callback link"
+    extra_env+=(-e "CI_OAUTH_ACCESS_TOKEN=${oauth_tokens[0]}" -e "CI_OAUTH_REFRESH_TOKEN=${oauth_tokens[1]}")
+  fi
+
   if [ "$DRY_RUN" = "1" ]; then
     log "dry run: would run maestro test with ${#extra_env[@]} env args on $file"
     printf '%s\tdry-run\t\n' "$flow" >> "$RESULTS"
@@ -134,6 +154,13 @@ for flow in "${FLOWS[@]}"; do
   # Maestro keeps failure screenshots and its debug output under ~/.maestro/tests.
   latest_debug="$(ls -td "$HOME"/.maestro/tests/*/ 2>/dev/null | head -1)"
   if [ -n "$latest_debug" ]; then cp -r "$latest_debug" "$dir/maestro-debug" 2>/dev/null || true; fi
+
+  # Keep the minted tokens out of the uploaded artifact (Maestro logs the link).
+  if [ "${#oauth_tokens[@]}" -eq 2 ]; then
+    grep -rlF -e "${oauth_tokens[0]}" -e "${oauth_tokens[1]}" "$dir" 2>/dev/null | while read -r f; do
+      sed -i -e "s|${oauth_tokens[0]}|<access-token>|g" -e "s|${oauth_tokens[1]}|<refresh-token>|g" "$f"
+    done
+  fi
 
   note=""
   if [ -s "$dir/crashes.txt" ]; then

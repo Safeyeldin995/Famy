@@ -13,7 +13,12 @@ import fs from "node:fs";
 import path from "node:path";
 import { createClient } from "@supabase/supabase-js";
 import { loadLocalCiEnv } from "./env.mjs";
-import { LOCAL_CI_EMULATOR_USERS, LOCAL_CI_STATE_DIR, LOCAL_CI_USERS } from "./fixtures.mjs";
+import {
+  LOCAL_CI_EMULATOR_USERS,
+  LOCAL_CI_STATE_DIR,
+  LOCAL_CI_USERS,
+  aliasEmailForLocalPhone,
+} from "./fixtures.mjs";
 
 loadLocalCiEnv();
 
@@ -21,12 +26,6 @@ const seed = JSON.parse(fs.readFileSync(path.resolve(LOCAL_CI_STATE_DIR, "seed.j
 const admin = createClient(process.env.LOCAL_SUPABASE_URL, process.env.LOCAL_SUPABASE_SERVICE_ROLE_KEY, {
   auth: { autoRefreshToken: false, persistSession: false },
 });
-
-/** 01000000101 → phone-201000000101@famio.local (same rule as authEmailForPhone). */
-export function aliasEmailForLocalPhone(localPhone) {
-  const digits = String(localPhone).replace(/\D/g, "").replace(/^0/, "");
-  return `phone-20${digits}@famio.local`;
-}
 
 for (const key of ["customer", "tutor"]) {
   const userId = seed.users?.[key];

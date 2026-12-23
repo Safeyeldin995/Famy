@@ -15,6 +15,8 @@ import { formatAppleFullName } from "@shared/auth/appleFullName";
 import { oauthProviderQueryParams } from "@shared/auth/oauthProviderOptions";
 import { mobileAppleSignInConfiguredFromEnv } from "./mobileAppleSignIn";
 import { startAppleAuthorizationCodeCapture } from "./appleTokenCapture";
+import { OAUTH_MISSING_TOKENS, OAuthCallbackError } from "./oauthCallbackUrl";
+import { completeOAuthSessionFromUrl } from "./oauthCallbackSession";
 import { appConfig, supabase } from "@/lib/supabase";
 
 type Extra = {
@@ -56,11 +58,6 @@ export function showAppleSignInOnMobile() {
   );
 }
 
-async function finishOAuthSessionFromRedirectUrl(redirectUrl: string) {
-  const { error } = await supabase.auth.exchangeCodeForSession(redirectUrl);
-  if (error) throw error;
-}
-
 /** Google (and Apple on Android) via system browser + deep link back into the app. */
 export async function signInWithMobileOAuthBrowser(provider: OAuthProvider) {
   const redirectTo = mobileOAuthRedirectUrl(String(appScheme()));
@@ -80,7 +77,9 @@ export async function signInWithMobileOAuthBrowser(provider: OAuthProvider) {
   if (result.type !== "success" || !result.url) {
     throw new Error(result.type === "cancel" ? "OAUTH_CANCELLED" : "OAUTH_FAILED");
   }
-  await finishOAuthSessionFromRedirectUrl(result.url);
+  if (!(await completeOAuthSessionFromUrl(result.url))) {
+    throw new OAuthCallbackError(OAUTH_MISSING_TOKENS);
+  }
 }
 
 /** Sign in with Apple on iOS using the native sheet and Supabase id_token flow. */

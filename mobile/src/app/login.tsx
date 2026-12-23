@@ -24,6 +24,7 @@ import {
   signInWithAppleNative,
   signInWithMobileOAuthBrowser,
 } from "@/lib/auth/oauth";
+import { OAuthCallbackError } from "@/lib/auth/oauthCallbackUrl";
 import { mobileEmailAuthEnabled } from "@/lib/auth/emailAuthEnabled";
 import {
   mobileAppleSignInReadyFromExtra,
@@ -270,7 +271,7 @@ export default function Login() {
       const msg = e instanceof Error ? e.message : "";
       if (msg !== "OAUTH_CANCELLED") {
         logAuthFailure("oauth", msg || "oauth_failed");
-        setError(t("oauth.failedBody"));
+        setError(t(e instanceof OAuthCallbackError ? e.messageKey : "oauth.failedBody"));
       }
     } finally {
       setOauthLoading(null);

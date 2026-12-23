@@ -3,7 +3,7 @@ import { Pressable, View } from "react-native";
 import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { missingTeachingServices } from "@/lib/provider/teachingSetup";
-import { workingHoursState } from "@shared/provider/setupHelpers";
+import { workingHoursMissing, workingHoursState } from "@shared/provider/setupHelpers";
 import { pendingHomeModel } from "@shared/provider/pendingHomeModel";
 import { useMyCredentials } from "@/lib/provider/credentialQueries";
 import { ApplySubmittedView } from "./ApplySubmittedView";
@@ -114,6 +114,7 @@ export function PendingHomeScreen({
         <ApplySubmittedView
           changesRequested={!!changesRequested || onboardingStatus === "NEEDS_CHANGES"}
           reason={provider?.review_reason_public ? String(provider.review_reason_public) : null}
+          hoursMissing={workingHoursMissing(availability.data)}
         />
       );
     } else {

@@ -1,0 +1,32 @@
+# Google sign-in, after the Google page: Supabase sends the app back to
+# famy://auth/callback with the session in the URL fragment (implicit flow).
+# The runner mints a real session for the seeded customer on the throwaway
+# stack (qa/local-ci/emulator-oauth-session.mjs) and passes the tokens in
+# CI_OAUTH_ACCESS_TOKEN and CI_OAUTH_REFRESH_TOKEN. The app starts signed out,
+# opens the callback link, and must land on the customer home.
+# A real Google account login still needs a person on a real device.
+appId: com.famy.app
+name: OAuth callback link signs the customer in
+---
+- runFlow: _first-run.yaml
+- assertVisible:
+    id: "auth-phone-input"
+- openLink: "famy://auth/callback#access_token=${CI_OAUTH_ACCESS_TOKEN}&expires_in=3600&refresh_token=${CI_OAUTH_REFRESH_TOKEN}&token_type=bearer&type=signup"
+- runFlow: _dismiss-system-dialogs.yaml
+# Android 13+ asks for notifications after sign-in.
+- runFlow:
+    when:
+      visible: "Allow"
+    commands:
+      - tapOn: "Allow"
+- extendedWaitUntil:
+    visible:
+      id: "tab-profile"
+    timeout: 30000
+- assertNotVisible:
+    id: "oauth-callback-failed"
+- extendedWaitUntil:
+    visible:
+      id: "home-door-quran"
+    timeout: 20000
+- takeScreenshot: oauth-callback-customer-home

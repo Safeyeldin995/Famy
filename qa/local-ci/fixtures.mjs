@@ -4,6 +4,12 @@
 
 export const LOCAL_CI_PASSWORD = "Famy-local-ci-2026!";
 
+/** 01000000101 → phone-201000000101@famio.local (same rule as authEmailForPhone). */
+export function aliasEmailForLocalPhone(localPhone) {
+  const digits = String(localPhone).replace(/\D/g, "").replace(/^0/, "");
+  return `phone-20${digits}@famio.local`;
+}
+
 /**
  * A run-unique test number "<prefix>1xxxxxx" for accounts a test creates.
  *

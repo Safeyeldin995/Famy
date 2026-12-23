@@ -38,6 +38,20 @@ export function ProviderPaymentBlock({
   const [rejectReason, setRejectReason] = useState("");
   const [proofError, setProofError] = useState<string | null>(null);
   const p = q.data as Record<string, unknown> | null | undefined;
+  // Never hide the payment (and the cash to collect) silently when it fails to load.
+  if (q.isError && !p) {
+    return (
+      <View style={proCard.card} testID="provider-payment-error" accessibilityLiveRegion="polite">
+        <Text tone="danger">{t("payment.providerLoadFailed")}</Text>
+        <Button
+          variant="secondary"
+          label={t("common.retry")}
+          loading={q.isFetching}
+          onPress={() => void q.refetch()}
+        />
+      </View>
+    );
+  }
   if (!p) return null;
 
   const methodType =

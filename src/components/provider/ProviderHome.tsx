@@ -40,7 +40,8 @@ export function ProHomeHello({ name, avatarUrl }: { name: string; avatarUrl?: st
 }
 
 /** Under review: one status block, nothing required, 3-step tracker, help row. */
-export function ReviewBlock() {
+/** `hoursMissing`: no working hours saved (the default hours failed after submit). */
+export function ReviewBlock({ hoursMissing = false }: { hoursMissing?: boolean } = {}) {
   const { t } = useTranslation();
   const steps = ["trackSent", "trackReview", "trackStart"] as const;
   return (
@@ -63,15 +64,31 @@ export function ReviewBlock() {
           ))}
         </ol>
       </HomeCard>
-      <HomeCard>
-        <Link to={proPath("/pro/setup/hours") as "/pro"} className="focus-ring flex min-h-14 items-center justify-between gap-3">
-          <span>
-            <span className="block text-base font-extrabold">{t("proHome.prepareTitle")}</span>
-            <span className="block text-pro-13 text-muted-foreground">{t("proHome.prepareBody")}</span>
-          </span>
-          <span className="shrink-0 text-pro-13 font-extrabold text-brand-text">{t("proHome.hoursRow")}</span>
-        </Link>
-      </HomeCard>
+      {hoursMissing ? (
+        <HomeCard>
+          <div role="status" data-testid="apply-hours-missing">
+            <h2 className="text-pro-18 font-extrabold">{t("providerApply.submitted.hoursMissingTitle")}</h2>
+            <p className="mt-2 text-base leading-relaxed">{t("providerApply.submitted.hoursMissingBody")}</p>
+            <Link
+              to={proPath("/pro/setup/hours") as "/pro"}
+              data-testid="apply-hours-set"
+              className="focus-ring mt-3 inline-flex min-h-12 items-center rounded-full bg-brand px-5 text-base font-extrabold text-brand-foreground"
+            >
+              {t("providerApply.submitted.hoursMissingAction")}
+            </Link>
+          </div>
+        </HomeCard>
+      ) : (
+        <HomeCard>
+          <Link to={proPath("/pro/setup/hours") as "/pro"} className="focus-ring flex min-h-14 items-center justify-between gap-3">
+            <span>
+              <span className="block text-base font-extrabold">{t("proHome.prepareTitle")}</span>
+              <span className="block text-pro-13 text-muted-foreground">{t("proHome.prepareBody")}</span>
+            </span>
+            <span className="shrink-0 text-pro-13 font-extrabold text-brand-text">{t("proHome.hoursRow")}</span>
+          </Link>
+        </HomeCard>
+      )}
       <HelpRow to={proPath("/pro/support")} />
     </>
   );

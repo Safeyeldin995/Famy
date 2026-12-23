@@ -45,7 +45,7 @@ import {
   useChildAgeGroups,
 } from "@/lib/provider/onboarding-queries";
 import { needsServicePrice } from "@/lib/provider/priceOptions";
-import { defaultWorkingHours } from "@/lib/provider/setupHelpers";
+import { defaultWorkingHours, saveDefaultHoursWithRetry } from "@/lib/provider/setupHelpers";
 import { useReplaceAvailability } from "@/lib/db/provider-queries";
 import { supabase } from "@/integrations/supabase/client";
 import { providerApplyBootstrapLoading } from "@/lib/provider/providerApplyBootstrap";
@@ -270,7 +270,9 @@ function ProviderApplyRoute() {
           duration: 10000,
         });
       }
-      try {
+      // The application is sent; the hours get one retry. If both fail, the
+      // status screen shows «حدد مواعيد عملك» (it sees no working hours).
+      await saveDefaultHoursWithRetry(async () => {
         const existing = await supabase
           .from("availability_rules")
           .select("id")
@@ -282,9 +284,8 @@ function ProviderApplyRoute() {
             providerId: provider.data!.id,
             rules: defaultWorkingHours(),
           });
-      } catch {
-        // Submission succeeded. The pending-home hours task remains available for setup.
-      }
+      });
+      await qc.invalidateQueries({ queryKey: ["provider-availability", provider.data!.id] });
       await navigate({ to: "/pro", replace: true });
     }
   };

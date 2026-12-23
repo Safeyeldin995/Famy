@@ -15,9 +15,12 @@ import { colors, radius, space } from "@/ui/theme";
 export function ApplySubmittedView({
   changesRequested,
   reason,
+  hoursMissing = false,
 }: {
   changesRequested: boolean;
   reason?: string | null;
+  /** No working hours saved (the default hours failed after submit). */
+  hoursMissing?: boolean;
 }) {
   const { t } = useTranslation();
   const Chevron = I18nManager.isRTL ? ChevronLeft : ChevronRight;
@@ -127,6 +130,28 @@ export function ApplySubmittedView({
           </View>
         ))}
       </View>
+
+      {hoursMissing ? (
+        <View
+          testID="apply-hours-missing"
+          style={{
+            backgroundColor: colors.warningTint,
+            borderRadius: radius.md,
+            padding: space.md,
+            gap: space.sm,
+          }}
+        >
+          <Text weight="heavy">{t("providerApply.submitted.hoursMissingTitle")}</Text>
+          <Text>{t("providerApply.submitted.hoursMissingBody")}</Text>
+          <Button
+            testID="apply-hours-set"
+            label={t("providerApply.submitted.hoursMissingAction")}
+            onPress={() =>
+              router.push({ pathname: "/pro-setup/[item]", params: { item: "hours" } })
+            }
+          />
+        </View>
+      ) : null}
 
       <View>
         <Text weight="bold">{t("providerApply.submitted.optionalTitle")}</Text>

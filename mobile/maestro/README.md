@@ -22,6 +22,7 @@ Journeys (`mobile/maestro/journeys`):
 | Flow | Checks |
 |---|---|
 | 10-first-run | splash, the 3 onboarding slides, language switch, login |
+| 27-oauth-callback-session | Google sign-in after the Google page: from a clean install, opens `famy://auth/callback#access_token=…&refresh_token=…` with a real session the runner mints for the seeded customer (`qa/local-ci/emulator-oauth-session.mjs`), and lands on the customer home. The tokens are masked in the uploaded results. A real Google account login still needs a person on a real device |
 | 11-sign-in-leading-zero | customer signs in typing `010…` with the leading 0 |
 | 12/13-sign-up | new customer, phone with leading 0, code read from the local server log |
 | 14-four-doors | Quran, music, languages, babysitting open with their own titles and list the seeded provider |
