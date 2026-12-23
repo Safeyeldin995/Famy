@@ -11,6 +11,7 @@ import { LanguageToggle } from "@/components/famio/LanguageToggle";
 import { LogOut, Menu, X, ShieldCheck } from "lucide-react";
 import { useAdminWorkQueueCounts } from "@/lib/db/admin-queries";
 import { useAdminStudentParentFlagCount } from "@/lib/db/student-parent-link-queries";
+import { usePendingCertificateQueue } from "@/lib/db/admin-provider-queues";
 import { findAdminNavLocation } from "@/components/admin/adminNavConfig";
 import { AdminNavList } from "@/components/admin/AdminNavList";
 import { AdminPageTabs } from "@/components/admin/AdminPageTabs";
@@ -46,7 +47,12 @@ function AdminShellBody({ children, mfaPassed }: { children: ReactNode; mfaPasse
   // Admin RPCs 403 until the session is aal2, so the counts wait for the MFA gate.
   const queue = useAdminWorkQueueCounts({ enabled: mfaPassed });
   const studentParentFlags = useAdminStudentParentFlagCount({ enabled: mfaPassed });
-  const badges = useAdminNavBadges(queue.data, studentParentFlags.data ?? 0);
+  const certificates = usePendingCertificateQueue({ enabled: mfaPassed });
+  const badges = useAdminNavBadges(
+    queue.data,
+    studentParentFlags.data ?? 0,
+    certificates.data?.length ?? 0,
+  );
 
   useEffect(() => {
     setMenuOpen(false);

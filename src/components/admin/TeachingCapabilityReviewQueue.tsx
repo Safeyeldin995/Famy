@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { adminErrorText } from "@/lib/admin/adminErrorText";
 import { toast } from "sonner";
 import { useAdminTeachingCapabilities } from "@/lib/db/teaching-queries";
 import { useAdminReviewTeachingGroup } from "@/lib/db/teaching-group-queries";
@@ -106,9 +107,15 @@ export function teachingGroupDecision(rows: ProviderTeachingCapabilityRow[]): It
 export function TeachingCapabilityReviewQueue({
   providerId,
   canReview = false,
+  lockedServiceIds,
 }: {
   providerId: string;
   canReview?: boolean;
+  /**
+   * Services that are rejected, paused or removed: their groups keep their status
+   * and are not decided here (accepting one would approve a group of a rejected service).
+   */
+  lockedServiceIds?: ReadonlySet<string>;
 }) {
   const { t } = useTranslation();
   const lang = currentLang() === "ar" ? "ar" : "en";
@@ -148,7 +155,8 @@ export function TeachingCapabilityReviewQueue({
                   done?.();
                   toast.success(t("teaching.reviewSaved"));
                 },
-                onError: () => toast.error(t("common.somethingWentWrong")),
+                onError: (error) =>
+                  toast.error(adminErrorText(t, error, t("common.somethingWentWrong"))),
               },
             );
 
@@ -163,7 +171,9 @@ export function TeachingCapabilityReviewQueue({
               )}`}
               reason={group.first.review_note}
               decision={teachingGroupDecision(group.rows)}
-              canDecide={canReview || pending.length > 0}
+              canDecide={
+                !lockedServiceIds?.has(group.first.service_id) && (canReview || pending.length > 0)
+              }
               busy={review.isPending}
               onAccept={() => decide("approved")}
               onReject={(note, done) => decide("rejected", note, done)}

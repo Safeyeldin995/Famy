@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { isClosedBetaCategorySlug, isLiveCategoryRow } from "@/lib/catalog/closedBetaCategories";
 import { isQaCatalogService, isQaFixtureName } from "@/lib/catalog/qaCatalog";
+import { REVIEW_ROUND_START_STATUSES, reviewRoundStart } from "@/lib/provider/changesHomeModel";
 
 export type OnboardingStatus =
   "DRAFT" | "SUBMITTED" | "UNDER_REVIEW" | "NEEDS_CHANGES" | "APPROVED" | "REJECTED" | "SUSPENDED";
@@ -113,7 +114,7 @@ export function useMySavedSelections(providerId: string | undefined) {
       const [servicesRes, zonesRes] = await Promise.all([
         supabase
           .from("provider_services")
-          .select("service_id, status, price_override")
+          .select("service_id, status, price_override, reviewed_at")
           .eq("provider_id", providerId!),
         supabase.from("zone_providers").select("zone_id").eq("provider_id", providerId!),
       ]);
@@ -123,6 +124,29 @@ export function useMySavedSelections(providerId: string | undefined) {
         services: servicesRes.data ?? [],
         zones: zonesRes.data ?? [],
       };
+    },
+  });
+}
+
+/**
+ * When the current review round began: the latest submission or approval
+ * (provider_onboarding_events, readable by the provider). Rows the admin
+ * rejected before it are not highlighted again (rejectedReviewSections).
+ */
+export function useReviewRoundStart(providerId: string | undefined, enabled = true) {
+  return useQuery({
+    enabled: !!providerId && enabled,
+    queryKey: ["provider-review-round-start", providerId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("provider_onboarding_events")
+        .select("new_status, created_at")
+        .eq("provider_id", providerId!)
+        .in("new_status", [...REVIEW_ROUND_START_STATUSES])
+        .order("created_at", { ascending: false })
+        .limit(1);
+      if (error) throw error;
+      return reviewRoundStart(data ?? []);
     },
   });
 }

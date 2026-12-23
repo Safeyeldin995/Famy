@@ -4,10 +4,16 @@ import { AdminPage } from "@/components/admin/AdminPage";
 import { AdminLink as Link } from "@/components/admin/AdminNavigation";
 import { AdminBabysittingDetails } from "@/components/admin/AdminBabysittingDetails";
 import { memberAgeTranslation } from "@/lib/familyMemberAge";
-import { getRouteApi } from "@tanstack/react-router";
+import { getRouteApi, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
+import { useUrlBackedText } from "@/lib/admin/useUrlBackedText";
+import {
+  bookingStatusFromSearch,
+  searchForBookingStatus,
+  type AdminBookingsSearch,
+} from "@/lib/admin/adminBookingsSearch";
 import { paymentStatusLabel } from "@/lib/settlement/moneyText";
 import {
   useAdminBookingById,
@@ -348,48 +354,47 @@ function FamilyMemberSnapshot({ member }: { member: any }) {
   );
 }
 
-export function AdminBookings({
-  search,
-}: {
-  search: {
-    status?: string;
-    statuses?: string;
-    booking?: string;
-    filter?: string;
-    day?: AdminBookingDay;
-    dayField?: AdminBookingDayField;
-  };
-}) {
+export function AdminBookings({ search }: { search: AdminBookingsSearch }) {
   const { t, i18n } = useTranslation();
-  const [status, setStatus] = useState<string>(
-    search.filter
-      ? search.filter
-      : search.statuses
-        ? "problems"
-        : (search.status ?? ""),
-  );
-  const [categorySlug, setCategorySlug] = useState<HomeCategoryId | "">("");
+  const navigate = useNavigate();
+  // Every filter is read from the URL, so opening a booking from global search or
+  // clicking «الحجوزات» in the sidebar while the page is open updates the list.
+  const setSearch = (patch: Partial<AdminBookingsSearch>) =>
+    void navigate({
+      to: "/admin/bookings",
+      search: ((prev: AdminBookingsSearch) => ({ ...prev, ...patch })) as never,
+      replace: true,
+    });
+  const status = bookingStatusFromSearch(search);
+  const setStatus = (next: string) => setSearch(searchForBookingStatus(next));
   const categoriesQ = useAdminCategories();
   const doorSlugs = visibleHomeDoors((categoriesQ.data ?? []).map((row) => row.slug));
-  const [day, setDay] = useState<AdminBookingDay | "">(search.day ?? "");
+  const categorySlug: HomeCategoryId | "" = doorSlugs.includes(search.category as HomeCategoryId)
+    ? (search.category as HomeCategoryId)
+    : "";
+  const setCategorySlug = (next: HomeCategoryId | "") => setSearch({ category: next || undefined });
+  const day: AdminBookingDay | "" = search.day ?? "";
+  const setDay = (next: AdminBookingDay | "") => setSearch({ day: next || undefined });
   const dayField: AdminBookingDayField = search.dayField ?? "start_at";
   const range = useMemo(
     () => (day ? { field: dayField, ...adminBookingDayRange(day) } : undefined),
     [day, dayField],
   );
-  const [query, setQuery] = useState(search.booking ?? "");
-  const [debouncedQuery, setDebouncedQuery] = useState(query);
+  const debouncedQuery = search.booking ?? "";
+  const [query, setQuery] = useUrlBackedText(debouncedQuery, (value) =>
+    setSearch({ booking: value || undefined }),
+  );
   const [page, setPage] = useState(0);
-  useEffect(() => {
-    const id = window.setTimeout(() => setDebouncedQuery(query), 300);
-    return () => window.clearTimeout(id);
-  }, [query]);
   useEffect(() => {
     setPage(0);
   }, [debouncedQuery, status, day, categorySlug]);
   const pinnedId = /^[0-9a-f-]{36}$/i.test(search.booking ?? "") ? search.booking : undefined;
   const pinnedQ = useAdminBookingById(pinnedId);
   const [expanded, setExpanded] = useState<string | null>(pinnedId ?? null);
+  // A booking opened from global search while the list is open unfolds too.
+  useEffect(() => {
+    if (pinnedId) setExpanded(pinnedId);
+  }, [pinnedId]);
   const [cancelId, setCancelId] = useState<string | null>(null);
   const attention = status === "lifecycle_attention";
   const attentionQ = useLifecycleAttentionBookingIds();

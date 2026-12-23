@@ -24,6 +24,7 @@ const CODE_KEYS: Array<[RegExp, string]> = [
   [/WALLET_BOOKING_MISMATCH/, "adminErrors.bookingMismatch"],
   [/PROVIDER_SERVICE_INELIGIBLE: Elder care/, "adminErrors.elderCareNotVerified"],
   [/PROVIDER_SERVICE_INACTIVE/, "adminErrors.serviceInactive"],
+  [/TEACHING_SERVICE_NOT_REVIEWABLE/, "adminReview.errors.teachingServiceInactive"],
   [/not completed all mandatory requirements for this service/i, "adminErrors.serviceRequirementsMissing"],
   [/Tutoring service requests require at least one subject/i, "adminErrors.tutoringSubjectsMissing"],
   [/ELDER_CARE_(?:COMPANION|TYPE)_PRICE_OUT_OF_RANGE/, "adminErrors.elderCarePriceOutOfRange"],

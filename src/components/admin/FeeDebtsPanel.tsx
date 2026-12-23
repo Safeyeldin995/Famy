@@ -56,12 +56,16 @@ export function FeeDebtsPanel() {
 
   if (q.isError)
     return <AdminQueryError message={t("admin.feeDebts.loadError")} onRetry={() => q.refetch()} />;
-  if (q.isLoading) return <p className="text-sm text-muted-foreground">{t("adminOps.loading")}</p>;
+  // isPending, not isLoading: a query that has no data yet but is not fetching
+  // (paused offline, or waiting to retry) is still loading, never "nothing to show".
   const data = q.data;
-  if (
-    !data ||
-    (data.settlements.length === 0 && data.debts.length === 0 && data.overpaid.length === 0)
-  )
+  if (q.isPending || !data)
+    return (
+      <p role="status" data-testid="fee-debts-loading" className="text-sm text-muted-foreground">
+        {t("adminOps.loading")}
+      </p>
+    );
+  if (data.settlements.length === 0 && data.debts.length === 0 && data.overpaid.length === 0)
     return <p className="text-sm text-muted-foreground">{t("admin.feeDebts.empty")}</p>;
 
   const fail = () => toast.error(t("admin.feeDebts.failed"));

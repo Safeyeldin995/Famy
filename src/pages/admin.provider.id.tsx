@@ -51,11 +51,14 @@ import {
   ServicesReview,
 } from "@/components/admin/providers/ServicesReview";
 import {
-  allRequiredAccepted,
   documentName,
+  excludedFromApproval,
+  itemsAllowApproval,
   sortDocuments,
+  unsentRejections,
   type DecisionItem,
 } from "@/components/admin/providers/reviewItems";
+import { UnsentChangesGuard } from "@/components/admin/providers/UnsentChangesGuard";
 import { providerStatusTone } from "@/components/admin/providers/providerStatus";
 import {
   deriveAdminApprovalDecision,
@@ -66,6 +69,15 @@ import {
 import { currentLang } from "@/lib/i18n";
 
 const routeApi = getRouteApi("/admin/provider/$id");
+/** The group's latest decision time (its rows are decided together). */
+function latestReviewedAt(rows: Array<{ reviewed_at?: string | null }>): string | null {
+  let latest: string | null = null;
+  for (const row of rows) {
+    if (row.reviewed_at && (latest == null || Date.parse(row.reviewed_at) > Date.parse(latest)))
+      latest = row.reviewed_at;
+  }
+  return latest;
+}
 /** Long values get two columns so they are not broken mid-word. */
 const WIDE_FACTS = new Set(["email", "address", "previous"]);
 type ReviewPayload = {
@@ -196,12 +208,14 @@ export function AdminProvider({ id }: { id: string }) {
       name: documentName(t, document),
       decision: documentDecision(document.status),
       reason: document.rejected_reason,
+      decidedAt: document.reviewed_at,
     })),
     ...decidedServices.map((row) => ({
       kind: "service" as const,
       name: serviceName(row.service),
       decision: serviceDecision(row.status),
       reason: row.rejection_reason,
+      decidedAt: row.reviewed_at,
     })),
     // A rejected service already carries its groups' rejection: list it once.
     // Groups of a paused or removed service are left out with it.
@@ -212,6 +226,7 @@ export function AdminProvider({ id }: { id: string }) {
         name: teachingGroupLabel(t, group, lang),
         decision: teachingGroupDecision(group.rows),
         reason: group.first.review_note,
+        decidedAt: latestReviewedAt(group.rows),
       })),
     ...certificates.map((certificate) => ({
       kind: "certificate" as const,
@@ -234,9 +249,18 @@ export function AdminProvider({ id }: { id: string }) {
             items: rejected.map((item) => item.name).join(t("adminReview.listComma")),
           })
         : t("adminReview.askChangesCount", { count: rejected.length });
-  // Every submitted item must be accepted and the provider-side requirements complete.
+  // Partial approval (PO, December 2026): the profile is complete, the identity
+  // documents are accepted, nothing is pending and at least one service is
+  // accepted. Rejected services and teaching groups stay rejected.
   const canApprove =
-    decision.canApprove && !teaching.isLoading && !teaching.isError && allRequiredAccepted(items);
+    decision.canApprove && !teaching.isLoading && !teaching.isError && itemsAllowApproval(items);
+  const excluded = excludedFromApproval(items);
+  // Per-item rejections reach the provider only with «اطلب تعديل» (it moves the
+  // application to NEEDS_CHANGES, where the provider can edit). Only items
+  // rejected since the provider's latest submission count: an item still
+  // rejected from an earlier round was in that round's change request.
+  const submittedAt = p.resubmitted_at ?? p.submitted_at;
+  const unsentChanges = canReview && unsentRejections(items, submittedAt).length > 0;
   const completionCodes =
     payload.completion?.missing ?? Object.values(payload.completion?.errors ?? {});
   const missing = completionCodes.map((code) => {
@@ -250,7 +274,6 @@ export function AdminProvider({ id }: { id: string }) {
   const statusLabel = status
     ? String(t("pro.onboardingWizard.status." + status, status))
     : String(t("admin.provider.approvalReview.statusUnknown"));
-  const submittedAt = p.resubmitted_at ?? p.submitted_at;
   const waitingHours = submittedAt
     ? Math.max(0, Math.floor((Date.now() - new Date(submittedAt).getTime()) / 3600000))
     : null;
@@ -362,6 +385,35 @@ export function AdminProvider({ id }: { id: string }) {
         />
       </header>
 
+      {unsentChanges ? (
+        <div
+          role="status"
+          data-testid="unsent-change-request"
+          className="sticky top-2 z-10 flex flex-wrap items-center gap-3 rounded-[18px] border border-amber-300 bg-amber-50 p-4 text-amber-950 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-50"
+        >
+          <div className="min-w-0 flex-1 basis-60">
+            <p className="text-[15px] font-bold">{t("adminReview.unsentChanges")}</p>
+            <p className="text-[13px]">
+              {/* Approving without them is offered only when approval is possible. */}
+              {t(
+                canApprove ? "adminReview.unsentChangesHintCanApprove" : "adminReview.unsentChangesHint",
+              )}
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={sectionReview.isPending}
+            onClick={() => setRequestingChanges(true)}
+            className={secondary}
+          >
+            {t("adminReview.sendChangeRequest")}
+          </button>
+        </div>
+      ) : null}
+      <UnsentChangesGuard
+        active={unsentChanges && !sectionReview.isPending && !approveAll.isPending}
+      />
+
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
         {/* Teaching groups and certificates load after the provider: busy until every item is listed. */}
         <div
@@ -425,7 +477,11 @@ export function AdminProvider({ id }: { id: string }) {
             openDocument={openDocument}
           />
           <ServicesReview provider={p} canReview={canReview} />
-          <TeachingCapabilityReviewQueue providerId={id} canReview={canReview} />
+          <TeachingCapabilityReviewQueue
+            providerId={id}
+            canReview={canReview}
+            lockedServiceIds={skippedServiceIds}
+          />
           <AdminProviderCredentials providerId={id} />
           {payload.references?.length ? (
             <ReviewCard
@@ -578,7 +634,23 @@ export function AdminProvider({ id }: { id: string }) {
       <AdminConfirmModal
         open={confirmAll}
         title={t("adminReview.approveTitle", { name })}
-        body={t("adminReview.approveBody")}
+        body={
+          excluded.length ? (
+            <>
+              <p>{t("adminReview.approveBody")}</p>
+              <p data-testid="approve-excluded" className="mt-2 font-bold">
+                {t("adminReview.approveWithout", {
+                  items: excluded.map((item) => item.name).join(t("adminReview.listComma")),
+                })}
+              </p>
+              <p className="mt-1 text-[13px] text-muted-foreground">
+                {t("adminReview.approveWithoutHint")}
+              </p>
+            </>
+          ) : (
+            t("adminReview.approveBody")
+          )
+        }
         confirmLabel={t("adminReview.approveApplication")}
         busy={approveAll.isPending}
         onCancel={() => setConfirmAll(false)}

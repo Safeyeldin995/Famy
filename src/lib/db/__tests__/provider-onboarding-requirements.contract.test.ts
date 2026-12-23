@@ -402,7 +402,24 @@ describe("nursing rule follows the selected elder-care service", () => {
   });
 });
 
-// admin_approve_provider_application_all (20261217090000): one atomic decision.
+/**
+ * The admin's own decisions before «اعتماد الطلب» (20261224100000): accept every
+ * pending document, then every pending service, then every pending teaching
+ * group, through the RPCs the review page calls. Run as the signed-in admin.
+ */
+const DECIDE_ALL_STATEMENTS = (providerId: string) => [
+  `SELECT public.admin_review_provider_document(d.id, 'approved', NULL, NULL)
+     FROM public.provider_documents d WHERE d.provider_id = '${providerId}' AND d.status = 'pending'`,
+  `SELECT public.admin_set_provider_service_status(ps.id, 'approved', NULL)
+     FROM public.provider_services ps WHERE ps.provider_id = '${providerId}' AND ps.status = 'pending'`,
+  `SELECT public.admin_review_teaching_group(array_agg(c.id ORDER BY c.id), 'approved', NULL)
+     FROM public.provider_teaching_capabilities c
+    WHERE c.provider_id = '${providerId}' AND c.status = 'pending'
+    GROUP BY c.service_id, c.subject_id, c.curriculum_id, c.session_duration_min, c.session_price`,
+];
+const DECIDE_ALL_SQL = (providerId: string) => DECIDE_ALL_STATEMENTS(providerId).join(";\n");
+
+// admin_approve_provider_application_all (20261217090000, approval rule 20261224100000).
 describe("approve-all applies every pending item of the application at once", () => {
   const admin = "00000000-0000-0000-0000-000000008945";
   const other = "00000000-0000-0000-0000-000000008946";
@@ -433,7 +450,7 @@ describe("approve-all applies every pending item of the application at once", ()
     await setStatus("SUBMITTED");
   });
 
-  async function approveAll() {
+  async function asAdmin<T>(sql: string): Promise<T[]> {
     await db.exec("SAVEPOINT admin_call");
     try {
       await db.query("SELECT set_config('request.jwt.claim.sub',$1,true)", [admin]);
@@ -443,17 +460,25 @@ describe("approve-all applies every pending item of the application at once", ()
         [admin],
       );
       await db.exec("SET LOCAL ROLE authenticated");
-      const { rows } = await db.query<{ r: Record<string, number> }>(
-        `SELECT public.admin_approve_provider_application_all('${provider}') AS r`,
-      );
+      const { rows } = await db.query<T>(sql);
       await db.exec("RESET ROLE; RELEASE SAVEPOINT admin_call");
-      return rows[0].r;
+      return rows;
     } catch (error) {
       await db.exec("ROLLBACK TO SAVEPOINT admin_call; RELEASE SAVEPOINT admin_call");
       throw error;
     } finally {
       await db.query("SELECT set_config('request.jwt.claim.sub','',true)");
     }
+  }
+  async function approveAll() {
+    const rows = await asAdmin<{ r: Record<string, number> }>(
+      `SELECT public.admin_approve_provider_application_all('${provider}') AS r`,
+    );
+    return rows[0].r;
+  }
+  /** What the review page does first: accept every pending item through its own RPC. */
+  async function acceptEveryItem() {
+    for (const statement of DECIDE_ALL_STATEMENTS(provider)) await asAdmin(statement);
   }
 
   async function statuses(providerId: string) {
@@ -467,9 +492,24 @@ describe("approve-all applies every pending item of the application at once", ()
     };
   }
 
-  it("approves the provider, documents, services and teaching groups in one call", async () => {
+  it("refuses while any item is pending and changes nothing (20261224100000)", async () => {
+    await expect(approveAll()).rejects.toMatchObject({
+      code: "23514",
+      message: expect.stringMatching(/must be accepted or rejected before approval/),
+      hint: "items_pending",
+    });
+    expect(await statuses(provider)).toEqual({
+      provider: "SUBMITTED",
+      documents: ["pending", "pending"],
+      services: ["pending", "pending"],
+      groups: ["pending"],
+    });
+  });
+
+  it("approves the provider once the admin has accepted every item", async () => {
+    await acceptEveryItem();
     const result = await approveAll();
-    expect(result).toEqual({ approved_documents: 2, approved_services: 2, approved_teaching_groups: 1 });
+    expect(result).toEqual({ approved_documents: 0, approved_services: 0, approved_teaching_groups: 0 });
     expect(await statuses(provider)).toEqual({
       provider: "APPROVED",
       documents: ["approved", "approved"],
@@ -483,6 +523,7 @@ describe("approve-all applies every pending item of the application at once", ()
   });
 
   it("approves nothing the provider did not submit", async () => {
+    await acceptEveryItem();
     await approveAll();
     expect(await statuses(otherProvider)).toEqual({
       provider: "DRAFT",
@@ -543,7 +584,16 @@ describe("approve-all on an elder-care applicant", () => {
     }
   }
   it("a complete companion applicant (with gender) is approved with the service", async () => {
-    expect(await approveAll()).toEqual({ approved_documents: 2, approved_services: 1, approved_teaching_groups: 0 });
+    // The admin accepts the documents, then the service (its nurse check reads the documents).
+    await db.exec("SAVEPOINT decide");
+    await db.query(
+      "SELECT set_config('request.jwt.claims', json_build_object('sub',$1::text,'role','authenticated','aal','aal2')::text, true), set_config('request.jwt.claim.sub',$1,true), set_config('request.jwt.claim.aal','aal2',true)",
+      [admin],
+    );
+    await db.exec("SET LOCAL ROLE authenticated");
+    await db.exec(DECIDE_ALL_SQL(provider));
+    await db.exec("RESET ROLE; RELEASE SAVEPOINT decide");
+    expect(await approveAll()).toEqual({ approved_documents: 0, approved_services: 0, approved_teaching_groups: 0 });
     const { rows } = await db.query<{ p: string; s: string }>(
       `SELECT p.onboarding_status::text AS p, ps.status::text AS s FROM public.providers p
        JOIN public.provider_services ps ON ps.provider_id = p.id WHERE p.id = '${provider}'`,

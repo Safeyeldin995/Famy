@@ -83,10 +83,15 @@ test.describe.serial("provider credentials", () => {
 
   test("admin verifies the certificate from the provider page", async ({ browser }) => {
     const { context, page, errors } = await openAs(browser, "admin");
-    await page.goto("/admin/providers");
-    const alerts = page.getByTestId("admin-provider-alerts");
-    await alerts.getByRole("button").click();
-    await alerts.getByRole("link", { name: /TEFL/ }).click();
+    // Certificates waiting for review have their own tab under «مقدمو الخدمة».
+    await page.goto("/admin/providers?queue=pending_certificates");
+    await page
+      .getByRole("main")
+      .getByTestId("admin-row")
+      .filter({ hasText: "TEFL", visible: true })
+      .first()
+      .getByRole("link")
+      .click();
     const section = page.getByRole("region", { name: "التعليم والخبرة والشهادات" });
     await expect(section).toBeVisible();
     await section.getByRole("button", { name: "قبول", exact: true }).click();

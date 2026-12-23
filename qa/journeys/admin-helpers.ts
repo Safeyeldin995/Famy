@@ -141,10 +141,75 @@ function must<T>(result: { data: T; error: { message: string } | null }, what: s
   return result.data;
 }
 
-/** A fresh provider, approved by the admin through the same RPC the review page uses. */
+/**
+ * The admin's own decisions on an application, through the RPCs the review page
+ * calls: every pending document accepted, then every pending service (rejected
+ * with its reason when listed in `reject`, by service id), then every pending
+ * subject group of an accepted service. Approve-all refuses while anything is
+ * still pending (20261224100000).
+ */
+export async function decidePendingItems(providerId: string, reject: Record<string, string> = {}) {
+  const admin = authenticatedClient("admin");
+  const call = async (fn: string, args: Record<string, unknown>) => {
+    const { error } = await admin.rpc(fn as never, args as never);
+    if (error) throw new Error(`${fn}: ${error.message}`);
+  };
+  const docs = must(
+    await db.from("provider_documents").select("id").eq("provider_id", providerId).eq("status", "pending"),
+    "pending documents",
+  )!;
+  for (const doc of docs) {
+    await call("admin_review_provider_document", { p_document_id: doc.id, p_status: "approved" });
+  }
+  const services = must(
+    await db
+      .from("provider_services")
+      .select("id, service_id")
+      .eq("provider_id", providerId)
+      .eq("status", "pending"),
+    "pending services",
+  )!;
+  for (const row of services) {
+    const reason = reject[row.service_id];
+    await call("admin_set_provider_service_status", {
+      p_id: row.id,
+      p_status: reason ? "rejected" : "approved",
+      p_reason: reason ?? null,
+    });
+  }
+  const approved = new Set(
+    must(
+      await db
+        .from("provider_services")
+        .select("service_id")
+        .eq("provider_id", providerId)
+        .eq("status", "approved"),
+      "approved services",
+    )!.map((row) => row.service_id),
+  );
+  const groups = must(
+    await db
+      .from("provider_teaching_capabilities")
+      .select("id, service_id, subject_id, curriculum_id, session_duration_min, session_price")
+      .eq("provider_id", providerId)
+      .eq("status", "pending"),
+    "pending subject groups",
+  )!;
+  const byGroup = new Map<string, string[]>();
+  for (const row of groups.filter((g) => approved.has(g.service_id))) {
+    const key = [row.service_id, row.subject_id, row.curriculum_id, row.session_duration_min, row.session_price].join("|");
+    byGroup.set(key, [...(byGroup.get(key) ?? []), row.id]);
+  }
+  for (const ids of byGroup.values()) {
+    await call("admin_review_teaching_group", { p_ids: ids, p_status: "approved", p_review_note: null });
+  }
+}
+
+/** A fresh provider, approved by the admin through the same RPCs the review page uses. */
 export async function approvedProvider(label: string) {
   const account = await newProviderAccount(label);
   const application = await submitInHomeAndTeachingApplication(account);
+  await decidePendingItems(application.providerId);
   const { error } = await authenticatedClient("admin").rpc(
     "admin_approve_provider_application_all",
     { p_provider_id: application.providerId },
@@ -287,4 +352,71 @@ export async function seedSessionReview(undo: ReturnType<typeof cleanupStack>) {
     "session review",
   )!;
   undo.add(() => db.from("online_session_admin_reviews").delete().eq("id", row.id));
+}
+
+/** A pending document uploaded by an approved provider (counted in «مستندات للمراجعة»). */
+export async function seedPendingDocument(undo: ReturnType<typeof cleanupStack>) {
+  const path = `${seed.providerId}/admin-pending-${randomUUID()}.jpg`;
+  must(
+    await db.from("provider_documents").insert({
+      provider_id: seed.providerId,
+      type: "criminal_record",
+      status: "pending",
+      storage_path: path,
+    }),
+    "pending document",
+  );
+  undo.add(() => db.from("provider_documents").delete().eq("storage_path", path));
+}
+
+/** A new subject group waiting for approval from an approved tutor («مواد للمراجعة»). */
+export async function seedPendingTeachingGroup(undo: ReturnType<typeof cleanupStack>) {
+  const { providerId } = await approvedProvider("badge-teaching");
+  const approved = must(
+    await db
+      .from("provider_teaching_capabilities")
+      .select("service_id, subject_id, curriculum_id, session_duration_min, session_price")
+      .eq("provider_id", providerId)
+      .eq("status", "approved")
+      .limit(1)
+      .single(),
+    "approved group",
+  )!;
+  const level = must(
+    await db.from("teaching_levels").select("id").eq("code", "g8").single(),
+    "level g8",
+  )!;
+  const row = must(
+    await db
+      .from("provider_teaching_capabilities")
+      .insert({ ...approved, provider_id: providerId, level_id: level.id, session_price: 450, status: "pending" })
+      .select("id")
+      .single(),
+    "pending group",
+  )!;
+  undo.add(() => db.from("provider_teaching_capabilities").delete().eq("id", row.id));
+  return providerId;
+}
+
+/** A pending certificate of a provider («شهادات للمراجعة», unless the application is in review). */
+export async function seedPendingCertificate(
+  undo: ReturnType<typeof cleanupStack>,
+  providerId: string,
+  title: string,
+) {
+  const row = must(
+    await db
+      .from("provider_certificates")
+      .insert({
+        provider_id: providerId,
+        title,
+        issuer: "جهة تدريب محلية",
+        file_path: `${providerId}/certificate-${randomUUID()}.pdf`,
+        status: "pending",
+      })
+      .select("id")
+      .single(),
+    "pending certificate",
+  )!;
+  undo.add(() => db.from("provider_certificates").delete().eq("id", row.id));
 }

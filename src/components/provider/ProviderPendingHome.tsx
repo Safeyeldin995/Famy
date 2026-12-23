@@ -4,7 +4,13 @@ import { missingTeachingServices } from "@/lib/provider/teachingSetupStatus";
 import { useState } from "react";
 import { StickyCta } from "@/components/famio/StickyCta";
 import { useProviderSubmittable } from "@/lib/provider/useProviderSubmittable";
-import { changesHomeModel, submissionErrors, type SubmitCompletion } from "@/lib/provider/changesHomeModel";
+import {
+  changesHomeModel,
+  rejectedReviewSections,
+  submissionErrors,
+  type ReviewCodes,
+  type SubmitCompletion,
+} from "@/lib/provider/changesHomeModel";
 import { Link } from "@tanstack/react-router";
 import {
   Baby,
@@ -24,6 +30,7 @@ import {
   useOnboardingSnapshot,
   useMyReferences,
   useMySavedSelections,
+  useReviewRoundStart,
   usePhase1Services,
   useSubmitOnboarding,
 } from "@/lib/provider/onboarding-queries";
@@ -67,7 +74,7 @@ export function PendingHomeView({
   avatarUrl?: string;
   hoursHint?: string;
   hoursWarning?: string;
-  changes?: { reason?: string | null; reasonCode?: string | null; completion?: SubmitCompletion; onSubmit: () => Promise<void> };
+  changes?: { reason?: string | null; reasonCode?: ReviewCodes; completion?: SubmitCompletion; onSubmit: () => Promise<void> };
 }) {
   const { t, i18n } = useTranslation();
   const firstName = fullName.trim().split(/\s+/)[0];
@@ -155,7 +162,8 @@ function LivePendingHome({ providerId, changesRequested, reviewReason, reviewCod
   const subjects = useMyTeachingCapabilities(providerId);
   const availability = useProviderAvailability(providerId);
   const credentials = useMyCredentials(providerId);
-  const queries = [snapshot, refs, selections, services, subjects, availability, credentials, ...(changesRequested ? [completion] : [])];
+  const roundStart = useReviewRoundStart(providerId, changesRequested);
+  const queries = [snapshot, refs, selections, services, subjects, availability, credentials, ...(changesRequested ? [completion, roundStart] : [])];
   if (queries.some((q) => q.isError))
     return <QueryError onRetry={() => queries.forEach((q) => void q.refetch())} />;
   if (queries.some((q) => !q.isSuccess)) return null;
@@ -181,7 +189,7 @@ function LivePendingHome({ providerId, changesRequested, reviewReason, reviewCod
   const hours = workingHoursState(availability.data!, selected);
   return (
     <PendingHomeView
-      changes={changesRequested ? { reason: reviewReason, reasonCode: reviewCode, completion: completion.data, onSubmit: async () => { await submit.mutateAsync(); } } : undefined}
+      changes={changesRequested ? { reason: reviewReason, reasonCode: [reviewCode, ...rejectedReviewSections({ services: selections.data!.services, teaching: subjects.data, roundStart: roundStart.data })], completion: completion.data, onSubmit: async () => { await submit.mutateAsync(); } } : undefined}
       hoursWarning={hours.missingPackages.map(service => service.fixed_start_time?.slice(0, 5) === "18:00" && service.duration_min === 360 ? t("providerHoursFix.nightConflict") : t("providerHoursFix.packageConflict", { start: timeChoiceLabel(service.fixed_start_time!, i18n.language), end: timeChoiceLabel(packageEndTime(service), i18n.language) })).join(" · ")}
       hoursHint={hours.needsNight ? "providerSetup.nightHint" : hours.isDefault ? "providerSetup.defaultHoursHint" : "providerSetup.hoursHint"}
       fullName={data.profile?.full_name ?? ""}

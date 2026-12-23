@@ -355,7 +355,7 @@ describe("provider lifecycle (migration replay)", () => {
     expect(oldCommission).toBe(beforePrice?.price_commission_amount ?? null);
   });
 
-  it("admin approve-all only approves pending pieces", async () => {
+  it("admin approve-all refuses while a service is pending, then approves what the admin decided", async () => {
     const seed = await seedDraftProvider(db);
     await fillOnboardingSections(db, IDS.zone, seed.serviceId);
     await submitOnboarding(db);
@@ -396,9 +396,10 @@ describe("provider lifecycle (migration replay)", () => {
       );
     });
 
+    // The admin decides every submitted document first, as the review page requires.
     const docs = await queryRows<{ id: string }>(
       db,
-      `SELECT id FROM public.provider_documents WHERE provider_id = $1 AND type IN ('id_card_front', 'id_card_back')`,
+      `SELECT id FROM public.provider_documents WHERE provider_id = $1 AND status = 'pending'`,
       [IDS.provider],
     );
     await asUser(db, IDS.adminUser, async () => {
@@ -411,6 +412,21 @@ describe("provider lifecycle (migration replay)", () => {
       }
     });
 
+    // The approval rule (20261224100000): approve-all never decides a pending item itself.
+    const refused = await tryAsUser(
+      db,
+      IDS.adminUser,
+      `SELECT public.admin_approve_provider_application_all($1)`,
+      [IDS.provider],
+    );
+    expect(refused.ok).toBe(false);
+    expect(refused.error).toMatch(/must be accepted or rejected before approval/);
+
+    await asUser(db, IDS.adminUser, async () => {
+      await queryRows(db, `SELECT public.admin_set_provider_service_status($1, 'approved', NULL)`, [
+        pendingPs[0]?.id,
+      ]);
+    });
     const result = await asUser(db, IDS.adminUser, async () =>
       queryRows<{ result: { approved_services: number } }>(
         db,
@@ -418,7 +434,7 @@ describe("provider lifecycle (migration replay)", () => {
         [IDS.provider],
       ),
     );
-    expect(result[0]?.result?.approved_services).toBe(1);
+    expect(result[0]?.result?.approved_services).toBe(0);
 
     const statuses = await queryRows<{ service_id: string; status: string }>(
       db,
