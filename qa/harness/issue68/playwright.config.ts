@@ -2,7 +2,8 @@ import { defineConfig, devices } from "@playwright/test";
 
 const PORT = 8100;
 const BASE_URL = `http://127.0.0.1:${PORT}`;
-const useChromium = process.env.ISSUE68_BROWSER === "chromium";
+// Chrome by default, as in the issue70 harness; set ISSUE68_BROWSER=msedge to run in Edge.
+const useChromium = process.env.ISSUE68_BROWSER !== "msedge";
 const useWebKit = process.env.ISSUE68_WEBKIT === "1";
 
 export default defineConfig({

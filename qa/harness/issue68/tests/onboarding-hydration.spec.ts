@@ -123,9 +123,12 @@ test.describe("Issue #68 ProviderOnboardingFlow browser harness", () => {
   test("useProviders wiring hides fixture service_slug rows", async ({ page }) => {
     const mocks = await installIssue68Mocks(page);
     await page.goto("/marketplace");
+    // The closed beta (Issue #78) lists only launch categories, so the real row is babysitting;
+    // the home-cleaning row is hidden for being outside the beta, the QA row for its slug.
     await expect(page.getByTestId("provider-count")).toHaveText("1", { timeout: 15_000 });
     await expect(page.locator('[data-service-slug="qa-booking-service-1785235277607"]')).toHaveCount(0);
-    await expect(page.locator('[data-service-slug="deep-home-cleaning"]')).toHaveCount(1);
+    await expect(page.locator('[data-service-slug="deep-home-cleaning"]')).toHaveCount(0);
+    await expect(page.locator('[data-service-slug="babysitting"]')).toHaveCount(1);
     const calls = await mocks.getCalls();
     expect(calls.marketplace).toBeGreaterThanOrEqual(1);
     await mocks.assertIsolated();
