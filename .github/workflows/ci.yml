@@ -132,7 +132,8 @@ jobs:
   e2e-local:
     name: E2E on local Supabase (staging)
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    # Journeys take about 17 minutes, the visual sweep after them 16 or more.
+    timeout-minutes: 60
     steps:
       - name: Checkout
         uses: actions/checkout@v7
