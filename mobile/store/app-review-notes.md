@@ -14,6 +14,9 @@ Famy is a marketplace in Egypt that connects families with independent service p
 **Camera and microphone**
 Used only inside a live online lesson so the student and teacher can see and hear each other. Nothing is recorded or stored.
 
+**Background audio (guideline 2.5.4)**
+The audio background mode is used only during a live online lesson, so the student and teacher still hear each other when the phone locks. To check: join a lesson from two devices, then lock one. Sound stops when the lesson is left.
+
 **Sign-in**
 - **Existing accounts:** phone number **and password** (not SMS OTP at login). OTP is only for new sign-up and password reset.
 - **Sign in with Apple** is offered on iOS when any third-party sign-in is offered.
@@ -22,7 +25,7 @@ Used only inside a live online lesson so the student and teacher can see and hea
 Profile → Delete account (customers) and Pro profile → Delete account (providers). The web page is https://famyeg.com/account/delete
 
 **User-generated content (chat and reviews)**
-Booking chat includes in-thread actions to report a message or conversation and to block the other party; public provider reviews can be reported from the provider profile. Reports go to Famy admin for review. Blocking hides the conversation and prevents new messages and new bookings between the two users.
+Chat messages and reviews with abusive words are refused before they are saved, and so are phone numbers and email addresses in chat. Booking chat includes in-thread actions to report a message or conversation and to block the other party; public provider reviews can be reported from the provider profile. Reports go to Famy admin for review. Blocking hides the conversation and prevents new messages and new bookings between the two users.
 
 **Demo accounts (fill in Play Console / ASC only — do not commit real credentials)**
 - **Customer:** phone + password for a customer with at least one active or recent booking; set the service address pin inside a served zone when booking.

@@ -74,6 +74,7 @@ export default defineConfig({
       "src/lib/auth/__tests__/oauthBrowserSignIn.test.ts",
       "src/lib/auth/__tests__/appleTokenCapture.test.ts",
       "src/ui/__tests__/homeFocusEvidence.test.ts",
+      "src/ui/__tests__/lessonBackgroundAudio.test.ts",
       "src/ui/__tests__/themeTypeScale.test.ts",
       "src/ui/__tests__/avatarArtTokens.test.ts",
       "src/ui/__tests__/mobileUiConsistency.test.ts",
