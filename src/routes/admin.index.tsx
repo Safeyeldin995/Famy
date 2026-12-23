@@ -6,6 +6,7 @@ import { AdminFinanceHomeStrip } from "@/components/admin/AdminFinanceHomeStrip"
 import { AdminLink as Link } from "@/components/admin/AdminNavigation";
 import { AdminQueryError } from "@/components/admin/AdminQueryError";
 import { useAdminWorkQueueCounts } from "@/lib/db/admin-queries";
+import { usePendingCertificateQueue } from "@/lib/db/admin-provider-queues";
 import {
   type AdminOpsProblems,
   useAdminOpsProblems,
@@ -35,6 +36,9 @@ const PROBLEM_LINKS: Record<
 function AdminHome() {
   const { t, i18n } = useTranslation();
   const queue = useAdminWorkQueueCounts();
+  // The certificates card opens «شهادات للمراجعة», which leaves out applications in
+  // review (counted in the application cards): it shows that list's length.
+  const certificates = usePendingCertificateQueue();
   const today = useAdminOpsToday();
   const problems = useAdminOpsProblems();
   const egp = (n: number) => formatEGP(n, undefined, i18n.language);
@@ -140,7 +144,12 @@ function AdminHome() {
       >
         {() =>
           queue.data ? (
-            <AdminWorkQueue counts={queue.data} />
+            <AdminWorkQueue
+              counts={{
+                ...queue.data,
+                pending_certificates: certificates.data?.length ?? 0,
+              }}
+            />
           ) : null
         }
       </AdminQueryState>

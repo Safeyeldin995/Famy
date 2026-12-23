@@ -44,6 +44,8 @@ export type ProviderTeachingCapabilityRow = {
   learner_audience?: "kids" | "adults" | "all" | null;
   /** #632: true once the tutor chose the audience; read on the tutor's own rows only. */
   learner_audience_confirmed?: boolean | null;
+  /** Last change of the row; read on the tutor's own rows (rejectedReviewSections). */
+  updated_at?: string | null;
   subject?: {
     code: string;
     name_en: string;
@@ -222,7 +224,7 @@ export function useMyTeachingCapabilities(providerId: string | undefined) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("provider_teaching_capabilities")
-        .select(`${CAPABILITY_SELECT}, learner_audience_confirmed`)
+        .select(`${CAPABILITY_SELECT}, learner_audience_confirmed, updated_at`)
         .eq("provider_id", providerId!)
         .order("submitted_at", { ascending: false });
       if (error) throw error;

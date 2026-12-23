@@ -1,7 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
 import { fetchProviderSubmittable } from "@shared/provider/applyServerMissing";
-import type { SubmitCompletion } from "@shared/provider/changesHomeModel";
+import {
+  REVIEW_ROUND_START_STATUSES,
+  reviewRoundStart,
+  type SubmitCompletion,
+} from "@shared/provider/changesHomeModel";
 
 export type EligibilityRow = {
   service_id: string;
@@ -51,5 +55,27 @@ export function useProviderSubmittable(providerId: string | undefined, enabled: 
     staleTime: 0,
     refetchOnMount: "always",
     queryFn: () => fetchProviderSubmittable(supabase, providerId!),
+  });
+}
+
+/**
+ * When the current review round began: the latest submission or approval
+ * (provider_onboarding_events). Rows rejected before it are not highlighted again.
+ */
+export function useReviewRoundStart(providerId: string | undefined) {
+  return useQuery({
+    enabled: !!providerId,
+    queryKey: ["provider-review-round-start", providerId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("provider_onboarding_events")
+        .select("new_status, created_at")
+        .eq("provider_id", providerId!)
+        .in("new_status", [...REVIEW_ROUND_START_STATUSES])
+        .order("created_at", { ascending: false })
+        .limit(1);
+      if (error) throw error;
+      return reviewRoundStart((data ?? []) as { new_status: string | null; created_at: string | null }[]);
+    },
   });
 }

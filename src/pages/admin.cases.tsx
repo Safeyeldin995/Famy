@@ -15,7 +15,8 @@ function isOpenCase(status: string | null | undefined) {
   return status !== "resolved" && status !== "closed" && status !== "cancelled";
 }
 import { AdminLink as Link } from "@/components/admin/AdminNavigation";
-import { getRouteApi } from "@tanstack/react-router";
+import { getRouteApi, useNavigate } from "@tanstack/react-router";
+import { useUrlBackedText } from "@/lib/admin/useUrlBackedText";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
@@ -59,6 +60,7 @@ import { supportTicketNumberMatches } from "@/lib/support/generalTicket";
 
 const routeApi = getRouteApi("/admin/cases");
 type Tab = "support" | "disputes" | "no_shows";
+const CASE_TABS: readonly Tab[] = ["support", "disputes", "no_shows"];
 
 const SUPPORT_STATUSES = ["open", "pending", "resolved", "closed"];
 const CASE_STATUSES = ["open", "info_requested", "resolved", "rejected"];
@@ -601,9 +603,25 @@ export function AdminCases({
   search: { tab?: string; status?: string; booking?: string };
 }) {
   const { t, i18n } = useTranslation();
-  const [tab, setTab] = useState<Tab | "all">((search.tab as Tab) ?? "all");
-  const [status, setStatus] = useState(search.status ?? CASE_STATUS_FILTER_OPEN);
-  const [query, setQuery] = useState(search.booking ?? "");
+  const navigate = useNavigate();
+  // Tab, status and search are read from the URL, so a link from global search or
+  // a sidebar click while the page is open updates the list.
+  const setSearch = (patch: { tab?: string; status?: string; booking?: string }) =>
+    void navigate({
+      to: "/admin/cases",
+      search: ((prev: Record<string, unknown>) => ({ ...prev, ...patch })) as never,
+      replace: true,
+    });
+  const tab: Tab | "all" = CASE_TABS.includes(search.tab as Tab) ? (search.tab as Tab) : "all";
+  // No status in the URL means the open cases; "all" means every status.
+  const status = search.status === "all" ? "" : (search.status ?? CASE_STATUS_FILTER_OPEN);
+  const setStatus = (next: string) =>
+    setSearch({
+      status: next === CASE_STATUS_FILTER_OPEN ? undefined : next === "" ? "all" : next,
+    });
+  const [query, setQuery] = useUrlBackedText(search.booking ?? "", (value) =>
+    setSearch({ booking: value || undefined }),
+  );
   const [expanded, setExpanded] = useState<string | null>(null);
 
   const ticketsQ = useAdminSupportTickets();
@@ -667,8 +685,7 @@ export function AdminCases({
         value={tab}
         options={tabs}
         onChange={(key) => {
-          setTab(key);
-          setStatus(CASE_STATUS_FILTER_OPEN);
+          setSearch({ tab: key === "all" ? undefined : key, status: undefined });
           setExpanded(null);
         }}
       />

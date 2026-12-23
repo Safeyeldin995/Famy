@@ -296,7 +296,7 @@ export function useMyProviderServices(providerId: string | undefined) {
       const { data, error } = await supabase
         .from("provider_services")
         .select(
-          "service_id, price_override, status, service:services(id, name_en, name_ar, is_active)",
+          "service_id, price_override, status, reviewed_at, service:services(id, name_en, name_ar, is_active)",
         )
         .eq("provider_id", providerId!);
       if (error) throw error;

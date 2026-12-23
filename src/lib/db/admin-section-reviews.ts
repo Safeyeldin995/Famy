@@ -50,11 +50,12 @@ export function useAdminReviewSection() {
       });
       if (error) throw error;
     },
-    onSuccess: (_data, input) => {
-      void qc.invalidateQueries({ queryKey: ["admin", "section-reviews", input.providerId] });
-      // Requesting changes moves the application: the page, the providers list,
-      // its tab counts and the sidebar badges all change.
-      void qc.invalidateQueries({ queryKey: ["admin"] });
+    // Requesting changes moves the application: the page, the providers list,
+    // its tab counts and the sidebar badges all change (["admin"] covers the
+    // section reviews too). Awaited, so the mutation stays pending until the page
+    // shows the new status and the unsent-changes guard is not left active.
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ["admin"] });
     },
   });
 }

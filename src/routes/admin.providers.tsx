@@ -17,6 +17,11 @@ import { AdminResponsiveTable, type AdminColumn } from "@/components/admin/Admin
 import { AdminStatusBadge } from "@/components/admin/AdminStatusBadge";
 import { AdminEmptyState } from "@/components/admin/AdminEmptyState";
 import { ProviderAlerts } from "@/components/admin/providers/ProviderAlerts";
+import {
+  PendingCertificateQueue,
+  PendingDocumentQueue,
+} from "@/components/admin/providers/ProviderQueueLists";
+import { isProviderQueueTab } from "@/lib/db/admin-provider-queues";
 import { ProviderTabs } from "@/components/admin/providers/ProviderTabs";
 import { providerStatusTone } from "@/components/admin/providers/providerStatus";
 import { adminErrorText } from "@/lib/admin/adminErrorText";
@@ -48,6 +53,9 @@ function ProviderManagement() {
     select: (state) => (state.location.search as Record<string, unknown>).queue,
   });
   const queue = isProviderWorkQueueKey(queueParam) ? queueParam : undefined;
+  // Documents, subject groups and certificates are tabs under «مقدمو الخدمة»: the
+  // tab strip names the list, and each lists exactly what its badge counts.
+  const queueTab = isProviderQueueTab(queue) ? queue : undefined;
   // «مقدمو الخدمة» in the sidebar opens the whole directory, «طلبات الانضمام» the pending ones.
   const view = useRouterState({
     select: (state) =>
@@ -63,6 +71,9 @@ function ProviderManagement() {
   // Admin sees every door, including sections switched off for customers (e.g. school tutoring).
   const categoriesQ = useAdminCategories();
   const doorSlugs = visibleHomeDoors((categoriesQ.data ?? []).map((row) => row.slug));
+  // Documents and certificates have lists of their own (one row per counted item).
+  const ownList = queueTab === "pending_documents" || queueTab === "pending_certificates";
+  // Not fetched on those tabs: their own lists replace the providers table.
   const q = useAdminProviders(
     queue ? "all" : filter,
     queue,
@@ -70,6 +81,7 @@ function ProviderManagement() {
     page,
     undefined,
     categorySlug || undefined,
+    { enabled: !ownList },
   );
   const setActive = useSetProviderActive();
   const [suspendTarget, setSuspendTarget] = useState<{ id: string; active: boolean } | null>(null);
@@ -204,7 +216,7 @@ function ProviderManagement() {
 
   return (
     <AdminPage>
-      {queue ? (
+      {queueTab ? null : queue ? (
         <div className="flex flex-wrap items-center gap-2 text-[15px]">
           <span className="font-bold">{t("adminWorkQueue." + queue)}</span>
           <Link
@@ -218,9 +230,15 @@ function ProviderManagement() {
       ) : (
         <ProviderTabs value={filter} onChange={setFilter} />
       )}
-      <ProviderAlerts />
+      {queueTab ? null : <ProviderAlerts />}
 
-      <div className="flex flex-wrap items-center gap-2">
+      {queueTab === "pending_documents" ? (
+        <PendingDocumentQueue />
+      ) : queueTab === "pending_certificates" ? (
+        <PendingCertificateQueue />
+      ) : null}
+
+      <div className={ownList ? "hidden" : "flex flex-wrap items-center gap-2"}>
         <label className="flex min-h-11 min-w-0 flex-1 basis-60 items-center gap-2 rounded-xl border border-border bg-surface px-3">
           <Search className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
           <input
@@ -248,7 +266,7 @@ function ProviderManagement() {
         ) : null}
       </div>
 
-      {q.isLoading ? (
+      {ownList ? null : q.isLoading ? (
         <div className="space-y-2">
           {Array.from({ length: 4 }).map((_, i) => (
             <div key={i} className="h-16 animate-pulse rounded-xl bg-muted" />
@@ -319,7 +337,7 @@ function ProviderManagement() {
           )
         }
       />
-      {total > pageSize ? (
+      {!ownList && total > pageSize ? (
         <div className="flex items-center justify-between text-[13px] text-muted-foreground">
           <span>{t("admin.auditLog.pageOf", { page: page + 1, totalPages, total })}</span>
           <div className="flex gap-2">
