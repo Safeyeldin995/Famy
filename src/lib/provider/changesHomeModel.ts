@@ -41,20 +41,69 @@ export function flaggedSectionErrors(code?: ReviewCodes): Record<string, string>
   return Object.fromEntries(knownCodes(code).map((c) => [c, c]));
 }
 /**
+ * Did the admin reject this row in the current review round? The round starts
+ * at the provider's latest submission, or at the latest approval (a partially
+ * approved provider later asked for updated details keeps rows rejected before
+ * that approval: they were already settled). `decidedAt` is when the row was
+ * last decided: provider_services.reviewed_at, provider_documents.reviewed_at,
+ * provider_teaching_capabilities.reviewed_at (or its updated_at where the
+ * reader cannot see reviewed_at; it is never earlier). An unknown time on
+ * either side counts as current, the behaviour before rounds were tracked.
+ */
+export function rejectedThisRound(
+  status: string | null | undefined,
+  decidedAt: string | null | undefined,
+  roundStart: string | null | undefined,
+): boolean {
+  if (status !== "rejected") return false;
+  const decided = decidedAt ? Date.parse(decidedAt) : NaN;
+  const start = roundStart ? Date.parse(roundStart) : NaN;
+  return Number.isNaN(decided) || Number.isNaN(start) || decided >= start;
+}
+
+type ReviewedRow = {
+  status?: string | null;
+  reviewed_at?: string | null;
+  updated_at?: string | null;
+};
+
+/**
  * «اطلب تعديل» can name several sections, but the server keeps one in
- * review_reason_code. The rows the admin rejected (a service, a subject group)
- * name the rest, so every affected step is highlighted.
+ * review_reason_code. The rows the admin rejected in this review round (a
+ * service, a subject group) name the rest, so every affected step is
+ * highlighted. A row rejected in an earlier round is not highlighted again.
  */
 export function rejectedReviewSections(rows: {
-  services?: readonly { status?: string | null }[] | null;
-  teaching?: readonly { status?: string | null }[] | null;
+  services?: readonly ReviewedRow[] | null;
+  teaching?: readonly ReviewedRow[] | null;
+  /** reviewRoundStart(): the latest submission or approval. */
+  roundStart?: string | null;
 }): string[] {
-  const rejected = (list?: readonly { status?: string | null }[] | null) =>
-    (list ?? []).some((row) => row.status === "rejected");
+  const rejected = (list?: readonly ReviewedRow[] | null) =>
+    (list ?? []).some((row) =>
+      rejectedThisRound(row.status, row.reviewed_at ?? row.updated_at, rows.roundStart),
+    );
   return [
     ...(rejected(rows.services) ? ["services_prices"] : []),
     ...(rejected(rows.teaching) ? ["teaching_groups"] : []),
   ];
+}
+
+/**
+ * Start of the current review round from provider_onboarding_events: the
+ * latest move to SUBMITTED (the provider's submission) or APPROVED.
+ */
+export const REVIEW_ROUND_START_STATUSES = ["SUBMITTED", "APPROVED"] as const;
+export function reviewRoundStart(
+  events: readonly { new_status?: string | null; created_at?: string | null }[] | null | undefined,
+): string | null {
+  let latest: string | null = null;
+  for (const event of events ?? []) {
+    if (!event.created_at) continue;
+    if (!(REVIEW_ROUND_START_STATUSES as readonly string[]).includes(event.new_status ?? "")) continue;
+    if (latest == null || Date.parse(event.created_at) > Date.parse(latest)) latest = event.created_at;
+  }
+  return latest;
 }
 export function submissionErrors(error: unknown): Record<string, string> {
   if (!error || typeof error !== "object" || !("completionErrors" in error)) return {};

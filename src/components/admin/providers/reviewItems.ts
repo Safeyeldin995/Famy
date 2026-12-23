@@ -1,6 +1,7 @@
 import type { TFunction } from "i18next";
 import type { AdminReviewSection } from "@/lib/db/admin-section-reviews";
 import type { ItemDecision } from "./ReviewItem";
+import { rejectedThisRound } from "@/lib/provider/changesHomeModel";
 
 export type ReviewDocument = {
   id: string;
@@ -9,6 +10,7 @@ export type ReviewDocument = {
   storage_path?: string | null;
   rejected_reason?: string | null;
   created_at?: string | null;
+  reviewed_at?: string | null;
 };
 
 /** A decidable item as the decision panel sees it. */
@@ -17,6 +19,8 @@ export type DecisionItem = {
   name: string;
   decision: ItemDecision;
   reason?: string | null;
+  /** When the admin last decided the row (its reviewed_at); see unsentRejections. */
+  decidedAt?: string | null;
 };
 
 const DOCUMENT_ORDER = ["profile_photo", "id_card_front", "id_card_back", "id_card"];
@@ -55,6 +59,24 @@ export function itemsAllowApproval(items: DecisionItem[]): boolean {
   return (
     decided.every((item) => item.decision !== "pending") &&
     decided.some((item) => item.kind === "service" && item.decision === "approved")
+  );
+}
+
+/**
+ * Rejections the provider has not heard about yet: items rejected in this
+ * review round, that is after the provider's latest submission
+ * (`roundStart`). Only «اطلب تعديل» tells the provider about them. An item
+ * still rejected from an earlier round was already in that round's change
+ * request, and provider_submit_onboarding keeps it rejected, so it does not
+ * count. Certificates are notified at once and never count.
+ */
+export function unsentRejections(
+  items: DecisionItem[],
+  roundStart: string | null | undefined,
+): DecisionItem[] {
+  return items.filter(
+    (item) =>
+      item.kind !== "certificate" && rejectedThisRound(item.decision, item.decidedAt, roundStart),
   );
 }
 

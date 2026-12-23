@@ -13,7 +13,7 @@ import {
   rejectedReviewSections,
   submissionErrors,
 } from "@shared/provider/changesHomeModel";
-import { useProviderSubmittable } from "@/lib/provider/proHomeQueries";
+import { useProviderSubmittable, useReviewRoundStart } from "@/lib/provider/proHomeQueries";
 import { useSubmitOnboarding } from "@/lib/provider/onboardingQueries";
 import { useMyProviderServices } from "@/lib/provider/queries";
 import { useMyTeachingCapabilities } from "@/lib/provider/teachingQueries";
@@ -249,11 +249,16 @@ export function ChangesBlock({ provider }: { provider: Record<string, unknown> }
   const [failed, setFailed] = useState<string | null>(null);
   const services = useMyProviderServices(provider.id as string | undefined);
   const teaching = useMyTeachingCapabilities(provider.id as string | undefined);
-  // review_reason_code keeps the first section «اطلب تعديل» named; rejected
-  // services and subject groups name the other steps to fix.
+  const roundStart = useReviewRoundStart(provider.id as string | undefined);
+  // review_reason_code keeps the first section «اطلب تعديل» named; services and
+  // subject groups rejected in this review round name the other steps to fix.
   const reasonCodes = [
     typeof provider.review_reason_code === "string" ? provider.review_reason_code : null,
-    ...rejectedReviewSections({ services: services.data, teaching: teaching.data }),
+    ...rejectedReviewSections({
+      services: services.data,
+      teaching: teaching.data,
+      roundStart: roundStart.data,
+    }),
   ];
   const model = changesHomeModel(EMPTY_DATA, q.data, errors, reasonCodes);
   const flagged = model.applicationItems.filter((i) => i.highlighted);

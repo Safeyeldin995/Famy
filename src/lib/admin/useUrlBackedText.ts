@@ -15,20 +15,36 @@ export function useUrlBackedText(
   const synced = useRef(urlValue);
   const writeRef = useRef(write);
   writeRef.current = write;
+  // The pending write, cancelled when the URL changes from elsewhere: it must not
+  // put back text that a sidebar click or global search has just replaced or cleared.
+  const timer = useRef<number | null>(null);
+  const cancel = () => {
+    if (timer.current != null) window.clearTimeout(timer.current);
+    timer.current = null;
+  };
 
   useEffect(() => {
     if (urlValue === synced.current) return;
+    cancel();
     synced.current = urlValue;
     setText(urlValue);
   }, [urlValue]);
 
   useEffect(() => {
     if (text === synced.current) return;
+    const base = synced.current;
     const id = window.setTimeout(() => {
+      timer.current = null;
+      // The URL moved on while this write waited: drop it.
+      if (synced.current !== base) return;
       synced.current = text;
       writeRef.current(text);
     }, delayMs);
-    return () => window.clearTimeout(id);
+    timer.current = id;
+    return () => {
+      window.clearTimeout(id);
+      if (timer.current === id) timer.current = null;
+    };
   }, [text, delayMs]);
 
   return [text, setText] as const;

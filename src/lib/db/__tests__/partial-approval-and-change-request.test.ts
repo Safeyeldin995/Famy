@@ -1,5 +1,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { PGlite } from "@electric-sql/pglite";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import {
   createMigrationReplayDb,
   grantAdminOnlyRole,
@@ -13,6 +15,9 @@ import {
  * 1. Partial approval: approve-all approves only pending rows, so a service
  *    (and its teaching groups) the admin rejected stays rejected and is never
  *    bookable; the approval notification names only what was approved.
+ *    Since 20261224100000 the server enforces the rule itself: approve-all
+ *    refuses while any item is pending or when no service is accepted, and a
+ *    teaching group of a rejected, paused or removed service is never accepted.
  * 2. A rejected item does not strand the provider: while the application is in
  *    review, rejecting a document, a service or a teaching group sends no
  *    notification (the provider cannot act yet). «اطلب تعديل» sends one
@@ -131,6 +136,36 @@ const reviewDocument = (type: string, status: string, reason: string | null) =>
        '${status}', ${reason ? `'${reason}'` : "NULL"}, NULL)`,
   );
 
+/** The rest of the admin's decisions: both identity documents and the care service accepted. */
+async function acceptDocumentsAndCare() {
+  await reviewDocument("id_card_front", "approved", null);
+  await reviewDocument("id_card_back", "approved", null);
+  await approveService(care);
+}
+
+const approveAll = () =>
+  asAdmin<{ r: Record<string, number> }>(
+    `SELECT public.admin_approve_provider_application_all('${provider}') AS r`,
+  );
+
+const groupIds = `ARRAY(SELECT c.id FROM public.provider_teaching_capabilities c WHERE c.provider_id='${provider}')`;
+
+/** A provider-side lifecycle state set directly (pause/remove happen after an approval). */
+async function setServiceStatusDirectly(service: string, status: string) {
+  await db.exec(`
+    SELECT set_config('request.jwt.claim.sub','${admin}',true);
+    UPDATE public.provider_services SET status='${status}' WHERE provider_id='${provider}' AND service_id='${service}';
+    SELECT set_config('request.jwt.claim.sub','',true);
+  `);
+}
+
+async function providerStatus() {
+  const { rows } = await db.query<{ s: string }>(
+    `SELECT onboarding_status::text AS s FROM public.providers WHERE id='${provider}'`,
+  );
+  return rows[0].s;
+}
+
 async function notifications() {
   const { rows } = await db.query<{ type: string; body_ar: string; body_en: string }>(
     `SELECT n.type, n.body_ar, n.body_en FROM public.notifications n
@@ -168,20 +203,10 @@ describe("partial approval (approve-all only approves pending rows)", () => {
     expect(await statusOf("provider_teaching_capabilities", tutoring)).toEqual(["rejected"]);
   });
 
-  it("approves a still-pending service but never revives a rejected one", async () => {
-    await rejectService(tutoring, "Subjects need a clear price");
-    const [{ r }] = await asAdmin<{ r: Record<string, number> }>(
-      `SELECT public.admin_approve_provider_application_all('${provider}') AS r`,
-    );
-    expect(r).toEqual({ approved_documents: 2, approved_services: 1, approved_teaching_groups: 0 });
-    expect(await statusOf("provider_services", care)).toEqual(["approved"]);
-    expect(await statusOf("provider_services", tutoring)).toEqual(["rejected"]);
-    expect(await statusOf("provider_teaching_capabilities", tutoring)).toEqual(["rejected"]);
-  });
-
   it("never makes the rejected service bookable", async () => {
     await rejectService(tutoring, "Subjects need a clear price");
-    await asAdmin(`SELECT public.admin_approve_provider_application_all('${provider}')`);
+    await acceptDocumentsAndCare();
+    await approveAll();
 
     // The marketplace eligibility every customer list and booking check reads
     // (search_marketplace_providers, marketplace_provider_bookable_services).
@@ -234,13 +259,131 @@ describe("partial approval (approve-all only approves pending rows)", () => {
 
   it("names only the approved service in the approval notification", async () => {
     await rejectService(tutoring, "Subjects need a clear price");
-    await asAdmin(`SELECT public.admin_approve_provider_application_all('${provider}')`);
+    await acceptDocumentsAndCare();
+    await approveAll();
     const approval = (await notifications()).filter((n) => n.type === "provider_onboarding_approved");
     expect(approval).toHaveLength(1);
     expect(approval[0].body_ar).toContain("رعاية تجريبية");
     expect(approval[0].body_ar).not.toContain("دروس تجريبية");
     expect(approval[0].body_en).toContain("Partial care");
     expect(approval[0].body_en).not.toContain("Partial tutoring");
+  });
+});
+
+describe("the approval rule on the server (20261224100000)", () => {
+  const refusal = (hint: string) =>
+    expect.objectContaining({ code: "23514", hint });
+
+  it("refuses while a service is still pending (a stale tab or a direct call) and changes nothing", async () => {
+    await rejectService(tutoring, "Subjects need a clear price");
+    await reviewDocument("id_card_front", "approved", null);
+    await reviewDocument("id_card_back", "approved", null);
+    await expect(approveAll()).rejects.toEqual(refusal("items_pending"));
+    expect(await providerStatus()).toBe("UNDER_REVIEW");
+    expect(await statusOf("provider_services", care)).toEqual(["pending"]);
+  });
+
+  it("refuses while a document is still pending", async () => {
+    await rejectService(tutoring, "Subjects need a clear price");
+    await acceptDocumentsAndCare();
+    // A new upload the admin has not opened yet.
+    await db.exec(
+      `INSERT INTO public.provider_documents(provider_id,type,storage_path) VALUES ('${provider}','id_card_back','synthetic/back-2.jpg')`,
+    );
+    await expect(approveAll()).rejects.toEqual(refusal("items_pending"));
+    expect(await providerStatus()).toBe("UNDER_REVIEW");
+  });
+
+  it("refuses while a teaching group of an accepted service is still pending", async () => {
+    await acceptDocumentsAndCare();
+    await approveService(tutoring);
+    expect(await statusOf("provider_teaching_capabilities", tutoring)).toEqual(["pending"]);
+    await expect(approveAll()).rejects.toEqual(refusal("items_pending"));
+    expect(await statusOf("provider_teaching_capabilities", tutoring)).toEqual(["pending"]);
+  });
+
+  it("refuses when every service is rejected", async () => {
+    await reviewDocument("id_card_front", "approved", null);
+    await reviewDocument("id_card_back", "approved", null);
+    await rejectService(care, "Price outside the range");
+    await rejectService(tutoring, "Subjects need a clear price");
+    await expect(approveAll()).rejects.toEqual(refusal("no_approved_service"));
+    expect(await providerStatus()).toBe("UNDER_REVIEW");
+  });
+
+  it("leaves a pending group of a paused or removed service out of the decision", async () => {
+    for (const status of ["paused", "removed"]) {
+      await db.exec("SAVEPOINT lifecycle");
+      await acceptDocumentsAndCare();
+      await setServiceStatusDirectly(tutoring, status);
+      const [{ r }] = await approveAll();
+      expect(r).toEqual({ approved_documents: 0, approved_services: 0, approved_teaching_groups: 0 });
+      expect(await providerStatus()).toBe("APPROVED");
+      expect(await statusOf("provider_teaching_capabilities", tutoring)).toEqual(["pending"]);
+      await db.exec("ROLLBACK TO SAVEPOINT lifecycle; RELEASE SAVEPOINT lifecycle");
+    }
+  });
+
+  it("never accepts a teaching group whose service is rejected, paused or removed", async () => {
+    const acceptGroup = () =>
+      asAdmin(`SELECT public.admin_review_teaching_group(${groupIds}, 'approved', NULL)`);
+    await rejectService(tutoring, "Subjects need a clear price");
+    await expect(acceptGroup()).rejects.toThrow(/TEACHING_SERVICE_NOT_REVIEWABLE/);
+    expect(await statusOf("provider_teaching_capabilities", tutoring)).toEqual(["rejected"]);
+
+    for (const status of ["paused", "removed"]) {
+      await db.exec("SAVEPOINT lifecycle");
+      await setServiceStatusDirectly(tutoring, status);
+      await db.exec(
+        `UPDATE public.provider_teaching_capabilities SET status='pending' WHERE provider_id='${provider}'`,
+      );
+      await expect(acceptGroup()).rejects.toThrow(/TEACHING_SERVICE_NOT_REVIEWABLE/);
+      // Rejecting such a group still works.
+      await asAdmin(`SELECT public.admin_review_teaching_group(${groupIds}, 'rejected', 'Service is off')`);
+      expect(await statusOf("provider_teaching_capabilities", tutoring)).toEqual(["rejected"]);
+      await db.exec("ROLLBACK TO SAVEPOINT lifecycle; RELEASE SAVEPOINT lifecycle");
+    }
+  });
+
+  it("still accepts a teaching group of a pending or accepted service", async () => {
+    await asAdmin(`SELECT public.admin_review_teaching_group(${groupIds}, 'approved', NULL)`);
+    expect(await statusOf("provider_teaching_capabilities", tutoring)).toEqual(["approved"]);
+  });
+
+  it("stamps provider_services.reviewed_at on each decision, and clients cannot write it", async () => {
+    const reviewedAt = async () =>
+      (
+        await db.query<{ t: string | null }>(
+          `SELECT reviewed_at::text AS t FROM public.provider_services WHERE provider_id='${provider}' AND service_id='${care}'`,
+        )
+      ).rows[0].t;
+    expect(await reviewedAt()).toBeNull();
+    await rejectService(care, "Price outside the range");
+    expect(await reviewedAt()).not.toBeNull();
+    await db.exec(
+      `UPDATE public.provider_services SET reviewed_at = NULL, preparation_notes = 'x' WHERE provider_id='${provider}' AND service_id='${care}'`,
+    );
+    expect(await reviewedAt()).not.toBeNull();
+  });
+
+  it("re-running the migration changes nothing", async () => {
+    const definitions = async () =>
+      (
+        await db.query<{ d: string }>(
+          `SELECT pg_get_functiondef('public.admin_approve_provider_application_all(uuid)'::regprocedure)
+                  || pg_get_functiondef('public.admin_review_teaching_group(uuid[],text,text)'::regprocedure) AS d`,
+        )
+      ).rows[0].d;
+    const before = await definitions();
+    await db.exec(
+      readFileSync(
+        resolve(__dirname, "../../../../supabase/migrations/20261224100000_approval_rule_server_guard.sql"),
+        "utf8",
+      ),
+    );
+    expect(await definitions()).toBe(before);
+    expect(before.match(/TEACHING_SERVICE_NOT_REVIEWABLE/g)).toHaveLength(1);
+    expect(before.match(/items_pending/g)).toHaveLength(1);
   });
 });
 

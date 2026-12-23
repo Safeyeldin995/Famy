@@ -73,6 +73,19 @@ const ADMIN_ACTION_ERROR_RULES: Array<{ pattern: RegExp; key: string }> = [
     pattern: /Pending teaching group has no reviewable provider service/i,
     key: "adminReview.errors.teachingService",
   },
+  // The approval rule on the server (20261224100000).
+  {
+    pattern: /TEACHING_SERVICE_NOT_REVIEWABLE/i,
+    key: "adminReview.errors.teachingServiceInactive",
+  },
+  {
+    pattern: /must be accepted or rejected before approval/i,
+    key: "adminReview.errors.itemsPending",
+  },
+  {
+    pattern: /At least one service must be accepted before approval/i,
+    key: "adminReview.errors.noApprovedService",
+  },
   { pattern: /^Provider not found/i, key: "adminReview.errors.providerMissing" },
   { pattern: /TEACHING_UNAUTHORIZED/i, key: "adminReview.errors.teachingChanged" },
   {

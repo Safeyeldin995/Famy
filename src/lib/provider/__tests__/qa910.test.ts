@@ -4,6 +4,8 @@ import {
   flaggedSectionErrors,
   flaggedSetupKeys,
   rejectedReviewSections,
+  rejectedThisRound,
+  reviewRoundStart,
 } from "../changesHomeModel";
 import { profileStateModel, visibilityModel } from "../proHomeModel";
 import { dashboardUpcomingBookings } from "../providerWorkHelpers";
@@ -41,6 +43,47 @@ describe("needs changes shows only the flagged section", () => {
     expect(flaggedSetupKeys(codes)).toEqual(["subjects"]);
     // Flagged sections never block resubmitting by themselves.
     expect(m.canSubmit).toBe(true);
+  });
+  it("highlights only rows rejected in the current review round", () => {
+    const roundStart = "2026-12-20T10:00:00Z";
+    // Rejected before a partial approval, then the provider was asked for updated details.
+    const old = { status: "rejected", reviewed_at: "2026-12-10T09:00:00Z" };
+    const now = { status: "rejected", reviewed_at: "2026-12-21T09:00:00Z" };
+    expect(rejectedReviewSections({ services: [old], teaching: [old], roundStart })).toEqual([]);
+    expect(rejectedReviewSections({ services: [old, now], teaching: [old], roundStart })).toEqual([
+      "services_prices",
+    ]);
+    // The provider cannot read a subject group's reviewed_at: its updated_at is never earlier.
+    expect(
+      rejectedReviewSections({
+        teaching: [{ status: "rejected", updated_at: "2026-12-21T09:00:00Z" }],
+        roundStart,
+      }),
+    ).toEqual(["teaching_groups"]);
+    expect(
+      rejectedReviewSections({
+        teaching: [{ status: "rejected", updated_at: "2026-12-11T09:00:00Z" }],
+        roundStart,
+      }),
+    ).toEqual([]);
+  });
+  it("counts a rejection with an unknown time (rows decided before rounds were tracked)", () => {
+    expect(rejectedThisRound("rejected", null, "2026-12-20T10:00:00Z")).toBe(true);
+    expect(rejectedThisRound("rejected", "2026-12-01T10:00:00Z", null)).toBe(true);
+    expect(rejectedThisRound("rejected", "not a date", "2026-12-20T10:00:00Z")).toBe(true);
+    expect(rejectedThisRound("approved", "2026-12-21T10:00:00Z", "2026-12-20T10:00:00Z")).toBe(false);
+  });
+  it("starts the round at the latest submission or approval", () => {
+    expect(
+      reviewRoundStart([
+        { new_status: "SUBMITTED", created_at: "2026-12-01T10:00:00Z" },
+        { new_status: "APPROVED", created_at: "2026-12-05T10:00:00Z" },
+        { new_status: "NEEDS_CHANGES", created_at: "2026-12-09T10:00:00Z" },
+        { new_status: "UNDER_REVIEW", created_at: "2026-12-02T10:00:00Z" },
+      ]),
+    ).toBe("2026-12-05T10:00:00Z");
+    expect(reviewRoundStart([])).toBeNull();
+    expect(reviewRoundStart(undefined)).toBeNull();
   });
   it("adds no section when nothing was rejected", () => {
     expect(rejectedReviewSections({ services: [{ status: "pending" }], teaching: undefined })).toEqual([]);

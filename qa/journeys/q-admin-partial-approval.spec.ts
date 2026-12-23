@@ -10,12 +10,18 @@
  *     request was not sent and asks before leaving, and «اطلب تعديل» moves the
  *     application to NEEDS_CHANGES with one notification naming every item. The
  *     provider sees every affected step highlighted, fixes it and resubmits.
+ *     Back in review, approve-all refuses while the new ID is undecided, and the
+ *     page does not ask again for the service the provider was already told
+ *     about (it stays rejected after the resubmission).
+ * q3. After a partial approval, a request for updated details does not
+ *     highlight the service rejected before that approval.
  */
 import type { Page } from "@playwright/test";
 import {
   test, expect, db, openAs, newProviderAccount, openAsProvider, submitInHomeAndTeachingApplication,
   serviceBySlug, providerItems, authenticatedClient, uploadDocument, snap,
 } from "./fixtures";
+import { decidePendingItems } from "./admin-helpers";
 
 /** Rejects one review item with a reason, as the admin does on the review page. */
 async function rejectItem(page: Page, scope: string, name: string, reason: string) {
@@ -200,4 +206,56 @@ test("q2. rejected items reach the provider with «اطلب تعديل»; the pr
     .eq("id", app.providerId)
     .single();
   expect(after?.onboarding_status).toMatch(/SUBMITTED|UNDER_REVIEW/);
+
+  // The server keeps the approval rule even without the page: the new ID back is undecided.
+  const direct = await authenticatedClient("admin").rpc("admin_approve_provider_application_all", {
+    p_provider_id: app.providerId,
+  });
+  expect(direct.error?.message).toMatch(/must be accepted or rejected before approval/);
+
+  // Back in review: the services stay as they were (the tutoring service is still
+  // rejected), but the provider already heard about it, so the page does not ask again.
+  const again = await openAs(browser, "admin");
+  await again.page.goto(`/admin/provider/${app.providerId}`);
+  await expect(again.page.getByRole("heading", { name: account.fullName })).toBeVisible({ timeout: 30_000 });
+  await expect(
+    again.page.locator('[data-testid="provider-review-items"][aria-busy="false"]'),
+  ).toBeVisible({ timeout: 30_000 });
+  await expect(again.page.getByTestId("unsent-change-request")).toHaveCount(0);
+  await again.page.getByRole("link", { name: "مقدمو الخدمة" }).first().click();
+  await expect(again.page).toHaveURL(/\/admin\/providers/, { timeout: 30_000 });
+  await again.context.close();
+});
+
+test("q3. a request for updated details after a partial approval does not flag the old rejected service", async ({ browser }) => {
+  test.setTimeout(180_000);
+  const account = await newProviderAccount("q3");
+  const app = await submitInHomeAndTeachingApplication(account);
+  const tutoring = await serviceBySlug("school-subject-tutoring");
+  await decidePendingItems(app.providerId, { [tutoring.id]: "لا توجد أسعار واضحة للمواد" });
+  const admin = authenticatedClient("admin");
+  const approved = await admin.rpc("admin_approve_provider_application_all", { p_provider_id: app.providerId });
+  expect(approved.error).toBeNull();
+  const asked = await admin.rpc("admin_provider_onboarding_action", {
+    p_provider_id: app.providerId,
+    p_action: "request_updated_details",
+    p_reason_code: "updated_details_required",
+    p_reason_public: "حدث بياناتك الشخصية",
+  });
+  expect(asked.error).toBeNull();
+
+  const provider = await openAsProvider(browser, account);
+  await provider.page.goto("/pro");
+  await expect(provider.page.getByText("يطلب منك فريق فامي تعديلا", { exact: true })).toBeVisible({
+    timeout: 30_000,
+  });
+  await expect(provider.page.getByRole("link").filter({ hasText: "الخدمات والأسعار" }).first()).toBeVisible();
+  await expect(
+    provider.page
+      .getByRole("link")
+      .filter({ hasText: "الخدمات والأسعار" })
+      .filter({ hasText: "راجع هذا الجزء وأكمل البيانات الناقصة" }),
+  ).toHaveCount(0);
+  await snap(provider.page, "q3-provider-no-old-rejection");
+  await provider.context.close();
 });

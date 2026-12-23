@@ -2999,6 +2999,7 @@ export type Database = {
           price_override: number | null;
           provider_id: string;
           rejection_reason: string | null;
+          reviewed_at: string | null;
           service_id: string;
           status: string;
         };
@@ -3017,6 +3018,7 @@ export type Database = {
           price_override?: number | null;
           provider_id: string;
           rejection_reason?: string | null;
+          reviewed_at?: string | null;
           service_id: string;
           status?: string;
         };
@@ -3035,6 +3037,7 @@ export type Database = {
           price_override?: number | null;
           provider_id?: string;
           rejection_reason?: string | null;
+          reviewed_at?: string | null;
           service_id?: string;
           status?: string;
         };

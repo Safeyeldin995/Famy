@@ -6308,15 +6308,17 @@ const en = {
     askChanges: "Request changes",
     askChangesFor: "Request changes to {{items}}",
     approveApplication: "Approve application",
-    approveWhenAccepted: "Approval opens when every item is decided and at least one service is accepted",
+    approveWhenAccepted: "Approval opens after every item is accepted or rejected and at least one service is accepted",
     approveTitle: "Approve the application of {{name}}?",
     approveBody: "Customers will be able to see this provider",
     approveWithout: "The application will be approved without: {{items}}",
     approveWithoutHint: "These items stay rejected and are not shown to customers",
     unsentChanges: "You have not sent the change request yet",
-    unsentChangesHint: "You rejected items in this application. The provider is not notified about them until you send the change request, or you can approve the application without them",
+    unsentChangesHint: "You rejected items in this application. The provider is not notified about them until you send the change request",
+    unsentChangesHintCanApprove:
+      "You rejected items in this application. The provider is not notified about them until you send the change request, or you can approve the application without them",
     leaveTitle: "Leave without sending the change request?",
-    leaveBody: "You rejected items in this application. The provider will not know about them until you send the change request",
+    leaveBody: "You rejected items in this application. The provider is not notified about them until you send the change request",
     leaveConfirm: "Leave page",
     stayOnPage: "Stay on page",
     rejectFinal: "Reject application permanently",
@@ -6390,6 +6392,11 @@ const en = {
       selfApproval: "Another administrator must review and approve your own application.",
       teachingService:
         "A teaching group has no service ready for review. Check the services first.",
+      teachingServiceInactive:
+        "This subject group cannot be accepted because its service is rejected, paused or removed.",
+      itemsPending:
+        "Some items are not accepted or rejected yet. Refresh the page and review them before approving.",
+      noApprovedService: "Accept at least one service before approving the application.",
       providerMissing: "The provider application was not found. Refresh the applications list.",
       teachingChanged:
         "The teaching group changed or is unavailable for review. Refresh and check it again.",

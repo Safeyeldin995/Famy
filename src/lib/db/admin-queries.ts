@@ -98,10 +98,14 @@ export function useApproveProviderApplicationAll() {
       if (error) throw error;
       return data as { approved_services: number; approved_teaching_groups: number };
     },
-    onSuccess: (_data, providerId) => {
-      void qc.invalidateQueries({ queryKey: ["admin"] });
-      void qc.invalidateQueries({ queryKey: ["admin-teaching-capabilities", providerId] });
+    // Awaited: the mutation stays pending until the page has the approved
+    // status, so the unsent-changes guard never outlives a successful approval.
+    onSuccess: async (_data, providerId) => {
       invalidateCustomerMarketplaceQueries(qc, providerId);
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["admin"] }),
+        qc.invalidateQueries({ queryKey: ["admin-teaching-capabilities", providerId] }),
+      ]);
     },
   });
 }
@@ -159,11 +163,13 @@ export function useAdminProviders(
   page = 0,
   pageSize = ADMIN_LIST_PAGE_SIZE,
   categorySlug?: string,
+  options: { enabled?: boolean } = {},
 ) {
   const q = query.trim();
   const limit = Math.max(1, Math.min(pageSize, 300));
   const category = (categorySlug ?? '').trim();
   return useQuery({
+    enabled: options.enabled ?? true,
     queryKey: ['admin', 'providers', filter, queue ?? 'none', q, page, limit, category || 'all-categories'],
     queryFn: async () => {
       if (category && !queue) {
@@ -232,7 +238,7 @@ export function useAdminProvider(id: string) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('providers')
-        .select('*, profile:profiles(*), documents:provider_documents(*), services:provider_services(id, status, price_override, online_price_override, rejection_reason, preparation_notes, service:services(id, name_en, name_ar, base_price, pricing_model, provider_pricing_allowed, category:categories(slug, name_en, name_ar)))')
+        .select('*, profile:profiles(*), documents:provider_documents(*), services:provider_services(id, status, price_override, online_price_override, rejection_reason, reviewed_at, preparation_notes, service:services(id, name_en, name_ar, base_price, pricing_model, provider_pricing_allowed, category:categories(slug, name_en, name_ar)))')
         .eq('id', id)
         .maybeSingle();
       if (error) throw error;

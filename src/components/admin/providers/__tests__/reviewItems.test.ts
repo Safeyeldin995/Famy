@@ -3,6 +3,7 @@ import {
   changeRequest,
   excludedFromApproval,
   itemsAllowApproval,
+  unsentRejections,
   type DecisionItem,
 } from "../reviewItems";
 
@@ -102,5 +103,33 @@ describe("provider review items", () => {
     );
     expect(request.section).toBe("identity_documents");
     expect(request.sections).toEqual(["identity_documents", "services_prices", "teaching_groups"]);
+  });
+});
+
+describe("unsent change request (bar and leave guard)", () => {
+  const submittedAt = "2026-12-20T10:00:00Z";
+  it("counts items rejected since the latest submission", () => {
+    const items = [
+      item({ decision: "rejected", decidedAt: "2026-12-21T08:00:00Z" }),
+      item({ kind: "service", decision: "approved", decidedAt: "2026-12-21T08:00:00Z" }),
+    ];
+    expect(unsentRejections(items, submittedAt).map((i) => i.kind)).toEqual(["document"]);
+  });
+
+  it("ignores an item still rejected from the change request the provider already received", () => {
+    // provider_submit_onboarding keeps it rejected; the provider resubmitted without changing it.
+    const items = [
+      item({ kind: "service", name: "Tutoring", decision: "rejected", decidedAt: "2026-12-15T08:00:00Z" }),
+      item({ kind: "service", name: "Care" }),
+    ];
+    expect(unsentRejections(items, submittedAt)).toEqual([]);
+  });
+
+  it("never counts certificates and counts a rejection with an unknown time", () => {
+    const items = [
+      item({ kind: "certificate", decision: "rejected", decidedAt: "2026-12-21T08:00:00Z" }),
+      item({ kind: "teaching", decision: "rejected", decidedAt: null }),
+    ];
+    expect(unsentRejections(items, submittedAt).map((i) => i.kind)).toEqual(["teaching"]);
   });
 });

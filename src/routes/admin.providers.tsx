@@ -73,6 +73,7 @@ function ProviderManagement() {
   const doorSlugs = visibleHomeDoors((categoriesQ.data ?? []).map((row) => row.slug));
   // Documents and certificates have lists of their own (one row per counted item).
   const ownList = queueTab === "pending_documents" || queueTab === "pending_certificates";
+  // Not fetched on those tabs: their own lists replace the providers table.
   const q = useAdminProviders(
     queue ? "all" : filter,
     queue,
@@ -80,6 +81,7 @@ function ProviderManagement() {
     page,
     undefined,
     categorySlug || undefined,
+    { enabled: !ownList },
   );
   const setActive = useSetProviderActive();
   const [suspendTarget, setSuspendTarget] = useState<{ id: string; active: boolean } | null>(null);
