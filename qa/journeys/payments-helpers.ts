@@ -24,10 +24,8 @@ import {
 } from "../local-ci/fixtures.mjs";
 import { db, authenticatedClient, openAsProvider, snap, type ProviderAccount } from "./fixtures";
 
-let n = 0;
 function testPhone() {
-  n += 1;
-  return generatedTestPhone(TEST_PHONE_PREFIX.journeyCustomer, n);
+  return generatedTestPhone(TEST_PHONE_PREFIX.journeyCustomer);
 }
 
 export type CustomerAccount = ProviderAccount & { childName: string };

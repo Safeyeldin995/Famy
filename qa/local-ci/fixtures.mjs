@@ -4,24 +4,55 @@
 
 export const LOCAL_CI_PASSWORD = "Famy-local-ci-2026!";
 
+/** Account and support numbers typed by hand in the local specs; never generated. */
+const TYPED_TEST_PHONES = new Set(["01008887766", "01012345678"]);
+/** Playwright's parallel index 0 to 6 gives a leading digit 1 to 7. */
+const MAX_WORKER = 6;
+const TICK_MS = 10;
+const RANGE = 1_000_000;
+
 /**
- * A run-unique test number "<prefix>1xxxxxx" for accounts a test creates.
+ * Makes a generator of test numbers "<prefix>Wnnnnnn" that never repeats within a run.
  *
- * The fixed identities below live in 0100 000 0xxx. A generated number must never land
- * there: on 22 Dec 2026 the student in 02-email-auth drew 01000000202 (the clock ended in
- * ...0202), which is the seeded English tutor's number, so the phone step was refused
- * and the whole E2E job failed. The leading 1 of the 7-digit tail keeps every generated
- * number at 0xxx 1000000 or above, out of that block and away from hand-written numbers
- * such as 01008887766. Each caller uses its own prefix so two generators never meet.
+ * - W is 1 + the Playwright worker slot, so parallel workers never meet. 23 Dec 2026: two
+ *   sweep workers made an account in the same millisecond and drew the same number.
+ * - nnnnnn starts at the clock when the process starts, in 10 ms ticks, and then only counts
+ *   up. A worker restarted in the same slot starts at a later tick, past everything the first
+ *   one used, as long as accounts are made less often than one every 10 ms (each takes
+ *   several requests). The range comes round after 10,000 seconds, 2 h 46 min.
+ * - The fixed identities below live in 0100 000 0xxx: on 22 Dec 2026 a number made from the
+ *   clock was the seeded English tutor's, and the whole E2E job failed. A leading digit of 1
+ *   to 7 keeps clear of them.
  *
- * @param {string} prefix four digits, e.g. "0100"
- * @param {number} [counter] call counter, for several numbers in the same millisecond
- * @param {number} [now] clock in ms (tests pass it)
+ * Each caller uses its own prefix.
+ *
+ * @param {{ worker?: number, now?: number }} [options] tests pass both
+ * @returns {(prefix: string) => string} takes four digits, e.g. "0100"
  */
-export function generatedTestPhone(prefix, counter = 0, now = Date.now()) {
-  if (!/^01[0125]\d$/.test(prefix)) throw new Error(`bad test phone prefix ${prefix}`);
-  const tail = 1_000_000 + (now % 100_000) * 10 + (counter % 10);
-  return `${prefix}${tail}`;
+export function testPhoneGenerator({
+  worker = Number(process.env.TEST_PARALLEL_INDEX ?? 0),
+  now = Date.now(),
+} = {}) {
+  if (!Number.isInteger(worker) || worker < 0 || worker > MAX_WORKER) {
+    throw new Error(`no test phone range for worker ${worker} (0 to ${MAX_WORKER})`);
+  }
+  let next = Math.floor(now / TICK_MS);
+  return (prefix) => {
+    if (!/^01[0125]\d$/.test(prefix)) throw new Error(`bad test phone prefix ${prefix}`);
+    for (;;) {
+      const phone = `${prefix}${(1 + worker) * RANGE + (next++ % RANGE)}`;
+      if (!TYPED_TEST_PHONES.has(phone)) return phone;
+    }
+  };
+}
+
+/** This process's generator, made on first use. @type {((prefix: string) => string) | undefined} */
+let processGenerator;
+
+/** The next number for an account this process creates. @param {string} prefix */
+export function generatedTestPhone(prefix) {
+  processGenerator ??= testPhoneGenerator();
+  return processGenerator(prefix);
 }
 
 /** Prefix of each generator, one per caller (see generatedTestPhone). */
@@ -29,6 +60,7 @@ export const TEST_PHONE_PREFIX = {
   journeyAccount: "0100",
   journeyCustomer: "0101",
   localCiStudent: "0102",
+  sweepSignUp: "0103",
 };
 
 export const LOCAL_CI_USERS = {

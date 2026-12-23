@@ -386,8 +386,6 @@ test.describe("every screen", () => {
     };
   });
 
-  let phones = 0;
-
   const report = (failures: string[]) =>
     expect(failures, `${failures.length} findings\n${failures.join("\n")}`).toEqual([]);
 
@@ -435,7 +433,7 @@ test.describe("every screen", () => {
             failures.push(...found.map((f) => `sign-up/${width}/${f}`));
           }
         };
-        const phone = generatedTestPhone(TEST_PHONE_PREFIX.journeyCustomer, (phones += 1));
+        const phone = generatedTestPhone(TEST_PHONE_PREFIX.sweepSignUp);
         await page.goto(login);
         await waitForHydration(page);
         await page.locator("input[type=tel]").first().pressSequentially(phone.slice(1));
