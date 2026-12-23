@@ -6,12 +6,13 @@ import {
   LiveKitRoom,
   VideoTrack,
   registerGlobals,
+  useConnectionState,
   useLocalParticipant,
   useRemoteParticipants,
   useRoomContext,
   useTracks,
 } from "@livekit/react-native";
-import { ConnectionQuality, Track } from "livekit-client";
+import { ConnectionQuality, ConnectionState, Track } from "livekit-client";
 import { useTranslation } from "react-i18next";
 import { Text } from "./Text";
 import { Button } from "./Button";
@@ -22,7 +23,12 @@ import {
   canOfferScreenShare,
   micButtonLabelKey,
 } from "@/lib/onlineSessionUi";
-import { cameraTileState, currentCamera, otherPersonFallbackKey } from "@shared/online/lessonTile";
+import {
+  CAMERA_WAIT_MS,
+  cameraTileState,
+  currentCamera,
+  otherPersonFallbackKey,
+} from "@shared/online/lessonTile";
 
 let registered = false;
 
@@ -31,7 +37,12 @@ type CameraRef = Exclude<ComponentProps<typeof VideoTrack>["trackRef"], undefine
 /** One person's camera, or who they are and why there is no picture. */
 function CameraTile({ camera, name }: { camera: CameraRef | undefined; name?: string }) {
   const { t } = useTranslation();
-  const state = cameraTileState(camera?.publication);
+  const [waited, setWaited] = useState(false);
+  useEffect(() => {
+    const id = setTimeout(() => setWaited(true), CAMERA_WAIT_MS);
+    return () => clearTimeout(id);
+  }, []);
+  const state = cameraTileState(camera?.publication, waited);
   if (camera && state === "on") {
     return (
       <VideoTrack key={camera.publication.trackSid} trackRef={camera} style={styles.tile} />
@@ -45,9 +56,11 @@ function CameraTile({ camera, name }: { camera: CameraRef | undefined; name?: st
           {name}
         </Text>
       ) : null}
-      <Text tone="muted" size="sm">
-        {state === "off" ? t("onlineSession.cameraIsOff") : t("common.loading")}
-      </Text>
+      {state === "unknown" ? null : (
+        <Text tone="muted" size="sm">
+          {state === "off" ? t("onlineSession.cameraIsOff") : t("common.loading")}
+        </Text>
+      )}
     </View>
   );
 }
@@ -61,7 +74,9 @@ function SessionVideoTiles({
 }) {
   const { t } = useTranslation();
   const cameras: CameraRef[] = useTracks([Track.Source.Camera], { onlySubscribed: false });
+  const screens: CameraRef[] = useTracks([Track.Source.ScreenShare]);
   const others = useRemoteParticipants();
+  const connected = useConnectionState() === ConnectionState.Connected;
   if (audioOnly) {
     return (
       <View style={[styles.centered, { gap: space.sm, padding: space.md }]}>
@@ -81,6 +96,16 @@ function SessionVideoTiles({
   const mine = cameras.find((c) => c.participant.isLocal);
   return (
     <View style={styles.grid}>
+      {screens
+        .filter((s) => !s.participant.isLocal && !s.publication.isMuted)
+        .map((s) => (
+          <VideoTrack
+            key={s.publication.trackSid}
+            trackRef={s}
+            objectFit="contain"
+            style={styles.tile}
+          />
+        ))}
       {mine ? <CameraTile camera={cameraOf(mine.participant.identity)} /> : null}
       {others.map((p) => (
         <CameraTile
@@ -91,7 +116,9 @@ function SessionVideoTiles({
       ))}
       {others.length === 0 ? (
         <View style={styles.centered}>
-          <Text tone="muted">{t("onlineSession.waitingForOther")}</Text>
+          <Text tone="muted">
+            {connected ? t("onlineSession.waitingForOther") : t("common.loading")}
+          </Text>
         </View>
       ) : null}
     </View>
@@ -101,21 +128,25 @@ function SessionVideoTiles({
 function SessionCallControls({
   bookingId,
   party,
-  audioOnly,
+  micEnabled,
+  setMicEnabled,
+  camEnabled,
+  setCamEnabled,
   setAudioOnly,
   onLeave,
 }: {
   bookingId: string;
   party?: "customer" | "provider";
-  audioOnly: boolean;
+  micEnabled: boolean;
+  setMicEnabled: (v: boolean) => void;
+  camEnabled: boolean;
+  setCamEnabled: (v: boolean) => void;
   setAudioOnly: (v: boolean) => void;
   onLeave: () => void;
 }) {
   const { t } = useTranslation();
   const room = useRoomContext();
   const { localParticipant } = useLocalParticipant();
-  const [micEnabled, setMicEnabled] = useState(true);
-  const [camEnabled, setCamEnabled] = useState(true);
   const [reporting, setReporting] = useState(false);
   const [controlError, setControlError] = useState(false);
 
@@ -134,7 +165,7 @@ function SessionCallControls({
     return () => {
       localParticipant.off("connectionQualityChanged", onQuality);
     };
-  }, [localParticipant, setAudioOnly]);
+  }, [localParticipant, setAudioOnly, setCamEnabled]);
 
   const toggleMic = useCallback(async () => {
     const next = !micEnabled;
@@ -145,7 +176,7 @@ function SessionCallControls({
     } catch {
       setControlError(true);
     }
-  }, [localParticipant, micEnabled]);
+  }, [localParticipant, micEnabled, setMicEnabled]);
 
   const toggleCam = useCallback(async () => {
     const next = !camEnabled;
@@ -157,7 +188,7 @@ function SessionCallControls({
     } catch {
       setControlError(true);
     }
-  }, [camEnabled, localParticipant, setAudioOnly]);
+  }, [camEnabled, localParticipant, setAudioOnly, setCamEnabled]);
 
   const flipCamera = useCallback(async () => {
     const pub = localParticipant.getTrackPublication(Track.Source.Camera);
@@ -314,6 +345,9 @@ export function OnlineSessionRoom({
 }: Props) {
   const { t } = useTranslation();
   const [audioOnly, setAudioOnly] = useState(false);
+  // Kept here, outside the room, so that connecting again uses the person's last choice.
+  const [micEnabled, setMicEnabled] = useState(true);
+  const [camEnabled, setCamEnabled] = useState(true);
   const [failure, setFailure] = useState<"media" | "room" | null>(null);
   const [attempt, setAttempt] = useState(0);
   // Tearing the room down to show an error must not count as the user leaving.
@@ -355,8 +389,8 @@ export function OnlineSessionRoom({
       serverUrl={serverUrl}
       token={token}
       connect
-      audio
-      video={!audioOnly}
+      audio={micEnabled}
+      video={camEnabled}
       options={{
         adaptiveStream: true,
         dynacast: true,
@@ -380,7 +414,10 @@ export function OnlineSessionRoom({
         <SessionCallControls
           bookingId={bookingId}
           party={party}
-          audioOnly={audioOnly}
+          micEnabled={micEnabled}
+          setMicEnabled={setMicEnabled}
+          camEnabled={camEnabled}
+          setCamEnabled={setCamEnabled}
           setAudioOnly={setAudioOnly}
           onLeave={onLeave}
         />

@@ -3,7 +3,12 @@ import { RoomEvent, Track, type RemoteTrackPublication, type Room } from "liveki
 import { useTranslation } from "react-i18next";
 import { VideoOff } from "lucide-react";
 import { ICON_STROKE } from "@/lib/icons/constants";
-import { cameraTileState, currentCamera, otherPersonFallbackKey } from "@/lib/online/lessonTile";
+import {
+  CAMERA_WAIT_MS,
+  cameraTileState,
+  currentCamera,
+  otherPersonFallbackKey,
+} from "@/lib/online/lessonTile";
 
 export type RemotePerson = {
   identity: string;
@@ -52,14 +57,19 @@ export function readRemotePeople(room: Room): RemotePerson[] {
   });
 }
 
-/** Plays one track in an element React owns, so the element goes when the track goes. */
+/**
+ * Plays one track in an element React owns, so the element goes when the track goes. No `autoPlay`:
+ * with it, Safari in Low Power Mode covers the video with a play button. `attach()` plays it.
+ */
 export function TrackVideo({
   track,
   muted,
+  fit = "object-cover",
   onPicture,
 }: {
   track: Track;
   muted?: boolean;
+  fit?: "object-cover" | "object-contain";
   onPicture?: (visible: boolean) => void;
 }) {
   const ref = useRef<HTMLVideoElement>(null);
@@ -76,11 +86,10 @@ export function TrackVideo({
     <video
       ref={ref}
       playsInline
-      autoPlay
       muted={muted}
       onLoadedData={() => onPicture?.(true)}
       onEmptied={() => onPicture?.(false)}
-      className="h-full w-full object-cover"
+      className={`h-full w-full ${fit}`}
     />
   );
 }
@@ -101,8 +110,13 @@ const TILE_CLASS = "relative aspect-video w-full overflow-hidden rounded-2xl bg-
 function CameraTile({ person, name }: { person: RemotePerson; name: string }) {
   const { t } = useTranslation();
   const [picture, setPicture] = useState(false);
+  const [waited, setWaited] = useState(false);
+  useEffect(() => {
+    const id = setTimeout(() => setWaited(true), CAMERA_WAIT_MS);
+    return () => clearTimeout(id);
+  }, []);
   const { camera } = person;
-  const state = cameraTileState(camera);
+  const state = cameraTileState(camera, waited);
   return (
     <div data-lk-remote-tile="1" className={TILE_CLASS}>
       {camera?.track ? (
@@ -116,9 +130,11 @@ function CameraTile({ person, name }: { person: RemotePerson; name: string }) {
           <p className="max-w-full truncate text-pro-16 font-bold" dir="auto">
             {name}
           </p>
-          <p className="text-pro-13 text-white/80">
-            {state === "off" ? t("onlineSession.cameraIsOff") : t("common.loading")}
-          </p>
+          {state === "unknown" ? null : (
+            <p className="text-pro-13 text-white/80">
+              {state === "off" ? t("onlineSession.cameraIsOff") : t("common.loading")}
+            </p>
+          )}
         </div>
       )}
     </div>
@@ -137,7 +153,7 @@ export function RemotePeopleTiles({
     <div key={person.identity} className="space-y-2">
       {person.screens.map((s) => (
         <div key={s.sid} data-lk-remote-tile="1" className={TILE_CLASS}>
-          <TrackVideo track={s.track} />
+          <TrackVideo track={s.track} fit="object-contain" />
         </div>
       ))}
       <CameraTile

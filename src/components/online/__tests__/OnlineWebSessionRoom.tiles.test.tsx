@@ -14,9 +14,18 @@ import i18n from "@/lib/i18n";
 import { OnlineWebSessionRoom } from "../OnlineWebSessionRoom";
 
 const rooms = vi.hoisted(() => [] as unknown[]);
+const net = vi.hoisted(() => ({
+  token: Promise.resolve() as Promise<void>,
+  connect: Promise.resolve() as Promise<void>,
+  mic: [] as boolean[],
+  camera: [] as boolean[],
+}));
 
 vi.mock("@/lib/online/onlineSessionApi", () => ({
-  fetchOnlineSessionToken: async () => ({ ok: true, url: "wss://lk", token: "tok" }),
+  fetchOnlineSessionToken: async () => {
+    await net.token;
+    return { ok: true, url: "wss://lk", token: "tok" };
+  },
 }));
 
 vi.mock("livekit-client", async (original) => {
@@ -30,8 +39,9 @@ vi.mock("livekit-client", async (original) => {
       const camera = new LocalVideoTrack(new FakeMediaTrack("video") as never, undefined, true);
       let published = false;
       Object.assign(this.localParticipant, {
-        setMicrophoneEnabled: async () => undefined,
+        setMicrophoneEnabled: async (on: boolean) => void net.mic.push(on),
         setCameraEnabled: async (on: boolean) => {
+          net.camera.push(on);
           published ||= on;
           camera.isMuted = !on;
           camera.emit(on ? TrackEvent.Unmuted : TrackEvent.Muted, camera);
@@ -41,6 +51,7 @@ vi.mock("livekit-client", async (original) => {
       });
     }
     override connect = async () => {
+      await net.connect;
       (
         this as unknown as { setAndEmitConnectionState: (s: string) => void }
       ).setAndEmitConnectionState("connected");
@@ -94,9 +105,13 @@ beforeAll(() => {
 
 beforeEach(async () => {
   rooms.length = 0;
+  Object.assign(net, { token: Promise.resolve(), connect: Promise.resolve(), mic: [], camera: [] });
   await i18n.changeLanguage("ar");
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 /** The parts of the SDK room that the network normally drives. */
 type RoomInternals = {
@@ -160,9 +175,9 @@ const tiles = () => [...document.querySelectorAll<HTMLElement>("[data-lk-remote-
 const remoteVideo = () => tiles()[0]?.querySelector("video") ?? null;
 const firstFrame = () => act(() => void remoteVideo()!.dispatchEvent(new Event("loadeddata")));
 
-async function joinRoom() {
+async function pressJoin() {
   const user = userEvent.setup();
-  render(
+  const view = render(
     <OnlineWebSessionRoom
       bookingId="b1"
       otherName="سارة علي"
@@ -174,6 +189,11 @@ async function joinRoom() {
   const go = screen.getByRole("button", { name: "ادخل الآن" });
   await waitFor(() => expect(go).toHaveProperty("disabled", false));
   await user.click(go);
+  return { user, view };
+}
+
+async function joinRoom() {
+  const { user } = await pressJoin();
   await screen.findByRole("button", { name: "الخروج من الحصة" });
   return { user, room: rooms.at(-1) as RoomInternals };
 }
@@ -223,6 +243,7 @@ describe("the other person's tile", () => {
     enter(room);
     act(() => room.handleDisconnect());
     screen.getByRole("button", { name: "إعادة الدخول" });
+    expect(screen.queryByText("بانتظار دخول الطرف الآخر")).toBeNull();
     expect(tiles()).toHaveLength(0);
     expect(document.querySelectorAll("video, audio")).toHaveLength(0);
   });
@@ -273,10 +294,14 @@ describe("when there is no picture of the other person", () => {
     expect(tiles()[0].textContent).not.toContain("الكاميرا مغلقة");
   });
 
-  it("shows a tile for someone who joined with sound only", async () => {
+  it("shows only the name of someone who has just joined, and says the camera is off after a while", async () => {
     const { room } = await joinRoom();
+    vi.useFakeTimers();
     enter(room, [mic()]);
     expect(tiles()).toHaveLength(1);
+    // Nothing published yet: they may be joining with the camera on.
+    expect(tiles()[0].textContent).toBe("سارة علي");
+    act(() => void vi.advanceTimersByTime(3_000));
     expect(tiles()[0].textContent).toContain("الكاميرا مغلقة");
   });
 });
@@ -287,21 +312,43 @@ describe("own controls", () => {
     await user.click(screen.getByRole("button", { name: "إغلاق الكاميرا" }));
     await user.click(await screen.findByRole("button", { name: "تشغيل الكاميرا" }));
     await screen.findByRole("button", { name: "إغلاق الكاميرا" });
-    await user.click(screen.getByRole("button", { name: "كتم" }));
-    await screen.findByRole("button", { name: "إلغاء الكتم" });
+    await user.click(screen.getByRole("button", { name: "كتم الميكروفون" }));
+    await screen.findByRole("button", { name: "إلغاء كتم الميكروفون" });
     // A label that changes with the state must not also carry a pressed state.
     for (const b of screen.getAllByRole("button"))
       expect(b.hasAttribute("aria-pressed")).toBe(false);
   });
 
-  it("does not call the microphone muted after rejoining with it on", async () => {
+  it("rejoining keeps the microphone muted and the camera off", async () => {
     const { user, room } = await joinRoom();
-    await user.click(screen.getByRole("button", { name: "كتم" }));
-    await screen.findByRole("button", { name: "إلغاء الكتم" });
+    await user.click(screen.getByRole("button", { name: "كتم الميكروفون" }));
+    await user.click(screen.getByRole("button", { name: "إغلاق الكاميرا" }));
+    await screen.findByRole("button", { name: "تشغيل الكاميرا" });
     act(() => room.handleDisconnect());
+    Object.assign(net, { mic: [], camera: [] });
     await user.click(screen.getByRole("button", { name: "إعادة الدخول" }));
-    // Joining always turns the microphone on, so the button must offer to mute it.
-    await screen.findByRole("button", { name: "كتم" });
+    // The buttons and what is really sent must agree.
+    await screen.findByRole("button", { name: "إلغاء كتم الميكروفون" });
+    await screen.findByRole("button", { name: "تشغيل الكاميرا" });
+    expect(rooms).toHaveLength(2);
+    expect(net.mic).toEqual([false]);
+    expect(net.camera).toEqual([false]);
+  });
+
+  it("offers one button for the sound only while the browser blocks it", async () => {
+    const { user, room } = await joinRoom();
+    const sdk = room as unknown as {
+      startAudio: () => Promise<void>;
+      handleAudioPlaybackFailed: (e: unknown) => void;
+      handleAudioPlaybackStarted: () => void;
+    };
+    expect(screen.queryByRole("button", { name: "تشغيل الصوت" })).toBeNull();
+    act(() => sdk.handleAudioPlaybackFailed(new Error("NotAllowedError")));
+    const start = vi.fn(async () => sdk.handleAudioPlaybackStarted());
+    sdk.startAudio = start;
+    await user.click(screen.getByRole("button", { name: "تشغيل الصوت" }));
+    expect(start).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("button", { name: "تشغيل الصوت" })).toBeNull();
   });
 
   it("shows my own picture again after the camera was off", async () => {
@@ -310,5 +357,32 @@ describe("own controls", () => {
     await user.click(await screen.findByRole("button", { name: /تشغيل الكاميرا|الكاميرا تعمل/ }));
     await screen.findByRole("button", { name: /إغلاق الكاميرا|الكاميرا مغلقة/ });
     expect(document.querySelector("video")!.srcObject).not.toBeNull();
+  });
+});
+
+describe("leaving before the room is open", () => {
+  const gate = () => {
+    let open!: () => void;
+    return { wait: new Promise<void>((r) => (open = r)), open: () => act(async () => open()) };
+  };
+
+  it("never enters the room when the person left while the token was loading", async () => {
+    const token = gate();
+    net.token = token.wait;
+    const { view } = await pressJoin();
+    view.unmount();
+    await token.open();
+    expect(rooms).toHaveLength(0);
+  });
+
+  it("never opens the microphone or camera when the person left while connecting", async () => {
+    const connect = gate();
+    net.connect = connect.wait;
+    const { view } = await pressJoin();
+    await waitFor(() => expect(rooms).toHaveLength(1));
+    view.unmount();
+    await connect.open();
+    expect(net.mic).toEqual([]);
+    expect(net.camera).toEqual([]);
   });
 });

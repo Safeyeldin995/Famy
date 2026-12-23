@@ -1,10 +1,18 @@
 /** What a lesson tile shows for one camera; shared by the website and the app. */
-export type CameraTileState = "off" | "loading" | "on";
+export type CameraTileState = "unknown" | "off" | "loading" | "on";
+
+/**
+ * Someone who joins with the camera on has published nothing for a moment. For this long the tile
+ * shows only their name, instead of saying that the camera is off.
+ */
+export const CAMERA_WAIT_MS = 3_000;
 
 export function cameraTileState(
   camera: { isMuted: boolean; track?: unknown } | null | undefined,
+  waited = true,
 ): CameraTileState {
-  if (!camera || camera.isMuted) return "off";
+  if (!camera) return waited ? "off" : "unknown";
+  if (camera.isMuted) return "off";
   return camera.track ? "on" : "loading";
 }
 
