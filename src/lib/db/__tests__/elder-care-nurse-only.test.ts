@@ -636,6 +636,26 @@ describe("a companion never advertises injections or wound care", () => {
   });
 });
 
+describe("the licensed flag in the public terms", () => {
+  const licensed = async () =>
+    (
+      await queryRows<{ licensed: boolean }>(
+        db,
+        `SELECT licensed FROM public.elder_care_provider_terms(ARRAY['${IDS.provider}'::uuid])`,
+      )
+    )[0]?.licensed;
+
+  it("is false for a companion with approved identity documents", async () => {
+    await approved("companion", [DAILY]);
+    expect(await licensed()).toBe(false);
+  });
+
+  it("is true for a verified nurse", async () => {
+    await approved("nurse", [VISIT]);
+    expect(await licensed()).toBe(true);
+  });
+});
+
 describe("migration", () => {
   it("retires a visit an approved companion already holds, keeps a nurse's, and can run twice", async () => {
     await approved("companion", [DAILY]);

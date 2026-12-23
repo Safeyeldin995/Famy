@@ -32,6 +32,7 @@ import { useCurriculaWithStyle } from "@/lib/studentMatchQueries";
 import { ProviderTrustBadges, PublicProviderReviews } from "@/ui/provider/ProviderTrust";
 import { useBabysittingTerms, useElderCareTerms } from "@/lib/bookingQueries";
 import { ElderCareTypeLabel } from "@/ui/customer/ElderCareTypeLabel";
+import { normalizeAvatarStyle } from "@shared/avatar/avatarStyle";
 import { ProviderCredentialsSection } from "@/ui/provider/ProviderCredentialsSection";
 import { Avatar } from "@/ui/ProviderCard";
 import { Page, QueryState, ActionError, ui } from "@/ui/Page";
@@ -399,11 +400,7 @@ export default function ProviderProfile() {
               </View>
               <ElderCareTypeLabel
                 careType={elderCareType}
-                gender={
-                  (p as { gender?: string | null }).gender ??
-                  (p.profile as { gender?: string | null }).gender ??
-                  null
-                }
+                gender={normalizeAvatarStyle(p.profile.avatar_style)}
               />
               <Text tone="muted">
                 {[

@@ -232,14 +232,23 @@ export function companionBlockedByNursing(
   return careType === "companion" && needsNursing === true;
 }
 
+/** Empty when the gender is not known: it is never guessed. */
+function genderForm(gender?: string | null): "Female" | "Male" | "" {
+  const g = (gender ?? "").toLowerCase();
+  return g === "female" ? "Female" : g === "male" ? "Male" : "";
+}
+
 /** i18n key for the provider type label; uses the provider gender when known. */
 export function elderCareTypeLabelKey(
   careType: ElderCareProviderType,
   gender?: string | null,
 ): string {
-  const g = (gender ?? "").toLowerCase();
-  const form = g === "female" ? "Female" : g === "male" ? "Male" : "";
-  return `elderCareBooking.providerType.${careType}${form}`;
+  return `elderCareBooking.providerType.${careType}${genderForm(gender)}`;
+}
+
+/** i18n key for the licensed-nurse badge, in the same form as the type label. */
+export function elderCareLicensedLabelKey(gender?: string | null): string {
+  return `elderCareBooking.licensedBadge${genderForm(gender)}`;
 }
 
 const NURSING_KEY = "famy.elderCare.needsNursing";

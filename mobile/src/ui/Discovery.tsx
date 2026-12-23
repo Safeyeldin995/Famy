@@ -34,7 +34,8 @@ import { Baby, Bell, GraduationCap, HeartHandshake, Search } from "lucide-react-
 import { router } from "expo-router";
 import { useBabysittingTerms, useElderCareTerms } from "@/lib/bookingQueries";
 import { Chip } from "@/ui/customer/ElderCareBookingDetails";
-import { ElderCareTypeLabel } from "@/ui/customer/ElderCareTypeLabel";
+import { ElderCareLicensedBadge, ElderCareTypeLabel } from "@/ui/customer/ElderCareTypeLabel";
+import { normalizeAvatarStyle } from "@shared/avatar/avatarStyle";
 import { sitterFitsChildren } from "@shared/booking/babysittingDetails";
 import {
   homeCategoryDbSlug,
@@ -924,13 +925,13 @@ export function Discovery({
                   >
                     <ElderCareTypeLabel
                       careType={ecTerms.data?.find((row) => row.provider_id === p.id)?.care_type}
-                      gender={(p as { gender?: string | null }).gender ?? null}
+                      gender={normalizeAvatarStyle(p.profile?.avatar_style)}
                     />
-                    {ecTerms.data?.find((row) => row.provider_id === p.id)?.licensed ? (
-                      <Text size="xs" weight="bold" tone="brand">
-                        {t("elderCareBooking.licensedBadge")}
-                      </Text>
-                    ) : null}
+                    <ElderCareLicensedBadge
+                      careType={ecTerms.data?.find((row) => row.provider_id === p.id)?.care_type}
+                      licensed={ecTerms.data?.find((row) => row.provider_id === p.id)?.licensed}
+                      gender={normalizeAvatarStyle(p.profile?.avatar_style)}
+                    />
                     {(() => {
                       const skills =
                         ecTerms.data?.find((row) => row.provider_id === p.id)?.elder_care_skills ??

@@ -681,6 +681,8 @@ const en = {
     elevatorYes: "Elevator available",
     elevatorNo: "No elevator",
     licensedBadge: "Licensed nurse",
+    licensedBadgeMale: "Licensed nurse",
+    licensedBadgeFemale: "Licensed nurse",
     detailsTitle: "Elder care details",
     namesAfterConfirm: "Health details appear after the booking is accepted",
     mobilityLine: "Mobility: {{value}}",

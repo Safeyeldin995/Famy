@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
+import ar from "@/lib/i18n/locales/ar";
+import en from "@/lib/i18n/locales/en";
+import { toUIProvider } from "@/lib/db/adapters";
 import {
   buildElderCareDetails,
   elderCareAnswersReady,
+  elderCareLicensedLabelKey,
   elderSkillsForCareType,
   elderTasksForProvider,
   EMPTY_ELDER_CARE_ANSWERS,
@@ -102,5 +106,27 @@ describe("elder care recipients", () => {
       { id: "mother", date_of_birth: "1950-01-01" },
     ];
     expect(eligibleElderRecipients(members).map((m) => m.id)).toEqual(["mother"]);
+  });
+});
+
+describe("nurse labels follow the provider's gender", () => {
+  const text = (locale: unknown, key: string) =>
+    key.split(".").reduce((node, part) => (node as Record<string, unknown>)?.[part], locale);
+
+  it("says licensed nurse in the right form, and guesses nothing when it is unknown", () => {
+    const label = (locale: unknown, gender: string | null) =>
+      text(locale, elderCareLicensedLabelKey(gender));
+    expect(label(ar, "female")).toBe("ممرضة مرخصة");
+    expect(label(ar, "male")).toBe("ممرض مرخص");
+    expect(label(ar, null)).toBe("ممرض مرخص");
+    for (const gender of ["female", "male", null]) expect(label(en, gender)).toBe("Licensed nurse");
+  });
+
+  it("the website card takes the gender from the profile, never a fixed one", () => {
+    const gender = (avatar_style: string | null) =>
+      toUIProvider({ id: "p", profile: { full_name: "A", avatar_style } }).gender;
+    expect(gender("male")).toBe("male");
+    expect(gender("female")).toBe("female");
+    expect(gender(null)).toBeNull();
   });
 });

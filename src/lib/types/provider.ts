@@ -19,7 +19,7 @@ export interface Provider {
   areas: string[];
   badges: string[];
   trustScore: number;
-  gender: "Female" | "Male";
+  gender: "male" | "female" | null;
   gallery: string[];
   featured?: boolean;
 }

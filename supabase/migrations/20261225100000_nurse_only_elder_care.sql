@@ -319,7 +319,8 @@ $do$;
 -- 3. Nurse to companion
 -- ---------------------------------------------------------------------------
 -- From the live definition: the visit's price no longer blocks the switch, and
--- a companion's skills never include injections or wounds.
+-- a companion's skills never include injections or wounds. The public terms
+-- report licensed = true for a verified nurse only.
 CREATE OR REPLACE FUNCTION public.provider_set_elder_care_terms(p_care_type provider_care_type, p_skills text[] DEFAULT '{}'::text[])
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -415,7 +416,8 @@ AS $function$
     CASE WHEN p.care_type = 'companion'::public.provider_care_type
       THEN array_remove(array_remove(p.elder_care_skills, 'injections'), 'wounds')
       ELSE p.elder_care_skills END,
-    public.provider_elder_care_nurse_verified(p.id)
+    -- Nurses only: provider_elder_care_nurse_verified is also true for a companion.
+    public.provider_elder_care_licensed_badge(p.id)
   FROM public.providers p
   WHERE p.id = ANY (p_provider_ids[1:200])
     AND p.onboarding_status = 'APPROVED';
