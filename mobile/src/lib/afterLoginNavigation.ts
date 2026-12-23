@@ -1,7 +1,7 @@
 import { router } from "expo-router";
 import { resolvePostLoginNavigation } from "@shared/push/resolvePostLoginNavigation";
 import type { PushWorkspace } from "@shared/push/mapNotificationDeepLink";
-import { consumePendingPushDeepLink } from "./pendingPushDeepLink";
+import { clearPendingPushDeepLink, consumePendingPushDeepLink } from "./pendingPushDeepLink";
 import type { Workspace } from "./session";
 import { supabase } from "./supabase";
 
@@ -12,10 +12,12 @@ function toPushWorkspace(workspace: Workspace): PushWorkspace {
 /**
  * Leaves the sign-in screens for good. The Android callback link opens on top of login, and
  * email login is pushed on it, so replacing only the top screen left login underneath: Back
- * showed it to a signed-in person.
+ * showed it to a signed-in person. A saved push link not opened by now is dropped, except on
+ * the start screen, which opens it itself.
  */
 export function leaveSignIn(target: Parameters<typeof router.replace>[0]): void {
   if (router.canDismiss()) router.dismissAll();
+  if (target !== "/") void clearPendingPushDeepLink().catch(() => undefined);
   router.replace(target);
 }
 

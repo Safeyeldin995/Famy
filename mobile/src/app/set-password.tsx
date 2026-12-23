@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { fetchMobileSetPasswordContext } from "@/lib/auth/mobileOtpApi";
 import { completePasswordSetup } from "@/lib/auth/passwordSetup";
 import { checkPassword } from "@shared/auth/passwordRule";
+import { leaveSignIn } from "@/lib/afterLoginNavigation";
 import { supabase } from "@/lib/supabase";
 import { KeyboardFormScreen } from "@/ui/KeyboardFormScreen";
 import { AuthLabeledField, AuthPasswordField } from "@/ui/auth/AuthFields";
@@ -113,7 +114,7 @@ export default function SetPasswordScreen() {
     }
 
     if (res.role === "provider") {
-      router.replace("/pro-apply");
+      leaveSignIn("/pro-apply");
       return;
     }
 
@@ -127,7 +128,7 @@ export default function SetPasswordScreen() {
     const { data: profile } = await readWithRetry(() =>
       supabase.from("profiles").select("full_name").eq("id", user.id).maybeSingle(),
     );
-    router.replace(profile?.full_name?.trim() ? "/home" : "/setup");
+    leaveSignIn(profile?.full_name?.trim() ? "/home" : "/setup");
   };
 
   if (!context && contextFailed) {

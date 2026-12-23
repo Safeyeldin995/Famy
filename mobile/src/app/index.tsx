@@ -5,6 +5,11 @@ import { Redirect } from "expo-router";
 import { customerLandingPath, resolveWorkspace, useSession, type Workspace } from "@/lib/session";
 import { colors } from "@/ui/theme";
 import { isNetworkError } from "@/lib/networkError";
+import { consumePendingPushDeepLink } from "@/lib/pendingPushDeepLink";
+import {
+  resolvePostLoginNavigation,
+  type PostLoginHref,
+} from "@shared/push/resolvePostLoginNavigation";
 import { signOutOrClearLocal } from "@/lib/signOutSafe";
 import { isOnboarded } from "@/lib/onboarding";
 import { Text } from "@/ui/Text";
@@ -21,6 +26,7 @@ export default function Index() {
   const [customerPath, setCustomerPath] = useState<"/home" | "/setup" | "/oauth-setup" | null>(
     null,
   );
+  const [pushTarget, setPushTarget] = useState<PostLoginHref | null>(null);
   const [onboarded, setOnboarded] = useState<boolean | null>(null);
 
   useEffect(() => {
@@ -42,6 +48,12 @@ export default function Index() {
       const path =
         r.workspace === "customer" ? await customerLandingPath(session.user.id) : "/home";
       if (cancelled) return;
+      // A sign-in that could not read the role ends here: open the push link it left. An
+      // unfinished or admin account goes to its own screen, and the link is dropped.
+      const link = await consumePendingPushDeepLink().catch(() => null);
+      if (link && path === "/home" && r.workspace !== "admin") {
+        setPushTarget(resolvePostLoginNavigation(link, r.workspace, path));
+      }
       setCustomerPath(path);
       setWorkspace(r.workspace);
     })().catch((error) => {
@@ -104,6 +116,7 @@ export default function Index() {
     );
   }
   if (!session) return <Redirect href={onboarded ? "/login" : "/onboarding"} />;
+  if (pushTarget) return <Redirect href={pushTarget as never} />;
   if (workspace === "customer") return <Redirect href={customerPath ?? "/home"} />;
   if (workspace === "provider") return <Redirect href="/dashboard" />;
   return <Redirect href="/workspace-on-web" />;

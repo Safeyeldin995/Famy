@@ -17,7 +17,9 @@ const calls = vi.hoisted(() => ({
   signInWithGoogle: vi.fn(),
   route: vi.fn(),
   workspace: vi.fn(),
+  landing: vi.fn(),
 }));
+const SESSION = vi.hoisted(() => ({ access_token: "t", user: { id: "u1" } }));
 
 /** The root stack, changed only by Expo Router's reducer. */
 const nav = vi.hoisted(() => {
@@ -30,6 +32,9 @@ const nav = vi.hoisted(() => {
     "/home",
     "/dashboard",
     "/oauth-setup",
+    "/set-password",
+    "/setup",
+    "/pro-apply",
   ];
   let reduce: (action: object) => State = () => state;
   let state = {} as State;
@@ -57,7 +62,9 @@ const nav = vi.hoisted(() => {
 });
 nav.use(StackRouter({}));
 
+const redirected = vi.hoisted(() => ({ to: null as unknown }));
 vi.mock("expo-router", () => ({
+  Redirect: ({ href }: { href: unknown }) => ((redirected.to = href), null),
   useLocalSearchParams: () => ({}),
   router: {
     push: (name: string) => nav.dispatch({ type: "PUSH", payload: { name } }),
@@ -119,17 +126,63 @@ vi.mock("@/lib/supabase", () => ({
     auth: {
       getSession: async () => ({ data: { session: auth.session } }),
       getUser: async () => ({ data: { user: auth.session ? { id: "u1" } : null } }),
+      onAuthStateChange: (listener: (event: string, session: unknown) => void) => {
+        authEvents.emit = listener;
+        return { data: { subscription: { unsubscribe: () => {} } } };
+      },
     },
+    from: () => ({
+      select: () => ({
+        eq: () => ({ maybeSingle: async () => ({ data: setup.profile, error: null }) }),
+      }),
+    }),
   },
 }));
 vi.mock("@/lib/session", () => ({
   resolveWorkspace: calls.workspace,
-  customerLandingPath: async () => "/home",
+  customerLandingPath: calls.landing,
+  useSession: () => ({ session: SESSION, ready: true }),
 }));
-vi.mock("@/lib/pendingPushDeepLink", () => ({ consumePendingPushDeepLink: async () => null }));
+const store = vi.hoisted(() => new Map<string, string>());
+vi.mock("@react-native-async-storage/async-storage", () => ({
+  default: {
+    getItem: async (k: string) => store.get(k) ?? null,
+    setItem: async (k: string, v: string) => void store.set(k, v),
+    removeItem: async (k: string) => void store.delete(k),
+  },
+}));
+const setup = vi.hoisted(() => ({
+  role: "customer",
+  profile: { full_name: null as string | null },
+}));
+const authEvents = vi.hoisted(() => ({
+  emit: (() => {}) as (event: string, session: unknown) => void,
+}));
+vi.mock("@/lib/auth/mobileOtpApi", () => ({
+  fetchMobileSetPasswordContext: async () => ({
+    ok: true,
+    data: { ok: true, maskedPhone: "0100", purpose: "signup", role: setup.role },
+  }),
+  fetchMobileOtpContext: async () => ({ ok: true }),
+}));
+vi.mock("@/lib/auth/passwordSetup", () => ({
+  completePasswordSetup: async () => ({ ok: true, purpose: "signup", role: setup.role }),
+}));
+vi.mock("@/lib/auth/mobileAuthCookies", () => ({ clearMobileAuthCookies: async () => {} }));
+vi.mock("@/lib/analytics", () => ({ logFamyEvent: vi.fn() }));
+vi.mock("@/lib/onboarding", () => ({ isOnboarded: async () => true }));
+vi.mock("@/lib/signOutSafe", () => ({ signOutOrClearLocal: vi.fn() }));
+const queryClient = vi.hoisted(() => ({ clear: () => {} }));
+vi.mock("@tanstack/react-query", async (original) => ({
+  ...(await original<object>()),
+  useQueryClient: () => queryClient,
+}));
 vi.mock("@/lib/auth/phoneOtpFlow", () => ({}));
 vi.mock("@/lib/auth/authDiagnostics", () => ({ logAuthFailure: vi.fn() }));
-vi.mock("@/lib/auth/bannedAccountSession", () => ({ consumePendingLoginNoticeKey: () => null }));
+vi.mock("@/lib/auth/bannedAccountSession", () => ({
+  consumePendingLoginNoticeKey: () => null,
+  isUserBannedAuthError: () => false,
+}));
 vi.mock("@/lib/auth/emailAuthEnabled", () => ({ mobileEmailAuthEnabled: () => true }));
 vi.mock("@/lib/auth/mobileOAuthVisibility", () => ({
   mobileAppleSignInReadyFromExtra: () => false,
@@ -192,6 +245,8 @@ vi.mock("@/ui/ErrorBanner", () => ({
 }));
 vi.mock("@/ui/theme", () => ({ colors: {}, space: {}, radius: {} }));
 
+const { SessionProvider } = await vi.importActual<typeof import("@/lib/session")>("@/lib/session");
+
 let token = 0;
 const flush = () =>
   act(async () => {
@@ -235,6 +290,9 @@ beforeEach(() => {
   completion.mockImplementation(async () => (await signIn(), "applied"));
   calls.route.mockResolvedValue({ kind: "in_app", path: "/home" });
   calls.workspace.mockResolvedValue({ workspace: "customer" });
+  calls.landing.mockResolvedValue("/home");
+  store.clear();
+  redirected.to = null;
 });
 afterEach(async () => {
   await act(async () => unmounts.splice(0).forEach((unmount) => unmount()));
@@ -345,4 +403,74 @@ describe("Android Back after Google sign-in: login is not left underneath", () =
       expect(nav.screens()).toEqual([screen]);
     },
   );
+});
+
+describe("Android Back after phone sign-up: login is not left underneath", () => {
+  it.each([
+    ["a customer without a name", "customer", null, "/setup"],
+    ["a customer with a name", "customer", "Mona", "/home"],
+    ["a provider", "provider", null, "/pro-apply"],
+  ])("%s", async (_who, role, fullName, screen) => {
+    const { default: SetPassword } = await import("../../app/set-password");
+    setup.role = role;
+    setup.profile = { full_name: fullName };
+    auth.session = { access_token: "otp" };
+    nav.open(["/login", "/set-password"]);
+    const el = await show(SetPassword);
+    for (const input of el.querySelectorAll("input")) await type(input, "Secret-pass-123");
+    await press(byLabel(el, "common.save"));
+    await flush();
+    expect(nav.screens()).toEqual([screen]);
+  });
+});
+
+describe("a notification link saved while signed out", () => {
+  const KEY = "famy.mobilePush.pendingDeepLink";
+  const LINK = "/booking/11111111-1111-4111-8111-111111111111";
+
+  it("is dropped when the person signs out, so the next account never opens it", async () => {
+    auth.session = SESSION as never;
+    await show(() => createElement(SessionProvider, null, null));
+    store.set(KEY, LINK);
+    await act(async () => authEvents.emit("SIGNED_OUT", null));
+    await flush();
+    expect(store.has(KEY)).toBe(false);
+  });
+
+  it("survives a sign-out event when nobody was signed in: it waits for the coming sign-in", async () => {
+    await show(() => createElement(SessionProvider, null, null));
+    store.set(KEY, LINK);
+    await act(async () => authEvents.emit("SIGNED_OUT", null));
+    await flush();
+    expect(store.get(KEY)).toBe(LINK);
+  });
+
+  it("opens from the start screen once the role is read, and only once", async () => {
+    const { default: Index } = await import("../../app/index");
+    store.set(KEY, LINK);
+    await show(Index);
+    expect(JSON.stringify(redirected.to)).toContain("11111111-1111-4111-8111-111111111111");
+    expect(store.has(KEY)).toBe(false);
+  });
+
+  it("does not skip the setup of an unfinished account, and does not open later", async () => {
+    const { default: Index } = await import("../../app/index");
+    calls.landing.mockResolvedValue("/oauth-setup");
+    store.set(KEY, LINK);
+    await show(Index);
+    expect(redirected.to).toBe("/oauth-setup");
+    expect(store.has(KEY)).toBe(false);
+  });
+
+  it("is dropped when sign-in goes to setup, not kept for a later start", async () => {
+    const { default: Login } = await import("../../app/login");
+    nav.open(["/login"]);
+    calls.route.mockResolvedValue({ kind: "setup" });
+    store.set(KEY, LINK);
+    const el = await show(Login);
+    await press(el.querySelector('[data-testid="auth-google"]'));
+    await flush();
+    expect(nav.screens()).toEqual(["/oauth-setup"]);
+    expect(store.has(KEY)).toBe(false);
+  });
 });
