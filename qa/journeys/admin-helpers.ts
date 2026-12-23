@@ -288,3 +288,70 @@ export async function seedSessionReview(undo: ReturnType<typeof cleanupStack>) {
   )!;
   undo.add(() => db.from("online_session_admin_reviews").delete().eq("id", row.id));
 }
+
+/** A pending document uploaded by an approved provider (counted in «مستندات للمراجعة»). */
+export async function seedPendingDocument(undo: ReturnType<typeof cleanupStack>) {
+  const path = `${seed.providerId}/admin-pending-${randomUUID()}.jpg`;
+  must(
+    await db.from("provider_documents").insert({
+      provider_id: seed.providerId,
+      type: "criminal_record",
+      status: "pending",
+      storage_path: path,
+    }),
+    "pending document",
+  );
+  undo.add(() => db.from("provider_documents").delete().eq("storage_path", path));
+}
+
+/** A new subject group waiting for approval from an approved tutor («مواد للمراجعة»). */
+export async function seedPendingTeachingGroup(undo: ReturnType<typeof cleanupStack>) {
+  const { providerId } = await approvedProvider("badge-teaching");
+  const approved = must(
+    await db
+      .from("provider_teaching_capabilities")
+      .select("service_id, subject_id, curriculum_id, session_duration_min, session_price")
+      .eq("provider_id", providerId)
+      .eq("status", "approved")
+      .limit(1)
+      .single(),
+    "approved group",
+  )!;
+  const level = must(
+    await db.from("teaching_levels").select("id").eq("code", "g8").single(),
+    "level g8",
+  )!;
+  const row = must(
+    await db
+      .from("provider_teaching_capabilities")
+      .insert({ ...approved, provider_id: providerId, level_id: level.id, session_price: 450, status: "pending" })
+      .select("id")
+      .single(),
+    "pending group",
+  )!;
+  undo.add(() => db.from("provider_teaching_capabilities").delete().eq("id", row.id));
+  return providerId;
+}
+
+/** A pending certificate of a provider («شهادات للمراجعة», unless the application is in review). */
+export async function seedPendingCertificate(
+  undo: ReturnType<typeof cleanupStack>,
+  providerId: string,
+  title: string,
+) {
+  const row = must(
+    await db
+      .from("provider_certificates")
+      .insert({
+        provider_id: providerId,
+        title,
+        issuer: "جهة تدريب محلية",
+        file_path: `${providerId}/certificate-${randomUUID()}.pdf`,
+        status: "pending",
+      })
+      .select("id")
+      .single(),
+    "pending certificate",
+  )!;
+  undo.add(() => db.from("provider_certificates").delete().eq("id", row.id));
+}
