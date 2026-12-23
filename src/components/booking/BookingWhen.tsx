@@ -54,23 +54,26 @@ function DatePill({ day, index, ...props }: Props & { day: Date; index: number }
     rescheduleBookingId: props.rescheduleBookingId,
     noticePolicy: props.noticePolicy,
   });
+  // Not open until its times are known, so a tap never lands on a day that then turns off.
+  // A failed day stays open: picking it shows the error with a retry.
+  const loading = !slots.isSuccess && !slots.isError;
   const unavailable =
     index >= bookingDayCount(props.maxAdvanceDays) ||
     (slots.isSuccess &&
-      !slots.isFetching &&
       filterFixedStartSlots(slots.data ?? [], props.service).length === 0);
   const selected = props.date?.toDateString() === day.toDateString();
   return (
     <button
       type="button"
-      disabled={unavailable}
+      disabled={unavailable || loading}
+      aria-busy={loading}
       aria-pressed={selected}
       aria-label={day.toLocaleDateString(props.locale, {
         weekday: "long",
         month: "long",
         day: "numeric",
       })}
-      className={`booking-date ${selected ? "on" : ""} ${unavailable ? "off" : ""}`}
+      className={`booking-date ${selected ? "on" : ""} ${unavailable ? "off" : loading ? "animate-pulse" : ""}`}
       onClick={() => props.onDateChange(day)}
     >
       <small>{day.toLocaleDateString(props.locale, { weekday: "short" })}</small>

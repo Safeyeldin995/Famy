@@ -59,10 +59,13 @@ function Day({ day, index, ...props }: Props & { day: Date; index: number }) {
     rescheduleBookingId: props.rescheduleBookingId,
     noticePolicy: props.noticePolicy,
   });
+  // Not open until its times are known, so a tap never lands on a day that then turns off.
+  // A failed day stays open: picking it shows the error with a retry.
+  const loading = !slots.isSuccess && !slots.isError;
   const disabled =
+    loading ||
     index >= bookingDayCount(props.maxAdvanceDays) ||
     (slots.isSuccess &&
-      !slots.isFetching &&
       !filterFixedStartSlots(slots.data ?? [], props.service).length);
   const selected = props.date.toDateString() === day.toDateString();
   return (
@@ -73,7 +76,7 @@ function Day({ day, index, ...props }: Props & { day: Date; index: number }) {
         month: "long",
         day: "numeric",
       })}
-      accessibilityState={{ selected, disabled }}
+      accessibilityState={{ selected, disabled, busy: loading }}
       disabled={disabled}
       onPress={() => props.onDateChange(day)}
       style={{

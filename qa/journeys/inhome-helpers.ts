@@ -14,7 +14,7 @@
 import type { Browser, Page } from "@playwright/test";
 import {
   expect, db, openAs, snap, serviceBySlug, newProviderAccount, submitInHomeAndTeachingApplication,
-  openAsProvider, customerZoneNameAr, type ProviderAccount, acceptAndApprove
+  openAsProvider, loadedBookingDays, customerZoneNameAr, type ProviderAccount, acceptAndApprove
 } from "./fixtures";
 import { LOCAL_CI_USERS } from "../local-ci/fixtures.mjs";
 import { newCustomerAccount, egp, type CustomerAccount } from "./payments-helpers";
@@ -120,7 +120,7 @@ export async function bookSitter(page: Page, providerId: string, kidName: string
   await page.getByRole("button", { name: "اختر الموعد" }).click();
 
   await expect(page.getByRole("heading", { name: "متى؟", level: 1 })).toBeVisible();
-  const days = page.getByRole("button", { name: /، \d+ / });
+  const days = await loadedBookingDays(page);
   const slot = page.getByRole("button", { name: /^\d{1,2}:\d{2} (ص|م)$/ }).first();
   let picked = false;
   for (let i = 3; i < 12 && !picked; i += 1) {

@@ -34,6 +34,17 @@ export async function snap(page: Page, name: string) {
   await page.screenshot({ path: path.join(SCREENSHOT_DIR, `${name}.png`), fullPage: true });
 }
 
+/**
+ * The «متى؟» day strip once every shown day knows its free times (no day is aria-busy).
+ * Before that a day off is not told apart from a day still loading.
+ */
+export async function loadedBookingDays(page: Page) {
+  const days = page.locator("#booking-date button");
+  await pwExpect(days.first()).toBeVisible({ timeout: 30_000 });
+  await pwExpect(page.locator('#booking-date button[aria-busy="true"]')).toHaveCount(0, { timeout: 30_000 });
+  return days;
+}
+
 export type ProviderAccount = {
   email: string;
   userId: string;

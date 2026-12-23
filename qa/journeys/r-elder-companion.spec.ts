@@ -15,7 +15,7 @@
  */
 import type { Browser, Page } from "@playwright/test";
 import {
-  test, expect, db, snap, jpegFile, newProviderAccount, openAsProvider, providerIdFor,
+  test, expect, db, snap, jpegFile, loadedBookingDays, newProviderAccount, openAsProvider, providerIdFor,
   serviceBySlug, customerZoneNameAr, uploadDocument, JPEG, type ProviderAccount,
 } from "./fixtures";
 import { openAsCustomer } from "./payments-helpers";
@@ -100,15 +100,12 @@ async function openRecipientStep(page: Page, providerId: string) {
   await page.getByRole("button", { name: "اختر الموعد" }).click();
   await expect(page.getByRole("heading", { name: "متى؟", level: 1 })).toBeVisible();
   // The default working week has days off: take the first offered day with a free time.
-  const days = page.getByRole("button", { name: /، \d+ / });
-  const slot = page.getByRole("button", { name: /^\d{1,2}:\d{2} (ص|م)$/ }).first();
-  for (let i = 2; i < 9; i += 1) {
-    if (await days.nth(i).isDisabled()) continue;
-    await days.nth(i).click();
-    await expect(days.nth(i)).toHaveAttribute("aria-pressed", "true");
-    if (await slot.waitFor({ timeout: 4_000 }).then(() => true, () => false)) break;
-  }
-  await slot.click();
+  const days = await loadedBookingDays(page);
+  let open = 2;
+  while (await days.nth(open).isDisabled()) open += 1;
+  await days.nth(open).click();
+  await expect(days.nth(open)).toHaveAttribute("aria-pressed", "true");
+  await page.locator(".booking-times button:enabled").first().click();
   await page.getByRole("button", { name: "أكد تفاصيل الزيارة" }).click();
   await expect(page.getByRole("heading", { name: "العنوان والمستفيد", level: 1 })).toBeVisible();
 }

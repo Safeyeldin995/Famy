@@ -59,6 +59,7 @@ export default defineConfig({
       "src/ui/__tests__/declineSheetNoLoop.test.tsx",
       "src/ui/__tests__/elderCareBookingDetails.test.tsx",
       "src/ui/__tests__/elderCareLicensedBadge.test.tsx",
+      "src/ui/__tests__/bookingWhenDays.test.tsx",
       "src/lib/__tests__/paymobWalletMethods.test.ts",
       "src/lib/__tests__/paymobPaymentChannel.test.ts",
       "src/lib/auth/__tests__/oauthMobile.test.ts",
