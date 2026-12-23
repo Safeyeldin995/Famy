@@ -201,7 +201,7 @@ function EarningsPage() {
                       className="h-11 w-11 rounded-full"
                     />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-pro-14 font-bold">{name}</p>
+                      <p className="break-words text-pro-14 font-bold">{name}</p>
                       <p className="mt-1 text-pro-12 text-muted-foreground">
                         {sname} ·{" "}
                         {formatDate(

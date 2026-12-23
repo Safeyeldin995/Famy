@@ -10,7 +10,8 @@
  *
  * Data: seed.mjs and emulator-seed.mjs (run before the journeys in CI), one in-home
  * booking and one chat for the seeded parent, one customer who has not finished signing
- * up, and one approved provider with a long name and two services. The sweep only reads, so its tests can run side by side (playwright.sweep.config.ts).
+ * up, and one approved provider with a long name and two services. The seeded parent also
+ * gets a long name and keeps it. The sweep only reads, so its tests can run side by side (playwright.sweep.config.ts).
  *
  * Screenshots go to qa/report/journeys-screens/site-sweep/ (CI artifact).
  * SITE_SWEEP_SHOTS_ONLY=1 takes them without checking (for "before" pictures).
@@ -30,7 +31,7 @@ import { setKnownOtp, storageStateFor } from "../local-ci/tests/fixtures";
 import { captureErrors } from "../tests/helpers";
 import { test, expect, db, seed, serviceBySlug, waitForHydration, SCREENSHOT_DIR } from "./fixtures";
 import { approvedProvider, LONG_NAME_SUFFIX } from "./admin-helpers";
-import { sweepScreens, withLanguage, type Screen } from "./visual-sweep";
+import { layoutProblems, sweepScreens, withLanguage, type Screen } from "./visual-sweep";
 
 const SHOTS_ONLY = process.env.SITE_SWEEP_SHOTS_ONLY === "1";
 const WIDTHS = [360, 390, 768, 1440];
@@ -197,6 +198,22 @@ test("an error raised before the sweep is called is reported, once", async ({ br
   await context.close();
 });
 
+test("text in a closed answer is not cut off; text a box clips is", async ({ page }) => {
+  const clip = 'style="overflow:hidden;height:40px;width:300px"';
+  const line = (text: string) => `<p style="margin:0;height:60px;width:200px">${text}</p>`;
+  await page.setContent(`
+    <div ${clip}><details><summary style="height:40px">Q</summary>${line("closed details")}</details></div>
+    <button aria-expanded="false" aria-controls="shut">Q</button>
+    <div id="shut" style="overflow:hidden;height:0">${line("shut panel")}</div>
+    <div ${clip}><details open><summary style="height:10px">Q</summary>${line("open details")}</details></div>
+    <button aria-expanded="false" aria-controls="peek">More</button>
+    <div id="peek" ${clip}>${line("half shown panel")}</div>
+    <div ${clip}>${line("plain box")}</div>`);
+  const cut = (await layoutProblems(page, { strict: true })).filter((p) => p.startsWith("cut off")).join("\n");
+  for (const text of ["open details", "half shown panel", "plain box"]) expect(cut).toContain(text);
+  for (const text of ["closed details", "shut panel"]) expect(cut).not.toContain(text);
+});
+
 function publicClient() {
   return createClient(process.env.LOCAL_SUPABASE_URL!, process.env.LOCAL_SUPABASE_PUBLISHABLE_KEY!, {
     auth: { autoRefreshToken: false, persistSession: false },
@@ -311,6 +328,12 @@ test.describe("every screen", () => {
   test.beforeAll(async () => {
     if (!seeded.emulator) throw new Error("run node qa/local-ci/emulator-seed.mjs first");
     const parent = await signIn(LOCAL_CI_USERS.customer.email);
+    // A customer name as long as real ones: it shows on every tutor and sitter screen too.
+    const named = await db
+      .from("profiles")
+      .update({ full_name: `${LOCAL_CI_USERS.customer.fullName} ${LONG_NAME_SUFFIX}` })
+      .eq("id", seed.users.customer);
+    if (named.error) throw named.error;
     const { account } = await approvedProvider("sweep-services");
     const renamed = await db
       .from("profiles").update({ full_name: `${account.fullName} ${LONG_NAME_SUFFIX}` }).eq("id", account.userId);

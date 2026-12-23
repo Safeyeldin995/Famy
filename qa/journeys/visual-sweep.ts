@@ -55,6 +55,27 @@ export async function layoutProblems(
     const name = (el: Element) =>
       `<${el.tagName.toLowerCase()} class="${(el.getAttribute("class") ?? "").slice(0, 70)}">`;
 
+    /**
+     * Content of a disclosure that is shut: the browser hides it, though it still has a box.
+     * Shut means `<details>` without `open`, or a panel whose button says aria-expanded=false
+     * and that shows nothing. A panel that still shows part of its text is clipped text.
+     */
+    const shut = new Set(
+      Array.from(document.querySelectorAll("[aria-expanded='false'][aria-controls]"))
+        .map((button) => document.getElementById(button.getAttribute("aria-controls")!))
+        .filter((panel) => panel && panel.getBoundingClientRect().height <= 1),
+    );
+    const inClosedDisclosure = (el: Element) => {
+      for (let up: Element | null = el; up; up = up.parentElement) {
+        if (shut.has(up as HTMLElement)) return true;
+        const details: HTMLElement | null = up.parentElement;
+        if (details instanceof HTMLDetailsElement && !details.open && up !== details.querySelector(":scope > summary")) {
+          return true;
+        }
+      }
+      return false;
+    };
+
     /** Boxes that say they scroll sideways: a tab strip, a row of cards, a wide table. */
     const scrollsOnPurpose = (el: Element) =>
       /(^|\s|:)overflow-(x-)?(auto|scroll)(\s|$)/.test(el.getAttribute("class") ?? "");
@@ -131,6 +152,7 @@ export async function layoutProblems(
       // Nothing to see: hidden, or screen-reader only.
       if (box.width <= 1 || box.height <= 1 || style.visibility === "hidden") continue;
       if (el.closest(".sr-only, [aria-hidden='true'], option")) continue;
+      if (strict && inClosedDisclosure(el)) continue;
       const text = short(own.map((n) => n.textContent).join(" ") || el.getAttribute("aria-label") || "");
 
       if (strict) {
@@ -256,7 +278,10 @@ async function screenProblems(
   const axe = await new AxeBuilder({ page }).analyze();
   for (const v of axe.violations) {
     if (v.impact !== "serious" && v.impact !== "critical") continue;
-    problems.push(`axe ${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`);
+    const where = v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ");
+    const colours = v.nodes.map((n) => n.any[0]?.data).filter((d) => d?.fgColor && d?.bgColor)
+      .map((d) => `${d.fgColor} on ${d.bgColor} ${d.contrastRatio}:1`);
+    problems.push(`axe ${v.id}: ${where}${colours.length ? ` (${[...new Set(colours)].join(", ")})` : ""}`);
   }
   return problems;
 }
