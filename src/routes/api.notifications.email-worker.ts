@@ -7,6 +7,7 @@ import {
   type ClaimedEmailRow,
   type EmailResult,
 } from "@/lib/email/notificationEmailWorker.server";
+import { loadBookingEmailFacts } from "@/lib/email/bookingEmailDetails";
 import { createUnsubscribeToken, unsubscribeUrl } from "@/lib/email/unsubscribeToken.server";
 
 /**
@@ -64,6 +65,7 @@ export const Route = createFileRoute("/api/notifications/email-worker")({
               const token = createUnsubscribeToken(userId);
               return token ? unsubscribeUrl(siteOrigin(), token) : null;
             },
+            bookingFactsFor: (ids) => loadBookingEmailFacts(supabaseAdmin, ids),
             recordStatus: async (configured, fromDomain) => {
               await admin.rpc("record_email_delivery_status", {
                 p_configured: configured,

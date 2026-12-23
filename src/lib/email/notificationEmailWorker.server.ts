@@ -1,3 +1,4 @@
+import { bookingEmailDetailRows, type BookingEmailFacts } from "./bookingEmailDetails";
 import { renderNotificationEmail } from "./notificationEmailTemplate";
 
 /**
@@ -50,6 +51,11 @@ export type EmailWorkerDeps = {
   env: { apiKey: string | undefined; from: string | undefined; siteOrigin: string };
   /** Signed one-click unsubscribe link for a recipient, or null if unavailable. */
   unsubscribeUrlFor?: (userId: string) => string | null;
+  /**
+   * Which booking each notification is about (service, date and time), keyed by
+   * notification id. Best effort: on an error the emails go out without it.
+   */
+  bookingFactsFor?: (notificationIds: string[]) => Promise<Map<string, BookingEmailFacts>>;
   now?: () => number;
 };
 
@@ -87,6 +93,19 @@ export function listUnsubscribeHeaders(url: string | null): Record<string, strin
   };
 }
 
+async function bookingFacts(
+  deps: EmailWorkerDeps,
+  rows: ClaimedEmailRow[],
+): Promise<Map<string, BookingEmailFacts>> {
+  try {
+    return (await deps.bookingFactsFor?.(rows.map((row) => row.notification_id))) ?? new Map();
+  } catch (error) {
+    const message = error instanceof Error ? error.message.slice(0, 120) : "unknown";
+    console.error("[notificationEmailWorker] booking details unavailable", message);
+    return new Map();
+  }
+}
+
 const BATCH_SIZE = 25;
 const TIME_BUDGET_MS = 20_000;
 
@@ -113,6 +132,7 @@ export async function runEmailWorker(deps: EmailWorkerDeps): Promise<EmailWorker
     const rows = await deps.claimBatch(BATCH_SIZE);
     if (!rows.length) break;
     summary.claimed += rows.length;
+    const factsById = await bookingFacts(deps, configured ? rows : []);
 
     for (const row of rows) {
       if (!configured) {
@@ -127,8 +147,10 @@ export async function runEmailWorker(deps: EmailWorkerDeps): Promise<EmailWorker
       }
 
       const unsubscribe = deps.unsubscribeUrlFor?.(row.recipient_user_id) ?? null;
+      const locale = row.locale === "en" ? "en" : "ar";
+      const facts = factsById.get(row.notification_id);
       const rendered = renderNotificationEmail({
-        locale: row.locale === "en" ? "en" : "ar",
+        locale,
         recipientName: row.recipient_name,
         titleAr: row.title_ar,
         titleEn: row.title_en,
@@ -138,6 +160,8 @@ export async function runEmailWorker(deps: EmailWorkerDeps): Promise<EmailWorker
         siteOrigin: deps.env.siteOrigin,
         unsubscribeUrl: unsubscribe,
         kind: row.type,
+        details: bookingEmailDetailRows(facts, row.type, locale),
+        detailsEn: bookingEmailDetailRows(facts, row.type, "en"),
       });
 
       let outcome: Awaited<ReturnType<EmailWorkerDeps["send"]>>;
