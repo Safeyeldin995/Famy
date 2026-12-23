@@ -1,3 +1,4 @@
+import { isOffline } from "@/lib/query/readPolicy";
 import { Link, useRouterState } from "@tanstack/react-router";
 import type { LucideIcon } from "lucide-react";
 import {
@@ -541,16 +542,18 @@ export function ErrorState({
   onRetry?: () => void;
 }) {
   const { t } = useTranslation();
+  // A failed read on a phone without a connection: say so, whatever the page calls the error.
+  const offline = Boolean(onRetry) && isOffline();
   return (
-    <div className="py-16 px-6 text-center animate-rise">
+    <div className="py-16 px-6 text-center animate-rise" role="alert">
       <div className="mx-auto grid h-20 w-20 place-items-center rounded-[1.75rem] bg-brand/10 text-brand-text">
         <AlertCircle className="h-9 w-9" />
       </div>
       <div className="mt-5 text-lg font-extrabold tracking-tight">
-        {title ?? t("common.somethingWentWrong")}
+        {offline ? t("common.offlineTitle") : (title ?? t("common.somethingWentWrong"))}
       </div>
       <p className="mx-auto mt-1 max-w-xs text-xs font-medium text-muted-foreground">
-        {body ?? t("common.tryAgainSoon")}
+        {offline ? t("common.offlineBody") : (body ?? t("common.tryAgainSoon"))}
       </p>
       <div className="mt-5 flex justify-center gap-2">
         {onRetry && (

@@ -1,3 +1,4 @@
+import { hasAnswer } from "@shared/query/readPolicy";
 import { useEffect, useRef, useState } from "react";
 import { router, useLocalSearchParams } from "expo-router";
 import { providerHeaderShowsBack } from "@/lib/provider/providerHeaderBack";
@@ -124,7 +125,7 @@ export default function ProApplyScreen() {
     !!provider &&
     savedDraft !== undefined &&
     companionRangeStatus === "ready" &&
-    bootstrapQueries.every((q) => q.isSuccess && !q.isLoading && !q.isPending);
+    bootstrapQueries.every(hasAnswer);
   const redirectHome = !!provider && !!status && status !== "DRAFT" && status !== "NEEDS_CHANGES";
 
   useEffect(() => {

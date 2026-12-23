@@ -1,3 +1,4 @@
+import { readFailed } from "@/lib/query/readPolicy";
 import { createFileRoute } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { QueryError } from "@/components/famio/QueryError";
@@ -26,6 +27,7 @@ function OnlineProviderSettings() {
   if (providerQ.isLoading) {
     return <p className="text-pro-14 text-muted-foreground">{t("common.loading")}</p>;
   }
+  if (readFailed(providerQ)) return <QueryError onRetry={() => void providerQ.refetch()} />;
   if (!provider?.id) {
     return (
       <div className="rounded-3xl bg-white p-8 shadow-sm">
@@ -42,7 +44,7 @@ function OnlineProviderSettings() {
         <h1 className="text-pro-22 font-extrabold">{t("pro.onlineLessons.title")}</h1>
         <p className="mt-3 text-pro-15 text-muted-foreground">{t("pro.onlineLessons.helpBody")}</p>
       </header>
-      {servicesQ.isError || capsQ.isError ? (
+      {readFailed(servicesQ) || readFailed(capsQ) ? (
         <QueryError
           onRetry={() => {
             void servicesQ.refetch();

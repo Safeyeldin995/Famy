@@ -1,3 +1,4 @@
+import { readWithRetry } from "@/lib/query/readPolicy";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { useState } from "react";
@@ -59,11 +60,13 @@ function CustomerEmailLogin() {
     const { data: sessionRes } = await supabase.auth.getSession();
     const userId = sessionRes.session?.user.id;
     if (!userId) return;
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("phone, full_name, phone_verified, email")
-      .eq("id", userId)
-      .maybeSingle();
+    const { data: profile } = await readWithRetry(() =>
+      supabase
+        .from("profiles")
+        .select("phone, full_name, phone_verified, email")
+        .eq("id", userId)
+        .maybeSingle(),
+    );
     const landing = await resolveRoleLandingForCurrentUser();
     const target = resolvePostOAuthNavigationTarget({
       profilePhone: profile?.phone,

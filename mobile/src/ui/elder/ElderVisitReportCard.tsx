@@ -1,3 +1,4 @@
+import { readFailed } from "@shared/query/readPolicy";
 import { useEffect, useState } from "react";
 import { View } from "react-native";
 import { useTranslation } from "react-i18next";
@@ -51,7 +52,7 @@ export function ElderVisitReportCard({
       </View>
     );
   }
-  if (q.isError) {
+  if (readFailed(q)) {
     return (
       <View style={customerStyle.card}>
         <Text tone="danger">{t("elderVisitReport.loadError")}</Text>

@@ -1,3 +1,4 @@
+import { readFailed } from "@shared/query/readPolicy";
 import { useTranslation } from "react-i18next";
 import { MessageCircle } from "lucide-react-native";
 import { useConversations } from "@/lib/chatQueries";
@@ -31,7 +32,7 @@ export default function ProviderMessagesScreen() {
       <Text tone="muted" style={{ paddingHorizontal: space.xl }}>
         {t("messages.chatNotice")}
       </Text>
-      {q.isError ? (
+      {readFailed(q) ? (
         <QueryState query={q} />
       ) : q.isLoading || q.isPending ? (
         <ConversationListSkeleton />

@@ -1,3 +1,4 @@
+import { hasAnswer, readFailed } from "@/lib/query/readPolicy";
 import {
   useTeachingReviewMessages,
   teachingReviewMessages,
@@ -76,9 +77,9 @@ function ProviderSetupRoute() {
     void nav({ to: "/pro" });
   };
   const queries = [provider, snapshot, refs, selections, services, ages, availability];
-  if (queries.some((q) => q.isError))
+  if (queries.some(readFailed))
     return <QueryError onRetry={() => queries.forEach((q) => void q.refetch())} />;
-  if (!provider.data || queries.some((q) => !q.isSuccess))
+  if (!provider.data || !queries.every(hasAnswer))
     return (
       <p role="status" className="p-5">
         {t("providerApply.loading")}
@@ -222,9 +223,9 @@ function LiveSubjects({
   const save = useSaveTeachingGroup();
   const remove = useRemoveTeachingCapability();
   const queries = [rows, subjects, curricula, levels, links, serviceLevels, reviews];
-  if (queries.some((q) => q.isError))
+  if (queries.some(readFailed))
     return <QueryError onRetry={() => queries.forEach((q) => void q.refetch())} />;
-  if (queries.some((q) => !q.isSuccess))
+  if (!queries.every(hasAnswer))
     return (
       <p role="status" className="p-5">
         {t("providerApply.loading")}

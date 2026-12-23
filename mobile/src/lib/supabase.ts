@@ -19,6 +19,8 @@ export const supabase = createClient(appConfig.supabaseUrl, appConfig.supabasePu
     persistSession: true,
     detectSessionInUrl: false,
   },
+  // React Query is the only retry layer (@shared/query/readPolicy).
+  db: { retry: false },
 });
 
 // Refresh tokens only while the app is in the foreground.

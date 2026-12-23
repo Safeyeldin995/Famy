@@ -1,3 +1,4 @@
+import { readFailed } from "@shared/query/readPolicy";
 import { useLocalSearchParams, router } from "expo-router";
 import { randomUUID } from "expo-crypto";
 import { useTranslation } from "react-i18next";
@@ -249,7 +250,7 @@ export default function ProRequestServiceScreen() {
       <QueryState query={providerQ}>
         {providerQ.data?.onboarding_status !== "APPROVED" ? (
           <Text>{t("pro.serviceRequest.notApproved")}</Text>
-        ) : servicesQ.isError || servicesQ.isPending ? (
+        ) : readFailed(servicesQ) || servicesQ.isPending ? (
           <QueryState query={servicesQ} skeleton="detail" />
         ) : !service ? (
           <Text>{t("pro.serviceRequest.serviceUnavailable")}</Text>

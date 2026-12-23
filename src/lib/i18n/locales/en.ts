@@ -1305,6 +1305,8 @@ const en = {
     },
     error: "Something went wrong. Please try again.",
     errorTitle: "Something went wrong",
+    offlineTitle: "You are offline",
+    offlineBody: "Check your connection. This page will load by itself when you are back online",
     tryAgain: "Please try again.",
     tryAgainSoon: "Try again in a moment.",
     signingIn: "Signing in…",
@@ -2515,6 +2517,8 @@ const en = {
       "No eligible professionals for this service right now. Try another service or check back later.",
   },
   provider2: {
+    notInArea: "{{name}} does not serve this area. Choose another area",
+    chooseArea: "Choose your area to see prices and book",
     bookFor: "Book for {{price}}",
     bookingFee: "incl. service fee",
     perHour: "per hour",

@@ -1,3 +1,4 @@
+import { readFailed } from "@/lib/query/readPolicy";
 import { useSchoolTutoringLive } from "@/lib/catalog/useSchoolTutoringLive";
 import { CustomerFilterPicker } from "@/components/famio/CustomerFilterPicker";
 import { isFixedPackage, packageLabel, type PackageService } from "@/lib/pricing/servicePackages";
@@ -105,7 +106,7 @@ function SearchPage() {
           ]
         : undefined,
     isLoading: tutorsQ.isLoading || quranQ.isLoading || musicQ.isLoading || languagesQ.isLoading,
-    isError: tutorsQ.isError || quranQ.isError || musicQ.isError || languagesQ.isError,
+    isError: [tutorsQ, quranQ, musicQ, languagesQ].some(readFailed),
     refetch: () =>
       Promise.all([tutorsQ.refetch(), quranQ.refetch(), musicQ.refetch(), languagesQ.refetch()]),
   };
@@ -115,7 +116,7 @@ function SearchPage() {
   );
   const provsQ = {
     isLoading: babysittersQ.isLoading || teachersQ.isLoading,
-    isError: babysittersQ.isError || teachersQ.isError,
+    isError: readFailed(babysittersQ) || teachersQ.isError,
     refetch: () => Promise.all([babysittersQ.refetch(), teachersQ.refetch()]),
   };
 
@@ -264,8 +265,8 @@ function SearchPage() {
         </div>
         {isGuest ? <GuestZonePicker zoneId={guestZoneId} onChange={setGuestZoneId} /> : null}
 
-        {servicesQ.isError && <QueryError compact onRetry={() => servicesQ.refetch()} />}
-        {!isGuest && addressesQ.isError && <QueryError compact onRetry={() => addressesQ.refetch()} />}
+        {readFailed(servicesQ) && <QueryError compact onRetry={() => servicesQ.refetch()} />}
+        {!isGuest && readFailed(addressesQ) && <QueryError compact onRetry={() => addressesQ.refetch()} />}
         {!provsQ.isLoading && !provsQ.isError && results.length > 0 ? (
           <p className="mt-6 text-pro-14 font-extrabold tracking-tight text-foreground">
             {t("customerSearch.results", { value: formatNumber(results.length) })}
@@ -273,7 +274,9 @@ function SearchPage() {
         ) : null}
 
         <div className="mt-4">
-          {isGuest && !guestZoneId ? null : !isGuest && !addressesQ.isLoading && !selectedAddressId ? (
+          {isGuest && !guestZoneId ? null : !isGuest && readFailed(addressesQ) ? null : !isGuest &&
+            !addressesQ.isLoading &&
+            !selectedAddressId ? (
             <EmptyState
               icon="search"
               title={t("customerHome.chooseArea")}
@@ -294,23 +297,10 @@ function SearchPage() {
           ) : customerOnly ? (
             <CustomerOnlyBookingNotice />
           ) : provsQ.isError ? (
-            <EmptyState
-              icon="alert"
-              title={t("common.errorTitle")}
-              body={t("common.tryAgain")}
-              action={
-                <div>
-                  <button
-                    type="button"
-                    className="min-h-11 px-4 font-bold text-brand-text"
-                    onClick={() => void provsQ.refetch()}
-                  >
-                    {t("common.retry")}
-                  </button>
-                  {recoveryActions}
-                </div>
-              }
-            />
+            <>
+              <QueryError onRetry={() => void provsQ.refetch()} />
+              <div className="flex justify-center">{recoveryActions}</div>
+            </>
           ) : results.length === 0 ? (
             <EmptyState
               icon="search"

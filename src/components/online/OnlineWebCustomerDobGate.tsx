@@ -1,3 +1,5 @@
+import { readFailed } from "@/lib/query/readPolicy";
+import { QueryError } from "@/components/famio/QueryError";
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -19,6 +21,8 @@ export function OnlineWebCustomerDobGate({ children }: Props) {
   if (profileQ.isLoading) {
     return <p className="text-pro-14 text-muted-foreground">{t("common.loading")}</p>;
   }
+
+  if (readFailed(profileQ)) return <QueryError compact onRetry={() => void profileQ.refetch()} />;
 
   const existingDob =
     (profileQ.data as { date_of_birth?: string | null } | null | undefined)?.date_of_birth ?? null;

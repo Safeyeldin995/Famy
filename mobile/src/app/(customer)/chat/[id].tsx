@@ -1,3 +1,4 @@
+import { readFailed } from "@shared/query/readPolicy";
 import { useEffect, useRef, useState } from "react";
 import { FlatList, Platform, Pressable, StyleSheet, View } from "react-native";
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
@@ -20,8 +21,8 @@ import { Avatar } from "@/ui/ProviderCard";
 import { CustomerPageHeader } from "@/ui/CustomerPageHeader";
 import { ChatComposer } from "@/ui/chat/ChatComposer";
 import { MessageBubble } from "@/ui/chat/MessageBubble";
-import { Button } from "@/ui/Button";
-import { ui } from "@/ui/Page";
+import { combineQueries } from "@/ui/combineQueries";
+import { QueryState, ui } from "@/ui/Page";
 import { Text } from "@/ui/Text";
 import { colors, shadow, space } from "@/ui/theme";
 import { ChatThreadSkeleton } from "@/ui/Skeleton";
@@ -109,17 +110,9 @@ export default function ChatScreen() {
       />
       {conv.isLoading || msgs.isLoading ? (
         <ChatThreadSkeleton />
-      ) : conv.isError || msgs.isError ? (
-        <View style={[ui.card, { margin: space.lg }]}>
-          <Text tone="danger">{t("common.somethingWentWrong")}</Text>
-          <Button
-            label={t("common.retry")}
-            variant="secondary"
-            onPress={() => {
-              if (conv.isError) void conv.refetch();
-              if (msgs.isError) void msgs.refetch();
-            }}
-          />
+      ) : readFailed(conv) || readFailed(msgs) ? (
+        <View style={{ margin: space.lg }}>
+          <QueryState query={combineQueries([conv, msgs])} />
         </View>
       ) : !conv.data ? (
         <View style={[ui.card, { margin: space.lg }]}>

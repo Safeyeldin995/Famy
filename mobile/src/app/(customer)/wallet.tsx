@@ -1,3 +1,4 @@
+import { readFailed } from "@shared/query/readPolicy";
 import { View } from "react-native";
 import { router } from "expo-router";
 import { space } from "@/ui/theme";
@@ -40,7 +41,7 @@ export default function CustomerWalletScreen() {
       ) : null}
 
       <QueryState query={entries} />
-      {!entries.isLoading && !entries.isError && !hasEntries ? (
+      {!entries.isLoading && !readFailed(entries) && !hasEntries ? (
         <CustomerEmpty
           Icon={Wallet}
           title={t("wallet.customer.emptyTitle")}

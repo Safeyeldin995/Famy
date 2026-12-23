@@ -27,6 +27,7 @@ import { Check, Inbox, CircleAlert } from "lucide-react-native";
 import { rowChevronIcon } from "./rtlNavigation";
 import { Text } from "./Text";
 import { Button } from "./Button";
+import { isOffline, readFailed } from "@shared/query/readPolicy";
 import { bodyTextInputProps } from "./a11y";
 import { tabScrollContentPadding } from "./a11y";
 import { colors, fontSize, fonts, radius, selectionControl, space, shadow } from "./theme";
@@ -163,18 +164,32 @@ export function QueryState({
   skeleton = "list",
   children,
 }: {
-  query: { isPending?: boolean; isLoading?: boolean; isError: boolean; refetch: () => unknown };
+  query: {
+    isPending?: boolean;
+    isLoading?: boolean;
+    isError: boolean;
+    data?: unknown;
+    refetch: () => unknown;
+  };
   empty?: boolean;
   emptyKey?: string;
   skeleton?: QuerySkeletonVariant;
   children?: ReactNode;
 }) {
   const { t } = useTranslation();
-  if (query.isError)
+  if (readFailed(query)) {
+    const offline = isOffline();
     return (
       <View style={[ui.card, ui.state]} accessibilityLiveRegion="polite">
         <CircleAlert size={28} color={colors.destructive} accessible={false} />
-        <Text tone="danger">{t("common.somethingWentWrong")}</Text>
+        <Text tone="danger">
+          {t(offline ? "common.offlineTitle" : "common.somethingWentWrong")}
+        </Text>
+        {offline ? (
+          <Text tone="muted" style={{ textAlign: "center" }}>
+            {t("common.offlineBody")}
+          </Text>
+        ) : null}
         <Button
           label={t("common.retry")}
           variant="secondary"
@@ -184,6 +199,7 @@ export function QueryState({
         />
       </View>
     );
+  }
   if (query.isLoading ?? query.isPending) {
     if (skeleton === "inline") return <ListSkeleton count={2} />;
     if (skeleton === "detail") return <DetailSkeleton />;

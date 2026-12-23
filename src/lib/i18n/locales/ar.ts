@@ -1293,6 +1293,8 @@ const ar: Translation = {
     },
     error: "حدث خطأ، حاول مرة أخرى",
     errorTitle: "حدث خطأ ما",
+    offlineTitle: "لا يوجد اتصال بالإنترنت",
+    offlineBody: "تحقق من اتصالك، وستظهر الصفحة تلقائيا عند عودة الإنترنت",
     tryAgain: "حاول مرة أخرى",
     tryAgainSoon: "حاول مرة أخرى بعد قليل",
     signingIn: "جار تسجيل الدخول…",
@@ -2480,6 +2482,8 @@ const ar: Translation = {
     emptyBody: "لا يوجد مقدمو خدمة مؤهلون لهذه الخدمة الآن، جرب خدمة أخرى أو عد لاحقا",
   },
   provider2: {
+    notInArea: "خدمات {{name}} غير متاحة في هذه المنطقة، اختر منطقة أخرى",
+    chooseArea: "اختر منطقتك لعرض الأسعار والحجز",
     bookFor: "احجز بـ {{price}}",
     bookingFee: "شامل رسوم الخدمة",
     perHour: "/ الساعة",

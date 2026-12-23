@@ -1,3 +1,4 @@
+import { readWithRetry } from "@/lib/query/readPolicy";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -12,11 +13,13 @@ export async function onlineWebNextPathForCurrentUser(returnTo: string): Promise
   const { data } = await supabase.auth.getSession();
   const user = data.session?.user;
   if (!user) return null;
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("phone, full_name, phone_verified")
-    .eq("id", user.id)
-    .maybeSingle();
+  const { data: profile } = await readWithRetry(() =>
+    supabase
+      .from("profiles")
+      .select("phone, full_name, phone_verified")
+      .eq("id", user.id)
+      .maybeSingle(),
+  );
   return resolveOnlinePostAuthTarget({
     profilePhone: profile?.phone,
     profileFullName: profile?.full_name,

@@ -1,3 +1,5 @@
+import { QueryError } from "@/components/famio/QueryError";
+import { readFailed } from "@/lib/query/readPolicy";
 import { cairoDateTimeLabel } from "@/lib/format/cairoTime";
 import { ClosedBookingWalletRefund } from "@/components/booking/ClosedBookingWalletRefund";
 import { supportTicketNumber } from "@/lib/support/generalTicket";
@@ -315,7 +317,7 @@ export function BookingDetailContent({
     );
   }
 
-  if (realQ.isError) {
+  if (readFailed(realQ)) {
     return (
       <PhoneFrame wide="narrow">
         <ErrorState onRetry={() => realQ.refetch()} />
@@ -663,7 +665,9 @@ export function BookingDetailContent({
           <FirstLessonGuaranteeCard bookingId={real.id} />
           <CompletedBookingPaymentStatus bookingId={real.id} />
           <Card className="mt-4 p-4">
-            {existingReview ? (
+            {readFailed(reviewQ) ? (
+              <QueryError compact onRetry={() => void reviewQ.refetch()} />
+            ) : existingReview ? (
               <>
                 <StarRatingInput className="mt-5" value={existingReview.rating} readOnly />
                 {existingReview.comment && (

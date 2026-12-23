@@ -1,3 +1,4 @@
+import { readFailed } from "@/lib/query/readPolicy";
 import { useNavigate, getRouteApi } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -56,7 +57,7 @@ export function EditAddress({ id }: { id: string }) {
       </PhoneFrame>
     );
   }
-  if (addressQ.isError) {
+  if (readFailed(addressQ)) {
     return (
       <PhoneFrame bg="bg-background" wide="narrow">
         <CustomerPageHeader

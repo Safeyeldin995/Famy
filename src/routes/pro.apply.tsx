@@ -1,3 +1,4 @@
+import { readFailed } from "@/lib/query/readPolicy";
 import { toast } from "sonner";
 import { applyStepSearch } from "@/lib/provider/applyStepSearch";
 import { createFileRoute, Navigate, useNavigate } from "@tanstack/react-router";
@@ -130,7 +131,7 @@ function ProviderApplyRoute() {
     submittable,
   ];
   const queries = [...bootstrapQueries, applyRequirements];
-  if (start.isError || companionError || queries.some((q) => q.isError))
+  if (start.isError || companionError || queries.some(readFailed))
     return (
       <QueryError
         onRetry={() => {
