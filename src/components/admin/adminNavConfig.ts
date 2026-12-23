@@ -22,6 +22,11 @@ const section = (key: string, labelKey: string, ...tabs: AdminNavTab[]): AdminNa
   tabs,
 });
 const tab = (to: string, labelKey: string): AdminNavTab => ({ to, labelKey });
+const queueTab = (queue: string, labelKey: string): AdminNavTab => ({
+  to: "/admin/providers",
+  search: { queue },
+  labelKey,
+});
 
 /**
  * Six task-based groups. Everything that waits for a decision is in one group,
@@ -65,6 +70,10 @@ export const ADMIN_NAV: AdminNavGroup[] = [
         "adminNav.section.providers",
         { to: "/admin/providers", search: { view: "all" }, labelKey: "adminNav.allProviders" },
         tab("/admin/documents-expiring", "adminNav.documentsExpiring"),
+        // Work from providers already on Famy, each tab with its own count (never in «طلبات الانضمام»).
+        queueTab("pending_documents", "adminNav.pendingDocuments"),
+        queueTab("pending_teaching_groups", "adminNav.pendingTeachingGroups"),
+        queueTab("pending_certificates", "adminNav.pendingCertificates"),
       ),
       section(
         "customers",

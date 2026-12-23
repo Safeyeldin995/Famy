@@ -108,7 +108,10 @@ export function ServicesReview({ provider, canReview }: { provider: any; canRevi
                   { providerServiceId: row.id, status: "rejected", reason },
                   {
                     onSuccess: done,
-                    onError: () => toast.error(t("admin.provider.rejectServiceError")),
+                    onError: (error) =>
+                      toast.error(adminErrorText(t, error, t("admin.provider.rejectServiceError")), {
+                        duration: 10000,
+                      }),
                   },
                 )
               }
@@ -143,7 +146,8 @@ export function ServicesReview({ provider, canReview }: { provider: any; canRevi
                               return next;
                             });
                           },
-                          onError: () => toast.error(t("common.somethingWentWrong")),
+                          onError: (error) =>
+                            toast.error(adminErrorText(t, error, t("common.somethingWentWrong"))),
                         },
                       )
                     }

@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { changesHomeModel, flaggedSectionErrors, flaggedSetupKeys } from "../changesHomeModel";
+import {
+  changesHomeModel,
+  flaggedSectionErrors,
+  flaggedSetupKeys,
+  rejectedReviewSections,
+} from "../changesHomeModel";
 import { profileStateModel, visibilityModel } from "../proHomeModel";
 import { dashboardUpcomingBookings } from "../providerWorkHelpers";
 import ar from "@/lib/i18n/locales/ar";
@@ -18,6 +23,28 @@ describe("needs changes shows only the flagged section", () => {
   it("ignores unknown codes", () => {
     expect(flaggedSectionErrors("other")).toEqual({});
     expect(flaggedSectionErrors(null)).toEqual({});
+  });
+  it("highlights every section a change request names, not only the stored one", () => {
+    // review_reason_code keeps identity_documents; the rejected rows add services and subjects.
+    const codes = [
+      "identity_documents",
+      ...rejectedReviewSections({
+        services: [{ status: "approved" }, { status: "rejected" }],
+        teaching: [{ status: "rejected" }],
+      }),
+    ];
+    const m = changesHomeModel(data, ok, {}, codes);
+    expect(m.applicationItems.filter((i) => i.highlighted).map((i) => i.key)).toEqual([
+      "services",
+      "identity",
+    ]);
+    expect(flaggedSetupKeys(codes)).toEqual(["subjects"]);
+    // Flagged sections never block resubmitting by themselves.
+    expect(m.canSubmit).toBe(true);
+  });
+  it("adds no section when nothing was rejected", () => {
+    expect(rejectedReviewSections({ services: [{ status: "pending" }], teaching: undefined })).toEqual([]);
+    expect(rejectedReviewSections({})).toEqual([]);
   });
 });
 

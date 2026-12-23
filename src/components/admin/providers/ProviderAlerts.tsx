@@ -35,53 +35,22 @@ function usePendingNursingDocuments() {
   });
 }
 
-/** Certificates waiting for a decision, with the same server rule as the sidebar badge. */
-function usePendingCertificates() {
-  return useQuery({
-    queryKey: ["admin-pending-certificates"],
-    queryFn: async () => {
-      // Same server rule as the «شهادات تحتاج مراجعة» badge (admin_work_queue_provider_ids):
-      // deleted accounts, rejected providers and non-provider identities are left out.
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const ids = await (supabase.rpc as any)("admin_work_queue_provider_ids", {
-        p_queue: "pending_certificates",
-      });
-      if (ids.error) throw ids.error;
-      const providerIds = ((ids.data ?? []) as { provider_id: string }[]).map((r) => r.provider_id);
-      if (providerIds.length === 0) return [] as Pending[];
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const { data, error } = await (supabase as any)
-        .from("provider_certificates")
-        .select("id, provider_id, title, provider:providers(profile:profiles(full_name))")
-        .eq("status", "pending")
-        .in("provider_id", providerIds)
-        .order("created_at", { ascending: true })
-        .limit(50);
-      if (error) throw error;
-      return (data ?? []) as Pending[];
-    },
-  });
-}
-
 const rowLink =
   "focus-ring flex min-h-11 flex-wrap items-center justify-between gap-x-3 rounded-xl px-2 text-[14px] hover:bg-muted";
 
 /**
  * One banner above the providers table for everything that needs a look but is
  * not a row of the list. Closed until the admin opens it; hidden when empty.
+ * Certificates waiting for review have their own tab («شهادات للمراجعة»).
  */
 export function ProviderAlerts() {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const nursing = usePendingNursingDocuments().data ?? [];
-  const certificates = usePendingCertificates().data ?? [];
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const conflicts = (useAdminIdentityConflicts().data ?? []) as any[];
   const titles = [
     nursing.length ? t("admin.providers.nurseVerificationQueue", { count: nursing.length }) : null,
-    certificates.length
-      ? t("providerCredentials.admin.pendingCount", { count: certificates.length })
-      : null,
     conflicts.length ? `${t("adminReview.identityConflicts")}: ${conflicts.length}` : null,
   ].filter(Boolean);
   if (titles.length === 0) return null;
@@ -117,27 +86,6 @@ export function ProviderAlerts() {
                     </span>
                     <span className="text-muted-foreground">
                       {t(`providerDocuments.${doc.type}`)}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-          {certificates.length ? (
-            <ul>
-              {certificates.map((certificate) => (
-                <li key={certificate.id}>
-                  <Link
-                    to={"/admin/provider/$id" as const}
-                    params={{ id: certificate.provider_id }}
-                    hash="admin-provider-credentials"
-                    className={rowLink}
-                  >
-                    <span className="min-w-0 break-words font-semibold">
-                      {certificate.provider?.profile?.full_name || t("admin.provider.unnamed")}
-                    </span>
-                    <span className="min-w-0 break-words text-muted-foreground">
-                      {certificate.title}
                     </span>
                   </Link>
                 </li>

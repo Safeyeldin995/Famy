@@ -27,9 +27,34 @@ const sectionRows: Record<string, string[]> = {
   teaching_groups: ["subjects"],
   hours_zones: ["hours"],
 };
-/** The admin stores the flagged section in review_reason_code; unknown or empty codes flag nothing. */
-export function flaggedSectionErrors(code?: string | null): Record<string, string> {
-  return code && sectionRows[code] ? { [code]: code } : {};
+/**
+ * The sections the admin flagged: review_reason_code (one section, the first
+ * one «اطلب تعديل» names) plus the sections that hold rejected rows (see
+ * rejectedReviewSections). Unknown or empty codes flag nothing.
+ */
+export type ReviewCodes = string | readonly (string | null | undefined)[] | null | undefined;
+function knownCodes(code: ReviewCodes): string[] {
+  const list = typeof code === "string" ? [code] : (code ?? []);
+  return [...new Set(list.filter((c): c is string => !!c && !!sectionRows[c]))];
+}
+export function flaggedSectionErrors(code?: ReviewCodes): Record<string, string> {
+  return Object.fromEntries(knownCodes(code).map((c) => [c, c]));
+}
+/**
+ * «اطلب تعديل» can name several sections, but the server keeps one in
+ * review_reason_code. The rows the admin rejected (a service, a subject group)
+ * name the rest, so every affected step is highlighted.
+ */
+export function rejectedReviewSections(rows: {
+  services?: readonly { status?: string | null }[] | null;
+  teaching?: readonly { status?: string | null }[] | null;
+}): string[] {
+  const rejected = (list?: readonly { status?: string | null }[] | null) =>
+    (list ?? []).some((row) => row.status === "rejected");
+  return [
+    ...(rejected(rows.services) ? ["services_prices"] : []),
+    ...(rejected(rows.teaching) ? ["teaching_groups"] : []),
+  ];
 }
 export function submissionErrors(error: unknown): Record<string, string> {
   if (!error || typeof error !== "object" || !("completionErrors" in error)) return {};
@@ -42,16 +67,19 @@ export function submissionErrors(error: unknown): Record<string, string> {
   );
 }
 /** Setup-editor rows (hours, babysitting, subjects, references, about) flagged by the admin section code. */
-export function flaggedSetupKeys(code?: string | null): string[] {
-  return (code && sectionRows[code] ? sectionRows[code] : []).filter((k) => !(k in applySteps));
+export function flaggedSetupKeys(code?: ReviewCodes): string[] {
+  return [...new Set(knownCodes(code).flatMap((c) => sectionRows[c]))].filter(
+    (k) => !(k in applySteps),
+  );
 }
 export function changesHomeModel(
   data: PendingHomeData,
   completion?: SubmitCompletion,
   errors: Record<string, string> = {},
-  reasonCode?: string | null,
+  reasonCode?: ReviewCodes,
 ) {
-  errors = { ...flaggedSectionErrors(reasonCode), ...errors };
+  const flagged = knownCodes(reasonCode);
+  errors = { ...flaggedSectionErrors(flagged), ...errors };
   const missing = new Set(
     Object.keys(completion?.errors ?? {}).flatMap(
       (section) => sectionRows[section] ?? ["identity"],
@@ -64,7 +92,8 @@ export function changesHomeModel(
     canSubmit:
       completion?.ok === true &&
       completion.complete === true &&
-      Object.keys(errors).filter((key) => key !== reasonCode).length === 0,
+      // What the admin flagged is information; only the provider's own errors block.
+      Object.keys(errors).filter((key) => !flagged.includes(key)).length === 0,
     hintKey: "providerApply.missingIdentity",
     applicationItems: (Object.keys(applySteps) as ApplicationItem[]).map((key) => ({
       key,

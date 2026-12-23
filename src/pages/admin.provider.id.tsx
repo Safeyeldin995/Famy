@@ -51,11 +51,13 @@ import {
   ServicesReview,
 } from "@/components/admin/providers/ServicesReview";
 import {
-  allRequiredAccepted,
   documentName,
+  excludedFromApproval,
+  itemsAllowApproval,
   sortDocuments,
   type DecisionItem,
 } from "@/components/admin/providers/reviewItems";
+import { UnsentChangesGuard } from "@/components/admin/providers/UnsentChangesGuard";
 import { providerStatusTone } from "@/components/admin/providers/providerStatus";
 import {
   deriveAdminApprovalDecision,
@@ -234,9 +236,17 @@ export function AdminProvider({ id }: { id: string }) {
             items: rejected.map((item) => item.name).join(t("adminReview.listComma")),
           })
         : t("adminReview.askChangesCount", { count: rejected.length });
-  // Every submitted item must be accepted and the provider-side requirements complete.
+  // Partial approval (PO, December 2026): the profile is complete, the identity
+  // documents are accepted, nothing is pending and at least one service is
+  // accepted. Rejected services and teaching groups stay rejected.
   const canApprove =
-    decision.canApprove && !teaching.isLoading && !teaching.isError && allRequiredAccepted(items);
+    decision.canApprove && !teaching.isLoading && !teaching.isError && itemsAllowApproval(items);
+  const excluded = excludedFromApproval(items);
+  // Per-item rejections reach the provider only with «اطلب تعديل» (it moves the
+  // application to NEEDS_CHANGES, where the provider can edit). Certificates are
+  // notified at once: the provider can replace them at any time.
+  const unsentChanges =
+    canReview && items.some((item) => item.kind !== "certificate" && item.decision === "rejected");
   const completionCodes =
     payload.completion?.missing ?? Object.values(payload.completion?.errors ?? {});
   const missing = completionCodes.map((code) => {
@@ -361,6 +371,28 @@ export function AdminProvider({ id }: { id: string }) {
           }}
         />
       </header>
+
+      {unsentChanges ? (
+        <div
+          role="status"
+          data-testid="unsent-change-request"
+          className="sticky top-2 z-10 flex flex-wrap items-center gap-3 rounded-[18px] border border-amber-300 bg-amber-50 p-4 text-amber-950 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-50"
+        >
+          <div className="min-w-0 flex-1 basis-60">
+            <p className="text-[15px] font-bold">{t("adminReview.unsentChanges")}</p>
+            <p className="text-[13px]">{t("adminReview.unsentChangesHint")}</p>
+          </div>
+          <button
+            type="button"
+            disabled={sectionReview.isPending}
+            onClick={() => setRequestingChanges(true)}
+            className={secondary}
+          >
+            {t("adminReview.sendChangeRequest")}
+          </button>
+        </div>
+      ) : null}
+      <UnsentChangesGuard active={unsentChanges && !sectionReview.isPending} />
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
         {/* Teaching groups and certificates load after the provider: busy until every item is listed. */}
@@ -578,7 +610,23 @@ export function AdminProvider({ id }: { id: string }) {
       <AdminConfirmModal
         open={confirmAll}
         title={t("adminReview.approveTitle", { name })}
-        body={t("adminReview.approveBody")}
+        body={
+          excluded.length ? (
+            <>
+              <p>{t("adminReview.approveBody")}</p>
+              <p data-testid="approve-excluded" className="mt-2 font-bold">
+                {t("adminReview.approveWithout", {
+                  items: excluded.map((item) => item.name).join(t("adminReview.listComma")),
+                })}
+              </p>
+              <p className="mt-1 text-[13px] text-muted-foreground">
+                {t("adminReview.approveWithoutHint")}
+              </p>
+            </>
+          ) : (
+            t("adminReview.approveBody")
+          )
+        }
         confirmLabel={t("adminReview.approveApplication")}
         busy={approveAll.isPending}
         onCancel={() => setConfirmAll(false)}

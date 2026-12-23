@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { adminErrorText } from "@/lib/admin/adminErrorText";
 import { toast } from "sonner";
 import { useAdminTeachingCapabilities } from "@/lib/db/teaching-queries";
 import { useAdminReviewTeachingGroup } from "@/lib/db/teaching-group-queries";
@@ -148,7 +149,8 @@ export function TeachingCapabilityReviewQueue({
                   done?.();
                   toast.success(t("teaching.reviewSaved"));
                 },
-                onError: () => toast.error(t("common.somethingWentWrong")),
+                onError: (error) =>
+                  toast.error(adminErrorText(t, error, t("common.somethingWentWrong"))),
               },
             );
 

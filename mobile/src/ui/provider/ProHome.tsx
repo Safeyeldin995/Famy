@@ -7,9 +7,16 @@ import { visibilityModel, type ProState } from "@shared/provider/proHomeModel";
 import { proWebPathToNative } from "@/lib/provider/proRoutes";
 import { Button } from "@/ui/Button";
 import { Text } from "@/ui/Text";
-import { changesHomeModel, flaggedSetupKeys, submissionErrors } from "@shared/provider/changesHomeModel";
+import {
+  changesHomeModel,
+  flaggedSetupKeys,
+  rejectedReviewSections,
+  submissionErrors,
+} from "@shared/provider/changesHomeModel";
 import { useProviderSubmittable } from "@/lib/provider/proHomeQueries";
 import { useSubmitOnboarding } from "@/lib/provider/onboardingQueries";
+import { useMyProviderServices } from "@/lib/provider/queries";
+import { useMyTeachingCapabilities } from "@/lib/provider/teachingQueries";
 import { onboardingMutationErrorMessage } from "@/lib/provider/onboardingErrors";
 import { v5Card } from "./v5";
 import { colors, radius, space } from "@/ui/theme";
@@ -240,10 +247,17 @@ export function ChangesBlock({ provider }: { provider: Record<string, unknown> }
   const submit = useSubmitOnboarding();
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [failed, setFailed] = useState<string | null>(null);
-  const model = changesHomeModel(EMPTY_DATA, q.data, errors, typeof provider.review_reason_code === "string" ? provider.review_reason_code : null);
+  const services = useMyProviderServices(provider.id as string | undefined);
+  const teaching = useMyTeachingCapabilities(provider.id as string | undefined);
+  // review_reason_code keeps the first section «اطلب تعديل» named; rejected
+  // services and subject groups name the other steps to fix.
+  const reasonCodes = [
+    typeof provider.review_reason_code === "string" ? provider.review_reason_code : null,
+    ...rejectedReviewSections({ services: services.data, teaching: teaching.data }),
+  ];
+  const model = changesHomeModel(EMPTY_DATA, q.data, errors, reasonCodes);
   const flagged = model.applicationItems.filter((i) => i.highlighted);
-  const reasonCode = typeof provider.review_reason_code === "string" ? provider.review_reason_code : null;
-  const setupKeys = flaggedSetupKeys(reasonCode);
+  const setupKeys = flaggedSetupKeys(reasonCodes);
   const items = flagged.length ? flagged : setupKeys.length ? [] : model.applicationItems;
   const reason = provider.review_reason_public ? String(provider.review_reason_public) : t("providerChanges.reasonFallback");
   return (
