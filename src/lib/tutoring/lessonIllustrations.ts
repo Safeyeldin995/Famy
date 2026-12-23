@@ -14,7 +14,7 @@ export type LessonIllustrationKey =
   | "languages_tile"
   | "language_subject";
 
-export const LESSON_BRAND = "#F10E72";
+export const LESSON_BRAND = "#E60D6D";
 export const LESSON_BRAND_TINT = "#FDEAF2";
 export const LESSON_BRAND_TINT_STRONG = "#FBC6DD";
 

@@ -35,7 +35,7 @@ export function renderParentGuardianEmail(input: {
     "You got this one email because the student entered your address as their guardian. If this is not your child, use «This is not my child» and you will not hear from us again";
   const c = EMAIL_COLORS;
   const pAr = `margin:0 0 12px;font-size:16px;line-height:1.7;color:${c.textSoft};`;
-  const linkStyle = `color:${c.brand};font-weight:600;text-decoration:none;`;
+  const linkStyle = `color:${c.brandDark};font-weight:600;text-decoration:none;`;
   const origin = new URL(input.downloadLink).origin;
 
   const html = renderEmailLayout({

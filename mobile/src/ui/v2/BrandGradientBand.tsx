@@ -3,7 +3,10 @@ import { StyleSheet, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { colors, radius } from "../theme";
 
-/** Pink brand gradient band (Home, Account, Help headers — app v4). */
+/**
+ * Pink brand band (Home, Account, Help headers). White text sits on the solid pink; the
+ * light end glows below it, where white text would not be readable.
+ */
 export function BrandGradientBand({
   children,
   testID,
@@ -14,9 +17,8 @@ export function BrandGradientBand({
   return (
     <LinearGradient
       testID={testID}
-      colors={[colors.brand, colors.brandGradientEnd]}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 1, y: 1 }}
+      colors={[colors.brand, colors.brand, colors.brandGradientEnd]}
+      locations={[0, 0.7, 1]}
       style={styles.band}
     >
       {children}

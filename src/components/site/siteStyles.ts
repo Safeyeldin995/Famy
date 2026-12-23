@@ -10,7 +10,7 @@ export const siteContainer = "";
 export const siteCard = "site-card";
 export const sitePanel = "site-card";
 export const siteDoorCta =
-  "focus-ring inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-brand px-5 text-pro-13 font-extrabold text-brand-foreground shadow-sm transition-colors hover:bg-brand/90 md:text-pro-14";
+  "focus-ring inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-brand px-5 text-pro-13 font-extrabold text-brand-foreground shadow-sm transition-colors hover:bg-[var(--site-pink-dark)] md:text-pro-14";
 export const siteIconTile =
   "grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-brand/12 text-brand md:h-14 md:w-14";
 

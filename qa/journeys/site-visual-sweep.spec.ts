@@ -13,9 +13,6 @@
  * up, and one approved provider with a long name and two services. The seeded parent also
  * gets a long name and keeps it. The sweep only reads, so its tests can run side by side (playwright.sweep.config.ts).
  *
- * White text on brand pink is let through while a decision is pending, and counted in the
- * log (PENDING_BRAND_CONTRAST in visual-sweep.ts).
- *
  * Screenshots go to qa/report/journeys-screens/site-sweep/ (CI artifact).
  * SITE_SWEEP_SHOTS_ONLY=1 takes them without checking (for "before" pictures).
  */
@@ -34,7 +31,7 @@ import { setKnownOtp, storageStateFor } from "../local-ci/tests/fixtures";
 import { captureErrors } from "../tests/helpers";
 import { test, expect, db, seed, serviceBySlug, waitForHydration, SCREENSHOT_DIR } from "./fixtures";
 import { approvedProvider, LONG_NAME_SUFFIX } from "./admin-helpers";
-import { layoutProblems, pendingBrandContrastCount, screenProblems, sweepScreens, withLanguage, type Screen } from "./visual-sweep";
+import { layoutProblems, sweepScreens, withLanguage, type Screen } from "./visual-sweep";
 
 const SHOTS_ONLY = process.env.SITE_SWEEP_SHOTS_ONLY === "1";
 const WIDTHS = [360, 390, 768, 1440];
@@ -217,27 +214,6 @@ test("text in a closed answer is not cut off; text a box clips is", async ({ pag
   for (const text of ["closed details", "shut panel"]) expect(cut).not.toContain(text);
 });
 
-test("only white on brand pink is let through; a near pair and a mix still fail", async ({ page }) => {
-  const contrast = async (...pairs: Array<[string, string]>) => {
-    const lines = pairs.map(([fg, bg]) => `<p style="font-size:14px;color:${fg};background:${bg}">text</p>`);
-    await page.setContent(`<html lang="en"><title>t</title><main>${lines.join("")}</main></html>`);
-    return (await screenProblems(page, { strict: true })).filter((p) => p.startsWith("axe color-contrast"));
-  };
-  const before = pendingBrandContrastCount();
-  expect(await contrast(["#ffffff", "#f10e72"])).toEqual([]);
-  expect(pendingBrandContrastCount() - before).toBe(1);
-  for (const near of [["#fbb7d5", "#f10e72"], ["#ffffff", "#f20e72"], ["#f10e72", "#ffffff"]] as Array<[string, string]>) {
-    expect(await contrast(near)).toHaveLength(1);
-  }
-  const mixed = await contrast(["#ffffff", "#f10e72"], ["#fbb7d5", "#f10e72"]);
-  expect(mixed).toHaveLength(1);
-  expect(mixed[0]).toContain("#fbb7d5 on #f10e72");
-  expect(mixed[0]).not.toContain("#ffffff on");
-  // The admin sweep lets nothing through.
-  await contrast(["#ffffff", "#f10e72"]);
-  expect((await screenProblems(page)).join()).toContain("#ffffff on #f10e72");
-});
-
 function publicClient() {
   return createClient(process.env.LOCAL_SUPABASE_URL!, process.env.LOCAL_SUPABASE_PUBLISHABLE_KEY!, {
     auth: { autoRefreshToken: false, persistSession: false },
@@ -400,7 +376,6 @@ test.describe("every screen", () => {
       test(`every customer and provider screen at ${width}px in ${lang}`, async ({ browser }) => {
         test.setTimeout(900_000);
         const failures: string[] = [];
-        const allowedBefore = pendingBrandContrastCount();
         for (const [role, screens] of Object.entries(screensFor(rows)) as Array<[Role, Screen[]]>) {
           const { context, page, errors } = await openSite(browser, sessions[role], lang, width);
           const found = await sweepScreens(page, errors, screens, {
@@ -409,9 +384,6 @@ test.describe("every screen", () => {
           failures.push(...found.map((f) => `${role}/${f}`));
           await context.close();
         }
-        console.log(
-          `[sweep] ${lang} ${width}px: white on brand pink (decision pending) let through in ${pendingBrandContrastCount() - allowedBefore} places`,
-        );
         report(failures);
       });
     }

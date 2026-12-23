@@ -19,7 +19,7 @@ export function escapeHtml(text: string): string {
 }
 
 export const EMAIL_COLORS = {
-  brand: "#f10e72",
+  brand: "#e60d6d",
   brandDark: "#c10b5b",
   brandTint: "#ffe3ef",
   brandForeground: "#ffffff",
@@ -187,7 +187,7 @@ ${rows
             </td></tr>
           </table>`;
 
-  const linkStyle = `color:${c.brand};text-decoration:none;font-weight:600;`;
+  const linkStyle = `color:${c.brandDark};text-decoration:none;font-weight:600;`;
   const fallbackText = isAr
     ? `إذا لم يعمل الزر، <a class="fm-link" href="${ctaUrl}" style="${linkStyle}">افتح الرابط من هنا</a>`
     : `If the button doesn't work, <a class="fm-link" href="${ctaUrl}" style="${linkStyle}">open this link</a>`;

@@ -336,16 +336,16 @@ export default function Home() {
               accessibilityRole="button"
               accessibilityLabel={homeArea || t("customerHome.chooseArea")}
             >
-              <MapPin size={18} color={colors.brandForeground} strokeWidth={2.4} />
+              <MapPin size={18} color={colors.brandText} strokeWidth={2.4} />
               <Text
                 size="label"
                 weight="bold"
                 numberOfLines={1}
-                style={{ flexShrink: 1, color: colors.brandForeground }}
+                style={{ flexShrink: 1 }}
               >
                 {homeArea || t("customerHome.chooseArea")}
               </Text>
-              <ChevronDown size={14} color={colors.brandForeground} />
+              <ChevronDown size={14} color={colors.muted} />
             </Pressable>
             <Pressable
               onPress={() => router.push("/notifications")}
@@ -353,7 +353,7 @@ export default function Home() {
               accessibilityRole="button"
               accessibilityLabel={t("common.notifications")}
             >
-              <Bell size={22} color={colors.brandForeground} />
+              <Bell size={22} color={colors.foreground} />
               {(unread.data ?? 0) > 0 ? <View testID="home-unread" style={styles.dot} /> : null}
             </Pressable>
           </View>
@@ -362,7 +362,7 @@ export default function Home() {
             <Text
               weight="bold"
               size="caption"
-              style={{ marginTop: space.lg, color: colors.overlayWhite85 }}
+              style={{ marginTop: space.lg, color: colors.brandForeground }}
             >
               {firstName
                 ? t("greetings.withName", { greeting: t("greetings.hello"), name: firstName })
@@ -478,13 +478,13 @@ const styles = StyleSheet.create({
     gap: space.sm,
     paddingHorizontal: space.md + 2,
     borderRadius: radius.pill,
-    backgroundColor: colors.overlayWhite20,
+    backgroundColor: colors.surface,
   },
   bell: {
     width: 44,
     height: 44,
     borderRadius: radius.pill,
-    backgroundColor: colors.overlayWhite20,
+    backgroundColor: colors.surface,
     alignItems: "center",
     justifyContent: "center",
   },
