@@ -61,6 +61,7 @@ export default defineConfig({
       "src/ui/__tests__/declineSheetNoLoop.test.tsx",
       "src/ui/__tests__/authCallbackScreen.test.tsx",
       "src/ui/__tests__/signInExit.test.tsx",
+      "src/ui/__tests__/providerApplyChangeType.test.tsx",
       "src/ui/__tests__/elderCareBookingDetails.test.tsx",
       "src/ui/__tests__/elderCareLicensedBadge.test.tsx",
       "src/ui/__tests__/bookingWhenDays.test.tsx",

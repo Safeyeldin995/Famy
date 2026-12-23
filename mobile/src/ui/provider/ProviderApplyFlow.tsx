@@ -615,7 +615,10 @@ export function ProviderApplyFlow({
                 testID="apply-type-change"
                 accessibilityRole="button"
                 accessibilityLabel={t("providerApply.wizard.change")}
-                onPress={() => setReopenTypes(true)}
+                onPress={() => {
+                  setReopenTypes(true);
+                  scrollToAnchor("type");
+                }}
                 style={{ minHeight: 48, justifyContent: "center", alignSelf: "flex-start" }}
               >
                 <Text weight="heavy" tone="brand" size="md">

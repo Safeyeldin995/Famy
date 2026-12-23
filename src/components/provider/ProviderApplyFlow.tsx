@@ -549,7 +549,14 @@ export function ProviderApplyFlow({
                 )}
               </div>
               {workType && !typeOpen ? (
-                <button type="button" className="apply-link" onClick={() => setTypeOpen(true)}>
+                <button
+                  type="button"
+                  className="apply-link"
+                  onClick={() => {
+                    setTypeOpen(true);
+                    setFocusTarget("apply-work-type");
+                  }}
+                >
                   {t("providerApply.wizard.change")}
                 </button>
               ) : null}
