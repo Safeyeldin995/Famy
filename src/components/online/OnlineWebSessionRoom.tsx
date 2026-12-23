@@ -1,13 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  ConnectionState,
-  Room,
-  RoomEvent,
-  Track,
-  type RemoteParticipant,
-  type RemoteTrack,
-  type RemoteTrackPublication,
-} from "livekit-client";
+import { ConnectionState, Room, RoomEvent, Track } from "livekit-client";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { PrimaryButton } from "@/components/famio/ui";
@@ -21,75 +13,39 @@ import {
   OnlineWebSessionPreJoin,
   type PreJoinChoice,
 } from "@/components/online/OnlineWebSessionPreJoin";
+import {
+  readRemotePeople,
+  REMOTE_CHANGE_EVENTS,
+  RemotePeopleTiles,
+  TrackVideo,
+  type RemotePerson,
+} from "@/components/online/OnlineSessionTiles";
 
 type Props = {
   bookingId: string;
   displayName?: string;
+  /** The other person's name from the booking, shown while there is no picture of them. */
+  otherName?: string | null;
   startAt: Date;
   endAt: Date;
   onLeave: () => void;
 };
 
-function syncRemoteTracks(room: Room, remoteVideoHost: HTMLDivElement, audioHost: HTMLDivElement) {
-  audioHost.innerHTML = "";
-  remoteVideoHost.innerHTML = "";
-  room.remoteParticipants.forEach((participant: RemoteParticipant) => {
-    participant.trackPublications.forEach((publication: RemoteTrackPublication) => {
-      if (!publication.isSubscribed || !publication.track) return;
-      attachRemoteTrack(publication.track, remoteVideoHost, audioHost);
-    });
-  });
-}
-
-const REMOTE_TILE_ATTR = "data-lk-remote-tile";
-
-/**
- * Detach a track from every media element. Elements this module created for remote
- * tracks (and their tiles) are removed; React-owned elements such as the local
- * preview are only cleared, so they can be re-attached when the camera comes back.
- */
-export function detachTrackElements(
-  track: { detach: () => HTMLMediaElement[] },
-  reactOwned: HTMLMediaElement | null,
-) {
-  for (const el of track.detach()) {
-    if (el === reactOwned) {
-      el.srcObject = null;
-      continue;
-    }
-    const tile = el.parentElement?.hasAttribute(REMOTE_TILE_ATTR) ? el.parentElement : null;
-    el.remove();
-    tile?.remove();
-  }
-}
-
-function attachRemoteTrack(
-  track: RemoteTrack,
-  remoteVideoHost: HTMLDivElement,
-  audioHost: HTMLDivElement,
-) {
-  const element = track.attach();
-  if (track.kind === Track.Kind.Video) {
-    element.className = "h-full w-full object-cover";
-    const tile = document.createElement("div");
-    tile.setAttribute(REMOTE_TILE_ATTR, "1");
-    tile.className = "relative aspect-video w-full overflow-hidden rounded-2xl bg-black";
-    tile.appendChild(element);
-    remoteVideoHost.appendChild(tile);
-  } else if (track.kind === Track.Kind.Audio) {
-    element.setAttribute("data-lk-remote-audio", "1");
-    audioHost.appendChild(element);
-  }
-}
-
 type Phase = "prejoin" | "connecting" | "live" | "error";
 
-export function OnlineWebSessionRoom({ bookingId, displayName, startAt, endAt, onLeave }: Props) {
+const ownCameraTrack = (room: Room): Track | null =>
+  room.localParticipant.getTrackPublication(Track.Source.Camera)?.track ?? null;
+
+export function OnlineWebSessionRoom({
+  bookingId,
+  displayName,
+  otherName,
+  startAt,
+  endAt,
+  onLeave,
+}: Props) {
   const { t } = useTranslation();
   const roomRef = useRef<Room | null>(null);
-  const remoteVideoRef = useRef<HTMLDivElement>(null);
-  const remoteAudioRef = useRef<HTMLDivElement>(null);
-  const localVideoRef = useRef<HTMLVideoElement>(null);
   const [phase, setPhase] = useState<Phase>("prejoin");
   const [prejoin, setPrejoin] = useState<PreJoinChoice | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -97,7 +53,8 @@ export function OnlineWebSessionRoom({ bookingId, displayName, startAt, endAt, o
   const [audioOnly, setAudioOnly] = useState(false);
   const [micEnabled, setMicEnabled] = useState(true);
   const [camEnabled, setCamEnabled] = useState(true);
-  const [remoteCount, setRemoteCount] = useState(0);
+  const [people, setPeople] = useState<RemotePerson[]>([]);
+  const [ownCamera, setOwnCamera] = useState<Track | null>(null);
   const [connState, setConnState] = useState<ConnectionState>(ConnectionState.Disconnected);
   const [countdownLabel, setCountdownLabel] = useState<string | null>(null);
   const joinWindow = sessionJoinWindow(startAt, endAt);
@@ -117,20 +74,13 @@ export function OnlineWebSessionRoom({ bookingId, displayName, startAt, endAt, o
 
   const toggleCam = useCallback(async () => {
     const room = roomRef.current;
-    const localVideo = localVideoRef.current;
     if (!room) return;
     const next = !camEnabled;
     try {
       await room.localParticipant.setCameraEnabled(next);
       setCamEnabled(next);
       setAudioOnly(!next);
-      const pub = room.localParticipant.getTrackPublication(Track.Source.Camera);
-      const track = pub?.track;
-      if (next && track && track.kind === Track.Kind.Video && localVideo) {
-        track.attach(localVideo);
-      } else if (!next && track) {
-        detachTrackElements(track, localVideo);
-      }
+      setOwnCamera(ownCameraTrack(room));
     } catch {
       toast.error(t("onlineSession.controlFailed"));
     }
@@ -142,15 +92,12 @@ export function OnlineWebSessionRoom({ bookingId, displayName, startAt, endAt, o
     room.removeAllListeners();
     void room.disconnect();
     roomRef.current = null;
+    setPeople([]);
+    setOwnCamera(null);
   }, []);
 
   const connectLive = useCallback(
     async (choice: PreJoinChoice) => {
-      const localVideo = localVideoRef.current;
-      const remoteVideoHost = remoteVideoRef.current;
-      const audioHost = remoteAudioRef.current;
-      if (!remoteVideoHost || !audioHost) return;
-
       teardownRoom();
       setErrorMessage(null);
       setMediaRetry(false);
@@ -167,43 +114,28 @@ export function OnlineWebSessionRoom({ bookingId, displayName, startAt, endAt, o
       const room = new Room({ adaptiveStream: true, dynacast: true });
       roomRef.current = room;
 
-      const refreshRemoteCount = () => setRemoteCount(room.remoteParticipants.size);
-      const onTrackSubscribed = (
-        track: RemoteTrack,
-        _publication: RemoteTrackPublication,
-        _participant: RemoteParticipant,
-      ) => {
-        attachRemoteTrack(track, remoteVideoHost, audioHost);
-        refreshRemoteCount();
-      };
-      const onTrackUnsubscribed = (track: RemoteTrack) => {
-        detachTrackElements(track, null);
-      };
-      const onParticipantChange = () => refreshRemoteCount();
-
-      room.on(RoomEvent.TrackSubscribed, onTrackSubscribed);
-      room.on(RoomEvent.TrackUnsubscribed, onTrackUnsubscribed);
-      room.on(RoomEvent.ParticipantConnected, onParticipantChange);
-      room.on(RoomEvent.ParticipantDisconnected, onParticipantChange);
+      const refreshPeople = () => setPeople(readRemotePeople(room));
+      for (const event of REMOTE_CHANGE_EVENTS) room.on(event, refreshPeople);
+      // The SDK empties the room on a final disconnect without a ParticipantDisconnected per person.
+      room.on(RoomEvent.Disconnected, () => {
+        refreshPeople();
+        setOwnCamera(null);
+      });
       room.on(RoomEvent.ConnectionStateChanged, (s) => setConnState(s));
 
       try {
         await room.connect(token.url, token.token);
         await room.localParticipant.setMicrophoneEnabled(true);
+        setMicEnabled(true);
         if (!choice.audioOnly) {
           await room.localParticipant.setCameraEnabled(true);
-          const cameraPub = room.localParticipant.getTrackPublication(Track.Source.Camera);
-          const localTrack = cameraPub?.track;
-          if (localTrack && localTrack.kind === Track.Kind.Video && localVideo) {
-            localTrack.attach(localVideo);
-          }
+          setOwnCamera(ownCameraTrack(room));
           setCamEnabled(true);
         } else {
           await room.localParticipant.setCameraEnabled(false);
           setCamEnabled(false);
         }
-        syncRemoteTracks(room, remoteVideoHost, audioHost);
-        refreshRemoteCount();
+        refreshPeople();
         setPhase("live");
       } catch (e) {
         const msg = e instanceof Error ? e.message : "connect_failed";
@@ -292,13 +224,9 @@ export function OnlineWebSessionRoom({ bookingId, displayName, startAt, endAt, o
       <div className="grid flex-1 gap-3 p-4 md:grid-cols-2">
         <div className="relative aspect-video overflow-hidden rounded-2xl bg-black/40">
           {!audioOnly ? (
-            <video
-              ref={localVideoRef}
-              playsInline
-              autoPlay
-              muted
-              className="h-full w-full object-cover"
-            />
+            ownCamera ? (
+              <TrackVideo track={ownCamera} muted />
+            ) : null
           ) : (
             <div className="flex h-full items-center justify-center px-4 text-center text-pro-13 text-white/80">
               {t("onlineSession.audioOnlyBanner")}
@@ -308,18 +236,15 @@ export function OnlineWebSessionRoom({ bookingId, displayName, startAt, endAt, o
             {t("onlineSession.preJoinCamera")}
           </p>
         </div>
-        <div
-          ref={remoteVideoRef}
-          className="relative min-h-[12rem] space-y-2 overflow-hidden rounded-2xl bg-black/40 p-2"
-        >
-          {phase === "live" && remoteCount === 0 ? (
+        <div className="relative min-h-[12rem] space-y-2 overflow-hidden rounded-2xl bg-black/40 p-2">
+          <RemotePeopleTiles people={people} otherName={otherName} />
+          {phase === "live" && people.length === 0 ? (
             <p className="flex min-h-[10rem] items-center justify-center text-pro-13 text-white/70">
               {t("onlineSession.waitingForOther")}
             </p>
           ) : null}
         </div>
       </div>
-      <div ref={remoteAudioRef} className="sr-only" aria-hidden />
       <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6">
         {phase === "connecting" ? <p>{t("common.loading")}</p> : null}
         {errorMessage ? (
