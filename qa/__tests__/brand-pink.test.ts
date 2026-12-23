@@ -2,6 +2,8 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { buttonVariants } from "../../src/components/ui/button";
+import { cn } from "../../src/lib/utils";
 import { EMAIL_COLORS } from "../../src/lib/email/emailLayout";
 import { colors } from "../../mobile/src/ui/theme";
 
@@ -140,10 +142,35 @@ describe("brand pink", () => {
     }
   });
 
-  it("no button fades its fill towards white on hover or press (white text would fail)", () => {
-    const faded = execFileSync("git", ["grep", "-nE", "(hover|active):bg-brand/[0-9]+", "--", "src/**/*.ts*"], { cwd: root, encoding: "utf8" })
+  it("no filled button or badge fades towards white on hover or press (white text would fail)", () => {
+    // brand, primary, coral and accent are all the brand pink. Up to 15% it is a pale tint
+    // under pink text, computed above; the admin's deeper pink passes at 90%, also above.
+    const faded = execFileSync(
+      "git",
+      ["grep", "-nohE", "(hover|active):bg-(brand|primary|coral|accent)/[0-9]+", "--", "src", ":!src/components/admin", ":!*__tests__*"],
+      { cwd: root, encoding: "utf8" },
+    )
       .split("\n")
-      .filter((line) => line && !line.startsWith("src/components/admin/"));
+      .filter((found) => found && Number(found.split("/")[1]) > 15);
     expect(faded).toEqual([]);
+  });
+
+  it("the shared button turns darker on hover, also with its own pink fill and in the admin", () => {
+    const dark = "hover:bg-[var(--site-pink-dark)]";
+    const classes = cn(buttonVariants(), "w-full rounded-2xl bg-brand font-extrabold").split(" ");
+    expect(classes).toContain("bg-brand");
+    expect(classes).not.toContain("bg-primary");
+    expect(classes.filter((c) => c.startsWith("hover:bg-"))).toEqual([dark]);
+    expect(contrast(white, token(styles, "--site-pink-dark"))).toBeGreaterThan(contrast(white, admin));
+  });
+
+  it("small text in the app is not faded or pink on pink", () => {
+    const bubble = read("mobile/src/ui/chat/MessageBubble.tsx");
+    expect(bubble).toContain("styles.time");
+    expect(bubble).not.toMatch(/opacity/);
+    // The count next to a label sits on the selected tab's pale pink.
+    const tabs = read("mobile/src/ui/provider/v5.tsx");
+    expect(tabs).toContain("option.badgeCount");
+    expect(tabs).not.toMatch(/<Text[^>]*color: colors\.brand\b/);
   });
 });
