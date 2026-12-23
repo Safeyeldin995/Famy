@@ -40,6 +40,7 @@ import { PendingServiceRequestSummary } from "@/ui/provider/PendingServiceReques
 import { ProviderServicePreparationNotesField } from "@/ui/provider/ProviderServicePreparationNotesField";
 import { normalizePreparationNotes } from "@shared/provider/preparationNotes";
 import { isLiveCategoryRow } from "@shared/catalog/closedBetaCategories";
+import { careTypeFromSnapshot, careTypeOffersService } from "@shared/provider/elderCareTerms";
 import { ProviderServiceLifecycleActions } from "@/ui/provider/ProviderServiceLifecycleActions";
 import {
   providerServiceStatusI18nKey,
@@ -173,7 +174,13 @@ export default function ProProfileEditScreen() {
   );
   // A switched-off category (school tutoring at launch) is never offered as a new service.
   const addableServices = isApprovedProvider
-    ? catalog.filter((s: { id: string }) => !selectedIds.has(String(s.id)) && isLiveCategoryRow(s))
+    ? catalog.filter(
+        (s: { id: string; slug?: string | null }) =>
+          !selectedIds.has(String(s.id)) &&
+          isLiveCategoryRow(s) &&
+          // The home nursing visit is never offered to a companion.
+          careTypeOffersService(careTypeFromSnapshot(provider?.care_type as string | null), s.slug),
+      )
     : [];
 
   return (
