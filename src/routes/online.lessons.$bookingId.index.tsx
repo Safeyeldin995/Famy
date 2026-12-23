@@ -6,6 +6,8 @@ import { PrimaryButton, StatusPill, CancelBookingDialog } from "@/components/fam
 import { ProfileAvatar } from "@/components/provider/ProfileAvatar";
 import { OnlineWebLessonPaymentPanel } from "@/components/online/OnlineWebLessonPaymentPanel";
 import { useBooking } from "@/lib/db/queries";
+import { useBookingParty, type BookingParty } from "@/lib/db/booking-parties";
+import { BookingChatPanel } from "@/components/famio/BookingChatPanel";
 import { OnlineLessonRatingCard } from "@/components/online/OnlineLessonRatingCard";
 import { isLessonId } from "@/lib/online/lessonId";
 import { toUIProvider } from "@/lib/db/adapters";
@@ -93,6 +95,9 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
     ? String((bookingQ.data as { provider_profile_id?: string | null }).provider_profile_id ?? "")
     : "";
   const isProviderViewer = !!userId && userId === providerProfileId;
+  // `profiles` is readable only by its owner, so the booking's customer join is empty for
+  // the tutor; the name comes from the same party lookup as the other provider pages.
+  const customerPartyQ = useBookingParty(isProviderViewer ? bookingId : null);
   const paymentQ = useBookingPayment(bookingId, { providerSafe: isProviderViewer });
   // Customers read their own rejected receipt; tutors get it from provider_booking_payment.
   const customerRejectedReceiptQ = useLatestRejectedReceiptAt(bookingId, {
@@ -215,11 +220,6 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
 
   const joinWindow = sessionJoinWindow(startAt, endAt);
   const backTo = isProvider ? ONLINE_WEB_ROUTE_IDS.providerLessons : ONLINE_WEB_ROUTE_IDS.lessons;
-  const customer = (
-    booking as {
-      customer?: { full_name?: string; avatar_url?: string; avatar_style?: string | null };
-    }
-  ).customer;
   const cancelPolicyBody = cancelPolicyQ.summary;
   const cancelFee = cancelFeeQ.data;
   const isPendingRequest = String(booking.status) === "pending";
@@ -288,7 +288,11 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
 
       <LessonCard
         provider={provider}
-        customer={customer}
+        customer={customerPartyQ.party}
+        customerLoading={customerPartyQ.isLoading}
+        onRetryCustomer={
+          isProvider && readFailed(customerPartyQ) ? () => void customerPartyQ.refetch() : undefined
+        }
         isProviderView={isProvider}
         booking={booking}
         locale={locale}
@@ -394,6 +398,7 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
       {joinAuth.ok && joinWindow.open ? (
         <Link
           to="/online/lessons/$bookingId/room"
+          className="block"
           params={{ bookingId }}
           search={{ paymob_return: undefined }}
         >
@@ -407,16 +412,27 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
         </PrimaryButton>
       ) : null}
 
+      {isProvider && String(booking.status) === "pending" ? (
+        <BookingRequestActions id={bookingId} onResponded={() => setRespondedToRequest(true)} />
+      ) : null}
+
+      {/* Below the time, the join button and the request actions, so on a phone the chat never
+          pushes them down; chat links open the page at #chat. */}
+      {isCustomer || isProvider ? (
+        <BookingChatPanel
+          bookingId={bookingId}
+          status={String(booking.status)}
+          viewer={isProvider ? "provider" : "customer"}
+          compactUnavailable
+        />
+      ) : null}
+
       {userId && (isCustomer || isProvider) ? (
         <OnlineWebLessonIssueReport
           bookingId={bookingId}
           startAt={String(booking.start_at)}
           endAt={String(booking.end_at)}
         />
-      ) : null}
-
-      {isProvider && String(booking.status) === "pending" ? (
-        <BookingRequestActions id={bookingId} onResponded={() => setRespondedToRequest(true)} />
       ) : null}
 
       {/* Browser notifications: customers after sending a request, tutors after answering one. */}
@@ -507,6 +523,8 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
 function LessonCard({
   provider,
   customer,
+  customerLoading,
+  onRetryCustomer,
   isProviderView,
   booking,
   locale,
@@ -519,7 +537,11 @@ function LessonCard({
   t,
 }: {
   provider: ReturnType<typeof toUIProvider> | null;
-  customer?: { full_name?: string; avatar_url?: string; avatar_style?: string | null } | null;
+  /** The customer, for the tutor. */
+  customer: BookingParty | null;
+  customerLoading: boolean;
+  /** Set when the customer's name could not be loaded. */
+  onRetryCustomer?: () => void;
   isProviderView: boolean;
   booking: Record<string, unknown>;
   locale: string;
@@ -532,10 +554,10 @@ function LessonCard({
   t: ReturnType<typeof useTranslation>["t"];
 }) {
   const displayName = isProviderView
-    ? customer?.full_name || t("pro.common.customer")
+    ? customer?.other_name || (customerLoading ? "" : t("pro.common.customer"))
     : provider?.name || t("provider2.unnamed");
-  const displayAvatar = isProviderView ? customer?.avatar_url : provider?.avatar;
-  const displayAvatarStyle = isProviderView ? customer?.avatar_style : provider?.avatarStyle;
+  const displayAvatar = isProviderView ? customer?.other_avatar_url : provider?.avatar;
+  const displayAvatarStyle = isProviderView ? customer?.other_avatar_style : provider?.avatarStyle;
   const teachingLine = bookingTeachingSummary(
     booking as Parameters<typeof bookingTeachingSummary>[0],
     lang,
@@ -553,7 +575,16 @@ function LessonCard({
           <StatusPill tone="brand">
             {t(`status.${String(booking.status)}` as "status.pending")}
           </StatusPill>
-          <p className="mt-1 text-pro-16 font-bold">{displayName}</p>
+          <p className="mt-1 min-h-6 text-pro-16 font-bold">{displayName}</p>
+          {onRetryCustomer ? (
+            <button
+              type="button"
+              className="focus-ring min-h-11 text-pro-13 font-bold text-brand-text underline"
+              onClick={onRetryCustomer}
+            >
+              {t("common.retry")}
+            </button>
+          ) : null}
           <p className="mt-1 flex items-center gap-1.5 text-pro-13 text-muted-foreground">
             <Calendar className="h-4 w-4" strokeWidth={ICON_STROKE} aria-hidden />
             {formatDate(
@@ -667,7 +698,7 @@ function LessonSteps({
             }`}
           >
             <span className="block tabular-nums">{i + 1}</span>
-            <span className="block truncate">{t(`onlineWeb.steps.${key}`)}</span>
+            <span className="block">{t(`onlineWeb.steps.${key}`)}</span>
           </li>
         );
       })}

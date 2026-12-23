@@ -2,6 +2,7 @@ import { Pressable, View, StyleSheet } from "react-native";
 import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
 import type { ConversationListItem } from "@/lib/chatQueries";
+import { systemMessageText } from "@shared/chat/systemMessage";
 import { Avatar } from "@/ui/ProviderCard";
 import { Text } from "@/ui/Text";
 import { colors, radius, shadow, space } from "@/ui/theme";
@@ -19,7 +20,7 @@ export function ConversationRow({
   const { t, i18n } = useTranslation();
   const name = item.other_name || t("profile.famioUser");
   const preview = item.last_system_key
-    ? t(`bookingChat.system.${item.last_system_key}`, item.last_message ?? "")
+    ? systemMessageText(t, item.last_system_key)
     : (item.last_message ?? t("messages.sayHello"));
   return (
     <Pressable
