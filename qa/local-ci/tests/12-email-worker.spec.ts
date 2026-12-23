@@ -91,6 +91,7 @@ test.describe.serial("email worker says which booking", () => {
     const start = new Date(Date.now() + 9 * 86_400_000);
     const changes = JSON.stringify({
       id: AT_HOME,
+      idempotency_key: randomUUID(),
       service_mode: "in_person",
       start_at: start.toISOString(),
       end_at: new Date(start.getTime() + 7_200_000).toISOString(),
@@ -142,7 +143,8 @@ test.describe.serial("email worker says which booking", () => {
       DELETE FROM public.notification_outbox WHERE notification_id IN
         (SELECT id FROM public.notifications WHERE booking_id = '${AT_HOME}');
       DELETE FROM public.notifications WHERE booking_id = '${AT_HOME}';
-      DELETE FROM public.bookings WHERE id = '${AT_HOME}';`);
+      DELETE FROM public.bookings WHERE id = '${AT_HOME}';
+      DELETE FROM public.error_logs WHERE context_label = 'email_booking_details_missing';`);
     await db.from("profiles").update({ locale: providerLocale }).eq("id", seed.users.tutor);
   });
 
