@@ -80,7 +80,10 @@ Kept:
 - `src/components/famio/ProviderPageHero.tsx`: the issue68 harness fixture `ProviderOnboardingFlow.pre68.tsx` imports it. Its `vi.mock` lines in three tests stay with it. Delete it, and those mocks, if the fixture stops using it.
 - `src/components/ui/*`: shadcn kit used by Lovable.
 - `src/integrations/supabase/*`: managed by Lovable.
-- `src/lib/db/admin-operations-queries.ts`: still not imported anywhere after the admin v5 work; the admin notifications page uses `admin-notification-queries.ts` instead. Kept until the admin owner decides whether to use or drop it.
+
+Removed later:
+
+- `src/lib/db/admin-operations-queries.ts`: removed after a fresh grep of `src/`, `mobile/` (including the `@shared` alias), `qa/` and `supabase/functions/` found no imports of the file, its alias or any of its exports. The admin notifications page keeps using `useAdminRetryNotification` from `admin-notification-queries.ts`. The `admin_operations_summary()` database function is untouched.
 
 ### B5. Group the flat `qa/` root (done)
 
