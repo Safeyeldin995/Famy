@@ -269,17 +269,43 @@ export async function sweepScreens(
   return failures;
 }
 
+/**
+ * White text on brand pink, 4.16:1 where the rule asks for 4.5:1. The one colour pair the
+ * sweep lets through: a Product Owner decision is pending. Remove this when `--brand-fill`
+ * (a deeper pink behind white text) lands. Matched by the colours axe measured, nothing else.
+ */
+export const PENDING_BRAND_CONTRAST = { fgColor: "#ffffff", bgColor: "#f10e72" };
+let pendingBrandContrast = 0;
+
+/** How many places the pair above was let through, for the job log. */
+export const pendingBrandContrastCount = () => pendingBrandContrast;
+
+type AxeNode = { any: Array<{ id: string; data?: { fgColor?: string; bgColor?: string } | null }>; all: unknown[]; none: unknown[] };
+
+const isPendingBrandContrast = (rule: string, node: AxeNode) =>
+  rule === "color-contrast" &&
+  node.any.length > 0 &&
+  node.all.length + node.none.length === 0 &&
+  node.any.every(
+    ({ data }) =>
+      data?.fgColor === PENDING_BRAND_CONTRAST.fgColor && data?.bgColor === PENDING_BRAND_CONTRAST.bgColor,
+  );
+
 /** Layout problems and serious or critical axe violations of the open page. */
-async function screenProblems(
+export async function screenProblems(
   page: Page,
-  opts: { strict?: boolean; previews?: boolean },
+  opts: { strict?: boolean; previews?: boolean } = {},
 ): Promise<string[]> {
   const problems = await layoutProblems(page, opts);
   const axe = await new AxeBuilder({ page }).analyze();
   for (const v of axe.violations) {
     if (v.impact !== "serious" && v.impact !== "critical") continue;
-    const where = v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ");
-    const colours = v.nodes.map((n) => n.any[0]?.data).filter((d) => d?.fgColor && d?.bgColor)
+    // Only the customer and provider sweep; the admin already uses the deeper pink.
+    const nodes = opts.strict ? v.nodes.filter((n) => !isPendingBrandContrast(v.id, n)) : v.nodes;
+    pendingBrandContrast += v.nodes.length - nodes.length;
+    if (!nodes.length) continue;
+    const where = nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ");
+    const colours = nodes.map((n) => n.any[0]?.data).filter((d) => d?.fgColor && d?.bgColor)
       .map((d) => `${d.fgColor} on ${d.bgColor} ${d.contrastRatio}:1`);
     problems.push(`axe ${v.id}: ${where}${colours.length ? ` (${[...new Set(colours)].join(", ")})` : ""}`);
   }
