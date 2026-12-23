@@ -1,21 +1,24 @@
 # Apple App Privacy (draft labels)
 
-Use this when completing **App Privacy** in App Store Connect. Canonical store copy lives under `mobile/store/`; update here when mobile collection changes.
+Use this when completing **App Privacy** in App Store Connect. Canonical store copy lives under `mobile/store/`; update here when mobile collection changes. The same list is in the app itself: `expo.ios.privacyManifests` in `mobile/app.json`. Change both together.
 
 ## Data linked to the user
 
 | Category | Examples | Purpose | Third parties |
 | --- | --- | --- | --- |
-| Contact info | Name, phone, email (profile or OAuth), parent or guardian phone and email for students aged 12–17 | Account, bookings, OTP sign-in, guardian contact | Firebase Auth (phone), Supabase |
-| Contact info | Date of birth (students 12–17 and online-lesson eligibility) | Age eligibility | Supabase |
-| Location | Precise coordinates on saved service addresses | Booking fulfillment | Supabase (not sold) |
-| User content | Profile photo, chat, booking notes, payment proof, provider ID docs | App functionality | Supabase storage |
-| Financial info | Booking payment history (not card numbers in-app) | Payments | Paymob (hosted checkout) |
-| Health & fitness | Optional allergies / medical notes for family members | Childcare booking context | Supabase |
-| Audio / video | Live lesson camera and microphone streams | Online lessons | LiveKit (ephemeral, not recorded) |
-| Diagnostics | Crash and performance data | App stability | Sentry |
-| Identifiers | User id, push token | Account, notifications | Supabase, Expo push |
-| Usage Data | Product interaction (Firebase Analytics events such as booking_started) | Product analytics, not ads | Google (Firebase Analytics) |
+| Contact info (Name, Phone Number, Email Address) | Name, phone, email (profile or OAuth), parent or guardian phone and email for students aged 12–17 | Account, bookings, OTP sign-in, guardian contact | Firebase Auth (phone), Supabase |
+| Other data (Other Data Types) | Date of birth (students 12–17 and online-lesson eligibility) | Age eligibility | Supabase |
+| Location (Precise Location) and Contact info (Physical Address) | Address text and precise coordinates of saved service addresses | Booking fulfillment | Supabase (not sold) |
+| User content (Photos or Videos, Customer Support, Other User Content) | Profile photo, payment proof, provider ID docs, support requests, chat, booking notes | App functionality | Supabase storage |
+| Purchases (Purchase History) | Booking payment history (not card numbers in-app) | Payments | Paymob (hosted checkout) |
+| Health & fitness (Health) | Optional allergies / medical notes for family members | Childcare booking context | Supabase |
+| Diagnostics (Crash Data, Performance Data) | Crash and performance data | App stability | Sentry |
+| Identifiers (User ID, Device ID) | User id, push token | Account, notifications | Supabase, Expo push |
+| Usage data (Product Interaction) | Product interaction (Firebase Analytics events such as booking_started) | Product analytics, not ads | Google (Firebase Analytics) |
+
+## Not declared: live lesson audio and video
+
+Camera and microphone streams pass through LiveKit during the lesson and are never recorded or stored. Apple counts data as collected only when it is kept longer than needed to answer the request, so Audio Data is not in the list.
 
 ## Data not linked
 
@@ -32,8 +35,9 @@ Use this when completing **App Privacy** in App Store Connect. Canonical store c
 ## Sign-in
 
 - Phone number + SMS code (Firebase Auth) when creating an account or resetting a password; phone number + password afterwards.
-- Google sign-in is the only social provider on by default. Apple, Facebook and email sign-in exist in code but stay off until their credentials and flags are set (see `docs/launch/activation.md`). Do not list them as live in the listing.
-- **Sign in with Apple** must be switched on (and `appleSignInReady` set) before submitting to iOS, because Google sign-in is offered (guideline 4.8). `usesAppleSignIn` is already true in `app.json`.
+- iPhone: Sign in with Apple and Google, always shown together (guideline 4.8). iOS builds turn both on in `mobile/eas.json`. Android: Google only.
+- Email and password sign-in is on (`emailAuthEnabled` in `mobile/app.json`).
+- Facebook stays off until its credentials and flag are set (see `docs/launch/activation.md`). Do not list it as live in the listing.
 
 ## Children and age audience
 

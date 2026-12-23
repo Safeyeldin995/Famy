@@ -18,6 +18,7 @@
  */
 const fs = require("node:fs");
 const path = require("node:path");
+const { redact } = require("./redact-log.cjs");
 
 const REQUIRED_ENV = [
   "EXPO_TOKEN",
@@ -165,7 +166,7 @@ async function main() {
     });
     process.exit(0);
   } catch (error) {
-    say(`::error::iOS credentials were not set up: ${String(error?.message ?? error).split("\n")[0].slice(0, 300)}`);
+    say(`::error::iOS credentials were not set up: ${redact(error?.message ?? error).split("\n")[0].slice(0, 300)}`);
     process.exit(1);
   }
 }

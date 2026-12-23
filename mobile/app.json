@@ -163,7 +163,6 @@
             "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryFileTimestamp",
             "NSPrivacyAccessedAPITypeReasons": [
               "C617.1",
-              "0A2A.1",
               "3B52.1"
             ]
           },
@@ -176,8 +175,7 @@
           {
             "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryDiskSpace",
             "NSPrivacyAccessedAPITypeReasons": [
-              "E174.1",
-              "85F4.1"
+              "E174.1"
             ]
           }
         ]

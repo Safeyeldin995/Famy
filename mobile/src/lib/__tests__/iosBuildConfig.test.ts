@@ -85,6 +85,8 @@ describe("iOS privacy manifest", () => {
     const types = manifest.NSPrivacyAccessedAPITypes as Array<Record<string, string[]>>;
     expect(types).toHaveLength(4);
     for (const type of types) expect(type.NSPrivacyAccessedAPITypeReasons).not.toHaveLength(0);
+    // Famy never shows file times or free space to the user.
+    expect(JSON.stringify(types)).not.toMatch(/0A2A|85F4/);
   });
 });
 
