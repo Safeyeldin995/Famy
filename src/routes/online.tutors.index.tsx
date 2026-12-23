@@ -353,7 +353,7 @@ function OnlineTutorsIndex() {
                     />
                     <div className="min-w-0 flex-1">
                       <p className="flex items-center gap-1.5 text-pro-16 font-extrabold">
-                        <span className="truncate">{p.name || t("provider2.unnamed")}</span>
+                        <span className="min-w-0 break-words">{p.name || t("provider2.unnamed")}</span>
                         {p.badges.includes("ID Verified") ? (
                           <ShieldCheck
                             className="h-4 w-4 shrink-0 text-success"

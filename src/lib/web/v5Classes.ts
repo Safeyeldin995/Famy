@@ -22,7 +22,7 @@ export const v5SegmentedTrack = "flex gap-1 rounded-full bg-[var(--site-soft)] p
 
 export function v5SegmentedTab(active: boolean): string {
   return active
-    ? "rounded-full bg-white px-4 py-2 text-pro-13 font-bold text-[var(--site-pink)] shadow-sm"
+    ? "rounded-full bg-white px-4 py-2 text-pro-13 font-bold text-[var(--site-pink-dark)] shadow-sm"
     : "rounded-full px-4 py-2 text-pro-13 font-bold text-[var(--site-text-2)]";
 }
 

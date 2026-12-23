@@ -1216,7 +1216,7 @@ function SumRow({ to, search, icon, label, value, onClick }: { to?: string; sear
       {icon ? <span className="apply-tile">{icon}</span> : null}
       <span className="min-w-0 flex-1">
         <span className="block text-base font-bold">{label}</span>
-        {value ? <span className="block truncate text-[13px] text-muted-foreground">{value}</span> : null}
+        {value ? <span className="block break-words text-[13px] text-muted-foreground">{value}</span> : null}
       </span>
       <ChevronLeft className="h-5 w-5 shrink-0 text-muted-foreground rtl:block ltr:hidden" aria-hidden="true" />
       <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground rtl:hidden ltr:block" aria-hidden="true" />

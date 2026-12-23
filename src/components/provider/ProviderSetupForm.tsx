@@ -318,7 +318,7 @@ export function ProviderSetupForm({
       disabled={false}
       busy={busy}
       error={error}
-      missing={!valid ? t(`providerSetup.missing.${item}`) : undefined}
+      missing={!valid ? t(`providerSetup.missing.${item === "elder-care" ? "elderCare" : item}`) : undefined}
       readOnlyNotice={locked ? t("providerSetup.readOnlyBanner") : undefined}
     >
       <fieldset disabled={busy || locked} className="contents">
@@ -506,7 +506,7 @@ export function ProviderSetupForm({
         {item === "reference" && (
           <>
             {refs.slice(0, second ? 2 : 1).map((row, index) => (
-              <div key={index} className="grid gap-4">
+              <div key={index} className="grid grid-cols-[minmax(0,1fr)] gap-4">
                 <TextField
                   label={t("pro.onboardingWizard.refName")}
                   aria-invalid={showErr(!isReferenceEmpty(row) && !row.full_name.trim()) ? true : undefined}

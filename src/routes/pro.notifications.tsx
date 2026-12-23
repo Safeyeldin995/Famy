@@ -100,7 +100,7 @@ function NotificationsPage() {
                               <div className="truncate text-sm font-bold">{title}</div>
                               {!n.read_at && <span className="h-2 w-2 rounded-full bg-coral" />}
                             </div>
-                            <div className="mt-1 line-clamp-2 text-pro-13 text-muted-foreground">
+                            <div className="mt-1 break-words text-pro-13 text-muted-foreground">
                               {body}
                             </div>
                             <div className="mt-1 text-pro-12 text-muted-foreground">

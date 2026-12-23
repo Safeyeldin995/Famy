@@ -17,6 +17,7 @@
     "test:otp-integration": "node qa/run-with-qa-env.mjs vitest run --config vitest.otp-integration.config.ts",
     "test:e2e:local": "playwright test -c playwright.local-ci.config.ts --trace off",
     "test:e2e:journeys": "playwright test -c playwright.journeys.config.ts --trace off",
+    "test:e2e:sweep": "playwright test -c playwright.sweep.config.ts --trace off",
     "test:release-gate:admin": "node qa/run-with-qa-env.mjs playwright test qa/tests/release-gate-admin.spec.ts",
     "test:release-gate:db": "vitest run src/lib/db/__tests__/money-journey.test.ts src/lib/db/__tests__/cancellation-fee.test.ts src/lib/db/__tests__/release-features.test.ts src/lib/db/__tests__/release-gate-wallet-lock.test.ts src/lib/db/__tests__/ugc-reports.test.ts",
     "qa:preflight": "node qa/preflight.mjs",

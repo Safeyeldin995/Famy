@@ -273,7 +273,7 @@ export function ProBookingDetail({ id }: { id: string }) {
             />
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
-                <div className="truncate text-base font-extrabold">{name}</div>
+                <div className="break-words text-base font-extrabold">{name}</div>
               </div>
               <div className="mt-1 text-xs text-muted-foreground">
                 {t("proWork.bookingLabel")} <bdi dir="ltr">#{shortBookingCode(b.id)}</bdi>

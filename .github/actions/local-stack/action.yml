@@ -1,0 +1,55 @@
+name: Local stack
+description: >
+  A throwaway Supabase stack on the runner with every migration, seed.mjs, the
+  production build against it and the Playwright browser. Needs a checkout first.
+runs:
+  using: composite
+  steps:
+    - name: Setup Node
+      uses: actions/setup-node@v7
+      with:
+        node-version: 22
+        cache: npm
+        cache-dependency-path: package-lock.json
+
+    - name: Install dependencies
+      shell: bash
+      run: npm ci
+
+    - name: Setup Supabase CLI
+      uses: supabase/setup-cli@v1
+      with:
+        version: 3.4.0
+
+    - name: Make migration versions unique for the local stack
+      shell: bash
+      run: node qa/local-ci/prepare-migrations.mjs
+
+    - name: Start local Supabase (applies all migrations)
+      shell: bash
+      run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,postgres-meta
+
+    - name: Write local env and seed
+      shell: bash
+      run: |
+        node qa/local-ci/write-env.mjs
+        node qa/local-ci/seed.mjs
+
+    - name: Build against the local stack
+      env:
+        VITE_EMAIL_AUTH_ENABLED: "1"
+      shell: bash
+      run: |
+        set -a
+        . ./qa/local-ci/ci-local-vite.env
+        . ./.env.local-ci
+        set +a
+        npm run build
+
+    - name: Install Playwright browser
+      # The runner's Microsoft apt source can fail signature checks (403, "no longer
+      # signed") and break apt-get update; Playwright does not need it.
+      shell: bash
+      run: |
+        sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list* || true
+        npx playwright install chromium --with-deps

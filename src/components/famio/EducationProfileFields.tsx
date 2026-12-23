@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useId, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useTeachingCurricula, useTeachingLevels } from "@/lib/db/teaching-queries";
 import { teachingLevelsForCurriculum } from "@/lib/tutoring/teachingLevelFilters";
@@ -48,13 +48,15 @@ export function EducationProfileFields({
     onChange({ ...value, educationLevelId: "" });
   }, [filteredLevels, onChange, value, taxonomyLoaded]);
 
+  const id = useId();
   return (
     <div className="space-y-4">
       <div>
-        <label className="block text-xs font-bold uppercase tracking-wide text-muted-foreground">
+        <label htmlFor={`${id}-curriculum`} className="block text-xs font-bold uppercase tracking-wide text-muted-foreground">
           {t("studentEducation.curriculum", "Curriculum")}
         </label>
         <select
+          id={`${id}-curriculum`}
           value={value.educationCurriculumId}
           onChange={(e) =>
             onChange({ educationCurriculumId: e.target.value, educationLevelId: "" })
@@ -70,10 +72,11 @@ export function EducationProfileFields({
         </select>
       </div>
       <div>
-        <label className="block text-xs font-bold uppercase tracking-wide text-muted-foreground">
+        <label htmlFor={`${id}-grade`} className="block text-xs font-bold uppercase tracking-wide text-muted-foreground">
           {t("studentEducation.grade", "Grade")}
         </label>
         <select
+          id={`${id}-grade`}
           value={value.educationLevelId}
           onChange={(e) => onChange({ ...value, educationLevelId: e.target.value })}
           disabled={!value.educationCurriculumId}

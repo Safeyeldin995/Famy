@@ -9,15 +9,15 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import AxeBuilder from "@axe-core/playwright";
 import {
   test, expect, db, seed, newProviderAccount, submitInHomeAndTeachingApplication, SCREENSHOT_DIR,
 } from "./fixtures";
 import { newCustomerAccount, creditWallet } from "./payments-helpers";
 import {
-  openAdmin, settle, layoutProblems, cleanupStack, seedProviderRequests,
+  openAdmin, cleanupStack, seedProviderRequests,
   seedUgcReport, seedLessonIssue, seedExpiringDocument, LONG_NAME_SUFFIX,
 } from "./admin-helpers";
+import { sweepScreens } from "./visual-sweep";
 
 const SHOTS_ONLY = process.env.ADMIN_SWEEP_SHOTS_ONLY === "1";
 
@@ -95,30 +95,8 @@ for (const lang of ["ar", "en"] as const) {
       const screens = [
         ...PAGES.map((p) => [p.replace(/[^a-z0-9]+/gi, "-") || "today", p]),
         ...Object.entries(details),
-      ];
-      const failures: string[] = [];
-      let logged = 0;
-      for (const [name, route] of screens) {
-        await page.goto(route ? `/admin/${route}` : "/admin");
-        try {
-          await settle(page);
-        } catch (error) {
-          failures.push(`${name}: did not finish loading (${String(error).split("\n")[0]})`);
-        }
-        await page.screenshot({ path: path.join(dir, `${name}.png`), fullPage: true });
-        if (SHOTS_ONLY) continue;
-        const problems = await layoutProblems(page);
-        const axe = await new AxeBuilder({ page }).analyze();
-        for (const v of axe.violations) {
-          if (v.impact !== "serious" && v.impact !== "critical") continue;
-          problems.push(`axe ${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`);
-        }
-        const { console: consoleErrors, network } = errors.readErrors();
-        const all = [...consoleErrors, ...network];
-        problems.push(...all.slice(logged).map((e) => `console: ${e.slice(0, 200)}`));
-        logged = all.length;
-        failures.push(...problems.map((p) => `${name}: ${p}`));
-      }
+      ].map(([name, route]) => ({ name, path: route ? `/admin/${route}` : "/admin" }));
+      const failures = await sweepScreens(page, errors, screens, { dir, shotsOnly: SHOTS_ONLY });
       await context.close();
       expect(failures, failures.join("\n")).toEqual([]);
     });

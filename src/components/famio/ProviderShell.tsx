@@ -121,7 +121,7 @@ export function ProviderDesktopFrame({ children }: { children: ReactNode }) {
     <div className="pro-desktop">
       <header className="pro-topbar">
         <a href="/" className="focus-ring pro-topbar-brand" aria-label={t("pro.shell.backToSite")}>
-          <FamyWordmark size="compact" />
+          <FamyWordmark size="bar" />
         </a>
         <LanguageToggle variant="inline" />
         <a href="/" className="focus-ring pro-topbar-out pro-topbar-home" data-testid="pro-back-to-site" aria-label={t("pro.shell.backToSite")}>

@@ -54,7 +54,7 @@ export function ProviderListRow({
       />
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
-          <p className="truncate text-pro-16 font-extrabold text-foreground">{name}</p>
+          <p className="min-w-0 break-words text-pro-16 font-extrabold text-foreground">{name}</p>
           {pill ? <StatusPill tone={pill.tone ?? "brand"}>{pill.label}</StatusPill> : null}
         </div>
         {subtitle ? (

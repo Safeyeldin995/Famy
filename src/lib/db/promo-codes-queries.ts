@@ -212,6 +212,9 @@ export function useFeaturedPromoCodes() {
   return useQuery({
     queryKey: ['featured-promo-codes'],
     queryFn: async () => {
+      // Guests may open /home; the offers are for signed-in customers.
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) return [];
       const { data, error } = await supabase.rpc('get_active_featured_promo_codes');
       if (error) throw error;
       return (data ?? []) as FeaturedPromoCode[];

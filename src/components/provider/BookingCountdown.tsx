@@ -25,7 +25,7 @@ export function BookingCountdown({
     : null;
   return label ? (
     <span
-      className="rounded-full bg-warning/10 px-2.5 py-1 text-pro-12 font-bold text-warning"
+      className="rounded-full bg-warning/10 px-2.5 py-1 text-pro-12 font-bold text-warning-text"
       data-testid="respond-within"
     >
       {label}

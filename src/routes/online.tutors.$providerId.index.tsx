@@ -188,7 +188,7 @@ function OnlineTutorProfile() {
               <ProfileAvatar src={ui.avatar} avatarStyle={ui.avatarStyle} name={ui.name} className="h-20 w-20 rounded-2xl text-pro-24" />
               <div className="min-w-0 flex-1">
                 <h1 className="flex items-center gap-2 text-pro-24 font-extrabold">
-                  <span className="truncate">{ui.name || t("provider2.unnamed")}</span>
+                  <span className="min-w-0 break-words">{ui.name || t("provider2.unnamed")}</span>
                   {ui.badges.includes("ID Verified") ? (
                     <ShieldCheck className="h-5 w-5 shrink-0 text-success" aria-label={t("onlineWeb.hub.verified")} />
                   ) : null}

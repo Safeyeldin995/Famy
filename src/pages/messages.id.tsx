@@ -2,6 +2,7 @@ import { readFailed } from "@/lib/query/readPolicy";
 import { formatTime } from "@/lib/format";
 import { Link, getRouteApi } from "@tanstack/react-router";
 import { PhoneFrame, EmptyState } from "@/components/famio/ui";
+import { MessageLog } from "@/components/famio/MessageLog";
 import { CustomerPageHeader as CustomerPageHero } from "@/components/famio/CustomerPageHeader";
 import { QueryError } from "@/components/famio/QueryError";
 import { useEffect, useRef, useState } from "react";
@@ -135,7 +136,12 @@ export function ChatContent({ conversationId }: { conversationId: string }) {
         }
       />
 
-      <div ref={scrollRef} className="flex-1 space-y-2 overflow-y-auto bg-surface-2 px-3 py-4">
+      <MessageLog
+        label={t("bookingChat.title")}
+        ready
+        scrollRef={scrollRef}
+        className="flex-1 space-y-2 bg-surface-2 px-3 py-4"
+      >
         <div className="my-3 flex justify-center">
           <div className="inline-flex items-center gap-1.5 rounded-full bg-mint/30 px-3 py-1.5 text-pro-12 font-medium text-foreground">
             <ShieldCheck className="h-3 w-3 text-success" />
@@ -185,7 +191,7 @@ export function ChatContent({ conversationId }: { conversationId: string }) {
             </div>
           );
         })}
-      </div>
+      </MessageLog>
 
       {warning && (
         <div className="border-t border-amber-500/30 bg-amber-50 px-4 py-2 text-pro-12 font-medium text-amber-900">

@@ -214,7 +214,7 @@ export function StudentsManager({
                 <Card key={l.id} className="p-4">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="truncate text-pro-16 font-extrabold">{displayName(l)}</p>
+                      <p className="min-w-0 break-words text-pro-16 font-extrabold">{displayName(l)}</p>
                       {schoolLive ? (
                         <p className="mt-0.5 text-pro-13 text-muted-foreground">{describe(l)}</p>
                       ) : null}

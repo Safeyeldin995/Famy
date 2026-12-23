@@ -418,6 +418,7 @@ export function ProviderApplyFlow({
           <div
             className="apply-wizard-bar"
             role="progressbar"
+            aria-label={t("providerApply.wizard.stepLabel", { step })}
             aria-valuemin={1}
             aria-valuemax={3}
             aria-valuenow={step}

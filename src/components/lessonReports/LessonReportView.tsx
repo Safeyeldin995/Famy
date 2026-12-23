@@ -9,7 +9,7 @@ import { translationKey, useTextTranslations } from "@/lib/translation/useTextTr
 import type { TextLang } from "@/lib/translation/textLanguage";
 
 const UNDERSTANDING_TONE: Record<string, string> = {
-  needs_support: "bg-warning/15 text-warning",
+  needs_support: "bg-warning/15 text-warning-text",
   good: "bg-brand/10 text-brand-text",
   excellent: "bg-success/15 text-success",
 };
