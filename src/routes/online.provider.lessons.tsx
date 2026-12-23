@@ -152,7 +152,7 @@ function OnlineProviderLessons() {
         </ul>
       )}
 
-      <Link to={ONLINE_WEB_ROUTE_IDS.providerRequests}>
+      <Link to={ONLINE_WEB_ROUTE_IDS.providerRequests} className="block">
         <PrimaryButton className="h-11 w-full">{t("onlineWeb.nav.providerRequests")}</PrimaryButton>
       </Link>
     </div>

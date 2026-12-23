@@ -215,7 +215,7 @@ function Landing() {
                 },
               ].map((item) => (
                 <li key={item.n} className="flex gap-5">
-                  <span className="text-4xl font-bold leading-none text-brand-text md:text-5xl">
+                  <span className="text-4xl font-bold leading-none text-brand md:text-5xl">
                     {item.n}
                   </span>
                   <div className="min-w-0 pt-0.5">
@@ -279,13 +279,13 @@ function Landing() {
         >
           <SiteReveal className="min-w-0 space-y-6 md:order-2">
             <h2 className="site-h2 text-white">{t("site.download.title")}</h2>
-            <p className="text-base leading-7 text-white/90 md:text-lg md:leading-8">
+            <p className="text-base leading-7 text-white md:text-lg md:leading-8">
               {t("site.download.body")}
             </p>
             {appAvailable ? (
               <StoreBadges availableOnly />
             ) : (
-              <p className="site-small text-white/75" data-testid="landing-stores-soon">
+              <p className="site-small text-white" data-testid="landing-stores-soon">
                 <Trans
                   i18nKey="site.download.storesSoon"
                   components={{ store: <bdi dir="ltr" /> }}
@@ -303,7 +303,7 @@ function Landing() {
             <div className="max-h-[16.25rem] overflow-hidden md:max-h-none md:overflow-visible">
               <LandingAppPhoneMock />
             </div>
-            <p className="site-small mt-4 text-center text-white/70">
+            <p className="site-small mt-4 text-center text-white">
               {t("site.download.mockCaption")}
             </p>
           </SiteReveal>

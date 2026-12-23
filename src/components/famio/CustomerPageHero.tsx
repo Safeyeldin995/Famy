@@ -67,7 +67,7 @@ export function CustomerPageHero({
         <h1 className="text-[1.75rem] font-extrabold leading-[1.15] tracking-tight text-white">
           {title}
         </h1>
-        {subtitle ? <p className="mt-2 text-sm font-medium text-white/75">{subtitle}</p> : null}
+        {subtitle ? <p className="mt-2 text-sm font-medium text-white">{subtitle}</p> : null}
         {children}
       </div>
     </header>

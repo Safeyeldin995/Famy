@@ -343,8 +343,8 @@ export function StatusPill({
   const map = {
     brand: "bg-brand/10 text-brand-text",
     ink: "bg-ink/10 text-ink",
-    success: "bg-success/15 text-success",
-    warning: "bg-warning/15 text-warning",
+    success: "bg-success/10 text-success",
+    warning: "bg-warning/10 text-warning-text",
     muted: "bg-muted text-muted-foreground",
   } as const;
   return (

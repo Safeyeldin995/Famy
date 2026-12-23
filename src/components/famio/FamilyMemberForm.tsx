@@ -304,7 +304,7 @@ export function FamilyMemberForm({
       <div>
         <label className="block text-pro-12 font-bold uppercase tracking-wide text-muted-foreground">
           {t("familyMembers.gender", "Gender")}{" "}
-          <span className="normal-case text-muted-foreground/70">
+          <span className="normal-case text-muted-foreground">
             ({t("familyMembers.optional", "optional")})
           </span>
         </label>
@@ -385,7 +385,7 @@ export function FamilyMemberForm({
         <div className="space-y-3 rounded-2xl bg-surface-2 p-4">
           <div className="text-pro-12 font-bold uppercase tracking-wide text-muted-foreground">
             {t("studentEducation.sectionTitle", "School details")}{" "}
-            <span className="normal-case text-muted-foreground/70">
+            <span className="normal-case text-muted-foreground">
               ({t("familyMembers.optional", "optional")})
             </span>
           </div>
@@ -399,7 +399,7 @@ export function FamilyMemberForm({
       <div className="space-y-3 rounded-2xl bg-surface-2 p-4">
         <div className="text-pro-12 font-bold uppercase tracking-wide text-muted-foreground">
           {t("familyMembers.emergencyContact", "Emergency contact")}{" "}
-          <span className="normal-case text-muted-foreground/70">
+          <span className="normal-case text-muted-foreground">
             ({t("familyMembers.optional", "optional")})
           </span>
         </div>

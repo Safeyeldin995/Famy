@@ -315,7 +315,7 @@ export function OnlineStudentHome() {
                       <p className="text-pro-14 font-bold">
                         {r.status === "confirmed" ? t("onlineWeb.hub.actionPay") : t("onlineWeb.hub.actionWaiting")}
                       </p>
-                      <p className="mt-0.5 truncate text-pro-13 text-muted-foreground">
+                      <p className="mt-0.5 text-pro-13 text-muted-foreground">
                         {(ui?.name || t("provider2.unnamed")) + " · " + lessonWhen(r.start_at)}
                       </p>
                     </div>

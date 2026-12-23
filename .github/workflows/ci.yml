@@ -201,6 +201,13 @@ jobs:
         if: success() || failure()
         run: npm run test:e2e:journeys
 
+      # Every customer, provider and tutor screen at 360, 390, 768 and 1440 in
+      # both languages: nothing cut off, no sideways scroll, axe. The admin's
+      # own sweep runs with the journeys above.
+      - name: Visual sweep (customer and provider screens on phone and desktop)
+        if: success() || failure()
+        run: npm run test:e2e:sweep
+
       - name: Upload journey screenshots
         if: always()
         uses: actions/upload-artifact@v4

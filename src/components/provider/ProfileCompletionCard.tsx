@@ -83,7 +83,7 @@ export function ProfileCompletionCard({
             <span className="flex flex-wrap items-center gap-2">
               <b className="text-sm">{t(`profileCompletion.items.${key}.title`)}</b>
               {required && !done ? (
-                <span className="rounded-full bg-warning/15 px-2 text-xs font-bold text-warning">
+                <span className="rounded-full bg-warning/15 px-2 text-xs font-bold text-warning-text">
                   {t("profileCompletion.requiredTag")}
                 </span>
               ) : null}

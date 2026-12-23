@@ -44,7 +44,7 @@ export function TeachingAudiencePicker({
         ))}
       </div>
       {value == null ? (
-        <p role="status" className="text-xs font-bold text-warning">
+        <p role="status" className="text-xs font-bold text-warning-text">
           {t("languages.audienceChoose")}
         </p>
       ) : null}
