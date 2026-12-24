@@ -22,6 +22,8 @@ const PROVIDER = LOCAL_CI_USERS.tutor.email;
 type Email = { to: string[]; subject: string; html: string; text: string; idempotencyKey: string };
 let server: ChildProcess;
 let providerLocale: string | null = null;
+/** The payments this spec makes up, to find its own notifications again. */
+const paymentIds: string[] = [];
 
 function psql(sql: string) {
   execFileSync(
@@ -33,8 +35,10 @@ function psql(sql: string) {
 
 /** Writes both «paid» notifications of a booking through the function the payment trigger calls. */
 function notifyPaid(bookingId: string) {
+  const paymentId = randomUUID();
+  paymentIds.push(paymentId);
   const payment = JSON.stringify({
-    id: randomUUID(),
+    id: paymentId,
     booking_id: bookingId,
     status: "captured",
     amount: 100,
@@ -137,12 +141,14 @@ test.describe.serial("email worker says which booking", () => {
 
   test.afterAll(async () => {
     server?.kill();
+    // The seeded lesson keeps the notifications it had before this spec.
+    const ours = `booking_id = '${AT_HOME}' OR payload->>'payment_id' IN ('${paymentIds.join("','")}')`;
     psql(`SET session_replication_role = replica;
       DELETE FROM public.notification_email_outbox WHERE notification_id IN
-        (SELECT id FROM public.notifications WHERE booking_id = '${AT_HOME}');
+        (SELECT id FROM public.notifications WHERE ${ours});
       DELETE FROM public.notification_outbox WHERE notification_id IN
-        (SELECT id FROM public.notifications WHERE booking_id = '${AT_HOME}');
-      DELETE FROM public.notifications WHERE booking_id = '${AT_HOME}';
+        (SELECT id FROM public.notifications WHERE ${ours});
+      DELETE FROM public.notifications WHERE ${ours};
       DELETE FROM public.bookings WHERE id = '${AT_HOME}';
       DELETE FROM public.error_logs WHERE context_label = 'email_booking_details_missing';`);
     await db.from("profiles").update({ locale: providerLocale }).eq("id", seed.users.tutor);

@@ -26,9 +26,13 @@ export default defineConfig({
     // @ts-expect-error nitro vercel options exist at runtime but are missing from lovable types
     // The account-deletion route may wait on Apple's token revoke (2 attempts x 5s + 0.5s back-off)
     // after the database work, so give it an explicit 60s limit instead of relying on the plan default.
+    // The email worker stops itself after about 35s (TIME_BUDGET_MS in notificationEmailWorker.server.ts).
     vercel: {
       entryFormat: "node",
-      functionRules: { "/api/account/delete": { maxDuration: 60 } },
+      functionRules: {
+        "/api/account/delete": { maxDuration: 60 },
+        "/api/notifications/email-worker": { maxDuration: 60 },
+      },
     },
     traceDeps: ["firebase-admin*", "@firebase/app*", "@firebase/auth*"],
   },

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { PILL_TONES, PILL_TONES_DARK } from "../emailLayout";
 import {
@@ -8,7 +9,10 @@ import {
 import {
   classifySendFailure,
   runEmailWorker,
+  SEND_TIMEOUT_MS,
   senderDomain,
+  sendWithResend,
+  TIME_BUDGET_MS,
   type ClaimedEmailRow,
   type EmailWorkerDeps,
 } from "../notificationEmailWorker.server";
@@ -155,15 +159,17 @@ function deps(overrides: Partial<EmailWorkerDeps> = {}, rows: ClaimedEmailRow[] 
   const complete = vi.fn(async () => {});
   const recordStatus = vi.fn(async () => {});
   const send = vi.fn(async () => ({ ok: true as const, id: "msg_1" }));
+  const release = vi.fn(async () => {});
   const d: EmailWorkerDeps = {
     claimBatch: vi.fn(async () => batches.shift() ?? []),
     complete,
+    release,
     recordStatus,
     send,
     env: { apiKey: "re_test", from: "Famy <notifications@famy.example>", siteOrigin: ORIGIN },
     ...overrides,
   };
-  return { d, complete, recordStatus, send };
+  return { d, complete, recordStatus, send, release };
 }
 
 describe("notification email design v2", () => {
@@ -359,6 +365,56 @@ describe("email worker", () => {
     });
     await runEmailWorker(d);
     expect(complete).toHaveBeenCalledWith("row-1", "dead", "resend_403", null);
+  });
+
+  it("checks its time before each send and gives back the rows it did not reach", async () => {
+    let clock = 0;
+    const send = vi.fn(async () => {
+      clock += TIME_BUDGET_MS / 2;
+      return { ok: true as const, id: "msg_1" };
+    });
+    const rows = ["row-1", "row-2", "row-3", "row-4"].map((id) => row({ id }));
+    const { d, complete, release } = deps({ send, now: () => clock }, rows);
+    const summary = await runEmailWorker(d);
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(complete.mock.calls.map(([id]: unknown[]) => id)).toEqual(["row-1", "row-2"]);
+    expect(release.mock.calls).toEqual([[["row-3", "row-4"]]]);
+    expect(d.claimBatch).toHaveBeenCalledTimes(1);
+    expect(summary).toMatchObject({ claimed: 4, sent: 2, retry: 0, dead: 0, released: 2 });
+  });
+
+  it("stops waiting for Resend and retries when it does not answer", async () => {
+    const timeout = vi
+      .spyOn(AbortSignal, "timeout")
+      .mockReturnValue(AbortSignal.abort(new DOMException("timed out", "TimeoutError")));
+    // Like fetch: rejects on an aborted signal, and without one never settles.
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((_url: string, init: RequestInit) =>
+        init.signal?.aborted ? Promise.reject(init.signal.reason) : new Promise(() => {}),
+      ),
+    );
+    try {
+      const { d, complete } = deps({ send: (message) => sendWithResend("re_test", message) });
+      await runEmailWorker(d);
+      expect(timeout).toHaveBeenCalledWith(SEND_TIMEOUT_MS);
+      expect(complete).toHaveBeenCalledWith("row-1", "retry", "network_error", null);
+    } finally {
+      vi.unstubAllGlobals();
+      timeout.mockRestore();
+    }
+  }, 2_000);
+
+  it("gives its route more time than the longest run", () => {
+    const config = readFileSync("vite.config.ts", "utf8");
+    const seconds = /"\/api\/notifications\/email-worker":\s*\{\s*maxDuration:\s*(\d+)/.exec(
+      config,
+    );
+    const bookingLookupMs = 3 * 5_000;
+    // Both waits, though only one can follow the last time check: the rest is for the database.
+    expect(Number(seconds?.[1]) * 1000).toBeGreaterThan(
+      TIME_BUDGET_MS + bookingLookupMs + SEND_TIMEOUT_MS,
+    );
   });
 
   it("reads the sender domain only from a full address", () => {

@@ -39,6 +39,8 @@ export type EmailWorkerDeps = {
     error: string | null,
     messageId: string | null,
   ) => Promise<void>;
+  /** Puts claimed rows that were not sent back in the queue, with no attempt counted. */
+  release: (ids: string[]) => Promise<void>;
   recordStatus: (configured: boolean, fromDomain: string | null) => Promise<void>;
   send: (message: {
     from: string;
@@ -76,6 +78,7 @@ export type EmailWorkerSummary = {
   dead: number;
   noEmail: number;
   notConfigured: number;
+  released: number;
 };
 
 export function senderDomain(from: string | undefined): string | null {
@@ -146,7 +149,13 @@ export function emailIdempotencyKey(notificationId: string, message: object): st
 }
 
 const BATCH_SIZE = 25;
-const TIME_BUDGET_MS = 20_000;
+/**
+ * No batch and no send starts after this long. What is still running then, a
+ * booking lookup (15s at most) or one send, must fit the route's maxDuration in
+ * vite.config.ts: a run killed there leaves its rows claimed for five minutes.
+ */
+export const TIME_BUDGET_MS = 20_000;
+export const SEND_TIMEOUT_MS = 10_000;
 
 export async function runEmailWorker(deps: EmailWorkerDeps): Promise<EmailWorkerSummary> {
   const now = deps.now ?? Date.now;
@@ -165,6 +174,7 @@ export async function runEmailWorker(deps: EmailWorkerDeps): Promise<EmailWorker
     dead: 0,
     noEmail: 0,
     notConfigured: 0,
+    released: 0,
   };
 
   while (now() - started < TIME_BUDGET_MS) {
@@ -173,7 +183,13 @@ export async function runEmailWorker(deps: EmailWorkerDeps): Promise<EmailWorker
     summary.claimed += rows.length;
     const factsById = await bookingFacts(deps, configured ? rows : []);
 
-    for (const row of rows) {
+    for (const [index, row] of rows.entries()) {
+      if (now() - started >= TIME_BUDGET_MS) {
+        const unsent = rows.slice(index).map((r) => r.id);
+        await deps.release(unsent);
+        summary.released = unsent.length;
+        return summary;
+      }
       if (!configured) {
         await deps.complete(row.id, "not_configured", "email_not_configured", null);
         summary.notConfigured++;
@@ -260,6 +276,7 @@ export async function sendWithResend(
       // deliverability.
       ...(message.headers ? { headers: message.headers } : {}),
     }),
+    signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
   });
   if (!res.ok) return { ok: false, status: res.status };
   const json = (await res.json().catch(() => ({}))) as { id?: unknown };

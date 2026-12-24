@@ -26,7 +26,7 @@ afterAll(async () => {
   await db?.close();
 });
 
-async function paidNotes(categorySlug: string | null) {
+async function paidNotes(categorySlug: string | null, mode: "in_person" | "online" = "in_person") {
   const { bookingId } = await seedLifecycleBooking(db, { status: "confirmed" });
   const { paymobId } = await seedPaymentsForBooking(db, bookingId);
   const original = (
@@ -42,6 +42,7 @@ async function paidNotes(categorySlug: string | null) {
     db.exec(`SET session_replication_role = replica;
       UPDATE public.services SET category_id = '${categoryId}'
        WHERE id = (SELECT service_id FROM public.bookings WHERE id = '${bookingId}');
+      UPDATE public.bookings SET service_mode = '${mode}' WHERE id = '${bookingId}';
       SET session_replication_role = origin;`);
   const target = categorySlug
     ? (
@@ -95,8 +96,15 @@ describe("provider payment_received copy", () => {
     expect((await paidNotes("babysitting")).provider).toMatchObject(BOOKING);
   });
 
-  it.each(["tutoring", "quran"])("says lesson for a %s booking", async (slug) => {
-    expect((await paidNotes(slug)).provider).toMatchObject(LESSON);
+  it.each(["tutoring", "quran", "music", "languages"])(
+    "says lesson for a %s booking",
+    async (slug) => {
+      expect((await paidNotes(slug)).provider).toMatchObject(LESSON);
+    },
+  );
+
+  it("says lesson for an online booking outside the teaching categories", async () => {
+    expect((await paidNotes("babysitting", "online")).provider).toMatchObject(LESSON);
   });
 
   it("does not change the customer's message", async () => {
