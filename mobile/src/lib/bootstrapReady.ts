@@ -4,6 +4,7 @@
  * resort timer in the root layout in case nothing else hides it.
  */
 export const FONT_LOAD_TIMEOUT_MS = 6_000;
+export const STORAGE_TIMEOUT_MS = 2_000;
 export const NATIVE_SPLASH_LAST_RESORT_MS = 15_000;
 
 export function isBootstrapReady(state: {

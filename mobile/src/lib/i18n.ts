@@ -2,7 +2,7 @@ import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 import { I18nManager } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { withTimeout } from "./bootstrapReady";
+import { STORAGE_TIMEOUT_MS, withTimeout } from "./bootstrapReady";
 // Same strings as the web app, so copy stays identical across platforms.
 import en from "@shared/i18n/locales/en";
 import ar from "@shared/i18n/locales/ar";
@@ -15,7 +15,7 @@ const STORAGE_KEY = "famy.lang";
 async function detectLanguage(): Promise<AppLanguage> {
   try {
     // A stuck storage read must not hold the splash (issue #672).
-    const saved = await withTimeout(AsyncStorage.getItem(STORAGE_KEY), 2_000, null);
+    const saved = await withTimeout(AsyncStorage.getItem(STORAGE_KEY), STORAGE_TIMEOUT_MS, null);
     if (saved === "ar" || saved === "en") return saved;
   } catch {
     // storage unavailable: fall through to the device language
