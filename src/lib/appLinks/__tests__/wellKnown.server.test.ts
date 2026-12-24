@@ -43,6 +43,11 @@ describe("wellKnown app links", () => {
     ]);
   });
 
+  it("splits fingerprints pasted one per line, with or without commas", () => {
+    expect(fingerprints(`${PLAY_KEY}\n${APK_KEY}`)).toEqual([PLAY_KEY, APK_KEY]);
+    expect(fingerprints(`${PLAY_KEY}\r\n\t${APK_KEY} ${PLAY_KEY}`)).toHaveLength(3);
+  });
+
   it("leaves out a value that is not a SHA-256 fingerprint and says so in the server log", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const sha1 = Array(20).fill("AB").join(":");

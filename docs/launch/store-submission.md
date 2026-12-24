@@ -7,7 +7,7 @@ Status as of 2026-12-24. Ready = done in the repo. Blocked = needs the Product O
 - Listings (AR + EN), character counts verified: `mobile/store/listing.ar.md`, `listing.en.md` (Play title 27/28, short 67/66, App Store subtitle 19/28, keywords 79/95, promo 114/117).
 - Data safety and Apple privacy drafts match the code (Firebase Analytics with no ad ID, Sentry with scrubbing, foreground location, LiveKit camera/mic not recorded, push token, children's info entered by parents). No contacts access.
 - App config: `com.famy.app` on iOS and Android, version 1.0.0 (build numbers remote via EAS), adaptive icon (foreground, background, monochrome) present, camera/mic/location/photo strings in English and Arabic (`mobile/locales/`), unused storage and overlay permissions blocked.
-- Privacy policy `https://famyeg.com/privacy`, terms `https://famyeg.com/terms`, data deletion `/data-deletion`, help `/help`, account deletion `/account/delete` are real routes. Use these in the stores: they are the pages the app opens (`mobile/src/lib/legalLinks.ts`) and they carry the full Arabic and English text (`src/lib/site/legalContent.ts`). The older `/content/privacy` and `/content/terms` show a separate text saved in the admin.
+- Privacy policy `https://famyeg.com/privacy`, terms `https://famyeg.com/terms`, data deletion `/data-deletion`, help `/help`, account deletion `/account/delete` are real routes. Use these in the stores: they are the pages the app opens (`mobile/src/lib/legalLinks.ts`) and they carry the full Arabic and English text (`src/lib/site/legalContent.ts`). The older `/content/privacy` opens `/privacy`; the older `/content/terms` still shows a separate text saved in the admin.
 - Review notes text: `mobile/store/app-review-notes.md`.
 
 ## Blocked on the PO
@@ -24,7 +24,7 @@ Status as of 2026-12-24. Ready = done in the repo. Blocked = needs the Product O
 
 ## Submit steps
 
-1. Android: GitHub → **Actions → Mobile preview APK → Run workflow** → **profile** = `production`, the rest as it is (one build, after Codex audit). It stops at once if the Maps key or `google-services.json` is missing, checks the built file, and saves the Google Play file (`.aab`) under **Artifacts**. It submits nothing. iOS: the "Mobile iOS (TestFlight)" workflow, action `build`.
+1. Android: GitHub → **Actions → Mobile preview APK → Run workflow** → **profile** = `production`, the rest as it is (one build, after Codex audit). It stops at once if the Maps key or `google-services.json` is missing, checks the built file (it fails if crash reporting is not in it), and saves the Google Play file (`.aab`) under **Artifacts** for **one day**: download it the same day. It submits nothing. iOS: the "Mobile iOS (TestFlight)" workflow, action `build`.
 2. Play Console → **Test and release → Testing → Internal testing** → create a release and upload the `.aab`. Once the service account exists, `eas submit --platform android --profile production --path <file.aab>` can do this instead (it uploads to the internal track). Then do sections 3 and 6 of `docs/launch/go-live-checklist.md` with Google's fingerprints.
 3. Install the app from the internal test link and run the smoke test (new account with SMS, map, booking, payment, online lesson camera/mic). An `.aab` cannot be installed directly.
 4. iOS: the same workflow, action `submit`, then in App Store Connect add listing, screenshots, privacy answers, review notes and demo account, and submit for review.

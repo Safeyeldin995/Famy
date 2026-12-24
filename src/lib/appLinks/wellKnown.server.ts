@@ -7,14 +7,13 @@ const WEB_HOST = CANONICAL_SITE_HOST;
 const SHA256_FINGERPRINT = /^(?:[0-9A-F]{2}:){31}[0-9A-F]{2}$/;
 
 /**
- * One fingerprint per signing key, separated by commas: Play re-signs the app it installs,
+ * One fingerprint per signing key, separated by commas, spaces or new lines: Play re-signs the app it installs,
  * so its key differs from the key of an APK installed directly.
  */
 function androidFingerprints(value: string | undefined): string[] {
   const entries = (value ?? "")
-    .replace(/\s/g, "")
     .toUpperCase()
-    .split(",")
+    .split(/[\s,]+/)
     .filter((entry) => entry !== "");
   const valid = entries.filter((entry) => SHA256_FINGERPRINT.test(entry));
   if (valid.length < entries.length) {

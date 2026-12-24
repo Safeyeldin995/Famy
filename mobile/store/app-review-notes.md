@@ -12,7 +12,7 @@ Famy is a marketplace in Egypt that connects families with independent service p
 - Refunds for cancelled lessons stay as Famy wallet credit for future bookings; no digital goods are unlocked with it.
 
 **Camera and microphone**
-Used only inside a live online lesson so the student and teacher can see and hear each other. Nothing is recorded or stored.
+The camera and microphone are used inside a live online lesson so the student and teacher can see and hear each other. Lessons are not recorded or stored. The camera is also used when a service provider photographs a document for verification, such as an ID; the photo is uploaded to Famy for review. The microphone is not used anywhere else.
 
 **Background audio (guideline 2.5.4)**
 The audio background mode is used only during a live online lesson, so the student and teacher still hear each other when the phone locks. To check: join a lesson from two devices, then lock one. Sound stops when the lesson is left.
