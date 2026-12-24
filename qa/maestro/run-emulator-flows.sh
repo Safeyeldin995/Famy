@@ -14,7 +14,8 @@
 # 29-push-* prove one real push per app state (see push_deliver); they need the
 # push worker of the local stack, and 29-push-receipts is a server check, not a
 # Maestro flow.
-# "start-loop" counts the starts that freeze on the splash (start-loop.sh).
+# "start-loop" counts the starts that freeze on the splash; "start-loop-gwp" does
+# it with Android's heap sampler on in every start (start-loop.sh).
 # A failed flow whose app still runs also gets a thread dump (thread-dump.sh).
 # DRY_RUN=1 checks the arguments and the flow files without adb or Maestro.
 set -uo pipefail
@@ -178,13 +179,13 @@ for flow in "${FLOWS[@]}"; do
     fi
     continue
   fi
-  if [ "$flow" = "start-loop" ]; then
+  if [ "$flow" = "start-loop" ] || [ "$flow" = "start-loop-gwp" ]; then
     if [ "$DRY_RUN" = "1" ]; then
       printf '%s\tdry-run\t\n' "$flow" >> "$RESULTS"
       continue
     fi
     LOOP_NOTE=""
-    if run_start_loop "$dir"; then loop_result=passed; else loop_result=failed; any_failed=1; fi
+    if run_start_loop "$dir" "${flow#start-loop}"; then loop_result=passed; else loop_result=failed; any_failed=1; fi
     printf '%s\t%s\t%s\n' "$flow" "$loop_result" "$LOOP_NOTE" >> "$RESULTS"
     hide_push_tokens "$dir"
     continue

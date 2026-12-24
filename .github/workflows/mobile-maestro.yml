@@ -31,7 +31,7 @@ on:
           - ci-local
           - qa
       flows:
-        description: "Space-separated flow names without .yaml, or 'all'. 'push' = one real push end to end (ci-local only, not part of 'all'); 'start-loop' = count starts that freeze (ci-local, alone)"
+        description: "Space-separated flow names without .yaml, or 'all'. 'push' = one real push end to end (ci-local only, not part of 'all'); 'start-loop' = count starts that freeze, 'start-loop-gwp' = the same with Android's heap sampler always on (ci-local, alone)"
         required: false
         default: all
         type: string
@@ -175,9 +175,9 @@ jobs:
           echo "Flows: $flows"
           # The app opens its first screen without a server, so start-loop needs none.
           case " $flows " in
-            " start-loop ")
+            " start-loop " | " start-loop-gwp ")
               [ "${{ inputs.backend }}" = "ci-local" ] || { echo "::error::start-loop needs backend=ci-local"; exit 1; } ;;
-            *" start-loop "*) echo "::error::Run start-loop alone"; exit 1 ;;
+            *" start-loop"*) echo "::error::Run start-loop alone"; exit 1 ;;
             *) if [ "${{ inputs.backend }}" = "ci-local" ]; then echo "LOCAL_BACKEND=1" >> "$GITHUB_ENV"; fi ;;
           esac
 

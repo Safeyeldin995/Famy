@@ -35,6 +35,10 @@ case "$*" in
     fi
     echo warm > "$S/data"
     echo "104.000 1 1 I ActivityTaskManager: Displayed com.famy.app/.MainActivity for user 0: +4s0ms" ;;
+  "shell am compat enable"*) touch "$S/gwp" ;;
+  "shell cat /proc/4242/maps")
+    echo "7000-8000 r-xp 00000000 fe:00 1 /apex/com.android.runtime/lib64/bionic/libc.so"
+    if [ -f "$S/gwp" ] && [ -z "\${NEVER:-}" ]; then echo "9000-a000 ---p 00000000 00:00 0 [anon:GWP-ASan Guard Page]"; fi ;;
   "logcat -d") echo "ExponentPushToken[secret-one] and dQw4:APA91bSecretTwo" ;;
   "shell debuggerd -b"*) echo '"main" sysTid=4242' ;;
 esac
@@ -80,7 +84,7 @@ function run(flow: string, env: Record<string, string> = {}) {
 describe("start-loop", () => {
   it("passes when every start shows the app, and mixes kinds, screen reads and permission", () => {
     const loop = run("start-loop", { START_LOOP_STARTS: "12" });
-    expect(loop.stdout).toContain("12 starts, 0 frozen, 0 other failures, 0 slow");
+    expect(loop.stdout).toContain("12 starts, 0 frozen, 0 other failures, heap sampler on in 0, 0 slow");
     expect(loop.stdout).toContain("median to Displayed 4.0s");
     expect(loop.stdout).toContain("probably below about 25%");
     expect(loop.status).toBe(0);
@@ -143,6 +147,19 @@ describe("start-loop", () => {
   }, 30_000);
 });
 
+describe("start-loop-gwp", () => {
+  it("asks for the heap sampler on every start and reads whether the app has it", () => {
+    const before = run("start-loop-gwp", { START_LOOP_STARTS: "3" });
+    expect(before.stdout).toContain("heap sampler on in 3,");
+    expect(
+      before.calls.match(/^shell am compat enable --no-kill 135634846 com.famy.app$/gm),
+    ).toHaveLength(3);
+    const fixed = run("start-loop-gwp", { START_LOOP_STARTS: "3", NEVER: "1" });
+    expect(fixed.stdout).toContain("heap sampler on in 0,");
+    expect(run("start-loop", { START_LOOP_STARTS: "1" }).calls).not.toContain("compat");
+  }, 30_000);
+});
+
 describe("a failed flow", () => {
   it("saves the thread stacks and gives root back", () => {
     const flow = run("a-flow");
@@ -178,14 +195,17 @@ describe("choosing flows in mobile-maestro.yml", () => {
     return { status: result.status, env: fs.readFileSync(envFile, "utf8") };
   };
 
-  it("start-loop runs alone, on ci-local, without the backend", () => {
-    const loop = choose("start-loop");
-    expect(loop.status).toBe(0);
-    expect(loop.env).toContain("FLOWS=start-loop\n");
-    expect(loop.env).not.toContain("LOCAL_BACKEND");
-    expect(choose("start-loop", "qa").status).not.toBe(0);
-    expect(choose("all start-loop").status).not.toBe(0);
-  });
+  it.each(["start-loop", "start-loop-gwp"])(
+    "%s runs alone, on ci-local, without the backend",
+    (flow) => {
+      const loop = choose(flow);
+      expect(loop.status).toBe(0);
+      expect(loop.env).toContain(`FLOWS=${flow}\n`);
+      expect(loop.env).not.toContain("LOCAL_BACKEND");
+      expect(choose(flow, "qa").status).not.toBe(0);
+      expect(choose(`all ${flow}`).status).not.toBe(0);
+    },
+  );
 
   it("is not part of all or push, which keep their backend", () => {
     for (const flows of ["all", "push", "10-first-run"]) {
