@@ -126,7 +126,7 @@ export function PillTabs<T extends string>({
               {option.label}
             </Text>
             {option.badgeCount ? (
-              <Text size="caption" weight="heavy" style={{ color: colors.brand }}>
+              <Text size="caption" weight="heavy" style={{ color: colors.brandText }}>
                 {String(option.badgeCount)}
               </Text>
             ) : null}

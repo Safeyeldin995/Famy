@@ -15,7 +15,7 @@ Status as of 2026-12-09. Ready = done in the repo. Blocked = needs the Product O
 1. Apple Developer ($99) and Google Play ($25) accounts; Play identity verification and closed-test requirement for new personal accounts.
 2. Google service account JSON (Play API access) saved at `mobile/credentials/`, then replace `REPLACE_WITH_GOOGLE_SERVICE_ACCOUNT.json` in `eas.json`.
 3. App Store Connect and every other iPhone step: `docs/launch/ios-steps.md`.
-4. Firebase production files `GOOGLE_SERVICES_JSON` and `GOOGLE_SERVICES_PLIST` as EAS file secrets; FCM key / APNs key uploaded in Firebase and Expo credentials.
+4. Firebase production files `GOOGLE_SERVICES_JSON` and `GOOGLE_SERVICES_PLIST` as EAS file secrets; FCM key / APNs key uploaded in Firebase and Expo credentials (Android steps and check: `docs/launch/push-proof.md`).
 5. EAS secrets: `GOOGLE_MAPS_ANDROID_API_KEY`, `EXPO_TOKEN` (the iOS key is saved by the iOS workflow).
 6. Paymob live credentials and wallet integration ids, Apple Pay merchant id (optional).
 7. Sign in with Apple credentials and flag: required by Apple before iOS submission because Google sign-in is on. Facebook (Meta app and review) and email auth stay off for launch; see `docs/launch/activation.md`.

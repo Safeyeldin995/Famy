@@ -24,6 +24,7 @@ on:
         options:
           - github
           - eas-cloud
+          - check-push-key (builds nothing)
       abis:
         description: "CPU types in the APK (phones only = smaller download; all = also emulators)"
         required: true
@@ -45,11 +46,34 @@ permissions:
   contents: read
   actions: write
 
+# The key check has its own group: a new run replaces one that is waiting in the same group.
 concurrency:
-  group: mobile-apk-${{ github.ref }}
+  group: mobile-apk-${{ startsWith(inputs.runner, 'check-push-key') && 'push-key-' || '' }}${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
+  # Yes or no: can Expo deliver Android pushes for com.famy.app? Builds nothing.
+  # Prints only non-secret identifiers (the repository and its logs are public).
+  check-push-key:
+    name: Check the Android push key (FCM V1)
+    if: startsWith(inputs.runner, 'check-push-key')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Ask EAS
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          GOOGLE_SERVICES_JSON_CONTENT: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: node qa/ci/eas-fcm-status.mjs
+
   build-eas-cloud:
     name: Start EAS Android build (cloud)
     if: inputs.runner == 'eas-cloud'
@@ -236,6 +260,9 @@ jobs:
             # Maestro journey 27 reads the OAuth sign-in nonce from logcat
             # (mobile/src/lib/auth/oauth.ts); app.config.js refuses it in any other build.
             export EXPO_PUBLIC_FAMY_CI_LOCAL_OAUTH_NONCE_LOG=1
+            # Journeys 29 register the emulator for push (mobile/src/lib/push.tsx);
+            # refused by app.config.js in any other build too.
+            export EXPO_PUBLIC_FAMY_CI_LOCAL_PUSH_ON_EMULATOR=1
             FAMY_APK_SUPABASE_KEY="$(node ../qa/ci/local-anon-key.mjs)"
             export FAMY_APK_SUPABASE_KEY
           fi

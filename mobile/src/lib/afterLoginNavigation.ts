@@ -37,7 +37,8 @@ export async function replaceAfterLoginNavigation(
   workspace: Workspace,
   defaultPath: string,
 ): Promise<void> {
-  const pending = await consumePendingPushDeepLink();
+  const { data } = await supabase.auth.getSession();
+  const pending = await consumePendingPushDeepLink(data.session?.user.id ?? null);
   const target = resolvePostLoginNavigation(pending, toPushWorkspace(workspace), defaultPath);
   if (typeof target === "string") {
     leaveSignIn(target as never);

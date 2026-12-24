@@ -1,0 +1,23 @@
+# Phone + password sign-in. PHONE is typed exactly as a person would type it
+# (with the leading 0); the +20 field must normalise it. Stops right after the
+# last tap: _sign-in.yaml answers «not now» about notifications, 29-push-register «yes».
+appId: com.famy.app
+---
+- runFlow: _first-run.yaml
+- tapOn:
+    id: "auth-phone-input"
+- inputText: ${PHONE}
+- takeScreenshot: login-phone-typed
+- tapOn:
+    id: "auth-continue"
+- extendedWaitUntil:
+    visible:
+      id: "auth-password-input"
+    timeout: 20000
+- tapOn:
+    id: "auth-password-input"
+- inputText: ${PASSWORD}
+- hideKeyboard
+# The password step's button has no testID in APKs built before #819; use its label.
+- tapOn: "(تسجيل الدخول|Sign in)"
+- runFlow: _dismiss-system-dialogs.yaml

@@ -1,0 +1,20 @@
+# Right after a sign-in on a clean install that ends on home. The app always asks
+# about notifications there, once (a ci-local APK with
+# EXPO_PUBLIC_FAMY_CI_LOCAL_PUSH_ON_EMULATOR asks on the emulator too), so this
+# waits for the question itself, answers «not now» and waits until it is gone:
+# nothing can cover the screen later, and Android's own question never comes.
+# 29-push-register is the flow that says yes. Needs an APK built with that flag.
+appId: com.famy.app
+---
+- runFlow: _dismiss-system-dialogs.yaml
+- extendedWaitUntil:
+    visible:
+      id: "push-prompt-not-now"
+    timeout: 90000
+- takeScreenshot: push-prompt
+- tapOn:
+    id: "push-prompt-not-now"
+- extendedWaitUntil:
+    notVisible:
+      id: "push-prompt-not-now"
+    timeout: 10000

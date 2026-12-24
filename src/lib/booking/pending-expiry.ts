@@ -49,16 +49,29 @@ export function isProviderNoResponseCancellation(booking: {
   );
 }
 
+/**
+ * An expired request whose money is still with Famy, so the admin must refund it.
+ * The flag and the reason stay on the row after the refund, so they only count while
+ * the payment is captured and was not returned to the customer's wallet.
+ */
 export function isExpiredCapturedPayment(payment: {
   status?: string | null;
   needs_admin_review?: boolean | null;
   metadata?: unknown;
 }): boolean {
-  if (payment.needs_admin_review) return true;
+  if (payment.status !== "captured") return false;
   const metadata =
     payment.metadata && typeof payment.metadata === "object"
       ? (payment.metadata as Record<string, unknown>)
       : {};
+  if (
+    [metadata.refund_settled_via_wallet, metadata.wallet_refund_settled].some(
+      (settled) => settled === true || settled === "true",
+    )
+  ) {
+    return false;
+  }
+  if (payment.needs_admin_review) return true;
   return metadata.admin_review_reason === "expired_pending_captured";
 }
 

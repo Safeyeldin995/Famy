@@ -20,10 +20,11 @@ const sample = buildExpoPushMessages(
   "Body",
   "/booking/x",
   "notif-1",
+  "user-1",
 );
 assertEquals(sample.length, 2, "message count");
 assertEquals(sample[0]?.sound, "default", "sound");
-assertEquals(sample[0]?.data, { deepLink: "/booking/x", tag: "notif-1" }, "data");
+assertEquals(sample[0]?.data, { deepLink: "/booking/x", tag: "notif-1", recipient: "user-1" }, "data");
 
 const many = Array.from({ length: EXPO_BATCH_SIZE + 3 }, (_, i) => ({
   to: `ExponentPushToken[${i}]`,
@@ -32,7 +33,7 @@ const many = Array.from({ length: EXPO_BATCH_SIZE + 3 }, (_, i) => ({
   sound: "default" as const,
   priority: "high" as const,
   channelId: "default" as const,
-  data: { deepLink: "/", tag: "t" },
+  data: { deepLink: "/", tag: "t", recipient: "user-1" },
 }));
 assertEquals(chunkExpoMessages(many).length, 2, "batch count");
 assertEquals(chunkExpoMessages(many)[0]?.length, EXPO_BATCH_SIZE, "first batch size");

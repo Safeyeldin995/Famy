@@ -246,7 +246,7 @@
         "expo-notifications",
         {
           "icon": "./assets/images/notification-icon.png",
-          "color": "#F10E72",
+          "color": "#E60D6D",
           "enableBackgroundRemoteNotifications": true
         }
       ],

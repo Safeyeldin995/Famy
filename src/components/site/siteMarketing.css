@@ -7,8 +7,9 @@
   --site-text-3: #6e6269;
   --site-line: #efe9ec;
   --site-card-shadow: 0 8px 24px rgba(42, 15, 34, 0.08);
-  --site-brand-gradient: linear-gradient(135deg, #f10e72 0%, #ff4f98 100%);
-  --site-pink: #f10e72;
+  /* White text sits on the solid pink; the light end glows below it. */
+  --site-brand-gradient: linear-gradient(180deg, #e60d6d 0%, #e60d6d 70%, #ff4f98 100%);
+  --site-pink: #e60d6d;
   --site-pink-dark: #c10b5b;
   --site-pink-tint: #ffe3ef;
   --site-trust-body: #f5eaf0;
@@ -114,7 +115,7 @@
   font-size: 0.9375rem;
   font-weight: 700;
   color: #fff;
-  box-shadow: 0 8px 20px rgba(241, 14, 114, 0.28);
+  box-shadow: 0 8px 20px rgba(230, 13, 109, 0.28);
 }
 
 .site-marketing .site-btn-primary:hover {

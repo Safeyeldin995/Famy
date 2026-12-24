@@ -50,7 +50,7 @@ export default function Index() {
       if (cancelled) return;
       // A sign-in that could not read the role ends here: open the push link it left. An
       // unfinished or admin account goes to its own screen, and the link is dropped.
-      const link = await consumePendingPushDeepLink().catch(() => null);
+      const link = await consumePendingPushDeepLink(session.user.id).catch(() => null);
       if (link && path === "/home" && r.workspace !== "admin") {
         setPushTarget(resolvePostLoginNavigation(link, r.workspace, path));
       }

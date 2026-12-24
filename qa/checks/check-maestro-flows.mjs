@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import fs from "node:fs";
 import path from "node:path";
+import { launchesWithoutPermissions } from "./maestro-launch-permissions.mjs";
 
 const FLOWS_DIR = path.resolve(process.cwd(), "mobile/maestro/flows");
 const REQUIRED = [
@@ -46,6 +47,11 @@ if (fs.existsSync(JOURNEYS_DIR)) {
       console.error(`[maestro] Journey missing appId: ${file}`);
       failed = true;
     }
+    // Maestro grants every permission when launchApp does not name them, so the app could never ask.
+    for (const line of launchesWithoutPermissions(raw)) {
+      console.error(`[maestro] ${file}:${line}: launchApp must say which permissions it sets`);
+      failed = true;
+    }
     for (const match of raw.matchAll(/runFlow:\s*(?:\n\s*file:\s*)?([\w.-]+\.yaml)/g)) {
       if (!fs.existsSync(path.join(JOURNEYS_DIR, match[1]))) {
         console.error(`[maestro] ${file} runs a missing flow: ${match[1]}`);
@@ -55,7 +61,10 @@ if (fs.existsSync(JOURNEYS_DIR)) {
   }
   if (fs.existsSync(WORKFLOW)) {
     const workflow = fs.readFileSync(WORKFLOW, "utf8");
-    const listed = workflow.match(/all="(10-[^"]+)"/)?.[1]?.split(/\s+/) ?? [];
+    const listed = [/all="(10-[^"]+)"/, /push="(29-[^"]+)"/]
+      .flatMap((list) => workflow.match(list)?.[1]?.split(/\s+/) ?? [])
+      // A server check in qa/maestro/run-emulator-flows.sh, not a Maestro flow.
+      .filter((name) => name !== "29-push-receipts");
     for (const name of listed) {
       if (!fs.existsSync(path.join(JOURNEYS_DIR, `${name}.yaml`))) {
         console.error(`[maestro] mobile-maestro.yml lists a missing journey: ${name}`);

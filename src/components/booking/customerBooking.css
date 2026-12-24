@@ -75,7 +75,7 @@
   color: #fff;
 }
 .booking-date.on small {
-  color: rgb(255 255 255 / 85%);
+  color: #fff;
 }
 .booking-date.off {
   opacity: 0.4;

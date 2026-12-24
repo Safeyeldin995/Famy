@@ -12,7 +12,7 @@ export type ExpoPushMessage = {
   sound: "default";
   priority: "high";
   channelId: "default";
-  data: { deepLink: string; tag: string };
+  data: { deepLink: string; tag: string; recipient: string };
 };
 
 export type ExpoTicket =
@@ -35,6 +35,7 @@ export function buildExpoPushMessages(
   body: string,
   deepLink: string,
   tag: string,
+  recipient: string,
 ): ExpoPushMessage[] {
   return tokens.map((to) => ({
     to,
@@ -44,7 +45,8 @@ export function buildExpoPushMessages(
     priority: "high" as const,
     // Must match the channel the app creates (mobile/src/lib/push.tsx).
     channelId: "default" as const,
-    data: { deepLink, tag },
+    // The app opens the page only for this account: phones are shared.
+    data: { deepLink, tag, recipient },
   }));
 }
 

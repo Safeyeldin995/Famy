@@ -7,6 +7,8 @@ import {
   type ClaimedEmailRow,
   type EmailResult,
 } from "@/lib/email/notificationEmailWorker.server";
+import { loadBookingEmailFacts } from "@/lib/email/bookingEmailDetails";
+import { logErrorEvent } from "@/lib/error-logging.server";
 import { createUnsubscribeToken, unsubscribeUrl } from "@/lib/email/unsubscribeToken.server";
 
 /**
@@ -64,6 +66,16 @@ export const Route = createFileRoute("/api/notifications/email-worker")({
               const token = createUnsubscribeToken(userId);
               return token ? unsubscribeUrl(siteOrigin(), token) : null;
             },
+            bookingFactsFor: (ids, reportProblem) =>
+              loadBookingEmailFacts(supabaseAdmin, ids, reportProblem),
+            // Shown to the admin in monitoring (error_logs).
+            reportDetailsProblem: (message) =>
+              logErrorEvent({
+                source: "server",
+                messageSafe: message,
+                contextRoute: "/api/notifications/email-worker",
+                contextLabel: "email_booking_details_missing",
+              }),
             recordStatus: async (configured, fromDomain) => {
               await admin.rpc("record_email_delivery_status", {
                 p_configured: configured,

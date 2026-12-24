@@ -4,6 +4,7 @@ import { View, ActivityIndicator } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { fetchOnlineSessionToken } from "@/lib/onlineSessionApi";
+import { useBookingParty } from "@/lib/provider/parties";
 import { OnlineSessionPreJoin } from "@/ui/OnlineSessionPreJoin";
 import { OnlineSessionRoom } from "@/ui/OnlineSessionRoom";
 import { ProviderHeader } from "@/ui/provider/ProviderHeader";
@@ -21,6 +22,7 @@ function onlineSessionErrorLabel(code: string, t: (key: string, opts?: { default
 export default function ProviderOnlineSessionScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useTranslation();
+  const partyQ = useBookingParty(id);
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<
     | { status: "loading" }
@@ -84,6 +86,7 @@ export default function ProviderOnlineSessionScreen() {
           bookingId={id!}
           token={state.token}
           serverUrl={state.url}
+          otherName={partyQ.data?.other_name}
           party="provider"
           onLeave={() => router.replace({ pathname: "/pro-booking/[id]", params: { id } })}
         />

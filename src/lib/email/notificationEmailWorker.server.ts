@@ -1,3 +1,5 @@
+import { createHash } from "crypto";
+import { bookingEmailDetailRows, type BookingEmailFacts } from "./bookingEmailDetails";
 import { renderNotificationEmail } from "./notificationEmailTemplate";
 
 /**
@@ -50,6 +52,19 @@ export type EmailWorkerDeps = {
   env: { apiKey: string | undefined; from: string | undefined; siteOrigin: string };
   /** Signed one-click unsubscribe link for a recipient, or null if unavailable. */
   unsubscribeUrlFor?: (userId: string) => string | null;
+  /**
+   * Which booking each notification is about (service, date and time), keyed by
+   * notification id. Best effort: on an error the emails go out without it.
+   */
+  bookingFactsFor?: (
+    notificationIds: string[],
+    reportProblem: (code: string) => void,
+  ) => Promise<Map<string, BookingEmailFacts>>;
+  /**
+   * Records that emails went out without their booking details. Gets a fixed
+   * code and a count only, never an id, an address or a database message.
+   */
+  reportDetailsProblem?: (message: string) => Promise<void>;
   now?: () => number;
 };
 
@@ -68,10 +83,14 @@ export function senderDomain(from: string | undefined): string | null {
   return match ? match[1].toLowerCase() : null;
 }
 
-/** Classifies a Resend response: 429 and 5xx retry, other 4xx are permanent. */
+/**
+ * Classifies a Resend response: 429 and 5xx retry, other 4xx are permanent.
+ * 409 also retries: the same message is still being sent by an earlier request.
+ */
 export function classifySendFailure(status: number | null): { result: EmailResult; error: string } {
   if (status === null) return { result: "retry", error: "network_error" };
-  if (status === 429 || status >= 500) return { result: "retry", error: `resend_${status}` };
+  if (status === 409 || status === 429 || status >= 500)
+    return { result: "retry", error: `resend_${status}` };
   return { result: "dead", error: `resend_${status}` };
 }
 
@@ -85,6 +104,45 @@ export function listUnsubscribeHeaders(url: string | null): Record<string, strin
     "List-Unsubscribe": `<${url}>`,
     "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
   };
+}
+
+async function bookingFacts(
+  deps: EmailWorkerDeps,
+  rows: ClaimedEmailRow[],
+): Promise<Map<string, BookingEmailFacts>> {
+  const problems = new Set<string>();
+  let facts = new Map<string, BookingEmailFacts>();
+  try {
+    facts =
+      (await deps.bookingFactsFor?.(
+        rows.map((row) => row.notification_id),
+        (code) => problems.add(code),
+      )) ?? facts;
+  } catch {
+    problems.add("lookup_failed");
+  }
+  if (problems.size) {
+    const message = `Booking details missing from emails: ${[...problems].join(", ")} (batch of ${rows.length})`;
+    console.error("[notificationEmailWorker]", message);
+    try {
+      await deps.reportDetailsProblem?.(message);
+    } catch {
+      console.error("[notificationEmailWorker] monitoring log failed");
+    }
+  }
+  return facts;
+}
+
+/**
+ * One key per notification and exact message. Resend sends a key once in 24
+ * hours, so repeating a request whose reply was lost never sends it twice. It
+ * refuses a key it saw with a different body (409), which would record a
+ * delivered email as failed when the details changed between attempts, so a
+ * changed message gets its own key.
+ */
+export function emailIdempotencyKey(notificationId: string, message: object): string {
+  const digest = createHash("sha256").update(JSON.stringify(message)).digest("hex");
+  return `famy-notification-${notificationId}-${digest.slice(0, 32)}`;
 }
 
 const BATCH_SIZE = 25;
@@ -113,6 +171,7 @@ export async function runEmailWorker(deps: EmailWorkerDeps): Promise<EmailWorker
     const rows = await deps.claimBatch(BATCH_SIZE);
     if (!rows.length) break;
     summary.claimed += rows.length;
+    const factsById = await bookingFacts(deps, configured ? rows : []);
 
     for (const row of rows) {
       if (!configured) {
@@ -127,8 +186,10 @@ export async function runEmailWorker(deps: EmailWorkerDeps): Promise<EmailWorker
       }
 
       const unsubscribe = deps.unsubscribeUrlFor?.(row.recipient_user_id) ?? null;
+      const locale = row.locale === "en" ? "en" : "ar";
+      const facts = factsById.get(row.notification_id);
       const rendered = renderNotificationEmail({
-        locale: row.locale === "en" ? "en" : "ar",
+        locale,
         recipientName: row.recipient_name,
         titleAr: row.title_ar,
         titleEn: row.title_en,
@@ -138,19 +199,23 @@ export async function runEmailWorker(deps: EmailWorkerDeps): Promise<EmailWorker
         siteOrigin: deps.env.siteOrigin,
         unsubscribeUrl: unsubscribe,
         kind: row.type,
+        details: bookingEmailDetailRows(facts, row.type, locale),
+        detailsEn: bookingEmailDetailRows(facts, row.type, "en"),
       });
 
       let outcome: Awaited<ReturnType<EmailWorkerDeps["send"]>>;
       try {
-        outcome = await deps.send({
+        const message = {
           from,
           to: row.to_email,
           subject: rendered.subject,
           html: rendered.html,
           text: rendered.text,
-          // One email per outbox row, even if a retry races a slow success.
-          idempotencyKey: `famy-notification-${row.notification_id}`,
           headers: listUnsubscribeHeaders(unsubscribe),
+        };
+        outcome = await deps.send({
+          ...message,
+          idempotencyKey: emailIdempotencyKey(row.notification_id, message),
         });
       } catch {
         outcome = { ok: false, status: null };

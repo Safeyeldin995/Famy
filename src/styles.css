@@ -228,11 +228,13 @@
   --site-text-3: #6e6269;
   --site-line: #efe9ec;
   --site-card-shadow: 0 8px 24px rgba(42, 15, 34, 0.08);
-  --site-brand-gradient: linear-gradient(135deg, #f10e72 0%, #ff4f98 100%);
-  --site-pink: #f10e72;
+  /* White text sits on the solid pink; the light end glows below it. */
+  --site-brand-gradient: linear-gradient(180deg, #e60d6d 0%, #e60d6d 70%, #ff4f98 100%);
+  --site-pink: #e60d6d;
   --site-pink-dark: #c10b5b;
   --site-pink-tint: #ffe3ef;
-  --brand: #f10e72;
+  /* 4.52:1 under white text, so white must stay solid on it: no opacity, no lighter hover. */
+  --brand: #e60d6d;
   --brand-foreground: #ffffff;
   /* Text-only brand colour: 6.1:1 on white. Use for text under 18px; keep --brand for fills. */
   --brand-text: #c10b5b;
@@ -403,7 +405,7 @@
 }
 /* Pink status hero — "your expert is on the way" moment */
 @utility brand-hero {
-  background: #f10e72;
+  background: var(--brand);
   color: var(--brand-foreground);
 }
 @utility category-tint-sky {

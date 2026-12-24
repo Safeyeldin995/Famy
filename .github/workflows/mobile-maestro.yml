@@ -31,10 +31,18 @@ on:
           - ci-local
           - qa
       flows:
-        description: "Space-separated flow names without .yaml, or 'all'"
+        description: "Space-separated flow names without .yaml, or 'all'. 'push' = one real push end to end (ci-local only, not part of 'all')"
         required: false
         default: all
         type: string
+      system_image:
+        description: "Emulator system image (both have Google Play services; the second also has the Play Store)"
+        required: true
+        default: google_apis
+        type: choice
+        options:
+          - google_apis
+          - google_apis_playstore
 
 permissions:
   contents: read
@@ -82,7 +90,11 @@ jobs:
           distribution: temurin
           java-version: 17
 
+      # Pinned: launchApp's permission defaults decide whether the app can ask
+      # about notifications (mobile/maestro/journeys/_first-run.yaml).
       - name: Install Maestro CLI
+        env:
+          MAESTRO_VERSION: "2.14.0"
         run: |
           curl -Ls "https://get.maestro.mobile.dev" | bash
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
@@ -128,6 +140,40 @@ jobs:
             node qa/verify-maestro-apk-qa.mjs "$APK"
           fi
 
+      - name: Choose flows
+        env:
+          FLOWS_INPUT: ${{ inputs.flows }}
+        run: |
+          if [ "${{ inputs.backend }}" = "ci-local" ]; then
+            dir=mobile/maestro/journeys
+            # Order matters: 27-oauth-browser-start taps the Google button from a clean
+            # install (pending sign-in with a nonce) and 27-oauth-callback-session, right
+            # after it, opens the callback link with that nonce and signs the customer in;
+            # 28 needs that session (a bare link must not replace it); 11 signs in again with the phone, and 14-19, 21-23
+            # reuse that session; the provider (20) and the new sign-up (12, 13) come last.
+            all="10-first-run 27-oauth-browser-start 27-oauth-callback-session 28-oauth-callback-no-pending 11-sign-in-leading-zero 14-four-doors 15-booking-back-button 16-cancel-shows-fee 17-payment-screen 18-online-room 19-notification-settings 22-babysitting-two-children 23-add-child 24-elder-care-booking 25-review-pay-promo 21-help-report-problem 20-provider-screens 12-sign-up-phone 13-sign-up-code 26-provider-apply"
+            # Real pushes through Expo and FCM. Each flow needs the one before it.
+            push="29-push-register 29-push-killed 29-push-background 29-push-open 29-push-receipts"
+          else
+            dir=mobile/maestro/flows
+            all="01-customer-sign-in 02-in-person-booking-request 06-report-problem"
+            push=""
+          fi
+          flows=""
+          for name in ${FLOWS_INPUT:-all}; do
+            case "$name" in
+              all) flows="$flows $all" ;;
+              push) flows="$flows $push" ;;
+              *) flows="$flows $name" ;;
+            esac
+          done
+          flows="$(echo $flows)"
+          [ -n "$flows" ] || { echo "::error::No flows to run"; exit 1; }
+          case " $flows " in *" 29-push-"*) echo "WITH_PUSH=1" >> "$GITHUB_ENV" ;; esac
+          echo "FLOWS_DIR=$GITHUB_WORKSPACE/$dir" >> "$GITHUB_ENV"
+          echo "FLOWS=$flows" >> "$GITHUB_ENV"
+          echo "Flows: $flows"
+
       # ---- Local backend (ci-local only) ------------------------------------
       - name: Setup Node
         if: inputs.backend == 'ci-local'
@@ -151,11 +197,22 @@ jobs:
         if: inputs.backend == 'ci-local'
         run: |
           node qa/local-ci/prepare-migrations.mjs
-          supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,postgres-meta,mailpit
+          exclude=studio,imgproxy,logflare,vector,supavisor,postgres-meta,mailpit
+          # Only the push flows need Edge Functions (the push worker).
+          if [ "${WITH_PUSH:-}" != "1" ]; then exclude="$exclude,edge-runtime"; fi
+          supabase start -x "$exclude"
           node qa/local-ci/write-env.mjs
           node qa/local-ci/seed.mjs
           node qa/local-ci/emulator-seed.mjs
           node qa/local-ci/emulator-auth-aliases.mjs
+
+      # Before the emulator boots, so a worker that cannot start fails early.
+      - name: Prepare the local push worker
+        if: inputs.backend == 'ci-local' && env.WITH_PUSH == '1'
+        run: |
+          node qa/local-ci/push-e2e.mjs prepare && exit 0
+          docker logs --tail 40 supabase_edge_runtime_famy-local || true
+          exit 1
 
       # The APK was built with the CLI's deterministic development anon key.
       - name: Check the APK's key matches this stack
@@ -182,26 +239,6 @@ jobs:
           echo "::error::The local web server did not start"; tail -50 "$WEB_LOG"; exit 1
 
       # ---- Flows ----------------------------------------------------------
-      - name: Choose flows
-        run: |
-          if [ "${{ inputs.backend }}" = "ci-local" ]; then
-            dir=mobile/maestro/journeys
-            # Order matters: 27-oauth-browser-start taps the Google button from a clean
-            # install (pending sign-in with a nonce) and 27-oauth-callback-session, right
-            # after it, opens the callback link with that nonce and signs the customer in;
-            # 28 needs that session (a bare link must not replace it); 11 signs in again with the phone, and 14-19, 21-23
-            # reuse that session; the provider (20) and the new sign-up (12, 13) come last.
-            all="10-first-run 27-oauth-browser-start 27-oauth-callback-session 28-oauth-callback-no-pending 11-sign-in-leading-zero 14-four-doors 15-booking-back-button 16-cancel-shows-fee 17-payment-screen 18-online-room 19-notification-settings 22-babysitting-two-children 23-add-child 24-elder-care-booking 25-review-pay-promo 21-help-report-problem 20-provider-screens 12-sign-up-phone 13-sign-up-code 26-provider-apply"
-          else
-            dir=mobile/maestro/flows
-            all="01-customer-sign-in 02-in-person-booking-request 06-report-problem"
-          fi
-          flows="${{ inputs.flows }}"
-          if [ -z "$flows" ] || [ "$flows" = "all" ]; then flows="$all"; fi
-          echo "FLOWS_DIR=$GITHUB_WORKSPACE/$dir" >> "$GITHUB_ENV"
-          echo "FLOWS=$flows" >> "$GITHUB_ENV"
-          echo "Flows: $flows"
-
       - name: Run flows on the emulator
         id: run
         continue-on-error: true
@@ -220,7 +257,7 @@ jobs:
         with:
           api-level: 34
           arch: x86_64
-          target: google_apis
+          target: ${{ inputs.system_image }}
           profile: pixel_6
           ram-size: 4096M
           disk-size: 6000M

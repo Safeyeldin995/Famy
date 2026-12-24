@@ -333,11 +333,12 @@ jobs:
       - name: Bundle iOS
         run: npx expo export --platform ios --output-dir /tmp/mobile-export-ios
 
-      # The OAuth nonce log exists only in ci-local emulator builds (mobile/src/lib/auth/oauth.ts).
-      - name: Production bundle has no ci-local OAuth nonce log
+      # The OAuth nonce log (mobile/src/lib/auth/oauth.ts) and push on an emulator
+      # (mobile/src/lib/push.tsx) exist only in ci-local emulator builds.
+      - name: Production bundle has no ci-local test code
         run: |
           if grep -rlaF -e "famy-ci-local" -e "EXPO_PUBLIC_FAMY_CI_LOCAL" /tmp/mobile-export; then
-            echo "::error::The production bundle contains the ci-local OAuth nonce log."
+            echo "::error::The production bundle contains ci-local test code."
             exit 1
           fi
-          echo "No ci-local OAuth nonce log in the production bundle."
+          echo "No ci-local test code in the production bundle."

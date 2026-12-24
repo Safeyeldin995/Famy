@@ -30,7 +30,7 @@ describe("auth email templates", () => {
         const en = html.indexOf('dir="ltr" lang="en"');
         expect(ar).toBeGreaterThan(-1);
         expect(en).toBeGreaterThan(ar);
-        expect(html).toContain("#f10e72");
+        expect(html).toContain("#e60d6d");
         // Only the live site (logo, footer link) and Google Fonts may be referenced.
         expect(html).not.toMatch(/https?:\/\/(?!www\.w3\.org|famyeg\.com|fonts\.googleapis\.com|fonts\.gstatic\.com)/);
         expect(html).toContain("https://famyeg.com/email/famy-wordmark.png");
