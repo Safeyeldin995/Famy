@@ -10,12 +10,12 @@ name: Mobile iOS simulator
 # GitHub shows the "Run workflow" button only when this file is on main. Before that, a commit on
 # the branch can start it, with the defaults below, by adding under `on:`
 #   push:
-#     branches: [claude/ios-simulator]
+#     branches: [claude/ios-simulator-26]
 # Remove that again before the merge.
 on:
   # Temporary: starts a run before this file is on main. Remove before merging.
   push:
-    branches: [claude/ios-simulator]
+    branches: [claude/ios-simulator-26]
   workflow_dispatch:
     inputs:
       start_rounds:
@@ -49,17 +49,17 @@ permissions:
   actions: read
 
 concurrency:
-  group: mobile-ios-simulator-${{ github.ref }}
+  group: mobile-ios-simulator-${{ github.ref }}-26
   cancel-in-progress: true
 
 env:
-  DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
+  DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
 
 jobs:
   build:
     name: Build for the simulator
     if: ${{ !inputs.app_run_id }}
-    runs-on: xcode-27
+    runs-on: macos-26
     timeout-minutes: 90
     defaults:
       run:
@@ -117,7 +117,7 @@ jobs:
           path: |
             mobile/ios/Pods
             ~/Library/Caches/CocoaPods
-          key: ios-pods-xcode27.1-${{ hashFiles('mobile/package-lock.json', 'mobile/app.json', 'mobile/app.config.js', 'mobile/plugins/**', 'mobile/scripts/patch-*') }}
+          key: ios-pods-xcode26.6-${{ hashFiles('mobile/package-lock.json', 'mobile/app.json', 'mobile/app.config.js', 'mobile/plugins/**', 'mobile/scripts/patch-*') }}
 
       # Xcode's compilation cache, not the derived data: a new checkout has new file dates, so
       # Xcode would compile everything again; this cache goes by content.
@@ -126,8 +126,8 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ${{ runner.temp }}/xcode-cache
-          key: ios-compiled-xcode27.1-${{ hashFiles('mobile/package-lock.json') }}-${{ github.sha }}
-          restore-keys: ios-compiled-xcode27.1-${{ hashFiles('mobile/package-lock.json') }}-
+          key: ios-compiled-xcode26.6-${{ hashFiles('mobile/package-lock.json') }}-${{ github.sha }}
+          restore-keys: ios-compiled-xcode26.6-${{ hashFiles('mobile/package-lock.json') }}-
 
       - name: Install the pods
         run: |
@@ -196,7 +196,7 @@ jobs:
     name: Start it on the simulator
     needs: build
     if: ${{ !cancelled() && (needs.build.result == 'success' || inputs.app_run_id) }}
-    runs-on: xcode-27
+    runs-on: macos-26
     timeout-minutes: 90
     env:
       OUT_DIR: ${{ github.workspace }}/ios-simulator-out

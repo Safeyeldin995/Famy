@@ -118,7 +118,7 @@ describe("mobile-ios-simulator.yml", () => {
   const workflow = fs.readFileSync(".github/workflows/mobile-ios-simulator.yml", "utf8");
 
   it("uses only the standard, free Mac runner and no secrets", () => {
-    expect(new Set(workflow.match(/runs-on: .*/g))).toEqual(new Set(["runs-on: xcode-27"]));
+    expect(new Set(workflow.match(/runs-on: .*/g))).toEqual(new Set(["runs-on: macos-26"]));
     expect(workflow).not.toContain("secrets.");
   });
 });
