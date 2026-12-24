@@ -10,6 +10,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { MailCheck } from "lucide-react";
 import { PrimaryButton } from "@/components/famio/ui";
+import { AccountTermsNote } from "@/components/auth/AccountTermsNote";
 import { AuthHeading, AuthLayout } from "@/components/auth/AuthLayout";
 import { OnlinePasswordField, OnlineTextField } from "@/components/online/OnlineWebAuthParts";
 import { CustomerOAuthButtons } from "@/components/auth/CustomerOAuthButtons";
@@ -183,22 +184,7 @@ function CustomerEmailSignup() {
             </p>
           ) : null}
           {errorMsg ? <p className="text-pro-13 font-bold text-destructive">{errorMsg}</p> : null}
-          <p className="text-pro-12 leading-6 text-muted-foreground">
-            {t("auth.terms")}{" "}
-            <Link
-              to="/terms"
-              className="font-bold text-foreground underline underline-offset-4"
-            >
-              {t("auth.termsLink")}
-            </Link>{" "}
-            {t("auth.and")}{" "}
-            <Link
-              to="/privacy"
-              className="font-bold text-foreground underline underline-offset-4"
-            >
-              {t("auth.privacyLink")}
-            </Link>
-          </p>
+          <AccountTermsNote />
           <PrimaryButton
             type="submit"
             disabled={!valid || loading}

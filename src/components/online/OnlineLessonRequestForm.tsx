@@ -25,12 +25,6 @@ import { onlineWebLessonPath } from "@/lib/web/onlineWebSurface";
 import { v5Card, v5Selection } from "@/lib/web/v5Classes";
 import { OnlineWebCustomerDobGate } from "@/components/online/OnlineWebCustomerDobGate";
 import {
-  OnlineWebParentContactFields,
-  useOnlineStudentNeedsGuardianContact,
-} from "@/components/online/OnlineWebParentLinkGate";
-import { useRegisterParentGuardianContact } from "@/lib/db/student-parent-link-queries";
-import { sendParentGuardianEmailFn } from "@/lib/email/parentGuardianEmail.functions";
-import {
   isTutoringCategorySlug,
   onlineTeachingCapabilities,
 } from "@/lib/tutoring/teachingCapabilities";
@@ -99,10 +93,6 @@ export function OnlineLessonRequestForm({
   const [notes, setNotes] = useState("");
   const [appliedPromo, setAppliedPromo] = useState<AppliedCheckoutPromo | null>(null);
   const idempotencyKeyRef = useRef(crypto.randomUUID());
-  const [parentPhone, setParentPhone] = useState("");
-  const [parentEmail, setParentEmail] = useState("");
-  const guardian = useOnlineStudentNeedsGuardianContact();
-  const registerGuardian = useRegisterParentGuardianContact();
   const cancelPolicy = useOnlineCancellationPolicySummary();
   const profileQ = useMyProfile();
   const membersQ = useActiveFamilyMembers();
@@ -126,8 +116,8 @@ export function OnlineLessonRequestForm({
     if (membersQ.isSuccess) setLearnerId((cur) => pickInitialLearner(learners, cur));
   }, [learners, membersQ.isSuccess]);
   const learner = findLearner(learners, learnerId);
-  // The 12+ birth date and the under-18 parent contact belong to the student, i.e. the
-  // account owner when booking for «أنا». A child's age is checked by the server from the child's record.
+  // The 18+ birth date belongs to the account owner, who books for «أنا».
+  // A child's age is checked by the server from the child's record.
   const bookingForSelf = learnerId === MYSELF_LEARNER_ID;
   // A parent may book an online lesson for their own child under 12 once they confirm they will
   // be with the child or supervising (the server stores it as supervision_mode 'parent_online').
@@ -269,30 +259,6 @@ export function OnlineLessonRequestForm({
     return availableSlots.find((s) => s.start.getTime() === slotStart.getTime()) ?? null;
   }, [availableSlots, slotStart]);
 
-  const tryRegisterGuardianContact = async () => {
-    if (!guardian.isMinorStudent) return;
-    const phone = parentPhone.trim();
-    const email = parentEmail.trim();
-    if (!phone || !email) {
-      toast.info(t("studentParentLink.contactRetryHint"));
-      return;
-    }
-    try {
-      const registered = await registerGuardian.mutateAsync({
-        parentPhone: phone,
-        parentEmail: email,
-      });
-      const emailResult = await sendParentGuardianEmailFn({
-        data: { linkId: String((registered as { link_id?: string }).link_id ?? "") || undefined },
-      });
-      if (emailResult?.ok === false) {
-        toast.info(t("studentParentLink.contactRetryHint"));
-      }
-    } catch {
-      toast.info(t("studentParentLink.contactRetryHint"));
-    }
-  };
-
   const submit = async () => {
     if (!resolvedServiceId || !selectedSlot || !selectedCapability || create.isPending) return;
     try {
@@ -327,13 +293,6 @@ export function OnlineLessonRequestForm({
       toast.success(t("onlineWeb.request.success"));
       // The lesson page then offers browser notifications for the tutor's answer.
       markCustomerPushPromptPending();
-      if (
-        bookingForSelf &&
-        guardian.isMinorStudent &&
-        (guardian.needsNewContact || parentPhone.trim() || parentEmail.trim())
-      ) {
-        void tryRegisterGuardianContact();
-      }
       nav({ to: onlineWebLessonPath(result.id), replace: true });
     } catch (error) {
       toast.error(getBookingErrorMessage(error, (key, fallback) => t(key, fallback ?? key)));
@@ -344,7 +303,7 @@ export function OnlineLessonRequestForm({
     servicesQ.isLoading ||
     bookableQ.isLoading ||
     capabilitiesQ.isLoading ||
-    guardian.loading ||
+    profileQ.isLoading ||
     membersQ.isLoading;
   if (loading) {
     return <p className="text-pro-14 text-muted-foreground">{t("common.loading")}</p>;
@@ -359,8 +318,8 @@ export function OnlineLessonRequestForm({
     return <p className="text-pro-14 text-muted-foreground">{t("onlineWeb.request.noService")}</p>;
   }
 
-  // «الحجز لمين؟» stays outside the birth-date gate: the 12+ rule applies to the student,
-  // so a parent booking for a child is never asked for their own birth date (#566).
+  // «الحجز لمين؟» stays outside the birth-date gate: the 18+ rule is for the account owner's
+  // own lesson, so a parent booking for a child is never asked for their own birth date (#566).
   const forWhomPicker = shouldAskForWhom(learners) ? (
     <div className="space-y-2">
       <p className="text-pro-13 font-bold text-muted-foreground">
@@ -413,15 +372,6 @@ export function OnlineLessonRequestForm({
             </span>
           </span>
         </label>
-      ) : null}
-      {bookingForSelf && guardian.isMinorStudent && guardian.needsNewContact ? (
-        <OnlineWebParentContactFields
-          parentPhone={parentPhone}
-          parentEmail={parentEmail}
-          onParentPhoneChange={setParentPhone}
-          onParentEmailChange={setParentEmail}
-          disabled={registerGuardian.isPending || create.isPending}
-        />
       ) : null}
       {tutoringServices.length > 1 ? (
         <label className="block">

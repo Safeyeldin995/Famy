@@ -8,16 +8,6 @@ function parentPhoneForServer(raw: string): string {
   return trimmed ? (egyptMobileE164(trimmed) ?? trimmed) : raw;
 }
 
-export type StudentParentLinkStatus = {
-  link_id: string;
-  status: "notified" | "linked" | "flagged_not_my_child" | "revoked";
-  parent_id: string | null;
-  requested_parent_phone: string;
-  parent_email: string;
-  requested_at: string;
-  decided_at: string | null;
-} | null;
-
 export type ParentLinkedStudent = {
   link_id: string;
   student_id: string;
@@ -84,35 +74,6 @@ export type ParentStudentLesson = {
   price_total: number;
   tutor_name: string;
 };
-
-export function useStudentParentLinkStatus() {
-  return useQuery({
-    queryKey: ["student-parent-link", "status"],
-    queryFn: async () => {
-      const { data, error } = await (supabase.rpc as any)("student_parent_link_status");
-      if (error) throw error;
-      if (!data || data === null) return null;
-      return data as StudentParentLinkStatus;
-    },
-  });
-}
-
-export function useRegisterParentGuardianContact() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: async (input: { parentPhone: string; parentEmail: string }) => {
-      const { data, error } = await (supabase.rpc as any)("register_parent_guardian_contact", {
-        p_parent_phone: parentPhoneForServer(input.parentPhone),
-        p_parent_email: input.parentEmail,
-      });
-      if (error) throw error;
-      return data as RegisterParentGuardianResult;
-    },
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ["student-parent-link"] });
-    },
-  });
-}
 
 export function useUpdateParentGuardianContact() {
   const qc = useQueryClient();

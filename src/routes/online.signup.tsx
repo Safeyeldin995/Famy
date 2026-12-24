@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { MailCheck } from "lucide-react";
+import { AccountTermsNote } from "@/components/auth/AccountTermsNote";
 import { PrimaryButton } from "@/components/famio/ui";
 import {
   OnlineAuthCard,
@@ -31,14 +32,14 @@ export const Route = createFileRoute("/online/signup")({
       "/online/signup",
       {
         ar: {
-          title: "إنشاء حساب طالب | حصص أونلاين | فامي",
+          title: "إنشاء حساب | حصص أونلاين | فامي",
           description:
-            "أنشئ حساب طالب أو ولي أمر على فامي واحجز حصص تحفيظ قرآن ولغات أونلاين من الموقع",
+            "أنشئ حسابا على فامي واحجز لك أو لأطفالك حصص تحفيظ قرآن ولغات أونلاين من الموقع",
         },
         en: {
-          title: "Student sign up | online lessons | Famy",
+          title: "Create an account | online lessons | Famy",
           description:
-            "Create a student or parent account on Famy to book online Quran and language lessons.",
+            "Create an account on Famy to book online Quran and language lessons for yourself or your children.",
         },
       },
       siteLanguage(matches),
@@ -192,22 +193,7 @@ function OnlineWebSignUp({ returnTo }: { returnTo: string }) {
             {t(passwordRuleErrorKey(password) as string)}
           </p>
         ) : null}
-        <p className="text-pro-12 leading-6 text-muted-foreground">
-          {t("auth.terms")}{" "}
-          <Link
-            to="/terms"
-            className="font-bold text-foreground underline underline-offset-4"
-          >
-            {t("auth.termsLink")}
-          </Link>{" "}
-          {t("auth.and")}{" "}
-          <Link
-            to="/privacy"
-            className="font-bold text-foreground underline underline-offset-4"
-          >
-            {t("auth.privacyLink")}
-          </Link>
-        </p>
+        <AccountTermsNote />
         <PrimaryButton type="submit" disabled={!valid || loading} className="h-12 w-full">
           {loading ? t("onlineWeb.auth.creatingAccount") : t("onlineWeb.auth.createAccount")}
         </PrimaryButton>

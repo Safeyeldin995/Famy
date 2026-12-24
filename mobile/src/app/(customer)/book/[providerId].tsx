@@ -159,7 +159,6 @@ import {
 import {
   canContinueElderRecipient,
   eligibleElderRecipients,
-  familyMemberSelectableForElderCare,
 } from "@shared/booking/elderCareRecipient";
 import { CheckoutPromoPicker } from "@/ui/customer/CheckoutPromoPicker";
 import {
@@ -200,17 +199,13 @@ import {
   onlineBookingSupervisionMode,
   onlineLearnerReady,
 } from "@shared/online/onlineBookingLearnerAge";
-import { memberAgeFromDate } from "@shared/familyMemberAge";
-import { FamilyMemberAgeField } from "@/ui/customer/FamilyMemberAgeField";
-import {
-  useSaveParentGuardianContact,
-  useStudentParentLinkStatus,
-} from "@/lib/studentParentLinkQueries";
+import { LessonRecipientChoices } from "@/ui/customer/LessonRecipientChoices";
+import { useOnlineRecipientCheck } from "@/ui/customer/useOnlineRecipientCheck";
+import { OwnBirthDateForm } from "@/ui/customer/OwnBirthDateForm";
 import { useCancellationPolicy } from "@/lib/caseQueries";
 import { FirstLessonGuaranteePromise } from "@/ui/FirstLessonGuarantee";
 import { cancellationPolicyLine, normalizeCancellationPolicy } from "@/lib/customerCasesPure";
 import { isTutoringCategorySlug } from "@shared/tutoring/teachingCapabilities";
-import { PhoneField } from "@/ui/PhoneField";
 type Slot = { start: Date; end: Date; label: string };
 const styles = StyleSheet.create({
   reviewSummary: {
@@ -311,10 +306,6 @@ function BookForm({
   const savedEducation = useCustomerEducationProfile();
   const profile = useMyProfile();
   const [step, setStep] = useState(0);
-  useEffect(() => {
-    if (!isOnlineBooking) return;
-    setRecipient("myself");
-  }, [isOnlineBooking]);
   const { guardDefault, touch } = useRebookSeedGuard(rebookInitial?.seededFields);
   const [serviceId, setServiceId] = useState(rebookInitial?.serviceId ?? initialService ?? "");
   const [capId, setCapId] = useState(rebookInitial?.capabilityId ?? initialCap ?? "");
@@ -327,6 +318,7 @@ function BookForm({
   const [slot, setSlot] = useState<Slot | null>(null);
   const [addressId, setAddressId] = useState(rebookInitial?.addressId ?? "");
   const [recipient, setRecipient] = useState(rebookInitial?.forWhom ?? initialForWhom ?? "myself");
+  useOnlineRecipientCheck(isOnlineBooking, members, setRecipient);
   // Babysitting: one or more children; the first one is also `recipient`.
   const [childIds, setChildIds] = useState<string[]>(() => {
     const first = rebookInitial?.forWhom ?? initialForWhom;
@@ -334,9 +326,6 @@ function BookForm({
   });
   const [bsAnswers, setBsAnswers] = useState<BabysittingAnswers>(EMPTY_BABYSITTING_ANSWERS);
   const [ecAnswers, setEcAnswers] = useState<ElderCareAnswers>(EMPTY_ELDER_CARE_ANSWERS);
-  const [guardianPhone, setGuardianPhone] = useState("");
-  const [guardianEmail, setGuardianEmail] = useState("");
-  const saveGuardian = useSaveParentGuardianContact();
   const [parentSupervised, setParentSupervised] = useState(false);
   // The supervision confirmation belongs to the child it was given for.
   useEffect(() => {
@@ -419,12 +408,15 @@ function BookForm({
   const babysitting = service?.service.category?.slug === "babysitting";
   const elderCare = service?.service.category?.slug === "elderly-care";
   // «مين هيكون موجود مع الطفل؟» is for children only: an adult booking a lesson for themself
-  // is not asked (create_booking applies the same rule).
-  const supervisionRequired = bookingNeedsSupervision({
-    categorySlug: service?.service.category?.slug,
-    familyMemberId: recipient,
-    familyMemberBirthDate: members.data?.find((m) => m.id === recipient)?.date_of_birth ?? null,
-  });
+  // is not asked (create_booking applies the same rule). An online lesson has its own
+  // confirmation, for a child under 12.
+  const supervisionRequired =
+    !isOnlineBooking &&
+    bookingNeedsSupervision({
+      categorySlug: service?.service.category?.slug,
+      familyMemberId: recipient,
+      familyMemberBirthDate: members.data?.find((m) => m.id === recipient)?.date_of_birth ?? null,
+    });
   const fixed = !tutoring && isFixedPackage(service?.service);
   const caps = useApprovedTeachingCapabilities(providerId, service?.service.id);
   const allCaps = useApprovedTeachingCapabilities(providerId);
@@ -669,25 +661,27 @@ function BookForm({
       )
     : null;
   // A parent booking for their own child under 12 confirms they will be with the child or
-  // supervising; students booking for themselves stay 12+.
+  // supervising; an account owner booking for themselves is 18 or older.
+  const parentConfirmationMissing =
+    onlineLearnerAgeIssue === "parent_supervision_required" && !parentSupervised;
+  // The hint goes away once the parent confirms, or another person is chosen.
+  useEffect(() => {
+    if (parentConfirmationMissing) return;
+    setFieldHint((hint) =>
+      hint?.messageKey === "bookingUx.confirmParentSupervision" ? null : hint,
+    );
+  }, [parentConfirmationMissing]);
   const onlineRecipientReady =
     recipientReady && onlineLearnerReady(onlineLearnerAgeIssue, parentSupervised);
-  // Students aged 12-17 booking for themselves add a parent's phone and email (same rule as
-  // the website). Optional: the lesson request is never blocked by it.
-  const selfDob = profile.data?.date_of_birth ?? null;
-  const selfAge = selfDob ? memberAgeFromDate(selfDob)?.years : null;
-  const minorSelfOnline =
-    isOnlineBooking && recipient === "myself" && selfAge != null && selfAge >= 12 && selfAge < 18;
-  const guardianStatus = useStudentParentLinkStatus({ enabled: minorSelfOnline });
-  const needsGuardianContact = minorSelfOnline && guardianStatus.isSuccess && !guardianStatus.data;
   const supervisionReady = !supervisionRequired || !!supervisionMode;
   const fieldHintContext = useMemo(
     () => ({
       recipientReady,
       supervisionRequired,
       supervisionReady,
+      parentConfirmationMissing,
     }),
-    [recipientReady, supervisionRequired, supervisionReady],
+    [recipientReady, supervisionRequired, supervisionReady, parentConfirmationMissing],
   );
   const revealBookingFieldHint = useCallback((hint: BookingFieldHint) => {
     setFieldHint(hint);
@@ -838,6 +832,7 @@ function BookForm({
     addressOutside,
     hasRecipient: recipientMemberReady,
     hasRecipientDetails: recipientDetailsReady,
+    parentConfirmationMissing,
     hasSupervision: supervisionReady,
     supervisionRequired,
     lessonService: isLessonService,
@@ -922,13 +917,6 @@ function BookForm({
         idempotency_key: idempotency.current.key,
       });
       createdId.current = booking.id;
-      if (needsGuardianContact && guardianPhone.trim() && guardianEmail.trim()) {
-        // Best effort, after the booking exists: a wrong number or a mail failure never
-        // blocks the lesson; the student can fix it later from Account.
-        saveGuardian
-          .mutateAsync({ parentPhone: guardianPhone.trim(), parentEmail: guardianEmail.trim() })
-          .catch(() => undefined);
-      }
       if (checkoutMethod) {
         const walletChannel = paymobChannelForUiMethodId(methodId);
         const method = checkoutMethod;
@@ -1098,38 +1086,13 @@ function BookForm({
           startAt={currentSlot?.start ?? null}
         />
       ) : (
-        <Choices
-          label={t("bookFlow.forWhomTitle")}
+        <LessonRecipientChoices
           value={recipient}
           onChange={(v) => {
             touch("forWhom");
             setRecipient(v);
           }}
-          options={[
-            ...(!babysitting && !elderCare
-              ? [{ value: "myself", label: t("bookFlow.forWhomMyself") }]
-              : []),
-            ...(members.data ?? [])
-              .filter(
-                (m) =>
-                  (!isOnlineBooking || (memberAgeFromDate(m.date_of_birth)?.years ?? 0) >= 12) &&
-                  (!babysitting ||
-                    familyMemberSelectableForBabysitting(m, currentSlot?.start ?? null).ok) &&
-                  (!elderCare || familyMemberSelectableForElderCare(m).ok),
-              )
-              .map((m) => ({
-                value: m.id,
-                label: joinUiParts(
-                  [
-                    m.full_name,
-                    t(memberAgeTranslation(m.date_of_birth).key, {
-                      count: memberAgeTranslation(m.date_of_birth).count,
-                    }),
-                  ],
-                  lang,
-                ),
-              })),
-          ]}
+          members={members.data ?? []}
         />
       )}
       <QueryState query={members} empty={babysitting && !members.data?.length} />
@@ -1152,25 +1115,18 @@ function BookForm({
         </View>
       )}
       {isOnlineBooking && recipient === "myself" && !profile.data?.date_of_birth ? (
-        <View style={{ gap: 8 }}>
-          <Text tone="muted">{t("bookFlow.onlineBirthDatePrompt")}</Text>
-          <FamilyMemberAgeField
-            value={profile.data?.date_of_birth ?? ""}
-            relationship="friend"
-            onChange={(dob) => {
-              const userId = session?.user.id;
-              if (!userId) return;
-              void supabase
-                .from("profiles")
-                .update({ date_of_birth: dob })
-                .eq("id", userId)
-                .then(({ error }) => {
-                  if (error) setError(t("common.somethingWentWrong"));
-                  else void profile.refetch();
-                });
-            }}
-          />
-        </View>
+        <OwnBirthDateForm
+          onSave={async (dob) => {
+            const userId = session?.user.id;
+            if (!userId) return;
+            const { error } = await supabase
+              .from("profiles")
+              .update({ date_of_birth: dob })
+              .eq("id", userId);
+            if (error) throw error;
+            await profile.refetch();
+          }}
+        />
       ) : null}
       {isOnlineBooking && onlineLearnerAgeIssue === "age_minimum" ? (
         <Text tone="danger">{t("bookFlow.errors.ONLINE_AGE_MINIMUM")}</Text>
@@ -1714,31 +1670,6 @@ function BookForm({
       {(step === 3 || isOnlineRequestStep(step, isOnlineBooking)) && (
         <>
           <FirstLessonGuaranteePromise categorySlug={service?.service.category?.slug} />
-          {needsGuardianContact ? (
-            <View style={{ gap: space.sm }}>
-              <Text weight="bold">{t("studentParentLink.title")}</Text>
-              <Text size="sm" tone="muted">
-                {t("studentParentLink.bookingStepLead")}
-              </Text>
-              <PhoneField
-                label={t("studentParentLink.parentPhone")}
-                value={guardianPhone}
-                onChangeText={setGuardianPhone}
-                hint={t("studentParentLink.parentPhoneHint")}
-                optional
-              />
-              <Field
-                label={t("studentParentLink.parentEmail")}
-                value={guardianEmail}
-                onChangeText={setGuardianEmail}
-                keyboardType="email-address"
-                autoCapitalize="none"
-                autoCorrect={false}
-                placeholder={t("studentParentLink.parentEmailHint")}
-                ltr
-              />
-            </View>
-          ) : null}
           <View style={styles.reviewSummary} testID="review-summary">
             <Avatar
               raw={provider.data?.profile.avatar_url}

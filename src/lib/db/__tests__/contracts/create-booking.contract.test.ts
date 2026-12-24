@@ -5,8 +5,9 @@
  * Latest definitions:
  *   create_booking .............. 20261128130000_quran_music_categories.sql:1854,
  *                                 patched in place (regprocedure text rewrite) by
- *                                 20261201220000_supervision_children_only.sql and
- *                                 20261206130000_elder_care_part_a.sql:725 (19-arg signature)
+ *                                 20261201220000_supervision_children_only.sql,
+ *                                 20261206130000_elder_care_part_a.sql:725 (19-arg signature) and
+ *                                 20261227120000_account_min_age_18.sql (R19)
  *   tg_validate_booking_service . 20261217200000_cert_badge_and_commission_required.sql
  *                                 (full body; commission now required)
  *
@@ -29,7 +30,7 @@
  *  R16 parent_online is online only ..................... "rule: parent_online on a home visit is refused"
  *  R17 online learner needs a birth date ................ "rule: online lesson without a birth date is refused"
  *  R18 online under 12 needs a parent and parent_online . "rule: online child under 12 without parent supervision is refused"
- *  R19 self-booked online learner is 12+ ................ "rule: online self-booking under 12 is refused"
+ *  R19 self-booked online learner is 18+ ................ "rule: online self-booking under 18 is refused"
  *  R20 idempotent replay returns the same booking ....... "rule: same key and same details replays the booking"
  *  R21 same key, other details is a conflict ............ "rule: same key with different details is refused"
  *  R22 sitter max_children_per_booking .................. "rule: more children than the sitter takes is refused"
@@ -329,18 +330,25 @@ describe("create_booking contract: online learner age", () => {
     ).toMatch(/BOOKING_PARENT_SUPERVISION_REQUIRED/);
   });
 
-  it("rule: online self-booking under 12 is refused", async () => {
-    await withStub(
-      db,
-      "public.booking_online_age_years(uuid, uuid)",
-      `CREATE OR REPLACE FUNCTION public.booking_online_age_years(p_customer_id uuid, p_family_member_id uuid)
-       RETURNS integer LANGUAGE sql STABLE AS $$ SELECT 10 $$;`,
-      async () => {
-        expect(
+  it("rule: online self-booking under 18 is refused", async () => {
+    const answerAt = (age: number) =>
+      withStub(
+        db,
+        "public.booking_online_age_years(uuid, uuid)",
+        `CREATE OR REPLACE FUNCTION public.booking_online_age_years(p_customer_id uuid, p_family_member_id uuid)
+         RETURNS integer LANGUAGE sql STABLE AS $$ SELECT ${age} $$;`,
+        async () =>
           (await book({ service: tutoring, mode: "online", family: null, supervision: null, address: null })).error,
-        ).toMatch(/BOOKING_ONLINE_AGE_MINIMUM/);
-      },
-    );
+      );
+    for (const age of [10, 12, 17]) {
+      expect(await answerAt(age), String(age)).toMatch(/^BOOKING_GUARDIAN_CONSENT_REQUIRED: /);
+    }
+    // From 18 the request goes on to the later rules (this fixture has no online lesson set up).
+    for (const age of [18, 40]) {
+      expect(await answerAt(age), String(age)).not.toMatch(
+        /GUARDIAN_CONSENT|AGE_MINIMUM|BIRTH_DATE/,
+      );
+    }
   });
 });
 

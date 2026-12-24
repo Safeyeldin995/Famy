@@ -16,6 +16,19 @@ describe("bookingFieldHintForStep", () => {
     });
   });
 
+  it("asks a parent to confirm an online lesson for a child under 12", () => {
+    expect(
+      bookingFieldHintForStep("forWhom", true, {
+        recipientReady: true,
+        supervisionRequired: false,
+        parentConfirmationMissing: true,
+      }),
+    ).toMatchObject({
+      focusId: "booking-recipient",
+      messageKey: "bookingUx.confirmParentSupervision",
+    });
+  });
+
   it("keeps the recipient anchor when the recipient is not set", () => {
     expect(
       bookingFieldHintForStep("forWhom", false, {

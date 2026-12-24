@@ -12,7 +12,7 @@ const student = {
 test.describe.serial("student email account on /online", () => {
   test("signs up with email (auto-confirmed locally) and completes the phone step", async ({ page, errors }) => {
     await page.goto("/online/signup?returnTo=/online/tutors");
-    await expect(page.getByRole("heading", { name: "إنشاء حساب طالب" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "إنشاء حساب", exact: true })).toBeVisible();
     await waitForHydration(page);
     const nameField = page.getByLabel("الاسم");
     const emailField = page.getByRole("textbox", { name: "البريد الإلكتروني" });

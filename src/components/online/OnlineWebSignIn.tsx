@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { GraduationCap, Presentation } from "lucide-react";
+import { AccountTermsNote } from "@/components/auth/AccountTermsNote";
 import { PrimaryButton } from "@/components/famio/ui";
 import { PhoneNumberField } from "@/components/famio/PhoneNumberField";
 import { useApp } from "@/lib/store";
@@ -383,6 +384,7 @@ export function OnlineWebSignIn({
       {!isTutor ? (
         <>
           <OnlineGoogleButton returnTo={returnTo} />
+          <AccountTermsNote />
           <p className="text-center text-pro-14 text-muted-foreground">
             {t("onlineWeb.auth.noAccount")}{" "}
             <Link

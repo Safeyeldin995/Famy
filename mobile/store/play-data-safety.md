@@ -18,11 +18,11 @@ In the form, a company that only processes data for Famy (the list under "Third-
 | **Name** | Yes | With matched provider/customer for bookings | Account, bookings, chat | Required for account | `email-signup.tsx`, `ProviderApplyFlow.tsx`, `FamilyMemberForm.tsx` |
 | **Password** | Yes (hashed by Supabase Auth; never readable by staff) | No | Sign-in | Required | `passwordSetup.ts` |
 | **Phone number** | Yes | With counterparty for active bookings | Auth (OTP), contact | Required | `firebasePhone.ts`, `contactPhoneVerify.ts` |
-| **Email** | If email or Google/Apple sign-in, or added to the profile; parent or guardian email for students aged 12–17 when required | As needed for auth and guardian contact | Sign-in, guardian link | Optional (phone auth available) | `customerEmailAuth.ts`, `oauth.ts`, `studentParentLinkQueries.ts` |
-| **Date of birth** | Yes: online-lesson students (including 12–17), family members, providers | Family member's age: with the matched provider | Age check, booking | Required for online lessons, family members and providers | `FamilyMemberAgeField.tsx`, `ProviderApplyFlow.tsx`, `book/[providerId].tsx` |
+| **Email** | If email or Google/Apple sign-in, or added to the profile | As needed for auth | Sign-in | Optional (phone auth available) | `customerEmailAuth.ts`, `oauth.ts` |
+| **Date of birth** | Yes: an account holder who books an online lesson for themselves (to confirm they are 18 or older), family members, providers | Family member's age: with the matched provider | Age check, booking | Required for online lessons, family members and providers | `OwnBirthDateForm.tsx`, `FamilyMemberAgeField.tsx`, `ProviderApplyFlow.tsx` |
 | **Gender** (form: Personal info → Other info) | Yes: chosen at sign-up, in the provider application, and for a family member | A picture that shows it, with the other party | Default account picture, elder-care matching | Required at sign-up and for providers; optional for family members | `email-signup.tsx`, `oauth-setup.tsx`, `ProviderApplyFlow.tsx`, `FamilyMemberForm.tsx` |
 | **Curriculum and school level** (form: Personal info → Other info) | Yes: for a family member and in a school-tutoring request | With the matched provider | Finding the right teacher | Optional; required to book school tutoring | `FamilyMemberForm.tsx`, `BookingEducation.tsx` |
-| **Phone number (guardian)** | When required for students 12–17 | Guardian link and booking contact | Guardian contact | Context-dependent | `studentParentLinkQueries.ts` |
+| **Phone number (guardian)** | **No**, and no guardian email: the server takes them only from an account holder aged 12 to 17 (`register_parent_guardian_contact`), and there is no such account | No | None | None | `studentParentLinkQueries.ts` |
 | **Emergency contact and doctor** (name and phone of another person) | Yes, for a family member | With the matched provider | Safety during a visit | Optional | `FamilyMemberForm.tsx` |
 | **Referees** (name, phone, relationship) | Yes, from providers; readable only by that provider and Famy staff | No | Provider verification | Optional | `SetupItemForm.tsx` |
 | **User IDs** | Yes (account ID) | No: goes to a processor (Expo, then Google or Apple) only with a push notification | Account, notifications | Required | `lib/session.tsx`, `push.tsx` |
@@ -66,8 +66,8 @@ The files are under `mobile/src`. What the Google SDKs collect by themselves is 
 
 ### Family / children and target audience
 
-- **Open question for the Product Owner: target age 18+ only, or students from 12 too?** Today a student from 12 can have an account, book online lessons and pay, while the store listing says 18 and over. Do not fill in the target audience before the answer; the facts are in `docs/launch/go-live-checklist.md`, section 7. The answer may also change the age lines in `listing.*.md` and `apple-privacy.md`.
-- In both cases the app stores **children's data entered by a parent** (name, date of birth or age, allergy and medical notes). Declare it under Personal info, Health info and App activity as described above, and make sure the privacy policy says it plainly.
+- **Target age: 18 and over only** (Product Owner decision, 24 December 2026). An account is for people aged 18 and over; parents book for their children, who are family members in the parent's account. The sign-up screens say so, and the server refuses an online lesson that an account holder under 18 books for themselves (`src/lib/account/accountAge.ts`). No account is held by a person under 18 (checked on 24 December 2026).
+- The app stores **children's data entered by a parent** (name, date of birth or age, allergy and medical notes). Declare it under Personal info, Health info and App activity as described above, and make sure the privacy policy says it plainly.
 - Not collected: contacts, advertising ID, background location, SMS or call logs. Camera is used for live lessons and for photographing ID documents (provider onboarding).
 - Sign-in methods: phone, email and password, and Google; Apple on iPhone only. Facebook is off (`docs/launch/activation.md`).
 
@@ -89,7 +89,7 @@ The files are under `mobile/src`. What the Google SDKs collect by themselves is 
 - **Google Maps** — map display for service addresses. The Maps SDK also sends Google its own random identifier, the IP address, the device model and its crash details, which Google uses to improve its services
 - **Google (Firebase Analytics)** — app interaction events (see above)
 - **Vercel** — the website and the app's server (`/api/...` on famyeg.com)
-- **Resend** — emails: address, name and the notification or booking text, and the parent's email for a student under 18 (`notificationEmailWorker.server.ts`, `parentGuardianEmail.server.ts`)
+- **Resend** — emails: address, name and the notification or booking text (`notificationEmailWorker.server.ts`)
 - **Vercel AI Gateway and Anthropic (Claude)** — Arabic/English translation of text people write: provider bio, preparation notes, education, experience and certificate titles, reviews and replies, and lesson reports, which can be about a child (`src/lib/translation/translator.server.ts`). Chat, booking notes and health data are not sent
 
 ## Security practices (typical answers)
