@@ -10,7 +10,10 @@ export const Route = createFileRoute("/pro/account/delete")({
 function ProAccountDeleteRoute() {
   return (
     <AuthGate>
-      <AccountDeletionScreen backTo={proPath("/pro/profile")} />
+      <AccountDeletionScreen
+        backTo={proPath("/pro/profile")}
+        supportTo={proPath("/pro/support")}
+      />
     </AuthGate>
   );
 }

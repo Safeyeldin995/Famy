@@ -70,11 +70,11 @@ describe("runAccountDeletion", () => {
     expect(supabaseAdmin.rpc).not.toHaveBeenCalled();
   });
 
-  it("returns active_bookings when the eligibility RPC blocks", async () => {
+  it.each(["active_bookings", "under_review"])("returns %s when the eligibility RPC blocks", async (reason) => {
     const supabaseUser = {
       rpc: vi.fn(async (name: string) => {
         expect(name).toBe("account_deletion_check");
-        return { data: { ok: false, reason: "active_bookings" }, error: null };
+        return { data: { ok: false, reason }, error: null };
       }),
     };
     const supabaseAdmin = {
@@ -90,7 +90,7 @@ describe("runAccountDeletion", () => {
       userId: "user-1",
     });
 
-    expect(result).toEqual({ ok: false, error: "active_bookings", status: 409 });
+    expect(result).toEqual({ ok: false, error: reason, status: 409 });
     expect(supabaseAdmin.rpc).not.toHaveBeenCalled();
   });
 

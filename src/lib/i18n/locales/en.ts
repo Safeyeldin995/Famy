@@ -2787,6 +2787,8 @@ const en = {
     walletForfeitConfirm:
       "I understand my wallet balance will be forfeited and cannot be recovered",
     blockedActiveBookings: "Finish or cancel your upcoming bookings first.",
+    blockedUnderReview:
+      "The account cannot be deleted now because a request is under review. Contact support",
     blockedAdmin: "Admin accounts cannot be deleted from the app. Contact engineering support.",
     confirmWord: "DELETE",
     typeConfirm: "Type {{word}} to confirm",
@@ -2801,6 +2803,8 @@ const en = {
       funds_owed_to_user:
         "Famy still owes you money. Contact support before deleting your account.",
       active_bookings: "Finish or cancel your upcoming bookings first.",
+      under_review:
+        "The account cannot be deleted now because a request is under review. Contact support",
       admin_not_allowed: "Admin accounts cannot be deleted from the app.",
       deletion_failed: "Could not delete your account. Try again later.",
       wallet_forfeit_confirm_required:
@@ -4511,6 +4515,17 @@ const en = {
       blockedBy: "Blocked by",
       unblock: "Unblock",
       unblockNotes: "Why are you removing this block?",
+      tabIncidents: "Provider cases",
+      noIncidents: "No open cases",
+      incident: "Case",
+      severity: "Severity",
+      severities: {
+        low: "Low",
+        medium: "Medium",
+        high: "High",
+        critical: "Critical",
+      },
+      dismissIncident: "Close with no action",
     },
     onlineLessonIssues: {
       title: "Online lesson reports",

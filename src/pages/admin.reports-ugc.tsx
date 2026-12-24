@@ -49,6 +49,30 @@ type ChatBlockRow = {
   created_at: string;
 };
 
+type IncidentRow = {
+  id: string;
+  provider_id: string;
+  booking_id: string | null;
+  kind: string;
+  severity: string;
+  description: string | null;
+  created_at: string;
+  provider: { profile: { full_name: string | null } | null } | null;
+};
+
+async function fetchOpenIncidents(): Promise<IncidentRow[]> {
+  const { data, error } = await supabase
+    .from("provider_incidents")
+    .select(
+      "id, provider_id, booking_id, kind, severity, description, created_at, provider:providers(profile:profiles(full_name))",
+    )
+    .in("status", ["open", "investigating"])
+    .order("created_at", { ascending: true })
+    .limit(100);
+  if (error) throw error;
+  return (data ?? []) as unknown as IncidentRow[];
+}
+
 async function fetchAdminChatBlocks(): Promise<ChatBlockRow[]> {
   const { data, error } = await supabase.rpc("admin_list_chat_blocks");
   if (error) throw error;
@@ -108,9 +132,9 @@ async function fetchOpenUgcReports(): Promise<UgcEnriched[]> {
 export function AdminReportsUgc() {
   const { t, i18n } = useTranslation();
   const qc = useQueryClient();
-  const [tab, setTab] = useState<"reports" | "blocks">("reports");
+  const [tab, setTab] = useState<"reports" | "incidents" | "blocks">("reports");
   const [sheet, setSheet] = useState<{
-    kind: "resolve" | "dismiss" | "hide_review" | "unblock";
+    kind: "resolve" | "dismiss" | "hide_review" | "unblock" | "resolve_incident" | "dismiss_incident";
     reportId: string;
     reviewId?: string;
     blockId?: string;
@@ -119,6 +143,11 @@ export function AdminReportsUgc() {
   const q = useQuery({
     queryKey: ["admin-ugc-reports"],
     queryFn: fetchOpenUgcReports,
+  });
+
+  const incidentsQ = useQuery({
+    queryKey: ["admin-provider-incidents"],
+    queryFn: fetchOpenIncidents,
   });
 
   const blocksQ = useQuery({
@@ -147,6 +176,31 @@ export function AdminReportsUgc() {
       toast.success(t("adminOps.actionSuccess"));
       void qc.invalidateQueries({ queryKey: ["admin-ugc-reports"] });
       void qc.invalidateQueries({ queryKey: ["admin", "work-queue"] });
+      setSheet(null);
+    },
+    onError: () => toast.error(t("adminOps.actionError")),
+  });
+
+  const closeIncident = useMutation({
+    mutationFn: async ({
+      incidentId,
+      status,
+      notes,
+    }: {
+      incidentId: string;
+      status: "resolved" | "dismissed";
+      notes: string;
+    }) => {
+      const { error } = await supabase.rpc("admin_close_provider_incident", {
+        p_incident_id: incidentId,
+        p_status: status,
+        p_admin_notes: notes,
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success(t("adminOps.actionSuccess"));
+      void qc.invalidateQueries({ queryKey: ["admin-provider-incidents"] });
       setSheet(null);
     },
     onError: () => toast.error(t("adminOps.actionError")),
@@ -185,9 +239,11 @@ export function AdminReportsUgc() {
     onError: () => toast.error(t("adminOps.actionError")),
   });
 
-  const busy = resolve.isPending || hideReview.isPending || adminUnblock.isPending;
+  const busy =
+    resolve.isPending || hideReview.isPending || adminUnblock.isPending || closeIncident.isPending;
 
-  const active = tab === "reports" ? q : blocksQ;
+  const active = tab === "reports" ? q : tab === "incidents" ? incidentsQ : blocksQ;
+  const emptyKey = { reports: "noOpen", incidents: "noIncidents", blocks: "noBlocks" }[tab];
 
   return (
     <AdminPage>
@@ -196,6 +252,11 @@ export function AdminReportsUgc() {
         onChange={setTab}
         options={[
           { value: "reports", label: t("admin.reportsUgc.tabReports"), count: q.data?.length },
+          {
+            value: "incidents",
+            label: t("admin.reportsUgc.tabIncidents"),
+            count: incidentsQ.data?.length,
+          },
           { value: "blocks", label: t("admin.reportsUgc.tabBlocks"), count: blocksQ.data?.length },
         ]}
       />
@@ -204,7 +265,71 @@ export function AdminReportsUgc() {
       ) : active.isError ? (
         <AdminQueryError message={t("common.error")} onRetry={() => void active.refetch()} />
       ) : !active.data?.length ? (
-        <AdminEmptyState title={tab === "reports" ? t("admin.reportsUgc.noOpen") : t("admin.reportsUgc.noBlocks")} />
+        <AdminEmptyState title={t(`admin.reportsUgc.${emptyKey}`)} />
+      ) : tab === "incidents" ? (
+        <OpsList
+          label={t("admin.reportsUgc.tabIncidents")}
+          rows={incidentsQ.data ?? []}
+          rowKey={(row) => row.id}
+          columns={[
+            {
+              key: "incident",
+              header: t("admin.reportsUgc.incident"),
+              cell: (row) => (
+                <div>
+                  <Link
+                    to="/admin/provider/$id"
+                    params={{ id: row.provider_id }}
+                    className="inline-flex min-h-8 items-center font-bold text-brand-text hover:underline"
+                  >
+                    {row.provider?.profile?.full_name || t("admin.reportsUgc.viewProvider")}
+                  </Link>
+                  <p className="text-[13px] text-muted-foreground">
+                    {row.kind} · {operationDate(row.created_at, i18n.language)}
+                  </p>
+                  {row.booking_id ? (
+                    <Link
+                      to="/admin/bookings"
+                      search={{ booking: row.booking_id }}
+                      className="inline-flex min-h-8 items-center text-[13px] font-bold text-brand-text hover:underline"
+                    >
+                      {t("admin.reportsUgc.viewBooking")}
+                    </Link>
+                  ) : null}
+                </div>
+              ),
+            },
+            {
+              key: "severity",
+              header: t("admin.reportsUgc.severity"),
+              cell: (row) => t(`admin.reportsUgc.severities.${row.severity}`),
+            },
+            {
+              key: "detail",
+              header: t("admin.reportsUgc.detail"),
+              className: "max-w-[24rem]",
+              cell: (row) => <p className="break-words">{row.description}</p>,
+            },
+          ]}
+          actions={(row) => (
+            <>
+              <button
+                type="button"
+                className={opsPrimary}
+                onClick={() => setSheet({ kind: "resolve_incident", reportId: row.id })}
+              >
+                {t("admin.reportsUgc.resolve")}
+              </button>
+              <button
+                type="button"
+                className={opsButton}
+                onClick={() => setSheet({ kind: "dismiss_incident", reportId: row.id })}
+              >
+                {t("admin.reportsUgc.dismissIncident")}
+              </button>
+            </>
+          )}
+        />
       ) : tab === "blocks" ? (
         <OpsList
           label={t("admin.reportsUgc.tabBlocks")}
@@ -354,7 +479,9 @@ export function AdminReportsUgc() {
               ? t("admin.reportsUgc.hideReview")
               : sheet.kind === "unblock"
                 ? t("admin.reportsUgc.unblock")
-              : sheet.kind === "resolve"
+              : sheet.kind === "dismiss_incident"
+                ? t("admin.reportsUgc.dismissIncident")
+              : sheet.kind === "resolve" || sheet.kind === "resolve_incident"
                 ? t("admin.reportsUgc.resolve")
                 : t("admin.reportsUgc.dismiss")
           }
@@ -374,6 +501,14 @@ export function AdminReportsUgc() {
             }
             if (sheet.kind === "hide_review" && sheet.reviewId) {
               hideReview.mutate({ reviewId: sheet.reviewId, notes });
+              return;
+            }
+            if (sheet.kind === "resolve_incident" || sheet.kind === "dismiss_incident") {
+              closeIncident.mutate({
+                incidentId: sheet.reportId,
+                status: sheet.kind === "resolve_incident" ? "resolved" : "dismissed",
+                notes,
+              });
               return;
             }
             resolve.mutate({

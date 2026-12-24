@@ -159,6 +159,9 @@ export async function runAccountDeletion(params: {
     if (reason === "funds_owed_to_user") {
       return { ok: false, error: "funds_owed_to_user", status: 409 };
     }
+    if (reason === "under_review") {
+      return { ok: false, error: "under_review", status: 409 };
+    }
     return { ok: false, error: "active_bookings", status: 409 };
   }
 

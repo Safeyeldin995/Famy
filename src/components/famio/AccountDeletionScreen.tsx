@@ -14,7 +14,13 @@ import type { AccountDeletionCheck } from "@/lib/account/accountDeletion.types";
 import { currentLang } from "@/lib/i18n";
 import { formatEGP } from "@/lib/format";
 
-export function AccountDeletionScreen({ backTo }: { backTo: string }) {
+export function AccountDeletionScreen({
+  backTo,
+  supportTo = "/help",
+}: {
+  backTo: string;
+  supportTo?: string;
+}) {
   const { t } = useTranslation();
   const nav = useNavigate();
   const qc = useQueryClient();
@@ -138,6 +144,20 @@ export function AccountDeletionScreen({ backTo }: { backTo: string }) {
           >
             {t("accountDeletion.blockedUnpaid")}
           </p>
+        ) : null}
+
+        {!loadingCheck && blockedReason === "under_review" ? (
+          <>
+            <p
+              role="alert"
+              className="rounded-2xl border border-destructive/30 bg-destructive/5 p-4 text-pro-13 font-semibold text-destructive"
+            >
+              {t("accountDeletion.blockedUnderReview")}
+            </p>
+            <SecondaryButton onClick={() => nav({ to: supportTo })}>
+              {t("bookingUx.contactSupport")}
+            </SecondaryButton>
+          </>
         ) : null}
 
         {!loadingCheck && blockedReason === "admin" ? (

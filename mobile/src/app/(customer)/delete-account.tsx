@@ -21,7 +21,13 @@ function leaveTo(backTo: Href) {
   else router.navigate(backTo);
 }
 
-export default function DeleteAccountScreen({ backTo = "/profile" as Href }: { backTo?: Href }) {
+export default function DeleteAccountScreen({
+  backTo = "/profile" as Href,
+  supportTo = "/help" as Href,
+}: {
+  backTo?: Href;
+  supportTo?: Href;
+}) {
   const { t, i18n } = useTranslation();
   const [check, setCheck] = useState<DeletionCheck | null>(null);
   const [confirmText, setConfirmText] = useState("");
@@ -140,6 +146,16 @@ export default function DeleteAccountScreen({ backTo = "/profile" as Href }: { b
       ) : null}
       {blockedReason === "unpaid_balance" ? (
         <Text tone="danger">{t("accountDeletion.blockedUnpaid")}</Text>
+      ) : null}
+      {blockedReason === "under_review" ? (
+        <>
+          <Text tone="danger">{t("accountDeletion.blockedUnderReview")}</Text>
+          <Button
+            variant="secondary"
+            label={t("bookingUx.contactSupport")}
+            onPress={() => router.push(supportTo)}
+          />
+        </>
       ) : null}
       {blockedReason === "admin" ? (
         <Text tone="danger">{t("accountDeletion.blockedAdmin")}</Text>
