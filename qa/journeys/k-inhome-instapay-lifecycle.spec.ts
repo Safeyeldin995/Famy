@@ -109,8 +109,10 @@ test("e-home InstaPay + f-home. receipt, visit to completed, admin confirms, rat
   const card = admin.page.getByRole("row").filter({ hasText: customer.fullName }).first();
   await expect(card, "the receipt is in the admin receipts list").toBeVisible({ timeout: 30_000 });
   await card.getByRole("button", { name: "تأكيد الاستلام" }).click();
-  await admin.page.getByRole("dialog").getByRole("button", { name: "تأكيد الاستلام", exact: true }).click();
-  await expect(admin.page.getByText("تم الحفظ").or(admin.page.getByText(/تم/)).first()).toBeVisible({ timeout: 30_000 });
+  const confirm = admin.page.getByRole("dialog");
+  await confirm.getByRole("button", { name: "تأكيد الاستلام", exact: true }).click();
+  // It closes only after the server saved; closing the page earlier would cancel the request.
+  await expect(confirm, "the confirmation is saved").toBeHidden({ timeout: 30_000 });
   await snap(admin.page, "ehome-admin-confirmed-instapay");
   await admin.context.close();
   await expect
