@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /** The app's lesson room: who is shown when there is no picture, and what the buttons are called. */
-import { createElement, type ReactNode } from "react";
+import { createElement, useEffect, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { flushSync } from "react-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -18,8 +18,16 @@ const room = vi.hoisted(() => ({
   state: "connected",
   props: {} as { audio?: boolean; video?: boolean; onError?: () => void },
 }));
-const keepAwake = vi.hoisted(() => vi.fn());
-vi.mock("expo-keep-awake", () => ({ useKeepAwake: keepAwake }));
+const keepAwake = vi.hoisted(() => ({ on: 0, options: undefined as unknown }));
+vi.mock("expo-keep-awake", () => ({
+  useKeepAwake: (_tag: string | undefined, options: unknown) => {
+    keepAwake.options = options;
+    useEffect(() => {
+      keepAwake.on += 1;
+      return () => void (keepAwake.on -= 1);
+    }, []);
+  },
+}));
 const local = vi.hoisted(() => ({
   connectionQuality: "excellent",
   onQuality: () => undefined as void,
@@ -229,9 +237,13 @@ it("connecting again keeps the microphone muted and the camera off", async () =>
   expect(button("onlineSession.cameraOn")).toBeTruthy();
 });
 
-it("keeps the phone's screen on while the lesson is open", async () => {
+it("keeps the phone's screen on during the lesson, not on the error screen", async () => {
   await show();
-  expect(keepAwake).toHaveBeenCalled();
+  expect(keepAwake.on).toBe(1);
+  // Android rejects the release when the screen is already gone.
+  expect(keepAwake.options).toEqual({ suppressDeactivateWarnings: true });
+  flushSync(() => room.props.onError!());
+  expect(keepAwake.on).toBe(0);
 });
 
 it("keeps the shared screen when a weak connection stops the cameras", async () => {

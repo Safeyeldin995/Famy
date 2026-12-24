@@ -299,6 +299,15 @@ function SessionCallControls({
   );
 }
 
+/**
+ * Android silences the microphone soon after the screen locks, so the screen stays on while this is
+ * shown. Letting go can fail when the screen is already gone; nothing is left to do then.
+ */
+function KeepScreenOn() {
+  useKeepAwake(undefined, { suppressDeactivateWarnings: true });
+  return null;
+}
+
 type Props = {
   bookingId: string;
   token: string;
@@ -350,8 +359,6 @@ export function OnlineSessionRoom({
   onLeave,
 }: Props) {
   const { t } = useTranslation();
-  // Android silences the microphone soon after the screen locks, so the screen stays on.
-  useKeepAwake();
   const [audioOnly, setAudioOnly] = useState(false);
   // Kept here, outside the room, so that connecting again uses the person's last choice.
   const [micEnabled, setMicEnabled] = useState(true);
@@ -414,6 +421,7 @@ export function OnlineSessionRoom({
       onError={() => fail("room")}
       onMediaDeviceFailure={() => fail("media")}
     >
+      <KeepScreenOn />
       <View style={styles.wrap}>
         <Text size="lg" weight="bold">
           {t("onlineSession.title")}

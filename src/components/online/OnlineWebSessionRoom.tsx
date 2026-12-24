@@ -232,8 +232,8 @@ export function OnlineWebSessionRoom({
       if (document.visibilityState !== "visible") return;
       try {
         const next = await navigator.wakeLock.request("screen");
-        if (done) void next.release();
-        else lock = next;
+        void (done ? next : lock)?.release();
+        lock = next;
       } catch {
         // Refused (for example on low battery): the lesson goes on without it.
       }

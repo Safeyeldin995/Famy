@@ -390,8 +390,10 @@ describe("own controls", () => {
       await waitFor(() => expect(request).toHaveBeenCalledTimes(1));
       await act(async () => void document.dispatchEvent(new Event("visibilitychange")));
       expect(request).toHaveBeenCalledTimes(2);
+      // Never two locks at once: the first is let go before the second is kept.
+      expect(release).toHaveBeenCalledTimes(1);
       cleanup();
-      expect(release).toHaveBeenCalled();
+      expect(release).toHaveBeenCalledTimes(2);
       document.dispatchEvent(new Event("visibilitychange"));
       expect(request).toHaveBeenCalledTimes(2);
     } finally {
