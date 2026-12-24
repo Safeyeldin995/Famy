@@ -239,7 +239,9 @@ export default function DeleteAccountScreen({
           </Text>
         </>
       ) : null}
-      {errorKey ? <Text tone="danger">{t([errorKey, "accountDeletion.errors.deletion_blocked"])}</Text> : null}
+      {errorKey ? (
+        <Text tone="danger">{t([errorKey, "accountDeletion.errors.deletion_blocked"])}</Text>
+      ) : null}
       <Button
         style={{ backgroundColor: colors.destructive }}
         label={busy ? t("accountDeletion.deleting") : t("accountDeletion.deleteButton")}

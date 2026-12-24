@@ -180,16 +180,33 @@ describe("account deletion and open cases", () => {
     ["chat_thread", U.providerUser, U.customer],
     ["chat_thread", U.customer, U.providerUser],
     ["review", U.providerUser, U.customer],
-  ] as const)("a second %s report after a closed one does not block", async (subject, by, about) => {
-    await ugcReport({ subject, by, status: "dismissed" });
-    await insertRaw(`UPDATE public.ugc_reports SET id = gen_random_uuid()`);
-    await ugcReport({ subject, by });
-    expect(await check(about)).toEqual(ALLOWED);
-    expect(await deleteError(about)).toBeNull();
-  });
+  ] as const)(
+    "a second %s report after a dismissed one does not block",
+    async (subject, by, about) => {
+      await ugcReport({ subject, by, status: "dismissed" });
+      await insertRaw(`UPDATE public.ugc_reports SET id = gen_random_uuid()`);
+      await ugcReport({ subject, by });
+      expect(await check(about)).toEqual(ALLOWED);
+      expect(await deleteError(about)).toBeNull();
+    },
+  );
 
-  it("a closed report on something else, or from someone else, does not lift the guard", async () => {
-    await ugcReport({ subject: "chat_thread", by: U.providerUser, status: "resolved" });
+  it.each([
+    ["chat_message", U.providerUser, U.customer],
+    ["chat_thread", U.customer, U.providerUser],
+    ["review", U.providerUser, U.customer],
+  ] as const)(
+    "a second %s report after a resolved one still blocks",
+    async (subject, by, about) => {
+      await ugcReport({ subject, by, status: "resolved" });
+      await insertRaw(`UPDATE public.ugc_reports SET id = gen_random_uuid()`);
+      await ugcReport({ subject, by });
+      await expectBlocked(about);
+    },
+  );
+
+  it("a dismissed report on something else, or from someone else, does not lift the guard", async () => {
+    await ugcReport({ subject: "chat_thread", by: U.providerUser, status: "dismissed" });
     await insertRaw(`UPDATE public.ugc_reports SET id = gen_random_uuid()`);
     await insertRaw(`INSERT INTO public.ugc_reports (subject_type, reason, message_id, conversation_id, reported_by, reporter_role, status)
       VALUES ('chat_message', 'other', '${U.customerMessage}', '${U.conversation}', '${U.otherUser}', 'customer', 'dismissed')`);

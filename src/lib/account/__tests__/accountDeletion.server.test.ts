@@ -82,7 +82,10 @@ describe("runAccountDeletion", () => {
   });
 
   it.each([
-    [{ ok: false, reason: "under_review" }, { ok: false, error: "under_review", status: 409 }],
+    [
+      { ok: false, reason: "under_review" },
+      { ok: false, error: "under_review", status: 409 },
+    ],
     [{ ok: true }, { ok: false, error: "deletion_failed", status: 500 }],
   ])("asks for the reason when the deletion itself is refused: %j", async (second, expected) => {
     const rpc = vi
@@ -101,29 +104,32 @@ describe("runAccountDeletion", () => {
     expect(rpc).toHaveBeenCalledTimes(2);
   });
 
-  it.each(["active_bookings", "under_review"])("returns %s when the eligibility RPC blocks", async (reason) => {
-    const supabaseUser = {
-      rpc: vi.fn(async (name: string) => {
-        expect(name).toBe("account_deletion_check");
-        return { data: { ok: false, reason }, error: null };
-      }),
-    };
-    const supabaseAdmin = {
-      ...adminRoleClient(false),
-      rpc: vi.fn(),
-      storage: { from: vi.fn() },
-      auth: { admin: { updateUserById: vi.fn() } },
-    };
+  it.each(["active_bookings", "under_review"])(
+    "returns %s when the eligibility RPC blocks",
+    async (reason) => {
+      const supabaseUser = {
+        rpc: vi.fn(async (name: string) => {
+          expect(name).toBe("account_deletion_check");
+          return { data: { ok: false, reason }, error: null };
+        }),
+      };
+      const supabaseAdmin = {
+        ...adminRoleClient(false),
+        rpc: vi.fn(),
+        storage: { from: vi.fn() },
+        auth: { admin: { updateUserById: vi.fn() } },
+      };
 
-    const result = await runAccountDeletion({
-      supabaseUser: supabaseUser as never,
-      supabaseAdmin: supabaseAdmin as never,
-      userId: "user-1",
-    });
+      const result = await runAccountDeletion({
+        supabaseUser: supabaseUser as never,
+        supabaseAdmin: supabaseAdmin as never,
+        userId: "user-1",
+      });
 
-    expect(result).toEqual({ ok: false, error: reason, status: 409 });
-    expect(supabaseAdmin.rpc).not.toHaveBeenCalled();
-  });
+      expect(result).toEqual({ ok: false, error: reason, status: 409 });
+      expect(supabaseAdmin.rpc).not.toHaveBeenCalled();
+    },
+  );
 
   it("allows a plain customer when check passes", async () => {
     const remove = vi.fn(async () => ({ error: null }));

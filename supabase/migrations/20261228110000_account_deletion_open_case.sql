@@ -6,9 +6,9 @@
 --   provider_incidents           open, investigating      -> the provider
 --   ugc_reports                  open                     -> author of the message or review,
 --                                                            or the other side of the chat
---     A review counts when its own provider reported it. A subject counts once
---     per reporter: after that report is closed, a new one does not count. Every
---     report still reaches the admin queue.
+--     A review counts when its own provider reported it. After an admin dismissed
+--     a report, a new one from the same reporter on the same subject does not
+--     count. Every report still reaches the admin queue.
 --   disputes                     open, info_requested     -> both booking parties
 --   online_lesson_issue_reports  open, category behavior  -> the other side of the lesson
 -- Everything else (support tickets, no-show reports, lesson absence or
@@ -64,7 +64,7 @@ AS $$
           FROM public.ugc_reports earlier
           WHERE earlier.reported_by = r.reported_by
             AND earlier.subject_type = r.subject_type
-            AND earlier.status <> 'open'
+            AND earlier.status = 'dismissed'
             AND CASE r.subject_type
                   WHEN 'chat_message' THEN earlier.message_id = r.message_id
                   WHEN 'chat_thread' THEN earlier.conversation_id = r.conversation_id
