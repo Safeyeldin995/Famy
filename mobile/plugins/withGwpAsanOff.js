@@ -1,8 +1,4 @@
-const {
-  withAndroidManifest,
-  AndroidConfig,
-  createRunOncePlugin,
-} = require("@expo/config-plugins");
+const { withAndroidManifest, AndroidConfig, createRunOncePlugin } = require("@expo/config-plugins");
 
 /**
  * Android 14+ turns its heap sampler (GWP-ASan) on in about 1% of app starts. It can crash on Hermes' own

@@ -19,7 +19,7 @@ case "$*" in
   "unroot") rm -f "$S/root" ;;
   "shell id -u") if [ -f "$S/root" ]; then echo 0; else echo 2000; fi ;;
   "shell pidof com.famy.app") [ -n "\${DEAD:-}" ] || echo 4242 ;;
-  "shell am start"*) echo $((n + 1)) > "$S/n" ;;
+  "shell am force-stop com.famy.app") echo $((n + 1)) > "$S/n" ;;
   "shell pm clear"*|install*) echo clean > "$S/data" ;;
   "logcat -c") ;;
   "logcat -d -e"*) echo "Requesting view hierarchy" ;;
