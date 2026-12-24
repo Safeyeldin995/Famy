@@ -128,7 +128,11 @@ describe("runAccountDeletion", () => {
     const supabaseAdmin = {
       ...adminRoleClient(false),
       rpc: vi.fn(async () => ({
-        data: { storage_paths: [{ bucket: "avatars", path: "x.jpg" }] },
+        data: {
+          storage_paths: [
+            { bucket: "avatars", path: "00000000-0000-0000-0000-000000000099/x.jpg" },
+          ],
+        },
         error: null,
       })),
       storage: { from: vi.fn(() => ({ remove })) },
@@ -142,7 +146,7 @@ describe("runAccountDeletion", () => {
     });
 
     expect(result).toEqual({ ok: true });
-    expect(remove).toHaveBeenCalledWith(["x.jpg"]);
+    expect(remove).toHaveBeenCalledWith(["00000000-0000-0000-0000-000000000099/x.jpg"]);
     expect(updateUserById).toHaveBeenCalledWith(
       "00000000-0000-0000-0000-000000000099",
       expect.objectContaining({
@@ -235,6 +239,87 @@ describe("runAccountDeletion: Sign in with Apple revoke (issue #509)", () => {
     });
     expect(result).toEqual({ ok: false, error: "deletion_failed", status: 500 });
     expect(appleRevoke.revokeAppleTokenForUser).not.toHaveBeenCalled();
+  });
+});
+
+describe("runAccountDeletion: only files in the person's own folders are removed", () => {
+  const USER = "00000000-0000-0000-0000-000000000055";
+  const PROVIDER = "00000000-0000-0000-0000-000000000056";
+  const OTHER = "00000000-0000-0000-0000-000000000057";
+
+  function clients(providers: { data: { id: string }[] | null; error: unknown }) {
+    const removed: Record<string, string[]> = {};
+    const supabaseUser = { rpc: vi.fn(async () => ({ data: { ok: true }, error: null })) };
+    const supabaseAdmin = {
+      from: vi.fn((table: string) => ({
+        select: () => {
+          const result = table === "providers" ? providers : { data: [], error: null };
+          const chain = {
+            eq: () => chain,
+            limit: async () => result,
+            then: (done: (value: unknown) => unknown) => Promise.resolve(result).then(done),
+          };
+          return chain;
+        },
+      })),
+      rpc: vi.fn(async () => ({
+        data: {
+          storage_paths: [
+            { bucket: "avatars", path: `${USER}/a.jpg` },
+            { bucket: "avatars", path: `${OTHER}/a.jpg` },
+            { bucket: "avatars", path: `${USER}/../${OTHER}/a.jpg` },
+            { bucket: "avatars", path: `${USER}-x/a.jpg` },
+            { bucket: "provider-documents", path: `${PROVIDER}/id.jpg` },
+            { bucket: "provider-documents", path: `${USER}/id.jpg` },
+            { bucket: "provider-credentials", path: `${PROVIDER}/cert.pdf` },
+            { bucket: "provider-credentials", path: `${OTHER}/cert.pdf` },
+            { bucket: "payment-proofs", path: `${USER}/proof.jpg` },
+          ],
+        },
+        error: null,
+      })),
+      storage: {
+        from: (bucket: string) => ({
+          remove: vi.fn(async (paths: string[]) => {
+            removed[bucket] = paths;
+            return { error: null };
+          }),
+        }),
+      },
+      auth: { admin: { updateUserById: vi.fn(async () => ({ error: null })) } },
+    };
+    return { supabaseUser, supabaseAdmin, removed };
+  }
+
+  it("skips every other path and still completes the deletion", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const { supabaseUser, supabaseAdmin, removed } = clients({
+      data: [{ id: PROVIDER }],
+      error: null,
+    });
+    const result = await runAccountDeletion({
+      supabaseUser: supabaseUser as never,
+      supabaseAdmin: supabaseAdmin as never,
+      userId: USER,
+    });
+    expect(result).toEqual({ ok: true });
+    expect(removed).toEqual({
+      avatars: [`${USER}/a.jpg`],
+      "provider-documents": [`${PROVIDER}/id.jpg`],
+      "provider-credentials": [`${PROVIDER}/cert.pdf`],
+    });
+  });
+
+  it("stops for a retry when the provider folder cannot be read, removing nothing", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const { supabaseUser, supabaseAdmin, removed } = clients({ data: null, error: new Error("x") });
+    const result = await runAccountDeletion({
+      supabaseUser: supabaseUser as never,
+      supabaseAdmin: supabaseAdmin as never,
+      userId: USER,
+    });
+    expect(result).toEqual({ ok: false, error: "deletion_failed", status: 500 });
+    expect(removed).toEqual({});
   });
 });
 

@@ -39,6 +39,8 @@ async function addAuthSchema(db: PGlite) {
     RETURNS text LANGUAGE sql VOLATILE AS $$ SELECT kind || md5(random()::text) $$;
     ALTER TABLE auth.users
       ADD COLUMN IF NOT EXISTS encrypted_password text,
+      ADD COLUMN IF NOT EXISTS email_change varchar(255) DEFAULT '',
+      ADD COLUMN IF NOT EXISTS phone_change text DEFAULT '',
       ADD COLUMN IF NOT EXISTS raw_user_meta_data jsonb DEFAULT '{}'::jsonb;
     CREATE UNIQUE INDEX IF NOT EXISTS users_phone_key ON auth.users (phone);
     CREATE UNIQUE INDEX IF NOT EXISTS users_email_key ON auth.users (email);

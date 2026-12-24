@@ -289,6 +289,14 @@ describe("anonymize_account with babysitting, elder care and addresses", () => {
     expect(elders).toHaveLength(1);
     expect(elders[0]?.family_member_id).toBeNull();
 
+    // The elder booking keeps its tasks; the landmark and floor are address details.
+    const details = await queryRows<{ d: Record<string, unknown> }>(
+      db,
+      `SELECT elder_care_details AS d FROM public.bookings WHERE id = $1`,
+      [elderBooking],
+    );
+    expect(details[0]?.d).toMatchObject({ tasks: ["bp", "sugar"], address_access: null });
+
     const locations = await queryRows<{ n: number }>(
       db,
       `SELECT count(*)::int AS n FROM public.booking_locations

@@ -41,6 +41,42 @@ export function parseAnonymizeStoragePaths(payload: unknown): StoragePathRef[] {
   return out;
 }
 
+const PROVIDER_BUCKETS = ["provider-documents", "provider-credentials"];
+
+/**
+ * Second check before the service role removes anything: a profile photo must be
+ * in the person's own folder, a provider file in their own provider folder.
+ * Any other path is skipped and the deletion goes on.
+ */
+export async function keepOwnStoragePaths(
+  supabaseAdmin: SupabaseClient<Database>,
+  userId: string,
+  paths: StoragePathRef[],
+): Promise<StoragePathRef[]> {
+  let providerIds: string[] = [];
+  if (paths.some(({ bucket }) => PROVIDER_BUCKETS.includes(bucket))) {
+    const { data, error } = await supabaseAdmin
+      .from("providers")
+      .select("id")
+      .eq("profile_id", userId);
+    if (error) throw error;
+    providerIds = (data ?? []).map((row) => row.id);
+  }
+
+  const own = paths.filter(({ bucket, path }) => {
+    const [folder, ...rest] = path.split("/");
+    if (rest.length === 0 || rest.some((part) => part === "" || part === "." || part === "..")) {
+      return false;
+    }
+    if (bucket === "avatars") return folder === userId;
+    return PROVIDER_BUCKETS.includes(bucket) && providerIds.includes(folder);
+  });
+  if (own.length < paths.length) {
+    console.error("[account.delete] skipped storage paths:", paths.length - own.length);
+  }
+  return own;
+}
+
 export async function removeAnonymizedStorageObjects(
   supabaseAdmin: ServiceSupabase,
   paths: StoragePathRef[],
@@ -144,7 +180,11 @@ export async function runAccountDeletion(params: {
   try {
     await removeAnonymizedStorageObjects(
       params.supabaseAdmin,
-      parseAnonymizeStoragePaths(anonymized),
+      await keepOwnStoragePaths(
+        params.supabaseAdmin,
+        params.userId,
+        parseAnonymizeStoragePaths(anonymized),
+      ),
     );
     await finalizeDeletedAuthUser(params.supabaseAdmin, params.userId);
     // Old email/phone also live in auth.identities and user metadata; leaving
