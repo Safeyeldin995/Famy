@@ -233,11 +233,11 @@ function OnlineHome() {
       {hideBookingSections ? null : <OnlineTutorRecruit />}
 
       {hideBookingSections ? null : (
-        <section className="rounded-[1.375rem] bg-[image:var(--site-brand-gradient)] p-6 text-white sm:p-10">
+        <section className="rounded-[1.375rem] bg-brand p-6 text-white sm:p-10">
           <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
             <div className="min-w-0 space-y-2">
               <h2 className="text-pro-22 font-extrabold">{t("onlineWeb.home.ctaTitle")}</h2>
-              <p className="text-pro-16 opacity-90">{t("onlineWeb.home.ctaBody")}</p>
+              <p className="text-pro-16">{t("onlineWeb.home.ctaBody")}</p>
             </div>
             <div className="shrink-0">
               {sessionSettled ? (

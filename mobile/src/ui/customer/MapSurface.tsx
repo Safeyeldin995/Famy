@@ -95,7 +95,7 @@ export default function MapSurface({
             key={zone.id}
             coordinates={zone.polygon!.map((p) => ({ latitude: p.lat, longitude: p.lng }))}
             strokeColor={colors.brand}
-            fillColor="rgba(241, 14, 114, 0.12)"
+            fillColor="rgba(230, 13, 109, 0.12)"
             strokeWidth={2}
           />
         ) : zone.boundary_type === "circle" &&
@@ -106,7 +106,7 @@ export default function MapSurface({
             center={{ latitude: zone.center_lat, longitude: zone.center_lng }}
             radius={Number(zone.radius_km) * 1000}
             strokeColor={colors.brand}
-            fillColor="rgba(241, 14, 114, 0.12)"
+            fillColor="rgba(230, 13, 109, 0.12)"
             strokeWidth={2}
           />
         ) : null,

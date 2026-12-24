@@ -33,7 +33,7 @@ export function ProviderPageHero({
       className={`brand-hero safe-top relative overflow-hidden rounded-b-[2rem] px-5 ${compact ? "pb-8 pt-3" : "pb-10 pt-3"}`}
     >
       <span
-        className="pointer-events-none absolute -end-16 -top-20 h-48 w-48 rounded-full bg-white/12 blur-2xl"
+        className="pointer-events-none absolute -end-16 -top-20 h-48 w-48 rounded-full bg-ink/10 blur-2xl"
         aria-hidden="true"
       />
 
@@ -68,7 +68,7 @@ export function ProviderPageHero({
           {title}
         </h1>
         {subtitle ? (
-          <p className="mt-1 break-words text-sm font-medium leading-snug text-white/80">
+          <p className="mt-1 break-words text-sm font-medium leading-snug text-white">
             {subtitle}
           </p>
         ) : null}

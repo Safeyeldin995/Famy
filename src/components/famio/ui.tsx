@@ -245,7 +245,7 @@ export function PrimaryButton({
     variant === "navy"
       ? "bg-ink text-ink-foreground shadow-sm hover:shadow-md active:bg-ink/90"
       : variant === "coral"
-        ? "bg-brand text-brand-foreground shadow-[0_10px_26px_-12px_var(--brand)] hover:shadow-[0_14px_32px_-12px_var(--brand)] active:bg-brand/90"
+        ? "bg-brand text-brand-foreground shadow-[0_10px_26px_-12px_var(--brand)] hover:shadow-[0_14px_32px_-12px_var(--brand)] active:bg-[var(--site-pink-dark)]"
         : variant === "outline"
           ? "border-2 border-border/80 bg-surface text-foreground shadow-none hover:bg-surface-2"
           : "bg-transparent text-foreground hover:bg-surface-2";

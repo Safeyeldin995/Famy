@@ -74,7 +74,7 @@ export function LandingV2HomePhone({ className = "" }: { className?: string }) {
           </div>
         </div>
         <div className="px-5 pt-2 text-white">
-          <p className="text-sm opacity-90">{t("site.landingMock.greeting")}</p>
+          <p className="text-sm">{t("site.landingMock.greeting")}</p>
           <h2 className="mt-1 text-2xl font-bold leading-9">{t("site.landingMock.whatNeed")}</h2>
         </div>
       </div>

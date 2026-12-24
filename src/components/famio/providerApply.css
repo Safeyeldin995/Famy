@@ -753,7 +753,7 @@
 .apply-wizard-grid .apply-span { grid-column: 1 / -1; }
 .apply-wizard-stack { display: grid; gap: 16px; }
 .apply-wizard .apply-input { height: 48px; width: 100%; }
-.apply-field-error { font-size: 12px; color: var(--coral, #d6343b); margin: 4px 0 0; }
+.apply-field-error { font-size: 12px; color: var(--brand-text); margin: 4px 0 0; }
 .apply-hint { font-size: 12px; color: var(--muted-foreground); margin: 6px 0 0; }
 .apply-chips-ink .apply-chip.on { background: color-mix(in srgb, var(--brand) 9%, #fff); color: var(--foreground); border: 2px solid var(--brand); }
 .apply-chips-ink .apply-chip.on .apply-dot { background: var(--brand); color: #fff; }

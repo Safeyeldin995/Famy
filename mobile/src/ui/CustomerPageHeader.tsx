@@ -117,7 +117,6 @@ export function CustomerPageHeader({
               <Text
                 size="caption"
                 tone={onGradient ? "inverse" : "muted"}
-                style={onGradient ? { opacity: 0.9 } : undefined}
               >
                 {subtitle}
               </Text>

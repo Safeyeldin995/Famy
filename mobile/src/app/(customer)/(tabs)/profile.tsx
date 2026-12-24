@@ -111,7 +111,7 @@ export default function Profile() {
               onPress={() => router.push("/setup")}
               style={{ minHeight: 44, justifyContent: "center" }}
             >
-              <Text size="xs" weight="bold" style={{ color: colors.brand }}>
+              <Text size="xs" weight="bold" tone="brand">
                 {t("customerHome.profileEdit")}
               </Text>
             </Pressable>

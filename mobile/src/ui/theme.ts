@@ -6,7 +6,7 @@ import type { HomeDoorId } from "@shared/catalog/homeCategories";
  * `docs/design/app-v2/screens4.html`. Page background is always white.
  */
 export const colors = {
-  brand: "#F10E72",
+  brand: "#E60D6D",
   brandText: "#C10B5B",
   brandForeground: "#FFFFFF",
   brandTint: "#FFE3EF",
@@ -41,9 +41,8 @@ export const colors = {
   successTint: "#E7F7EF",
   warningTint: "#FFF5DF",
   composerWarningTint: "#FEF3C7",
-  brandGradientStart: "#F32B88",
   chatPresenceNotice: "#D9F5E780",
-  brandHighlightOverlay: "#F10E7208",
+  brandHighlightOverlay: "#E60D6D08",
   /** Status chip fills (fixed map in the design spec). */
   chipPendingBg: "#FFF1CC",
   chipPendingFg: "#7A5200",
@@ -72,9 +71,7 @@ export const colors = {
   /** Frosted white over service-colour bands (v5 profile/detail). */
   overlayWhite70: "#FFFFFFB3",
   overlayWhite35: "#FFFFFF59",
-  overlayWhite20: "#FFFFFF33",
   overlayWhite60: "#FFFFFF99",
-  overlayWhite85: "#FFFFFFD9",
   /** Dim layer behind bottom sheets (neutral and promo-picker plum). */
   scrimNeutral: "#00000059",
   scrimPlum: "#2A0F2273",

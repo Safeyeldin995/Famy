@@ -52,7 +52,7 @@ export function MessageBubble({
       <Text
         tone={mine ? "inverse" : "muted"}
         size={customer ? "xs" : "sm"}
-        style={[styles.time, customer && mine && { opacity: 0.7 }]}
+        style={styles.time}
       >
         {formatChatMessageTime(message.created_at, i18n.language)}
       </Text>

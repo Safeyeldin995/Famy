@@ -69,7 +69,7 @@ export function CustomerBottomNav({ state, emitter, navigateToTab }: BottomTabBa
               <Text
                 size="nav"
                 weight="bold"
-                style={{ color: active ? colors.brand : colors.mutedLight }}
+                style={{ color: active ? colors.brandText : colors.mutedLight }}
               >
                 {t(navLabelKey(name))}
               </Text>
