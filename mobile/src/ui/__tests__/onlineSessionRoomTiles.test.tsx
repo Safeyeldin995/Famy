@@ -18,10 +18,14 @@ const room = vi.hoisted(() => ({
   state: "connected",
   props: {} as { audio?: boolean; video?: boolean; onError?: () => void },
 }));
+const keepAwake = vi.hoisted(() => vi.fn());
+vi.mock("expo-keep-awake", () => ({ useKeepAwake: keepAwake }));
 const local = vi.hoisted(() => ({
+  connectionQuality: "excellent",
+  onQuality: () => undefined as void,
   identity: "customer:u1",
   isLocal: true,
-  on: () => undefined,
+  on: (_event: string, listener: () => void) => void (local.onQuality = listener),
   off: () => undefined,
   setCameraEnabled: async () => undefined,
   setMicrophoneEnabled: async () => undefined,
@@ -223,4 +227,24 @@ it("connecting again keeps the microphone muted and the camera off", async () =>
   expect(room.props).toMatchObject({ audio: false, video: false });
   expect(button("onlineSession.unmute")).toBeTruthy();
   expect(button("onlineSession.cameraOn")).toBeTruthy();
+});
+
+it("keeps the phone's screen on while the lesson is open", async () => {
+  await show();
+  expect(keepAwake).toHaveBeenCalled();
+});
+
+it("keeps the shared screen when a weak connection stops the cameras", async () => {
+  room.remotes = [teacher];
+  room.tracks = [camera(local, "me"), camera(teacher, "a")];
+  room.screens = [{ ...camera(teacher, "screen"), source: "screen_share" }];
+  await show();
+  local.connectionQuality = "poor";
+  try {
+    flushSync(() => local.onQuality());
+    expect(host.textContent).toContain("onlineSession.audioOnlyBanner");
+    expect(videos()).toEqual(["screen"]);
+  } finally {
+    local.connectionQuality = "excellent";
+  }
 });

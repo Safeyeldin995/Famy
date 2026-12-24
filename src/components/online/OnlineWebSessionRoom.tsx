@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ConnectionState, Room, RoomEvent, Track } from "livekit-client";
+import { ConnectionState, Room, RoomEvent, Track, type LocalTrack } from "livekit-client";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { PrimaryButton } from "@/components/famio/ui";
@@ -62,7 +62,9 @@ export function OnlineWebSessionRoom({
   // Goes up with every connect and every teardown, so a connect that is still waiting can tell
   // that the person has left: it must not enter the room (attendance) or open the camera.
   const connectAttemptRef = useRef(0);
-  const [soundBlocked, setSoundBlocked] = useState(false);
+  // My microphone and camera while they are being published: the room does not stop them yet.
+  const joiningTracksRef = useRef<LocalTrack[]>([]);
+  const [playBlocked, setPlayBlocked] = useState(false);
 
   const toggleMic = useCallback(async () => {
     const room = roomRef.current;
@@ -92,9 +94,11 @@ export function OnlineWebSessionRoom({
     }
   }, [camEnabled, t]);
 
-  const startSound = useCallback(async () => {
+  const startPlayback = useCallback(async () => {
+    const room = roomRef.current;
     try {
-      await roomRef.current?.startAudio();
+      // Both start inside the press itself, or the browser refuses the second one.
+      await Promise.all([room?.startAudio(), room?.startVideo()]);
     } catch {
       toast.error(t("onlineSession.controlFailed"));
     }
@@ -102,6 +106,8 @@ export function OnlineWebSessionRoom({
 
   const teardownRoom = useCallback(() => {
     connectAttemptRef.current += 1;
+    for (const track of joiningTracksRef.current) track.stop();
+    joiningTracksRef.current = [];
     const room = roomRef.current;
     if (!room) return;
     room.removeAllListeners();
@@ -109,7 +115,7 @@ export function OnlineWebSessionRoom({
     roomRef.current = null;
     setPeople([]);
     setOwnCamera(null);
-    setSoundBlocked(false);
+    setPlayBlocked(false);
   }, []);
 
   const connectLive = useCallback(
@@ -139,25 +145,31 @@ export function OnlineWebSessionRoom({
       room.on(RoomEvent.Disconnected, () => {
         refreshPeople();
         setOwnCamera(null);
-        setSoundBlocked(false);
+        setPlayBlocked(false);
       });
-      room.on(RoomEvent.AudioPlaybackStatusChanged, () => setSoundBlocked(!room.canPlaybackAudio));
+      const refreshBlocked = () => setPlayBlocked(!room.canPlaybackAudio || !room.canPlaybackVideo);
+      room.on(RoomEvent.AudioPlaybackStatusChanged, refreshBlocked);
+      room.on(RoomEvent.VideoPlaybackStatusChanged, refreshBlocked);
       room.on(RoomEvent.ConnectionStateChanged, (s) => setConnState(s));
 
       try {
         await room.connect(token.url, token.token);
         if (left()) return;
-        await room.localParticipant.setMicrophoneEnabled(micEnabled);
-        if (left()) return;
-        if (!choice.audioOnly) {
-          await room.localParticipant.setCameraEnabled(true);
+        const camera = !choice.audioOnly;
+        if (micEnabled || camera) {
+          const me = room.localParticipant;
+          const tracks = await me.createTracks({ audio: micEnabled, video: camera });
+          if (left()) {
+            for (const track of tracks) track.stop();
+            return;
+          }
+          joiningTracksRef.current = tracks;
+          await Promise.all(tracks.map((track) => me.publishTrack(track)));
           if (left()) return;
-          setOwnCamera(ownCameraTrack(room));
-          setCamEnabled(true);
-        } else {
-          await room.localParticipant.setCameraEnabled(false);
-          setCamEnabled(false);
+          joiningTracksRef.current = [];
         }
+        setOwnCamera(ownCameraTrack(room));
+        setCamEnabled(camera);
         refreshPeople();
         setPhase("live");
       } catch (e) {
@@ -210,6 +222,31 @@ export function OnlineWebSessionRoom({
     return () => clearInterval(id);
   }, [phase, endAt, joinWindow.closesAt, onLeave, t, teardownRoom]);
 
+  // The screen stays on during the lesson: a locked phone silences its microphone. The browser
+  // drops the lock whenever the page is hidden, so it is asked for again on return.
+  useEffect(() => {
+    if (phase !== "live" || !navigator.wakeLock) return;
+    let lock: WakeLockSentinel | null = null;
+    let done = false;
+    const keepOn = async () => {
+      if (document.visibilityState !== "visible") return;
+      try {
+        const next = await navigator.wakeLock.request("screen");
+        if (done) void next.release();
+        else lock = next;
+      } catch {
+        // Refused (for example on low battery): the lesson goes on without it.
+      }
+    };
+    void keepOn();
+    document.addEventListener("visibilitychange", keepOn);
+    return () => {
+      done = true;
+      document.removeEventListener("visibilitychange", keepOn);
+      void lock?.release();
+    };
+  }, [phase]);
+
   if (phase === "prejoin") {
     return (
       <OnlineWebSessionPreJoin
@@ -245,10 +282,10 @@ export function OnlineWebSessionRoom({
           </button>
         </div>
       ) : null}
-      {soundBlocked ? (
+      {playBlocked ? (
         <div className="px-4 pt-4">
-          <PrimaryButton className="h-11 w-full" onClick={() => void startSound()}>
-            {t("onlineSession.turnOnSound")}
+          <PrimaryButton className="h-11 w-full" onClick={() => void startPlayback()}>
+            {t("onlineSession.startPlayback")}
           </PrimaryButton>
         </div>
       ) : null}

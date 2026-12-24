@@ -17,6 +17,9 @@ const rooms = vi.hoisted(() => [] as unknown[]);
 const net = vi.hoisted(() => ({
   token: Promise.resolve() as Promise<void>,
   connect: Promise.resolve() as Promise<void>,
+  publish: Promise.resolve() as Promise<void>,
+  created: [] as { audio?: unknown; video?: unknown }[],
+  stopped: 0,
   mic: [] as boolean[],
   camera: [] as boolean[],
 }));
@@ -39,6 +42,18 @@ vi.mock("livekit-client", async (original) => {
       const camera = new LocalVideoTrack(new FakeMediaTrack("video") as never, undefined, true);
       let published = false;
       Object.assign(this.localParticipant, {
+        createTracks: async (options: (typeof net.created)[number]) => {
+          net.created.push(options);
+          const stop = () => void (net.stopped += 1);
+          return [
+            ...(options.audio ? [{ kind: "audio", stop }] : []),
+            ...(options.video ? [{ kind: "video", stop }] : []),
+          ];
+        },
+        publishTrack: async ({ kind }: { kind: string }) => {
+          await net.publish;
+          if (kind === "video") published = true;
+        },
         setMicrophoneEnabled: async (on: boolean) => void net.mic.push(on),
         setCameraEnabled: async (on: boolean) => {
           net.camera.push(on);
@@ -105,7 +120,15 @@ beforeAll(() => {
 
 beforeEach(async () => {
   rooms.length = 0;
-  Object.assign(net, { token: Promise.resolve(), connect: Promise.resolve(), mic: [], camera: [] });
+  Object.assign(net, {
+    token: Promise.resolve(),
+    connect: Promise.resolve(),
+    publish: Promise.resolve(),
+    created: [],
+    stopped: 0,
+    mic: [],
+    camera: [],
+  });
   await i18n.changeLanguage("ar");
 });
 afterEach(() => {
@@ -325,30 +348,55 @@ describe("own controls", () => {
     await user.click(screen.getByRole("button", { name: "إغلاق الكاميرا" }));
     await screen.findByRole("button", { name: "تشغيل الكاميرا" });
     act(() => room.handleDisconnect());
-    Object.assign(net, { mic: [], camera: [] });
+    net.created = [];
     await user.click(screen.getByRole("button", { name: "إعادة الدخول" }));
     // The buttons and what is really sent must agree.
     await screen.findByRole("button", { name: "إلغاء كتم الميكروفون" });
     await screen.findByRole("button", { name: "تشغيل الكاميرا" });
     expect(rooms).toHaveLength(2);
-    expect(net.mic).toEqual([false]);
-    expect(net.camera).toEqual([false]);
+    expect(net.created).toEqual([]);
   });
 
-  it("offers one button for the sound only while the browser blocks it", async () => {
+  it("offers one button for sound and video only while the browser blocks either", async () => {
     const { user, room } = await joinRoom();
-    const sdk = room as unknown as {
-      startAudio: () => Promise<void>;
-      handleAudioPlaybackFailed: (e: unknown) => void;
-      handleAudioPlaybackStarted: () => void;
-    };
-    expect(screen.queryByRole("button", { name: "تشغيل الصوت" })).toBeNull();
-    act(() => sdk.handleAudioPlaybackFailed(new Error("NotAllowedError")));
-    const start = vi.fn(async () => sdk.handleAudioPlaybackStarted());
-    sdk.startAudio = start;
-    await user.click(screen.getByRole("button", { name: "تشغيل الصوت" }));
-    expect(start).toHaveBeenCalledTimes(1);
-    expect(screen.queryByRole("button", { name: "تشغيل الصوت" })).toBeNull();
+    const sdk = room as unknown as Record<
+      | "startAudio"
+      | "startVideo"
+      | "handleAudioPlaybackFailed"
+      | "handleAudioPlaybackStarted"
+      | "handleVideoPlaybackFailed"
+      | "handleVideoPlaybackStarted",
+      (e?: unknown) => unknown
+    >;
+    const button = () => screen.queryByRole("button", { name: "تشغيل الصوت والفيديو" });
+    sdk.startAudio = vi.fn(async () => sdk.handleAudioPlaybackStarted());
+    sdk.startVideo = vi.fn(async () => sdk.handleVideoPlaybackStarted());
+    expect(button()).toBeNull();
+    for (const fail of ["handleAudioPlaybackFailed", "handleVideoPlaybackFailed"] as const) {
+      act(() => void sdk[fail](new Error("NotAllowedError")));
+      await user.click(button()!);
+      expect(button()).toBeNull();
+    }
+    expect(sdk.startAudio).toHaveBeenCalledTimes(2);
+    expect(sdk.startVideo).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps the screen on during the lesson, again after the page was hidden, and lets go at the end", async () => {
+    const release = vi.fn(async () => undefined);
+    const request = vi.fn(async () => ({ release }));
+    Object.defineProperty(navigator, "wakeLock", { configurable: true, value: { request } });
+    try {
+      await joinRoom();
+      await waitFor(() => expect(request).toHaveBeenCalledTimes(1));
+      await act(async () => void document.dispatchEvent(new Event("visibilitychange")));
+      expect(request).toHaveBeenCalledTimes(2);
+      cleanup();
+      expect(release).toHaveBeenCalled();
+      document.dispatchEvent(new Event("visibilitychange"));
+      expect(request).toHaveBeenCalledTimes(2);
+    } finally {
+      Reflect.deleteProperty(navigator, "wakeLock");
+    }
   });
 
   it("shows my own picture again after the camera was off", async () => {
@@ -382,7 +430,16 @@ describe("leaving before the room is open", () => {
     await waitFor(() => expect(rooms).toHaveLength(1));
     view.unmount();
     await connect.open();
-    expect(net.mic).toEqual([]);
-    expect(net.camera).toEqual([]);
+    expect(net.created).toEqual([]);
+  });
+
+  it("stops the microphone and camera at once when the person leaves while they are published", async () => {
+    const publish = gate();
+    net.publish = publish.wait;
+    const { view } = await pressJoin();
+    await waitFor(() => expect(net.created).toEqual([{ audio: true, video: true }]));
+    view.unmount();
+    expect(net.stopped).toBe(2);
+    await publish.open();
   });
 });

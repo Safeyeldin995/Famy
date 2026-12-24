@@ -13,6 +13,7 @@ import {
   useTracks,
 } from "@livekit/react-native";
 import { ConnectionQuality, ConnectionState, Track } from "livekit-client";
+import { useKeepAwake } from "expo-keep-awake";
 import { useTranslation } from "react-i18next";
 import { Text } from "./Text";
 import { Button } from "./Button";
@@ -77,13 +78,27 @@ function SessionVideoTiles({
   const screens: CameraRef[] = useTracks([Track.Source.ScreenShare]);
   const others = useRemoteParticipants();
   const connected = useConnectionState() === ConnectionState.Connected;
+  const sharedScreens = screens
+    .filter((s) => !s.participant.isLocal && !s.publication.isMuted)
+    .map((s) => (
+      <VideoTrack
+        key={s.publication.trackSid}
+        trackRef={s}
+        objectFit="contain"
+        style={styles.tile}
+      />
+    ));
   if (audioOnly) {
     return (
-      <View style={[styles.centered, { gap: space.sm, padding: space.md }]}>
-        <Text weight="bold">{t("onlineSession.audioOnlyBanner")}</Text>
-        <Text tone="muted" size="sm">
-          {t("onlineSession.audioOnlyHint")}
-        </Text>
+      <View style={styles.grid}>
+        {/* The lesson material stays: only the cameras stop on a weak connection. */}
+        {sharedScreens}
+        <View style={[styles.centered, { gap: space.sm, padding: space.md }]}>
+          <Text weight="bold">{t("onlineSession.audioOnlyBanner")}</Text>
+          <Text tone="muted" size="sm">
+            {t("onlineSession.audioOnlyHint")}
+          </Text>
+        </View>
       </View>
     );
   }
@@ -96,16 +111,7 @@ function SessionVideoTiles({
   const mine = cameras.find((c) => c.participant.isLocal);
   return (
     <View style={styles.grid}>
-      {screens
-        .filter((s) => !s.participant.isLocal && !s.publication.isMuted)
-        .map((s) => (
-          <VideoTrack
-            key={s.publication.trackSid}
-            trackRef={s}
-            objectFit="contain"
-            style={styles.tile}
-          />
-        ))}
+      {sharedScreens}
       {mine ? <CameraTile camera={cameraOf(mine.participant.identity)} /> : null}
       {others.map((p) => (
         <CameraTile
@@ -344,6 +350,8 @@ export function OnlineSessionRoom({
   onLeave,
 }: Props) {
   const { t } = useTranslation();
+  // Android silences the microphone soon after the screen locks, so the screen stays on.
+  useKeepAwake();
   const [audioOnly, setAudioOnly] = useState(false);
   // Kept here, outside the room, so that connecting again uses the person's last choice.
   const [micEnabled, setMicEnabled] = useState(true);

@@ -2429,7 +2429,7 @@ const en = {
     preJoinBack: "Back",
     mute: "Mute microphone",
     unmute: "Unmute microphone",
-    turnOnSound: "Turn on sound",
+    startPlayback: "Turn on sound and video",
     cameraOn: "Turn camera on",
     cameraOff: "Turn camera off",
     cameraIsOff: "Camera is off",

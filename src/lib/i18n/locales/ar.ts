@@ -2398,7 +2398,7 @@ const ar: Translation = {
     preJoinBack: "رجوع",
     mute: "كتم الميكروفون",
     unmute: "إلغاء كتم الميكروفون",
-    turnOnSound: "تشغيل الصوت",
+    startPlayback: "تشغيل الصوت والفيديو",
     cameraOn: "تشغيل الكاميرا",
     cameraOff: "إغلاق الكاميرا",
     cameraIsOff: "الكاميرا مغلقة",
