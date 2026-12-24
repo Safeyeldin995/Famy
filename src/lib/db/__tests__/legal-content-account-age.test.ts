@@ -3,12 +3,33 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { readMigration } from "./push-notifications.harness";
 
 // The documents saved in the database say that an account is for 18 and over (Terms 3.1 and
-// Privacy 3.5), and no longer describe a student who holds an account (Terms 3.2 and 3.3,
-// Privacy 3.6). The documents here are synthetic: only their numbering and the first words of
-// Terms 3.2 follow Production.
+// Privacy 3.5), and no longer describe a student who holds an account (Terms 3.2, 3.3 and 4.7,
+// Privacy 3.6, 3.8 and the Resend line). The documents here are synthetic: only their numbering,
+// the first words of Terms 3.2 and the lines of LIVE follow Production.
 const MIGRATION = "20261227130000_legal_content_account_age_18.sql";
 
 type Body = { body_ar: string; body_en: string };
+// The end of Terms 4.7 and Privacy 3.8, and the Resend line, as 20261129140000 wrote them.
+const LIVE = {
+  terms47: {
+    ar: "لا يطلع على التقرير إلا العميل صاحب الحجز وولي الأمر المرتبط بحساب الطالب والمدرس وفريق فامي المصرح له.",
+    en: "Only the customer who made the booking, the parent linked to the student's account, the teacher and authorised Famy staff can see the report.",
+  },
+  privacy38: {
+    ar: "نعامل هذه التقارير كبيانات أطفال وفقا للبند 3.1، ولا يطلع عليها إلا العميل صاحب الحجز وولي الأمر المرتبط بحساب الطالب والمدرس وفريق فامي المصرح له.",
+    en: "We treat these reports as children's data under section 3.1. Only the customer who made the booking, the parent linked to the student's account, the teacher and authorised Famy staff can see them.",
+  },
+  resend: {
+    ar: "- Resend: إرسال الرسائل عبر البريد الإلكتروني، مثل رسائل الحجوزات والمدفوعات وإخطار ولي أمر الطالب.",
+    en: "- Resend: email delivery, such as booking and payment emails and notices to a student's parent.",
+  },
+};
+const REMOVED = {
+  ar: [" وولي الأمر المرتبط بحساب الطالب", " وإخطار ولي أمر الطالب"],
+  en: [" the parent linked to the student's account,", " and notices to a student's parent"],
+};
+const withoutLinkedParent = (text: string, lang: "ar" | "en") =>
+  REMOVED[lang].reduce((now, phrase) => now.replace(phrase, ""), text);
 const TERMS: Body = {
   body_ar: [
     "شروط تجريبية",
@@ -21,6 +42,7 @@ const TERMS: Body = {
     "",
     "4. الخدمة",
     "4.1 بند تجريبي.",
+    `4.7 بند تجريبي. ${LIVE.terms47.ar}`,
   ].join("\n"),
   body_en: [
     "Synthetic terms",
@@ -33,6 +55,7 @@ const TERMS: Body = {
     "",
     "4. Service",
     "4.1 Synthetic clause.",
+    `4.7 Synthetic clause. ${LIVE.terms47.en}`,
   ].join("\n"),
 };
 const APPENDED = {
@@ -47,7 +70,8 @@ const PRIVACY: Body = {
     "3.5 بند تجريبي قديم عن الطلاب من 12 إلى 17.",
     "3.6 يدخل الطالب بيانات ولي الأمر.",
     "3.7 بند تجريبي.",
-    "3.8 بند تجريبي وفقا للبند 3.1.",
+    `3.8 بند تجريبي. ${LIVE.privacy38.ar}`,
+    LIVE.resend.ar,
     "",
     APPENDED.ar,
   ].join("\n"),
@@ -58,7 +82,8 @@ const PRIVACY: Body = {
     "3.5 Old synthetic clause about students aged 12 to 17.",
     "3.6 The student enters the parent's details.",
     "3.7 Synthetic clause.",
-    "3.8 Synthetic clause under section 3.1.",
+    `3.8 Synthetic clause. ${LIVE.privacy38.en}`,
+    LIVE.resend.en,
     "",
     APPENDED.en,
   ].join("\n"),
@@ -118,6 +143,8 @@ describe("saved terms and privacy: an account is for 18 and over", () => {
       expect(text.body_en).toContain("Last updated: 24 December 2026");
     }
     expect(clause(after.terms.body_ar, "3.2").join()).toMatch(/لا ينشئ الأطفال حسابات/);
+    expect(clause(after.terms.body_ar, "3.3").join()).toContain("بيانات التواصل الأساسية");
+    expect(clause(after.terms.body_en, "3.3").join()).toContain("The main contact details");
     expect(clause(after.terms.body_en, "3.2").join()).toMatch(/Children do not create accounts/);
 
     const pairs = [
@@ -142,15 +169,28 @@ describe("saved terms and privacy: an account is for 18 and over", () => {
                 !/^(آخر تحديث|Last updated)/.test(line) &&
                 !replaced.some((number) => line.startsWith(`${number} `)),
             );
-        expect(others(is)).toEqual(
-          others(appended ? was.replace(`\n\n${appended[lang]}`, "") : was),
-        );
+        const kept = appended ? was.replace(`\n\n${appended[lang]}`, "") : was;
+        expect(others(is)).toEqual(others(withoutLinkedParent(kept, lang)));
+        expect(is).not.toMatch(/المرتبط بحساب|ولي أمر الطالب|linked to|student's parent/);
       }
     }
 
     await db.exec(readMigration(MIGRATION));
     expect(await body("content_terms")).toEqual(after.terms);
     expect(await body("content_privacy")).toEqual(after.privacy);
+  });
+
+  it("changes the date only when a clause changed", async () => {
+    await save("content_terms", TERMS);
+    await save("content_privacy", PRIVACY);
+    await db.exec(readMigration(MIGRATION));
+    await db.exec(`UPDATE public.settings SET value = jsonb_build_object(
+      'body_ar', replace(value->>'body_ar', '24 ديسمبر 2026', '5 يناير 2027'),
+      'body_en', replace(value->>'body_en', '24 December 2026', '5 January 2027'))`);
+    const later = [await body("content_terms"), await body("content_privacy")];
+    await db.exec(readMigration(MIGRATION));
+    expect([await body("content_terms"), await body("content_privacy")]).toEqual(later);
+    expect(later[0]!.body_en).toContain("Last updated: 5 January 2027");
   });
 
   it("works on documents saved with Windows line ends", async () => {
@@ -188,7 +228,18 @@ describe("saved terms and privacy: an account is for 18 and over", () => {
         },
       ],
     ];
+    cases.push(
+      [
+        "privacy 3.8 in other words",
+        { ...PRIVACY, body_en: PRIVACY.body_en.replace("linked to", "of") },
+      ],
+      ["another Resend line", { ...PRIVACY, body_ar: PRIVACY.body_ar.replace("وإخطار", "وتنبيه") }],
+    );
     const termsCases: [string, Body][] = [
+      [
+        "terms 4.7 in other words",
+        { ...TERMS, body_ar: TERMS.body_ar.replace("المرتبط", "المتصل") },
+      ],
       [
         "terms 3.2 with another start",
         { ...TERMS, body_en: TERMS.body_en.replace("Outside online lessons", "In general") },

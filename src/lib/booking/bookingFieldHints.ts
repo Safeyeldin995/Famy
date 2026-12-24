@@ -15,6 +15,8 @@ export type BookingFieldHintContext = {
   babysittingDetails?: boolean;
   supervisionRequired?: boolean;
   supervisionReady?: boolean;
+  /** Online lesson for a child under 12: the parent has not ticked the confirmation. */
+  parentConfirmationMissing?: boolean;
 };
 
 export function bookingFieldHintForStep(
@@ -39,7 +41,13 @@ export function bookingFieldHintForStep(
     if (ctx?.supervisionRequired && ctx?.supervisionReady === false) {
       return { screen, messageKey: "bookingUx.chooseSupervision", focusId: "booking-supervision" };
     }
-    return { screen, messageKey: "bookingUx.chooseRecipient", focusId: "booking-recipient" };
+    return {
+      screen,
+      messageKey: ctx?.parentConfirmationMissing
+        ? "bookingUx.confirmParentSupervision"
+        : "bookingUx.chooseRecipient",
+      focusId: "booking-recipient",
+    };
   }
   const map: Partial<Record<CustomerBookingStep, Omit<BookingFieldHint, "screen">>> = {
     service: { messageKey: "bookingUx.chooseService", focusId: "booking-services" },

@@ -2898,6 +2898,7 @@ const ar: Translation = {
     chooseRecipient: "اختر الشخص المناسب للخدمة أو أضف فردا من العائلة",
     chooseRecipientDetails: "أجب عن الأسئلة المطلوبة لتكمل",
     answerBabysittingDetails: "أجب عن أسئلة رعاية الأطفال لتكمل",
+    confirmParentSupervision: "أكد أنك ستكون مع طفلك أو تتابع الحصة",
     chooseSupervision: "اختر طريقة المتابعة لأمان أطفالك",
     chooseRequirements: "حدد من سيوفر كل متطلب",
     choosePayment: "اختر طريقة دفع متاحة",
@@ -7384,7 +7385,7 @@ Object.assign(ar, {
     },
     tutorAccount: {
       title: "أنت مسجل بحساب مدرس",
-      body: "حجز الحصص للطلاب وأولياء الأمور، ولتحجز حصة سجل الخروج ثم ادخل بحساب طالب",
+      body: "حجز الحصص للطلاب وأولياء الأمور، ولتحجز حصة سجل الخروج ثم ادخل بحساب عميل",
       cta: "الذهاب إلى طلبات الحصص",
     },
     cancel: {

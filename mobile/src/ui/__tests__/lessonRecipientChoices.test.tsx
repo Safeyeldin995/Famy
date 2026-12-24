@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 /** Who an online lesson is for: every child is listed, and a child picked before stays picked. */
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { createElement, useState, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { flushSync } from "react-dom";
@@ -128,6 +130,21 @@ it("waits for a fresh list, and never resets a child added on this page", async 
   flushSync(() => choose("just-added"));
   await show("young", loaded(TEEN, YOUNG));
   expect(recipient).toBe("just-added");
+});
+
+it("is what the booking page uses, with the whole family list", () => {
+  const screen = readFileSync(
+    path.join(import.meta.dirname, "../../app/(customer)/book/[providerId].tsx"),
+    "utf8",
+  );
+  expect(screen).toMatch(/useOnlineRecipientCheck\(isOnlineBooking, members, setRecipient\);/);
+  const [picker] = /<LessonRecipientChoices[\s\S]*?\/>/.exec(screen) ?? [];
+  expect(picker).toContain("members={members.data ?? []}");
+  expect(screen).not.toMatch(
+    /useEffect\(\(\) => \{[^}]*isOnlineBooking[^}]*setRecipient\("myself"\)/,
+  );
+  // The missing confirmation is said, both above the button and at the list.
+  expect(screen.match(/parentConfirmationMissing/g)?.length).toBeGreaterThanOrEqual(4);
 });
 
 it("leaves a visit at home alone", async () => {

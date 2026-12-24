@@ -72,6 +72,17 @@ describe("every text that states the account age", () => {
     expect(readDoc("src/routes/online.signup.tsx")).not.toMatch(/حساب طالب|[Ss]tudent (or|sign)/);
   });
 
+  it("no text describes a student account, or a parent linked to one", () => {
+    for (const doc of [PRIVACY_DOC, TERMS_DOC]) {
+      expect(JSON.stringify(doc)).not.toMatch(
+        /12 إلى 17|12 to 17|المرتبط بحساب|linked to the student|ولي أمر الطالب|student's parent/,
+      );
+    }
+    const body = "onlineWeb.tutorAccount.body";
+    expect(translations.getFixedT("ar")(body)).toContain("ادخل بحساب عميل");
+    expect(translations.getFixedT("en")(body)).toContain("a customer account");
+  });
+
   it("the email to a parent does not say that the student books", () => {
     const email = renderParentGuardianEmail({
       studentName: "سارة",

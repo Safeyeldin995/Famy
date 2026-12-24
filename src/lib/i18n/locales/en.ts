@@ -2944,6 +2944,8 @@ const en = {
     chooseRecipient: "Choose an eligible recipient or add a family member.",
     chooseRecipientDetails: "Answer the required questions to continue.",
     answerBabysittingDetails: "Answer the babysitting questions to continue.",
+    confirmParentSupervision:
+      "Confirm that you will be with your child or supervising the lesson",
     chooseSupervision: "Choose how your child will be supervised during the service.",
     chooseRequirements: "Choose who will provide each requirement.",
     choosePayment: "Choose an available payment method.",
@@ -7546,7 +7548,7 @@ Object.assign(en, {
     },
     tutorAccount: {
       title: "You're signed in as a tutor",
-      body: "Booking lessons is for students and parents. To book a lesson, sign out and sign in with a student account.",
+      body: "Booking lessons is for students and parents. To book a lesson, sign out and sign in with a customer account.",
       cta: "Go to lesson requests",
     },
     cancel: {

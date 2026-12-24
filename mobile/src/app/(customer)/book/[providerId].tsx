@@ -662,6 +662,15 @@ function BookForm({
     : null;
   // A parent booking for their own child under 12 confirms they will be with the child or
   // supervising; an account owner booking for themselves is 18 or older.
+  const parentConfirmationMissing =
+    onlineLearnerAgeIssue === "parent_supervision_required" && !parentSupervised;
+  // The hint goes away once the parent confirms, or another person is chosen.
+  useEffect(() => {
+    if (parentConfirmationMissing) return;
+    setFieldHint((hint) =>
+      hint?.messageKey === "bookingUx.confirmParentSupervision" ? null : hint,
+    );
+  }, [parentConfirmationMissing]);
   const onlineRecipientReady =
     recipientReady && onlineLearnerReady(onlineLearnerAgeIssue, parentSupervised);
   const supervisionReady = !supervisionRequired || !!supervisionMode;
@@ -670,8 +679,9 @@ function BookForm({
       recipientReady,
       supervisionRequired,
       supervisionReady,
+      parentConfirmationMissing,
     }),
-    [recipientReady, supervisionRequired, supervisionReady],
+    [recipientReady, supervisionRequired, supervisionReady, parentConfirmationMissing],
   );
   const revealBookingFieldHint = useCallback((hint: BookingFieldHint) => {
     setFieldHint(hint);
@@ -822,6 +832,7 @@ function BookForm({
     addressOutside,
     hasRecipient: recipientMemberReady,
     hasRecipientDetails: recipientDetailsReady,
+    parentConfirmationMissing,
     hasSupervision: supervisionReady,
     supervisionRequired,
     lessonService: isLessonService,

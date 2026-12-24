@@ -11,7 +11,9 @@
 --   Privacy 3.5  an account is for 18 and over (it let a student from 12 register);
 --   Privacy 3.6  we do not ask a child for contact details (it described the parent's
 --                contact entered by a student under 18);
---   "Last updated" becomes 24 December 2026.
+--   Terms 4.7, Privacy 3.8 (lesson reports) and the Resend line of the privacy text no longer
+--   name a parent linked to a student's account; the rest of each line stays;
+--   "Last updated" becomes 24 December 2026, only when something in that text changed.
 -- The paragraph about students aged 12 to 17 that 20261126200100 could add at the end of the
 -- privacy text is removed when it is there word for word. No account is held by a person
 -- under 18 (read in Production on 24 Dec 2026), so there is no exception for older accounts.
@@ -21,7 +23,7 @@
 -- line stay as they are.
 --
 -- Each clause must be one line, followed by the next number, and be about the expected
--- subject; otherwise the migration stops and changes nothing. The replaced text stays in the
+-- subject, and each phrase about the linked parent must be there once; otherwise the migration stops and changes nothing. The replaced text stays in the
 -- audit log (trg_audit_settings).
 --
 -- A database without these documents is left alone. Safe to run twice.
@@ -34,6 +36,7 @@ DECLARE
   v_text text;
   v_found text[];
   v_paragraph text;
+  v_phrase record;
 BEGIN
   FOR v_field IN
     SELECT * FROM (VALUES
@@ -61,13 +64,13 @@ BEGIN
         ('content_terms', 'body_ar', '3\.2', '3\.3 ', '^\n3\.2 في غير الدروس الأونلاين',
          '3.2 لا ينشئ الأطفال حسابات في أي خدمة. يضيف ولي الأمر أو الوصي القانوني بيانات الطفل في حسابه، ويكون مسؤولا عنها'),
         ('content_terms', 'body_ar', '3\.3', '(3\.4|4\.) ', 'ولي (الأمر|أمر)',
-         '3.3 بيانات التواصل في حجز الطفل هي بيانات ولي الأمر أو الوصي القانوني صاحب الحساب، ولا تطلب فامي من الطفل بيانات تواصل'),
+         '3.3 بيانات التواصل الأساسية في حجز الطفل هي بيانات ولي الأمر أو الوصي القانوني صاحب الحساب، ولا تطلب فامي من الطفل بيانات تواصل'),
         ('content_terms', 'body_en', '3\.1', '3\.1\.1 ', '(12|18)',
          '3.1 An account is for people aged 18 and over, on the website and in the app, for customers and providers. Parents book for their children from their own accounts. A person under 18 asks a parent to book for them.'),
         ('content_terms', 'body_en', '3\.2', '3\.3 ', '^\n3\.2 Outside online lessons',
          '3.2 Children do not create accounts for any service. A parent or legal guardian adds the child''s information to their own account and is responsible for it.'),
         ('content_terms', 'body_en', '3\.3', '(3\.4|4\.) ', '(parent|guardian)',
-         '3.3 The contact details on a child''s booking are those of the parent or legal guardian who holds the account. Famy does not ask the child for contact details.'),
+         '3.3 The main contact details on a child''s booking are those of the parent or legal guardian who holds the account. Famy does not ask the child for contact details.'),
         ('content_privacy', 'body_ar', '3\.5', '3\.6 ', '(12|18)',
          '3.5 الحساب لمن عمره 18 سنة أو أكثر، على الموقع وفي التطبيق. يحجز الآباء والأمهات من حساباتهم لأطفالهم. وإذا حجز صاحب الحساب حصة أونلاين لنفسه، نطلب عمره أو تاريخ ميلاده مرة واحدة للتأكد من ذلك'),
         ('content_privacy', 'body_ar', '3\.6', '3\.7 ', 'ولي (الأمر|أمر)',
@@ -94,11 +97,39 @@ BEGIN
       v_text := replace(v_text, v_found[1], E'\n' || v_edit.new_clause);
     END LOOP;
 
-    IF (SELECT count(*) FROM regexp_matches(v_text, v_field.date_line, 'g')) <> 1 THEN
-      RAISE EXCEPTION '% %: the "last updated" line is not there once; nothing was changed.',
-        v_field.key, v_field.field;
-    END IF;
-    v_text := regexp_replace(v_text, v_field.date_line, v_field.new_date);
+    FOR v_phrase IN
+      SELECT * FROM (VALUES
+        ('content_terms', 'body_ar',
+         'لا يطلع على التقرير إلا العميل صاحب الحجز وولي الأمر المرتبط بحساب الطالب والمدرس وفريق فامي المصرح له',
+         'لا يطلع على التقرير إلا العميل صاحب الحجز والمدرس وفريق فامي المصرح له'),
+        ('content_terms', 'body_en',
+         'Only the customer who made the booking, the parent linked to the student''s account, the teacher and authorised Famy staff can see the report.',
+         'Only the customer who made the booking, the teacher and authorised Famy staff can see the report.'),
+        ('content_privacy', 'body_ar',
+         'لا يطلع عليها إلا العميل صاحب الحجز وولي الأمر المرتبط بحساب الطالب والمدرس وفريق فامي المصرح له',
+         'لا يطلع عليها إلا العميل صاحب الحجز والمدرس وفريق فامي المصرح له'),
+        ('content_privacy', 'body_en',
+         'Only the customer who made the booking, the parent linked to the student''s account, the teacher and authorised Famy staff can see them.',
+         'Only the customer who made the booking, the teacher and authorised Famy staff can see them.'),
+        ('content_privacy', 'body_ar',
+         'مثل رسائل الحجوزات والمدفوعات وإخطار ولي أمر الطالب.',
+         'مثل رسائل الحجوزات والمدفوعات.'),
+        ('content_privacy', 'body_en',
+         'such as booking and payment emails and notices to a student''s parent.',
+         'such as booking and payment emails.')
+      ) AS p(key, field, old_phrase, new_phrase)
+      WHERE p.key = v_field.key AND p.field = v_field.field
+    LOOP
+      -- Already done.
+      CONTINUE WHEN position(v_phrase.old_phrase IN v_text) = 0
+                AND position(v_phrase.new_phrase IN v_text) > 0;
+      IF length(v_text) - length(replace(v_text, v_phrase.old_phrase, ''))
+         <> length(v_phrase.old_phrase) THEN
+        RAISE EXCEPTION '% %: the phrase about the linked parent is not there once (%); nothing was changed.',
+          v_field.key, v_field.field, v_phrase.new_phrase;
+      END IF;
+      v_text := replace(v_text, v_phrase.old_phrase, v_phrase.new_phrase);
+    END LOOP;
 
     IF v_field.key = 'content_privacy' THEN
       FOREACH v_paragraph IN ARRAY ARRAY[
@@ -109,9 +140,18 @@ BEGIN
       END LOOP;
     END IF;
 
+    -- Nothing changed: the date stays too.
+    CONTINUE WHEN v_text = v_value->>v_field.field;
+
+    IF (SELECT count(*) FROM regexp_matches(v_text, v_field.date_line, 'g')) <> 1 THEN
+      RAISE EXCEPTION '% %: the "last updated" line is not there once; nothing was changed.',
+        v_field.key, v_field.field;
+    END IF;
+    v_text := regexp_replace(v_text, v_field.date_line, v_field.new_date);
+
     UPDATE public.settings
        SET value = v_value || jsonb_build_object(v_field.field, v_text), updated_at = now()
-     WHERE key = v_field.key AND v_value->>v_field.field IS DISTINCT FROM v_text;
+     WHERE key = v_field.key;
   END LOOP;
 END;
 $$;

@@ -1,5 +1,5 @@
 import { isFixedPackage, type PackageService } from "@/lib/pricing/servicePackages";
-import { isSupervisionMode, type SupervisionMode } from "./supervisionMode";
+import { isSupervisionMode, PARENT_ONLINE_SUPERVISION, type SupervisionMode } from "./supervisionMode";
 import { isTutoringCategorySlug } from "../tutoring/teachingCapabilities";
 
 export type RebookNoticeCode =
@@ -162,7 +162,8 @@ export function mapRebookPrefill(
     }
 
     const supervision = booking.supervision_mode;
-    if (supervision) {
+    // The parent confirms again for each online lesson, so that answer is not "lost".
+    if (supervision && supervision !== PARENT_ONLINE_SUPERVISION) {
       if (isSupervisionMode(supervision)) values.supervisionMode = supervision;
       else notices.push({ code: "supervisionUnavailable" });
     }
