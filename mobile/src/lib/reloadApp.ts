@@ -5,13 +5,17 @@ type NativeAsyncStorage = TurboModule & {
   multiGet: (keys: string[], callback: () => void) => void;
 };
 
-/** Every reload the app asks for goes through here (a new layout direction needs one). */
-export async function reloadApp(reason?: string): Promise<void> {
-  if (process.env.EXPO_PUBLIC_FAMY_CI_LOCAL_RELOAD_STRESS === "1") {
+/**
+ * Every reload the app asks for goes through here (a new layout direction needs one).
+ * "layout direction" is the one behind the splash (bootLanguage.ts); a language button gives none.
+ */
+export async function reloadApp(reason?: "layout direction"): Promise<void> {
+  if (process.env.EXPO_PUBLIC_FAMY_CI_LOCAL_RELOAD_STRESS === "1" && reason) {
     // Emulator test builds only (mobile-apk.yml, backend ci-local): start-loop needs storage
     // reads that still run when the reload closes the AsyncStorage database under them. Expo
     // inlines EXPO_PUBLIC_* at build time, so every other build drops this branch; app.config.js
-    // refuses the variable outside ci-local builds and CI checks the production bundle.
+    // refuses the variable outside ci-local builds and CI checks the production bundle. Not for
+    // the language buttons: the Maestro journeys must reload there like a real build.
     //
     // AsyncStorageModule.java runs one task at a time and asks SQLite for 999 keys at a time. It
     // crashes when the close comes after it took the database and before the query starts, that

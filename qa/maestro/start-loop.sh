@@ -20,9 +20,10 @@
 # pool=off. (The libc.debug.gwp_asan.* properties would override the manifest.)
 #
 # "stress" says whether the app kept AsyncStorage reading while it reloaded
-# (mobile/src/lib/reloadApp.ts, ci-local APKs only): on, missing when the app
-# reloaded without it, or - when nothing reloaded. AsyncStorage closes its database
-# in the reload, and a read that starts at that moment used to crash the app.
+# (mobile/src/lib/reloadApp.ts, ci-local APKs only): on, missing when it did not in
+# every reload, or - when nothing reloaded. AsyncStorage closes its database in the
+# reload, and a read that starts at that moment used to crash the app. Every reload
+# here is the first-open one, so the loop fails when one had no reads.
 #
 # The app gets no backend: it opens the first screen without one.
 START_LOOP_STARTS="${START_LOOP_STARTS:-120}"    # at most this many starts
@@ -33,6 +34,9 @@ START_LOOP_CAPTURES="${START_LOOP_CAPTURES:-3}"  # thread dumps to keep
 
 LOOP_KINDS=(fresh-install clear-data fresh-install warm clear-data fresh-install)
 LOOP_LINES='START u0 .*com\.famy\.app/|Running "main"|getOrCreateReloadTask\(\)|Displayed com\.famy\.app|Requesting view hierarchy'
+
+# React Native writes this once per reload, and about ten more lines with the same name.
+RELOAD_LINE='getOrCreateReloadTask(): Starting React Native reload'
 
 # start_marks <logcat -v epoch file>
 # Prints: started main reload main-after-reload displayed reads-in-5-s, where the
@@ -96,10 +100,13 @@ start_end() {
   ' "$1"
 }
 
-# reload_stress <logcat -v epoch file> <reload>: on, missing or -.
+# reload_stress <logcat -v epoch file>: on, missing or -.
 reload_stress() {
-  if grep -qF '[famy-ci-local] reload stress: ' "$1" && ! grep -qF 'reload stress: 0 ' "$1"; then echo on
-  elif [ "$2" != "-" ]; then echo missing
+  local reloads reads
+  reloads="$(grep -cF "$RELOAD_LINE" "$1")"
+  reads="$(grep -c '\[famy-ci-local\] reload stress: [1-9]' "$1")"
+  if [ "$reads" -lt "$reloads" ]; then echo missing
+  elif [ "$reads" -gt 0 ]; then echo on
   else echo "-"
   fi
 }
@@ -160,7 +167,7 @@ reader_stop() {
 # run_start_loop <dir> [gwp]: 0 when every start worked. Sets LOOP_NOTE.
 run_start_loop() {
   local dir="$1" gwp="${2:-}" tsv="$1/starts.tsv" marks="$1/marks.txt" pool pools asked ended
-  local stress crash n=0 rooted=0 frozen=0 other=0 died=0 removed=0 unknown=0 captures=0 deaths=0 harness=0 deadline kind reads notif status pid launch until
+  local stress crash bare n=0 rooted=0 frozen=0 other=0 died=0 removed=0 unknown=0 captures=0 deaths=0 harness=0 deadline kind reads notif status pid launch until
   local started main reload main2 displayed read_count look seen
   deadline=$(( $(date +%s) + START_LOOP_MINUTES * 60 ))
   printf 'start\tkind\treads\tnotifications\tresult\tmain\treload\tmain_after_reload\tdisplayed\treads_in_5s\tpool\tsampler_requested\treload_stress\tcrash\n' > "$tsv"
@@ -236,7 +243,7 @@ run_start_loop() {
     if [ -n "$status" ]; then sleep "${START_LOOP_SETTLE:-2}"; fi
     step adb logcat -d -v epoch > "$dir/logcat.txt" 2>/dev/null || true
     ended="$(start_end "$dir/logcat.txt")"
-    stress="$(reload_stress "$dir/logcat.txt" "$reload")"
+    stress="$(reload_stress "$dir/logcat.txt")"
     crash="$(crash_text "$dir/logcat.txt")"
     if [ -n "$status" ] && [ "$ended" = "alive" ] && [ "$(app_pid)" != "$pid" ]; then ended=died; fi
     if [ "$ended" != "alive" ]; then status="$ended"; fi
@@ -294,6 +301,11 @@ run_start_loop() {
   fi
   if [ -n "$gwp" ] && [ "$asked" -ne "$n" ]; then
     log "ERROR: Android did not take the heap sampler request on every start, so this loop proves nothing"
+    return 1
+  fi
+  bare="$(cut -f13 "$tsv" | grep -c '^missing$')"
+  if [ "$bare" -gt 0 ]; then
+    log "ERROR: $bare starts reloaded without the storage reads, so this loop does not prove that a reload survives them (is it a ci-local APK?)"
     return 1
   fi
   if [ "$unknown" -gt 0 ]; then log "ERROR: the heap sampler state is unknown in $unknown starts"; fi

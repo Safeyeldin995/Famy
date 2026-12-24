@@ -15,6 +15,7 @@
 # push worker of the local stack, and 29-push-receipts is a server check, not a
 # Maestro flow.
 # 32-language-arabic-phone runs with the phone's language set to Arabic (arabic_phone).
+# 30, 31 and 32 fail on a wrong number of reloads (expected_reloads).
 # "start-loop" counts the starts that freeze on the splash; "start-loop-gwp" does
 # it with Android's heap sampler on in every start (start-loop.sh).
 # A failed flow whose app still runs also gets a thread dump (thread-dump.sh).
@@ -121,6 +122,19 @@ still_arabic() {
   case "$(app_language)" in
     *ar-EG*) echo "[language] $(app_language)" ;;
     *) echo "Failed: the phone's language is not Arabic for the app: $(app_language)"; return 1 ;;
+  esac
+}
+
+# expected_reloads <flow> <maestro output>: how often a language flow must reload the app. Its
+# screens cannot prove that: Android lays the app out in the new direction without a reload too,
+# and 32 would pass as a second 31 (5 reloads) if the app never got the Arabic language.
+expected_reloads() {
+  case "$1" in
+    30-language-signed-in)
+      # Alone, without a signed-in app, it goes through the first run and its 3 reloads.
+      if [ -n "$(find "$2" -name onboarding-1.png 2>/dev/null)" ]; then echo 5; else echo 2; fi ;;
+    31-language-signed-out) echo 5 ;;
+    32-language-arabic-phone) echo 4 ;;
   esac
 }
 
@@ -364,9 +378,15 @@ for flow in "${FLOWS[@]}"; do
   done
 
   note=""
-  case "$flow" in
-    3[012]-language-*) note="reloads: $(grep -c 'getOrCreateReloadTask(): Starting React Native reload' "$dir/logcat.txt"). " ;;
-  esac
+  expected="$(expected_reloads "$flow" "$dir/maestro-output")"
+  if [ -n "$expected" ]; then
+    reloads="$(grep -cF "$RELOAD_LINE" "$dir/logcat.txt")"
+    note="reloads: $reloads of $expected. "
+    if [ "$status" -eq 0 ] && [ "$reloads" != "$expected" ]; then
+      echo "Failed: the app reloaded $reloads times instead of $expected" >> "$dir/maestro.log"
+      status=1
+    fi
+  fi
   if [ -s "$dir/crashes.txt" ]; then
     note="${note}crash: $(head -1 "$dir/crashes.txt" | cut -c1-160)"
     log "CRASH in $flow: $note"

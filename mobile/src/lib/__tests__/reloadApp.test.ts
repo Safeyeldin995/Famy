@@ -39,7 +39,7 @@ it("only reloads, once, in a normal build", async () => {
   expect(log).not.toHaveBeenCalled();
 });
 
-it("starts storage reads first in the ci-local emulator build, and never writes", async () => {
+it("starts storage reads before the first-open reload of the ci-local build, and never writes", async () => {
   vi.stubEnv("EXPO_PUBLIC_FAMY_CI_LOCAL_RELOAD_STRESS", "1");
   const log = vi.spyOn(console, "info").mockImplementation(() => {});
   await reloadApp("layout direction");
@@ -57,9 +57,17 @@ it("says so when there is nothing to read from, and still reloads", async () => 
   vi.stubEnv("EXPO_PUBLIC_FAMY_CI_LOCAL_RELOAD_STRESS", "1");
   native.present = false;
   const log = vi.spyOn(console, "info").mockImplementation(() => {});
-  await reloadApp();
+  await reloadApp("layout direction");
   expect(calls.map((call) => call.name)).toEqual(["reload"]);
   expect(log.mock.calls.flat().join()).toContain(" 0 storage reads started");
+});
+
+it("leaves the reload of a language button alone, as in the real build", async () => {
+  vi.stubEnv("EXPO_PUBLIC_FAMY_CI_LOCAL_RELOAD_STRESS", "1");
+  const log = vi.spyOn(console, "info").mockImplementation(() => {});
+  await reloadApp();
+  expect(calls).toEqual([{ name: "reload", args: [undefined] }]);
+  expect(log).not.toHaveBeenCalled();
 });
 
 it("is the only place that asks Expo for a reload", () => {
