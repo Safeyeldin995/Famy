@@ -75,7 +75,7 @@ function screensFor(rows: Rows): Record<Role, Screen[]> {
     guest: [
       ...at([
         "/", "/about", "/contact", "/help", "/privacy", "/terms", "/data-deletion",
-        "/content/terms", "/content/privacy", "/content/about", "/content/contact",
+        "/content/terms", "/content/about", "/content/contact",
         "/content/terms_elder_care", "/content/privacy_elder_care",
         "/open-in-app?to=/pro/bookings", "/account/delete", "/pay/fees-return", "/staff",
         "/login", "/login?as=provider", "/auth/forgot", "/auth/signup", "/auth/email-login",

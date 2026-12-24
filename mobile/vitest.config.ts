@@ -105,6 +105,7 @@ export default defineConfig({
       "src/ui/__tests__/providerGatingAccountMenu.test.ts",
       "src/lib/__tests__/r5Platform.test.ts",
       "src/lib/__tests__/iosBuildConfig.test.ts",
+      "src/lib/__tests__/mapsKeys.test.ts",
       "src/lib/__tests__/iosCredentialsScript.test.ts",
       "src/lib/__tests__/iosReleaseScripts.test.ts",
       "src/lib/__tests__/gwpAsanOff.test.ts",

@@ -5932,7 +5932,6 @@ const ar: Translation = {
       contentTermsElderCare: "رعاية كبار السن — الشروط",
       contentPrivacyElderCare: "رعاية كبار السن — الخصوصية",
       contentTerms: "الشروط والأحكام",
-      contentPrivacy: "سياسة الخصوصية",
       contentAbout: "عن فامي",
       contentContact: "معلومات التواصل",
       englishContentPlaceholder: "المحتوى بالإنجليزية…",

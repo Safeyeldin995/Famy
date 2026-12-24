@@ -43,11 +43,11 @@ How the files are made: the website server builds them on each request in `src/s
 
 Steps:
 
-1. Android fingerprints: `ANDROID_APP_LINK_SHA256` takes SHA-256 fingerprints (`AA:BB:...`, 32 pairs) separated by commas, one for each key that signs an app people install:
+1. Android fingerprints: `ANDROID_APP_LINK_SHA256` takes SHA-256 fingerprints (`AA:BB:...`, 32 pairs) separated by commas or new lines, one for each key that signs an app people install:
    - from Google Play: every SHA-256 on the Play app signing page (section 6, step 1)
    - from the APK installed directly: the SHA-256 of our own key: https://expo.dev/accounts/safeyeldin/projects/famy/credentials → **Android** → `com.famy.app` → **Keystore**
 
-   Spaces do not matter. A value that is not a SHA-256 (a SHA-1, for example) is left out, and the server log says so.
+   A value that is not a SHA-256 (a SHA-1, for example) is left out, and the server log says so.
 2. Apple Team ID: Apple Developer → Membership details → **Team ID** (10 characters).
 3. Set both in **Vercel → famy project → Settings → Environment Variables**, environment **Production**: `ANDROID_APP_LINK_SHA256` and `APPLE_APP_LINK_TEAM_ID`. They are server-only: no `VITE_` prefix.
 4. Redeploy Production (the server reads them at runtime of the new deployment).
@@ -89,7 +89,7 @@ Why the wide `**` is safe: the allowlist only decides where Supabase may send th
 
 Google Play signs the app again with its own keys before a phone installs it, also in internal testing. Firebase (the SMS code) and Google Maps recognise the app by that signature, so without these steps the SMS code and the map can fail in the Play app while the APK installed directly works.
 
-1. After the first AAB is uploaded: Play Console → Famy → **Protected with Play → Play Store distribution → Go to Play app signing** → **App signing key** section. Copy every **SHA-1** and every **SHA-256** there, not the upload key's. Google gives a new app three signing keys and asks to register all three ([Google: Use Play App Signing](https://support.google.com/googleplay/android-developer/answer/9842756)).
+1. After the first AAB is uploaded: Play Console → Famy → **Protected with Play → Play Store distribution → Go to Play app signing** (or, for the same page, **Protected with Play → Play Store protection → Manage Play app signing**) → **App signing key** section. Copy every **SHA-1** and every **SHA-256** there, not the upload key's. Google gives a new app three signing keys and asks to register all three ([Google: Use Play App Signing](https://support.google.com/googleplay/android-developer/answer/9842756)).
 2. **Firebase** → Famy project → Project settings → General → Your apps → `com.famy.app` → **Add fingerprint**: add each SHA-1 and each SHA-256 ([Firebase: phone sign-in on Android](https://firebase.google.com/docs/auth/android/phone-auth)).
 3. **Google Cloud → Google Maps Platform → Keys & Credentials** → the Android Maps key → Application restrictions → **Android apps**: add `com.famy.app` with each SHA-1. Keep the row that is already there: it is for the APK installed directly.
 4. Put each SHA-256 in `ANDROID_APP_LINK_SHA256` (section 3).

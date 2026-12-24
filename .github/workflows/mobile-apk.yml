@@ -255,7 +255,7 @@ jobs:
       - name: Build APK locally (AAB for production)
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-          # Read by mobile/app.config.js and written into the native manifest only.
+          # Read by mobile/plugins/withMapsKeys.js and written into the native manifest only.
           # Without it the in-app map shows "unavailable".
           GOOGLE_MAPS_ANDROID_API_KEY: ${{ secrets.GOOGLE_MAPS_ANDROID_API_KEY }}
           # Optional fallback when the DSN is not an EAS environment variable.
@@ -317,9 +317,11 @@ jobs:
       - name: Check crash reporting is configured
         working-directory: .
         run: |
-          hits=$(unzip -p "$apk_path" assets/index.android.bundle 2>/dev/null | strings | grep -c "ingest" || true)
+          # The key part of a DSN: the Sentry SDK itself has an "ingest" address in every bundle.
+          hits=$(unzip -p "$apk_path" assets/index.android.bundle 2>/dev/null | strings | grep -cE "https://[0-9a-f]{32}@" || true)
           if [ "${hits:-0}" -eq 0 ]; then
-            echo "::warning::This APK has no Sentry DSN, so crashes will not be reported. Add EXPO_PUBLIC_SENTRY_DSN (plain or sensitive visibility) to the EAS preview and production environments."
+            echo "::${{ inputs.profile == 'production' && 'error' || 'warning' }}::This build has no Sentry DSN, so crashes will not be reported. Set EXPO_PUBLIC_SENTRY_DSN for the ${{ inputs.profile }} profile in mobile/eas.json."
+            [ "${{ inputs.profile }}" != "production" ] || exit 1
           else
             echo "Sentry DSN found in the bundle."
           fi
@@ -368,7 +370,7 @@ jobs:
         with:
           name: famy-android-${{ inputs.profile }}${{ inputs.backend == 'ci-local' && '-ci-local' || '' }}-${{ steps.short_sha.outputs.sha }}
           path: ${{ env.build_path }}
-          retention-days: 14
+          retention-days: ${{ inputs.profile == 'production' && 1 || 14 }}
 
       # Puts the same APK on expo.dev (a page with an install QR code). This does not
       # use EAS cloud build minutes; if it fails the GitHub artifact is still there.
@@ -400,7 +402,7 @@ jobs:
             echo "Download the file from the [workflow run artifacts](${RUN_URL}#artifacts)."
             if [ "${{ inputs.profile }}" = "production" ]; then
               echo ""
-              echo "Nothing was submitted: upload the .aab in Play Console (Internal testing first)."
+              echo "Nothing was submitted: download the .aab today (it is kept for one day) and upload it in Play Console (Internal testing first)."
             fi
             if [ -n "${{ steps.expo_share.outputs.url }}" ]; then
               echo ""

@@ -1,6 +1,3 @@
-const androidMapsKey = process.env.GOOGLE_MAPS_ANDROID_API_KEY?.trim() || undefined;
-const iosMapsKey = process.env.GOOGLE_MAPS_IOS_API_KEY?.trim() || undefined;
-
 const applePayMerchantId =
   process.env.APPLE_PAY_MERCHANT_ID?.trim() ||
   process.env.EXPO_PUBLIC_APPLE_PAY_MERCHANT_ID?.trim() ||
@@ -28,8 +25,8 @@ module.exports = ({ config }) => ({
   ...config,
   plugins: [
     ...(emulatorBackend ? withCleartextForEmulator(config.plugins ?? []) : (config.plugins ?? [])),
-    // Writes the keys into the native manifest/plist only; never into JS.
-    ["react-native-maps", { androidGoogleMapsApiKey: androidMapsKey, iosGoogleMapsApiKey: iosMapsKey }],
+    // Reads the Maps keys itself, which keeps client keys out of this config and the build log.
+    "./plugins/withMapsKeys.js",
     ["./plugins/withPaymob.js", { applePayMerchantId }],
     "./plugins/withGwpAsanOff.js",
     "./plugins/withoutUnusedServices.js",
@@ -42,8 +39,11 @@ module.exports = ({ config }) => ({
       process.env.EXPO_PUBLIC_APPLE_SIGNIN_READY === "1" || config.extra?.appleSignInReady === true,
     emailAuthEnabled:
       process.env.EXPO_PUBLIC_EMAIL_AUTH_ENABLED === "1" || config.extra?.emailAuthEnabled === true,
-    // Expo strips android/ios.config at runtime, so expose only whether a key exists.
-    googleMapsConfigured: { android: !!androidMapsKey, ios: !!iosMapsKey },
+    // Only whether a key exists, never the key.
+    googleMapsConfigured: {
+      android: !!process.env.GOOGLE_MAPS_ANDROID_API_KEY?.trim(),
+      ios: !!process.env.GOOGLE_MAPS_IOS_API_KEY?.trim(),
+    },
     applePayMerchantId,
     ...(emulatorBackend ?? {}),
   },

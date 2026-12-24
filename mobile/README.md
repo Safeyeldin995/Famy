@@ -10,8 +10,8 @@ Maps use Google Maps Platform (not OpenStreetMap). Configure three separate keys
 | --- | --- |
 | `VITE_GOOGLE_MAPS_BROWSER_KEY` | Vercel (web app) and local root `.env` |
 | `EXPO_PUBLIC_GOOGLE_MAPS_BROWSER_KEY` | EAS secrets / local `mobile/.env` for **web export** and Expo web dev |
-| `GOOGLE_MAPS_ANDROID_API_KEY` | EAS build env → `mobile/app.config.js` → Android Maps SDK |
-| `GOOGLE_MAPS_IOS_API_KEY` | EAS build env → `mobile/app.config.js` → iOS Maps SDK |
+| `GOOGLE_MAPS_ANDROID_API_KEY` | EAS build env → `mobile/plugins/withMapsKeys.js` → Android Maps SDK |
+| `GOOGLE_MAPS_IOS_API_KEY` | EAS build env → `mobile/plugins/withMapsKeys.js` → iOS Maps SDK |
 
 Restrict keys in Google Cloud Console:
 

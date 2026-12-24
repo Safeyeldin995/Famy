@@ -6053,7 +6053,6 @@ const en = {
       contentTermsElderCare: "Elder care — terms",
       contentPrivacyElderCare: "Elder care — privacy",
       contentTerms: "Terms & Conditions",
-      contentPrivacy: "Privacy Policy",
       contentAbout: "About Famy",
       contentContact: "Contact Information",
       englishContentPlaceholder: "English content…",
