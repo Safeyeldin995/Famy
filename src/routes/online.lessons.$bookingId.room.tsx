@@ -5,6 +5,7 @@ import { OnlineWebSessionRoom } from "@/components/online/OnlineWebSessionRoom";
 import { OnlineWebLessonIssueReport } from "@/components/online/OnlineWebLessonIssueReport";
 import { siteHeadPrivate, siteLanguage } from "@/lib/site/seo";
 import { useBooking } from "@/lib/db/queries";
+import { useBookingParty } from "@/lib/db/booking-parties";
 import { requireOnlineWebSession } from "@/lib/web/onlineWebSession";
 import { assertWebOnlineBookingRow } from "@/lib/web/webOnlineDataBoundary";
 import { onlineWebLessonPath } from "@/lib/web/onlineWebSurface";
@@ -30,6 +31,7 @@ function OnlineLessonRoomRoute() {
   const nav = useNavigate();
   const { t } = useTranslation();
   const bookingQ = useBooking(bookingId);
+  const { party } = useBookingParty(bookingId);
 
   const booking = bookingQ.data;
   const ok = booking && assertWebOnlineBookingRow(booking).ok;
@@ -53,6 +55,7 @@ function OnlineLessonRoomRoute() {
     <div className="space-y-4">
       <OnlineWebSessionRoom
         bookingId={bookingId}
+        otherName={party?.other_name}
         startAt={startAt}
         endAt={endAt}
         onLeave={() => void nav({ to: onlineWebLessonPath(bookingId) })}
