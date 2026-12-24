@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /** The app's application wizard: «تغيير» brings the three work type cards into view. */
-import { createElement, type ReactNode } from "react";
+import { createElement, type ReactNode, type Ref } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { flushSync } from "react-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -8,19 +8,28 @@ import type { ApplyDraft } from "@/lib/provider/applyDraft";
 
 type HostProps = {
   children?: ReactNode;
+  ref?: Ref<HTMLElement>;
   testID?: string;
   onPress?: () => void;
   onLayout?: (e: { nativeEvent: { layout: { y: number } } }) => void;
 };
+const focused = vi.hoisted(() => vi.fn());
 const layouts = vi.hoisted(() => new Map<string, (y: number) => void>());
 const host = (tag: string) => (p: HostProps) => {
   if (p.testID && p.onLayout) {
     const onLayout = p.onLayout;
     layouts.set(p.testID, (y) => onLayout({ nativeEvent: { layout: { y } } }));
   }
-  return createElement(tag, { "data-testid": p.testID, onClick: p.onPress }, p.children);
+  return createElement(
+    tag,
+    { ref: p.ref, "data-testid": p.testID, onClick: p.onPress },
+    p.children,
+  );
 };
 vi.mock("react-native", () => ({
+  AccessibilityInfo: {
+    sendAccessibilityEvent: (el: HTMLElement, event: string) => focused(el.dataset.testid, event),
+  },
   Alert: { alert: () => undefined },
   I18nManager: { isRTL: true },
   View: host("div"),
@@ -124,4 +133,6 @@ it("scrolls to the type cards when the applicant asks to change the type", async
   expect(TYPES.filter(byId)).toEqual(TYPES);
   vi.runAllTimers();
   expect(scrollTo).toHaveBeenCalledWith({ y: 152, animated: true });
+  // The screen reader follows: the button it was on is gone.
+  expect(focused).toHaveBeenCalledWith("apply-type-babysitting", "focus");
 });
