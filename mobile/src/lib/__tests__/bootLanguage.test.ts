@@ -114,3 +114,33 @@ describe("one reload for every real change of direction", () => {
     expect(phone.startedRTL).toBe(false);
   });
 });
+
+describe("the app that asked for a reload", () => {
+  const boot = () => {
+    const state = { ready: false };
+    void bootLanguage().then(() => (state.ready = true));
+    return state;
+  };
+
+  it("does not mount while it is being replaced", async () => {
+    const old = boot();
+    await vi.advanceTimersByTimeAsync(3_000);
+    expect(phone.reloads).toBe(1);
+    expect(old.ready).toBe(false);
+  });
+
+  it("mounts after a few seconds when no reload came", async () => {
+    const old = boot();
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(old.ready).toBe(true);
+    expect(phone.reloads).toBe(1);
+  });
+
+  it("never waits on the web", async () => {
+    phone.os = "web";
+    const page = boot();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(page.ready).toBe(true);
+    expect(phone.reloads).toBe(0);
+  });
+});
