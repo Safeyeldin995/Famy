@@ -72,6 +72,7 @@ export function LessonReportSection({
         >
           <ClipboardList className="h-5 w-5 text-brand-text" strokeWidth={ICON_STROKE} aria-hidden />
           {t(lessonReportTitleKey(ctx.kind, showForm ? (ctx.report ? "edit" : "write") : "view"))}
+          {isTutor && ctx.learner_name ? <bdi>{` · ${ctx.learner_name}`}</bdi> : null}
         </h2>
         {isTutor && ctx.report && ctx.can_write && !editing ? (
           <button
