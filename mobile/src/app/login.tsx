@@ -50,7 +50,7 @@ import { Text } from "@/ui/Text";
 import { KeyboardFormScreen } from "@/ui/KeyboardFormScreen";
 import { ErrorBanner } from "@/ui/ErrorBanner";
 import { applyDirection, saveLanguage } from "@/lib/i18n";
-import { reloadAppAsync } from "expo";
+import { reloadApp } from "@/lib/reloadApp";
 import { Languages } from "lucide-react-native";
 import { AppleMark, EmailMark, FacebookMark, GoogleMark } from "@/ui/auth/OAuthBrandMarks";
 import { colors, radius, space } from "@/ui/theme";
@@ -315,7 +315,7 @@ export default function Login() {
     const next = ar ? "en" : "ar";
     await saveLanguage(next);
     await i18n.changeLanguage(next);
-    if (applyDirection(next)) await reloadAppAsync();
+    if (applyDirection(next)) await reloadApp();
   };
 
   return (

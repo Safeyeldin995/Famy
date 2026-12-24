@@ -10,10 +10,10 @@ import {
 } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
-import { reloadAppAsync } from "expo";
 import { Languages } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { applyDirection, saveLanguage } from "@/lib/i18n";
+import { reloadApp } from "@/lib/reloadApp";
 import { completeOnboarding } from "@/lib/onboarding";
 import { Text } from "@/ui/Text";
 import { Button } from "@/ui/Button";
@@ -42,7 +42,7 @@ export default function Onboarding() {
     const next = ar ? "en" : "ar";
     await saveLanguage(next);
     await i18n.changeLanguage(next);
-    if (applyDirection(next)) await reloadAppAsync();
+    if (applyDirection(next)) await reloadApp();
   };
   return (
     <SafeAreaView
