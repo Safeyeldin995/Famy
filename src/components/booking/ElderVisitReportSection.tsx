@@ -72,8 +72,8 @@ export function ElderVisitReportSection({
   const q = useElderVisitReport(bookingId, enabled);
   const expected = elderVisitReportExpected(bookingStatus);
   if (!enabled) return null;
-  if (!q.data && !elderVisitStarted(bookingStatus)) return null;
-  if (!q.data && !expected && !q.isLoading && !readFailed(q)) return null;
+  // Where no report is expected, only an existing one shows, or that it could not be read.
+  if (!q.data && !expected && !(readFailed(q) && elderVisitStarted(bookingStatus))) return null;
 
   return (
     <section

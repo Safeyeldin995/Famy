@@ -99,6 +99,16 @@ describe("ElderVisitReportSection", () => {
     expect(await screen.findByText(ar.elderVisitReport.waiting)).toBeTruthy();
   });
 
+  it.each(["confirmed", "cancelled", "disputed", "no_show"])(
+    "does not flash a loading card on a %s booking",
+    (status) => {
+      rpc.mockReturnValue(new Promise(() => {}));
+      const { container } = show(status);
+      expect(rpc).toHaveBeenCalled();
+      expect(container.innerHTML).toBe("");
+    },
+  );
+
   it("says when the report could not be read, and reads it again on request", async () => {
     rpc.mockResolvedValueOnce({ data: null, error: { message: "down" } });
     rpc.mockResolvedValue({ data: report, error: null });

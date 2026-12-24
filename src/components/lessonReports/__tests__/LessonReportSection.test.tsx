@@ -45,6 +45,11 @@ it("shows the tutor whose report it is, before and after it is sent", () => {
   expect(heading({ report: { id: "r1" }, can_write: false })).toBe("تقرير الحصة · سلمى");
 });
 
+it("isolates the name alone, so the separator stays between it and the title", () => {
+  heading({ learner_name: "Salma" });
+  expect(document.querySelector("h2 bdi")!.textContent).toBe("Salma");
+});
+
 it("keeps the plain title for the family and when there is no name", () => {
   expect(heading({ viewer_role: "customer" })).toBe("تقرير الحصة");
   cleanup();

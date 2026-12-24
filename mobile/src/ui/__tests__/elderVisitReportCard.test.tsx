@@ -76,6 +76,16 @@ it("promises a report only while one can still come", async () => {
   }
 });
 
+it("does not flash a loading card where no report is expected", async () => {
+  state.isLoading = true;
+  for (const status of ["confirmed", "cancelled", "disputed", "no_show"]) {
+    await draw(status, "customer");
+    expect(el.textContent, status).toBe("");
+  }
+  await draw("completed", "customer");
+  expect(el.textContent).toContain("common.loading");
+});
+
 it("offers the family another try when a disputed booking's report could not be read", async () => {
   state.isError = true;
   await draw("disputed", "customer");

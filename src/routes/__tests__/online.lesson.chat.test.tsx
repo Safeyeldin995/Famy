@@ -12,6 +12,7 @@ const state = vi.hoisted(() => ({
   userId: "tutor",
   status: "confirmed",
   mode: "online",
+  userError: null as null | { message: string; status: number },
   party: null as null | { other_name: string },
   partyLoading: false,
   partyFailed: false,
@@ -29,7 +30,10 @@ vi.mock("@tanstack/react-router", () => ({
   Navigate: ({ to }: { to: string }) => <div data-testid="redirect">{to}</div>,
 }));
 vi.mock("@/integrations/supabase/client", () => ({
-  supabase: { auth: { getUser: async () => ({ data: { user: { id: state.userId } } }) } },
+  supabase: { auth: { getUser: async () => ({
+        data: { user: state.userId && !state.userError ? { id: state.userId } : null },
+        error: state.userError,
+      }), } },
 }));
 vi.mock("@/lib/db/queries", () => ({
   useBooking: () => ({
@@ -89,7 +93,9 @@ vi.mock("@/hooks/usePaymobReturnPaymentPoll", () => ({
 }));
 vi.mock("@/hooks/useNowTick", () => ({ useNowTick: () => 0 }));
 vi.mock("@/components/famio/ui", () => ({
-  PrimaryButton: ({ children }: { children: ReactNode }) => <button>{children}</button>,
+  PrimaryButton: ({ children, onClick }: { children: ReactNode; onClick?: () => void }) => (
+    <button onClick={onClick}>{children}</button>
+  ),
   StatusPill: ({ children }: { children: ReactNode }) => <span>{children}</span>,
   CancelBookingDialog: () => null,
 }));
@@ -126,7 +132,7 @@ beforeAll(async () => {
     .init({ lng: "ar", resources: { ar: { translation: ar } } });
 });
 beforeEach(() => {
-  Object.assign(state, { userId: "tutor", status: "confirmed", mode: "online", party: null, partyLoading: false, partyFailed: false, partyIds: [] });
+  Object.assign(state, { userId: "tutor", status: "confirmed", mode: "online", userError: null, party: null, partyLoading: false, partyFailed: false, partyIds: [] });
 });
 afterEach(cleanup);
 
@@ -134,7 +140,9 @@ async function openPage() {
   const { Route } = await import("../online.lessons.$bookingId.index");
   const Page = (Route as unknown as { options: { component: ComponentType } }).options.component;
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
       <Page />
     </QueryClientProvider>,
   );
@@ -214,5 +222,18 @@ describe("an at-home booking opened from the bell or an email", () => {
     await openPage();
     expect(screen.queryByTestId("redirect")).toBeNull();
     expect((await screen.findByTestId("redirect")).textContent).toBe(target);
+  });
+
+  it.each([
+    ["the sign-in check failed", { userId: "customer", userError: { message: "down", status: 400 } }],
+    ["nobody is signed in", { userId: "" }],
+  ])("offers another try and never redirects when %s", async (_, over) => {
+    Object.assign(state, { mode: "in_person", ...over });
+    await openPage();
+    const retry = await screen.findByRole("button", { name: ar.common.tryAgain });
+    expect(screen.queryByTestId("redirect")).toBeNull();
+    Object.assign(state, { userId: "customer", userError: null });
+    fireEvent.click(retry);
+    expect((await screen.findByTestId("redirect")).textContent).toBe(`/booking/${BOOKING}`);
   });
 });

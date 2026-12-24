@@ -47,7 +47,8 @@ export function ElderVisitReportCard({
   }, [q.data]);
 
   if (!enabled) return null;
-  if (!q.data && !elderVisitStarted(bookingStatus)) return null;
+  // Where no report is expected, only an existing one shows, or that it could not be read.
+  if (!q.data && !expected && !(readFailed(q) && elderVisitStarted(bookingStatus))) return null;
 
   if (q.isLoading) {
     return (
@@ -66,7 +67,6 @@ export function ElderVisitReportCard({
   }
 
   const report = q.data;
-  if (!report && !expected) return null;
   const showForm = isProvider && (!report || editing);
 
   return (

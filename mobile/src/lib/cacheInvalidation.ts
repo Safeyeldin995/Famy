@@ -6,6 +6,7 @@ export function bookingPushInvalidationKeys(): readonly (readonly string[])[] {
     ["my-bookings"],
     ["provider-bookings"],
     ["provider-booking"],
+    ["elder-visit-report"],
     ...notificationReadInvalidationKeys(),
   ];
 }

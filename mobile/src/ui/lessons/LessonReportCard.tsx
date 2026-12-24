@@ -100,6 +100,7 @@ export function LessonReportCard({
         <ClipboardList size={20} color={colors.brand} />
         <Text weight="heavy" size="lg" style={{ flex: 1 }} accessibilityRole="header">
           {t(lessonReportTitleKey(ctx.kind, showForm ? (ctx.report ? "edit" : "write") : "view"))}
+          {isTutor && ctx.learner_name ? ` · ${ctx.learner_name}` : null}
         </Text>
         {isTutor && ctx.report && ctx.can_write && !editing ? (
           <Pressable
