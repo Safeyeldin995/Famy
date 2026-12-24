@@ -1,8 +1,10 @@
--- Push and email carry no health detail and no child's name.
+-- The visit report, lesson report and school year notifications: no health detail and no
+-- student name in the texts listed here.
 --
 -- A push shows on a locked phone and an email leaves Famy, and both read the same
 -- notifications row as the in-app list. So the text is made private where it is written,
--- and the detail stays on the screen the notification opens, after sign-in:
+-- and the detail stays on the screen the notification opens, after sign-in (the visit
+-- report card is on the booking page of the app and of the website):
 --   1. submit_elder_visit_report: a report marked needs_doctor said that the older person
 --      needs a doctor. It now asks for the report to be read now. The type
 --      (elder_visit_report_urgent), the high priority in the payload and the link are the
@@ -12,6 +14,9 @@
 --   3. process_lesson_report_reminders: the learner's first name leaves the tutor's Arabic
 --      title. The English title never had it.
 --   4. advance_student_grades: the child's full name leaves the yearly grade question.
+--
+-- Not changed here, and still carrying a name: the guardian link notifications (the
+-- student's name) and the booking request (the customer's name).
 --
 -- Copy only: no change to who is notified, types, links, checks, money, RLS or grants
 -- (CREATE OR REPLACE keeps the owner and the grants), and past notifications are not
@@ -41,12 +46,12 @@ DECLARE
       'See what the nurse recorded during the visit.',$q$,
       $q$
       CASE WHEN p_general_condition = 'needs_doctor'
-        THEN 'Open the Famy app to read the report and act as soon as possible.'
+        THEN 'Open the report and act as soon as possible.'
         ELSE 'See what the nurse recorded during the visit.' END,$q$,
       '2'],
     ARRAY[v_elder,
       $q$THEN 'الحالة تحتاج طبيبا — راجع تقرير الزيارة'$q$,
-      $q$THEN 'افتح تطبيق فامي لقراءة التقرير واتخاذ ما يلزم في أقرب وقت'$q$,
+      $q$THEN 'افتح التقرير وتصرف في أقرب وقت'$q$,
       '1'],
 
     -- The parent who booked the lesson
@@ -101,7 +106,7 @@ BEGIN
   FOREACH v_patch SLICE 1 IN ARRAY v_patches LOOP
     v_def := pg_get_functiondef(v_patch[1]::regprocedure);
     v_times := v_patch[4]::integer;
-    -- Already applied. Checked first, because one new text contains its old text.
+    -- Already applied: skipped, so a second run does not stop on the missing old text.
     CONTINUE WHEN
       (length(v_def) - length(replace(v_def, v_patch[3], ''))) / length(v_patch[3]) = v_times;
     IF (length(v_def) - length(replace(v_def, v_patch[2], ''))) / length(v_patch[2]) <> v_times THEN

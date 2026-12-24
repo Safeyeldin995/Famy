@@ -118,9 +118,9 @@ describe("elder visit report notification", () => {
       title: "Important visit report: read it now",
       title_en: "Important visit report: read it now",
       title_ar: "تقرير زيارة مهم، اقرأه الآن",
-      body: "Open the Famy app to read the report and act as soon as possible.",
-      body_en: "Open the Famy app to read the report and act as soon as possible.",
-      body_ar: "افتح تطبيق فامي لقراءة التقرير واتخاذ ما يلزم في أقرب وقت",
+      body: "Open the report and act as soon as possible.",
+      body_en: "Open the report and act as soon as possible.",
+      body_ar: "افتح التقرير وتصرف في أقرب وقت",
       deep_link: `/booking/${bookingId}`,
     });
     expect(note.payload.priority).toBe("high");
@@ -217,18 +217,45 @@ describe("private push and email text migration", () => {
   });
 
   it("stops without changing anything when a live function is not the expected version", async () => {
-    await db.exec("BEGIN");
-    try {
-      await db.exec(`DO $$ BEGIN
-        EXECUTE replace(
-          pg_get_functiondef('public.process_lesson_report_reminders()'::regprocedure),
-          'اكتب تقرير', 'نص آخر');
-      END $$;`);
-      await expect(applySql(db, readMigration(MIGRATION))).rejects.toThrow(
-        /private push and email text: .*process_lesson_report_reminders/,
-      );
-    } finally {
-      await db.exec("ROLLBACK");
-    }
+    const patched = await snapshot();
+    // Back to the functions as they are before this migration: its own list, new text to old.
+    const sql = readMigration(MIGRATION);
+    const undo = sql
+      .replace("CONTINUE WHEN", "CONTINUE WHEN false AND")
+      .replaceAll("v_patch[3]", "v_patch[0]")
+      .replaceAll("v_patch[2]", "v_patch[3]")
+      .replaceAll("v_patch[0]", "v_patch[2]");
+    await applySql(db, undo);
+    const unpatched = await snapshot();
+    const bodies = await queryRows<{ name: string; md5: string }>(
+      db,
+      `SELECT proname::text AS name, md5(prosrc) AS md5 FROM pg_proc
+        WHERE pronamespace = 'public'::regnamespace AND proname = ANY($1)`,
+      [Object.keys(FUNCTIONS)],
+    );
+    expect(Object.fromEntries(bodies.map((f) => [f.name, f.md5]))).toEqual({
+      submit_elder_visit_report: "0f75ad9385ddcc76cf86545a121d8486",
+      submit_lesson_report: "3dab7757c57035e8409524e06a58ab56",
+      process_lesson_report_reminders: "7f30c3bf1a8ebff2b2c944bca5c10259",
+      advance_student_grades: "f9e7cb4016167ef087b489d4148859d1",
+    });
+
+    // The last function in the list drifts, so the ones before it are already patched when
+    // the migration stops.
+    await db.exec(`DO $$ BEGIN
+      EXECUTE replace(pg_get_functiondef('public.advance_student_grades()'::regprocedure),
+        'أصبح في', 'نص آخر');
+    END $$;`);
+    const drifted = await snapshot();
+    expect(drifted).not.toEqual(unpatched);
+    await expect(applySql(db, sql)).rejects.toThrow(
+      /private push and email text: .*advance_student_grades/,
+    );
+    expect(await snapshot()).toEqual(drifted);
+
+    // Put back as expected, the same migration goes through.
+    await db.exec(unpatched.map((f) => `${f.def};`).join("\n"));
+    await applySql(db, sql);
+    expect(await snapshot()).toEqual(patched);
   });
 });
