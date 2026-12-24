@@ -116,7 +116,7 @@ beforeAll(async () => {
 }, 60_000);
 afterAll(async () => db?.close());
 beforeEach(async () => {
-  await db.exec("DELETE FROM public.settings");
+  await db.exec("DELETE FROM public.settings; DROP TABLE IF EXISTS public.student_parent_links;");
 });
 
 const REPLACED = { terms: ["3.1", "3.2", "3.3"], privacy: ["3.5", "3.6"] };
@@ -206,6 +206,45 @@ describe("saved terms and privacy: an account is for 18 and over", () => {
     expect(terms.body_en).toContain("3.1 An account is for people aged 18 and over");
     await db.exec(readMigration(MIGRATION));
     expect(await body("content_terms")).toEqual(terms);
+  });
+
+  it("stops while a parent is linked to a student account, and not for an old notice", async () => {
+    await db.exec(`CREATE TABLE public.student_parent_links (status text NOT NULL);
+      INSERT INTO public.student_parent_links VALUES ('notified'), ('linked');`);
+    await save("content_terms", TERMS);
+    await save("content_privacy", PRIVACY);
+    await expect(db.exec(readMigration(MIGRATION))).rejects.toThrow(/nothing was changed/);
+    expect(await body("content_terms")).toEqual(TERMS);
+    expect(await body("content_privacy")).toEqual(PRIVACY);
+
+    await db.exec("DELETE FROM public.student_parent_links WHERE status = 'linked'");
+    await db.exec(readMigration(MIGRATION));
+    expect((await body("content_terms")).body_en).toContain("24 December 2026");
+  });
+
+  it("stops when another line still names the linked parent", async () => {
+    const extra: [keyof Body, string][] = [
+      ["body_ar", "ولي الأمر المرتبط بحسابه"],
+      ["body_ar", "نبلغ ولي أمر الطالب"],
+      ["body_en", "A parent linked to the student can see it"],
+      ["body_en", "We tell the student's parent"],
+    ];
+    for (const [field, line] of extra) {
+      for (const [key, value] of [
+        ["content_terms", TERMS],
+        ["content_privacy", PRIVACY],
+      ] as const) {
+        await db.exec("DELETE FROM public.settings");
+        const changed = { ...value, [field]: `${value[field]}\n${line}` };
+        const other = key === "content_terms" ? "content_privacy" : "content_terms";
+        await save(key, changed);
+        await save(other, key === "content_terms" ? PRIVACY : TERMS);
+        await expect(db.exec(readMigration(MIGRATION)), line).rejects.toThrow(
+          /nothing was changed/,
+        );
+        expect(await body(key), line).toEqual(changed);
+      }
+    }
   });
 
   it("does nothing on a database without the documents", async () => {

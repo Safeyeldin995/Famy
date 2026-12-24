@@ -1,5 +1,9 @@
 import { isFixedPackage, type PackageService } from "@/lib/pricing/servicePackages";
-import { isSupervisionMode, PARENT_ONLINE_SUPERVISION, type SupervisionMode } from "./supervisionMode";
+import {
+  isSupervisionMode,
+  PARENT_ONLINE_SUPERVISION,
+  type SupervisionMode,
+} from "./supervisionMode";
 import { isTutoringCategorySlug } from "../tutoring/teachingCapabilities";
 
 export type RebookNoticeCode =

@@ -144,7 +144,10 @@ it("is what the booking page uses, with the whole family list", () => {
     /useEffect\(\(\) => \{[^}]*isOnlineBooking[^}]*setRecipient\("myself"\)/,
   );
   // The missing confirmation is said, both above the button and at the list.
-  expect(screen.match(/parentConfirmationMissing/g)?.length).toBeGreaterThanOrEqual(4);
+  const [reason] = /bookingDisabledReason\(\{[\s\S]*?\}\)/.exec(screen) ?? [];
+  expect(reason).toMatch(/^\s*parentConfirmationMissing,$/m);
+  const [hint] = /const fieldHintContext = useMemo\(\s*\(\) => \(\{[\s\S]*?\}\)/.exec(screen) ?? [];
+  expect(hint).toMatch(/^\s*parentConfirmationMissing,$/m);
 });
 
 it("leaves a visit at home alone", async () => {

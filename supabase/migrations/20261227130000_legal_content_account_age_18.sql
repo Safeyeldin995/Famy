@@ -23,8 +23,10 @@
 -- line stay as they are.
 --
 -- Each clause must be one line, followed by the next number, and be about the expected
--- subject, and each phrase about the linked parent must be there once; otherwise the migration stops and changes nothing. The replaced text stays in the
--- audit log (trg_audit_settings).
+-- subject, and each phrase about the linked parent must be there once. No other line may name
+-- a linked parent, and no parent may be linked to a student account now, because the new
+-- lesson report clauses would then be untrue. Otherwise the migration stops and changes
+-- nothing. The replaced text stays in the audit log (trg_audit_settings).
 --
 -- A database without these documents is left alone. Safe to run twice.
 
@@ -38,6 +40,12 @@ DECLARE
   v_paragraph text;
   v_phrase record;
 BEGIN
+  IF to_regclass('public.student_parent_links') IS NOT NULL THEN
+    IF EXISTS (SELECT 1 FROM public.student_parent_links WHERE status = 'linked') THEN
+      RAISE EXCEPTION 'A parent is linked to a student account; nothing was changed.';
+    END IF;
+  END IF;
+
   FOR v_field IN
     SELECT * FROM (VALUES
       ('content_terms', 'body_ar', 'آخر تحديث: [^\r\n]*', 'آخر تحديث: 24 ديسمبر 2026'),
@@ -138,6 +146,11 @@ BEGIN
       ] LOOP
         v_text := replace(v_text, E'\n\n' || v_paragraph, '');
       END LOOP;
+    END IF;
+
+    IF v_text ~ '(المرتبط بحساب|ولي أمر الطالب|linked to the student|student''s parent)' THEN
+      RAISE EXCEPTION '% %: another line still names a linked parent; nothing was changed.',
+        v_field.key, v_field.field;
     END IF;
 
     -- Nothing changed: the date stays too.
