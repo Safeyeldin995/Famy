@@ -7,10 +7,11 @@ Use this when completing **App Privacy** in App Store Connect. Canonical store c
 | Category | Examples | Purpose | Third parties |
 | --- | --- | --- | --- |
 | Contact info (Name, Phone Number, Email Address) | Name, phone, email (profile or OAuth) | Account, bookings, OTP sign-in | Firebase Auth (phone), Supabase |
-| Other data (Other Data Types) | Date of birth of an account holder who books an online lesson for themselves (accounts are 18+) | Age eligibility | Supabase |
+| Other data (Other Data Types) | Date of birth of an account holder who books an online lesson for themselves (accounts are 18+), of family members and of providers; gender (family members and providers, and the sign-up choice for the default picture) | Age eligibility, matching care to the person, default picture | Supabase |
 | Location (Precise Location) and Contact info (Physical Address) | Address text and precise coordinates of saved service addresses | Booking fulfillment | Supabase (not sold) |
 | User content (Photos or Videos, Customer Support, Other User Content) | Profile photo, payment proof, provider ID docs, support requests, chat, booking notes | App functionality | Supabase storage |
 | Purchases (Purchase History) | Booking payment history (not card numbers in-app) | Payments | Paymob (hosted checkout) |
+| Financial info (Payment Info) | Providers' payout accounts: account holder's name, bank name and account number or IBAN, wallet number, InstaPay address | Paying providers | Supabase |
 | Health & fitness (Health) | Optional allergies / medical notes for family members | Childcare booking context | Supabase |
 | Diagnostics (Crash Data, Performance Data) | Crash and performance data | App stability | Sentry |
 | Identifiers (User ID, Device ID) | User id, push token | Account, notifications | Supabase, Expo push |

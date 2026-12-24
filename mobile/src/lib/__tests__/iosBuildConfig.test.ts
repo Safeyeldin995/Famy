@@ -69,8 +69,15 @@ describe("iOS privacy manifest", () => {
         "NSPrivacyCollectedDataTypePreciseLocation",
         "NSPrivacyCollectedDataTypeHealth",
         "NSPrivacyCollectedDataTypeCrashData",
+        // Provider payout accounts (payoutQueries.ts).
+        "NSPrivacyCollectedDataTypePaymentInfo",
+        // Gender and date of birth: Apple has no type of their own for them.
+        "NSPrivacyCollectedDataTypeOtherDataTypes",
       ]),
     );
+    const labels = readFileSync(join(mobileRoot, "store/apple-privacy.md"), "utf8");
+    expect(labels).toContain("Financial info (Payment Info)");
+    expect(labels).toMatch(/Other Data Types\).*[Gg]ender/);
     for (const type of collected) {
       expect(type.NSPrivacyCollectedDataTypeTracking).toBe(false);
       expect(type.NSPrivacyCollectedDataTypePurposes).not.toHaveLength(0);

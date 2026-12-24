@@ -1,5 +1,5 @@
 import * as Sentry from "@sentry/react-native";
-import { scrubMobileSentryEvent, type SentryLikeEvent } from "./sentryScrub";
+import { scrubMobileBreadcrumb, scrubMobileSentryEvent, type SentryLikeEvent } from "./sentryScrub";
 
 let initialized = false;
 
@@ -19,6 +19,12 @@ export function initMobileSentry(): void {
     beforeSend: (event, _hint) => scrubMobileSentryEvent(event as SentryLikeEvent) as typeof event,
     beforeSendTransaction: (event, _hint) =>
       scrubMobileSentryEvent(event as SentryLikeEvent) as typeof event,
+    // Native crashes skip beforeSend; this cleans what they carry from JavaScript.
+    beforeBreadcrumb: scrubMobileBreadcrumb,
+    // iOS only: breadcrumbs that the native SDK records itself, so nothing here can clean them.
+    // Requests with their full query (signed file links), and screen titles (a child's name).
+    enableNetworkBreadcrumbs: false,
+    enableAutoBreadcrumbTracking: false,
     enableAutoSessionTracking: true,
     tracesSampleRate: __DEV__ ? 1 : 0.1,
   });
