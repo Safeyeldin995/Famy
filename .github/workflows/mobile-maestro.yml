@@ -150,8 +150,9 @@ jobs:
             # install (pending sign-in with a nonce) and 27-oauth-callback-session, right
             # after it, opens the callback link with that nonce and signs the customer in;
             # 28 needs that session (a bare link must not replace it); 11 signs in again with the phone, and 14-19, 21-23
-            # reuse that session; the provider (20) and the new sign-up (12, 13) come last.
-            all="10-first-run 27-oauth-browser-start 27-oauth-callback-session 28-oauth-callback-no-pending 11-sign-in-leading-zero 14-four-doors 15-booking-back-button 16-cancel-shows-fee 17-payment-screen 18-online-room 19-notification-settings 22-babysitting-two-children 23-add-child 24-elder-care-booking 25-review-pay-promo 21-help-report-problem 20-provider-screens 12-sign-up-phone 13-sign-up-code 26-provider-apply"
+            # reuse that session; 30 switches the language in it, 31 and 32 need a signed-out
+            # app; the provider (20) and the new sign-up (12, 13) come last, each signing in again.
+            all="10-first-run 27-oauth-browser-start 27-oauth-callback-session 28-oauth-callback-no-pending 11-sign-in-leading-zero 14-four-doors 15-booking-back-button 16-cancel-shows-fee 17-payment-screen 18-online-room 19-notification-settings 22-babysitting-two-children 23-add-child 24-elder-care-booking 25-review-pay-promo 21-help-report-problem 30-language-signed-in 31-language-signed-out 32-language-arabic-phone 20-provider-screens 12-sign-up-phone 13-sign-up-code 26-provider-apply"
             # Real pushes through Expo and FCM. Each flow needs the one before it.
             push="29-push-register 29-push-killed 29-push-background 29-push-open 29-push-receipts"
           else

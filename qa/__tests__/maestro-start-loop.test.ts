@@ -47,6 +47,11 @@ case "$*" in
   "shell dumpsys platform_compat")
     echo "ChangeId(1356348460; name=OTHER; packageOverrides={com.famy.app=true})"
     [ -n "\${NO_COMPAT:-}" ] || echo "ChangeId(135634846; name=GWP_ASAN; disabled; packageOverrides={com.famy.app=true}; rawOverrides={com.famy.app=true})" ;;
+  "shell cmd locale set-app-locales com.famy.app --user 0 --locales "*) echo "\${@: -1}" > "$S/locale" ;;
+  "shell cmd locale set-app-locales com.famy.app --user 0") : > "$S/locale" ;;
+  "shell cmd locale get-app-locales com.famy.app --user 0")
+    [ -z "\${LOSE_LOCALE:-}" ] || { [ -f "$S/asked" ] && : > "$S/locale"; touch "$S/asked"; }
+    echo "Locales for com.famy.app for user 0 are [$(cat "$S/locale")]" ;;
   "shell am compat enable"*) touch "$S/gwp" ;;
   "shell cat /proc/4242/maps")
     [ -z "\${NO_MAPS:-}" ] || exit 1
@@ -67,11 +72,11 @@ function run(flow: string, env: Record<string, string> = {}) {
   // Reading the screen never ends; a normal flow fails like a frozen app.
   exe(
     "maestro",
-    `#!/bin/bash\ncase "$*" in *read-screen*|*slow*) /bin/sleep 30 ;; *--version*) echo 2 ;; *) echo "Element not found"; exit 1 ;; esac\n`,
+    `#!/bin/bash\ncase "$*" in *read-screen*|*slow*) /bin/sleep 30 ;; *--version*) echo 2 ;; *32-language*) echo "language $(cat "$FAKE_STATE/locale")" ;; *) echo "Element not found"; exit 1 ;; esac\n`,
   );
   exe("sleep", "#!/bin/sh\nexit 0\n");
   fs.writeFileSync(path.join(dir, "app.apk"), "");
-  for (const f of ["a-flow", "slow"])
+  for (const f of ["a-flow", "slow", "32-language-arabic-phone"])
     fs.writeFileSync(path.join(dir, `flows/${f}.yaml`), "appId: x");
   const out = path.join(dir, "out");
   const result = spawnSync(
@@ -295,6 +300,30 @@ describe("a failed flow", () => {
   }, 30_000);
 });
 
+describe("the flow on an Arabic phone", () => {
+  const flow = "32-language-arabic-phone";
+  it("sets the language on a clean app, keeps it for the flow and takes it back", () => {
+    const { status, calls, read } = run(flow);
+    expect(status).toBe(0);
+    expect(read(`${flow}/maestro.log`)).toContain("language ar-EG");
+    expect(calls.match(/^shell (pm clear|cmd locale set).*$/gm)).toEqual([
+      "shell pm clear com.famy.app",
+      "shell cmd locale set-app-locales com.famy.app --user 0 --locales ar-EG",
+      "shell cmd locale set-app-locales com.famy.app --user 0",
+    ]);
+  }, 30_000);
+
+  it("fails when Android did not keep the language, because it then proves nothing", () => {
+    const { status, read } = run(flow, { LOSE_LOCALE: "1" });
+    expect(status).toBe(1);
+    expect(read("results.tsv")).toContain("the phone's language is not Arabic for the app");
+  }, 30_000);
+
+  it("no other flow touches the language", () => {
+    expect(run("a-flow").calls).not.toContain("cmd locale");
+  }, 30_000);
+});
+
 describe("choosing flows in mobile-maestro.yml", () => {
   const workflow = fs.readFileSync(".github/workflows/mobile-maestro.yml", "utf8");
   const step = workflow.split("- name: Choose flows")[1].split("# ---- Local backend")[0];
@@ -330,5 +359,11 @@ describe("choosing flows in mobile-maestro.yml", () => {
       expect(env).toContain("LOCAL_BACKEND=1");
     }
     expect(choose("all", "qa").env).not.toContain("LOCAL_BACKEND");
+  });
+
+  it("switches the language in the customer's session, and signs in again after it", () => {
+    expect(choose("all").env).toContain(
+      " 21-help-report-problem 30-language-signed-in 31-language-signed-out 32-language-arabic-phone 20-provider-screens ",
+    );
   });
 });

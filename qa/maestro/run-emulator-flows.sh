@@ -14,6 +14,7 @@
 # 29-push-* prove one real push per app state (see push_deliver); they need the
 # push worker of the local stack, and 29-push-receipts is a server check, not a
 # Maestro flow.
+# 32-language-arabic-phone runs with the phone's language set to Arabic (arabic_phone).
 # "start-loop" counts the starts that freeze on the splash; "start-loop-gwp" does
 # it with Android's heap sampler on in every start (start-loop.sh).
 # A failed flow whose app still runs also gets a thread dump (thread-dump.sh).
@@ -66,6 +67,8 @@ if [ "$DRY_RUN" != "1" ]; then
   # responding" while it settles. Those system dialogs sit on top of the app
   # and hide every element, so hide them; app crashes still show up in logcat.
   adb shell settings put global hide_error_dialogs 1 || true
+  # Keep the whole log of a flow: crashes and reloads are read from it afterwards.
+  adb logcat -G 16M || true
   log "letting the home screen settle (45 s)"
   sleep 45
   adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1 || true
@@ -102,6 +105,24 @@ push_e2e() { (cd "$ROOT" && node qa/local-ci/push-e2e.mjs "$@"); }
 # The notifications of the app that are on the tray now (keys only, no content).
 app_notifications() { adb shell cmd notification list | tr -d '\r' | grep -F "|$APP_ID|"; }
 app_pid() { adb shell pidof "$APP_ID" | tr -d '\r'; }
+
+# React Native asks Android for the app's first language (I18nUtil.kt, resources.configuration)
+# to tell a right-to-left phone. This sets it for our app alone (Android 13+), so nothing has to
+# restart and no other flow changes. On a clean app, because clearing the data drops it.
+app_language() { adb shell cmd locale get-app-locales "$APP_ID" --user 0 | tr -d '\r'; }
+arabic_phone() {
+  adb shell pm clear "$APP_ID"
+  # Android hears that the data was cleared, and drops the language, a moment later.
+  sleep 5
+  adb shell cmd locale set-app-locales "$APP_ID" --user 0 --locales ar-EG
+  still_arabic
+}
+still_arabic() {
+  case "$(app_language)" in
+    *ar-EG*) echo "[language] $(app_language)" ;;
+    *) echo "Failed: the phone's language is not Arabic for the app: $(app_language)"; return 1 ;;
+  esac
+}
 
 # What the seeded provider writes; the tap must open the conversation that shows it.
 push_message() {
@@ -292,12 +313,15 @@ for flow in "${FLOWS[@]}"; do
     if [ -n "$(push_message "$flow")" ]; then
       push_deliver "$flow" "$dir/notification-shade.png" || exit 1
     fi
+    if [ "$flow" = "32-language-arabic-phone" ]; then arabic_phone || exit 1; fi
     cd "$dir" && timeout -k 15 "$FLOW_LIMIT" maestro test "${extra_env[@]}" \
       --format junit --output "$dir/junit.xml" \
       --test-output-dir "$dir/maestro-output" \
       "$file" || exit
     # The flow is done; now the app must also have saved its token on the server.
     if [ "$flow" = "29-push-register" ]; then push_e2e wait-token || exit; fi
+    # Without Arabic to the end the flow only repeated 31.
+    if [ "$flow" = "32-language-arabic-phone" ]; then still_arabic || exit 1; fi
   ) > "$dir/maestro.log" 2>&1
   status=$?
   secs=$(( $(date +%s) - start ))
@@ -327,6 +351,9 @@ for flow in "${FLOWS[@]}"; do
     fi
   fi
 
+  # Back to the phone's own language (no --locales).
+  if [ "$flow" = "32-language-arabic-phone" ]; then adb shell cmd locale set-app-locales "$APP_ID" --user 0 || true; fi
+
   hide_push_tokens "$dir"
 
   # Keep the minted tokens out of the uploaded artifact (Maestro logs the link).
@@ -337,8 +364,11 @@ for flow in "${FLOWS[@]}"; do
   done
 
   note=""
+  case "$flow" in
+    3[012]-language-*) note="reloads: $(grep -c 'getOrCreateReloadTask(): Starting React Native reload' "$dir/logcat.txt"). " ;;
+  esac
   if [ -s "$dir/crashes.txt" ]; then
-    note="crash: $(head -1 "$dir/crashes.txt" | cut -c1-160)"
+    note="${note}crash: $(head -1 "$dir/crashes.txt" | cut -c1-160)"
     log "CRASH in $flow: $note"
     any_failed=1
   fi
