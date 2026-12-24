@@ -287,13 +287,19 @@ jobs:
           ls -lh "$apk_path"
 
       # Android's heap sampler froze the app on the splash (mobile/plugins/withGwpAsanOff.js). 0 = never.
-      # Ad consent is off in mobile/firebase.json; mobile/plugins/withoutUnusedServices.js removes the typed services.
+      # Ad consent is off in mobile/firebase.json (all three entries must be there: a missing one turns nothing off);
+      # mobile/plugins/withoutUnusedServices.js removes the typed services.
       - name: Check the Android manifest (heap sampler, ad consent, unused services)
         run: |
           aapt2="$(find "$ANDROID_HOME/build-tools" -name aapt2 | sort -V | tail -1)"
-          modes="$("$aapt2" dump xmltree --file AndroidManifest.xml "$apk_path" | sed -n 's/.*:gwpAsanMode([^)]*)=//p')"
+          manifest="$("$aapt2" dump xmltree --file AndroidManifest.xml "$apk_path")"
+          modes="$(sed -n 's/.*:gwpAsanMode([^)]*)=//p' <<< "$manifest")"
           [ "$modes" = "0" ] || { echo "::error::The APK's manifest must have android:gwpAsanMode=\"never\" (found: ${modes:-nothing})."; exit 1; }
-          ! "$aapt2" dump xmltree --file AndroidManifest.xml "$apk_path" | tr -d '\n' | grep -oE 'foregroundServiceType[^ ]+|allow_ad_[a-z_]+"\) +A: [^ ]+=true' || { echo "::error::The APK's manifest must have ad consent off and no foreground service with a type (found above)."; exit 1; }
+          ! grep -oE 'foregroundServiceType[^ ]+' <<< "$manifest" || { echo "::error::The APK's manifest must have no foreground service with a type (found above)."; exit 1; }
+          for consent in storage user_data personalization_signals; do
+            values="$(tr -d '\n' <<< "$manifest" | sed -nE "s/.*\"google_analytics_default_allow_ad_$consent\"\) +A: [^ ]+:value\([^)]*\)=([^ ]+).*/\1/p")"
+            [ "$values" = "false" ] || { echo "::error::The APK's manifest must have ad consent off: google_analytics_default_allow_ad_$consent is ${values:-missing}."; exit 1; }
+          done
 
       # A reload closed AsyncStorage's database during a read and crashed the app
       # (mobile/scripts/patch-async-storage-close.mjs). The built method must call nothing.

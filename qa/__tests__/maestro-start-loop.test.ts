@@ -15,12 +15,19 @@ const bash = (script: string, env: Record<string, string> = {}) =>
   spawnSync("bash", ["-c", script], { encoding: "utf8", env: { ...process.env, ...env } });
 
 // A phone that freezes on the starts named in FREEZE, refuses root with NO_ROOT, reloads
-// without the storage reads on the starts named in NO_STRESS and adds LOG_AFTER to the log
-// of every start that showed the app.
+// without the storage reads on the starts named in NO_STRESS, reloads twice but reads once on
+// those in TWICE and adds LOG_AFTER to the log of every start that showed the app. The log of
+// a normal flow has RELOADS reloads.
 const FAKE_ADB = `#!/usr/bin/env bash
 S="$FAKE_STATE"; echo "$*" >> "$S/calls"
 n="$(cat "$S/n" 2>/dev/null || echo 0)"
 frozen() { [[ " \${FREEZE:-} " == *" $n "* ]]; }
+# React Native writes about 12 lines with this name for one reload.
+reload() {
+  for step in "" ": Starting React Native reload" ": Destroying ReactContext"; do
+    echo "$1 2 2 W unknown:BridgelessReact: ReactHost{0}.getOrCreateReloadTask()$step"
+  done
+}
 case "$*" in
   "root") [ -n "\${NO_ROOT:-}" ] || touch "$S/root" ;;
   "unroot") rm -f "$S/root" ;;
@@ -39,7 +46,8 @@ case "$*" in
     frozen && exit 0
     if [ "$(cat "$S/now")" = clean ]; then
       [[ " \${NO_STRESS:-} " == *" $n "* ]] || echo "101.900 4242 4250 I ReactNativeJS: [famy-ci-local] reload stress: \${READS:-30} storage reads started"
-      echo "102.000 2 2 W unknown:BridgelessReact: ReactHost{0}.getOrCreateReloadTask()"
+      reload 102.000
+      [[ " \${TWICE:-} " != *" $n "* ]] || reload 102.200
       echo '102.500 2 2 I ReactNativeJS: Running "main"'
     fi
     echo "104.000 1 1 I ActivityTaskManager: Displayed com.famy.app/.MainActivity for user 0: +4s0ms"
@@ -57,11 +65,20 @@ case "$*" in
     [ -z "\${NO_MAPS:-}" ] || exit 1
     echo "7000-8000 r-xp 00000000 fe:00 1 /apex/com.android.runtime/lib64/bionic/libc.so"
     if [ -f "$S/gwp" ] && [ -z "\${NEVER:-}" ]; then echo "9000-a000 ---p 00000000 00:00 0 [anon:GWP-ASan Guard Page]"; fi ;;
-  "logcat -d") echo "ExponentPushToken[secret-one] and dQw4:APA91bSecretTwo ExpoPushToken%5Bsecret-3%5D dQw4%3AAPA91bSecretFour" ;;
+  "logcat -d")
+    for ((i = 0; i < \${RELOADS:-0}; i++)); do reload "12-24 13:54:53.183"; done
+    echo "ExponentPushToken[secret-one] and dQw4:APA91bSecretTwo ExpoPushToken%5Bsecret-3%5D dQw4%3AAPA91bSecretFour" ;;
   "shell debuggerd -b"*) echo '"main" sysTid=4242' ;;
 esac
 exit 0
 `;
+
+/** How often each of them must reload the app. */
+const LANGUAGE_FLOWS = {
+  "30-language-signed-in": 2,
+  "31-language-signed-out": 5,
+  "32-language-arabic-phone": 4,
+};
 
 function run(flow: string, env: Record<string, string> = {}) {
   const dir = tmp();
@@ -69,14 +86,15 @@ function run(flow: string, env: Record<string, string> = {}) {
   const exe = (name: string, text: string) =>
     fs.writeFileSync(path.join(dir, "bin", name), text, { mode: 0o755 });
   exe("adb", FAKE_ADB);
-  // Reading the screen never ends; a normal flow fails like a frozen app.
+  // Reading the screen never ends; a normal flow fails like a frozen app. The language flows
+  // pass, and with SIGNS_IN they go through the first run, as the screenshots show.
   exe(
     "maestro",
-    `#!/bin/bash\ncase "$*" in *read-screen*|*slow*) /bin/sleep 30 ;; *--version*) echo 2 ;; *32-language*) echo "language $(cat "$FAKE_STATE/locale")" ;; *) echo "Element not found"; exit 1 ;; esac\n`,
+    `#!/bin/bash\ncase "$*" in *read-screen*|*slow*) /bin/sleep 30 ;; *--version*) echo 2 ;; *-language-*) echo "language $(cat "$FAKE_STATE/locale" 2>/dev/null)"; [ -z "$SIGNS_IN" ] || { mkdir -p "maestro-output/a run/shots"; touch "maestro-output/a run/shots/onboarding-1.png"; } ;; *) echo "Element not found"; exit 1 ;; esac\n`,
   );
   exe("sleep", "#!/bin/sh\nexit 0\n");
   fs.writeFileSync(path.join(dir, "app.apk"), "");
-  for (const f of ["a-flow", "slow", "32-language-arabic-phone"])
+  for (const f of ["a-flow", "slow", ...Object.keys(LANGUAGE_FLOWS)])
     fs.writeFileSync(path.join(dir, `flows/${f}.yaml`), "appId: x");
   const out = path.join(dir, "out");
   const result = spawnSync(
@@ -215,16 +233,23 @@ describe("start-loop", () => {
 });
 
 describe("start-loop with the storage reads of a reload", () => {
-  it.each([{ NO_STRESS: "2 3" }, { READS: "0" }])(
-    "shows a reload without them: %j",
-    (env) => {
+  it.each([
+    { env: { NO_STRESS: "2 3" }, without: 2 },
+    { env: { READS: "0" }, without: 3 },
+    // One of its two reloads had them: that is not enough.
+    { env: { TWICE: "2" }, without: 1 },
+  ])(
+    "fails when an app that works reloads without them: $env",
+    ({ env, without }) => {
       const loop = run("start-loop", { START_LOOP_STARTS: "4", ...env });
       const missing = loop.stdout.match(/^\S+ \S+ start \d+ .* stress=missing: ok/gm);
+      expect(missing).toHaveLength(without);
       // Start 4 is a warm one: nothing reloads there.
-      expect(missing).toHaveLength("READS" in env ? 3 : 2);
       expect(loop.stdout).toMatch(/start 4 warm .* stress=-: ok/);
-      expect(loop.stdout).toContain(`reload stress on ${"READS" in env ? 0 : 1} of 3 reloads`);
-      expect(loop.status).toBe(0);
+      expect(loop.stdout).toContain(`reload stress on ${3 - without} of 3 reloads`);
+      expect(loop.stdout).toContain(`ERROR: ${without} starts reloaded without the storage reads`);
+      expect(loop.status).toBe(1);
+      expect(loop.read("results.tsv")).toMatch(/^start-loop\tfailed\t/);
     },
     30_000,
   );
@@ -300,10 +325,43 @@ describe("a failed flow", () => {
   }, 30_000);
 });
 
+describe("the language flows count the reloads", () => {
+  const flows = Object.entries(LANGUAGE_FLOWS);
+  it.each(flows)(
+    "%s passes with %i, and with no other number",
+    (flow, reloads) => {
+      const right = run(flow, { RELOADS: `${reloads}` });
+      expect(right.read("results.tsv")).toMatch(
+        new RegExp(`^${flow}\tpassed .*\treloads: ${reloads} of ${reloads}\\.`),
+      );
+      expect(right.status).toBe(0);
+      // 32 with the 5 reloads of 31: the app never got the Arabic language.
+      for (const wrong of [0, reloads - 1, reloads + 1]) {
+        const result = run(flow, { RELOADS: `${wrong}` });
+        expect(result.status, `${wrong} reloads`).toBe(1);
+        expect(result.read("results.tsv")).toContain(
+          `\tFailed: the app reloaded ${wrong} times instead of ${reloads} `,
+        );
+      }
+    },
+    60_000,
+  );
+
+  it("30 also expects the 3 of the first run when it had to sign in itself", () => {
+    const flow = "30-language-signed-in";
+    expect(run(flow, { SIGNS_IN: "1", RELOADS: "5" }).status).toBe(0);
+    expect(run(flow, { SIGNS_IN: "1", RELOADS: "2" }).status).toBe(1);
+  }, 30_000);
+
+  it("no other flow is judged by them", () => {
+    expect(run("a-flow", { RELOADS: "3" }).read("results.tsv")).not.toContain("reload");
+  }, 30_000);
+});
+
 describe("the flow on an Arabic phone", () => {
   const flow = "32-language-arabic-phone";
   it("sets the language on a clean app, keeps it for the flow and takes it back", () => {
-    const { status, calls, read } = run(flow);
+    const { status, calls, read } = run(flow, { RELOADS: "4" });
     expect(status).toBe(0);
     expect(read(`${flow}/maestro.log`)).toContain("language ar-EG");
     expect(calls.match(/^shell (pm clear|cmd locale set).*$/gm)).toEqual([
@@ -314,7 +372,7 @@ describe("the flow on an Arabic phone", () => {
   }, 30_000);
 
   it("fails when Android did not keep the language, because it then proves nothing", () => {
-    const { status, read } = run(flow, { LOSE_LOCALE: "1" });
+    const { status, read } = run(flow, { LOSE_LOCALE: "1", RELOADS: "4" });
     expect(status).toBe(1);
     expect(read("results.tsv")).toContain("the phone's language is not Arabic for the app");
   }, 30_000);

@@ -1,7 +1,8 @@
 # The language switch both ways on the login screen. Starts and ends there in Arabic.
 # Only this screen shows the direction React Native really has (the customer screens
-# take theirs from the chosen language), so the side of the language button proves that
-# the app reloaded in the new direction: right for English, left for Arabic.
+# take theirs from the chosen language): the language button is on the right in English and
+# on the left in Arabic. That does not prove a reload, because on Android the layout can turn
+# without one; run-emulator-flows.sh counts the reloads.
 appId: com.famy.app
 ---
 - extendedWaitUntil:
