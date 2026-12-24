@@ -14,6 +14,15 @@ import type { AccountDeletionCheck } from "@/lib/account/accountDeletion.types";
 import { currentLang } from "@/lib/i18n";
 import { formatEGP } from "@/lib/format";
 
+/** Reasons with their own message below; any other one gets the general message. */
+const REASONS_WITH_OWN_TEXT = [
+  "active_bookings",
+  "funds_owed_to_user",
+  "unpaid_balance",
+  "admin",
+  "not_authenticated",
+];
+
 export function AccountDeletionScreen({
   backTo,
   supportTo = "/help",
@@ -146,13 +155,17 @@ export function AccountDeletionScreen({
           </p>
         ) : null}
 
-        {!loadingCheck && blockedReason === "under_review" ? (
+        {!loadingCheck && blockedReason && !REASONS_WITH_OWN_TEXT.includes(blockedReason) ? (
           <>
             <p
               role="alert"
               className="rounded-2xl border border-destructive/30 bg-destructive/5 p-4 text-pro-13 font-semibold text-destructive"
             >
-              {t("accountDeletion.blockedUnderReview")}
+              {t(
+                blockedReason === "under_review"
+                  ? "accountDeletion.blockedUnderReview"
+                  : "accountDeletion.blockedOther",
+              )}
             </p>
             <SecondaryButton onClick={() => nav({ to: supportTo })}>
               {t("bookingUx.contactSupport")}
@@ -222,7 +235,7 @@ export function AccountDeletionScreen({
 
         {errorKey ? (
           <p role="alert" className="text-pro-13 font-semibold text-destructive">
-            {t(errorKey)}
+            {t([errorKey, "accountDeletion.errors.deletion_blocked"])}
           </p>
         ) : null}
 

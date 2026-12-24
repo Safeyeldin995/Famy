@@ -493,6 +493,7 @@ export function AdminReportsUgc() {
               : t("admin.reportsUgc.notesPlaceholder")
           }
           busy={busy}
+          maxLength={2000}
           onClose={() => (!busy ? setSheet(null) : undefined)}
           onConfirm={(notes) => {
             if (sheet.kind === "unblock" && sheet.blockId) {

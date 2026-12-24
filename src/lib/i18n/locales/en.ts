@@ -2789,6 +2789,7 @@ const en = {
     blockedActiveBookings: "Finish or cancel your upcoming bookings first.",
     blockedUnderReview:
       "The account cannot be deleted now because a request is under review. Contact support",
+    blockedOther: "The account cannot be deleted right now. Contact support",
     blockedAdmin: "Admin accounts cannot be deleted from the app. Contact engineering support.",
     confirmWord: "DELETE",
     typeConfirm: "Type {{word}} to confirm",
@@ -2803,6 +2804,7 @@ const en = {
       funds_owed_to_user:
         "Famy still owes you money. Contact support before deleting your account.",
       active_bookings: "Finish or cancel your upcoming bookings first.",
+      deletion_blocked: "The account cannot be deleted right now. Contact support",
       under_review:
         "The account cannot be deleted now because a request is under review. Contact support",
       admin_not_allowed: "Admin accounts cannot be deleted from the app.",

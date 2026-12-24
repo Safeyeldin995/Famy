@@ -16,6 +16,16 @@ import { Check } from "lucide-react-native";
 
 type DeletionCheck = { ok: boolean; reason?: string; wallet_forfeit_amount?: number };
 
+/** Reasons with their own message below; any other one gets the general message. */
+const REASONS_WITH_OWN_TEXT = [
+  "active_bookings",
+  "funds_owed_to_user",
+  "unpaid_balance",
+  "admin",
+  "not_authenticated",
+  "check_failed",
+];
+
 function leaveTo(backTo: Href) {
   if (router.canGoBack()) router.back();
   else router.navigate(backTo);
@@ -147,9 +157,15 @@ export default function DeleteAccountScreen({
       {blockedReason === "unpaid_balance" ? (
         <Text tone="danger">{t("accountDeletion.blockedUnpaid")}</Text>
       ) : null}
-      {blockedReason === "under_review" ? (
+      {blockedReason && !REASONS_WITH_OWN_TEXT.includes(blockedReason) ? (
         <>
-          <Text tone="danger">{t("accountDeletion.blockedUnderReview")}</Text>
+          <Text tone="danger">
+            {t(
+              blockedReason === "under_review"
+                ? "accountDeletion.blockedUnderReview"
+                : "accountDeletion.blockedOther",
+            )}
+          </Text>
           <Button
             variant="secondary"
             label={t("bookingUx.contactSupport")}
@@ -223,7 +239,7 @@ export default function DeleteAccountScreen({
           </Text>
         </>
       ) : null}
-      {errorKey ? <Text tone="danger">{t(errorKey)}</Text> : null}
+      {errorKey ? <Text tone="danger">{t([errorKey, "accountDeletion.errors.deletion_blocked"])}</Text> : null}
       <Button
         style={{ backgroundColor: colors.destructive }}
         label={busy ? t("accountDeletion.deleting") : t("accountDeletion.deleteButton")}

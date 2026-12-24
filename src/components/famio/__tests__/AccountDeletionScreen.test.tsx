@@ -7,7 +7,7 @@ import ar from "@/lib/i18n/locales/ar";
 const checkState = vi.hoisted(() => ({
   check: { ok: false, reason: "active_bookings" } as
     | { ok: true }
-    | { ok: false; reason: "active_bookings" | "under_review" | "admin" | "not_authenticated" },
+    | { ok: false; reason: "active_bookings" | "under_review" | "admin" | "something_new" | "not_authenticated" },
 }));
 
 const navigate = vi.hoisted(() => vi.fn());
@@ -77,6 +77,16 @@ describe("AccountDeletionScreen blocked state", () => {
     ).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Contact support" }));
     expect(navigate).toHaveBeenCalledWith({ to: "/pro/support" });
+  });
+
+  it("shows a general message with a way to support for a reason it does not know", async () => {
+    checkState.check = { ok: false, reason: "something_new" };
+    render(<AccountDeletionScreen backTo="/profile" />);
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "The account cannot be deleted right now. Contact support",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Contact support" }));
+    expect(navigate).toHaveBeenCalledWith({ to: "/help" });
   });
 
   it("allows delete only after typing the confirmation word when eligible", async () => {

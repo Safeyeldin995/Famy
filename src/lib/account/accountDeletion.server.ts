@@ -122,6 +122,25 @@ export async function finalizeDeletedAuthUser(
   if (error) throw error;
 }
 
+const BLOCKED_REASONS = [
+  "active_bookings",
+  "unpaid_balance",
+  "funds_owed_to_user",
+  "under_review",
+] as const;
+
+/** The API answer for a reason account_deletion_check gives. */
+function blockedDeletion(reason = "not_authenticated") {
+  if (reason === "not_authenticated") {
+    return { ok: false as const, error: "unauthorized", status: 401 };
+  }
+  if (reason === "admin") {
+    return { ok: false as const, error: "admin_not_allowed", status: 403 };
+  }
+  const known = BLOCKED_REASONS.some((item) => item === reason);
+  return { ok: false as const, error: known ? reason : "deletion_blocked", status: 409 };
+}
+
 export async function runAccountDeletion(params: {
   supabaseUser: SupabaseClient<Database>;
   supabaseAdmin: ServiceSupabase & AdminAuthClient;
@@ -146,23 +165,7 @@ export async function runAccountDeletion(params: {
   }
 
   if (!check?.ok) {
-    const reason = check?.reason ?? "not_authenticated";
-    if (reason === "not_authenticated") {
-      return { ok: false, error: "unauthorized", status: 401 };
-    }
-    if (reason === "admin") {
-      return { ok: false, error: "admin_not_allowed", status: 403 };
-    }
-    if (reason === "unpaid_balance") {
-      return { ok: false, error: "unpaid_balance", status: 409 };
-    }
-    if (reason === "funds_owed_to_user") {
-      return { ok: false, error: "funds_owed_to_user", status: 409 };
-    }
-    if (reason === "under_review") {
-      return { ok: false, error: "under_review", status: 409 };
-    }
-    return { ok: false, error: "active_bookings", status: 409 };
+    return blockedDeletion(check?.reason);
   }
 
   const { data: anonymized, error: anonymizeError } = await params.supabaseAdmin.rpc(
@@ -176,6 +179,12 @@ export async function runAccountDeletion(params: {
     console.error("[account.delete] anonymize failed");
     if (anonymizeError.message?.includes("wallet_forfeit_confirm_required")) {
       return { ok: false, error: "wallet_forfeit_confirm_required", status: 409 };
+    }
+    if (anonymizeError.message?.includes("account_deletion_blocked")) {
+      // Something changed after the check above: ask again for the reason.
+      const { data } = await params.supabaseUser.rpc("account_deletion_check");
+      const latest = data as AccountDeletionCheck | null;
+      if (latest && !latest.ok) return blockedDeletion(latest.reason);
     }
     return { ok: false, error: "deletion_failed", status: 500 };
   }

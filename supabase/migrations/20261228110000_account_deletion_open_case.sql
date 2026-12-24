@@ -6,10 +6,14 @@
 --   provider_incidents           open, investigating      -> the provider
 --   ugc_reports                  open                     -> author of the message or review,
 --                                                            or the other side of the chat
+--     A review counts when its own provider reported it. A subject counts once
+--     per reporter: after that report is closed, a new one does not count. Every
+--     report still reaches the admin queue.
 --   disputes                     open, info_requested     -> both booking parties
 --   online_lesson_issue_reports  open, category behavior  -> the other side of the lesson
 -- Everything else (support tickets, no-show reports, lesson absence or
--- connection reports, closed cases) does not count.
+-- connection reports, closed cases) does not count. While the booking itself is
+-- still active or disputed, the reason stays active_bookings, as before.
 --
 -- Closing the case in the admin pages lifts the guard at once:
 --   /admin/reports-ugc (content reports and provider incidents), /admin/cases
@@ -45,13 +49,28 @@ AS $$
       LEFT JOIN public.messages m ON m.id = r.message_id
       LEFT JOIN public.conversations c ON c.id = r.conversation_id
       LEFT JOIN public.reviews rv ON rv.id = r.review_id
+      LEFT JOIN public.providers rp ON rp.id = rv.provider_id
       WHERE r.status = 'open'
         AND r.reported_by <> p_user_id
         AND CASE r.subject_type
               WHEN 'chat_message' THEN m.sender_id = p_user_id
               WHEN 'chat_thread' THEN p_user_id IN (c.customer_id, c.provider_user_id)
               WHEN 'review' THEN rv.customer_id = p_user_id
+                AND r.reporter_role = 'provider'
+                AND rp.profile_id = r.reported_by
             END
+        AND NOT EXISTS (
+          SELECT 1
+          FROM public.ugc_reports earlier
+          WHERE earlier.reported_by = r.reported_by
+            AND earlier.subject_type = r.subject_type
+            AND earlier.status <> 'open'
+            AND CASE r.subject_type
+                  WHEN 'chat_message' THEN earlier.message_id = r.message_id
+                  WHEN 'chat_thread' THEN earlier.conversation_id = r.conversation_id
+                  WHEN 'review' THEN earlier.review_id = r.review_id
+                END
+        )
     )
     OR EXISTS (
       SELECT 1
@@ -91,14 +110,15 @@ BEGIN
   FOR v_patch IN
     SELECT * FROM (VALUES
       ('public.account_deletion_check()',
-$t$  IF public.account_deletion_has_active_bookings(v_uid) THEN
+$t$    RETURN jsonb_build_object('ok', false, 'reason', 'active_bookings');
+  END IF;
 $t$,
-$t$  -- Before active bookings: a disputed booking counts as active, too.
+$t$    RETURN jsonb_build_object('ok', false, 'reason', 'active_bookings');
+  END IF;
+
   IF public.account_deletion_has_open_case(v_uid) THEN
     RETURN jsonb_build_object('ok', false, 'reason', 'under_review');
   END IF;
-
-  IF public.account_deletion_has_active_bookings(v_uid) THEN
 $t$),
       ('public.anonymize_account(uuid,boolean)',
 $t$  IF public.account_deletion_has_active_bookings(p_user_id) THEN
@@ -123,7 +143,13 @@ END
 $do$;
 
 -- ---------------------------------------------------------------------------
--- 3. Provider incidents had no way to be closed from the admin pages.
+-- 3. Provider incidents: read and closed by admins only.
+DROP POLICY IF EXISTS "incidents visible to admin and provider" ON public.provider_incidents;
+DROP POLICY IF EXISTS "admins read incidents" ON public.provider_incidents;
+CREATE POLICY "admins read incidents" ON public.provider_incidents
+  FOR SELECT TO authenticated
+  USING (public.has_role((SELECT auth.uid()), 'admin'::public.app_role));
+
 CREATE OR REPLACE FUNCTION public.admin_close_provider_incident(
   p_incident_id uuid,
   p_status text,
@@ -146,6 +172,9 @@ BEGIN
   END IF;
   IF p_admin_notes IS NULL OR btrim(p_admin_notes) = '' THEN
     RAISE EXCEPTION 'Admin notes are required.' USING ERRCODE = '23514';
+  END IF;
+  IF length(btrim(p_admin_notes)) > 2000 THEN
+    RAISE EXCEPTION 'Admin notes can have at most 2000 characters.' USING ERRCODE = '23514';
   END IF;
 
   SELECT * INTO v_incident FROM public.provider_incidents WHERE id = p_incident_id FOR UPDATE;

@@ -158,11 +158,43 @@ describe("account deletion and open cases", () => {
     expect(await deleteError(by)).toBeNull();
   });
 
-  it("a review report from someone else does not block the provider", async () => {
-    await ugcReport({ subject: "review", by: U.otherUser });
-    await expectBlocked(U.customer);
+  it.each([
+    ["another person", U.otherUser, "customer"],
+    ["another person marked as provider", U.otherUser, "provider"],
+  ])("a review report from %s blocks nobody but stays in the admin list", async (_, by, role) => {
+    await ugcReport({ subject: "review", by });
+    await insertRaw(`UPDATE public.ugc_reports SET reporter_role = '${role}'`);
+    expect(await check(U.customer)).toEqual(ALLOWED);
     expect(await check(U.providerUser)).toEqual(ALLOWED);
-    expect(await check(U.otherUser)).toEqual(ALLOWED);
+    expect(await deleteError(U.customer)).toBeNull();
+    const listed = await tryAsUser(
+      db,
+      U.admin,
+      "SELECT id FROM public.ugc_reports WHERE status = 'open'",
+    );
+    expect(listed.rows).toEqual([{ id: U.case }]);
+  });
+
+  it.each([
+    ["chat_message", U.providerUser, U.customer],
+    ["chat_thread", U.providerUser, U.customer],
+    ["chat_thread", U.customer, U.providerUser],
+    ["review", U.providerUser, U.customer],
+  ] as const)("a second %s report after a closed one does not block", async (subject, by, about) => {
+    await ugcReport({ subject, by, status: "dismissed" });
+    await insertRaw(`UPDATE public.ugc_reports SET id = gen_random_uuid()`);
+    await ugcReport({ subject, by });
+    expect(await check(about)).toEqual(ALLOWED);
+    expect(await deleteError(about)).toBeNull();
+  });
+
+  it("a closed report on something else, or from someone else, does not lift the guard", async () => {
+    await ugcReport({ subject: "chat_thread", by: U.providerUser, status: "resolved" });
+    await insertRaw(`UPDATE public.ugc_reports SET id = gen_random_uuid()`);
+    await insertRaw(`INSERT INTO public.ugc_reports (subject_type, reason, message_id, conversation_id, reported_by, reporter_role, status)
+      VALUES ('chat_message', 'other', '${U.customerMessage}', '${U.conversation}', '${U.otherUser}', 'customer', 'dismissed')`);
+    await ugcReport({ subject: "chat_message", by: U.providerUser });
+    await expectBlocked(U.customer);
   });
 
   it.each(["resolved", "dismissed"])("a %s report does not block", async (status) => {
@@ -181,10 +213,11 @@ describe("account deletion and open cases", () => {
     },
   );
 
-  it("a disputed booking gives the review reason, not the upcoming-booking one", async () => {
+  it.each(["disputed", "confirmed"])("a %s booking keeps the booking reason", async (status) => {
     await dispute("open");
-    await insertRaw(`UPDATE public.bookings SET status = 'disputed' WHERE id = '${U.booking}'`);
-    expect(await check(U.customer)).toEqual(BLOCKED);
+    await insertRaw(`UPDATE public.bookings SET status = '${status}' WHERE id = '${U.booking}'`);
+    expect(await check(U.customer)).toEqual({ ok: false, reason: "active_bookings" });
+    expect(await deleteError(U.customer)).toMatch(/account_deletion_blocked/);
   });
 
   it.each(["resolved", "rejected"])("a %s dispute does not block", async (status) => {
@@ -268,9 +301,18 @@ describe("the admin closes the case", () => {
       expect((await close(user)).error).toMatch(/Admin authorization required/);
     }
     expect((await close(U.admin, "resolved", " ")).error).toMatch(/notes are required/);
+    expect((await close(U.admin, "resolved", "x".repeat(2001))).error).toMatch(/2000 characters/);
     expect((await close(U.admin, "open")).error).toMatch(/Invalid incident status/);
-    expect((await close(U.admin)).ok).toBe(true);
+    expect((await close(U.admin, "resolved", "x".repeat(2000))).ok).toBe(true);
     expect((await close(U.admin)).error).toMatch(/already closed/);
+  });
+
+  it.each(["open", "resolved"])("only an admin can read an incident that is %s", async (status) => {
+    await incident(status);
+    const read = (user: string) => tryAsUser(db, user, "SELECT id FROM public.provider_incidents");
+    expect(await read(U.providerUser)).toEqual({ ok: true, rows: [] });
+    expect(await read(U.customer)).toEqual({ ok: true, rows: [] });
+    expect(await read(U.admin)).toEqual({ ok: true, rows: [{ id: U.case }] });
   });
 
   it("an admin cannot close a case about themselves", async () => {
