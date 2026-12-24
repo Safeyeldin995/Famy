@@ -66,6 +66,28 @@ describe("pending expiry helpers", () => {
     expect(isExpiredCapturedPayment({ status: "pending", needs_admin_review: false })).toBe(false);
   });
 
+  it("stops asking for a refund review once the money went back", () => {
+    const flagged = {
+      needs_admin_review: true,
+      metadata: { admin_review_reason: "expired_pending_captured" },
+    };
+    for (const status of ["refunded", "partially_refunded", "rejected"]) {
+      expect(isExpiredCapturedPayment({ ...flagged, status })).toBe(false);
+    }
+    for (const key of ["refund_settled_via_wallet", "wallet_refund_settled"]) {
+      for (const value of [true, "true"]) {
+        expect(
+          isExpiredCapturedPayment({
+            ...flagged,
+            status: "captured",
+            metadata: { ...flagged.metadata, [key]: value },
+          }),
+        ).toBe(false);
+      }
+    }
+    expect(isExpiredCapturedPayment({ ...flagged, status: "captured" })).toBe(true);
+  });
+
   it("uses the earlier of 12h TTL and 2h before start", () => {
     const created = new Date("2026-10-01T00:00:00.000Z");
     const startSoon = new Date("2026-10-01T06:00:00.000Z");

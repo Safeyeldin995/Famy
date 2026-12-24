@@ -27,6 +27,8 @@ export type NotificationEmailInput = {
   kind?: string | null;
   /** Optional key/value rows (service, provider, date and time, amount), already localised. */
   details?: EmailDetailRow[] | null;
+  /** The same rows in English, for the compact English section of an Arabic email. */
+  detailsEn?: EmailDetailRow[] | null;
 };
 
 export type RenderedEmail = { subject: string; html: string; text: string };
@@ -212,6 +214,10 @@ export function notificationEmailPresentation(kind: string | null | undefined): 
   return DEFAULT_PRESENTATION;
 }
 
+function filledRows(rows: EmailDetailRow[] | null | undefined): EmailDetailRow[] {
+  return (rows ?? []).filter((row) => row.label.trim() && row.value.trim());
+}
+
 const COPY = {
   ar: {
     greeting: (name: string | null) => (name ? `مرحبا ${name}،` : "مرحبا،"),
@@ -247,7 +253,7 @@ export function renderNotificationEmail(input: NotificationEmailInput): Rendered
   const unsubscribe = safeUnsubscribeUrl(input.unsubscribeUrl, input.siteOrigin);
   const presentation = notificationEmailPresentation(input.kind);
   const action = presentation.cta[input.locale];
-  const details = (input.details ?? []).filter((row) => row.label.trim() && row.value.trim());
+  const details = filledRows(input.details);
   // Inbox preview line; hidden in the body so the preview is not the greeting.
   const preheader = (body || title).slice(0, 140);
 
@@ -259,6 +265,7 @@ export function renderNotificationEmail(input: NotificationEmailInput): Rendered
     isAr && enTitle && !/[\u0600-\u06FF]/.test(enTitle + enBody)
       ? { title: enTitle, body: enBody || null }
       : null;
+  const englishDetails = english ? filledRows(input.detailsEn) : [];
   const html = renderEmailLayout({
     locale: input.locale,
     siteOrigin: input.siteOrigin,
@@ -275,7 +282,17 @@ export function renderNotificationEmail(input: NotificationEmailInput): Rendered
     ctaLabel: action,
     ctaUrl: url,
     signoff: [...copy.signoff],
-    english,
+    english: english
+      ? {
+          ...english,
+          extraHtml: englishDetails
+            .map(
+              (row) =>
+                `<p class="fm-muted" style="margin:4px 0 0 0;font-size:14px;line-height:1.7;color:${EMAIL_COLORS.muted};font-family:${EMAIL_FONT_EN};">${escapeHtml(row.label)}: <strong class="fm-text" style="color:${EMAIL_COLORS.text};">${escapeHtml(row.value)}</strong></p>`,
+            )
+            .join(""),
+        }
+      : null,
     footerHtml:
       `<p class="fm-muted" dir="${isAr ? "rtl" : "ltr"}" style="margin:0 0 8px 0;font-size:12px;line-height:1.7;color:${EMAIL_COLORS.muted};">${escapeHtml(copy.footer)}</p>` +
       (english
@@ -301,7 +318,15 @@ export function renderNotificationEmail(input: NotificationEmailInput): Rendered
     copy.footer,
     `${copy.support}: ${input.siteOrigin.replace(/\/+$/, "")}/contact`,
     ...(unsubscribe ? [`${copy.unsubscribe}: ${unsubscribe}`] : []),
-    ...(english ? ["", english.title, english.body ?? "", `${COPY.en.footer}`] : []),
+    ...(english
+      ? [
+          "",
+          english.title,
+          english.body ?? "",
+          ...englishDetails.map((row) => `${row.label}: ${row.value}`),
+          `${COPY.en.footer}`,
+        ]
+      : []),
   ]
     .filter((line, i, all) => !(line === "" && all[i - 1] === ""))
     .join("\n");
