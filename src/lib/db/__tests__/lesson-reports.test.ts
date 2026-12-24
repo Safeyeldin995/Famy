@@ -117,7 +117,7 @@ describe("quran catalog", () => {
 });
 
 describe("submit_lesson_report", () => {
-  it("lets the tutor write a Quran report and notifies the parent with the child's name", async () => {
+  it("lets the tutor write a Quran report and notifies the parent without the child's name", async () => {
     const bookingId = await seedTeachingBooking({
       slug: "quran-lessons",
       subjectCode: "quran_memorization",
@@ -131,14 +131,24 @@ describe("submit_lesson_report", () => {
       homework: "مراجعة سورة النبأ",
     });
     expect(res.error).toBeUndefined();
-    const notes = await queryRows<{ title_ar: string; deep_link: string; user_id: string }>(
+    const notes = await queryRows<{
+      title: string;
+      title_ar: string;
+      title_en: string;
+      row: string;
+      user_id: string;
+    }>(
       db,
-      `SELECT title_ar, deep_link, user_id FROM public.notifications
+      `SELECT title, title_ar, title_en, user_id, to_jsonb(n)::text AS row FROM public.notifications n
        WHERE booking_id = $1 AND type = 'lesson_report_ready'`,
       [bookingId],
     );
     expect(notes).toHaveLength(1);
-    expect(notes[0]!.title_ar).toBe("تقرير حفظ Mariam جاهز");
+    // Push shows on a locked phone and this type is emailed: no child's name.
+    expect(notes[0]!.title_ar).toBe("تقرير الحفظ جاهز");
+    expect(notes[0]!.title_en).toBe("The memorization report is ready");
+    expect(notes[0]!.title).toBe("The memorization report is ready");
+    expect(notes[0]!.row).not.toContain("Mariam");
     expect(notes[0]!.user_id).toBe(IDS.customer);
 
     // Editing the report does not notify again.
@@ -199,9 +209,7 @@ describe("submit_lesson_report", () => {
       UPDATE public.bookings SET online_session_outcome = 'customer_absent' WHERE id = '${absent}';
       SET session_replication_role = origin;
     `);
-    expect((await submit(IDS.providerUser, absent)).error).toContain(
-      "LESSON_REPORT_NOT_COMPLETED",
-    );
+    expect((await submit(IDS.providerUser, absent)).error).toContain("LESSON_REPORT_NOT_COMPLETED");
     await db.exec(`SELECT public.process_lesson_report_reminders()`);
     const reminders = await queryRows<{ n: number }>(
       db,
@@ -308,13 +316,28 @@ describe("reading reports", () => {
       ) VALUES ('${IDS.customer}', '${PARENT_ID}', '201099990000', 'parent@example.com', 'linked', now());
     `);
     expect((await submit(IDS.providerUser, bookingId)).error).toBeUndefined();
-    const parentNote = await queryRows<{ title_ar: string; deep_link: string }>(
+    const parentNote = await queryRows<{
+      title: string;
+      title_ar: string;
+      title_en: string;
+      deep_link: string;
+    }>(
       db,
-      `SELECT title_ar, deep_link FROM public.notifications
+      `SELECT title, title_ar, title_en, deep_link FROM public.notifications
        WHERE user_id = $1 AND type = 'lesson_report_ready_parent'`,
       [PARENT_ID],
     );
-    expect(parentNote[0]?.title_ar).toBe("تقرير حصة Lifecycle جاهز");
+    expect(parentNote[0]?.title_ar).toBe("تقرير الحصة جاهز");
+    expect(parentNote[0]?.title_en).toBe("The lesson report is ready");
+    expect(parentNote[0]?.title).toBe("The lesson report is ready");
+    // The student's own notification keeps its text.
+    const own = await queryRows<{ title_ar: string; title_en: string }>(
+      db,
+      `SELECT title_ar, title_en FROM public.notifications
+       WHERE booking_id = $1 AND type = 'lesson_report_ready'`,
+      [bookingId],
+    );
+    expect(own).toEqual([{ title_ar: "تقرير حصتك جاهز", title_en: "Your lesson report is here" }]);
     expect(parentNote[0]?.deep_link).toBe(`/account/students/${IDS.customer}`);
 
     const read = await tryAsUser(db, PARENT_ID, `SELECT public.get_lesson_report($1) AS r`, [
@@ -398,6 +421,15 @@ describe("process_lesson_report_reminders", () => {
       [bookingId],
     );
     expect(once[0]!.n).toBe(1);
+    const reminder = await queryRows<{ title_ar: string; title_en: string }>(
+      db,
+      `SELECT title_ar, title_en FROM public.notifications
+       WHERE booking_id = $1 AND type = 'lesson_report_reminder'`,
+      [bookingId],
+    );
+    expect(reminder).toEqual([
+      { title_ar: "اكتب تقرير الحصة", title_en: "Write the lesson report" },
+    ]);
 
     await db.exec(
       `UPDATE public.lesson_report_reminders SET last_sent_at = now() - interval '25 hours' WHERE booking_id = '${bookingId}'`,

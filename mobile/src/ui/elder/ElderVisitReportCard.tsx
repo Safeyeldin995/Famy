@@ -7,6 +7,8 @@ import {
   ELDER_VISIT_CONDITIONS,
   emptyElderVisitDraft,
   elderVisitDraftFromReport,
+  elderVisitReportExpected,
+  elderVisitStarted,
   validateElderVisitDraft,
   type ElderVisitReport,
 } from "@shared/elderVisitReports/elderVisitReports";
@@ -17,8 +19,6 @@ import { Field, Choices, ui } from "@/ui/Page";
 import { useToast } from "@/ui/Toast";
 import { customerStyle } from "@/ui/customer/Primitives";
 import { colors, radius, space } from "@/ui/theme";
-
-const WRITE_STATUSES = new Set(["completed", "completion_requested", "in_progress"]);
 
 export function ElderVisitReportCard({
   bookingId,
@@ -34,7 +34,10 @@ export function ElderVisitReportCard({
   const { t } = useTranslation();
   const toast = useToast();
   const [editing, setEditing] = useState(false);
-  const enabled = categorySlug === "elderly-care" && WRITE_STATUSES.has(bookingStatus);
+  const isProvider = viewerRole === "provider";
+  const expected = elderVisitReportExpected(bookingStatus);
+  // The family reads an existing report in every status.
+  const enabled = categorySlug === "elderly-care" && (!isProvider || expected);
   const q = useElderVisitReport(bookingId, enabled);
   const submit = useSubmitElderVisitReport(bookingId);
   const [draft, setDraft] = useState(emptyElderVisitDraft);
@@ -43,7 +46,9 @@ export function ElderVisitReportCard({
     if (q.data) setDraft(elderVisitDraftFromReport(q.data));
   }, [q.data]);
 
-  if (categorySlug !== "elderly-care" || !enabled) return null;
+  if (!enabled) return null;
+  // Where no report is expected, only an existing one shows, or that it could not be read.
+  if (!q.data && !expected && !(readFailed(q) && elderVisitStarted(bookingStatus))) return null;
 
   if (q.isLoading) {
     return (
@@ -61,7 +66,6 @@ export function ElderVisitReportCard({
     );
   }
 
-  const isProvider = viewerRole === "provider";
   const report = q.data;
   const showForm = isProvider && (!report || editing);
 

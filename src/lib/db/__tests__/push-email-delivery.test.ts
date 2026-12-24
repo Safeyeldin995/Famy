@@ -214,6 +214,66 @@ describe("email channel", () => {
     expect((await emailRow(id))?.status).toBe("dead");
   });
 
+  it.each([
+    ["the default plan", ""],
+    ["hash joins", "SET LOCAL enable_nestloop = off;"],
+    ["merge joins", "SET LOCAL enable_nestloop = off; SET LOCAL enable_hashjoin = off;"],
+  ])("hands out the oldest due emails first with %s", async (_plan, planner) => {
+    await setEmail(IDS.customer, "parent@example.com");
+    await db.query(
+      `UPDATE public.notification_email_outbox SET status = 'sent'
+          WHERE status IN ('queued', 'failed', 'processing')`,
+    );
+    // Newest first in the table, so table order is the wrong answer. Two pairs are due
+    // at the same moment.
+    const minutesDue = [10, 20, 30, 30, 40, 50, 50, 60];
+    const ids: string[] = [];
+    for (const minutes of minutesDue) {
+      const id = await notify(IDS.customer, "booking_confirmed");
+      const row = await queryRows<{ id: string }>(
+        db,
+        `UPDATE public.notification_email_outbox
+              SET next_attempt_at = date_trunc('hour', now()) - make_interval(mins => $2)
+            WHERE notification_id = $1 RETURNING id::text`,
+        [id, minutes],
+      );
+      ids.push(row[0]!.id);
+    }
+    const oldestFirst = ids
+      .map((id, i) => ({ id, minutes: minutesDue[i]! }))
+      .sort((a, b) => b.minutes - a.minutes || (a.id < b.id ? -1 : 1))
+      .map((row) => row.id);
+
+    const claimed = await asServiceRole(db, async () => {
+      await db.exec(`DISCARD PLANS; ${planner}`);
+      return queryRows<{ id: string }>(
+        db,
+        `SELECT id::text FROM public.claim_notification_email_batch(25, 5)`,
+      );
+    });
+    expect(claimed.map((row) => row.id)).toEqual(oldestFirst);
+  });
+
+  it("the claim keeps its columns, grants and settings", async () => {
+    const rows = await queryRows(
+      db,
+      `SELECT pg_get_function_result(oid) AS result, proacl::text AS acl, prosecdef AS secdef,
+              proconfig::text AS config
+         FROM pg_proc WHERE oid = 'public.claim_notification_email_batch(integer, integer)'::regprocedure`,
+    );
+    expect(rows).toEqual([
+      {
+        result:
+          "TABLE(id uuid, notification_id uuid, recipient_user_id uuid, attempts integer, to_email text, " +
+          "recipient_name text, locale text, type text, title_ar text, title_en text, body_ar text, " +
+          "body_en text, deep_link text)",
+        acl: "{postgres=X/postgres,service_role=X/postgres}",
+        secdef: true,
+        config: "{search_path=public}",
+      },
+    ]);
+  });
+
   it("records a successful send", async () => {
     const id = await notify(IDS.customer, "booking_cancelled");
     const row = await emailRow(id);

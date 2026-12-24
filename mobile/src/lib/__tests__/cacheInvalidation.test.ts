@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { elderVisitReportQueryKeys } from "@shared/elderVisitReports/elderVisitReports";
 import {
   bookingPushInvalidationKeys,
   bookingCancelInvalidationKeys,
@@ -21,6 +22,11 @@ describe("mobile cache invalidation keys", () => {
     expect(keys).toContain("my-bookings");
     expect(keys).toContain("provider-bookings");
     expect(keys).toContain("provider-booking");
+  });
+
+  it("refreshes an open visit report on a booking push", () => {
+    const [prefix] = elderVisitReportQueryKeys.report("b1");
+    expect(bookingPushInvalidationKeys()).toContainEqual([prefix]);
   });
 
   it("refreshes provider booking lists after reschedule actions", () => {

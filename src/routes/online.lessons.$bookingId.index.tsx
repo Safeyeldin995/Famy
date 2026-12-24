@@ -86,7 +86,8 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
   const userQ = useQuery({
     queryKey: ["online-lesson-user"],
     queryFn: async () => {
-      const { data } = await supabase.auth.getUser();
+      const { data, error } = await supabase.auth.getUser();
+      if (error) throw error;
       return data.user?.id ?? null;
     },
   });
@@ -147,11 +148,17 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
   if (bookingQ.isLoading) {
     return <p className="text-pro-14 text-muted-foreground">{t("common.loading")}</p>;
   }
-  if (readFailed(bookingQ)) {
+  // Without knowing who is looking, the page cannot pick the customer's or the tutor's side.
+  const viewerUnknown = !userQ.isLoading && !userId;
+  if (readFailed(bookingQ) || viewerUnknown) {
     return (
       <div className="space-y-3">
         <p className="text-pro-14 text-brand-text">{t("onlineWeb.lessonDetail.loadError")}</p>
-        <PrimaryButton className="h-10" onClick={() => void bookingQ.refetch()}>
+        <PrimaryButton className="h-10" onClick={() => {
+            if (readFailed(bookingQ)) void bookingQ.refetch();
+            if (viewerUnknown) void userQ.refetch();
+          }}
+        >
           {t("common.tryAgain")}
         </PrimaryButton>
       </div>
@@ -164,7 +171,11 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
 
   const boundary = assertWebOnlineBookingRow(booking);
   if (!boundary.ok) {
-    // At-home bookings have their own page on the website (customer or provider).
+    // At-home bookings have their own page on the website (customer or provider). Which one
+    // depends on who is signed in, so wait for that.
+    if (userQ.isLoading) {
+      return <p className="text-pro-14 text-muted-foreground">{t("common.loading")}</p>;
+    }
     const homeTarget =
       userId === String(booking.customer_id)
         ? `/booking/${booking.id}`

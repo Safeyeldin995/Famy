@@ -2,6 +2,7 @@ import { reviewErrorKey } from "@/lib/chat/abuseFilter";
 import { QueryError } from "@/components/famio/QueryError";
 import { readFailed } from "@/lib/query/readPolicy";
 import { cairoDateTimeLabel } from "@/lib/format/cairoTime";
+import { ElderVisitReportSection } from "@/components/booking/ElderVisitReportSection";
 import { ClosedBookingWalletRefund } from "@/components/booking/ClosedBookingWalletRefund";
 import { supportTicketNumber } from "@/lib/support/generalTicket";
 import { PaymobAppReturn } from "@/components/site/PaymobAppReturn";
@@ -173,9 +174,9 @@ export function BookingDetailContent({
     real?.provider_id,
     real?.service_id ?? (real?.service as { id?: string } | undefined)?.id,
   );
-  const isElderCareBooking =
-    (real?.service as { category?: { slug?: string } } | null | undefined)?.category?.slug ===
-    "elderly-care";
+  const categorySlug = (real?.service as { category?: { slug?: string } } | null | undefined)
+    ?.category?.slug;
+  const isElderCareBooking = categorySlug === "elderly-care";
   const bookingElderTypesQ = useElderCareProviderTypes(
     real?.provider_id ? [real.provider_id] : [],
     isElderCareBooking,
@@ -425,6 +426,11 @@ export function BookingDetailContent({
             {t("customerDetail.code", { id: booking.id })}
           </p>
         </section>
+        <ElderVisitReportSection
+          bookingId={real.id}
+          bookingStatus={String(status)}
+          categorySlug={categorySlug}
+        />
         <div className="flex items-center gap-3">
           <ProfileAvatar
             src={provider.avatar}
