@@ -58,7 +58,8 @@ env:
 jobs:
   build:
     name: Build for the simulator
-    if: ${{ !inputs.app_run_id }}
+    # Temporary: a push tests the app of run 51681724603 instead of building.
+    if: ${{ github.event_name != 'push' && !inputs.app_run_id }}
     runs-on: macos-26
     timeout-minutes: 90
     defaults:
@@ -195,13 +196,20 @@ jobs:
   test:
     name: Start it on the simulator
     needs: build
-    if: ${{ !cancelled() && (needs.build.result == 'success' || inputs.app_run_id) }}
+    if: ${{ !cancelled() && (needs.build.result == 'success' || inputs.app_run_id || github.event_name == 'push') }}
     runs-on: macos-26
+    # Temporary: two parts side by side.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { part: language, rounds: '10' }
+          - { part: booking, rounds: '0' }
     timeout-minutes: 90
     env:
       OUT_DIR: ${{ github.workspace }}/ios-simulator-out
-      START_ROUNDS: ${{ inputs.start_rounds || '0' }}
-      JOURNEYS: ${{ inputs.journeys || 'none' }}
+      START_ROUNDS: ${{ inputs.start_rounds || matrix.rounds }}
+      JOURNEYS: ${{ inputs.journeys || matrix.part }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -225,7 +233,7 @@ jobs:
         with:
           name: famy-ios-simulator
           path: ${{ runner.temp }}
-          run-id: ${{ inputs.app_run_id || github.run_id }}
+          run-id: ${{ inputs.app_run_id || '51681724603' }}
           github-token: ${{ github.token }}
 
       - name: Setup Java
@@ -282,7 +290,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ios-simulator-results
+          name: ios-simulator-results-${{ matrix.part }}
           path: ${{ env.OUT_DIR }}
           retention-days: 14
           if-no-files-found: warn
