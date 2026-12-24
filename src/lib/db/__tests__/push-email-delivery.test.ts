@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { PGlite } from "@electric-sql/pglite";
 import {
   asServiceRole,
@@ -8,6 +8,10 @@ import {
   seedLifecycleBooking,
   tryAsUser,
 } from "./booking-lifecycle.harness";
+import { Route } from "@/routes/api.notifications.email-worker";
+
+const { supabaseAdmin } = vi.hoisted(() => ({ supabaseAdmin: {} as Record<string, unknown> }));
+vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin }));
 
 /**
  * 20261128161700_push_email_honest_delivery.sql: honest push statuses, the
@@ -340,5 +344,173 @@ describe("campaign segments", () => {
       `SELECT public.admin_preview_campaign_audience('everyone_else')`,
     );
     expect(bad.ok).toBe(false);
+  });
+});
+
+/** The real route and the real queue functions; only Resend and the clock are stand-ins. */
+describe("email worker route on the real queue", () => {
+  type Handler = (ctx: { request: Request }) => Promise<Response>;
+  const post = (Route.options.server as unknown as { handlers: { POST: Handler } }).handlers.POST;
+  const sentKeys: string[] = [];
+  let failNextComplete = false;
+  let msPerSend = 0;
+  let clockAhead = 0;
+  let duringSend: (() => Promise<unknown>) | null = null;
+
+  beforeAll(async () => {
+    const run = async (sql: string, params: unknown[]) => {
+      const query = () => queryRows<Record<string, unknown>>(db, sql, params);
+      return { data: await asServiceRole(db, query), error: null };
+    };
+    Object.assign(supabaseAdmin, {
+      rpc: async (fn: string, args: Record<string, unknown>) => {
+        if (fn === "complete_notification_email" && failNextComplete) {
+          failNextComplete = false;
+          return { data: null, error: { message: "connection lost" } };
+        }
+        const names = Object.keys(args).map((name, i) => `${name} => $${i + 1}`);
+        const res = await run(`SELECT * FROM public.${fn}(${names.join()})`, Object.values(args));
+        const scalar = res.data[0] && fn in res.data[0];
+        return scalar ? { data: res.data[0]![fn], error: null } : res;
+      },
+      from: (table: string) => ({
+        // The booking lookup: these notifications have no booking.
+        select: () => ({
+          in: () => ({ not: () => ({ abortSignal: async () => ({ data: [], error: null }) }) }),
+        }),
+        update: (values: Record<string, unknown>) => ({
+          in: (idColumn: string, ids: string[]) => ({
+            eq: (column: string, value: string) => {
+              const set = Object.keys(values).map((name, i) => `${name} = $${i + 3}`);
+              return run(
+                `UPDATE public.${table} SET ${set.join()}
+                  WHERE ${idColumn} = ANY($1::uuid[]) AND ${column} = $2`,
+                [ids, value, ...Object.values(values)],
+              );
+            },
+          }),
+        }),
+      }),
+    });
+    vi.stubEnv("RESEND_API_KEY", "re_test");
+    vi.stubEnv("RESEND_FROM_EMAIL", "Famy <notifications@famy.example>");
+    vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
+      sentKeys.push(new Headers(init.headers).get("Idempotency-Key")!);
+      clockAhead += msPerSend;
+      await duringSend?.();
+      return Response.json({ id: `msg_${sentKeys.length}` });
+    });
+    const realNow = Date.now;
+    vi.spyOn(Date, "now").mockImplementation(() => realNow() + clockAhead);
+    await setEmail(IDS.customer, "parent@example.com");
+  });
+
+  afterAll(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  /** Leaves exactly `count` new emails due. */
+  async function queueEmails(count: number): Promise<string[]> {
+    await db.query(`UPDATE public.notification_email_outbox SET status = 'sent'`);
+    sentKeys.length = 0;
+    const ids: string[] = [];
+    while (ids.length < count) ids.push(await notify(IDS.customer, "booking_confirmed"));
+    return ids;
+  }
+
+  async function callWorker() {
+    const [ticket] = await queryRows<{ id: string }>(
+      db,
+      `INSERT INTO public.notification_email_worker_tickets DEFAULT VALUES RETURNING id`,
+    );
+    const request = new Request("https://famy.test/api/notifications/email-worker", {
+      method: "POST",
+      body: JSON.stringify({ ticket: ticket!.id }),
+    });
+    const res = await post({ request });
+    return { status: res.status, body: await res.json() };
+  }
+
+  it("a run out of time gives unsent rows back: due now, no attempt counted", async () => {
+    const ids = await queueEmails(4);
+    msPerSend = 10_000;
+    const first = await callWorker();
+    msPerSend = 0;
+    expect(first).toMatchObject({ status: 200, body: { claimed: 4, sent: 2, released: 2 } });
+    const rows = await Promise.all(ids.map((id) => emailRow(id)));
+    expect(rows.map((r) => `${r!.status} ${r!.attempts}`).sort()).toEqual([
+      "queued 0",
+      "queued 0",
+      "sent 1",
+      "sent 1",
+    ]);
+
+    expect(await callWorker()).toMatchObject({ status: 200, body: { claimed: 2, sent: 2 } });
+    expect(new Set(sentKeys).size).toBe(4);
+  });
+
+  it("giving rows back leaves a row that was sent meanwhile alone", async () => {
+    const ids = await queueEmails(3);
+    msPerSend = 20_000;
+    let sentElsewhere: string | undefined;
+    duringSend = async () => {
+      sentElsewhere = ids.find((id) => !sentKeys[0]!.includes(id))!;
+      await db.query(
+        `UPDATE public.notification_email_outbox SET status = 'sent' WHERE notification_id = $1`,
+        [sentElsewhere],
+      );
+    };
+    const run = await callWorker();
+    duringSend = null;
+    msPerSend = 0;
+    expect(run.body).toMatchObject({ claimed: 3, sent: 1, released: 2 });
+    expect((await emailRow(sentElsewhere!))?.status).toBe("sent");
+    const statuses = await Promise.all(ids.map(async (id) => (await emailRow(id))!.status));
+    expect(statuses.sort()).toEqual(["queued", "sent", "sent"]);
+  });
+
+  it("slow sends in a backlog still go out oldest first", async () => {
+    const ids = await queueEmails(30);
+    // The last one written is the oldest due, and with table statistics the claim
+    // returns table order, so only a small batch keeps the oldest from waiting.
+    for (const [i, id] of ids.entries()) {
+      await db.query(
+        `UPDATE public.notification_email_outbox
+            SET next_attempt_at = now() - make_interval(mins => $2) WHERE notification_id = $1`,
+        [id, i + 1],
+      );
+    }
+    await db.exec("ANALYZE public.notification_email_outbox");
+    msPerSend = 2_000;
+    const run = await callWorker();
+    msPerSend = 0;
+    expect(run.body).toMatchObject({ sent: 10 });
+    const sent = ids.filter((id) => sentKeys.some((key) => key.includes(id)));
+    expect(sent).toEqual(ids.slice(-10));
+  });
+
+  it("a send that could not be recorded is claimed again and repeats the same request", async () => {
+    const [id] = await queueEmails(1);
+    failNextComplete = true;
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect((await callWorker()).status).toBe(500);
+    log.mockRestore();
+    expect(await emailRow(id!)).toMatchObject({ status: "processing", attempts: 0 });
+
+    // Held for five minutes, in case the first run is still working on it.
+    expect((await callWorker()).body).toMatchObject({ claimed: 0 });
+    await db.query(
+      `UPDATE public.notification_email_outbox
+          SET processing_started_at = processing_started_at - interval '5 minutes'
+        WHERE notification_id = $1`,
+      [id],
+    );
+    expect(await callWorker()).toMatchObject({ status: 200, body: { claimed: 1, sent: 1 } });
+    expect(await emailRow(id!)).toMatchObject({ status: "sent", attempts: 1 });
+    // The same key, so Resend answers for the first email instead of sending a second one.
+    expect(sentKeys).toHaveLength(2);
+    expect(sentKeys[1]).toBe(sentKeys[0]);
   });
 });

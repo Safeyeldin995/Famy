@@ -140,6 +140,7 @@ describe("email worker unsubscribe headers", () => {
     const deps: EmailWorkerDeps = {
       claimBatch: vi.fn(async () => batches.shift() ?? []),
       complete: vi.fn(async () => {}),
+      release: vi.fn(async () => {}),
       recordStatus: vi.fn(async () => {}),
       send,
       env: { apiKey: "re_test", from: "فامي <noreply@famyeg.com>", siteOrigin: ORIGIN },
