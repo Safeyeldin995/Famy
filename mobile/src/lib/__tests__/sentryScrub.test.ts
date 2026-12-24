@@ -137,6 +137,46 @@ describe("breadcrumbs copied to the native SDK", () => {
     expect(message).not.toMatch(/9f9f9f|abc|def/);
   });
 
+  // The shared email pattern is quadratic on an unbroken run, and this runs on the JS thread.
+  it("cuts a long run in the message and in data before any pattern runs", () => {
+    const run = "%D9%85".repeat(20_000);
+    const started = performance.now();
+    const crumb = toNative({
+      message: `Request failed ${run}`,
+      data: {
+        method: "GET",
+        status_code: 500,
+        url: `https://x.supabase.co/rest/v1/bookings/${run}?select=id`,
+        nested: { list: [run] },
+      },
+    });
+    expect(performance.now() - started).toBeLessThan(500);
+    expect(crumb.message).toBe("Request failed ...");
+    expect(crumb.data).toEqual({
+      method: "GET",
+      status_code: 500,
+      url: "https://x.supabase.co/rest/v1/bookings/...",
+      nested: { list: ["..."] },
+    });
+  });
+
+  it("leaves no part of a token, phone, email or id that the cut goes through", () => {
+    const secrets = [
+      "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1c2VyIn0.c2lnbmF0dXJl",
+      "+201012345678",
+      "mona.ali@example.com",
+      "3f2a1b4c-5d6e-4f70-8a9b-0c1d2e3f4a5b",
+    ];
+    for (const secret of secrets) {
+      for (let shown = 1; shown <= secret.length; shown++) {
+        const before = "x ".repeat(1000).slice(shown + 1) + "/";
+        const text = `${before}${secret} and more text`;
+        const { message, data } = toNative({ message: text, data: { note: text } });
+        expect([message, data?.note]).toEqual([`${before.trim()}...`, `${before.trim()}...`]);
+      }
+    }
+  });
+
   it("leaves navigation breadcrumbs as they are", () => {
     const crumb = {
       category: "navigation",
