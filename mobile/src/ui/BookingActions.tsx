@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { reviewErrorKey } from "@shared/chat/abuseFilter";
 import { Pressable, View } from "react-native";
 import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -379,7 +380,7 @@ export function BookingActions({
                           hapticSuccess();
                           toast.show(t("bookingDetail.reviewSubmitted"));
                         },
-                        onError: () => setError(t("common.somethingWentWrong")),
+                        onError: (e) => setError(t(reviewErrorKey(e, "common.somethingWentWrong"))),
                       },
                     )
                   }

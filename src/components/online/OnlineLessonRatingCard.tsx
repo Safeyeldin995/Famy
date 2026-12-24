@@ -1,3 +1,4 @@
+import { reviewErrorKey } from "@/lib/chat/abuseFilter";
 import { readFailed } from "@/lib/query/readPolicy";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -60,7 +61,7 @@ export function OnlineLessonRatingCard({ bookingId, providerId }: { bookingId: s
             onClick={() =>
               submit.mutate(
                 { bookingId, providerId, rating, comment },
-                { onError: () => toast.error(t("bookingDetail.reviewFailed")) },
+                { onError: (e) => toast.error(t(reviewErrorKey(e, "bookingDetail.reviewFailed"))) },
               )
             }
           >

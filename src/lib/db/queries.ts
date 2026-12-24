@@ -1,4 +1,5 @@
 import type { AvatarStyle } from "@/lib/avatar/avatarStyle";
+import { containsAbusiveLanguage } from '@/lib/chat/abuseFilter';
 import { slotLookupCalendar } from "@/components/famio/customerDates";
 import { buildCandidateSlots, buildOvernightSlots, overnightEnd, slotClock } from '@/lib/booking/freeSlots';
 /**
@@ -1257,6 +1258,8 @@ export function useSubmitReview() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (input: { bookingId: string; providerId: string; rating: number; comment?: string }) => {
+      // The trg_reviews_block_abuse trigger is the authority; this answers before sending.
+      if (containsAbusiveLanguage(input.comment ?? '')) throw new Error('abusive_language');
       const { data: { session } } = await supabase.auth.getSession();
       const user = session?.user;
       if (!user) throw new Error('auth required');
@@ -1271,6 +1274,7 @@ export function useSubmitReview() {
         })
         .select()
         .single();
+      if (error?.message?.includes('abusive_language')) throw new Error('abusive_language');
       if (error) throw error;
       return data;
     },

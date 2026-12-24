@@ -16,6 +16,8 @@ vi.mock("livekit-client", () => {
   class MockRoom {
     remoteParticipants = new Map();
     localParticipant = {
+      createTracks: vi.fn().mockResolvedValue([]),
+      publishTrack: vi.fn().mockResolvedValue(undefined),
       setMicrophoneEnabled: vi.fn().mockResolvedValue(undefined),
       setCameraEnabled: vi.fn().mockResolvedValue(undefined),
       getTrackPublication: () => null,

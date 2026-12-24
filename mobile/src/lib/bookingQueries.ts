@@ -7,6 +7,7 @@ import {
 } from "./cacheInvalidation";
 import { logFamyEvent } from "@/lib/analytics";
 import { supabase } from "./supabase";
+import { containsAbusiveLanguage } from "@shared/chat/abuseFilter";
 import { slotLookupCalendar } from "../../../src/components/famio/customerDates";
 import {
   parseBookingExpirySettings,
@@ -557,6 +558,8 @@ export function useSubmitReview() {
       rating: number;
       comment?: string;
     }) => {
+      // The trg_reviews_block_abuse trigger is the authority; this answers before sending.
+      if (containsAbusiveLanguage(input.comment ?? "")) throw new Error("abusive_language");
       const {
         data: { session },
       } = await supabase.auth.getSession();
@@ -573,6 +576,7 @@ export function useSubmitReview() {
         })
         .select()
         .single();
+      if (error?.message?.includes("abusive_language")) throw new Error("abusive_language");
       if (error) throw error;
       return data;
     },

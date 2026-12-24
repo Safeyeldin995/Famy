@@ -6,10 +6,13 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { fetchBookingParties, type BookingParty } from '@/lib/db/booking-parties';
 import { containsContactInfo } from '@/lib/chat/contactFilter';
+import { containsAbusiveLanguage } from '@/lib/chat/abuseFilter';
 import { isOnlineServiceMode } from '@/lib/online/serviceMode';
 
 // One shared filter for web and mobile, mirroring the messages_block_contact trigger.
 export { CONTACT_BLOCKED_MESSAGE, containsContactInfo } from '@/lib/chat/contactFilter';
+// Same idea for abusive words, mirroring the messages_block_abuse trigger.
+export { containsAbusiveLanguage } from '@/lib/chat/abuseFilter';
 
 export type ConversationListItem = {
   id: string;
@@ -197,6 +200,7 @@ export function useSendMessage(conversationId: string | undefined) {
       const trimmed = body.trim();
       if (!trimmed) throw new Error('empty');
       if (containsContactInfo(trimmed)) throw new Error('contact_masked');
+      if (containsAbusiveLanguage(trimmed)) throw new Error('abusive_language');
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('auth required');
       // sender_id/sender_role/message_type/created_at are all re-derived and
@@ -210,6 +214,7 @@ export function useSendMessage(conversationId: string | undefined) {
       if (error) {
         // server-side trigger also blocks; surface as contact_masked
         if (error.message?.includes('contact_masked')) throw new Error('contact_masked');
+        if (error.message?.includes('abusive_language')) throw new Error('abusive_language');
         if (error.message?.includes('chat_closed')) throw new Error('chat_closed');
         throw error;
       }

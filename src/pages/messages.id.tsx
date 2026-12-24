@@ -16,6 +16,7 @@ import {
   useSendMessage,
   CONTACT_BLOCKED_MESSAGE,
   containsContactInfo,
+  containsAbusiveLanguage,
   chatPhaseForStatus,
 } from "@/lib/db/messaging";
 import { systemMessageText } from "@/lib/chat/systemMessage";
@@ -105,6 +106,10 @@ export function ChatContent({ conversationId }: { conversationId: string }) {
       setWarning(t("bookingChat.contactBlocked", CONTACT_BLOCKED_MESSAGE));
       return;
     }
+    if (containsAbusiveLanguage(body)) {
+      setWarning(t("ugc.abusiveText"));
+      return;
+    }
     send.mutate(body, {
       onSuccess: () => {
         setText("");
@@ -113,6 +118,7 @@ export function ChatContent({ conversationId }: { conversationId: string }) {
       onError: (e: any) => {
         if (e?.message === "contact_masked")
           setWarning(t("bookingChat.contactBlocked", CONTACT_BLOCKED_MESSAGE));
+        else if (e?.message === "abusive_language") setWarning(t("ugc.abusiveText"));
         else if (e?.message === "chat_closed" || String(e?.message ?? "").includes("chat_closed"))
           setWarning(t("bookingChat.closedThreadNote"));
         else setWarning(sendFailedMsg);
