@@ -226,4 +226,51 @@ describe("scrubSentryEvent", () => {
       data: { logger: "console" },
     });
   });
+
+  it("cleans app paths in navigation and request breadcrumbs", () => {
+    const event = scrubSentryEvent({
+      breadcrumbs: [
+        { category: "navigation", data: { from: "/login?next=home", to: "/auth/callback?code=one-time&lang=ar" } },
+        { category: "navigation", data: { from: "/auth/callback#access_token=abc", to: "/bookings/12" } },
+        { category: "fetch", data: { method: "GET", url: "/api/session?state=one-time" } },
+      ],
+    } as Event);
+    expect(JSON.stringify(event)).not.toMatch(/one-time|=abc/);
+    expect(event.breadcrumbs?.[0]?.data?.from).toBe("/login?next=home");
+    expect(event.breadcrumbs?.[0]?.data?.to).toContain("lang=ar");
+    expect(event.breadcrumbs?.[1]?.data?.to).toBe("/bookings/12");
+  });
+
+  it("cuts a long run before any pattern runs", () => {
+    const run = "%D9%85".repeat(20_000);
+    const started = performance.now();
+    const event = scrubSentryEvent({
+      message: `Request failed ${run}`,
+      exception: { values: [{ type: run, value: run }] },
+      extra: { nested: [run], "http.query": `?q=${run}` },
+      request: { url: `https://famyeg.com/a/${run}?x=1`, query_string: `q=${run}`, headers: { referer: run } },
+      transaction: `/a/${run}`,
+      breadcrumbs: [{ message: run, data: { to: `/a/${run}` } }],
+      spans: [{ description: run, data: { url: `/a/${run}` } }],
+    } as unknown as Event);
+    expect(performance.now() - started).toBeLessThan(500);
+    expect(event.message).toBe("Request failed ...");
+    expect(JSON.stringify(event).length).toBeLessThan(2000);
+  });
+
+  it("leaves no part of a token, phone, email or id that the cut goes through", () => {
+    const secrets = [
+      "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1c2VyIn0.c2lnbmF0dXJl",
+      "+201012345678",
+      "mona.ali@example.com",
+      "3f2a1b4c-5d6e-4f70-8a9b-0c1d2e3f4a5b",
+    ];
+    for (const secret of secrets) {
+      for (let shown = 1; shown <= secret.length; shown++) {
+        const before = "x ".repeat(1000).slice(shown + 1) + "/";
+        const event = scrubSentryEvent({ message: `${before}${secret} and more text` } as Event);
+        expect(event.message).toBe(`${before.trim()}...`);
+      }
+    }
+  });
 });

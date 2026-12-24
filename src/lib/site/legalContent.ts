@@ -61,6 +61,7 @@ export const PRIVACY_DOC: LegalDoc = {
         heading: "2. البيانات التي نجمعها",
         items: [
           "الحساب: الاسم، ورقم الهاتف (نتحقق منه برسالة نصية)، والبريد الإلكتروني، وتاريخ الميلاد، والنوع، وصورة الملف الشخصي. عند الدخول بحساب جوجل أو أبل أو فيسبوك نستلم منه الاسم والبريد الإلكتروني حسب ما تسمح به",
+          "الطلاب من عمر 12 إلى 17 سنة: نستخدم تاريخ الميلاد للتأكد من إمكانية حجز الدروس الأونلاين. وعند الحاجة نجمع رقم هاتف ولي الأمر وبريده الإلكتروني لإبلاغه بالحساب والحجوزات وربط حسابه بحساب الطالب",
           "العناوين: العناوين التي تحفظها وتفاصيل الوصول إليها، وموقعها على الخريطة عند اختيارك لها",
           "الأسرة: بيانات الأطفال وأفراد الأسرة الذين تحجز لهم، مثل الاسم وتاريخ الميلاد والنوع والمرحلة الدراسية. ويمكنك إضافة اسم شخص للطوارئ ورقم هاتفه",
           "الصحة: الحساسية والملاحظات الطبية للطفل أو لأي فرد من الأسرة إذا أضفتها. ولكبير السن أيضا الأمراض المزمنة والأدوية والحركة واسم الطبيب ورقم هاتفه. وفي زيارة رعاية كبير السن يسجل مقدم الرعاية حالته العامة والأدوية التي أخذها وقياسات مثل ضغط الدم والسكر والحرارة والنبض. هذه بيانات حساسة (البند 3)",
@@ -106,7 +107,7 @@ export const PRIVACY_DOC: LegalDoc = {
           "LiveKit: تشغيل الدروس المباشرة أونلاين",
           "Expo: توصيل إشعارات التطبيق إلى جهازك",
           "Sentry: معالجة تقارير الأخطاء والأعطال وقياسات سرعة التطبيق والموقع. يضم التقرير وصف الخطأ وآخر الخطوات قبله ونوع الجهاز أو المتصفح وإصدار النظام والتطبيق، ومعرفا عشوائيا لنسخة التطبيق على جهازك. ولا نرفق به اسمك ولا رقم هاتفك",
-          "Vercel AI Gateway و Anthropic: الترجمة الآلية بين العربية والإنجليزية بنموذج Claude. نرسل ما يكتبه مقدم الخدمة عن نفسه وخدماته وخبراته وشهاداته، والتقييمات والردود عليها، وتقارير الحصص وقد تخص طفلا. وقد تشغل Vercel النموذج لدى مزود سحابي آخر. ولا نرسل المحادثات ولا ملاحظات الحجز ولا البيانات الصحية",
+          "Vercel AI Gateway وAnthropic: الترجمة الآلية بين العربية والإنجليزية بنموذج Claude. نرسل ما يكتبه مقدم الخدمة عن نفسه وخدماته وخبراته وشهاداته، والتقييمات والردود عليها، وتقارير الحصص وقد تخص طفلا. وقد تشغل Vercel النموذج لدى مزود سحابي آخر. ولا نرسل المحادثات ولا ملاحظات الحجز ولا البيانات الصحية",
           "Google Maps: عرض الخرائط واختيار العنوان",
           "جوجل وأبل وفيسبوك: عند اختيارك الدخول بحساب أي منها",
         ],
@@ -133,6 +134,7 @@ export const PRIVACY_DOC: LegalDoc = {
         items: [
           "الاطلاع على بياناتك وتصحيحها من صفحة الملف الشخصي",
           "حذف حسابك وبياناتك الشخصية كما هو موضح في البند 7",
+          "طلب حذف المعلومات الصحية في أي وقت من صفحة المساعدة",
           "إيقاف الإشعارات ورسائل البريد حسب نوعها",
           `لأي طلب آخر يخص بياناتك تواصل معنا: ${LEGAL_EMAIL_AR}`,
         ],
@@ -167,6 +169,7 @@ export const PRIVACY_DOC: LegalDoc = {
         heading: "2. Data we collect",
         items: [
           "Account: name, phone number (verified by SMS), email, birth date, gender and profile photo. If you sign in with Google, Apple or Facebook we receive your name and email as that service allows.",
+          "Students aged 12 to 17: we use the birth date to check that they can book online lessons. When required, we also collect a parent or guardian's phone number and email, to tell them about the account and bookings and to link their account to the student's.",
           "Addresses: the addresses you save, access details, and the map location when you pick one.",
           "Family: details of the children and family members you book for, such as name, birth date, gender and school level. You can add the name and phone number of an emergency contact.",
           "Health: allergies and medical notes for a child or any family member, if you add them. For an older adult, also chronic conditions, medication, mobility, and the doctor's name and phone number. During an elder care visit the caregiver records the person's general condition, the medication taken, and readings such as blood pressure, blood sugar, temperature and pulse. This is sensitive data (section 3).",
@@ -239,6 +242,7 @@ export const PRIVACY_DOC: LegalDoc = {
         items: [
           "See and correct your data from the profile page.",
           "Delete your account and personal data as described in section 7.",
+          "Ask us to delete health information at any time through the Help page.",
           "Turn off notifications and emails by type.",
           `For any other request about your data, contact us: ${LEGAL_EMAIL_EN}`,
         ],

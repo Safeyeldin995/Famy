@@ -1,5 +1,22 @@
 import { redactSensitiveText } from "../error-logging";
 
+/** The patterns are slow on a long unbroken run (the email one is quadratic). */
+const MAX_TEXT_LENGTH = 2000;
+/** The characters of a token, phone number, email or id. */
+const TOKEN_CHARACTER = /[\w.%+@-]/;
+
+/** Cuts a long text. The word at the cut goes too: half a token no longer matches its pattern. */
+function cutText(text: string): string {
+  if (text.length <= MAX_TEXT_LENGTH) return text;
+  let end = MAX_TEXT_LENGTH;
+  while (end > 0 && TOKEN_CHARACTER.test(text.charAt(end - 1))) end--;
+  return `${text.slice(0, end)}...`;
+}
+
+function redactText(text: string): string {
+  return redactSensitiveText(cutText(text));
+}
+
 const SENSITIVE_USER_FIELDS = ["email", "username", "name", "ip_address", "geo"] as const;
 
 /** Object keys whose values must never be sent to Sentry (redact before recursing). */
@@ -52,8 +69,8 @@ const ELEMENT_ATTRIBUTE_VALUE = /\[(aria-label|alt|name|title)=".*?(?:"\]|$)/gs;
 
 /** Redacts PII and scrubs the query of every URL inside free text (span descriptions, breadcrumbs). */
 export function scrubTextWithUrls(text: string): string {
-  return redactSensitiveText(
-    text
+  return redactText(
+    cutText(text)
       .replace(ELEMENT_ATTRIBUTE_VALUE, "[$1]")
       .replace(URL_IN_TEXT, (url) => scrubRequestUrl(url)),
   );
@@ -64,6 +81,10 @@ function scrubField(key: string, value: unknown): unknown {
   if (isSensitiveScrubKey(key)) return "[redacted]";
   if (typeof value === "string" && /^(?:http|url)\.query$/.test(key)) return scrubQueryString(value);
   if (typeof value === "string" && /^(?:http|url)\.fragment$/.test(key)) return scrubFragment(value);
+  // An app path has no scheme, so the URL pattern does not see its query (`/auth/callback?code=…`).
+  if (typeof value === "string" && /^(?:from|to|url)$/.test(key) && value.startsWith("/")) {
+    return scrubRequestUrl(value);
+  }
   return scrubUnknown(value);
 }
 
@@ -122,7 +143,7 @@ function scrubSearchParams(params: URLSearchParams): void {
       params.set(key, "[redacted]");
       continue;
     }
-    if (value) params.set(key, redactSensitiveText(value));
+    if (value) params.set(key, redactText(value));
   }
 }
 
@@ -131,9 +152,9 @@ function scrubSearchParams(params: URLSearchParams): void {
  * (#access_token=…&refresh_token=…): scrub it like a query string.
  */
 function scrubFragment(hash: string): string {
-  const raw = hash.replace(/^#/, "");
+  const raw = cutText(hash).replace(/^#/, "");
   if (!raw) return hash;
-  if (!raw.includes("=")) return `#${redactSensitiveText(raw)}`;
+  if (!raw.includes("=")) return `#${redactText(raw)}`;
   const params = new URLSearchParams(raw);
   scrubSearchParams(params);
   return `#${params.toString()}`;
@@ -141,7 +162,7 @@ function scrubFragment(hash: string): string {
 
 /** @param url Absolute or app-relative URL with optional query. */
 export function scrubRequestUrl(url: string): string {
-  const trimmed = url.trim();
+  const trimmed = cutText(url.trim());
   if (!trimmed) return url;
   try {
     const hasProtocol = /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed);
@@ -151,14 +172,14 @@ export function scrubRequestUrl(url: string): string {
     if (parsed.hash) parsed.hash = hash;
     const pathAndQuery = `${parsed.pathname}${parsed.search ? `?${parsed.searchParams.toString()}` : ""}${hash}`;
     const out = hasProtocol ? parsed.toString() : pathAndQuery;
-    return redactSensitiveText(out);
+    return redactText(out);
   } catch {
-    return redactSensitiveText(trimmed);
+    return redactText(trimmed);
   }
 }
 
 export function scrubQueryString(queryString: string): string {
-  const trimmed = queryString.trim().replace(/^\?/, "");
+  const trimmed = cutText(queryString.trim()).replace(/^\?/, "");
   if (!trimmed) return queryString;
   const params = new URLSearchParams(trimmed);
   scrubSearchParams(params);
@@ -172,7 +193,7 @@ function scrubRequestHeaders(headers: Record<string, string>): Record<string, st
     if (SENSITIVE_HEADER_NAMES.has(normalized) || isSensitiveScrubKey(key)) {
       out[key] = "[redacted]";
     } else {
-      out[key] = redactSensitiveText(value);
+      out[key] = redactText(value);
     }
   }
   return out;
@@ -198,7 +219,7 @@ function scrubExceptionValues(exception: ScrubbableSentryEvent["exception"]): vo
       value.value = scrubTextWithUrls(value.value);
     }
     if (typeof value.type === "string") {
-      value.type = redactSensitiveText(value.type);
+      value.type = redactText(value.type);
     }
   }
 }
