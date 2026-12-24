@@ -148,11 +148,17 @@ export function emailIdempotencyKey(notificationId: string, message: object): st
   return `famy-notification-${notificationId}-${digest.slice(0, 32)}`;
 }
 
-const BATCH_SIZE = 25;
 /**
- * No batch and no send starts after this long. What is still running then, a
- * booking lookup (15s at most) or one send, must fit the route's maxDuration in
- * vite.config.ts: a run killed there leaves its rows claimed for five minutes.
+ * Small, because the claim returns its rows in no fixed order: a run that stops
+ * part-way through a batch may give back the oldest email in it.
+ */
+const BATCH_SIZE = 5;
+/**
+ * No batch and no send starts after this long, except the first of a run, so a
+ * slow database cannot stop the queue. What can still follow, a booking lookup
+ * (15s at most), one send and the database calls around them, must fit the
+ * route's maxDuration in vite.config.ts: a run killed there leaves its rows
+ * claimed for five minutes.
  */
 export const TIME_BUDGET_MS = 20_000;
 export const SEND_TIMEOUT_MS = 10_000;
@@ -177,19 +183,21 @@ export async function runEmailWorker(deps: EmailWorkerDeps): Promise<EmailWorker
     released: 0,
   };
 
-  while (now() - started < TIME_BUDGET_MS) {
+  let first = true;
+  while (first || now() - started < TIME_BUDGET_MS) {
     const rows = await deps.claimBatch(BATCH_SIZE);
     if (!rows.length) break;
     summary.claimed += rows.length;
     const factsById = await bookingFacts(deps, configured ? rows : []);
 
     for (const [index, row] of rows.entries()) {
-      if (now() - started >= TIME_BUDGET_MS) {
+      if (!first && now() - started >= TIME_BUDGET_MS) {
         const unsent = rows.slice(index).map((r) => r.id);
         await deps.release(unsent);
         summary.released = unsent.length;
         return summary;
       }
+      first = false;
       if (!configured) {
         await deps.complete(row.id, "not_configured", "email_not_configured", null);
         summary.notConfigured++;

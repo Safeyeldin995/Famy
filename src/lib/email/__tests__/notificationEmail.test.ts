@@ -383,6 +383,18 @@ describe("email worker", () => {
     expect(summary).toMatchObject({ claimed: 4, sent: 2, retry: 0, dead: 0, released: 2 });
   });
 
+  it("sends one email even when a slow database used up the time", async () => {
+    let clock = 0;
+    const recordStatus = async () => {
+      clock += TIME_BUDGET_MS + 1_000;
+    };
+    const rows = ["row-1", "row-2", "row-3"].map((id) => row({ id }));
+    const { d, complete, release } = deps({ recordStatus, now: () => clock }, rows);
+    expect(await runEmailWorker(d)).toMatchObject({ claimed: 3, sent: 1, released: 2 });
+    expect(complete).toHaveBeenCalledWith("row-1", "sent", null, "msg_1");
+    expect(release).toHaveBeenCalledWith(["row-2", "row-3"]);
+  });
+
   it("stops waiting for Resend and retries when it does not answer", async () => {
     const timeout = vi
       .spyOn(AbortSignal, "timeout")
@@ -405,16 +417,20 @@ describe("email worker", () => {
     }
   }, 2_000);
 
-  it("gives its route more time than the longest run", () => {
+  it("gives its route more time than the longest run, and far less than the re-claim", () => {
     const config = readFileSync("vite.config.ts", "utf8");
     const seconds = /"\/api\/notifications\/email-worker":\s*\{\s*maxDuration:\s*(\d+)/.exec(
       config,
     );
     const bookingLookupMs = 3 * 5_000;
-    // Both waits, though only one can follow the last time check: the rest is for the database.
+    // The first email of a run may start late, after a full lookup. The rest is for the database.
     expect(Number(seconds?.[1]) * 1000).toBeGreaterThan(
       TIME_BUDGET_MS + bookingLookupMs + SEND_TIMEOUT_MS,
     );
+    // A run gives rows back as its own, so it must be over long before another can claim them.
+    const route = readFileSync("src/routes/api.notifications.email-worker.ts", "utf8");
+    const reclaimMinutes = Number(/p_stale_minutes:\s*(\d+)/.exec(route)?.[1]);
+    expect(Number(seconds?.[1])).toBeLessThanOrEqual((reclaimMinutes * 60) / 2);
   });
 
   it("reads the sender domain only from a full address", () => {

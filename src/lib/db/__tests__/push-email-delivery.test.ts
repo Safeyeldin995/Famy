@@ -355,6 +355,7 @@ describe("email worker route on the real queue", () => {
   let failNextComplete = false;
   let msPerSend = 0;
   let clockAhead = 0;
+  let duringSend: (() => Promise<unknown>) | null = null;
 
   beforeAll(async () => {
     const run = async (sql: string, params: unknown[]) => {
@@ -396,6 +397,7 @@ describe("email worker route on the real queue", () => {
     vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
       sentKeys.push(new Headers(init.headers).get("Idempotency-Key")!);
       clockAhead += msPerSend;
+      await duringSend?.();
       return Response.json({ id: `msg_${sentKeys.length}` });
     });
     const realNow = Date.now;
@@ -447,6 +449,46 @@ describe("email worker route on the real queue", () => {
 
     expect(await callWorker()).toMatchObject({ status: 200, body: { claimed: 2, sent: 2 } });
     expect(new Set(sentKeys).size).toBe(4);
+  });
+
+  it("giving rows back leaves a row that was sent meanwhile alone", async () => {
+    const ids = await queueEmails(3);
+    msPerSend = 20_000;
+    let sentElsewhere: string | undefined;
+    duringSend = async () => {
+      sentElsewhere = ids.find((id) => !sentKeys[0]!.includes(id))!;
+      await db.query(
+        `UPDATE public.notification_email_outbox SET status = 'sent' WHERE notification_id = $1`,
+        [sentElsewhere],
+      );
+    };
+    const run = await callWorker();
+    duringSend = null;
+    msPerSend = 0;
+    expect(run.body).toMatchObject({ claimed: 3, sent: 1, released: 2 });
+    expect((await emailRow(sentElsewhere!))?.status).toBe("sent");
+    const statuses = await Promise.all(ids.map(async (id) => (await emailRow(id))!.status));
+    expect(statuses.sort()).toEqual(["queued", "sent", "sent"]);
+  });
+
+  it("slow sends in a backlog still go out oldest first", async () => {
+    const ids = await queueEmails(30);
+    // The last one written is the oldest due, and with table statistics the claim
+    // returns table order, so only a small batch keeps the oldest from waiting.
+    for (const [i, id] of ids.entries()) {
+      await db.query(
+        `UPDATE public.notification_email_outbox
+            SET next_attempt_at = now() - make_interval(mins => $2) WHERE notification_id = $1`,
+        [id, i + 1],
+      );
+    }
+    await db.exec("ANALYZE public.notification_email_outbox");
+    msPerSend = 2_000;
+    const run = await callWorker();
+    msPerSend = 0;
+    expect(run.body).toMatchObject({ sent: 10 });
+    const sent = ids.filter((id) => sentKeys.some((key) => key.includes(id)));
+    expect(sent).toEqual(ids.slice(-10));
   });
 
   it("a send that could not be recorded is claimed again and repeats the same request", async () => {
