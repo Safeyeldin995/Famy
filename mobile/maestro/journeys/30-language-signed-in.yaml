@@ -22,6 +22,7 @@ name: A new language keeps the person signed in
     id: "tab-home"
     leftOf:
       id: "tab-profile"
+- runFlow: _ios-splash-over.yaml
 - takeScreenshot: english-home
 - tapOn:
     id: "tab-profile"
@@ -42,6 +43,7 @@ name: A new language keeps the person signed in
     id: "tab-home"
     rightOf:
       id: "tab-profile"
+- runFlow: _ios-splash-over.yaml
 - takeScreenshot: arabic-home
 - tapOn:
     id: "tab-profile"

@@ -45,6 +45,28 @@ Journeys (`mobile/maestro/journeys`):
 
 The emulator data comes from `qa/local-ci/seed.mjs` plus `qa/local-ci/emulator-seed.mjs` (a محفظة, a music teacher and a sitter in the Sheikh Zayed area, two young children, a paid online lesson that starts a few minutes after seeding, an unpaid one, a request for the tutor, a review and a payout method). The web CI job applies `emulator-seed.mjs` after its own journeys, so a broken fixture fails the pull request. Every clean install meets the app's notifications question on home, as a person does: the sign-in flows answer «not now» (`_push-prompt.yaml`), so they need an APK built from a commit that has `EXPO_PUBLIC_FAMY_CI_LOCAL_PUSH_ON_EMULATOR`. Every `launchApp` names its permissions, because Maestro grants all of them by default. The remaining `optional` steps only cover screens that vary between app versions.
 
+## iOS simulator
+
+GitHub Actions → `Mobile iOS simulator`: builds the iPhone app on a free Mac runner without an Apple account, checks it, starts it and opens the first screen in Arabic and in English (`ios-first-screen`). The app is built with `FAMY_APK_BACKEND=ci-local-ios`, so it only knows the Mac's own loopback. Results are in the `ios-simulator-results` artifact.
+
+Two options, both off by default:
+
+- `start_rounds`: `ios-start-loop`, one clean and one normal start per round, with the reloads counted;
+- `journeys`: `language` (10, 31; no backend) or `booking` (11, 30, 17, 25; never confirms or pays). `booking` starts the same local stack as above, without Docker, through the experimental native runtime of the Supabase CLI (`qa/ios-simulator/backend.sh`).
+
+Flows that need changes before they can run on iOS:
+
+| Flow | Why |
+|---|---|
+| 14, 15, 18, 20, 23 | «back» does nothing on iOS: they need the app's own back button |
+| 13, 23, 26 | `hideKeyboard` often fails on iOS |
+| 12, 13, 26 | the runner script must also hand over the code from the server log and the other phone numbers |
+| 23, 26, 27, 28 | iOS asks before it opens a `famy://` link, and 27 and 28 read Android's log |
+| 29 | real pushes need the Apple account |
+| 32 | sets the phone's language with an Android command |
+
+16, 19, 21, 22 and 24 have no known Android step in the way, but nobody has tried them on iOS.
+
 ## qa: the hosted Famy QA project (release gate)
 
 The release-gate flows `01`–`06` in `mobile/maestro/flows`. They need:

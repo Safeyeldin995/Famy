@@ -1,0 +1,14 @@
+# iOS only; does nothing on Android. After a start or a reload iOS already lists the screen that
+# is still under the splash animation, and the splash takes the taps. Waits until it is over
+# (LaunchGate.tsx ends it by itself): the wait runs into its time limit on purpose.
+appId: com.famy.app
+---
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: "no-such-view"
+          timeout: 7000
+          optional: true

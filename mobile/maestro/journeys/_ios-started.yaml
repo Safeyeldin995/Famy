@@ -1,0 +1,17 @@
+# The first slide (its title is SLIDE) is on the screen and takes a tap. Taps again while the
+# splash still takes them.
+appId: com.famy.app
+---
+- extendedWaitUntil:
+    visible: ${SLIDE}
+    timeout: 60000
+- repeat:
+    times: 10
+    while:
+      visible: ${SLIDE}
+    commands:
+      - tapOn:
+          id: "onboarding-next"
+- extendedWaitUntil:
+    notVisible: ${SLIDE}
+    timeout: 5000

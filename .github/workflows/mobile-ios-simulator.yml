@@ -1,0 +1,285 @@
+name: Mobile iOS simulator
+
+# Builds the iPhone app for the iOS simulator and starts it, without an Apple account: no signing
+# certificate, no secrets, no EAS, no store, no Production service. Finds iOS build and start-up
+# problems; it is not a build for people (docs: mobile/maestro/README.md, "iOS simulator").
+#
+# Runner: `xcode-27` is a standard GitHub-hosted runner, free for public repositories. Never add
+# `-xlarge` or `-large`: those are always paid. Xcode 27.1 is what EAS uses for SDK 58.
+#
+# GitHub shows the "Run workflow" button only when this file is on main. Before that, a commit on
+# the branch can start it, with the defaults below, by adding under `on:`
+#   push:
+#     branches: [claude/ios-simulator]
+# Remove that again before the merge.
+on:
+  workflow_dispatch:
+    inputs:
+      start_rounds:
+        description: "Start loop: rounds of one clean and one normal start (0 = off, at most 30)"
+        required: true
+        default: "0"
+        type: string
+      journeys:
+        description: "Journeys after the first screen. language needs no backend; booking = sign-in up to the payment step, on a backend started on the runner"
+        required: true
+        default: none
+        type: choice
+        options:
+          - none
+          - language
+          - booking
+          - all
+      app_run_id:
+        description: "Test the app of an earlier run of this workflow instead of building (its run id)"
+        required: false
+        default: ""
+        type: string
+      clean_build:
+        description: "Build without the caches"
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: mobile-ios-simulator-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
+
+jobs:
+  build:
+    name: Build for the simulator
+    if: ${{ !inputs.app_run_id }}
+    runs-on: xcode-27
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: mobile
+    env:
+      EXPO_NO_TELEMETRY: "1"
+      # The app talks to the Mac's own loopback only (mobile/emulatorBackend.js).
+      FAMY_APK_BACKEND: ci-local-ios
+      # The simulator counts as "not a phone": without this the app never asks about notifications,
+      # which the sign-in journeys answer. Refused in any other build, like the backend above.
+      EXPO_PUBLIC_FAMY_CI_LOCAL_PUSH_ON_EMULATOR: "1"
+      # As in the iOS builds of mobile/eas.json.
+      EXPO_PUBLIC_OAUTH_PROVIDERS: google,apple
+      EXPO_PUBLIC_APPLE_SIGNIN_READY: "1"
+      # Starts the native Sentry SDK; its reports go nowhere.
+      EXPO_PUBLIC_SENTRY_DSN: http://00000000000000000000000000000000@127.0.0.1:9/1
+      # Not a key: it only makes the build link the Google Maps SDK, as the real one does.
+      GOOGLE_MAPS_IOS_API_KEY: famy-ci-placeholder
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Show versions
+        run: |
+          xcodebuild -version
+          pod --version
+          df -h /
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate the iOS project
+        run: |
+          bash ../qa/ios-simulator/firebase-placeholder.sh > "$RUNNER_TEMP/GoogleService-Info.plist"
+          plutil -lint "$RUNNER_TEMP/GoogleService-Info.plist"
+          {
+            echo "GOOGLE_SERVICES_PLIST=$RUNNER_TEMP/GoogleService-Info.plist"
+            echo "FAMY_APK_SUPABASE_KEY=$(node ../qa/ci/local-anon-key.mjs)"
+          } >> "$GITHUB_ENV"
+          export GOOGLE_SERVICES_PLIST="$RUNNER_TEMP/GoogleService-Info.plist"
+          FAMY_APK_SUPABASE_KEY="$(node ../qa/ci/local-anon-key.mjs)" npx expo prebuild --platform ios --no-install
+
+      # Only for exactly the same dependencies and native config: pod install completes it.
+      - name: Cache the pods
+        if: ${{ !inputs.clean_build }}
+        uses: actions/cache@v6
+        with:
+          path: |
+            mobile/ios/Pods
+            ~/Library/Caches/CocoaPods
+          key: ios-pods-xcode27.1-${{ hashFiles('mobile/package-lock.json', 'mobile/app.json', 'mobile/app.config.js', 'mobile/plugins/**', 'mobile/scripts/patch-*') }}
+
+      # Xcode's compilation cache, not the derived data: a new checkout has new file dates, so
+      # Xcode would compile everything again; this cache goes by content.
+      - name: Cache compiled code
+        if: ${{ !inputs.clean_build }}
+        uses: actions/cache@v6
+        with:
+          path: ${{ runner.temp }}/xcode-cache
+          key: ios-compiled-xcode27.1-${{ hashFiles('mobile/package-lock.json') }}-${{ github.sha }}
+          restore-keys: ios-compiled-xcode27.1-${{ hashFiles('mobile/package-lock.json') }}-
+
+      - name: Install the pods
+        run: |
+          pod install --project-directory=ios
+          grep -qE '^  - GoogleMaps \(' ios/Podfile.lock \
+            || { echo "::error::The Google Maps SDK is not in the pods, so this build would not prove that it links."; exit 1; }
+
+      # "-" signs for this Mac only, without an account. With no signing at all the app has no
+      # keychain, and the saved session (expo-secure-store) would fail for a reason phones do not have.
+      - name: Build
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -workspace ios/Famy.xcworkspace -scheme Famy -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/derived" \
+            ARCHS=arm64 COMPILER_INDEX_STORE_ENABLE=NO \
+            CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO DEVELOPMENT_TEAM= \
+            COMPILATION_CACHE_ENABLE_CACHING=${{ inputs.clean_build && 'NO' || 'YES' }} \
+            COMPILATION_CACHE_CAS_PATH="$RUNNER_TEMP/xcode-cache" \
+            2>&1 | tee "$RUNNER_TEMP/xcodebuild.log" | xcbeautify --renderer github-actions --quiet
+          echo "APP=$RUNNER_TEMP/derived/Build/Products/Release-iphonesimulator/Famy.app" >> "$GITHUB_ENV"
+
+      # A framework that is missing (expo/expo#53204) is a crash on open that the build does not report.
+      - name: Check the app
+        run: |
+          # shellcheck disable=SC2016
+          node --input-type=module -e '
+            import { missingFrameworks } from "./scripts/check-ipa-frameworks.mjs";
+            const { checked, missing } = missingFrameworks(process.argv[1]);
+            if (missing.length) {
+              console.log(`::error::The app would crash when opened. Missing inside it: ${missing.join(", ")}.`);
+              process.exit(1);
+            }
+            console.log(`Framework check passed: ${checked} program files, nothing missing.`);
+          ' "$APP"
+          grep -rqaF GMSServices "$APP" || { echo "::error::The Google Maps SDK is not linked into the app."; exit 1; }
+          grep -rqaF http://127.0.0.1:54321 "$APP" || { echo "::error::The app does not use the loopback backend."; exit 1; }
+          production="$(node -p 'new URL(require("./app.json").expo.extra.supabaseUrl).host.split(".")[0]')"
+          [ -n "$production" ] || { echo "::error::No Production project in app.json to compare with."; exit 1; }
+          if grep -rlaF "$production" "$APP"; then
+            echo "::error::The app contains the Production Supabase project (files above)."
+            exit 1
+          fi
+          tar -czf "$RUNNER_TEMP/Famy.app.tgz" -C "$(dirname "$APP")" Famy.app
+          ls -lh "$RUNNER_TEMP/Famy.app.tgz"
+
+      - name: Upload the app
+        uses: actions/upload-artifact@v4
+        with:
+          name: famy-ios-simulator
+          path: ${{ runner.temp }}/Famy.app.tgz
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Upload the build log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-simulator-build-log
+          path: ${{ runner.temp }}/xcodebuild.log
+          retention-days: 7
+          if-no-files-found: ignore
+
+  test:
+    name: Start it on the simulator
+    needs: build
+    if: ${{ !cancelled() && (needs.build.result == 'success' || inputs.app_run_id) }}
+    runs-on: xcode-27
+    timeout-minutes: 90
+    env:
+      OUT_DIR: ${{ github.workspace }}/ios-simulator-out
+      START_ROUNDS: ${{ inputs.start_rounds || '0' }}
+      JOURNEYS: ${{ inputs.journeys || 'none' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Choose the flows
+        run: |
+          [[ "$START_ROUNDS" =~ ^([0-9]|[12][0-9]|30)$ ]] || { echo "::error::start_rounds must be a number from 0 to 30."; exit 1; }
+          flows="ios-first-screen"
+          [ "$START_ROUNDS" -eq 0 ] || flows="$flows ios-start-loop"
+          case "$JOURNEYS" in language | all) flows="$flows 10-first-run 31-language-signed-out" ;; esac
+          case "$JOURNEYS" in booking | all)
+            # 11 signs the customer in; the others keep that session. Nothing is confirmed or paid.
+            flows="$flows 11-sign-in-leading-zero 30-language-signed-in 17-payment-screen 25-review-pay-promo"
+            echo "LOCAL_BACKEND=1" >> "$GITHUB_ENV" ;;
+          esac
+          echo "FLOWS=$flows" >> "$GITHUB_ENV"
+          echo "Flows: $flows"
+
+      - name: Download the app
+        uses: actions/download-artifact@v4
+        with:
+          name: famy-ios-simulator
+          path: ${{ runner.temp }}
+          run-id: ${{ inputs.app_run_id || github.run_id }}
+          github-token: ${{ github.token }}
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      # 2.12 is the first version that starts simulators of Xcode 27.
+      - name: Install Maestro CLI
+        env:
+          MAESTRO_VERSION: "2.14.0"
+        run: |
+          tar -xzf "$RUNNER_TEMP/Famy.app.tgz" -C "$RUNNER_TEMP"
+          curl -fLsS "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
+      # ---- Local backend (booking journeys only) -----------------------------
+      - name: Setup Node
+        if: env.LOCAL_BACKEND == '1'
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Setup Supabase CLI
+        if: env.LOCAL_BACKEND == '1'
+        uses: supabase/setup-cli@v1
+        with:
+          version: 3.4.0
+
+      - name: Start the local backend and seed it
+        if: env.LOCAL_BACKEND == '1'
+        run: |
+          # macOS hands out ports from 49152, so a download could hold one of the stack's.
+          sudo sysctl -w net.inet.ip.portrange.first=55000
+          npm ci
+          brew install libpq
+          PATH="$(brew --prefix libpq)/bin:$PATH" bash qa/ios-simulator/backend.sh "$OUT_DIR/backend"
+
+      # ---- Flows -------------------------------------------------------------
+      - name: Run on the simulator
+        env:
+          # Seeded for the throwaway stack only (qa/local-ci/fixtures.mjs).
+          CI_CUSTOMER_PHONE: "01000000101"
+          CI_PASSWORD: "Famy-local-ci-2026!"
+          MAESTRO_CLI_NO_ANALYTICS: "1"
+        run: |
+          # shellcheck disable=SC2086
+          bash qa/ios-simulator/run.sh "$RUNNER_TEMP/Famy.app" "$OUT_DIR" $FLOWS
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-simulator-results
+          path: ${{ env.OUT_DIR }}
+          retention-days: 14
+          if-no-files-found: warn
