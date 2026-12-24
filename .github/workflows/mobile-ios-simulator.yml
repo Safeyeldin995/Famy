@@ -13,6 +13,9 @@ name: Mobile iOS simulator
 #     branches: [claude/ios-simulator]
 # Remove that again before the merge.
 on:
+  # Temporary: starts a run before this file is on main. Remove before merging.
+  push:
+    branches: [claude/ios-simulator]
   workflow_dispatch:
     inputs:
       start_rounds:
