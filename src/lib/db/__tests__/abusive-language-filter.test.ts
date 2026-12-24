@@ -11,12 +11,7 @@ import {
   tryAsUser,
   updateBookingStatus,
 } from "./booking-lifecycle.harness";
-import {
-  ABUSE_INSULTS,
-  ABUSE_PHRASES,
-  ABUSE_WORDS,
-  containsAbusiveLanguage,
-} from "@/lib/chat/abuseFilter";
+import * as filter from "@/lib/chat/abuseFilter";
 import { ABUSIVE_CASES, CLEAN_CASES } from "@/lib/chat/__tests__/abuseFilterCases";
 import { ALLOWED_CONTACT_CASES } from "@/lib/chat/__tests__/contactFilterCases";
 
@@ -24,6 +19,10 @@ import { ALLOWED_CONTACT_CASES } from "@/lib/chat/__tests__/contactFilterCases";
  * 20261226110000_abusive_language_filter: the server refuses clearly abusive
  * words in chat messages and public reviews, whatever client sends them.
  */
+const { containsAbusiveLanguage } = filter;
+const LISTS = Object.entries(filter).flatMap(([name, value]) =>
+  name.startsWith("ABUSE_") ? [value as string] : [],
+);
 const MIGRATION = "supabase/migrations/20261226110000_abusive_language_filter.sql";
 let db: PGlite;
 let conversationId: string;
@@ -75,6 +74,34 @@ describe("chat messages", () => {
   it.each(CLEAN_CASES.filter(([, body]) => body))("allows %s", async (_label, body) => {
     const res = await send(body);
     expect(res.error).toBeUndefined();
+  });
+
+  it("lets support quote the words, but only a real admin", async () => {
+    // The conversation of a disputed booking: the only kind an admin and nobody else writes in.
+    const { bookingId: disputed } = await seedLifecycleBooking(db);
+    await updateBookingStatus(db, IDS.providerUser, disputed, "confirmed");
+    const [{ id }] = await queryRows<{ id: string }>(
+      db,
+      `SELECT id FROM public.conversations WHERE booking_id = $1`,
+      [disputed],
+    );
+    const quote = (user: string) =>
+      tryAsUser(
+        db,
+        user,
+        `INSERT INTO public.messages (conversation_id, body, sender_role)
+         VALUES ($1::uuid, 'كتبت «شرموطة»', 'admin') RETURNING id`,
+        [id],
+      );
+    expectRejected(
+      await quote(IDS.customer),
+      /abusive_language/,
+      "a customer claiming to be admin",
+    );
+    await db.exec(`ALTER TABLE public.bookings DISABLE TRIGGER USER;
+      UPDATE public.bookings SET status = 'disputed' WHERE id = '${disputed}';
+      ALTER TABLE public.bookings ENABLE TRIGGER USER;`);
+    expect((await quote(IDS.adminUser)).error).toBeUndefined();
   });
 
   it("never stops the booking's own system messages", async () => {
@@ -160,8 +187,8 @@ describe("the database and the apps give the same answer", () => {
 
   it("on random joins of words, letters and marks", async () => {
     const parts = [
-      ...`${ABUSE_WORDS} ${ABUSE_INSULTS} ${ABUSE_PHRASES.replaceAll("|", " ")}`.split(" "),
-      ..."يا أنت إنتي ال و ب ل ة ى ئ ؤ آ ک ی ـ \u064e é ß İ Ł 1 ٣ ۳ _ - . \u200c \u{1F600} s".split(
+      ...LISTS.join("|").split(/[ |]/),
+      ..."يا يا يا أنت إنتي انتو أو وأنا ، ؟ \n ال و ب ل ة ى ئ ؤ آ ک ی ـ \u064e é ß İ Ł 1 ٣ ۳ _ - . \u200c \u{1F600} s".split(
         " ",
       ),
       " ",
@@ -186,8 +213,8 @@ describe("the database and the apps give the same answer", () => {
       `SELECT prosrc AS def FROM pg_proc WHERE oid = 'public.contains_abusive_language(text)'::regprocedure`,
     );
     const joined = def.replace(/'\s*\|\|\s*'/g, "");
-    for (const list of [ABUSE_WORDS, ABUSE_PHRASES, ABUSE_INSULTS])
-      expect(joined).toContain(`'${list}'`);
+    expect(LISTS).toHaveLength(10);
+    for (const list of LISTS) expect(joined).toContain(`'${list}'`);
   });
 });
 

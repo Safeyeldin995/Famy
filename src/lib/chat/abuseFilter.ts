@@ -9,60 +9,107 @@
  * sending. Both must give the same answer: the word lists are compared in
  * __tests__ and the shared cases in abuseFilterCases.ts run against both.
  *
- * Small on purpose: only clearly abusive words, matched as whole words. A word
- * that also has a normal meaning is left out («خول» as «gave the right to»,
- * «عرص» as a typo of «عرض», «كلب», «prick», «retard»), or is only blocked when
- * it is aimed at a person («يا كلب», «أنت حمار»). A missed insult can still be
- * reported and the sender blocked; a blocked normal sentence cannot be sent.
+ * A miss is better than a false alarm: a missed insult can still be reported
+ * and the sender blocked, but a refused normal sentence cannot be sent. So:
+ *   - whole words only, and a word with a normal meaning is left out («ابن الحرام»
+ *     in fiqh, «شراميط» as rags, «ولاد الكلب» as puppies);
+ *   - words with a normal meaning too («كلب», «واطي») count only after «يا»;
+ *   - «يا X يا Y» and «يا X أو Y» mean «either X or Y», not an insult;
+ *   - someone reporting words («ابنك قال لي يا كلب», «لا تقل له يا غبي») passes;
+ *   - an animal counts only when it ends the sentence («يا حمار», not «يا حمار
+ *     الوحش») and the text is not a story, a song, a game or a lesson.
+ * Deliberate exception: «كسمك» stays although it can mean «like a fish»; it is
+ * the most common insult in Egypt and that reading is very rare in a chat.
+ * Deliberate misses: mild words («يا زفت») and letters with spaces between them.
  *
  * Steps (identical in SQL):
  *   1. Lower-case A-Z; remove diacritics, tatweel and invisible characters.
  *   2. One form per letter: أإآٱ -> ا, ة -> ه, ى ئ ی -> ي, ؤ -> و, ک -> ك.
- *   3. Every run of characters that are not letters or digits becomes one space.
+ *   3. Punctuation, symbols and new lines become « | »: words of two sentences
+ *      never join. Spaces become one space.
  *   4. Match the lists between spaces. Each letter may be repeated («كلللب»); a
  *      letter written twice in the list needs two or more, so «Niger» passes.
  */
 
 /** Always abusive. May follow «و ف» and «ال بال لل ل ب». */
-export const ABUSE_WORDS =
-  "شرموط شرموطه شرموطين شراميط قحبه قحاب متناك متناكه متناكين منيوك منيوكه منيوكين نياكه " +
-  "خولات عاهره عاهرات كسمك كسمكم كسامك كسختك " +
-  "fuck fucks fucked fucker fuckers fucking fuckin fuking motherfucker motherfuckers motherfucking " +
-  "bitch bitches asshole assholes cunt cunts whore whores slut sluts bastard bastards " +
-  "dickhead dickheads shit bullshit shithead wanker wankers nigger niggers nigga niggas faggot faggots " +
-  "sharmota sharmoota sharmouta sharmuta metnak metnaka kosomak kosomk 5awal";
-
-/** Abusive as a phrase, separated by «|». */
-export const ABUSE_PHRASES =
+export const ABUSE_ALWAYS =
+  "شرموط|شرموطه|شرموطين|قحبه|قحاب|متناك|متناكه|متناكين|منيوك|منيوكه|منيوكين|نياكه|" +
+  "خولات|عاهره|عاهرات|كسمك|كسمكم|كسامك|كسختك|مص زبي|مصي زبي|" +
   "كس ام|كس امك|كس امكم|كس امه|كس امها|كس اخت|كس اختك|كس اختكم|كسم امك|" +
-  "يا ابن الكلب|يابن الكلب|ابن كلب|بنت كلب|بنت الكلب|ولاد الكلب|ولاد كلب|" +
-  "ابن الوسخه|ابن وسخه|بنت الوسخه|ولاد الوسخه|ابن الحرام|ولاد الحرام|ابن العرص|" +
-  "يا ابن اللبوه|يابن اللبوه|ابن لبوه|ابن الجزمه|يا متخلف|يا متخلفه|" +
-  "يلعن ابوك|يلعن امك|يلعن اهلك|يلعن دين|يلعن دينك|ينعل ابوك|ينعل امك|ينعل اهلك|ينعل دين|ينعل دينك|" +
-  "ملعون ابوك|ميتين امك|ميتين اهلك|مص زبي|مصي زبي|kos omak|ya kalb|ya khawal";
+  "fuck|fucks|fucked|fucker|fuckers|fucking|fuckin|fuking|motherfucker|motherfuckers|motherfucking|" +
+  "bitch|bitches|asshole|assholes|cunt|cunts|whore|whores|slut|sluts|bastard|bastards|" +
+  "dickhead|dickheads|shit|bullshit|shithead|wanker|wankers|nigger|niggers|nigga|niggas|faggot|faggots|" +
+  "sharmota|sharmoota|sharmouta|sharmuta|metnak|metnaka|kosomak|kosomk|kos omak|5awal|ya khawal|ya kalb";
 
-/** Abusive only when aimed at a person: after «يا», «أنت» or «أنتي». */
-export const ABUSE_INSULTS =
-  "كلب كلبه كلاب حمار حماره حيوان حيوانه خنزير خنزيره وسخ وسخه قذر قذره حقير حقيره سافل سافله " +
-  "زباله جزمه غبي غبيه معفن معفنه واطي واطيه خول عرص معرص لبوه لوطي ديوث";
+/** Abusive unless the text reports what someone said. */
+export const ABUSE_PHRASES =
+  "يا ابن الكلب|يا بن الكلب|يابن الكلب|يا ابن اللبوه|يابن اللبوه|ابن الوسخه|بنت الوسخه|ولاد الوسخه|" +
+  "ابن العرص|ابن الجزمه|ملعون ابوك|يلعن ابوك|يلعن امك|يلعن اهلك|يلعن دينك|" +
+  "ينعل ابوك|ينعل امك|ينعل اهلك|ينعل دينك";
+
+/** No normal meaning when said to a person: after «أنت», «أنتي» or «يا». */
+export const ABUSE_INSULTS = "غبي|غبيه|حقير|حقيره|سافل|سافله|لوطي|ديوث";
+
+/** Only after «يا» («هل أنت متخلف عن الحصة؟»). */
+export const ABUSE_CALLED = "متخلف|متخلفه";
+
+/** Normal words too: only after a «يا» that is the only one in the text. */
+export const ABUSE_CALLED_ALONE = "وسخ|وسخه|قذر|قذره|زباله|جزمه|معفن|معفنه|واطي|واطيه|خول|عرص|معرص";
+
+/** Animals: also only at the end of a sentence, outside stories and lessons. */
+export const ABUSE_ANIMALS = "كلب|كلبه|كلاب|حمار|حماره|حيوان|حيوانه|خنزير|خنزيره|لبوه";
+
+/** As the whole sentence only: «أنت حمار» («ارسم أنت حمار» passes). */
+export const ABUSE_YOU_ARE = "حمار|حماره|عرص";
+/** The same for several people: «أنتو كلاب» («عندكم أنتو كلاب؟» passes). */
+export const ABUSE_YOU_ALL = "كلاب";
+
+/** Someone reports or explains words. */
+export const ABUSE_SPEECH =
+  "قال|قالت|قالوا|قالي|قالتلي|قالها|قاله|قالتله|يقول|يقولي|يقوله|تقول|تقولي|تقوله|تقولها|نقول|" +
+  "بيقول|بيقولي|بيقوله|بيقولوا|بتقول|بتقولي|بتقوله|تقل|تقولوا|متقولش|ماتقولش|متقوليش|ماتقوليش|" +
+  "قولي|قولوا|شتم|شتمه|شتمها|شتمني|شتمته|بيشتم|كلمه|معني";
+
+/** A story, a song, a game or a lesson. */
+export const ABUSE_STORY =
+  "قصه|القصه|حكايه|الحكايه|اغنيه|الاغنيه|غني|نغني|نشيد|النشيد|مسرحيه|المسرحيه|تمثيل|دور|دورك|دوري|" +
+  "لعبه|اللعبه|نلعب|وانا|واحنا|جحا|الاسد|الارنب|الثعلب|القطه|الفيل|القرد|الذيب|النمر|الحصان|الفلاح|" +
+  "مزرعه|المزرعه|حيوانات|الحيوانات|صوت|درس|الدرس|جمله|الجمله|ترجم|ترجمه|اعرب|اعراب|نداء|المنادي|سوره";
 
 /** «كلب» -> «ك+ل+ب+»; a doubled letter «ss» -> «s{2,}». */
-const repeatable = (list: string) =>
+const loose = (list: string) =>
   list.replace(/([a-z\u0621-\u064a])\1/g, "$1{2,}").replace(/([a-z\u0621-\u064a])(?!\{)/g, "$1+");
 
-const words = (list: string) => repeatable(list).replace(/ /g, "|");
+const YA = "و?ي+ا+ ?";
+const YOU = "[وف]?ا+ن+ت+ي* ";
+const LONE = loose(ABUSE_CALLED_ALONE);
+const ANIMALS = loose(ABUSE_ANIMALS);
+const INSULTS = loose(`${ABUSE_INSULTS}|${ABUSE_CALLED}`);
 
-const ABUSE = new RegExp(
-  ` (?:[وف]?(?:ال|بال|لل|ل|ب)?(?:${words(ABUSE_WORDS)})` +
-    `|${repeatable(ABUSE_PHRASES)}` +
-    `|(?:و?ي+ا+ ?|ا+ن+ت+ي* )(?:${words(ABUSE_INSULTS)})) `,
+const ALWAYS = new RegExp(` [وف]?(?:ال|بال|لل|ل|ب)?(?:${loose(ABUSE_ALWAYS)}) `);
+const SPEECH = new RegExp(` [وف]?(?:${ABUSE_SPEECH}) `);
+const AIMED = new RegExp(
+  ` (?:(?:${loose(ABUSE_PHRASES)})` +
+    `|${YOU}(?:${loose(ABUSE_INSULTS)})` +
+    `|${YA}(?:${INSULTS})(?! (?:\\| )?(?:و?ي+ا+|او ))` +
+    // «يا كلب يا زبالة»: two insults in a row are not «either, or».
+    `|${YA}(?:${INSULTS}|${LONE}|${ANIMALS}) (?:\\| )?${YA}(?:${INSULTS}|${LONE})` +
+    `|${YA}(?:${INSULTS}|${LONE}) (?:\\| )?${YA}(?:${ANIMALS})) `,
+);
+const TWO_CALLS = / و?ي+ا+ (?:.* )?و?ي+ا+ /;
+const CALLED_ALONE = new RegExp(` ${YA}(?:${LONE}) (?!او )`);
+const STORY = new RegExp(` (?:${ABUSE_STORY}) `);
+const ANIMAL = new RegExp(` ${YA}(?:${ANIMALS}) (?:ا+ن+ت+ي* )?(?:\\||$)`);
+const YOU_ARE = new RegExp(
+  `(?:^|\\|) (?:${YOU}(?:${loose(ABUSE_YOU_ARE)})|[وف]?ا+ن+ت+و+ا* (?:${loose(ABUSE_YOU_ALL)})) (?:\\||$)`,
 );
 
 /** Diacritics, tatweel, zero-width and direction marks, soft hyphen. */
 const INVISIBLE =
   /[\u00ad\u0610-\u061a\u061c\u0640\u064b-\u065f\u0670\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g;
-/** Anything that is not a Latin or Arabic letter or a digit. */
-const NOT_WORD = /[^a-z0-9\u00c0-\u024f\u0621-\u064a\u0660-\u0669\u0671-\u06d3\u06f0-\u06f9]+/g;
+/** Anything that is not a Latin or Arabic letter, a digit or a space. */
+const BREAK =
+  /[^a-z0-9\u00c0-\u024f\u0621-\u064a\u0660-\u0669\u0671-\u06d3\u06f0-\u06f9 \t\u00a0]+/g;
 
 const LETTERS: Record<string, string> = {
   أ: "ا",
@@ -90,6 +137,13 @@ export function containsAbusiveLanguage(text: string): boolean {
     .replace(/[A-Z]/g, (c) => c.toLowerCase())
     .replace(INVISIBLE, "")
     .replace(/[أإآٱةىئیؤک]/g, (c) => LETTERS[c])
-    .replace(NOT_WORD, " ");
-  return ABUSE.test(` ${normalized} `);
+    .replace(BREAK, " | ");
+  const words = ` ${normalized} `.replace(/[ \t\u00a0]+/g, " ");
+  if (ALWAYS.test(words)) return true;
+  if (SPEECH.test(words)) return false;
+  if (AIMED.test(words)) return true;
+  const calledOnce = !TWO_CALLS.test(words);
+  if (calledOnce && CALLED_ALONE.test(words)) return true;
+  if (STORY.test(words)) return false;
+  return (calledOnce && ANIMAL.test(words)) || YOU_ARE.test(words);
 }

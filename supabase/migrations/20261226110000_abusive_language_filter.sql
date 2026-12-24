@@ -11,10 +11,13 @@
 --    the word choice; the shared cases, the word lists and a random sample are
 --    compared in src/lib/db/__tests__/abusive-language-filter.test.ts.
 --    Whole words only. A word that also has a normal meaning is left out or is
---    blocked only when aimed at a person («يا كلب»).
+--    blocked only when aimed at a person («يا كلب»); a miss is better than
+--    refusing a normal sentence.
 -- 2. messages: a new BEFORE INSERT trigger refuses such a message with
 --    'abusive_language' (check_violation, like 'contact_masked'). The booking's
 --    own system messages are never checked: a filter must not stop a booking.
+--    Messages by an admin are not checked either, so support can quote; the
+--    test is has_role on the caller, as in tg_validate_booking_message.
 -- 3. reviews: a new BEFORE INSERT OR UPDATE trigger does the same for the
 --    comment and the provider's reply, only when that text is new or changed,
 --    so an older review can still be hidden or updated.
@@ -49,63 +52,106 @@ PARALLEL SAFE
 SET search_path = ''
 AS $function$
 DECLARE
-  -- Always abusive. May follow «و ف» and «ال بال لل ل ب».
-  v_words text :=
-    'شرموط شرموطه شرموطين شراميط قحبه قحاب متناك متناكه متناكين منيوك منيوكه منيوكين نياكه ' ||
-    'خولات عاهره عاهرات كسمك كسمكم كسامك كسختك ' ||
-    'fuck fucks fucked fucker fuckers fucking fuckin fuking motherfucker motherfuckers motherfucking ' ||
-    'bitch bitches asshole assholes cunt cunts whore whores slut sluts bastard bastards ' ||
-    'dickhead dickheads shit bullshit shithead wanker wankers nigger niggers nigga niggas faggot faggots ' ||
-    'sharmota sharmoota sharmouta sharmuta metnak metnaka kosomak kosomk 5awal';
-  -- Abusive as a phrase, separated by «|».
-  v_phrases text :=
+  -- The lists and rules are explained in src/lib/chat/abuseFilter.ts.
+  v_always text :=
+    'شرموط|شرموطه|شرموطين|قحبه|قحاب|متناك|متناكه|متناكين|منيوك|منيوكه|منيوكين|نياكه|' ||
+    'خولات|عاهره|عاهرات|كسمك|كسمكم|كسامك|كسختك|مص زبي|مصي زبي|' ||
     'كس ام|كس امك|كس امكم|كس امه|كس امها|كس اخت|كس اختك|كس اختكم|كسم امك|' ||
-    'يا ابن الكلب|يابن الكلب|ابن كلب|بنت كلب|بنت الكلب|ولاد الكلب|ولاد كلب|' ||
-    'ابن الوسخه|ابن وسخه|بنت الوسخه|ولاد الوسخه|ابن الحرام|ولاد الحرام|ابن العرص|' ||
-    'يا ابن اللبوه|يابن اللبوه|ابن لبوه|ابن الجزمه|يا متخلف|يا متخلفه|' ||
-    'يلعن ابوك|يلعن امك|يلعن اهلك|يلعن دين|يلعن دينك|ينعل ابوك|ينعل امك|ينعل اهلك|ينعل دين|ينعل دينك|' ||
-    'ملعون ابوك|ميتين امك|ميتين اهلك|مص زبي|مصي زبي|kos omak|ya kalb|ya khawal';
-  -- Abusive only when aimed at a person: after «يا», «أنت» or «أنتي».
+    'fuck|fucks|fucked|fucker|fuckers|fucking|fuckin|fuking|motherfucker|motherfuckers|motherfucking|' ||
+    'bitch|bitches|asshole|assholes|cunt|cunts|whore|whores|slut|sluts|bastard|bastards|' ||
+    'dickhead|dickheads|shit|bullshit|shithead|wanker|wankers|nigger|niggers|nigga|niggas|faggot|faggots|' ||
+    'sharmota|sharmoota|sharmouta|sharmuta|metnak|metnaka|kosomak|kosomk|kos omak|5awal|ya khawal|ya kalb';
+  v_phrases text :=
+    'يا ابن الكلب|يا بن الكلب|يابن الكلب|يا ابن اللبوه|يابن اللبوه|ابن الوسخه|بنت الوسخه|ولاد الوسخه|' ||
+    'ابن العرص|ابن الجزمه|ملعون ابوك|يلعن ابوك|يلعن امك|يلعن اهلك|يلعن دينك|' ||
+    'ينعل ابوك|ينعل امك|ينعل اهلك|ينعل دينك';
   v_insults text :=
-    'كلب كلبه كلاب حمار حماره حيوان حيوانه خنزير خنزيره وسخ وسخه قذر قذره حقير حقيره سافل سافله ' ||
-    'زباله جزمه غبي غبيه معفن معفنه واطي واطيه خول عرص معرص لبوه لوطي ديوث';
-  v_lists text[];
+    'غبي|غبيه|حقير|حقيره|سافل|سافله|لوطي|ديوث';
+  v_called text :=
+    'متخلف|متخلفه';
+  v_alone text :=
+    'وسخ|وسخه|قذر|قذره|زباله|جزمه|معفن|معفنه|واطي|واطيه|خول|عرص|معرص';
+  v_animals text :=
+    'كلب|كلبه|كلاب|حمار|حماره|حيوان|حيوانه|خنزير|خنزيره|لبوه';
+  v_you_are text :=
+    'حمار|حماره|عرص';
+  v_you_all text :=
+    'كلاب';
+  v_speech constant text :=
+    'قال|قالت|قالوا|قالي|قالتلي|قالها|قاله|قالتله|يقول|يقولي|يقوله|تقول|تقولي|تقوله|تقولها|نقول|' ||
+    'بيقول|بيقولي|بيقوله|بيقولوا|بتقول|بتقولي|بتقوله|تقل|تقولوا|متقولش|ماتقولش|متقوليش|ماتقوليش|' ||
+    'قولي|قولوا|شتم|شتمه|شتمها|شتمني|شتمته|بيشتم|كلمه|معني';
+  v_story constant text :=
+    'قصه|القصه|حكايه|الحكايه|اغنيه|الاغنيه|غني|نغني|نشيد|النشيد|مسرحيه|المسرحيه|تمثيل|دور|دورك|دوري|' ||
+    'لعبه|اللعبه|نلعب|وانا|واحنا|جحا|الاسد|الارنب|الثعلب|القطه|الفيل|القرد|الذيب|النمر|الحصان|الفلاح|' ||
+    'مزرعه|المزرعه|حيوانات|الحيوانات|صوت|درس|الدرس|جمله|الجمله|ترجم|ترجمه|اعرب|اعراب|نداء|المنادي|سوره';
+  v_ya constant text := 'و?ي+ا+ ?';
+  v_you constant text := '[وف]?ا+ن+ت+ي* ';
   v_text text;
+  v_called_once boolean;
 BEGIN
   -- Each letter may be repeated («كلللب»); a letter written twice in a list
   -- needs two or more («ss» -> «s{2,}»), so «Niger» passes.
-  SELECT array_agg(
-           pg_catalog.regexp_replace(
-             pg_catalog.regexp_replace(l, '([a-z\u0621-\u064a])\1', '\1{2,}', 'g'),
-             '([a-z\u0621-\u064a])(?!\{)', '\1+', 'g')
-           ORDER BY n)
-    INTO v_lists
-    FROM pg_catalog.unnest(ARRAY[
-      pg_catalog.replace(v_words, ' ', '|'), v_phrases, pg_catalog.replace(v_insults, ' ', '|')
-    ]) WITH ORDINALITY AS u(l, n);
+  SELECT max(l) FILTER (WHERE n = 1), max(l) FILTER (WHERE n = 2), max(l) FILTER (WHERE n = 3),
+         max(l) FILTER (WHERE n = 4), max(l) FILTER (WHERE n = 5), max(l) FILTER (WHERE n = 6),
+         max(l) FILTER (WHERE n = 7), max(l) FILTER (WHERE n = 8)
+    INTO v_always, v_phrases, v_insults, v_called, v_alone, v_animals, v_you_are, v_you_all
+    FROM (
+      SELECT n, pg_catalog.regexp_replace(
+                  pg_catalog.regexp_replace(raw, '([a-z\u0621-\u064a])\1', '\1{2,}', 'g'),
+                  '([a-z\u0621-\u064a])(?!\{)', '\1+', 'g') AS l
+        FROM pg_catalog.unnest(ARRAY[
+          v_always, v_phrases, v_insults, v_called, v_alone, v_animals, v_you_are, v_you_all
+        ]) WITH ORDINALITY AS u(raw, n)
+    ) q;
+  v_called := v_insults || '|' || v_called;
 
-  -- 1. Lower-case A-Z and one form per letter.
-  v_text := pg_catalog.translate(
-    COALESCE(p_text, ''),
-    'ABCDEFGHIJKLMNOPQRSTUVWXYZأإآٱةىئیؤک',
-    'abcdefghijklmnopqrstuvwxyzااااهيييوك'
-  );
-  -- 2. Remove diacritics, tatweel, zero-width and direction marks.
+  -- 1. and 2. Lower-case A-Z, one form per letter, no diacritics, tatweel,
+  -- zero-width or direction marks.
   v_text := pg_catalog.regexp_replace(
-    v_text,
+    pg_catalog.translate(
+      COALESCE(p_text, ''),
+      'ABCDEFGHIJKLMNOPQRSTUVWXYZأإآٱةىئیؤک',
+      'abcdefghijklmnopqrstuvwxyzااااهيييوك'
+    ),
     '[\u00ad\u0610-\u061a\u061c\u0640\u064b-\u065f\u0670\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]',
     '', 'g');
-  -- 3. Everything that is not a letter or a digit becomes one space.
-  v_text := ' ' || pg_catalog.regexp_replace(
+  -- 3. Punctuation, symbols and new lines end a sentence: « | ».
+  v_text := pg_catalog.regexp_replace(
     v_text,
-    '[^a-z0-9\u00c0-\u024f\u0621-\u064a\u0660-\u0669\u0671-\u06d3\u06f0-\u06f9]+',
-    ' ', 'g') || ' ';
-  -- 4. Whole words only.
-  RETURN v_text ~ (
-    ' (?:[وف]?(?:ال|بال|لل|ل|ب)?(?:' || v_lists[1] || ')'
-    || '|' || v_lists[2]
-    || '|(?:و?ي+ا+ ?|ا+ن+ت+ي* )(?:' || v_lists[3] || ')) '
-  );
+    '[^a-z0-9\u00c0-\u024f\u0621-\u064a\u0660-\u0669\u0671-\u06d3\u06f0-\u06f9 \t\u00a0]+',
+    ' | ', 'g');
+  v_text := pg_catalog.regexp_replace(' ' || v_text || ' ', '[ \t\u00a0]+', ' ', 'g');
+
+  -- 4. The rules, in the same order as the clients.
+  IF v_text ~ (' [وف]?(?:ال|بال|لل|ل|ب)?(?:' || v_always || ') ') THEN
+    RETURN true;
+  END IF;
+  IF v_text ~ (' [وف]?(?:' || v_speech || ') ') THEN
+    RETURN false;
+  END IF;
+  IF v_text ~ (
+       ' (?:(?:' || v_phrases || ')'
+       || '|' || v_you || '(?:' || v_insults || ')'
+       || '|' || v_ya || '(?:' || v_called || ')(?! (?:\| )?(?:و?ي+ا+|او ))'
+       || '|' || v_ya || '(?:' || v_called || '|' || v_alone || '|' || v_animals || ') (?:\| )?'
+              || v_ya || '(?:' || v_called || '|' || v_alone || ')'
+       || '|' || v_ya || '(?:' || v_called || '|' || v_alone || ') (?:\| )?'
+              || v_ya || '(?:' || v_animals || ')) '
+     ) THEN
+    RETURN true;
+  END IF;
+  v_called_once := v_text !~ ' و?ي+ا+ (?:.* )?و?ي+ا+ ';
+  IF v_called_once AND v_text ~ (' ' || v_ya || '(?:' || v_alone || ') (?!او )') THEN
+    RETURN true;
+  END IF;
+  IF v_text ~ (' (?:' || v_story || ') ') THEN
+    RETURN false;
+  END IF;
+  RETURN (v_called_once
+          AND v_text ~ (' ' || v_ya || '(?:' || v_animals || ') (?:ا+ن+ت+ي* )?(?:\||$)'))
+      OR v_text ~ ('(?:^|\|) (?:' || v_you || '(?:' || v_you_are || ')'
+                   || '|[وف]?ا+ن+ت+و+ا* (?:' || v_you_all || ')) (?:\||$)');
 END
 $function$;
 
@@ -124,7 +170,8 @@ BEGIN
     IF pg_catalog.current_setting('app.system_message_in_progress', true) = 'on' THEN
       RETURN NEW;
     END IF;
-    IF public.contains_abusive_language(NEW.body) THEN
+    IF public.contains_abusive_language(NEW.body)
+       AND NOT COALESCE(public.has_role(auth.uid(), 'admin'), false) THEN
       RAISE EXCEPTION 'abusive_language' USING ERRCODE = 'check_violation';
     END IF;
     RETURN NEW;
