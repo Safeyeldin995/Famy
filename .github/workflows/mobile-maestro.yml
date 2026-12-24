@@ -182,6 +182,11 @@ jobs:
           esac
 
       # ---- Local backend (ci-local only) ------------------------------------
+      # Same reason as in .github/actions/local-stack/action.yml.
+      - name: Reserve the local stack's ports
+        if: env.LOCAL_BACKEND == '1'
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+
       - name: Setup Node
         if: env.LOCAL_BACKEND == '1'
         uses: actions/setup-node@v7

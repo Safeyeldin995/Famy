@@ -5,6 +5,12 @@ description: >
 runs:
   using: composite
   steps:
+    # The stack's ports sit in the range Linux hands to outgoing connections, so a download could hold one
+    # and Docker failed with "failed to bind host port". Reserved before anything opens a connection.
+    - name: Reserve the local stack's ports
+      shell: bash
+      run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+
     - name: Setup Node
       uses: actions/setup-node@v7
       with:
