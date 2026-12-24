@@ -63,7 +63,7 @@ DECLARE
     'sharmota|sharmoota|sharmouta|sharmuta|metnak|metnaka|kosomak|kosomk|kos omak|5awal|ya khawal|ya kalb';
   v_phrases text :=
     'يا ابن الكلب|يا بن الكلب|يابن الكلب|يا ابن اللبوه|يابن اللبوه|ابن الوسخه|بنت الوسخه|ولاد الوسخه|' ||
-    'ابن العرص|ابن الجزمه|ملعون ابوك|يلعن ابوك|يلعن امك|يلعن اهلك|يلعن دينك|' ||
+    'ابن العرص|ابن الجزمه|يا ابن الحرام|يلعن دين امك|ملعون ابوك|يلعن ابوك|يلعن امك|يلعن اهلك|يلعن دينك|' ||
     'ينعل ابوك|ينعل امك|ينعل اهلك|ينعل دينك';
   v_insults text :=
     'غبي|غبيه|حقير|حقيره|سافل|سافله|لوطي|ديوث';
@@ -72,36 +72,37 @@ DECLARE
   v_alone text :=
     'وسخ|وسخه|قذر|قذره|زباله|جزمه|معفن|معفنه|واطي|واطيه|خول|عرص|معرص';
   v_animals text :=
-    'كلب|كلبه|كلاب|حمار|حماره|حيوان|حيوانه|خنزير|خنزيره|لبوه';
-  v_you_are text :=
-    'حمار|حماره|عرص';
-  v_you_all text :=
-    'كلاب';
+    'كلب|كلبه|كلاب|حمار|حماره|حيوان|حيوانه|خنزير|خنزيره|لبوه|ولاد الكلب|بنت الكلب';
   v_speech constant text :=
     'قال|قالت|قالوا|قالي|قالتلي|قالها|قاله|قالتله|يقول|يقولي|يقوله|تقول|تقولي|تقوله|تقولها|نقول|' ||
     'بيقول|بيقولي|بيقوله|بيقولوا|بتقول|بتقولي|بتقوله|تقل|تقولوا|متقولش|ماتقولش|متقوليش|ماتقوليش|' ||
-    'قولي|قولوا|شتم|شتمه|شتمها|شتمني|شتمته|بيشتم|كلمه|معني';
+    'قولي|قولوا|شتم|شتمه|شتمها|شتمني|شتمته|بيشتم|شتمت|' ||
+    'ينادي|بينادي|بتنادي|نادت|يناديه|بيناديه|اتقاله|يقولها|وصفه|كتبت|سمع|سمعت|بيكررها';
+  v_wording constant text :=
+    'كلمه|بكلمه|كلمات|معني';
   v_story constant text :=
     'قصه|القصه|حكايه|الحكايه|اغنيه|الاغنيه|غني|نغني|نشيد|النشيد|مسرحيه|المسرحيه|تمثيل|دور|دورك|دوري|' ||
     'لعبه|اللعبه|نلعب|وانا|واحنا|جحا|الاسد|الارنب|الثعلب|القطه|الفيل|القرد|الذيب|النمر|الحصان|الفلاح|' ||
-    'مزرعه|المزرعه|حيوانات|الحيوانات|صوت|درس|الدرس|جمله|الجمله|ترجم|ترجمه|اعرب|اعراب|نداء|المنادي|سوره';
+    'مزرعه|المزرعه|حيوانات|الحيوانات|صوت|درس|الدرس|جمله|الجمله|ترجم|ترجمه|اعرب|اعراب|نداء|المنادي|سوره|' ||
+    'اقرا|كرر|حرف|نتعلم|هنتعلم';
   v_ya constant text := 'و?ي+ا+ ?';
-  v_you constant text := '[وف]?ا+ن+ت+ي* ';
+  v_you constant text := '[وف]?ا+ن+ت+[يو]*ا* ';
+  v_or constant text := '(?:او|ولا) ';
   v_text text;
+  v_said text;
   v_called_once boolean;
 BEGIN
   -- Each letter may be repeated («كلللب»); a letter written twice in a list
   -- needs two or more («ss» -> «s{2,}»), so «Niger» passes.
   SELECT max(l) FILTER (WHERE n = 1), max(l) FILTER (WHERE n = 2), max(l) FILTER (WHERE n = 3),
-         max(l) FILTER (WHERE n = 4), max(l) FILTER (WHERE n = 5), max(l) FILTER (WHERE n = 6),
-         max(l) FILTER (WHERE n = 7), max(l) FILTER (WHERE n = 8)
-    INTO v_always, v_phrases, v_insults, v_called, v_alone, v_animals, v_you_are, v_you_all
+         max(l) FILTER (WHERE n = 4), max(l) FILTER (WHERE n = 5), max(l) FILTER (WHERE n = 6)
+    INTO v_always, v_phrases, v_insults, v_called, v_alone, v_animals
     FROM (
       SELECT n, pg_catalog.regexp_replace(
                   pg_catalog.regexp_replace(raw, '([a-z\u0621-\u064a])\1', '\1{2,}', 'g'),
                   '([a-z\u0621-\u064a])(?!\{)', '\1+', 'g') AS l
         FROM pg_catalog.unnest(ARRAY[
-          v_always, v_phrases, v_insults, v_called, v_alone, v_animals, v_you_are, v_you_all
+          v_always, v_phrases, v_insults, v_called, v_alone, v_animals
         ]) WITH ORDINALITY AS u(raw, n)
     ) q;
   v_called := v_insults || '|' || v_called;
@@ -127,13 +128,14 @@ BEGIN
   IF v_text ~ (' [وف]?(?:ال|بال|لل|ل|ب)?(?:' || v_always || ') ') THEN
     RETURN true;
   END IF;
-  IF v_text ~ (' [وف]?(?:' || v_speech || ') ') THEN
+  IF v_text ~ (' (?:' || v_wording || ') ') THEN
     RETURN false;
   END IF;
-  IF v_text ~ (
+  v_said := pg_catalog.regexp_replace(v_text, ' [وف]?(?:' || v_speech || ') (?!ايه ).*', ' ');
+  IF v_said ~ (
        ' (?:(?:' || v_phrases || ')'
        || '|' || v_you || '(?:' || v_insults || ')'
-       || '|' || v_ya || '(?:' || v_called || ')(?! (?:\| )?(?:و?ي+ا+|او ))'
+       || '|' || v_ya || '(?:' || v_called || ')(?! (?:\| )?(?:و?ي+ا+|' || v_or || '))'
        || '|' || v_ya || '(?:' || v_called || '|' || v_alone || '|' || v_animals || ') (?:\| )?'
               || v_ya || '(?:' || v_called || '|' || v_alone || ')'
        || '|' || v_ya || '(?:' || v_called || '|' || v_alone || ') (?:\| )?'
@@ -142,16 +144,16 @@ BEGIN
     RETURN true;
   END IF;
   v_called_once := v_text !~ ' و?ي+ا+ (?:.* )?و?ي+ا+ ';
-  IF v_called_once AND v_text ~ (' ' || v_ya || '(?:' || v_alone || ') (?!او )') THEN
+  IF v_called_once AND v_said ~ (' ' || v_ya || '(?:' || v_alone || ') (?!' || v_or || ')') THEN
     RETURN true;
   END IF;
   IF v_text ~ (' (?:' || v_story || ') ') THEN
     RETURN false;
   END IF;
   RETURN (v_called_once
-          AND v_text ~ (' ' || v_ya || '(?:' || v_animals || ') (?:ا+ن+ت+ي* )?(?:\||$)'))
-      OR v_text ~ ('(?:^|\|) (?:' || v_you || '(?:' || v_you_are || ')'
-                   || '|[وف]?ا+ن+ت+و+ا* (?:' || v_you_all || ')) (?:\||$)');
+          AND v_said ~ (' ' || v_ya || '(?:' || v_animals || ') (?:' || v_you || ')?(?:\||$)'))
+      OR v_said ~ ('(?:^|\|) ' || v_you || '(?!و+ا+ط+ي+)(?:' || v_animals || '|' || v_alone
+                   || '|' || v_called || ') (?:\||$)');
 END
 $function$;
 

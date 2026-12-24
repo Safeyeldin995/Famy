@@ -14,8 +14,9 @@
  *   - whole words only, and a word with a normal meaning is left out («ابن الحرام»
  *     in fiqh, «شراميط» as rags, «ولاد الكلب» as puppies);
  *   - words with a normal meaning too («كلب», «واطي») count only after «يا»;
- *   - «يا X يا Y» and «يا X أو Y» mean «either X or Y», not an insult;
- *   - someone reporting words («ابنك قال لي يا كلب», «لا تقل له يا غبي») passes;
+ *   - «يا X يا Y» and «يا X أو / ولا Y» mean «either X or Y», not an insult;
+ *   - an insult after a word such as «قال» is a report («ابنك قال لي يا كلب»)
+ *     and passes, except after «بتقول إيه»; so does talk about a «كلمة»;
  *   - an animal counts only when it ends the sentence («يا حمار», not «يا حمار
  *     الوحش») and the text is not a story, a song, a game or a lesson.
  * Deliberate exception: «كسمك» stays although it can mean «like a fish»; it is
@@ -41,10 +42,10 @@ export const ABUSE_ALWAYS =
   "dickhead|dickheads|shit|bullshit|shithead|wanker|wankers|nigger|niggers|nigga|niggas|faggot|faggots|" +
   "sharmota|sharmoota|sharmouta|sharmuta|metnak|metnaka|kosomak|kosomk|kos omak|5awal|ya khawal|ya kalb";
 
-/** Abusive unless the text reports what someone said. */
+/** Abusive when said to someone. */
 export const ABUSE_PHRASES =
   "يا ابن الكلب|يا بن الكلب|يابن الكلب|يا ابن اللبوه|يابن اللبوه|ابن الوسخه|بنت الوسخه|ولاد الوسخه|" +
-  "ابن العرص|ابن الجزمه|ملعون ابوك|يلعن ابوك|يلعن امك|يلعن اهلك|يلعن دينك|" +
+  "ابن العرص|ابن الجزمه|يا ابن الحرام|يلعن دين امك|ملعون ابوك|يلعن ابوك|يلعن امك|يلعن اهلك|يلعن دينك|" +
   "ينعل ابوك|ينعل امك|ينعل اهلك|ينعل دينك";
 
 /** No normal meaning when said to a person: after «أنت», «أنتي» or «يا». */
@@ -56,52 +57,59 @@ export const ABUSE_CALLED = "متخلف|متخلفه";
 /** Normal words too: only after a «يا» that is the only one in the text. */
 export const ABUSE_CALLED_ALONE = "وسخ|وسخه|قذر|قذره|زباله|جزمه|معفن|معفنه|واطي|واطيه|خول|عرص|معرص";
 
-/** Animals: also only at the end of a sentence, outside stories and lessons. */
-export const ABUSE_ANIMALS = "كلب|كلبه|كلاب|حمار|حماره|حيوان|حيوانه|خنزير|خنزيره|لبوه";
+/**
+ * Animals: also only at the end of a sentence, outside stories and lessons
+ * («يا ولاد الكلب» is an insult, «يا ولاد الكلب بيعض» warns the children).
+ */
+export const ABUSE_ANIMALS =
+  "كلب|كلبه|كلاب|حمار|حماره|حيوان|حيوانه|خنزير|خنزيره|لبوه|ولاد الكلب|بنت الكلب";
 
-/** As the whole sentence only: «أنت حمار» («ارسم أنت حمار» passes). */
-export const ABUSE_YOU_ARE = "حمار|حماره|عرص";
-/** The same for several people: «أنتو كلاب» («عندكم أنتو كلاب؟» passes). */
-export const ABUSE_YOU_ALL = "كلاب";
-
-/** Someone reports or explains words. */
+/** What follows, up to the end, is what someone said. Not with «إيه» after it. */
 export const ABUSE_SPEECH =
   "قال|قالت|قالوا|قالي|قالتلي|قالها|قاله|قالتله|يقول|يقولي|يقوله|تقول|تقولي|تقوله|تقولها|نقول|" +
   "بيقول|بيقولي|بيقوله|بيقولوا|بتقول|بتقولي|بتقوله|تقل|تقولوا|متقولش|ماتقولش|متقوليش|ماتقوليش|" +
-  "قولي|قولوا|شتم|شتمه|شتمها|شتمني|شتمته|بيشتم|كلمه|معني";
+  "قولي|قولوا|شتم|شتمه|شتمها|شتمني|شتمته|بيشتم|شتمت|" +
+  "ينادي|بينادي|بتنادي|نادت|يناديه|بيناديه|اتقاله|يقولها|وصفه|كتبت|سمع|سمعت|بيكررها";
+
+/** The text talks about the words themselves. */
+export const ABUSE_WORDING = "كلمه|بكلمه|كلمات|معني";
 
 /** A story, a song, a game or a lesson. */
 export const ABUSE_STORY =
   "قصه|القصه|حكايه|الحكايه|اغنيه|الاغنيه|غني|نغني|نشيد|النشيد|مسرحيه|المسرحيه|تمثيل|دور|دورك|دوري|" +
   "لعبه|اللعبه|نلعب|وانا|واحنا|جحا|الاسد|الارنب|الثعلب|القطه|الفيل|القرد|الذيب|النمر|الحصان|الفلاح|" +
-  "مزرعه|المزرعه|حيوانات|الحيوانات|صوت|درس|الدرس|جمله|الجمله|ترجم|ترجمه|اعرب|اعراب|نداء|المنادي|سوره";
+  "مزرعه|المزرعه|حيوانات|الحيوانات|صوت|درس|الدرس|جمله|الجمله|ترجم|ترجمه|اعرب|اعراب|نداء|المنادي|سوره|" +
+  "اقرا|كرر|حرف|نتعلم|هنتعلم";
 
 /** «كلب» -> «ك+ل+ب+»; a doubled letter «ss» -> «s{2,}». */
 const loose = (list: string) =>
   list.replace(/([a-z\u0621-\u064a])\1/g, "$1{2,}").replace(/([a-z\u0621-\u064a])(?!\{)/g, "$1+");
 
 const YA = "و?ي+ا+ ?";
-const YOU = "[وف]?ا+ن+ت+ي* ";
+const YOU = "[وف]?ا+ن+ت+[يو]*ا* ";
+const OR = "(?:او|ولا) ";
 const LONE = loose(ABUSE_CALLED_ALONE);
 const ANIMALS = loose(ABUSE_ANIMALS);
 const INSULTS = loose(`${ABUSE_INSULTS}|${ABUSE_CALLED}`);
 
 const ALWAYS = new RegExp(` [وف]?(?:ال|بال|لل|ل|ب)?(?:${loose(ABUSE_ALWAYS)}) `);
-const SPEECH = new RegExp(` [وف]?(?:${ABUSE_SPEECH}) `);
+const SPEECH = new RegExp(` [وف]?(?:${ABUSE_SPEECH}) (?!ايه ).*`);
+const WORDING = new RegExp(` (?:${ABUSE_WORDING}) `);
 const AIMED = new RegExp(
   ` (?:(?:${loose(ABUSE_PHRASES)})` +
     `|${YOU}(?:${loose(ABUSE_INSULTS)})` +
-    `|${YA}(?:${INSULTS})(?! (?:\\| )?(?:و?ي+ا+|او ))` +
+    `|${YA}(?:${INSULTS})(?! (?:\\| )?(?:و?ي+ا+|${OR}))` +
     // «يا كلب يا زبالة»: two insults in a row are not «either, or».
     `|${YA}(?:${INSULTS}|${LONE}|${ANIMALS}) (?:\\| )?${YA}(?:${INSULTS}|${LONE})` +
     `|${YA}(?:${INSULTS}|${LONE}) (?:\\| )?${YA}(?:${ANIMALS})) `,
 );
 const TWO_CALLS = / و?ي+ا+ (?:.* )?و?ي+ا+ /;
-const CALLED_ALONE = new RegExp(` ${YA}(?:${LONE}) (?!او )`);
+const CALLED_ALONE = new RegExp(` ${YA}(?:${LONE}) (?!${OR})`);
 const STORY = new RegExp(` (?:${ABUSE_STORY}) `);
-const ANIMAL = new RegExp(` ${YA}(?:${ANIMALS}) (?:ا+ن+ت+ي* )?(?:\\||$)`);
+const ANIMAL = new RegExp(` ${YA}(?:${ANIMALS}) (?:${YOU})?(?:\\||$)`);
+// As the whole sentence only: «أنت حمار», not «ارسم أنت حمار». «أنت واطي» is about the sound.
 const YOU_ARE = new RegExp(
-  `(?:^|\\|) (?:${YOU}(?:${loose(ABUSE_YOU_ARE)})|[وف]?ا+ن+ت+و+ا* (?:${loose(ABUSE_YOU_ALL)})) (?:\\||$)`,
+  `(?:^|\\|) ${YOU}(?!و+ا+ط+ي+)(?:${ANIMALS}|${LONE}|${INSULTS}) (?:\\||$)`,
 );
 
 /** Diacritics, tatweel, zero-width and direction marks, soft hyphen. */
@@ -140,10 +148,11 @@ export function containsAbusiveLanguage(text: string): boolean {
     .replace(BREAK, " | ");
   const words = ` ${normalized} `.replace(/[ \t\u00a0]+/g, " ");
   if (ALWAYS.test(words)) return true;
-  if (SPEECH.test(words)) return false;
-  if (AIMED.test(words)) return true;
+  if (WORDING.test(words)) return false;
+  const said = words.replace(SPEECH, " ");
+  if (AIMED.test(said)) return true;
   const calledOnce = !TWO_CALLS.test(words);
-  if (calledOnce && CALLED_ALONE.test(words)) return true;
+  if (calledOnce && CALLED_ALONE.test(said)) return true;
   if (STORY.test(words)) return false;
-  return (calledOnce && ANIMAL.test(words)) || YOU_ARE.test(words);
+  return (calledOnce && ANIMAL.test(said)) || YOU_ARE.test(said);
 }

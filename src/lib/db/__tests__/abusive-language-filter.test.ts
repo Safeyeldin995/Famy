@@ -213,7 +213,7 @@ describe("the database and the apps give the same answer", () => {
       `SELECT prosrc AS def FROM pg_proc WHERE oid = 'public.contains_abusive_language(text)'::regprocedure`,
     );
     const joined = def.replace(/'\s*\|\|\s*'/g, "");
-    expect(LISTS).toHaveLength(10);
+    expect(LISTS).toHaveLength(9);
     for (const list of LISTS) expect(joined).toContain(`'${list}'`);
   });
 });
