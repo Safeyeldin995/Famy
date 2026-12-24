@@ -27,10 +27,11 @@ name: New customer sign-up, part 2 (code from the local server log, then a passw
 - takeScreenshot: set-password-filled
 - tapOn: "(حفظ|Save)"
 - runFlow: _dismiss-system-dialogs.yaml
-- runFlow:
-    when:
-      visible: "Allow"
-    commands:
-      - takeScreenshot: notification-permission-prompt
-      - tapOn: "Allow"
+# A new account finishes its profile first: the notifications question waits for home.
+- extendedWaitUntil:
+    notVisible:
+      id: "set-password-input"
+    timeout: 30000
+- assertNotVisible:
+    id: "push-prompt-not-now"
 - takeScreenshot: after-sign-up

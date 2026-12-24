@@ -11,6 +11,9 @@
 # 27 and 28 get sessions minted by qa/local-ci/emulator-oauth-session.mjs, and
 # 27-oauth-callback-session gets the OAuth nonce the ci-local APK printed to
 # logcat during 27-oauth-browser-start.
+# 29-push-* prove one real push per app state (see push_deliver); they need the
+# push worker of the local stack, and 29-push-receipts is a server check, not a
+# Maestro flow.
 # DRY_RUN=1 checks the arguments and the flow files without adb or Maestro.
 set -uo pipefail
 
@@ -61,6 +64,11 @@ if [ "$DRY_RUN" != "1" ]; then
   log "installing the APK"
   # No -g: the permission prompts are part of what we check.
   adb install -r "$APK" || die "could not install the APK on the emulator"
+  if [[ " ${FLOWS[*]} " == *" 29-push-"* ]]; then
+    gms="$(adb shell dumpsys package com.google.android.gms | tr -d '\r' | sed -n 's/.*versionName=//p' | head -1)"
+    [ -n "$gms" ] || die "this system image has no Google Play services, so no push can reach it"
+    log "Google Play services: $gms"
+  fi
   log "installed: $(adb shell pm list packages "$APP_ID" | tr -d '\r')"
 fi
 
@@ -79,12 +87,88 @@ latest_otp() {
   grep -oE "otp: '[0-9]{4,8}'" "${WEB_LOG:-/dev/null}" 2>/dev/null | tail -1 | grep -oE '[0-9]{4,8}'
 }
 
+ROOT="$PWD"
+push_e2e() { (cd "$ROOT" && node qa/local-ci/push-e2e.mjs "$@"); }
+
+# The notifications of the app that are on the tray now (keys only, no content).
+app_notifications() { adb shell cmd notification list | tr -d '\r' | grep -F "|$APP_ID|"; }
+app_pid() { adb shell pidof "$APP_ID" | tr -d '\r'; }
+
+# What the seeded provider writes; the tap must open the conversation that shows it.
+push_message() {
+  case "$1" in
+    29-push-killed) echo "رسالة والتطبيق مغلق" ;;
+    29-push-background) echo "رسالة والتطبيق في الخلفية" ;;
+    29-push-open) echo "رسالة والتطبيق مفتوح" ;;
+  esac
+}
+
+# Puts the app in the state the flow is about, has the worker send one real
+# push, waits for the notification and opens the shade for Maestro to tap it.
+push_deliver() {
+  local flow="$1" shot="$2" state="${1#29-push-}"
+  if [ "$state" != "open" ]; then
+    adb shell input keyevent KEYCODE_HOME
+    sleep 5
+  fi
+  if [ "$state" = "killed" ]; then
+    # "am kill" ends a background process the way Android does to free memory.
+    # Never "am force-stop": a stopped app gets no push until it is opened again.
+    for _ in $(seq 1 15); do
+      [ -n "$(app_pid)" ] || break
+      adb shell am kill "$APP_ID"
+      sleep 2
+    done
+    [ -z "$(app_pid)" ] || { echo "Failed: the app process did not end"; return 1; }
+    if adb shell dumpsys package "$APP_ID" | grep -q "stopped=true"; then
+      echo "Failed: the app is force-stopped, so Android would hold back its pushes"
+      return 1
+    fi
+  else
+    [ -n "$(app_pid)" ] || { echo "Failed: the app is not running"; return 1; }
+  fi
+  [ -z "$(app_notifications)" ] || { echo "Failed: an older notification is still on the tray"; return 1; }
+  echo "[push] app state: $state"
+  push_e2e send "$state" "$(push_message "$flow")" || return 1
+  for _ in $(seq 1 60); do
+    if [ -n "$(app_notifications)" ]; then
+      echo "[push] $state: the notification is on the tray"
+      adb shell cmd statusbar expand-notifications
+      sleep 3
+      adb exec-out screencap -p > "$shot" || true
+      return 0
+    fi
+    sleep 2
+  done
+  echo "Failed: Expo accepted the push but no notification came within 2 minutes (29-push-receipts says why)"
+  return 1
+}
+
+# A push token lets anyone notify that phone, and artifacts of a public
+# repository are public.
+hide_push_tokens() {
+  grep -rlE 'Expo(nent)?PushToken\[' "$1" 2>/dev/null | while read -r f; do
+    sed -i -E 's/Expo(nent)?PushToken\[[^]]*\]/<push-token>/g' "$f"
+  done
+}
+
 any_failed=0
 for flow in "${FLOWS[@]}"; do
   file="$FLOWS_DIR/$flow.yaml"
   dir="$OUT/$flow"
   mkdir -p "$dir"
   log "---- $flow ----"
+  if [ "$flow" = "29-push-receipts" ]; then
+    if [ "$DRY_RUN" = "1" ]; then
+      printf '%s\tdry-run\t\n' "$flow" >> "$RESULTS"
+    elif push_e2e receipts 2>&1 | tee "$dir/receipts.log"; then
+      printf '%s\tpassed\tevery Expo receipt is ok\n' "$flow" >> "$RESULTS"
+    else
+      printf '%s\tfailed\t%s\n' "$flow" "$(grep -E 'not ok|Failed' "$dir/receipts.log" | head -1)" >> "$RESULTS"
+      any_failed=1
+    fi
+    continue
+  fi
   if [ ! -f "$file" ]; then
     log "missing flow file $file"
     printf '%s\tmissing\t\n' "$flow" >> "$RESULTS"
@@ -125,6 +209,8 @@ for flow in "${FLOWS[@]}"; do
     log "found the OAuth nonce of the pending Google sign-in"
     extra_env+=(-e "CI_OAUTH_NONCE=$nonce")
   fi
+
+  if [ -n "$(push_message "$flow")" ]; then extra_env+=(-e "PUSH_MESSAGE=$(push_message "$flow")"); fi
 
   # 27 and 28 open famy://auth/callback with real sessions minted for seeded
   # users on the loopback stack (never QA or Production: the minting script
@@ -182,10 +268,15 @@ for flow in "${FLOWS[@]}"; do
 
   start=$(date +%s)
   (
+    if [ -n "$(push_message "$flow")" ]; then
+      push_deliver "$flow" "$dir/notification-shade.png" || exit 1
+    fi
     cd "$dir" && maestro test "${extra_env[@]}" \
       --format junit --output "$dir/junit.xml" \
       --test-output-dir "$dir/maestro-output" \
-      "$file"
+      "$file" || exit
+    # The flow is done; now the app must also have saved its token on the server.
+    if [ "$flow" = "29-push-register" ]; then push_e2e wait-token || exit; fi
   ) > "$dir/maestro.log" 2>&1
   status=$?
   secs=$(( $(date +%s) - start ))
@@ -202,6 +293,8 @@ for flow in "${FLOWS[@]}"; do
   # Maestro keeps failure screenshots and its debug output under ~/.maestro/tests.
   latest_debug="$(ls -td "$HOME"/.maestro/tests/*/ 2>/dev/null | head -1)"
   if [ -n "$latest_debug" ]; then cp -r "$latest_debug" "$dir/maestro-debug" 2>/dev/null || true; fi
+
+  hide_push_tokens "$dir"
 
   # Keep the minted tokens out of the uploaded artifact (Maestro logs the link).
   for token in "${oauth_tokens[@]}"; do

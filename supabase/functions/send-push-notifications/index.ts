@@ -168,6 +168,7 @@ async function sendExpoPushBatch(
   body: string,
   deepLink: string,
   tag: string,
+  recipient: string,
   outboxId: string,
   supabase: ReturnType<typeof createClient>,
 ): Promise<{ ok: number; failed: number; lastSafeError: string }> {
@@ -176,7 +177,7 @@ async function sendExpoPushBatch(
   let ok = 0;
   let failed = 0;
   let lastSafeError = "";
-  for (const batch of chunkExpoMessages(buildExpoPushMessages(tokens, title, body, deepLink, tag))) {
+  for (const batch of chunkExpoMessages(buildExpoPushMessages(tokens, title, body, deepLink, tag, recipient))) {
     try {
       const res = await fetch(EXPO_PUSH_URL, {
         method: "POST",
@@ -275,12 +276,13 @@ async function readExpoReceipts(supabase: ReturnType<typeof createClient>): Prom
         });
         applied++;
       } else if (new Date(row.created_at).getTime() < giveUpBefore) {
-        // Expo no longer holds this receipt; stop asking. No error is invented.
-        await supabase.rpc("apply_push_ticket_receipt", {
-          p_ticket_id: row.ticket_id,
-          p_status: "ok",
-          p_error_code: null,
-        });
+        // Expo no longer holds this receipt; stop asking. checked_at without a
+        // receipt_status means unknown: neither a delivery nor an error is invented.
+        await supabase
+          .from("notification_push_tickets")
+          .update({ checked_at: new Date().toISOString() })
+          .eq("ticket_id", row.ticket_id)
+          .is("checked_at", null);
         applied++;
       }
     }
@@ -419,6 +421,7 @@ Deno.serve(async (req) => {
           body,
           deepLink,
           row.notification_id,
+          row.recipient_user_id,
           row.id,
           supabase,
         );

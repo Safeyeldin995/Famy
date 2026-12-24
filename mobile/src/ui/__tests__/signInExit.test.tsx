@@ -124,7 +124,10 @@ vi.mock("@/lib/i18n", () => ({ applyDirection: vi.fn(), saveLanguage: vi.fn() })
 vi.mock("@/lib/supabase", () => ({
   supabase: {
     auth: {
-      getSession: async () => ({ data: { session: auth.session } }),
+      // A real session always names its user.
+      getSession: async () => ({
+        data: { session: auth.session && { user: { id: "u1" }, ...auth.session } },
+      }),
       getUser: async () => ({ data: { user: auth.session ? { id: "u1" } : null } }),
       onAuthStateChange: (listener: (event: string, session: unknown) => void) => {
         authEvents.emit = listener;

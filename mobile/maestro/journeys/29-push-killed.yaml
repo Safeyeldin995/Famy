@@ -1,0 +1,6 @@
+# Real push, part 2: the app's process is not running (the runner ends it the way Android
+# does, without Force stop, which would also stop notifications).
+appId: com.famy.app
+name: A push opens its conversation (app killed)
+---
+- runFlow: _push-tap.yaml

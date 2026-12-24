@@ -1,6 +1,7 @@
 import { Redirect } from "expo-router";
 import { Tabs } from "expo-router/tabs";
 import { useSession } from "@/lib/session";
+import { PushHome } from "@/lib/pushHome";
 import { ProviderGate } from "@/ui/provider/ProviderGate";
 import { ProviderBottomNav } from "@/ui/ProviderBottomNav";
 
@@ -9,6 +10,7 @@ export default function ProviderTabs() {
   if (ready && !session) return <Redirect href="/login" />;
   return (
     <ProviderGate>
+      <PushHome />
       <Tabs
         tabBar={(props) => <ProviderBottomNav {...props} />}
         screenOptions={{

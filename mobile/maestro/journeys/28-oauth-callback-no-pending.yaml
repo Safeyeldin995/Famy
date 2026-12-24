@@ -11,7 +11,8 @@ appId: com.famy.app
 name: A callback link with no sign-in in progress signs nobody in
 ---
 # 1. Signed in as the customer: a bare link with the tutor's session.
-- launchApp
+- launchApp:
+    permissions: {} # keep what the person answered
 - runFlow: _dismiss-system-dialogs.yaml
 - extendedWaitUntil:
     visible:
@@ -33,7 +34,8 @@ name: A callback link with no sign-in in progress signs nobody in
     id: "pro-tab-profile"
 # A cold start reads the stored session: still the customer, not the tutor.
 - stopApp
-- launchApp
+- launchApp:
+    permissions: {} # keep what the person answered
 - runFlow: _dismiss-system-dialogs.yaml
 - extendedWaitUntil:
     visible:
@@ -57,7 +59,8 @@ name: A callback link with no sign-in in progress signs nobody in
       id: "auth-phone-input"
     timeout: 30000
 - stopApp
-- launchApp
+- launchApp:
+    permissions: {} # keep what the person answered
 - extendedWaitUntil:
     visible:
       id: "auth-phone-input"
@@ -115,7 +118,8 @@ name: A callback link with no sign-in in progress signs nobody in
       id: "auth-phone-input"
     timeout: 30000
 - stopApp
-- launchApp
+- launchApp:
+    permissions: {} # keep what the person answered
 - extendedWaitUntil:
     visible:
       id: "auth-phone-input"

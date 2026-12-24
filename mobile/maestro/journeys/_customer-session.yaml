@@ -4,7 +4,8 @@
 # («محاولات كثيرة، حاول مرة تانية بعد …»).
 appId: com.famy.app
 ---
-- launchApp
+- launchApp:
+    permissions: {} # keep what the person answered
 - runFlow: _dismiss-system-dialogs.yaml
 - extendedWaitUntil:
     visible:

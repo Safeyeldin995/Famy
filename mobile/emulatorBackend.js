@@ -12,17 +12,25 @@ const SUPABASE_PORT = 54321;
 const WEB_PORT = 8099;
 
 /**
+ * App behaviour only an emulator test build may have. Each is inlined at build time.
+ * - OAUTH_NONCE_LOG prints the OAuth sign-in nonce to logcat for Maestro (mobile/src/lib/auth/oauth.ts).
+ * - PUSH_ON_EMULATOR registers an emulator for push (mobile/src/lib/push.tsx).
+ */
+const CI_LOCAL_ONLY_FLAGS = [
+  "EXPO_PUBLIC_FAMY_CI_LOCAL_OAUTH_NONCE_LOG",
+  "EXPO_PUBLIC_FAMY_CI_LOCAL_PUSH_ON_EMULATOR",
+];
+
+/**
  * @param {Record<string, string | undefined>} env
  * @returns {null | { supabaseUrl: string, supabasePublishableKey: string, webOrigin: string }}
  */
 function resolveApkBackend(env) {
   const backend = env.FAMY_APK_BACKEND?.trim();
-  // Makes the app print the OAuth sign-in nonce to logcat for Maestro
-  // (mobile/src/lib/auth/oauth.ts). Only an emulator test build may have it.
-  if (env.EXPO_PUBLIC_FAMY_CI_LOCAL_OAUTH_NONCE_LOG && backend !== CI_LOCAL) {
-    throw new Error(
-      `[app.config] EXPO_PUBLIC_FAMY_CI_LOCAL_OAUTH_NONCE_LOG is only allowed with FAMY_APK_BACKEND=${CI_LOCAL}.`,
-    );
+  for (const flag of CI_LOCAL_ONLY_FLAGS) {
+    if (env[flag] && backend !== CI_LOCAL) {
+      throw new Error(`[app.config] ${flag} is only allowed with FAMY_APK_BACKEND=${CI_LOCAL}.`);
+    }
   }
   if (!backend || backend === "production") return null;
   if (backend !== CI_LOCAL) {
