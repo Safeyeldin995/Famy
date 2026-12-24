@@ -18,10 +18,10 @@ In the form, a company that only processes data for Famy (the list under "Third-
 | **Name** | Yes | With matched provider/customer for bookings | Account, bookings, chat | Required for account |
 | **Password** | Yes (hashed by Supabase Auth; never readable by staff) | No | Sign-in | Required |
 | **Phone number** | Yes | With counterparty for active bookings | Auth (OTP), contact | Required |
-| **Email** | If email or Google/Apple sign-in, or added to the profile; parent or guardian email for students aged 12–17 when required | As needed for auth and guardian contact | Sign-in, guardian link | Optional (phone auth available) |
-| **Date of birth** | Yes: online-lesson students (including 12–17), family members, providers | Family member's age: with the matched provider | Age check, booking | Required for online lessons, family members and providers |
+| **Email** | If email or Google/Apple sign-in, or added to the profile; parent or guardian email, only on student accounts under 18 opened before the 18+ rule | As needed for auth and guardian contact | Sign-in, guardian link | Optional (phone auth available) |
+| **Date of birth** | Yes: an account holder who books an online lesson for themselves (to confirm they are 18 or older), family members, providers | Family member's age: with the matched provider | Age check, booking | Required for online lessons, family members and providers |
 | **Gender** (form: Personal info → Other info) | Yes: chosen at sign-up (`email-signup.tsx`, `oauth-setup.tsx`), provider application (`ProviderApplyFlow.tsx`), family member (`FamilyMemberForm.tsx`) | A picture that shows it, with the other party | Default account picture, elder-care matching | Required at sign-up and for providers; optional for family members |
-| **Phone number (guardian)** | When required for students 12–17 | Guardian link and booking contact | Guardian contact | Context-dependent |
+| **Phone number (guardian)** | Only on student accounts under 18 opened before the 18+ rule | Guardian link and booking contact | Guardian contact | Context-dependent |
 | **Emergency contact and doctor** (name and phone of another person) | Yes, for a family member (`FamilyMemberForm.tsx`) | With the matched provider | Safety during a visit | Optional |
 | **Referees** (name, phone, relationship) | Yes, from providers (`SetupItemForm.tsx`; readable only by that provider and Famy staff) | No | Provider verification | Optional |
 | **User IDs** | Yes (account ID) | Push infrastructure (Expo, then Google or Apple), only with a push notification | Account, notifications | Required |
@@ -59,8 +59,8 @@ In the form, a company that only processes data for Famy (the list under "Third-
 
 ### Family / children and target audience
 
-- **Open question for the Product Owner: target age 18+ only, or students from 12 too?** Today a student from 12 can have an account, book online lessons and pay, while the store listing says 18 and over. Do not fill in the target audience before the answer; the facts are in `docs/launch/go-live-checklist.md`, section 7. The answer may also change the age lines in `listing.*.md` and `apple-privacy.md`.
-- In both cases the app stores **children's data entered by a parent** (name, date of birth or age, allergy and medical notes). Declare it under Personal info, Health info and App activity as described above, and make sure the privacy policy says it plainly.
+- **Target age: 18 and over only** (Product Owner decision, 24 December 2026). An account is for people aged 18 and over; parents book for their children, who are family members in the parent's account. The sign-up screens say so, and the server refuses an online lesson that an account holder under 18 books for themselves (`src/lib/account/accountAge.ts`). An account opened before this rule is not closed by it.
+- The app stores **children's data entered by a parent** (name, date of birth or age, allergy and medical notes). Declare it under Personal info, Health info and App activity as described above, and make sure the privacy policy says it plainly.
 - Not collected: contacts, advertising ID, background location, SMS or call logs. Camera is used for live lessons and for photographing ID documents (provider onboarding).
 - Sign-in methods: phone, email and password, and Google; Apple on iPhone only. Facebook is off (`docs/launch/activation.md`).
 
@@ -82,7 +82,7 @@ In the form, a company that only processes data for Famy (the list under "Third-
 - **Google Maps** — map display for service addresses
 - **Google (Firebase Analytics)** — app interaction events (see above)
 - **Vercel** — the website and the app's server (`/api/...` on famyeg.com)
-- **Resend** — emails: address, name and the notification or booking text, and the parent's email for a student under 18 (`notificationEmailWorker.server.ts`, `parentGuardianEmail.server.ts`)
+- **Resend** — emails: address, name and the notification or booking text, and the parent's email of a student account under 18 opened before the 18+ rule (`notificationEmailWorker.server.ts`, `parentGuardianEmail.server.ts`)
 - **Vercel AI Gateway and Anthropic (Claude)** — Arabic/English translation of text people write: provider bio, preparation notes, education, experience and certificate titles, reviews and replies, and lesson reports, which can be about a child (`src/lib/translation/translator.server.ts`). Chat, booking notes and health data are not sent
 
 ## Security practices (typical answers)

@@ -67,7 +67,7 @@ Book a visit at your address, or join a live one-to-one online lesson. Famy does
 
 **Privacy**
 
-Camera and microphone are used only inside a live online lesson. Location is used only while the app is open, to pin an address on the map. Famy is intended for parents and adults aged 18 and over.
+Camera and microphone are used only inside a live online lesson. Location is used only while the app is open, to pin an address on the map. An account is for people aged 18 and over. Parents book for their children from their own accounts.
 
 Services, areas and payment methods vary by area at booking time.
 

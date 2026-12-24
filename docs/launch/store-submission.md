@@ -20,7 +20,7 @@ Status as of 2026-12-24. Ready = done in the repo. Blocked = needs the Product O
 6. Paymob live credentials and wallet integration ids, Apple Pay merchant id (optional).
 7. Sign in with Apple credentials: required by Apple before iOS submission because Google sign-in is on. iPhone builds already switch the button on. Facebook (Meta app and review) stays off for launch; email and password is on in the app; see `docs/launch/activation.md`.
 8. Real screenshots (AR + EN), Play feature graphic, demo accounts for reviewers (entered in the consoles only), support email and company legal name.
-9. Declare in the consoles: the Play forms in `docs/launch/go-live-checklist.md`, section 7 (**open question there: target age 18+ only, or students from 12 too**), Data safety from `mobile/store/play-data-safety.md`, Apple App Privacy from `mobile/store/apple-privacy.md`. Family data includes children's names, ages and optional health notes: confirm the privacy policy text says this.
+9. Declare in the consoles: the Play forms in `docs/launch/go-live-checklist.md`, section 7 (target age: 18 and over only), Data safety from `mobile/store/play-data-safety.md`, Apple App Privacy from `mobile/store/apple-privacy.md`. Family data includes children's names, ages and optional health notes: confirm the privacy policy text says this.
 
 ## Submit steps
 

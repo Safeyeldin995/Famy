@@ -1551,7 +1551,7 @@ const en = {
     phonePlaceholder: "Enter your mobile number",
     phonePlaceholderExample: "10 1234 5678",
     phoneInvalidEgypt: "Enter a valid mobile number, e.g. 10 1234 5678",
-    terms: "By signing up, you agree to Famy's",
+    terms: "By signing up, you confirm you are 18 or older and agree to Famy's",
     termsLink: "Terms",
     and: "and",
     privacyLink: "Privacy Policy",
@@ -2034,8 +2034,6 @@ const en = {
   studentParentLink: {
     title: "Parent or guardian",
     lead: "Update your parent or guardian phone and email while you are under 18",
-    bookingStepLead:
-      "Before your first online lesson, add your parent’s phone and email so they can follow your bookings",
     parentPhone: "Parent phone number",
     parentEmail: "Parent email",
     parentPhoneHint: "Your parent’s mobile number",
@@ -2044,8 +2042,6 @@ const en = {
     changeContact: "Change parent details",
     requestSent: "Guardian contact saved",
     contactRequired: "Parent phone and email are required",
-    contactRetryHint:
-      "Your lesson request was sent. You can add guardian contact later from your account settings",
     notOnFamy: "We notified the email and they can download Famy when ready",
     linkedState: "Guardian linked on Famy",
     notifiedState: "Guardian notified by email",
@@ -3110,7 +3106,8 @@ const en = {
       UNAUTHORIZED: "You are not authorized to create this booking.",
       ONLINE_BIRTH_DATE_REQUIRED:
         "Add a date of birth on your profile before booking an online lesson.",
-      ONLINE_AGE_MINIMUM: "Online lessons are available from age 12.",
+      ONLINE_AGE_MINIMUM:
+        "An account is for people aged 18 and over. Ask a parent to book for you from their own account.",
       PARENT_SUPERVISION_REQUIRED:
         "Confirm you'll be with your child or supervising the lesson before booking.",
       ONLINE_REGION_CLOSED: "Online lessons aren't available in your governorate right now.",
@@ -3118,7 +3115,6 @@ const en = {
       PROVIDER_SETTLEMENT_BLOCKED:
         "This tutor can't take new bookings right now. Please choose another tutor.",
       PREPAID_REQUIRED: "Online lessons are paid by card, wallet or InstaPay, not cash.",
-      GUARDIAN_CONSENT_REQUIRED: "A parent's approval is needed before booking this lesson.",
       TOO_EARLY: "This step isn't open yet. Try again closer to the lesson time.",
       AUDIENCE_KIDS_ONLY: "This tutor teaches kids only.",
       AUDIENCE_ADULTS_ONLY: "This tutor teaches adults only.",
@@ -3127,7 +3123,7 @@ const en = {
       NURSE_REQUIRED: "This case needs nursing care. Choose a nurse",
     },
     onlineBirthDatePrompt:
-      "Add your date of birth so we can confirm you meet the age requirement for online lessons.",
+      "Add your date of birth so we can confirm you are 18 or older before you book an online lesson for yourself.",
     stepLabel: "Step {{current}} of {{total}}",
     ctaPickWhen: "Choose a time",
     ctaConfirmVisit: "Confirm visit details",
@@ -7213,7 +7209,7 @@ Object.assign(en, {
       faqCancelQ: "What if I need to cancel?",
       faqMinorQ: "My child is under 18. Can they book on their own?",
       faqMinorA:
-        "Yes. From age 12 they can book and pay, and we ask for a parent's phone and email so the parent is told and can follow their lessons",
+        "No. An account is for people aged 18 and over. You can book for your child from your own account",
       faqRefundQ: "What if the tutor can't make it?",
       faqRefundA:
         "If the tutor cancels or doesn't show up, the lesson amount goes back to your Famy wallet for any future booking",
@@ -7479,12 +7475,11 @@ Object.assign(en, {
       noSlots: "No open times on this day — try another date.",
       noService: "This tutor is not bookable online right now.",
       success: "Lesson requested — we will notify you when it is confirmed.",
-      dobLead: "We need your date of birth to confirm you are at least 12 years old.",
+      dobLead: "We need your date of birth to confirm you are 18 or older.",
       dobLabel: "Date of birth",
       dobContinue: "Continue",
       dobSaved: "Profile updated",
       dobInvalid: "Enter a valid date of birth.",
-      dobTooYoung: "You must be at least 12 years old to book a lesson for yourself.",
     },
     lessons: {
       title: "My online lessons",

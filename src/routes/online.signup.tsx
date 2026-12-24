@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { MailCheck } from "lucide-react";
+import { AccountTermsNote } from "@/components/auth/AccountTermsNote";
 import { PrimaryButton } from "@/components/famio/ui";
 import {
   OnlineAuthCard,
@@ -192,22 +193,7 @@ function OnlineWebSignUp({ returnTo }: { returnTo: string }) {
             {t(passwordRuleErrorKey(password) as string)}
           </p>
         ) : null}
-        <p className="text-pro-12 leading-6 text-muted-foreground">
-          {t("auth.terms")}{" "}
-          <Link
-            to="/terms"
-            className="font-bold text-foreground underline underline-offset-4"
-          >
-            {t("auth.termsLink")}
-          </Link>{" "}
-          {t("auth.and")}{" "}
-          <Link
-            to="/privacy"
-            className="font-bold text-foreground underline underline-offset-4"
-          >
-            {t("auth.privacyLink")}
-          </Link>
-        </p>
+        <AccountTermsNote />
         <PrimaryButton type="submit" disabled={!valid || loading} className="h-12 w-full">
           {loading ? t("onlineWeb.auth.creatingAccount") : t("onlineWeb.auth.createAccount")}
         </PrimaryButton>

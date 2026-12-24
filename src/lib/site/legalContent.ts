@@ -13,9 +13,12 @@ export const LEGAL_TBD_EN = "Famy";
 export const LEGAL_EMAIL_AR = "support@famyeg.com";
 export const LEGAL_EMAIL_EN = "support@famyeg.com";
 
-/** Last update date shown on the terms and data deletion pages. */
+/** Last update date shown on the data deletion page. */
 export const LEGAL_UPDATED_AR = "21 ديسمبر 2026";
 export const LEGAL_UPDATED_EN = "21 December 2026";
+/** Last update date shown on the terms page. */
+export const TERMS_UPDATED_AR = "24 ديسمبر 2026";
+export const TERMS_UPDATED_EN = "24 December 2026";
 /** Last update date shown on the privacy page. */
 export const PRIVACY_UPDATED_AR = "24 ديسمبر 2026";
 export const PRIVACY_UPDATED_EN = "24 December 2026";
@@ -74,7 +77,7 @@ export const PRIVACY_DOC: LegalDoc = {
       {
         heading: "3. بيانات الأطفال والبيانات الحساسة",
         paragraphs: [
-          "يحجز الآباء والأمهات لأطفالهم من حساباتهم. نستخدم بيانات الطفل لتنفيذ الحجز فقط، ولا يطلع عليها إلا العميل صاحب الحجز، ومقدم الخدمة المعين للحجز، وفريق فامي المصرح له",
+          "الحساب لمن عمره 18 سنة أو أكثر، على الموقع وفي التطبيق. يحجز الآباء والأمهات لأطفالهم من حساباتهم. نستخدم بيانات الطفل لتنفيذ الحجز فقط، ولا يطلع عليها إلا العميل صاحب الحجز، ومقدم الخدمة المعين للحجز، وفريق فامي المصرح له",
           "تقارير الحصص (مثل ما حفظه الطالب أو مستواه في الآلة) تعامل كبيانات أطفال، ولا يطلع عليها إلا صاحب الحجز وولي الأمر المرتبط بحساب الطالب والمدرس وفريق فامي المصرح له",
           "المعلومات الصحية لكبير السن (مثل الأمراض المزمنة والأدوية والحركة) بيانات حساسة. لا نجمعها إلا بموافقة كبير السن أو وليه، وفي حدود ما يلزم للحجز. ولا يطلع عليها إلا مقدم الخدمة المعين بعد قبوله للحجز، وعدد محدود من فريق فامي",
           "لا نبيع بيانات أحد، ولا نستخدمها للإعلانات",
@@ -178,7 +181,7 @@ export const PRIVACY_DOC: LegalDoc = {
       {
         heading: "3. Children and sensitive data",
         paragraphs: [
-          "Parents book for their children from their own accounts. We use a child's data only to carry out the booking. It is visible only to the customer who made the booking, the provider assigned to the booking, and authorised Famy staff.",
+          "An account is for people aged 18 and over, on the website and in the app. Parents book for their children from their own accounts. We use a child's data only to carry out the booking. It is visible only to the customer who made the booking, the provider assigned to the booking, and authorised Famy staff.",
           "Lesson reports (such as what a student has memorised or their level on an instrument) are treated as children's data. Only the customer who made the booking, the parent linked to the student's account, the teacher and authorised Famy staff can see them.",
           "An older adult's health information (such as chronic conditions, medication and mobility) is sensitive data. We collect it only with the consent of the older adult or their guardian, and only as far as needed for the booking. It is visible only to the provider assigned once they accept the booking, and a limited number of Famy staff.",
           "We do not sell anyone's data and we do not use it for advertising.",
@@ -260,7 +263,7 @@ export const TERMS_DOC: LegalDoc = {
     title: "الشروط والأحكام",
     lead: "باستخدامك فامي فإنك توافق على هذه الشروط، فاقرأها بعناية",
     updatedLabel: "آخر تحديث",
-    updated: LEGAL_UPDATED_AR,
+    updated: TERMS_UPDATED_AR,
     sections: [
       {
         heading: "1. عن الخدمة",
@@ -274,6 +277,7 @@ export const TERMS_DOC: LegalDoc = {
       {
         heading: "2. الحساب",
         items: [
+          "الحساب لمن عمره 18 سنة أو أكثر، على الموقع وفي التطبيق، للعملاء ومقدمي الخدمة",
           "يجب أن تقدم بيانات صحيحة، وأن تحافظ على سرية حسابك",
           "يتحقق التطبيق من رقم هاتفك برسالة نصية",
           "يحجز الآباء والأمهات لأطفالهم من حساباتهم، ويكونون مسؤولين عن صحة بيانات الطفل",
@@ -356,7 +360,7 @@ export const TERMS_DOC: LegalDoc = {
     title: "Terms and Conditions",
     lead: "By using Famy you agree to these terms, so please read them carefully.",
     updatedLabel: "Last updated",
-    updated: LEGAL_UPDATED_EN,
+    updated: TERMS_UPDATED_EN,
     sections: [
       {
         heading: "1. About the service",
@@ -370,6 +374,7 @@ export const TERMS_DOC: LegalDoc = {
       {
         heading: "2. Your account",
         items: [
+          "An account is for people aged 18 and over, on the website and in the app, for customers and providers.",
           "You must give accurate details and keep your account secure.",
           "The app verifies your phone number by SMS.",
           "Parents book for their children from their own accounts and are responsible for the accuracy of the child's details.",

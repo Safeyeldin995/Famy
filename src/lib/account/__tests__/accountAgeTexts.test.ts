@@ -1,0 +1,74 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { createInstance } from "i18next";
+import { describe, expect, it } from "vitest";
+import { ACCOUNT_MIN_AGE_YEARS } from "@/lib/account/accountAge";
+import ar from "@/lib/i18n/locales/ar";
+import en from "@/lib/i18n/locales/en";
+import { PRIVACY_DOC, TERMS_DOC, type LegalLanguageDoc } from "@/lib/site/legalContent";
+
+// The rule (an account is for 18 and over, a parent books for their children) is written in
+// several places. They must keep saying the same thing, in both languages.
+const age = String(ACCOUNT_MIN_AGE_YEARS);
+const RULE_AR = `الحساب لمن عمره ${age} سنة أو أكثر`;
+const RULE_EN = `An account is for people aged ${age} and over`;
+const PARENT_AR = "يحجز الآباء والأمهات لأطفالهم من حساباتهم";
+const PARENT_EN = "Parents book for their children from their own accounts";
+
+function section(doc: LegalLanguageDoc, number: number): string {
+  const found = doc.sections.find((s) => s.heading.startsWith(`${number}. `));
+  return [...(found?.paragraphs ?? []), ...(found?.items ?? [])].join("\n");
+}
+
+const translations = createInstance();
+await translations.init({ resources: { ar: { translation: ar }, en: { translation: en } } });
+
+const readDoc = (file: string) => readFileSync(path.join(process.cwd(), file), "utf8");
+
+describe("every text that states the account age", () => {
+  it("terms, privacy and the store listing say the same rule in both languages", () => {
+    const texts: [string, string, string][] = [
+      ["terms 2", section(TERMS_DOC.ar, 2), section(TERMS_DOC.en, 2)],
+      ["privacy 3", section(PRIVACY_DOC.ar, 3), section(PRIVACY_DOC.en, 3)],
+      ["listing", readDoc("mobile/store/listing.ar.md"), readDoc("mobile/store/listing.en.md")],
+    ];
+    for (const [name, arabic, english] of texts) {
+      expect(arabic, name).toContain(RULE_AR);
+      expect(arabic, name).toContain(PARENT_AR);
+      expect(english, name).toContain(RULE_EN);
+      expect(english, name).toContain(PARENT_EN);
+    }
+  });
+
+  it("the refusal states the age and tells a younger person to ask a parent to book", () => {
+    expect(ar.bookFlow.errors.ONLINE_AGE_MINIMUM).toContain(RULE_AR);
+    expect(ar.bookFlow.errors.ONLINE_AGE_MINIMUM).toContain("اطلب من ولي أمرك أن يحجز لك");
+    expect(en.bookFlow.errors.ONLINE_AGE_MINIMUM).toContain(RULE_EN);
+    expect(en.bookFlow.errors.ONLINE_AGE_MINIMUM).toContain("Ask a parent to book for you");
+  });
+
+  it("sign-up, the birth date question and the website's answer name the same age", () => {
+    for (const lang of ["ar", "en"]) {
+      const t = translations.getFixedT(lang);
+      for (const key of [
+        "auth.terms",
+        "bookFlow.onlineBirthDatePrompt",
+        "onlineWeb.request.dobLead",
+        "onlineWeb.hub.faqMinorA",
+      ]) {
+        expect(t(key).match(/\d+/g), `${lang} ${key}`).toEqual([age]);
+      }
+    }
+  });
+
+  it("the store forms no longer describe student accounts from 12", () => {
+    for (const file of [
+      "mobile/store/play-data-safety.md",
+      "mobile/store/apple-privacy.md",
+      "docs/launch/go-live-checklist.md",
+      "docs/launch/store-submission.md",
+    ]) {
+      expect(readDoc(file), file).not.toMatch(/12–17|students? from 12|target age 18\+ only, or/);
+    }
+  });
+});

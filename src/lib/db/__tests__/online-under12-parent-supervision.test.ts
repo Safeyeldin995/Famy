@@ -14,6 +14,7 @@ import {
   tryAsUser,
 } from "./booking-lifecycle.harness";
 import { cairoDatePlusDays } from "./cairo-stable-booking-date";
+import { readMigrationFile } from "./migration-replay.harness";
 
 // Online lessons for children under 12 booked by their parent (PO decision 26 Nov 2026).
 const TEEN_MEMBER_ID = "00000000-0000-0000-0000-000000000612";
@@ -118,6 +119,7 @@ async function prepareOnlineTutoring(
 let db: PGlite;
 let setup: Awaited<ReturnType<typeof prepareOnlineTutoring>>;
 let dayOffset = 40;
+let everyAgeSlot: { startAt: string; endAt: string };
 
 function nextSlot() {
   dayOffset += 1;
@@ -159,16 +161,71 @@ async function bookOnline(
   );
 }
 
+async function setHolderBirthDate(sql: string) {
+  await asServiceRole(db, () =>
+    db.query(`UPDATE public.profiles SET date_of_birth = (${sql})::date WHERE id = $1`, [
+      IDS.customer,
+    ]),
+  );
+}
+
+/** Books one online lesson for a child of this age, reads the answer and undoes everything. */
+async function onlineAnswer(holderBirthDate: string, age: number, supervision: string | null) {
+  await db.exec("BEGIN");
+  try {
+    await db.query(
+      `UPDATE public.profiles SET date_of_birth = (${holderBirthDate})::date WHERE id = $1`,
+      [IDS.customer],
+    );
+    await db.query(
+      `UPDATE public.family_members
+          SET date_of_birth = (CURRENT_DATE - make_interval(years => $2::int))::date WHERE id = $1`,
+      [TEEN_MEMBER_ID, age],
+    );
+    await db.query(`SELECT set_config('request.jwt.claim.sub', $1, true)`, [IDS.customer]);
+    await db.exec("SET LOCAL ROLE authenticated");
+    await db.query(
+      `SELECT public.create_booking(
+         $1::uuid, $2::uuid, NULL, $3::timestamptz, $4::timestamptz, $5::uuid,
+         $6::uuid, NULL, NULL, '[]'::jsonb, $7::uuid, $8, $9, $10, $11, 'online')`,
+      [
+        IDS.provider,
+        setup.serviceId,
+        everyAgeSlot.startAt,
+        everyAgeSlot.endAt,
+        randomUUID(),
+        TEEN_MEMBER_ID,
+        setup.capabilityId,
+        setup.tax.subject_code,
+        setup.tax.curriculum_code,
+        setup.tax.level_code,
+        supervision,
+      ],
+    );
+    const rows = await queryRows<{ supervision_mode: string | null }>(
+      db,
+      `SELECT supervision_mode FROM public.bookings WHERE family_member_id = $1`,
+      [TEEN_MEMBER_ID],
+    );
+    return `booked, ${rows[0]?.supervision_mode}`;
+  } catch (error) {
+    return String((error as Error).message).split(":")[0]!;
+  } finally {
+    await db.exec("ROLLBACK");
+  }
+}
+
 beforeAll(async () => {
   db = await createBookingLifecycleDb();
   await seedLifecycleBooking(db, { status: "pending" });
   const { startAt, endAt } = nextSlot();
   setup = await prepareOnlineTutoring(db, startAt, endAt);
+  everyAgeSlot = nextSlot();
 }, 120_000);
 
 afterAll(async () => db?.close());
 
-describe("online lessons: children under 12 booked by a parent", () => {
+describe("online lessons: a child booked by a parent, and the account holder's own age", () => {
   it("books a child under 12 when the parent confirms supervision, and stores it", async () => {
     // IDS.childMember was born in 2020 (under 12) and belongs to IDS.customer.
     const res = await bookOnline(IDS.customer, IDS.childMember, "parent_online");
@@ -193,14 +250,110 @@ describe("online lessons: children under 12 booked by a parent", () => {
     expect(wrong.error).toMatch(/BOOKING_PARENT_SUPERVISION_REQUIRED/);
   });
 
-  it("keeps the 12+ rule for a student booking for themselves", async () => {
-    await asServiceRole(db, () =>
-      db.query(`UPDATE public.profiles SET date_of_birth = DATE '2018-01-01' WHERE id = $1`, [
-        IDS.customer,
-      ]),
+  it("refuses an account holder under 18 booking for themselves, and saves nothing", async () => {
+    const count = () =>
+      asServiceRole(db, () =>
+        queryRows<{ n: number }>(db, `SELECT count(*)::int AS n FROM public.bookings`),
+      );
+    const before = await count();
+    // 18 tomorrow, a teenager, a child: the same answer, with or without a parent's confirmation.
+    for (const birthDate of [
+      "CURRENT_DATE - interval '18 years' + interval '1 day'",
+      "CURRENT_DATE - interval '15 years'",
+      "CURRENT_DATE - interval '8 years'",
+    ]) {
+      await setHolderBirthDate(birthDate);
+      for (const supervision of [null, "parent_online"]) {
+        const res = await bookOnline(IDS.customer, null, supervision);
+        // Installed app versions translate this code to "a parent's approval is needed".
+        expect(res.error, birthDate).toMatch(/^BOOKING_GUARDIAN_CONSENT_REQUIRED: /);
+      }
+    }
+    expect(await count()).toEqual(before);
+  });
+
+  it("books for an account holder who is 18 today", async () => {
+    await setHolderBirthDate("CURRENT_DATE - interval '18 years'");
+    const res = await bookOnline(IDS.customer, null, null);
+    expect(res.error).toBeUndefined();
+  });
+
+  it("still asks for a birth date when the account holder has none", async () => {
+    await setHolderBirthDate("NULL");
+    const res = await bookOnline(IDS.customer, null, null);
+    expect(res.error).toMatch(/^BOOKING_ONLINE_BIRTH_DATE_REQUIRED: /);
+  });
+
+  it("answers a booking for a child profile the same as before the 18+ rule, at every age", async () => {
+    const holders = [
+      "NULL",
+      "CURRENT_DATE - interval '40 years'",
+      "CURRENT_DATE - interval '15 years'",
+    ];
+    const everyAnswer = async () => {
+      const seen: Record<string, string> = {};
+      for (const holder of holders) {
+        for (let age = 0; age <= 18; age += 1) {
+          for (const supervision of [null, "parent_online", "cameras"]) {
+            seen[`${holder} | child ${age} | ${supervision}`] = await onlineAnswer(
+              holder,
+              age,
+              supervision,
+            );
+          }
+        }
+      }
+      return seen;
+    };
+
+    const now = await everyAnswer();
+    // Put the age rule from before the migration back, and ask everything again.
+    const [rule] = await queryRows<{ def: string }>(
+      db,
+      `SELECT pg_get_functiondef(oid) AS def FROM pg_proc WHERE proname = 'create_booking'`,
     );
-    const res = await bookOnline(IDS.customer, null, "parent_online");
-    expect(res.error).toMatch(/BOOKING_ONLINE_AGE_MINIMUM/);
+    const migration = readMigrationFile("20261227120000_account_min_age_18.sql");
+    const [oldBlock, newBlock] = [migration.split("$old$")[1]!, migration.split("$new$")[1]!];
+    expect(rule!.def).toContain(newBlock);
+    await db.exec(rule!.def.replace(newBlock, () => oldBlock));
+    try {
+      expect(await everyAnswer()).toEqual(now);
+    } finally {
+      await db.exec(rule!.def);
+    }
+
+    // "As before" is: under 12 with a parent's confirmation, from 12 without one.
+    for (const holder of holders) {
+      for (let age = 0; age <= 18; age += 1) {
+        expect(now[`${holder} | child ${age} | parent_online`]).toBe("booked, parent_online");
+        expect(now[`${holder} | child ${age} | null`]).toBe(
+          age < 12 ? "BOOKING_PARENT_SUPERVISION_REQUIRED" : "booked, null",
+        );
+      }
+    }
+  }, 120_000);
+
+  it("runs twice, and keeps create_booking's owner, grants and settings", async () => {
+    const attributes = () =>
+      queryRows(
+        db,
+        `SELECT proowner::regrole::text AS owner, prosecdef, proconfig::text AS config, proacl::text AS acl,
+                md5(pg_get_functiondef(oid)) AS def
+           FROM pg_proc WHERE proname = 'create_booking'`,
+      );
+    const before = await attributes();
+    expect(before).toHaveLength(1);
+    expect(before[0]).toMatchObject({ prosecdef: true, config: "{search_path=public}" });
+    await db.exec(readMigrationFile("20261227120000_account_min_age_18.sql"));
+    expect(await attributes()).toEqual(before);
+    const triggers = await queryRows(
+      db,
+      `SELECT tgrelid::regclass::text AS on_table FROM pg_trigger WHERE tgname = 'trg_min_account_age' ORDER BY 1`,
+    );
+    expect(triggers).toEqual([
+      { on_table: "profiles" },
+      { on_table: "provider_onboarding_details" },
+    ]);
   });
 
   it("refuses another user's child", async () => {

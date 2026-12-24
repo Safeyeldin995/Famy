@@ -316,6 +316,60 @@ describe("profiles: birth date once, email and deletion mark never from the API"
     expect((await profile()).full_name).toBe("Renamed Customer");
   });
 
+  it("refuses a first birth date under 18, and leaves a stored one alone", async () => {
+    const save = (date: string) =>
+      tryAsUser(
+        db,
+        IDS.customer,
+        `UPDATE public.profiles SET date_of_birth = ${date} WHERE id = $1`,
+        [IDS.customer],
+      );
+    const today = "(now() AT TIME ZONE 'Africa/Cairo')::date";
+    for (const young of ["18 years' + interval '1 day", "15 years", "3 years"]) {
+      const res = await save(`(${today} - interval '${young}')::date`);
+      expect(String(res.error), young).toMatch(/^ACCOUNT_AGE_MINIMUM: /);
+    }
+    expect((await profile()).date_of_birth).toBeNull();
+    // Refusing "3" on the way to "35" leaves the date open, so the right one still saves.
+    expect((await save(`(${today} - interval '18 years')::date`)).error).toBeUndefined();
+
+    // An account that already holds a birth date under 18 keeps it, and stays usable.
+    await db.query(`UPDATE public.profiles SET date_of_birth = DATE '2012-01-15' WHERE id = $1`, [
+      IDS.customer,
+    ]);
+    const res = await tryAsUser(
+      db,
+      IDS.customer,
+      `UPDATE public.profiles SET full_name = 'Still Here', date_of_birth = DATE '2012-01-15' WHERE id = $1`,
+      [IDS.customer],
+    );
+    expect(res.error).toBeUndefined();
+    expect(await profile()).toMatchObject({ date_of_birth: "2012-01-15", full_name: "Still Here" });
+  });
+
+  it("refuses a provider's birth date under 18 on the server too", async () => {
+    const save = (date: string) =>
+      tryAsUser(
+        db,
+        IDS.providerUser,
+        `INSERT INTO public.provider_onboarding_details (provider_id, date_of_birth)
+         SELECT id, ${date} FROM public.providers WHERE profile_id = $1
+         RETURNING date_of_birth::text`,
+        [IDS.providerUser],
+      );
+    await db.exec(`DELETE FROM public.provider_onboarding_details`);
+    expect(String((await save("CURRENT_DATE - 16 * 365")).error)).toMatch(/^ACCOUNT_AGE_MINIMUM: /);
+    expect((await save("DATE '1990-05-01'")).error).toBeUndefined();
+    const update = await tryAsUser(
+      db,
+      IDS.providerUser,
+      `UPDATE public.provider_onboarding_details SET date_of_birth = CURRENT_DATE - 16 * 365
+        WHERE provider_id IN (SELECT id FROM public.providers WHERE profile_id = $1)`,
+      [IDS.providerUser],
+    );
+    expect(String(update.error)).toMatch(/^ACCOUNT_AGE_MINIMUM: /);
+  });
+
   it("lets an admin correct a birth date", async () => {
     await db.query(`UPDATE public.profiles SET date_of_birth = DATE '2000-01-15' WHERE id = $1`, [
       IDS.customer,

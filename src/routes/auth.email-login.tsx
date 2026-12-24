@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { PrimaryButton } from "@/components/famio/ui";
+import { AccountTermsNote } from "@/components/auth/AccountTermsNote";
 import { AuthHeading, AuthLayout } from "@/components/auth/AuthLayout";
 import { OnlinePasswordField, OnlineTextField } from "@/components/online/OnlineWebAuthParts";
 import { CustomerOAuthButtons } from "@/components/auth/CustomerOAuthButtons";
@@ -129,6 +130,7 @@ function CustomerEmailLogin() {
             <span className="h-px flex-1 bg-border" />
           </div>
           <CustomerOAuthButtons disabled={loading} />
+          <AccountTermsNote />
         </div>
         <Link
           to="/auth/signup"

@@ -201,16 +201,11 @@ import {
   onlineLearnerReady,
 } from "@shared/online/onlineBookingLearnerAge";
 import { memberAgeFromDate } from "@shared/familyMemberAge";
-import { FamilyMemberAgeField } from "@/ui/customer/FamilyMemberAgeField";
-import {
-  useSaveParentGuardianContact,
-  useStudentParentLinkStatus,
-} from "@/lib/studentParentLinkQueries";
+import { OwnBirthDateForm } from "@/ui/customer/OwnBirthDateForm";
 import { useCancellationPolicy } from "@/lib/caseQueries";
 import { FirstLessonGuaranteePromise } from "@/ui/FirstLessonGuarantee";
 import { cancellationPolicyLine, normalizeCancellationPolicy } from "@/lib/customerCasesPure";
 import { isTutoringCategorySlug } from "@shared/tutoring/teachingCapabilities";
-import { PhoneField } from "@/ui/PhoneField";
 type Slot = { start: Date; end: Date; label: string };
 const styles = StyleSheet.create({
   reviewSummary: {
@@ -334,9 +329,6 @@ function BookForm({
   });
   const [bsAnswers, setBsAnswers] = useState<BabysittingAnswers>(EMPTY_BABYSITTING_ANSWERS);
   const [ecAnswers, setEcAnswers] = useState<ElderCareAnswers>(EMPTY_ELDER_CARE_ANSWERS);
-  const [guardianPhone, setGuardianPhone] = useState("");
-  const [guardianEmail, setGuardianEmail] = useState("");
-  const saveGuardian = useSaveParentGuardianContact();
   const [parentSupervised, setParentSupervised] = useState(false);
   // The supervision confirmation belongs to the child it was given for.
   useEffect(() => {
@@ -669,17 +661,9 @@ function BookForm({
       )
     : null;
   // A parent booking for their own child under 12 confirms they will be with the child or
-  // supervising; students booking for themselves stay 12+.
+  // supervising; an account owner booking for themselves is 18 or older.
   const onlineRecipientReady =
     recipientReady && onlineLearnerReady(onlineLearnerAgeIssue, parentSupervised);
-  // Students aged 12-17 booking for themselves add a parent's phone and email (same rule as
-  // the website). Optional: the lesson request is never blocked by it.
-  const selfDob = profile.data?.date_of_birth ?? null;
-  const selfAge = selfDob ? memberAgeFromDate(selfDob)?.years : null;
-  const minorSelfOnline =
-    isOnlineBooking && recipient === "myself" && selfAge != null && selfAge >= 12 && selfAge < 18;
-  const guardianStatus = useStudentParentLinkStatus({ enabled: minorSelfOnline });
-  const needsGuardianContact = minorSelfOnline && guardianStatus.isSuccess && !guardianStatus.data;
   const supervisionReady = !supervisionRequired || !!supervisionMode;
   const fieldHintContext = useMemo(
     () => ({
@@ -922,13 +906,6 @@ function BookForm({
         idempotency_key: idempotency.current.key,
       });
       createdId.current = booking.id;
-      if (needsGuardianContact && guardianPhone.trim() && guardianEmail.trim()) {
-        // Best effort, after the booking exists: a wrong number or a mail failure never
-        // blocks the lesson; the student can fix it later from Account.
-        saveGuardian
-          .mutateAsync({ parentPhone: guardianPhone.trim(), parentEmail: guardianEmail.trim() })
-          .catch(() => undefined);
-      }
       if (checkoutMethod) {
         const walletChannel = paymobChannelForUiMethodId(methodId);
         const method = checkoutMethod;
@@ -1152,25 +1129,18 @@ function BookForm({
         </View>
       )}
       {isOnlineBooking && recipient === "myself" && !profile.data?.date_of_birth ? (
-        <View style={{ gap: 8 }}>
-          <Text tone="muted">{t("bookFlow.onlineBirthDatePrompt")}</Text>
-          <FamilyMemberAgeField
-            value={profile.data?.date_of_birth ?? ""}
-            relationship="friend"
-            onChange={(dob) => {
-              const userId = session?.user.id;
-              if (!userId) return;
-              void supabase
-                .from("profiles")
-                .update({ date_of_birth: dob })
-                .eq("id", userId)
-                .then(({ error }) => {
-                  if (error) setError(t("common.somethingWentWrong"));
-                  else void profile.refetch();
-                });
-            }}
-          />
-        </View>
+        <OwnBirthDateForm
+          onSave={async (dob) => {
+            const userId = session?.user.id;
+            if (!userId) return;
+            const { error } = await supabase
+              .from("profiles")
+              .update({ date_of_birth: dob })
+              .eq("id", userId);
+            if (error) throw error;
+            await profile.refetch();
+          }}
+        />
       ) : null}
       {isOnlineBooking && onlineLearnerAgeIssue === "age_minimum" ? (
         <Text tone="danger">{t("bookFlow.errors.ONLINE_AGE_MINIMUM")}</Text>
@@ -1714,31 +1684,6 @@ function BookForm({
       {(step === 3 || isOnlineRequestStep(step, isOnlineBooking)) && (
         <>
           <FirstLessonGuaranteePromise categorySlug={service?.service.category?.slug} />
-          {needsGuardianContact ? (
-            <View style={{ gap: space.sm }}>
-              <Text weight="bold">{t("studentParentLink.title")}</Text>
-              <Text size="sm" tone="muted">
-                {t("studentParentLink.bookingStepLead")}
-              </Text>
-              <PhoneField
-                label={t("studentParentLink.parentPhone")}
-                value={guardianPhone}
-                onChangeText={setGuardianPhone}
-                hint={t("studentParentLink.parentPhoneHint")}
-                optional
-              />
-              <Field
-                label={t("studentParentLink.parentEmail")}
-                value={guardianEmail}
-                onChangeText={setGuardianEmail}
-                keyboardType="email-address"
-                autoCapitalize="none"
-                autoCorrect={false}
-                placeholder={t("studentParentLink.parentEmailHint")}
-                ltr
-              />
-            </View>
-          ) : null}
           <View style={styles.reviewSummary} testID="review-summary">
             <Avatar
               raw={provider.data?.profile.avatar_url}
