@@ -13,9 +13,12 @@ export const LEGAL_TBD_EN = "Famy";
 export const LEGAL_EMAIL_AR = "support@famyeg.com";
 export const LEGAL_EMAIL_EN = "support@famyeg.com";
 
-/** Last update date shown on every legal page. */
+/** Last update date shown on the terms and data deletion pages. */
 export const LEGAL_UPDATED_AR = "21 ديسمبر 2026";
 export const LEGAL_UPDATED_EN = "21 December 2026";
+/** Last update date shown on the privacy page. */
+export const PRIVACY_UPDATED_AR = "24 ديسمبر 2026";
+export const PRIVACY_UPDATED_EN = "24 December 2026";
 
 export type LegalSection = {
   heading: string;
@@ -44,7 +47,7 @@ export const PRIVACY_DOC: LegalDoc = {
     title: "سياسة الخصوصية",
     lead: "نشرح هنا ما نجمعه من بيانات في فامي، ولماذا نجمعها، ومن يعالجها، وكيف تتحكم فيها",
     updatedLabel: "آخر تحديث",
-    updated: LEGAL_UPDATED_AR,
+    updated: PRIVACY_UPDATED_AR,
     sections: [
       {
         heading: "1. من نحن",
@@ -101,7 +104,7 @@ export const PRIVACY_DOC: LegalDoc = {
           "باي موب (Paymob): معالجة مدفوعات البطاقات",
           "LiveKit: تشغيل الدروس المباشرة أونلاين",
           "Expo: توصيل إشعارات التطبيق إلى جهازك",
-          "Sentry: تسجيل الأخطاء التقنية",
+          "Sentry: معالجة تقارير الأعطال وقياسات سرعة التطبيق والموقع. يضم تقرير العطل وصف الخطأ وآخر الخطوات قبله ونوع الجهاز وإصدار النظام والتطبيق، ولا نرفق به اسمك أو رقم هاتفك",
           "Google Maps: عرض الخرائط واختيار العنوان",
           "جوجل وأبل وفيسبوك: عند اختيارك الدخول بحساب أي منها",
         ],
@@ -148,7 +151,7 @@ export const PRIVACY_DOC: LegalDoc = {
     title: "Privacy Policy",
     lead: "This page explains what data Famy collects, why, who processes it, and how you control it.",
     updatedLabel: "Last updated",
-    updated: LEGAL_UPDATED_EN,
+    updated: PRIVACY_UPDATED_EN,
     sections: [
       {
         heading: "1. Who we are",
@@ -205,7 +208,7 @@ export const PRIVACY_DOC: LegalDoc = {
           "Paymob: processing card payments.",
           "LiveKit: running live online lessons.",
           "Expo: delivering app notifications to your device.",
-          "Sentry: recording technical errors.",
+          "Sentry: processing crash reports and speed measurements for the app and the website. A crash report has the error, the last steps before it, the device type, and the system and app versions. We do not attach your name or phone number to it.",
           "Google Maps: showing maps and choosing an address.",
           "Google, Apple and Facebook: when you choose to sign in with one of them.",
         ],
