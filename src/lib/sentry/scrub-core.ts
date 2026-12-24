@@ -44,9 +44,27 @@ function isSensitiveUrlParam(key: string): boolean {
 /** Web URLs and the app's own famy:// links (the OAuth callback carries tokens). */
 const URL_IN_TEXT = /(?:https?|famy):\/\/[^\s"'<>]+/gi;
 
+/**
+ * Sentry names a page element `svg[aria-label="..."] > path` (clicks, click speed, largest element),
+ * and these attributes can hold a person's name. The attribute stays, its value goes.
+ */
+const ELEMENT_ATTRIBUTE_VALUE = /\[(aria-label|alt|name|title)=".*?(?:"\]|$)/gs;
+
 /** Redacts PII and scrubs the query of every URL inside free text (span descriptions, breadcrumbs). */
 export function scrubTextWithUrls(text: string): string {
-  return redactSensitiveText(text.replace(URL_IN_TEXT, (url) => scrubRequestUrl(url)));
+  return redactSensitiveText(
+    text
+      .replace(ELEMENT_ATTRIBUTE_VALUE, "[$1]")
+      .replace(URL_IN_TEXT, (url) => scrubRequestUrl(url)),
+  );
+}
+
+/** Sentry also keeps the query and the fragment of a request on their own (`http.query`). */
+function scrubField(key: string, value: unknown): unknown {
+  if (isSensitiveScrubKey(key)) return "[redacted]";
+  if (typeof value === "string" && /^(?:http|url)\.query$/.test(key)) return scrubQueryString(value);
+  if (typeof value === "string" && /^(?:http|url)\.fragment$/.test(key)) return scrubFragment(value);
+  return scrubUnknown(value);
 }
 
 export function scrubUnknown(value: unknown): unknown {
@@ -55,7 +73,7 @@ export function scrubUnknown(value: unknown): unknown {
   if (value && typeof value === "object") {
     const out: Record<string, unknown> = {};
     for (const [key, nested] of Object.entries(value as Record<string, unknown>)) {
-      out[key] = isSensitiveScrubKey(key) ? "[redacted]" : scrubUnknown(nested);
+      out[key] = scrubField(key, nested);
     }
     return out;
   }
@@ -71,11 +89,13 @@ export type ScrubbableRequest = {
   method?: string;
 };
 
+export type ScrubbableSpan = { description?: string; data?: Record<string, unknown> };
+
 export type ScrubbableSentryEvent = {
   message?: string;
   /** Transaction events: the page or request name (often a URL with ids). */
   transaction?: string;
-  spans?: Array<{ description?: string; data?: Record<string, unknown> }>;
+  spans?: ScrubbableSpan[];
   user?: Record<string, unknown>;
   breadcrumbs?: Array<{ message?: string; data?: Record<string, unknown> }>;
   extra?: Record<string, unknown>;
@@ -96,11 +116,12 @@ const SENSITIVE_HEADER_NAMES = new Set([
 
 function scrubSearchParams(params: URLSearchParams): void {
   for (const key of [...params.keys()]) {
-    if (isSensitiveUrlParam(key)) {
+    const value = params.get(key);
+    // A database text search holds what the person typed, which can be a name.
+    if (isSensitiveUrlParam(key) || value?.includes("ilike.")) {
       params.set(key, "[redacted]");
       continue;
     }
-    const value = params.get(key);
     if (value) params.set(key, redactSensitiveText(value));
   }
 }
@@ -182,6 +203,21 @@ function scrubExceptionValues(exception: ScrubbableSentryEvent["exception"]): vo
   }
 }
 
+export function scrubSpan<T extends ScrubbableSpan>(span: T): T {
+  return {
+    ...span,
+    description:
+      typeof span.description === "string" ? scrubTextWithUrls(span.description) : span.description,
+    data: span.data ? (scrubUnknown(span.data) as Record<string, unknown>) : span.data,
+  };
+}
+
+/** Console objects can be whole database rows; the breadcrumb's message keeps the text. */
+function scrubBreadcrumbData(data: Record<string, unknown>): Record<string, unknown> {
+  const { arguments: _objects, ...rest } = data;
+  return scrubUnknown(rest) as Record<string, unknown>;
+}
+
 export function applySentryScrubRules<T extends ScrubbableSentryEvent>(event: T): T {
   if (typeof event.message === "string") {
     event.message = scrubTextWithUrls(event.message);
@@ -202,7 +238,7 @@ export function applySentryScrubRules<T extends ScrubbableSentryEvent>(event: T)
     event.breadcrumbs = event.breadcrumbs.map((crumb) => ({
       ...crumb,
       message: typeof crumb.message === "string" ? scrubTextWithUrls(crumb.message) : crumb.message,
-      data: crumb.data ? (scrubUnknown(crumb.data) as Record<string, unknown>) : crumb.data,
+      data: crumb.data ? scrubBreadcrumbData(crumb.data) : crumb.data,
     }));
   }
 
@@ -226,12 +262,7 @@ export function applySentryScrubRules<T extends ScrubbableSentryEvent>(event: T)
       : scrubTextWithUrls(event.transaction);
   }
   if (event.spans?.length) {
-    event.spans = event.spans.map((span) => ({
-      ...span,
-      description:
-        typeof span.description === "string" ? scrubTextWithUrls(span.description) : span.description,
-      data: span.data ? (scrubUnknown(span.data) as Record<string, unknown>) : span.data,
-    }));
+    event.spans = event.spans.map(scrubSpan);
   }
 
   return event;

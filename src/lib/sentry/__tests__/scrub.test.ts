@@ -1,3 +1,4 @@
+import type { Event } from "@sentry/core";
 import { describe, expect, it } from "vitest";
 import { scrubSentryEvent } from "../scrub";
 
@@ -178,5 +179,51 @@ describe("scrubSentryEvent", () => {
     expect(scrubRequestUrl(`famy://auth/callback#refresh_t%6Fken=${secret}&x=1`)).not.toContain(secret);
     expect(scrubTextWithUrls(`open FAMY://auth/callback#access_t%6Fken=${secret}`)).not.toContain(secret);
     expect(scrubRequestUrl(`/auth/callback#refresh_t%6Fken=${secret}`)).not.toContain(secret);
+  });
+
+  it("drops the attribute values that Sentry copies from the clicked element, such as a name", () => {
+    const name = 'مريم "أم علي" أحمد';
+    const event = scrubSentryEvent({
+      breadcrumbs: [
+        { category: "ui.click", message: `button.avatar[type="button"] > svg[aria-label="${name}"] > path` },
+        { category: "ui.input", message: `form > input#x[name="${name}"][title="${name}"]` },
+        { category: "ui.click", message: `img[alt="${name}"]` },
+      ],
+      contexts: { trace: { data: { "lcp.element": `div > img[alt="${name}"]` } } },
+      spans: [{ description: `svg[aria-label="${name}"]`, data: { "cls.source.1": `a[title="${name}"]` } }],
+    } as unknown as Event);
+    expect(JSON.stringify(event)).not.toMatch(/مريم|علي|أحمد/);
+    expect(event.breadcrumbs?.map((crumb) => crumb.message)).toEqual([
+      'button.avatar[type="button"] > svg[aria-label] > path',
+      "form > input#x[name][title]",
+      "img[alt]",
+    ]);
+  });
+
+  it("drops a name typed in a search, and the objects written to the console", () => {
+    const search = `?select=id&or=${encodeURIComponent("(full_name.ilike.%مريم%)")}`;
+    const url = `https://x.supabase.co/rest/v1/profiles${search}`;
+    const event = scrubSentryEvent({
+      spans: [
+        {
+          description: `GET ${url}`,
+          data: { url, "http.query": `${search}&code=one-time`, "http.fragment": "#access_token=abc" },
+        },
+      ],
+      breadcrumbs: [
+        { category: "fetch", data: { url } },
+        {
+          category: "console",
+          message: "save failed [object Object]",
+          data: { logger: "console", arguments: ["save failed", { full_name: "مريم" }] },
+        },
+      ],
+    } as unknown as Event);
+    expect(decodeURIComponent(JSON.stringify(event))).not.toMatch(/مريم|one-time|access_token=abc/);
+    expect(event.breadcrumbs?.[0]?.data?.url).toContain("select=id");
+    expect(event.breadcrumbs?.[1]).toMatchObject({
+      message: "save failed [object Object]",
+      data: { logger: "console" },
+    });
   });
 });
