@@ -290,6 +290,15 @@ jobs:
           modes="$("$aapt2" dump xmltree --file AndroidManifest.xml "$apk_path" | sed -n 's/.*:gwpAsanMode([^)]*)=//p')"
           [ "$modes" = "0" ] || { echo "::error::The APK's manifest must have android:gwpAsanMode=\"never\" (found: ${modes:-nothing})."; exit 1; }
 
+      # A reload closed AsyncStorage's database during a read and crashed the app
+      # (mobile/scripts/patch-async-storage-close.mjs). The built method must call nothing.
+      - name: Check AsyncStorage keeps its database open
+        run: |
+          dexdump="$(find "$ANDROID_HOME/build-tools" -name dexdump | sort -V | tail -1)"
+          unzip -qo "$apk_path" 'classes*.dex' -d "$RUNNER_TEMP/dex"
+          body="$(for dex in "$RUNNER_TEMP"/dex/*.dex; do "$dexdump" -d "$dex"; done | sed -n '/asyncstorage\.AsyncStorageModule\.invalidate:()V$/,/return-void/p')"
+          [[ "$body" == *return-void* && "$body" != *invoke-* ]] || { echo "::error::AsyncStorageModule.invalidate() must not close the database in the APK (found: ${body:-no such method})."; exit 1; }
+
       - name: Upload Sentry source maps (optional)
         continue-on-error: true
         env:

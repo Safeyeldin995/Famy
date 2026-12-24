@@ -106,6 +106,7 @@ export default defineConfig({
       "src/lib/__tests__/iosCredentialsScript.test.ts",
       "src/lib/__tests__/iosReleaseScripts.test.ts",
       "src/lib/__tests__/gwpAsanOff.test.ts",
+      "src/lib/__tests__/asyncStorageClose.test.ts",
     ],
     setupFiles: [path.join(repoRoot, "qa/vitest-unit-qa-env-guard.mjs")],
   },
