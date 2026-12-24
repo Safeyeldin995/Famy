@@ -1,0 +1,12 @@
+appId: com.famy.app
+name: English on a phone set to Arabic reads left to right
+---
+# run-emulator-flows.sh cleared the app and made the phone's language Arabic for it.
+# No clearState here: that would also drop the Arabic language.
+- launchApp:
+    # As on a new phone (_first-run.yaml).
+    permissions:
+      all: allow
+      notifications: unset
+- runFlow: _onboarding.yaml
+- runFlow: _language-on-login.yaml

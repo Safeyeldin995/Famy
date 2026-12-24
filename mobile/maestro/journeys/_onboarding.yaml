@@ -1,0 +1,39 @@
+# The app was just opened on a clean install: the 3 onboarding slides, the
+# language switch both ways, then the login screen.
+appId: com.famy.app
+---
+# Wait up to ~90 s for onboarding, clearing any system "isn't responding"
+# dialog that covers it on a slow emulator.
+- repeat:
+    while:
+      notVisible:
+        id: "onboarding-next"
+    times: 15
+    commands:
+      - runFlow: _dismiss-system-dialogs.yaml
+      - extendedWaitUntil:
+          visible:
+            id: "onboarding-next"
+          timeout: 6000
+          optional: true
+- assertVisible:
+    id: "onboarding-next"
+- takeScreenshot: onboarding-1
+- tapOn:
+    id: "onboarding-language"
+- takeScreenshot: onboarding-1-english
+- tapOn:
+    id: "onboarding-language"
+- tapOn:
+    id: "onboarding-next"
+- takeScreenshot: onboarding-2
+- tapOn:
+    id: "onboarding-next"
+- takeScreenshot: onboarding-3
+- tapOn:
+    id: "onboarding-next"
+- extendedWaitUntil:
+    visible:
+      id: "auth-phone-input"
+    timeout: 20000
+- takeScreenshot: login

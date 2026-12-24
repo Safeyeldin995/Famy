@@ -32,6 +32,7 @@ module.exports = ({ config }) => ({
     ["react-native-maps", { androidGoogleMapsApiKey: androidMapsKey, iosGoogleMapsApiKey: iosMapsKey }],
     ["./plugins/withPaymob.js", { applePayMerchantId }],
     "./plugins/withGwpAsanOff.js",
+    "./plugins/withoutUnusedServices.js",
   ],
   extra: {
     ...config.extra,

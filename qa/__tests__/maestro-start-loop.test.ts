@@ -14,8 +14,9 @@ afterAll(() => dirs.forEach((dir) => fs.rmSync(dir, { recursive: true, force: tr
 const bash = (script: string, env: Record<string, string> = {}) =>
   spawnSync("bash", ["-c", script], { encoding: "utf8", env: { ...process.env, ...env } });
 
-// A phone that freezes on the starts named in FREEZE, refuses root with NO_ROOT and
-// adds LOG_AFTER to the log of every start that showed the app.
+// A phone that freezes on the starts named in FREEZE, refuses root with NO_ROOT, reloads
+// without the storage reads on the starts named in NO_STRESS and adds LOG_AFTER to the log
+// of every start that showed the app.
 const FAKE_ADB = `#!/usr/bin/env bash
 S="$FAKE_STATE"; echo "$*" >> "$S/calls"
 n="$(cat "$S/n" 2>/dev/null || echo 0)"
@@ -27,7 +28,7 @@ case "$*" in
   "shell pidof com.famy.app") [ -n "\${DEAD:-}" ] || echo 4242 ;;
   "shell am force-stop com.famy.app") echo $((n + 1)) > "$S/n" ;;
   "shell pm clear"*|install*) echo clean > "$S/data" ;;
-  "logcat -c") ;;
+  "logcat -c") cp "$S/data" "$S/now" 2>/dev/null; echo warm > "$S/data" ;;
   "logcat -d -e"*) echo "Requesting view hierarchy" ;;
   "logcat -d -v epoch"*)
     echo "100.000 1 1 I ActivityTaskManager: START u0 {cmp=com.famy.app/.MainActivity} from uid 0"
@@ -36,16 +37,21 @@ case "$*" in
     echo "101.600 3 3 D Maestro : Requesting view hierarchy"
     echo "109.000 3 3 D Maestro : Requesting view hierarchy"
     frozen && exit 0
-    if [ "$(cat "$S/data")" = clean ]; then
+    if [ "$(cat "$S/now")" = clean ]; then
+      [[ " \${NO_STRESS:-} " == *" $n "* ]] || echo "101.900 4242 4250 I ReactNativeJS: [famy-ci-local] reload stress: \${READS:-30} storage reads started"
       echo "102.000 2 2 W unknown:BridgelessReact: ReactHost{0}.getOrCreateReloadTask()"
       echo '102.500 2 2 I ReactNativeJS: Running "main"'
     fi
-    echo warm > "$S/data"
     echo "104.000 1 1 I ActivityTaskManager: Displayed com.famy.app/.MainActivity for user 0: +4s0ms"
     echo "$LOG_AFTER" ;;
   "shell dumpsys platform_compat")
     echo "ChangeId(1356348460; name=OTHER; packageOverrides={com.famy.app=true})"
     [ -n "\${NO_COMPAT:-}" ] || echo "ChangeId(135634846; name=GWP_ASAN; disabled; packageOverrides={com.famy.app=true}; rawOverrides={com.famy.app=true})" ;;
+  "shell cmd locale set-app-locales com.famy.app --user 0 --locales "*) echo "\${@: -1}" > "$S/locale" ;;
+  "shell cmd locale set-app-locales com.famy.app --user 0") : > "$S/locale" ;;
+  "shell cmd locale get-app-locales com.famy.app --user 0")
+    [ -z "\${LOSE_LOCALE:-}" ] || { [ -f "$S/asked" ] && : > "$S/locale"; touch "$S/asked"; }
+    echo "Locales for com.famy.app for user 0 are [$(cat "$S/locale")]" ;;
   "shell am compat enable"*) touch "$S/gwp" ;;
   "shell cat /proc/4242/maps")
     [ -z "\${NO_MAPS:-}" ] || exit 1
@@ -66,11 +72,11 @@ function run(flow: string, env: Record<string, string> = {}) {
   // Reading the screen never ends; a normal flow fails like a frozen app.
   exe(
     "maestro",
-    `#!/bin/bash\ncase "$*" in *read-screen*|*slow*) /bin/sleep 30 ;; *--version*) echo 2 ;; *) echo "Element not found"; exit 1 ;; esac\n`,
+    `#!/bin/bash\ncase "$*" in *read-screen*|*slow*) /bin/sleep 30 ;; *--version*) echo 2 ;; *32-language*) echo "language $(cat "$FAKE_STATE/locale")" ;; *) echo "Element not found"; exit 1 ;; esac\n`,
   );
   exe("sleep", "#!/bin/sh\nexit 0\n");
   fs.writeFileSync(path.join(dir, "app.apk"), "");
-  for (const f of ["a-flow", "slow"])
+  for (const f of ["a-flow", "slow", "32-language-arabic-phone"])
     fs.writeFileSync(path.join(dir, `flows/${f}.yaml`), "appId: x");
   const out = path.join(dir, "out");
   const result = spawnSync(
@@ -128,7 +134,12 @@ describe("start-loop", () => {
       "1",
       "off",
       "no",
+      "on",
+      "",
     ]);
+    // A warm start does not reload, so 10 of the 12 do.
+    expect(loop.stdout).toContain("reload stress on 10 of 10 reloads");
+    expect([count(12, "on"), count(12, "-")]).toEqual([10, 2]);
     expect(loop.calls.match(/^uninstall/gm)).toHaveLength(6);
   }, 30_000);
 
@@ -199,7 +210,49 @@ describe("start-loop", () => {
     const loop = run("start-loop", { START_LOOP_STARTS: "1", LOG_AFTER: line });
     expect(loop.stdout).toContain(expected);
     expect(loop.status).toBe(expected === "died 0" ? 0 : 1);
+    if (/libc|ANR/.test(line)) expect(loop.stdout).toContain(`died (${line.split(": ")[1]}`);
   });
+});
+
+describe("start-loop with the storage reads of a reload", () => {
+  it.each([{ NO_STRESS: "2 3" }, { READS: "0" }])(
+    "shows a reload without them: %j",
+    (env) => {
+      const loop = run("start-loop", { START_LOOP_STARTS: "4", ...env });
+      const missing = loop.stdout.match(/^\S+ \S+ start \d+ .* stress=missing: ok/gm);
+      // Start 4 is a warm one: nothing reloads there.
+      expect(missing).toHaveLength("READS" in env ? 3 : 2);
+      expect(loop.stdout).toMatch(/start 4 warm .* stress=-: ok/);
+      expect(loop.stdout).toContain(`reload stress on ${"READS" in env ? 0 : 1} of 3 reloads`);
+      expect(loop.status).toBe(0);
+    },
+    30_000,
+  );
+
+  it("names the crash of a reload: its first line and its last cause", () => {
+    // From a real run: the log also has the crash of another app and Android's own report.
+    const log = [
+      "104.5 77 77 E AndroidRuntime: FATAL EXCEPTION: main",
+      "104.5 77 77 E AndroidRuntime: java.lang.Error: another app",
+      "105 4242 4250 E AndroidRuntime: FATAL EXCEPTION: AsyncTask #1",
+      "105 4242 4250 E AndroidRuntime: Process: com.famy.app, PID: 4242",
+      "105 4242 4250 E AndroidRuntime: java.lang.RuntimeException: An error occurred while executing doInBackground()",
+      "105 4242 4250 E AndroidRuntime: \tat android.os.AsyncTask$4.done(AsyncTask.java:415)",
+      "105 4242 4260 I ReactNativeJS: something else",
+      "105 4242 4250 E AndroidRuntime: Caused by: java.lang.IllegalStateException: attempt to re-open an already-closed object: SQLiteDatabase: /data/user/0/com.famy.app/databases/RKStorage",
+      "105 4242 4250 E AndroidRuntime: \tat android.database.sqlite.SQLiteClosable.acquireReference(SQLiteClosable.java:58)",
+      "105 4242 4250 E AndroidRuntime: \t... 4 more",
+      "105 9 9 I ActivityManager: Process com.famy.app (pid 4242) has died: fg TOP",
+    ].join("\n");
+    const text =
+      "java.lang.RuntimeException: An error occurred while executing doInBackground() / Caused by: java.lang.IllegalStateException: attempt to re-open an already-closed object: SQLiteDatabase: /data/user/0/com.famy.app/databases/RKStorage";
+    const loop = run("start-loop", { START_LOOP_STARTS: "2", LOG_AFTER: log });
+    expect(loop.stdout).toContain(`stress=on: died (${text}), main`);
+    expect(loop.stdout).toContain(`      2 ${text}\n`);
+    expect(loop.stdout).toContain("died 2");
+    expect(loop.read("start-loop/starts.tsv").trimEnd().split("\t").at(-1)).toBe(text);
+    expect(loop.status).toBe(1);
+  }, 30_000);
 });
 
 describe("start-loop-gwp", () => {
@@ -247,6 +300,30 @@ describe("a failed flow", () => {
   }, 30_000);
 });
 
+describe("the flow on an Arabic phone", () => {
+  const flow = "32-language-arabic-phone";
+  it("sets the language on a clean app, keeps it for the flow and takes it back", () => {
+    const { status, calls, read } = run(flow);
+    expect(status).toBe(0);
+    expect(read(`${flow}/maestro.log`)).toContain("language ar-EG");
+    expect(calls.match(/^shell (pm clear|cmd locale set).*$/gm)).toEqual([
+      "shell pm clear com.famy.app",
+      "shell cmd locale set-app-locales com.famy.app --user 0 --locales ar-EG",
+      "shell cmd locale set-app-locales com.famy.app --user 0",
+    ]);
+  }, 30_000);
+
+  it("fails when Android did not keep the language, because it then proves nothing", () => {
+    const { status, read } = run(flow, { LOSE_LOCALE: "1" });
+    expect(status).toBe(1);
+    expect(read("results.tsv")).toContain("the phone's language is not Arabic for the app");
+  }, 30_000);
+
+  it("no other flow touches the language", () => {
+    expect(run("a-flow").calls).not.toContain("cmd locale");
+  }, 30_000);
+});
+
 describe("choosing flows in mobile-maestro.yml", () => {
   const workflow = fs.readFileSync(".github/workflows/mobile-maestro.yml", "utf8");
   const step = workflow.split("- name: Choose flows")[1].split("# ---- Local backend")[0];
@@ -282,5 +359,11 @@ describe("choosing flows in mobile-maestro.yml", () => {
       expect(env).toContain("LOCAL_BACKEND=1");
     }
     expect(choose("all", "qa").env).not.toContain("LOCAL_BACKEND");
+  });
+
+  it("switches the language in the customer's session, and signs in again after it", () => {
+    expect(choose("all").env).toContain(
+      " 21-help-report-problem 30-language-signed-in 31-language-signed-out 32-language-arabic-phone 20-provider-screens ",
+    );
   });
 });

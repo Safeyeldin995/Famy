@@ -17,8 +17,8 @@ export function cameraButtonLabelKey(
 }
 
 /**
- * Screen share needs an Android foreground service that the app does not configure,
- * so it is offered to teachers on iOS only.
+ * Screen share needs an Android foreground service that the app removes
+ * (plugins/withoutUnusedServices.js), so it is offered to teachers on iOS only.
  */
 export function canOfferScreenShare(
   platform: string,

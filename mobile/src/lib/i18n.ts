@@ -47,10 +47,11 @@ export async function initI18n(): Promise<{ language: AppLanguage; directionChan
  */
 export function applyDirection(lng: AppLanguage): boolean {
   const rtl = lng === "ar";
-  I18nManager.allowRTL(true);
-  if (I18nManager.isRTL === rtl) return false;
+  // While right-to-left is allowed, a phone set to Arabic uses it even when nothing forces it,
+  // so English has to forbid it. Both are saved natively for the next start.
+  I18nManager.allowRTL(rtl);
   I18nManager.forceRTL(rtl);
-  return true;
+  return I18nManager.isRTL !== rtl;
 }
 
 export async function saveLanguage(lng: AppLanguage) {
