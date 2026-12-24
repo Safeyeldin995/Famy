@@ -31,6 +31,8 @@ module.exports = ({ config }) => ({
     // Writes the keys into the native manifest/plist only; never into JS.
     ["react-native-maps", { androidGoogleMapsApiKey: androidMapsKey, iosGoogleMapsApiKey: iosMapsKey }],
     ["./plugins/withPaymob.js", { applePayMerchantId }],
+    "./plugins/withGwpAsanOff.js",
+    "./plugins/withoutUnusedServices.js",
   ],
   extra: {
     ...config.extra,

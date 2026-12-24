@@ -3,10 +3,10 @@ import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { reloadAppAsync } from "expo";
 import { proState, profileStateModel } from "@shared/provider/proHomeModel";
 import { openLegalPage } from "@/lib/legalLinks";
 import { applyDirection, saveLanguage } from "@/lib/i18n";
+import { reloadApp } from "@/lib/reloadApp";
 import { useMyProvider } from "@/lib/provider/queries";
 import { useMyProviderServicesDetailed } from "@/lib/provider/profileQueries";
 import { useMyMarketplaceEligibility } from "@/lib/provider/proHomeQueries";
@@ -43,7 +43,7 @@ export default function ProviderProfile() {
     const next = lang === "en" ? "ar" : "en";
     await saveLanguage(next);
     await i18n.changeLanguage(next);
-    if (applyDirection(next)) await reloadAppAsync();
+    if (applyDirection(next)) await reloadApp();
   };
 
   const visible = (eligibilityQ.data ?? []).some((r) => r.is_eligible);

@@ -31,7 +31,7 @@ on:
           - ci-local
           - qa
       flows:
-        description: "Space-separated flow names without .yaml, or 'all'. 'push' = one real push end to end (ci-local only, not part of 'all')"
+        description: "Space-separated flow names without .yaml, or 'all'. 'push' = one real push end to end (ci-local only, not part of 'all'); 'start-loop' = count starts that freeze, 'start-loop-gwp' = the same with Android's heap sampler always on (ci-local, alone)"
         required: false
         default: all
         type: string
@@ -150,8 +150,9 @@ jobs:
             # install (pending sign-in with a nonce) and 27-oauth-callback-session, right
             # after it, opens the callback link with that nonce and signs the customer in;
             # 28 needs that session (a bare link must not replace it); 11 signs in again with the phone, and 14-19, 21-23
-            # reuse that session; the provider (20) and the new sign-up (12, 13) come last.
-            all="10-first-run 27-oauth-browser-start 27-oauth-callback-session 28-oauth-callback-no-pending 11-sign-in-leading-zero 14-four-doors 15-booking-back-button 16-cancel-shows-fee 17-payment-screen 18-online-room 19-notification-settings 22-babysitting-two-children 23-add-child 24-elder-care-booking 25-review-pay-promo 21-help-report-problem 20-provider-screens 12-sign-up-phone 13-sign-up-code 26-provider-apply"
+            # reuse that session; 30 switches the language in it, 31 and 32 need a signed-out
+            # app; the provider (20) and the new sign-up (12, 13) come last, each signing in again.
+            all="10-first-run 27-oauth-browser-start 27-oauth-callback-session 28-oauth-callback-no-pending 11-sign-in-leading-zero 14-four-doors 15-booking-back-button 16-cancel-shows-fee 17-payment-screen 18-online-room 19-notification-settings 22-babysitting-two-children 23-add-child 24-elder-care-booking 25-review-pay-promo 21-help-report-problem 30-language-signed-in 31-language-signed-out 32-language-arabic-phone 20-provider-screens 12-sign-up-phone 13-sign-up-code 26-provider-apply"
             # Real pushes through Expo and FCM. Each flow needs the one before it.
             push="29-push-register 29-push-killed 29-push-background 29-push-open 29-push-receipts"
           else
@@ -173,10 +174,22 @@ jobs:
           echo "FLOWS_DIR=$GITHUB_WORKSPACE/$dir" >> "$GITHUB_ENV"
           echo "FLOWS=$flows" >> "$GITHUB_ENV"
           echo "Flows: $flows"
+          # The app opens its first screen without a server, so start-loop needs none.
+          case " $flows " in
+            " start-loop " | " start-loop-gwp ")
+              [ "${{ inputs.backend }}" = "ci-local" ] || { echo "::error::start-loop needs backend=ci-local"; exit 1; } ;;
+            *" start-loop"*) echo "::error::Run start-loop alone"; exit 1 ;;
+            *) if [ "${{ inputs.backend }}" = "ci-local" ]; then echo "LOCAL_BACKEND=1" >> "$GITHUB_ENV"; fi ;;
+          esac
 
       # ---- Local backend (ci-local only) ------------------------------------
+      # Same reason as in .github/actions/local-stack/action.yml.
+      - name: Reserve the local stack's ports
+        if: env.LOCAL_BACKEND == '1'
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+
       - name: Setup Node
-        if: inputs.backend == 'ci-local'
+        if: env.LOCAL_BACKEND == '1'
         uses: actions/setup-node@v7
         with:
           node-version: 22
@@ -184,17 +197,17 @@ jobs:
           cache-dependency-path: package-lock.json
 
       - name: Install dependencies
-        if: inputs.backend == 'ci-local'
+        if: env.LOCAL_BACKEND == '1'
         run: npm ci
 
       - name: Setup Supabase CLI
-        if: inputs.backend == 'ci-local'
+        if: env.LOCAL_BACKEND == '1'
         uses: supabase/setup-cli@v1
         with:
           version: 3.4.0
 
       - name: Start local Supabase and seed it
-        if: inputs.backend == 'ci-local'
+        if: env.LOCAL_BACKEND == '1'
         run: |
           node qa/local-ci/prepare-migrations.mjs
           exclude=studio,imgproxy,logflare,vector,supavisor,postgres-meta,mailpit
@@ -208,7 +221,7 @@ jobs:
 
       # Before the emulator boots, so a worker that cannot start fails early.
       - name: Prepare the local push worker
-        if: inputs.backend == 'ci-local' && env.WITH_PUSH == '1'
+        if: env.LOCAL_BACKEND == '1' && env.WITH_PUSH == '1'
         run: |
           node qa/local-ci/push-e2e.mjs prepare && exit 0
           docker logs --tail 40 supabase_edge_runtime_famy-local || true
@@ -216,7 +229,7 @@ jobs:
 
       # The APK was built with the CLI's deterministic development anon key.
       - name: Check the APK's key matches this stack
-        if: inputs.backend == 'ci-local'
+        if: env.LOCAL_BACKEND == '1'
         run: |
           running="$(supabase status -o env | sed -n 's/^ANON_KEY="\{0,1\}\([^"]*\)"\{0,1\}$/\1/p')"
           expected="$(node qa/ci/local-anon-key.mjs)"
@@ -226,7 +239,7 @@ jobs:
           fi
 
       - name: Build and start the local web server (port 8099)
-        if: inputs.backend == 'ci-local'
+        if: env.LOCAL_BACKEND == '1'
         run: |
           set -a; . ./.env.local-ci; set +a
           npm run build

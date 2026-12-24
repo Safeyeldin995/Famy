@@ -60,14 +60,11 @@ describe("first launch direction (#671)", () => {
     expect(await shouldReloadForBootDirection(true, "ar", broken)).toBe(false);
   });
 
-  it("the root layout reloads from the boot result", () => {
-    const layout = read("src/app/_layout.tsx");
-    expect(layout).toContain(
-      "shouldReloadForBootDirection(directionChanged, language, AsyncStorage)",
+  // bootLanguage.test.ts covers what it does.
+  it("the root layout mounts the app only after the boot language", () => {
+    expect(read("src/app/_layout.tsx")).toMatch(
+      /try \{\s+await bootLanguage\(\);\s+\} catch \(error\) \{[^}]*\}\);\s+\}\s+if \(!cancelled\) setI18nReady\(true\);/,
     );
-    expect(layout).toContain("reloadAppAsync(");
-    expect(layout).toContain('Platform.OS !== "web" &&');
-    expect(read("src/lib/i18n.ts")).toContain("const directionChanged = applyDirection(lng)");
   });
 });
 
