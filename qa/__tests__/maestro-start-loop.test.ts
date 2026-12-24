@@ -84,7 +84,9 @@ function run(flow: string, env: Record<string, string> = {}) {
 describe("start-loop", () => {
   it("passes when every start shows the app, and mixes kinds, screen reads and permission", () => {
     const loop = run("start-loop", { START_LOOP_STARTS: "12" });
-    expect(loop.stdout).toContain("12 starts, 0 frozen, 0 other failures, heap sampler on in 0, 0 slow");
+    expect(loop.stdout).toContain(
+      "12 starts, 0 frozen, 0 other failures, heap sampler on in 0, 0 slow",
+    );
     expect(loop.stdout).toContain("median to Displayed 4.0s");
     expect(loop.stdout).toContain("probably below about 25%");
     expect(loop.status).toBe(0);
@@ -112,6 +114,7 @@ describe("start-loop", () => {
       "2.5",
       "4.0",
       "1",
+      "off",
     ]);
     expect(loop.calls.match(/^uninstall/gm)).toHaveLength(6);
   }, 30_000);
