@@ -14,6 +14,8 @@
 # 29-push-* prove one real push per app state (see push_deliver); they need the
 # push worker of the local stack, and 29-push-receipts is a server check, not a
 # Maestro flow.
+# "start-loop" counts the starts that freeze on the splash (start-loop.sh).
+# A failed flow whose app still runs also gets a thread dump (thread-dump.sh).
 # DRY_RUN=1 checks the arguments and the flow files without adb or Maestro.
 set -uo pipefail
 
@@ -29,6 +31,12 @@ shift 3
 FLOWS=("$@")
 DRY_RUN="${DRY_RUN:-0}"
 APP_ID="com.famy.app"
+# One frozen flow once took 15 minutes; the slowest good one took 121 s.
+FLOW_LIMIT="${FLOW_LIMIT:-420}"
+# shellcheck source=qa/maestro/thread-dump.sh
+. "$(dirname "${BASH_SOURCE[0]}")/thread-dump.sh"
+# shellcheck source=qa/maestro/start-loop.sh
+. "$(dirname "${BASH_SOURCE[0]}")/start-loop.sh"
 
 log "APK=$APK"
 log "OUT=$OUT"
@@ -147,8 +155,9 @@ push_deliver() {
 # A push token lets anyone notify that phone, and artifacts of a public
 # repository are public.
 hide_push_tokens() {
-  grep -rlE 'Expo(nent)?PushToken\[' "$1" 2>/dev/null | while read -r f; do
-    sed -i -E 's/Expo(nent)?PushToken\[[^]]*\]/<push-token>/g' "$f"
+  local re='Expo(nent)?PushToken\[[^]]*\]|[A-Za-z0-9_-]+:APA91b[A-Za-z0-9_-]+'
+  grep -rlE "$re" "$1" 2>/dev/null | while read -r f; do
+    sed -i -E "s/$re/<push-token>/g" "$f"
   done
 }
 
@@ -167,6 +176,17 @@ for flow in "${FLOWS[@]}"; do
       printf '%s\tfailed\t%s\n' "$flow" "$(grep -E 'not ok|Failed' "$dir/receipts.log" | head -1)" >> "$RESULTS"
       any_failed=1
     fi
+    continue
+  fi
+  if [ "$flow" = "start-loop" ]; then
+    if [ "$DRY_RUN" = "1" ]; then
+      printf '%s\tdry-run\t\n' "$flow" >> "$RESULTS"
+      continue
+    fi
+    LOOP_NOTE=""
+    if run_start_loop "$dir"; then loop_result=passed; else loop_result=failed; any_failed=1; fi
+    printf '%s\t%s\t%s\n' "$flow" "$loop_result" "$LOOP_NOTE" >> "$RESULTS"
+    hide_push_tokens "$dir"
     continue
   fi
   if [ ! -f "$file" ]; then
@@ -271,7 +291,7 @@ for flow in "${FLOWS[@]}"; do
     if [ -n "$(push_message "$flow")" ]; then
       push_deliver "$flow" "$dir/notification-shade.png" || exit 1
     fi
-    cd "$dir" && maestro test "${extra_env[@]}" \
+    cd "$dir" && timeout -k 15 "$FLOW_LIMIT" maestro test "${extra_env[@]}" \
       --format junit --output "$dir/junit.xml" \
       --test-output-dir "$dir/maestro-output" \
       "$file" || exit
@@ -281,6 +301,9 @@ for flow in "${FLOWS[@]}"; do
   status=$?
   secs=$(( $(date +%s) - start ))
   log "$flow finished with exit $status after ${secs}s"
+  # timeout ends with 124, or 137 when Maestro had to be killed.
+  timed_out=0
+  if [ "$status" -eq 124 ] || [ "$status" -eq 137 ]; then timed_out=1; fi
 
   adb shell pkill -INT screenrecord >/dev/null 2>&1 || true
   wait "$rec_pid" 2>/dev/null || true
@@ -293,6 +316,15 @@ for flow in "${FLOWS[@]}"; do
   # Maestro keeps failure screenshots and its debug output under ~/.maestro/tests.
   latest_debug="$(ls -td "$HOME"/.maestro/tests/*/ 2>/dev/null | head -1)"
   if [ -n "$latest_debug" ]; then cp -r "$latest_debug" "$dir/maestro-debug" 2>/dev/null || true; fi
+
+  # After the recording and the logcat: becoming root restarts adbd.
+  if [ "$status" -ne 0 ]; then
+    pid="$(app_pid)"
+    if [ -n "$pid" ]; then
+      dump_threads "$dir/thread-dump" "$pid"
+      adb_leave_root
+    fi
+  fi
 
   hide_push_tokens "$dir"
 
@@ -313,6 +345,7 @@ for flow in "${FLOWS[@]}"; do
     printf '%s\tpassed (%ss)\t%s\n' "$flow" "$secs" "$note" >> "$RESULTS"
   else
     reason="$(grep -E 'FAILED|Failed|Assertion|not found|Element' "$dir/maestro.log" | tail -1 | cut -c1-200)"
+    if [ "$timed_out" -eq 1 ]; then reason="stopped after the ${FLOW_LIMIT}s limit. $reason"; fi
     log "$flow failed: $reason"
     tail -15 "$dir/maestro.log" | sed 's/^/    /'
     printf '%s\tfailed (%ss)\t%s %s\n' "$flow" "$secs" "$reason" "$note" >> "$RESULTS"

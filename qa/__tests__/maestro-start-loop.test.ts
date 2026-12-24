@@ -1,0 +1,199 @@
+import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+
+const SCRIPT = path.resolve("qa/maestro/run-emulator-flows.sh");
+const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "famy-start-loop-"));
+const bash = (script: string, env: Record<string, string> = {}) =>
+  spawnSync("bash", ["-c", script], { encoding: "utf8", env: { ...process.env, ...env } });
+
+// A phone that freezes on the starts named in FREEZE and refuses root with NO_ROOT.
+const FAKE_ADB = `#!/usr/bin/env bash
+S="$FAKE_STATE"; echo "$*" >> "$S/calls"
+n="$(cat "$S/n" 2>/dev/null || echo 0)"
+frozen() { [[ " \${FREEZE:-} " == *" $n "* ]]; }
+case "$*" in
+  "root") [ -n "\${NO_ROOT:-}" ] || touch "$S/root" ;;
+  "unroot") rm -f "$S/root" ;;
+  "shell id -u") if [ -f "$S/root" ]; then echo 0; else echo 2000; fi ;;
+  "shell pidof com.famy.app") [ -n "\${DEAD:-}" ] || echo 4242 ;;
+  "shell am start"*) echo $((n + 1)) > "$S/n" ;;
+  "shell pm clear"*|install*) echo clean > "$S/data" ;;
+  "logcat -c") ;;
+  "logcat -d -e"*) echo "Requesting view hierarchy" ;;
+  "logcat -d -v epoch"*)
+    echo "100.000 1 1 I ActivityTaskManager: START u0 {cmp=com.famy.app/.MainActivity} from uid 0"
+    echo '101.500 2 2 I ReactNativeJS: Running "main"'
+    echo "101.600 3 3 D Maestro : Requesting view hierarchy"
+    echo "109.000 3 3 D Maestro : Requesting view hierarchy"
+    frozen && exit 0
+    if [ "$(cat "$S/data")" = clean ]; then
+      echo "102.000 2 2 W unknown:BridgelessReact: ReactHost{0}.getOrCreateReloadTask()"
+      echo '102.500 2 2 I ReactNativeJS: Running "main"'
+    fi
+    echo warm > "$S/data"
+    echo "104.000 1 1 I ActivityTaskManager: Displayed com.famy.app/.MainActivity for user 0: +4s0ms" ;;
+  "logcat -d") echo "ExponentPushToken[secret-one] and dQw4:APA91bSecretTwo" ;;
+  "shell debuggerd -b"*) echo '"main" sysTid=4242' ;;
+esac
+exit 0
+`;
+
+function run(flow: string, env: Record<string, string> = {}) {
+  const dir = tmp();
+  for (const d of ["bin", "state", "flows"]) fs.mkdirSync(path.join(dir, d));
+  const exe = (name: string, text: string) =>
+    fs.writeFileSync(path.join(dir, "bin", name), text, { mode: 0o755 });
+  exe("adb", FAKE_ADB);
+  // Reading the screen never ends; a normal flow fails like a frozen app.
+  exe(
+    "maestro",
+    `#!/bin/bash\ncase "$*" in *read-screen*|*slow*) /bin/sleep 30 ;; *--version*) echo 2 ;; *) echo "Element not found"; exit 1 ;; esac\n`,
+  );
+  exe("sleep", "#!/bin/sh\nexit 0\n");
+  fs.writeFileSync(path.join(dir, "app.apk"), "");
+  for (const f of ["a-flow", "slow"])
+    fs.writeFileSync(path.join(dir, `flows/${f}.yaml`), "appId: x");
+  const out = path.join(dir, "out");
+  const result = spawnSync(
+    "bash",
+    [SCRIPT, path.join(dir, "app.apk"), out, path.join(dir, "flows"), flow],
+    {
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        PATH: `${dir}/bin:${process.env.PATH}`,
+        HOME: dir,
+        FAKE_STATE: path.join(dir, "state"),
+        START_LOOP_WAIT: "0",
+        START_LOOP_CONFIRM: "0",
+        ...env,
+      },
+    },
+  );
+  const read = (file: string) => fs.readFileSync(path.join(out, file), "utf8");
+  return { ...result, out, read, calls: fs.readFileSync(path.join(dir, "state/calls"), "utf8") };
+}
+
+describe("start-loop", () => {
+  it("passes when every start shows the app, and mixes kinds, screen reads and permission", () => {
+    const loop = run("start-loop", { START_LOOP_STARTS: "12" });
+    expect(loop.stdout).toContain("12 starts, 0 frozen, 0 other failures, 0 slow");
+    expect(loop.stdout).toContain("median to Displayed 4.0s");
+    expect(loop.stdout).toContain("probably below about 25%");
+    expect(loop.status).toBe(0);
+    const rows = loop
+      .read("start-loop/starts.tsv")
+      .trim()
+      .split("\n")
+      .slice(1)
+      .map((r) => r.split("\t"));
+    const count = (i: number, value: string) => rows.filter((r) => r[i] === value).length;
+    expect([count(1, "fresh-install"), count(1, "clear-data"), count(1, "warm")]).toEqual([
+      6, 4, 2,
+    ]);
+    expect([count(2, "on"), count(2, "off")]).toEqual([6, 6]);
+    expect([count(3, "revoked"), count(3, "untouched")]).toEqual([6, 6]);
+    // Only the reads of the first 5 seconds count.
+    expect(rows[0]).toEqual([
+      "1",
+      "fresh-install",
+      "on",
+      "revoked",
+      "ok",
+      "1.5",
+      "2.0",
+      "2.5",
+      "4.0",
+      "1",
+    ]);
+    expect(loop.calls.match(/^uninstall/gm)).toHaveLength(6);
+  }, 30_000);
+
+  it("fails on a freeze, keeps going, saves 3 dumps at most and hides push tokens", () => {
+    const loop = run("start-loop", { START_LOOP_STARTS: "6", FREEZE: "1 2 3 5" });
+    expect(loop.status).toBe(1);
+    expect(loop.stdout).toContain("6 starts, 4 frozen");
+    expect(loop.read("results.tsv")).toMatch(/^start-loop\tfailed\t6 starts, 4 frozen/);
+    const dumps = fs.readdirSync(path.join(loop.out, "start-loop")).filter((f) => /frozen/.test(f));
+    expect(dumps).toEqual(["start-1-frozen", "start-2-frozen", "start-3-frozen"]);
+    for (const file of ["native-stacks-1.txt", "native-stacks-2.txt", "java-stacks-1.txt"])
+      expect(fs.existsSync(path.join(loop.out, "start-loop/start-1-frozen", file))).toBe(true);
+    expect(loop.read("start-loop/start-1-frozen/logcat.txt")).toBe(
+      "<push-token> and <push-token>\n",
+    );
+    // Nothing touches a frozen app when its stacks can be read.
+    expect(loop.calls).not.toContain("input ");
+  }, 30_000);
+
+  it("forces an ANR only when root is refused", () => {
+    const loop = run("start-loop", { START_LOOP_STARTS: "1", FREEZE: "1", NO_ROOT: "1" });
+    expect(loop.status).toBe(1);
+    expect(loop.calls).toContain("input tap");
+    expect(loop.calls).toContain("data_app_anr");
+    expect(loop.calls).not.toContain("debuggerd");
+  }, 30_000);
+
+  it("tells a dead app from a frozen one", () => {
+    const loop = run("start-loop", { START_LOOP_STARTS: "1", FREEZE: "1", DEAD: "1" });
+    expect(loop.status).toBe(1);
+    expect(loop.stdout).toContain("1 starts, 0 frozen, 1 other failures");
+  }, 30_000);
+});
+
+describe("a failed flow", () => {
+  it("saves the thread stacks and gives root back", () => {
+    const flow = run("a-flow");
+    expect(flow.status).toBe(1);
+    expect(flow.read("a-flow/thread-dump/native-stacks-1.txt")).toContain("sysTid");
+    expect(flow.read("a-flow/thread-dump/logcat.txt")).not.toContain("ecret");
+    expect(flow.calls).toMatch(/^unroot$/m);
+  }, 30_000);
+
+  it("never taps the app when root is refused", () => {
+    expect(run("a-flow", { NO_ROOT: "1" }).calls).not.toContain("input ");
+  }, 30_000);
+
+  it("is stopped at the time limit", () => {
+    const flow = run("slow", { FLOW_LIMIT: "1" });
+    expect(flow.status).toBe(1);
+    expect(flow.read("results.tsv")).toContain("stopped after the 1s limit");
+  }, 30_000);
+});
+
+describe("choosing flows in mobile-maestro.yml", () => {
+  const workflow = fs.readFileSync(".github/workflows/mobile-maestro.yml", "utf8");
+  const step = workflow.split("- name: Choose flows")[1].split("# ---- Local backend")[0];
+  const choose = (flows: string, backend = "ci-local") => {
+    const envFile = path.join(tmp(), "env");
+    fs.writeFileSync(envFile, "");
+    const script = step.split("run: |\n")[1].replaceAll("${{ inputs.backend }}", backend);
+    const result = bash(`set -e\n${script}`, {
+      FLOWS_INPUT: flows,
+      GITHUB_ENV: envFile,
+      GITHUB_WORKSPACE: "/w",
+    });
+    return { status: result.status, env: fs.readFileSync(envFile, "utf8") };
+  };
+
+  it("start-loop runs alone, on ci-local, without the backend", () => {
+    const loop = choose("start-loop");
+    expect(loop.status).toBe(0);
+    expect(loop.env).toContain("FLOWS=start-loop\n");
+    expect(loop.env).not.toContain("LOCAL_BACKEND");
+    expect(choose("start-loop", "qa").status).not.toBe(0);
+    expect(choose("all start-loop").status).not.toBe(0);
+  });
+
+  it("is not part of all or push, which keep their backend", () => {
+    for (const flows of ["all", "push", "10-first-run"]) {
+      const { status, env } = choose(flows);
+      expect(status).toBe(0);
+      expect(env).not.toContain("start-loop");
+      expect(env).toContain("LOCAL_BACKEND=1");
+    }
+    expect(choose("all", "qa").env).not.toContain("LOCAL_BACKEND");
+  });
+});
