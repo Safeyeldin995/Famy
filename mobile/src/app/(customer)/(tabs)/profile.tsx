@@ -22,8 +22,8 @@ import {
 } from "lucide-react-native";
 import { memberAgeFromDate } from "@shared/familyMemberAge";
 import { formatEgyptPhoneInternationalDisplay } from "@shared/otp/normalizePhone";
-import { reloadAppAsync } from "expo";
 import { applyDirection, saveLanguage } from "@/lib/i18n";
+import { reloadApp } from "@/lib/reloadApp";
 import { useMyProfile, useDefaultAddress } from "@/lib/queries";
 import { unreadConversationCount, useConversations } from "@/lib/chatQueries";
 import { signOutWithPushRevoke } from "@/lib/push";
@@ -52,7 +52,7 @@ export default function Profile() {
     await saveLanguage(next);
     await i18n.changeLanguage(next);
     // Layout direction only changes after a reload in React Native.
-    if (applyDirection(next)) await reloadAppAsync();
+    if (applyDirection(next)) await reloadApp();
   };
 
   return (

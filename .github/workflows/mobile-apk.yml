@@ -263,6 +263,9 @@ jobs:
             # Journeys 29 register the emulator for push (mobile/src/lib/push.tsx);
             # refused by app.config.js in any other build too.
             export EXPO_PUBLIC_FAMY_CI_LOCAL_PUSH_ON_EMULATOR=1
+            # start-loop proves that a reload survives running storage reads
+            # (mobile/src/lib/reloadApp.ts); refused in any other build too.
+            export EXPO_PUBLIC_FAMY_CI_LOCAL_RELOAD_STRESS=1
             FAMY_APK_SUPABASE_KEY="$(node ../qa/ci/local-anon-key.mjs)"
             export FAMY_APK_SUPABASE_KEY
           fi

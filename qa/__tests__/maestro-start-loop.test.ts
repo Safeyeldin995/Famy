@@ -14,8 +14,9 @@ afterAll(() => dirs.forEach((dir) => fs.rmSync(dir, { recursive: true, force: tr
 const bash = (script: string, env: Record<string, string> = {}) =>
   spawnSync("bash", ["-c", script], { encoding: "utf8", env: { ...process.env, ...env } });
 
-// A phone that freezes on the starts named in FREEZE, refuses root with NO_ROOT and
-// adds LOG_AFTER to the log of every start that showed the app.
+// A phone that freezes on the starts named in FREEZE, refuses root with NO_ROOT, reloads
+// without the storage reads on the starts named in NO_STRESS and adds LOG_AFTER to the log
+// of every start that showed the app.
 const FAKE_ADB = `#!/usr/bin/env bash
 S="$FAKE_STATE"; echo "$*" >> "$S/calls"
 n="$(cat "$S/n" 2>/dev/null || echo 0)"
@@ -27,7 +28,7 @@ case "$*" in
   "shell pidof com.famy.app") [ -n "\${DEAD:-}" ] || echo 4242 ;;
   "shell am force-stop com.famy.app") echo $((n + 1)) > "$S/n" ;;
   "shell pm clear"*|install*) echo clean > "$S/data" ;;
-  "logcat -c") ;;
+  "logcat -c") cp "$S/data" "$S/now" 2>/dev/null; echo warm > "$S/data" ;;
   "logcat -d -e"*) echo "Requesting view hierarchy" ;;
   "logcat -d -v epoch"*)
     echo "100.000 1 1 I ActivityTaskManager: START u0 {cmp=com.famy.app/.MainActivity} from uid 0"
@@ -36,11 +37,11 @@ case "$*" in
     echo "101.600 3 3 D Maestro : Requesting view hierarchy"
     echo "109.000 3 3 D Maestro : Requesting view hierarchy"
     frozen && exit 0
-    if [ "$(cat "$S/data")" = clean ]; then
+    if [ "$(cat "$S/now")" = clean ]; then
+      [[ " \${NO_STRESS:-} " == *" $n "* ]] || echo "101.900 4242 4250 I ReactNativeJS: [famy-ci-local] reload stress: \${READS:-30} storage reads started"
       echo "102.000 2 2 W unknown:BridgelessReact: ReactHost{0}.getOrCreateReloadTask()"
       echo '102.500 2 2 I ReactNativeJS: Running "main"'
     fi
-    echo warm > "$S/data"
     echo "104.000 1 1 I ActivityTaskManager: Displayed com.famy.app/.MainActivity for user 0: +4s0ms"
     echo "$LOG_AFTER" ;;
   "shell dumpsys platform_compat")
@@ -128,7 +129,12 @@ describe("start-loop", () => {
       "1",
       "off",
       "no",
+      "on",
+      "",
     ]);
+    // A warm start does not reload, so 10 of the 12 do.
+    expect(loop.stdout).toContain("reload stress on 10 of 10 reloads");
+    expect([count(12, "on"), count(12, "-")]).toEqual([10, 2]);
     expect(loop.calls.match(/^uninstall/gm)).toHaveLength(6);
   }, 30_000);
 
@@ -199,7 +205,49 @@ describe("start-loop", () => {
     const loop = run("start-loop", { START_LOOP_STARTS: "1", LOG_AFTER: line });
     expect(loop.stdout).toContain(expected);
     expect(loop.status).toBe(expected === "died 0" ? 0 : 1);
+    if (/libc|ANR/.test(line)) expect(loop.stdout).toContain(`died (${line.split(": ")[1]}`);
   });
+});
+
+describe("start-loop with the storage reads of a reload", () => {
+  it.each([{ NO_STRESS: "2 3" }, { READS: "0" }])(
+    "shows a reload without them: %j",
+    (env) => {
+      const loop = run("start-loop", { START_LOOP_STARTS: "4", ...env });
+      const missing = loop.stdout.match(/^\S+ \S+ start \d+ .* stress=missing: ok/gm);
+      // Start 4 is a warm one: nothing reloads there.
+      expect(missing).toHaveLength("READS" in env ? 3 : 2);
+      expect(loop.stdout).toMatch(/start 4 warm .* stress=-: ok/);
+      expect(loop.stdout).toContain(`reload stress on ${"READS" in env ? 0 : 1} of 3 reloads`);
+      expect(loop.status).toBe(0);
+    },
+    30_000,
+  );
+
+  it("names the crash of a reload: its first line and its last cause", () => {
+    // From a real run: the log also has the crash of another app and Android's own report.
+    const log = [
+      "104.5 77 77 E AndroidRuntime: FATAL EXCEPTION: main",
+      "104.5 77 77 E AndroidRuntime: java.lang.Error: another app",
+      "105 4242 4250 E AndroidRuntime: FATAL EXCEPTION: AsyncTask #1",
+      "105 4242 4250 E AndroidRuntime: Process: com.famy.app, PID: 4242",
+      "105 4242 4250 E AndroidRuntime: java.lang.RuntimeException: An error occurred while executing doInBackground()",
+      "105 4242 4250 E AndroidRuntime: \tat android.os.AsyncTask$4.done(AsyncTask.java:415)",
+      "105 4242 4260 I ReactNativeJS: something else",
+      "105 4242 4250 E AndroidRuntime: Caused by: java.lang.IllegalStateException: attempt to re-open an already-closed object: SQLiteDatabase: /data/user/0/com.famy.app/databases/RKStorage",
+      "105 4242 4250 E AndroidRuntime: \tat android.database.sqlite.SQLiteClosable.acquireReference(SQLiteClosable.java:58)",
+      "105 4242 4250 E AndroidRuntime: \t... 4 more",
+      "105 9 9 I ActivityManager: Process com.famy.app (pid 4242) has died: fg TOP",
+    ].join("\n");
+    const text =
+      "java.lang.RuntimeException: An error occurred while executing doInBackground() / Caused by: java.lang.IllegalStateException: attempt to re-open an already-closed object: SQLiteDatabase: /data/user/0/com.famy.app/databases/RKStorage";
+    const loop = run("start-loop", { START_LOOP_STARTS: "2", LOG_AFTER: log });
+    expect(loop.stdout).toContain(`stress=on: died (${text}), main`);
+    expect(loop.stdout).toContain(`      2 ${text}\n`);
+    expect(loop.stdout).toContain("died 2");
+    expect(loop.read("start-loop/starts.tsv").trimEnd().split("\t").at(-1)).toBe(text);
+    expect(loop.status).toBe(1);
+  }, 30_000);
 });
 
 describe("start-loop-gwp", () => {

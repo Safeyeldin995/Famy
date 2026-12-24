@@ -1,7 +1,6 @@
 import "react-native-reanimated";
 import { useEffect, useState } from "react";
 import { Stack, type ErrorBoundaryProps } from "expo-router";
-import { reloadAppAsync } from "expo";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
@@ -26,6 +25,7 @@ import { applyReadPolicy, readQueryDefaults } from "@shared/query/readPolicy";
 import { supabase } from "@/lib/supabase";
 import { installIncomingAuthUrlCapture } from "@/lib/auth/incomingAuthUrl";
 import { shouldReloadForBootDirection } from "@/lib/bootDirection";
+import { reloadApp } from "@/lib/reloadApp";
 import {
   FONT_LOAD_TIMEOUT_MS,
   NATIVE_SPLASH_LAST_RESORT_MS,
@@ -88,7 +88,7 @@ export default function RootLayout() {
           Platform.OS !== "web" &&
           (await shouldReloadForBootDirection(directionChanged, language, AsyncStorage))
         ) {
-          await reloadAppAsync("layout direction");
+          await reloadApp("layout direction");
         }
       } catch (error) {
         captureMobileSentryException(error, { stage: "boot_i18n" });

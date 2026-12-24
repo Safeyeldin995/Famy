@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
 import { localAnonKey } from "../ci/local-anon-key.mjs";
@@ -27,6 +28,7 @@ describe("emulator APK backend", () => {
   it.each([
     "EXPO_PUBLIC_FAMY_CI_LOCAL_OAUTH_NONCE_LOG",
     "EXPO_PUBLIC_FAMY_CI_LOCAL_PUSH_ON_EMULATOR",
+    "EXPO_PUBLIC_FAMY_CI_LOCAL_RELOAD_STRESS",
   ])("allows %s only in ci-local builds", (name) => {
     const flag = { [name]: "1" };
     expect(() => resolveApkBackend(flag)).toThrow(/only allowed with FAMY_APK_BACKEND=ci-local/);
@@ -34,6 +36,16 @@ describe("emulator APK backend", () => {
     expect(
       resolveApkBackend({ ...flag, FAMY_APK_BACKEND: "ci-local", FAMY_APK_SUPABASE_KEY: "k" }),
     ).toMatchObject({ supabaseUrl: "http://10.0.2.2:54321" });
+  });
+
+  it("app.config.js refuses the reload stress in a production build", () => {
+    const { FAMY_APK_BACKEND: _backend, ...env } = process.env;
+    const config = spawnSync(process.execPath, ["-e", 'require("./mobile/app.config.js")'], {
+      encoding: "utf8",
+      env: { ...env, EXPO_PUBLIC_FAMY_CI_LOCAL_RELOAD_STRESS: "1" },
+    });
+    expect(config.status).not.toBe(0);
+    expect(config.stderr).toContain("EXPO_PUBLIC_FAMY_CI_LOCAL_RELOAD_STRESS is only allowed");
   });
 
   it("turns on cleartext only inside expo-build-properties", () => {

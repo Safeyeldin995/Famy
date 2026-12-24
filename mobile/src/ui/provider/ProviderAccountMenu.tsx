@@ -3,9 +3,9 @@ import { Modal, Pressable, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { Globe, LogOut, MoreHorizontal } from "lucide-react-native";
-import { reloadAppAsync } from "expo";
 import { openLegalPage } from "@/lib/legalLinks";
 import { applyDirection, saveLanguage } from "@/lib/i18n";
+import { reloadApp } from "@/lib/reloadApp";
 import { signOutWithPushRevoke } from "@/lib/push";
 import { ActionError, Row } from "@/ui/Page";
 import { Button } from "@/ui/Button";
@@ -23,7 +23,7 @@ export function ProviderAccountMenu() {
     const next = i18n.language === "en" ? "ar" : "en";
     await saveLanguage(next);
     await i18n.changeLanguage(next);
-    if (applyDirection(next)) await reloadAppAsync();
+    if (applyDirection(next)) await reloadApp();
     close();
   };
 
