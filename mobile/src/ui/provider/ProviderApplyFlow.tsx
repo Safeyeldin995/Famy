@@ -1,5 +1,12 @@
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
-import { Alert, I18nManager, Pressable, View } from "react-native";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ComponentRef,
+  type ReactNode,
+  type RefObject,
+} from "react";
+import { AccessibilityInfo, Alert, I18nManager, Pressable, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import {
   Baby,
@@ -162,6 +169,7 @@ export function ProviderApplyFlow({
   );
   const [zonesSeen, setZonesSeen] = useState(initial.zones.length > 0);
   const scrollRef = useRef<KeyboardAwareScrollViewRef | null>(null);
+  const firstTypeCard = useRef<ComponentRef<typeof View> | null>(null);
   const sectionY = useRef<Record<string, number>>({});
   const changed = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -578,6 +586,7 @@ export function ProviderApplyFlow({
               return (
                 <Pressable
                   key={type}
+                  ref={type === APPLY_WORK_TYPES[0] ? firstTypeCard : undefined}
                   testID={ui.testID}
                   accessibilityRole="radio"
                   accessibilityState={{ checked: picked }}
@@ -615,7 +624,15 @@ export function ProviderApplyFlow({
                 testID="apply-type-change"
                 accessibilityRole="button"
                 accessibilityLabel={t("providerApply.wizard.change")}
-                onPress={() => setReopenTypes(true)}
+                onPress={() => {
+                  setReopenTypes(true);
+                  scrollToAnchor("type");
+                  // The button is gone now: a screen reader continues from the first card.
+                  setTimeout(() => {
+                    if (firstTypeCard.current)
+                      AccessibilityInfo.sendAccessibilityEvent(firstTypeCard.current, "focus");
+                  }, 180);
+                }}
                 style={{ minHeight: 48, justifyContent: "center", alignSelf: "flex-start" }}
               >
                 <Text weight="heavy" tone="brand" size="md">

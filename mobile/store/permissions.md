@@ -19,6 +19,7 @@ Based on Expo config (`app.json`, `app.config.js`) and code review (SDK 58).
 
 | Usage key | Status | English / Arabic |
 | --- | --- | --- |
+| `UIBackgroundModes: audio` | **Yes** | A live online lesson keeps its sound when the phone locks. No `voip` mode (it needs CallKit) |
 | `NSLocationWhenInUseUsageDescription` | **Yes** | Foreground map pin only — `app.json` + `mobile/locales/en.json` / `ar.json` |
 | `NSPhotoLibraryUsageDescription` | **Yes** | Library picks for profile, receipts, provider ID docs |
 | `NSCameraUsageDescription` | **Yes** | Live online lessons and ID-document photos — `app.json` + `mobile/locales/en.json` / `ar.json` |

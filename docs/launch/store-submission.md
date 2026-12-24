@@ -30,5 +30,5 @@ Status as of 2026-12-09. Ready = done in the repo. Blocked = needs the Product O
 4. iOS: the same workflow, action `submit`, then in App Store Connect add listing, screenshots, privacy answers, review notes and demo account, and submit for review.
 5. Roll out in stages: `docs/store/staged-rollout.md`.
 
-## Dependency note (2026-12-09)
-`mobile/package.json` → `expo.install.exclude` holds `expo` (58.1.1) and `react-native-screens` (4.30.1) at the tested versions. Expo published 58.1.2 on 2026-12-08, and `expo doctor` began failing the APK build. Upgrade both with `npx expo install --fix` once the new patches are at least two weeks old (after 2026-12-22), then remove the exclude.
+## Dependency note (2026-12-24)
+A release build only takes packages that have been public for at least two weeks, so a bad new version is found by others first. `mobile/package.json` → `expo.install.exclude` therefore holds these at the tested versions, and `expo doctor` does not ask to move them: `expo` 58.1.1, `react-native-screens` 4.30.1, `expo-router` 58.0.34, `expo-linking` 58.0.17, `expo-sharing` 58.0.24, `expo-splash-screen` 58.0.15, `expo-notifications` 58.1.11, `expo-file-system` 58.0.16 and `react-native-worklets` 0.13.0. Move them together with `npx expo install --fix`, and remove the exclude, once the versions it picks are two weeks old (the ones published on 2026-12-22: after 2027-01-05).

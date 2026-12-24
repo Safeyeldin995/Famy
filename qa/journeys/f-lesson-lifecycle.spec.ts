@@ -128,6 +128,9 @@ test.describe.serial("f. online lesson lifecycle", () => {
     const card = page.getByTestId("lesson-rating");
     await expect(card.getByText("تقييمك"), "a completed lesson offers a rating").toBeVisible({ timeout: 30_000 });
     await card.getByRole("button", { name: "5 من 5 نجوم" }).click();
+    await card.locator("textarea").fill("مدرس شرموط");
+    await card.getByRole("button", { name: "إرسال التقييم" }).click();
+    await expect(page.getByText("في النص كلمات غير لائقة، عدله ثم أرسله")).toBeVisible();
     await card.locator("textarea").fill(comment);
     await card.getByRole("button", { name: "إرسال التقييم" }).click();
     await expect(card.getByText("شكرا لتقييمك")).toBeVisible({ timeout: 30_000 });

@@ -15,6 +15,7 @@ import {
   chatPhaseForStatus,
   CONTACT_BLOCKED_MESSAGE,
   containsContactInfo,
+  containsAbusiveLanguage,
   type BookingMessage,
 } from "@/lib/db/messaging";
 import { systemMessageText } from "@/lib/chat/systemMessage";
@@ -120,6 +121,10 @@ export function BookingChatPanel({ bookingId, status, viewer, compactUnavailable
       setWarning(t("bookingChat.contactBlocked", CONTACT_BLOCKED_MESSAGE));
       return;
     }
+    if (containsAbusiveLanguage(trimmed)) {
+      setWarning(t("ugc.abusiveText"));
+      return;
+    }
     if (!conversationId) {
       void convQ.refetch();
       setWarning(t("bookingChat.sendFailed", "Couldn't send. Please try again."));
@@ -130,6 +135,7 @@ export function BookingChatPanel({ bookingId, status, viewer, compactUnavailable
       onError: (e: any) => {
         const msg = String(e?.message ?? "");
         if (e?.message === "contact_masked") setWarning(t("bookingChat.contactBlocked", CONTACT_BLOCKED_MESSAGE));
+        else if (e?.message === "abusive_language") setWarning(t("ugc.abusiveText"));
         else if (msg.includes("user_blocked")) setWarning(t("ugc.blockedThreadNote"));
         else if (msg.includes("chat_closed")) setWarning(t("bookingChat.closedThreadNote"));
         else setWarning(t("bookingChat.sendFailed", "Couldn't send. Please try again."));

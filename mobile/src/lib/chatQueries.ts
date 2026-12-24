@@ -5,11 +5,14 @@ import { fetchBookingParties, type BookingParty } from "./queries";
 import { useSession } from "./session";
 import { chatPhaseForStatus, conversationUnread } from "./chatPure";
 import { containsContactInfo } from "@shared/chat/contactFilter";
+import { containsAbusiveLanguage } from "@shared/chat/abuseFilter";
 
 export { chatPhaseForStatus, conversationUnread, type ChatPhase } from "./chatPure";
 
 // One shared filter for web and mobile, mirroring the messages_block_contact trigger.
 export { CONTACT_BLOCKED_MESSAGE, containsContactInfo } from "@shared/chat/contactFilter";
+// Same idea for abusive words, mirroring the messages_block_abuse trigger.
+export { containsAbusiveLanguage } from "@shared/chat/abuseFilter";
 
 export type ConversationListItem = {
   id: string;
@@ -228,6 +231,7 @@ export function useSendMessage(conversationId: string | undefined) {
       const trimmed = body.trim();
       if (!trimmed) throw new Error("empty");
       if (containsContactInfo(trimmed)) throw new Error("contact_masked");
+      if (containsAbusiveLanguage(trimmed)) throw new Error("abusive_language");
       const {
         data: { user },
       } = await supabase.auth.getUser();
@@ -244,6 +248,7 @@ export function useSendMessage(conversationId: string | undefined) {
         .single();
       if (error) {
         if (error.message?.includes("contact_masked")) throw new Error("contact_masked");
+        if (error.message?.includes("abusive_language")) throw new Error("abusive_language");
         if (error.message?.includes("chat_closed")) throw new Error("chat_closed");
         throw error;
       }

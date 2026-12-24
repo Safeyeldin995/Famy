@@ -14,6 +14,7 @@
       "usesAppleSignIn": true,
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
+        "UIBackgroundModes": ["audio"],
         "NSLocationWhenInUseUsageDescription": "Famy uses your location while the app is open to pin your service address on the map. We do not track your location in the background.",
         "NSPhotoLibraryUsageDescription": "Famy lets you choose photos from your library for your profile picture, payment receipt uploads, and provider verification documents (such as ID).",
         "NSCameraUsageDescription": "Famy uses the camera during live online sessions so you can show video to the other participant, and to photograph verification documents such as your ID.",

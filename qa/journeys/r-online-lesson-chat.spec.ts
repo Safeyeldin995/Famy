@@ -76,6 +76,14 @@ test("r1. customer and tutor talk on the lesson page; notifications and email li
   const fromCustomer = `مرحبا، هل نبدأ بالمحادثة ${bookingId.slice(0, 6)}`;
   await write(page, fromCustomer);
 
+  // Abusive words: the page answers before sending, and the server refuses them from any client.
+  await composer(page).fill("يا كلب");
+  await chat(page).getByRole("button", { name: "إرسال" }).click();
+  await expect(chat(page).getByText("في النص كلمات غير لائقة، عدله ثم أرسله")).toBeVisible();
+  const refused = await db.from("messages").insert({ conversation_id: await conversationId(bookingId), body: "يا كلب" });
+  expect(refused.error?.message).toContain("abusive_language");
+  await composer(page).fill("");
+
   // The tutor opens the newest message notification and lands on the chat of this lesson.
   const tutor = await openAsLangTutor(browser);
   await tutor.page.goto("/pro/notifications");

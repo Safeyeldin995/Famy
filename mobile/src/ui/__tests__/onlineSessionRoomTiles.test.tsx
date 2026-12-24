@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /** The app's lesson room: who is shown when there is no picture, and what the buttons are called. */
-import { createElement, type ReactNode } from "react";
+import { createElement, useEffect, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { flushSync } from "react-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -11,11 +11,29 @@ type Ref = {
   publication: { trackSid: string; isMuted: boolean; track?: object };
   source: string;
 };
-const room = vi.hoisted(() => ({ tracks: [] as unknown[], remotes: [] as unknown[] }));
+const room = vi.hoisted(() => ({
+  tracks: [] as unknown[],
+  screens: [] as unknown[],
+  remotes: [] as unknown[],
+  state: "connected",
+  props: {} as { audio?: boolean; video?: boolean; onError?: () => void },
+}));
+const keepAwake = vi.hoisted(() => ({ on: 0, options: undefined as unknown }));
+vi.mock("expo-keep-awake", () => ({
+  useKeepAwake: (_tag: string | undefined, options: unknown) => {
+    keepAwake.options = options;
+    useEffect(() => {
+      keepAwake.on += 1;
+      return () => void (keepAwake.on -= 1);
+    }, []);
+  },
+}));
 const local = vi.hoisted(() => ({
+  connectionQuality: "excellent",
+  onQuality: () => undefined as void,
   identity: "customer:u1",
   isLocal: true,
-  on: () => undefined,
+  on: (_event: string, listener: () => void) => void (local.onQuality = listener),
   off: () => undefined,
   setCameraEnabled: async () => undefined,
   setMicrophoneEnabled: async () => undefined,
@@ -24,14 +42,18 @@ const local = vi.hoisted(() => ({
 
 vi.mock("@livekit/react-native", () => ({
   AudioSession: { startAudioSession: () => undefined, stopAudioSession: () => undefined },
-  LiveKitRoom: ({ children }: { children?: ReactNode }) => children,
-  VideoTrack: ({ trackRef }: { trackRef: Ref }) =>
-    createElement("video", { "data-sid": trackRef.publication.trackSid }),
+  LiveKitRoom: ({ children, ...props }: { children?: ReactNode }) => {
+    room.props = props;
+    return children;
+  },
+  VideoTrack: ({ trackRef, objectFit }: { trackRef: Ref; objectFit?: string }) =>
+    createElement("video", { "data-sid": trackRef.publication.trackSid, "data-fit": objectFit }),
+  useConnectionState: () => room.state,
   registerGlobals: () => undefined,
   useLocalParticipant: () => ({ localParticipant: local }),
   useRemoteParticipants: () => room.remotes,
   useRoomContext: () => ({ disconnect: () => undefined }),
-  useTracks: () => room.tracks,
+  useTracks: ([source]: string[]) => (source === "camera" ? room.tracks : room.screens),
 }));
 vi.mock("react-native", () => ({
   Alert: {},
@@ -72,7 +94,10 @@ vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (k: string) => k }
 vi.mock("../Text", () => ({
   Text: ({ children }: { children?: ReactNode }) => createElement("span", null, children),
 }));
-vi.mock("../Button", () => ({ Button: () => null }));
+vi.mock("../Button", () => ({
+  Button: (p: { label: string; onPress: () => void }) =>
+    createElement("button", { onClick: p.onPress }, p.label),
+}));
 vi.mock("../theme", () => ({ colors: {}, radius: {}, space: {} }));
 vi.mock("@/lib/onlineSessionApi", () => ({ reportOnlineSessionAndLeave: async () => undefined }));
 
@@ -107,8 +132,13 @@ beforeEach(() => {
   root = createRoot(host);
   room.tracks = [camera(local, "me")];
   room.remotes = [];
+  room.screens = [];
+  room.state = "connected";
 });
-afterEach(() => root.unmount());
+afterEach(() => {
+  root.unmount();
+  vi.useRealTimers();
+});
 
 it("shows one tile for the other person after each return and none after they leave", async () => {
   await show();
@@ -140,9 +170,16 @@ it("shows the other person's name when their camera is off, then their video aga
 });
 
 it("shows the other person's name before their video arrives", async () => {
+  vi.useFakeTimers();
   room.remotes = [teacher];
   await show();
+  await vi.advanceTimersByTimeAsync(1_000);
+  // Nothing published yet: they may be joining with the camera on.
   expect(host.textContent).toContain("سارة علي");
+  expect(host.textContent).not.toContain("onlineSession.cameraIsOff");
+  await vi.advanceTimersByTimeAsync(2_000);
+  await show();
+  expect(host.textContent).toContain("onlineSession.cameraIsOff");
   room.tracks = [camera(local, "me"), camera(teacher, "a", { track: undefined })];
   await show();
   expect(videos()).toEqual(["me"]);
@@ -160,4 +197,66 @@ it("names the camera and microphone buttons by their action, with no checked sta
     expect(labels().slice(0, 2)).toEqual(["onlineSession.unmute", "onlineSession.cameraOn"]),
   );
   for (const b of host.querySelectorAll("button")) expect(b.dataset.checked).toBeUndefined();
+});
+
+it("says it is waiting for the other person only once connected", async () => {
+  room.state = "connecting";
+  await show();
+  expect(host.textContent).not.toContain("onlineSession.waitingForOther");
+  room.state = "connected";
+  await show();
+  expect(host.textContent).toContain("onlineSession.waitingForOther");
+});
+
+it("shows the other person's shared screen whole, and never my own", async () => {
+  room.remotes = [teacher];
+  room.tracks = [camera(local, "me"), camera(teacher, "a")];
+  room.screens = [
+    { ...camera(local, "my-screen"), source: "screen_share" },
+    { ...camera(teacher, "screen"), source: "screen_share" },
+  ];
+  await show();
+  expect(videos()).toEqual(["screen", "me", "a"]);
+  expect(host.querySelector<HTMLElement>('[data-sid="screen"]')!.dataset.fit).toBe("contain");
+});
+
+it("connecting again keeps the microphone muted and the camera off", async () => {
+  await show();
+  const button = (label: string) =>
+    [...host.querySelectorAll("button")].find(
+      (b) => b.getAttribute("aria-label") === label || b.textContent === label,
+    );
+  expect(room.props).toMatchObject({ audio: true, video: true });
+  button("onlineSession.mute")!.click();
+  button("onlineSession.cameraOff")!.click();
+  await vi.waitFor(() => expect(button("onlineSession.cameraOn")).toBeTruthy());
+  flushSync(() => room.props.onError!());
+  flushSync(() => button("onlineSession.retry")!.click());
+  expect(room.props).toMatchObject({ audio: false, video: false });
+  expect(button("onlineSession.unmute")).toBeTruthy();
+  expect(button("onlineSession.cameraOn")).toBeTruthy();
+});
+
+it("keeps the phone's screen on during the lesson, not on the error screen", async () => {
+  await show();
+  expect(keepAwake.on).toBe(1);
+  // Android rejects the release when the screen is already gone.
+  expect(keepAwake.options).toEqual({ suppressDeactivateWarnings: true });
+  flushSync(() => room.props.onError!());
+  expect(keepAwake.on).toBe(0);
+});
+
+it("keeps the shared screen when a weak connection stops the cameras", async () => {
+  room.remotes = [teacher];
+  room.tracks = [camera(local, "me"), camera(teacher, "a")];
+  room.screens = [{ ...camera(teacher, "screen"), source: "screen_share" }];
+  await show();
+  local.connectionQuality = "poor";
+  try {
+    flushSync(() => local.onQuality());
+    expect(host.textContent).toContain("onlineSession.audioOnlyBanner");
+    expect(videos()).toEqual(["screen"]);
+  } finally {
+    local.connectionQuality = "excellent";
+  }
 });

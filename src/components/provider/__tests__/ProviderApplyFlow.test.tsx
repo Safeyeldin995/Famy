@@ -161,6 +161,25 @@ it("asks for the work mode only for teachers; babysitting is in-home only", () =
   expect(screen.getByText("providerApply.wizard.zones")).toBeTruthy();
 });
 
+it("«تغيير» brings the three type cards into view and moves focus to them", () => {
+  const scroll = vi.fn();
+  const original = Element.prototype.scrollIntoView;
+  Element.prototype.scrollIntoView = function (this: Element) {
+    scroll(this.id, screen.getAllByRole("radio", { name: /wizard\.type/ }).length);
+  };
+  try {
+    render(<ProviderApplyFlow {...props} initial={empty} initialStep={2} onSave={vi.fn()} />);
+    fireEvent.click(screen.getByRole("radio", { name: /typeTeacher/ }));
+    expect(scroll).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText("providerApply.wizard.change"));
+    // The three cards are already on the page when it scrolls.
+    expect(scroll).toHaveBeenCalledWith("apply-work-type", 3);
+    expect(document.activeElement?.id).toBe("apply-work-type");
+  } finally {
+    Element.prototype.scrollIntoView = original;
+  }
+});
+
 it("shows the price input for a priced service and a note for teaching services", () => {
   render(<ProviderApplyFlow {...props} initial={empty} initialStep={2} onSave={vi.fn()} />);
   fireEvent.click(screen.getByRole("radio", { name: /typeTeacher/ }));

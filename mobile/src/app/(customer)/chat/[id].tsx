@@ -8,6 +8,7 @@ import { ShieldCheck } from "lucide-react-native";
 import {
   CONTACT_BLOCKED_MESSAGE,
   containsContactInfo,
+  containsAbusiveLanguage,
   useConversation,
   useMarkBookingMessagesRead,
   useMessages,
@@ -63,6 +64,10 @@ export default function ChatScreen() {
       setWarning(t("bookingChat.contactBlocked", CONTACT_BLOCKED_MESSAGE));
       return;
     }
+    if (containsAbusiveLanguage(body)) {
+      setWarning(t("ugc.abusiveText"));
+      return;
+    }
     send.mutate(body, {
       onSuccess: () => {
         setWarning(null);
@@ -77,6 +82,7 @@ export default function ChatScreen() {
         if (msg.includes("user_blocked")) setWarning(t("ugc.blockedThreadNote"));
         else if (msg === "contact_masked")
           setWarning(t("bookingChat.contactBlocked", CONTACT_BLOCKED_MESSAGE));
+        else if (msg === "abusive_language") setWarning(t("ugc.abusiveText"));
         else setWarning(t("messages.sendFailed"));
       },
     });

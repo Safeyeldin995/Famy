@@ -10,6 +10,7 @@ const state = vi.hoisted(() => ({
   messagesFailed: false,
   messagesLoading: false,
   refetch: vi.fn(),
+  send: vi.fn(),
 }));
 
 vi.mock("@/components/famio/ui", () => ({
@@ -24,7 +25,7 @@ vi.mock("@/lib/db/messaging", async (original) => ({
   ...(await original<typeof import("@/lib/db/messaging")>()),
   useConversationByBooking: () => ({ ...state.conversation, refetch: state.refetch }),
   useMessages: () => ({ data: state.rows, isLoading: state.messagesLoading, isError: state.messagesFailed }),
-  useSendMessage: () => ({ mutate: vi.fn(), isPending: false }),
+  useSendMessage: () => ({ mutate: state.send, isPending: false }),
   useMarkBookingMessagesRead: () => ({ mutate: vi.fn() }),
 }));
 
@@ -52,6 +53,18 @@ async function panel(status = "confirmed") {
 }
 
 describe("BookingChatPanel", () => {
+  it("does not send an abusive message and says why", async () => {
+    await panel();
+    const box = screen.getByRole("textbox");
+    fireEvent.change(box, { target: { value: "يا كلب" } });
+    fireEvent.click(screen.getByRole("button", { name: ar.bookingChat.send }));
+    expect(screen.getByText(ar.ugc.abusiveText)).toBeTruthy();
+    expect(state.send).not.toHaveBeenCalled();
+    fireEvent.change(box, { target: { value: "عندنا كلب في البيت" } });
+    fireEvent.click(screen.getByRole("button", { name: ar.bookingChat.send }));
+    expect(state.send).toHaveBeenCalledWith("عندنا كلب في البيت", expect.anything());
+  });
+
   it("offers no composer when the chat was hidden (one side blocked the other)", async () => {
     state.conversation = { data: null, isError: false, isFetching: false };
     await panel();

@@ -62,4 +62,17 @@ describe("OnlineLessonRatingCard", () => {
       expect.anything(),
     );
   });
+
+  it("says the words are the problem when the review is refused for them", async () => {
+    const { toast } = await import("sonner");
+    render(<OnlineLessonRatingCard bookingId="b1" providerId="p1" />);
+    const stars = screen.getAllByRole("button").filter((b) => b.getAttribute("aria-pressed") !== null);
+    fireEvent.click(stars[0]);
+    fireEvent.click(screen.getByRole("button", { name: en.bookingDetail.submitReview }));
+    const { onError } = state.mutate.mock.calls[0][1];
+    onError(new Error("abusive_language"));
+    expect(toast.error).toHaveBeenLastCalledWith(en.ugc.abusiveText);
+    onError(new Error("network"));
+    expect(toast.error).toHaveBeenLastCalledWith(en.bookingDetail.reviewFailed);
+  });
 });
