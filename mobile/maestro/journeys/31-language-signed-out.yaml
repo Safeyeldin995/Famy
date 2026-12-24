@@ -1,0 +1,5 @@
+appId: com.famy.app
+name: A new language on the login screen, signed out
+---
+- runFlow: _first-run.yaml
+- runFlow: _language-on-login.yaml

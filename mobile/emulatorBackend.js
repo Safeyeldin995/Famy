@@ -15,10 +15,12 @@ const WEB_PORT = 8099;
  * App behaviour only an emulator test build may have. Each is inlined at build time.
  * - OAUTH_NONCE_LOG prints the OAuth sign-in nonce to logcat for Maestro (mobile/src/lib/auth/oauth.ts).
  * - PUSH_ON_EMULATOR registers an emulator for push (mobile/src/lib/push.tsx).
+ * - RELOAD_STRESS keeps AsyncStorage reading while the app reloads (mobile/src/lib/reloadApp.ts).
  */
 const CI_LOCAL_ONLY_FLAGS = [
   "EXPO_PUBLIC_FAMY_CI_LOCAL_OAUTH_NONCE_LOG",
   "EXPO_PUBLIC_FAMY_CI_LOCAL_PUSH_ON_EMULATOR",
+  "EXPO_PUBLIC_FAMY_CI_LOCAL_RELOAD_STRESS",
 ];
 
 /**
