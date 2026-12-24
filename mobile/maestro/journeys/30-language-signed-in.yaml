@@ -1,0 +1,53 @@
+appId: com.famy.app
+name: A new language keeps the person signed in
+---
+# A new language reloads the whole app, which then opens on home. The seeded customer
+# (qa/local-ci/fixtures.mjs) must still be signed in, in English and again in Arabic.
+- runFlow: _customer-session.yaml
+- tapOn:
+    id: "tab-profile"
+- extendedWaitUntil:
+    visible: "التبديل إلى الإنجليزية"
+    timeout: 20000
+- tapOn: "التبديل إلى الإنجليزية"
+# The button stays, in either language, until the reload takes the screen away.
+- extendedWaitUntil:
+    notVisible: "(التبديل إلى الإنجليزية|Switch to Arabic)"
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      id: "home-door-quran"
+    timeout: 60000
+- assertVisible:
+    id: "tab-home"
+    leftOf:
+      id: "tab-profile"
+- takeScreenshot: english-home
+- tapOn:
+    id: "tab-profile"
+- extendedWaitUntil:
+    visible: ".*منى التجربة.*"
+    timeout: 20000
+- assertVisible: "Profile"
+- takeScreenshot: english-profile
+- tapOn: "Switch to Arabic"
+- extendedWaitUntil:
+    notVisible: "(التبديل إلى الإنجليزية|Switch to Arabic)"
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      id: "home-door-quran"
+    timeout: 60000
+- assertVisible:
+    id: "tab-home"
+    rightOf:
+      id: "tab-profile"
+- takeScreenshot: arabic-home
+- tapOn:
+    id: "tab-profile"
+- extendedWaitUntil:
+    visible: ".*منى التجربة.*"
+    timeout: 20000
+- assertVisible: "حسابي"
+- assertVisible: "التبديل إلى الإنجليزية"
+- takeScreenshot: arabic-profile

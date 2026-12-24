@@ -1,0 +1,45 @@
+# The language switch both ways on the login screen. Starts and ends there in Arabic.
+# Only this screen shows the direction React Native really has (the customer screens
+# take theirs from the chosen language), so the side of the language button proves that
+# the app reloaded in the new direction: right for English, left for Arabic.
+appId: com.famy.app
+---
+- extendedWaitUntil:
+    visible:
+      id: "login-language"
+      leftOf:
+        id: "auth-phone-input"
+    timeout: 30000
+- assertVisible: "مرحبا بك في فامي"
+- tapOn:
+    id: "login-language"
+- extendedWaitUntil:
+    visible:
+      id: "login-language"
+      rightOf:
+        id: "auth-phone-input"
+    timeout: 60000
+- assertVisible: "Welcome to Famy"
+- takeScreenshot: login-english
+# The next start keeps both.
+- stopApp
+- launchApp:
+    permissions: {} # keep what the person answered
+- runFlow: _dismiss-system-dialogs.yaml
+- extendedWaitUntil:
+    visible:
+      id: "login-language"
+      rightOf:
+        id: "auth-phone-input"
+    timeout: 60000
+- assertVisible: "Welcome to Famy"
+- tapOn:
+    id: "login-language"
+- extendedWaitUntil:
+    visible:
+      id: "login-language"
+      leftOf:
+        id: "auth-phone-input"
+    timeout: 60000
+- assertVisible: "مرحبا بك في فامي"
+- takeScreenshot: login-arabic
