@@ -53,6 +53,7 @@ async function sendOne(
   await runEmailWorker({
     claimBatch: async () => batches.shift() ?? [],
     complete,
+    release: async () => {},
     recordStatus: async () => {},
     send,
     env: { apiKey: "re_test", from: "Famy <n@famy.example>", siteOrigin: ORIGIN },

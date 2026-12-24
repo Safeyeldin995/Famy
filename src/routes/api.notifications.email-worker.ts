@@ -104,6 +104,17 @@ export const Route = createFileRoute("/api/notifications/email-worker")({
               });
               if (res.error) throw new Error("complete_failed");
             },
+            // complete_notification_email counts an attempt for every result, so the
+            // rows go back to "queued" directly, still due. The next run may claim them
+            // again but not reach the same row again (see BATCH_SIZE).
+            release: async (ids) => {
+              const { error } = await supabaseAdmin
+                .from("notification_email_outbox" as never)
+                .update({ status: "queued", processing_started_at: null } as never)
+                .in("id", ids)
+                .eq("status", "processing");
+              if (error) throw new Error("release_failed");
+            },
             send: (message) => sendWithResend(apiKey ?? "", message),
           });
           return json({ ok: true, ...summary });
