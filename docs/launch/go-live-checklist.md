@@ -14,15 +14,15 @@ These keys still hold `REPLACE_WITH_*` placeholders. `eas submit` fails until ea
 |---|---|---|
 | `submit.production.android.serviceAccountKeyPath` | `./credentials/REPLACE_WITH_GOOGLE_SERVICE_ACCOUNT.json` | Google Play Console → Setup → API access → a Google Cloud service account with release rights. Download its JSON key. |
 | `submit.production.ios.ascAppId` | `REPLACE_WITH_APP_STORE_CONNECT_APP_ID` | App Store Connect → My Apps → Famy → App Information → **Apple ID** (a number). |
-| `submit.production.ios.ascApiKeyPath` | `./credentials/REPLACE_WITH_ASC_API_KEY.p8` | App Store Connect → Users and Access → Integrations → App Store Connect API → generate a key, download the `.p8` (only once). |
-| `submit.production.ios.ascApiKeyIssuerId` | `REPLACE_WITH_ASC_API_KEY_ISSUER_ID` | Same page: **Issuer ID** above the key list. |
-| `submit.production.ios.ascApiKeyId` | `REPLACE_WITH_ASC_API_KEY_ID` | Same page: the key's **Key ID**. |
+| `submit.production.ios.appleTeamId` | `REPLACE_WITH_APPLE_TEAM_ID` | Apple Developer → Membership details → **Team ID**. |
+
+For iOS follow `docs/launch/ios-steps.md`: the App Store Connect API key is read from repository secrets by the "Mobile iOS (TestFlight)" workflow and is never written in `eas.json`.
 
 Steps:
 
-1. Put the JSON and `.p8` files in `mobile/credentials/` on the machine that runs `eas submit` (or upload them as EAS credentials). They must never be committed: check `git status` shows nothing under `mobile/credentials/`.
-2. Replace the five values above in `mobile/eas.json` (file names for the two paths, the ids as text).
-3. Verify: `grep -n REPLACE_WITH mobile/eas.json` prints nothing, and `eas submit --platform android --profile production` and `--platform ios` both start without a credentials error.
+1. Put the Google JSON file in `mobile/credentials/` on the machine that runs `eas submit` (or upload it as an EAS credential). It must never be committed: check `git status` shows nothing under `mobile/credentials/`.
+2. Replace the three values above in `mobile/eas.json`.
+3. Verify: `grep -n REPLACE_WITH mobile/eas.json` prints nothing, `eas submit --platform android --profile production` starts without a credentials error, and the iOS workflow passes its "Check secrets and ids" step.
 
 ## 2. Store links (`settings.store_links`)
 
@@ -55,7 +55,7 @@ Steps:
 
 ## 4. Sign in with Apple on iOS
 
-Apple guideline 4.8: the iOS app shows Google only when Sign in with Apple is shown too (`showGoogleSignInOnMobile` in `mobile/src/lib/auth/mobileAppleSignIn.ts`). With today's settings the iOS app shows neither.
+Apple guideline 4.8: the iOS app shows Google only when Sign in with Apple is shown too (`showMobileOAuthProvider` in `mobile/src/lib/auth/mobileOAuthVisibility.ts`). iOS builds turn both on through `build.*.ios.env` in `mobile/eas.json`; Android keeps Google only.
 
 Where the flags live:
 
@@ -65,9 +65,9 @@ Where the flags live:
 
 Steps:
 
-1. Finish the Apple side first (see "Sign in with Apple" in `docs/launch/activation.md`): Sign in with Apple capability on `com.famy.app`, a Services ID and a Sign in with Apple key, then **Supabase → Authentication → Sign In / Providers → Apple** enabled with those values. Add the bundle ID `com.famy.app` to that provider's client IDs, because the iOS app signs in with Apple's native token.
-2. Turn the flags on for the production build: set `EXPO_PUBLIC_OAUTH_PROVIDERS=google,apple` and `EXPO_PUBLIC_APPLE_SIGNIN_READY=1` in the EAS **production** environment (or change the two values in `mobile/app.json` in a reviewed PR).
-3. Optional, for account deletion: the four `APPLE_*` server variables in `docs/launch/activation.md` ("Revoke Apple sign-in on account deletion").
+1. Do the Apple and Supabase steps in `docs/launch/ios-steps.md` before the first iOS build. The app signs in with Apple's native token, so the Supabase provider needs only the bundle ID `com.famy.app` in its client IDs: no Services ID and no secret.
+2. No flag to set: `mobile/eas.json` already turns Apple on for iOS builds. Do not set the two variables in the EAS environments, they would also change Android.
+3. For account deletion (App Store 5.1.1(v)): the four `APPLE_*` server variables in `docs/launch/activation.md` ("Revoke Apple sign-in on account deletion").
 4. Verify on an iPhone with the new build: the login screen shows «المتابعة بحساب Apple» and «المتابعة بحساب Google»; signing in with Apple reaches the home screen or profile setup.
 
 ## 5. Supabase redirect allowlist: `famy://auth/callback**`

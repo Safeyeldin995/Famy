@@ -14,9 +14,9 @@ Status as of 2026-12-09. Ready = done in the repo. Blocked = needs the Product O
 
 1. Apple Developer ($99) and Google Play ($25) accounts; Play identity verification and closed-test requirement for new personal accounts.
 2. Google service account JSON (Play API access) saved at `mobile/credentials/`, then replace `REPLACE_WITH_GOOGLE_SERVICE_ACCOUNT.json` in `eas.json`.
-3. App Store Connect: create the app record, then put the real app id in `ascAppId`, plus API key `.p8`, key id and issuer id in `eas.json` `submit.production.ios`.
+3. App Store Connect and every other iPhone step: `docs/launch/ios-steps.md`.
 4. Firebase production files `GOOGLE_SERVICES_JSON` and `GOOGLE_SERVICES_PLIST` as EAS file secrets; FCM key / APNs key uploaded in Firebase and Expo credentials (Android steps and check: `docs/launch/push-proof.md`).
-5. EAS secrets: `GOOGLE_MAPS_ANDROID_API_KEY`, `GOOGLE_MAPS_IOS_API_KEY`, `EXPO_TOKEN`.
+5. EAS secrets: `GOOGLE_MAPS_ANDROID_API_KEY`, `EXPO_TOKEN` (the iOS key is saved by the iOS workflow).
 6. Paymob live credentials and wallet integration ids, Apple Pay merchant id (optional).
 7. Sign in with Apple credentials and flag: required by Apple before iOS submission because Google sign-in is on. Facebook (Meta app and review) and email auth stay off for launch; see `docs/launch/activation.md`.
 8. Real screenshots (AR + EN), Play feature graphic, demo accounts for reviewers (entered in the consoles only), support email and company legal name.
@@ -24,10 +24,10 @@ Status as of 2026-12-09. Ready = done in the repo. Blocked = needs the Product O
 
 ## Submit steps
 
-1. From `mobile/`: `eas build --platform android --profile production` and `eas build --platform ios --profile production` (one build each, after Codex audit).
+1. From `mobile/`: `eas build --platform android --profile production` (one build, after Codex audit). iOS: the "Mobile iOS (TestFlight)" workflow, action `build`.
 2. Install the build on a device and run the smoke test (login, booking, payment, online lesson camera/mic).
 3. `eas submit --platform android --profile production` (goes to the internal track; promote in Play Console).
-4. `eas submit --platform ios --profile production`, then in App Store Connect add listing, screenshots, privacy answers, review notes and demo account, and submit for review.
+4. iOS: the same workflow, action `submit`, then in App Store Connect add listing, screenshots, privacy answers, review notes and demo account, and submit for review.
 5. Roll out in stages: `docs/store/staged-rollout.md`.
 
 ## Dependency note (2026-12-24)

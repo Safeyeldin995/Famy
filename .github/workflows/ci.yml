@@ -330,6 +330,9 @@ jobs:
       - name: Bundle Android
         run: npx expo export --platform android --output-dir /tmp/mobile-export
 
+      - name: Bundle iOS
+        run: npx expo export --platform ios --output-dir /tmp/mobile-export-ios
+
       # The OAuth nonce log (mobile/src/lib/auth/oauth.ts) and push on an emulator
       # (mobile/src/lib/push.tsx) exist only in ci-local emulator builds.
       - name: Production bundle has no ci-local test code
