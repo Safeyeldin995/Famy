@@ -207,7 +207,7 @@ async function seed() {
 
     INSERT INTO public.notifications (id, user_id, channel, type, category, title, title_ar, payload, booking_id) VALUES
       ('00000000-0000-0000-0000-0000000c0501', '${U.parent}', 'in_app', 'grade', 'system', 'PII-child Mona is now in grade 2', NULL, '{}', NULL),
-      ('00000000-0000-0000-0000-0000000c0502', '${U.otherProviderUser}', 'in_app', 'booking_requested', 'booking', 'PII-parent Sayed requested babysitting', NULL, '{"booking_id":"${U.childBooking}"}', NULL),
+      ('00000000-0000-0000-0000-0000000c0502', '${U.otherProviderUser}', 'in_app', 'booking_request', 'booking', 'PII-parent Sayed requested babysitting', NULL, '{"booking_id":"${U.childBooking}"}', NULL),
       ('00000000-0000-0000-0000-0000000c0503', '${U.otherProviderUser}', 'in_app', 'lesson_report_reminder', 'booking', 'Write the report', 'اكتب تقرير حصة PII-student', '{}', '${U.lessonBooking}'),
       ('00000000-0000-0000-0000-0000000c0504', '${U.bystander}', 'in_app', 'student_parent_linked', 'system', 'PII-student Nour added you as guardian on Famy', NULL, '{"student_id":"${U.student}","student_name":"PII-student Nour"}', NULL),
       ('00000000-0000-0000-0000-0000000c0505', '${U.otherProviderUser}', 'in_app', 'booking_completed', 'booking', 'KEEP-booking completed', NULL, '{}', '${U.childBooking}'),
