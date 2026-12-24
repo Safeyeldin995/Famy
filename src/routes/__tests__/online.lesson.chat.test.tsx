@@ -11,6 +11,7 @@ const BOOKING = "22222222-2222-4222-8222-222222222222";
 const state = vi.hoisted(() => ({
   userId: "tutor",
   status: "confirmed",
+  mode: "online",
   party: null as null | { other_name: string },
   partyLoading: false,
   partyFailed: false,
@@ -25,7 +26,7 @@ vi.mock("@tanstack/react-router", () => ({
     useSearch: () => ({}),
   }),
   Link: ({ children }: { children: ReactNode }) => <a href="#x">{children}</a>,
-  Navigate: () => null,
+  Navigate: ({ to }: { to: string }) => <div data-testid="redirect">{to}</div>,
 }));
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: { auth: { getUser: async () => ({ data: { user: { id: state.userId } } }) } },
@@ -38,7 +39,7 @@ vi.mock("@/lib/db/queries", () => ({
     data: {
       id: BOOKING,
       status: state.status,
-      service_mode: "online",
+      service_mode: state.mode,
       customer_id: "customer",
       provider_id: "p1",
       provider_profile_id: "tutor",
@@ -125,7 +126,7 @@ beforeAll(async () => {
     .init({ lng: "ar", resources: { ar: { translation: ar } } });
 });
 beforeEach(() => {
-  Object.assign(state, { userId: "tutor", status: "confirmed", party: null, partyLoading: false, partyFailed: false, partyIds: [] });
+  Object.assign(state, { userId: "tutor", status: "confirmed", mode: "online", party: null, partyLoading: false, partyFailed: false, partyIds: [] });
 });
 afterEach(cleanup);
 
@@ -201,5 +202,17 @@ describe("online lesson page", () => {
     await openPage();
     expect(await screen.findByText("منى أحمد")).toBeTruthy();
     expect(screen.queryByRole("button", { name: ar.common.retry })).toBeNull();
+  });
+});
+
+describe("an at-home booking opened from the bell or an email", () => {
+  it.each([
+    ["customer", `/booking/${BOOKING}`],
+    ["tutor", `/pro/booking/${BOOKING}`],
+  ])("sends the %s to their own page, only once we know who they are", async (userId, target) => {
+    Object.assign(state, { userId, mode: "in_person" });
+    await openPage();
+    expect(screen.queryByTestId("redirect")).toBeNull();
+    expect((await screen.findByTestId("redirect")).textContent).toBe(target);
   });
 });

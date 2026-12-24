@@ -1,6 +1,18 @@
 export const ELDER_VISIT_CONDITIONS = ["stable", "needs_follow_up", "needs_doctor"] as const;
 export type ElderVisitCondition = (typeof ELDER_VISIT_CONDITIONS)[number];
 
+/** The nurse can still write or edit the report, so a missing one may yet come. */
+export function elderVisitReportExpected(bookingStatus: string): boolean {
+  return ["in_progress", "completion_requested", "completed"].includes(bookingStatus);
+}
+
+/** Before the visit there is no report to load or to miss. */
+export function elderVisitStarted(bookingStatus: string): boolean {
+  return !["pending", "confirmed", "on_the_way", "arrived", "arrival_confirmed"].includes(
+    bookingStatus,
+  );
+}
+
 export type ElderVisitReport = {
   id: string;
   booking_id: string;

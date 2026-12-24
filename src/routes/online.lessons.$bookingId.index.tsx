@@ -164,7 +164,11 @@ function OnlineLessonDetailInner({ bookingId }: { bookingId: string }) {
 
   const boundary = assertWebOnlineBookingRow(booking);
   if (!boundary.ok) {
-    // At-home bookings have their own page on the website (customer or provider).
+    // At-home bookings have their own page on the website (customer or provider). Which one
+    // depends on who is signed in, so wait for that.
+    if (userQ.isLoading) {
+      return <p className="text-pro-14 text-muted-foreground">{t("common.loading")}</p>;
+    }
     const homeTarget =
       userId === String(booking.customer_id)
         ? `/booking/${booking.id}`
