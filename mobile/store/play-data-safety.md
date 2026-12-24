@@ -1,6 +1,6 @@
 # Google Play — Data safety (draft)
 
-Complete the [Data safety form](https://support.google.com/googleplay/android-developer/answer/10787469) in Play Console. This draft reflects **current mobile + backend behavior** as of the store-readiness pass. Adjust if server collection changes.
+Complete the [Data safety form](https://support.google.com/googleplay/android-developer/answer/10787469) in Play Console. This draft reflects **current mobile + backend behavior**, last checked against the code on 24 December 2026; file names in the tables say where. Adjust if server collection changes.
 
 ## Summary for users
 
@@ -11,14 +11,19 @@ Complete the [Data safety form](https://support.google.com/googleplay/android-de
 
 ## Data types
 
+In the form, a company that only processes data for Famy (the list under "Third-party processors") does not count as **Shared**; Google calls it a service provider.
+
 | Data type | Collected? | Shared? | Purpose | Optional? |
 | --- | --- | --- | --- | --- |
 | **Name** | Yes | With matched provider/customer for bookings | Account, bookings, chat | Required for account |
 | **Password** | Yes (hashed by Supabase Auth; never readable by staff) | No | Sign-in | Required |
 | **Phone number** | Yes | With counterparty for active bookings | Auth (OTP), contact | Required |
-| **Email** | If OAuth / profile; parent or guardian email for students aged 12–17 when required | As needed for auth and guardian contact | Sign-in, guardian link | Optional (phone auth available) |
-| **Date of birth** | Yes for online-lesson eligibility (including students 12–17) | No (internal) | Age verification | Required for online lessons |
+| **Email** | If email or Google/Apple sign-in, or added to the profile; parent or guardian email for students aged 12–17 when required | As needed for auth and guardian contact | Sign-in, guardian link | Optional (phone auth available) |
+| **Date of birth** | Yes: online-lesson students (including 12–17), family members, providers | Family member's age: with the matched provider | Age check, booking | Required for online lessons, family members and providers |
+| **Gender** (form: Personal info → Other info) | Yes: chosen at sign-up (`email-signup.tsx`, `oauth-setup.tsx`), provider application (`ProviderApplyFlow.tsx`), family member (`FamilyMemberForm.tsx`) | A picture that shows it, with the other party | Default account picture, elder-care matching | Required at sign-up and for providers; optional for family members |
 | **Phone number (guardian)** | When required for students 12–17 | Guardian link and booking contact | Guardian contact | Context-dependent |
+| **Emergency contact and doctor** (name and phone of another person) | Yes, for a family member (`FamilyMemberForm.tsx`) | With the matched provider | Safety during a visit | Optional |
+| **Referees** (name, phone, relationship) | Yes, from providers (`SetupItemForm.tsx`; readable only by that provider and Famy staff) | No | Provider verification | Optional |
 | **User IDs** | Yes (account ID) | Push infrastructure (Expo, then Google or Apple), only with a push notification | Account, notifications | Required |
 | **Address** | Yes | With provider for service | Booking fulfillment | Required for booking |
 | **Precise location (lat/long)** | Yes — whenever a service address is saved (GPS **or** manual pin on the map) | No (third parties) | App functionality: save service address, map pin, booking fulfillment | **Required** to save a service address (valid coordinates on submit) |
@@ -30,7 +35,9 @@ Complete the [Data safety form](https://support.google.com/googleplay/android-de
 | **App interactions** | Yes | Google (Firebase Analytics) | Product analytics (funnel events, no ads) | Required for usage |
 | **Device or other IDs** | Push token | Push infrastructure (Expo, then Google or Apple), with the account ID | Notifications | Optional (push opt-in) |
 | **Crash logs / diagnostics** | Yes (when `EXPO_PUBLIC_SENTRY_DSN` is set in the build) | With Sentry (processor) | Stability, error diagnosis | Required for production diagnostics |
-| **Health info** | Yes (optional family-member notes such as allergies or medical notes for childcare bookings) | With matched provider for active booking only | Booking safety / care context | Optional |
+| **Health info: family member** | Yes: allergies and medical notes; for an older person also conditions, medicines and mobility (`FamilyMemberForm.tsx`; all but mobility need a consent tick) | With the matched provider, from acceptance until the booking ends | Booking safety / care context | Optional |
+| **Health info: elder-care visit** | Yes: blood pressure, sugar, temperature, pulse, medicines given, general condition, notes; written by the caregiver (`ElderVisitReportCard.tsx`) | With the customer who booked; the notification can say that the older person needs a doctor | Follow-up of the visit | Readings optional |
+| **Payout account** (form: Financial info → User payment info) | Yes, from providers: bank account, phone wallet or InstaPay address (`payoutQueries.ts`) | No | Paying providers | Needed to be paid |
 | **Payment card numbers** | **No in app** | Entered on Paymob hosted flow when paying online | Online payment | User choice |
 
 ### Service address coordinates
@@ -52,12 +59,12 @@ Complete the [Data safety form](https://support.google.com/googleplay/android-de
 
 ### Family / children and target audience
 
-- Target audience in Play Console: **adults, 18 and over** (parents and guardians). Do **not** opt in to the Families program and do not select a child age group; the app is not directed at children.
-- Even so, the app stores **children's data entered by a parent** (name, date of birth or age, allergy and medical notes). Declare it under Personal info, Health info and App activity as described above, and make sure the privacy policy says it plainly.
+- **Open question for the Product Owner: target age 18+ only, or students from 12 too?** Today a student from 12 can have an account, book online lessons and pay, while the store listing says 18 and over. Do not fill in the target audience before the answer; the facts are in `docs/launch/go-live-checklist.md`, section 7. The answer may also change the age lines in `listing.*.md` and `apple-privacy.md`.
+- In both cases the app stores **children's data entered by a parent** (name, date of birth or age, allergy and medical notes). Declare it under Personal info, Health info and App activity as described above, and make sure the privacy policy says it plainly.
 - Not collected: contacts, advertising ID, background location, SMS or call logs. Camera is used for live lessons and for photographing ID documents (provider onboarding).
-- Social sign-in: only Google is on by default; Apple, Facebook and email are behind flags (`docs/launch/activation.md`). If any is enabled before release, add Email and user-account data for it.
+- Sign-in methods: phone, email and password, and Google; Apple on iPhone only. Facebook is off (`docs/launch/activation.md`).
 
-- Customers may enter **family member name, date of birth/age, relationship**, and optional health/access notes for childcare/tutoring bookings.  
+- Customers may enter **family member name, date of birth/age, relationship, gender**, and optional health/access notes, emergency contact and doctor for childcare, tutoring and elder-care bookings.
 - Declared in privacy policy; not used for third-party advertising in the reviewed app.
 
 ### Provider verification
@@ -70,9 +77,13 @@ Complete the [Data safety form](https://support.google.com/googleplay/android-de
 - **Firebase Auth** — phone sign-in / OTP delivery (phone number to Google)  
 - **Paymob** — card wallet checkout (hosted flow)  
 - **LiveKit** — live audio/video for online lessons (ephemeral; not recorded)  
-- **Sentry** — crash and performance diagnostics (scrubbed before send)  
+- **Sentry** — crash, error and performance diagnostics, with the device model, system and app version. Errors caught in the app's JavaScript have passwords, codes, phone numbers and emails removed before sending (`src/lib/sentry/scrub-core.ts`); a native crash is sent by Sentry's own Android or iOS code and does not pass that filter
 - **Expo** — push notification delivery (device push token, the notification text and the account ID it is for; Expo passes the notification to Google or Apple)
-- **Google Maps** — map display and geocoding for service addresses  
+- **Google Maps** — map display for service addresses
+- **Google (Firebase Analytics)** — app interaction events (see above)
+- **Vercel** — the website and the app's server (`/api/...` on famyeg.com)
+- **Resend** — emails: address, name and the notification or booking text, and the parent's email for a student under 18 (`notificationEmailWorker.server.ts`, `parentGuardianEmail.server.ts`)
+- **Vercel AI Gateway and Anthropic (Claude)** — Arabic/English translation of text people write: provider bio, preparation notes, education, experience and certificate titles, reviews and replies, and lesson reports, which can be about a child (`src/lib/translation/translator.server.ts`). Chat, booking notes and health data are not sent
 
 ## Security practices (typical answers)
 

@@ -10,7 +10,7 @@ Based on Expo config (`app.json`, `app.config.js`) and code review (SDK 58).
 | `READ_MEDIA_IMAGES` / legacy storage reads | **Blocked + picker** | Declared in `blockedPermissions`; library access uses the system photo picker only (no broad `READ_MEDIA_*` at install) |
 | `POST_NOTIFICATIONS` | **Via expo-notifications** | Push notification opt-in |
 | `INTERNET` | **Implicit** | API, auth, maps tiles |
-| `CAMERA` | **Requested** (only when joining a live online lesson) | LiveKit video in online lessons (`@config-plugins/react-native-webrtc`) |
+| `CAMERA` | **Requested** (when joining a live online lesson, or when a provider photographs a document) | LiveKit video in online lessons (`@config-plugins/react-native-webrtc`); ID and certificate photos (`DocumentUploadCard.tsx`) |
 | `RECORD_AUDIO` / `MODIFY_AUDIO_SETTINGS` / `BLUETOOTH` | **Requested** (only when joining a live online lesson) | LiveKit audio in online lessons, including Bluetooth headsets |
 | `SYSTEM_ALERT_WINDOW` | **Blocked** | Not needed |
 | Background location | **Not requested** | No `ACCESS_BACKGROUND_LOCATION` |

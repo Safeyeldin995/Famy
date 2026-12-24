@@ -4,7 +4,7 @@ Use this once Apple Developer / Google Play accounts exist. Do not commit secret
 
 ## English
 
-1. **Google Play Console** — Create the Famy app (`com.famy.app`), complete Play Console account verification, and enable internal testing. Set `ANDROID_APP_LINK_SHA256` on the web deploy to the release signing cert SHA-256 (see `/.well-known/assetlinks.json`).
+1. **Google Play Console** — Create the Famy app (`com.famy.app`), complete Play Console account verification, and enable internal testing. Set `ANDROID_APP_LINK_SHA256` on the web deploy as in [go-live-checklist.md, section 3](../launch/go-live-checklist.md): one SHA-256 per signing key, separated by commas.
 2. **Play service account** — In Google Cloud, create a service account with Play Console API access; download the JSON key and store it outside the repo (for example `mobile/credentials/google-play-submit.json`, gitignored).
 3. **EAS Submit (Android)** — Set `submit.production.android.serviceAccountKeyPath` in [eas.json](../../mobile/eas.json) to that JSON path (or use EAS secrets / env vars documented in [Expo submit](https://docs.expo.dev/submit/eas-json/)).
 4. **App Store Connect** — Create the Famy iOS app (`com.famy.app`), complete agreements, tax, and banking as required. Set `APPLE_APP_LINK_TEAM_ID` on the web deploy for Universal Links (`/.well-known/apple-app-site-association`).

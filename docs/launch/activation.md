@@ -83,7 +83,7 @@ Apple, Google, Facebook, and email sign-up **do not** make the account usable un
 | SMTP / Resend | **Supabase → Authentication → Email** (Resend API key in Supabase secrets) |
 | Templates | Supabase email templates: Arabic + English, RTL for Arabic |
 | Redirect URLs | Add `https://famyeg.com/auth/callback` and `https://famyeg.com/auth/reset-password` (and staging hosts) to **Supabase → URL configuration** |
-| App links | Email links should open the app via universal links (`/auth/callback`) |
+| App links | The links in these emails open the website (`famyeg.com/auth/callback`, `/auth/reset-password`), not the app: the app opens only booking, lesson and provider links (`mobile/appLinkPrefixes.js`). After confirming, the user signs in in the app |
 | Web flag | `VITE_EMAIL_AUTH_ENABLED=1` |
 | App flag | `extra.emailAuthEnabled=true` or `EXPO_PUBLIC_EMAIL_AUTH_ENABLED=1` |
 | Verify | Sign up → confirmation email → sign in → forgot password → reset link → new password |
@@ -155,5 +155,6 @@ One rule is used everywhere: **at least 8 characters, with at least one English 
 
 ## Production defaults (today)
 
-- **On:** Google (web + app) as today.
-- **Off until credentials exist:** Apple, Facebook, email auth, wallet pay — leave flags empty/false so buttons stay hidden.
+- **App, on:** Google (`oauthProviders` in `mobile/app.json`), email and password (`emailAuthEnabled` there), and Apple on iPhone only (`build.*.ios.env` in `mobile/eas.json`).
+- **App, off:** Facebook. Apple Pay and Google Pay stay hidden until the Paymob integration IDs are set on the server.
+- **Website:** a button shows only when it is switched on in Vercel (`VITE_OAUTH_PROVIDERS`, `VITE_EMAIL_AUTH_ENABLED`); with both empty there are none.

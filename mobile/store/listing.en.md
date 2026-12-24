@@ -74,8 +74,8 @@ Services, areas and payment methods vary by area at booking time.
 **Links**
 
 - Help: https://famyeg.com/help
-- Privacy: https://famyeg.com/content/privacy
-- Terms: https://famyeg.com/content/terms
+- Privacy: https://famyeg.com/privacy
+- Terms: https://famyeg.com/terms
 - Delete account: https://famyeg.com/account/delete
 
 ## Category suggestions

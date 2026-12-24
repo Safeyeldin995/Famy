@@ -72,6 +72,6 @@
 **روابط**
 
 - المساعدة: https://famyeg.com/help
-- الخصوصية: https://famyeg.com/content/privacy
-- الشروط: https://famyeg.com/content/terms
+- الخصوصية: https://famyeg.com/privacy
+- الشروط: https://famyeg.com/terms
 - حذف الحساب: https://famyeg.com/account/delete
