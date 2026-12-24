@@ -65,7 +65,7 @@ describe("first launch direction (#671)", () => {
     expect(layout).toContain(
       "shouldReloadForBootDirection(directionChanged, language, AsyncStorage)",
     );
-    expect(layout).toContain("reloadAppAsync(");
+    expect(layout).toContain("reloadApp(");
     expect(layout).toContain('Platform.OS !== "web" &&');
     expect(read("src/lib/i18n.ts")).toContain("const directionChanged = applyDirection(lng)");
   });

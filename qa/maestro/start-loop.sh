@@ -19,6 +19,11 @@
 # only when the manifest has no gwpAsanMode, so a fixed app must still show
 # pool=off. (The libc.debug.gwp_asan.* properties would override the manifest.)
 #
+# "stress" says whether the app kept AsyncStorage reading while it reloaded
+# (mobile/src/lib/reloadApp.ts, ci-local APKs only): on, missing when the app
+# reloaded without it, or - when nothing reloaded. AsyncStorage closes its database
+# in the reload, and a read that starts at that moment used to crash the app.
+#
 # The app gets no backend: it opens the first screen without one.
 START_LOOP_STARTS="${START_LOOP_STARTS:-120}"    # at most this many starts
 START_LOOP_MINUTES="${START_LOOP_MINUTES:-25}"   # and no new start after this
@@ -91,6 +96,31 @@ start_end() {
   ' "$1"
 }
 
+# reload_stress <logcat -v epoch file> <reload>: on, missing or -.
+reload_stress() {
+  if grep -qF '[famy-ci-local] reload stress: ' "$1" && ! grep -qF 'reload stress: 0 ' "$1"; then echo on
+  elif [ "$2" != "-" ]; then echo missing
+  else echo "-"
+  fi
+}
+
+# crash_text <logcat -v epoch file>: the first crash of the app in one line: the first line of
+# the exception and its last cause, or the line of the native crash or the ANR. No tabs.
+crash_text() {
+  awk '
+    function text() { sub(/^.*(AndroidRuntime|libc|ActivityManager) *: */, ""); gsub(/[\t\r]/, " "); return $0 }
+    / Start proc [0-9]+:com\.famy\.app\// { split($0, a, "Start proc "); app[a[2] + 0] = 1 }
+    !pid && /FATAL EXCEPTION/ && ($2 in app) { pid = $2; next }
+    pid && $2 != pid { next }
+    pid && / AndroidRuntime: (Process:|[ \t]+at |[ \t]+\.\.\. )/ { next }
+    pid && / AndroidRuntime: Caused by: / { cause = text(); next }
+    pid && / AndroidRuntime: / && !first { first = text(); next }
+    pid { next }
+    !other && ((/Fatal signal/ && (($2 in app) || /\(com\.famy\.app\)/)) || /ANR in com\.famy\.app/) { other = text() }
+    END { print (first ? first (cause ? " / " cause : "") : other) }
+  ' "$1" | cut -c1-400
+}
+
 median() { sort -n | awk '{ v[NR] = $1 } END { if (NR) printf "%.1f\n", (v[int((NR + 1) / 2)] + v[int(NR / 2) + 1]) / 2; else print "-" }'; }
 
 reader_pid=""
@@ -130,10 +160,10 @@ reader_stop() {
 # run_start_loop <dir> [gwp]: 0 when every start worked. Sets LOOP_NOTE.
 run_start_loop() {
   local dir="$1" gwp="${2:-}" tsv="$1/starts.tsv" marks="$1/marks.txt" pool pools asked ended
-  local n=0 rooted=0 frozen=0 other=0 died=0 removed=0 unknown=0 captures=0 deaths=0 harness=0 deadline kind reads notif status pid launch until
+  local stress crash n=0 rooted=0 frozen=0 other=0 died=0 removed=0 unknown=0 captures=0 deaths=0 harness=0 deadline kind reads notif status pid launch until
   local started main reload main2 displayed read_count look seen
   deadline=$(( $(date +%s) + START_LOOP_MINUTES * 60 ))
-  printf 'start\tkind\treads\tnotifications\tresult\tmain\treload\tmain_after_reload\tdisplayed\treads_in_5s\tpool\tsampler_requested\n' > "$tsv"
+  printf 'start\tkind\treads\tnotifications\tresult\tmain\treload\tmain_after_reload\tdisplayed\treads_in_5s\tpool\tsampler_requested\treload_stress\tcrash\n' > "$tsv"
   # Root from the beginning: getting it during a freeze would end Maestro's
   # screen reads, and those may be a part of the freeze.
   if adb_become_root; then
@@ -206,6 +236,8 @@ run_start_loop() {
     if [ -n "$status" ]; then sleep "${START_LOOP_SETTLE:-2}"; fi
     step adb logcat -d -v epoch > "$dir/logcat.txt" 2>/dev/null || true
     ended="$(start_end "$dir/logcat.txt")"
+    stress="$(reload_stress "$dir/logcat.txt" "$reload")"
+    crash="$(crash_text "$dir/logcat.txt")"
     if [ -n "$status" ] && [ "$ended" = "alive" ] && [ "$(app_pid)" != "$pid" ]; then ended=died; fi
     if [ "$ended" != "alive" ]; then status="$ended"; fi
 
@@ -241,9 +273,9 @@ run_start_loop() {
     if [ "$rooted$gwp" != "0" ] && [ "$pool" = "-" ] && [ "$status" != "died" ] && [ "$status" != "removed" ]; then unknown=$(( unknown + 1 )); fi
     kill "$launch" 2>/dev/null || true
     wait "$launch" 2>/dev/null || true
-    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$n" "$kind" "$reads" "$notif" "$status" \
-      "$main" "$reload" "$main2" "$displayed" "$read_count" "$pool" "$asked" >> "$tsv"
-    log "start $n $kind reads=$reads($read_count) notifications=$notif requested=$asked pool=$pool: $status, main ${main}s, reload ${reload}s, displayed ${displayed}s"
+    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$n" "$kind" "$reads" "$notif" "$status" \
+      "$main" "$reload" "$main2" "$displayed" "$read_count" "$pool" "$asked" "$stress" "$crash" >> "$tsv"
+    log "start $n $kind reads=$reads($read_count) notifications=$notif requested=$asked pool=$pool stress=$stress: $status${crash:+ ($crash)}, main ${main}s, reload ${reload}s, displayed ${displayed}s"
   done
   reader_stop
   rm -f "$marks" "$dir/logcat.txt"
@@ -253,7 +285,9 @@ run_start_loop() {
     END { for (k in all) printf "    %-40s %d %d %d\n", k, bad[k], dead[k], all[k] }' "$tsv" | sort
   pools="$(cut -f11 "$tsv" | grep -c '^on$')"
   asked="$(cut -f12 "$tsv" | grep -c '^yes$')"
-  LOOP_NOTE="$n starts: sampler requested $asked of $n, pool on $pools of $n (unknown $unknown), frozen $frozen, died $died, removed $removed, other $other, $(grep -c $'\tslow\t' "$tsv") slow, median to Displayed $(cut -f9 "$tsv" | sed 1d | grep -v '^-$' | median)s"
+  log "crashes (count, text):"
+  cut -f14 "$tsv" | sed 1d | grep . | sort | uniq -c | sort -rn
+  LOOP_NOTE="$n starts: sampler requested $asked of $n, pool on $pools of $n (unknown $unknown), frozen $frozen, died $died, removed $removed, other $other, $(grep -c $'\tslow\t' "$tsv") slow, median to Displayed $(cut -f9 "$tsv" | sed 1d | grep -v '^-$' | median)s, reload stress on $(cut -f13 "$tsv" | grep -c '^on$') of $(cut -f7 "$tsv" | sed 1d | grep -vc '^-$') reloads"
   log "$LOOP_NOTE"
   if [ "$frozen" -eq 0 ] && [ "$n" -gt 0 ]; then
     log "no freeze in $n starts only means the rate is probably below about $(( (300 + n - 1) / n ))%"
