@@ -10,6 +10,7 @@ import {
   TERMS_DOC,
 } from "@/lib/site/legalContent";
 import { isWebSurfacePathAllowed } from "@/lib/web/webSurface";
+import { Route as ContentRoute } from "@/routes/content.$key";
 
 // A guest: no session, no data loading. The layout is stubbed so only the page content is checked.
 vi.mock("@/components/site/SiteLayout", () => ({
@@ -61,6 +62,18 @@ describe("public legal pages", () => {
       expect(LEGAL_DOCS[key]).toBe(doc);
     });
   }
+
+  it("has one privacy policy: the old /content/privacy address opens /privacy", () => {
+    const open = (key: string) => {
+      try {
+        ContentRoute.options.beforeLoad?.({ params: { key } } as never);
+      } catch (thrown) {
+        return (thrown as { options?: object }).options;
+      }
+    };
+    expect(open("privacy")).toMatchObject({ to: "/privacy", statusCode: 301 });
+    expect(open("terms")).toBeUndefined();
+  });
 
   it("data deletion links on to the account deletion flow", () => {
     render(

@@ -3,19 +3,22 @@ name: Mobile preview APK
 # Builds the Android preview/development APK from the chosen ref.
 # Default: EAS local build on the GitHub runner (no EAS cloud build quota).
 # Optional: EAS cloud build (legacy path) when runner=eas-cloud.
+# profile=production makes the Google Play file instead (an app bundle, AAB): GitHub
+# runner only, saved as an artifact, never submitted to a store or shared on Expo.
 # Needs repository secret EXPO_TOKEN (Expo access token). Signing, Maps keys,
 # and google-services.json stay in EAS — nothing secret is committed or logged.
 on:
   workflow_dispatch:
     inputs:
       profile:
-        description: "EAS build profile"
+        description: "EAS build profile (production = the Google Play file, AAB; not for installing on a phone)"
         required: true
         default: preview
         type: choice
         options:
           - preview
           - development
+          - production
       runner:
         description: "Where to run the Android build"
         required: true
@@ -85,6 +88,12 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+
+      - name: The Google Play file is built on the GitHub runner only
+        if: inputs.profile == 'production'
+        run: |
+          echo "::error::Choose runner=github with profile=production: the checks on the built file run only there."
+          exit 1
 
       - name: Check EXPO_TOKEN
         env:
@@ -167,6 +176,20 @@ jobs:
             exit 1
           fi
 
+      # Before the long build. A preview APK without the Maps key only warns; Play must not get one.
+      - name: Check the Google Play file has all it needs
+        if: inputs.profile == 'production'
+        env:
+          HAS_MAPS_KEY: ${{ secrets.GOOGLE_MAPS_ANDROID_API_KEY != '' }}
+          HAS_GOOGLE_SERVICES: ${{ secrets.GOOGLE_SERVICES_JSON != '' }}
+        run: |
+          ok=1
+          fail() { echo "::error::$1"; ok=0; }
+          [ "${{ inputs.backend }}" = "production" ] || fail "profile=production needs backend=production."
+          [ "$HAS_MAPS_KEY" = "true" ] || fail "Add the GOOGLE_MAPS_ANDROID_API_KEY repository secret (the Android Maps key): without it the address map is unavailable."
+          [ "$HAS_GOOGLE_SERVICES" = "true" ] || fail "Add the GOOGLE_SERVICES_JSON repository secret (the full text of the Android google-services.json)."
+          [ "$ok" = "1" ]
+
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
@@ -229,10 +252,10 @@ jobs:
             || { echo "::error::The GOOGLE_SERVICES_JSON secret is not valid JSON."; exit 1; }
           echo "GOOGLE_SERVICES_JSON=$gs_path" >> "$GITHUB_ENV"
 
-      - name: Build APK locally
+      - name: Build APK locally (AAB for production)
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-          # Read by mobile/app.config.js and written into the native manifest only.
+          # Read by mobile/plugins/withMapsKeys.js and written into the native manifest only.
           # Without it the in-app map shows "unavailable".
           GOOGLE_MAPS_ANDROID_API_KEY: ${{ secrets.GOOGLE_MAPS_ANDROID_API_KEY }}
           # Optional fallback when the DSN is not an EAS environment variable.
@@ -247,7 +270,8 @@ jobs:
           fi
           # Phones are ARM; dropping the x86 emulator builds roughly halves the
           # download (#677). Choose "all" for an APK that runs on an emulator.
-          if [ "${{ inputs.abis }}" = "phones" ] && [ "${{ inputs.backend }}" != "ci-local" ]; then
+          # The Google Play file keeps all: Play sends each phone only its own.
+          if [ "${{ inputs.abis }}" = "phones" ] && [ "${{ inputs.backend }}" != "ci-local" ] && [ "${{ inputs.profile }}" != "production" ]; then
             export ORG_GRADLE_PROJECT_reactNativeArchitectures="armeabi-v7a,arm64-v8a"
           fi
           # Emulator test build: the APK talks to the throwaway Supabase stack and
@@ -269,18 +293,35 @@ jobs:
             FAMY_APK_SUPABASE_KEY="$(node ../qa/ci/local-anon-key.mjs)"
             export FAMY_APK_SUPABASE_KEY
           fi
-          apk_path="$RUNNER_TEMP/famy-${{ inputs.profile }}${{ inputs.backend == 'ci-local' && '-ci-local' || '' }}.apk"
+          build_path="$RUNNER_TEMP/famy-${{ inputs.profile }}${{ inputs.backend == 'ci-local' && '-ci-local' || '' }}.${{ inputs.profile == 'production' && 'aab' || 'apk' }}"
           eas build --platform android --profile "${{ inputs.profile }}" \
-            --local --non-interactive --output "$apk_path"
-          echo "apk_path=$apk_path" >> "$GITHUB_ENV"
+            --local --non-interactive --output "$build_path"
+          echo "build_path=$build_path" >> "$GITHUB_ENV"
+          echo "apk_path=$build_path" >> "$GITHUB_ENV"
+
+      # An AAB keeps the manifest, the code and the JS bundle in other places and formats than an
+      # APK. Google's bundletool makes the APK that Play would, so the checks below read $apk_path
+      # the same way for both. That APK is only read here, never kept: the AAB is what is uploaded.
+      - name: Make an APK from the AAB for the checks
+        if: inputs.profile == 'production'
+        run: |
+          jar="$RUNNER_TEMP/bundletool.jar"
+          curl -fsSL --retry 3 -o "$jar" https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar
+          echo "a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29  $jar" | sha256sum --check --quiet
+          java -jar "$jar" build-apks --mode=universal --bundle="$build_path" --output="$RUNNER_TEMP/universal.apks"
+          unzip -qo "$RUNNER_TEMP/universal.apks" universal.apk -d "$RUNNER_TEMP"
+          echo "apk_path=$RUNNER_TEMP/universal.apk" >> "$GITHUB_ENV"
+          ls -lh "$build_path"
 
       # Crash reports need the DSN inlined in the JS bundle (#674). Never prints it.
       - name: Check crash reporting is configured
         working-directory: .
         run: |
-          hits=$(unzip -p "$apk_path" assets/index.android.bundle 2>/dev/null | strings | grep -c "ingest" || true)
+          # The key part of a DSN: the Sentry SDK itself has an "ingest" address in every bundle.
+          hits=$(unzip -p "$apk_path" assets/index.android.bundle 2>/dev/null | strings | grep -cE "https://[0-9a-f]{32}@" || true)
           if [ "${hits:-0}" -eq 0 ]; then
-            echo "::warning::This APK has no Sentry DSN, so crashes will not be reported. Add EXPO_PUBLIC_SENTRY_DSN (plain or sensitive visibility) to the EAS preview and production environments."
+            echo "::${{ inputs.profile == 'production' && 'error' || 'warning' }}::This build has no Sentry DSN, so crashes will not be reported. Set EXPO_PUBLIC_SENTRY_DSN for the ${{ inputs.profile }} profile in mobile/eas.json."
+            [ "${{ inputs.profile }}" != "production" ] || exit 1
           else
             echo "Sentry DSN found in the bundle."
           fi
@@ -328,15 +369,15 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: famy-android-${{ inputs.profile }}${{ inputs.backend == 'ci-local' && '-ci-local' || '' }}-${{ steps.short_sha.outputs.sha }}
-          path: ${{ env.apk_path }}
-          retention-days: 14
+          path: ${{ env.build_path }}
+          retention-days: ${{ inputs.profile == 'production' && 1 || 14 }}
 
       # Puts the same APK on expo.dev (a page with an install QR code). This does not
       # use EAS cloud build minutes; if it fails the GitHub artifact is still there.
       - name: Share APK on Expo
         id: expo_share
-        # Emulator test builds stay in GitHub artifacts only.
-        if: inputs.backend != 'ci-local'
+        # Emulator test builds and the Google Play file stay in GitHub artifacts only.
+        if: inputs.backend != 'ci-local' && inputs.profile != 'production'
         continue-on-error: true
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
@@ -352,16 +393,20 @@ jobs:
         working-directory: .
         run: |
           {
-            echo "### Android APK (GitHub runner)"
+            echo "### Android ${{ inputs.profile == 'production' && 'AAB for Google Play' || 'APK' }} (GitHub runner)"
             echo ""
             echo "- Profile: \`${{ inputs.profile }}\`"
             echo "- Backend: \`${{ inputs.backend }}\`"
             echo "- Commit: \`${{ steps.short_sha.outputs.sha }}\`"
             echo ""
-            echo "Download the APK from the [workflow run artifacts](${RUN_URL}#artifacts)."
+            echo "Download the file from the [workflow run artifacts](${RUN_URL}#artifacts)."
+            if [ "${{ inputs.profile }}" = "production" ]; then
+              echo ""
+              echo "Nothing was submitted: download the .aab today (it is kept for one day) and upload it in Play Console (Internal testing first)."
+            fi
             if [ -n "${{ steps.expo_share.outputs.url }}" ]; then
               echo ""
               echo "Install with a QR code on Expo: ${{ steps.expo_share.outputs.url }}"
             fi
           } >> "$GITHUB_STEP_SUMMARY"
-          echo "APK artifact: ${RUN_URL}#artifacts"
+          echo "Artifact: ${RUN_URL}#artifacts"

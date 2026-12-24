@@ -8,7 +8,7 @@ Draft copy and checklists for Google Play and the Apple App Store. **Do not trea
 | --- | --- |
 | Support / marketing site | https://famyeg.com |
 | Help | https://famyeg.com/help |
-| Privacy policy | https://famyeg.com/content/privacy |
+| Privacy policy | https://famyeg.com/privacy |
 | Account deletion | https://famyeg.com/account/delete |
 
 ## App identity (from `app.json`)

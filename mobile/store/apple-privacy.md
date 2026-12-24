@@ -43,5 +43,6 @@ Camera and microphone streams pass through LiveKit during the lesson and are nev
 ## Children and age audience
 
 - Parents may enter a child's name, date of birth or age, relationship and optional allergy or medical notes. This is children's data entered by an adult; it is linked to the parent account, shared only with the matched provider for an active booking, and not used for ads.
+- **Not live yet:** the age rule is not in the app. Do not publish or declare the 18+ line below before it is.
 - Audience: parents and adults 18+. Do not choose "Made for Kids" or the Kids category. Age rating: answer the questionnaire for user-generated content (chat) and real-money payments for real-world services.
 - Not collected: contacts, advertising ID, background location, health data from sensors. Camera is also used (photo capture only) for ID document photos.

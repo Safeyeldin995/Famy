@@ -1,5 +1,22 @@
 import { redactSensitiveText } from "../error-logging";
 
+/** The patterns are slow on a long unbroken run (the email one is quadratic). */
+const MAX_TEXT_LENGTH = 2000;
+/** The characters of a token, phone number, email or id. */
+const TOKEN_CHARACTER = /[\w.%+@-]/;
+
+/** Cuts a long text. The word at the cut goes too: half a token no longer matches its pattern. */
+function cutText(text: string): string {
+  if (text.length <= MAX_TEXT_LENGTH) return text;
+  let end = MAX_TEXT_LENGTH;
+  while (end > 0 && TOKEN_CHARACTER.test(text.charAt(end - 1))) end--;
+  return `${text.slice(0, end)}...`;
+}
+
+function redactText(text: string): string {
+  return redactSensitiveText(cutText(text));
+}
+
 const SENSITIVE_USER_FIELDS = ["email", "username", "name", "ip_address", "geo"] as const;
 
 /** Object keys whose values must never be sent to Sentry (redact before recursing). */
@@ -44,9 +61,31 @@ function isSensitiveUrlParam(key: string): boolean {
 /** Web URLs and the app's own famy:// links (the OAuth callback carries tokens). */
 const URL_IN_TEXT = /(?:https?|famy):\/\/[^\s"'<>]+/gi;
 
+/**
+ * Sentry names a page element `svg[aria-label="..."] > path` (clicks, click speed, largest element),
+ * and these attributes can hold a person's name. The attribute stays, its value goes.
+ */
+const ELEMENT_ATTRIBUTE_VALUE = /\[(aria-label|alt|name|title)=".*?(?:"\]|$)/gs;
+
 /** Redacts PII and scrubs the query of every URL inside free text (span descriptions, breadcrumbs). */
 export function scrubTextWithUrls(text: string): string {
-  return redactSensitiveText(text.replace(URL_IN_TEXT, (url) => scrubRequestUrl(url)));
+  return redactText(
+    cutText(text)
+      .replace(ELEMENT_ATTRIBUTE_VALUE, "[$1]")
+      .replace(URL_IN_TEXT, (url) => scrubRequestUrl(url)),
+  );
+}
+
+/** Sentry also keeps the query and the fragment of a request on their own (`http.query`). */
+function scrubField(key: string, value: unknown): unknown {
+  if (isSensitiveScrubKey(key)) return "[redacted]";
+  if (typeof value === "string" && /^(?:http|url)\.query$/.test(key)) return scrubQueryString(value);
+  if (typeof value === "string" && /^(?:http|url)\.fragment$/.test(key)) return scrubFragment(value);
+  // An app path has no scheme, so the URL pattern does not see its query (`/auth/callback?code=…`).
+  if (typeof value === "string" && /^(?:from|to|url)$/.test(key) && value.startsWith("/")) {
+    return scrubRequestUrl(value);
+  }
+  return scrubUnknown(value);
 }
 
 export function scrubUnknown(value: unknown): unknown {
@@ -55,7 +94,7 @@ export function scrubUnknown(value: unknown): unknown {
   if (value && typeof value === "object") {
     const out: Record<string, unknown> = {};
     for (const [key, nested] of Object.entries(value as Record<string, unknown>)) {
-      out[key] = isSensitiveScrubKey(key) ? "[redacted]" : scrubUnknown(nested);
+      out[key] = scrubField(key, nested);
     }
     return out;
   }
@@ -71,11 +110,13 @@ export type ScrubbableRequest = {
   method?: string;
 };
 
+export type ScrubbableSpan = { description?: string; data?: Record<string, unknown> };
+
 export type ScrubbableSentryEvent = {
   message?: string;
   /** Transaction events: the page or request name (often a URL with ids). */
   transaction?: string;
-  spans?: Array<{ description?: string; data?: Record<string, unknown> }>;
+  spans?: ScrubbableSpan[];
   user?: Record<string, unknown>;
   breadcrumbs?: Array<{ message?: string; data?: Record<string, unknown> }>;
   extra?: Record<string, unknown>;
@@ -96,12 +137,13 @@ const SENSITIVE_HEADER_NAMES = new Set([
 
 function scrubSearchParams(params: URLSearchParams): void {
   for (const key of [...params.keys()]) {
-    if (isSensitiveUrlParam(key)) {
+    const value = params.get(key);
+    // A database text search holds what the person typed, which can be a name.
+    if (isSensitiveUrlParam(key) || value?.includes("ilike.")) {
       params.set(key, "[redacted]");
       continue;
     }
-    const value = params.get(key);
-    if (value) params.set(key, redactSensitiveText(value));
+    if (value) params.set(key, redactText(value));
   }
 }
 
@@ -110,9 +152,9 @@ function scrubSearchParams(params: URLSearchParams): void {
  * (#access_token=…&refresh_token=…): scrub it like a query string.
  */
 function scrubFragment(hash: string): string {
-  const raw = hash.replace(/^#/, "");
+  const raw = cutText(hash).replace(/^#/, "");
   if (!raw) return hash;
-  if (!raw.includes("=")) return `#${redactSensitiveText(raw)}`;
+  if (!raw.includes("=")) return `#${redactText(raw)}`;
   const params = new URLSearchParams(raw);
   scrubSearchParams(params);
   return `#${params.toString()}`;
@@ -120,7 +162,7 @@ function scrubFragment(hash: string): string {
 
 /** @param url Absolute or app-relative URL with optional query. */
 export function scrubRequestUrl(url: string): string {
-  const trimmed = url.trim();
+  const trimmed = cutText(url.trim());
   if (!trimmed) return url;
   try {
     const hasProtocol = /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed);
@@ -130,14 +172,14 @@ export function scrubRequestUrl(url: string): string {
     if (parsed.hash) parsed.hash = hash;
     const pathAndQuery = `${parsed.pathname}${parsed.search ? `?${parsed.searchParams.toString()}` : ""}${hash}`;
     const out = hasProtocol ? parsed.toString() : pathAndQuery;
-    return redactSensitiveText(out);
+    return redactText(out);
   } catch {
-    return redactSensitiveText(trimmed);
+    return redactText(trimmed);
   }
 }
 
 export function scrubQueryString(queryString: string): string {
-  const trimmed = queryString.trim().replace(/^\?/, "");
+  const trimmed = cutText(queryString.trim()).replace(/^\?/, "");
   if (!trimmed) return queryString;
   const params = new URLSearchParams(trimmed);
   scrubSearchParams(params);
@@ -151,7 +193,7 @@ function scrubRequestHeaders(headers: Record<string, string>): Record<string, st
     if (SENSITIVE_HEADER_NAMES.has(normalized) || isSensitiveScrubKey(key)) {
       out[key] = "[redacted]";
     } else {
-      out[key] = redactSensitiveText(value);
+      out[key] = redactText(value);
     }
   }
   return out;
@@ -177,9 +219,24 @@ function scrubExceptionValues(exception: ScrubbableSentryEvent["exception"]): vo
       value.value = scrubTextWithUrls(value.value);
     }
     if (typeof value.type === "string") {
-      value.type = redactSensitiveText(value.type);
+      value.type = redactText(value.type);
     }
   }
+}
+
+export function scrubSpan<T extends ScrubbableSpan>(span: T): T {
+  return {
+    ...span,
+    description:
+      typeof span.description === "string" ? scrubTextWithUrls(span.description) : span.description,
+    data: span.data ? (scrubUnknown(span.data) as Record<string, unknown>) : span.data,
+  };
+}
+
+/** Console objects can be whole database rows; the breadcrumb's message keeps the text. */
+function scrubBreadcrumbData(data: Record<string, unknown>): Record<string, unknown> {
+  const { arguments: _objects, ...rest } = data;
+  return scrubUnknown(rest) as Record<string, unknown>;
 }
 
 export function applySentryScrubRules<T extends ScrubbableSentryEvent>(event: T): T {
@@ -202,7 +259,7 @@ export function applySentryScrubRules<T extends ScrubbableSentryEvent>(event: T)
     event.breadcrumbs = event.breadcrumbs.map((crumb) => ({
       ...crumb,
       message: typeof crumb.message === "string" ? scrubTextWithUrls(crumb.message) : crumb.message,
-      data: crumb.data ? (scrubUnknown(crumb.data) as Record<string, unknown>) : crumb.data,
+      data: crumb.data ? scrubBreadcrumbData(crumb.data) : crumb.data,
     }));
   }
 
@@ -226,12 +283,7 @@ export function applySentryScrubRules<T extends ScrubbableSentryEvent>(event: T)
       : scrubTextWithUrls(event.transaction);
   }
   if (event.spans?.length) {
-    event.spans = event.spans.map((span) => ({
-      ...span,
-      description:
-        typeof span.description === "string" ? scrubTextWithUrls(span.description) : span.description,
-      data: span.data ? (scrubUnknown(span.data) as Record<string, unknown>) : span.data,
-    }));
+    event.spans = event.spans.map(scrubSpan);
   }
 
   return event;

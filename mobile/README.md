@@ -10,8 +10,8 @@ Maps use Google Maps Platform (not OpenStreetMap). Configure three separate keys
 | --- | --- |
 | `VITE_GOOGLE_MAPS_BROWSER_KEY` | Vercel (web app) and local root `.env` |
 | `EXPO_PUBLIC_GOOGLE_MAPS_BROWSER_KEY` | EAS secrets / local `mobile/.env` for **web export** and Expo web dev |
-| `GOOGLE_MAPS_ANDROID_API_KEY` | EAS build env → `mobile/app.config.js` → Android Maps SDK |
-| `GOOGLE_MAPS_IOS_API_KEY` | EAS build env → `mobile/app.config.js` → iOS Maps SDK |
+| `GOOGLE_MAPS_ANDROID_API_KEY` | EAS build env → `mobile/plugins/withMapsKeys.js` → Android Maps SDK |
+| `GOOGLE_MAPS_IOS_API_KEY` | EAS build env → `mobile/plugins/withMapsKeys.js` → iOS Maps SDK |
 
 Restrict keys in Google Cloud Console:
 
@@ -72,7 +72,7 @@ To learn more about developing your project with Expo, look at the following res
 The **Mobile preview APK** workflow (`.github/workflows/mobile-apk.yml`) can build installable Android APKs without a developer machine.
 
 1. In GitHub: **Actions → Mobile preview APK → Run workflow**.
-2. Choose the **EAS build profile** (`preview` or `development`).
+2. Choose the **EAS build profile** (`preview` or `development`; `production` makes the Google Play file, see `docs/launch/store-submission.md`).
 3. Leave **runner** at **`github`** (default) to build on the GitHub Actions runner with `eas build --local`. This uses the same EAS signing credentials and project environment as cloud builds, but does not consume the EAS cloud build quota.
 4. Pick the branch or tag to build from, then run the workflow.
 5. When the job finishes, open the workflow run’s **Artifacts** section and download `famy-android-<profile>-<short-sha>.apk`.

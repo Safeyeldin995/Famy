@@ -67,15 +67,17 @@ Book a visit at your address, or join a live one-to-one online lesson. Famy does
 
 **Privacy**
 
-Camera and microphone are used only inside a live online lesson. Location is used only while the app is open, to pin an address on the map. Famy is intended for parents and adults aged 18 and over.
+> **Before publishing:** the line «Famy is intended for parents and adults aged 18 and over» must not be published before the age rule is live in the app. It is not live yet. Do not paste this note.
+
+The camera is used inside a live online lesson, and when a service provider photographs a document. The microphone is used only inside a live online lesson. Location is used only while the app is open, to pin an address on the map. Famy is intended for parents and adults aged 18 and over.
 
 Services, areas and payment methods vary by area at booking time.
 
 **Links**
 
 - Help: https://famyeg.com/help
-- Privacy: https://famyeg.com/content/privacy
-- Terms: https://famyeg.com/content/terms
+- Privacy: https://famyeg.com/privacy
+- Terms: https://famyeg.com/terms
 - Delete account: https://famyeg.com/account/delete
 
 ## Category suggestions
@@ -88,4 +90,5 @@ Services, areas and payment methods vary by area at booking time.
 - Chat between customers and providers (user-generated content, with report and block)
 - Children's names and ages may be entered by parents as family-member info
 - Real-money payments for real-world services; no gambling
+- **Not live yet:** do not declare or publish the 18+ line below before the age rule is live in the app
 - Not directed at children; intended audience is adults 18+

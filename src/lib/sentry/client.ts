@@ -1,4 +1,4 @@
-import { scrubSentryEvent } from "./scrub";
+import { scrubSentryEvent, scrubSentrySpan } from "./scrub";
 
 type SentryModule = typeof import("@sentry/react");
 
@@ -43,6 +43,7 @@ export function initSentryClient(): void {
           sendDefaultPii: false,
           beforeSend: scrubSentryEvent,
           beforeSendTransaction: scrubSentryEvent,
+          beforeSendSpan: scrubSentrySpan,
           integrations: [Sentry.browserTracingIntegration()],
           tracesSampleRate: import.meta.env.PROD ? 0.1 : 1,
         });

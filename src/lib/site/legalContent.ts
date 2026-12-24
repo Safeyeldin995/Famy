@@ -13,9 +13,12 @@ export const LEGAL_TBD_EN = "Famy";
 export const LEGAL_EMAIL_AR = "support@famyeg.com";
 export const LEGAL_EMAIL_EN = "support@famyeg.com";
 
-/** Last update date shown on every legal page. */
+/** Last update date shown on the terms and data deletion pages. */
 export const LEGAL_UPDATED_AR = "21 ديسمبر 2026";
 export const LEGAL_UPDATED_EN = "21 December 2026";
+/** Last update date shown on the privacy page. */
+export const PRIVACY_UPDATED_AR = "24 ديسمبر 2026";
+export const PRIVACY_UPDATED_EN = "24 December 2026";
 
 export type LegalSection = {
   heading: string;
@@ -44,7 +47,7 @@ export const PRIVACY_DOC: LegalDoc = {
     title: "سياسة الخصوصية",
     lead: "نشرح هنا ما نجمعه من بيانات في فامي، ولماذا نجمعها، ومن يعالجها، وكيف تتحكم فيها",
     updatedLabel: "آخر تحديث",
-    updated: LEGAL_UPDATED_AR,
+    updated: PRIVACY_UPDATED_AR,
     sections: [
       {
         heading: "1. من نحن",
@@ -58,12 +61,14 @@ export const PRIVACY_DOC: LegalDoc = {
         heading: "2. البيانات التي نجمعها",
         items: [
           "الحساب: الاسم، ورقم الهاتف (نتحقق منه برسالة نصية)، والبريد الإلكتروني، وتاريخ الميلاد، والنوع، وصورة الملف الشخصي. عند الدخول بحساب جوجل أو أبل أو فيسبوك نستلم منه الاسم والبريد الإلكتروني حسب ما تسمح به",
+          "الطلاب من عمر 12 إلى 17 سنة: نستخدم تاريخ الميلاد للتأكد من إمكانية حجز الدروس الأونلاين. وعند الحاجة نجمع رقم هاتف ولي الأمر وبريده الإلكتروني لإبلاغه بالحساب والحجوزات وربط حسابه بحساب الطالب",
           "العناوين: العناوين التي تحفظها وتفاصيل الوصول إليها، وموقعها على الخريطة عند اختيارك لها",
-          "الأسرة: بيانات الأطفال وأفراد الأسرة الذين تحجز لهم، مثل الاسم وتاريخ الميلاد. وفي رعاية كبار السن قد تشمل معلومات صحية يقدمها العميل، وهي بيانات حساسة (البند 3)",
-          "مقدمو الخدمة: بطاقة الرقم القومي والشهادات والمستندات المطلوبة للتسجيل، والمراجع التي يقدمها مقدم الخدمة، ونبذة عنه وخبراته",
+          "الأسرة: بيانات الأطفال وأفراد الأسرة الذين تحجز لهم، مثل الاسم وتاريخ الميلاد والنوع والمرحلة الدراسية. ويمكنك إضافة اسم شخص للطوارئ ورقم هاتفه",
+          "الصحة: الحساسية والملاحظات الطبية للطفل أو لأي فرد من الأسرة إذا أضفتها. ولكبير السن أيضا الأمراض المزمنة والأدوية والحركة واسم الطبيب ورقم هاتفه. وفي زيارة رعاية كبير السن يسجل مقدم الرعاية حالته العامة والأدوية التي أخذها وقياسات مثل ضغط الدم والسكر والحرارة والنبض. هذه بيانات حساسة (البند 3)",
+          "مقدمو الخدمة: بطاقة الرقم القومي والشهادات والمستندات المطلوبة للتسجيل، ونبذة عن مقدم الخدمة وخبراته، واسم من يمكننا سؤاله عن عمله ورقم هاتفه وصلته به، والحساب الذي يستلم عليه أرباحه: حساب بنكي أو محفظة هاتف أو إنستاباي",
           "الحجوزات: الخدمة والموعد والعنوان والملاحظات، والرسائل بين العميل ومقدم الخدمة، والتقييمات، وتقارير الحصص",
           "المدفوعات: سجلات الدفع والمحفظة والاسترداد والرسوم. تتم معالجة البطاقات لدى باي موب، ولا تحفظ فامي أرقام البطاقات",
-          "الجهاز: رمز الإشعارات الخاص بجهازك، وسجلات الأخطاء التقنية التي تصلنا عبر Sentry لإصلاح المشكلات",
+          "الجهاز: رمز الإشعارات الخاص بجهازك، ومعرف عشوائي لنسخة التطبيق على جهازك، وإحصاءات استخدام التطبيق، وسجلات الأخطاء التقنية التي تصلنا عبر Sentry لإصلاح المشكلات",
           "الكاميرا والميكروفون: يستخدم التطبيق الكاميرا لتصوير المستندات عند طلبك ذلك فقط. وفي الدروس المباشرة أونلاين يستخدم الكاميرا والميكروفون لنقل الصوت والصورة إلى الطرف الآخر أثناء الحصة. يمر الصوت والصورة عبر LiveKit ولا تسجلهما فامي ولا تحفظهما",
           "ملف تعريف الارتباط: نحفظ لغة العرض التي تختارها",
         ],
@@ -71,9 +76,9 @@ export const PRIVACY_DOC: LegalDoc = {
       {
         heading: "3. بيانات الأطفال والبيانات الحساسة",
         paragraphs: [
-          "يحجز الآباء والأمهات لأطفالهم من حساباتهم. نستخدم بيانات الطفل لتنفيذ الحجز فقط، ولا يطلع عليها إلا العميل صاحب الحجز، ومقدم الخدمة المعين للحجز، وفريق فامي المصرح له",
+          "يحجز الآباء والأمهات لأطفالهم من حساباتهم. نستخدم بيانات الطفل، ومنها الحساسية والملاحظات الطبية، لتنفيذ الحجز فقط، ولا يطلع عليها إلا العميل صاحب الحجز، ومقدم الخدمة المعين للحجز، وفريق فامي المصرح له",
           "تقارير الحصص (مثل ما حفظه الطالب أو مستواه في الآلة) تعامل كبيانات أطفال، ولا يطلع عليها إلا صاحب الحجز وولي الأمر المرتبط بحساب الطالب والمدرس وفريق فامي المصرح له",
-          "المعلومات الصحية لكبير السن (مثل الأمراض المزمنة والأدوية والحركة) بيانات حساسة. لا نجمعها إلا بموافقة كبير السن أو وليه، وفي حدود ما يلزم للحجز. ولا يطلع عليها إلا مقدم الخدمة المعين بعد قبوله للحجز، وعدد محدود من فريق فامي",
+          "المعلومات الصحية لكبير السن (مثل الأمراض المزمنة والأدوية والحركة) بيانات حساسة. لا نجمعها إلا بموافقة كبير السن أو وليه، وفي حدود ما يلزم للحجز. ولا يطلع عليها إلا مقدم الخدمة المعين بعد قبوله للحجز، وعدد محدود من فريق فامي. ويطلع صاحب الحجز أيضا على ما يسجله مقدم الرعاية في الزيارة",
           "لا نبيع بيانات أحد، ولا نستخدمها للإعلانات",
         ],
       },
@@ -96,12 +101,13 @@ export const PRIVACY_DOC: LegalDoc = {
         items: [
           "Supabase: قاعدة البيانات وتخزين الملفات",
           "Vercel: استضافة الموقع والخوادم",
-          "Firebase: إرسال رمز التحقق برسالة نصية إلى هاتفك",
+          "Firebase من جوجل: إرسال رمز التحقق برسالة نصية إلى هاتفك، وإحصاءات استخدام التطبيق مثل فتحه وبدء الحجز وإتمام الدفع. ولا نستخدمها للإعلانات",
           "Resend: إرسال رسائل البريد الإلكتروني",
           "باي موب (Paymob): معالجة مدفوعات البطاقات",
           "LiveKit: تشغيل الدروس المباشرة أونلاين",
           "Expo: توصيل إشعارات التطبيق إلى جهازك",
-          "Sentry: تسجيل الأخطاء التقنية",
+          "Sentry: معالجة تقارير الأخطاء والأعطال وقياسات سرعة التطبيق والموقع. يضم التقرير وصف الخطأ وآخر الخطوات قبله ونوع الجهاز أو المتصفح وإصدار النظام والتطبيق، ومعرفا عشوائيا لنسخة التطبيق على جهازك. ولا نرفق به اسمك ولا رقم هاتفك",
+          "Vercel AI Gateway وAnthropic: الترجمة الآلية بين العربية والإنجليزية بنموذج Claude. نرسل ما يكتبه مقدم الخدمة عن نفسه وخدماته وخبراته وشهاداته، والتقييمات والردود عليها، وتقارير الحصص وقد تخص طفلا. وقد تشغل Vercel النموذج لدى مزود سحابي آخر. ولا نرسل المحادثات ولا ملاحظات الحجز ولا البيانات الصحية",
           "Google Maps: عرض الخرائط واختيار العنوان",
           "جوجل وأبل وفيسبوك: عند اختيارك الدخول بحساب أي منها",
         ],
@@ -128,6 +134,7 @@ export const PRIVACY_DOC: LegalDoc = {
         items: [
           "الاطلاع على بياناتك وتصحيحها من صفحة الملف الشخصي",
           "حذف حسابك وبياناتك الشخصية كما هو موضح في البند 7",
+          "طلب حذف المعلومات الصحية في أي وقت من صفحة المساعدة",
           "إيقاف الإشعارات ورسائل البريد حسب نوعها",
           `لأي طلب آخر يخص بياناتك تواصل معنا: ${LEGAL_EMAIL_AR}`,
         ],
@@ -148,7 +155,7 @@ export const PRIVACY_DOC: LegalDoc = {
     title: "Privacy Policy",
     lead: "This page explains what data Famy collects, why, who processes it, and how you control it.",
     updatedLabel: "Last updated",
-    updated: LEGAL_UPDATED_EN,
+    updated: PRIVACY_UPDATED_EN,
     sections: [
       {
         heading: "1. Who we are",
@@ -162,12 +169,14 @@ export const PRIVACY_DOC: LegalDoc = {
         heading: "2. Data we collect",
         items: [
           "Account: name, phone number (verified by SMS), email, birth date, gender and profile photo. If you sign in with Google, Apple or Facebook we receive your name and email as that service allows.",
+          "Students aged 12 to 17: we use the birth date to check that they can book online lessons. When required, we also collect a parent or guardian's phone number and email, to tell them about the account and bookings and to link their account to the student's.",
           "Addresses: the addresses you save, access details, and the map location when you pick one.",
-          "Family: details of the children and family members you book for, such as name and birth date. For elder care this may include health information provided by the customer, which is sensitive data (section 3).",
-          "Providers: national ID card, certificates and other documents required to register, the references they give, and their bio and experience.",
+          "Family: details of the children and family members you book for, such as name, birth date, gender and school level. You can add the name and phone number of an emergency contact.",
+          "Health: allergies and medical notes for a child or any family member, if you add them. For an older adult, also chronic conditions, medication, mobility, and the doctor's name and phone number. During an elder care visit the caregiver records the person's general condition, the medication taken, and readings such as blood pressure, blood sugar, temperature and pulse. This is sensitive data (section 3).",
+          "Providers: national ID card, certificates and other documents required to register, their bio and experience, the name, phone number and relationship of people we can ask about their work, and the account that receives their earnings: a bank account, phone wallet or InstaPay.",
           "Bookings: service, time, address and notes, messages between customer and provider, ratings, and lesson reports.",
           "Payments: payment, wallet, refund and fee records. Cards are processed by Paymob, and Famy does not store card numbers.",
-          "Device: your device push token, and technical error logs sent to us through Sentry to fix problems.",
+          "Device: your device push token, a random ID for the app installation, app usage statistics, and technical error logs sent to us through Sentry to fix problems.",
           "Camera and microphone: the app uses the camera to photograph documents only when you ask it to. In live online lessons it uses the camera and microphone to send your audio and video to the other participant during the lesson. Audio and video pass through LiveKit, and Famy does not record or store them.",
           "Cookie: we store the display language you choose.",
         ],
@@ -175,9 +184,9 @@ export const PRIVACY_DOC: LegalDoc = {
       {
         heading: "3. Children and sensitive data",
         paragraphs: [
-          "Parents book for their children from their own accounts. We use a child's data only to carry out the booking. It is visible only to the customer who made the booking, the provider assigned to the booking, and authorised Famy staff.",
+          "Parents book for their children from their own accounts. We use a child's data, including allergies and medical notes, only to carry out the booking. It is visible only to the customer who made the booking, the provider assigned to the booking, and authorised Famy staff.",
           "Lesson reports (such as what a student has memorised or their level on an instrument) are treated as children's data. Only the customer who made the booking, the parent linked to the student's account, the teacher and authorised Famy staff can see them.",
-          "An older adult's health information (such as chronic conditions, medication and mobility) is sensitive data. We collect it only with the consent of the older adult or their guardian, and only as far as needed for the booking. It is visible only to the provider assigned once they accept the booking, and a limited number of Famy staff.",
+          "An older adult's health information (such as chronic conditions, medication and mobility) is sensitive data. We collect it only with the consent of the older adult or their guardian, and only as far as needed for the booking. It is visible only to the provider assigned once they accept the booking, and a limited number of Famy staff. The customer who made the booking can also see what the caregiver records during the visit.",
           "We do not sell anyone's data and we do not use it for advertising.",
         ],
       },
@@ -200,12 +209,13 @@ export const PRIVACY_DOC: LegalDoc = {
         items: [
           "Supabase: database and file storage.",
           "Vercel: hosting for the website and servers.",
-          "Firebase: sending the verification code by SMS to your phone.",
+          "Firebase by Google: sending the verification code by SMS to your phone, and app usage statistics such as opening the app, starting a booking and completing a payment. We do not use them for advertising.",
           "Resend: sending emails.",
           "Paymob: processing card payments.",
           "LiveKit: running live online lessons.",
           "Expo: delivering app notifications to your device.",
-          "Sentry: recording technical errors.",
+          "Sentry: processing error and crash reports and speed measurements for the app and the website. A report includes the error, the last steps before it, the device or browser type, the system and app versions, and a random ID for the app installation. We do not attach your name or phone number to it.",
+          "Vercel AI Gateway and Anthropic: automatic translation between Arabic and English with the Claude model. We send what providers write about themselves, their services, experience and certificates, reviews and replies to them, and lesson reports, which can be about a child. Vercel may run the model at another cloud provider. We do not send chats, booking notes or health data.",
           "Google Maps: showing maps and choosing an address.",
           "Google, Apple and Facebook: when you choose to sign in with one of them.",
         ],
@@ -232,6 +242,7 @@ export const PRIVACY_DOC: LegalDoc = {
         items: [
           "See and correct your data from the profile page.",
           "Delete your account and personal data as described in section 7.",
+          "Ask us to delete health information at any time through the Help page.",
           "Turn off notifications and emails by type.",
           `For any other request about your data, contact us: ${LEGAL_EMAIL_EN}`,
         ],

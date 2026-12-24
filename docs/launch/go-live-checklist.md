@@ -38,20 +38,24 @@ The website badges and the app's "update the app" button read the row `store_lin
 
 How the files are made: the website server builds them on each request in `src/server.ts` with `src/lib/appLinks/wellKnown.server.ts`. There are no static files in `public/`.
 
-- `/.well-known/assetlinks.json` lists package `com.famy.app` with the fingerprint in `ANDROID_APP_LINK_SHA256`. When the variable is empty, the file is `[]` and Android does not verify the app links.
+- `/.well-known/assetlinks.json` lists package `com.famy.app` with each fingerprint in `ANDROID_APP_LINK_SHA256`. When the variable is empty, the file is `[]` and Android does not verify the app links.
 - `/.well-known/apple-app-site-association` lists `<APPLE_APP_LINK_TEAM_ID>.com.famy.app` for the paths `/booking/*`, `/online/lessons/*`, `/p/*` and `/provider/*`. When the variable is empty, `details` is `[]` and iOS opens those links in the browser.
 
 Steps:
 
-1. Android fingerprint: Google Play Console → Famy → Test and release → Setup → **App signing** (App integrity) → **App signing key certificate** → copy the **SHA-256 certificate fingerprint** (format `AA:BB:...`, 32 pairs). Use the app signing key, not the upload key: Google re-signs the app that users install. The file supports one fingerprint.
+1. Android fingerprints: `ANDROID_APP_LINK_SHA256` takes SHA-256 fingerprints (`AA:BB:...`, 32 pairs) separated by commas or new lines, one for each key that signs an app people install:
+   - from Google Play: every SHA-256 on the Play app signing page (section 6, step 1)
+   - from the APK installed directly: the SHA-256 of our own key: https://expo.dev/accounts/safeyeldin/projects/famy/credentials → **Android** → `com.famy.app` → **Keystore**
+
+   A value that is not a SHA-256 (a SHA-1, for example) is left out, and the server log says so.
 2. Apple Team ID: Apple Developer → Membership details → **Team ID** (10 characters).
 3. Set both in **Vercel → famy project → Settings → Environment Variables**, environment **Production**: `ANDROID_APP_LINK_SHA256` and `APPLE_APP_LINK_TEAM_ID`. They are server-only: no `VITE_` prefix.
 4. Redeploy Production (the server reads them at runtime of the new deployment).
 5. Verify:
-   - `https://famyeg.com/.well-known/assetlinks.json` shows `com.famy.app` and the same SHA-256 fingerprint (not `[]`).
+   - `https://famyeg.com/.well-known/assetlinks.json` shows `com.famy.app` and every SHA-256 fingerprint you entered (not `[]`).
    - `https://famyeg.com/.well-known/apple-app-site-association` shows `"appID": "<TEAM_ID>.com.famy.app"` (not an empty `details`).
    - Google's checker: `https://digitalassetlinks.googleapis.com/v1/statements:list?source.web.site=https://famyeg.com&relation=delegate_permission/common.handle_all_urls` lists the app.
-   - On a phone with the store build installed, a `https://famyeg.com/booking/...` link opens the app directly.
+   - A `https://famyeg.com/booking/...` link opens the app directly, on a phone with the app from Google Play and on one with the APK installed directly.
 
 ## 4. Sign in with Apple on iOS
 
@@ -81,12 +85,41 @@ Google sign-in in the app (and Apple sign-in on Android) returns to `famy://auth
 
 Why the wide `**` is safe: the allowlist only decides where Supabase may send the session, and `famy://auth/callback**` only matches the app's own `famy://` scheme at the callback path, never a website or another domain. It widens nothing beyond what the exact `famy://auth/callback` entry already allowed, and the app accepts a callback only when its `oauth_nonce` matches the sign-in it started.
 
+## 6. Google Play signing keys: Firebase and the Android Maps key
+
+Google Play signs the app again with its own keys before a phone installs it, also in internal testing. Firebase (the SMS code) and Google Maps recognise the app by that signature, so without these steps the SMS code and the map can fail in the Play app while the APK installed directly works.
+
+1. After the first AAB is uploaded: Play Console → Famy → **Protected with Play → Play Store distribution → Go to Play app signing** (or, for the same page, **Protected with Play → Play Store protection → Manage Play app signing**) → **App signing key** section. Copy every **SHA-1** and every **SHA-256** there, not the upload key's. Google gives a new app three signing keys and asks to register all three ([Google: Use Play App Signing](https://support.google.com/googleplay/android-developer/answer/9842756)).
+2. **Firebase** → Famy project → Project settings → General → Your apps → `com.famy.app` → **Add fingerprint**: add each SHA-1 and each SHA-256 ([Firebase: phone sign-in on Android](https://firebase.google.com/docs/auth/android/phone-auth)).
+3. **Google Cloud → Google Maps Platform → Keys & Credentials** → the Android Maps key → Application restrictions → **Android apps**: add `com.famy.app` with each SHA-1. Keep the row that is already there: it is for the APK installed directly.
+4. Put each SHA-256 in `ANDROID_APP_LINK_SHA256` (section 3).
+5. Verify with the app installed from Google Play: a new phone number gets the SMS code and finishes sign-up, and the map shows when adding an address.
+
+## 7. Google Play account type and declarations
+
+**Open question for the Product Owner: a personal or an organization Play account?** Decide before paying. What Google says:
+
+- A personal account needs a closed test with at least 12 testers, opted in for 14 days in a row, before the app can go public ([Google](https://support.google.com/googleplay/android-developer/answer/14151465)).
+- An organization account needs a D-U-N-S number. Google requires this type for "health apps, such as medical apps" and "financial products and services" ([Google](https://support.google.com/googleplay/android-developer/answer/13634885)). Famy offers home nursing visits, so read this with the Health apps row below.
+
+The forms are in Play Console → **Monitor and improve → Policy and programs → App content**:
+
+| Form | What Google asks | What the app does today |
+|---|---|---|
+| **Health apps** | Every app fills it in, from closed testing on, even with no health features ([Google](https://support.google.com/googleplay/android-developer/answer/14738291)) | Elder care and home nursing visits. Stores the older person's conditions, medicines and mobility (`mobile/src/ui/FamilyMemberForm.tsx`) and the visit's blood pressure, sugar, temperature and pulse (`mobile/src/ui/elder/ElderVisitReportCard.tsx`). The matching feature is **Medical → Healthcare Services and Management**, which Google describes as including "assisting with care of the elderly" |
+| **Financial features** | Every app fills it in, from closed testing on, even with no financial features ([Google](https://support.google.com/googleplay/android-developer/answer/13849271)) | Payment for Famy bookings (card through Paymob, InstaPay, cash), and a wallet whose balance pays for later bookings (`mobile/src/app/(customer)/wallet.tsx`). Famy pays providers their earnings by bank, phone wallet or InstaPay (`mobile/src/lib/provider/payoutQueries.ts`). No loans, transfers between users, investment or crypto. The closest item is **Mobile payments and digital wallets** |
+| **Content rating** | A questionnaire, required for every app; wrong answers can remove the app ([Google](https://support.google.com/googleplay/android-developer/answer/9859655)) | Chat and reviews between users, with report and block (`mobile/src/lib/ugcQueries.ts`); live video lessons; payment for real-world services; no gambling and no ads |
+| **Target audience** | The age groups the app is for ([Google](https://support.google.com/googleplay/android-developer/answer/9867159)) | **Open question for the Product Owner: 18+ only, or students from 12 too?** Today a student from 12 can book online lessons and pay from their own account (`src/lib/online/onlineBookingLearnerAge.ts`), but the store listing says 18 and over. A group that includes children brings Google's Families policy. Leave this form empty until this is decided |
+| **Data safety** | What the app collects and shares | `mobile/store/play-data-safety.md` |
+
 ---
 
 ## Final check before submitting
 
 - [ ] `grep -n REPLACE_WITH mobile/eas.json` prints nothing
 - [ ] Store links saved in the admin; the home page shows the badges
-- [ ] `assetlinks.json` and `apple-app-site-association` show the real fingerprint and Team ID
+- [ ] `assetlinks.json` and `apple-app-site-association` show every real fingerprint and the Team ID
+- [ ] Every Play SHA-1 and SHA-256 is in Firebase, and every Play SHA-1 is on the Android Maps key (section 6)
+- [ ] The Product Owner chose the Play account type and the target age; all the forms in section 7 are sent
 - [ ] iOS build shows Apple and Google sign-in; Apple sign-in works
 - [ ] `famy://auth/callback**` (with the two stars) is in the Supabase redirect URLs; Google sign-up and sign-in on a real Android phone reach the home screen

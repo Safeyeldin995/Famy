@@ -1,5 +1,5 @@
 import { readFailed } from "@/lib/query/readPolicy";
-import { createFileRoute, notFound } from "@tanstack/react-router";
+import { createFileRoute, notFound, redirect } from "@tanstack/react-router";
 import { SiteLayout, SiteSection } from "@/components/site/SiteLayout";
 import { QueryError } from "@/components/famio/QueryError";
 import { usePlatformContent, type PlatformContentKey } from "@/lib/db/settings-queries";
@@ -11,6 +11,10 @@ export const Route = createFileRoute("/content/$key")({
   // An unknown key is a missing page (HTTP 404), never the Terms under another URL.
   beforeLoad: ({ params }) => {
     if (!isContentKey(params.key)) throw notFound();
+    // One privacy policy: the full text is on /privacy (src/lib/site/legalContent.ts).
+    if (params.key === "privacy") {
+      throw redirect({ to: "/privacy", search: true, replace: true, statusCode: 301 });
+    }
   },
   head: ({ matches, params }) => {
     const language = siteLanguage(matches);
@@ -25,22 +29,6 @@ export const Route = createFileRoute("/content/$key")({
           en: {
             title: "Famy Terms of Use",
             description: "Read the terms for using Famy for Quran, music, languages and babysitting.",
-          },
-        },
-        language,
-      );
-    }
-    if (params.key === "privacy") {
-      return siteHead(
-        "/content/privacy",
-        {
-          ar: {
-            title: "سياسة خصوصية فامي | Famy",
-            description: "اقرأ سياسة خصوصية فامي وكيف نتعامل مع بيانات المستخدمين",
-          },
-          en: {
-            title: "Famy Privacy Policy",
-            description: "Read Famy's privacy policy and how user data is handled.",
           },
         },
         language,
