@@ -156,7 +156,7 @@ push_deliver() {
 # A push token lets anyone notify that phone, and artifacts of a public
 # repository are public.
 hide_push_tokens() {
-  local re='Expo(nent)?PushToken\[[^]]*\]|[A-Za-z0-9_-]+:APA91b[A-Za-z0-9_-]+'
+  local re='Expo(nent)?PushToken(\[[^]]*\]|%5[Bb][^%]*%5[Dd])|[A-Za-z0-9_-]+(:|%3[Aa])APA91b[A-Za-z0-9_-]+'
   grep -rlE "$re" "$1" 2>/dev/null | while read -r f; do
     sed -i -E "s/$re/<push-token>/g" "$f"
   done

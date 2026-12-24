@@ -2,14 +2,20 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 
 const SCRIPT = path.resolve("qa/maestro/run-emulator-flows.sh");
-const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "famy-start-loop-"));
+const dirs: string[] = [];
+const tmp = () => {
+  dirs.push(fs.mkdtempSync(path.join(os.tmpdir(), "famy-start-loop-")));
+  return dirs[dirs.length - 1];
+};
+afterAll(() => dirs.forEach((dir) => fs.rmSync(dir, { recursive: true, force: true })));
 const bash = (script: string, env: Record<string, string> = {}) =>
   spawnSync("bash", ["-c", script], { encoding: "utf8", env: { ...process.env, ...env } });
 
-// A phone that freezes on the starts named in FREEZE and refuses root with NO_ROOT.
+// A phone that freezes on the starts named in FREEZE, refuses root with NO_ROOT and
+// adds LOG_AFTER to the log of every start that showed the app.
 const FAKE_ADB = `#!/usr/bin/env bash
 S="$FAKE_STATE"; echo "$*" >> "$S/calls"
 n="$(cat "$S/n" 2>/dev/null || echo 0)"
@@ -25,6 +31,7 @@ case "$*" in
   "logcat -d -e"*) echo "Requesting view hierarchy" ;;
   "logcat -d -v epoch"*)
     echo "100.000 1 1 I ActivityTaskManager: START u0 {cmp=com.famy.app/.MainActivity} from uid 0"
+    echo "100.100 9 9 I ActivityManager: Start proc 4242:com.famy.app/u0a1 for next-top-activity"
     echo '101.500 2 2 I ReactNativeJS: Running "main"'
     echo "101.600 3 3 D Maestro : Requesting view hierarchy"
     echo "109.000 3 3 D Maestro : Requesting view hierarchy"
@@ -34,12 +41,17 @@ case "$*" in
       echo '102.500 2 2 I ReactNativeJS: Running "main"'
     fi
     echo warm > "$S/data"
-    echo "104.000 1 1 I ActivityTaskManager: Displayed com.famy.app/.MainActivity for user 0: +4s0ms" ;;
+    echo "104.000 1 1 I ActivityTaskManager: Displayed com.famy.app/.MainActivity for user 0: +4s0ms"
+    echo "$LOG_AFTER" ;;
+  "shell dumpsys platform_compat")
+    echo "ChangeId(1356348460; name=OTHER; packageOverrides={com.famy.app=true})"
+    [ -n "\${NO_COMPAT:-}" ] || echo "ChangeId(135634846; name=GWP_ASAN; disabled; packageOverrides={com.famy.app=true}; rawOverrides={com.famy.app=true})" ;;
   "shell am compat enable"*) touch "$S/gwp" ;;
   "shell cat /proc/4242/maps")
+    [ -z "\${NO_MAPS:-}" ] || exit 1
     echo "7000-8000 r-xp 00000000 fe:00 1 /apex/com.android.runtime/lib64/bionic/libc.so"
     if [ -f "$S/gwp" ] && [ -z "\${NEVER:-}" ]; then echo "9000-a000 ---p 00000000 00:00 0 [anon:GWP-ASan Guard Page]"; fi ;;
-  "logcat -d") echo "ExponentPushToken[secret-one] and dQw4:APA91bSecretTwo" ;;
+  "logcat -d") echo "ExponentPushToken[secret-one] and dQw4:APA91bSecretTwo ExpoPushToken%5Bsecret-3%5D dQw4%3AAPA91bSecretFour" ;;
   "shell debuggerd -b"*) echo '"main" sysTid=4242' ;;
 esac
 exit 0
@@ -85,7 +97,7 @@ describe("start-loop", () => {
   it("passes when every start shows the app, and mixes kinds, screen reads and permission", () => {
     const loop = run("start-loop", { START_LOOP_STARTS: "12" });
     expect(loop.stdout).toContain(
-      "12 starts, 0 frozen, 0 other failures, heap sampler on in 0, 0 slow",
+      "12 starts: sampler requested 0 of 12, pool on 0 of 12 (unknown 0), frozen 0, died 0, removed 0, other 0, 0 slow",
     );
     expect(loop.stdout).toContain("median to Displayed 4.0s");
     expect(loop.stdout).toContain("probably below about 25%");
@@ -115,6 +127,7 @@ describe("start-loop", () => {
       "4.0",
       "1",
       "off",
+      "no",
     ]);
     expect(loop.calls.match(/^uninstall/gm)).toHaveLength(6);
   }, 30_000);
@@ -122,14 +135,14 @@ describe("start-loop", () => {
   it("fails on a freeze, keeps going, saves 3 dumps at most and hides push tokens", () => {
     const loop = run("start-loop", { START_LOOP_STARTS: "6", FREEZE: "1 2 3 5" });
     expect(loop.status).toBe(1);
-    expect(loop.stdout).toContain("6 starts, 4 frozen");
-    expect(loop.read("results.tsv")).toMatch(/^start-loop\tfailed\t6 starts, 4 frozen/);
+    expect(loop.stdout).toContain("frozen 4, died 0");
+    expect(loop.read("results.tsv")).toMatch(/^start-loop\tfailed\t6 starts: .*frozen 4,/);
     const dumps = fs.readdirSync(path.join(loop.out, "start-loop")).filter((f) => /frozen/.test(f));
     expect(dumps).toEqual(["start-1-frozen", "start-2-frozen", "start-3-frozen"]);
     for (const file of ["native-stacks-1.txt", "native-stacks-2.txt", "java-stacks-1.txt"])
       expect(fs.existsSync(path.join(loop.out, "start-loop/start-1-frozen", file))).toBe(true);
     expect(loop.read("start-loop/start-1-frozen/logcat.txt")).toBe(
-      "<push-token> and <push-token>\n",
+      "<push-token> and <push-token> <push-token> <push-token>\n",
     );
     // Nothing touches a frozen app when its stacks can be read.
     expect(loop.calls).not.toContain("input ");
@@ -146,21 +159,72 @@ describe("start-loop", () => {
   it("tells a dead app from a frozen one", () => {
     const loop = run("start-loop", { START_LOOP_STARTS: "1", FREEZE: "1", DEAD: "1" });
     expect(loop.status).toBe(1);
-    expect(loop.stdout).toContain("1 starts, 0 frozen, 1 other failures");
+    expect(loop.stdout).toContain("frozen 0, died 1");
   }, 30_000);
+
+  it.each([
+    [
+      "a native crash after Displayed",
+      "105 4242 4242 F libc : Fatal signal 11 (SIGSEGV)",
+      "died 1",
+    ],
+    ["a Java crash", "105 4242 4242 E AndroidRuntime: FATAL EXCEPTION: main", "died 1"],
+    [
+      "an ANR",
+      "105 9 9 E ActivityManager: ANR in com.famy.app (com.famy.app/.MainActivity)",
+      "died 1",
+    ],
+    [
+      "a death",
+      "105 9 9 I ActivityManager: Process com.famy.app (pid 4242) has died: fg TOP",
+      "died 1",
+    ],
+    [
+      "a restart by Android",
+      "105 9 9 I ActivityManager: Start proc 4300:com.famy.app/u0a1 for next-top-activity",
+      "died 1",
+    ],
+    [
+      "a kill with the old task",
+      "105 9 9 I ActivityManager: Killing 4242:com.famy.app/u0a1 (adj -10000): remove task",
+      "died 0, removed 1",
+    ],
+    [
+      "the end of an older process",
+      "105 9 9 I ActivityManager: Process com.famy.app (pid 77) has died",
+      "died 0",
+    ],
+    ["a crash of another app", "105 77 77 E AndroidRuntime: FATAL EXCEPTION: main", "died 0"],
+  ])("judges %s", (_name, line, expected) => {
+    const loop = run("start-loop", { START_LOOP_STARTS: "1", LOG_AFTER: line });
+    expect(loop.stdout).toContain(expected);
+    expect(loop.status).toBe(expected === "died 0" ? 0 : 1);
+  });
 });
 
 describe("start-loop-gwp", () => {
   it("asks for the heap sampler on every start and reads whether the app has it", () => {
     const before = run("start-loop-gwp", { START_LOOP_STARTS: "3" });
-    expect(before.stdout).toContain("heap sampler on in 3,");
+    expect(before.stdout).toContain("sampler requested 3 of 3, pool on 3 of 3");
     expect(
       before.calls.match(/^shell am compat enable --no-kill 135634846 com.famy.app$/gm),
     ).toHaveLength(3);
     const fixed = run("start-loop-gwp", { START_LOOP_STARTS: "3", NEVER: "1" });
-    expect(fixed.stdout).toContain("heap sampler on in 0,");
+    expect(fixed.stdout).toContain("sampler requested 3 of 3, pool on 0 of 3");
+    expect(fixed.status).toBe(0);
     expect(run("start-loop", { START_LOOP_STARTS: "1" }).calls).not.toContain("compat");
   }, 30_000);
+});
+
+describe("start-loop-gwp proves nothing", () => {
+  it.each([
+    ["when Android did not take the request", { NO_COMPAT: "1" }, "sampler requested 0 of 1"],
+    ["when the memory map cannot be read", { NO_MAPS: "1" }, "(unknown 1)"],
+  ])("%s", (_name, env, note) => {
+    const loop = run("start-loop-gwp", { START_LOOP_STARTS: "1", ...env });
+    expect(loop.stdout).toContain(note);
+    expect(loop.status).toBe(1);
+  });
 });
 
 describe("a failed flow", () => {

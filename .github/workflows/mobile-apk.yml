@@ -283,6 +283,13 @@ jobs:
           fi
           ls -lh "$apk_path"
 
+      # Android's heap sampler froze the app on the splash (mobile/plugins/withGwpAsanOff.js). 0 = never.
+      - name: Check Android's heap sampler is off
+        run: |
+          aapt2="$(find "$ANDROID_HOME/build-tools" -name aapt2 | sort -V | tail -1)"
+          modes="$("$aapt2" dump xmltree --file AndroidManifest.xml "$apk_path" | sed -n 's/.*:gwpAsanMode([^)]*)=//p')"
+          [ "$modes" = "0" ] || { echo "::error::The APK's manifest must have android:gwpAsanMode=\"never\" (found: ${modes:-nothing})."; exit 1; }
+
       - name: Upload Sentry source maps (optional)
         continue-on-error: true
         env:

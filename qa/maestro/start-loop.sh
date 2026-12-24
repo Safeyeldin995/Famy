@@ -65,6 +65,32 @@ gwp_asan_pool() {
   esac
 }
 
+# Is the compat change on for the app in Android's own list (rather than only asked for)?
+sampler_requested() {
+  if step adb shell dumpsys platform_compat 2>/dev/null |
+    grep -F "ChangeId($GWP_ASAN_CHANGE;" | grep -qE "packageOverrides=\{([^}]*, )?$APP_ID=true[,}]"; then
+    echo yes
+  else
+    echo missing
+  fi
+}
+
+# start_end <logcat -v epoch file>: how the app process of this start ended.
+#   alive    nothing in the log says that it ended
+#   died     it crashed, had an ANR, or Android had to start it a second time
+#   removed  Android killed it together with the old task of the app: our fault
+start_end() {
+  awk '
+    / Start proc [0-9]+:com\.famy\.app\// { split($0, a, "Start proc "); app[a[2] + 0] = 1; starts++ }
+    /Fatal signal/ && (($2 in app) || /\(com\.famy\.app\)/) { died = 1 }
+    /FATAL EXCEPTION/ && ($2 in app) { died = 1 }
+    /ANR in com\.famy\.app/ { died = 1 }
+    / Process com\.famy\.app \(pid [0-9]+\) has died/ { split($0, a, "\\(pid "); if ((a[2] + 0) in app) gone = 1 }
+    /Killing [0-9]+:com\.famy\.app\/.*remove task/ { removed = 1 }
+    END { print (died ? "died" : removed ? "removed" : (gone || starts > 1) ? "died" : "alive") }
+  ' "$1"
+}
+
 median() { sort -n | awk '{ v[NR] = $1 } END { if (NR) printf "%.1f\n", (v[int((NR + 1) / 2)] + v[int(NR / 2) + 1]) / 2; else print "-" }'; }
 
 reader_pid=""
@@ -103,14 +129,19 @@ reader_stop() {
 
 # run_start_loop <dir> [gwp]: 0 when every start worked. Sets LOOP_NOTE.
 run_start_loop() {
-  local dir="$1" gwp="${2:-}" tsv="$1/starts.tsv" marks="$1/marks.txt" pool pools
-  local n=0 frozen=0 other=0 captures=0 deaths=0 harness=0 deadline kind reads notif status pid launch until
+  local dir="$1" gwp="${2:-}" tsv="$1/starts.tsv" marks="$1/marks.txt" pool pools asked ended
+  local n=0 rooted=0 frozen=0 other=0 died=0 removed=0 unknown=0 captures=0 deaths=0 harness=0 deadline kind reads notif status pid launch until
   local started main reload main2 displayed read_count look seen
   deadline=$(( $(date +%s) + START_LOOP_MINUTES * 60 ))
-  printf 'start\tkind\treads\tnotifications\tresult\tmain\treload\tmain_after_reload\tdisplayed\treads_in_5s\tpool\n' > "$tsv"
+  printf 'start\tkind\treads\tnotifications\tresult\tmain\treload\tmain_after_reload\tdisplayed\treads_in_5s\tpool\tsampler_requested\n' > "$tsv"
   # Root from the beginning: getting it during a freeze would end Maestro's
   # screen reads, and those may be a part of the freeze.
-  if adb_become_root; then log "adbd is root: thread stacks are available"; else log "adb root is refused"; fi
+  if adb_become_root; then
+    rooted=1
+    log "adbd is root: thread stacks are available"
+  else
+    log "adb root is refused: no thread stacks and no heap sampler state"
+  fi
   step adb logcat -G 16M || true
 
   while [ "$n" -lt "$START_LOOP_STARTS" ] && [ "$(date +%s)" -lt "$deadline" ] && [ "$harness" -lt 5 ]; do
@@ -139,8 +170,10 @@ run_start_loop() {
         sleep 2
         ;;
     esac
+    asked=no
     if [ -n "$gwp" ]; then
       step adb shell am compat enable --no-kill "$GWP_ASAN_CHANGE" "$APP_ID" > "$dir/compat.txt" 2>&1 || true
+      asked="$(sampler_requested)"
     fi
     if [ "$notif" = "revoked" ]; then
       step adb shell pm revoke "$APP_ID" android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
@@ -169,8 +202,16 @@ run_start_loop() {
 
     pid="$(app_pid)"
     pool="$(gwp_asan_pool "$pid")"
-    if [ -z "$status" ]; then
-      if [ "$started" = "-" ]; then
+    # Let the app save what the next warm start needs, and see whether it lives on.
+    if [ -n "$status" ]; then sleep "${START_LOOP_SETTLE:-2}"; fi
+    step adb logcat -d -v epoch > "$dir/logcat.txt" 2>/dev/null || true
+    ended="$(start_end "$dir/logcat.txt")"
+    if [ -n "$status" ] && [ "$ended" = "alive" ] && [ "$(app_pid)" != "$pid" ]; then ended=died; fi
+    if [ "$ended" != "alive" ]; then status="$ended"; fi
+
+    if [ "$status" != "ok" ] && [ "$status" != "slow" ]; then
+      if [ -n "$status" ]; then :
+      elif [ "$started" = "-" ]; then
         status=not-started
         harness=$(( harness + 1 ))
         sed 's/^/    /' "$dir/am-start.txt" | tail -5
@@ -178,38 +219,49 @@ run_start_loop() {
       elif [ "$displayed" != "-" ]; then status=no-reload
       else status=frozen
       fi
-      if [ "$status" = "frozen" ]; then frozen=$(( frozen + 1 )); else other=$(( other + 1 )); fi
-      if [ -z "$pid" ]; then
+      case "$status" in
+        frozen) frozen=$(( frozen + 1 )) ;;
+        died) died=$(( died + 1 )) ;;
+        removed) removed=$(( removed + 1 )) ;;
+        *) other=$(( other + 1 )) ;;
+      esac
+      if [ "$status" = "died" ] || [ "$status" = "removed" ] || [ -z "$pid" ]; then
         # The crash report of Android, if it was a crash, is in the logcat.
         if [ "$deaths" -lt "$START_LOOP_CAPTURES" ]; then
           deaths=$(( deaths + 1 ))
           mkdir -p "$dir/start-$n-$status"
-          step adb logcat -d > "$dir/start-$n-$status/logcat.txt" 2>/dev/null || true
+          cp "$dir/logcat.txt" "$dir/start-$n-$status/logcat.txt" || true
         fi
       elif [ "$captures" -lt "$START_LOOP_CAPTURES" ]; then
         captures=$(( captures + 1 ))
         dump_threads "$dir/start-$n-$status" "$pid" force-anr
       fi
     fi
+    # A started process whose memory map says nothing proves nothing (only root may read it).
+    if [ "$rooted$gwp" != "0" ] && [ "$pool" = "-" ] && [ "$status" != "died" ] && [ "$status" != "removed" ]; then unknown=$(( unknown + 1 )); fi
     kill "$launch" 2>/dev/null || true
     wait "$launch" 2>/dev/null || true
-    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$n" "$kind" "$reads" "$notif" "$status" \
-      "$main" "$reload" "$main2" "$displayed" "$read_count" "$pool" >> "$tsv"
-    log "start $n $kind reads=$reads($read_count) notifications=$notif pool=$pool: $status, main ${main}s, reload ${reload}s, displayed ${displayed}s"
-    # Let the app save what the next warm start needs.
-    if [ "$status" = "ok" ]; then sleep "${START_LOOP_SETTLE:-2}"; fi
+    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$n" "$kind" "$reads" "$notif" "$status" \
+      "$main" "$reload" "$main2" "$displayed" "$read_count" "$pool" "$asked" >> "$tsv"
+    log "start $n $kind reads=$reads($read_count) notifications=$notif requested=$asked pool=$pool: $status, main ${main}s, reload ${reload}s, displayed ${displayed}s"
   done
   reader_stop
-  rm -f "$marks"
+  rm -f "$marks" "$dir/logcat.txt"
 
   log "starts by kind, screen reads and heap sampler (frozen, died, all):"
   awk -F'\t' 'NR > 1 { k = $2 " reads=" $3 " pool=" $11; all[k]++; if ($5 == "frozen") bad[k]++; if ($5 == "died") dead[k]++ }
     END { for (k in all) printf "    %-40s %d %d %d\n", k, bad[k], dead[k], all[k] }' "$tsv" | sort
   pools="$(cut -f11 "$tsv" | grep -c '^on$')"
-  LOOP_NOTE="$n starts, $frozen frozen, $other other failures, heap sampler on in $pools, $(grep -c $'\tslow\t' "$tsv") slow, median to Displayed $(cut -f9 "$tsv" | sed 1d | grep -v '^-$' | median)s"
+  asked="$(cut -f12 "$tsv" | grep -c '^yes$')"
+  LOOP_NOTE="$n starts: sampler requested $asked of $n, pool on $pools of $n (unknown $unknown), frozen $frozen, died $died, removed $removed, other $other, $(grep -c $'\tslow\t' "$tsv") slow, median to Displayed $(cut -f9 "$tsv" | sed 1d | grep -v '^-$' | median)s"
   log "$LOOP_NOTE"
   if [ "$frozen" -eq 0 ] && [ "$n" -gt 0 ]; then
     log "no freeze in $n starts only means the rate is probably below about $(( (300 + n - 1) / n ))%"
   fi
-  [ "$n" -gt 0 ] && [ "$frozen" -eq 0 ] && [ "$other" -eq 0 ]
+  if [ -n "$gwp" ] && [ "$asked" -ne "$n" ]; then
+    log "ERROR: Android did not take the heap sampler request on every start, so this loop proves nothing"
+    return 1
+  fi
+  if [ "$unknown" -gt 0 ]; then log "ERROR: the heap sampler state is unknown in $unknown starts"; fi
+  [ "$n" -gt 0 ] && [ $(( frozen + died + removed + other + unknown )) -eq 0 ]
 }
