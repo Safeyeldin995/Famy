@@ -1096,7 +1096,6 @@ function ReminderRulesSection() {
 
 const CONTENT_KEYS: { key: PlatformContentKey; labelKey: string }[] = [
   { key: "terms", labelKey: "admin.settings.contentTerms" },
-  { key: "privacy", labelKey: "admin.settings.contentPrivacy" },
   { key: "terms_elder_care", labelKey: "admin.settings.contentTermsElderCare" },
   { key: "privacy_elder_care", labelKey: "admin.settings.contentPrivacyElderCare" },
   { key: "about", labelKey: "admin.settings.contentAbout" },
@@ -1104,9 +1103,9 @@ const CONTENT_KEYS: { key: PlatformContentKey; labelKey: string }[] = [
 ];
 
 // Terms and privacy are legal text: both languages are required and saving is confirmed.
+// The main privacy policy is not edited here: it is the /privacy page (src/lib/site/legalContent.ts).
 const LEGAL_CONTENT_KEYS: PlatformContentKey[] = [
   "terms",
-  "privacy",
   "terms_elder_care",
   "privacy_elder_care",
 ];
