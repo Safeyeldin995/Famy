@@ -4,9 +4,30 @@ const ANDROID_PACKAGE = "com.famy.app";
 const IOS_BUNDLE = "com.famy.app";
 const WEB_HOST = CANONICAL_SITE_HOST;
 
+const SHA256_FINGERPRINT = /^(?:[0-9A-F]{2}:){31}[0-9A-F]{2}$/;
+
+/**
+ * One fingerprint per signing key, separated by commas: Play re-signs the app it installs,
+ * so its key differs from the key of an APK installed directly.
+ */
+function androidFingerprints(value: string | undefined): string[] {
+  const entries = (value ?? "")
+    .replace(/\s/g, "")
+    .toUpperCase()
+    .split(",")
+    .filter((entry) => entry !== "");
+  const valid = entries.filter((entry) => SHA256_FINGERPRINT.test(entry));
+  if (valid.length < entries.length) {
+    console.warn(
+      `[app-links] ANDROID_APP_LINK_SHA256: ignored ${entries.length - valid.length} of ${entries.length} values, not a SHA-256 fingerprint (32 pairs like AA:BB)`,
+    );
+  }
+  return valid;
+}
+
 export function assetLinksDocument(env: NodeJS.ProcessEnv = process.env): string {
-  const sha256 = env.ANDROID_APP_LINK_SHA256?.trim();
-  if (!sha256) {
+  const fingerprints = androidFingerprints(env.ANDROID_APP_LINK_SHA256);
+  if (fingerprints.length === 0) {
     return JSON.stringify([]);
   }
   return JSON.stringify([
@@ -15,7 +36,7 @@ export function assetLinksDocument(env: NodeJS.ProcessEnv = process.env): string
       target: {
         namespace: "android_app",
         package_name: ANDROID_PACKAGE,
-        sha256_cert_fingerprints: [sha256],
+        sha256_cert_fingerprints: fingerprints,
       },
     },
   ]);
