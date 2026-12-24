@@ -1,4 +1,4 @@
--- Account deletion removes everything /privacy section 7 says it removes.
+-- Account deletion removes the personal data /privacy section 7 says it removes.
 --
 -- The login row is renamed and banned, not deleted, so ON DELETE CASCADE never
 -- runs: every table has to be cleared by anonymize_account itself. It left
@@ -12,6 +12,14 @@
 --
 -- Bookings, payments, wallet, ledger, disputes, chat, ratings, lesson reports,
 -- support tickets and safety records stay as before.
+--
+-- Also kept, and not cleaned here:
+--   * audit_logs entries written before the deletion, with the values they had.
+--     Only the entries the deletion itself writes are reduced to ids and status.
+--   * auth.audit_log_entries (kept by Supabase Auth).
+--   * Free text: bookings.notes, provider_admin_internal_notes,
+--     provider_admin_section_reviews.reason, verification_records notes and
+--     rejected_reason, provider_requirement_fulfillments.review_notes.
 --
 -- Every function is patched on its live body. A function that already has the
 -- change is skipped, and a missing anchor stops the migration, so it is safe to
@@ -72,6 +80,33 @@ BEGIN
 
   -- ===== anonymize_account ==================================================
   INSERT INTO _account_deletion_patch VALUES
+  -- The files come from the person's own folders (section 1), not from a column.
+  (1, 'public.anonymize_account(uuid,boolean)', 'account_deletion_storage_paths',
+$t$  v_paths jsonb := '[]'::jsonb;
+  v_avatar_path text;
+  v_doc record;
+$t$,
+$t$  v_confirmed_email text;
+$t$),
+  (2, 'public.anonymize_account(uuid,boolean)', 'account_deletion_storage_paths',
+$t$  IF v_profile.avatar_url IS NOT NULL AND btrim(v_profile.avatar_url) <> '' AND NOT v_profile.avatar_url ~* '^https?://' THEN
+    v_avatar_path := v_profile.avatar_url;
+    v_paths := v_paths || jsonb_build_array(jsonb_build_object('bucket', 'avatars', 'path', v_avatar_path));
+  END IF;
+
+$t$, ''),
+  (3, 'public.anonymize_account(uuid,boolean)', 'account_deletion_storage_paths',
+$t$    FOR v_doc IN
+      SELECT storage_path FROM public.provider_documents WHERE provider_id = v_provider_id
+    LOOP
+      IF v_doc.storage_path IS NOT NULL AND btrim(v_doc.storage_path) <> '' THEN
+        v_paths := v_paths || jsonb_build_array(
+          jsonb_build_object('bucket', 'provider-documents', 'path', v_doc.storage_path)
+        );
+      END IF;
+    END LOOP;
+
+$t$, ''),
   -- A second call (retry after a failed file removal) still lists the files.
   (10, 'public.anonymize_account(uuid,boolean)', 'account_deletion_storage_paths',
 $t$  IF v_profile.deleted_at IS NOT NULL THEN
@@ -85,6 +120,11 @@ $t$  IF v_profile.deleted_at IS NOT NULL THEN
   -- On until the end of this function: opens the immutable booking snapshots for
   -- the clean-up, and keeps the removed values out of audit_logs.
   PERFORM set_config('famy.account_anonymize', 'on', true);
+
+  -- Read before the login below is renamed.
+  SELECT lower(u.email) INTO v_confirmed_email
+  FROM auth.users u
+  WHERE u.id = p_user_id AND u.email_confirmed_at IS NOT NULL;
 $t$),
   (11, 'public.anonymize_account(uuid,boolean)', 'account_deletion_storage_paths',
 $t$  END IF;
@@ -214,15 +254,16 @@ $t$  -- Elder visits: the readings stay, the free text goes.
   DELETE FROM public.notifications WHERE user_id = p_user_id;
 
   -- Guardian contacts, both ways: the guardians a student named, and the links
-  -- (or open requests) that carry this person's own phone or email.
+  -- (or open requests) that carry this person's own verified phone or email.
   DELETE FROM public.student_parent_links l
   WHERE l.student_id = p_user_id
      OR l.parent_id = p_user_id
      OR (
        l.parent_id IS NULL
        AND (
-         l.requested_parent_phone = public.famy_profile_phone_digits(v_profile.phone)
-         OR lower(l.parent_email) = lower(v_profile.email)
+         (v_profile.phone_verified
+          AND l.requested_parent_phone = public.famy_profile_phone_digits(v_profile.phone))
+         OR lower(l.parent_email) = v_confirmed_email
        )
      );
 
@@ -233,7 +274,8 @@ $t$  -- Elder visits: the readings stay, the free text goes.
   DELETE FROM public.review_translation_requests WHERE user_id = p_user_id;
   DELETE FROM public.password_setup_authorizations WHERE user_id = p_user_id;
   DELETE FROM public.otp_verifications o
-  WHERE public.famy_profile_phone_digits(o.phone) = public.famy_profile_phone_digits(v_profile.phone);
+  WHERE v_profile.phone_verified
+    AND public.famy_profile_phone_digits(o.phone) = public.famy_profile_phone_digits(v_profile.phone);
 
   DELETE FROM public.addresses WHERE user_id = p_user_id;
   DELETE FROM public.family_members WHERE customer_id = p_user_id;
@@ -257,10 +299,7 @@ END;
 $t$,
 $t$  PERFORM set_config('famy.account_anonymize', '', true);
 
-  SELECT COALESCE(jsonb_agg(DISTINCT f.item), '[]'::jsonb) INTO v_paths
-  FROM jsonb_array_elements(v_paths || public.account_deletion_storage_paths(p_user_id)) AS f(item);
-
-  RETURN jsonb_build_object('storage_paths', v_paths);
+  RETURN jsonb_build_object('storage_paths', public.account_deletion_storage_paths(p_user_id));
 END;
 $t$),
 
@@ -279,6 +318,12 @@ $t$  -- A social identity is keyed by the person's Google, Apple or Facebook id:
   DELETE FROM auth.refresh_tokens WHERE user_id = p_user_id::text;
   IF has_table_privilege(to_regclass('auth.one_time_tokens'), 'DELETE') THEN
     DELETE FROM auth.one_time_tokens WHERE user_id = p_user_id;
+  END IF;
+  IF has_table_privilege(to_regclass('auth.mfa_factors'), 'DELETE') THEN
+    DELETE FROM auth.mfa_factors WHERE user_id = p_user_id;
+  END IF;
+  IF has_table_privilege(to_regclass('auth.flow_state'), 'DELETE') THEN
+    DELETE FROM auth.flow_state WHERE user_id = p_user_id;
   END IF;
 $t$),
   (21, 'public.scrub_deleted_auth_identities(uuid)', 'auth.one_time_tokens',
@@ -300,8 +345,9 @@ $t$),
   -- ===== tg_audit_changes ===================================================
   -- The deletion's own DELETE and UPDATE statements would copy each removed row
   -- (payout account, certificate, booking notes) into audit_logs, which cannot be
-  -- changed later. While an account is being anonymised the entry keeps who,
-  -- what and when, and only ids and the status from the row.
+  -- changed later. While an account is being anonymised the entry keeps the table,
+  -- the action, the time, and only ids and the status from the row. The actor is
+  -- empty (the server runs the deletion); the row ids identify the person.
   (30, 'public.tg_audit_changes()', 'famy.account_anonymize',
 $t$  v_old := public.audit_redact_jsonb(v_old, v_deny_keys);
 $t$,

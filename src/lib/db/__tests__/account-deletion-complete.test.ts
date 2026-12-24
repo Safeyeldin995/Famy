@@ -30,6 +30,9 @@ const U = {
   providerBooking: "00000000-0000-0000-0000-0000000c0204",
   child: "00000000-0000-0000-0000-0000000c0301",
   elder: "00000000-0000-0000-0000-0000000c0302",
+  unverified: "00000000-0000-0000-0000-0000000c0005",
+  secondStudent: "00000000-0000-0000-0000-0000000c0006",
+  thirdStudent: "00000000-0000-0000-0000-0000000c0007",
 } as const;
 
 let db: PGlite;
@@ -101,6 +104,10 @@ async function seed() {
       id bigserial PRIMARY KEY, user_id varchar(255), token varchar(255));
     CREATE TABLE IF NOT EXISTS auth.one_time_tokens (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid, relates_to text);
+    CREATE TABLE IF NOT EXISTS auth.mfa_factors (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid, friendly_name text, phone text);
+    CREATE TABLE IF NOT EXISTS auth.flow_state (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid, provider_access_token text);
   `);
 
   // Fixture rows are written without triggers and foreign-key checks; the
@@ -128,10 +135,28 @@ async function seed() {
     INSERT INTO auth.one_time_tokens (user_id, relates_to) VALUES
       ('${U.parent}', 'PII-parent@mail.test'), ('${U.bystander}', 'KEEP-bystander@mail.test');
 
+    INSERT INTO auth.mfa_factors (user_id, friendly_name) VALUES
+      ('${U.parent}', 'PII-parent-factor'), ('${U.bystander}', 'KEEP-bystander-factor');
+    INSERT INTO auth.flow_state (user_id, provider_access_token) VALUES
+      ('${U.parent}', 'PII-parent-flow'), ('${U.bystander}', 'KEEP-bystander-flow');
+
+    -- A phone and an email that were never confirmed.
+    INSERT INTO auth.users (id, email) VALUES ('${U.unverified}', 'unconfirmed@mail.test');
+    UPDATE auth.users SET email_confirmed_at = now() WHERE id = '${U.parent}';
+    INSERT INTO public.profiles (id, full_name, phone, email, locale, phone_verified) VALUES
+      ('${U.unverified}', 'Unverified', '+201011110005', 'unconfirmed@mail.test', 'en', false);
+    INSERT INTO public.user_roles (user_id, role) VALUES ('${U.unverified}', 'customer');
+    INSERT INTO public.otp_verifications (phone, purpose, otp_hash, expires_at) VALUES
+      ('+201011110005', (enum_range(NULL::public.otp_purpose))[1], 'h', now());
+    INSERT INTO public.student_parent_links (id, student_id, requested_parent_phone, parent_email, status) VALUES
+      ('00000000-0000-0000-0000-0000000c0411', '${U.secondStudent}', '201011110005', 'guardian@mail.test', 'notified'),
+      ('00000000-0000-0000-0000-0000000c0412', '${U.thirdStudent}', '201011110009', 'unconfirmed@mail.test', 'notified'),
+      ('00000000-0000-0000-0000-0000000c0413', '00000000-0000-0000-0000-0000000c0008', '201011110008', 'pii-parent@mail.test', 'notified');
+
     INSERT INTO public.profiles
       (id, full_name, phone, email, avatar_url, locale, phone_verified, phone_verified_at, date_of_birth, governorate, avatar_style)
     VALUES
-      ('${U.parent}', 'PII-parent Sayed', '+201011110001', 'PII-parent@mail.test', '${U.parent}/avatar-2.jpg', 'en', true, now(), '1985-02-03', NULL, 'female'),
+      ('${U.parent}', 'PII-parent Sayed', '+201011110001', 'PII-parent@mail.test', '${U.bystander}/avatar-1.jpg', 'en', true, now(), '1985-02-03', NULL, 'female'),
       ('${U.student}', 'PII-student Nour', '+201011110002', 'PII-student@mail.test', NULL, 'en', true, now(), '2010-04-05', NULL, 'male'),
       ('${U.otherStudent}', 'KEEP-other-student', '+201011110003', 'other@mail.test', NULL, 'en', true, now(), '2011-01-01', NULL, NULL),
       ('${U.bystander}', 'KEEP-bystander', '+201011110004', 'KEEP-bystander@mail.test', NULL, 'en', true, now(), '1990-01-01', NULL, NULL),
@@ -242,7 +267,8 @@ async function seed() {
       ('${U.provider}', 'PII-pro-ref', 'Work', 'PII-pro-ref-phone', 'PII-pro-ref-note'),
       ('${U.otherProvider}', 'KEEP-ref', 'Work', 'KEEP-ref-phone', NULL);
     INSERT INTO public.provider_documents (provider_id, type, storage_path) VALUES
-      ('${U.provider}', 'id_card_front', '${U.provider}/id-2.jpg');
+      ('${U.provider}', 'id_card_front', '${U.provider}/id-2.jpg'),
+      ('${U.provider}', 'id_card_back', '${U.otherProvider}/id-1.jpg');
     INSERT INTO public.provider_payout_methods (provider_id, method, holder_name, bank_name, account_number) VALUES
       ('${U.provider}', 'bank', 'PII-pro-holder', 'PII-pro-bank', 'PIIPROACCOUNT99');
     INSERT INTO public.provider_certificates (id, provider_id, title, issuer, file_path, status) VALUES
@@ -281,6 +307,10 @@ async function seed() {
       ('payment-proofs', '${U.parent}/proof.jpg');
 
     SET session_replication_role = origin;
+
+    -- An ordinary change made while the account was in use, audited as usual.
+    INSERT INTO public.provider_vacations (provider_id, start_date, end_date, reason) VALUES
+      ('${U.provider}', current_date + 5, current_date + 6, 'EARLIER-audited-reason');
   `);
 }
 
@@ -308,7 +338,7 @@ describe("customer with a child, an elder and a linked student", () => {
     paths = await deleteAccount(U.parent);
   });
 
-  it("leaves no personal value in any table, the audit log included", async () => {
+  it("leaves no personal value in any table, and writes none to the audit log", async () => {
     for (const marker of [
       "PII-parent",
       "PII-child",
@@ -360,7 +390,8 @@ describe("customer with a child, an elder and a linked student", () => {
       db,
       `SELECT id FROM public.student_parent_links ORDER BY id`,
     );
-    expect(links.map((l) => l.id.slice(-4))).toEqual(["0403", "0404"]);
+    // 0401 and 0402 name the parent by account and verified phone, 0413 by confirmed email.
+    expect(links.map((l) => l.id.slice(-4))).toEqual(["0403", "0404", "0411", "0412"]);
   });
 
   it("keeps the visit readings and the care booking, without free text or address details", async () => {
@@ -436,7 +467,7 @@ describe("customer with a child, an elder and a linked student", () => {
     }
   });
 
-  it("returns every stored photo, older ones too, and not the payment receipt", () => {
+  it("returns the photos in the person's own folder only, older ones too", () => {
     expect(pathsOf(paths)).toEqual([
       `avatars:${U.parent}/avatar-1.jpg`,
       `avatars:${U.parent}/avatar-2.jpg`,
@@ -465,6 +496,10 @@ describe("customer with a child, an elder and a linked student", () => {
     expect(user[0]).toEqual({ m: { signup_role: "customer" } });
     expect(await rowCount("auth.sessions", `user_id = '${U.parent}'`)).toBe(0);
     expect(await rowCount("auth.sessions", `user_id = '${U.bystander}'`)).toBe(1);
+    for (const table of ["auth.mfa_factors", "auth.flow_state"]) {
+      expect(await rowCount(table, `user_id = '${U.parent}'`), table).toBe(0);
+      expect(await rowCount(table, `user_id = '${U.bystander}'`), table).toBe(1);
+    }
   });
 
   it("goes back to full audit rows and locked booking details after the deletion", async () => {
@@ -482,6 +517,18 @@ describe("customer with a child, an elder and a linked student", () => {
       ).rejects.toThrow(/details cannot change/);
       await db.exec("ROLLBACK TO SAVEPOINT locked");
     }
+  });
+});
+
+describe("customer whose phone and email were never confirmed", () => {
+  it("leaves the pending links and sign-in codes of that phone and email alone", async () => {
+    await deleteAccount(U.unverified);
+    const links = await queryRows<{ id: string }>(
+      db,
+      `SELECT id FROM public.student_parent_links WHERE id::text LIKE '%c041_' ORDER BY id`,
+    );
+    expect(links.map((l) => l.id.slice(-4))).toEqual(["0411", "0412"]);
+    expect(await rowCount("public.otp_verifications", `phone = '+201011110005'`)).toBe(1);
   });
 });
 
@@ -524,7 +571,7 @@ describe("provider with references, documents, certificates and a payout account
     paths = await deleteAccount(U.providerUser);
   });
 
-  it("leaves no personal value in any table, the audit log included", async () => {
+  it("leaves no personal value in any table, and writes none to the audit log", async () => {
     expect(await rowsWith("PII-")).toEqual({});
     expect(await rowsWith("PIIPROACCOUNT99")).toEqual({});
     expect(await rowsWith("201011110011")).toEqual({});
@@ -562,7 +609,11 @@ describe("provider with references, documents, certificates and a payout account
     expect(await rowsWith("KEEP-bystander-need")).toEqual({ "public.bookings": 1 });
   });
 
-  it("returns every document and certificate file, older uploads too", () => {
+  it("does not change audit entries written before the deletion: they keep their values", async () => {
+    expect(await rowsWith("EARLIER-audited-reason")).toEqual({ "public.audit_logs": 1 });
+  });
+
+  it("returns every document and certificate file in the provider's own folders only", () => {
     expect(pathsOf(paths)).toEqual([
       `avatars:${U.providerUser}/avatar-1.jpg`,
       `provider-credentials:${U.provider}/cert.pdf`,
