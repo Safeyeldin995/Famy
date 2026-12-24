@@ -19,6 +19,8 @@ export function OwnBirthDateForm({ onSave }: { onSave: (dateOfBirth: string) => 
   const [saving, setSaving] = useState(false);
 
   const confirm = async () => {
+    if (saving) return;
+    setError("");
     if (!accountAgeAllowed(dateOfBirth)) {
       setError("bookFlow.errors.ONLINE_AGE_MINIMUM");
       return;
@@ -51,7 +53,7 @@ export function OwnBirthDateForm({ onSave }: { onSave: (dateOfBirth: string) => 
       {error ? <Text tone="danger">{t(error)}</Text> : null}
       <Button
         variant="secondary"
-        label={t("onlineWeb.request.dobContinue")}
+        label={t("bookFlow.saveOwnAge")}
         testID="own-birth-date-save"
         disabled={!dateOfBirth}
         loading={saving}

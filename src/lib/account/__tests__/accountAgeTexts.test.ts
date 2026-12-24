@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { ACCOUNT_MIN_AGE_YEARS } from "@/lib/account/accountAge";
 import ar from "@/lib/i18n/locales/ar";
 import en from "@/lib/i18n/locales/en";
+import { renderParentGuardianEmail } from "@/lib/email/parentGuardianEmail.server";
 import { PRIVACY_DOC, TERMS_DOC, type LegalLanguageDoc } from "@/lib/site/legalContent";
 
 // The rule (an account is for 18 and over, a parent books for their children) is written in
@@ -12,7 +13,7 @@ import { PRIVACY_DOC, TERMS_DOC, type LegalLanguageDoc } from "@/lib/site/legalC
 const age = String(ACCOUNT_MIN_AGE_YEARS);
 const RULE_AR = `الحساب لمن عمره ${age} سنة أو أكثر`;
 const RULE_EN = `An account is for people aged ${age} and over`;
-const PARENT_AR = "يحجز الآباء والأمهات لأطفالهم من حساباتهم";
+const PARENT_AR = "يحجز الآباء والأمهات من حساباتهم لأطفالهم";
 const PARENT_EN = "Parents book for their children from their own accounts";
 
 function section(doc: LegalLanguageDoc, number: number): string {
@@ -42,9 +43,47 @@ describe("every text that states the account age", () => {
 
   it("the refusal states the age and tells a younger person to ask a parent to book", () => {
     expect(ar.bookFlow.errors.ONLINE_AGE_MINIMUM).toContain(RULE_AR);
-    expect(ar.bookFlow.errors.ONLINE_AGE_MINIMUM).toContain("اطلب من ولي أمرك أن يحجز لك");
+    expect(ar.bookFlow.errors.ONLINE_AGE_MINIMUM).toContain("اطلب من ولي أمرك أن يحجز لك من حسابه");
     expect(en.bookFlow.errors.ONLINE_AGE_MINIMUM).toContain(RULE_EN);
-    expect(en.bookFlow.errors.ONLINE_AGE_MINIMUM).toContain("Ask a parent to book for you");
+    expect(en.bookFlow.errors.ONLINE_AGE_MINIMUM).toContain(
+      "ask a parent to book for you from their own account",
+    );
+  });
+
+  it("the refusal also helps an adult whose saved age is wrong", () => {
+    expect(ar.bookFlow.errors.ONLINE_AGE_MINIMUM).toContain("تواصل مع الدعم");
+    expect(en.bookFlow.errors.ONLINE_AGE_MINIMUM).toContain("contact support");
+  });
+
+  it("the app's question asks for the parent's own age, and points to the child's name", () => {
+    expect(ar.bookFlow.onlineBirthDatePrompt).toMatch(/عمرك أنت.*لطفلك/);
+    expect(en.bookFlow.onlineBirthDatePrompt).toMatch(/your own age.*your child/);
+  });
+
+  it("the website sign-up does not invite a student under 18", () => {
+    for (const lang of ["ar", "en"]) {
+      const t = translations.getFixedT(lang);
+      for (const key of ["auth.signUpTitle", "auth.signUpLead", "tutors.signupSeoTitle"]) {
+        expect(t(`onlineWeb.${key}`), `${lang} ${key}`).not.toMatch(
+          /طالب|للطلاب|student|onlineWeb/i,
+        );
+      }
+    }
+    expect(readDoc("src/routes/online.signup.tsx")).not.toMatch(/حساب طالب|[Ss]tudent (or|sign)/);
+  });
+
+  it("the email to a parent does not say that the student books", () => {
+    const email = renderParentGuardianEmail({
+      studentName: "سارة",
+      flagLink: "https://famyeg.com/parent-guardian/flag?token=t",
+      downloadLink: "https://famyeg.com/#download",
+    });
+    for (const text of [email.text, email.html]) {
+      expect(text).toContain(RULE_AR.replace("الحساب", "الحساب الآن"));
+      expect(text).toContain("ويمكنك أن تحجز له حصصا أونلاين من حسابك");
+      expect(text).toContain(`An account is now for people aged ${age} and over`);
+      expect(text).not.toMatch(/ويحجز حصصا أونلاين|books online lessons/);
+    }
   });
 
   it("sign-up, the birth date question and the website's answer name the same age", () => {
@@ -68,7 +107,9 @@ describe("every text that states the account age", () => {
       "docs/launch/go-live-checklist.md",
       "docs/launch/store-submission.md",
     ]) {
-      expect(readDoc(file), file).not.toMatch(/12–17|students? from 12|target age 18\+ only, or/);
+      expect(readDoc(file), file).not.toMatch(
+        /12–17|students? from 12|opened before|target age 18\+ only, or/,
+      );
     }
   });
 });

@@ -73,7 +73,7 @@ export function shouldAskForWhom(options: LearnerOption[]): boolean {
  * otherwise «أنا».
  */
 export function initialLearnerId(
-  options: LearnerOption[],
+  options: Pick<LearnerOption, "id">[],
   remembered: string | null | undefined,
 ): string {
   if (remembered && options.some((o) => o.id === remembered)) return remembered;

@@ -6,7 +6,7 @@ Use this when completing **App Privacy** in App Store Connect. Canonical store c
 
 | Category | Examples | Purpose | Third parties |
 | --- | --- | --- | --- |
-| Contact info (Name, Phone Number, Email Address) | Name, phone, email (profile or OAuth), parent or guardian phone and email, only on student accounts under 18 opened before the 18+ rule | Account, bookings, OTP sign-in, guardian contact | Firebase Auth (phone), Supabase |
+| Contact info (Name, Phone Number, Email Address) | Name, phone, email (profile or OAuth) | Account, bookings, OTP sign-in | Firebase Auth (phone), Supabase |
 | Other data (Other Data Types) | Date of birth of an account holder who books an online lesson for themselves (accounts are 18+) | Age eligibility | Supabase |
 | Location (Precise Location) and Contact info (Physical Address) | Address text and precise coordinates of saved service addresses | Booking fulfillment | Supabase (not sold) |
 | User content (Photos or Videos, Customer Support, Other User Content) | Profile photo, payment proof, provider ID docs, support requests, chat, booking notes | App functionality | Supabase storage |

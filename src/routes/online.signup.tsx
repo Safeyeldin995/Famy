@@ -32,14 +32,14 @@ export const Route = createFileRoute("/online/signup")({
       "/online/signup",
       {
         ar: {
-          title: "إنشاء حساب طالب | حصص أونلاين | فامي",
+          title: "إنشاء حساب | حصص أونلاين | فامي",
           description:
-            "أنشئ حساب طالب أو ولي أمر على فامي واحجز حصص تحفيظ قرآن ولغات أونلاين من الموقع",
+            "أنشئ حسابا على فامي واحجز لك أو لأطفالك حصص تحفيظ قرآن ولغات أونلاين من الموقع",
         },
         en: {
-          title: "Student sign up | online lessons | Famy",
+          title: "Create an account | online lessons | Famy",
           description:
-            "Create a student or parent account on Famy to book online Quran and language lessons.",
+            "Create an account on Famy to book online Quran and language lessons for yourself or your children.",
         },
       },
       siteLanguage(matches),

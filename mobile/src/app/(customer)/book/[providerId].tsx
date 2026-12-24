@@ -159,7 +159,6 @@ import {
 import {
   canContinueElderRecipient,
   eligibleElderRecipients,
-  familyMemberSelectableForElderCare,
 } from "@shared/booking/elderCareRecipient";
 import { CheckoutPromoPicker } from "@/ui/customer/CheckoutPromoPicker";
 import {
@@ -200,7 +199,8 @@ import {
   onlineBookingSupervisionMode,
   onlineLearnerReady,
 } from "@shared/online/onlineBookingLearnerAge";
-import { memberAgeFromDate } from "@shared/familyMemberAge";
+import { LessonRecipientChoices } from "@/ui/customer/LessonRecipientChoices";
+import { useOnlineRecipientCheck } from "@/ui/customer/useOnlineRecipientCheck";
 import { OwnBirthDateForm } from "@/ui/customer/OwnBirthDateForm";
 import { useCancellationPolicy } from "@/lib/caseQueries";
 import { FirstLessonGuaranteePromise } from "@/ui/FirstLessonGuarantee";
@@ -306,10 +306,6 @@ function BookForm({
   const savedEducation = useCustomerEducationProfile();
   const profile = useMyProfile();
   const [step, setStep] = useState(0);
-  useEffect(() => {
-    if (!isOnlineBooking) return;
-    setRecipient("myself");
-  }, [isOnlineBooking]);
   const { guardDefault, touch } = useRebookSeedGuard(rebookInitial?.seededFields);
   const [serviceId, setServiceId] = useState(rebookInitial?.serviceId ?? initialService ?? "");
   const [capId, setCapId] = useState(rebookInitial?.capabilityId ?? initialCap ?? "");
@@ -322,6 +318,7 @@ function BookForm({
   const [slot, setSlot] = useState<Slot | null>(null);
   const [addressId, setAddressId] = useState(rebookInitial?.addressId ?? "");
   const [recipient, setRecipient] = useState(rebookInitial?.forWhom ?? initialForWhom ?? "myself");
+  useOnlineRecipientCheck(isOnlineBooking, members, setRecipient);
   // Babysitting: one or more children; the first one is also `recipient`.
   const [childIds, setChildIds] = useState<string[]>(() => {
     const first = rebookInitial?.forWhom ?? initialForWhom;
@@ -411,12 +408,15 @@ function BookForm({
   const babysitting = service?.service.category?.slug === "babysitting";
   const elderCare = service?.service.category?.slug === "elderly-care";
   // «مين هيكون موجود مع الطفل؟» is for children only: an adult booking a lesson for themself
-  // is not asked (create_booking applies the same rule).
-  const supervisionRequired = bookingNeedsSupervision({
-    categorySlug: service?.service.category?.slug,
-    familyMemberId: recipient,
-    familyMemberBirthDate: members.data?.find((m) => m.id === recipient)?.date_of_birth ?? null,
-  });
+  // is not asked (create_booking applies the same rule). An online lesson has its own
+  // confirmation, for a child under 12.
+  const supervisionRequired =
+    !isOnlineBooking &&
+    bookingNeedsSupervision({
+      categorySlug: service?.service.category?.slug,
+      familyMemberId: recipient,
+      familyMemberBirthDate: members.data?.find((m) => m.id === recipient)?.date_of_birth ?? null,
+    });
   const fixed = !tutoring && isFixedPackage(service?.service);
   const caps = useApprovedTeachingCapabilities(providerId, service?.service.id);
   const allCaps = useApprovedTeachingCapabilities(providerId);
@@ -1075,38 +1075,13 @@ function BookForm({
           startAt={currentSlot?.start ?? null}
         />
       ) : (
-        <Choices
-          label={t("bookFlow.forWhomTitle")}
+        <LessonRecipientChoices
           value={recipient}
           onChange={(v) => {
             touch("forWhom");
             setRecipient(v);
           }}
-          options={[
-            ...(!babysitting && !elderCare
-              ? [{ value: "myself", label: t("bookFlow.forWhomMyself") }]
-              : []),
-            ...(members.data ?? [])
-              .filter(
-                (m) =>
-                  (!isOnlineBooking || (memberAgeFromDate(m.date_of_birth)?.years ?? 0) >= 12) &&
-                  (!babysitting ||
-                    familyMemberSelectableForBabysitting(m, currentSlot?.start ?? null).ok) &&
-                  (!elderCare || familyMemberSelectableForElderCare(m).ok),
-              )
-              .map((m) => ({
-                value: m.id,
-                label: joinUiParts(
-                  [
-                    m.full_name,
-                    t(memberAgeTranslation(m.date_of_birth).key, {
-                      count: memberAgeTranslation(m.date_of_birth).count,
-                    }),
-                  ],
-                  lang,
-                ),
-              })),
-          ]}
+          members={members.data ?? []}
         />
       )}
       <QueryState query={members} empty={babysitting && !members.data?.length} />

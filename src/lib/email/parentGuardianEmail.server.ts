@@ -45,7 +45,7 @@ export function renderParentGuardianEmail(input: {
     preheader,
     status: { label: "دعوة ولي الأمر", tone: "brand" },
     bodyHtml:
-      `<p class="fm-text-soft" style="${pAr}"><strong class="fm-text" style="color:${c.text};">${student}</strong> سجل بريدك بصفتك ولي أمره على فامي، ويحجز حصصا أونلاين على المنصة</p>` +
+      `<p class="fm-text-soft" style="${pAr}"><strong class="fm-text" style="color:${c.text};">${student}</strong> سجل بريدك بصفتك ولي أمره على فامي. الحساب الآن لمن عمره 18 سنة أو أكثر، ويمكنك أن تحجز له حصصا أونلاين من حسابك</p>` +
       `<p class="fm-text-soft" style="${pAr}">حمل تطبيق فامي لتتابع حصصه ومدفوعاته من مكان واحد</p>`,
     details: [
       { label: "الطالب", value: input.studentName },
@@ -60,7 +60,7 @@ export function renderParentGuardianEmail(input: {
       title: "Follow your child's lessons on Famy",
       body: null,
       extraHtml:
-        `<p class="fm-muted" style="margin:0 0 6px 0;font-size:14px;line-height:1.7;color:${c.muted};font-family:${EMAIL_FONT_EN};"><strong class="fm-text" style="color:${c.text};">${student}</strong> listed your email as their guardian on Famy and books online lessons on the platform.</p>` +
+        `<p class="fm-muted" style="margin:0 0 6px 0;font-size:14px;line-height:1.7;color:${c.muted};font-family:${EMAIL_FONT_EN};"><strong class="fm-text" style="color:${c.text};">${student}</strong> listed your email as their guardian on Famy. An account is now for people aged 18 and over, and you can book online lessons for them from your own account.</p>` +
         `<p class="fm-muted" style="margin:0;font-size:14px;line-height:1.7;color:${c.muted};font-family:${EMAIL_FONT_EN};">If this is not your child: <a class="fm-link" href="${flag}" style="${linkStyle}">This is not my child</a></p>`,
     },
     footerHtml:
@@ -72,12 +72,12 @@ export function renderParentGuardianEmail(input: {
 
   const text = [
     "مرحبا،",
-    `${input.studentName} سجل بريدك بصفتك ولي أمره على فامي، ويحجز حصصا أونلاين على المنصة`,
+    `${input.studentName} سجل بريدك بصفتك ولي أمره على فامي. الحساب الآن لمن عمره 18 سنة أو أكثر، ويمكنك أن تحجز له حصصا أونلاين من حسابك`,
     `حمل تطبيق فامي لتتابع حصصه ومدفوعاته: ${input.downloadLink}`,
     `ليس ابني: ${input.flagLink}`,
     "",
     "Hello,",
-    `${input.studentName} listed your email as their guardian on Famy and books online lessons on the platform.`,
+    `${input.studentName} listed your email as their guardian on Famy. An account is now for people aged 18 and over, and you can book online lessons for them from your own account.`,
     `Download Famy to follow their lessons and payments: ${input.downloadLink}`,
     `If this is not your child: ${input.flagLink}`,
     "",

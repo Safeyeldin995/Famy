@@ -3105,9 +3105,9 @@ const en = {
         "Your booking details changed since your last attempt. Please review and submit again.",
       UNAUTHORIZED: "You are not authorized to create this booking.",
       ONLINE_BIRTH_DATE_REQUIRED:
-        "Add a date of birth on your profile before booking an online lesson.",
+        "Add your age or date of birth on the booking page before you request an online lesson for yourself.",
       ONLINE_AGE_MINIMUM:
-        "An account is for people aged 18 and over. Ask a parent to book for you from their own account.",
+        "An account is for people aged 18 and over. If you are younger, ask a parent to book for you from their own account. If your age was saved by mistake, contact support.",
       PARENT_SUPERVISION_REQUIRED:
         "Confirm you'll be with your child or supervising the lesson before booking.",
       ONLINE_REGION_CLOSED: "Online lessons aren't available in your governorate right now.",
@@ -3123,7 +3123,8 @@ const en = {
       NURSE_REQUIRED: "This case needs nursing care. Choose a nurse",
     },
     onlineBirthDatePrompt:
-      "Add your date of birth so we can confirm you are 18 or older before you book an online lesson for yourself.",
+      "Enter your own age so we can confirm you are 18 or older before you book an online lesson for yourself. If the lesson is for your child, choose or add your child instead.",
+    saveOwnAge: "Save age",
     stepLabel: "Step {{current}} of {{total}}",
     ctaPickWhen: "Choose a time",
     ctaConfirmVisit: "Confirm visit details",
@@ -7380,9 +7381,9 @@ Object.assign(en, {
       areYouTutor: "Are you a tutor?",
       areYouStudent: "Are you a student or parent?",
       signInHere: "Sign in here",
-      signUpTitle: "Create a student account",
+      signUpTitle: "Create an account",
       signUpLead:
-        "For students and parents. Book online lessons right from the website, no app needed",
+        "For adult learners and parents. Book online lessons right from the website, no app needed",
       phoneSignupHint:
         "You can also create an account with your mobile number from the sign-in page",
       passwordRule: "At least {{min}} characters, with an English letter and a digit",
@@ -7443,7 +7444,7 @@ Object.assign(en, {
       profileSeoTitle: "Online tutor | Quran and languages | Famy",
       profileSeoDescription:
         "View this tutor's subjects and prices and book Quran memorization or language lessons online on Famy.",
-      signupSeoTitle: "Student sign up | online lessons | Famy",
+      signupSeoTitle: "Create an account | online lessons | Famy",
       signupSeoDescription:
         "Create a student or parent account on Famy to book online Quran and language lessons.",
       search: "Search by name or bio",
