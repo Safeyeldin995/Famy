@@ -12,7 +12,8 @@ export function useElderVisitReport(bookingId: string | undefined, enabled = tru
     enabled: Boolean(bookingId) && enabled,
     queryKey: elderVisitReportQueryKeys.report(bookingId ?? ""),
     queryFn: () => fetchElderVisitReport(supabase, bookingId!),
-    staleTime: 30_000,
+    // A tapped notification must not open on "no report yet" from a moment ago.
+    staleTime: 0,
   });
 }
 

@@ -300,6 +300,12 @@ export default function BookingDetail() {
                 {joinUiParts([info.date, info.time], i18n.language)}
               </Text>
             </LinearGradient>
+            <ElderVisitReportCard
+              bookingId={b.id}
+              bookingStatus={String(b.status)}
+              categorySlug={categorySlug}
+              viewerRole="customer"
+            />
             {created === "1" && (
               <View style={{ gap: space.md }}>
                 <Text weight="bold">{t("bookFlow.created")}</Text>
@@ -607,14 +613,6 @@ export default function BookingDetail() {
               bookingStatus={String(b.status)}
               tutorName={b.provider?.profile.full_name}
               showProgressLink
-            />
-            <ElderVisitReportCard
-              bookingId={b.id}
-              bookingStatus={String(b.status)}
-              categorySlug={
-                (b as { service?: { category?: { slug?: string } } }).service?.category?.slug
-              }
-              viewerRole="customer"
             />
             {(b as { service_mode?: string }).service_mode === "online" ? (
               <OnlineLessonIssueReport bookingId={b.id} startAt={b.start_at} endAt={b.end_at} />

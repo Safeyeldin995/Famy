@@ -396,14 +396,22 @@ describe("student learning profile (20261126160000)", () => {
     expect(byId[IDS.childMember]!.confirmed).toBe(year - 1);
     expect(g5).toBeTruthy();
 
-    const notes = await queryRows<{ body_ar: string; deep_link: string }>(
+    const notes = await queryRows<{
+      body: string;
+      body_ar: string;
+      body_en: string;
+      deep_link: string;
+    }>(
       db,
-      `SELECT body_ar, deep_link FROM public.notifications
+      `SELECT body, body_ar, body_en, deep_link FROM public.notifications
         WHERE user_id = $1 AND type = 'student_grade_advanced' ORDER BY body_ar`,
       [IDS.customer],
     );
     expect(notes).toHaveLength(2);
-    expect(notes.map((n) => n.body_ar)).toContain("Child أصبح في 5 ابتدائي؟");
+    // No child's name: push shows on a locked phone. The page the link opens names the child.
+    const g5Note = notes.find((n) => n.body_ar === "هل أصبح طفلك في 5 ابتدائي؟");
+    expect(g5Note?.body_en).toMatch(/^Your child is now in .+\. Is that right\?$/);
+    expect(g5Note?.body).toBe(g5Note?.body_en);
     expect(notes[0]!.deep_link).toMatch(/^\/account\/students\?confirm=/);
 
     // A second run in the same school year does nothing.
