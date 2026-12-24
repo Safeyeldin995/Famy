@@ -109,6 +109,7 @@ export default defineConfig({
       "src/lib/__tests__/androidManifestCleanup.test.ts",
       "src/lib/__tests__/asyncStorageClose.test.ts",
       "src/lib/__tests__/reloadApp.test.ts",
+      "src/lib/__tests__/bootLanguage.test.ts",
     ],
     setupFiles: [path.join(repoRoot, "qa/vitest-unit-qa-env-guard.mjs")],
   },

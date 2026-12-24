@@ -1,7 +1,6 @@
 import "react-native-reanimated";
 import { useEffect, useState } from "react";
 import { Stack, type ErrorBoundaryProps } from "expo-router";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { QueryClient, QueryClientProvider, focusManager } from "@tanstack/react-query";
@@ -19,13 +18,11 @@ import {
   Manrope_800ExtraBold,
 } from "@expo-google-fonts/manrope";
 import i18n from "i18next";
-import { initI18n } from "@/lib/i18n";
 import { startProfileLocaleSync } from "@shared/i18n/syncProfileLocale";
 import { applyReadPolicy, readQueryDefaults } from "@shared/query/readPolicy";
 import { supabase } from "@/lib/supabase";
 import { installIncomingAuthUrlCapture } from "@/lib/auth/incomingAuthUrl";
-import { shouldReloadForBootDirection } from "@/lib/bootDirection";
-import { reloadApp } from "@/lib/reloadApp";
+import { bootLanguage } from "@/lib/bootLanguage";
 import {
   FONT_LOAD_TIMEOUT_MS,
   NATIVE_SPLASH_LAST_RESORT_MS,
@@ -80,16 +77,7 @@ export default function RootLayout() {
     let cancelled = false;
     void (async () => {
       try {
-        const { language, directionChanged } = await initI18n();
-        // First launch on a phone in the other direction: reload once while
-        // the splash is still up, so the first screen is laid out right (issue 671).
-        // Native only: the web build lays out from CSS and never needs a reload.
-        if (
-          Platform.OS !== "web" &&
-          (await shouldReloadForBootDirection(directionChanged, language, AsyncStorage))
-        ) {
-          await reloadApp("layout direction");
-        }
+        await bootLanguage();
       } catch (error) {
         captureMobileSentryException(error, { stage: "boot_i18n" });
       }
