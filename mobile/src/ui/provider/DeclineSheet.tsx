@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useCancelBooking, useCancellationReasons } from "@/lib/provider/cancellation";
 import { Button } from "@/ui/Button";
 import { Text } from "@/ui/Text";
+import { SheetKeyboardView } from "@/ui/SheetKeyboardView";
 import { colors, fonts, radius, shadow, space } from "@/ui/theme";
 import { bodyTextInputProps } from "../a11y";
 
@@ -60,87 +61,90 @@ export function DeclineSheet({
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t("pro.booking.keep")}
-        style={styles.backdrop}
-        onPress={onClose}
-      />
-      <View style={styles.sheet}>
-        <Text size="lg" weight="heavy">
-          {title}
-        </Text>
-        <Text tone="muted" size="sm">
-          {t("pro.booking.irreversible")}
-        </Text>
-        {reasons.isLoading ? (
-          <View style={{ minHeight: 120, alignItems: "center", justifyContent: "center" }}>
-            <ActivityIndicator color={colors.brand} />
-          </View>
-        ) : null}
-        {reasons.isError ? (
-          <View style={{ gap: space.sm }}>
-            <Text tone="danger">{t("common.somethingWentWrong")}</Text>
+      <SheetKeyboardView style={styles.screen}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t("pro.booking.keep")}
+          style={styles.backdrop}
+          onPress={onClose}
+        />
+        <View style={styles.sheet}>
+          <Text size="lg" weight="heavy">
+            {title}
+          </Text>
+          <Text tone="muted" size="sm">
+            {t("pro.booking.irreversible")}
+          </Text>
+          {reasons.isLoading ? (
+            <View style={{ minHeight: 120, alignItems: "center", justifyContent: "center" }}>
+              <ActivityIndicator color={colors.brand} />
+            </View>
+          ) : null}
+          {reasons.isError ? (
+            <View style={{ gap: space.sm }}>
+              <Text tone="danger">{t("common.somethingWentWrong")}</Text>
+              <Button
+                variant="secondary"
+                label={t("onlineSession.retry")}
+                onPress={() => void reasons.refetch()}
+              />
+            </View>
+          ) : null}
+          {!reasons.isLoading && !reasons.isError ? (
+            <ScrollView style={{ maxHeight: 280 }}>
+              {reasons.data?.map((r) => (
+                <Pressable
+                  key={r.id}
+                  accessibilityRole="radio"
+                  accessibilityLabel={ar ? r.name_ar : r.name_en}
+                  accessibilityState={{ checked: reasonId === r.id }}
+                  onPress={() => setReasonId(r.id)}
+                  style={[styles.reason, reasonId === r.id && styles.reasonOn]}
+                >
+                  <Text weight="bold">{ar ? r.name_ar : r.name_en}</Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+          ) : null}
+          {needsNote ? (
+            <TextInput
+              {...bodyTextInputProps()}
+              value={note}
+              onChangeText={setNote}
+              placeholder={t("pro.booking.reasonPlaceholder")}
+              placeholderTextColor={colors.muted}
+              multiline
+              style={[styles.note, { fontFamily: inputFont }]}
+            />
+          ) : null}
+          {cancel.isError ? (
+            <Text tone="danger" accessibilityLiveRegion="polite">
+              {cancelErrorMessage(cancel.error, t)}
+            </Text>
+          ) : null}
+          <View style={{ flexDirection: "row", gap: space.sm }}>
             <Button
               variant="secondary"
-              label={t("onlineSession.retry")}
-              onPress={() => void reasons.refetch()}
+              label={t("pro.booking.keep")}
+              onPress={onClose}
+              style={{ flex: 1 }}
+            />
+            <Button
+              label={t("pro.booking.confirm")}
+              loading={cancel.isPending}
+              disabled={!reasonId || (needsNote && !note.trim()) || reasons.isLoading || reasons.isError}
+              onPress={confirm}
+              style={{ flex: 1 }}
             />
           </View>
-        ) : null}
-        {!reasons.isLoading && !reasons.isError ? (
-          <ScrollView style={{ maxHeight: 280 }}>
-            {reasons.data?.map((r) => (
-              <Pressable
-                key={r.id}
-                accessibilityRole="radio"
-                accessibilityLabel={ar ? r.name_ar : r.name_en}
-                accessibilityState={{ checked: reasonId === r.id }}
-                onPress={() => setReasonId(r.id)}
-                style={[styles.reason, reasonId === r.id && styles.reasonOn]}
-              >
-                <Text weight="bold">{ar ? r.name_ar : r.name_en}</Text>
-              </Pressable>
-            ))}
-          </ScrollView>
-        ) : null}
-        {needsNote ? (
-          <TextInput
-            {...bodyTextInputProps()}
-            value={note}
-            onChangeText={setNote}
-            placeholder={t("pro.booking.reasonPlaceholder")}
-            placeholderTextColor={colors.muted}
-            multiline
-            style={[styles.note, { fontFamily: inputFont }]}
-          />
-        ) : null}
-        {cancel.isError ? (
-          <Text tone="danger" accessibilityLiveRegion="polite">
-            {cancelErrorMessage(cancel.error, t)}
-          </Text>
-        ) : null}
-        <View style={{ flexDirection: "row", gap: space.sm }}>
-          <Button
-            variant="secondary"
-            label={t("pro.booking.keep")}
-            onPress={onClose}
-            style={{ flex: 1 }}
-          />
-          <Button
-            label={t("pro.booking.confirm")}
-            loading={cancel.isPending}
-            disabled={!reasonId || (needsNote && !note.trim()) || reasons.isLoading || reasons.isError}
-            onPress={confirm}
-            style={{ flex: 1 }}
-          />
         </View>
-      </View>
+      </SheetKeyboardView>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
+  screen: { flex: 1, justifyContent: "flex-end" },
   backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.35)" },
   sheet: {
     backgroundColor: colors.surface,
