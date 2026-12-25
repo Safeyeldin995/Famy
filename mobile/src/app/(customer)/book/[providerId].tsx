@@ -388,7 +388,9 @@ function BookForm({
     const parts = savedAddressMobileUiParts(addr);
     const area = addr?.area;
     return joinUiParts(
-      area ? parts.map((part) => (part === area ? localizedPlaceLabel(part, lang, t) : part)) : parts,
+      area
+        ? parts.map((part) => (part === area ? localizedPlaceLabel(part, lang, t) : part))
+        : parts,
       lang,
     );
   }, [pinned, reviewAddressId, lang, t]);
@@ -499,7 +501,10 @@ function BookForm({
     const all = members.data ?? [];
     const eligible = eligibleElderRecipients(all);
     // A child carried over from another service or an old booking is not listed, so not kept.
-    if (recipient && (eligible.some((m) => m.id === recipient) || !all.some((m) => m.id === recipient)))
+    if (
+      recipient &&
+      (eligible.some((m) => m.id === recipient) || !all.some((m) => m.id === recipient))
+    )
       return;
     setRecipient(eligible.length === 1 ? eligible[0].id : "");
   }, [elderCare, recipient, members.data]);
@@ -820,12 +825,14 @@ function BookForm({
     settings.isLoading ||
     billing.isLoading ||
     (needsRate && packageRate.isLoading);
+  const onScheduleStep = BOOKING_SCREENS[step] === "when";
+  const slotsLoadFailed = onScheduleStep && readFailed(slots);
   const reason = bookingDisabledReason({
     step: missing ?? "summary",
     allowed: !missing,
     submitting: busy,
     loading,
-    error: !!blocked,
+    error: !!blocked || slotsLoadFailed,
     hasDate: true,
     hasSlots: available.length > 0,
     hasAddress: isOnlineBooking || !!addressId,

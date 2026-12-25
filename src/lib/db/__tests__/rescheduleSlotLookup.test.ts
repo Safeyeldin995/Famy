@@ -17,6 +17,9 @@ vi.mock("@tanstack/react-query", () => ({
     state.queryFn = options.queryFn;
     return {};
   },
+  useQueryClient: () => ({
+    fetchQuery: async ({ queryFn }: { queryFn: () => unknown }) => queryFn(),
+  }),
 }));
 vi.mock("@/lib/auth/useAuth", () => ({ useAuth: () => ({}) }));
 vi.mock("@/integrations/supabase/client", () => ({

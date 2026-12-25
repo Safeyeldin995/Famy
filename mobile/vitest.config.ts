@@ -74,6 +74,7 @@ export default defineConfig({
       "src/ui/__tests__/elderVisitReportCard.test.tsx",
       "src/ui/__tests__/lessonReportCardHeading.test.tsx",
       "src/ui/__tests__/bookingWhenDays.test.tsx",
+      "src/ui/__tests__/bookScheduleSlotsError.test.ts",
       "src/lib/__tests__/paymobWalletMethods.test.ts",
       "src/lib/__tests__/paymobPaymentChannel.test.ts",
       "src/lib/auth/__tests__/oauthMobile.test.ts",

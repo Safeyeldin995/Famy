@@ -1,6 +1,10 @@
 // Customer data operations ported from the named web data modules. Same RPCs, arguments and guards.
 import { keepPreviousData, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
+  ensureProviderBookingSettings,
+  providerBookingSettingsQueryKey,
+} from "@shared/booking/providerBookingSettingsQuery";
+import {
   bookingCancelInvalidationKeys,
   invalidateQueryKeyList,
   submitReviewInvalidationKeys,
@@ -216,13 +220,11 @@ export function useProviderBookingSettings(
 ) {
   return useQuery({
     enabled: !!providerId,
-    queryKey: [
-      "provider-booking-settings",
-      providerId,
-      opts?.serviceId ?? null,
-      opts?.addressId ?? null,
-      ...(opts?.serviceMode ? [opts.serviceMode] : []),
-    ],
+    queryKey: providerBookingSettingsQueryKey(providerId!, {
+      serviceId: opts?.serviceId,
+      addressId: opts?.addressId,
+      serviceMode: opts?.serviceMode,
+    }),
     queryFn: async () =>
       fetchProviderBookingSettings(providerId!, {
         serviceId: opts?.serviceId ?? undefined,
@@ -263,6 +265,12 @@ export function useAvailableSlots(
     noticePolicy?: SlotNoticePolicy;
   },
 ) {
+  const queryClient = useQueryClient();
+  const settingsOpts = {
+    serviceId: opts?.serviceId,
+    addressId: opts?.addressId,
+    serviceMode: opts?.serviceMode,
+  };
   return useQuery({
     enabled: !!providerId && !!date,
     queryKey: [
@@ -303,11 +311,13 @@ export function useAvailableSlots(
       const noticePolicy: SlotNoticePolicy = opts?.noticePolicy ?? "create";
       const provider = rescheduleBookingId
         ? await fetchBookingSchedulingSettings(rescheduleBookingId)
-        : await fetchProviderBookingSettings(providerId!, {
-            serviceId: opts?.serviceId ?? undefined,
-            addressId: opts?.addressId ?? undefined,
-            serviceMode: opts?.serviceMode,
-          });
+        : await ensureProviderBookingSettings(queryClient, providerId!, settingsOpts, (id, o) =>
+            fetchProviderBookingSettings(id, {
+              serviceId: o?.serviceId ?? undefined,
+              addressId: o?.addressId ?? undefined,
+              serviceMode: o?.serviceMode,
+            }),
+          );
       // check_booking_slot refuses every time for an inactive provider.
       if (!provider || provider.is_active === false) return [];
 

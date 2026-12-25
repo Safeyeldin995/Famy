@@ -1,23 +1,42 @@
 import type { AvatarStyle } from "@/lib/avatar/avatarStyle";
-import { containsAbusiveLanguage } from '@/lib/chat/abuseFilter';
+import { containsAbusiveLanguage } from "@/lib/chat/abuseFilter";
 import { slotLookupCalendar } from "@/components/famio/customerDates";
-import { buildCandidateSlots, buildOvernightSlots, overnightEnd, slotClock } from '@/lib/booking/freeSlots';
+import {
+  buildCandidateSlots,
+  buildOvernightSlots,
+  overnightEnd,
+  slotClock,
+} from "@/lib/booking/freeSlots";
 /**
  * Famy data-access layer.
  *
  * All Supabase reads/writes are routed through this module so routes stay
  * unaware of the backend transport. Replace mock imports with these hooks.
  */
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { parseBookingExpirySettings, slotMinNoticeHours, type SlotNoticePolicy } from '@/lib/booking/pending-expiry';
-import { supabase } from '@/integrations/supabase/client';
-import { CUSTOMER_MARKETPLACE_REFETCH_MS, customerMarketplaceRefetchInterval } from '@/lib/db/marketplace-cache';
-import { mapBookingRpcError } from '@/lib/booking/errors';
-import { completeCreateBookingResult, createBookingFetcher } from '@/lib/booking/create-booking-result';
-import type { Database } from '@/integrations/supabase/types';
-import { useAuth } from '@/lib/auth/useAuth';
-import type { MarketplaceViewer } from '@/lib/auth/marketplaceViewer';
-import { marketplaceSearchRetry } from '@/lib/catalog/marketplaceSearchError';
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  ensureProviderBookingSettings,
+  providerBookingSettingsQueryKey,
+} from "@/lib/booking/providerBookingSettingsQuery";
+import {
+  parseBookingExpirySettings,
+  slotMinNoticeHours,
+  type SlotNoticePolicy,
+} from "@/lib/booking/pending-expiry";
+import { supabase } from "@/integrations/supabase/client";
+import {
+  CUSTOMER_MARKETPLACE_REFETCH_MS,
+  customerMarketplaceRefetchInterval,
+} from "@/lib/db/marketplace-cache";
+import { mapBookingRpcError } from "@/lib/booking/errors";
+import {
+  completeCreateBookingResult,
+  createBookingFetcher,
+} from "@/lib/booking/create-booking-result";
+import type { Database } from "@/integrations/supabase/types";
+import { useAuth } from "@/lib/auth/useAuth";
+import type { MarketplaceViewer } from "@/lib/auth/marketplaceViewer";
+import { marketplaceSearchRetry } from "@/lib/catalog/marketplaceSearchError";
 import {
   ADDRESSES_QUERY_ROOT,
   ADDRESS_QUERY_ROOT,
@@ -25,27 +44,29 @@ import {
   addressQueryKey,
   addressesQueryKey,
   defaultAddressQueryKey,
-} from '@/lib/db/address-query-keys';
-import { isClosedBetaCategorySlug } from '@/lib/catalog/closedBetaCategories';
-import { TEACHING_CATEGORY_SLUGS } from '@/lib/tutoring/teachingCapabilities';
-import { isQaCatalogService, isQaCatalogSlug } from '@/lib/catalog/qaCatalog';
-import { selectMarketplaceProviderRows } from '@/lib/db/marketplaceProviderRows';
+} from "@/lib/db/address-query-keys";
+import { isClosedBetaCategorySlug } from "@/lib/catalog/closedBetaCategories";
+import { TEACHING_CATEGORY_SLUGS } from "@/lib/tutoring/teachingCapabilities";
+import { isQaCatalogService, isQaCatalogSlug } from "@/lib/catalog/qaCatalog";
+import { selectMarketplaceProviderRows } from "@/lib/db/marketplaceProviderRows";
 
-type Tables = Database['public']['Tables'];
+type Tables = Database["public"]["Tables"];
 
 // ---------- My Profile (real Supabase session + profiles table — replaces
 // the old Zustand-only `authed`/`profile.name` pattern) ----------
 export function useMyProfile() {
   return useQuery({
-    queryKey: ['my-profile'],
+    queryKey: ["my-profile"],
     queryFn: async () => {
-      const { data: { session } } = await supabase.auth.getSession();
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
       const user = session?.user;
       if (!user) return null;
       const { data, error } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('id', user.id)
+        .from("profiles")
+        .select("*")
+        .eq("id", user.id)
         .maybeSingle();
       if (error) throw error;
       return data;
@@ -58,24 +79,26 @@ export function useUpdateProfile() {
   return useMutation({
     /** `avatar_style`: «النوع» when an account finishing sign-up has none yet. */
     mutationFn: async (input: { full_name: string; avatar_style?: AvatarStyle }) => {
-      const { data: { session } } = await supabase.auth.getSession();
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
       const user = session?.user;
-      if (!user) throw new Error('auth required');
+      if (!user) throw new Error("auth required");
       const { data, error } = await supabase
-        .from('profiles')
+        .from("profiles")
         .update(
           input.avatar_style
             ? { full_name: input.full_name, avatar_style: input.avatar_style }
             : { full_name: input.full_name },
         )
-        .eq('id', user.id)
+        .eq("id", user.id)
         .select()
         .single();
       if (error) throw error;
       return data;
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['my-profile'] });
+      qc.invalidateQueries({ queryKey: ["my-profile"] });
     },
   });
 }
@@ -84,24 +107,27 @@ export function useUpdateProfileDateOfBirth() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (input: { date_of_birth: string }) => {
-      const { data: { user }, error: userErr } = await supabase.auth.getUser();
-      if (userErr || !user) throw new Error('auth required');
+      const {
+        data: { user },
+        error: userErr,
+      } = await supabase.auth.getUser();
+      if (userErr || !user) throw new Error("auth required");
       const { data, error } = await supabase
-        .from('profiles')
+        .from("profiles")
         .update({ date_of_birth: input.date_of_birth } as never)
-        .eq('id', user.id)
+        .eq("id", user.id)
         .select()
         .single();
       if (error) throw error;
       return data;
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['my-profile'] });
+      qc.invalidateQueries({ queryKey: ["my-profile"] });
     },
   });
 }
 
-export type AddressLabel = 'home' | 'work' | 'family' | 'other';
+export type AddressLabel = "home" | "work" | "family" | "other";
 
 export type AddressInput = {
   label: AddressLabel;
@@ -128,7 +154,7 @@ function toAddressRow(input: AddressInput) {
   );
   return {
     label: input.label,
-    custom_label: input.label === 'other' ? (input.custom_label?.trim() || null) : null,
+    custom_label: input.label === "other" ? input.custom_label?.trim() || null : null,
     city: input.city,
     area: input.area ?? null,
     street: input.street,
@@ -141,7 +167,7 @@ function toAddressRow(input: AddressInput) {
     lat: input.lat ?? null,
     lng: input.lng ?? null,
     line1: input.street,
-    line2: line2Parts.length > 0 ? line2Parts.join(' · ') : null,
+    line2: line2Parts.length > 0 ? line2Parts.join(" · ") : null,
   };
 }
 
@@ -149,11 +175,13 @@ export function useCreateAddress() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (input: AddressInput) => {
-      const { data: { session } } = await supabase.auth.getSession();
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
       const user = session?.user;
-      if (!user) throw new Error('auth required');
+      if (!user) throw new Error("auth required");
       const { data, error } = await supabase
-        .from('addresses')
+        .from("addresses")
         .insert({ ...toAddressRow(input), user_id: user.id, is_default: input.is_default ?? false })
         .select()
         .single();
@@ -172,9 +200,9 @@ export function useUpdateAddress() {
   return useMutation({
     mutationFn: async (input: AddressInput & { id: string }) => {
       const { data, error } = await supabase
-        .from('addresses')
+        .from("addresses")
         .update(toAddressRow(input))
-        .eq('id', input.id)
+        .eq("id", input.id)
         .select()
         .single();
       if (error) throw error;
@@ -192,7 +220,7 @@ export function useDeleteAddress() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.from('addresses').delete().eq('id', id);
+      const { error } = await supabase.from("addresses").delete().eq("id", id);
       if (error) throw error;
     },
     onSuccess: (_data, _input, _ctx) => {
@@ -206,7 +234,7 @@ export function useSetDefaultAddress() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.from('addresses').update({ is_default: true }).eq('id', id);
+      const { error } = await supabase.from("addresses").update({ is_default: true }).eq("id", id);
       if (error) throw error;
     },
     onSuccess: (_data, _input, _ctx) => {
@@ -220,14 +248,14 @@ export function useAddress(id: string | undefined) {
   const { user } = useAuth();
   return useQuery({
     enabled: !!id && !!user,
-    queryKey: user && id ? addressQueryKey(user.id, id) : [ADDRESS_QUERY_ROOT, 'anonymous', id],
+    queryKey: user && id ? addressQueryKey(user.id, id) : [ADDRESS_QUERY_ROOT, "anonymous", id],
     queryFn: async () => {
       if (!user || !id) return null;
       const { data, error } = await supabase
-        .from('addresses')
-        .select('*')
-        .eq('id', id)
-        .eq('user_id', user.id)
+        .from("addresses")
+        .select("*")
+        .eq("id", id)
+        .eq("user_id", user.id)
         .maybeSingle();
       if (error) throw error;
       return data;
@@ -243,15 +271,15 @@ export function useDefaultAddress() {
   const { user } = useAuth();
   return useQuery({
     enabled: !!user,
-    queryKey: user ? defaultAddressQueryKey(user.id) : [DEFAULT_ADDRESS_QUERY_ROOT, 'anonymous'],
+    queryKey: user ? defaultAddressQueryKey(user.id) : [DEFAULT_ADDRESS_QUERY_ROOT, "anonymous"],
     queryFn: async () => {
       if (!user) return null;
       const { data, error } = await supabase
-        .from('addresses')
-        .select('*')
-        .eq('user_id', user.id)
-        .order('is_default', { ascending: false })
-        .order('created_at', { ascending: false })
+        .from("addresses")
+        .select("*")
+        .eq("user_id", user.id)
+        .order("is_default", { ascending: false })
+        .order("created_at", { ascending: false })
         .limit(1)
         .maybeSingle();
       if (error) throw error;
@@ -269,9 +297,9 @@ export function useDefaultAddress() {
 export function useResolveZone(lat: number | null | undefined, lng: number | null | undefined) {
   return useQuery({
     enabled: lat != null && lng != null,
-    queryKey: ['resolve-zone', lat, lng],
+    queryKey: ["resolve-zone", lat, lng],
     queryFn: async () => {
-      const { data, error } = await supabase.rpc('resolve_zone', { p_lat: lat!, p_lng: lng! });
+      const { data, error } = await supabase.rpc("resolve_zone", { p_lat: lat!, p_lng: lng! });
       if (error) throw error;
       return data?.[0] ?? null;
     },
@@ -281,13 +309,13 @@ export function useResolveZone(lat: number | null | undefined, lng: number | nul
 // ---------- Categories ----------
 export function useCategories() {
   return useQuery({
-    queryKey: ['categories'],
+    queryKey: ["categories"],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('categories')
-        .select('*')
-        .eq('is_active', true)
-        .order('sort_order');
+        .from("categories")
+        .select("*")
+        .eq("is_active", true)
+        .order("sort_order");
       if (error) throw error;
       return (data ?? [])
         .filter((row) => !isQaCatalogSlug(row.slug))
@@ -299,14 +327,23 @@ export function useCategories() {
 // ---------- Providers ----------
 async function marketplaceRowsWithPackages(rows: any[]) {
   if (!rows.length) return [];
-  const { data, error } = await supabase.from('services')
-    .select('id, pricing_model, duration_min, fixed_start_time')
-    .in('id', [...new Set(rows.map(row => row.service_id))]);
+  const { data, error } = await supabase
+    .from("services")
+    .select("id, pricing_model, duration_min, fixed_start_time")
+    .in("id", [...new Set(rows.map((row) => row.service_id))]);
   if (error) throw error;
-  return rows.map(row => marketplaceRow(row, data?.find(service => service.id === row.service_id)));
+  return rows.map((row) =>
+    marketplaceRow(
+      row,
+      data?.find((service) => service.id === row.service_id),
+    ),
+  );
 }
 
-function marketplaceRow(row: any, packageService?: { pricing_model: string; duration_min: number; fixed_start_time: string | null }) {
+function marketplaceRow(
+  row: any,
+  packageService?: { pricing_model: string; duration_min: number; fixed_start_time: string | null },
+) {
   return {
     id: row.id,
     bio_en: row.bio_en,
@@ -318,25 +355,31 @@ function marketplaceRow(row: any, packageService?: { pricing_model: string; dura
     is_top_pro: row.is_top_pro,
     is_verified: row.is_verified,
     response_time_min: row.response_time_min,
-    profile: { full_name: row.full_name, avatar_url: row.avatar_url, avatar_style: row.avatar_style ?? null },
+    profile: {
+      full_name: row.full_name,
+      avatar_url: row.avatar_url,
+      avatar_style: row.avatar_style ?? null,
+    },
     ratings: { rating_avg: row.rating_avg, rating_count: row.rating_count },
     trust: { score: row.trust_score },
-    services: [{
-      status: 'approved',
-      service: {
-        ...packageService,
-        id: row.service_id,
-        slug: row.service_slug,
-        name_en: row.service_name_en,
-        name_ar: row.service_name_ar,
-        category: { slug: row.category_slug },
+    services: [
+      {
+        status: "approved",
+        service: {
+          ...packageService,
+          id: row.service_id,
+          slug: row.service_slug,
+          name_en: row.service_name_en,
+          name_ar: row.service_name_ar,
+          category: { slug: row.category_slug },
+        },
       },
-    }],
+    ],
   };
 }
 
 async function safeProviderDetails(providerId: string) {
-  const { data, error } = await supabase.rpc('marketplace_provider_details', {
+  const { data, error } = await supabase.rpc("marketplace_provider_details", {
     p_provider_id: providerId,
   });
   if (error) throw error;
@@ -363,38 +406,52 @@ export async function bookingProviderForPage(
       // fall through to the participant card
     }
   }
-  const { data, error } = await supabase.rpc('booking_provider_card' as never, {
-    p_booking_id: bookingId,
-  } as never);
+  const { data, error } = await supabase.rpc(
+    "booking_provider_card" as never,
+    {
+      p_booking_id: bookingId,
+    } as never,
+  );
   if (error) return null;
-  const row = (data as Array<{
-    provider_id: string;
-    full_name: string | null;
-    avatar_url: string | null;
-    avatar_style?: string | null;
-    rating_avg: number | string | null;
-    rating_count: number | string | null;
-  }> | null)?.[0];
+  const row = (
+    data as Array<{
+      provider_id: string;
+      full_name: string | null;
+      avatar_url: string | null;
+      avatar_style?: string | null;
+      rating_avg: number | string | null;
+      rating_count: number | string | null;
+    }> | null
+  )?.[0];
   if (!row) return null;
   return {
     id: row.provider_id,
-    profile: { full_name: row.full_name, avatar_url: row.avatar_url, avatar_style: row.avatar_style ?? null },
-    ratings: { rating_avg: Number(row.rating_avg ?? 0), rating_count: Number(row.rating_count ?? 0) },
+    profile: {
+      full_name: row.full_name,
+      avatar_url: row.avatar_url,
+      avatar_style: row.avatar_style ?? null,
+    },
+    ratings: {
+      rating_avg: Number(row.rating_avg ?? 0),
+      rating_count: Number(row.rating_count ?? 0),
+    },
     services: [],
   };
 }
 
-export function useProviders(opts: {
-  categorySlug?: string;
-  serviceId?: string;
-  addressId?: string;
-  serviceMode?: "in_person" | "online";
-  limit?: number;
-  /** Signed-out visitors: the area they picked (anon-safe guest search, public fields only). */
-  guestZoneId?: string | null;
-} = {}) {
+export function useProviders(
+  opts: {
+    categorySlug?: string;
+    serviceId?: string;
+    addressId?: string;
+    serviceMode?: "in_person" | "online";
+    limit?: number;
+    /** Signed-out visitors: the area they picked (anon-safe guest search, public fields only). */
+    guestZoneId?: string | null;
+  } = {},
+) {
   return useQuery({
-    queryKey: ['providers', opts],
+    queryKey: ["providers", opts],
     retry: marketplaceSearchRetry,
     refetchInterval: customerMarketplaceRefetchInterval,
     refetchIntervalInBackground: false,
@@ -407,14 +464,19 @@ export function useProviders(opts: {
       if (!auth.session) {
         // Guests never call the customer-only search; without an area there is nothing to show.
         if (!opts.guestZoneId || opts.serviceMode === "online") return [];
-        const { data, error } = await supabase.rpc('guest_search_marketplace_providers' as never, {
-          p_zone_id: opts.guestZoneId,
-          p_service_id: opts.serviceId ?? null,
-        } as never);
+        const { data, error } = await supabase.rpc(
+          "guest_search_marketplace_providers" as never,
+          {
+            p_zone_id: opts.guestZoneId,
+            p_service_id: opts.serviceId ?? null,
+          } as never,
+        );
         if (error) throw error;
-        return marketplaceRowsWithPackages(selectMarketplaceProviderRows((data ?? []) as any[], opts));
+        return marketplaceRowsWithPackages(
+          selectMarketplaceProviderRows((data ?? []) as any[], opts),
+        );
       }
-      const { data, error } = await supabase.rpc('search_marketplace_providers', args as never);
+      const { data, error } = await supabase.rpc("search_marketplace_providers", args as never);
       if (error) throw error;
       return marketplaceRowsWithPackages(selectMarketplaceProviderRows(data ?? [], opts));
     },
@@ -429,7 +491,7 @@ export function useProvider(
 ) {
   return useQuery({
     enabled: !!id,
-    queryKey: ['provider', id, addressId, serviceMode, guestZoneId ?? null],
+    queryKey: ["provider", id, addressId, serviceMode, guestZoneId ?? null],
     retry: marketplaceSearchRetry,
     refetchInterval: customerMarketplaceRefetchInterval,
     refetchIntervalInBackground: false,
@@ -442,15 +504,18 @@ export function useProvider(
       const { data: auth } = await supabase.auth.getSession();
       if (!auth.session) {
         if (!guestZoneId || serviceMode === "online") return null;
-        const { data, error } = await supabase.rpc('guest_marketplace_provider_details' as never, {
-          p_provider_id: id!,
-          p_zone_id: guestZoneId,
-        } as never);
+        const { data, error } = await supabase.rpc(
+          "guest_marketplace_provider_details" as never,
+          {
+            p_provider_id: id!,
+            p_zone_id: guestZoneId,
+          } as never,
+        );
         if (error) throw error;
         const rows = (data ?? []) as any[];
         return rows[0] ? (await marketplaceRowsWithPackages([rows[0]]))[0] : null;
       }
-      const { data, error } = await supabase.rpc('marketplace_provider_details', args as never);
+      const { data, error } = await supabase.rpc("marketplace_provider_details", args as never);
       if (error) throw error;
       return data?.[0] ? (await marketplaceRowsWithPackages([data[0]]))[0] : null;
     },
@@ -469,17 +534,17 @@ const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 export function useGuestPublicProvider(id: string | undefined, enabled: boolean) {
   return useQuery({
     enabled: enabled && !!id,
-    queryKey: ['guest-public-provider', id],
+    queryKey: ["guest-public-provider", id],
     queryFn: async () => {
       if (!UUID.test(id!)) return null;
       const { data: zones, error } = await supabase
-        .from('zone_providers')
-        .select('zone_id')
-        .eq('provider_id', id!);
+        .from("zone_providers")
+        .select("zone_id")
+        .eq("provider_id", id!);
       if (error) throw error;
       for (const { zone_id } of zones ?? []) {
         const { data, error: cardError } = await supabase.rpc(
-          'guest_marketplace_provider_details' as never,
+          "guest_marketplace_provider_details" as never,
           { p_provider_id: id!, p_zone_id: zone_id } as never,
         );
         if (cardError) throw cardError;
@@ -501,11 +566,11 @@ export function useOnlineTutors(
   limit: number,
   { viewer, userId }: { viewer: MarketplaceViewer; userId: string | null },
 ) {
-  const audience = viewer === 'guest' ? 'guest' : 'customer';
+  const audience = viewer === "guest" ? "guest" : "customer";
   return useQuery({
     // "unknown" (roles could not be read) lets the server decide; its 42501 shows the notice.
-    enabled: viewer === 'guest' || viewer === 'customer' || viewer === 'unknown',
-    queryKey: ['online-tutors', audience, userId, limit],
+    enabled: viewer === "guest" || viewer === "customer" || viewer === "unknown",
+    queryKey: ["online-tutors", audience, userId, limit],
     retry: marketplaceSearchRetry,
     refetchInterval: customerMarketplaceRefetchInterval,
     refetchIntervalInBackground: false,
@@ -513,10 +578,10 @@ export function useOnlineTutors(
       // A request carries the client's session at call time, not React state: without one
       // the customer RPC would go out with the anon key only, so read the public list instead.
       const { data: auth } = await supabase.auth.getSession();
-      const asCustomer = audience === 'customer' && !!auth.session;
+      const asCustomer = audience === "customer" && !!auth.session;
       const { data, error } = asCustomer
-        ? await supabase.rpc('search_marketplace_providers', { p_service_mode: 'online' } as never)
-        : await supabase.rpc('guest_search_online_tutors' as never);
+        ? await supabase.rpc("search_marketplace_providers", { p_service_mode: "online" } as never)
+        : await supabase.rpc("guest_search_online_tutors" as never);
       if (error) throw error;
       return marketplaceRowsWithPackages(
         selectMarketplaceProviderRows((data ?? []) as any[], {
@@ -532,9 +597,9 @@ export function useOnlineTutors(
 export function useGuestOnlineTutor(id: string | undefined) {
   return useQuery({
     enabled: !!id,
-    queryKey: ['guest-online-tutor', id],
+    queryKey: ["guest-online-tutor", id],
     queryFn: async () => {
-      const { data, error } = await supabase.rpc('guest_search_online_tutors' as never);
+      const { data, error } = await supabase.rpc("guest_search_online_tutors" as never);
       if (error) throw error;
       const rows = selectMarketplaceProviderRows(
         ((data ?? []) as any[]).filter((row) => row.id === id),
@@ -562,34 +627,41 @@ export function useBookableServiceIds(
     enabled: enabled && !!user && !!providerId,
     // Signed-out visitors and providers get a permission error; don't retry it.
     retry: false,
-    queryKey: ['bookable-services', providerId, addressId ?? null, serviceMode],
+    queryKey: ["bookable-services", providerId, addressId ?? null, serviceMode],
     queryFn: async () => {
       const args: { p_provider_id: string; p_address_id?: string; p_service_mode?: string } = {
         p_provider_id: providerId!,
         p_service_mode: serviceMode,
       };
       if (addressId && serviceMode !== "online") args.p_address_id = addressId;
-      const { data, error } = await supabase.rpc('marketplace_provider_bookable_services', args as never);
+      const { data, error } = await supabase.rpc(
+        "marketplace_provider_bookable_services",
+        args as never,
+      );
       if (error) throw error;
-      return new Map((data ?? []).map((row) => [row.service_id, row.effective_price as number | null]));
+      return new Map(
+        (data ?? []).map((row) => [row.service_id, row.effective_price as number | null]),
+      );
     },
   });
 }
 
 export function useMarketplaceServices(categorySlug?: string | readonly string[]) {
   return useQuery({
-    queryKey: ['marketplace-services', categorySlug ?? 'all'],
+    queryKey: ["marketplace-services", categorySlug ?? "all"],
     queryFn: async () => {
       let query = supabase
-        .from('services')
-        .select('id,slug,name_en,name_ar,pricing_model,duration_min,fixed_start_time,online_allowed,category:categories!inner(slug,name_en,name_ar,is_active,online_allowed)')
-        .eq('is_active', true)
+        .from("services")
+        .select(
+          "id,slug,name_en,name_ar,pricing_model,duration_min,fixed_start_time,online_allowed,category:categories!inner(slug,name_en,name_ar,is_active,online_allowed)",
+        )
+        .eq("is_active", true)
         // A switched-off category (e.g. school tutoring at launch) offers nothing to customers.
-        .eq('category.is_active', true)
-        .is('deleted_at', null)
-        .order('name_en');
-      if (typeof categorySlug === 'string') query = query.eq('category.slug', categorySlug);
-      else if (categorySlug?.length) query = query.in('category.slug', [...categorySlug]);
+        .eq("category.is_active", true)
+        .is("deleted_at", null)
+        .order("name_en");
+      if (typeof categorySlug === "string") query = query.eq("category.slug", categorySlug);
+      else if (categorySlug?.length) query = query.in("category.slug", [...categorySlug]);
       const { data, error } = await query;
       if (error) throw error;
       return (data ?? [])
@@ -618,7 +690,7 @@ export function useAvatarUrl(raw: string | null | undefined) {
     // "sometimes shows old/broken image" glitch (Issue #4): a signed URL
     // rendered once and never refreshed will 403 after an hour with no
     // visible error, which reads as a random flicker.
-    queryKey: ['avatar-url', raw],
+    queryKey: ["avatar-url", raw],
     staleTime: 45 * 60 * 1000, // refetch a fresh signed URL after 45 min, before the 1h expiry hits
     queryFn: async () => {
       if (!raw) return null;
@@ -631,7 +703,15 @@ export function useAvatarUrl(raw: string | null | undefined) {
 }
 
 // ---------- Availability ----------
-const ACTIVE_BOOKING_STATUSES = ['pending', 'confirmed', 'on_the_way', 'arrived', 'arrival_confirmed', 'in_progress', 'completion_requested'] as const;
+const ACTIVE_BOOKING_STATUSES = [
+  "pending",
+  "confirmed",
+  "on_the_way",
+  "arrived",
+  "arrival_confirmed",
+  "in_progress",
+  "completion_requested",
+] as const;
 
 type ProviderBookingSettings = {
   /** Only booking_scheduling_settings returns it; the marketplace lookup has no row for an inactive provider. */
@@ -644,7 +724,7 @@ type ProviderBookingSettings = {
 
 async function fetchProviderBookingSettings(
   providerId: string,
-  opts?: { serviceId?: string; addressId?: string; serviceMode?: 'in_person' | 'online' },
+  opts?: { serviceId?: string; addressId?: string; serviceMode?: "in_person" | "online" },
 ): Promise<ProviderBookingSettings | null> {
   const args: {
     p_provider_id: string;
@@ -657,7 +737,7 @@ async function fetchProviderBookingSettings(
   if (opts?.serviceId) args.p_service_id = opts.serviceId;
   if (opts?.addressId) args.p_address_id = opts.addressId;
   if (opts?.serviceMode) args.p_service_mode = opts.serviceMode;
-  const { data, error } = await supabase.rpc('marketplace_provider_booking_settings', args);
+  const { data, error } = await supabase.rpc("marketplace_provider_booking_settings", args);
   if (error) throw error;
   return data?.[0] ?? null;
 }
@@ -667,8 +747,12 @@ async function fetchProviderBookingSettings(
  * Only that booking's customer or provider may read them, and they do not depend on the
  * provider still passing today's marketplace checks, so a reschedule still finds slots.
  */
-async function fetchBookingSchedulingSettings(bookingId: string): Promise<ProviderBookingSettings | null> {
-  const { data, error } = await supabase.rpc('booking_scheduling_settings', { p_booking_id: bookingId });
+async function fetchBookingSchedulingSettings(
+  bookingId: string,
+): Promise<ProviderBookingSettings | null> {
+  const { data, error } = await supabase.rpc("booking_scheduling_settings", {
+    p_booking_id: bookingId,
+  });
   if (error) throw error;
   return data?.[0] ?? null;
 }
@@ -676,25 +760,34 @@ async function fetchBookingSchedulingSettings(bookingId: string): Promise<Provid
 export function useBookingSchedulingSettings(bookingId: string | undefined) {
   return useQuery({
     enabled: !!bookingId,
-    queryKey: ['booking-scheduling-settings', bookingId],
+    queryKey: ["booking-scheduling-settings", bookingId],
     queryFn: async () => fetchBookingSchedulingSettings(bookingId!),
   });
 }
 
 export function useProviderBookingSettings(
   providerId: string | undefined,
-  opts?: { serviceId?: string | null; addressId?: string | null; serviceMode?: 'in_person' | 'online' },
+  opts?: {
+    serviceId?: string | null;
+    addressId?: string | null;
+    serviceMode?: "in_person" | "online";
+  },
 ) {
   // Signed-in only: the RPC refuses guests (401), so a guest page does not call it.
   const { user } = useAuth();
   return useQuery({
     enabled: !!user && !!providerId,
-    queryKey: ['provider-booking-settings', providerId, opts?.serviceId ?? null, opts?.addressId ?? null, ...(opts?.serviceMode ? [opts.serviceMode] : [])],
-    queryFn: async () => fetchProviderBookingSettings(providerId!, {
-      serviceId: opts?.serviceId ?? undefined,
-      addressId: opts?.addressId ?? undefined,
+    queryKey: providerBookingSettingsQueryKey(providerId!, {
+      serviceId: opts?.serviceId,
+      addressId: opts?.addressId,
       serviceMode: opts?.serviceMode,
     }),
+    queryFn: async () =>
+      fetchProviderBookingSettings(providerId!, {
+        serviceId: opts?.serviceId ?? undefined,
+        addressId: opts?.addressId ?? undefined,
+        serviceMode: opts?.serviceMode,
+      }),
   });
 }
 
@@ -718,46 +811,91 @@ export function useAvailableSlots(
   providerId: string | undefined,
   date: Date | null,
   slotMinutes = 120,
-  opts?: { serviceId?: string | null; addressId?: string | null; serviceMode?: 'in_person' | 'online'; cairoTime?: boolean; fixedStartTime?: string | null; includeUnavailable?: boolean; rescheduleBookingId?: string | null; noticePolicy?: SlotNoticePolicy },
+  opts?: {
+    serviceId?: string | null;
+    addressId?: string | null;
+    serviceMode?: "in_person" | "online";
+    cairoTime?: boolean;
+    fixedStartTime?: string | null;
+    includeUnavailable?: boolean;
+    rescheduleBookingId?: string | null;
+    noticePolicy?: SlotNoticePolicy;
+  },
 ) {
+  const queryClient = useQueryClient();
+  const settingsOpts = {
+    serviceId: opts?.serviceId,
+    addressId: opts?.addressId,
+    serviceMode: opts?.serviceMode,
+  };
   return useQuery({
     enabled: !!providerId && !!date,
-    queryKey: ['available-slots', providerId, date?.toDateString(), slotMinutes, opts?.serviceId ?? null, opts?.addressId ?? null, opts?.serviceMode ?? 'in_person', opts?.cairoTime ?? false, opts?.fixedStartTime ?? null, ...(opts?.includeUnavailable ? ['include-unavailable'] : []), ...(opts?.rescheduleBookingId ? ['reschedule', opts.rescheduleBookingId] : []), ...(opts?.noticePolicy === 'reschedule' ? ['notice', 'reschedule'] : [])],
+    queryKey: [
+      "available-slots",
+      providerId,
+      date?.toDateString(),
+      slotMinutes,
+      opts?.serviceId ?? null,
+      opts?.addressId ?? null,
+      opts?.serviceMode ?? "in_person",
+      opts?.cairoTime ?? false,
+      opts?.fixedStartTime ?? null,
+      ...(opts?.includeUnavailable ? ["include-unavailable"] : []),
+      ...(opts?.rescheduleBookingId ? ["reschedule", opts.rescheduleBookingId] : []),
+      ...(opts?.noticePolicy === "reschedule" ? ["notice", "reschedule"] : []),
+    ],
     queryFn: async () => {
       const d = date!;
       const cairoWallSlots = !!opts?.cairoTime;
       const { dateStr, weekday } = slotLookupCalendar(d, cairoWallSlots);
-      const dayStart = new Date(d); dayStart.setHours(0, 0, 0, 0);
-      const dayEnd = new Date(d); dayEnd.setHours(23, 59, 59, 999);
+      const dayStart = new Date(d);
+      dayStart.setHours(0, 0, 0, 0);
+      const dayEnd = new Date(d);
+      dayEnd.setHours(23, 59, 59, 999);
       const atTime = slotClock(d, !!opts?.cairoTime);
-      const queryStart = opts?.cairoTime ? atTime(0,0) : dayStart;
-      const queryEnd = opts?.cairoTime ? new Date(+atTime(24,0)-1) : dayEnd;
+      const queryStart = opts?.cairoTime ? atTime(0, 0) : dayStart;
+      const queryEnd = opts?.cairoTime ? new Date(+atTime(24, 0) - 1) : dayEnd;
       // A fixed start that runs past midnight (elder care 18:00-06:00) also needs the
       // next day's hours, blocks and bookings, like check_booking_slot.
       const nightEnd = overnightEnd(opts?.fixedStartTime, slotMinutes);
-      const nextDay = new Date(d); nextDay.setDate(nextDay.getDate() + 1);
+      const nextDay = new Date(d);
+      nextDay.setDate(nextDay.getDate() + 1);
       const nextCal = slotLookupCalendar(nextDay, cairoWallSlots);
       const atTimeNext = slotClock(nextDay, !!opts?.cairoTime);
       const busyTo = nightEnd ? new Date(+atTimeNext(24, 0) - 1) : queryEnd;
 
       const rescheduleBookingId = opts?.rescheduleBookingId ?? null;
-      const noticePolicy: SlotNoticePolicy = opts?.noticePolicy ?? 'create';
+      const noticePolicy: SlotNoticePolicy = opts?.noticePolicy ?? "create";
       const provider = rescheduleBookingId
         ? await fetchBookingSchedulingSettings(rescheduleBookingId)
-        : await fetchProviderBookingSettings(providerId!, {
-            serviceId: opts?.serviceId ?? undefined,
-            addressId: opts?.addressId ?? undefined,
-            serviceMode: opts?.serviceMode ?? 'in_person',
-          });
+        : await ensureProviderBookingSettings(queryClient, providerId!, settingsOpts, (id, o) =>
+            fetchProviderBookingSettings(id, {
+              serviceId: o?.serviceId ?? undefined,
+              addressId: o?.addressId ?? undefined,
+              serviceMode: o?.serviceMode ?? "in_person",
+            }),
+          );
       // check_booking_slot refuses every time for an inactive provider.
       if (!provider || provider.is_active === false) return [];
 
       const [rulesRes, vacRes, excRes, bookingsRes, expiryRes] = await Promise.all([
-        supabase.from('availability_rules').select('start_time, end_time').eq('provider_id', providerId!).eq('weekday', weekday),
-        supabase.from('provider_vacations').select('start_date, end_date').eq('provider_id', providerId!).lte('start_date', dateStr).gte('end_date', dateStr),
-        supabase.from('availability_exceptions').select('start_time, end_time, is_blocked, date, end_date').eq('provider_id', providerId!)
-          .lte('date', nightEnd ? nextCal.dateStr : dateStr),
-        supabase.rpc('provider_busy_ranges', {
+        supabase
+          .from("availability_rules")
+          .select("start_time, end_time")
+          .eq("provider_id", providerId!)
+          .eq("weekday", weekday),
+        supabase
+          .from("provider_vacations")
+          .select("start_date, end_date")
+          .eq("provider_id", providerId!)
+          .lte("start_date", dateStr)
+          .gte("end_date", dateStr),
+        supabase
+          .from("availability_exceptions")
+          .select("start_time, end_time, is_blocked, date, end_date")
+          .eq("provider_id", providerId!)
+          .lte("date", nightEnd ? nextCal.dateStr : dateStr),
+        supabase.rpc("provider_busy_ranges", {
           p_provider_id: providerId!,
           p_from: queryStart.toISOString(),
           p_to: busyTo.toISOString(),
@@ -765,16 +903,28 @@ export function useAvailableSlots(
           ...(rescheduleBookingId ? { p_exclude_booking_id: rescheduleBookingId } : {}),
         }),
         // The creation floor applies to new bookings only.
-        noticePolicy === 'create'
-          ? supabase.from('settings').select('value').eq('key', 'booking_expiry').maybeSingle()
+        noticePolicy === "create"
+          ? supabase.from("settings").select("value").eq("key", "booking_expiry").maybeSingle()
           : Promise.resolve({ data: null, error: null }),
       ]);
       const [nextRulesRes, nextVacRes] = nightEnd
         ? await Promise.all([
-            supabase.from('availability_rules').select('start_time, end_time').eq('provider_id', providerId!).eq('weekday', nextCal.weekday),
-            supabase.from('provider_vacations').select('start_date, end_date').eq('provider_id', providerId!).lte('start_date', nextCal.dateStr).gte('end_date', nextCal.dateStr),
+            supabase
+              .from("availability_rules")
+              .select("start_time, end_time")
+              .eq("provider_id", providerId!)
+              .eq("weekday", nextCal.weekday),
+            supabase
+              .from("provider_vacations")
+              .select("start_date, end_date")
+              .eq("provider_id", providerId!)
+              .lte("start_date", nextCal.dateStr)
+              .gte("end_date", nextCal.dateStr),
           ])
-        : [{ data: [], error: null }, { data: [], error: null }];
+        : [
+            { data: [], error: null },
+            { data: [], error: null },
+          ];
       if (nextRulesRes.error) throw nextRulesRes.error;
       if (nextVacRes.error) throw nextVacRes.error;
       if (rulesRes.error) throw rulesRes.error;
@@ -788,7 +938,9 @@ export function useAvailableSlots(
       if ((vacRes.data ?? []).length > 0) return [];
 
       const blockedOn = (day: string) =>
-        (excRes.data ?? []).filter((e: any) => e.is_blocked && e.date <= day && (e.end_date ?? e.date) >= day);
+        (excRes.data ?? []).filter(
+          (e: any) => e.is_blocked && e.date <= day && (e.end_date ?? e.date) >= day,
+        );
       const exceptions = blockedOn(dateStr);
       // A full-day exception (no start/end time) blocks the whole date.
       if (exceptions.some((e: any) => !e.start_time || !e.end_time)) return [];
@@ -796,7 +948,8 @@ export function useAvailableSlots(
       const now = new Date();
       const expiry = parseBookingExpirySettings(expiryRes.data?.value);
       const earliestAllowed = new Date(
-        now.getTime() + slotMinNoticeHours(noticePolicy, provider.min_notice_hours, expiry) * 3600000,
+        now.getTime() +
+          slotMinNoticeHours(noticePolicy, provider.min_notice_hours, expiry) * 3600000,
       );
       const latestAllowed = new Date(now.getTime() + provider.max_advance_days * 86400000);
       const bufferMs = provider.buffer_minutes * 60000;
@@ -842,25 +995,28 @@ export function useAvailableSlots(
 // ---------- Bookings ----------
 export function useMyBookings(opts?: { serviceMode?: "in_person" | "online" }) {
   return useQuery({
-    queryKey: ['my-bookings', opts?.serviceMode ?? "all"],
+    queryKey: ["my-bookings", opts?.serviceMode ?? "all"],
     queryFn: async () => {
-      const { data: { session } } = await supabase.auth.getSession();
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
       const user = session?.user;
       if (!user) return [];
       let query = supabase
-        .from('bookings')
+        .from("bookings")
         .select(`*, service:services(*)`)
-        .eq('customer_id', user.id);
+        .eq("customer_id", user.id);
       if (opts?.serviceMode) {
-        query = query.eq('service_mode', opts.serviceMode);
+        query = query.eq("service_mode", opts.serviceMode);
       }
-      const { data, error } = await query.order('start_at', { ascending: false });
+      const { data, error } = await query.order("start_at", { ascending: false });
       if (error) throw error;
       // One booking per provider is enough to look its card up; a failed lookup
       // leaves that card empty instead of failing the whole list.
       const bookingByProvider = new Map<string, string>();
       for (const booking of data ?? []) {
-        if (!bookingByProvider.has(booking.provider_id)) bookingByProvider.set(booking.provider_id, booking.id);
+        if (!bookingByProvider.has(booking.provider_id))
+          bookingByProvider.set(booking.provider_id, booking.id);
       }
       const providers = new Map(
         await Promise.all(
@@ -870,7 +1026,10 @@ export function useMyBookings(opts?: { serviceMode?: "in_person" | "online" }) {
           ),
         ),
       );
-      return (data ?? []).map((booking) => ({ ...booking, provider: providers.get(booking.provider_id) ?? null }));
+      return (data ?? []).map((booking) => ({
+        ...booking,
+        provider: providers.get(booking.provider_id) ?? null,
+      }));
     },
   });
 }
@@ -878,14 +1037,14 @@ export function useMyBookings(opts?: { serviceMode?: "in_person" | "online" }) {
 export function useBooking(id: string | undefined) {
   return useQuery({
     enabled: !!id,
-    queryKey: ['booking', id],
+    queryKey: ["booking", id],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('bookings')
+        .from("bookings")
         .select(
           `*, service:services(*, category:categories(slug)), location:booking_locations(*), elder:booking_elders(*), customer:profiles!bookings_customer_id_fkey(full_name, avatar_url)`,
         )
-        .eq('id', id!)
+        .eq("id", id!)
         .maybeSingle();
       if (error) throw error;
       if (!data) return null;
@@ -908,21 +1067,19 @@ export function useBooking(id: string | undefined) {
   });
 }
 
-
-
 // ---------- Rescheduling ----------
-export type RescheduleAction = 'accept' | 'reject' | 'counter';
+export type RescheduleAction = "accept" | "reject" | "counter";
 
 export function useRescheduleRequests(bookingId: string | undefined) {
   return useQuery({
     enabled: !!bookingId,
-    queryKey: ['reschedule-requests', bookingId],
+    queryKey: ["reschedule-requests", bookingId],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('booking_reschedule_requests')
-        .select('*')
-        .eq('booking_id', bookingId!)
-        .order('requested_at', { ascending: true });
+        .from("booking_reschedule_requests")
+        .select("*")
+        .eq("booking_id", bookingId!)
+        .order("requested_at", { ascending: true });
       if (error) throw error;
       return data ?? [];
     },
@@ -930,22 +1087,27 @@ export function useRescheduleRequests(bookingId: string | undefined) {
 }
 
 function invalidateRescheduleQueries(qc: ReturnType<typeof useQueryClient>, bookingId: string) {
-  qc.invalidateQueries({ queryKey: ['reschedule-requests', bookingId] });
-  qc.invalidateQueries({ queryKey: ['booking', bookingId] });
-  qc.invalidateQueries({ queryKey: ['provider-booking', bookingId] });
-  qc.invalidateQueries({ queryKey: ['my-bookings'] });
-  qc.invalidateQueries({ queryKey: ['provider-bookings'] });
+  qc.invalidateQueries({ queryKey: ["reschedule-requests", bookingId] });
+  qc.invalidateQueries({ queryKey: ["booking", bookingId] });
+  qc.invalidateQueries({ queryKey: ["provider-booking", bookingId] });
+  qc.invalidateQueries({ queryKey: ["my-bookings"] });
+  qc.invalidateQueries({ queryKey: ["provider-bookings"] });
 }
 
 export function useRequestReschedule() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (input: { bookingId: string; proposedStart: string; proposedEnd: string; reason?: string }) => {
-      const { data, error } = await supabase.rpc('request_reschedule', {
+    mutationFn: async (input: {
+      bookingId: string;
+      proposedStart: string;
+      proposedEnd: string;
+      reason?: string;
+    }) => {
+      const { data, error } = await supabase.rpc("request_reschedule", {
         p_booking_id: input.bookingId,
         p_proposed_start: input.proposedStart,
         p_proposed_end: input.proposedEnd,
-        p_reason: input.reason ?? '',
+        p_reason: input.reason ?? "",
       });
       if (error) throw error;
       return data;
@@ -958,9 +1120,14 @@ export function useRespondReschedule() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (input: {
-      requestId: string; bookingId: string; action: RescheduleAction; reason?: string; counterStart?: string; counterEnd?: string;
+      requestId: string;
+      bookingId: string;
+      action: RescheduleAction;
+      reason?: string;
+      counterStart?: string;
+      counterEnd?: string;
     }) => {
-      const { data, error } = await supabase.rpc('respond_reschedule', {
+      const { data, error } = await supabase.rpc("respond_reschedule", {
         p_request_id: input.requestId,
         p_action: input.action,
         p_reason: input.reason,
@@ -978,7 +1145,9 @@ export function useCancelRescheduleRequest() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (input: { requestId: string; bookingId: string }) => {
-      const { error } = await supabase.rpc('cancel_reschedule_request', { p_request_id: input.requestId });
+      const { error } = await supabase.rpc("cancel_reschedule_request", {
+        p_request_id: input.requestId,
+      });
       if (error) throw error;
     },
     onSuccess: (_d, vars) => invalidateRescheduleQueries(qc, vars.bookingId),
@@ -995,7 +1164,7 @@ export type CreateBookingInput = {
   family_member_id?: string | null;
   notes?: string | null;
   promo_code_id?: string | null;
-  requirement_selections?: Tables['bookings']['Insert']['requirement_selections'];
+  requirement_selections?: Tables["bookings"]["Insert"]["requirement_selections"];
   teaching_capability_id?: string | null;
   teaching_subject_code?: string | null;
   teaching_curriculum_code?: string | null;
@@ -1005,10 +1174,10 @@ export type CreateBookingInput = {
   /** Babysitting: every chosen child (the first is also family_member_id). */
   children?: string[] | null;
   babysitting_details?: unknown;
-  elder_care_details?: Tables['bookings']['Insert']['elder_care_details'];
+  elder_care_details?: Tables["bookings"]["Insert"]["elder_care_details"];
 };
 
-export type CreateBookingResult = Tables['bookings']['Row'] & {
+export type CreateBookingResult = Tables["bookings"]["Row"] & {
   idempotent_replay: boolean;
   created: boolean;
   fetch_degraded?: boolean;
@@ -1035,7 +1204,9 @@ export function buildCreateBookingRpcArgs(input: CreateBookingInput) {
     p_service_mode: input.service_mode ?? "in_person",
     // Same arguments as the mobile app: sent only for babysitting bookings.
     ...(input.children?.length ? { p_children: input.children } : {}),
-    ...(input.babysitting_details ? { p_babysitting_details: input.babysitting_details as never } : {}),
+    ...(input.babysitting_details
+      ? { p_babysitting_details: input.babysitting_details as never }
+      : {}),
     ...(input.elder_care_details !== undefined
       ? { p_elder_care_details: input.elder_care_details as never }
       : {}),
@@ -1046,21 +1217,28 @@ export function useCreateBooking() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (input: CreateBookingInput): Promise<CreateBookingResult> => {
-      const { data: { session } } = await supabase.auth.getSession();
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
       if (!session?.user) {
-        throw new Error('auth required');
+        throw new Error("auth required");
       }
-      const { data, error } = await supabase.rpc('create_booking', buildCreateBookingRpcArgs(input) as never);
+      const { data, error } = await supabase.rpc(
+        "create_booking",
+        buildCreateBookingRpcArgs(input) as never,
+      );
       if (error) {
         throw mapBookingRpcError(error);
       }
       const payload = data as { booking_id: string; created: boolean; idempotent_replay: boolean };
-      return completeCreateBookingResult(payload, createBookingFetcher(supabase), { retryDelayMs: 250 });
+      return completeCreateBookingResult(payload, createBookingFetcher(supabase), {
+        retryDelayMs: 250,
+      });
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['my-bookings'] });
+      qc.invalidateQueries({ queryKey: ["my-bookings"] });
       // Unpaid fees were attached to this booking.
-      qc.invalidateQueries({ queryKey: ['customer-fee-debts'] });
+      qc.invalidateQueries({ queryKey: ["customer-fee-debts"] });
     },
   });
 }
@@ -1075,24 +1253,27 @@ export function useUpdateBookingStatus() {
       noShowParty,
     }: {
       id: string;
-      status: Tables['bookings']['Row']['status'];
+      status: Tables["bookings"]["Row"]["status"];
       reason?: string;
-      noShowParty?: 'customer' | 'provider';
+      noShowParty?: "customer" | "provider";
     }) => {
       const patch: Record<string, unknown> = { status };
-      if (status === 'cancelled' && reason) patch.cancellation_reason = reason;
-      if (status === 'no_show') {
+      if (status === "cancelled" && reason) patch.cancellation_reason = reason;
+      if (status === "no_show") {
         patch.no_show_party = noShowParty;
         if (reason) patch.no_show_reason = reason;
       }
-      if (status === 'disputed' && reason) patch.dispute_reason = reason;
-      const { error } = await supabase.from('bookings').update(patch as any).eq('id', id);
+      if (status === "disputed" && reason) patch.dispute_reason = reason;
+      const { error } = await supabase
+        .from("bookings")
+        .update(patch as any)
+        .eq("id", id);
       if (error) throw error;
     },
     onSuccess: (_d, vars) => {
-      qc.invalidateQueries({ queryKey: ['my-bookings'] });
-      qc.invalidateQueries({ queryKey: ['booking', vars.id] });
-      qc.invalidateQueries({ queryKey: ['payment', vars.id] });
+      qc.invalidateQueries({ queryKey: ["my-bookings"] });
+      qc.invalidateQueries({ queryKey: ["booking", vars.id] });
+      qc.invalidateQueries({ queryKey: ["payment", vars.id] });
     },
   });
 }
@@ -1100,20 +1281,24 @@ export function useUpdateBookingStatus() {
 // ---------- Favorites ----------
 export function useFavorites() {
   return useQuery({
-    queryKey: ['favorites'],
+    queryKey: ["favorites"],
     queryFn: async () => {
-      const { data: { session } } = await supabase.auth.getSession();
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
       const user = session?.user;
       if (!user) return [];
       const { data, error } = await supabase
-        .from('favorites')
-        .select('provider_id')
-        .eq('user_id', user.id);
+        .from("favorites")
+        .select("provider_id")
+        .eq("user_id", user.id);
       if (error) throw error;
-      const rows = await Promise.all((data ?? []).map(async (favorite) => ({
-        provider_id: favorite.provider_id,
-        provider: await safeProviderDetails(favorite.provider_id),
-      })));
+      const rows = await Promise.all(
+        (data ?? []).map(async (favorite) => ({
+          provider_id: favorite.provider_id,
+          provider: await safeProviderDetails(favorite.provider_id),
+        })),
+      );
       return rows.filter((favorite) => favorite.provider !== null);
     },
   });
@@ -1123,24 +1308,28 @@ export function useToggleFavorite() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ providerId, on }: { providerId: string; on: boolean }) => {
-      const { data: { session } } = await supabase.auth.getSession();
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
       const user = session?.user;
-      if (!user) throw new Error('auth required');
+      if (!user) throw new Error("auth required");
       if (on) {
-        const { error } = await supabase.from('favorites').insert({ user_id: user.id, provider_id: providerId });
-        if (error && (error as any).code !== '23505') throw error;
+        const { error } = await supabase
+          .from("favorites")
+          .insert({ user_id: user.id, provider_id: providerId });
+        if (error && (error as any).code !== "23505") throw error;
       } else {
         const { error } = await supabase
-          .from('favorites')
+          .from("favorites")
           .delete()
-          .eq('user_id', user.id)
-          .eq('provider_id', providerId);
+          .eq("user_id", user.id)
+          .eq("provider_id", providerId);
         if (error) throw error;
       }
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['favorites'] });
-      qc.invalidateQueries({ queryKey: ['favorite-ids'] });
+      qc.invalidateQueries({ queryKey: ["favorites"] });
+      qc.invalidateQueries({ queryKey: ["favorite-ids"] });
     },
   });
 }
@@ -1150,12 +1339,12 @@ export function useNotifications(opts?: { enabled?: boolean; refetchInterval?: n
   return useQuery({
     enabled: opts?.enabled ?? true,
     refetchInterval: opts?.refetchInterval,
-    queryKey: ['notifications'],
+    queryKey: ["notifications"],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('notifications')
-        .select('*')
-        .order('created_at', { ascending: false })
+        .from("notifications")
+        .select("*")
+        .order("created_at", { ascending: false })
         .limit(50);
       if (error) throw error;
       return data ?? [];
@@ -1168,12 +1357,12 @@ export function useUnreadNotificationCount(opts?: { enabled?: boolean; refetchIn
   return useQuery({
     enabled: opts?.enabled ?? true,
     refetchInterval: opts?.refetchInterval,
-    queryKey: ['notifications', 'unread-count'],
+    queryKey: ["notifications", "unread-count"],
     queryFn: async () => {
       const { count, error } = await supabase
-        .from('notifications')
-        .select('*', { count: 'exact', head: true })
-        .is('read_at', null);
+        .from("notifications")
+        .select("*", { count: "exact", head: true })
+        .is("read_at", null);
       if (error) throw error;
       return count ?? 0;
     },
@@ -1185,14 +1374,14 @@ export function useAddresses() {
   const { user } = useAuth();
   return useQuery({
     enabled: !!user,
-    queryKey: user ? addressesQueryKey(user.id) : [ADDRESSES_QUERY_ROOT, 'anonymous'],
+    queryKey: user ? addressesQueryKey(user.id) : [ADDRESSES_QUERY_ROOT, "anonymous"],
     queryFn: async () => {
       if (!user) return [];
       const { data, error } = await supabase
-        .from('addresses')
-        .select('*')
-        .eq('user_id', user.id)
-        .order('created_at');
+        .from("addresses")
+        .select("*")
+        .eq("user_id", user.id)
+        .order("created_at");
       if (error) throw error;
       return data ?? [];
     },
@@ -1204,12 +1393,12 @@ export function useAddresses() {
 // hardcoding contact details in application code.
 export function useSupportContact() {
   return useQuery({
-    queryKey: ['support-contact'],
+    queryKey: ["support-contact"],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('settings')
-        .select('value')
-        .eq('key', 'support_contact')
+        .from("settings")
+        .select("value")
+        .eq("key", "support_contact")
         .maybeSingle();
       if (error) throw error;
       return (data?.value as { phone?: string; whatsapp?: string; note?: string } | null) ?? null;
@@ -1221,13 +1410,13 @@ export function useSupportContact() {
 export function useProviderReviews(providerId: string | undefined) {
   return useQuery({
     enabled: !!providerId,
-    queryKey: ['reviews', providerId],
+    queryKey: ["reviews", providerId],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('reviews')
-        .select('id, rating, comment, created_at')
-        .eq('provider_id', providerId!)
-        .order('created_at', { ascending: false })
+        .from("reviews")
+        .select("id, rating, comment, created_at")
+        .eq("provider_id", providerId!)
+        .order("created_at", { ascending: false })
         .limit(20);
       if (error) throw error;
       return data ?? [];
@@ -1241,12 +1430,12 @@ export function useProviderReviews(providerId: string | undefined) {
 export function useBookingReview(bookingId: string | undefined) {
   return useQuery({
     enabled: !!bookingId,
-    queryKey: ['booking-review', bookingId],
+    queryKey: ["booking-review", bookingId],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('reviews')
-        .select('*')
-        .eq('booking_id', bookingId!)
+        .from("reviews")
+        .select("*")
+        .eq("booking_id", bookingId!)
         .maybeSingle();
       if (error) throw error;
       return data;
@@ -1257,14 +1446,21 @@ export function useBookingReview(bookingId: string | undefined) {
 export function useSubmitReview() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (input: { bookingId: string; providerId: string; rating: number; comment?: string }) => {
+    mutationFn: async (input: {
+      bookingId: string;
+      providerId: string;
+      rating: number;
+      comment?: string;
+    }) => {
       // The trg_reviews_block_abuse trigger is the authority; this answers before sending.
-      if (containsAbusiveLanguage(input.comment ?? '')) throw new Error('abusive_language');
-      const { data: { session } } = await supabase.auth.getSession();
+      if (containsAbusiveLanguage(input.comment ?? "")) throw new Error("abusive_language");
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
       const user = session?.user;
-      if (!user) throw new Error('auth required');
+      if (!user) throw new Error("auth required");
       const { data, error } = await supabase
-        .from('reviews')
+        .from("reviews")
         .insert({
           booking_id: input.bookingId,
           provider_id: input.providerId,
@@ -1274,29 +1470,33 @@ export function useSubmitReview() {
         })
         .select()
         .single();
-      if (error?.message?.includes('abusive_language')) throw new Error('abusive_language');
+      if (error?.message?.includes("abusive_language")) throw new Error("abusive_language");
       if (error) throw error;
       return data;
     },
     onSuccess: (_data, vars) => {
-      qc.invalidateQueries({ queryKey: ['booking-review', vars.bookingId] });
+      qc.invalidateQueries({ queryKey: ["booking-review", vars.bookingId] });
     },
   });
 }
 
 // ---------- Provider services (for booking) ----------
-export function useFixedPackageRate(providerId: string, serviceId: string | undefined, addressId?: string | null) {
+export function useFixedPackageRate(
+  providerId: string,
+  serviceId: string | undefined,
+  addressId?: string | null,
+) {
   return useQuery({
     enabled: !!serviceId,
-    queryKey: ['fixed-package-rate', providerId, serviceId, addressId],
+    queryKey: ["fixed-package-rate", providerId, serviceId, addressId],
     retry: marketplaceSearchRetry,
     queryFn: async () => {
-      const { data, error } = await supabase.rpc('search_marketplace_providers', {
+      const { data, error } = await supabase.rpc("search_marketplace_providers", {
         p_service_id: serviceId!,
         ...(addressId ? { p_address_id: addressId } : {}),
       });
       if (error) throw error;
-      const row = data?.find(row => row.id === providerId);
+      const row = data?.find((row) => row.id === providerId);
       return row ? Number(row.hourly_rate) : null;
     },
   });
@@ -1308,17 +1508,19 @@ export function useProviderServicePreparationNotes(
 ) {
   return useQuery({
     enabled: !!providerId && !!serviceId,
-    queryKey: ['provider-service-preparation-notes', providerId, serviceId],
+    queryKey: ["provider-service-preparation-notes", providerId, serviceId],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('provider_services')
-        .select('id, preparation_notes')
-        .eq('provider_id', providerId!)
-        .eq('service_id', serviceId!)
-        .eq('status', 'approved')
+        .from("provider_services")
+        .select("id, preparation_notes")
+        .eq("provider_id", providerId!)
+        .eq("service_id", serviceId!)
+        .eq("status", "approved")
         .maybeSingle();
       if (error) throw error;
-      return data?.preparation_notes ? { id: data.id as string, notes: data.preparation_notes } : null;
+      return data?.preparation_notes
+        ? { id: data.id as string, notes: data.preparation_notes }
+        : null;
     },
   });
 }
@@ -1326,18 +1528,22 @@ export function useProviderServicePreparationNotes(
 export function useProviderServices(providerId: string | undefined) {
   return useQuery({
     enabled: !!providerId,
-    queryKey: ['provider-services', providerId],
+    queryKey: ["provider-services", providerId],
     queryFn: async () => {
       // `!inner` on the services join is required for `.eq('service.is_active', ...)`
       // below to actually filter — a plain left-embed ignores nested-column
       // filters. An inactive service must never be selectable for a new
       // booking, even if the provider's own offering of it is still approved.
-      const { data, error } = await (supabase
-        .from('provider_services')
-        .select('id, price_override, preparation_notes, status, service:services!inner(*, category:categories(slug, name_en, name_ar))') as any)
-        .eq('provider_id', providerId!)
-        .eq('status', 'approved')
-        .eq('service.is_active', true);
+      const { data, error } = await (
+        supabase
+          .from("provider_services")
+          .select(
+            "id, price_override, preparation_notes, status, service:services!inner(*, category:categories(slug, name_en, name_ar))",
+          ) as any
+      )
+        .eq("provider_id", providerId!)
+        .eq("status", "approved")
+        .eq("service.is_active", true);
       if (error) throw error;
       return (data ?? []) as any[];
     },
@@ -1350,14 +1556,14 @@ export function useMarkNotificationRead() {
   return useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase
-        .from('notifications')
+        .from("notifications")
         .update({ read_at: new Date().toISOString() })
-        .eq('id', id);
+        .eq("id", id);
       if (error) throw error;
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['notifications'] });
-      qc.invalidateQueries({ queryKey: ['pro-notifications'] });
+      qc.invalidateQueries({ queryKey: ["notifications"] });
+      qc.invalidateQueries({ queryKey: ["pro-notifications"] });
     },
   });
 }
@@ -1367,14 +1573,14 @@ export function useMarkAllNotificationsRead() {
   return useMutation({
     mutationFn: async () => {
       const { error } = await supabase
-        .from('notifications')
+        .from("notifications")
         .update({ read_at: new Date().toISOString() })
-        .is('read_at', null);
+        .is("read_at", null);
       if (error) throw error;
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['notifications'] });
-      qc.invalidateQueries({ queryKey: ['pro-notifications'] });
+      qc.invalidateQueries({ queryKey: ["notifications"] });
+      qc.invalidateQueries({ queryKey: ["pro-notifications"] });
     },
   });
 }
@@ -1393,7 +1599,7 @@ export type NotificationPreferences = {
   provider_email: boolean;
 };
 
-const DEFAULT_NOTIFICATION_PREFERENCES: Omit<NotificationPreferences, 'user_id'> = {
+const DEFAULT_NOTIFICATION_PREFERENCES: Omit<NotificationPreferences, "user_id"> = {
   booking_push: true,
   chat_push: true,
   reminder_push: true,
@@ -1407,18 +1613,23 @@ const DEFAULT_NOTIFICATION_PREFERENCES: Omit<NotificationPreferences, 'user_id'>
 
 export function useNotificationPreferences() {
   return useQuery({
-    queryKey: ['notification-preferences'],
+    queryKey: ["notification-preferences"],
     queryFn: async () => {
-      const { data: { session } } = await supabase.auth.getSession();
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
       const user = session?.user;
       if (!user) return null;
       const { data, error } = await supabase
-        .from('notification_preferences')
-        .select('*')
-        .eq('user_id', user.id)
+        .from("notification_preferences")
+        .select("*")
+        .eq("user_id", user.id)
         .maybeSingle();
       if (error) throw error;
-      return (data ?? { user_id: user.id, ...DEFAULT_NOTIFICATION_PREFERENCES }) as NotificationPreferences;
+      return (data ?? {
+        user_id: user.id,
+        ...DEFAULT_NOTIFICATION_PREFERENCES,
+      }) as NotificationPreferences;
     },
   });
 }
@@ -1426,29 +1637,31 @@ export function useNotificationPreferences() {
 export function useUpdateNotificationPreferences() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (patch: Partial<Omit<NotificationPreferences, 'user_id'>>) => {
-      const { data: { session } } = await supabase.auth.getSession();
+    mutationFn: async (patch: Partial<Omit<NotificationPreferences, "user_id">>) => {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
       const user = session?.user;
-      if (!user) throw new Error('auth required');
+      if (!user) throw new Error("auth required");
       const { error } = await supabase
-        .from('notification_preferences')
-        .upsert({ user_id: user.id, ...patch }, { onConflict: 'user_id' });
+        .from("notification_preferences")
+        .upsert({ user_id: user.id, ...patch }, { onConflict: "user_id" });
       if (error) throw error;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['notification-preferences'] }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["notification-preferences"] }),
   });
 }
 
 // ---------- Push subscriptions ----------
 export function useMyPushSubscriptions() {
   return useQuery({
-    queryKey: ['push-subscriptions'],
+    queryKey: ["push-subscriptions"],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('push_subscriptions')
-        .select('id, device_label, created_at, last_seen_at, revoked_at')
-        .is('revoked_at', null)
-        .order('last_seen_at', { ascending: false });
+        .from("push_subscriptions")
+        .select("id, device_label, created_at, last_seen_at, revoked_at")
+        .is("revoked_at", null)
+        .order("last_seen_at", { ascending: false });
       if (error) throw error;
       return data ?? [];
     },
@@ -1458,8 +1671,13 @@ export function useMyPushSubscriptions() {
 export function useRegisterPushSubscription() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (input: { endpoint: string; p256dh: string; authKey: string; deviceLabel?: string }) => {
-      const { error } = await supabase.rpc('register_push_subscription', {
+    mutationFn: async (input: {
+      endpoint: string;
+      p256dh: string;
+      authKey: string;
+      deviceLabel?: string;
+    }) => {
+      const { error } = await supabase.rpc("register_push_subscription", {
         p_endpoint: input.endpoint,
         p_p256dh: input.p256dh,
         p_auth_key: input.authKey,
@@ -1467,7 +1685,7 @@ export function useRegisterPushSubscription() {
       });
       if (error) throw error;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['push-subscriptions'] }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["push-subscriptions"] }),
   });
 }
 
@@ -1475,10 +1693,10 @@ export function useRevokePushSubscriptionByEndpoint() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (endpoint: string) => {
-      const { error } = await supabase.rpc('revoke_push_subscription', { p_endpoint: endpoint });
+      const { error } = await supabase.rpc("revoke_push_subscription", { p_endpoint: endpoint });
       if (error) throw error;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['push-subscriptions'] }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["push-subscriptions"] }),
   });
 }
 
@@ -1486,25 +1704,27 @@ export function useRevokePushSubscriptionById() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.rpc('revoke_push_subscription_by_id', { p_id: id });
+      const { error } = await supabase.rpc("revoke_push_subscription_by_id", { p_id: id });
       if (error) throw error;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['push-subscriptions'] }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["push-subscriptions"] }),
   });
 }
 
 // ---------- Favorite IDs ----------
 export function useFavoriteIds() {
   return useQuery({
-    queryKey: ['favorite-ids'],
+    queryKey: ["favorite-ids"],
     queryFn: async () => {
-      const { data: { session } } = await supabase.auth.getSession();
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
       const user = session?.user;
       if (!user) return [] as string[];
       const { data, error } = await supabase
-        .from('favorites')
-        .select('provider_id')
-        .eq('user_id', user.id);
+        .from("favorites")
+        .select("provider_id")
+        .eq("user_id", user.id);
       if (error) throw error;
       return (data ?? []).map((r) => r.provider_id);
     },
@@ -1519,9 +1739,12 @@ export function useBabysittingTerms(providerIds: string[], enabled = true) {
     queryKey: ["babysitting-terms", ids],
     staleTime: 60_000,
     queryFn: async (): Promise<import("@/lib/booking/babysittingDetails").BabysittingTerms[]> => {
-      const { data, error } = await supabase.rpc("babysitting_provider_terms" as never, {
-        p_provider_ids: ids,
-      } as never);
+      const { data, error } = await supabase.rpc(
+        "babysitting_provider_terms" as never,
+        {
+          p_provider_ids: ids,
+        } as never,
+      );
       if (error) throw error;
       return (data ?? []) as import("@/lib/booking/babysittingDetails").BabysittingTerms[];
     },
