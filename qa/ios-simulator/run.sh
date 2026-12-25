@@ -63,7 +63,6 @@ reloads() { echo $(( $(grep -c 'Running "main"' "$1/app.log") - $(starts "$1") )
 expected_reloads() {
   case "$1" in
     ios-first-screen) echo 2 ;;
-    ios-start-loop) echo "$START_ROUNDS" ;;
     10-first-run) echo 3 ;;
     30-language-signed-in)
       if [ -n "$(find "$2" -name 'onboarding-1.png' 2>/dev/null)" ]; then echo 5; else echo 2; fi ;;
@@ -95,45 +94,100 @@ plain_start() {
   xcrun simctl terminate "$UDID" "$APP_ID" 2>/dev/null
 }
 
-run_flow() {
-  local flow="$1" dir="$OUT/$1" limit="${FLOW_LIMIT:-600}" status note="" expected count pid name env_args
-  [ "$flow" != ios-start-loop ] || limit=$(( START_ROUNDS * 120 + 60 ))
+# maestro_test <flow> <dir> <limit>: one Maestro run with the app's log around it. Sets STATUS
+# (0 = passed), NOTE, CRASH and DRIVER_DIED.
+maestro_test() {
+  local flow="$1" dir="$2" pid="" name env_args=()
+  NOTE=""
+  DRIVER_DIED=0
   mkdir -p "$dir"
-  [ -f "$FLOWS_DIR/$flow.yaml" ] || { result "$flow" failed "there is no such flow"; return; }
-  env_args=(-e "START_ROUNDS=$START_ROUNDS")
   for name in CI_CUSTOMER_PHONE CI_PASSWORD; do
     if [ -n "${!name:-}" ]; then env_args+=(-e "$name=${!name}"); fi
   done
-  log "---- $flow ----"
   log_start "$dir"
   # macOS has no `timeout`; the alarm stays with the process that replaces perl.
-  perl -e 'alarm shift; exec @ARGV or die' "$limit" \
-    maestro --device "$UDID" test "${env_args[@]}" --format junit --output "$dir/junit.xml" \
+  # (bash 3.2 calls an empty array unset, hence the "+".)
+  perl -e 'alarm shift; exec @ARGV or die' "$3" \
+    maestro --device "$UDID" test ${env_args[@]+"${env_args[@]}"} --format junit --output "$dir/junit.xml" \
     --test-output-dir "$dir/maestro-output" "$FLOWS_DIR/$flow.yaml" > "$dir/maestro.log" 2>&1
-  status=$?
-  if [ "$status" -ne 0 ]; then
+  STATUS=$?
+  if [ "$STATUS" -ne 0 ]; then
     xcrun simctl io "$UDID" screenshot "$dir/at-failure.png" > /dev/null 2>&1
     pid="$(xcrun simctl spawn "$UDID" launchctl list | awk -v app="UIKitApplication:$APP_ID" 'index($3, app) == 1 && $1 != "-" { print $1 }' | head -1)"
     if [ -n "$pid" ]; then sample "$pid" 3 -file "$dir/thread-stacks.txt" > /dev/null 2>&1; fi
-    note="$(grep -E 'FAILED|Assertion|not found|Element|Exception' "$dir/maestro.log" | tail -1 | tr '\t' ' ' | cut -c1-200). "
+    NOTE="$(grep -E 'FAILED|Assertion|not found|Element|Exception' "$dir/maestro.log" | tail -1 | tr '\t' ' ' | cut -c1-200). "
     tail -15 "$dir/maestro.log" | sed 's/^/    /'
   fi
   log_stop "$dir"
+  if [ "$STATUS" -ne 0 ] && [ -n "$pid" ] && [ -z "$CRASH" ] && driver_died "$dir" "$pid"; then DRIVER_DIED=1; fi
+}
+
+# driver_died <dir> <app pid>: Maestro lost its own test on the phone, for a reason that is not
+# the app. That test ends when it reads an element that has just gone; seen with the keyboard
+# service of iOS, while the app was running and on its first screen. Only this exact case counts:
+# every element that could not be read belongs to another process than the app.
+driver_died() {
+  local driver_log pids
+  grep -q 'Device became unreachable' "$1/junit.xml" 2>/dev/null || return 1
+  driver_log="$(find "$1/maestro-output" -name 'xctest_runner*.log' | head -1)"
+  [ -n "$driver_log" ] && grep -q "testHttpServer\]' failed" "$driver_log" || return 1
+  pids="$(sed -n 's/.*Failed to resolve query.*element pid: \([0-9]*\).*/\1/p' "$driver_log")"
+  [ -n "$pids" ] && ! grep -qxF "$2" <<< "$pids"
+}
+
+run_flow() {
+  local flow="$1" dir="$OUT/$1" expected count
+  [ -f "$FLOWS_DIR/$flow.yaml" ] || { result "$flow" failed "there is no such flow"; return; }
+  log "---- $flow ----"
+  maestro_test "$flow" "$dir" "${FLOW_LIMIT:-600}"
   expected="$(expected_reloads "$flow" "$dir/maestro-output")"
   if [ -n "$expected" ]; then
     count="$(reloads "$dir")"
-    note="${note}starts: $(starts "$dir"), reloads: $count of $expected. "
-    [ "$count" = "$expected" ] || status=1
+    NOTE="${NOTE}starts: $(starts "$dir"), reloads: $count of $expected. "
+    [ "$count" = "$expected" ] || STATUS=1
   fi
   if [ -n "$CRASH" ]; then
-    note="${note}crash: $CRASH"
-    status=1
+    NOTE="${NOTE}crash: $CRASH"
+    STATUS=1
   fi
-  if [ "$status" -eq 0 ]; then result "$flow" passed "$note"; else result "$flow" failed "$note"; fi
+  if [ "$STATUS" -eq 0 ]; then result "$flow" passed "$NOTE"; else result "$flow" failed "$NOTE"; fi
+}
+
+# START_ROUNDS rounds of one clean start (1 reload) and one normal start (none). Each round has its
+# own Maestro, so a round that fails does not end the others, and its own counts, so one round
+# cannot make up for another. A round that Maestro's driver left unfinished (driver_died) proves
+# nothing: it is done again, at most twice in the whole loop, and the result says so.
+run_start_loop() {
+  local loop="$OUT/ios-start-loop" round=1 good=0 redone=0 all_starts=0 all_reloads=0 note="" dir s r
+  while [ "$round" -le "$START_ROUNDS" ]; do
+    dir="$loop/round-$round"
+    [ ! -d "$dir" ] || dir="$dir-again-$redone"
+    log "---- ios-start-loop, round $round of $START_ROUNDS ----"
+    maestro_test ios-start-loop "$dir" "${FLOW_LIMIT:-300}"
+    if [ "$DRIVER_DIED" = 1 ] && [ "$redone" -lt 2 ]; then
+      redone=$((redone + 1))
+      note="${note}round $round done again: Maestro's driver ended, the app was running. "
+      continue
+    fi
+    s="$(starts "$dir")"
+    r="$(reloads "$dir")"
+    all_starts=$((all_starts + s))
+    all_reloads=$((all_reloads + r))
+    if [ "$STATUS" -eq 0 ] && [ -z "$CRASH" ] && [ "$s" = 2 ] && [ "$r" = 1 ]; then
+      good=$((good + 1))
+    else
+      note="${note}round $round failed: ${NOTE}starts: $s of 2, reloads: $r of 1. ${CRASH:+crash: $CRASH. }"
+    fi
+    round=$((round + 1))
+  done
+  note="rounds: $good of $START_ROUNDS, starts: $all_starts of $((START_ROUNDS * 2)), reloads: $all_reloads of $START_ROUNDS. $note"
+  if [ "$good" = "$START_ROUNDS" ]; then result ios-start-loop passed "$note"; else result ios-start-loop failed "$note"; fi
 }
 
 plain_start
-for flow in "$@"; do run_flow "$flow"; done
+for flow in "$@"; do
+  if [ "$flow" = ios-start-loop ]; then run_start_loop; else run_flow "$flow"; fi
+done
 
 if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
   {

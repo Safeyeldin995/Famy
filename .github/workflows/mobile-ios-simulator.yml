@@ -58,8 +58,7 @@ env:
 jobs:
   build:
     name: Build for the simulator
-    # Temporary: a push tests the app of run 51681724603 instead of building.
-    if: ${{ github.event_name != 'push' && !inputs.app_run_id }}
+    if: ${{ !inputs.app_run_id }}
     runs-on: macos-26
     timeout-minutes: 90
     defaults:
@@ -196,7 +195,7 @@ jobs:
   test:
     name: Start it on the simulator
     needs: build
-    if: ${{ !cancelled() && (needs.build.result == 'success' || inputs.app_run_id || github.event_name == 'push') }}
+    if: ${{ !cancelled() && (needs.build.result == 'success' || inputs.app_run_id) }}
     runs-on: macos-26
     # Temporary: two parts side by side.
     strategy:
@@ -233,7 +232,7 @@ jobs:
         with:
           name: famy-ios-simulator
           path: ${{ runner.temp }}
-          run-id: ${{ inputs.app_run_id || '51681724603' }}
+          run-id: ${{ inputs.app_run_id || github.run_id }}
           github-token: ${{ github.token }}
 
       - name: Setup Java

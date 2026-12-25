@@ -7,8 +7,9 @@ import { afterAll, describe, expect, it } from "vitest";
 const dirs: string[] = [];
 afterAll(() => dirs.forEach((dir) => fs.rmSync(dir, { recursive: true, force: true })));
 
-// A simulator whose app writes MAINS start lines per flow from process 42, plus LOG_LINE, and
-// saves a crash report with CRASH_REPORT. The app process is APP_PID.
+// A simulator whose app writes MAINS start lines per flow from process 42 (the last one from 43
+// with NORMAL_START), plus LOG_LINE, and saves a crash report with CRASH_REPORT. The app process
+// is APP_PID.
 const FAKE_XCRUN = `#!/usr/bin/env bash
 shift
 case "$*" in
@@ -17,12 +18,38 @@ case "$*" in
     echo "    iPhone 17 (BBBBBBBB-0000-0000-0000-000000000000) (Shutdown)" ;;
   *"log stream"*)
     n="\${MAINS:-1}"; ls -d "$FAKE_OUT"/ios-* >/dev/null 2>&1 || n="\${PLAIN_MAINS:-2}"
-    for ((i = 0; i < n; i++)); do echo "2026 Df Famy[42:1a] [com.facebook.react.log:javascript] Running \\"main\\""; done
+    for ((i = 1; i <= n; i++)); do
+      p=42; [ -z "$NORMAL_START" ] || [ "$i" -lt "$n" ] || p=43
+      echo "2026 Df Famy[$p:1a] [com.facebook.react.log:javascript] Running \\"main\\""
+    done
     [ -z "$LOG_LINE" ] || echo "$LOG_LINE"
     [ -z "$CRASH_REPORT" ] || { mkdir -p "$HOME/Library/Logs/DiagnosticReports"; touch "$HOME/Library/Logs/DiagnosticReports/Famy-1.ips"; } ;;
   "launch "*) echo "com.famy.app: $APP_PID" ;;
+  *"launchctl list") echo "18218 0 UIKitApplication:com.famy.app[1a][rb-legacy]" ;;
   *) echo "$*" >> "$HOME/calls" ;;
 esac
+`;
+
+// Maestro. NO_SCREEN: an assertion fails, only in run number NO_SCREEN if that is not "all".
+// DRIVER_DIES: in that many runs its driver ends, on an element of process ELEMENT_PID (the lines
+// are from a real run, where 4388 was the keyboard service of iOS and 18218 the app).
+const FAKE_MAESTRO = `#!/usr/bin/env bash
+echo "$*" >> "$HOME/calls"
+n="$(grep -c " test " "$HOME/calls")"
+if [ "$NO_SCREEN" = all ] || [ "$NO_SCREEN" = "$n" ]; then echo "Assertion is false: title is visible"; exit 1; fi
+if [ "$n" -le "\${DRIVER_DIES:-0}" ]; then
+  while [ $# -gt 0 ]; do
+    case "$1" in --output) junit="$2" ;; --test-output-dir) logs="$2" ;; esac
+    shift
+  done
+  mkdir -p "$logs/2026"
+  echo "<failure>Device became unreachable during deviceInfo</failure>" > "$junit"
+  {
+    echo "<unknown>:0: error: -[maestro_driver_iosUITests testHttpServer] : Failed to resolve query: Failed to resolve remote element AX element pid: $ELEMENT_PID, elementOrHash.elementID: 1.9999. (Underlying Error: Error kAXErrorInvalidUIElement)"
+    echo "Test Case '-[maestro_driver_iosUITests.maestro_driver_iosUITests testHttpServer]' failed (165.745 seconds)."
+  } > "$logs/2026/xctest_runner_1.log"
+  exit 1
+fi
 `;
 
 function run(env: Record<string, string> = {}, flows = ["ios-first-screen"]) {
@@ -33,10 +60,7 @@ function run(env: Record<string, string> = {}, flows = ["ios-first-screen"]) {
   const exe = (name: string, text: string) =>
     fs.writeFileSync(path.join(dir, "bin", name), text, { mode: 0o755 });
   exe("xcrun", FAKE_XCRUN);
-  exe(
-    "maestro",
-    '#!/bin/bash\necho "$*" >> "$HOME/calls"\n[ -z "$NO_SCREEN" ] || { echo "Assertion is false: title is visible"; exit 1; }\n',
-  );
+  exe("maestro", FAKE_MAESTRO);
   // log_start waits for the log reader; everything else does not need real time.
   exe("sleep", '#!/bin/sh\n[ "$1" != 2 ] || exec /bin/sleep 0.3\n');
   const out = path.join(dir, "out");
@@ -72,7 +96,7 @@ describe("run.sh", () => {
   });
 
   it.each([
-    ["the first screen does not appear", { NO_SCREEN: "1" }, "Assertion is false"],
+    ["the first screen does not appear", { NO_SCREEN: "all" }, "Assertion is false"],
     ["the app reloads a wrong number of times", { MAINS: "2" }, "reloads: 1 of 2"],
     ["the log is empty", { MAINS: "0" }, "reloads: 0 of 2"],
     ["the app closes when opened", { APP_PID: "99999999" }, "the app closed when opened"],
@@ -89,10 +113,53 @@ describe("run.sh", () => {
     expect(status).toBe(1);
   });
 
-  it("expects one reload per round of the start loop", () => {
-    const loop = (MAINS: string) => run({ MAINS, START_ROUNDS: "2" }, ["ios-start-loop"]);
-    expect(loop("3").status).toBe(0);
-    expect(loop("4").results).toContain("reloads: 3 of 2");
+  describe("the start loop", () => {
+    // One round is three start lines: a clean start, its reload, and a normal start.
+    const loop = (env: Record<string, string> = {}) => {
+      const all = run({ MAINS: "3", NORMAL_START: "1", START_ROUNDS: "4", ...env }, [
+        "ios-start-loop",
+      ]);
+      return { ...all, runs: all.calls.match(/ test /g)?.length };
+    };
+    const died = { DRIVER_DIES: "1", ELEMENT_PID: "4388" };
+
+    it("runs every round with its own Maestro and adds the starts and reloads up", () => {
+      const { status, results, runs } = loop();
+      expect(results).toContain(
+        "ios-start-loop\tpassed\trounds: 4 of 4, starts: 8 of 8, reloads: 4 of 4. ",
+      );
+      expect([status, runs]).toEqual([0, 4]);
+    });
+
+    it.each([
+      ["a round without a working screen", { NO_SCREEN: "2" }, "rounds: 3 of 4"],
+      ["a reload too many", { MAINS: "4" }, "round 1 failed: starts: 2 of 2, reloads: 2 of 1"],
+      ["a start too few", { NORMAL_START: "" }, "round 1 failed: starts: 1 of 2"],
+      ["a crash", { CRASH_REPORT: "1" }, "crash: crash report Famy-1.ips"],
+    ])("fails on %s, and still does the other rounds", (_name, env, note) => {
+      const { status, results, runs } = loop(env);
+      expect(results).toContain("ios-start-loop\tfailed");
+      expect(results).toContain(note);
+      expect([status, runs]).toEqual([1, 4]);
+    });
+
+    it("does a round again when Maestro's own driver ended, and says so", () => {
+      const { status, results, runs } = loop(died);
+      expect(results).toContain(
+        "rounds: 4 of 4, starts: 8 of 8, reloads: 4 of 4. round 1 done again",
+      );
+      expect([status, runs]).toEqual([0, 5]);
+    });
+
+    it.each([
+      ["it was an element of the app that was gone", { ELEMENT_PID: "18218" }, 4],
+      ["the app crashed", { CRASH_REPORT: "1" }, 4],
+      ["it happened a third time", { DRIVER_DIES: "3" }, 6],
+    ])("does not excuse a driver that ended when %s", (_name, env, expectedRuns) => {
+      const { status, results, runs } = loop({ ...died, ...env });
+      expect(results).toContain("ios-start-loop\tfailed");
+      expect([status, runs]).toEqual([1, expectedRuns]);
+    });
   });
 });
 

@@ -43,6 +43,7 @@ name: Review and pay screen and the promo codes sheet (never confirms or pays)
 - extendedWaitUntil:
     visible: ".*من .* إلى .*"
     timeout: 20000
+- runFlow: _ios-latin-digits.yaml
 - tapOn:
     id: "booking-step-continue"
 - extendedWaitUntil:
@@ -101,6 +102,7 @@ name: Review and pay screen and the promo codes sheet (never confirms or pays)
 - assertVisible:
     id: "review-summary"
 - takeScreenshot: review-pay
+- runFlow: _ios-latin-digits.yaml
 # The payment methods and the promo row lower on the same step.
 - scrollUntilVisible:
     element:

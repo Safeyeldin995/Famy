@@ -28,4 +28,5 @@ name: Payment on an unpaid online lesson (card pay card shows before the lesson)
     timeout: 20000
 - takeScreenshot: payment-section
 - assertVisible: ".*ادفع.*"
+- runFlow: _ios-latin-digits.yaml
 - back

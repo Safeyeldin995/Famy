@@ -1,0 +1,10 @@
+# iOS only; does nothing on Android. The app writes numbers with Latin digits in Arabic too, but
+# iOS wrote «٩٣٧ ج.م» until mobile/src/lib/intlLatinDigits.ts: no price, date or time on the
+# screen may have an Arabic-Indic digit.
+appId: com.famy.app
+---
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - assertNotVisible: ".*[٠-٩].*"

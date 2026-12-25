@@ -38,3 +38,4 @@ appId: com.famy.app
     timeout: 10000
     optional: true
 - takeScreenshot: signed-in-home
+- runFlow: _ios-latin-digits.yaml
