@@ -37,7 +37,16 @@ name: Review and pay screen and the promo codes sheet (never confirms or pays)
     visible:
       id: "booking-progress-bar"
     timeout: 20000
+- extendedWaitUntil:
+    visible: "متى؟"
+    timeout: 20000
+- waitForAnimationToEnd
 # iOS writes a no-break space before «ص» and «م», Android a plain one.
+- scrollUntilVisible:
+    element:
+      text: "\\d{1,2}:\\d{2}[ \\u00a0](ص|م)"
+    direction: DOWN
+    timeout: 20000
 - tapOn:
     text: "\\d{1,2}:\\d{2}[ \\u00a0](ص|م)"
     index: 0
