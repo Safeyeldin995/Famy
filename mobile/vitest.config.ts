@@ -15,6 +15,8 @@ export default defineConfig({
       "@/assets": path.join(mobileRoot, "assets"),
       "@": path.join(mobileRoot, "src"),
       "@shared": path.join(repoRoot, "src/lib"),
+      "react-native": path.join(mobileRoot, "src/ui/__tests__/stubs/react-native.tsx"),
+      "lucide-react-native": path.join(mobileRoot, "src/ui/__tests__/stubs/lucide-react-native.tsx"),
     },
   },
   // The root is mobile/, but the setup file (qa/) and @shared (src/lib) sit in the repo root.

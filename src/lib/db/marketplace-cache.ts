@@ -9,13 +9,14 @@ export function invalidateCustomerMarketplaceQueries(qc: QueryClient, providerId
     qc.invalidateQueries({ queryKey: ['provider', providerId] });
     qc.invalidateQueries({ queryKey: ['provider-services', providerId] });
     qc.invalidateQueries({ queryKey: ['available-slots', providerId] });
+    qc.invalidateQueries({ queryKey: ['available-slots-window', providerId] });
     qc.invalidateQueries({ queryKey: ['provider-booking-settings', providerId] });
     return;
   }
   qc.invalidateQueries({
     predicate: (query) => {
       const root = query.queryKey[0];
-      return root === 'provider' || root === 'provider-services' || root === 'available-slots' || root === 'provider-booking-settings';
+      return root === 'provider' || root === 'provider-services' || root === 'available-slots' || root === 'available-slots-window' || root === 'provider-booking-settings';
     },
   });
 }

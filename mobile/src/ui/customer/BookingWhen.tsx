@@ -1,14 +1,12 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { Clock } from "lucide-react-native";
-import { useAvailableSlots } from "@/lib/bookingQueries";
 import { filterFixedStartSlots, type PackageService } from "@shared/pricing/servicePackages";
 import {
   bookingDayCount,
   bookingDayPage,
   bookingDayPageCount,
-  bookingDayPageOf,
   bookingDayWindow,
 } from "@shared/booking/bookingDayWindow";
 import {
@@ -17,11 +15,24 @@ import {
   deviceTimeDiffersFromCairo,
 } from "@shared/booking/bookingLabels";
 import { hasAnswer, readFailed } from "@shared/query/readPolicy";
+import {
+  slotsForDayFromWindow,
+  type AvailableSlotsLoadOpts,
+  type AvailableSlotsWindowBundle,
+} from "@shared/booking/availableSlotsWindow";
 import { Text } from "../Text";
 import { colors, radius, selectionControl, space } from "../theme";
 import { QueryState } from "../Page";
 import type { SlotNoticePolicy } from "@shared/booking/pending-expiry";
 type Slot = { start: Date; end: Date; label: string };
+type WindowQuery = {
+  data?: AvailableSlotsWindowBundle;
+  isLoading?: boolean;
+  isFetching: boolean;
+  isError: boolean;
+  isSuccess?: boolean;
+  refetch: () => unknown;
+};
 type Props = {
   providerId: string;
   serviceId: string;
@@ -40,33 +51,27 @@ type Props = {
   onRetry: () => unknown;
   onDateChange: (date: Date) => void;
   onTimeChange: (slot: Slot) => void;
-  /** Online lessons look up the tutor's online settings, not the saved address (D6). */
   serviceMode?: "in_person" | "online";
-  /**
-   * Reschedule: the booking being moved. Its own settings and notice rule apply, and it
-   * does not block its own neighbouring slots (useAvailableSlots).
-   */
   rescheduleBookingId?: string | null;
-  /** Notice rule for the slots; new bookings use the default ("create"). */
   noticePolicy?: SlotNoticePolicy;
+  schedulePage: number;
+  onSchedulePageChange: (page: number) => void;
+  slotWindow: WindowQuery;
+  slotLoadOpts: AvailableSlotsLoadOpts;
 };
-function Day({ day, index, ...props }: Props & { day: Date; index: number }) {
-  const slots = useAvailableSlots(props.providerId, day, props.durationMinutes, {
-    serviceId: props.serviceId,
-    addressId: props.addressId,
-    cairoTime: props.cairoTime,
-    fixedStartTime: props.service.fixed_start_time,
-    serviceMode: props.serviceMode,
-    rescheduleBookingId: props.rescheduleBookingId,
-    noticePolicy: props.noticePolicy,
-  });
-  // Not open until its times are known, so a tap never lands on a day that then turns off.
-  // A day that failed with no answer opens: picking it shows the error with a retry.
-  const loading = !hasAnswer(slots) && !readFailed(slots);
+function Day({
+  day,
+  index,
+  windowReady,
+  windowFailed,
+  freeCount,
+  ...props
+}: Props & { day: Date; index: number; windowReady: boolean; windowFailed: boolean; freeCount: number }) {
+  const loading = !windowReady && !windowFailed;
   const disabled =
     loading ||
     index >= bookingDayCount(props.maxAdvanceDays) ||
-    (hasAnswer(slots) && !filterFixedStartSlots(slots.data ?? [], props.service).length);
+    (windowReady && freeCount === 0);
   const selected = props.date.toDateString() === day.toDateString();
   return (
     <Pressable
@@ -103,24 +108,32 @@ function Day({ day, index, ...props }: Props & { day: Date; index: number }) {
 }
 export function CustomerBookingWhen(props: Props) {
   const { t } = useTranslation();
-  // The whole window up to max_advance_days, shown 14 days at a time (same rule as web).
   const days = useMemo(() => bookingDayWindow(props.maxAdvanceDays), [props.maxAdvanceDays]);
   const pageCount = bookingDayPageCount(days.length);
-  const [page, setPage] = useState(() => bookingDayPageOf(days, props.date));
-  const visible = bookingDayPage(days, page);
-  const candidates = useAvailableSlots(props.providerId, props.date, props.durationMinutes, {
-    serviceId: props.serviceId,
-    addressId: props.addressId,
-    cairoTime: props.cairoTime,
-    fixedStartTime: props.service.fixed_start_time,
-    serviceMode: props.serviceMode,
-    rescheduleBookingId: props.rescheduleBookingId,
-    noticePolicy: props.noticePolicy,
-    includeUnavailable: true,
-  });
-  const display = candidates.isSuccess
-    ? filterFixedStartSlots(candidates.data ?? [], props.service)
-    : props.slots;
+  const visible = bookingDayPage(days, props.schedulePage);
+  const windowReady = hasAnswer(props.slotWindow);
+  const windowFailed = readFailed(props.slotWindow);
+  const freeCountFor = (day: Date) => {
+    if (!props.slotWindow.data) return 0;
+    return filterFixedStartSlots(
+      slotsForDayFromWindow(
+        props.slotWindow.data,
+        day,
+        props.durationMinutes,
+        props.slotLoadOpts,
+      ),
+      props.service,
+    ).length;
+  };
+  const display = props.slotWindow.data
+  ? filterFixedStartSlots(
+      slotsForDayFromWindow(props.slotWindow.data, props.date, props.durationMinutes, {
+        ...props.slotLoadOpts,
+        includeUnavailable: true,
+      }),
+      props.service,
+    )
+  : props.slots;
   return (
     <View style={{ gap: space.md }}>
       <Text size="sm" weight="bold">
@@ -133,14 +146,22 @@ export function CustomerBookingWhen(props: Props) {
         accessibilityLabel={t("bookFlow.datesLabel")}
       >
         {visible.map(({ day, index }) => (
-          <Day key={day.toDateString()} {...props} day={day} index={index} />
+          <Day
+            key={day.toDateString()}
+            {...props}
+            day={day}
+            index={index}
+            windowReady={windowReady}
+            windowFailed={windowFailed}
+            freeCount={freeCountFor(day)}
+          />
         ))}
       </ScrollView>
       {pageCount > 1 ? (
         <View style={{ flexDirection: "row", justifyContent: "space-between", gap: space.sm }}>
           {[
-            { key: "bookFlow.earlierDays", step: -1, off: page <= 0 },
-            { key: "bookFlow.laterDays", step: 1, off: page >= pageCount - 1 },
+            { key: "bookFlow.earlierDays", step: -1, off: props.schedulePage <= 0 },
+            { key: "bookFlow.laterDays", step: 1, off: props.schedulePage >= pageCount - 1 },
           ].map((b) => (
             <Pressable
               key={b.key}
@@ -149,7 +170,11 @@ export function CustomerBookingWhen(props: Props) {
               accessibilityState={{ disabled: b.off }}
               disabled={b.off}
               style={{ minHeight: 44, justifyContent: "center", opacity: b.off ? 0.4 : 1 }}
-              onPress={() => setPage((p) => Math.min(pageCount - 1, Math.max(0, p + b.step)))}
+              onPress={() =>
+                props.onSchedulePageChange(
+                  Math.min(pageCount - 1, Math.max(0, props.schedulePage + b.step)),
+                )
+              }
             >
               <Text tone="brand" weight="heavy">
                 {t(b.key)}
