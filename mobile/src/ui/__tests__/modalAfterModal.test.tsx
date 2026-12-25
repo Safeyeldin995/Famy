@@ -114,6 +114,15 @@ it("iPhone: closing the chat menu any other way opens no report", async () => {
   expect(find("report-sheet")).toBeNull();
 });
 
+it("iPhone: a report left waiting is forgotten when the chat menu opens again", async () => {
+  await openChatMenu();
+  await tap("ugc.reportThread");
+  await tap("ugc.chatActions");
+  await tap("common.close");
+  await menuIsGone();
+  expect(find("report-sheet")).toBeNull();
+});
+
 it("Android: the report sheet opens at once", async () => {
   phone.OS = "android";
   await openChatMenu();
