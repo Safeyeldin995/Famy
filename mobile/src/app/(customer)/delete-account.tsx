@@ -16,12 +16,28 @@ import { Check } from "lucide-react-native";
 
 type DeletionCheck = { ok: boolean; reason?: string; wallet_forfeit_amount?: number };
 
+/** Reasons with their own message below; any other one gets the general message. */
+const REASONS_WITH_OWN_TEXT = [
+  "active_bookings",
+  "funds_owed_to_user",
+  "unpaid_balance",
+  "admin",
+  "not_authenticated",
+  "check_failed",
+];
+
 function leaveTo(backTo: Href) {
   if (router.canGoBack()) router.back();
   else router.navigate(backTo);
 }
 
-export default function DeleteAccountScreen({ backTo = "/profile" as Href }: { backTo?: Href }) {
+export default function DeleteAccountScreen({
+  backTo = "/profile" as Href,
+  supportTo = "/help" as Href,
+}: {
+  backTo?: Href;
+  supportTo?: Href;
+}) {
   const { t, i18n } = useTranslation();
   const [check, setCheck] = useState<DeletionCheck | null>(null);
   const [confirmText, setConfirmText] = useState("");
@@ -141,6 +157,22 @@ export default function DeleteAccountScreen({ backTo = "/profile" as Href }: { b
       {blockedReason === "unpaid_balance" ? (
         <Text tone="danger">{t("accountDeletion.blockedUnpaid")}</Text>
       ) : null}
+      {blockedReason && !REASONS_WITH_OWN_TEXT.includes(blockedReason) ? (
+        <>
+          <Text tone="danger">
+            {t(
+              blockedReason === "under_review"
+                ? "accountDeletion.blockedUnderReview"
+                : "accountDeletion.blockedOther",
+            )}
+          </Text>
+          <Button
+            variant="secondary"
+            label={t("bookingUx.contactSupport")}
+            onPress={() => router.push(supportTo)}
+          />
+        </>
+      ) : null}
       {blockedReason === "admin" ? (
         <Text tone="danger">{t("accountDeletion.blockedAdmin")}</Text>
       ) : null}
@@ -207,7 +239,9 @@ export default function DeleteAccountScreen({ backTo = "/profile" as Href }: { b
           </Text>
         </>
       ) : null}
-      {errorKey ? <Text tone="danger">{t(errorKey)}</Text> : null}
+      {errorKey ? (
+        <Text tone="danger">{t([errorKey, "accountDeletion.errors.deletion_blocked"])}</Text>
+      ) : null}
       <Button
         style={{ backgroundColor: colors.destructive }}
         label={busy ? t("accountDeletion.deleting") : t("accountDeletion.deleteButton")}

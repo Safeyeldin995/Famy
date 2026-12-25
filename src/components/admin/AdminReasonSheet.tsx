@@ -16,7 +16,9 @@ export function AdminReasonSheet({
   onClose,
   onConfirm,
   fieldLabel,
+  maxLength,
 }: {
+  maxLength?: number;
   fieldLabel?: string;
   title: string;
   description: string;
@@ -43,6 +45,7 @@ export function AdminReasonSheet({
           {fieldLabel ?? t("adminReview.reason")}
           <textarea
             autoFocus
+            maxLength={maxLength}
             value={reason}
             onChange={(event) => setReason(event.target.value)}
             rows={3}

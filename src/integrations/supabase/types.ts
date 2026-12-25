@@ -4300,6 +4300,10 @@ export type Database = {
         Args: { p_conversation_id: string };
         Returns: string;
       };
+      admin_close_provider_incident: {
+        Args: { p_admin_notes?: string; p_incident_id: string; p_status: string };
+        Returns: string;
+      };
       admin_unblock_chat_block: {
         Args: { p_admin_notes?: string; p_block_id: string };
         Returns: string;
