@@ -64,6 +64,7 @@ export default defineConfig({
       "src/ui/__tests__/declineSheetNoLoop.test.tsx",
       "src/ui/__tests__/sheetKeyboardView.test.tsx",
       "src/ui/__tests__/modalAfterModal.test.tsx",
+      "src/ui/__tests__/documentUploadPickers.test.tsx",
       "src/ui/__tests__/authCallbackScreen.test.tsx",
       "src/ui/__tests__/onlineSessionRoomTiles.test.tsx",
       "src/ui/__tests__/signInExit.test.tsx",
